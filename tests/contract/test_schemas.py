@@ -29,6 +29,7 @@ PAIRS = {
     "VerdictV1": "VerdictV1.example.json",
     "EditManifestV1": "EditManifestV1.example.json",
     "CandidateV1": "CandidateV1.example.json",
+    "EvidenceBundleV1": "EvidenceBundleV1.example.json",
 }
 
 # FixtureManifestV1 legitimately records the build source path; the other
@@ -203,3 +204,31 @@ def test_disassembly_example_is_prompt_material_without_source() -> None:
     text = (EXAMPLES / "DisassemblyViewV1.example.json").read_text(encoding="utf-8")
     assert "vuln.c" not in text
     assert "#include" not in text
+
+
+def test_evidence_bundle_requires_artifacts_and_a_provenance() -> None:
+    payload = example_for("EvidenceBundleV1.example.json")
+    payload["artifacts"] = []
+    assert validate("EvidenceBundleV1", payload)
+
+    payload = example_for("EvidenceBundleV1.example.json")
+    del payload["generated_by"]
+    assert validate("EvidenceBundleV1", payload)
+
+
+def test_evidence_bundle_verdict_vocabulary_is_closed() -> None:
+    payload = example_for("EvidenceBundleV1.example.json")
+    payload["verdict"] = "success"
+    assert validate("EvidenceBundleV1", payload)
+
+
+def test_evidence_bundle_rejects_an_unbound_artifact_row() -> None:
+    payload = example_for("EvidenceBundleV1.example.json")
+    payload["artifacts"][0]["sha256"] = "not-a-hash"
+    assert validate("EvidenceBundleV1", payload)
+
+
+def test_evidence_bundle_rejects_an_unknown_top_level_field() -> None:
+    payload = example_for("EvidenceBundleV1.example.json")
+    payload["extra"] = "not allowed"
+    assert validate("EvidenceBundleV1", payload)

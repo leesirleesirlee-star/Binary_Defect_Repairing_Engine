@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "bundle_kind": "EvidenceBundleV1",
+  "task_id": "tsk_ca0f1c421066d51ade846241",
+  "fixture_id": "stack-overflow-01",
+  "verdict": "verified_against_stated_criteria",
+  "verdict_sha256": "bc8d7985b819902401d14aa7a8183715451632c6aafc8f84d9af9f94ef2335a2",
+  "verdict_canonical_sha256": "51f29be55aea38070029429b1102eb7a0ee1557dbf99b15cdce64440e5bec45c",
+  "original_sha256": "705ab9290094218af7164fb6415cde14bd800b040d52f3fc1e9d1b766b3d9c26",
+  "candidate_sha256": "c010c006b573b29a683540d128296bc94343e0d0c8bf73fc2c308b95aaa25b28",
+  "contract_sha256": "856b6ad2dabf69b705836f3a7c6466b534034cb1a4770a43f3fb596a11ce578c",
+  "audit": {
+    "report_id": "audit-2026-11-21-01",
+    "decision": "proceed"
+  },
+  "manifest": {
+    "path": "edit-manifest.json",
+    "sha256": "b918144097f23ad611368c92659ea93d74d93a2e76994984bd90b4edba7cc11c"
+  },
+  "artifacts": [
+    {
+      "name": "candidate.elf",
+      "sha256": "c010c006b573b29a683540d128296bc94343e0d0c8bf73fc2c308b95aaa25b28",
+      "bytes": 16016
+    },
+    {
+      "name": "edit-manifest.json",
+      "sha256": "b918144097f23ad611368c92659ea93d74d93a2e76994984bd90b4edba7cc11c",
+      "bytes": 5115
+    },
+    {
+      "name": "candidate-v1.json",
+      "sha256": "86f6d5b4c1d89e6ea8d137821de7e47341f72132fa8c708fe6a2d60d4f2a8e83",
+      "bytes": 2215
+    },
+    {
+      "name": "verdict.json",
+      "sha256": "bc8d7985b819902401d14aa7a8183715451632c6aafc8f84d9af9f94ef2335a2",
+      "bytes": 2204
+    },
+    {
+      "name": "observations-candidate.json",
+      "sha256": "012d93dae944051cd2f0a367b719c79a3d2994ab907c21f950fc3d20a16dee2b",
+      "bytes": 3127
+    },
+    {
+      "name": "disassembly.json",
+      "sha256": "d48f078c7cba49a3eec7ed54f31a2f173bbdb30d394ff48bb8eee8404f63a432",
+      "bytes": 10487
+    },
+    {
+      "name": "finding.json",
+      "sha256": "f002ab8404d2ef81e315903ebde28bb335b7ec5c1f76823067e4c4c59cdead37",
+      "bytes": 677
+    }
+  ],
+  "limitations": [
+    "verified_against_stated_criteria is scoped to the frozen contract and case set; it is not a proof of whole-program correctness or security."
+  ],
+  "generated_by": "scripts.run_task",
+  "generated_at": "2026-12-03T09:29:27.960830Z"
+}

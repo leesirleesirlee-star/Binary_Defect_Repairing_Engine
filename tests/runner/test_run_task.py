@@ -219,8 +219,15 @@ def test_runner_records_verdict_from_synthetic_observations(
     assert _errors(records)["audit"] == "satisfied_by_signed_g2"
     assert steps["export"] == "completed"
     bundle = json.loads((artifacts / "export" / "bundle-manifest.json").read_text(encoding="utf-8"))
+    bundle_schema = json.loads(
+        (REPO / "schemas" / "EvidenceBundleV1.schema.json").read_text(encoding="utf-8")
+    )
+    jsonschema.validate(bundle, bundle_schema)
+    assert bundle["bundle_kind"] == "EvidenceBundleV1"
     assert bundle["verdict"] == "verified_against_stated_criteria"
     assert bundle["verdict_sha256"] == _sha(artifacts / "verdict.json")
+    assert bundle["verdict_canonical_sha256"] == evaluations[0]["evaluation_id"]
+    assert bundle["original_sha256"] == _sha(REPO / "fixtures" / "stack-overflow-01" / "vuln.elf")
     names = {item["name"] for item in bundle["artifacts"]}
     assert {"candidate.elf", "edit-manifest.json", "candidate-v1.json", "verdict.json"} <= names
     # 2 analysis + 3 repair + 1 verdict + 1 export

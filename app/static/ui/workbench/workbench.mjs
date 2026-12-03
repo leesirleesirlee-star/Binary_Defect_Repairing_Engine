@@ -1,24 +1,25 @@
-import {saveLanguage} from '../shared/handoff.mjs?v=20261125c';
-import {LANGUAGE_CODES} from '../shared/languages.mjs?v=20261125c';
-import {getTheme, setTheme} from '../shared/theme.mjs?v=20261125c';
-import {live, shouldPoll} from './api.mjs?v=20261125c';
-import {button, el, notice, taskHref} from '../shared/dom.mjs?v=20261125c';
-import {translate} from './labels.mjs?v=20261125c';
-import {taskView} from './task.mjs?v=20261125c';
-import {g4TaskView} from './g4task.mjs?v=20261203a';
-import {pageSlideActive} from '../shared/page-slide.mjs?v=20261125c';
-import {motionReduced} from '../shared/motion.mjs?v=20261125c';
-import {getSetting} from '../shared/settings-preferences.mjs?v=20261125c';
+import {saveLanguage} from '../shared/handoff.mjs?v=20261203a-mc1';
+import {LANGUAGE_CODES} from '../shared/languages.mjs?v=20261203a-mc1';
+import {getTheme, setTheme} from '../shared/theme.mjs?v=20261203a-mc1';
+import {live, shouldPoll} from './api.mjs?v=20261203a-mc1';
+import {button, el, notice, taskHref} from '../shared/dom.mjs?v=20261203a-mc1';
+import {translate} from './labels.mjs?v=20261203a-mc1';
+import {taskView} from './task.mjs?v=20261203a-mc1';
+import {g4TaskView} from './g4task.mjs?v=20261203a-mc1';
+import {pageSlideActive} from '../shared/page-slide.mjs?v=20261203a-mc1';
+import {motionReduced} from '../shared/motion.mjs?v=20261203a-mc1';
+import {getSetting} from '../shared/settings-preferences.mjs?v=20261203a-mc1';
 import {bindSidebarSpring} from '../chat/chat-spring.mjs?v=20261120au';
-import {bindSettingsFlyout} from '../shared/settings-flyout.mjs?v=20261125c';
-import {createDialog, languageDialog, searchDialog, settingsDialog, shell, tasksView} from './views.mjs?v=20261125c';
+import {bindSettingsFlyout} from '../shared/settings-flyout.mjs?v=20261203a-mc1';
+import {createDialog, languageDialog, searchDialog, settingsDialog, shell, tasksView} from './views.mjs?v=20261203a-mc1';
+import {mountPet} from '../shared/pet.mjs?v=20261203a-mc1';
 
 // The archive opens on its synthetic fixture immediately. The legacy live API
 // remains available explicitly with ?live=1, but the archive must never present
 // an empty "task service unavailable" dead end before showing its content.
 const archiveQuery = new URLSearchParams(location.search);
 const previewMode = archiveQuery.get('preview') === '1';
-const api = previewMode ? (await import('./preview.mjs?v=20261125c')).preview : {...live, lifecycle: false};
+const api = previewMode ? (await import('./preview.mjs?v=20261203a-mc1')).preview : {...live, lifecycle: false};
 const app = document.querySelector('#app');
 const preferences = {language: 'zh-Hans', density: 'comfortable'};
 const preferenceValues = {language: LANGUAGE_CODES, density: ['comfortable', 'compact']};
@@ -37,9 +38,12 @@ for (const [key, choices] of Object.entries(preferenceValues)) {
 const t = key => translate(preferences.language, key);
 const state = {
   jobs: [], id: null, job: null, data: {}, edits: {}, provider: null, menuOpen: false, navPinned: false,
-  filter: 'all', query: '', loading: true, busy: false, listError: null, generation: 0,
+  filter: 'all', query: '', loading: true, refreshing: false, busy: false, listError: null, generation: 0,
 };
 let timer;
+let listTimer = 0;
+let refreshAgain = false;
+let refreshAgainForce = false;
 let taskRequestRunning = false;
 let failures = 0;
 let stopSidebar = null;
@@ -202,15 +206,56 @@ function render({focus = false, mainOnly = false} = {}) {
   if (focus) app.querySelector('main')?.focus({preventScroll: true});
 }
 
-async function refreshList() {
+function liveJobs() {
+  return state.jobs.some(job => ['running', 'queued', 'waiting_for_executor', 'cancelling'].includes(job.phase) ||
+    ['running', 'queued', 'waiting_for_executor'].includes(job.execution?.status) ||
+    job.live_audit?.status === 'running');
+}
+
+function scheduleListPoll() {
+  window.clearTimeout(listTimer);
+  if (document.hidden || state.id || state.busy || !liveJobs()) return;
+  listTimer = window.setTimeout(() => { void refreshList({background: true}); }, 5000);
+}
+
+async function refreshList({background = false} = {}) {
+  // A click can arrive while the previous manual refresh is still fanning out
+  // its verdict requests. Queue one follow-up (manual wins over background)
+  // instead of racing two list fetches; the current run will paint it.
+  if (state.refreshing) {
+    refreshAgain = true;
+    refreshAgainForce = refreshAgainForce || !background;
+    return;
+  }
+  state.refreshing = true;
   try {
+    // The archive can be the first page opened directly: ask for the session
+    // cookie (the chat page does the same) before the live list call, otherwise
+    // that call is rejected before anything gets a chance to set it.
+    try {
+      await fetch('/api/session', {credentials: 'same-origin', cache: 'no-store'});
+    } catch { /* The list error below stays the user-facing one. */ }
     state.jobs = await api.list();
     state.listError = null;
+    // The archive shares one crab with the chat page: hand it the live task
+    // list so its working tiers animate while repairs run in the background.
+    globalThis.__binaryRepairArchiveJobs = state.jobs;
   } catch (error) {
     state.listError = errorKey(error);
   } finally {
+    state.refreshing = false;
     state.loading = false;
-    if (!state.id || !state.job) render();
+    // A manual refresh must never be swallowed by the focused-button guard in
+    // mainOnly rendering: replacing the shell guarantees the list is repainted.
+    // Background polling can update just the main region and keeps focus.
+    if (!state.id || !state.job) render({mainOnly: background});
+    scheduleListPoll();
+    if (refreshAgain) {
+      const force = refreshAgainForce;
+      refreshAgain = false;
+      refreshAgainForce = false;
+      void refreshList({background: !force});
+    }
   }
 }
 
@@ -296,6 +341,7 @@ async function act(operation, options = {}) {
 
 function route() {
   clearTimeout(timer);
+  clearTimeout(listTimer);
   let id = null;
   if (location.hash.startsWith('#task/')) {
     try { id = decodeURIComponent(location.hash.slice(6)); } catch { /* Malformed fragment. */ }
@@ -307,6 +353,7 @@ function route() {
   failures = 0;
   render({focus: true});
   if (id) void readTask(generation);
+  else scheduleListPoll();
 }
 
 window.addEventListener('hashchange', route);
@@ -314,6 +361,8 @@ document.addEventListener('visibilitychange', () => {
   clearTimeout(timer);
   if (!document.hidden && shouldPoll(state.job) && !taskRequestRunning && !state.busy) {
     void readTask(state.generation, true);
+  } else if (!document.hidden && !state.id && liveJobs()) {
+    void refreshList({background: true});
   }
 });
 document.addEventListener('focusout', event => {
@@ -341,3 +390,5 @@ document.addEventListener('keydown', event => {
 route();
 void refreshList();
 try { state.provider = await api.provider(); } catch { /* Keep status unavailable. */ }
+
+mountPet();

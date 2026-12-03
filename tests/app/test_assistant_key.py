@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -59,7 +60,9 @@ def test_save_masks_and_never_echoes_the_key(client: TestClient, keyfile: Path) 
     assert KEY not in json.dumps(client.get("/api/assistant/key").json())
     raw = keyfile.read_bytes()
     assert KEY.encode() not in raw
-    assert oct(keyfile.stat().st_mode & 0o777) == "0o600"
+    if sys.platform != "win32":
+        # Windows chmod cannot express POSIX mode bits; ubuntu CI still asserts 0600.
+        assert oct(keyfile.stat().st_mode & 0o777) == "0o600"
 
     cleared = client.delete("/api/assistant/key")
     assert cleared.status_code == 200
