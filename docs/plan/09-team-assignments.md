@@ -32,6 +32,28 @@ an artifact and a hash. `not_run` is reported, never hidden.
 parallel. W1-3 is the only task that can turn `unverified` into a real verdict,
 and it needs a Linux machine.
 
+### Guest evidence vs. AI audit (ownership note)
+
+They are two different evidence questions and neither blocks the other:
+
+- **Guest evidence (W1-3, M3).** Runs `guest/run_cases.py` for the original and
+  for the candidate on a Linux host. With the template plan the candidate proves
+  that the fixture, the contract and the primitive realization behave as
+  specified; it does **not** prove that an AI plan is usable. M4 is not needed
+  for this run.
+- **AI audit (W1-6, M4).** Produces a `FixPlanV2` per class with three
+  independent runs, human scoring and a recorded decision. It needs a provider
+  key and network, and it does not execute anything. Its output is a plan, not
+  evidence of repair.
+- **AI-plan candidate (M5 then M3).** Only if the research claim needs an
+  AI-authored plan: M4 audit -> M5 `apply_plan` -> M3 guest run for that
+  candidate. That is a second guest cycle, not a prerequisite for W1-3.
+
+Recommended order: W1-3 with the template plan first (it validates the
+fixtures and the primitive realizations), then W1-6 if a key is available, then
+one more M3 guest run for the AI-plan candidate. If no key exists, W1-6 stays
+`not_run` and the report says the AI-plan claim is not established.
+
 ## 3. C-phase preparation (only after W1-1 and W1-3 are scheduled)
 
 The C phase is defined in `docs/plan/10-dsl-vision.md`. These tasks produce the
