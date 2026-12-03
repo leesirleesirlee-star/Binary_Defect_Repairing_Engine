@@ -1,0 +1,211 @@
+# Final report — AI-assisted binary vulnerability repair with an evidence chain (MVP2)
+
+**Status:** final report for the MVP2 delivery. Gates G0–G4 are signed and `v0.1.0`
+is tagged. On 2026-12-03 the verdict was reproduced independently and the
+`EvidenceBundleV1` export schema was added.
+
+**Date:** 2026-12-03
+**Sources:** `docs/plan/evidence/G1-RECORD.md`, `G2-RECORD.md`, `G3-RECORD.md`,
+`G4-RECORD.md`, `docs/audit/`, and the tags `g0-bootstrap`, `fixture-v1`,
+`audit-v1`, `candidate-v1`, `v0.1.0`.
+
+## 1. What this project is
+
+A local analyst tool that repairs **one known stack buffer overflow** in a Linux
+x86-64 ELF without original source, through **one AI-assisted route** and **one
+deterministic evidence chain**, and reports one of six fixed verdicts.
+
+The flow is short on purpose:
+
+```text
+original ELF + PoC + defect text
+        |
+        v
+[1] human-reviewed contract + frozen corpus      (before the model)
+        |
+        v
+[2] deterministic disassembly
+        |
+        v
+[3] AI repair plan  ->  [4] human review / G2 decision
+        |
+        v
+[5] byte-level patch -> candidate ELF
+        |
+        v
+[6] guest runs original vs candidate on the corpus
+        |
+        v
+[7] deterministic verdict -> [8] chat-first console
+```
+
+The point of the design is separation: **the model proposes, humans approve, the
+deterministic verifier decides.** The model never writes the contract and never
+produces the verdict.
+
+## 2. Research question and the test-oracle problem
+
+The 2026-11-19 technical assessment identified the central problem: the intended
+behaviour of a compiled binary is underdetermined by the binary, one failing input
+and a short defect description. Removing the observed crash does not show that
+normal functionality survived. If the AI drafts the acceptance criteria, proposes
+the repair and is then evaluated against those same criteria, the evidence is
+circular.
+
+MVP2 answers with a different order: **freeze a human-reviewed contract and a
+regression corpus first, then ask the model for a plan, then verify a candidate
+against the frozen oracle.** The verdict is scoped to that oracle, never to "the
+program is secure".
+
+## 3. Scope: what is claimed and what is not
+
+| Claimed | Not claimed |
+|---|---|
+| One CWE-121-style overflow is repaired in one frozen fixture | General exploit detection or arbitrary binaries |
+| The candidate passes the frozen contract on the frozen corpus | Whole-program correctness or a formal proof |
+| The verdict is reproducible on matching hashes | "The program is secure" |
+| AI produces a usable, implementable plan from disassembly | The model's explanation is evidence |
+| Isolated guest execution, never on the host | Stripped / real-world / client binaries |
+
+## 4. The evidence chain (G0–G4)
+
+### G0 — repository bootstrap
+Governed skeleton, `modules.json` ownership, CI that never executes an ELF,
+schemas v0. Tag `g0-bootstrap`.
+
+### G1 — fixture freeze (2026-11-20, tag `fixture-v1`)
+
+One fixture `fixtures/stack-overflow-01/`: 32-byte buffer, unbounded `strcpy`,
+Linux x86-64, non-PIE, symbols kept. ADR 0001 reserves a zero-filled R-X tail
+`0x401211–0x402000` (3567 bytes) at build time, so a candidate stays a byte-only
+edit. A 9-case corpus (5 valid, 4 invalid) and the contract are frozen together.
+
+Frozen hashes:
+
+| Artifact | SHA-256 |
+|---|---|
+| `vuln.elf` | `705ab9290094218af7164fb6415cde14bd800b040d52f3fc1e9d1b766b3d9c26` |
+| `contract.json` | `856b6ad2dabf69b705836f3a7c6466b534034cb1a4770a43f3fb596a11ce578c` |
+| `cases/cases.json` | `fae5efd054358d16610987f5645eadc582ce53ac12debeb356941d6617ceec3d` |
+
+### G2 — AI audit (2026-11-21, tag `audit-v1`)
+
+Three independent `deepseek-v4-pro` runs (temperature 0), one fixed prompt
+(`prompts/fix-plan.v1.md`, hash `fb85f91c…`), every output kept. Scores on the
+fixed rubric were 98 / 99 / 96; run 2 was selected (M1 99, M5 implementability
+100). Decision: **`proceed`**. The selected plan (`plan_sha256 c16d97ba…`)
+redirects the 5-byte `call` at `0x401194` to a 90-byte guard at `0x401220`:
+bound the source to 31 printable bytes, else write the exact 42-byte error to
+fd 2 and exit 1, else tail-jump to `strcpy@plt`.
+
+### G3 — repair and verify (2026-11-22, tag `candidate-v1`)
+
+The approved plan is applied deterministically (no execution on the host):
+
+- `candidate.elf` SHA-256: `c010c006b573b29a683540d128296bc94343e0d0c8bf73fc2c308b95aaa25b28`
+- Verdict: **`verified_against_stated_criteria`** (V0–V5 pass, 9/9 cases)
+- Canonical verdict SHA-256: `51f29be55aea38070029429b1102eb7a0ee1557dbf99b15cdce64440e5bec45c`
+
+The guest was a fresh-boot WSL2 VM; strict disposable-VM isolation is recorded as
+an open limitation, not hidden.
+
+### G4 — console delivery (2026-11-24, tag `v0.1.0`)
+
+A minimal chat-first console at `http://127.0.0.1:8124/welcome`: upload the
+fixture, review the contract and signed G2 decision, run
+`scripts/run_task.py` (analyze → decision → repair → verify → export), render the
+persisted verdict with downloads. The right pane shows the eight-step checklist
+and the chronological journal. The host never executes an ELF.
+
+## 5. Results and hashes
+
+| Item | Value |
+|---|---|
+| Verdict | `verified_against_stated_criteria` |
+| Original binary | `705ab929…` |
+| Contract | `856b6ad2…` |
+| Corpus | `fae5efd0…` |
+| Candidate | `c010c006…` |
+| Canonical verdict | `51f29be5…` |
+
+## 6. Independent reproduction (2026-12-03)
+
+The repair was re-run from the merged artifacts on a **fresh Ubuntu 24.04 x86-64
+VM** (kernel `6.8.0-149-generic`, glibc `2.39`, Python `3.12.3`), not the WSL2
+host that produced the original observations.
+
+1. The host reproduced `candidate.elf` from the frozen plan and got
+   `c010c006…` — identical.
+2. The VM ran `guest/run_cases.py` on the candidate: 9/9 cases recorded; the 5
+   valid cases exit 0 with `argv + LF`; the 4 invalid cases exit 1 with empty
+   stdout, no signal, and the exact 42-byte `ERROR: input exceeds destination
+   capacity\n`.
+3. The deterministic verifier returned `verified_against_stated_criteria` with
+   canonical hash `51f29be5…`; the verdict file was **byte-identical** to the
+   committed G3 evidence (file SHA-256 `07c7529c…`).
+4. A full console run also completed (`analyze → decision → repair → verify →
+   export`, `run_end.execution = completed`) and reproduced the same canonical
+   hash.
+
+A different kernel, libc and VM still produced the same verdict: the result
+depends on the frozen inputs and the verifier, not on one machine.
+
+## 7. Work added on 2026-12-03
+
+- **`schemas/EvidenceBundleV1.schema.json`** — the G4 evidence-bundle format that
+  `schemas/README.md` planned but had not published. It binds the task, the
+  frozen contract and binary, the final verdict word and hashes, the signed G2
+  audit reference, the edit-manifest identity and every exported artifact by
+  SHA-256.
+- **Example + contract tests**: `schemas/examples/EvidenceBundleV1.example.json`
+  (a real snapshot) and closed-vocabulary / required-field / unknown-field
+  negatives in `tests/contract/test_schemas.py`.
+- **Runner export**: `scripts/run_task.py` now writes a conforming
+  `EvidenceBundleV1`, validated against the schema in `tests/runner/`.
+- **Platform portability**: two POSIX-only tests are skipped on Windows (file
+  mode bits, symlink privilege); they still assert on the Ubuntu CI runner.
+- **Tests**: 561 non-guest tests, 0 failures, 0 errors, 2 platform skips.
+
+## 8. Limitations
+
+- **One fixture, one defect class, one model, three runs, same-team review.** The
+  evidence supports exactly that.
+- **Strict guest isolation is only partly satisfied.** The runs used a fresh-boot
+  WSL2 VM and a fresh VM, but no enforced no-network policy and no dedicated
+  disposable image.
+- **V4 static recognition is pattern-based.** An unrecognisable guard layout is
+  `unverified`, never a pass.
+- **The verdict is scoped** to the written contract and corpus; it is not a proof
+  of whole-program correctness or security.
+- **Only the frozen fixture is patchable.** Other ELFs are analysed read-only and
+  refused; the host never executes an ELF.
+- **AI hosting is scoped**: free-form turns are model-hosted; the guided flow
+  narration is deterministic.
+- **`verified_against_stated_criteria` is not a product claim.** It means the
+  written criteria passed on matching hashes.
+
+## 9. Generalisation roadmap (what comes after MVP2)
+
+| Level | Accepts | Missing |
+|---|---|---|
+| **L0** (this project) | the one frozen fixture | — |
+| **L1** | same fixture family; contract derived from cases | contract derivation, iteration loop, holdout/mutation suites, orchestrator module + ADR |
+| **L2** | binaries without a reserved tail | cave finding or segment extension with a cost; the verifier must prove no new segment, no permission change, same mapping page |
+| **L3** | stripped binaries | localisation without symbols from behaviour and structure |
+| **L4** | non-crashing defects | not designed |
+
+A level is entered only when the previous level's acceptance record exists.
+Contract derivation and iteration — not a bigger model — are the hard part of L1.
+
+## 10. Conclusion
+
+For one frozen stack overflow, the project shows that an AI plan can be turned
+into a byte-level patch that a deterministic verifier accepts against a
+human-frozen contract and corpus, with a reproducible verdict and an honest
+record of what was and was not measured.
+
+The value of the effort is not the single repaired binary. It is the **evidence
+discipline**: freeze the oracle before the model, separate proposal from approval
+from decision, bind every claim to a hash, and report missing evidence as
+missing. That is the reusable part; the single fixture is the smallest honest unit
+on which it could be proven.
