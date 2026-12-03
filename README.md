@@ -21,8 +21,9 @@ separation is the point of the redesign.
 > **Multi-class status (2026-12-03):** G5 is **in progress**. The four new
 > fixtures carry construction and byte-level evidence only: their dynamic
 > criteria are `not_run` on the analysis host, and the expected verdict is
-> `unverified`, never a success label. The signed single-class chain below is
-> unchanged.
+> `unverified`, never a success label. Evidence:
+> [`docs/plan/evidence/G5-RECORD.md`](docs/plan/evidence/G5-RECORD.md). The
+> signed single-class chain below is unchanged.
 
 > **Status (2026-11-24):** **G0-G4 are signed**; tags `g0-bootstrap`, `fixture-v1`,
 > `audit-v1`, `candidate-v1` and **`v0.1.0`**. The console delivers the frozen

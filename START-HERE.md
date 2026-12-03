@@ -12,7 +12,8 @@ detection -> primitive -> certificate chain. Their fixtures are built by a
 deterministic, toolchain-free builder (ADR 0005) and carry **construction and
 static evidence only**: no guest observation exists on this host, so their
 verdict is `unverified` and their dynamic criteria are `not_run`. The signed
-single-class chain above is untouched. Read
+single-class chain above is untouched. Evidence:
+[`docs/plan/evidence/G5-RECORD.md`](docs/plan/evidence/G5-RECORD.md). Read
 [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md) and
 [`docs/interfaces/multiclass-v2.md`](docs/interfaces/multiclass-v2.md) before
 touching the multi-class pieces.
