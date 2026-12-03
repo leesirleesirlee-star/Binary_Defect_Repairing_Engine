@@ -4,7 +4,7 @@
 // uploads the binary and its case files to the console API, lets the user pick
 // one repair contract from the analyzed options, then follows the real runner
 // journal and renders the persisted VerdictV1 and the artifact download links.
-import {label} from './chat-copy.mjs?v=20261125b';
+import {label} from './chat-copy.mjs?v=20261203a';
 
 const newId = () => crypto.randomUUID();
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -160,6 +160,14 @@ export function chatTask({notify = () => {}} = {}) {
         binary_name: data.binary_name || file.name,
         binary_sha256: data.binary_sha256 || '',
         supported: Boolean(data.supported),
+        fixture_in_scope: Boolean(data.fixture_in_scope),
+        plan_mode: data.plan_mode || null,
+        defect_class: data.defect_class || null,
+        class_name_zh: data.class_name_zh || null,
+        class_name_en: data.class_name_en || null,
+        cwe: data.cwe || data.finding?.cwe || null,
+        primitive_zh: data.primitive_zh || null,
+        primitive_en: data.primitive_en || null,
         analysis_status: data.analysis_status || 'ok',
         finding: data.finding || {},
         unsupported_detail: data.unsupported_detail || null,
@@ -236,20 +244,48 @@ export function chatTask({notify = () => {}} = {}) {
     }
   }
 
-  async function sendFixture(chat, locale = chat.locale) {
+  async function sendFixture(chat, locale = chat.locale, fixtureId = null) {
     if (['running', 'awaiting_user', 'cancel_requested'].includes(chat.phase)) return;
     chat.locale = locale;
     try {
-      const payload = await api('/api/g4/fixture');
+      const demo = Boolean(fixtureId) && fixtureId !== 'stack-overflow-01';
+      const query = demo ? '?fixture_id=' + encodeURIComponent(fixtureId) : '';
+      const payload = await api('/api/g4/fixture' + query);
+      const declaredClass = demo ? (payload.defect_class || null) : null;
       await submitPayload(chat, {
         binaryName: payload.binary_name,
         binaryBase64: payload.binary_base64,
         caseFiles: payload.case_files || [],
-      }, t(locale, '试用冻结示例：分析并演示修复流程',
-        'Demo the frozen fixture: analyze and show the repair flow'), locale);
+        declaredClass,
+      }, demo
+        ? t(locale, `试用示例 ${payload.fixture_id}：分析并生成该类的模板修复方案`,
+          `Demo fixture ${payload.fixture_id}: analyze and offer the class template repair plan`)
+        : t(locale, '试用冻结示例：分析并演示修复流程',
+          'Demo the frozen fixture: analyze and show the repair flow'), locale);
     } catch (error) {
       say(chat, t(locale, `无法加载示例：${error.message}。`, `Could not load the demo: ${error.message}.`));
     }
+  }
+
+  function planRequest(chat, locale, note) {
+    return {
+      kind: 'repair_plan',
+      request_id: newId(),
+      options: chat.options.map(option => ({
+        id: option.id,
+        title: locale === 'zh-Hans' ? option.title_zh : option.title_en,
+        summary: locale === 'zh-Hans' ? option.summary_zh : option.summary_en,
+        reason: locale === 'zh-Hans' ? (option.reason_zh || option.reason_en)
+          : (option.reason_en || option.reason_zh),
+        feasible: option.feasible,
+        plan_path: option.plan_path || null,
+        provenance: option.provenance || null,
+        provenance_text: locale === 'zh-Hans'
+          ? (option.provenance_zh || option.provenance_en || null)
+          : (option.provenance_en || option.provenance_zh || null),
+      })),
+      note,
+    };
   }
 
   async function submitPayload(chat, payload, text, locale) {
@@ -284,6 +320,7 @@ export function chatTask({notify = () => {}} = {}) {
           binary_base64: payload.binaryBase64,
           case_files: payload.caseFiles || [],
           defect: clean,
+          declared_class: payload.declaredClass || undefined,
         },
       });
       chat.jobId = data.task.id;
@@ -291,33 +328,80 @@ export function chatTask({notify = () => {}} = {}) {
       chat.task = data.task;
       chat.g4 = data.task.g4;
       chat.options = data.plans || [];
+      const templateMode = data.task.audit_mode === 'template'
+        || data.task.g4?.plan_mode === 'template';
       event(chat, 'thinking', {phase: 'finished', duration_ms: 0, summary_code: 'analysis',
         description: 'analysis'}, 'collect');
       const finding = data.analysis || {};
       const counts = data.task.g4?.cases?.counts || {};
       const status = data.analysis_status || data.task.g4?.analysis_status || 'ok';
-      if (status === 'no_supported_finding' || !data.supported) {
-        if (status === 'no_supported_finding') {
-          say(chat, t(locale,
-            '分析器已完成反汇编，但没有识别到 MVP2 支持的栈溢出模式（strcpy 调用点）。'
-            + '这个 ELF 不在冻结 fixture 的签名修复范围内，因此不会写入修复补丁。'
-            + '可以点下方「试用示例」用冻结 fixture 跑完整演示；你的二进制仍可作为只读分析证据保留。',
-            'The analyzer disassembled the ELF but did not find the MVP2-supported stack '
-            + 'overflow pattern (the strcpy call site). This binary is outside the frozen '
-            + 'fixture scope, so no repair patch is written. Use "Try the demo" below to run '
-            + 'the full signed-fixture demo; your binary remains as read-only analysis evidence.'));
-        } else {
-          say(chat, t(locale,
-            `这个 ELF 的 SHA-256 不是冻结 fixture（${data.task.g4?.binary_sha256?.slice(0, 12) ?? '?'}）。`
-            + 'MVP2 只对签名 fixture 写补丁；当前已完成只读分析，不会伪造修复输出。',
-            `This ELF is not the frozen fixture (sha256 ${data.task.g4?.binary_sha256?.slice(0, 12) ?? '?'}). `
-            + 'MVP2 only patches the signed fixture; the analysis is read-only and no repair '
-            + 'output is fabricated.'));
+      const classInfo = {
+        defect_class: data.defect_class || finding.defect_class || null,
+        class_name_zh: data.class_name_zh || null,
+        class_name_en: data.class_name_en || null,
+        cwe: data.cwe || finding.cwe || null,
+        primitive: data.primitive || null,
+        primitive_zh: data.primitive_zh || null,
+        primitive_en: data.primitive_en || null,
+        evidence_zh: data.evidence_zh || null,
+        class_evidence: Array.isArray(finding.class_evidence)
+          ? finding.class_evidence.slice(0, 6) : [],
+      };
+      if (!data.supported) {
+        if (!data.fixture_in_scope) {
+          if (status === 'no_supported_finding') {
+            say(chat, t(locale,
+              '分析器已完成反汇编，但没有识别到 MVP2 支持的栈溢出模式（strcpy 调用点）。'
+              + '这个 ELF 不在冻结 fixture 的签名修复范围内，因此不会写入修复补丁。'
+              + '可以点下方「试用示例」用冻结 fixture 跑完整演示；你的二进制仍可作为只读分析证据保留。',
+              'The analyzer disassembled the ELF but did not find the MVP2-supported stack '
+              + 'overflow pattern (the strcpy call site). This binary is outside the frozen '
+              + 'fixture scope, so no repair patch is written. Use "Try the demo" below to run '
+              + 'the full signed-fixture demo; your binary remains as read-only analysis evidence.'));
+          } else {
+            say(chat, t(locale,
+              `这个 ELF 的 SHA-256 不是冻结 fixture（${data.task.g4?.binary_sha256?.slice(0, 12) ?? '?'}）。`
+              + 'MVP2 只对签名 fixture 写补丁；当前已完成只读分析，不会伪造修复输出。',
+              `This ELF is not the frozen fixture (sha256 ${data.task.g4?.binary_sha256?.slice(0, 12) ?? '?'}). `
+              + 'MVP2 only patches the signed fixture; the analysis is read-only and no repair '
+              + 'output is fabricated.'));
+          }
+          event(chat, 'g4_actions', {
+            id: 'g4-actions-' + data.task.id,
+            actions: [{id: 'fixture', kind: 'fixture', label: t(locale, '试用示例', 'Try the demo')}],
+          }, 'export');
+          finish(chat, 'unsupported');
+          return;
         }
-        event(chat, 'g4_actions', {
-          id: 'g4-actions-' + data.task.id,
-          actions: [{id: 'fixture', kind: 'fixture', label: t(locale, '试用示例', 'Try the demo')}],
-        }, 'export');
+        // A registry fixture of a class this build can analyze but has not wired a
+        // repair plan for: show the class analysis and the class-aware cards, all
+        // infeasible, and never claim a patch or a dynamic result.
+        event(chat, 'g4_analysis', {
+          function: finding.function || '?',
+          address: finding.address || '?',
+          instruction: finding.instruction || '?',
+          cwe: classInfo.cwe || '—',
+          defect_class: classInfo.defect_class,
+          class_name_zh: classInfo.class_name_zh,
+          class_name_en: classInfo.class_name_en,
+          primitive_zh: classInfo.primitive_zh,
+          primitive_en: classInfo.primitive_en,
+          class_evidence: classInfo.class_evidence,
+          counts: {valid: counts.valid ?? 0, poc: counts.poc ?? 0},
+        }, 'analyze');
+        say(chat, t(locale,
+          `已完成 ${classInfo.class_name_zh || classInfo.defect_class}（${classInfo.cwe}）的只读分析；`
+          + `审计原语：${classInfo.primitive_zh || '—'}。本构建尚未接线该类别的修复计划，`
+          + '不会写入补丁；动态判据为 not_run。',
+          `Read-only analysis for ${classInfo.class_name_en || classInfo.defect_class} `
+          + `(${classInfo.cwe}) is done; audited primitive: ${classInfo.primitive_en || '—'}. `
+          + 'This build does not wire a repair plan for the class, so no patch is written and '
+          + 'dynamic criteria are not_run.'));
+        chat.request = planRequest(chat, locale, t(locale,
+          '下面只展示该类别的审计原语与拒绝路径；本构建没有可执行的该类修复计划，方案均不可选。',
+          'Below are the class primitive and reject path only; this build has no executable '
+          + 'repair plan for the class, so no option is selectable.'));
+        event(chat, 'awaiting_user', chat.request, 'report');
         finish(chat, 'unsupported');
         return;
       }
@@ -325,56 +409,70 @@ export function chatTask({notify = () => {}} = {}) {
         function: finding.function || '?',
         address: finding.address || '?',
         instruction: finding.instruction || '?',
-        cwe: finding.cwe || 'CWE-121',
+        cwe: classInfo.cwe || finding.cwe || 'CWE-121',
+        defect_class: classInfo.defect_class,
+        class_name_zh: classInfo.class_name_zh,
+        class_name_en: classInfo.class_name_en,
+        primitive_zh: classInfo.primitive_zh,
+        primitive_en: classInfo.primitive_en,
+        class_evidence: classInfo.class_evidence,
         counts: {valid: counts.valid ?? 0, poc: counts.poc ?? 0},
       }, 'analyze');
-      try {
-        const g2 = await api('/api/g4/g2');
-        chat.g2 = g2;
-        const audit = g2.audit || {};
-        const selected = audit.selected_plan || {};
-        const runs = audit.runs || [];
-        const schemas = runs.length > 0 && runs.every(run => run.schema_valid);
-        const scores = audit.reviewer_scores || {};
-        event(chat, 'g4_g2', {
-          report_id: audit.report_id || '—',
-          runs: runs.length,
-          schema_valid: schemas,
-          score_m1: scores.m1 ?? null,
-          decision: audit.decision || '—',
-          selected_run: selected.run_index ?? null,
-          plan_id: g2.plan?.plan_id || '—',
-          strategy: g2.plan?.strategy || '—',
-          record_sha256: g2.record_sha256 || null,
-          contract_sha256: g2.contract_sha256 || null,
-        }, 'report');
-      } catch { chat.g2 = null; }
-      try {
-        const audit = await api(`/api/tasks/${chat.jobId}/audit`);
-        chat.audit = audit;
-        // Signed replay stays the default/acceptance path; the mode card and
-        // its replay note make clear that no model is called. Choosing live
-        // audit hides these signed plans and runs the real agent audit.
-        chat.auditMode = audit.audit_mode || 'signed';
-        chat.liveGuest = Boolean(audit.live_guest);
-        chat.guestAvailable = audit.guest_available !== false;
-        emitLiveAudit(chat);
-      } catch { chat.audit = null; }
-      chat.request = {
-        kind: 'repair_plan',
-        request_id: newId(),
-        options: chat.options.map(option => ({
-          id: option.id,
-          title: locale === 'zh-Hans' ? option.title_zh : option.title_en,
-          summary: locale === 'zh-Hans' ? option.summary_zh : option.summary_en,
-          reason: locale === 'zh-Hans' ? (option.reason_zh || option.reason_en)
-            : (option.reason_en || option.reason_zh),
-          feasible: option.feasible,
-        })),
-        note: t(locale,
+      if (templateMode) {
+        // A human-authored template plan is not an AI proposal and was not
+        // audited by G2: never show the signed G2 card or the live-audit card.
+        chat.audit = null;
+        chat.auditMode = 'template';
+        say(chat, t(locale,
+          `已为 ${classInfo.class_name_zh || classInfo.defect_class}（${classInfo.cwe}）生成模板方案：`
+          + '由冻结契约确定性生成，非 AI 提案，也未做 G2 审计；'
+          + '选择后仍需你确认 proceed 决策，动态判据在宿主机为 not_run。',
+          `A template plan for ${classInfo.class_name_en || classInfo.defect_class} `
+          + `(${classInfo.cwe}) was built deterministically from the frozen contract. It is not `
+          + 'an AI proposal and was not audited by G2; selecting it still needs your proceed '
+          + 'decision, and dynamic criteria are not_run on this host.'));
+      } else {
+        try {
+          const g2 = await api('/api/g4/g2');
+          chat.g2 = g2;
+          const audit = g2.audit || {};
+          const selected = audit.selected_plan || {};
+          const runs = audit.runs || [];
+          const schemas = runs.length > 0 && runs.every(run => run.schema_valid);
+          const scores = audit.reviewer_scores || {};
+          event(chat, 'g4_g2', {
+            report_id: audit.report_id || '—',
+            runs: runs.length,
+            schema_valid: schemas,
+            score_m1: scores.m1 ?? null,
+            decision: audit.decision || '—',
+            selected_run: selected.run_index ?? null,
+            plan_id: g2.plan?.plan_id || '—',
+            strategy: g2.plan?.strategy || '—',
+            record_sha256: g2.record_sha256 || null,
+            contract_sha256: g2.contract_sha256 || null,
+          }, 'report');
+        } catch { chat.g2 = null; }
+        try {
+          const audit = await api(`/api/tasks/${chat.jobId}/audit`);
+          chat.audit = audit;
+          // Signed replay stays the default/acceptance path; the mode card and
+          // its replay note make clear that no model is called. Choosing live
+          // audit hides these signed plans and runs the real agent audit.
+          chat.auditMode = audit.audit_mode || 'signed';
+          chat.liveGuest = Boolean(audit.live_guest);
+          chat.guestAvailable = audit.guest_available !== false;
+          emitLiveAudit(chat);
+        } catch { chat.audit = null; }
+      }
+      chat.request = planRequest(chat, locale, templateMode
+        ? t(locale,
+          '模板方案：由冻结契约确定性生成，非 AI 提案，且未做 G2 审计；选择后仍需人工 proceed 决策。',
+          'Template plan: built deterministically from the frozen contract, not an AI proposal, '
+          + 'and not audited by G2; selecting it still requires a human proceed decision.')
+        : t(locale,
           '选择此契约 = 绑定已签 G2 决策；不重跑审计，不重新投票。',
-          'Choosing a contract binds the signed G2 decision; no audit re-run, no new vote.'),
-      };
+          'Choosing a contract binds the signed G2 decision; no audit re-run, no new vote.'));
       event(chat, 'awaiting_user', chat.request, 'report');
       state(chat, 'awaiting_user');
     } catch (error) {
@@ -399,6 +497,8 @@ export function chatTask({notify = () => {}} = {}) {
       selected_plan: audit.selected_plan || null,
       live_guest: Boolean(chat.liveGuest),
       guest_available: chat.guestAvailable !== false,
+      class_supported: audit.class_supported !== false,
+      defect_class: audit.defect_class || null,
       ...extra,
     }, 'audit');
   }
@@ -549,18 +649,28 @@ export function chatTask({notify = () => {}} = {}) {
     }
     const option = chat.options.find(item => item.id === action);
     if (!option || !option.feasible) return;
+    const templatePlan = option.provenance === 'human_template'
+      || chat.auditMode === 'template';
     chat.request = null;
     chat.bound = {id: option.id, title_zh: option.title_zh, title_en: option.title_en,
-      scope_zh: option.scope_zh, scope_en: option.scope_en};
+      scope_zh: option.scope_zh, scope_en: option.scope_en,
+      provenance: templatePlan ? 'human_template' : null};
     event(chat, 'user_response', {request_id: requestId, decision: action}, 'report');
     state(chat, 'running');
     chat.started = Date.now();
     event(chat, 'thinking', {phase: 'started'}, 'repair');
-    say(chat, t(chat.locale,
-      `已绑定已签 G2 决策：${option.title_zh || option.title_en}。不重跑审计，不重新投票；`
-      + '下面启动按该决策修复。',
-      `Bound the signed G2 decision: ${option.title_en || option.title_zh}. The audit is not `
-      + 're-run and no new vote is taken; starting the repair under that decision.'));
+    say(chat, templatePlan
+      ? t(chat.locale,
+        `已绑定人工模板方案：${option.title_zh || option.title_en}。`
+        + '该方案由冻结契约生成、非 AI 提案、未做 G2 审计；下面按你的 proceed 决策启动修复与验证。',
+        `Bound the human-authored template plan: ${option.title_en || option.title_zh}. `
+        + 'It was built from the frozen contract, is not an AI proposal and was not audited by '
+        + 'G2; starting repair and verification under your proceed decision.')
+      : t(chat.locale,
+        `已绑定已签 G2 决策：${option.title_zh || option.title_en}。不重跑审计，不重新投票；`
+        + '下面启动按该决策修复。',
+        `Bound the signed G2 decision: ${option.title_en || option.title_zh}. The audit is not `
+        + 're-run and no new vote is taken; starting the repair under that decision.'));
     try {
       const selected = await api(`/api/tasks/${chat.jobId}/g4/select`, {
         method: 'POST', body: {option_id: action},
@@ -568,9 +678,13 @@ export function chatTask({notify = () => {}} = {}) {
       chat.task = selected.task;
       announceTask(chat.jobId);
       const digest = selected.task.review_binding_digest;
+      const selectedPlan = selected.task.selected_plan || {};
+      const approveBody = {expected_review_binding_digest: digest, reviewer_label: 'M2-G4'};
+      if (selectedPlan.canonical_sha256) {
+        approveBody.expected_plan_sha256 = selectedPlan.canonical_sha256;
+      }
       await api(`/api/tasks/${chat.jobId}/approve`, {
-        method: 'POST',
-        body: {expected_review_binding_digest: digest, reviewer_label: 'M2-G4'},
+        method: 'POST', body: approveBody,
       });
       await api(`/api/tasks/${chat.jobId}/decision`, {
         method: 'POST', body: {request_id: 'g4-plan', decision: 'proceed'},
@@ -617,6 +731,7 @@ export function chatTask({notify = () => {}} = {}) {
           steps: payload.steps || [],
           revision: payload.revision ?? null,
           execution: chat.runEnd?.execution ?? null,
+          plan_origin: chat.auditMode === 'template' ? 'human_template' : null,
         }, 'report');
       }
       else if (record.type === 'audit_runs') chat.auditRuns = payload;
@@ -651,6 +766,7 @@ export function chatTask({notify = () => {}} = {}) {
       steps: chat.plan?.steps || [],
       revision: chat.plan?.revision ?? null,
       execution: chat.runEnd?.execution ?? null,
+      plan_origin: chat.auditMode === 'template' ? 'human_template' : null,
     }, 'report');
     sendDownloads(chat, chat.jobId, artifacts, chat.locale, word, verdict);
     const execution = chat.runEnd?.execution === 'completed' ? 'completed'
@@ -673,6 +789,7 @@ export function chatTask({notify = () => {}} = {}) {
     event(chat, 'g4_downloads', {
       id: 'g4-downloads-' + taskId,
       verdict_word: verdictWord || null,
+      plan_origin: chat.auditMode === 'template' ? 'human_template' : null,
       verdict_reason: (verdictPayload?.limitations || []).find(line =>
         /fail|not_run|missing|unavailable/i.test(String(line))) || null,
       failed_criteria: (verdictPayload?.criteria || []).filter(item =>
@@ -706,6 +823,11 @@ export function chatTask({notify = () => {}} = {}) {
     } catch { /* the run may already be terminal */ }
   }
 
+  async function loadFixtures() {
+    const data = await api('/api/fixtures');
+    return Array.isArray(data.fixtures) ? data.fixtures : [];
+  }
+
   function seed(locale = 'en') {
     const chat = create();
     chat.locale = locale;
@@ -721,7 +843,7 @@ export function chatTask({notify = () => {}} = {}) {
   function deactivate() {}
 
   return {chats, live: true, taskMode: true, create, send, sendFixture, decide, assistantTurn,
-    probeBinary, submitCases,
+    probeBinary, submitCases, loadFixtures,
     startLiveAudit, selectLivePlan, startLivePlan, setLiveMode, setLiveGuest,
     start: async () => {}, stop, seed, activate, deactivate};
 }

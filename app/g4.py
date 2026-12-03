@@ -19,15 +19,15 @@ import time
 from pathlib import Path
 from typing import Any
 
+from app import classes, tasks, template_plan
 from app import fixture as fixture_snapshot_module
-from app import tasks
 
 ROOT = Path(__file__).resolve().parent.parent
 UPLOAD_ROOT = ROOT / "var" / "uploads"
 ARTIFACT_ROOT = ROOT / "var" / "artifacts"
 TASK_ROOT = ROOT / "var" / "tasks"
 
-FROZEN_FIXTURE_ID = "stack-overflow-01"
+FROZEN_FIXTURE_ID = classes.DEFAULT_FIXTURE_ID
 FROZEN_BINARY_SHA = "705ab9290094218af7164fb6415cde14bd800b040d52f3fc1e9d1b766b3d9c26"
 FROZEN_PLAN = "docs/audit/fix-plan-v1.json"
 G2_AUDIT = "docs/audit/2026-11-21-audit-01.json"
@@ -154,18 +154,36 @@ def _decode_binary(raw: Any, name: Any) -> tuple[bytes, str]:
     return data, _safe_name(name, "uploaded.elf")
 
 
-def analyze_binary(binary: Path, out_dir: Path) -> dict[str, Any]:
-    """Run the deterministic analysis CLI in a child process (no import here)."""
+def analyze_binary(
+    binary: Path, out_dir: Path, *, fixture_dir: Path | None = None
+) -> dict[str, Any]:
+    """Run the deterministic analysis CLI in a child process (no import here).
+
+    A schema-2 registry fixture is analyzed from its frozen fixture directory
+    (``--fixture-dir``), which is how the class-aware analyzer receives its
+    manifest and contract.  The legacy path keeps its exact ``--elf`` command.
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
-    command = [
-        sys.executable,
-        "-m",
-        "pipeline.analyze",
-        "--elf",
-        str(binary),
-        "--out-dir",
-        str(out_dir),
-    ]
+    if fixture_dir is None:
+        command = [
+            sys.executable,
+            "-m",
+            "pipeline.analyze",
+            "--elf",
+            str(binary),
+            "--out-dir",
+            str(out_dir),
+        ]
+    else:
+        command = [
+            sys.executable,
+            "-m",
+            "pipeline.analyze",
+            "--fixture-dir",
+            str(fixture_dir),
+            "--out-dir",
+            str(out_dir),
+        ]
     try:
         result = subprocess.run(
             command, cwd=ROOT, capture_output=True, timeout=ANALYSIS_TIMEOUT_S, check=False
@@ -221,6 +239,13 @@ def _analysis_detail(stderr: str) -> str:
         line = line.strip()
         if not line or line.startswith("File ") or line.startswith("^"):
             continue
+        if line.startswith("{"):
+            try:
+                payload = json.loads(line)
+            except json.JSONDecodeError:
+                payload = None
+            if isinstance(payload, dict) and isinstance(payload.get("error"), str):
+                return payload["error"][:200]
         if line.startswith(("ValueError:", "RuntimeError:", "KeyError:", "AssertionError:")):
             line = line.split(":", 1)[1].strip()
         return line[:200]
@@ -274,8 +299,37 @@ def g2_payload() -> dict[str, Any]:
     }
 
 
-def build_plans(finding: dict[str, Any], supported: bool) -> list[dict[str, Any]]:
-    """Derive the selectable repair contracts from the deterministic finding."""
+def build_plans(
+    finding: dict[str, Any],
+    supported: bool,
+    *,
+    defect_class: str = classes.DEFAULT_DEFECT_CLASS,
+    parameters: dict[str, Any] | None = None,
+    literal_format: str | None = None,
+    fixture_in_scope: bool = False,
+    template_plan_path: str | None = None,
+) -> list[dict[str, Any]]:
+    """Class-aware repair contracts; the signed stack fixture keeps its copy.
+
+    ``template_plan_path`` is set only for a schema-2 frozen fixture whose
+    deterministic human-authored plan was written; it makes the first card
+    feasible with an explicit template provenance (never an AI or G2 claim).
+    """
+    if defect_class == classes.STACK_CLASS:
+        return _legacy_plans(finding, supported)
+    return _class_plans(
+        finding,
+        supported,
+        defect_class=defect_class,
+        parameters=parameters,
+        literal_format=literal_format,
+        fixture_in_scope=fixture_in_scope,
+        template_plan_path=template_plan_path,
+    )
+
+
+def _legacy_plans(finding: dict[str, Any], supported: bool) -> list[dict[str, Any]]:
+    """The signed stack-overflow plan copy (frozen; do not reword)."""
     function = str(finding.get("function") or "target")
     address = str(finding.get("address") or "?")
     instruction = str(finding.get("instruction") or "the vulnerable call")
@@ -382,33 +436,352 @@ def build_plans(finding: dict[str, Any], supported: bool) -> list[dict[str, Any]
     ]
 
 
-def probe_binary(*, binary_name: Any, binary_base64: Any) -> dict[str, Any]:
+def _fixture_dir(fixture_id: str) -> Path:
+    return ROOT / "fixtures" / fixture_id
+
+
+def registry_fixture_for_sha(binary_sha: str) -> dict[str, Any] | None:
+    """The registry fixture whose frozen binary hash equals this upload, if any.
+
+    Class identity always comes from the frozen manifest/contract metadata,
+    never from the uploaded bytes alone.
+    """
+    for entry in classes.entries():
+        manifest_path = _fixture_dir(entry["fixture_id"]) / "fixture-manifest.json"
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        binary = manifest.get("binary") if isinstance(manifest, dict) else None
+        if isinstance(binary, dict) and binary.get("sha256") == binary_sha:
+            return {**entry, "manifest": manifest}
+    return None
+
+
+def _fixture_class_parameters(fixture_id: str) -> tuple[dict[str, Any], str | None]:
+    """Frozen parameters and literal format of a registry fixture (class metadata)."""
+    root = _fixture_dir(fixture_id)
+    parameters: dict[str, Any] = {}
+    literal_format: str | None = None
+    try:
+        contract = json.loads((root / "contract.json").read_text(encoding="utf-8"))
+        stated = contract.get("stated_criteria") if isinstance(contract, dict) else None
+        if isinstance(stated, dict) and isinstance(stated.get("parameters"), dict):
+            parameters = stated["parameters"]
+    except (OSError, ValueError):
+        pass
+    try:
+        manifest = json.loads((root / "fixture-manifest.json").read_text(encoding="utf-8"))
+        repair = manifest.get("repair") if isinstance(manifest, dict) else None
+        if isinstance(repair, dict) and isinstance(repair.get("literal_format"), str):
+            literal_format = repair["literal_format"]
+    except (OSError, ValueError):
+        pass
+    return parameters, literal_format
+
+
+def _template_plan_for_match(
+    match: dict[str, Any] | None,
+    finding: dict[str, Any],
+    binary_sha: str,
+) -> str | None:
+    """Write the deterministic template plan for a frozen schema-2 fixture.
+
+    Returns the repo-relative plan path, or ``None`` when the frozen metadata
+    cannot honestly produce one (the plan cards then stay infeasible).  This is
+    the G2 ``change_scope`` fallback: a human-authored patch, labelled as such.
+    """
+    if match is None:
+        return None
+    manifest = match.get("manifest")
+    if not isinstance(manifest, dict) or manifest.get("schema_version") != 2:
+        return None
+    fixture_id = str(match["fixture_id"])
+    root = _fixture_dir(fixture_id)
+    try:
+        contract_bytes = (root / "contract.json").read_bytes()
+        contract = json.loads(contract_bytes)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(contract, dict) or contract.get("schema_version") != 2:
+        return None
+    if contract.get("fixture_id") != fixture_id or manifest.get("fixture_id") != fixture_id:
+        return None
+    binary = manifest.get("binary") if isinstance(manifest.get("binary"), dict) else {}
+    if contract.get("binary_sha256") != binary_sha or binary.get("sha256") != binary_sha:
+        return None
+    if contract.get("defect_class") != match.get("defect_class"):
+        return None
+    if contract.get("cwe") != match.get("cwe"):
+        return None
+    finding_cwe = finding.get("cwe")
+    if isinstance(finding_cwe, str) and finding_cwe != contract.get("cwe"):
+        return None
+    repair_raw = manifest.get("repair")
+    repair = repair_raw if isinstance(repair_raw, dict) else {}
+    primitive = repair.get("default_primitive")
+    allowed_raw = contract.get("allowed_edits")
+    allowed = allowed_raw.get("primitives") if isinstance(allowed_raw, dict) else None
+    allowed = allowed if isinstance(allowed, list) else []
+    if (
+        not isinstance(primitive, str)
+        or primitive not in allowed
+        or primitive not in (repair.get("primitives") or [])
+        or classes.supported_classes().get(match.get("defect_class")) != primitive
+    ):
+        return None
+    try:
+        plan = template_plan.build_template_plan(
+            fixture_id=fixture_id,
+            defect_class=str(match["defect_class"]),
+            cwe=str(match["cwe"]),
+            contract=contract,
+            manifest=manifest,
+            finding=finding,
+            contract_bytes=contract_bytes,
+        )
+        relative = template_plan.plan_relative_path(
+            fixture_id, _sha256_bytes(contract_bytes)
+        )
+        template_plan.write_plan(plan, relative)
+    except (OSError, TypeError, ValueError):
+        return None
+    return relative
+
+
+def _validate_declared_class(declared_class: Any, match: dict[str, Any] | None) -> str | None:
+    """Honest intake for an optional declared class: supported or refused."""
+    if declared_class in (None, ""):
+        return None
+    if not isinstance(declared_class, str):
+        raise G4Error(422, "invalid_declared_class")
+    declared = declared_class.strip()
+    supported = classes.supported_classes()
+    if declared not in supported:
+        raise G4Error(
+            422,
+            "unsupported_class",
+            declared_class=declared,
+            supported=sorted(supported),
+        )
+    if match is not None and match["defect_class"] != declared:
+        raise G4Error(
+            422,
+            "class_mismatch",
+            declared_class=declared,
+            fixture_id=match["fixture_id"],
+            defect_class=match["defect_class"],
+        )
+    return declared
+
+
+def class_identity(defect_class: str) -> dict[str, Any]:
+    """Display identity of one class, shared by the probe, task and plan payloads."""
+    info = classes.class_info(defect_class)
+    primitive = str(info["primitive"])
+    names = classes.primitive_info(primitive)
+    return {
+        "defect_class": defect_class,
+        "cwe": info["cwe"],
+        "class_name_zh": info["name_zh"],
+        "class_name_en": info["name_en"],
+        "evidence_zh": info["evidence_zh"],
+        "primitive": primitive,
+        "primitive_zh": names["name_zh"],
+        "primitive_en": names["name_en"],
+        "budget": classes.class_budget(defect_class),
+    }
+
+
+def _class_plans(
+    finding: dict[str, Any],
+    supported: bool,
+    *,
+    defect_class: str,
+    parameters: dict[str, Any] | None,
+    literal_format: str | None,
+    fixture_in_scope: bool,
+    template_plan_path: str | None = None,
+) -> list[dict[str, Any]]:
+    """Plan cards for a non-stack class: audited primitive, parameters, reject path."""
+    identity = class_identity(defect_class)
+    function = str(finding.get("function") or "target")
+    address = str(finding.get("address") or "?")
+    instruction = str(finding.get("instruction") or "the vulnerable call")
+    evidence = [str(item) for item in (finding.get("evidence") or [])][:3]
+    class_evidence = [
+        row for row in (finding.get("class_evidence") or []) if isinstance(row, dict)
+    ]
+    facts = {
+        **identity,
+        "function": function,
+        "address": address,
+        "instruction": instruction,
+        "parameters": dict(parameters or {}),
+        "literal_format": literal_format,
+        "class_evidence": class_evidence,
+        "evidence": evidence,
+        "fixture_in_scope": bool(fixture_in_scope),
+    }
+    copy = classes.plan_card(
+        defect_class,
+        function=function,
+        address=address,
+        instruction=instruction,
+        parameters=parameters,
+        literal_format=literal_format,
+    )
+    names = classes.primitive_info(identity["primitive"])
+    if fixture_in_scope and not supported:
+        reason_code = "class_plan_not_wired"
+        reason_zh = (
+            f"已识别{identity['class_name_zh']}与审计原语{identity['primitive_zh']}"
+            f"（静态证书：{names['certificate_zh']}），但本构建尚未接线该类别的修复计划生成；"
+            "因此不写入补丁，动态判据为 not_run。"
+        )
+        reason_en = (
+            f"The {identity['class_name_en']} class and its audited primitive "
+            f"{identity['primitive_en']} are identified (static certificate: "
+            f"{names['certificate_en']}), but this build does not wire a repair plan for the "
+            "class yet; no patch is written and dynamic criteria are not_run."
+        )
+    else:
+        reason_code = "unsupported_binary_scope"
+        reason_zh = (
+            f"当前构建只对注册表中已冻结的 fixture 签名应用修复；该二进制只完成"
+            f"{identity['class_name_zh']}的只读分析，不写入补丁。"
+        )
+        reason_en = (
+            f"This build applies signed repairs only to frozen registry fixtures; the binary "
+            f"is analyzed read-only for {identity['class_name_en']} and no patch is written."
+        )
+    template = template_plan_path is not None
+    first_card: dict[str, Any] = {
+        "id": f"{identity['primitive']}_site_guard",
+        "strategy": identity["primitive"],
+        **copy["a"],
+        "feasible": template,
+        "reason_code": None if template else reason_code,
+        "reason_zh": None if template else reason_zh,
+        "reason_en": None if template else reason_en,
+        "plan_path": template_plan_path,
+        "provenance": template_plan.ORIGIN if template else None,
+        "provenance_zh": template_plan.PROVENANCE_ZH if template else None,
+        "provenance_en": template_plan.PROVENANCE_EN if template else None,
+        "facts": facts,
+    }
+    if template:
+        # The card itself must say what the plan is (and is not): a human-authored
+        # template built from the frozen contract, never an AI proposal or a G2 pass.
+        first_card["title_zh"] = f"{copy['a']['title_zh']} · 模板方案"
+        first_card["title_en"] = f"{copy['a']['title_en']} · template plan"
+        first_card["summary_zh"] = f"{template_plan.PROVENANCE_ZH}：{copy['a']['summary_zh']}"
+        first_card["summary_en"] = f"{template_plan.PROVENANCE_EN}: {copy['a']['summary_en']}"
+    return [
+        first_card,
+        {
+            "id": "inline_check",
+            "strategy": "inline_check",
+            **copy["inline"],
+            "feasible": False,
+            "reason_code": "insufficient_code_space",
+            "reason_zh": "调用点空间不足，需重排代码，超出允许的可编辑范围。",
+            "reason_en": "No spare bytes at the call site; rewiring exceeds the edit budget.",
+            "plan_path": None,
+            "facts": facts,
+        },
+        {
+            "id": "entry_reject",
+            "strategy": "entry_reject",
+            **copy["entry"],
+            "feasible": False,
+            "reason_code": "behaviour_change_risk",
+            "reason_zh": "会改变合法输入行为，可能引入回归，不能作为本契约的修复方案。",
+            "reason_en": "Changes valid-input behaviour and risks regressions; not applicable "
+            "to this contract.",
+            "plan_path": None,
+            "facts": facts,
+        },
+    ]
+
+
+def _analysis_for_upload(
+    binary_path: Path, out_dir: Path, match: dict[str, Any] | None
+) -> dict[str, Any]:
+    """Analyze an upload; a schema-2 registry fixture is analyzed from its fixture dir."""
+    if match is not None and match.get("manifest", {}).get("schema_version") == 2:
+        return analyze_binary(binary_path, out_dir, fixture_dir=_fixture_dir(match["fixture_id"]))
+    return analyze_binary(binary_path, out_dir)
+
+
+def _empty_finding(detail: str | None) -> dict[str, Any]:
+    return {
+        "status": "no_supported_finding",
+        "function": None,
+        "address": None,
+        "instruction": None,
+        "cwe": None,
+        "evidence": [detail or "no_supported_finding"],
+        "frame": None,
+        "buffer_bytes": None,
+    }
+
+
+def _class_for_upload(
+    declared_class: str | None, match: dict[str, Any] | None, finding: dict[str, Any]
+) -> str | None:
+    """Class identity from frozen metadata or an explicit declaration, never the hash.
+
+    An unknown binary without a declared class and without an analyzer CWE stays
+    class-less: the console must not invent a class for it.
+    """
+    if declared_class:
+        return declared_class
+    if match is not None:
+        return str(match["defect_class"])
+    return classes.class_for_cwe(finding.get("cwe"))
+
+
+def probe_binary(
+    *, binary_name: Any, binary_base64: Any, declared_class: Any = None
+) -> dict[str, Any]:
     """Analyze one uploaded ELF without creating a task or asking for cases yet."""
     data, name = _decode_binary(binary_base64, binary_name)
     binary_sha = _sha256_bytes(data)
+    match = registry_fixture_for_sha(binary_sha)
+    declared = _validate_declared_class(declared_class, match)
     with tempfile.TemporaryDirectory(prefix="g4-probe-") as temporary:
         root = Path(temporary)
         binary_path = root / "binary.elf"
         binary_path.write_bytes(data)
-        analysis = analyze_binary(binary_path, root / "analysis")
+        analysis = _analysis_for_upload(binary_path, root / "analysis", match)
     finding = analysis.get("finding")
     if not isinstance(finding, dict):
-        finding = {
-            "status": "no_supported_finding",
-            "function": None,
-            "address": None,
-            "instruction": None,
-            "cwe": None,
-            "evidence": [analysis.get("unsupported_detail") or "no_supported_finding"],
-            "frame": None,
-            "buffer_bytes": None,
-        }
+        finding = _empty_finding(analysis.get("unsupported_detail"))
     analysis_status = analysis.get("analysis_status") or "ok"
-    supported = binary_sha == FROZEN_BINARY_SHA and analysis_status == "ok"
+    defect_class = _class_for_upload(declared, match, finding)
+    identity = class_identity(defect_class) if defect_class else {}
+    supported = bool(
+        match is not None
+        and match.get("manifest", {}).get("schema_version") == 1
+        and analysis_status == "ok"
+    )
+    fixture_in_scope = bool(match is not None and analysis_status == "ok")
+    template_ready = bool(
+        match is not None
+        and match.get("manifest", {}).get("schema_version") == 2
+        and analysis_status == "ok"
+        and defect_class in classes.supported_classes()
+    )
     return {
         "binary_name": name,
         "binary_sha256": binary_sha,
         "supported": supported,
+        "fixture_in_scope": fixture_in_scope,
+        "fixture_id": match["fixture_id"] if match is not None else None,
+        "defect_class": defect_class,
+        "plan_mode": "template" if template_ready else None,
+        **identity,
         "analysis_status": analysis_status,
         "finding": finding,
         "finding_sha256": analysis.get("finding_sha256"),
@@ -419,13 +792,20 @@ def probe_binary(*, binary_name: Any, binary_base64: Any) -> dict[str, Any]:
 
 
 def create_task(
-    *, binary_name: Any, binary_base64: Any, case_files: Any, defect: Any = ""
+    *,
+    binary_name: Any,
+    binary_base64: Any,
+    case_files: Any,
+    defect: Any = "",
+    declared_class: Any = None,
 ) -> dict[str, Any]:
     """Store the uploads, analyze the ELF, and persist the task with its contracts."""
     data, name = _decode_binary(binary_base64, binary_name)
     files = _decode_files(case_files)
     cases = _collect_cases(files, str(defect or ""))
     binary_sha = _sha256_bytes(data)
+    match = registry_fixture_for_sha(binary_sha)
+    declared = _validate_declared_class(declared_class, match)
     task_id = "tsk_" + hashlib.sha256((binary_sha + str(time.time())).encode()).hexdigest()[:24]
     upload_dir = UPLOAD_ROOT / task_id
     upload_dir.mkdir(parents=True, exist_ok=True)
@@ -433,28 +813,46 @@ def create_task(
     binary_path.write_bytes(data)
     cases_path = upload_dir / "cases.json"
     cases_path.write_text(json.dumps(cases, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    analysis = analyze_binary(binary_path, upload_dir / "analysis")
+    analysis = _analysis_for_upload(binary_path, upload_dir / "analysis", match)
     analysis_status = analysis.get("analysis_status") or "ok"
     finding = analysis.get("finding")
     if not isinstance(finding, dict):
-        finding = {
-            "status": "no_supported_finding",
-            "function": None,
-            "address": None,
-            "instruction": None,
-            "cwe": None,
-            "evidence": [analysis.get("unsupported_detail") or "no_supported_finding"],
-            "frame": None,
-            "buffer_bytes": None,
-        }
-    supported = binary_sha == FROZEN_BINARY_SHA and analysis_status == "ok"
-    plans = build_plans(finding, supported)
+        finding = _empty_finding(analysis.get("unsupported_detail"))
+    defect_class = _class_for_upload(declared, match, finding)
+    identity = class_identity(defect_class) if defect_class else {}
+    parameters: dict[str, Any] = {}
+    literal_format: str | None = None
+    if match is not None:
+        parameters, literal_format = _fixture_class_parameters(match["fixture_id"])
+    fixture_in_scope = bool(match is not None and analysis_status == "ok")
+    # The signed schema-1 fixture keeps its signed plan.  A frozen schema-2
+    # fixture gets the deterministic human-authored template plan instead; that
+    # is the G2 change_scope fallback and is labelled as a template everywhere.
+    signed_supported = bool(
+        match is not None
+        and match.get("manifest", {}).get("schema_version") == 1
+        and analysis_status == "ok"
+    )
+    template_plan_path = (
+        _template_plan_for_match(match, finding, binary_sha) if fixture_in_scope else None
+    )
+    supported = signed_supported or template_plan_path is not None
+    plans = build_plans(
+        finding,
+        signed_supported,
+        defect_class=defect_class or classes.STACK_CLASS,
+        parameters=parameters,
+        literal_format=literal_format,
+        fixture_in_scope=fixture_in_scope,
+        template_plan_path=template_plan_path,
+    )
 
-    if supported:
-        frozen = fixture_snapshot_module.snapshot()
+    if signed_supported:
+        frozen = fixture_snapshot_module.snapshot(match["fixture_id"])
         task: dict[str, Any] = {
             "id": task_id,
-            "fixture_id": FROZEN_FIXTURE_ID,
+            "fixture_id": match["fixture_id"],
+            "defect_class": defect_class,
             "phase": "plans_ready",
             "demo": False,
             "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -477,6 +875,10 @@ def create_task(
             "plan": None,
             "g4": {
                 "supported": True,
+                "fixture_in_scope": True,
+                "fixture_id": match["fixture_id"],
+                "defect_class": defect_class,
+                **identity,
                 "binary_name": name,
                 "binary_sha256": binary_sha,
                 "cases": {key: cases[key] for key in ("counts", "defect", "files")},
@@ -498,10 +900,59 @@ def create_task(
             (artifact_dir / "observations-candidate.json").write_bytes(
                 observations_src.read_bytes()
             )
+    elif match is not None and fixture_in_scope:
+        # A registry schema-2 fixture: the contract/corpus/binding are real and the
+        # class is known.  When the deterministic template plan was written the
+        # first card is feasible and the task is runnable; otherwise every card
+        # stays infeasible with an honest class_plan_not_wired reason.
+        frozen = fixture_snapshot_module.snapshot(match["fixture_id"])
+        template_mode = template_plan_path is not None
+        task = {
+            "id": task_id,
+            "fixture_id": match["fixture_id"],
+            "defect_class": defect_class,
+            "phase": "plans_ready",
+            "demo": False,
+            "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "contract": frozen["contract"],
+            "contract_revision": frozen["contract_revision"],
+            "contract_sha256": frozen["contract_sha256"],
+            "corpus": frozen["corpus"],
+            "binary": frozen["binary"],
+            "review_binding_digest": frozen["review_binding_digest"],
+            "approval": {"approved": False},
+            "audit_mode": "template" if template_mode else "signed",
+            "live_guest": False,
+            "live_audit": {"status": "idle", "model": "deepseek-v4-pro", "started_at": None,
+                           "finished_at": None, "error": None, "runs": []},
+            "selected_plan": None,
+            "execution": {"run_id": None, "status": "idle", "terminal": False, "reason_code": None},
+            "idempotency": {},
+            "plan": None,
+            "g4": {
+                "supported": template_mode,
+                "plan_mode": "template" if template_mode else "unavailable",
+                "fixture_in_scope": True,
+                "fixture_id": match["fixture_id"],
+                "defect_class": defect_class,
+                **identity,
+                "binary_name": name,
+                "binary_sha256": binary_sha,
+                "cases": {key: cases[key] for key in ("counts", "defect", "files")},
+                "finding": finding,
+                "finding_sha256": analysis["finding_sha256"],
+                "view_sha256": analysis["view_sha256"],
+                "analysis_status": analysis_status,
+                "unsupported_detail": analysis.get("unsupported_detail"),
+                "options": plans,
+                "selected_option": None,
+            },
+        }
     else:
         task = {
             "id": task_id,
             "fixture_id": f"upload-{binary_sha[:8]}",
+            "defect_class": defect_class,
             "phase": "unsupported",
             "demo": False,
             "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -528,6 +979,10 @@ def create_task(
             "plan": None,
             "g4": {
                 "supported": False,
+                "fixture_in_scope": False,
+                "fixture_id": None,
+                "defect_class": defect_class,
+                **identity,
                 "binary_name": name,
                 "binary_sha256": binary_sha,
                 "cases": {key: cases[key] for key in ("counts", "defect", "files")},
@@ -548,6 +1003,10 @@ def create_task(
         "unsupported_detail": analysis.get("unsupported_detail"),
         "plans": plans,
         "supported": supported,
+        "fixture_in_scope": fixture_in_scope,
+        "fixture_id": match["fixture_id"] if match is not None else None,
+        "defect_class": defect_class,
+        **identity,
     }
 
 
@@ -555,19 +1014,51 @@ def _public_task(task: dict[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in task.items() if key not in {"idempotency"}}
 
 
-def fixture_payload() -> dict[str, Any]:
-    """The frozen demo upload as base64, so the console can run it in one click."""
-    binary = ROOT / "fixtures" / FROZEN_FIXTURE_ID / "vuln.elf"
+def _fixture_case_argvs(fixture_id: str, kind: str) -> list[str]:
+    """argv[0] values of one corpus kind, from the frozen fixture cases."""
+    path = _fixture_dir(fixture_id) / "cases" / "cases.json"
+    try:
+        cases = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    values: list[str] = []
+    for case in cases.get("cases", []) if isinstance(cases, dict) else []:
+        if not isinstance(case, dict) or case.get("kind") != kind:
+            continue
+        argv = case.get("argv") or []
+        values.append(str(argv[0]) if argv else "")
+    return values
+
+
+def fixture_payload(fixture_id: Any = classes.DEFAULT_FIXTURE_ID) -> dict[str, Any]:
+    """The demo upload for one registry fixture as base64 (one click in the console)."""
+    try:
+        entry = classes.entry(str(fixture_id or classes.DEFAULT_FIXTURE_ID))
+    except classes.UnknownFixtureError as error:
+        raise G4Error(404, "fixture_missing", detail=str(fixture_id)) from error
+    fixture_id = entry["fixture_id"]
+    binary = _fixture_dir(fixture_id) / "vuln.elf"
     if not binary.is_file():
-        raise G4Error(404, "fixture_missing", detail=FROZEN_FIXTURE_ID)
+        raise G4Error(404, "fixture_missing", detail=fixture_id)
     data = binary.read_bytes()
-    valid = ["", "A", "hello", "31 characters 0123456789012345"]
-    invalid = ["A" * 64]
+    if entry["manifest_schema"] == 1:
+        # The signed demo keeps its original case files byte for byte.
+        valid = ["", "A", "hello", "31 characters 0123456789012345"]
+        invalid = ["A" * 64]
+    else:
+        valid = _fixture_case_argvs(fixture_id, "valid")
+        invalid = _fixture_case_argvs(fixture_id, "invalid")
     files = [
         {"name": "regression-valid.json", "text": json.dumps({"valid": valid})},
         {"name": "poc-crash.json", "text": json.dumps({"invalid": invalid})},
     ]
     return {
+        "fixture_id": fixture_id,
+        "defect_class": entry["defect_class"],
+        "cwe": entry["cwe"],
+        "class_name_zh": entry["class_name_zh"],
+        "class_name_en": entry["class_name_en"],
+        "evidence_zh": entry["evidence_zh"],
         "binary_name": "vuln.elf",
         "binary_base64": base64.b64encode(data).decode("ascii"),
         "sha256": _sha256_bytes(data),
@@ -587,8 +1078,16 @@ def get_task_g4(task_id: str) -> dict[str, Any]:
     return {
         "task_id": task_id,
         "fixture_id": task.get("fixture_id"),
+        "defect_class": task.get("defect_class"),
+        "class_name_zh": g4.get("class_name_zh"),
+        "class_name_en": g4.get("class_name_en"),
+        "cwe": g4.get("cwe"),
+        "primitive": g4.get("primitive"),
+        "fixture_in_scope": bool(g4.get("fixture_in_scope")),
         "phase": task.get("phase"),
         "supported": bool(g4.get("supported")),
+        "audit_mode": task.get("audit_mode") or "signed",
+        "plan_mode": g4.get("plan_mode") or "signed",
         "binary_name": g4.get("binary_name"),
         "binary_sha256": g4.get("binary_sha256"),
         "cases": g4.get("cases") or {},
@@ -615,6 +1114,28 @@ def select_option(task_id: str, option_id: Any) -> dict[str, Any]:
         )
     if not g4.get("supported"):
         raise G4Error(409, "unsupported_binary_scope")
+    template_mode = g4.get("plan_mode") == "template"
+    if template_mode:
+        # The template plan must exist and parse before it can be approved; the
+        # selection binds its file and canonical hashes for the run and approval.
+        relative = str(option.get("plan_path") or "")
+        path = (ROOT / relative).resolve()
+        if (ROOT / "var" / "plans").resolve() not in path.parents or not path.is_file():
+            raise G4Error(409, "template_plan_missing")
+        try:
+            plan = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            raise G4Error(409, "template_plan_invalid") from error
+        if not isinstance(plan, dict):
+            raise G4Error(409, "template_plan_invalid")
+        selected = {
+            "source": "template",
+            "path": relative,
+            "plan_path": relative,
+            "file_sha256": _sha256_bytes(path.read_bytes()),
+            "canonical_sha256": template_plan.canonical_sha256(plan),
+        }
+        task["selected_plan"] = selected
     g4["selected_option"] = option["id"]
     task["g4"] = g4
     task["phase"] = "plan_selected"

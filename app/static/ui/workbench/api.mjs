@@ -128,6 +128,8 @@ const toArchiveJob = (task, verdict = null) => ({
   demo: Boolean(task.demo),
   phase: archivedPhase(task, verdict),
   defect: task.g4?.binary_name || task.fixture_id || task.id,
+  fixture_id: task.fixture_id || null,
+  defect_class: task.defect_class || task.g4?.defect_class || null,
   created_at: task.created_at,
   execution: task.execution,
   g4: task.g4 || {},

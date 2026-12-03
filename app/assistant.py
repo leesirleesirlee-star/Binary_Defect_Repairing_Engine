@@ -18,6 +18,8 @@ import json
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
+from app import classes
+
 MODE_LLM = "llm"
 MODE_DETERMINISTIC = "deterministic"
 MODE_LLM_NOT_WIRED = "llm (not wired)"
@@ -281,6 +283,23 @@ def _score_list(records: Sequence[Mapping[str, Any]]) -> list[Mapping[str, Any]]
     return []
 
 
+def _class_values(task: Mapping[str, Any]) -> dict[str, Any]:
+    """Persisted class identity of the task, for the context and the fallback."""
+    defect_class = task.get("defect_class")
+    if not isinstance(defect_class, str) or not defect_class:
+        return {}
+    values: dict[str, Any] = {"defect_class": defect_class}
+    try:
+        info = classes.class_info(defect_class)
+    except classes.UnknownClassError:
+        return values
+    values["cwe"] = info["cwe"]
+    values["primitive"] = info["primitive"]
+    values["class_name_zh"] = info["name_zh"]
+    values["class_name_en"] = info["name_en"]
+    return values
+
+
 def _context(task: Mapping[str, Any], records: Sequence[Mapping[str, Any]],
              artifacts: Sequence[Mapping[str, Any]] | None) -> dict[str, Any]:
     """Compact, display-only context handed to the client seam.
@@ -305,6 +324,7 @@ def _context(task: Mapping[str, Any], records: Sequence[Mapping[str, Any]],
                       for item in _artifacts(task, artifacts)
                       if item.get("path") or item.get("display_path")],
     }
+    context.update(_class_values(task))
     values = _corpus_reply_values(corpus) if corpus is not None else None
     if values is not None:
         context["corpus"] = values
@@ -348,6 +368,9 @@ def _fallback(task: Mapping[str, Any], records: Sequence[Mapping[str, Any]], *,
             reply = _text(locale, "frozen", total=values["total"], prefix=values["prefix"])
         else:
             reply = _text(locale, "frozen_plain")
+        note = classes.assistant_note(task.get("defect_class"), _locale(locale))
+        if note:
+            reply = reply + " " + note
         return {"reply": reply, "actions": [_action(locale, "start")]}
     if phase == "decision":
         runs = _score_list(records)

@@ -185,6 +185,7 @@ function approval(item, ctx) {
   const status = item.decision;
   if (p.kind === 'repair_plan') {
     const options = p.options ?? [];
+    const template = options.some(option => option.provenance === 'human_template');
     if (chat.auditMode === 'live') {
       return el('p', {class: 'inline-note'}, t('livePlanFirst'));
     }
@@ -194,11 +195,16 @@ function approval(item, ctx) {
         el('span', {}, t('planChosen') + (chosen ? ' · ' + chosen.title : '')));
     }
     return el('div', {class: 'plan-choices', role: 'group', 'aria-label': t('approval')},
-      el('p', {class: 'inline-note replay-note'}, t('signedReplayPlanNote')),
+      el('p', {class: 'inline-note replay-note'},
+        t(template ? 'templatePlanNote' : 'signedReplayPlanNote')),
       p.note ? el('p', {class: 'inline-note'}, p.note) : null,
       options.map(option => el('div', {class: 'plan-choice'},
         el('strong', {}, option.title),
         el('p', {}, option.summary),
+        option.provenance_text
+          ? el('p', {class: 'inline-note template-plan-note'}, option.provenance_text) : null,
+        option.plan_path
+          ? el('p', {class: 'gen-note mono'}, t('templatePlanPath') + ' ' + option.plan_path) : null,
         option.feasible
           ? control(t('selectPlan'), () => engine.decide(chat, p.request_id, option.id),
             {tone: 'primary'})
@@ -240,6 +246,8 @@ function summary(item, t, chat, engine) {
   const line = result ? t(result) : (p.execution === 'cancelled' ? t('cancelled') : t('noVerdict'));
   return el('article', {class: 'message assistant'}, el('div', {class: 'reply-body'},
     el('strong', {}, line),
+    chat.auditMode === 'template'
+      ? el('p', {class: 'gen-note template-plan-note'}, t('templateRunNote')) : null,
     p.execution === 'failed' && !result ? el('p', {}, t('reason')) : null,
     el('div', {class: 'inline-actions'}, archive, refresh)));
 }
@@ -326,14 +334,29 @@ function genRows(rows) {
     el('div', {class: 'gen-row'}, el('span', {}, name), el('strong', {}, value ?? '—'))));
 }
 
-function genAnalysis(p, t) {
-  return genCard('analysis', 'file', t('analysisTitle'), p.cwe,
-    genRows([
-      [t('analysisFunction'), p.function],
-      [t('analysisAddress'), p.address],
-      [t('analysisInstruction'), p.instruction],
-      [t('analysisCases'), (p.counts?.valid ?? 0) + ' valid · ' + (p.counts?.poc ?? 0) + ' PoC'],
-    ]),
+function classBadge(p, locale) {
+  const name = locale === 'zh-Hans' ? p.class_name_zh : p.class_name_en;
+  return [name, p.cwe].filter(Boolean).join(' · ') || p.cwe || null;
+}
+
+function genAnalysis(p, t, locale) {
+  const evidence = Array.isArray(p.class_evidence) ? p.class_evidence : [];
+  const rows = [
+    [t('analysisFunction'), p.function],
+    [t('analysisAddress'), p.address],
+    [t('analysisInstruction'), p.instruction],
+  ];
+  if (evidence.length) {
+    for (const row of evidence.slice(0, 6)) {
+      if (row && typeof row === 'object' && row.label) {
+        rows.push([String(row.label), String(row.value ?? '—')]);
+      }
+    }
+  }
+  rows.push([t('analysisCases'), (p.counts?.valid ?? 0) + ' valid · ' + (p.counts?.poc ?? 0) + ' PoC']);
+  return genCard('analysis', 'file', t('analysisTitle'), classBadge(p, locale),
+    genRows(rows),
+    evidence.length ? el('p', {class: 'gen-note'}, t('classEvidenceNote')) : null,
     el('p', {class: 'gen-note'}, t('caseScopeNote')));
 }
 
@@ -353,6 +376,8 @@ function genProgress(p, t) {
   const done = steps.filter(step => step.status === 'completed').length;
   return genCard('progress', 'terminal', t('repairRun'),
     p.execution ? t(p.execution) : t('running'),
+    p.plan_origin === 'human_template'
+      ? el('p', {class: 'gen-note template-plan-note'}, t('templateRunNote')) : null,
     el('div', {class: 'gen-progress-meta'}, el('strong', {}, done + ' / ' + steps.length)),
     el('ol', {class: 'gen-steps'}, steps.map(step =>
       el('li', {'data-status': step.status},
@@ -363,8 +388,14 @@ function genProgress(p, t) {
 
 function genOutcome(p, t) {
   const links = [p.candidate, p.manifest, p.verdict_file].filter(Boolean);
+  const template = p.plan_origin === 'human_template';
   const rejected = ['rejected', 'unverified', 'unsupported', 'error'].includes(p.verdict_word);
   const children = [];
+  if (template) {
+    // A template plan is never a G2 audit and never a generic success claim; the
+    // badge stays the verifier's own verdict word.
+    children.push(el('p', {class: 'gen-note template-plan-note'}, t('templateOutcomeNote')));
+  }
   if (p.candidate_sha256) {
     children.push(el('p', {class: 'gen-note mono'},
       'candidate ' + shortSha(p.candidate_sha256)));
@@ -377,7 +408,8 @@ function genOutcome(p, t) {
     el('a', {class: 'gen-download', href: link.href, download: '',
       title: link.sha256 ? 'sha256: ' + link.sha256 : null},
     icon('download', 16), el('span', {}, link.label)))));
-  return genCard('outcome', 'check', rejected ? t('repairNotAccepted') : t('repairComplete'),
+  return genCard('outcome', 'check',
+    template ? t('templateOutcomeTitle') : (rejected ? t('repairNotAccepted') : t('repairComplete')),
     p.verdict_word || t('noVerdict'), ...children);
 }
 
@@ -450,20 +482,24 @@ function showAttachment(chat, id, t) {
 }
 
 function genLiveAudit(p, ctx, t) {
-  const {engine, chat} = ctx;
+  const {engine, chat, locale} = ctx;
   const audit = p.live_audit || {status: 'idle', runs: []};
   const mode = p.mode || 'signed';
   const selected = p.selected_plan;
   const runs = audit.runs || [];
   const status = audit.status || 'idle';
+  const classSupported = p.class_supported !== false;
   const statusLabel = t(status === 'idle' ? 'liveAuditIdle' : status === 'running'
     ? 'liveAuditRunning' : status === 'completed' ? 'liveAuditCompleted' : 'liveAuditFailed');
   const tabs = el('div', {class: 'live-mode-tabs'},
     control(t('liveAuditSigned'), () => engine.setLiveMode?.(chat, 'signed'),
       {tone: mode === 'signed' ? 'primary' : ''}),
     control(t('liveAuditLive'), () => engine.startLiveAudit?.(chat),
-      {tone: mode === 'live' ? 'primary' : ''}));
+      {tone: mode === 'live' ? 'primary' : '', disabled: !classSupported}));
   const children = [tabs];
+  if (!classSupported) {
+    children.push(el('p', {class: 'gen-note'}, t('liveClassUnsupported')));
+  }
   if (mode !== 'live') {
     children.push(el('p', {class: 'gen-note'}, t('liveAuditSignedNote')));
     return genCard('live', 'terminal', t('liveAuditTitle'), t('liveAuditSigned'), ...children);
@@ -563,6 +599,14 @@ export function renderItem(item, ctx) {
     case 'g4_live_audit': return genLiveAudit(p, ctx, t);
     case 'binary_ready': {
       const f = p.finding || {};
+      const className = locale === 'zh-Hans' ? p.class_name_zh : p.class_name_en;
+      const primitive = locale === 'zh-Hans' ? p.primitive_zh : p.primitive_en;
+      const templateReady = p.plan_mode === 'template';
+      const classLine = className && p.analysis_status !== 'no_supported_finding'
+        ? t(templateReady ? 'binaryTemplateAnalyzed' : 'binaryClassAnalyzed')
+          .replace('{class}', className).replace('{cwe}', p.cwe || '—')
+          .replace('{primitive}', primitive || '—')
+        : null;
       return el('article', {class: 'message assistant binary-ready'},
         el('div', {class: 'binary-ready-head'}, icon('check', 16),
           el('strong', {}, t('binaryRecognized')),
@@ -570,7 +614,7 @@ export function renderItem(item, ctx) {
         el('p', {class: 'message-body'}, p.supported
           ? t('binarySupported').replace('{function}', f.function || '—')
             .replace('{address}', f.address || '—').replace('{cwe}', f.cwe || '—')
-          : t('binaryUnsupported')),
+          : (classLine || t('binaryUnsupported'))),
         el('code', {class: 'sha-line'}, (p.binary_sha256 || '').slice(0, 24) + '…'));
     }
     case 'case_prompt':
@@ -596,7 +640,7 @@ export function renderItem(item, ctx) {
           (p.actions || []).map(action => el('span', {class: 'assistant-chip',
             'data-kind': action.kind}, assistantActionLabel(action, t)))) : null);
     }
-    case 'g4_analysis': return genAnalysis(p, t);
+    case 'g4_analysis': return genAnalysis(p, t, locale);
     case 'g4_g2': return genG2(p, t);
     case 'g4_progress': return genProgress(p, t);
     case 'g4_downloads': return genOutcome(p, t);

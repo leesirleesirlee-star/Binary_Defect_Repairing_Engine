@@ -24,6 +24,7 @@ export function g4TaskView(ctx) {
     el('div', {class: 'heading'},
       el('div', {class: 'inline'}, el('span', {class: 'stat mono'}, taskId),
         el('span', {class: 'badge'}, t(job.phase)),
+        job.defect_class ? el('span', {class: 'badge'}, job.defect_class) : null,
         outcome ? el('span', {class: 'badge'}, outcome) : null),
       el('h1', {}, job.defect || taskId)),
     el('a', {class: 'button subtle', href: conversation}, icon('chat', 16),
@@ -44,6 +45,8 @@ export function g4TaskView(ctx) {
         text(language, 'New repair', '新建修复'))));
 
   const contractSection = el('section', {class: 'card'}, el('h2', {}, t('contract')),
+    row(text(language, 'Fixture', '示例 fixture'), job.fixture_id || '—'),
+    row(text(language, 'Defect class', '缺陷类别'), job.defect_class || '—'),
     row(text(language, 'Binary', '二进制'), g4.binary_name || '—'),
     row(text(language, 'Analysis status', '分析状态'), g4.analysis_status || '—'),
     row(text(language, 'Finding', '漏洞定位'),

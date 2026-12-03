@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -198,6 +199,9 @@ def run_fixture(
     out = out_root / fixture_id
     analysis_dir = out / "analysis"
     artifacts = out / "artifacts"
+    if out.exists():
+        # The apply CLI refuses to overwrite artifacts; a re-run starts clean.
+        shutil.rmtree(out)
     analysis_dir.mkdir(parents=True, exist_ok=True)
     artifacts.mkdir(parents=True, exist_ok=True)
 

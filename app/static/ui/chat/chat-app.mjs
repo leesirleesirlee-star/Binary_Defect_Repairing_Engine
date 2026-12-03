@@ -6,14 +6,14 @@ import {slideTo} from '../shared/page-slide.mjs?v=20261120au';
 import {getSetting} from '../shared/settings-preferences.mjs?v=20261120au';
 import {bindSettingsFlyout} from '../shared/settings-flyout.mjs?v=20261124b';
 import {getTheme, setTheme} from '../shared/theme.mjs?v=20261120au';
-import {label} from './chat-copy.mjs?v=20261125b';
+import {label} from './chat-copy.mjs?v=20261203a';
 import {chatPreview} from './chat-stream.mjs?v=20261125b';
-import {chatTask} from './chat-task.mjs?v=20261125b';
+import {chatTask} from './chat-task.mjs?v=20261203a';
 import {openLanguage, openModel, openSearch, openSettings} from './chat-dialogs.mjs?v=20261121z';
 import {appMark, paintSidebar, sidebar} from './chat-nav.mjs?v=20261124b';
 import {bindSidebarSpring} from './chat-spring.mjs?v=20261120au';
 import {refreshStepCard} from './chat-steps.mjs?v=20261125b';
-import {control, displayTitle, fileDropZone, renderItem, transcript} from './chat-view.mjs?v=20261125b';
+import {control, displayTitle, fileDropZone, renderItem, transcript} from './chat-view.mjs?v=20261203a';
 import {activityTypes, createExecution, elapsed} from './chat-workspace.mjs?v=20261125b';
 
 const root = document.documentElement;
@@ -42,6 +42,7 @@ let frame = 0;
 let nodes;
 let selectionChanged = false;
 let navStamp;
+let fixtureChoice = 'stack-overflow-01';
 
 const params = new URLSearchParams(location.search);
 
@@ -251,11 +252,26 @@ function mount() {
     {glyph: 'file', tone: 'primary hero-attach'});
   const heroCases = control(t('attachCases'), () => casesInput.click(),
     {glyph: 'file', tone: 'sample hero-cases'});
+  const fixturePicker = el('select', {class: 'fixture-picker',
+    'aria-label': t('fixturePicker'), title: t('fixturePicker'),
+    onchange: () => { fixtureChoice = fixturePicker.value; }},
+  el('option', {value: 'stack-overflow-01'}, t('fixtureDefaultOption')));
+  if (engine.loadFixtures) {
+    engine.loadFixtures().then(list => {
+      if (!fixturePicker.isConnected || !list.length) return;
+      fixturePicker.replaceChildren(...list.map(item => el('option', {value: item.fixture_id},
+        locale === 'zh-Hans' ? item.display_name_zh : item.display_name_en)));
+      fixturePicker.value = list.some(item => item.fixture_id === fixtureChoice)
+        ? fixtureChoice : list[0].fixture_id;
+      fixtureChoice = fixturePicker.value;
+    }).catch(() => { /* the picker keeps the signed fixture when the registry is unreachable */ });
+  }
   const hero = el('section', {class: 'empty-chat'},
     appMark('hero-mark'), el('h2', {}, t('empty')),
     el('div', {class: 'hero-actions'}, heroAttach, heroCases,
+      engine.sendFixture ? fixturePicker : null,
       engine.sendFixture
-        ? control(t('useFixture'), () => engine.sendFixture(selected, locale),
+        ? control(t('useFixture'), () => engine.sendFixture(selected, locale, fixturePicker.value),
           {glyph: 'arrow', tone: 'sample', title: t('fixtureHelp')})
         : control(t('sample'), () => send(t('samplePrompt')), {glyph: 'arrow', tone: 'sample'})),
     fileDropZone({label: t('binaryDrop'), hint: t('binaryDropHint'), accept: '.elf,.bin',

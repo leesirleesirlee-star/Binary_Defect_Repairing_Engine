@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from app import assistant_key, tasks
+from app import assistant_key, classes, tasks
 
 ROOT = Path(__file__).resolve().parent.parent
 AUDIT_ROOT = ROOT / "var" / "audit"
@@ -56,6 +56,19 @@ def _audit_dir(task_id: str) -> Path:
 def empty_state() -> dict[str, Any]:
     return {"status": "idle", "model": MODEL, "started_at": None, "finished_at": None,
             "error": None, "runs": []}
+
+
+def supports_task(task: dict[str, Any]) -> bool:
+    """Live audit is wired to the signed schema-1 fixture only (class boundary).
+
+    The class identity must come from frozen metadata, so an unknown fixture id or
+    a schema-2 class is refused instead of replaying the stack fixture's record.
+    """
+    fixture_id = task.get("fixture_id")
+    try:
+        return classes.entry(fixture_id)["manifest_schema"] == 1
+    except classes.UnknownFixtureError:
+        return False
 
 
 def state(task_id: str) -> dict[str, Any]:
@@ -397,6 +410,8 @@ def start(task_id: str, *, rerun: bool = False) -> dict[str, Any]:
     g4 = task.get("g4") or {}
     if not g4.get("supported"):
         raise LiveAuditError(409, "audit_unsupported")
+    if not supports_task(task):
+        raise LiveAuditError(409, "audit_unsupported", detail="class_not_wired")
     live = state(task_id)
     if live.get("status") == "running":
         with _LOCK:
