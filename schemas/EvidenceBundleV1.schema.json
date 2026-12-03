@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EvidenceBundleV1",
+  "description": "Downloadable evidence index for one console run, written to var/artifacts/<task>/export/bundle-manifest.json. It binds the task, the frozen contract and original binary, the final VerdictV1 word and hashes, and every exported artifact by SHA-256. It is an index, not a second verdict: it never recomputes or upgrades a result, and it carries no source text, no key and no provider diagnostics.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "bundle_kind",
+    "task_id",
+    "fixture_id",
+    "verdict",
+    "verdict_sha256",
+    "original_sha256",
+    "contract_sha256",
+    "artifacts",
+    "limitations",
+    "generated_by",
+    "generated_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "bundle_kind": {
+      "const": "EvidenceBundleV1"
+    },
+    "task_id": {
+      "type": "string",
+      "pattern": "^tsk_[a-f0-9]{24}$"
+    },
+    "fixture_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "verdict": {
+      "enum": [
+        "verified_against_stated_criteria",
+        "rejected",
+        "unverified",
+        "unsupported",
+        "error",
+        "not_run"
+      ]
+    },
+    "verdict_sha256": {
+      "description": "Byte-exact SHA-256 of the exported VerdictV1 file.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "verdict_canonical_sha256": {
+      "description": "Reproducible VerdictV1 identity (produced_at excluded); the value the report and gate records cite.",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "original_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "candidate_sha256": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "contract_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "audit": {
+      "description": "The signed G2 audit reference, when the assembler has it.",
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "report_id",
+            "decision"
+          ],
+          "properties": {
+            "report_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "decision": {
+              "enum": [
+                "proceed",
+                "iterate",
+                "change_scope"
+              ]
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "manifest": {
+      "description": "The EditManifestV1 identity, when a patch manifest was exported.",
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path",
+            "sha256"
+          ],
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "sha256",
+          "bytes"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "generated_by": {
+      "type": "string",
+      "minLength": 1
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

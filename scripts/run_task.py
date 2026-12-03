@@ -698,9 +698,10 @@ def _stage_verify(
 
 
 def _stage_export(
-    journal: Journal, plan: Plan, task: dict[str, Any], artifacts: Path
+    journal: Journal, plan: Plan, task: dict[str, Any], artifacts: Path,
+    canonical_verdict_sha256: str | None = None,
 ) -> StageOutcome:
-    """Write the run's evidence-bundle manifest; never recomputes the verdict."""
+    """Write the run's EvidenceBundleV1 manifest; never recomputes the verdict."""
     plan.update("export", "in_progress")
     verdict_path = artifacts / _VERDICT_FILE
     if not verdict_path.is_file():
@@ -728,16 +729,34 @@ def _stage_export(
             files.append(
                 {"name": name, "sha256": _sha256_file(path), "bytes": path.stat().st_size}
             )
+    manifest_identity = None
+    manifest_file = artifacts / "edit-manifest.json"
+    if manifest_file.is_file():
+        manifest_identity = {
+            "path": "edit-manifest.json",
+            "sha256": _sha256_file(manifest_file),
+        }
     manifest_path = artifacts / "export" / "bundle-manifest.json"
     _write_json(
         manifest_path,
         {
             "schema_version": 1,
+            "bundle_kind": "EvidenceBundleV1",
             "task_id": str(task["id"]),
             "fixture_id": str(task["fixture_id"]),
             "verdict": verdict.get("verdict"),
             "verdict_sha256": _sha256_file(verdict_path),
+            "verdict_canonical_sha256": canonical_verdict_sha256,
+            "original_sha256": (task.get("binary") or {}).get("sha256"),
+            "candidate_sha256": verdict.get("candidate_sha256"),
+            "contract_sha256": task.get("contract_sha256"),
+            "manifest": manifest_identity,
             "artifacts": files,
+            "limitations": [
+                "verified_against_stated_criteria is scoped to the frozen contract and "
+                "case set; it is not a proof of whole-program correctness or security."
+            ],
+            "generated_by": "scripts.run_task",
             "generated_at": _now(),
         },
     )
@@ -843,7 +862,7 @@ def run_task(task_id: str, *, var_root: Path, repo_root: Path) -> dict[str, Any]
                     else:
                         reason_code = repair.reason
                     if reason_code is None:
-                        export = _stage_export(journal, plan, task, artifacts)
+                        export = _stage_export(journal, plan, task, artifacts, evaluation_id)
                         files_changed += export.files
                         reason_code = export.reason
                     if reason_code is None:
