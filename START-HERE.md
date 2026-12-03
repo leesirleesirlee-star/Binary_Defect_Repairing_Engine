@@ -1,10 +1,22 @@
-# START HERE — Binary Defect Repairing Engine (MVP2)
+# START HERE — Binary Defect Repairing Engine
 
 **Status:** **G0-G4 signed**; tag `v0.1.0` on the G4 record
 ([`docs/plan/evidence/G4-RECORD.md`](docs/plan/evidence/G4-RECORD.md)). The
 console runs the frozen fixture end to end and renders the persisted verdict.
 The additive **G4.1 live AI chain** (live three-run audit + live WSL2 guest) is in
 progress: [#68](https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/issues/68).
+
+**Multi-class increment (G5) — in progress, 2026-12-03:** four more defect
+classes (CWE-122, CWE-476, CWE-416, CWE-134) are wired through the same
+detection -> primitive -> certificate chain. Their fixtures are built by a
+deterministic, toolchain-free builder (ADR 0005) and carry **construction and
+static evidence only**: no guest observation exists on this host, so their
+verdict is `unverified` and their dynamic criteria are `not_run`. The signed
+single-class chain above is untouched. Read
+[`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md) and
+[`docs/interfaces/multiclass-v2.md`](docs/interfaces/multiclass-v2.md) before
+touching the multi-class pieces.
+
 **Target repository:** <https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine>
 **Archive repository:** <https://github.com/leesirleesirlee-star/Binary_Repair> (v1.2.2, accepted work, read-only reference)
 **Reference report:** 2026-11-19, "AI-Assisted Binary Vulnerability Repair: Project Workflow and Technical Assessment".
@@ -33,9 +45,14 @@ no history. Read it before changing anything.
 
 ## 1. What this project is
 
-A local analyst tool that repairs **one known stack buffer overflow** in a
-**Linux x86-64 ELF without original source**, and reports evidence of correctness
-against a **human-reviewed contract** and a **frozen regression corpus**.
+A local analyst tool that repairs **known defects in Linux x86-64 ELFs without
+original source**, through an audited repair primitive and one deterministic
+evidence chain, and reports evidence of correctness against a **human-reviewed
+contract** and a **frozen regression corpus**.
+
+The signed reference case is one CWE-121 stack overflow. The multi-class
+increment adds CWE-122, CWE-476, CWE-416 and CWE-134 behind the same chain; the
+class is frozen metadata, not a code path. See section 13.
 
 The flow is deliberately short:
 
@@ -319,3 +336,50 @@ do not let the documents and the registry drift.
 If you are an AI agent dropped into this folder, your first response should be a
 short summary of the module you own, the artifact you will produce, and the
 checks you will run. Do not start by editing shared files.
+
+---
+
+## 13. The multi-class increment (G5)
+
+Class identity is frozen metadata (`fixture-manifest.json` v2,
+`contract.json` v2, `fixtures/registry.json`), not a code path. The engine has
+three class seams:
+
+| Seam | Module | Question |
+|---|---|---|
+| Detection | `pipeline/analyze/detect.py` | where is the defect site for this declared class? |
+| Realization | `pipeline/repair/stubs.py` | which audited primitive and parameters realize the fix? |
+| Certification | `pipeline/verify/multiclass.py` | does the candidate satisfy the class's static certificate? |
+
+| Class | CWE | Fixture | Primitive | Evidence |
+|---|---|---|---|---|
+| `stack-buffer-overflow` | CWE-121 | `stack-overflow-01` | `length_guard` | signed G1-G4 |
+| `heap-buffer-overflow` | CWE-122 | `heap-overflow-01` | `length_guard` | static only |
+| `null-pointer-dereference` | CWE-476 | `null-deref-01` | `null_guard` | static only |
+| `use-after-free` | CWE-416 | `use-after-free-01` | `bypass_call` | static only |
+| `uncontrolled-format-string` | CWE-134 | `format-string-01` | `format_literalize` | static only |
+
+Run the offline chain for every multi-class fixture:
+
+```bash
+python scripts/demo_multiclass.py
+```
+
+Expected result: one row per class, `V0`/`V1`/`V4` pass, `V2`/`V3` `not_run`, and
+verdict `unverified`. A guest observation, when available, is passed with
+`--observations <fixture>=<path>`; only then can `V2`/`V3` pass.
+
+The four builder fixtures are produced by `fixtures/_builder/build.py` from
+`build/handle.s`. Rebuild deterministically with `--check`; never run a fixture
+on the analysis host. To add a class:
+
+1. add a fixture directory with a frozen contract/corpus and a v2 manifest;
+2. add the class to `fixtures/registry.json`;
+3. reuse an audited primitive or add one **with** a static certificate in
+   `pipeline/verify/multiclass.py`;
+4. extend `pipeline/analyze/detect.py` only if the site shape is new;
+5. add tests at the fixture, repair and verify seams.
+
+A class without an audited primitive and a certificate stays `unsupported`; the
+list of currently unsupported classes is in
+[`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md) section 4.

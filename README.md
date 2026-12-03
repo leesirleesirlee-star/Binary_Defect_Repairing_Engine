@@ -1,16 +1,28 @@
-# Binary Defect Repairing Engine (MVP2)
+# Binary Defect Repairing Engine
 
-**One defect, one repair route, one evidence chain.**
+**One contract, one repair primitive, one evidence chain per defect class.**
 
-This repository is a clean redesign of the BinaryRepair project. It repairs one
-known stack buffer overflow in a Linux x86-64 ELF without original source, using
-an AI-generated repair plan that a human reviews **before** any patch is applied.
-A deterministic verifier compares the original and the candidate against a
-frozen, human-reviewed contract and regression corpus, and reports
-`verified_against_stated_criteria`, `rejected`, `unverified` or `unsupported`.
+This repository is a clean redesign of the BinaryRepair project. It repairs a
+known defect in a Linux x86-64 ELF without original source, using a repair plan
+that a human reviews **before** any patch is applied. A deterministic verifier
+compares the original and the candidate against a frozen, human-reviewed
+contract and regression corpus, and reports `verified_against_stated_criteria`,
+`rejected`, `unverified` or `unsupported`.
+
+The current build covers **five defect classes**: CWE-121 stack buffer
+overflow (the signed reference fixture), and CWE-122 heap buffer overflow,
+CWE-476 NULL pointer dereference, CWE-416 use-after-free and CWE-134 format
+string (the additive multi-class increment). Class identity is frozen data, not
+a code path; see [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md).
 
 The model never writes the contract and never decides the verdict. That
 separation is the point of the redesign.
+
+> **Multi-class status (2026-12-03):** G5 is **in progress**. The four new
+> fixtures carry construction and byte-level evidence only: their dynamic
+> criteria are `not_run` on the analysis host, and the expected verdict is
+> `unverified`, never a success label. The signed single-class chain below is
+> unchanged.
 
 > **Status (2026-11-24):** **G0-G4 are signed**; tags `g0-bootstrap`, `fixture-v1`,
 > `audit-v1`, `candidate-v1` and **`v0.1.0`**. The console delivers the frozen
@@ -43,7 +55,9 @@ separation is the point of the redesign.
 
 - [`START-HERE.md`](START-HERE.md) - onboarding for a person or agent opening this folder.
 - [`AGENTS.md`](AGENTS.md) - binding rules, safety boundaries, module ownership.
-- [`docs/plan/00-mvp2-roadmap.md`](docs/plan/00-mvp2-roadmap.md) - scope and gates.
+- [`docs/plan/00-mvp2-roadmap.md`](docs/plan/00-mvp2-roadmap.md) - the signed MVP2 scope and gates.
+- [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md) - the multi-class scope, class matrix and G5.
+- [`docs/interfaces/multiclass-v2.md`](docs/interfaces/multiclass-v2.md) - class ids and V2 document/CLI contracts.
 - [`docs/plan/03-fixture-and-ai-audit-spec.md`](docs/plan/03-fixture-and-ai-audit-spec.md) - fixture, PoC, audit rubric.
 - [`docs/gui/conversation-console-plan.md`](docs/gui/conversation-console-plan.md) - the G4 console design (Revision 2.2).
 - [`docs/interfaces/gui-events-v1.md`](docs/interfaces/gui-events-v1.md) - runner-to-GUI event contract.
@@ -92,18 +106,18 @@ live run monitor and event journal.
 
 ```text
 app/                  FastAPI + the conversation console (api.py, journal.py, static/ui/)
-fixtures/             one 32-byte stack-overflow sample, PoC, corpus
+fixtures/             five defect fixtures + registry.json + _builder/ (toolchain-free builds)
 guest/                isolated runner; the only place a binary executes
-pipeline/analyze/     ELF facts and disassembly view
-pipeline/ai/          provider transport and prompt builder
+pipeline/analyze/     ELF facts, disassembly view, class-aware finding (detect.py)
+pipeline/ai/          provider transport, prompt v1/v2
 pipeline/audit/       three-run audit harness and report
-pipeline/repair/      cave finder, patch writer, edit manifest
-pipeline/verify/      deterministic checks and verdict writer
+pipeline/repair/      cave finder, asm64 encoder, repair primitives (stubs.py), apply_plan.py
+pipeline/verify/      deterministic checks, class certificates (multiclass.py), verdict writer
 prompts/              versioned prompt templates (no source material)
-schemas/              ContractV1, FixPlanV1, ObservationV1, VerdictV1, CandidateV1, ...
-scripts/              repository checks and the task runner (run_task.py)
+schemas/              ContractV1/V2, FixPlanV1/V2, EditManifestV1/V2, FindingV1/V2, ...
+scripts/              repository checks, the task runner and demo_multiclass.py
 docs/plan/            the current plan, ownership and GitHub rules
-docs/adr/             architecture decision records (0001-0004)
+docs/adr/             architecture decision records (0001-0005)
 docs/interfaces/      frozen handoff contracts between seats
 docs/archive/         curated v1.2.2 documents, read-only reference
 var/                  runtime artifacts (gitignored; never committed)
@@ -125,15 +139,34 @@ python scripts/check_modules.py --base origin/main
 `guest` tests are excluded here. They run only in the disposable guest with the
 frozen fixture; CI never executes an ELF.
 
+Offline multi-class demo (no provider key, no guest, no execution):
+
+```bash
+python scripts/demo_multiclass.py
+```
+
+It runs analysis -> template plan -> apply -> verify for the four builder
+fixtures and prints one row per class. The expected verdict is `unverified`:
+V0/V1 and the V4 static certificate pass, V2/V3 are `not_run` until a Linux guest
+records observations (`docs/plan/08-guest-evidence-runbook.md`).
+
 ## What this project does not claim
 
 - Not general exploitability, not "the program is secure".
 - Not whole-program correctness or a formal proof.
 - Not coverage of stripped, real-world or client binaries.
 - Not a production product.
+- No class outside the five listed above is supported; an unknown class is
+  refused as `unsupported`, never patched by a guess.
+- The four multi-class fixtures have no dynamic guest evidence on this host, so
+  their best verdict is `unverified`; a static certificate is not a repair proof.
+- The multi-class fixtures are builder-injected assembly over a frozen gcc-built
+  ELF skeleton, not independent C builds; the provenance tradeoff is recorded in
+  [`docs/adr/0005-multi-class-repair.md`](docs/adr/0005-multi-class-repair.md).
 
 The full limitations live in [`docs/plan/00-mvp2-roadmap.md`](docs/plan/00-mvp2-roadmap.md)
-and will be repeated next to every verdict.
+and [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md) and are repeated
+next to every verdict.
 
 ## Archive
 
