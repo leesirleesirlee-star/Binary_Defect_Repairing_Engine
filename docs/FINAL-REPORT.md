@@ -146,6 +146,11 @@ host that produced the original observations.
 4. A full console run also completed (`analyze → decision → repair → verify →
    export`, `run_end.execution = completed`) and reproduced the same canonical
    hash.
+5. A no-network replay ran the candidate inside a network namespace
+   (`sudo unshare -n`; only `lo` present and down, an outbound probe returned
+   `Network is unreachable`) and the verifier again returned `51f29be5…`; the
+   verdict file was byte-identical to the committed G3 evidence. Record:
+   `docs/plan/evidence/G3-isolation-replay-2026-12-03.md`.
 
 A different kernel, libc and VM still produced the same verdict: the result
 depends on the frozen inputs and the verifier, not on one machine.
@@ -170,9 +175,11 @@ depends on the frozen inputs and the verifier, not on one machine.
 
 - **One fixture, one defect class, one model, three runs, same-team review.** The
   evidence supports exactly that.
-- **Strict guest isolation is only partly satisfied.** The runs used a fresh-boot
-  WSL2 VM and a fresh VM, but no enforced no-network policy and no dedicated
-  disposable image.
+- **Strict guest isolation is only partly satisfied.** The original runs used a
+  fresh-boot WSL2 VM and a fresh VM. A 2026-12-03 replay executed the candidate
+  with no network (network namespace, only `lo` down, outbound probe
+  unreachable) and reproduced the same verdict, but a dedicated disposable image
+  is still not used, so that part remains open.
 - **V4 static recognition is pattern-based.** An unrecognisable guard layout is
   `unverified`, never a pass.
 - **The verdict is scoped** to the written contract and corpus; it is not a proof
