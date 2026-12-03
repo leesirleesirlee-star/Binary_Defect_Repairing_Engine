@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "description": "The fixtures the product can open, their defect class, the repair primitives that suit them, and how much evidence exists for each. Read by the app and by tests; never written by a model.",
+  "fixtures": [
+    {
+      "fixture_id": "stack-overflow-01",
+      "defect_class": "stack-buffer-overflow",
+      "cwe": "CWE-121",
+      "manifest_schema": 1,
+      "contract_schema": 1,
+      "evidence": "signed_g1_g4",
+      "primitives": [
+        "length_guard"
+      ],
+      "note": "The original MVP2 fixture; its contract and evidence are frozen."
+    },
+    {
+      "fixture_id": "heap-overflow-01",
+      "defect_class": "heap-buffer-overflow",
+      "cwe": "CWE-122",
+      "manifest_schema": 2,
+      "contract_schema": 2,
+      "evidence": "static_only",
+      "primitives": [
+        "length_guard"
+      ],
+      "note": "No guest observation yet; dynamic criteria are not_run."
+    },
+    {
+      "fixture_id": "null-deref-01",
+      "defect_class": "null-pointer-dereference",
+      "cwe": "CWE-476",
+      "manifest_schema": 2,
+      "contract_schema": 2,
+      "evidence": "static_only",
+      "primitives": [
+        "null_guard"
+      ],
+      "note": "No guest observation yet; dynamic criteria are not_run."
+    },
+    {
+      "fixture_id": "use-after-free-01",
+      "defect_class": "use-after-free",
+      "cwe": "CWE-416",
+      "manifest_schema": 2,
+      "contract_schema": 2,
+      "evidence": "static_only",
+      "primitives": [
+        "bypass_call"
+      ],
+      "note": "Repair suppresses the release; the leak is a recorded limitation. No guest observation yet."
+    },
+    {
+      "fixture_id": "format-string-01",
+      "defect_class": "uncontrolled-format-string",
+      "cwe": "CWE-134",
+      "manifest_schema": 2,
+      "contract_schema": 2,
+      "evidence": "static_only",
+      "primitives": [
+        "format_literalize"
+      ],
+      "note": "No guest observation yet; dynamic criteria are not_run."
+    }
+  ]
+}
