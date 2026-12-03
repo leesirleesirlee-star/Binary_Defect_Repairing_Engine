@@ -3,6 +3,11 @@
 The rubric is frozen; it is not changed to turn ``iterate`` into ``proceed``.
 Scoring is done by two reviewers (M1 contract/evidence, M5 implementability);
 this module only holds the criteria, the points and the decision rule.
+
+The same 100-point table scores every contract generation and every defect class.
+The criteria talk about the diagnosis site, the stated behavior and the edit
+scope, never about a class-specific library call or buffer capacity, so a
+contract-v2 fixture is scored without a class-specific rubric.
 """
 
 from __future__ import annotations
