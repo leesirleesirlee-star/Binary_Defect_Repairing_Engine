@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -53,6 +54,10 @@ def test_paths_outside_the_root_are_rejected(tmp_path: Path, bad_path: str) -> N
         load(bad_path, root=tmp_path)
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="creating a symlink needs a Windows privilege; ubuntu CI exercises the check",
+)
 def test_symlink_escape_is_rejected(tmp_path: Path) -> None:
     outside = tmp_path.parent / "outside.json"
     outside.write_text("{}", encoding="utf-8")
