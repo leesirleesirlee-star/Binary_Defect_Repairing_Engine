@@ -18,6 +18,8 @@ Owned by M1 (`contract` module). JSON Schema 2020-12. Every schema has an
 | `VerdictV1` | M3 | M2, M1 | G3 |
 | `TaskViewV1` | M2 | GUI | G4 |
 | `EvidenceBundleV1` | M1 | report | G4 |
+| `FixPlanV3` | M4 | M1, M5, M3 | proposed (ADR 0007) |
+| `FindingV3` | M4 | M1, M5, M2 | proposed (ADR 0007) |
 
 ## Rules
 

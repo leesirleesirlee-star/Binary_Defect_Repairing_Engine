@@ -1,0 +1,25 @@
+{
+  "schema_version": 3,
+  "fixture_id": "null-deref-01",
+  "defect_class": "null-pointer-dereference",
+  "cwe": "CWE-476",
+  "function": "handle",
+  "address": "0x401418",
+  "instruction": "call 0x401060",
+  "confidence": 0.9,
+  "status": "confirmed_by_analysis",
+  "evidence": [
+    "a NULL destination pointer can reach this call"
+  ],
+  "view_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "class_evidence": [
+    {
+      "label": "site",
+      "value": "0x401418"
+    }
+  ],
+  "roles": {
+    "destination": "rdi",
+    "source": "rsi"
+  }
+}
