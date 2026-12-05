@@ -19,6 +19,12 @@ Verdict rules (``docs/plan/03-fixture-and-ai-audit-spec.md`` section 8):
 Determinism: the verdict body is canonical JSON; ``produced_at`` is excluded
 from the reproducible ``verdict_sha256`` printed on stdout, so two runs on the
 same inputs yield the same hash (``--now`` pins the timestamp for tests).
+
+Multi-class dispatch: when the contract declares ``schema_version: 2`` (or
+``--fixture-dir`` is given) the candidate is verified by
+``pipeline.verify.multiclass`` (ContractV2, EditManifestV2, FixtureManifestV2).
+The legacy contract-1 path below is unchanged; on that path ``--observations``
+is still required.
 """
 
 from __future__ import annotations
@@ -342,17 +348,62 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--contract", required=True, type=Path)
     parser.add_argument("--cases", required=True, type=Path)
-    parser.add_argument("--observations", required=True, type=Path)
+    parser.add_argument(
+        "--observations",
+        type=Path,
+        help="ObservationV1 (optional on the multi-class path; required otherwise)",
+    )
     parser.add_argument("--role", choices=("original", "candidate"), default="candidate")
-    parser.add_argument("--manifest", type=Path, help="EditManifestV1 (candidate role)")
+    parser.add_argument("--manifest", type=Path, help="EditManifestV1/V2 (candidate role)")
     parser.add_argument("--original-elf", type=Path, help="original ELF bytes")
     parser.add_argument("--candidate-elf", type=Path, help="candidate ELF bytes")
+    parser.add_argument(
+        "--fixture-dir",
+        type=Path,
+        help="fixture directory holding fixture-manifest.json; selects the "
+        "multi-class verifier",
+    )
     parser.add_argument(
         "--now",
         help="fixed ISO-8601 produced_at timestamp for reproducible verdict hashes",
     )
     parser.add_argument("--out", required=True, type=Path)
     return parser
+
+
+def _selects_multiclass(args: argparse.Namespace, contract: dict[str, Any]) -> bool:
+    """Return true when the v2 verifier must handle this invocation."""
+    return args.fixture_dir is not None or contract.get("schema_version") == 2
+
+
+def _verify_multiclass(
+    args: argparse.Namespace,
+    contract: dict[str, Any],
+    contract_raw: bytes,
+    cases: dict[str, Any],
+    observations: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Load the v2 documents and dispatch to the multi-class verifier."""
+    fixture_dir = args.fixture_dir if args.fixture_dir is not None else args.contract.parent
+    fixture_manifest, _ = _read_json(
+        fixture_dir / "fixture-manifest.json", "fixture manifest"
+    )
+    manifest, _ = _read_json(args.manifest, "manifest")
+    original_bytes = _read_bytes(args.original_elf, "original ELF")
+    candidate_bytes = _read_bytes(args.candidate_elf, "candidate ELF")
+    from pipeline.verify import multiclass as multiclass_verifier
+
+    return multiclass_verifier.verify_candidate(
+        contract=contract,
+        cases=cases,
+        observations=observations,
+        manifest=manifest,
+        fixture_manifest=fixture_manifest,
+        original_bytes=original_bytes,
+        candidate_bytes=candidate_bytes,
+        contract_sha256=sha256_hex(contract_raw),
+        now=args.now,
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -362,10 +413,19 @@ def main(argv: list[str] | None = None) -> int:
     verdict: dict[str, Any] = {}
     try:
         contract, contract_raw = _read_json(args.contract, "contract")
-        cases, cases_raw = _read_json(args.cases, "cases")
-        observations, _ = _read_json(args.observations, "observations")
         if args.role == "original":
+            if args.observations is None:
+                parser.error("the following arguments are required: --observations")
+            cases, cases_raw = _read_json(args.cases, "cases")
+            observations, _ = _read_json(args.observations, "observations")
             return _original_check(args, contract, cases, observations, cases_raw)
+        multiclass = _selects_multiclass(args, contract)
+        if not multiclass and args.observations is None:
+            parser.error("the following arguments are required: --observations")
+        cases, cases_raw = _read_json(args.cases, "cases")
+        observations = None
+        if args.observations is not None:
+            observations, _ = _read_json(args.observations, "observations")
         missing = [
             flag
             for flag, value in (
@@ -377,19 +437,24 @@ def main(argv: list[str] | None = None) -> int:
         ]
         if missing:
             raise _CliError("--role candidate requires " + ", ".join(missing))
-        manifest, _ = _read_json(args.manifest, "manifest")
-        original_bytes = _read_bytes(args.original_elf, "original ELF")
-        candidate_bytes = _read_bytes(args.candidate_elf, "candidate ELF")
-        verdict = verify_candidate(
-            contract=contract,
-            cases=cases,
-            observations=observations,
-            manifest=manifest,
-            original_bytes=original_bytes,
-            candidate_bytes=candidate_bytes,
-            contract_sha256=sha256_hex(contract_raw),
-            now=args.now,
-        )
+        if multiclass:
+            verdict = _verify_multiclass(
+                args, contract, contract_raw, cases, observations
+            )
+        else:
+            manifest, _ = _read_json(args.manifest, "manifest")
+            original_bytes = _read_bytes(args.original_elf, "original ELF")
+            candidate_bytes = _read_bytes(args.candidate_elf, "candidate ELF")
+            verdict = verify_candidate(
+                contract=contract,
+                cases=cases,
+                observations=observations,
+                manifest=manifest,
+                original_bytes=original_bytes,
+                candidate_bytes=candidate_bytes,
+                contract_sha256=sha256_hex(contract_raw),
+                now=args.now,
+            )
         _write_json(verdict, args.out)
     except _CliError as exc:
         print(json.dumps({"status": "error", "error": str(exc)}), file=sys.stderr)

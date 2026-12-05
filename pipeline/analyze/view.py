@@ -3,11 +3,17 @@
 Deterministic and source-free: it reads only the binary bytes, never the build
 directory or the C source. The output is the only binary material the model may
 see, so it must contain no source path, no DWARF line table and no source text.
+
+The view lists every ``STT_FUNC`` symbol that lies in an executable, file-backed
+``PT_LOAD`` segment and disassembles each function from the segment bytes. A
+function outside ``.text`` (the multi-class fixtures place ``handle`` at
+``0x401400``) is therefore covered exactly like a function inside it.
 """
 
 from __future__ import annotations
 
 import hashlib
+import io
 from pathlib import Path
 
 from capstone import CS_ARCH_X86, CS_MODE_64, Cs
@@ -15,6 +21,8 @@ from elftools.elf.elffile import ELFFile
 
 _FUNC_SYMBOLS = {"handle", "main"}
 _PLT_SYMBOLS = {"strcpy@plt", "puts@plt"}
+_PT_LOAD = "PT_LOAD"
+_PF_X = 0x1
 
 
 def _hex(value: int) -> str:
@@ -49,12 +57,47 @@ def _disassemble(data: bytes, base: int) -> list[dict]:
     return out
 
 
+def _exec_segments(elf: ELFFile) -> list[tuple[int, int, int]]:
+    """Return ``(vaddr, file_backed_end, file_offset)`` for executable PT_LOADs."""
+    segments: list[tuple[int, int, int]] = []
+    for segment in elf.iter_segments():
+        if segment["p_type"] != _PT_LOAD:
+            continue
+        filesz = int(segment["p_filesz"])
+        if filesz <= 0 or not int(segment["p_flags"]) & _PF_X:
+            continue
+        start = int(segment["p_vaddr"])
+        segments.append((start, start + filesz, int(segment["p_offset"])))
+    return segments
+
+
+def _is_exec_file_backed(segments: list[tuple[int, int, int]], address: int) -> bool:
+    return any(start <= address < end for start, end, _offset in segments)
+
+
+def _segment_bytes(
+    image: bytes, segments: list[tuple[int, int, int]], address: int, size: int
+) -> bytes:
+    """Read ``size`` bytes at ``address`` through the segment mapping.
+
+    Only file-backed bytes are returned; a function that claims more bytes than
+    its segment provides is clipped instead of reading foreign data.
+    """
+    for start, end, offset in segments:
+        if start <= address < end:
+            available = min(size, end - address)
+            position = offset + (address - start)
+            return image[position : position + available]
+    return b""
+
+
 def build_disassembly_view(elf_path: str | Path) -> dict:
     """Return a ``DisassemblyViewV1`` document for ``elf_path``."""
     path = Path(elf_path)
-    sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
+    image = path.read_bytes()
+    sha256 = hashlib.sha256(image).hexdigest()
 
-    with path.open("rb") as fh:
+    with io.BytesIO(image) as fh:
         elf = ELFFile(fh)
 
         view: dict = {
@@ -69,10 +112,13 @@ def build_disassembly_view(elf_path: str | Path) -> dict:
             },
             "segments": [],
             "symbols": {},
+            "functions": {},
             "instructions": [],
             "plt": {},
             "sections": [],
         }
+
+        exec_segments = _exec_segments(elf)
 
         # Load segments only.
         for seg in elf.iter_segments():
@@ -106,30 +152,38 @@ def build_disassembly_view(elf_path: str | Path) -> dict:
                     }
                 )
 
-        # Symbols: the target function, main, and the PLT stubs it calls.
+        # Symbols: the target function, main, and the PLT stubs it calls. Every
+        # sized STT_FUNC in an executable file-backed segment also gets an extent.
         symtab = elf.get_section_by_name(".symtab")
-        funcs: dict[str, tuple[int, int]] = {}
+        functions: dict[str, tuple[int, int]] = {}
         if symtab is not None:
             for sym in symtab.iter_symbols():
                 name = sym.name
-                if name in _FUNC_SYMBOLS and sym["st_info"]["type"] == "STT_FUNC":
-                    addr = sym["st_value"]
-                    funcs[name] = (addr, sym["st_size"])
-                    view["symbols"][name] = hex(addr)
+                is_func = sym["st_info"]["type"] == "STT_FUNC"
+                if name in _FUNC_SYMBOLS and is_func:
+                    view["symbols"][name] = hex(sym["st_value"])
                 elif name in _PLT_SYMBOLS:
                     view["symbols"][name] = hex(sym["st_value"])
                     view["plt"][name[: -len("@plt")]] = hex(sym["st_value"])
 
-        # Disassemble handle + main from .text, then the PLT stubs.
+                address = sym["st_value"]
+                if is_func and name and sym["st_size"] > 0:
+                    if _is_exec_file_backed(exec_segments, address):
+                        functions[name] = (address, sym["st_size"])
+
+        view["functions"] = {
+            name: {"address": hex(address), "size": size}
+            for name, (address, size) in sorted(functions.items())
+        }
+
+        # Disassemble every function from the segment bytes, then the PLT stubs.
         instructions: list[dict] = []
-        text = elf.get_section_by_name(".text")
-        if text is not None:
-            data = text.data()
-            base = text["sh_addr"]
-            for addr, size in sorted(funcs.values()):
-                if 0 < size and base <= addr < base + len(data):
-                    off = addr - base
-                    instructions.extend(_disassemble(data[off : off + size], addr))
+        for _name, (address, size) in sorted(
+            functions.items(), key=lambda item: (item[1][0], item[0])
+        ):
+            body = _segment_bytes(image, exec_segments, address, size)
+            if body:
+                instructions.extend(_disassemble(body, address))
         pltsec = elf.get_section_by_name(".plt.sec") or elf.get_section_by_name(".plt")
         if pltsec is not None:
             instructions.extend(_disassemble(pltsec.data(), pltsec["sh_addr"]))

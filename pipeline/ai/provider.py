@@ -3,6 +3,11 @@
 The API key stays in the host process environment (``DEEPSEEK_API_KEY``); it is
 never written to the prompt, report, repository or a log. Request and response
 are hashed so every run is reproducible and auditable.
+
+The transport serves both schema generations. A ContractV2 (or an explicit
+``plan_schema_version=2``) builds the multi-class prompt and validates a
+``FixPlanV2``; the legacy ContractV1 path is unchanged and still validates a
+``FixPlanV1``.
 """
 
 from __future__ import annotations
@@ -16,24 +21,35 @@ from pathlib import Path
 
 import jsonschema
 
-from .prompt import build_prompt
+from .prompt import build_prompt, build_prompt_v2
 
 _DEEPSEEK_URL = "https://api.deepseek.com/chat/completions"
 _ROOT = Path(__file__).resolve().parents[2]
-_FIXPLAN_SCHEMA = _ROOT / "schemas" / "FixPlanV1.schema.json"
+_FIXPLAN_SCHEMAS = {
+    1: _ROOT / "schemas" / "FixPlanV1.schema.json",
+    2: _ROOT / "schemas" / "FixPlanV2.schema.json",
+}
 
 
 class ProviderError(RuntimeError):
     """Raised when the provider call fails or the response is unusable."""
 
 
+class _DisallowedPrimitive(ValueError):
+    """Raised when a FixPlanV2 selects a primitive the contract does not allow."""
+
+
 def _sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def load_fixplan_schema() -> dict:
-    """Return the frozen ``FixPlanV1`` schema."""
-    return json.loads(_FIXPLAN_SCHEMA.read_text(encoding="utf-8"))
+def load_fixplan_schema(version: int = 1) -> dict:
+    """Return the frozen FixPlan schema for ``version`` (1 or 2)."""
+    try:
+        path = _FIXPLAN_SCHEMAS[version]
+    except KeyError:
+        raise ValueError(f"unsupported FixPlan schema version: {version!r}") from None
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def call_chat(
@@ -75,6 +91,16 @@ def call_chat(
         raise ProviderError(f"provider unreachable: {exc.reason}") from exc
 
 
+def _resolve_schema_version(contract: dict, requested: int | None) -> int:
+    """Return the requested FixPlan version, else the contract's schema version."""
+    if requested is not None:
+        if requested not in _FIXPLAN_SCHEMAS:
+            raise ProviderError(f"unsupported FixPlan schema version: {requested!r}")
+        return requested
+    version = contract.get("schema_version") if isinstance(contract, dict) else None
+    return 2 if version == 2 else 1
+
+
 def _bind_identity(
     plan: dict,
     *,
@@ -86,18 +112,25 @@ def _bind_identity(
     model: str,
     prompt_sha256: str,
     response_sha256: str,
+    defect_class: str | None = None,
+    cwe: str | None = None,
 ) -> dict:
     """Overwrite the identity fields with trusted values from the toolchain.
 
     The model cannot know the fixture id, the contract hash, the provider or the
     prompt hash, so it guesses. Binding is the runner's job, not the model's:
     every downstream consumer needs a plan that points at the frozen contract.
+    ContractV2 additionally binds the trusted ``defect_class`` and ``cwe``.
     """
     trusted_fixture = fixture_id or (
         contract.get("fixture_id") if isinstance(contract, dict) else None
     )
     if trusted_fixture:
         plan["fixture_id"] = trusted_fixture
+    if defect_class:
+        plan["defect_class"] = defect_class
+    if cwe:
+        plan["cwe"] = cwe
     plan["contract_sha256"] = contract_sha256
     plan["plan_id"] = plan_id or ("plan-" + response_sha256[:12])
     plan["model"] = {
@@ -106,6 +139,23 @@ def _bind_identity(
         "prompt_sha256": prompt_sha256,
     }
     return plan
+
+
+def _assert_allowed_primitive(plan: dict, contract: dict) -> None:
+    """Raise when a FixPlanV2 selects a primitive the contract does not allow."""
+    allowed_edits = contract.get("allowed_edits", {}) if isinstance(contract, dict) else {}
+    allowed = (
+        allowed_edits.get("primitives", []) if isinstance(allowed_edits, dict) else []
+    )
+    if not isinstance(allowed, list):
+        allowed = []
+    primitive = plan.get("primitive") if isinstance(plan, dict) else None
+    name = primitive.get("name") if isinstance(primitive, dict) else None
+    if name not in allowed:
+        raise _DisallowedPrimitive(
+            f"primitive {name!r} is not in contract.allowed_edits.primitives"
+        )
+
 
 def run_plan(
     contract: dict,
@@ -118,14 +168,23 @@ def run_plan(
     plan_id: str | None = None,
     provider_name: str = "deepseek",
     base_url: str | None = None,
+    finding: dict | None = None,
+    plan_schema_version: int | None = None,
 ) -> dict:
-    """Build the prompt, call the provider, validate FixPlanV1, return a record.
+    """Build the prompt, call the provider, validate the FixPlan, return a record.
+
+    ``plan_schema_version`` forces a schema generation; when it is omitted, a
+    contract whose ``schema_version`` is 2 selects FixPlanV2 and every other
+    contract selects the legacy FixPlanV1. ContractV2 also requires ``finding``
+    (the FindingV2 document); the prompt builder never guesses one. A plan whose
+    ``primitive.name`` is not in ``contract.allowed_edits.primitives`` is
+    recorded as ``schema_valid: False``.
 
     The returned record carries the prompt and response hashes, the provider's
     model id and token usage, and a ``schema_valid`` flag. Invalid JSON or a plan
-    that fails FixPlanV1 is recorded as ``schema_valid: False``, never retried
-    silently here. A malformed provider response is a record, not an
-    exception: the caller gets schema_valid False, plan None, raw None and a
+    that fails the selected FixPlan schema is recorded as ``schema_valid: False``,
+    never retried silently here. A malformed provider response is a record, not
+    an exception: the caller gets schema_valid False, plan None, raw None and a
     short error.
     """
     api_key = api_key or os.environ.get("DEEPSEEK_API_KEY")
@@ -137,7 +196,13 @@ def run_plan(
     if not contract_sha256:
         raise ProviderError("contract_sha256 is required to bind the plan")
 
-    prompt = build_prompt(contract, view, poc)
+    version = _resolve_schema_version(contract, plan_schema_version)
+    if version == 2:
+        if not isinstance(finding, dict):
+            raise ProviderError("finding is required to build a FixPlanV2 prompt")
+        prompt = build_prompt_v2(contract, finding, view, poc)
+    else:
+        prompt = build_prompt(contract, view, poc)
     response = call_chat(prompt["system"], prompt["user"], api_key, model, base_url=base_url)
 
     try:
@@ -173,10 +238,14 @@ def run_plan(
                 model=model,
                 prompt_sha256=prompt["prompt_sha256"],
                 response_sha256=response_sha256,
+                defect_class=contract.get("defect_class") if version == 2 else None,
+                cwe=contract.get("cwe") if version == 2 else None,
             )
-        jsonschema.validate(plan, load_fixplan_schema())
+        jsonschema.validate(plan, load_fixplan_schema(version))
+        if version == 2:
+            _assert_allowed_primitive(plan, contract)
         schema_valid = True
-    except (json.JSONDecodeError, jsonschema.ValidationError):
+    except (json.JSONDecodeError, jsonschema.ValidationError, _DisallowedPrimitive):
         schema_valid = False
 
     return {

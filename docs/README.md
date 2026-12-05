@@ -11,6 +11,12 @@
 | [`plan/02-github-workflow.md`](plan/02-github-workflow.md) | branch/PR/issue/project/CI/release |
 | [`plan/03-fixture-and-ai-audit-spec.md`](plan/03-fixture-and-ai-audit-spec.md) | fixture, PoC, audit protocol, G2 |
 | [`plan/04-module-matching.md`](plan/04-module-matching.md) | module registry and CI scope check |
+| [`plan/07-multi-class.md`](plan/07-multi-class.md) | multi-class scope, class matrix, primitives, G5 |
+| [`plan/08-guest-evidence-runbook.md`](plan/08-guest-evidence-runbook.md) | how to turn static-only classes into guest evidence |
+| [`plan/09-team-assignments.md`](plan/09-team-assignments.md) | closure and C-phase task ownership |
+| [`plan/10-dsl-vision.md`](plan/10-dsl-vision.md) | the audited-DSL proposal for the C phase |
+| [`interfaces/multiclass-v2.md`](interfaces/multiclass-v2.md) | class ids, V2 documents and CLI contracts |
+| [`adr/0005-multi-class-repair.md`](adr/0005-multi-class-repair.md) | why class identity is data and how fixtures are built |
 | [`MIGRATION.md`](MIGRATION.md) | what to import from the v1.2.2 archive and what not |
 | [`interfaces/README.md`](interfaces/README.md) | frozen handoff artifacts H1-H10 |
 | [`adr/0000-template.md`](adr/0000-template.md) | decision record template |

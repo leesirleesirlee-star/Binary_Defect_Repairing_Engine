@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FindingV3",
+  "description": "The located defect site, class-specific evidence, and the role binding that maps each argument role to its register at the site. The plan references roles, never register names; the compiler maps roles to these registers. A hypothesis record; never a verdict.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "fixture_id",
+    "defect_class",
+    "cwe",
+    "function",
+    "address",
+    "instruction",
+    "confidence",
+    "status",
+    "evidence",
+    "view_sha256",
+    "class_evidence",
+    "roles"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 3
+    },
+    "fixture_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "defect_class": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "cwe": {
+      "type": "string",
+      "pattern": "^CWE-[0-9]+$"
+    },
+    "function": {
+      "type": "string",
+      "minLength": 1
+    },
+    "address": {
+      "type": "string",
+      "pattern": "^0x[0-9a-f]+$"
+    },
+    "instruction": {
+      "type": "string",
+      "minLength": 1
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "status": {
+      "enum": [
+        "hypothesis",
+        "confirmed_by_analysis",
+        "refuted"
+      ]
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "view_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "class_evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "value"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "value": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "roles": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "Which 64-bit register holds each argument at the defect site. Frozen before the model is prompted; a role the plan uses but this object does not declare is a compile error.",
+      "properties": {
+        "destination": {
+          "$ref": "#/$defs/gpr"
+        },
+        "source": {
+          "$ref": "#/$defs/gpr"
+        },
+        "size": {
+          "$ref": "#/$defs/gpr"
+        }
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "$defs": {
+    "gpr": {
+      "type": "string",
+      "enum": [
+        "rax",
+        "rbx",
+        "rcx",
+        "rdx",
+        "rsi",
+        "rdi",
+        "rbp",
+        "rsp",
+        "r8",
+        "r9",
+        "r10",
+        "r11",
+        "r12",
+        "r13",
+        "r14",
+        "r15"
+      ]
+    }
+  }
+}

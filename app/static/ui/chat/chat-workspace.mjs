@@ -1,8 +1,8 @@
 import {el} from '../shared/dom.mjs?v=20261120au';
-import {icon} from '../shared/icons.mjs?v=20261126b';
-import {control} from './chat-view.mjs?v=20261129d';
-import {createProgress} from './chat-progress.mjs?v=20261129d';
-import {createStepGroups, disclosure} from './chat-steps.mjs?v=20261129d';
+import {icon} from '../shared/icons.mjs?v=20261203a-mc1';
+import {control} from './chat-view.mjs?v=20261203a-mc1';
+import {createProgress} from './chat-progress.mjs?v=20261203a-mc1';
+import {createStepGroups, disclosure} from './chat-steps.mjs?v=20261203a-mc1';
 import {motionReduced} from '../shared/motion.mjs?v=20261120au';
 
 // Revision 2.4: keep the v1.2.2 execution pane architecture (milestones +

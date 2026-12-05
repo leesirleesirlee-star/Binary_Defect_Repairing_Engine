@@ -102,6 +102,28 @@
         "pattern": "^0x[0-9a-f]+$"
       }
     },
+    "functions": {
+      "type": "object",
+      "description": "Function extents recovered from STT_FUNC symbols (optional; additive in v1).",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "address",
+          "size"
+        ],
+        "properties": {
+          "address": {
+            "type": "string",
+            "pattern": "^0x[0-9a-f]+$"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
     "instructions": {
       "type": "array",
       "minItems": 1,

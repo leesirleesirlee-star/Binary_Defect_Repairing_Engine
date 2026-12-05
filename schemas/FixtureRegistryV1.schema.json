@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FixtureRegistryV1",
+  "description": "The list of fixtures the product can open, with defect class and evidence status.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "fixtures"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "fixtures": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fixture_id",
+          "defect_class",
+          "cwe",
+          "manifest_schema",
+          "contract_schema",
+          "evidence",
+          "primitives"
+        ],
+        "properties": {
+          "fixture_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "defect_class": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "cwe": {
+            "type": "string",
+            "pattern": "^CWE-[0-9]+$"
+          },
+          "manifest_schema": {
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "contract_schema": {
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "evidence": {
+            "description": "signed_g1_g4 has tagged guest evidence; static_only has construction and byte-level checks but no guest observation.",
+            "enum": [
+              "signed_g1_g4",
+              "static_only"
+            ]
+          },
+          "primitives": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

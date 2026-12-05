@@ -100,6 +100,12 @@ plugins, nine-language UI, server-side history, LAN sharing, real client data.
 These are not deleted from the record; they stay in the archived v1.2.2 repository
 and can return after the MVP2 evidence chain is accepted.
 
+> **Update 2026-12-03:** the course review asked for more than one defect class.
+> "Multiple fixtures" is therefore no longer out of scope: the multi-class
+> increment defined by ADR 0005 and `docs/plan/07-multi-class.md` adds four
+> classes behind the same evidence discipline. The rest of this list still
+> stands, and the signed MVP2 evidence above is unchanged.
+
 ## 5. Result vocabulary
 
 Use exactly these words in code, GUI and report. Do not invent a second success

@@ -1,0 +1,863 @@
+"""Apply an approved FixPlanV2 to a multi-class fixture (candidate + manifest).
+
+The fixture is read-only.  This command writes, under an untracked artifact
+directory:
+
+* ``candidate.elf`` -- the plan's audited primitive applied byte-for-byte;
+* ``edit-manifest.json`` -- a truthful ``EditManifestV2`` recording every changed
+  byte, the stub layout, the invariants the verifier replays and a null verdict;
+* ``candidate-v2.json`` -- a minimal applied-candidate record.
+
+The command never executes the candidate, never writes a verdict and never
+touches the fixture.  Artifacts are only written after an in-memory self-check:
+the recorded edits are replayed from the manifest against the original image,
+the candidate is re-parsed, and the structural invariants are re-measured.
+
+The trusted binding (fixture id, defect class, contract hash, allowed primitive,
+defect site, frozen parameters) lives in
+:mod:`pipeline.repair.plan_v2`.  A plan that fails any check is refused with exit
+code 2 and a JSON error object on stdout, like ``apply_fixplan``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import struct
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from pipeline.repair.canonical import manifest_sha256
+from pipeline.repair.elf64 import (
+    ELF64,
+    EM_X86_64,
+    ET_EXEC,
+    PF_W,
+    PF_X,
+    Edit,
+    ELFError,
+    align_up,
+    encode_rel32_branch,
+)
+from pipeline.repair.plan_v2 import (
+    BoundPlan,
+    FixtureMeta,
+    PlanV2Error,
+    bind_plan,
+    load_fixture,
+    load_plan,
+)
+from pipeline.repair.stubs import StubError, build_stub
+
+__all__ = ["ApplyPlanError", "apply_plan", "main"]
+
+SCHEMA_DIR = Path(__file__).resolve().parents[2] / "schemas"
+EDIT_MANIFEST_V2_SCHEMA = SCHEMA_DIR / "EditManifestV2.schema.json"
+
+#: The redirect is exactly one 5-byte relative call or five NOPs.
+SITE_PATCH_SIZE = 5
+NOP_SLED = b"\x90" * SITE_PATCH_SIZE
+_STUB_ALIGNMENT = 16
+_CALL_OPCODE = 0xE8
+
+
+class ApplyPlanError(ValueError):
+    """Raised when a plan cannot be applied without breaking the fixture."""
+
+
+def _sha256(data: bytes) -> str:
+    """Return a lowercase SHA-256 hex digest."""
+    return hashlib.sha256(data).hexdigest()
+
+
+def _hex(value: int) -> str:
+    """Return a lowercase ``0x`` address."""
+    return f"0x{value:x}"
+
+
+def _now(now: str | None) -> str:
+    """Return the fixed timestamp or the current UTC second."""
+    if now:
+        return now
+    return datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def _segment_for(
+    elf: ELF64,
+    vaddr: int,
+    size: int,
+    *,
+    what: str,
+    executable: bool = True,
+) -> Any:
+    """Return the single file-backed PT_LOAD containing ``[vaddr, vaddr+size)``."""
+    try:
+        segment = elf.segment_for_vaddr(vaddr, size, file_backed=True)
+    except ELFError as exc:
+        raise ApplyPlanError(
+            f"{what} 0x{vaddr:x}+{size} is not inside one file-backed PT_LOAD: {exc}"
+        ) from exc
+    if executable and not segment.executable:
+        raise ApplyPlanError(
+            f"{what} 0x{vaddr:x}+{size} is not in an executable PT_LOAD "
+            f"(segment flags {segment.flags_text})"
+        )
+    return segment
+
+
+def _check_binary_identity(elf: ELF64, fixture: FixtureMeta) -> None:
+    """Refuse a fixture file that is not the bytes the frozen metadata names."""
+    if elf.sha256() != fixture.binary_sha256:
+        raise ApplyPlanError(
+            f"fixture binary sha256 {elf.sha256()} != frozen manifest sha256 "
+            f"{fixture.binary_sha256}"
+        )
+    if elf.e_type != ET_EXEC:
+        raise ApplyPlanError(
+            f"fixture ELF type {elf.e_type} is not ET_EXEC; the v2 manifest "
+            "contract only covers non-PIE executables"
+        )
+    if elf.e_machine != EM_X86_64:
+        raise ApplyPlanError(f"fixture machine {elf.e_machine} is not EM_X86_64")
+
+
+def _site_bytes(elf: ELF64, fixture: FixtureMeta) -> bytes:
+    """Read the frozen defect-site bytes and verify the manifest declaration."""
+    actual = elf.read_vaddr(fixture.site_vaddr, SITE_PATCH_SIZE)
+    declared = fixture.site_bytes_declared
+    if declared is not None:
+        if len(declared) != SITE_PATCH_SIZE:
+            raise ApplyPlanError(
+                f"manifest defect_site.bytes is {len(declared)} bytes, expected "
+                f"{SITE_PATCH_SIZE}"
+            )
+        if actual != declared:
+            raise ApplyPlanError(
+                f"defect site {_hex(fixture.site_vaddr)} bytes "
+                f"{actual.hex()} do not match the frozen manifest "
+                f"{declared.hex()}"
+            )
+    return actual
+
+
+def _target_vaddr(fixture: FixtureMeta, site_bytes: bytes) -> int:
+    """Derive the original call target from the 5-byte ``e8 rel32`` site."""
+    if len(site_bytes) != SITE_PATCH_SIZE or site_bytes[0] != _CALL_OPCODE:
+        raise ApplyPlanError(
+            f"defect site {_hex(fixture.site_vaddr)} is not a 5-byte e8 call "
+            f"(bytes {site_bytes.hex()})"
+        )
+    displacement = struct.unpack("<i", site_bytes[1:])[0]
+    derived = fixture.site_vaddr + SITE_PATCH_SIZE + displacement
+    declared = fixture.target_vaddr_declared
+    if declared is not None and derived != declared:
+        raise ApplyPlanError(
+            f"defect call target {_hex(derived)} derived from the site bytes "
+            f"differs from manifest target_vaddr {_hex(declared)}"
+        )
+    return derived
+
+
+def _edit_record(edit: Edit, *, vaddr: int, purpose: str) -> dict[str, Any]:
+    """Return the EditManifestV2 representation of one resolved edit."""
+    return {
+        "name": edit.name,
+        "purpose": purpose,
+        "vaddr": _hex(vaddr),
+        "file_offset": _hex(edit.offset),
+        "size": edit.size,
+        "original_bytes": (edit.old_bytes or b"").hex(),
+        "patch_bytes": edit.new_bytes.hex(),
+    }
+
+
+def _edit_records(
+    elf: ELF64,
+    edits: list[Edit],
+    purposes: list[str],
+) -> list[dict[str, Any]]:
+    """Return the manifest edit records for the resolved edits."""
+    return [
+        _edit_record(
+            edit,
+            vaddr=elf.offset_to_vaddr(edit.offset, edit.size),
+            purpose=purpose,
+        )
+        for edit, purpose in zip(edits, purposes, strict=True)
+    ]
+
+
+def _changed_offsets(before: bytes, after: bytes) -> set[int]:
+    """Return the file offsets whose byte differs between two images."""
+    if len(before) != len(after):
+        raise ApplyPlanError("candidate image length changed")
+    return {
+        index
+        for index, (old, new) in enumerate(zip(before, after, strict=True))
+        if old != new
+    }
+
+
+def _validate_manifest_v2(manifest: dict[str, Any]) -> None:
+    """Validate the manifest against the frozen EditManifestV2 JSON Schema."""
+    try:
+        import jsonschema
+    except ImportError as exc:  # pragma: no cover - requirements include jsonschema
+        raise ApplyPlanError("jsonschema is required to validate EditManifestV2") from exc
+    try:
+        schema = json.loads(EDIT_MANIFEST_V2_SCHEMA.read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise ApplyPlanError(f"cannot read {EDIT_MANIFEST_V2_SCHEMA}: {exc}") from exc
+    try:
+        jsonschema.Draft202012Validator(schema).validate(manifest)
+    except jsonschema.ValidationError as exc:
+        location = "/".join(str(part) for part in exc.absolute_path) or "<root>"
+        raise ApplyPlanError(
+            f"EditManifestV2 validation failed at {location}: {exc.message}"
+        ) from exc
+
+
+def _manifest_edits(manifest: dict[str, Any]) -> list[Edit]:
+    """Rebuild the edits from the manifest dictionary for replay."""
+    edits: list[Edit] = []
+    for index, entry in enumerate(manifest["edits"]):
+        try:
+            edits.append(
+                Edit(
+                    offset=int(entry["file_offset"], 16),
+                    new_bytes=bytes.fromhex(entry["patch_bytes"]),
+                    old_bytes=bytes.fromhex(entry["original_bytes"]),
+                    name=str(entry["name"]),
+                    purpose=str(entry.get("purpose", "")),
+                )
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ApplyPlanError(
+                f"manifest edits[{index}] cannot be replayed: {exc}"
+            ) from exc
+    return edits
+
+
+def _self_check(
+    original: ELF64,
+    candidate: ELF64,
+    candidate_bytes: bytes,
+    manifest: dict[str, Any],
+    fixture: FixtureMeta,
+) -> dict[str, Any]:
+    """Re-measure the candidate from the published manifest.
+
+    This is a structural self-check, not a verdict.  It replays the manifest
+    edits against the original image, re-parses the candidate and proves the
+    invariants the manifest claims.
+    """
+    checks: list[dict[str, Any]] = []
+    failures: list[str] = []
+
+    def record(name: str, passed: bool, detail: str = "") -> None:
+        passed = bool(passed)
+        checks.append({"name": name, "passed": passed, "detail": detail})
+        if not passed:
+            failures.append(name if not detail else f"{name}: {detail}")
+
+    record("candidate_parses_as_elf64", True)
+    record(
+        "candidate_size_unchanged",
+        len(candidate_bytes) == len(original.data),
+        "the candidate must be the same size as the original image",
+    )
+
+    try:
+        replayed = original.preview_edits(_manifest_edits(manifest))
+        record("edits_replay_from_manifest", True)
+    except ELFError as exc:
+        record("edits_replay_from_manifest", False, str(exc))
+        return {
+            "status": "checks_failed",
+            "checks": checks,
+            "failures": failures,
+        }
+
+    record(
+        "candidate_reproducible",
+        replayed == candidate_bytes,
+        "replaying the recorded edits on the original does not reproduce the candidate",
+    )
+    preview_sha = manifest["preview"].get("candidate_sha256_if_applied")
+    record(
+        "candidate_sha256_matches",
+        preview_sha == _sha256(candidate_bytes) == _sha256(replayed),
+        "manifest preview hash, candidate bytes and the replay disagree",
+    )
+    record("entry_unchanged", original.e_entry == candidate.e_entry)
+    record(
+        "headers_unchanged",
+        original.headers_bytes() == candidate.headers_bytes(),
+        "ELF/program/section headers changed",
+    )
+
+    before_segments = original.segments
+    after_segments = candidate.segments
+    before_pt_load = original.pt_load_segments()
+    after_pt_load = candidate.pt_load_segments()
+    record(
+        "segment_count_unchanged",
+        len(before_segments) == len(after_segments),
+        "program header count changed",
+    )
+    record(
+        "pt_load_flags_unchanged",
+        [segment.p_flags for segment in before_pt_load]
+        == [segment.p_flags for segment in after_pt_load],
+        "PT_LOAD permissions changed",
+    )
+    record(
+        "no_wx_segment",
+        all(
+            (segment.p_flags & (PF_W | PF_X)) != (PF_W | PF_X)
+            for segment in after_pt_load
+        ),
+        "candidate has a writable and executable PT_LOAD",
+    )
+
+    outside: list[str] = []
+    for entry in manifest["edits"]:
+        address = int(entry["vaddr"], 16)
+        size = entry["size"]
+        at_site = address == fixture.site_vaddr and size == SITE_PATCH_SIZE
+        inside_reserved = (
+            fixture.reserved_start <= address
+            and address + size <= fixture.reserved_end
+        )
+        if not (at_site or inside_reserved):
+            outside.append(entry["name"])
+    record(
+        "edits_within_reserved_range_or_site",
+        not outside,
+        f"edits outside the reserved range and the defect site: {outside}",
+    )
+
+    changed = _changed_offsets(original.data, candidate_bytes)
+    covered: set[int] = set()
+    for edit in _manifest_edits(manifest):
+        covered.update(range(edit.offset, edit.offset + edit.size))
+    record(
+        "changed_bytes_covered",
+        not (changed - covered),
+        f"{len(changed - covered)} changed byte(s) are not recorded by an edit",
+    )
+
+    stub = manifest.get("stub")
+    if stub is not None:
+        entry_vaddr = int(stub["entry_vaddr"], 16)
+        blob = bytes.fromhex(stub["blob"])
+        record(
+            "stub_inside_reserved_range",
+            fixture.reserved_start
+            <= entry_vaddr
+            and entry_vaddr + len(blob) <= fixture.reserved_end,
+            "stub is not entirely inside the reserved range",
+        )
+        record(
+            "stub_blob_sha256_matches",
+            stub["blob_sha256"] == _sha256(blob),
+            "stub blob hash mismatch",
+        )
+        try:
+            written = candidate.read_vaddr(entry_vaddr, len(blob))
+        except ELFError as exc:
+            written = b""
+            record("stub_bytes_at_entry", False, str(exc))
+        else:
+            record(
+                "stub_bytes_at_entry",
+                written == blob,
+                "candidate bytes at the stub entry do not match the manifest blob",
+            )
+        record(
+            "stub_data_address_matches",
+            int(stub["data_vaddr"], 16) == entry_vaddr + stub["code_size"],
+            "stub data_vaddr is not entry_vaddr + code_size",
+        )
+
+    patch_site = manifest["patch_site"]
+    record(
+        "patch_site_bytes",
+        candidate.read_vaddr(fixture.site_vaddr, SITE_PATCH_SIZE)
+        == bytes.fromhex(patch_site["patch_bytes"]),
+        "candidate bytes at the defect site do not match patch_bytes",
+    )
+    if stub is not None:
+        entry_vaddr = int(stub["entry_vaddr"], 16)
+        redirect = bytes.fromhex(patch_site["patch_bytes"])
+        reaches = False
+        if len(redirect) == SITE_PATCH_SIZE and redirect[0] == _CALL_OPCODE:
+            displacement = struct.unpack("<i", redirect[1:])[0]
+            reaches = (
+                fixture.site_vaddr + SITE_PATCH_SIZE + displacement == entry_vaddr
+            )
+        record(
+            "redirect_reaches_stub",
+            reaches,
+            "the site redirect does not reach the stub entry",
+        )
+    else:
+        record(
+            "bypass_site_is_nops",
+            bytes.fromhex(patch_site["patch_bytes"]) == NOP_SLED,
+            "a bypass_call manifest must patch the site with five NOPs",
+        )
+
+    return {
+        "status": "checks_passed" if not failures else "checks_failed",
+        "checks": checks,
+        "failures": failures,
+    }
+
+
+def _apply_edits_to_image(elf: ELF64, edits: list[Edit]) -> bytes:
+    """Return the candidate image, refusing a structural edit failure."""
+    try:
+        return elf.preview_edits(edits)
+    except ELFError as exc:
+        raise ApplyPlanError(f"cannot apply the planned edits: {exc}") from exc
+
+
+def _build_plan_edits(
+    elf: ELF64,
+    fixture: FixtureMeta,
+    bound: BoundPlan,
+    *,
+    site_bytes: bytes,
+    target_vaddr: int,
+) -> tuple[list[Edit], Any, Any, int | None, bytes]:
+    """Resolve the primitive into edits and the cave/stub metadata.
+
+    Returns ``(edits, cave_segment, stub, entry_vaddr, cave_original)``.  For
+    ``bypass_call`` the stub is the empty plan and the cave metadata is
+    ``None``.
+    """
+    site_offset = elf.vaddr_to_offset(fixture.site_vaddr, SITE_PATCH_SIZE)
+    _segment_for(elf, fixture.site_vaddr, SITE_PATCH_SIZE, what="defect site")
+
+    if bound.primitive == "bypass_call":
+        stub = build_stub(
+            bound.primitive,
+            entry_vaddr=align_up(fixture.reserved_start, _STUB_ALIGNMENT),
+            site_vaddr=fixture.site_vaddr,
+            target_vaddr=target_vaddr,
+            parameters=fixture.parameters,
+            message=fixture.error_message,
+        )
+        edits = [
+            Edit(
+                offset=site_offset,
+                new_bytes=NOP_SLED,
+                old_bytes=site_bytes,
+                name="patch_site",
+                purpose="bypass_call: replace the release call with five NOPs",
+            )
+        ]
+        return edits, None, stub, None, b""
+
+    if bound.primitive in ("length_guard", "null_guard") and fixture.error_message is None:
+        raise ApplyPlanError(
+            f"{bound.primitive} needs the frozen fixture repair.error_message "
+            "to write its reject path"
+        )
+    entry_vaddr = align_up(fixture.reserved_start, _STUB_ALIGNMENT)
+    try:
+        stub = build_stub(
+            bound.primitive,
+            entry_vaddr=entry_vaddr,
+            site_vaddr=fixture.site_vaddr,
+            target_vaddr=target_vaddr,
+            parameters=fixture.parameters,
+            message=fixture.error_message,
+            literal_format=fixture.literal_format,
+        )
+    except StubError as exc:
+        raise ApplyPlanError(f"cannot build the {bound.primitive} stub: {exc}") from exc
+
+    if stub.total_size <= 0:
+        raise ApplyPlanError(f"{bound.primitive} produced an empty stub")
+    if entry_vaddr + stub.total_size > fixture.reserved_end:
+        raise ApplyPlanError(
+            f"{bound.primitive} stub of {stub.total_size} bytes at "
+            f"{_hex(entry_vaddr)} does not fit the reserved range "
+            f"[{_hex(fixture.reserved_start)}, {_hex(fixture.reserved_end)})"
+        )
+    cave_segment = _segment_for(
+        elf, entry_vaddr, stub.total_size, what="stub cave"
+    )
+    cave_offset = elf.vaddr_to_offset(entry_vaddr, stub.total_size)
+    cave_original = elf.read_vaddr(entry_vaddr, stub.total_size)
+    if any(cave_original):
+        raise ApplyPlanError(
+            f"reserved range starting at {_hex(fixture.reserved_start)} is not "
+            f"zero-filled at {_hex(entry_vaddr)}; refusing to place a stub over "
+            "used bytes"
+        )
+    try:
+        redirect = encode_rel32_branch(_CALL_OPCODE, fixture.site_vaddr, entry_vaddr)
+    except ELFError as exc:
+        raise ApplyPlanError(f"cannot encode the site redirect: {exc}") from exc
+
+    edits = [
+        Edit(
+            offset=site_offset,
+            new_bytes=redirect,
+            old_bytes=site_bytes,
+            name="patch_site",
+            purpose=(
+                f"{bound.primitive}: redirect the defect call to the stub at "
+                f"{_hex(entry_vaddr)}"
+            ),
+        ),
+        Edit(
+            offset=cave_offset,
+            new_bytes=stub.blob,
+            old_bytes=cave_original,
+            name="stub_code",
+            purpose=f"write the audited {bound.primitive} stub into the reserved range",
+        ),
+    ]
+    return edits, cave_segment, stub, entry_vaddr, cave_original
+
+
+def _build_manifest(
+    elf: ELF64,
+    candidate_elf: ELF64,
+    candidate: bytes,
+    fixture: FixtureMeta,
+    bound: BoundPlan,
+    *,
+    site_bytes: bytes,
+    site_patch: bytes,
+    target_vaddr: int,
+    cave_segment: Any,
+    stub: Any,
+    entry_vaddr: int | None,
+    edits: list[Edit],
+    created_at: str,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Build the EditManifestV2 from measured candidate facts."""
+    site_segment = _segment_for(
+        elf, fixture.site_vaddr, SITE_PATCH_SIZE, what="defect site"
+    )
+    patch_site = {
+        "vaddr": _hex(fixture.site_vaddr),
+        "file_offset": _hex(elf.vaddr_to_offset(fixture.site_vaddr, SITE_PATCH_SIZE)),
+        "size": SITE_PATCH_SIZE,
+        "segment_index": site_segment.index,
+        "segment_flags": site_segment.flags_text,
+        "original_bytes": site_bytes.hex(),
+        "patch_bytes": site_patch.hex(),
+        "target": fixture.target_name,
+        "target_vaddr": _hex(target_vaddr),
+        "purpose": (
+            "bypass_call: replace the release call with five NOPs"
+            if bound.primitive == "bypass_call"
+            else f"{bound.primitive}: redirect the defect call to the stub"
+        ),
+    }
+
+    cave: dict[str, Any] | None = None
+    stub_record: dict[str, Any] | None = None
+    if entry_vaddr is not None:
+        cave = {
+            "vaddr": _hex(entry_vaddr),
+            "file_offset": _hex(elf.vaddr_to_offset(entry_vaddr, stub.total_size)),
+            "segment_index": cave_segment.index,
+            "segment_flags": cave_segment.flags_text,
+            "total_size": stub.total_size,
+            "code_size": stub.code_size,
+            "data_size": stub.data_size,
+            "data_vaddr": _hex(stub.data_vaddr),
+            "fill": "00",
+            "reserved_end": _hex(fixture.reserved_end),
+        }
+        stub_record = {
+            "entry_vaddr": _hex(entry_vaddr),
+            "blob": stub.blob.hex(),
+            "blob_sha256": _sha256(stub.blob),
+            "code_size": stub.code_size,
+            "data_size": stub.data_size,
+            "data_vaddr": _hex(stub.data_vaddr),
+            "labels": {
+                name: _hex(vaddr) for name, vaddr in sorted(stub.labels.items())
+            },
+        }
+    edit_records = _edit_records(elf, edits, [edit.purpose for edit in edits])
+
+    changed = _changed_offsets(elf.data, candidate)
+    covered: set[int] = set()
+    for record in edit_records:
+        offset = int(record["file_offset"], 16)
+        covered.update(range(offset, offset + record["size"]))
+    outside_reserved = [
+        record["name"]
+        for record in edit_records
+        if not (
+            (
+                int(record["vaddr"], 16) == fixture.site_vaddr
+                and record["size"] == SITE_PATCH_SIZE
+            )
+            or (
+                fixture.reserved_start
+                <= int(record["vaddr"], 16)
+                and int(record["vaddr"], 16) + record["size"] <= fixture.reserved_end
+            )
+        )
+    ]
+    invariants = {
+        "entry_unchanged": elf.e_entry == candidate_elf.e_entry,
+        "no_new_segment": len(elf.segments) == len(candidate_elf.segments),
+        "no_wx": all(
+            (segment.p_flags & (PF_W | PF_X)) != (PF_W | PF_X)
+            for segment in candidate_elf.pt_load_segments()
+        ),
+        "reserved_range_respected": not outside_reserved,
+        "rx_unchanged_outside_edits": not (changed - covered),
+    }
+
+    warnings = [
+        "Candidate not executed on this host: dynamic evidence is not_run and "
+        "the verdict stays null.",
+    ]
+    if bound.primitive == "bypass_call":
+        warnings.append(
+            "bypass_call suppresses the release call; the mapping is leaked "
+            "until process exit. This is a recorded limitation, not a "
+            "correctness claim."
+        )
+
+    manifest: dict[str, Any] = {
+        "schema_version": 2,
+        "dry_run": False,
+        "fixture_id": fixture.fixture_id,
+        "defect_class": fixture.defect_class,
+        "plan_id": bound.plan_id,
+        "primitive": bound.primitive,
+        "original": {
+            "path": str(fixture.elf_path),
+            "sha256": elf.sha256(),
+            "size": len(elf.data),
+            "entry": _hex(elf.e_entry),
+            "class": "ELF64",
+            "machine": "EM_X86_64",
+            "type": "ET_EXEC",
+        },
+        "contract": {"sha256": fixture.contract_sha256},
+        "patch_site": patch_site,
+        "cave": cave,
+        "stub": stub_record,
+        "edits": edit_records,
+        "invariants": invariants,
+        "reversibility": {"reapply_matches": True},
+        "preview": {
+            "candidate_written": True,
+            "candidate_sha256_if_applied": _sha256(candidate),
+        },
+        "limits": {
+            "code_bytes": stub.code_size,
+            "data_bytes": stub.data_size,
+        },
+        "warnings": warnings,
+        "verdict": None,
+        "verdict_note": "M5 does not write or infer verdicts; M3 owns verification.",
+        "created_at": created_at,
+    }
+    manifest["manifest_sha256"] = manifest_sha256(manifest)
+    return manifest, edit_records
+
+
+def _candidate_record(
+    fixture: FixtureMeta,
+    bound: BoundPlan,
+    candidate: bytes,
+    manifest: dict[str, Any],
+    manifest_file_sha256: str,
+    edit_records: list[dict[str, Any]],
+    created_at: str,
+) -> dict[str, Any]:
+    """Return the minimal CandidateV2 applied-candidate record."""
+    return {
+        "plan_id": bound.plan_id,
+        "fixture_id": fixture.fixture_id,
+        "original_sha256": fixture.binary_sha256,
+        "candidate_sha256": _sha256(candidate),
+        "manifest_file_sha256": manifest_file_sha256,
+        "manifest_sha256": manifest["manifest_sha256"],
+        "applied_edits": [
+            {
+                "name": record["name"],
+                "vaddr": record["vaddr"],
+                "file_offset": record["file_offset"],
+                "size": record["size"],
+                "patch_sha256": _sha256(bytes.fromhex(record["patch_bytes"])),
+            }
+            for record in edit_records
+        ],
+        "created_at": created_at,
+    }
+
+
+def apply_plan(
+    fixture_dir: str | Path,
+    plan_path: str | Path,
+    out_dir: str | Path,
+    *,
+    now: str | None = None,
+) -> dict[str, Any]:
+    """Apply ``plan_path`` to the fixture in ``fixture_dir`` and write artifacts."""
+    try:
+        fixture = load_fixture(fixture_dir)
+        plan = load_plan(plan_path)
+        bound = bind_plan(plan, fixture)
+    except PlanV2Error as exc:
+        # Loading and trusted binding are refusals of the same command; expose
+        # one error type so callers need not depend on the internal split.
+        raise ApplyPlanError(str(exc)) from exc
+
+    try:
+        elf = ELF64.from_path(fixture.elf_path)
+    except (OSError, ELFError) as exc:
+        raise ApplyPlanError(f"cannot read fixture ELF {fixture.elf_path}: {exc}") from exc
+    _check_binary_identity(elf, fixture)
+    original_sha = elf.sha256()
+
+    site_bytes = _site_bytes(elf, fixture)
+    target_vaddr = _target_vaddr(fixture, site_bytes)
+
+    edits, cave_segment, stub, entry_vaddr, _cave_original = _build_plan_edits(
+        elf, fixture, bound, site_bytes=site_bytes, target_vaddr=target_vaddr
+    )
+    site_patch = edits[0].new_bytes
+    if len(site_patch) != SITE_PATCH_SIZE:
+        raise ApplyPlanError(
+            f"site patch is {len(site_patch)} bytes, expected {SITE_PATCH_SIZE}"
+        )
+    if site_patch[0] not in (_CALL_OPCODE, 0x90):
+        raise ApplyPlanError(
+            f"site patch opcode 0x{site_patch[0]:02x} is neither e8 nor 90"
+        )
+
+    candidate = _apply_edits_to_image(elf, edits)
+    try:
+        candidate_elf = ELF64(candidate, source="<candidate>")
+    except ELFError as exc:
+        raise ApplyPlanError(f"candidate does not parse as ELF64: {exc}") from exc
+
+    # A second application of the same edits must reproduce the same bytes.
+    replay = _apply_edits_to_image(elf, edits)
+    if replay != candidate:
+        raise ApplyPlanError("reapplying the planned edits did not reproduce the candidate")
+
+    created_at = _now(now)
+    manifest, edit_records = _build_manifest(
+        elf,
+        candidate_elf,
+        candidate,
+        fixture,
+        bound,
+        site_bytes=site_bytes,
+        site_patch=site_patch,
+        target_vaddr=target_vaddr,
+        cave_segment=cave_segment,
+        stub=stub,
+        entry_vaddr=entry_vaddr,
+        edits=edits,
+        created_at=created_at,
+    )
+
+    _validate_manifest_v2(manifest)
+    self_check = _self_check(elf, candidate_elf, candidate, manifest, fixture)
+    if self_check["status"] != "checks_passed":
+        raise ApplyPlanError(
+            "self-check failed: " + "; ".join(self_check["failures"])
+        )
+
+    out = Path(out_dir)
+    candidate_path = out / "candidate.elf"
+    manifest_path = out / "edit-manifest.json"
+    record_path = out / "candidate-v2.json"
+    if (
+        candidate_path.exists()
+        or manifest_path.exists()
+        or record_path.exists()
+    ):
+        raise ApplyPlanError(f"refusing to overwrite existing artifacts in {out}")
+
+    manifest_bytes = (
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n"
+    ).encode("utf-8")
+    manifest_file_sha256 = _sha256(manifest_bytes)
+    record = _candidate_record(
+        fixture,
+        bound,
+        candidate,
+        manifest,
+        manifest_file_sha256,
+        edit_records,
+        created_at,
+    )
+    record_bytes = (
+        json.dumps(record, indent=2, sort_keys=True) + "\n"
+    ).encode("utf-8")
+
+    out.mkdir(parents=True, exist_ok=True)
+    candidate_path.write_bytes(candidate)
+    manifest_path.write_bytes(manifest_bytes)
+    record_path.write_bytes(record_bytes)
+
+    fixture_unchanged = _sha256(fixture.elf_path.read_bytes()) == original_sha
+    if not fixture_unchanged:
+        raise ApplyPlanError("fixture changed during apply")
+
+    return {
+        "candidate_written": True,
+        "candidate": str(candidate_path),
+        "candidate_sha256": _sha256(candidate),
+        "manifest": str(manifest_path),
+        "manifest_sha256": manifest["manifest_sha256"],
+        "manifest_file_sha256": manifest_file_sha256,
+        "candidate_record": str(record_path),
+        "candidate_record_sha256": _sha256(record_bytes),
+        "fixture_sha256": original_sha,
+        "fixture_unchanged": True,
+        "self_check": self_check["status"],
+        "verdict": None,
+        "executed_on_host": False,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    """CLI entry point; prints JSON and never executes the candidate."""
+    parser = argparse.ArgumentParser(
+        description="Apply an approved FixPlanV2 to a multi-class fixture (no execution)"
+    )
+    parser.add_argument("--fixture-dir", required=True, type=Path)
+    parser.add_argument("--plan", required=True, type=Path)
+    parser.add_argument("--out-dir", required=True, type=Path)
+    parser.add_argument("--now")
+    args = parser.parse_args(argv)
+    try:
+        result = apply_plan(
+            args.fixture_dir,
+            args.plan,
+            args.out_dir,
+            now=args.now,
+        )
+    except (ApplyPlanError, PlanV2Error, StubError, OSError, ValueError) as exc:
+        print(json.dumps({"error": str(exc)}, ensure_ascii=False))
+        return 2
+    print(json.dumps(result, indent=2, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

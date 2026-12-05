@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "fixture_id": "format-string-01",
+  "cases": [
+    {
+      "id": "valid-0",
+      "kind": "valid",
+      "argv": [
+        ""
+      ],
+      "stdin": "",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "valid-5",
+      "kind": "valid",
+      "argv": [
+        "hello"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "hello"
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "hello"
+      }
+    },
+    {
+      "id": "valid-31",
+      "kind": "valid",
+      "argv": [
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+    },
+    {
+      "id": "valid-punct",
+      "kind": "valid",
+      "argv": [
+        "a-b_c.9"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "a-b_c.9"
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "a-b_c.9"
+      }
+    },
+    {
+      "id": "invalid-percent-s",
+      "kind": "invalid",
+      "argv": [
+        "%s"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "signal": "SIGSEGV"
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "%s"
+      }
+    },
+    {
+      "id": "invalid-percent-n",
+      "kind": "invalid",
+      "argv": [
+        "%n"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "signal": "SIGSEGV"
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "%n"
+      }
+    }
+  ]
+}

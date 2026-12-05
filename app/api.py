@@ -26,7 +26,7 @@ from urllib.parse import quote, unquote
 from fastapi import APIRouter, Body, Depends, Header, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
-from app import assistant, assistant_client, assistant_key, g4, journal, live_audit, tasks
+from app import assistant, assistant_client, assistant_key, classes, g4, journal, live_audit, tasks
 from app.journal import JournalError, read_records, wait_for_records
 from app.preview_events import ensure_preview_journal
 
@@ -218,18 +218,49 @@ def list_tasks(limit: int = 50) -> dict[str, Any]:
     return {"tasks": rows}
 
 
+@router.get("/fixtures", dependencies=[Depends(require_session)])
+def list_fixtures() -> dict[str, Any]:
+    """The fixture registry: defect class, evidence status and Chinese display name."""
+    return {
+        "fixtures": classes.entries(),
+        "default_fixture_id": classes.DEFAULT_FIXTURE_ID,
+        "supported_classes": classes.supported_classes(),
+    }
+
+
 @router.post(
     "/tasks", status_code=201, dependencies=[Depends(require_session), Depends(require_csrf)]
 )
 def create_task(body: Annotated[dict[str, Any] | None, Body()] = None) -> dict[str, Any]:
     payload = body or {}
     preview = bool(payload.get("preview"))
-    task = tasks.create(preview=preview)
+    fixture_id = payload.get("fixture_id", classes.DEFAULT_FIXTURE_ID)
+    if not isinstance(fixture_id, str) or not fixture_id.strip():
+        raise _error(422, "invalid_fixture_id")
+    fixture_id = fixture_id.strip()
+    if preview and fixture_id != classes.DEFAULT_FIXTURE_ID:
+        # The synthetic preview journal renders the signed fixture only; a real
+        # task is the honest path for any other class.
+        raise _error(422, "preview_requires_default_fixture", fixture_id=fixture_id)
+    try:
+        task = tasks.create(preview=preview, fixture_id=fixture_id)
+    except classes.UnknownFixtureError as error:
+        raise _error(
+            422,
+            "unknown_fixture",
+            fixture_id=str(error.fixture_id),
+            fixtures=classes.fixture_ids(),
+        ) from error
     if preview:
         task["phase"] = "preview"
         tasks.update(task)
         ensure_preview_journal(task["id"])
-    return {"id": task["id"], "phase": task["phase"]}
+    return {
+        "id": task["id"],
+        "phase": task["phase"],
+        "fixture_id": task["fixture_id"],
+        "defect_class": task["defect_class"],
+    }
 
 
 @router.get("/assistant/key", dependencies=[Depends(require_session)])
@@ -292,9 +323,12 @@ def g4_g2() -> dict[str, Any]:
 
 
 @router.get("/g4/fixture", dependencies=[Depends(require_session)])
-def g4_fixture() -> dict[str, Any]:
-    """Frozen demo binary + oracle cases for the console's one-click demo."""
-    return g4.fixture_payload()
+def g4_fixture(fixture_id: str | None = None) -> dict[str, Any]:
+    """One registry fixture's demo binary + oracle cases for the console."""
+    try:
+        return g4.fixture_payload(fixture_id or classes.DEFAULT_FIXTURE_ID)
+    except g4.G4Error as error:
+        raise _error(error.status, error.code, **error.extra) from error
 
 
 @router.post(
@@ -311,6 +345,7 @@ def upload_task(body: Annotated[dict[str, Any] | None, Body()] = None) -> dict[s
             binary_base64=payload.get("binary_base64"),
             case_files=payload.get("case_files"),
             defect=payload.get("defect"),
+            declared_class=payload.get("declared_class"),
         )
     except g4.G4Error as error:
         raise _error(error.status, error.code, **error.extra) from error
@@ -327,6 +362,7 @@ def probe_binary(body: Annotated[dict[str, Any] | None, Body()] = None) -> dict[
         return g4.probe_binary(
             binary_name=payload.get("binary_name"),
             binary_base64=payload.get("binary_base64"),
+            declared_class=payload.get("declared_class"),
         )
     except g4.G4Error as error:
         raise _error(error.status, error.code, **error.extra) from error
@@ -409,6 +445,8 @@ def live_audit_state(task_id: str) -> dict[str, Any]:
         "live_audit": live,
         "selected_plan": task.get("selected_plan"),
         "guest_available": live_audit.GUEST_AVAILABLE,
+        "defect_class": task.get("defect_class"),
+        "class_supported": live_audit.supports_task(task),
     }
 
 

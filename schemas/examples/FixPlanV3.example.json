@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "plan_id": "plan-null-guard-v3-example",
+  "fixture_id": "null-deref-01",
+  "defect_class": "null-pointer-dereference",
+  "cwe": "CWE-476",
+  "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "model": {
+    "provider": "deepseek",
+    "name": "deepseek-v4-pro",
+    "prompt_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "diagnosis": {
+    "function": "handle",
+    "address": "0x401418",
+    "instruction": "call 0x401060",
+    "cwe": "CWE-476",
+    "confidence": 0.9,
+    "evidence": [
+      "a NULL destination pointer can reach this call"
+    ]
+  },
+  "root_cause": "a NULL destination reaches the copy call",
+  "action": "site_guard",
+  "guard": {
+    "language": "asm",
+    "source": "test {destination}, {destination}\njnz .valid\n",
+    "estimated_size_bytes": 24
+  },
+  "roles_used": [
+    "destination"
+  ],
+  "accept": "tail_jump_site_target",
+  "reject": {
+    "message_criterion": "invalid_stderr",
+    "exit_code": 1
+  },
+  "valid_path": "a non-NULL destination continues to the original call target",
+  "invalid_path": "NULL is rejected with the contract message and exit 1",
+  "stated_criteria_coverage": [
+    {
+      "criterion": "invalid_response",
+      "how": "write the contract message to fd 2 and exit 1"
+    }
+  ],
+  "assumptions": [],
+  "uncertainties": [
+    "the guest observation is not available on this host"
+  ],
+  "verification_proposal": [
+    "run the proof-of-concept in the guest",
+    "run the valid NULL and non-NULL cases"
+  ]
+}
