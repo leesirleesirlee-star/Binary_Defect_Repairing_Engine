@@ -62,7 +62,7 @@ def _expected_handle(fixture_id: str) -> str:
 
 def _finding_for(fixture_id: str, view: dict) -> dict:
     manifest_doc = _manifest(fixture_id)
-    if manifest_doc["schema_version"] == 2:
+    if manifest_doc["schema_version"] in (2, 3):
         return build_class_finding(view, _contract(fixture_id), manifest_doc)
     return build_legacy_finding(view, fixture_id)
 
@@ -92,7 +92,7 @@ def test_view_lists_handle_and_main(fixture_id: str, views: dict) -> None:
     assert functions["handle"]["address"] == _expected_handle(fixture_id)
     assert functions["main"]["address"] == "0x4011a8"
     assert functions["handle"]["size"] > 0
-    if _manifest(fixture_id)["schema_version"] == 2:
+    if _manifest(fixture_id)["schema_version"] in (2, 3):
         assert functions["handle"] == _manifest(fixture_id)["functions"]["handle"]
 
 
@@ -145,8 +145,8 @@ def test_finding_matches_the_frozen_metadata(fixture_id: str, views: dict) -> No
 
     assert finding["fixture_id"] == fixture_id
     assert finding["function"] == contract_doc["target_function"]
-    if manifest_doc["schema_version"] == 2:
-        assert finding["schema_version"] == 2
+    if manifest_doc["schema_version"] in (2, 3):
+        assert finding["schema_version"] == manifest_doc["schema_version"]
         assert finding["address"] == manifest_doc["defect_site"]["address"]
         assert finding["defect_class"] == manifest_doc["defect_class"]
         assert (
@@ -164,7 +164,11 @@ def test_finding_matches_the_frozen_metadata(fixture_id: str, views: dict) -> No
 @pytest.mark.parametrize("fixture_id", ALL_FIXTURES)
 def test_finding_document_validates(fixture_id: str, views: dict) -> None:
     finding = _finding_for(fixture_id, views[fixture_id])
-    schema_name = "FindingV2" if finding["schema_version"] == 2 else "FindingV1"
+    schema_name = (
+        "FindingV3"
+        if finding["schema_version"] == 3
+        else ("FindingV2" if finding["schema_version"] == 2 else "FindingV1")
+    )
     schema = _load_json(SCHEMAS / f"{schema_name}.schema.json")
     jsonschema.validate(finding, schema)
 
@@ -231,17 +235,18 @@ def test_legacy_metadata_is_refused_by_the_multiclass_path(views: dict) -> None:
         build_class_finding(views[fixture_id], _contract(fixture_id), _manifest(fixture_id))
 
 
-def test_cli_fixture_dir_writes_finding_v2(out_dir: Path) -> None:
+def test_cli_fixture_dir_writes_finding_v3(out_dir: Path) -> None:
     fixture_id = "null-deref-01"
     out = out_dir / "analysis"
     assert main(["--fixture-dir", str(FIXTURES / fixture_id), "--out-dir", str(out)]) == 0
 
     view = _load_json(out / "disassembly.json")
     finding = _load_json(out / "finding.json")
-    assert finding["schema_version"] == 2
+    assert finding["schema_version"] == 3
+    assert finding["roles"] == {"destination": "rdi", "source": "rsi"}
     assert finding["address"] == _manifest(fixture_id)["defect_site"]["address"]
     assert view["functions"]["handle"]["address"] == "0x401400"
-    jsonschema.validate(finding, _load_json(SCHEMAS / "FindingV2.schema.json"))
+    jsonschema.validate(finding, _load_json(SCHEMAS / "FindingV3.schema.json"))
 
 
 def test_cli_fixture_dir_resolves_the_legacy_fixture(out_dir: Path) -> None:

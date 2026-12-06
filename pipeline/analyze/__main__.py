@@ -68,10 +68,10 @@ def _fixture_finding(
         )
 
     if contract_schema == 2:
-        if manifest.get("schema_version") != 2:
-            raise UnsupportedInput("a schema-2 contract requires a schema-2 manifest")
-        if entry.get("manifest_schema") != 2:
-            raise UnsupportedInput("registry does not mark this fixture as schema 2")
+        if manifest.get("schema_version") not in (2, 3):
+            raise UnsupportedInput("a schema-2 contract requires a schema-2 or schema-3 manifest")
+        if entry.get("manifest_schema") not in (2, 3):
+            raise UnsupportedInput("registry does not mark this fixture as schema 2 or 3")
         if (
             entry.get("defect_class") != contract.get("defect_class")
             or entry.get("cwe") != contract.get("cwe")
