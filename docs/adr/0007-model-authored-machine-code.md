@@ -1,6 +1,6 @@
 # ADR 0007: model-authored machine code via a guard DSL (supersedes primitive selection)
 
-- **Status:** proposed (draft for the C0 decision; not yet signed)
+- **Status:** accepted
 - **Date:** 2026-12-05
 - **Deciders:** M1 (lead/contract); M5 (compiler), M3 (generic certificate), M4
   (prompt), M2 (console) to review

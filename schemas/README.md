@@ -20,6 +20,7 @@ Owned by M1 (`contract` module). JSON Schema 2020-12. Every schema has an
 | `EvidenceBundleV1` | M1 | report | G4 |
 | `FixPlanV3` | M4 | M1, M5, M3 | proposed (ADR 0007) |
 | `FindingV3` | M4 | M1, M5, M2 | proposed (ADR 0007) |
+| `FixtureManifestV3` | M3 | M4, M5, M3 | proposed (ADR 0007) |
 
 ## Rules
 
