@@ -31,6 +31,8 @@ def test_apply_guard_writes_dsl_manifest() -> None:
     assert result["candidate_written"] is True
     manifest = json.loads((out / "edit-manifest.json").read_text(encoding="utf-8"))
     assert manifest["primitive"] == "dsl_site_guard"
+    assert manifest["guard"]["source"] == GUARD
+    assert manifest["guard"]["roles"] == ROLES
     assert manifest["stub"]["code_size"] > 0
 
 

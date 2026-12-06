@@ -544,6 +544,7 @@ def _build_manifest(
     entry_vaddr: int | None,
     edits: list[Edit],
     created_at: str,
+    guard: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Build the EditManifestV2 from measured candidate facts."""
     site_segment = _segment_for(
@@ -672,6 +673,8 @@ def _build_manifest(
         "verdict_note": "M5 does not write or infer verdicts; M3 owns verification.",
         "created_at": created_at,
     }
+    if guard is not None:
+        manifest["guard"] = guard
     manifest["manifest_sha256"] = manifest_sha256(manifest)
     return manifest, edit_records
 
@@ -953,6 +956,7 @@ def apply_guard(
         entry_vaddr=entry_vaddr,
         edits=edits,
         created_at=created_at,
+        guard={"source": guard_source, "roles": roles},
     )
     _validate_manifest_v2(manifest)
 
