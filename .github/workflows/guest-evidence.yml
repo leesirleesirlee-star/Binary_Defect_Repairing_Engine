@@ -1,0 +1,68 @@
+name: guest-evidence
+
+# A disposable Linux "guest" runner, distinct from the test CI (`ci.yml`).
+# `ci.yml` never executes an ELF; this workflow DOES, on a fresh ubuntu VM,
+# and emits observations + verdicts only. Its output is evidence (a real
+# dynamic verdict), never a "CI green" and never a repair proof.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  guest:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        fixture:
+          - heap-overflow-01
+          - null-deref-01
+          - use-after-free-01
+          - format-string-01
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Observe the original
+        run: |
+          mkdir -p var/eval/${{ matrix.fixture }}
+          python guest/run_cases.py \
+            --fixture fixtures/${{ matrix.fixture }} \
+            --out var/eval/${{ matrix.fixture }}/original.json
+
+      - name: Produce the candidate (offline, no execution)
+        run: python scripts/demo_multiclass.py --fixtures ${{ matrix.fixture }}
+
+      - name: Observe the candidate
+        run: |
+          python guest/run_cases.py \
+            --fixture fixtures/${{ matrix.fixture }} \
+            --elf var/demo-multiclass/${{ matrix.fixture }}/artifacts/candidate.elf \
+            --out var/eval/${{ matrix.fixture }}/candidate.json
+
+      - name: Verify (exit 0 or 1 are both recorded)
+        run: |
+          python -m pipeline.verify.verdict \
+            --fixture-dir fixtures/${{ matrix.fixture }} \
+            --contract fixtures/${{ matrix.fixture }}/contract.json \
+            --cases fixtures/${{ matrix.fixture }}/cases/cases.json \
+            --observations var/eval/${{ matrix.fixture }}/candidate.json \
+            --manifest var/demo-multiclass/${{ matrix.fixture }}/artifacts/edit-manifest.json \
+            --original-elf fixtures/${{ matrix.fixture }}/vuln.elf \
+            --candidate-elf var/demo-multiclass/${{ matrix.fixture }}/artifacts/candidate.elf \
+            --out var/eval/${{ matrix.fixture }}/verdict.json || true
+
+      - name: Show verdict
+        run: cat var/eval/${{ matrix.fixture }}/verdict.json
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-${{ matrix.fixture }}
+          path: var/eval/${{ matrix.fixture }}/
