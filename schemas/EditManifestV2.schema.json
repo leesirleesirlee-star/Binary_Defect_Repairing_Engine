@@ -45,6 +45,33 @@
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*$"
     },
+    "guard": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source",
+            "roles"
+          ],
+          "properties": {
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The model-authored guard program (dsl-v1 dialect), for human review and provenance."
+            },
+            "roles": {
+              "type": "object",
+              "minProperties": 1,
+              "description": "The role-to-register binding used to compile the guard."
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "original": {
       "type": "object",
       "additionalProperties": false,
