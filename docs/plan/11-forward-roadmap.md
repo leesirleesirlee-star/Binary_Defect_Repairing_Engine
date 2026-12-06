@@ -1,168 +1,100 @@
-# Forward roadmap: model-authored machine code to real-binary evaluation
+# Forward roadmap: autonomous binary repair (no human in the loop)
 
-**Status:** proposed (draft), 2026-12-05. Owner: M1.
-**Supersedes:** `docs/plan/09-team-assignments.md` (the C-phase tasks) and
-`docs/plan/10-dsl-vision.md` (the DSL vision). It does not reopen G1-G5.
-**Decisions locked so far:** no decompile-recompile route 2; no formal proof;
-the AI authors machine code directly (ADR 0007); evaluation starts from
-binaries, not source.
+**Status:** proposed — direction corrected 2026-12-06. Owner: M1.
+**Supersedes:** the earlier "frozen contract / frozen roles / frozen defect site"
+framing. The engine must repair autonomously; the human is not a step in the
+pipeline.
 
-## 1. Where we are
+## 0. Corrected goal
 
-- Five defect classes are wired through one chain; one (CWE-121) has dynamic
-  guest evidence, four are `unverified` (static only).
-- The C0 core of the guard DSL is implemented and offline-tested, not yet wired
-  into the apply/verdict path:
-  - `pipeline/repair/dsl.py` — dialect validator + compiler; byte parity with
-    `stubs.py` (`length_guard`, `null_guard`) and five compiler negatives.
-  - `pipeline/verify/dsl_cert.py` — generic guard certificate + cert negatives.
-  - `prompts/fix-plan.v3.md`, `pipeline/ai/prompt.py::build_prompt_v3`.
-  - `schemas/FixPlanV3.schema.json`, `schemas/FindingV3.schema.json` + examples
-    and contract tests.
-- `docs/adr/0007-model-authored-machine-code.md` and
-  `docs/interfaces/dsl-v1.md` are drafted (proposed).
-- Nothing is pushed; the branch is
-  `feat/integration/multiclass-2026-12-03`.
+The only inputs are three files:
 
-## 2. The phases
+- one **binary** (Linux x86-64 ELF);
+- **correct cases** — inputs that must keep working after the repair;
+- **failing cases** — inputs that trigger the defect and must stop crashing.
 
-### P0 — evidence and report hygiene (before anything else ships)
+Nothing else is provided by a human. The contract, the role binding, the defect
+site and the guard are all derived or authored by the system, not written by a
+person. This is the project's original brief, taken literally.
 
-| Task | Owner | Acceptance |
-|---|---|---|
-| Run the four static fixtures on a Linux guest (W1-3) | M3 | each class gets a real verdict; `not_run` disappears or is explained |
-| Rewrite `FINAL-REPORT.md` to five classes + metrics + traceability | M1 | a reviewer can map R1-R9 to sections |
-| Fix `AGENTS.md` (still says G0) and README wording | M1 | onboarding matches the current state |
-
-### C0-finish — wire the DSL into the apply/verdict path
-
-The compiler and certificate are built and tested; what remains is the seam:
-
-1. **Freeze roles in the fixture manifest** (decision A, locked). M1/M3 add a
-   `roles` object to each fixture manifest (for example
-   `{"destination": "rdi", "source": "rsi"}`); `pipeline/analyze/detect.py`
-   reads it and emits `FindingV3`.
-2. **`apply_plan` accepts a guard plan** (M5): resolve `FindingV3.roles` +
-   contract parameters, call `dsl.compile_guard`, write the candidate and an
-   edit manifest that records the guard (needs a small manifest decision: how a
-   DSL guard is recorded).
-3. **Verdict dispatch** (M3): `_check_static_certificate` routes a DSL guard to
-   `dsl_cert.certify_guard`; V2/V3 stay contract/corpus-driven.
-4. **End-to-end test** (M5+M3): model-authored guard -> candidate -> generic
-   certificate -> verdict, on one fixture, byte-level and verdict-level.
-
-Gate: one fixture runs the full DSL path end to end with a real verdict; the
-four existing primitives stay byte-identical.
-
-### C1 — model generation and audit
-
-- Wire `run_plan`/audit to `FixPlanV3` and prompt v3 (M4).
-- Three model runs per class, temperature 0, every run kept; human rubric gains
-  an "adequacy" axis (does the guard actually implement the contract?).
-- Gate: at least one usable `FixPlanV3` per class; failures recorded, not hidden.
-
-### C2 — one composition class
-
-- CWE-190 size clamp + copy bound (or CWE-415 if lifetime tracking is feasible)
-  to prove the DSL is more general than the four primitives.
-- Gate: new fixture + frozen contract/corpus + DSL plan + static certificate.
-
-### C3 — dynamic evidence for the DSL
-
-- Run DSL-authored candidates on a Linux guest; produce verdicts.
-
-**Stop condition:** if C0-finish parity or the generic certificate cannot stay
-deterministic on the five negatives, keep the primitive library and record the
-DSL as future work.
-
-### P1 — binary-first: one real CVE end to end
-
-The engine currently only accepts the five frozen fixtures. The point of this
-phase is to repair a real binary:
-
-1. Take one real CVE whose CWE is in {121, 122, 476, 416} from a binary dataset
-   (candidates: the 561-CVE vulnerable/patched binary pairs, or the Robin
-   function pairs; see §4).
-2. Localise the defect site by diffing the vulnerable vs patched binary (the
-   dataset gives both), not by reading a frozen manifest.
-3. Freeze a contract (from the CVE description + PoC behaviour) and a corpus
-   (PoC + a few valid inputs).
-4. Reuse `cave_finder.find_caves_in_segments`, the guard DSL, apply and verify.
-5. Compare the candidate's behaviour against the patched binary.
-
-Gate: one real CVE binary is patched and dynamically verified; record the first
-data point (success/fail, CWE, patch size, time).
-
-### P2 — evaluation hosted in CI (small subset, not the full dataset)
-
-The datasets are large (~28k binaries), so we evaluate a small subset on a
-Linux runner instead of downloading everything locally:
-
-- A GitHub Actions `ubuntu-latest` workflow that: checks out the repo,
-  downloads only the selected CVEs, runs analysis -> guard -> apply ->
-  `guest/run_cases.py` -> verifier, and uploads the report as an artifact.
-- Metrics: repair success rate (patched / total), CWE coverage, PoC neutralised,
-  no regression on the valid corpus, end-to-end time.
-
-This is also the Linux guest we have been missing: CI is where the ELF executes.
-
-#### Testing method (the oracle)
-
-For each selected CVE we hold three artifacts: the vulnerable binary, the
-patched binary, and a PoC input. The candidate is judged against both reference
-binaries on the same inputs, reusing the verifier's own vocabulary:
-
-- **V2 valid behaviour (pass-to-pass):** on the regression inputs the candidate
-  must behave like the reference binary — no new crash, and the stdout/exit the
-  contract declares stays unchanged.
-- **V3 invalid response (fail-to-pass):** on the PoC the candidate must no
-  longer crash (and, where the contract specifies, reject with the expected
-  message/exit), matching the patched binary's behaviour.
-- **Success** = both V2 and V3 hold against the frozen contract/corpus for that
-  CVE. A candidate that removes the crash but breaks valid behaviour is a
-  failure, not a success.
-
-Each CVE row reports: verdict, CWE, localisation method (binary diff), patch
-size (code+data bytes), and wall-clock time. This is the "success rate +
-coverage" evaluation, run on a small subset rather than the full dataset.
-
-## 3. Task ownership
-
-| Seat | Modules | Responsibilities here |
-|---|---|---|
-| M1 | contract, infra | ADR 0007 acceptance, roles freeze, schemas, report, GitHub/CI |
-| M2 | gui | render guard/action/compiled stub; approval wording |
-| M3 | fixture, guest, verify | guest runs, generic certificate, corpus review, eval runner |
-| M4 | analysis, ai, audit | FindingV3 roles, prompt v3 wiring, three-run audit |
-| M5 | repair | dsl.py, apply_plan wiring, cave finder, parity tests |
-
-## 4. Evaluation dataset decision (open)
-
-- Primary candidate: the 561-CVE dataset (security patch + target functions +
-  vulnerable/patched ELF pairs, GCC/Clang x O0-O3).
-- Complementary: the Robin dataset (vulnerable/patched function pairs; CWE types
-  match the current primitives: NPD, overflow, int overflow, double free, UAF).
-- To confirm: download access, format, licence, and how the reference binaries
-  are organised. Decision: start from binaries (locked), pick the dataset next.
-
-## 5. Order of work
+## 1. The autonomous pipeline
 
 ```text
-P0 (guest + report)  ──>  C0-finish (wire DSL)  ──>  C3 (guest for DSL)
-                                  │
-                                  v
-                          P1 (one real CVE)  ──>  P2 (CI evaluation)
+binary + correct cases + failing cases
+        │
+        v
+[1] localise the defect      run failing cases on the guest; map the crash to
+        │                    the defect call site (no frozen manifest)
+        v
+[2] derive the role binding  read the calling convention at the site from the
+        │                    disassembly -> destination / source / size
+        v
+[3] oracle = the cases       correct cases = valid behaviour, failing cases =
+        │                    invalid behaviour (no prose contract)
+        v
+[4] AI authors the guard     the model reads disassembly + crash + cases and
+        │                    writes the guard machine code (dsl-v1)
+        v
+[5] compile + patch          dsl.py + apply_guard_plan
+        │
+        v
+[6] verify on the guest      candidate passes the correct cases and no longer
+        │                    crashes on the failing cases
+        v
+[7] verdict                  test-driven: fail->pass + pass->pass
 ```
 
-P0 and C0-finish are independent and can run in parallel; C1/C2/C3 need a
-provider key and a Linux guest; P1/P2 need the dataset subset.
+## 2. What is already built and reused
 
-## 6. Risks
+- guard DSL (`pipeline/repair/dsl.py`) — the model is the machine-code author;
+- generic guard certificate (`pipeline/verify/dsl_cert.py`);
+- `apply_guard_plan` (`pipeline/repair/apply_plan.py`) — FixPlanV3 + FindingV3
+  -> candidate + `EditManifestV2`;
+- `guest/run_cases.py` and the V0-V5 verifier.
+
+These carry over unchanged. What changes is the *input layer*: the system now
+produces what a human used to freeze.
+
+## 3. What changes (the hard part we now do for real)
+
+| Was (simplified) | Now (autonomous) |
+|---|---|
+| human freezes the defect site in the manifest | localise the site from the crash |
+| human freezes roles in the manifest | derive roles from the calling convention |
+| human writes a prose contract | the cases are the oracle |
+| human reviews the guard | the certificate + the cases decide |
+
+These four are the real "vulnerability analysis" the brief asks for, and they
+are now first-class work, not postponed shortcuts.
+
+## 4. Phases and ownership
+
+| Phase | Task | Owner |
+|---|---|---|
+| A1 | Localise the defect from failing cases (crash -> site) | M4 analysis + M3 guest |
+| A2 | Derive the role binding from the site's calling convention | M4 analysis |
+| A3 | Make the verdict case-driven; drop the prose contract | M3 verify |
+| A4 | Author the guard from disassembly + crash + cases | M4 ai |
+| A5 | End-to-end autonomous integration (one command) | M1 infra |
+| A6 | Evaluate on real CVEs (CI Linux runner, small subset) | M1 + M3 |
+
+A1 is the critical path: it is the only step that turns a raw crash into a
+patch site without a frozen manifest.
+
+## 5. Risks
 
 | Risk | Mitigation |
 |---|---|
-| DSL certificate cannot stay deterministic | C0-finish stop condition; keep primitives |
-| Real binary has no usable code cave | `no_candidate` is an honest result, not a guess |
-| Localising the defect site is wrong | vulnerable/patched binary diff + human review |
-| Dataset too large to host locally | evaluate a small subset in CI (P2) |
-| Scope creep before dynamic evidence exists | P0 and C0-finish are the only P0 items |
+| Localisation points at the wrong instruction | crash PC + dynamic trace + human-free cross-check against the patched binary |
+| Test overfitting (patch passes the cases but is wrong) | generic certificate constrains the patch shape; more cases |
+| Crash does not map to a single call site | refuse as `unsupported`, never guess |
+
+## 6. Explicitly removed
+
+- frozen roles in the fixture manifest;
+- frozen defect site in the fixture manifest;
+- a human-written prose contract;
+- a human guard-review gate.
+
+They were scaffolding that lowered the difficulty. The autonomous pipeline
+replaces them with derived metadata and a test oracle.
