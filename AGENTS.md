@@ -2,15 +2,17 @@
 
 ## Project
 
-- **What this is:** a local analyst tool that repairs one known stack buffer
-  overflow in a Linux x86-64 ELF without original source, through one AI-assisted
-  route and one deterministic evidence chain.
-- **Scope:** one fixture, one PoC, one repair route, one verdict vocabulary. See
-  `docs/plan/00-mvp2-roadmap.md`.
+- **What this is:** a local analyst tool that repairs known binary defects in
+  Linux x86-64 ELF binaries without original source. Five defect classes are
+  wired through one evidence chain; the model authors the repair directly as
+  machine code (guard DSL, ADR 0007).
+- **Scope:** five defect classes (CWE-121/122/476/416/134), the guard-DSL repair
+  route, one deterministic verdict vocabulary. See `docs/plan/07-multi-class.md`
+  and `docs/plan/11-forward-roadmap.md`.
 - **Team:** five seats, M1-M5. One owner per module. See `modules.json` and
   `docs/plan/01-team-ownership.md`.
-- **Status:** G0 repository bootstrap. No fixture, AI call, patch or verdict yet.
-  Do not present the skeleton as a working product.
+- **Status:** G5 static (five classes wired; four await guest evidence); the
+  guard-DSL C0 core is on PR #90. See `docs/plan/evidence/G5-RECORD.md`.
 
 ## Language
 

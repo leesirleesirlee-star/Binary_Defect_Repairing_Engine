@@ -2,7 +2,11 @@
 
 **Status:** final report for the MVP2 delivery. Gates G0–G4 are signed and `v0.1.0`
 is tagged. On 2026-12-03 the verdict was reproduced independently and the
-`EvidenceBundleV1` export schema was added.
+`EvidenceBundleV1` export schema was added. **2026-12-06 update:** five defect
+classes are now wired (G5 static; four await guest evidence), and the guard-DSL
+C0 core — the model authors machine code directly — is on PR #90. See
+`docs/plan/07-multi-class.md`, `docs/plan/11-forward-roadmap.md`, ADR 0007 and
+`docs/interfaces/dsl-v1.md`.
 
 **Date:** 2026-12-03
 **Sources:** `docs/plan/evidence/G1-RECORD.md`, `G2-RECORD.md`, `G3-RECORD.md`,
