@@ -4,10 +4,12 @@ The API key stays in the host process environment (``DEEPSEEK_API_KEY``); it is
 never written to the prompt, report, repository or a log. Request and response
 are hashed so every run is reproducible and auditable.
 
-The transport serves both schema generations. A ContractV2 (or an explicit
+The transport serves three schema generations. A ContractV2 (or an explicit
 ``plan_schema_version=2``) builds the multi-class prompt and validates a
-``FixPlanV2``; the legacy ContractV1 path is unchanged and still validates a
-``FixPlanV1``.
+``FixPlanV2``; ``plan_schema_version=3`` builds the guard-authoring prompt and
+validates a ``FixPlanV3``; the legacy ContractV1 path is unchanged and still
+validates a ``FixPlanV1``.  Version 3 is opt-in: a contract never selects it
+implicitly, because authoring machine code is a larger trust decision.
 """
 
 from __future__ import annotations
@@ -21,13 +23,14 @@ from pathlib import Path
 
 import jsonschema
 
-from .prompt import build_prompt, build_prompt_v2
+from .prompt import build_prompt, build_prompt_v2, build_prompt_v3
 
 _DEEPSEEK_URL = "https://api.deepseek.com/chat/completions"
 _ROOT = Path(__file__).resolve().parents[2]
 _FIXPLAN_SCHEMAS = {
     1: _ROOT / "schemas" / "FixPlanV1.schema.json",
     2: _ROOT / "schemas" / "FixPlanV2.schema.json",
+    3: _ROOT / "schemas" / "FixPlanV3.schema.json",
 }
 
 
@@ -39,12 +42,16 @@ class _DisallowedPrimitive(ValueError):
     """Raised when a FixPlanV2 selects a primitive the contract does not allow."""
 
 
+class _UnboundRole(ValueError):
+    """Raised when a FixPlanV3 guard uses a role the finding does not bind."""
+
+
 def _sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def load_fixplan_schema(version: int = 1) -> dict:
-    """Return the frozen FixPlan schema for ``version`` (1 or 2)."""
+    """Return the frozen FixPlan schema for ``version`` (1, 2 or 3)."""
     try:
         path = _FIXPLAN_SCHEMAS[version]
     except KeyError:
@@ -92,7 +99,11 @@ def call_chat(
 
 
 def _resolve_schema_version(contract: dict, requested: int | None) -> int:
-    """Return the requested FixPlan version, else the contract's schema version."""
+    """Return the requested FixPlan version, else the contract's schema version.
+
+    Version 3 is never inferred: a contract selects at most FixPlanV2, and the
+    guard-authoring generation must be asked for explicitly.
+    """
     if requested is not None:
         if requested not in _FIXPLAN_SCHEMAS:
             raise ProviderError(f"unsupported FixPlan schema version: {requested!r}")
@@ -157,6 +168,29 @@ def _assert_allowed_primitive(plan: dict, contract: dict) -> None:
         )
 
 
+def _assert_roles_bound(plan: dict, finding: dict | None) -> None:
+    """Raise when a guard plan uses a role the finding does not bind.
+
+    Only a ``site_guard`` authors a guard over roles; the other actions reuse an
+    audited primitive, so their ``roles_used`` is documentation.  The plan names
+    roles only and the register binding stays in the finding, so a role the
+    finding does not bind could never compile.  A finding without a ``roles``
+    mapping falls back to the pair the prompt offers.
+    """
+    if not isinstance(plan, dict) or plan.get("action") != "site_guard":
+        return
+    roles = finding.get("roles") if isinstance(finding, dict) else None
+    bound = set(roles) if isinstance(roles, dict) and roles else {"destination", "source"}
+    used = plan.get("roles_used")
+    if not isinstance(used, list):
+        return
+    unbound = sorted(role for role in used if role not in bound)
+    if unbound:
+        raise _UnboundRole(
+            f"roles {unbound} are not bound by the finding (bound: {sorted(bound)})"
+        )
+
+
 def run_plan(
     contract: dict,
     view: dict,
@@ -175,10 +209,12 @@ def run_plan(
 
     ``plan_schema_version`` forces a schema generation; when it is omitted, a
     contract whose ``schema_version`` is 2 selects FixPlanV2 and every other
-    contract selects the legacy FixPlanV1. ContractV2 also requires ``finding``
-    (the FindingV2 document); the prompt builder never guesses one. A plan whose
-    ``primitive.name`` is not in ``contract.allowed_edits.primitives`` is
-    recorded as ``schema_valid: False``.
+    contract selects the legacy FixPlanV1.  FixPlanV3 is opt-in only
+    (``plan_schema_version=3``): it authors a guard program over roles.  A
+    ContractV2 contract also requires ``finding`` (the FindingV2/V3 document);
+    the prompt builder never guesses one.  A FixPlanV2 whose ``primitive.name``
+    is not in ``contract.allowed_edits.primitives`` and a FixPlanV3 that uses a
+    role the finding does not bind are recorded as ``schema_valid: False``.
 
     The returned record carries the prompt and response hashes, the provider's
     model id and token usage, and a ``schema_valid`` flag. Invalid JSON or a plan
@@ -197,7 +233,11 @@ def run_plan(
         raise ProviderError("contract_sha256 is required to bind the plan")
 
     version = _resolve_schema_version(contract, plan_schema_version)
-    if version == 2:
+    if version == 3:
+        if not isinstance(finding, dict):
+            raise ProviderError("finding is required to build a FixPlanV3 prompt")
+        prompt = build_prompt_v3(contract, finding, view, poc)
+    elif version == 2:
         if not isinstance(finding, dict):
             raise ProviderError("finding is required to build a FixPlanV2 prompt")
         prompt = build_prompt_v2(contract, finding, view, poc)
@@ -223,6 +263,13 @@ def run_plan(
 
     response_sha256 = _sha256(content)
 
+    defect_class: str | None = None
+    cwe: str | None = None
+    if version >= 2:
+        trusted = finding if isinstance(finding, dict) else {}
+        defect_class = contract.get("defect_class") or trusted.get("defect_class")
+        cwe = contract.get("cwe") or trusted.get("cwe")
+
     plan: dict | None = None
     schema_valid = False
     try:
@@ -238,14 +285,21 @@ def run_plan(
                 model=model,
                 prompt_sha256=prompt["prompt_sha256"],
                 response_sha256=response_sha256,
-                defect_class=contract.get("defect_class") if version == 2 else None,
-                cwe=contract.get("cwe") if version == 2 else None,
+                defect_class=defect_class,
+                cwe=cwe,
             )
         jsonschema.validate(plan, load_fixplan_schema(version))
         if version == 2:
             _assert_allowed_primitive(plan, contract)
+        elif version == 3:
+            _assert_roles_bound(plan, finding)
         schema_valid = True
-    except (json.JSONDecodeError, jsonschema.ValidationError, _DisallowedPrimitive):
+    except (
+        json.JSONDecodeError,
+        jsonschema.ValidationError,
+        _DisallowedPrimitive,
+        _UnboundRole,
+    ):
         schema_valid = False
 
     return {
