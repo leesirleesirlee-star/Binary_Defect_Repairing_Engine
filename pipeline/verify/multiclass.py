@@ -81,8 +81,10 @@ CRITERIA: tuple[tuple[str, bool], ...] = (
 
 #: Primitives frozen by the multi-class interface (section 1 and ADR 0005).
 KNOWN_PRIMITIVES = frozenset(
-    {"length_guard", "null_guard", "bypass_call", "format_literalize"}
+    {"length_guard", "null_guard", "bypass_call", "format_literalize", "dsl_site_guard"}
 )
+#: Model-authored guards certified generically (dsl-v1), not per-primitive.
+DSL_PRIMITIVES = frozenset({"dsl_site_guard"})
 #: Primitives whose site must be a 5-byte ``E8`` redirect into the reserved range.
 REDIRECT_PRIMITIVES = frozenset({"length_guard", "null_guard", "format_literalize"})
 
@@ -428,7 +430,12 @@ def _validate_inputs(inputs: MulticlassInputs) -> None:
     validate_document(inputs.contract, "ContractV2", "contract")
     validate_document(inputs.cases, "CaseSetV1", "cases")
     validate_document(inputs.manifest, "EditManifestV2", "manifest")
-    validate_document(inputs.fixture_manifest, "FixtureManifestV2", "fixture manifest")
+    fixture_manifest_schema = (
+        "FixtureManifestV3"
+        if inputs.fixture_manifest.get("schema_version") == 3
+        else "FixtureManifestV2"
+    )
+    validate_document(inputs.fixture_manifest, fixture_manifest_schema, "fixture manifest")
     if inputs.observations is not None:
         validate_document(inputs.observations, "ObservationV1", "observations")
 
@@ -459,14 +466,15 @@ def _validate_inputs(inputs: MulticlassInputs) -> None:
     primitive = inputs.manifest["primitive"]
     if primitive not in KNOWN_PRIMITIVES:
         raise UnsupportedInput(f"primitive {primitive!r} has no static certificate")
-    if primitive not in inputs.contract["allowed_edits"]["primitives"]:
-        raise UnsupportedInput(
-            f"primitive {primitive!r} is not allowed by the contract"
-        )
-    if primitive not in inputs.fixture_manifest["repair"]["primitives"]:
-        raise UnsupportedInput(
-            f"primitive {primitive!r} is not declared by the fixture manifest"
-        )
+    if primitive not in DSL_PRIMITIVES:
+        if primitive not in inputs.contract["allowed_edits"]["primitives"]:
+            raise UnsupportedInput(
+                f"primitive {primitive!r} is not allowed by the contract"
+            )
+        if primitive not in inputs.fixture_manifest["repair"]["primitives"]:
+            raise UnsupportedInput(
+                f"primitive {primitive!r} is not declared by the fixture manifest"
+            )
     declared = inputs.fixture_manifest["repair"]["static_certificate"]
     if declared not in KNOWN_PRIMITIVES:
         raise UnsupportedInput(
@@ -1079,6 +1087,8 @@ def _check_static_certificate(
     try:
         if primitive == "bypass_call":
             checks, evidence = _bypass_certificate(inputs, original, candidate, primitive)
+        elif primitive == "dsl_site_guard":
+            checks, evidence = _dsl_certificate(inputs, candidate)
         elif primitive in REDIRECT_PRIMITIVES:
             checks, evidence = _redirect_certificate(
                 inputs, candidate, primitive
@@ -1194,6 +1204,40 @@ def _redirect_certificate(
         },
         "declared_target": _hex_or_none(declared_target),
     }
+    return checks, evidence
+
+
+def _dsl_certificate(
+    inputs: MulticlassInputs, candidate: ELF64
+) -> tuple[dict[str, bool | None], dict[str, Any]]:
+    """Generic certificate for a model-authored guard (dsl-v1)."""
+    from pipeline.verify import dsl_cert
+
+    manifest = inputs.manifest
+    stub = manifest.get("stub")
+    if not isinstance(stub, dict):
+        raise ValueError("stub is null")
+    patch_site = manifest.get("patch_site")
+    if not isinstance(patch_site, dict):
+        raise ValueError("patch_site is null")
+    entry_vaddr = hex_int(stub["entry_vaddr"], "stub.entry_vaddr")
+    code_size = stub["code_size"]
+    data_size = stub["data_size"]
+    data_vaddr = hex_int(stub["data_vaddr"], "stub.data_vaddr")
+    target_vaddr = hex_int(patch_site["target_vaddr"], "patch_site.target_vaddr")
+    message = inputs.contract["stated_criteria"].get("invalid_stderr")
+    message_bytes = message.encode("utf-8") if message is not None else b""
+    blob = bytes.fromhex(stub["blob"])
+    checks, evidence = dsl_cert.certify_guard(
+        blob,
+        entry_vaddr=entry_vaddr,
+        code_size=code_size,
+        data_size=data_size,
+        data_vaddr=data_vaddr,
+        target_vaddr=target_vaddr,
+        message=message_bytes,
+    )
+    evidence["primitive"] = "dsl_site_guard"
     return checks, evidence
 
 
