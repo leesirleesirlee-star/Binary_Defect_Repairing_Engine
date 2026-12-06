@@ -185,14 +185,12 @@ def load_fixture(fixture_dir: str | Path) -> FixtureMeta:
 
     manifest_schema = manifest.get("schema_version")
     contract_schema = contract.get("schema_version")
-    if manifest_schema not in (1, 2, 3):
+    if manifest_schema not in (1, 2):
         raise PlanV2Error(
             f"fixture manifest {manifest_path} has unsupported schema_version "
             f"{manifest_schema!r}"
         )
-    if contract_schema != manifest_schema and not (
-        manifest_schema == 3 and contract_schema == 2
-    ):
+    if contract_schema != manifest_schema:
         raise PlanV2Error(
             f"fixture manifest schema_version {manifest_schema!r} and contract "
             f"schema_version {contract_schema!r} do not match"
@@ -227,7 +225,7 @@ def load_fixture(fixture_dir: str | Path) -> FixtureMeta:
         manifest.get("reserved_range"), "fixture manifest"
     )
 
-    if manifest_schema in (2, 3):
+    if manifest_schema == 2:
         return _load_v2_fixture(
             directory=directory,
             manifest_path=manifest_path,

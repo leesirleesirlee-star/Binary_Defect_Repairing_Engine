@@ -30,7 +30,7 @@
       "fixture_id": "null-deref-01",
       "defect_class": "null-pointer-dereference",
       "cwe": "CWE-476",
-      "manifest_schema": 3,
+      "manifest_schema": 2,
       "contract_schema": 2,
       "evidence": "static_only",
       "primitives": [

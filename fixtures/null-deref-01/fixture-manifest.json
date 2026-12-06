@@ -1,5 +1,5 @@
 {
-  "schema_version": 3,
+  "schema_version": 2,
   "fixture_id": "null-deref-01",
   "defect_class": "null-pointer-dereference",
   "cwe": "CWE-476",
@@ -76,10 +76,6 @@
     "puts@plt": "0x401070",
     "stderr": "0x404040",
     "strcpy@plt": "0x401060"
-  },
-  "roles": {
-    "destination": "rdi",
-    "source": "rsi"
   },
   "defect_site": {
     "kind": "call",

@@ -133,10 +133,10 @@ def _check_function_extent(view: dict, function: str, site_address: int, fixture
 
 def build_finding(view: dict, contract: dict, manifest: dict) -> dict:
     """Return a schema-valid ``FindingV2`` for the declared class and site."""
-    if manifest.get("schema_version") not in (2, 3) or contract.get("schema_version") != 2:
+    if manifest.get("schema_version") != 2 or contract.get("schema_version") != 2:
         raise UnsupportedInput(
-            "build_finding expects schema-2 or schema-3 metadata; the legacy "
-            "schema-1 fixture uses pipeline.analyze.finding.build_finding"
+            "build_finding expects schema-2 metadata; the legacy schema-1 fixture uses "
+            "pipeline.analyze.finding.build_finding"
         )
 
     fixture_id = contract.get("fixture_id")
@@ -148,9 +148,6 @@ def build_finding(view: dict, contract: dict, manifest: dict) -> dict:
         )
 
     defect_class, cwe = _declared_class(contract, manifest)
-    roles = manifest.get("roles")
-    if roles is not None and not isinstance(roles, dict):
-        raise UnsupportedInput(f"{fixture_id}: manifest roles must be an object")
     function = _declared_function(contract, manifest)
 
     site = manifest.get("defect_site")
@@ -237,8 +234,8 @@ def build_finding(view: dict, contract: dict, manifest: dict) -> dict:
         f"the frozen metadata declares {defect_class} ({cwe})",
     ]
 
-    finding = {
-        "schema_version": 3 if roles else 2,
+    return {
+        "schema_version": 2,
         "fixture_id": fixture_id,
         "defect_class": defect_class,
         "cwe": cwe,
@@ -255,6 +252,3 @@ def build_finding(view: dict, contract: dict, manifest: dict) -> dict:
             "metadata; not a verdict."
         ),
     }
-    if roles:
-        finding["roles"] = roles
-    return finding
