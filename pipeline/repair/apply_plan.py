@@ -30,6 +30,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import jsonschema
+
 from pipeline.repair.canonical import manifest_sha256
 from pipeline.repair.dsl import DslError, compile_guard
 from pipeline.repair.elf64 import (
@@ -53,10 +55,18 @@ from pipeline.repair.plan_v2 import (
 )
 from pipeline.repair.stubs import StubError, build_stub
 
-__all__ = ["ApplyPlanError", "apply_plan", "apply_guard", "main"]
+__all__ = [
+    "ApplyPlanError",
+    "apply_plan",
+    "apply_guard",
+    "apply_guard_plan",
+    "main",
+]
 
 SCHEMA_DIR = Path(__file__).resolve().parents[2] / "schemas"
 EDIT_MANIFEST_V2_SCHEMA = SCHEMA_DIR / "EditManifestV2.schema.json"
+FIX_PLAN_V3_SCHEMA = SCHEMA_DIR / "FixPlanV3.schema.json"
+FINDING_V3_SCHEMA = SCHEMA_DIR / "FindingV3.schema.json"
 
 #: The redirect is exactly one 5-byte relative call or five NOPs.
 SITE_PATCH_SIZE = 5
@@ -1003,6 +1013,90 @@ def apply_guard(
     }
 
 
+def _load_validated_json(path: str | Path, schema_path: Path, label: str) -> dict[str, Any]:
+    """Load a JSON object and validate it against a checked-in schema."""
+    source = Path(path)
+    try:
+        document = json.loads(source.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ApplyPlanError(f"cannot read {label} {source}: {exc}") from exc
+    if not isinstance(document, dict):
+        raise ApplyPlanError(f"{label} {source} must be a JSON object")
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    errors = sorted(
+        jsonschema.Draft202012Validator(schema).iter_errors(document),
+        key=lambda error: list(error.path),
+    )
+    if errors:
+        error = errors[0]
+        where = ".".join(str(part) for part in error.path) or "<root>"
+        raise ApplyPlanError(f"{label} {source} is invalid at {where}: {error.message}")
+    return document
+
+
+def apply_guard_plan(
+    fixture_dir: str | Path,
+    plan_path: str | Path,
+    finding_path: str | Path,
+    out_dir: str | Path,
+    *,
+    now: str | None = None,
+) -> dict[str, Any]:
+    """Apply a ``FixPlanV3`` guard, using the finding's role binding.
+
+    The plan supplies the model-authored guard source; the finding supplies the
+    frozen role-to-register mapping.  The resulting manifest records both, so a
+    reviewer can see exactly what the model wrote and how it was bound.
+    """
+    fixture = load_fixture(fixture_dir)
+    plan = _load_validated_json(plan_path, FIX_PLAN_V3_SCHEMA, "FixPlanV3")
+    finding = _load_validated_json(finding_path, FINDING_V3_SCHEMA, "FindingV3")
+
+    for label, document in (("plan", plan), ("finding", finding)):
+        if document["fixture_id"] != fixture.fixture_id:
+            raise ApplyPlanError(
+                f"{label} fixture_id {document['fixture_id']!r} != {fixture.fixture_id!r}"
+            )
+        if document["defect_class"] != fixture.defect_class:
+            raise ApplyPlanError(f"{label} defect_class does not match the fixture")
+        if document["cwe"] != fixture.cwe:
+            raise ApplyPlanError(f"{label} cwe does not match the fixture")
+    if plan["contract_sha256"] != fixture.contract_sha256:
+        raise ApplyPlanError("plan contract_sha256 does not match the fixture contract")
+    if plan["action"] != "site_guard":
+        raise ApplyPlanError(f"FixPlanV3 action {plan['action']!r} is not site_guard")
+    if int(plan["diagnosis"]["address"], 16) != fixture.site_vaddr:
+        raise ApplyPlanError("plan diagnosis address does not match the defect site")
+    if int(finding["address"], 16) != fixture.site_vaddr:
+        raise ApplyPlanError("finding address does not match the defect site")
+
+    roles_used = plan["roles_used"]
+    finding_roles = finding["roles"]
+    missing = [role for role in roles_used if role not in finding_roles]
+    if missing:
+        raise ApplyPlanError(
+            "plan uses roles absent from the finding: " + ", ".join(missing)
+        )
+    guard = plan.get("guard")
+    if not isinstance(guard, dict) or not isinstance(guard.get("source"), str):
+        raise ApplyPlanError("site_guard plan requires guard.source")
+    roles = {role: finding_roles[role] for role in roles_used}
+    parameters = {
+        key: value
+        for key, value in fixture.parameters.items()
+        if isinstance(value, int) and not isinstance(value, bool)
+    }
+    return apply_guard(
+        fixture_dir,
+        guard["source"],
+        roles,
+        out_dir,
+        parameters=parameters,
+        plan_id=plan["plan_id"],
+        now=now,
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     """CLI entry point; prints JSON and never executes the candidate."""
     parser = argparse.ArgumentParser(
@@ -1010,16 +1104,26 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--fixture-dir", required=True, type=Path)
     parser.add_argument("--plan", required=True, type=Path)
+    parser.add_argument("--finding", type=Path)
     parser.add_argument("--out-dir", required=True, type=Path)
     parser.add_argument("--now")
     args = parser.parse_args(argv)
     try:
-        result = apply_plan(
-            args.fixture_dir,
-            args.plan,
-            args.out_dir,
-            now=args.now,
-        )
+        if args.finding is not None:
+            result = apply_guard_plan(
+                args.fixture_dir,
+                args.plan,
+                args.finding,
+                args.out_dir,
+                now=args.now,
+            )
+        else:
+            result = apply_plan(
+                args.fixture_dir,
+                args.plan,
+                args.out_dir,
+                now=args.now,
+            )
     except (ApplyPlanError, PlanV2Error, StubError, OSError, ValueError) as exc:
         print(json.dumps({"error": str(exc)}, ensure_ascii=False))
         return 2
