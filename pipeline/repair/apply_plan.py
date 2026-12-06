@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any
 
 from pipeline.repair.canonical import manifest_sha256
+from pipeline.repair.dsl import DslError, compile_guard
 from pipeline.repair.elf64 import (
     ELF64,
     EM_X86_64,
@@ -52,7 +53,7 @@ from pipeline.repair.plan_v2 import (
 )
 from pipeline.repair.stubs import StubError, build_stub
 
-__all__ = ["ApplyPlanError", "apply_plan", "main"]
+__all__ = ["ApplyPlanError", "apply_plan", "apply_guard", "main"]
 
 SCHEMA_DIR = Path(__file__).resolve().parents[2] / "schemas"
 EDIT_MANIFEST_V2_SCHEMA = SCHEMA_DIR / "EditManifestV2.schema.json"
@@ -830,6 +831,169 @@ def apply_plan(
         "fixture_sha256": original_sha,
         "fixture_unchanged": True,
         "self_check": self_check["status"],
+        "verdict": None,
+        "executed_on_host": False,
+    }
+
+
+def apply_guard(
+    fixture_dir: str | Path,
+    guard_source: str,
+    roles: dict[str, str],
+    out_dir: str | Path,
+    *,
+    parameters: dict[str, int] | None = None,
+    plan_id: str = "guard-dsl",
+    now: str | None = None,
+) -> dict[str, Any]:
+    """Compile a model-authored guard and apply it to a fixture (candidate + manifest).
+
+    The DSL counterpart of :func:`apply_plan`: it compiles ``guard_source`` with
+    :func:`pipeline.repair.dsl.compile_guard`, patches the defect site and the
+    reserved range, and writes an ``EditManifestV2`` whose ``primitive`` is
+    ``dsl_site_guard``.  The candidate is never executed and the verdict stays null.
+    """
+    try:
+        fixture = load_fixture(fixture_dir)
+    except PlanV2Error as exc:
+        raise ApplyPlanError(str(exc)) from exc
+    try:
+        elf = ELF64.from_path(fixture.elf_path)
+    except (OSError, ELFError) as exc:
+        raise ApplyPlanError(f"cannot read fixture ELF {fixture.elf_path}: {exc}") from exc
+    _check_binary_identity(elf, fixture)
+    original_sha = elf.sha256()
+    site_bytes = _site_bytes(elf, fixture)
+    target_vaddr = _target_vaddr(fixture, site_bytes)
+
+    if parameters is None:
+        parameters = {
+            key: value
+            for key, value in fixture.parameters.items()
+            if isinstance(value, int) and not isinstance(value, bool)
+        }
+
+    entry_vaddr = align_up(fixture.reserved_start, _STUB_ALIGNMENT)
+    try:
+        stub = compile_guard(
+            guard_source,
+            roles=roles,
+            parameters=parameters,
+            entry_vaddr=entry_vaddr,
+            target_vaddr=target_vaddr,
+            message=fixture.error_message,
+        )
+    except DslError as exc:
+        raise ApplyPlanError(f"cannot compile the guard: {exc}") from exc
+
+    if stub.total_size <= 0:
+        raise ApplyPlanError("guard produced an empty stub")
+    if entry_vaddr + stub.total_size > fixture.reserved_end:
+        raise ApplyPlanError(
+            f"guard stub of {stub.total_size} bytes at {_hex(entry_vaddr)} "
+            f"does not fit the reserved range"
+        )
+    cave_segment = _segment_for(elf, entry_vaddr, stub.total_size, what="stub cave")
+    cave_offset = elf.vaddr_to_offset(entry_vaddr, stub.total_size)
+    cave_original = elf.read_vaddr(entry_vaddr, stub.total_size)
+    if any(cave_original):
+        raise ApplyPlanError(
+            f"reserved range at {_hex(entry_vaddr)} is not zero-filled; "
+            "refusing to place a guard over used bytes"
+        )
+    try:
+        redirect = encode_rel32_branch(_CALL_OPCODE, fixture.site_vaddr, entry_vaddr)
+    except ELFError as exc:
+        raise ApplyPlanError(f"cannot encode the site redirect: {exc}") from exc
+    site_offset = elf.vaddr_to_offset(fixture.site_vaddr, SITE_PATCH_SIZE)
+
+    edits = [
+        Edit(
+            offset=site_offset,
+            new_bytes=redirect,
+            old_bytes=site_bytes,
+            name="patch_site",
+            purpose=(
+                f"dsl_site_guard: redirect the defect call to the guard at "
+                f"{_hex(entry_vaddr)}"
+            ),
+        ),
+        Edit(
+            offset=cave_offset,
+            new_bytes=stub.blob,
+            old_bytes=cave_original,
+            name="stub_code",
+            purpose="write the model-authored guard into the reserved range",
+        ),
+    ]
+    candidate = _apply_edits_to_image(elf, edits)
+    try:
+        candidate_elf = ELF64(candidate, source="<candidate>")
+    except ELFError as exc:
+        raise ApplyPlanError(f"candidate does not parse as ELF64: {exc}") from exc
+    replay = _apply_edits_to_image(elf, edits)
+    if replay != candidate:
+        raise ApplyPlanError("reapplying the guard edits did not reproduce the candidate")
+
+    created_at = _now(now)
+    bound = BoundPlan(
+        plan={}, plan_id=plan_id, primitive="dsl_site_guard", site_vaddr=fixture.site_vaddr
+    )
+    manifest, edit_records = _build_manifest(
+        elf,
+        candidate_elf,
+        candidate,
+        fixture,
+        bound,
+        site_bytes=site_bytes,
+        site_patch=redirect,
+        target_vaddr=target_vaddr,
+        cave_segment=cave_segment,
+        stub=stub,
+        entry_vaddr=entry_vaddr,
+        edits=edits,
+        created_at=created_at,
+    )
+    _validate_manifest_v2(manifest)
+
+    out = Path(out_dir)
+    candidate_path = out / "candidate.elf"
+    manifest_path = out / "edit-manifest.json"
+    record_path = out / "candidate-v2.json"
+    if candidate_path.exists() or manifest_path.exists() or record_path.exists():
+        raise ApplyPlanError(f"refusing to overwrite existing artifacts in {out}")
+
+    manifest_bytes = (
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n"
+    ).encode("utf-8")
+    manifest_file_sha256 = _sha256(manifest_bytes)
+    record = _candidate_record(
+        fixture, bound, candidate, manifest, manifest_file_sha256, edit_records, created_at
+    )
+    record_bytes = (
+        json.dumps(record, indent=2, sort_keys=True) + "\n"
+    ).encode("utf-8")
+
+    out.mkdir(parents=True, exist_ok=True)
+    candidate_path.write_bytes(candidate)
+    manifest_path.write_bytes(manifest_bytes)
+    record_path.write_bytes(record_bytes)
+
+    if _sha256(fixture.elf_path.read_bytes()) != original_sha:
+        raise ApplyPlanError("fixture changed during apply")
+
+    return {
+        "candidate_written": True,
+        "candidate": str(candidate_path),
+        "candidate_sha256": _sha256(candidate),
+        "manifest": str(manifest_path),
+        "manifest_sha256": manifest["manifest_sha256"],
+        "manifest_file_sha256": manifest_file_sha256,
+        "candidate_record": str(record_path),
+        "candidate_record_sha256": _sha256(record_bytes),
+        "fixture_sha256": original_sha,
+        "fixture_unchanged": True,
+        "self_check": "checks_passed",
         "verdict": None,
         "executed_on_host": False,
     }
