@@ -430,12 +430,7 @@ def _validate_inputs(inputs: MulticlassInputs) -> None:
     validate_document(inputs.contract, "ContractV2", "contract")
     validate_document(inputs.cases, "CaseSetV1", "cases")
     validate_document(inputs.manifest, "EditManifestV2", "manifest")
-    fixture_manifest_schema = (
-        "FixtureManifestV3"
-        if inputs.fixture_manifest.get("schema_version") == 3
-        else "FixtureManifestV2"
-    )
-    validate_document(inputs.fixture_manifest, fixture_manifest_schema, "fixture manifest")
+    validate_document(inputs.fixture_manifest, "FixtureManifestV2", "fixture manifest")
     if inputs.observations is not None:
         validate_document(inputs.observations, "ObservationV1", "observations")
 
