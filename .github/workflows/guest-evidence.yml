@@ -7,6 +7,9 @@ name: guest-evidence
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - 'feat/integration/**'
 
 jobs:
   guest:
