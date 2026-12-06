@@ -164,9 +164,8 @@ Steps, in order:
 ```
 
 At least one role is required; a role the plan uses but the finding does not
-declare is a compile error. The role binding is frozen in the fixture manifest
-(`FixtureManifestV3.roles`), copied into the finding by analysis, and fixed
-before the model is prompted.
+declare is a compile error. The role binding is carried in the finding
+(`FindingV3.roles`) and fixed before the model is prompted.
 
 ## 7. Generic V4 certificate
 
