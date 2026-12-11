@@ -2,22 +2,43 @@
 
 **Status:** final report for the MVP2 delivery. Gates G0–G4 are signed and `v0.1.0`
 is tagged. On 2026-12-03 the verdict was reproduced independently and the
-`EvidenceBundleV1` export schema was added. **2026-12-06 update:** five defect
-classes are now wired (G5 static; four await guest evidence), and the guard-DSL
-C0 core — the model authors machine code directly — is on PR #90. See
-`docs/plan/07-multi-class.md`, `docs/plan/11-forward-roadmap.md`, ADR 0007 and
-`docs/interfaces/dsl-v1.md`.
+`EvidenceBundleV1` export schema was added.
+
+**2026-12-11 status:** five defect classes are wired; the model authors machine
+code directly (guard DSL, ADR 0007); the `guest-evidence` CI workflow runs the four
+new classes on a Linux runner and produced real dynamic verdicts — two
+`verified_against_stated_criteria` (CWE-122, CWE-134) and two `rejected` on V2
+(CWE-476, CWE-416, triaged in issue #104). See `docs/plan/07-multi-class.md`,
+`docs/plan/11-forward-roadmap.md` (autonomous repair direction),
+`docs/verification-argument.md`, and `docs/plan/evidence/G5-RECORD.md`.
 
 **Date:** 2026-12-03
 **Sources:** `docs/plan/evidence/G1-RECORD.md`, `G2-RECORD.md`, `G3-RECORD.md`,
 `G4-RECORD.md`, `docs/audit/`, and the tags `g0-bootstrap`, `fixture-v1`,
 `audit-v1`, `candidate-v1`, `v0.1.0`.
 
+## 0. Requirements traceability (brief)
+
+| # | Original requirement | Status |
+|---|---|---|
+| R1 | 1900+ components; repair in hours, not weeks | not covered — no real components yet; the CI guest runner is the first step |
+| R2 | Route 1: AI generates the machine-code patch directly | **done** — the guard DSL; the model authors the machine code |
+| R3 | Route 2: decompile → C → recompile → backfill | out of scope (team decision) |
+| R4 | Choose the repair by vulnerability type / program structure | partial — class → primitive today; autonomous selection is future (#100–#103) |
+| R5 | Micro patch under hard constraints (encoding/ABI/registers/relocation/control flow) | **done** — 5-byte redirect + cave stub; whitelist + generic certificate |
+| R6 | Automatic correctness verification | **done (mechanism)** — contract/corpus + guest differential + deterministic verdict; see `docs/verification-argument.md` |
+| R7 | End-to-end: analysis → repair → patch → verify | partial — controlled fixtures end-to-end; autonomous analysis is next |
+| R8 | Deliverables: prototype, scheme, records, report | mostly — prototype + scheme + G1–G5 records + this report |
+| R9 | Huawei-designated binaries + business scenario | not covered (external dependency) |
+
 ## 1. What this project is
 
-A local analyst tool that repairs **one known stack buffer overflow** in a Linux
-x86-64 ELF without original source, through **one AI-assisted route** and **one
-deterministic evidence chain**, and reports one of six fixed verdicts.
+An AI-driven tool that repairs known binary defects in Linux x86-64 ELF binaries
+without original source. Five defect classes are wired (CWE-121/122/476/416/134);
+the model authors the repair directly as machine code (the guard DSL, ADR 0007);
+a deterministic verifier plus a Linux guest judge the candidate and report one of
+six fixed verdicts. The direction of travel is fully autonomous repair: binary +
+correct/failing cases in, no human in the loop (see the forward roadmap).
 
 The flow is short on purpose:
 
