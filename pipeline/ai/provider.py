@@ -21,13 +21,14 @@ from pathlib import Path
 
 import jsonschema
 
-from .prompt import build_prompt, build_prompt_v2
+from .prompt import build_prompt, build_prompt_v2, build_prompt_v3
 
 _DEEPSEEK_URL = "https://api.deepseek.com/chat/completions"
 _ROOT = Path(__file__).resolve().parents[2]
 _FIXPLAN_SCHEMAS = {
     1: _ROOT / "schemas" / "FixPlanV1.schema.json",
     2: _ROOT / "schemas" / "FixPlanV2.schema.json",
+    3: _ROOT / "schemas" / "FixPlanV3.schema.json",
 }
 
 
@@ -44,7 +45,7 @@ def _sha256(text: str) -> str:
 
 
 def load_fixplan_schema(version: int = 1) -> dict:
-    """Return the frozen FixPlan schema for ``version`` (1 or 2)."""
+    """Return the frozen FixPlan schema for ``version`` (1, 2 or 3)."""
     try:
         path = _FIXPLAN_SCHEMAS[version]
     except KeyError:
@@ -201,6 +202,10 @@ def run_plan(
         if not isinstance(finding, dict):
             raise ProviderError("finding is required to build a FixPlanV2 prompt")
         prompt = build_prompt_v2(contract, finding, view, poc)
+    elif version == 3:
+        if not isinstance(finding, dict):
+            raise ProviderError("finding is required to build a FixPlanV3 prompt")
+        prompt = build_prompt_v3(contract, finding, view, poc)
     else:
         prompt = build_prompt(contract, view, poc)
     response = call_chat(prompt["system"], prompt["user"], api_key, model, base_url=base_url)
@@ -238,8 +243,8 @@ def run_plan(
                 model=model,
                 prompt_sha256=prompt["prompt_sha256"],
                 response_sha256=response_sha256,
-                defect_class=contract.get("defect_class") if version == 2 else None,
-                cwe=contract.get("cwe") if version == 2 else None,
+                defect_class=contract.get("defect_class") if version in (2, 3) else None,
+                cwe=contract.get("cwe") if version in (2, 3) else None,
             )
         jsonschema.validate(plan, load_fixplan_schema(version))
         if version == 2:

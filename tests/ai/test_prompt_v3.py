@@ -5,11 +5,13 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+from unittest import mock
 
 import jsonschema
 import pytest
 
 from pipeline.ai.prompt import build_prompt_v3, load_system_prompt_v3
+from pipeline.ai.provider import run_plan
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT_SCHEMA = json.loads(
@@ -165,3 +167,26 @@ def test_prompt_rejects_source_injection_through_the_finding() -> None:
     injected["notes"] = "the assembly listing lives in build/handle.s"
     with pytest.raises(ValueError, match="source material"):
         build_prompt_v3(CONTRACT, injected, VIEW, POC)
+
+
+def test_run_plan_v3_binds_and_validates_a_guard() -> None:
+    plan = _plan()
+    with mock.patch("pipeline.ai.provider.call_chat") as call:
+        call.return_value = {
+            "choices": [{"message": {"content": json.dumps(plan)}}],
+            "model": "deepseek-chat",
+            "usage": {"total_tokens": 100},
+        }
+        record = run_plan(
+            CONTRACT,
+            VIEW,
+            POC,
+            api_key="x",
+            model="deepseek-chat",
+            contract_sha256="0" * 64,
+            finding=FINDING,
+            plan_schema_version=3,
+        )
+    assert record["schema_valid"] is True
+    assert record["plan"]["action"] == "site_guard"
+    assert record["plan"]["guard"]["source"] == "test {destination}, {destination}\njnz .valid\n"
