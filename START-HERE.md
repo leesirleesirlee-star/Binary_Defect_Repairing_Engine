@@ -136,18 +136,20 @@ scope; copying it wholesale recreates the problem this folder exists to avoid.
 
 ## 4. What exists in this folder today
 
-| Path | State | Owner |
-|---|---|---|
-| `START-HERE.md`, `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `SECURITY.md` | written | M1 |
-| `docs/plan/00`-`04` | written | M1 |
-| `docs/MIGRATION.md`, `docs/README.md` | written | M1 |
-| `modules.json`, `scripts/module_registry.py`, `scripts/check_modules.py` | written, self-tested | M1 |
-| `.github/CODEOWNERS`, PR/issue templates, `workflows/ci.yml` | written | M1 |
-| `tests/test_module_map.py`, `tests/conftest.py` | written | M1 |
-| `app/`, `fixtures/`, `guest/`, `pipeline/`, `prompts/`, `schemas/`, `tests/*` | empty skeleton with README placeholders | each seat |
+All five seats have delivered; gates G0–G5 are signed. The current state:
 
-No Python package code, no fixture binary, no GUI implementation and no AI call
-exists yet. That is intentional: G0 is the repository, not the product.
+| Area | State |
+|---|---|
+| `pipeline/` (analyze, ai, audit, repair, verify) | implemented; the guard DSL (ADR 0007) is the repair route |
+| `fixtures/` | five defect fixtures + `registry.json` + `_builder/` |
+| `guest/` | isolated runner; the only place a binary executes |
+| `app/` | FastAPI conversation console |
+| `schemas/`, `prompts/` | versioned contracts and prompts (v1–v3) |
+| `.github/` | PR/issue templates, `ci.yml` and the `guest-evidence` workflow |
+| `tests/` | 659 non-guest tests pass; `guest` tests run only in the disposable guest |
+
+Current status and evidence: `AGENTS.md`, `docs/plan/evidence/G5-RECORD.md`,
+`docs/FINAL-REPORT.md`.
 
 ---
 
@@ -188,6 +190,10 @@ one `module:<id>` label.
 ---
 
 ## 7. The next ten days (G0 -> G1)
+
+> **Historical.** All gates G0–G5 are now signed: G0–G4 through `v0.1.0`, G5 with
+> dynamic evidence (2026-12-11). The checklists below record the original plan;
+> the signed records are in `docs/plan/evidence/`.
 
 ### G0 — bootstrap, target 2026-11-24
 
@@ -327,6 +333,9 @@ The one-time setup steps are in
 
 ## 11. What the lead must confirm before G0 closes
 
+> **Historical.** G0 is closed (tag `g0-bootstrap`). This checklist was completed
+> before the first gate; it is kept for reference only.
+
 - [ ] The five GitHub handles and the M1-M5 mapping in `modules.json`.
 - [ ] The gate dates, or the course deadline that replaces them.
 - [ ] The fixture: 32-byte buffer, 64-byte PoC, symbols kept (or 64-byte buffer).
@@ -370,11 +379,11 @@ three class seams:
 
 | Class | CWE | Fixture | Primitive | Evidence |
 |---|---|---|---|---|
-| `stack-buffer-overflow` | CWE-121 | `stack-overflow-01` | `length_guard` | signed G1-G4 |
-| `heap-buffer-overflow` | CWE-122 | `heap-overflow-01` | `length_guard` | static only |
-| `null-pointer-dereference` | CWE-476 | `null-deref-01` | `null_guard` | static only |
-| `use-after-free` | CWE-416 | `use-after-free-01` | `bypass_call` | static only |
-| `uncontrolled-format-string` | CWE-134 | `format-string-01` | `format_literalize` | static only |
+| `stack-buffer-overflow` | CWE-121 | `stack-overflow-01` | `length_guard` | signed G1-G4; verified |
+| `heap-buffer-overflow` | CWE-122 | `heap-overflow-01` | `length_guard` | verified (CI guest) |
+| `null-pointer-dereference` | CWE-476 | `null-deref-01` | `null_guard` | rejected V2 (#104) |
+| `use-after-free` | CWE-416 | `use-after-free-01` | `bypass_call` | rejected V2 (#104) |
+| `uncontrolled-format-string` | CWE-134 | `format-string-01` | `format_literalize` | verified (CI guest) |
 
 Run the offline chain for every multi-class fixture:
 
@@ -382,9 +391,11 @@ Run the offline chain for every multi-class fixture:
 python scripts/demo_multiclass.py
 ```
 
-Expected result: one row per class, `V0`/`V1`/`V4` pass, `V2`/`V3` `not_run`, and
-verdict `unverified`. A guest observation, when available, is passed with
-`--observations <fixture>=<path>`; only then can `V2`/`V3` pass.
+Expected result offline: one row per class, `V0`/`V1`/`V4` pass, `V2`/`V3`
+`not_run`, and verdict `unverified`. A guest observation, when available, is
+passed with `--observations <fixture>=<path>`; only then can `V2`/`V3` pass. The
+dynamic leg now runs on CI (`guest-evidence` workflow); see
+`docs/plan/evidence/G5-RECORD.md`.
 
 The four builder fixtures are produced by `fixtures/_builder/build.py` from
 `build/handle.s`. Rebuild deterministically with `--check`; never run a fixture
