@@ -18,6 +18,33 @@ There is no guest observation on the analysis host, so no
 `verified_against_stated_criteria` is claimed. A static certificate is not a
 repair proof.
 
+## 0. Dynamic evidence addendum (2026-12-11)
+
+The dynamic criteria are no longer `not_run`. The
+`.github/workflows/guest-evidence.yml` workflow ran on a disposable `ubuntu-latest`
+runner (a GitHub Actions x86-64 VM) and produced real dynamic verdicts for the four
+classes:
+
+| Fixture | V0 | V1 | V2 | V3 | V4 | Verdict |
+|---|---|---|---|---|---|---|
+| `heap-overflow-01` | pass | pass | pass | pass | pass | `verified_against_stated_criteria` |
+| `format-string-01` | pass | pass | pass | pass | pass | `verified_against_stated_criteria` |
+| `null-deref-01` | pass | pass | **fail** | pass | pass | `rejected` |
+| `use-after-free-01` | pass | pass | **fail** | pass | pass | `rejected` |
+
+Two classes now have dynamic proof; two are `rejected` on V2 (valid behaviour): the
+candidate breaks correct inputs. Both rejections fail the same way — V2 fails on the
+valid cases (`null-deref-01`: `valid-0/1/5/31/punct`; `use-after-free-01`:
+`valid-0/1/5/punct`), while V3 (invalid response) and V4 (static certificate) pass.
+The rejection is triaged in issue #104 (assigned to M5, with M3 to cross-check the
+contract). It is a real finding, not a hidden failure.
+
+**Guest environment:** `ubuntu-latest` (GitHub-hosted x86-64), a fresh VM per run.
+The workflow uploads the observations and verdicts as evidence artifacts.
+
+This addendum supersedes the `unverified` / `not_run` labels in section 2 for these
+four classes. The signed single-class (CWE-121) chain and G1-G4 are unchanged.
+
 ## 1. Frozen inputs
 
 | Fixture | Class | Binary SHA-256 | Contract SHA-256 | Corpus SHA-256 (prefix) |
