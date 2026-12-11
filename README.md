@@ -18,10 +18,11 @@ a code path; see [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md).
 The model never writes the contract and never decides the verdict. That
 separation is the point of the redesign.
 
-> **Multi-class status (2026-12-03):** G5 is **in progress**. The four new
-> fixtures carry construction and byte-level evidence only: their dynamic
-> criteria are `not_run` on the analysis host, and the expected verdict is
-> `unverified`, never a success label. Evidence:
+> **Multi-class status (2026-12-11):** the guard DSL (ADR 0007) is wired and the
+> `guest-evidence` CI workflow produced real dynamic verdicts for the four new
+> classes — two `verified_against_stated_criteria` (CWE-122 heap, CWE-134 format
+> string) and two `rejected` on V2 (CWE-476 NULL deref, CWE-416 use-after-free,
+> triaged in issue #104). Evidence:
 > [`docs/plan/evidence/G5-RECORD.md`](docs/plan/evidence/G5-RECORD.md). The
 > signed single-class chain below is unchanged.
 
@@ -126,15 +127,15 @@ app/                  FastAPI + the conversation console (api.py, journal.py, st
 fixtures/             five defect fixtures + registry.json + _builder/ (toolchain-free builds)
 guest/                isolated runner; the only place a binary executes
 pipeline/analyze/     ELF facts, disassembly view, class-aware finding (detect.py)
-pipeline/ai/          provider transport, prompt v1/v2
+pipeline/ai/          provider transport, prompt v1/v2/v3
 pipeline/audit/       three-run audit harness and report
 pipeline/repair/      cave finder, asm64 encoder, repair primitives (stubs.py), apply_plan.py
 pipeline/verify/      deterministic checks, class certificates (multiclass.py), verdict writer
 prompts/              versioned prompt templates (no source material)
-schemas/              ContractV1/V2, FixPlanV1/V2, EditManifestV1/V2, FindingV1/V2, ...
+schemas/              ContractV1/V2, FixPlanV1/V2/V3, EditManifestV1/V2, FindingV1/V2/V3, ...
 scripts/              repository checks, the task runner and demo_multiclass.py
 docs/plan/            the current plan, ownership and GitHub rules
-docs/adr/             architecture decision records (0001-0005)
+docs/adr/             architecture decision records (0001-0007)
 docs/interfaces/      frozen handoff contracts between seats
 docs/archive/         curated v1.2.2 documents, read-only reference
 var/                  runtime artifacts (gitignored; never committed)
@@ -163,9 +164,10 @@ python scripts/demo_multiclass.py
 ```
 
 It runs analysis -> template plan -> apply -> verify for the four builder
-fixtures and prints one row per class. The expected verdict is `unverified`:
-V0/V1 and the V4 static certificate pass, V2/V3 are `not_run` until a Linux guest
-records observations (`docs/plan/08-guest-evidence-runbook.md`).
+fixtures and prints one row per class. Offline the expected verdict is
+`unverified`: V0/V1 and the V4 static certificate pass, V2/V3 are `not_run`. The
+dynamic leg now runs on CI (`guest-evidence` workflow), which recorded two
+verified and two rejected verdicts (`docs/plan/evidence/G5-RECORD.md`).
 
 ## What this project does not claim
 
@@ -175,8 +177,10 @@ records observations (`docs/plan/08-guest-evidence-runbook.md`).
 - Not a production product.
 - No class outside the five listed above is supported; an unknown class is
   refused as `unsupported`, never patched by a guess.
-- The four multi-class fixtures have no dynamic guest evidence on this host, so
-  their best verdict is `unverified`; a static certificate is not a repair proof.
+- Two of the four multi-class fixtures now have dynamic guest evidence (CWE-122,
+  CWE-134, `verified_against_stated_criteria`); the other two (CWE-476, CWE-416)
+  are `rejected` on V2 and are triaged in issue #104. A static certificate is
+  never a repair proof.
 - The multi-class fixtures are builder-injected assembly over a frozen gcc-built
   ELF skeleton, not independent C builds; the provenance tradeoff is recorded in
   [`docs/adr/0005-multi-class-repair.md`](docs/adr/0005-multi-class-repair.md).

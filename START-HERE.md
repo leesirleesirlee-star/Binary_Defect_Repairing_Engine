@@ -9,12 +9,11 @@ live console run is still `not_run` (needs a host with a provider key **and**
 WSL2): [`docs/plan/evidence/G4.1-DEMO.md`](docs/plan/evidence/G4.1-DEMO.md),
 [#68](https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/issues/68).
 
-**Multi-class increment (G5) — in progress, 2026-12-03:** four more defect
-classes (CWE-122, CWE-476, CWE-416, CWE-134) are wired through the same
-detection -> primitive -> certificate chain. Their fixtures are built by a
-deterministic, toolchain-free builder (ADR 0005) and carry **construction and
-static evidence only**: no guest observation exists on this host, so their
-verdict is `unverified` and their dynamic criteria are `not_run`. The signed
+**Multi-class increment (G5) — signed; dynamic evidence added 2026-12-11:** four
+more defect classes (CWE-122, CWE-476, CWE-416, CWE-134) are wired through the
+guard DSL (ADR 0007). The `guest-evidence` CI workflow produced real dynamic
+verdicts for them — two `verified_against_stated_criteria` (CWE-122, CWE-134) and
+two `rejected` on V2 (CWE-476, CWE-416, triaged in issue #104). The signed
 single-class chain above is untouched. Evidence:
 [`docs/plan/evidence/G5-RECORD.md`](docs/plan/evidence/G5-RECORD.md). Read
 [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md) and

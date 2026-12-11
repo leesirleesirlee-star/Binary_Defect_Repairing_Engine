@@ -11,8 +11,11 @@
   and `docs/plan/11-forward-roadmap.md`.
 - **Team:** five seats, M1-M5. One owner per module. See `modules.json` and
   `docs/plan/01-team-ownership.md`.
-- **Status:** G5 static (five classes wired; four await guest evidence); the
-  guard-DSL C0 core is on PR #90. See `docs/plan/evidence/G5-RECORD.md`.
+- **Status:** five classes wired through the guard DSL (ADR 0007); the
+  `guest-evidence` CI workflow produced real dynamic verdicts for the four new
+  classes — two `verified_against_stated_criteria` (CWE-122, CWE-134) and two
+  `rejected` on V2 (CWE-476, CWE-416, triaged in issue #104). See
+  `docs/plan/evidence/G5-RECORD.md` and `docs/plan/11-forward-roadmap.md`.
 
 ## Language
 

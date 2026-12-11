@@ -31,6 +31,22 @@ new classes on a Linux runner and produced real dynamic verdicts — two
 | R8 | Deliverables: prototype, scheme, records, report | mostly — prototype + scheme + G1–G5 records + this report |
 | R9 | Huawei-designated binaries + business scenario | not covered (external dependency) |
 
+## 0.1 Five-class results (2026-12-11)
+
+Five defect classes are wired through one evidence chain. Static evidence
+(V0/V1/V4) exists for all five; dynamic evidence (V2/V3) exists where a Linux
+guest ran the corpus. Source of truth: `docs/plan/evidence/G5-RECORD.md`.
+
+| Fixture | CWE | Static (V0/V1/V4) | Dynamic (V2/V3) | Verdict |
+|---|---|---|---|---|
+| `stack-overflow-01` | CWE-121 | pass | pass (G3 guest) | `verified_against_stated_criteria` |
+| `heap-overflow-01` | CWE-122 | pass | pass (CI guest) | `verified_against_stated_criteria` |
+| `format-string-01` | CWE-134 | pass | pass (CI guest) | `verified_against_stated_criteria` |
+| `null-deref-01` | CWE-476 | pass | **fail V2** | `rejected` (issue #104) |
+| `use-after-free-01` | CWE-416 | pass | **fail V2** | `rejected` (issue #104) |
+
+Test count: **659** non-guest tests pass (1 skipped, 118 subtests) per G5-RECORD.
+
 ## 1. What this project is
 
 An AI-driven tool that repairs known binary defects in Linux x86-64 ELF binaries
@@ -86,7 +102,7 @@ program is secure".
 
 | Claimed | Not claimed |
 |---|---|
-| One CWE-121-style overflow is repaired in one frozen fixture | General exploit detection or arbitrary binaries |
+| Five defect classes (CWE-121/122/476/416/134) are wired; CWE-121 is the signed reference | General exploit detection or arbitrary binaries |
 | The candidate passes the frozen contract on the frozen corpus | Whole-program correctness or a formal proof |
 | The verdict is reproducible on matching hashes | "The program is secure" |
 | AI produces a usable, implementable plan from disassembly | The model's explanation is evidence |
@@ -194,12 +210,15 @@ depends on the frozen inputs and the verifier, not on one machine.
   `EvidenceBundleV1`, validated against the schema in `tests/runner/`.
 - **Platform portability**: two POSIX-only tests are skipped on Windows (file
   mode bits, symlink privilege); they still assert on the Ubuntu CI runner.
-- **Tests**: 561 non-guest tests, 0 failures, 0 errors, 2 platform skips.
+- **Tests**: 659 non-guest tests pass (1 skipped, 118 subtests). See
+  `docs/plan/evidence/G5-RECORD.md` section 4.
 
 ## 8. Limitations
 
-- **One fixture, one defect class, one model, three runs, same-team review.** The
-  evidence supports exactly that.
+- **Five defect classes are wired; the dynamic evidence is uneven.** CWE-121
+  (signed) and CWE-122/134 (CI guest) reach `verified_against_stated_criteria`;
+  CWE-476/416 are `rejected` on V2 and are triaged in issue #104. The signed
+  CWE-121 case remains one fixture, one model, three runs, same-team review.
 - **Strict guest isolation is only partly satisfied.** The original runs used a
   fresh-boot WSL2 VM and a fresh VM. A 2026-12-03 replay executed the candidate
   with no network (network namespace, only `lo` down, outbound probe
@@ -209,8 +228,8 @@ depends on the frozen inputs and the verifier, not on one machine.
   `unverified`, never a pass.
 - **The verdict is scoped** to the written contract and corpus; it is not a proof
   of whole-program correctness or security.
-- **Only the frozen fixture is patchable.** Other ELFs are analysed read-only and
-  refused; the host never executes an ELF.
+- **Only the five registered fixtures are patchable.** Other ELFs are analysed
+  read-only and refused; the host never executes an ELF.
 - **AI hosting is scoped**: free-form turns are model-hosted; the guided flow
   narration is deterministic.
 - **`verified_against_stated_criteria` is not a product claim.** It means the
@@ -220,7 +239,7 @@ depends on the frozen inputs and the verifier, not on one machine.
 
 | Level | Accepts | Missing |
 |---|---|---|
-| **L0** (this project) | the one frozen fixture | — |
+| **L0** (this project) | the five registered fixtures | — |
 | **L1** | same fixture family; contract derived from cases | contract derivation, iteration loop, holdout/mutation suites, orchestrator module + ADR |
 | **L2** | binaries without a reserved tail | cave finding or segment extension with a cost; the verifier must prove no new segment, no permission change, same mapping page |
 | **L3** | stripped binaries | localisation without symbols from behaviour and structure |
@@ -231,13 +250,15 @@ Contract derivation and iteration — not a bigger model — are the hard part o
 
 ## 10. Conclusion
 
-For one frozen stack overflow, the project shows that an AI plan can be turned
-into a byte-level patch that a deterministic verifier accepts against a
-human-frozen contract and corpus, with a reproducible verdict and an honest
-record of what was and was not measured.
+For five defect classes, the project shows that a repair plan — authored by the
+model directly as machine code (the guard DSL, ADR 0007) — can be turned into a
+byte-level patch that a deterministic verifier accepts against a frozen contract
+and corpus, with a reproducible verdict and an honest record of what was and was
+not measured. Three classes reach `verified_against_stated_criteria`; two are
+`rejected` on V2 and triaged in issue #104.
 
-The value of the effort is not the single repaired binary. It is the **evidence
+The value of the effort is not the few repaired binaries. It is the **evidence
 discipline**: freeze the oracle before the model, separate proposal from approval
 from decision, bind every claim to a hash, and report missing evidence as
-missing. That is the reusable part; the single fixture is the smallest honest unit
-on which it could be proven.
+missing. That is the reusable part; the fixtures are the smallest honest unit on
+which it could be proven.

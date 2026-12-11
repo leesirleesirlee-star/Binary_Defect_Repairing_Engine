@@ -134,7 +134,7 @@ skip or repository shim was added.
 
 | Item | State | Why |
 |---|---|---|
-| Guest observations for the four classes | `not_run` | no Linux guest on the analysis host; runbook in `docs/plan/08-guest-evidence-runbook.md` |
+| Guest observations for the four classes | **superseded** | produced by the `guest-evidence` CI workflow on `ubuntu-latest`; see the addendum in section 0 |
 | Live DeepSeek audit for the new classes | `not_run` | no provider key, no network; AI layer tested with mock provider only |
 | Browser DOM end-to-end | `not_run` | no browser harness; the UI modules pass `node --check` and the API tests |
 | Live AI audit in the console for v2 classes | refused by design | `app/live_audit.supports_task` keeps live audit on the signed fixture |
@@ -158,10 +158,13 @@ class needs an audited primitive **and** a certificate **and** a contract.
   the process exits immediately and the leak is a recorded limitation.
 - A static certificate proves the patch has the expected shape, not that the
   program is correct.
-- No success state for the new classes until a guest records observations.
+- Dynamic evidence for the four classes now exists (section 0): two verified
+  (CWE-122, CWE-134), two `rejected` on V2 (CWE-476, CWE-416, issue #104).
 
 ## 8. Signature
 
 Signed by M1 as a **static-evidence gate**: the class-generic chain is complete
-and reproducible, and every dynamic claim remains `not_run`. The next gate is the
-guest run in `docs/plan/08-guest-evidence-runbook.md`.
+and reproducible. The dynamic claims were later resolved by the CI guest run
+(section 0 addendum): two classes verified, two `rejected`. The next work is the
+repair of the two rejected classes (issue #104) and the autonomous roadmap
+(`docs/plan/11-forward-roadmap.md`).
