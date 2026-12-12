@@ -11,6 +11,8 @@ class and evidence status.
 | `null-deref-01` | `null-pointer-dereference` | CWE-476 | `_builder/` from `build/handle.s` |
 | `use-after-free-01` | `use-after-free` | CWE-416 | `_builder/` from `build/handle.s` |
 | `format-string-01` | `uncontrolled-format-string` | CWE-134 | `_builder/` from `build/handle.s` |
+| `over-read-01` | `buffer-over-read` | CWE-125 | `_builder/` from `build/handle.s` |
+| `double-free-01` | `double-free` | CWE-415 | independent C cross-gcc build in the local Lima guest |
 
 ```text
 stack-overflow-01/            the signed v1 fixture: build/ + vuln.elf + contract + cases

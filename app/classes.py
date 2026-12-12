@@ -237,6 +237,33 @@ CLASSES: dict[str, dict[str, Any]] = {
             "The repair only suppresses the release; the leak is a recorded limitation."
         ),
     },
+    "double-free": {
+        "cwe": "CWE-415",
+        "name_zh": "重复释放",
+        "name_en": "Double free",
+        "evidence_zh": "本地 Lima guest 动态证据：冻结语料上的 V2/V3 判定已记录",
+        "evidence_en": (
+            "Local Lima guest evidence: V2/V3 verdicts on the frozen corpus are recorded"
+        ),
+        "primitive": "bypass_call",
+        "summary_zh": "抑制第二次释放，避免 glibc tcache 检测到重复释放而 abort",
+        "summary_en": (
+            "Suppress the second release so glibc tcache does not abort on the double free"
+        ),
+        "reject_path_zh": "第二次释放不再发生；第一次释放仍然执行",
+        "reject_path_en": "the second release never happens; the first release still runs",
+        "check_zh": "释放点检查",
+        "parameter_templates": [],
+        "parameters_fallback_zh": "把第二次 free 调用点改写为 5 个 NOP，不新增代码或数据",
+        "parameters_fallback_en": (
+            "rewrite the second free call site as five NOPs; no code or data is added"
+        ),
+        "plan_note_zh": "单站点抑制第二次释放；一般生命周期/所有权重写不在范围内。",
+        "plan_note_en": (
+            "Single-site suppression of the second release; general lifetime rewrites "
+            "are out of scope."
+        ),
+    },
     "uncontrolled-format-string": {
         "cwe": "CWE-134",
         "name_zh": "不受控格式化字符串",

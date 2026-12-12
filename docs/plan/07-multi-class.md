@@ -45,15 +45,16 @@ model's output becomes a verdict.
 | `heap-buffer-overflow` | CWE-122 | `heap-overflow-01` (builder) | `length_guard` | V0/V1/V4 | CI guest, V2/V3 pass |
 | `null-pointer-dereference` | CWE-476 | `null-deref-01` (builder, rev 2) | `null_guard` | V0/V1/V4 | CI guest, V2/V3 pass |
 | `use-after-free` | CWE-416 | `use-after-free-01` (builder, rev 2) | `bypass_call` | V0/V1/V4 | CI guest, V2/V3 pass |
+| `double-free` | CWE-415 | `double-free-01` (independent cross-gcc, local) | `bypass_call` | V0/V1/V4 | local Lima guest, V2/V3 pass; local V0–V4 verified 2026-12-12 |
 | `uncontrolled-format-string` | CWE-134 | `format-string-01` (builder) | `format_literalize` | V0/V1/V4 | CI guest, V2/V3 pass |
 | `buffer-over-read` | CWE-125 | `over-read-01` (builder) | `dsl_site_guard` | V0/V1/V4 | Lima guest, V2/V3 pass |
 
 `fixtures/registry.json` is the machine-readable version of this table and adds
 the evidence status (`signed_g1_g4`, `guest_verified` or `static_only`). A
-fixture may not claim `verified` from a static pass. The six classes above are the
-complete honest repair set; `docs/plan/14-coverage-matrix.md` records the classes
-this engine does **not** repair (CWE-415 pending a `free@plt` base, CWE-190/908,
-and the application-layer CWE Top-25 categories) and why.
+fixture may not claim `verified` from a static pass. The seven classes above are
+the complete honest repair set; `docs/FINAL-2026-12-14.md` records the
+classes this engine does **not** repair (CWE-190/908 and the application-layer
+CWE Top-25 categories) and why.
 
 The first dynamic run (2026-12-11) returned `rejected` for CWE-476/416 and
 exposed a defect in the two fixture originals (issue #104: an unconditional
@@ -81,10 +82,8 @@ scope, and returned as `unsupported` rather than guessed:
 
 | Class | Why not yet |
 |---|---|
-| CWE-190 integer overflow | the repair changes a value computation, not one call; no audited primitive and no local static certificate |
+| CWE-190 integer overflow | the repair changes a value computation, not one call; no audited primitive and no local static certificate (out of 12/14 scope) |
 | CWE-787 out-of-bounds write | layouts vary too much for one primitive; needs a site-shape detector per fixture |
-| CWE-125 out-of-bounds read | same, plus the observable is often silent |
-| CWE-415 double free | needs lifetime tracking; a bypass is not a general fix |
 | CWE-78/94 command or code injection | repair would change program semantics, not one memory operation |
 | Stack protector / CFI hardening | a different product (build-time hardening), not a byte-level repair |
 
@@ -94,9 +93,9 @@ primitive **with** a certificate and a contract, not adding a prompt sentence.
 
 ## 5. Fixture provenance (the toolchain constraint)
 
-The analysis host has no C compiler, no WSL/Docker and no package index. The
-signed `stack-overflow-01` ELF is a real gcc build and stays the reference. The
-four new fixtures are produced by a deterministic builder
+The analysis host has no C compiler. The signed `stack-overflow-01` ELF is a real
+gcc build and stays the reference. The five builder fixtures are produced by a
+deterministic builder
 (`fixtures/_builder/`) that:
 
 1. loads the frozen gcc-built ELF as the skeleton (glibc startup, PLT, dynamic
@@ -108,8 +107,10 @@ four new fixtures are produced by a deterministic builder
    and refuses to proceed if the two runs differ.
 
 The tradeoff is recorded in ADR 0005 and repeated in every fixture README: the
-new fixtures are not independently compiled C, and their provenance is the
-builder plus the listing, not `gcc`.
+builder fixtures are not independently compiled C, and their provenance is the
+builder plus the listing, not `gcc`. `double-free-01` is different: it is an
+independent C build compiled with `x86_64-linux-gnu-gcc-13` inside the local
+Lima guest (`build/defect.c` + `build/build.sh`, reproducible rebuild).
 
 ## 6. Evidence policy for this increment
 
@@ -119,7 +120,7 @@ builder plus the listing, not `gcc`.
 | Analysis | the defect site exists at the stated address with the stated bytes | that the class was inferred by the model |
 | Repair | the candidate differs from the original only in the recorded edits | that the candidate is correct |
 | Verification | V0/V1/V4 pass or fail on matching hashes | `verified_against_stated_criteria` without guest observations |
-| Dynamic | V2/V3 on a disposable CI guest (`ubuntu-latest`), bound by hash | a whole-program correctness or security claim |
+| Dynamic | V2/V3 on a disposable guest (CI earlier; local Lima guest in the 12/14 bundle), bound by hash | a whole-program correctness or security claim |
 
 Offline on the analysis host a `static_only` or `guest_verified` fixture is
 expected to be reported as `unverified`, with `V2`/`V3` = `not_run` and the

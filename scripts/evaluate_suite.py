@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Generate an offline evaluation snapshot for the six registered fixtures.
+"""Generate an offline evaluation snapshot for the registered fixtures.
 
 The script is deterministic and does not execute an ELF: it reads the frozen
 fixtures, the committed crash contexts, the committed formal certificates and
 the committed guest verdicts (where they exist). It is the machine-readable
-backbone of docs/evaluation/2026-12-14-evaluation.md.
+backbone of docs/FINAL-2026-12-14.md.
 """
 
 from __future__ import annotations
@@ -27,33 +27,38 @@ EVIDENCE = ROOT / "docs" / "plan" / "evidence"
 DYNAMIC = {
     "stack-overflow-01": {
         "verdict_file": "g3/verdict.json",
-        "source": "signed G3 guest (G1-G4)",
+        "source": "signed G3 guest (G1-G4); replayed in the local bundle",
         "class_note": "signed reference case",
     },
     "heap-overflow-01": {
-        "verdict_file": None,
-        "source": "CI guest-evidence (G5-RECORD 0.1/0.2)",
-        "class_note": "fixture revision 2",
+        "verdict_file": "local-2026-12-12/heap-overflow-01/verdict.json",
+        "source": "local Lima guest re-run (2026-12-12)",
+        "class_note": "fixture revision 2; local V0-V4 pass, V5 not_run",
     },
     "null-deref-01": {
-        "verdict_file": "auto-live-v5-2026-12-12/guest/verdict.json",
-        "source": "CI guest + autonomous live run (V0-V5)",
-        "class_note": "live model-authored guard",
+        "verdict_file": "local-2026-12-12/null-deref-01/verdict.json",
+        "source": "local Lima guest re-run (2026-12-12)",
+        "class_note": "live model-authored guard; local V0-V4 pass, V5 not_run",
     },
     "use-after-free-01": {
-        "verdict_file": None,
-        "source": "CI guest-evidence (G5-RECORD 0.1/0.2)",
-        "class_note": "release suppressed; leak recorded",
+        "verdict_file": "local-2026-12-12/use-after-free-01/verdict.json",
+        "source": "local Lima guest re-run (2026-12-12)",
+        "class_note": "release suppressed; leak recorded; V5 not_run",
     },
     "format-string-01": {
-        "verdict_file": None,
-        "source": "CI guest-evidence (G5-RECORD 0.1/0.2)",
-        "class_note": "literalized format",
+        "verdict_file": "local-2026-12-12/format-string-01/verdict.json",
+        "source": "local Lima guest re-run (2026-12-12)",
+        "class_note": "literalized format; V5 not_run",
     },
     "over-read-01": {
-        "verdict_file": "over-read-2026-12-12/guest/verdict.json",
-        "source": "Lima guest + live variant (G5-OVER-READ, G5-LIVE-OVER-READ)",
-        "class_note": "read-side NUL scan",
+        "verdict_file": "local-2026-12-12/over-read-01/verdict.json",
+        "source": "local Lima guest re-run (2026-12-12)",
+        "class_note": "read-side NUL scan; V5 not_run",
+    },
+    "double-free-01": {
+        "verdict_file": "local-2026-12-12/double-free-01/verdict.json",
+        "source": "local Lima guest (2026-12-12); independent cross-gcc base",
+        "class_note": "second free suppressed; V5 not_run",
     },
 }
 
@@ -132,7 +137,10 @@ def _localisation(fixture_id: str, manifest: dict) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", default=str(ROOT / "docs" / "evaluation"))
+    default_out = (
+        ROOT / "docs" / "plan" / "evidence" / "local-2026-12-12" / "evaluation"
+    )
+    parser.add_argument("--out", default=str(default_out))
     args = parser.parse_args(argv)
     out = Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -251,7 +259,7 @@ def main(argv: list[str] | None = None) -> int:
         "",
         "**Formal guard certificates: " + str(formal_proved) + "/" + str(len(rows)) + " proved.**",
         "",
-        "Scope and limits: docs/verification/formal-guard.md; dynamic evidence sources:",
+        "Scope and limits: docs/FINAL-2026-12-14.md; dynamic evidence sources:",
         "docs/plan/evidence/G5-RECORD.md, G5-OVER-READ.md, G5-LIVE-OVER-READ.md,",
         "G5-AUTO-LIVE.md, and the signed G3 verdict.",
         "",

@@ -1,104 +1,90 @@
-# Generality positioning: what the method transfers to, and what it does not
+# Generality positioning: what is actually novel, and what is not
 
-**Status:** scope and roadmap note (the companion promised by
-[`12-multiagent-localization.md`](12-multiagent-localization.md)).
-**Owner:** M1 (companion planned in the experiment report); completed by Lead on
-2026-12-12 with repository evidence links.
-**Companion evidence:** [`14-coverage-matrix.md`](14-coverage-matrix.md) (class
-coverage), [`11-forward-roadmap.md`](11-forward-roadmap.md) (L0–L4 plan),
-[`evidence/G5-RECORD.md`](evidence/G5-RECORD.md) (dynamic evidence).
+**Status:** positioning note for the 2026-12-14 acceptance and future writing.
+**Owner:** Lead, 2026-12-12. **Do not cite as a formal related-work table yet.**
+**Rule:** never say "nobody has done this"; always keep the qualifier
+"according to our search as of 2026-12-12", and run a systematic scan before
+any public "first" claim.
 
-## 0. The one-paragraph position
+## 1. Public landscape (as of 2026-12-12)
 
-The method — *contract + frozen corpus, deterministic localisation, class-level
-repair move, guard-DSL instantiation, deterministic verifier* — is **class-agnostic
-in its evidence discipline** but **class-specific in its repair vocabulary**. It
-transfers to any defect whose fix can be expressed as a call-site guard the engine
-can compile and whose correctness can be decided by a frozen case set. It does not
-transfer to defects whose repair requires changing semantics outside that vocabulary
-(whole-arithmetic rewrites, ownership redesign, application-layer policy). The claim
-we defend is therefore: *a growing, honest, closed set of call-site-repairable
-classes*, not "general binary repair".
+| Work | Route | Source needed | Patch form | Verification / evidence | Availability |
+|---|---|---|---|---|---|
+| **Scribe** (EuroS&P 2026) | decompile -> edit C -> binary-aware recompile | no source, but needs a decompiler/recompiler toolchain | recompiled binary | paper reports 13/14 real CVEs repaired without source | public paper |
+| **BRAVADO** | LLM-guided binary patching (route 1) | no source | binary patch | defense programme; details not public | closed |
+| **Do LLMs Still Need the Compiler? Direct Editing of Executables** (arXiv 2611.35246, 2026-11) | LLM directly edits executable bits | no source, no compiler | raw machine-code edits | capability study, not a repair system | public preprint |
+| **This project (route 1)** | symbolic guard DSL -> deterministic encoder -> 5-byte call-site redirect / bypass | no source, **no compiler, no decompiler** | 5-byte site guard + reserved RX cave | V0-V5 evidence chain, signed G3 records, deterministic verifier, guest verdicts | public repo, controlled fixtures/local scope |
 
-## 1. What is class-agnostic vs class-specific
+Links:
+- Scribe: <https://ieeexplore.ieee.org/document/11624345>
+- BRAVADO: <https://www.sbir.gov/awards/217783>
+- Direct-bits paper: <https://browse-export.arxiv.org/abs/2611.35246>
 
-| Layer | Class-agnostic? | Evidence / notes |
-|---|---|---|
-| Contract + frozen cases between model and verdict | yes | every fixture; `verification-argument.md` |
-| Deterministic disassembly + call-site localisation | yes | `pipeline/analyze`, #100 exact on 4 fixtures + UAF use-site note |
-| Guard DSL + deterministic encoder | yes (as a language) | ADR 0007; guard shapes compile |
-| CRC/differential oracle, V0–V5 verifier | yes | guest runs for 121/122/125/416/476/134 |
-| Class → repair-move mapping | **no — the closed set** | heap/stack → length guard; UAF → remove/defer free; NULL → null guard; div0 → divisor guard; int overflow → arithmetic guard; format → literalize |
-| Free-vs-use policy, root-cause choice | **no — per class** | UAF crash site ≠ patch site: the shipped demo refuses to guess instead of forcing the use site |
-| Sanitizer report → error-kind router | mostly agnostic, but unimplemented | experiment R7–R10 used simulated reports; shipped pipeline takes the class from the contract |
+## 2. The decoding-bottleneck result is useful evidence for our architecture
 
-## 2. Class-by-class status (as of 2026-12-12)
+The direct-bits paper reports that letting an LLM emit raw machine-code edits is
+hard: only the strongest model reached 98%, other models topped out at 38%, and
+10 of 11 failures were off by a single bit. That is a **decoding bottleneck**,
+not a reasoning bottleneck.
 
-| Class | Repair move | Dynamic evidence | Generality confidence |
-|---|---|---|---|
-| CWE-121 stack write | length/NUL guard | signed G1–G4 | high (signed reference case) |
-| CWE-122 heap write | length/NUL guard | CI guest | high |
-| CWE-125 over-read | read-side NUL scan | Lima guest; live variant V0–V5 | high (read-side companion to 122) |
-| CWE-416 use-after-free | remove/defer free | CI guest | medium (leak-free policy; one fixture) |
-| CWE-476 null deref | null guard | CI guest + live model-authored guest | high (two authoring routes) |
-| CWE-134 format string | literalize format | CI guest | high |
-| CWE-415 double free | remove one free | **primitive ready, no dynamic fixture** | conditional |
-| CWE-190 integer overflow | arithmetic guard | experiment-only (R10 synthetic) | research direction; not in engine vocabulary today |
-| CWE-369 division by zero | divisor guard | experiment-only (R9 synthetic) | research direction; not shipped |
-| CWE-908 uninitialized | none clean | unsupported | none |
-| application-layer Top-25 | policy/semantics | out of scope for a binary micro-patch | none claimed |
+Our engine never lets the model touch raw bytes. The model writes a small
+symbolic guard (for example "test {destination}, {destination}"), and the
+deterministic encoder in this repo owns the byte-level encoding, ABI registers,
+rel32 displacement, stub layout and reserved cave. This is a real, checkable
+differentiator:
 
-**Key honesty point:** the experiment claims R9/R10 as "generalization" because the
-method *localised and proposed* compilable guards on synthetic non-memory-safety
-classes. That is evidence for the *design's* generality, not evidence that the
-shipped engine supports those classes. The shipped engine's dynamic evidence set is
-the six rows above; 190/369 remain experiment-only.
+> the direct-bits line identifies a decoding bottleneck; our symbolic DSL +
+> deterministic encoder deliberately routes around it.
 
-## 3. The generality ladder (how we would earn stronger claims)
+It is stronger than claiming "nobody does binary repair".
 
-| Level | Generality claim | What must be true | Current status |
-|---|---|---|---|
-| **L0** (now) | the six registered fixtures/patchable classes | frozen manifest + reserved cave + guest oracle | done |
-| **L1** | same fixture family, contract derived from cases | case-driven contract + holdout/mutation suites | not implemented (#102 open) |
-| **L2** | binaries without a reserved tail | cave discovery or segment extension with verifier proof | not implemented |
-| **L3** | stripped binaries | localisation without symbols (behaviour + structure) | not implemented; #100 uses symtab/PLT |
-| **L4** | non-crashing defects | not designed | no claim |
+## 3. Accurate external wording (use verbatim)
 
-Entering a level requires an acceptance record that closes the previous one; the
-ladder is a commitment device, not a marketing slide.
+> "In the public literature we found, source-less binary repair follows either
+> decompile-and-recompile (Scribe) or closed defence work (BRAVADO); we have not
+> found a complete public system that combines AI-authored machine-code patches,
+> a deterministic verifier and a signed evidence chain, and recent capability
+> work shows a decoding bottleneck when an LLM emits raw bits directly. Our
+> design avoids that bottleneck by keeping the model on a symbolic DSL and the
+> encoder in the engine. This is a narrow positioning claim, not a claim that
+> no related work exists."
 
-## 4. What would falsify the generality claim
+Do not shorten this into "we are first" or "the field is empty".
 
-1. A class inside the mapping fails on a *different binary of the same class* for
-   reasons other than cave/toolchain — that shrinks the high-confidence rows.
-2. The "call-site-repairable" boundary turns out to exclude most real memory-safety
-   CVEs (e.g. repairs routinely need allocation/ownership changes) — then the honest
-   set is a niche, not a general method.
-3. A case-derived contract (L1) cannot be made sound enough for a held-out case set —
-   then every claim stays tied to human-frozen contracts.
-4. Sanitizer integration (step 1 of the architecture) cannot classify real reports
-   deterministically enough — then the router premise weakens.
+## 4. What this project does NOT claim
 
-## 5. How to expand honestly
+- Not arbitrary-binary repair. The automatic prototype supports ELF64 ET_EXEC
+  with symbols/PLT, a usable RX cave (or a bypass), a router-known class and a
+  case oracle; other shapes are refused.
+- Not a real-CVE benchmark (Huawei assets / real CVE corpus were explicitly
+  removed from the 12/14 scope).
+- Not whole-program formal equivalence; the formal guard result is bounded and
+  guard-level only (7/7 proved in this repo's scope).
+- Not a reproduction of Scribe or BRAVADO; the comparison is architectural.
 
-1. **Add one class at a time**, with a fixture, a contract, a primitive, and guest
-   evidence (the process in `07-multi-class.md`).
-2. **Prefer read-side and length-side variants** where the same primitive family
-   applies (787/125/121/122) — marginal cost is low and the mapping stays closed.
-3. **Do not add a class to the coverage table before its dynamic verdict exists**;
-   mark it *primitive ready* or *analysis only* instead.
-4. **Record refusals**: classes where the crash site differs from the repair site
-   (UAF use/free) must return `unsupported` from the auto chain, as it does today.
-5. **Re-baseline the experiment** (R6/R10 style) on any new class until its policy is
-   settled; raw logs and model metadata must be committed (report section 1.7).
+## 5. Why the self-improvement design fits this positioning
 
-## 6. Relationship to the other documents
+The held-out-gated loop (see `20-self-improvement.md`) is not a separate
+"RSI" claim. Its only purpose is to make library growth falsifiable:
 
-- [`12-multiagent-localization.md`](12-multiagent-localization.md) — the experiment
-  series and architecture; this note is its scope companion.
-- [`14-coverage-matrix.md`](14-coverage-matrix.md) — the honest CWE matrix for the
-  acceptance images.
-- [`11-forward-roadmap.md`](11-forward-roadmap.md) — L0–L4 engineering plan.
-- [`07-multi-class.md`](07-multi-class.md) — the class-addition process and gates.
-- [`15-differentiators-evidence.md`](15-differentiators-evidence.md) — what the
-  four "beyond SOTA" claims can and cannot say.
+- the held-out suite is the environment ground truth and is never shown to the
+  proposal loop;
+- an attention point or routing row enters only after a no-regression /
+  no-rate-drop gate;
+- a later failure retires the active skill (governance, not append-only drift).
+
+This is the "environment is the ground truth" part of Voyager-style skill
+libraries, applied to binary repair. It does not train the model on its own
+outputs and does not use a learned reward model.
+
+## 6. Related-work scan checklist (before any formal "first" wording)
+
+1. Query date and databases (IEEE Xplore, ACM DL, arXiv, USENIX/NDSS/CCS/S&P,
+   EuroS&P, ICSE/FSE/ASE, NDSS BAR, workshops).
+2. Search terms: "binary patching LLM", "source-free binary repair",
+   "executable editing LLM", "decompilation recompilation patch",
+   "automated vulnerability repair binary", "binary-only patch synthesis".
+3. Inclusion/exclusion table: source availability, patch granularity,
+   verification method, evidence artifacts, public/closed.
+4. Re-run this positioning table with the new results; keep the qualifier even
+   if nothing new is found.

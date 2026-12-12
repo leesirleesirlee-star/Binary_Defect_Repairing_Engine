@@ -3,12 +3,12 @@
 ## Project
 
 - **What this is:** a local analyst tool that repairs known binary defects in
-  Linux x86-64 ELF binaries without original source. Five defect classes are
+  Linux x86-64 ELF binaries without original source. Seven defect classes are
   wired through one evidence chain; the model authors the repair directly as
   machine code (guard DSL, ADR 0007).
-- **Scope:** five defect classes (CWE-121/122/476/416/134), the guard-DSL repair
-  route, one deterministic verdict vocabulary. See `docs/plan/07-multi-class.md`
-  and `docs/plan/11-forward-roadmap.md`.
+- **Scope:** seven defect classes (CWE-121/122/125/415/416/476/134), the
+  guard-DSL repair route, one deterministic verdict vocabulary. See
+  `docs/plan/07-multi-class.md` and `docs/plan/11-forward-roadmap.md`.
 - **Team:** five seats, M1-M5. One owner per module. See `modules.json` and
   `docs/plan/01-team-ownership.md`.
 - **Status:** five classes wired through the guard DSL (ADR 0007); the
@@ -21,9 +21,16 @@
   `docs/plan/evidence/G5-RECORD.md` and `docs/plan/11-forward-roadmap.md`.
 - **Autonomous + coverage (2026-12-12):** the captured-crash → call-site
   localiser (#100), calling-convention roles (#101) and live `FixPlanV3`
-  authoring (#103) run end-to-end for `null-deref-01` (`G5-AUTO-LIVE.md`); a
-  sixth fixture covers CWE-125 (`G5-OVER-READ.md`). The honest class boundary is
-  `docs/plan/14-coverage-matrix.md`; never claim a class outside it.
+  authoring (#103) run end-to-end for `null-deref-01` (`G5-AUTO-LIVE.md`); the
+  sixth fixture covers CWE-125 (`G5-OVER-READ.md`), and the seventh
+  (`double-free-01`, CWE-415) was built locally on 2026-12-12 with an
+  independent cross-compiled base and a local guest verdict. The honest class
+  boundary is `docs/FINAL-2026-12-14.md`; never claim a class outside it.
+- **2026-12-14 acceptance scope:** local-only. The Huawei assets/business
+  scenarios, real-CVE benchmark, 1900+ scale, CI-workflow/Valgrind changes and
+  whole-program formal equivalence are removed from that acceptance and are not
+  claimed; the local evidence is `docs/plan/evidence/local-2026-12-12/` and the
+  scope ledger is `docs/FINAL-2026-12-14.md`.
 
 ## Language
 

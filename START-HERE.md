@@ -25,18 +25,22 @@ model-authored guard → guest verdict) is recorded in
 [`docs/plan/evidence/G5-AUTO-LIVE.md`](docs/plan/evidence/G5-AUTO-LIVE.md), and
 the sixth class (CWE-125 over-read) is guest-verified in
 [`docs/plan/evidence/G5-OVER-READ.md`](docs/plan/evidence/G5-OVER-READ.md);
-coverage boundaries are in
-[`docs/plan/14-coverage-matrix.md`](docs/plan/14-coverage-matrix.md). The
-requirement→evidence chain is
-[`docs/plan/16-requirement-evidence-chain.md`](docs/plan/16-requirement-evidence-chain.md),
-the acceptance evaluation is
-[`docs/evaluation/2026-12-14-evaluation.md`](docs/evaluation/2026-12-14-evaluation.md),
-and the bounded SMT guard scheme is
-[`docs/verification/formal-guard.md`](docs/verification/formal-guard.md). Evidence:
+coverage boundaries, the requirement→evidence chain, the acceptance
+evaluation and the bounded SMT guard scheme are consolidated in the single final
+file [`docs/FINAL-2026-12-14.md`](docs/FINAL-2026-12-14.md). Evidence:
 [`docs/plan/evidence/G5-RECORD.md`](docs/plan/evidence/G5-RECORD.md). Read
 [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md) and
 [`docs/interfaces/multiclass-v2.md`](docs/interfaces/multiclass-v2.md) before
 touching the multi-class pieces.
+
+**2026-12-14 local acceptance (2026-12-12):** the six schema-2 fixtures
+(including the local CWE-415 double-free fixture) were re-run locally in the Lima
+guest and verified by the deterministic verifier (V0–V4 pass; V5 `not_run`);
+`stack-overflow-01` replays the signed G3 record.
+The 12/14 scope is local-only: Huawei assets/business scenarios, real-CVE
+benchmark, 1900+, CI/Valgrind and whole-program equivalence are removed and not
+claimed. Start with [`docs/FINAL-2026-12-14.md`](docs/FINAL-2026-12-14.md)
+and [`docs/plan/evidence/local-2026-12-12/summary.md`](docs/plan/evidence/local-2026-12-12/summary.md).
 
 **Target repository:** <https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine>
 **Archive repository:** <https://github.com/leesirleesirlee-star/Binary_Repair> (v1.2.2, accepted work, read-only reference)
@@ -159,15 +163,15 @@ All five seats have delivered; gates G0–G5 are signed. The current state:
 | Area | State |
 |---|---|
 | `pipeline/` (analyze, ai, audit, repair, verify) | implemented; the guard DSL (ADR 0007) is the repair route |
-| `fixtures/` | five defect fixtures + `registry.json` + `_builder/` |
+| `fixtures/` | seven defect fixtures + `registry.json` + `_builder/` |
 | `guest/` | isolated runner; the only place a binary executes |
 | `app/` | FastAPI conversation console |
 | `schemas/`, `prompts/` | versioned contracts and prompts (v1–v3) |
 | `.github/` | PR/issue templates, `ci.yml` and the `guest-evidence` workflow |
-| `tests/` | 840 non-guest tests pass; `guest` tests run only in the disposable guest |
+| `tests/` | 857 non-guest tests pass (859 collected); `guest` tests run only in the disposable guest |
 
 Current status and evidence: `AGENTS.md`, `docs/plan/evidence/G5-RECORD.md`,
-`docs/FINAL-REPORT.md`.
+`docs/FINAL-2026-12-14.md`.
 
 ---
 

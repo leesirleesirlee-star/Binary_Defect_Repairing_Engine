@@ -1,0 +1,130 @@
+{
+  "schema_version": 2,
+  "fixture_id": "double-free-01",
+  "defect_class": "double-free",
+  "cwe": "CWE-415",
+  "title": "second free on the long-argument path aborts under glibc tcache",
+  "built_at": "2026-12-12T12:56:00Z",
+  "provenance": {
+    "kind": "builder-injected-assembly",
+    "base_fixture": "independent-c-source",
+    "base_sha256": "45092e028eb985a2fa2b3be8ecb4a2154e01978ca68cb0cd7937cc6b870f5141",
+    "builder": "fixtures/double-free-01/build/build.sh on the local Lima guest (Ubuntu 24.04 aarch64) with /usr/bin/x86_64-linux-gnu-gcc-13 13.3.0 and GNU ld 2.42",
+    "builder_version": 1,
+    "assembly": {
+      "path": "build/defect.s",
+      "sha256": "915f3748d3a777d40c804b24c42a23de1ac2ca7132fff05764ff8466da06458a"
+    },
+    "note": "Independent cross-gcc C build, not builder-injected assembly: build/build.sh compiles build/defect.c with x86_64-linux-gnu-gcc-13 on the local Lima guest and two builds produced byte-identical vuln.elf. The frozen FixtureManifestV2 schema pins provenance.kind to 'builder-injected-assembly'; this field keeps that enum for schema compatibility, base_sha256 hashes the C source build/defect.c, and assembly holds the compiler's own -S listing build/defect.s."
+  },
+  "binary": {
+    "path": "vuln.elf",
+    "sha256": "bc599680eece749fc65eb9af3874ae6684caa3224b13c21d9d8f95d4893a4e57",
+    "size": 16192
+  },
+  "elf": {
+    "class": "ELF64",
+    "machine": "EM_X86_64",
+    "type": "ET_EXEC",
+    "entry": "0x401100",
+    "little_endian": true
+  },
+  "segments": [
+    {
+      "type": "PT_LOAD",
+      "vaddr": "0x400000",
+      "vaddr_end": "0x400630",
+      "filesz": 1584,
+      "memsz": 1584,
+      "flags": "R"
+    },
+    {
+      "type": "PT_LOAD",
+      "vaddr": "0x401000",
+      "vaddr_end": "0x40170d",
+      "filesz": 1805,
+      "memsz": 1805,
+      "flags": "RX"
+    },
+    {
+      "type": "PT_LOAD",
+      "vaddr": "0x402000",
+      "vaddr_end": "0x402144",
+      "filesz": 324,
+      "memsz": 324,
+      "flags": "R"
+    },
+    {
+      "type": "PT_LOAD",
+      "vaddr": "0x403df8",
+      "vaddr_end": "0x404040",
+      "filesz": 584,
+      "memsz": 600,
+      "flags": "RW"
+    }
+  ],
+  "functions": {
+    "handle": {
+      "address": "0x40121f",
+      "size": 124
+    }
+  },
+  "symbols": {
+    "handle": "0x40121f",
+    "main": "0x40129b",
+    "_start": "0x401100",
+    "release_buffer": "0x401200",
+    "double_free_reserved": "0x401300",
+    "free@plt": "0x401090",
+    "malloc@plt": "0x4010e0",
+    "strcpy@plt": "0x4010a0",
+    "puts@plt": "0x4010b0",
+    "strlen@plt": "0x4010c0",
+    "fprintf@plt": "0x4010d0"
+  },
+  "defect_site": {
+    "kind": "call",
+    "address": "0x40128f",
+    "bytes": "e8fcfdffff",
+    "target": "free@plt",
+    "target_vaddr": "0x401090"
+  },
+  "parameters": {
+    "capacity_bytes": 32,
+    "capacity_includes_terminator": false,
+    "max_valid_input_bytes": 31,
+    "invalid_threshold_bytes": 32,
+    "allocation_bytes": 128,
+    "max_invalid_input_bytes": 64,
+    "double_free_count": 2
+  },
+  "repair": {
+    "primitives": [
+      "bypass_call"
+    ],
+    "default_primitive": "bypass_call",
+    "static_certificate": "bypass_call",
+    "note": "Suppressing the second free prevents the double free; the first free through release_buffer still runs, so no mapping is leaked and no freed memory is reused."
+  },
+  "reserved_range": {
+    "start": "0x401300",
+    "end": "0x401700",
+    "size": 1024,
+    "zero_filled": true
+  },
+  "cases": {
+    "path": "cases/cases.json",
+    "sha256": "620457ab9060edfa8135ba3048bd72fbb8cf3b796cff84f5677efeccc4572cba"
+  },
+  "poc": {
+    "path": "cases/poc.txt",
+    "sha256": "343e5e20e286dac1872b65cc26fc875d6083f0724d359ba1b3ef47c2c7fe5aa4"
+  },
+  "observations": {
+    "original": "not_run",
+    "candidate": "not_run",
+    "reason": "Local Lima guest observations are recorded separately under docs/plan/evidence/local-2026-12-12/double-free-01/; the frozen fixture manifest keeps dynamic evidence out of the fixture documents, like the other schema-2 fixtures."
+  },
+  "reproducible": true,
+  "second_sha256": "bc599680eece749fc65eb9af3874ae6684caa3224b13c21d9d8f95d4893a4e57"
+}

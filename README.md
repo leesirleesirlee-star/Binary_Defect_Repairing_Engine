@@ -9,11 +9,13 @@ compares the original and the candidate against a frozen, human-reviewed
 contract and regression corpus, and reports `verified_against_stated_criteria`,
 `rejected`, `unverified` or `unsupported`.
 
-The current build covers **five defect classes**: CWE-121 stack buffer
-overflow (the signed reference fixture), and CWE-122 heap buffer overflow,
-CWE-476 NULL pointer dereference, CWE-416 use-after-free and CWE-134 format
-string (the additive multi-class increment). Class identity is frozen data, not
-a code path; see [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md).
+The current build covers **seven defect classes**: CWE-121 stack buffer
+overflow (the signed reference fixture), CWE-122 heap buffer overflow, CWE-125
+buffer over-read, CWE-415 double free (local cross-compiled fixture), CWE-476
+NULL pointer dereference, CWE-416 use-after-free and CWE-134 format string
+(the additive multi-class increment). Class identity is
+frozen data, not a code path; see
+[`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md).
 
 The model never writes the contract and never decides the verdict. That
 separation is the point of the redesign.
@@ -36,13 +38,18 @@ separation is the point of the redesign.
 > [`docs/plan/evidence/G5-AUTO-LIVE.md`](docs/plan/evidence/G5-AUTO-LIVE.md), and
 > the sixth class (CWE-125 over-read) is guest-verified in
 > [`docs/plan/evidence/G5-OVER-READ.md`](docs/plan/evidence/G5-OVER-READ.md).
-> Coverage boundaries — which CWE families this engine can and cannot honestly
-> repair — are in [`docs/plan/14-coverage-matrix.md`](docs/plan/14-coverage-matrix.md).
-> The requirement→evidence logic chain and the acceptance evaluation are in
-> [`docs/plan/16-requirement-evidence-chain.md`](docs/plan/16-requirement-evidence-chain.md)
-> and [`docs/evaluation/2026-12-14-evaluation.md`](docs/evaluation/2026-12-14-evaluation.md);
-> the bounded SMT guard scheme is [`docs/verification/formal-guard.md`](docs/verification/formal-guard.md).
+> Coverage boundaries, the requirement→evidence chain, the acceptance evaluation
+> and the bounded SMT guard scheme are consolidated in the single final file
+> [`docs/FINAL-2026-12-14.md`](docs/FINAL-2026-12-14.md).
 > The signed single-class chain below is unchanged.
+>
+> **2026-12-14 local acceptance (2026-12-12):** the six schema-2 fixtures were
+> re-run in the local Lima guest and verified (V0–V4 pass; V5 `not_run`), and
+> `stack-overflow-01` replays its signed G3 record. Scope is seven controlled
+> fixtures only; Huawei assets/business scenarios, real-CVE benchmark, 1900+,
+> CI/Valgrind and whole-program equivalence are removed from the 12/14 scope and
+> not claimed. Evidence: [`docs/plan/evidence/local-2026-12-12/summary.md`](docs/plan/evidence/local-2026-12-12/summary.md);
+> scope: [`docs/FINAL-2026-12-14.md`](docs/FINAL-2026-12-14.md).
 
 > **Status (2026-11-24):** **G0-G4 are signed**; tags `g0-bootstrap`, `fixture-v1`,
 > `audit-v1`, `candidate-v1` and **`v0.1.0`**. The console delivers the frozen
@@ -142,7 +149,7 @@ live run monitor and event journal.
 
 ```text
 app/                  FastAPI + the conversation console (api.py, journal.py, static/ui/)
-fixtures/             five defect fixtures + registry.json + _builder/ (toolchain-free builds)
+fixtures/             seven defect fixtures + registry.json + _builder/ (toolchain-free builds)
 guest/                isolated runner; the only place a binary executes
 pipeline/analyze/     ELF facts, disassembly view, class-aware finding (detect.py)
 pipeline/ai/          provider transport, prompt v1/v2/v3
@@ -194,19 +201,22 @@ four classes (`docs/plan/evidence/G5-RECORD.md`).
 - Not whole-program correctness or a formal proof.
 - Not coverage of stripped, real-world or client binaries.
 - Not a production product.
-- No class outside the five listed above is supported; an unknown class is
+- No class outside the seven listed above is supported; an unknown class is
   refused as `unsupported`, never patched by a guess.
-- All five multi-class fixtures have dynamic guest evidence on the frozen corpus
-  (`verified_against_stated_criteria`); the first run was `rejected` for
+- All seven fixtures have dynamic evidence on the frozen corpus: six were
+  re-executed in the local Lima guest and `stack-overflow-01` replays the signed
+  G3 record (`verified_against_stated_criteria`); the first run was `rejected` for
   CWE-476/416 and led to fixture revision 2 (issue #104), which is recorded
   alongside the rejected run. A static certificate is never a repair proof.
 - The engine repairs call-site memory-safety classes (CWE-121/122/125/787/416/476/134);
-  CWE-415 is primitive-ready but has no crashing fixture yet, CWE-190/908 are not
-  repairable with the current primitives, and application-layer CWE Top-25
-  categories are out of scope. See `docs/plan/14-coverage-matrix.md`; no
+  CWE-415 has a local independent cross-compiled fixture (`double-free-01`) with
+  local guest evidence; CWE-190/908 are not repairable with the current
+  primitives, and application-layer CWE Top-25
+  categories are out of scope. See `docs/FINAL-2026-12-14.md`; no
   unsupported class is claimed as fixed.
-- The multi-class fixtures are builder-injected assembly over a frozen gcc-built
-  ELF skeleton, not independent C builds; the provenance tradeoff is recorded in
+- Most multi-class fixtures are builder-injected assembly over a frozen gcc-built
+  ELF skeleton; `double-free-01` is an independent cross-compiled C build whose
+  provenance is recorded in its manifest/README. The tradeoff is recorded in
   [`docs/adr/0005-multi-class-repair.md`](docs/adr/0005-multi-class-repair.md).
 
 The full limitations live in [`docs/plan/00-mvp2-roadmap.md`](docs/plan/00-mvp2-roadmap.md)
