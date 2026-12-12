@@ -102,3 +102,27 @@ ladder is a commitment device, not a marketing slide.
 - [`07-multi-class.md`](07-multi-class.md) — the class-addition process and gates.
 - [`15-differentiators-evidence.md`](15-differentiators-evidence.md) — what the
   four "beyond SOTA" claims can and cannot say.
+
+## 7. The binary-repair landscape (2026-12-12; replaces looser wording)
+
+The related work made explicit, and the precise wording we defend:
+
+| Work | Route | Status |
+|---|---|---|
+| Scribe (EuroS&P 2026) | decompile → source patch → binary-aware recompilation | public; 13/14 real CVEs without source |
+| BRAVADO (SBIR) | LLM-guided binary patching | defence research, closed |
+| "Do Language Models Still Need the Compiler?" (arXiv 2611.35246, 2026-11) | LLM directly edits executable bits, no source, no compiler | capability study on AArch64; reports a **decoding bottleneck** — the strongest model reaches 98 %, the rest at most 38 %, 10/11 failures one bit off |
+
+The precise claim (replaces "公开领域几乎没有"):
+
+> As far as our search shows, there is no public *system* combining (a) a model
+> authoring machine-code patches directly (no decompile, no recompile) with (b) a
+> deterministic verifier and a frozen evidence chain. Scribe takes the
+> decompile-recompile route; BRAVADO is closed defence research. A late-2026
+> capability study shows LLMs struggle to edit raw executable bits (the "decoding
+> bottleneck"); our guard DSL sidesteps it — the model writes symbolic role-level
+> guards and a deterministic encoder produces the bytes.
+
+Honesty notes: "as far as our search shows" is a search claim, not code evidence;
+a full related-work sweep is required before any published "first" claim. The
+window is narrowing — the direct-edit study appeared in 2026-11.
