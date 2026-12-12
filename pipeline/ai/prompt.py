@@ -201,3 +201,58 @@ def build_prompt_v3(contract: dict, finding: dict, view: dict, poc: dict) -> dic
     prompt_sha256 = hashlib.sha256((system + "\n\n" + user).encode("utf-8")).hexdigest()
     return {"system": system, "user": user, "prompt_sha256": prompt_sha256}
 
+
+def build_prompt_v3_derived(
+    finding: dict,
+    view: dict,
+    cases: list,
+    localisation: dict,
+) -> dict:
+    """Return the A-phase guard-authoring prompt (no human contract).
+
+    The model authors a guard from the derived inputs only: the finding
+    (defect site + roles), the crash localisation, the corpus cases and the
+    disassembly view. Unlike :func:`build_prompt_v3`, this carries no
+    human-authored ``stated_criteria`` / ``allowed_edits``.
+    """
+    if not isinstance(finding, dict):
+        raise TypeError("finding must be a mapping")
+    if not isinstance(localisation, dict):
+        raise TypeError("localisation must be a mapping")
+
+    system = load_system_prompt_v3()
+    fixplan_schema = json.loads(_FIXPLAN_SCHEMA_V3.read_text(encoding="utf-8"))
+
+    roles = finding.get("roles") if isinstance(finding.get("roles"), dict) else {}
+    roles_available = [role for role in ("destination", "source", "size") if role in roles]
+    if not roles_available:
+        roles_available = ["destination", "source"]
+
+    user_payload = {
+        "defect_class": finding.get("defect_class"),
+        "cwe": finding.get("cwe"),
+        "target_function": finding.get("function"),
+        "finding": finding,
+        "localisation": localisation,
+        "cases": cases,
+        "roles_available": roles_available,
+        "disassembly_view": view,
+        "output_schema": fixplan_schema,
+        "instruction": (
+            "Author exactly one repair as a guard program in the dsl-v1 dialect. "
+            "Use only the derived roles ({destination}, {source}, {size}), the "
+            "localisation and the cases below; no human contract is provided. "
+            "Never write a register name that holds an argument, a raw byte "
+            "string, a syscall, a call or a ret. Accept by branching to .valid; "
+            "reject by falling off the end or jumping to .reject. Use "
+            "action=site_guard and fill in guard, roles_used, accept and reject. "
+            "Cite the defect site from finding.address and the crash from "
+            "localisation.crash_pc."
+        ),
+    }
+    user = json.dumps(user_payload, indent=2, sort_keys=True)
+
+    _assert_no_source(system + user)
+    prompt_sha256 = hashlib.sha256((system + "\n\n" + user).encode("utf-8")).hexdigest()
+    return {"system": system, "user": user, "prompt_sha256": prompt_sha256}
+
