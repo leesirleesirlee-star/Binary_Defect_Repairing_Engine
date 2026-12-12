@@ -28,6 +28,21 @@ P1 (#131) governance additions, all additive and opt-in:
   per-skill costs from skill_costs. Ledgers or skills without cost fields are
   treated as unmeasured and annotated in "costs_unmeasured" - never silently
   treated as zero.
+
+P3 (#139, #143) additions, all additive and opt-in (off by default):
+
+- Evidence-size gate (#139): with evidence_mode=True the bare rate comparison
+  is joined by a per-defect-class paired effect-size test. Per-case paired
+  diffs (candidate - baseline, each in {0, 1}) feed a Cliff's-delta-style
+  point estimate (positives - negatives) / n and a deterministic percentile
+  bootstrap CI (random.Random(seed), seed and replicate count recorded). A
+  class whose CI lower bound is below -eps violates the non-inferiority bound
+  and rejects the gate. Classes below min_sample_per_class are reported as
+  not_applicable and never guessed from.
+- Minimum-improvement rule (#143): optional min_improvement_cases (>= 1 case)
+  and/or min_improvement_rate (rate gain, in (0, 1]) reject a proposal with
+  reason "no measurable improvement" when the candidate gains fewer cases or
+  less rate than required (a no-op candidate==baseline is therefore rejected).
 """
 
 from __future__ import annotations
@@ -35,6 +50,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import random
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -174,6 +190,12 @@ class GateResult:
     cost_budget: float | None = None
     cost_exceeded: bool = False
     cost_measured: bool = False
+    # P3 (#139): paired effect-size evidence report, only present when
+    # evidence_mode was enabled. None keeps the legacy payload byte-identical.
+    evidence: dict[str, Any] | None = None
+    # P3 (#143): minimum-improvement report, only present when the rule was
+    # enabled. None keeps the legacy payload byte-identical.
+    min_improvement: dict[str, Any] | None = None
 
     def as_dict(self) -> dict[str, Any]:
         payload: dict[str, Any] = {
@@ -192,6 +214,10 @@ class GateResult:
             payload["cost_budget"] = self.cost_budget
             payload["cost_exceeded"] = self.cost_exceeded
             payload["cost_measured"] = self.cost_measured
+        if self.evidence is not None:
+            payload["evidence"] = self.evidence
+        if self.min_improvement is not None:
+            payload["min_improvement"] = self.min_improvement
         return payload
 
 
@@ -239,6 +265,139 @@ def extract_mandatory_cases(sweep: dict[str, Any]) -> list[dict[str, Any]]:
     return mandatory
 
 
+def _paired_case_diffs(
+    base: dict[str, dict[str, Any]],
+    cand: dict[str, dict[str, Any]],
+    heldout_ids: list[str],
+) -> dict[str, int]:
+    """Per-case paired diffs: candidate - baseline, each outcome in {0, 1}.
+
+    Cases the candidate is missing are skipped: the legacy missing-case
+    reason already rejects those, and a fabricated -1 diff would double
+    count them. The diffs are therefore only ever drawn from both maps.
+    """
+    diffs: dict[str, int] = {}
+    for case_id in heldout_ids:
+        if case_id not in cand:
+            continue
+        before = 1 if base[case_id].get("repaired") is True else 0
+        after = 1 if cand[case_id].get("repaired") is True else 0
+        diffs[case_id] = after - before
+    return diffs
+
+
+def _cliff_delta_paired(diffs: list[int]) -> float:
+    """Cliff's-delta-style paired point estimate: (positives - negatives) / n.
+
+    For paired outcomes the rank-based Cliff's delta reduces to the mean of
+    the sign of the pairwise difference, i.e. (#improved - #regressed) / n,
+    which lies in [-1, +1]. Rounded to 6 decimals for stable reporting.
+    """
+    n = len(diffs)
+    if not n:
+        return 0.0
+    positive = sum(1 for diff in diffs if diff > 0)
+    negative = sum(1 for diff in diffs if diff < 0)
+    return round((positive - negative) / n, 6)
+
+
+def _bootstrap_ci_paired(
+    diffs: list[int],
+    *,
+    replicates: int,
+    seed: int,
+    alpha: float,
+) -> tuple[float, float]:
+    """Deterministic percentile bootstrap CI of the paired Cliff's delta.
+
+    Resamples the paired diffs with replacement using random.Random(seed)
+    (CPython's Mersenne Twister, stable across releases), so identical
+    inputs, seed and replicate count reproduce the exact CI. The bounds are
+    the floor((alpha/2)*(B-1)) and ceil((1-alpha/2)*(B-1)) order statistics
+    of the B resampled deltas.
+    """
+    rng = random.Random(seed)
+    n = len(diffs)
+    deltas: list[float] = []
+    for _ in range(replicates):
+        sample = [diffs[rng.randrange(n)] for _ in range(n)]
+        deltas.append(_cliff_delta_paired(sample))
+    deltas.sort()
+    lower = deltas[math.floor((alpha / 2) * (replicates - 1))]
+    upper = deltas[math.ceil((1 - alpha / 2) * (replicates - 1))]
+    return lower, upper
+
+
+def _evaluate_evidence(
+    base: dict[str, dict[str, Any]],
+    cand: dict[str, dict[str, Any]],
+    held: dict[str, dict[str, Any]],
+    heldout_ids: list[str],
+    *,
+    min_sample: int,
+    eps: float,
+    alpha: float,
+    replicates: int,
+    seed: int,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Per-class paired effect-size evidence (P3, #139).
+
+    Groups the paired diffs by the held-out cases' defect_class (missing
+    class -> "__unclassified__"). A class with fewer than min_sample cases
+    is reported not_applicable and never evaluated; every evaluated class
+    gets a Cliff's-delta point estimate plus a seeded bootstrap CI, and a
+    class whose CI lower bound is below -eps is a non-inferiority
+    violation. Returns (report, violations).
+    """
+    diffs = _paired_case_diffs(base, cand, heldout_ids)
+    grouped: dict[str, list[int]] = {}
+    for case_id in heldout_ids:
+        if case_id not in diffs:
+            continue
+        case = held.get(case_id, {})
+        label = case.get("defect_class")
+        key = str(label) if label is not None else "__unclassified__"
+        grouped.setdefault(key, []).append(diffs[case_id])
+    evaluated: dict[str, dict[str, Any]] = {}
+    not_applicable: list[dict[str, Any]] = []
+    violations: list[dict[str, Any]] = []
+    for class_key in sorted(grouped):
+        class_diffs = grouped[class_key]
+        n = len(class_diffs)
+        if n < min_sample:
+            not_applicable.append(
+                {"defect_class": class_key, "n": n, "min_sample": min_sample}
+            )
+            continue
+        delta = _cliff_delta_paired(class_diffs)
+        lower, upper = _bootstrap_ci_paired(
+            class_diffs, replicates=replicates, seed=seed, alpha=alpha
+        )
+        record: dict[str, Any] = {
+            "n": n,
+            "positive_diffs": sum(1 for diff in class_diffs if diff > 0),
+            "negative_diffs": sum(1 for diff in class_diffs if diff < 0),
+            "delta": delta,
+            "ci_lower": lower,
+            "ci_upper": upper,
+        }
+        evaluated[class_key] = record
+        if lower < -eps:
+            violations.append(dict(record, defect_class=class_key))
+    verdict = "violated" if violations else "not_applicable" if not evaluated else "pass"
+    report: dict[str, Any] = {
+        "mode": "paired-effect-size",
+        "verdict": verdict,
+        "min_sample_per_class": min_sample,
+        "eps": eps,
+        "alpha": alpha,
+        "bootstrap_replicates": replicates,
+        "bootstrap_seed": seed,
+        "classes": evaluated,
+        "not_applicable_classes": not_applicable,
+    }
+    return report, violations
+
 def evaluate_gate(
     *,
     baseline: dict[str, Any],
@@ -249,6 +408,14 @@ def evaluate_gate(
     mandatory_results: dict[str, bool] | None = None,
     cost: float | None = None,
     cost_budget: float | None = None,
+    evidence_mode: bool = False,
+    min_sample_per_class: int = 4,
+    non_inferiority_eps: float = 0.2,
+    ci_alpha: float = 0.05,
+    bootstrap_replicates: int = 2000,
+    bootstrap_seed: int = 139,
+    min_improvement_cases: int | None = None,
+    min_improvement_rate: float | None = None,
 ) -> GateResult:
     """Falsification gate: no regression, no rate drop, mandatory cases pass.
 
@@ -257,11 +424,71 @@ def evaluate_gate(
     ``cost <= cost_budget`` to accept. Either value omitted means the cost is
     unmeasured: no constraint is applied and the legacy acceptance behavior
     is byte-identical.
+
+    P3 (#139) evidence-size gate: with ``evidence_mode=True`` the gate
+    additionally runs a per-defect-class paired effect-size test
+    (Cliff's-delta-style point estimate over per-case paired diffs plus a
+    deterministic seeded percentile bootstrap CI). A class whose CI lower
+    bound is below ``-non_inferiority_eps`` rejects the gate; classes
+    with fewer than ``min_sample_per_class`` cases are reported
+    not_applicable and never guessed from. The seed and replicate count are
+    recorded in the result.
+
+    P3 (#143) minimum-improvement rule: ``min_improvement_cases``
+    (positive int) and/or ``min_improvement_rate`` (rate gain in (0, 1])
+    reject with reason "no measurable improvement" when the candidate gains
+    fewer repaired cases or less rate than required, so a no-op
+    (candidate == baseline) proposal can never pass.
+
+    Every new parameter defaults off/None; without them the result and its
+    as_dict() payload stay byte-identical to the pre-P3 gate.
     """
     measured_cost = _measure("cost", cost)
     measured_budget = _measure("cost_budget", cost_budget)
     cost_measured = measured_cost is not None and measured_budget is not None
     cost_exceeded = bool(cost_measured and measured_cost > measured_budget)
+    if evidence_mode:
+        if (
+            isinstance(min_sample_per_class, bool)
+            or not isinstance(min_sample_per_class, int)
+            or min_sample_per_class < 1
+        ):
+            raise EvolveError("min_sample_per_class must be a positive int")
+        if (
+            isinstance(non_inferiority_eps, bool)
+            or not isinstance(non_inferiority_eps, (int, float))
+            or not math.isfinite(float(non_inferiority_eps))
+            or not 0 <= non_inferiority_eps <= 1
+        ):
+            raise EvolveError("non_inferiority_eps must be in [0, 1]")
+        if (
+            isinstance(ci_alpha, bool)
+            or not isinstance(ci_alpha, (int, float))
+            or not math.isfinite(float(ci_alpha))
+            or not 0 < ci_alpha < 1
+        ):
+            raise EvolveError("ci_alpha must be in (0, 1)")
+        if (
+            isinstance(bootstrap_replicates, bool)
+            or not isinstance(bootstrap_replicates, int)
+            or bootstrap_replicates < 1
+        ):
+            raise EvolveError("bootstrap_replicates must be a positive int")
+        if isinstance(bootstrap_seed, bool) or not isinstance(bootstrap_seed, int):
+            raise EvolveError("bootstrap_seed must be an int")
+    if min_improvement_cases is not None and (
+        isinstance(min_improvement_cases, bool)
+        or not isinstance(min_improvement_cases, int)
+        or min_improvement_cases < 1
+    ):
+        raise EvolveError("min_improvement_cases must be a positive int or None")
+    if min_improvement_rate is not None and (
+        isinstance(min_improvement_rate, bool)
+        or not isinstance(min_improvement_rate, (int, float))
+        or not math.isfinite(float(min_improvement_rate))
+        or not 0 < min_improvement_rate <= 1
+    ):
+        raise EvolveError("min_improvement_rate must be in (0, 1] or None")
     base = _case_map(baseline, "baseline")
     cand = _case_map(candidate, "candidate")
     held = _case_map(heldout, "heldout")
@@ -305,6 +532,41 @@ def evaluate_gate(
         for case in mandatory
         if results.get(str(case.get("id"))) is not True
     ]
+    evidence_report: dict[str, Any] | None = None
+    evidence_violations: list[dict[str, Any]] = []
+    if evidence_mode:
+        evidence_report, evidence_violations = _evaluate_evidence(
+            base,
+            cand,
+            held,
+            heldout_ids,
+            min_sample=min_sample_per_class,
+            eps=non_inferiority_eps,
+            alpha=ci_alpha,
+            replicates=bootstrap_replicates,
+            seed=bootstrap_seed,
+        )
+    min_improvement_report: dict[str, Any] | None = None
+    min_improvement_satisfied = True
+    if min_improvement_cases is not None or min_improvement_rate is not None:
+        gained = sum(
+            1
+            for case_id in heldout_ids
+            if base.get(case_id, {}).get("repaired") is not True
+            and cand.get(case_id, {}).get("repaired") is True
+        )
+        rate_delta = round(candidate_rate - baseline_rate, 6)
+        min_improvement_satisfied = (
+            (min_improvement_cases is None or gained >= min_improvement_cases)
+            and (min_improvement_rate is None or rate_delta >= min_improvement_rate)
+        )
+        min_improvement_report = {
+            "required_cases": min_improvement_cases,
+            "required_rate": min_improvement_rate,
+            "gained_cases": gained,
+            "rate_delta": rate_delta,
+            "satisfied": min_improvement_satisfied,
+        }
     reasons: list[str] = []
     if missing:
         reasons.append("candidate is missing held-out cases: " + ", ".join(missing))
@@ -318,6 +580,15 @@ def evaluate_gate(
         )
     if cost_exceeded:
         reasons.append(f"cost exceeded budget: {measured_cost} > {measured_budget}")
+    for violation in evidence_violations:
+        reasons.append(
+            f"class {violation['defect_class']} failed the non-inferiority bound: "
+            f"Cliff's delta {violation['delta']:.4f}, bootstrap CI lower "
+            f"{violation['ci_lower']:.4f} < -{non_inferiority_eps} "
+            f"(n={violation['n']})"
+        )
+    if not min_improvement_satisfied:
+        reasons.append("no measurable improvement")
     return GateResult(
         accepted=not reasons,
         baseline_rate=baseline_rate,
@@ -330,6 +601,8 @@ def evaluate_gate(
         cost_budget=measured_budget,
         cost_exceeded=cost_exceeded,
         cost_measured=cost_measured,
+        evidence=evidence_report,
+        min_improvement=min_improvement_report,
     )
 
 
