@@ -38,21 +38,18 @@ separation is the point of the redesign.
 > [`docs/plan/evidence/G5-AUTO-LIVE.md`](docs/plan/evidence/G5-AUTO-LIVE.md), and
 > the sixth class (CWE-125 over-read) is guest-verified in
 > [`docs/plan/evidence/G5-OVER-READ.md`](docs/plan/evidence/G5-OVER-READ.md).
-> Coverage boundaries — which CWE families this engine can and cannot honestly
-> repair — are in [`docs/plan/14-coverage-matrix.md`](docs/plan/14-coverage-matrix.md).
-> The requirement→evidence logic chain and the acceptance evaluation are in
-> [`docs/plan/16-requirement-evidence-chain.md`](docs/plan/16-requirement-evidence-chain.md)
-> and [`docs/evaluation/2026-12-14-evaluation.md`](docs/evaluation/2026-12-14-evaluation.md);
-> the bounded SMT guard scheme is [`docs/verification/formal-guard.md`](docs/verification/formal-guard.md).
+> Coverage boundaries, the requirement→evidence chain, the acceptance evaluation
+> and the bounded SMT guard scheme are consolidated in the single final file
+> [`docs/FINAL-2026-12-14.md`](docs/FINAL-2026-12-14.md).
 > The signed single-class chain below is unchanged.
 >
-> **2026-12-14 local acceptance (2026-12-12):** the five schema-2 fixtures were
+> **2026-12-14 local acceptance (2026-12-12):** the six schema-2 fixtures were
 > re-run in the local Lima guest and verified (V0–V4 pass; V5 `not_run`), and
 > `stack-overflow-01` replays its signed G3 record. Scope is seven controlled
 > fixtures only; Huawei assets/business scenarios, real-CVE benchmark, 1900+,
 > CI/Valgrind and whole-program equivalence are removed from the 12/14 scope and
 > not claimed. Evidence: [`docs/plan/evidence/local-2026-12-12/summary.md`](docs/plan/evidence/local-2026-12-12/summary.md);
-> scope: [`docs/plan/19-local-acceptance-2026-12-12.md`](docs/plan/19-local-acceptance-2026-12-12.md).
+> scope: [`docs/FINAL-2026-12-14.md`](docs/FINAL-2026-12-14.md).
 
 > **Status (2026-11-24):** **G0-G4 are signed**; tags `g0-bootstrap`, `fixture-v1`,
 > `audit-v1`, `candidate-v1` and **`v0.1.0`**. The console delivers the frozen
@@ -213,7 +210,7 @@ four classes (`docs/plan/evidence/G5-RECORD.md`).
 - The engine repairs call-site memory-safety classes (CWE-121/122/125/787/416/476/134);
   CWE-415 is primitive-ready but has no crashing fixture yet, CWE-190/908 are not
   repairable with the current primitives, and application-layer CWE Top-25
-  categories are out of scope. See `docs/plan/14-coverage-matrix.md`; no
+  categories are out of scope. See `docs/FINAL-2026-12-14.md`; no
   unsupported class is claimed as fixed.
 - The multi-class fixtures are builder-injected assembly over a frozen gcc-built
   ELF skeleton, not independent C builds; the provenance tradeoff is recorded in

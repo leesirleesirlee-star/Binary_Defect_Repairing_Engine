@@ -67,11 +67,11 @@ length/read scan ⇒ NUL within the frozen capacity) and partitions accept/rejec
 with no gap via z3. It is recorded in `formal-certificate.json` and in
 `docs/plan/evidence/formal-2026-12-12/`, but it is **not** a V-criterion: the
 verdict vocabulary is frozen, and a missing V2/V3 remains `not_run`. The
-2026-12-12 local acceptance reruns it (scripts/formal_verify.py, 6/6 proved) and
-records the result in `docs/plan/evidence/local-2026-12-12/summary.md`.
+2026-12-12 local acceptance reruns it (scripts/formal_verify.py, **7/7 proved**)
+and records the result in `docs/plan/evidence/local-2026-12-12/summary.md`.
 F2 (patch-level translation validation) and F3 (bounded relational refinement)
 are future work and are **not** claimed for 12/14. Scope and limits:
-[`formal-guard.md`](verification/formal-guard.md).
+[`FINAL-2026-12-14.md`](FINAL-2026-12-14.md).
 
 ## 5. How it runs
 

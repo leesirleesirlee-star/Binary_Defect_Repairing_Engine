@@ -4,7 +4,7 @@
 The script is deterministic and does not execute an ELF: it reads the frozen
 fixtures, the committed crash contexts, the committed formal certificates and
 the committed guest verdicts (where they exist). It is the machine-readable
-backbone of docs/evaluation/2026-12-14-evaluation.md.
+backbone of docs/FINAL-2026-12-14.md.
 """
 
 from __future__ import annotations
@@ -137,7 +137,10 @@ def _localisation(fixture_id: str, manifest: dict) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", default=str(ROOT / "docs" / "evaluation"))
+    default_out = (
+        ROOT / "docs" / "plan" / "evidence" / "local-2026-12-12" / "evaluation"
+    )
+    parser.add_argument("--out", default=str(default_out))
     args = parser.parse_args(argv)
     out = Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -256,7 +259,7 @@ def main(argv: list[str] | None = None) -> int:
         "",
         "**Formal guard certificates: " + str(formal_proved) + "/" + str(len(rows)) + " proved.**",
         "",
-        "Scope and limits: docs/verification/formal-guard.md; dynamic evidence sources:",
+        "Scope and limits: docs/FINAL-2026-12-14.md; dynamic evidence sources:",
         "docs/plan/evidence/G5-RECORD.md, G5-OVER-READ.md, G5-LIVE-OVER-READ.md,",
         "G5-AUTO-LIVE.md, and the signed G3 verdict.",
         "",

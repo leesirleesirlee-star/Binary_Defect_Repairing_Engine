@@ -4,10 +4,10 @@
 **Owner:** M1. **Editor, revision 2 (rigor and evidence pass):** Lead, 2026-12-12.
 **Origin:** the question *"in the AI defect-localization stage, explore multi-subagent
 collaborative division of labour — can it improve accuracy?"*
-**Companion:** [`13-generality-positioning.md`](13-generality-positioning.md) — class-by-class
-scope, generality ladder and what would falsify it.
-**Related current evidence:** [`14-coverage-matrix.md`](14-coverage-matrix.md),
-[`15-differentiators-evidence.md`](15-differentiators-evidence.md),
+**Companion:** [`../FINAL-2026-12-14.md`](../FINAL-2026-12-14.md) — final delivery and
+acceptance report (scope, class matrix, formal limits, local evidence).
+**Related current evidence:** [`../FINAL-2026-12-14.md`](../FINAL-2026-12-14.md),
+[`evidence/G5-RECORD.md`](evidence/G5-RECORD.md),
 [`evidence/G5-LIVE-AI.md`](evidence/G5-LIVE-AI.md),
 [`evidence/G5-AUTO-LIVE.md`](evidence/G5-AUTO-LIVE.md),
 [`evidence/G5-LIVE-OVER-READ.md`](evidence/G5-LIVE-OVER-READ.md).
@@ -424,7 +424,7 @@ is cheaper than reflection [3][4]; the oracle is class-agnostic (R9–R10).
 | Executable error-kind router (step 2) | **not shipped** (class comes from the contract; router is manual) | design only; `CLASSES`/`PRIMITIVES` tables are partial |
 | Blind candidate sampling / iteration (step 4) | **not shipped** | one plan per run in the live demo; no sampler |
 | Class-level policy automation (free-vs-use) | **not shipped** | UAF auto demo refuses to guess when crash site ≠ repair site |
-| Six-class coverage with dynamic evidence | **shipped** (121 signed; 122/416/476/134 CI; 125 Lima) | `14-coverage-matrix.md`, `G5-OVER-READ.md` |
+| Seven-class coverage with local dynamic evidence | **shipped** (121 signed G3 replay; 122/125/415/416/476/134 local guest) | `../FINAL-2026-12-14.md`, `evidence/local-2026-12-12/summary.md` |
 
 **Consequences for claims.** The report validates the *design*; it does not certify
 the shipped pipeline as the full architecture. Conversely, the shipped pieces
@@ -433,7 +433,7 @@ not depend on this experiment.
 
 ## 8. Differentiators against the state of the art
 
-Full evidence map: [`15-differentiators-evidence.md`](15-differentiators-evidence.md).
+Full evidence map: [`../FINAL-2026-12-14.md`](../FINAL-2026-12-14.md).
 Short version, with honesty tiers:
 
 **Differentiated, with evidence:**
@@ -506,7 +506,7 @@ multi-site, obfuscated); classes outside the closed mapping; formal equivalence.
 3. pre-register the prompt texts and the scoring rubric;
 4. report per-round denominators (not just aggregates);
 5. for the shipped pipeline, run the acceptance script
-   (`docs/acceptance/2026-12-14-demo.md`) and verify the hashes in
+   (`docs/FINAL-2026-12-14.md`) and verify the hashes in
    `docs/plan/evidence/`.
 
 ## 11. Remaining challenges
@@ -540,8 +540,8 @@ multi-site, obfuscated); classes outside the closed mapping; formal equivalence.
 | `docs/plan/evidence/G5-LIVE-OVER-READ.md`, `live-over-read-2026-12-12/` | second live class (CWE-125), guest V0–V5 |
 | `docs/plan/evidence/G5-AUTO-LOCALISE.md`, `auto-localise-2026-12-12/` | crash→call-site localisation, 4 exact + UAF use-site note |
 | `docs/plan/evidence/G5-OVER-READ.md`, `over-read-2026-12-12/` | CWE-125 fixture and template-guest verdict |
-| `docs/plan/14-coverage-matrix.md` | honest class/scope matrix for both requirement images |
-| `docs/plan/15-differentiators-evidence.md` | claim→evidence→caveat map for the four differentiators |
+| `docs/FINAL-2026-12-14.md` | honest class/scope matrix for both requirement images |
+| `docs/FINAL-2026-12-14.md` | claim→evidence→caveat map for the four differentiators |
 | `docs/verification-argument.md` | V0–V5 definitions, verdict vocabulary, boundaries |
 | `scripts/run_auto.py`, `scripts/localise_demo.py` | reproducible commands for the autonomy/localisation evidence |
 | `tests/repair/test_dsl.py` | guard-shape compile test (incl. the slide's integer-overflow shape) |

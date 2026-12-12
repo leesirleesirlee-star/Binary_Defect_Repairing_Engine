@@ -25,12 +25,12 @@
   sixth fixture covers CWE-125 (`G5-OVER-READ.md`), and the seventh
   (`double-free-01`, CWE-415) was built locally on 2026-12-12 with an
   independent cross-compiled base and a local guest verdict. The honest class
-  boundary is `docs/plan/14-coverage-matrix.md`; never claim a class outside it.
+  boundary is `docs/FINAL-2026-12-14.md`; never claim a class outside it.
 - **2026-12-14 acceptance scope:** local-only. The Huawei assets/business
   scenarios, real-CVE benchmark, 1900+ scale, CI-workflow/Valgrind changes and
   whole-program formal equivalence are removed from that acceptance and are not
   claimed; the local evidence is `docs/plan/evidence/local-2026-12-12/` and the
-  scope ledger is `docs/plan/19-local-acceptance-2026-12-12.md`.
+  scope ledger is `docs/FINAL-2026-12-14.md`.
 
 ## Language
 
