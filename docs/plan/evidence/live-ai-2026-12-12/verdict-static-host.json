@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "verdict": "unverified",
+  "original_sha256": "8a6c077da79bbcf8e72761d694ff8af5205fbc1129cb9876ebedd9d6a7b1c5c0",
+  "candidate_sha256": "04115ddd8dfc8f6fbfdd13623c395d08a0263dfc6b7a70209f2726b234a65b83",
+  "contract_sha256": "7acbfebab1c3da8e79f071f7e34dbd33e1a3c20a93b66e6c802985e1339f4948",
+  "criteria": [
+    {
+      "id": "V0-identity",
+      "required": true,
+      "status": "pass",
+      "evidence_sha256": "51448bcaf3b3d05521f23ad4ae70e3c6d4685565c7d070b8a3abbded0928e273"
+    },
+    {
+      "id": "V1-structure",
+      "required": true,
+      "status": "pass",
+      "evidence_sha256": "0872505f57680626a984a4eb13f26da588d3186877c672414067faff3aa35ffc"
+    },
+    {
+      "id": "V2-valid-behaviour",
+      "required": true,
+      "status": "not_run",
+      "evidence_sha256": null
+    },
+    {
+      "id": "V3-invalid-response",
+      "required": true,
+      "status": "not_run",
+      "evidence_sha256": null
+    },
+    {
+      "id": "V4-static-certificate",
+      "required": true,
+      "status": "pass",
+      "evidence_sha256": "b903c880d8f7a20f77e3db42ac3c88fb482e05983c08df7b1a7a54d88ac05887"
+    },
+    {
+      "id": "V5-reapply",
+      "required": false,
+      "status": "not_run",
+      "evidence_sha256": null
+    }
+  ],
+  "coverage": {
+    "cases_total": 7,
+    "cases_run": 0,
+    "unmeasured": [
+      "valid-0",
+      "valid-1",
+      "valid-5",
+      "valid-31",
+      "valid-punct",
+      "invalid-32",
+      "invalid-64",
+      "V2-valid-behaviour",
+      "V3-invalid-response",
+      "V5-reapply"
+    ]
+  },
+  "limitations": [
+    "verified_against_stated_criteria is scoped to the frozen ContractV2 and CaseSetV1 of the fixture named in the verdict; it is not a proof of whole-program correctness or security.",
+    "V5 re-apply reproducibility is optional and is reported next to the required V0-V4 checks; it is not part of the success rule.",
+    "V4 is a per-primitive static certificate decoded from the declared stub bytes with capstone; an unrecognised layout is not_run, never a pass, and a static pass is not a dynamic repair proof.",
+    "V2-valid-behaviour not_run: no guest observations",
+    "V3-invalid-response not_run: no guest observations",
+    "V5-reapply not_run: no reapply candidate or replay was provided"
+  ],
+  "produced_at": "2026-12-12T11:00:00Z",
+  "produced_by": "pipeline.verify.multiclass"
+}

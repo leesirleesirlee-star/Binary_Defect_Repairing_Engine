@@ -56,7 +56,8 @@ def test_length_guard_parity() -> None:
     assert got.code_size == want.code_size
     assert got.data_size == want.data_size
     assert got.data_vaddr == want.data_vaddr
-    assert got.labels == want.labels
+    # The engine-owned reject label is the only extra label; it adds no bytes.
+    assert {k: v for k, v in got.labels.items() if k != ".reject"} == want.labels
 
 
 def test_null_guard_parity() -> None:
@@ -71,7 +72,17 @@ def test_null_guard_parity() -> None:
         message=MESSAGE,
     )
     assert got.blob == want.blob
-    assert got.labels == want.labels
+    assert {k: v for k, v in got.labels.items() if k != ".reject"} == want.labels
+
+
+def test_guard_may_jump_to_the_engine_reject_label() -> None:
+    """A model guard may branch to the engine-owned reject path explicitly."""
+    source = "test {destination}, {destination}\njnz .valid\njmp .reject\n"
+    got = _compile(source, roles={"destination": "rdi"}, parameters={})
+    assert ".reject" in got.labels
+    assert ".valid" in got.labels
+    assert got.labels[".reject"] < got.labels[".valid"]
+    assert got.code_size > 0
 
 
 # --- negatives ------------------------------------------------------------

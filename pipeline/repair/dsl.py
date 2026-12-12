@@ -211,6 +211,7 @@ def compile_guard(
     reject = _reject_source(len(message)).rstrip("\n")
     full = "\n".join([
         substituted.rstrip("\n"),
+        ".reject:",
         reject,
         ".valid:",
         f"jmp {_TARGET}",

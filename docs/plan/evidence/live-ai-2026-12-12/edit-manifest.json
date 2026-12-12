@@ -1,0 +1,110 @@
+{
+  "cave": {
+    "code_size": 76,
+    "data_size": 32,
+    "data_vaddr": "0x401c4c",
+    "file_offset": "0x1c00",
+    "fill": "00",
+    "reserved_end": "0x402000",
+    "segment_flags": "R-X",
+    "segment_index": 3,
+    "total_size": 108,
+    "vaddr": "0x401c00"
+  },
+  "contract": {
+    "sha256": "7acbfebab1c3da8e79f071f7e34dbd33e1a3c20a93b66e6c802985e1339f4948"
+  },
+  "created_at": "2026-12-12T10:13:32Z",
+  "defect_class": "null-pointer-dereference",
+  "dry_run": false,
+  "edits": [
+    {
+      "file_offset": "0x1432",
+      "name": "patch_site",
+      "original_bytes": "e829fcffff",
+      "patch_bytes": "e8c9070000",
+      "purpose": "dsl_site_guard: redirect the defect call to the guard at 0x401c00",
+      "size": 5,
+      "vaddr": "0x401432"
+    },
+    {
+      "file_offset": "0x1c00",
+      "name": "stub_code",
+      "original_bytes": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "patch_bytes": "4885ff0f853e000000e900000000bf02000000488d3532000000ba20000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be914f4ffff4552524f523a206e756c6c2064657374696e6174696f6e20706f696e7465720a",
+      "purpose": "write the model-authored guard into the reserved range",
+      "size": 108,
+      "vaddr": "0x401c00"
+    }
+  ],
+  "fixture_id": "null-deref-01",
+  "guard": {
+    "roles": {
+      "destination": "rdi"
+    },
+    "source": "test {destination}, {destination}\njnz .valid\njmp .reject"
+  },
+  "invariants": {
+    "entry_unchanged": true,
+    "no_new_segment": true,
+    "no_wx": true,
+    "reserved_range_respected": true,
+    "rx_unchanged_outside_edits": true
+  },
+  "limits": {
+    "code_bytes": 76,
+    "data_bytes": 32
+  },
+  "manifest_sha256": "4b04a99cf697341e8ae63365b46c51c94e752d9cbed71985cd1aa5666f447cdd",
+  "original": {
+    "class": "ELF64",
+    "entry": "0x401090",
+    "machine": "EM_X86_64",
+    "path": "/tmp/pr90/fixtures/null-deref-01/vuln.elf",
+    "sha256": "8a6c077da79bbcf8e72761d694ff8af5205fbc1129cb9876ebedd9d6a7b1c5c0",
+    "size": 16016,
+    "type": "ET_EXEC"
+  },
+  "patch_site": {
+    "file_offset": "0x1432",
+    "original_bytes": "e829fcffff",
+    "patch_bytes": "e8c9070000",
+    "purpose": "dsl_site_guard: redirect the defect call to the stub",
+    "segment_flags": "R-X",
+    "segment_index": 3,
+    "size": 5,
+    "target": "strcpy@plt",
+    "target_vaddr": "0x401060",
+    "vaddr": "0x401432"
+  },
+  "plan_id": "plan-675caf0a34ed",
+  "preview": {
+    "candidate_sha256_if_applied": "04115ddd8dfc8f6fbfdd13623c395d08a0263dfc6b7a70209f2726b234a65b83",
+    "candidate_written": true
+  },
+  "primitive": "dsl_site_guard",
+  "reversibility": {
+    "reapply_matches": true
+  },
+  "schema_version": 2,
+  "stub": {
+    "blob": "4885ff0f853e000000e900000000bf02000000488d3532000000ba20000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be914f4ffff4552524f523a206e756c6c2064657374696e6174696f6e20706f696e7465720a",
+    "blob_sha256": "9b046907ad9f5762152c1998f41a283e69f3ac891378d87d10fe09558dbcf3ae",
+    "code_size": 76,
+    "data_size": 32,
+    "data_vaddr": "0x401c4c",
+    "entry_vaddr": "0x401c00",
+    "labels": {
+      ".exit": "0x401c39",
+      ".reject": "0x401c0e",
+      ".valid": "0x401c47",
+      ".write_loop": "0x401c1f",
+      "message": "0x401c4c"
+    }
+  },
+  "verdict": null,
+  "verdict_note": "M5 does not write or infer verdicts; M3 owns verification.",
+  "warnings": [
+    "Candidate not executed on this host: dynamic evidence is not_run and the verdict stays null."
+  ]
+}
