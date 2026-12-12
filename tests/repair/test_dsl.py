@@ -91,7 +91,7 @@ def test_integer_overflow_style_guard_shape_compiles() -> None:
     )
     got = _compile(source, roles={"size": "rcx"}, parameters={})
     assert got.code_size > 0
-    assert b"\x3f\xff\xff\xff" in got.blob  # little-endian imm32 0x3fffffff
+    assert b"\xff\xff\xff\x3f" in got.blob  # little-endian imm32 0x3fffffff
 
 
 def test_guard_may_jump_to_the_engine_reject_label() -> None:
