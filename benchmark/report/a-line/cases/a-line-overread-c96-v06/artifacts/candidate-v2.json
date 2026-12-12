@@ -1,0 +1,25 @@
+{
+  "applied_edits": [
+    {
+      "file_offset": "0x135e",
+      "name": "patch_site",
+      "patch_sha256": "bf7441fe07a645a8e2ba423472595905ba68ca2d4a5f928d050be05809999f63",
+      "size": 5,
+      "vaddr": "0x40135e"
+    },
+    {
+      "file_offset": "0x1c00",
+      "name": "stub_code",
+      "patch_sha256": "58c913f84542293dff3b7c903e250822e8d3a6e5d2cb1143e81541109fa5341e",
+      "size": 137,
+      "vaddr": "0x401c00"
+    }
+  ],
+  "candidate_sha256": "d2da6c2c854c9c206fee31236c61464d05443c27bda0d4c00d6284abba2ba9bf",
+  "created_at": "2026-12-12T00:00:00Z",
+  "fixture_id": "a-line-overread-c96-v06",
+  "manifest_file_sha256": "69657dc2c3a5137600730329bb4278e560088a9666a6b38cecedaf1d80225e13",
+  "manifest_sha256": "6e4c88b024a194198553c2d3aa8a817ef78a5b41f37cb70c70d6d9e3f27887cd",
+  "original_sha256": "4fbdbf0ffc75225663ae18ed1530c969ccc61265806f62083cfe9de8c21be22c",
+  "plan_id": "plan-template-a-line-overread-c96-v06"
+}

@@ -1,0 +1,122 @@
+{
+  "schema_version": 2,
+  "fixture_id": "a-line-stack-c16-v00",
+  "defect_class": "stack-buffer-overflow",
+  "cwe": "CWE-121",
+  "title": "capacity-byte stack buffer copied with an unbounded strcpy (A-line variant 0)",
+  "built_at": "2026-12-12T00:00:00Z",
+  "provenance": {
+    "kind": "builder-injected-assembly",
+    "base_fixture": "stack-overflow-01",
+    "base_sha256": "705ab9290094218af7164fb6415cde14bd800b040d52f3fc1e9d1b766b3d9c26",
+    "builder": "fixtures/_builder/build.py",
+    "builder_version": 1,
+    "assembly": {
+      "path": "build/handle.s",
+      "sha256": "96e7998a2848730bc15506a8e9c00cdb9b130ee25ec86fa5e386c645fd747148"
+    },
+    "note": "Not an independent C build: the frozen gcc-built ELF is the skeleton and the function body is the checked-in assembly. See ADR 0005."
+  },
+  "binary": {
+    "path": "vuln.elf",
+    "sha256": "b5ecff4a6ce3ee7a7f2fa29b497f3c82ba085107dcff16fd3f871c13ed0e6f0f",
+    "size": 16016
+  },
+  "elf": {
+    "class": "ELF64",
+    "machine": "EM_X86_64",
+    "type": "ET_EXEC",
+    "entry": "0x401090",
+    "little_endian": true
+  },
+  "segments": [
+    {
+      "type": "PT_LOAD",
+      "vaddr": "0x400000",
+      "vaddr_end": "0x400538",
+      "filesz": 1336,
+      "memsz": 1336,
+      "flags": "R"
+    },
+    {
+      "type": "PT_LOAD",
+      "vaddr": "0x401000",
+      "vaddr_end": "0x402000",
+      "filesz": 4096,
+      "memsz": 4096,
+      "flags": "RX"
+    },
+    {
+      "type": "PT_LOAD",
+      "vaddr": "0x402000",
+      "vaddr_end": "0x402170",
+      "filesz": 368,
+      "memsz": 368,
+      "flags": "R"
+    },
+    {
+      "type": "PT_LOAD",
+      "vaddr": "0x403df8",
+      "vaddr_end": "0x404028",
+      "filesz": 560,
+      "memsz": 600,
+      "flags": "RW"
+    }
+  ],
+  "functions": {
+    "handle": {
+      "address": "0x401400",
+      "size": 36
+    }
+  },
+  "symbols": {
+    "handle": "0x401400",
+    "main": "0x4011a8",
+    "fprintf@plt": "0x401080",
+    "puts@plt": "0x401070",
+    "stderr": "0x404040",
+    "strcpy@plt": "0x401060"
+  },
+  "defect_site": {
+    "kind": "call",
+    "address": "0x401412",
+    "bytes": "e849fcffff",
+    "target": "strcpy@plt",
+    "target_vaddr": "0x401060"
+  },
+  "parameters": {
+    "capacity_bytes": 16,
+    "capacity_includes_terminator": true,
+    "max_valid_input_bytes": 15,
+    "invalid_threshold_bytes": 16
+  },
+  "repair": {
+    "primitives": [
+      "length_guard"
+    ],
+    "default_primitive": "length_guard",
+    "static_certificate": "length_guard",
+    "error_message": "ERROR: input exceeds destination capacity\n"
+  },
+  "reserved_range": {
+    "start": "0x401c00",
+    "end": "0x402000",
+    "size": 1024,
+    "zero_filled": true
+  },
+  "cases": {
+    "path": "cases/cases.json",
+    "sha256": "7dc5cce30f77f1940f2d74c113e3ea4d2403265fb28193c7b78aa2b5bc9a4510"
+  },
+  "poc": {
+    "path": "cases/poc.txt",
+    "sha256": "22a48051594c1949deed7040850c1f0f8764537f5191be56732d16a54c1d8153"
+  },
+  "observations": {
+    "original": "not_run",
+    "candidate": "not_run",
+    "reason": "The analysis host has no Linux guest. Dynamic evidence must be recorded by guest/run_cases.py on a Linux host; see docs/plan/07-multi-class.md."
+  },
+  "reproducible": true,
+  "second_sha256": "b5ecff4a6ce3ee7a7f2fa29b497f3c82ba085107dcff16fd3f871c13ed0e6f0f"
+}

@@ -1,0 +1,16 @@
+{
+  "fixtures": [
+    {
+      "contract_schema": 2,
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "evidence": "benchmark-sweep",
+      "fixture_id": "a-line-stack-c16-v00",
+      "manifest_schema": 2,
+      "primitives": [
+        "length_guard"
+      ]
+    }
+  ],
+  "schema_version": 1
+}

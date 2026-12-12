@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "fixture_id": "a-line-overread-c32-v08",
+  "defect_class": "buffer-over-read",
+  "cwe": "CWE-125",
+  "function": "handle",
+  "address": "0x40165e",
+  "instruction": "call puts@plt",
+  "confidence": 1.0,
+  "status": "confirmed_by_analysis",
+  "evidence": [
+    "handle issues a 5-byte call at 0x40165e to puts@plt (0x401070)",
+    "the site bytes e80dfaffff match fixture-manifest.json and decode to 0x401070",
+    "the frozen metadata declares buffer-over-read (CWE-125)"
+  ],
+  "view_sha256": "561f0b6f964256ac57a6e98b888a39fa742390b7e695bd22ae3e206107a8cb0f",
+  "class_evidence": [
+    {
+      "label": "site",
+      "value": "0x40165e"
+    },
+    {
+      "label": "call target",
+      "value": "puts@plt (0x401070)"
+    },
+    {
+      "label": "class",
+      "value": "buffer-over-read"
+    },
+    {
+      "label": "capacity_bytes",
+      "value": "32"
+    },
+    {
+      "label": "capacity_includes_terminator",
+      "value": "true"
+    },
+    {
+      "label": "invalid_threshold_bytes",
+      "value": "32"
+    },
+    {
+      "label": "max_valid_input_bytes",
+      "value": "31"
+    }
+  ],
+  "roles": {
+    "destination": "rdi"
+  },
+  "notes": "Role binding from the frozen human-authored template; the site was located deterministically by pipeline.analyze, not a verdict."
+}

@@ -1,0 +1,18 @@
+{
+  "applied_edits": [
+    {
+      "file_offset": "0x1446",
+      "name": "patch_site",
+      "patch_sha256": "18e800921eac4b6ea289ffc28abb7e2d58e7521d3568dcacd9e3aa55096f35de",
+      "size": 5,
+      "vaddr": "0x401446"
+    }
+  ],
+  "candidate_sha256": "bad1a149533079848b9193f24d3441d12ea5b037ae2b11686168e2fd14f9f863",
+  "created_at": "2026-12-12T00:00:00Z",
+  "fixture_id": "a-line-uaf-c128-v09",
+  "manifest_file_sha256": "a472021ec3fec0f48cabe5afd65126e893a2caca670aabe2fc826535a752a1af",
+  "manifest_sha256": "1389e7d037f730de5efbc6adc1824e9f0962db213f00f5766884fdbcde543fce",
+  "original_sha256": "d1ce94e10599678b21d5736cdf5d3109a9e3a890aeba0588a593c25cb3f846ab",
+  "plan_id": "demo-a-line-uaf-c128-v09"
+}

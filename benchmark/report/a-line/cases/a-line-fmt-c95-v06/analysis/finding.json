@@ -1,0 +1,44 @@
+{
+  "schema_version": 2,
+  "fixture_id": "a-line-fmt-c95-v06",
+  "defect_class": "uncontrolled-format-string",
+  "cwe": "CWE-134",
+  "function": "handle",
+  "address": "0x401317",
+  "instruction": "call fprintf@plt",
+  "confidence": 1.0,
+  "status": "confirmed_by_analysis",
+  "evidence": [
+    "handle issues a 5-byte call at 0x401317 to fprintf@plt (0x401080)",
+    "the site bytes e864fdffff match fixture-manifest.json and decode to 0x401080",
+    "the frozen metadata declares uncontrolled-format-string (CWE-134)"
+  ],
+  "view_sha256": "dee7ba2be2c2a47220d3bc97039cbb6d1a7a58c083aade4edeb2ad929abcc494",
+  "class_evidence": [
+    {
+      "label": "site",
+      "value": "0x401317"
+    },
+    {
+      "label": "call target",
+      "value": "fprintf@plt (0x401080)"
+    },
+    {
+      "label": "class",
+      "value": "uncontrolled-format-string"
+    },
+    {
+      "label": "bogus_variadic_argument",
+      "value": "1"
+    },
+    {
+      "label": "forbidden_byte",
+      "value": "37"
+    },
+    {
+      "label": "max_valid_input_bytes",
+      "value": "95"
+    }
+  ],
+  "notes": "Located deterministically from the disassembly view and the frozen metadata; not a verdict."
+}

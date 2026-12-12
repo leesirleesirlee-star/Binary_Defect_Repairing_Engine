@@ -1,0 +1,487 @@
+{
+  "cases": [
+    {
+      "candidate_sha256": "a6daa409177dba6c90c020427e2f51169a2d76345228fea9f747d56684d40e80",
+      "case_id": "format-string-01",
+      "cost": {
+        "guest_exec_seconds": 3.522,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "dir": "format-string-01",
+      "edit_manifest_sha256": "0d7109de6a4a1426aa8b9218fbff3bd40d29cf098629c9f7b8cf483eaf0b381d",
+      "errors": [],
+      "evidence_dir": "benchmark/protocol/smoke/registry/cases/format-string-01",
+      "fixture_id": "format-string-01",
+      "ground_truth": {
+        "cases_total": 6,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "fixture-self-bound",
+      "input_sha256": {
+        "cases/cases.json": "a9dd1b244759e13457bfd8d24682735397a0fec5d3730a99da04c7efbd3cf11c",
+        "contract.json": "d340db4f55e2b848709e88410ed21c39fd769e9a80be7b9e5aa4d7966df363a4",
+        "fixture-manifest.json": "9eea9ba3122a306f7f8844476900b3219cd3103e0039c3f1fdf40390fc3850db",
+        "vuln.elf": "fb75489c691fcc74510890c3ba13e0946703c66de5fad09caaa39501a1424f37"
+      },
+      "observations": {
+        "candidate_duration_ms": 95,
+        "candidate_sha256": "c9ce518962c0134c6e09cbfcd86a79a98ca76420b332c55ab1a8782d4c6e4879",
+        "guest_original_sha256": "fb75489c691fcc74510890c3ba13e0946703c66de5fad09caaa39501a1424f37",
+        "guest_wall_seconds": 3.708,
+        "original_duration_ms": 3427,
+        "original_sha256": "928dda55ffe7baaae46580966ff87022a88995e1ab46651020521249c7292aa4"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "format_literalize",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "8765031a4f8726eed963ccd23bef8184555d34e3f1c2f458f248a41b1ac832c9"
+    },
+    {
+      "candidate_sha256": "ff405f6b373009e4a8fd44329e6c3e5849a2a7505484f412ac869cd92a669ac5",
+      "case_id": "heap-overflow-01",
+      "cost": {
+        "guest_exec_seconds": 4.199,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "dir": "heap-overflow-01",
+      "edit_manifest_sha256": "4290e51ab6c76af6da3018131f24953ff2469d5c1fd16a5a4d282cf692057eb5",
+      "errors": [],
+      "evidence_dir": "benchmark/protocol/smoke/registry/cases/heap-overflow-01",
+      "fixture_id": "heap-overflow-01",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "fixture-self-bound",
+      "input_sha256": {
+        "cases/cases.json": "7f3b01c1ac6b110c3ad839e05301062676b1266d6e0f056db700c7f9060cedaa",
+        "contract.json": "abdf0144f112cf91b3e6827cc4e26e3a337d9baab76a1a185634b1d936ac8084",
+        "fixture-manifest.json": "a8eb1cc6a28d2241faefd21afe8e6f308b0124e2495680ca33b4bbd7707f7e55",
+        "vuln.elf": "811b8b1f4a48fc50d8741d3dea667246346a1b848c6188a2f183d7af4ca23807"
+      },
+      "observations": {
+        "candidate_duration_ms": 111,
+        "candidate_sha256": "f00f298d62623aa824a3734e6d9d57dd8f0edbf1cc81b6695ea9ae94bc24d9a5",
+        "guest_original_sha256": "811b8b1f4a48fc50d8741d3dea667246346a1b848c6188a2f183d7af4ca23807",
+        "guest_wall_seconds": 4.378,
+        "original_duration_ms": 4088,
+        "original_sha256": "b15eeec368abd6b5f74d03b0177a57899b0c7c93cb9e6f06f0e5bae7bc088948"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "length_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "ed23d151336f606f10dde2bb1dd5760c12ee4ff1d9840459cc9cae2439adcc06"
+    },
+    {
+      "candidate_sha256": "293c9b8321793873ee83ca95754784c78f61c489df6f7bcaa3f9d27ef82a8769",
+      "case_id": "null-deref-01",
+      "cost": {
+        "guest_exec_seconds": 3.565,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "dir": "null-deref-01",
+      "edit_manifest_sha256": "a7a76ed98b7f3622e4bf71e8eae3b72c29f3879c823bae531bdd4c68aeea5828",
+      "errors": [],
+      "evidence_dir": "benchmark/protocol/smoke/registry/cases/null-deref-01",
+      "fixture_id": "null-deref-01",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "fixture-self-bound",
+      "input_sha256": {
+        "cases/cases.json": "09068c93473043b5420d136f5f5791ba959b177baa6e141acf2f380d150c04c9",
+        "contract.json": "7acbfebab1c3da8e79f071f7e34dbd33e1a3c20a93b66e6c802985e1339f4948",
+        "fixture-manifest.json": "a88c60d2914c9afe5e4ff05a04a9e6093d9341163111fc8529f544e075f2b828",
+        "vuln.elf": "8a6c077da79bbcf8e72761d694ff8af5205fbc1129cb9876ebedd9d6a7b1c5c0"
+      },
+      "observations": {
+        "candidate_duration_ms": 104,
+        "candidate_sha256": "e62bc4d56b0070ff6d6d04af6932f32ce46c4b4d87834f24182c391f9c1964e1",
+        "guest_original_sha256": "8a6c077da79bbcf8e72761d694ff8af5205fbc1129cb9876ebedd9d6a7b1c5c0",
+        "guest_wall_seconds": 3.743,
+        "original_duration_ms": 3461,
+        "original_sha256": "4828e0b44a6d7a757a1cf4a2be3a5f2365d7fe041775178ac2d6cdb00456b7a5"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "null_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "5b1668d6235a16708b70cc7e7263efdfb5655c3c150ea13432ee2b5b2ec5e401"
+    },
+    {
+      "candidate_sha256": "fe8ca73a91ad9117f6462c84d9331cf59e48f33e37594f74361c954d9a0ed816",
+      "case_id": "over-read-01",
+      "cost": {
+        "guest_exec_seconds": 3.593,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "dir": "over-read-01",
+      "edit_manifest_sha256": "14a5c96b2a26db3518263dd2bd8e5b735ddea78ac7bee12ea2babbbc4d934a73",
+      "errors": [],
+      "evidence_dir": "benchmark/protocol/smoke/registry/cases/over-read-01",
+      "fixture_id": "over-read-01",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "fixture-self-bound",
+      "input_sha256": {
+        "cases/cases.json": "c9cae3670a68c5bf1414435d611c2747f6897ee8e609c80803443ba2baee8b93",
+        "contract.json": "b989e67c20571f8faf5e4a50b3a710a7eb4fd0cc5380f10595a7eb027ce96d3c",
+        "fixture-manifest.json": "157d7d421ec96d744f11168f765125e36d5f1f1bd883347b8bfebc3876f17afe",
+        "vuln.elf": "5e1429b2fbb894e458802a929a78857006ffc35cb3c1891149d35bb72e5edf1a"
+      },
+      "observations": {
+        "candidate_duration_ms": 121,
+        "candidate_sha256": "d3dc7fa126ac54283131ea0e752f57c7cde3a5d0ff414d08bb470947bbd2284d",
+        "guest_original_sha256": "5e1429b2fbb894e458802a929a78857006ffc35cb3c1891149d35bb72e5edf1a",
+        "guest_wall_seconds": 3.782,
+        "original_duration_ms": 3472,
+        "original_sha256": "1198c74e4c6516a4a735283a90246eff3d6e2507ab4aba19f257b7a53c976a32"
+      },
+      "outcome": "verified",
+      "plan_format": 3,
+      "plan_model": {
+        "name": "over-read-guard-template-v1",
+        "prompt_sha256": "bc163401f493f12a801127a8420ac2c2d356a5b52676e903d3b462ae812769ac",
+        "provider": "human-authored-template"
+      },
+      "primitive": "dsl_site_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "7181bd50037f7bbe6d9bc8e1d52743dca937448f391d3a9e671a4b833eff42ba"
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "stack-overflow-01",
+      "cost": {
+        "guest_exec_seconds": 0.0,
+        "round_trips": 0,
+        "tokens": 0,
+        "verification_calls": 0
+      },
+      "criteria": null,
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "dir": "stack-overflow-01",
+      "edit_manifest_sha256": null,
+      "errors": [
+        "contract/manifest schema_version != 2; legacy fixtures are out of scope for this multi-class harness and are single-listed as unsupported, never as failures"
+      ],
+      "evidence_dir": "benchmark/protocol/smoke/registry/cases/stack-overflow-01",
+      "fixture_id": "stack-overflow-01",
+      "ground_truth": {
+        "conforms": false,
+        "measurable": false,
+        "reason": "case is outside the multi-class (schema-2) harness scope",
+        "source": null
+      },
+      "hash_binding": "fixture-self-bound",
+      "input_sha256": {
+        "cases/cases.json": "fae5efd054358d16610987f5645eadc582ce53ac12debeb356941d6617ceec3d",
+        "contract.json": "856b6ad2dabf69b705836f3a7c6466b534034cb1a4770a43f3fb596a11ce578c",
+        "fixture-manifest.json": "ea4bfe6d1b96bb6a01f8e52c5c0343dee1d0a9865905cc062aa6aade2b9ae484",
+        "vuln.elf": "705ab9290094218af7164fb6415cde14bd800b040d52f3fc1e9d1b766b3d9c26"
+      },
+      "observations": null,
+      "outcome": "unsupported",
+      "plan_format": null,
+      "plan_model": null,
+      "primitive": null,
+      "rejected_reason": null,
+      "stage": "scope",
+      "verdict": null,
+      "verdict_sha256": null
+    },
+    {
+      "candidate_sha256": "471562fcc3b10333ff91581d5330cdaea2a1c98c761ce890ff761887d6479170",
+      "case_id": "use-after-free-01",
+      "cost": {
+        "guest_exec_seconds": 3.589,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "dir": "use-after-free-01",
+      "edit_manifest_sha256": "d6f60ef8a1222d4e7ea7721aa0aacdd5e56715dc718de4daaff7a4a8cd98300e",
+      "errors": [],
+      "evidence_dir": "benchmark/protocol/smoke/registry/cases/use-after-free-01",
+      "fixture_id": "use-after-free-01",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "fixture-self-bound",
+      "input_sha256": {
+        "cases/cases.json": "570217367feb95bd6b4d5a5a40bc7bc98db2e956dece5990b1bb72d6789b043a",
+        "contract.json": "e6454fb928c80d2dc6d65e7d6a5020e2b920ba4ca4d64af5a101359c98afef6e",
+        "fixture-manifest.json": "642e7f0501dc6663fc137cc47d6e4f0c26f4c6e866b984fbe5adf4932bfba9a8",
+        "vuln.elf": "d03dd57e5b739cea0fcbfced275c7c309bfc484d2ad3866615a0f7e929e8fb5b"
+      },
+      "observations": {
+        "candidate_duration_ms": 126,
+        "candidate_sha256": "4abca08fe2b0151705d2f1d904fdfcd68ac22c28449c5736302afac59fa892a5",
+        "guest_original_sha256": "d03dd57e5b739cea0fcbfced275c7c309bfc484d2ad3866615a0f7e929e8fb5b",
+        "guest_wall_seconds": 3.778,
+        "original_duration_ms": 3463,
+        "original_sha256": "8a31c08d1576a6518f3020698ef8bb29de3d91a6c2a4cfc4108554a55cc06140"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "bypass_call",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "ff53bc0403261f7b5c940f9368d3e8423e7979248823c3b756c3699229799519"
+    }
+  ],
+  "corpus_errors": [],
+  "disagreements": {
+    "not_verified_but_ground_truth_conforms": [],
+    "verified_but_ground_truth_rejects": []
+  },
+  "limitations": [
+    "Scope: the controlled A-line corpus only. No conclusion about B-line (Juliet / real CVE) or real-world binaries follows from these numbers.",
+    "Repair candidates are deterministic offline templates (FixPlanV2 / human-authored FixPlanV3 guard), not LLM output: provider_calls = 0, tokens = 0. A live-LLM path is not part of protocol v1.",
+    "verified_against_stated_criteria is scoped to each fixture's frozen contract and case set; it is not a proof of whole-program correctness or security.",
+    "V4 is a static per-primitive certificate over declared stub bytes; a static pass alone is never a dynamic repair proof.",
+    "unsupported cases are single-listed and are never counted as failures; they do remain in the strict repair-rate denominator.",
+    "precision is measurable only where the frozen case expectations validate the original; otherwise it is reported as null, never estimated.",
+    "Guest observations are environment-bound (started_at, duration_ms); only behavioral fields enter the verdict, so verdict_sha256 is reproducible while measured durations are not.",
+    "No ELF is executed on the macOS host; execution happens only inside the Lima guest."
+  ],
+  "metrics": {
+    "cost": {
+      "cost_per_case": 3.911,
+      "guest_exec_seconds_mean_per_case": 3.078,
+      "guest_exec_seconds_total": 18.468,
+      "mean_over": "eligible cases",
+      "per_case": "tokens + guest_exec_seconds + round_trips",
+      "provider_calls": 0,
+      "round_trips_mean_per_case": 0.833,
+      "round_trips_total": 5,
+      "tokens_total": 0,
+      "verification_calls_total": 5
+    },
+    "eligible": 6,
+    "outcomes": {
+      "error": 0,
+      "rejected": 0,
+      "unsupported": 1,
+      "unverified": 0,
+      "verified": 5
+    },
+    "precision": {
+      "definition": "verified AND ground_truth_conforms / verified AND ground_truth_measurable",
+      "denominator": 5,
+      "measurable": true,
+      "numerator": 5,
+      "reason": null,
+      "value": 1.0
+    },
+    "rejected_classification": {
+      "cases": 0,
+      "certificate": 0,
+      "compile": 0
+    },
+    "repair_rate": {
+      "definition": "verified / total (unsupported and error stay in the denominator)",
+      "denominator": 6,
+      "numerator": 5,
+      "value": 0.833333
+    },
+    "repair_rate_supported": {
+      "definition": "verified / (total - unsupported - error); diagnostic only",
+      "denominator": 5,
+      "numerator": 5,
+      "value": 1.0
+    },
+    "total": 6,
+    "unsupported_rate": {
+      "definition": "unsupported / total; single-listed, never a failure",
+      "denominator": 6,
+      "numerator": 1,
+      "value": 0.166667
+    },
+    "verdict_distribution": {
+      "error": 0,
+      "no_verdict": 1,
+      "rejected": 0,
+      "unsupported": 0,
+      "unverified": 0,
+      "verified_against_stated_criteria": 5
+    }
+  },
+  "protocol": {
+    "manifest_schema": "benchmark/protocol/corpus-manifest.schema.json",
+    "manifest_schema_sha256": "1975e391615dc4f0907592be5891f04c2ad0a7bf674ff74d2ec77a57154ff705",
+    "metrics_doc": "benchmark/protocol/metrics.md",
+    "metrics_doc_sha256": "cb5f3b2f8b51ff5f584b1d18855dea168471dcb5a01d1e0b786c96b1b149ba5c",
+    "version": 1
+  },
+  "rejected_classification": {
+    "cases": 0,
+    "certificate": 0,
+    "compile": 0
+  },
+  "run": {
+    "as_of": "2026-12-12T00:00:00Z",
+    "corpus": {
+      "cases_declared": 6,
+      "corpus_name": "fixtures",
+      "manifest": null,
+      "manifest_sha256": null,
+      "mode": "registry-discovery",
+      "registry": "fixtures/registry.json",
+      "registry_sha256": "0a872148f763b28696021eb74a0190a989a65916302e7bb8934e4be2ce04cc4a",
+      "root": "fixtures"
+    },
+    "filters": {
+      "cases": null,
+      "limit": null
+    },
+    "git_commit": "e4292b1d961ae954a57cbdc8eebb5fb7efa45fe5",
+    "guest": {
+      "info": {
+        "kernel": "6.8.0-149-generic",
+        "limactl": "limactl",
+        "machine": "aarch64",
+        "python": "3.12.3",
+        "run_cases_readable": true,
+        "uname_s": "Linux",
+        "vm": "binaryrepair"
+      },
+      "limactl": "limactl",
+      "per_case_timeout_s": 10.0,
+      "required": true,
+      "vm": "binaryrepair"
+    },
+    "harness": {
+      "path": "scripts/benchmark_sweep.py",
+      "python": "3.11.8",
+      "sha256": "fd4da9ab0c351e622ebfbd248e73803bb469680a7c7fa8ca54e0c47d7e499121"
+    },
+    "host_wall_seconds": 21.332,
+    "offline_template": {
+      "plan_sources": [
+        "deterministic-template",
+        "human-authored-template"
+      ],
+      "provider_calls": 0,
+      "tokens": 0
+    },
+    "requested_cases": 6
+  },
+  "schema_version": 1,
+  "verdict_distribution": {
+    "error": 0,
+    "no_verdict": 1,
+    "rejected": 0,
+    "unsupported": 0,
+    "unverified": 0,
+    "verified_against_stated_criteria": 5
+  }
+}
