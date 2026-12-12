@@ -9,7 +9,7 @@
     "kernel": "6.8.0-149-generic",
     "libc": "glibc 2.39"
   },
-  "started_at": "2026-12-12T12:56:13Z",
+  "started_at": "2026-12-12T12:57:52Z",
   "cases": [
     {
       "id": "valid-0",
@@ -68,7 +68,7 @@
       "signal": "SIGSEGV",
       "stdout_b64": "",
       "stderr_b64": "cWVtdTogdW5jYXVnaHQgdGFyZ2V0IHNpZ25hbCAxMSAoU2VnbWVudGF0aW9uIGZhdWx0KSAtIGNvcmUgZHVtcGVkCg==",
-      "duration_ms": 1134,
+      "duration_ms": 1118,
       "timed_out": false
     },
     {
@@ -78,7 +78,7 @@
       "signal": "SIGSEGV",
       "stdout_b64": "",
       "stderr_b64": "cWVtdTogdW5jYXVnaHQgdGFyZ2V0IHNpZ25hbCAxMSAoU2VnbWVudGF0aW9uIGZhdWx0KSAtIGNvcmUgZHVtcGVkCg==",
-      "duration_ms": 1138,
+      "duration_ms": 1133,
       "timed_out": false
     }
   ]

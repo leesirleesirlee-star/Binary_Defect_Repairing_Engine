@@ -53,7 +53,7 @@
     "V5-reapply not_run: no reapply candidate or replay was provided"
   ],
   "original_sha256": "d03dd57e5b739cea0fcbfced275c7c309bfc484d2ad3866615a0f7e929e8fb5b",
-  "produced_at": "2026-12-12T12:56:06Z",
+  "produced_at": "2026-12-12T12:57:45Z",
   "produced_by": "pipeline.verify.multiclass",
   "schema_version": 1,
   "verdict": "verified_against_stated_criteria"

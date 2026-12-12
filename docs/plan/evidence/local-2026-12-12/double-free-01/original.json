@@ -9,7 +9,7 @@
     "kernel": "6.8.0-149-generic",
     "libc": "glibc 2.39"
   },
-  "started_at": "2026-12-12T12:56:10Z",
+  "started_at": "2026-12-12T12:57:49Z",
   "cases": [
     {
       "id": "valid-0",
@@ -28,7 +28,7 @@
       "signal": null,
       "stdout_b64": "QQo=",
       "stderr_b64": "",
-      "duration_ms": 17,
+      "duration_ms": 18,
       "timed_out": false
     },
     {
@@ -78,7 +78,7 @@
       "signal": "SIGABRT",
       "stdout_b64": "",
       "stderr_b64": "ZnJlZSgpOiBkb3VibGUgZnJlZSBkZXRlY3RlZCBpbiB0Y2FjaGUgMgpxZW11OiB1bmNhdWdodCB0YXJnZXQgc2lnbmFsIDYgKEFib3J0ZWQpIC0gY29yZSBkdW1wZWQK",
-      "duration_ms": 1134,
+      "duration_ms": 1123,
       "timed_out": false
     },
     {
@@ -88,7 +88,7 @@
       "signal": "SIGABRT",
       "stdout_b64": "",
       "stderr_b64": "ZnJlZSgpOiBkb3VibGUgZnJlZSBkZXRlY3RlZCBpbiB0Y2FjaGUgMgpxZW11OiB1bmNhdWdodCB0YXJnZXQgc2lnbmFsIDYgKEFib3J0ZWQpIC0gY29yZSBkdW1wZWQK",
-      "duration_ms": 1137,
+      "duration_ms": 1127,
       "timed_out": false
     }
   ]

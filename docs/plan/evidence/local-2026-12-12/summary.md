@@ -7,9 +7,9 @@ exit code and artifact hash, and `matrix.json` keeps the compact matrix.
 | | |
 |---|---|
 | Status | **PASS** |
-| Generated at | 2026-12-12T12:55:40Z |
-| Duration | 35.203 s |
-| Commit | `e4292b1d961a` (dirty, branch `main`) |
+| Generated at | 2026-12-12T12:57:20Z |
+| Duration | 35.204 s |
+| Commit | `f1abd97efcf6` (clean, branch `main`) |
 | Host | Darwin HuadeMacBook-Pro.local 22.6.0 Darwin Kernel Version 22.6.0: Wed Jul  5 22:21:53 PDT 2023; root:xnu-8796.141.3~6/RELEASE_ARM64_T6020 arm64 |
 | Host Python | 3.11.8 (`/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/binary-repair-gui/.venv/bin/python`) |
 | Guest | Linux lima-binaryrepair 6.8.0-149-generic #149-Ubuntu SMP PREEMPT_DYNAMIC Fri Oct 23 13:37:55 UTC 2026 aarch64 aarch64 aarch64 GNU/Linux; glibc ldd (Ubuntu GLIBC 2.39-0ubuntu8.12) 2.39; qemu qemu-x86_64 version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18) |
@@ -44,34 +44,34 @@ Full candidate and verdict hashes are in summary.json (matrix) and matrix.json.
 
 | # | Step | Command | Exit | Duration (s) | Log |
 |---|---|---|---|---|---|
-| 1 | environment | `git rev-parse HEAD` | 0 | 0.02 | `docs/plan/evidence/local-2026-12-12/logs/00-git-head.log` |
+| 1 | environment | `git rev-parse HEAD` | 0 | 0.01 | `docs/plan/evidence/local-2026-12-12/logs/00-git-head.log` |
 | 2 | environment | `git branch --show-current` | 0 | 0.01 | `docs/plan/evidence/local-2026-12-12/logs/00-git-branch.log` |
-| 3 | environment | `git status --porcelain` | 0 | 0.02 | `docs/plan/evidence/local-2026-12-12/logs/00-git-status.log` |
-| 4 | environment | `/Users/huageorge/anaconda3/bin/ruff --version` | 0 | 0.01 | `docs/plan/evidence/local-2026-12-12/logs/00-ruff-version.log` |
-| 5 | environment | `/opt/homebrew/bin/limactl --version` | 0 | 0.11 | `docs/plan/evidence/local-2026-12-12/logs/00-limactl-version.log` |
+| 3 | environment | `git status --porcelain` | 0 | 0.01 | `docs/plan/evidence/local-2026-12-12/logs/00-git-status.log` |
+| 4 | environment | `/Users/huageorge/anaconda3/bin/ruff --version` | 0 | 0.02 | `docs/plan/evidence/local-2026-12-12/logs/00-ruff-version.log` |
+| 5 | environment | `/opt/homebrew/bin/limactl --version` | 0 | 0.12 | `docs/plan/evidence/local-2026-12-12/logs/00-limactl-version.log` |
 | 6 | environment | `'/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/binary-repair-gui/.venv/bin/python' -m pytest --version` | 0 | 0.16 | `docs/plan/evidence/local-2026-12-12/logs/00-pytest-version.log` |
-| 7 | baseline | `/Users/huageorge/anaconda3/bin/ruff check .` | 0 | 0.01 | `docs/plan/evidence/local-2026-12-12/logs/01-ruff.log` |
-| 8 | baseline | `'/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/binary-repair-gui/.venv/bin/python' -m pytest --collect-only -m 'not guest'` | 0 | 1.09 | `docs/plan/evidence/local-2026-12-12/logs/01-pytest-collect.log` |
-| 9 | baseline | `'/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/binary-repair-gui/.venv/bin/python' -m pytest -q -m 'not guest'` | 0 | 12.50 | `docs/plan/evidence/local-2026-12-12/logs/01-pytest.log` |
+| 7 | baseline | `/Users/huageorge/anaconda3/bin/ruff check .` | 0 | 0.04 | `docs/plan/evidence/local-2026-12-12/logs/01-ruff.log` |
+| 8 | baseline | `'/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/binary-repair-gui/.venv/bin/python' -m pytest --collect-only -m 'not guest'` | 0 | 1.06 | `docs/plan/evidence/local-2026-12-12/logs/01-pytest-collect.log` |
+| 9 | baseline | `'/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/binary-repair-gui/.venv/bin/python' -m pytest -q -m 'not guest'` | 0 | 12.60 | `docs/plan/evidence/local-2026-12-12/logs/01-pytest.log` |
 | 10 | baseline | `'/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/binary-repair-gui/.venv/bin/python' scripts/check_modules.py` | 0 | 0.08 | `docs/plan/evidence/local-2026-12-12/logs/01-check-modules.log` |
-| 11 | offline | `'/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/binary-repair-gui/.venv/bin/python' scripts/demo_multiclass.py --out '/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary_Defect_…` | 0 | 2.26 | `docs/plan/evidence/local-2026-12-12/logs/02-demo-multiclass.log` |
+| 11 | offline | `'/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/binary-repair-gui/.venv/bin/python' scripts/demo_multiclass.py --out '/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary_Defect_…` | 0 | 2.22 | `docs/plan/evidence/local-2026-12-12/logs/02-demo-multiclass.log` |
 | 12 | offline | `'/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/binary-repair-gui/.venv/bin/python' scripts/formal_verify.py --out '/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary_Defect_Re…` | 0 | 0.14 | `docs/plan/evidence/local-2026-12-12/logs/02-formal-verify.log` |
 | 13 | offline | `'/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/binary-repair-gui/.venv/bin/python' scripts/run_benchmark.py --root fixtures --out '/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/…` | 0 | 0.24 | `docs/plan/evidence/local-2026-12-12/logs/02-run-benchmark.log` |
 | 14 | offline | `'/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/binary-repair-gui/.venv/bin/python' scripts/case_verdict.py --cases '/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary_Defect_R…` | 0 | 0.04 | `docs/plan/evidence/local-2026-12-12/logs/02-case-verdict.log` |
-| 15 | offline | `'/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/binary-repair-gui/.venv/bin/python' scripts/evaluate_suite.py --out '/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary_Defect_R…` | 0 | 0.21 | `docs/plan/evidence/local-2026-12-12/logs/02-evaluate-suite.log` |
-| 16 | guest | `/opt/homebrew/bin/limactl shell binaryrepair -- bash -lc 'uname -a ; echo @@@GLIBC@@@ ; ldd --version \| head -1 ; echo @@@QEMU@@@ ; qemu-x86_64 --version \| head -1'` | 0 | 0.12 | `docs/plan/evidence/local-2026-12-12/logs/03-guest-environment.log` |
-| 17 | guest | `/opt/homebrew/bin/limactl shell binaryrepair -- bash -lc 'set -eu ; W=/tmp/accept-local-heap-overflow-01 ; rm -rf "$W" ; mkdir -p "$W/orig" "$W/cand" ; cp -r '"'"'/Users/huageor…` | 0 | 2.77 | `docs/plan/evidence/local-2026-12-12/logs/03-heap-overflow-01-guest-run.log` |
-| 18 | guest | `'/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/binary-repair-gui/.venv/bin/python' -m pipeline.verify.verdict --fixture-dir '/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary…` | 0 | 0.16 | `docs/plan/evidence/local-2026-12-12/logs/03-heap-overflow-01-verdict.log` |
+| 15 | offline | `'/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/binary-repair-gui/.venv/bin/python' scripts/evaluate_suite.py --out '/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary_Defect_R…` | 0 | 0.20 | `docs/plan/evidence/local-2026-12-12/logs/02-evaluate-suite.log` |
+| 16 | guest | `/opt/homebrew/bin/limactl shell binaryrepair -- bash -lc 'uname -a ; echo @@@GLIBC@@@ ; ldd --version \| head -1 ; echo @@@QEMU@@@ ; qemu-x86_64 --version \| head -1'` | 0 | 0.13 | `docs/plan/evidence/local-2026-12-12/logs/03-guest-environment.log` |
+| 17 | guest | `/opt/homebrew/bin/limactl shell binaryrepair -- bash -lc 'set -eu ; W=/tmp/accept-local-heap-overflow-01 ; rm -rf "$W" ; mkdir -p "$W/orig" "$W/cand" ; cp -r '"'"'/Users/huageor…` | 0 | 2.74 | `docs/plan/evidence/local-2026-12-12/logs/03-heap-overflow-01-guest-run.log` |
+| 18 | guest | `'/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/binary-repair-gui/.venv/bin/python' -m pipeline.verify.verdict --fixture-dir '/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary…` | 0 | 0.14 | `docs/plan/evidence/local-2026-12-12/logs/03-heap-overflow-01-verdict.log` |
 | 19 | guest | `/opt/homebrew/bin/limactl shell binaryrepair -- bash -lc 'set -eu ; W=/tmp/accept-local-null-deref-01 ; rm -rf "$W" ; mkdir -p "$W/orig" "$W/cand" ; cp -r '"'"'/Users/huageorge/…` | 0 | 2.68 | `docs/plan/evidence/local-2026-12-12/logs/03-null-deref-01-guest-run.log` |
-| 20 | guest | `'/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/binary-repair-gui/.venv/bin/python' -m pipeline.verify.verdict --fixture-dir '/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary…` | 0 | 0.15 | `docs/plan/evidence/local-2026-12-12/logs/03-null-deref-01-verdict.log` |
-| 21 | guest | `/opt/homebrew/bin/limactl shell binaryrepair -- bash -lc 'set -eu ; W=/tmp/accept-local-use-after-free-01 ; rm -rf "$W" ; mkdir -p "$W/orig" "$W/cand" ; cp -r '"'"'/Users/huageo…` | 0 | 2.66 | `docs/plan/evidence/local-2026-12-12/logs/03-use-after-free-01-guest-run.log` |
-| 22 | guest | `'/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/binary-repair-gui/.venv/bin/python' -m pipeline.verify.verdict --fixture-dir '/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary…` | 0 | 0.14 | `docs/plan/evidence/local-2026-12-12/logs/03-use-after-free-01-verdict.log` |
-| 23 | guest | `/opt/homebrew/bin/limactl shell binaryrepair -- bash -lc 'set -eu ; W=/tmp/accept-local-format-string-01 ; rm -rf "$W" ; mkdir -p "$W/orig" "$W/cand" ; cp -r '"'"'/Users/huageor…` | 0 | 2.63 | `docs/plan/evidence/local-2026-12-12/logs/03-format-string-01-guest-run.log` |
+| 20 | guest | `'/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/binary-repair-gui/.venv/bin/python' -m pipeline.verify.verdict --fixture-dir '/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary…` | 0 | 0.14 | `docs/plan/evidence/local-2026-12-12/logs/03-null-deref-01-verdict.log` |
+| 21 | guest | `/opt/homebrew/bin/limactl shell binaryrepair -- bash -lc 'set -eu ; W=/tmp/accept-local-use-after-free-01 ; rm -rf "$W" ; mkdir -p "$W/orig" "$W/cand" ; cp -r '"'"'/Users/huageo…` | 0 | 2.70 | `docs/plan/evidence/local-2026-12-12/logs/03-use-after-free-01-guest-run.log` |
+| 22 | guest | `'/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/binary-repair-gui/.venv/bin/python' -m pipeline.verify.verdict --fixture-dir '/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary…` | 0 | 0.15 | `docs/plan/evidence/local-2026-12-12/logs/03-use-after-free-01-verdict.log` |
+| 23 | guest | `/opt/homebrew/bin/limactl shell binaryrepair -- bash -lc 'set -eu ; W=/tmp/accept-local-format-string-01 ; rm -rf "$W" ; mkdir -p "$W/orig" "$W/cand" ; cp -r '"'"'/Users/huageor…` | 0 | 2.62 | `docs/plan/evidence/local-2026-12-12/logs/03-format-string-01-guest-run.log` |
 | 24 | guest | `'/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/binary-repair-gui/.venv/bin/python' -m pipeline.verify.verdict --fixture-dir '/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary…` | 0 | 0.14 | `docs/plan/evidence/local-2026-12-12/logs/03-format-string-01-verdict.log` |
-| 25 | guest | `/opt/homebrew/bin/limactl shell binaryrepair -- bash -lc 'set -eu ; W=/tmp/accept-local-double-free-01 ; rm -rf "$W" ; mkdir -p "$W/orig" "$W/cand" ; cp -r '"'"'/Users/huageorge…` | 0 | 3.83 | `docs/plan/evidence/local-2026-12-12/logs/03-double-free-01-guest-run.log` |
-| 26 | guest | `'/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/binary-repair-gui/.venv/bin/python' -m pipeline.verify.verdict --fixture-dir '/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary…` | 0 | 0.15 | `docs/plan/evidence/local-2026-12-12/logs/03-double-free-01-verdict.log` |
-| 27 | guest | `/opt/homebrew/bin/limactl shell binaryrepair -- bash -lc 'set -eu ; W=/tmp/accept-local-over-read-01 ; rm -rf "$W" ; mkdir -p "$W/orig" "$W/cand" ; cp -r '"'"'/Users/huageorge/D…` | 0 | 2.69 | `docs/plan/evidence/local-2026-12-12/logs/03-over-read-01-guest-run.log` |
-| 28 | guest | `'/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/binary-repair-gui/.venv/bin/python' -m pipeline.verify.verdict --fixture-dir '/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary…` | 0 | 0.14 | `docs/plan/evidence/local-2026-12-12/logs/03-over-read-01-verdict.log` |
+| 25 | guest | `/opt/homebrew/bin/limactl shell binaryrepair -- bash -lc 'set -eu ; W=/tmp/accept-local-double-free-01 ; rm -rf "$W" ; mkdir -p "$W/orig" "$W/cand" ; cp -r '"'"'/Users/huageorge…` | 0 | 3.80 | `docs/plan/evidence/local-2026-12-12/logs/03-double-free-01-guest-run.log` |
+| 26 | guest | `'/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/binary-repair-gui/.venv/bin/python' -m pipeline.verify.verdict --fixture-dir '/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary…` | 0 | 0.14 | `docs/plan/evidence/local-2026-12-12/logs/03-double-free-01-verdict.log` |
+| 27 | guest | `/opt/homebrew/bin/limactl shell binaryrepair -- bash -lc 'set -eu ; W=/tmp/accept-local-over-read-01 ; rm -rf "$W" ; mkdir -p "$W/orig" "$W/cand" ; cp -r '"'"'/Users/huageorge/D…` | 0 | 2.66 | `docs/plan/evidence/local-2026-12-12/logs/03-over-read-01-guest-run.log` |
+| 28 | guest | `'/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/binary-repair-gui/.venv/bin/python' -m pipeline.verify.verdict --fixture-dir '/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary…` | 0 | 0.15 | `docs/plan/evidence/local-2026-12-12/logs/03-over-read-01-verdict.log` |
 
 ## Artifact hashes
 
@@ -79,7 +79,7 @@ Full candidate and verdict hashes are in summary.json (matrix) and matrix.json.
 |---|---|---|---|
 | `docs/plan/evidence/local-2026-12-12/double-free-01/candidate-v2.json` | `fd9b0f3af4b4810cc5d61bbe903f4452c49b2bbd4e00df40e83787e4f5837598` | 723 | evidence |
 | `docs/plan/evidence/local-2026-12-12/double-free-01/candidate.elf` | `36b79e436a0aec698fc3d8c4a4f78f178dd68ecd2cb02ed212362b15bb323812` | 16192 | evidence |
-| `docs/plan/evidence/local-2026-12-12/double-free-01/candidate.json` | `d449de3244a71390e76379c66db1d9fee5e9316ddd85f590c3cb2a87746e1f18` | 2832 | evidence |
+| `docs/plan/evidence/local-2026-12-12/double-free-01/candidate.json` | `901e78e6c6fbbe7862c58640a945080b5bc16c2f9805271afbe1fb36ee841bb5` | 2832 | evidence |
 | `docs/plan/evidence/local-2026-12-12/double-free-01/edit-manifest.json` | `6c0951d188372d9b69e862d66a3954c57a4613f77cac6c1fff0220b3e7581099` | 2154 | evidence |
 | `docs/plan/evidence/local-2026-12-12/double-free-01/environment.txt` | `923522f18466bb24df5e8be5895d27e708986489d050a6304e6b7323219c71bf` | 354 | evidence |
 | `docs/plan/evidence/local-2026-12-12/double-free-01/fix-plan.json` | `2f35f321a5d6a1fef02bd4edb98251a77905dc04aad6e891b4c2ee5a8aeae175` | 3233 | evidence |
@@ -88,31 +88,31 @@ Full candidate and verdict hashes are in summary.json (matrix) and matrix.json.
 | `docs/plan/evidence/local-2026-12-12/double-free-01/formal-registry/summary.md` | `2acc1cfe97b507e95831c63944aea491f42a983c482f5200f8fb373a51c66a50` | 1179 | evidence |
 | `docs/plan/evidence/local-2026-12-12/double-free-01/observations-candidate.json` | `232ecc6bb0982fca7d7876f4fc4a281d593ea065ff6d22f1fa57c550063a2d29` | 2845 | evidence |
 | `docs/plan/evidence/local-2026-12-12/double-free-01/observations-original.json` | `713770a77304f1ede96eebfe6e388d6de5cb72e601a26236131f03ccf1a78bd3` | 3052 | evidence |
-| `docs/plan/evidence/local-2026-12-12/double-free-01/original.json` | `58f71c6163d6948d5f1a491650ae7a71eeb2818fa8692ab6ccbbae2b357c66ab` | 3052 | evidence |
+| `docs/plan/evidence/local-2026-12-12/double-free-01/original.json` | `23e5ba7ad64a2486d54deb1581bf208ef43dd968cd6062a8e6f1ab8cad5f21c0` | 3052 | evidence |
 | `docs/plan/evidence/local-2026-12-12/double-free-01/static-inspection.txt` | `6010a9e565f4c208fae22dc16187204e6a21da35af1485ecc906fe0d04958cad` | 4036 | evidence |
 | `docs/plan/evidence/local-2026-12-12/double-free-01/summary.md` | `b006cd743d550c72c301ca25f5fad0ae67d7c952d54a24713b89d52ac9c70042` | 7416 | evidence |
-| `docs/plan/evidence/local-2026-12-12/double-free-01/verdict.json` | `c2968e2207e84bbe300e06ddc20b0833e37521608d410c16659157ba8becc23a` | 2218 | evidence |
+| `docs/plan/evidence/local-2026-12-12/double-free-01/verdict.json` | `a5fde276c16f85697623634e4bcf75d8c2e065f98b2c409e039f881623c6ef20` | 2218 | evidence |
 | `docs/plan/evidence/local-2026-12-12/formal/certificates.json` | `0128e03ff69cd37282e1de7a18377413843ce82eab8eca9d04778f4c3faa1239` | 14488 | evidence |
 | `docs/plan/evidence/local-2026-12-12/formal/summary.md` | `2acc1cfe97b507e95831c63944aea491f42a983c482f5200f8fb373a51c66a50` | 1179 | evidence |
-| `docs/plan/evidence/local-2026-12-12/format-string-01/candidate.json` | `46dbfdc1cd8f86a2f43b63f7465db09f79d3fe3a0b9114ef058ec22cafab8ae0` | 2125 | evidence |
-| `docs/plan/evidence/local-2026-12-12/format-string-01/original.json` | `85d4b8521d7a7c2d75e2c7ee0e7c355e9d5cb7c81ec425f0acadebb507cbc63d` | 2319 | evidence |
-| `docs/plan/evidence/local-2026-12-12/format-string-01/verdict.json` | `f068881d254fae8911a0d124e36dd17384437ee024d68d14915c31cd0f318ce3` | 2218 | evidence |
-| `docs/plan/evidence/local-2026-12-12/g3/README.md` | `f19cb0eb7c0532ed0a509a9b9f9f07fc705c44198d304e5a12631941a0fb2d7c` | 802 | evidence |
+| `docs/plan/evidence/local-2026-12-12/format-string-01/candidate.json` | `397f6413643a4fd0a5930f637623948b3489aa18f89f368ef4d8967a479a019d` | 2125 | evidence |
+| `docs/plan/evidence/local-2026-12-12/format-string-01/original.json` | `81148ed221ccbd23f58d886130e03490549aa3f8cc3615a633ff09a1dcddba6a` | 2319 | evidence |
+| `docs/plan/evidence/local-2026-12-12/format-string-01/verdict.json` | `7fb22b141520afaa278b48e2d44b6d6d12cf5053b113e9c7acb8928b4fc646c2` | 2218 | evidence |
+| `docs/plan/evidence/local-2026-12-12/g3/README.md` | `a074a21e00403969bd071ad579a9c699bf2f0dbcdea25d6dfb66f833df54142c` | 802 | evidence |
 | `docs/plan/evidence/local-2026-12-12/g3/observations-candidate-wsl2.json` | `bb02d3d63c695ff198e2c447474015bc7281e4c62c5c205bf129543e471e7c23` | 3147 | evidence |
 | `docs/plan/evidence/local-2026-12-12/g3/verdict.json` | `07c7529cd792e70a505a65dca5621b9956de2578554ad7064d00e690c1527b78` | 2204 | evidence |
-| `docs/plan/evidence/local-2026-12-12/heap-overflow-01/candidate.json` | `46e73ab0dd8c9036be0357daa374b166fd62edf71bc0b50ee37b345604b7c664` | 2506 | evidence |
-| `docs/plan/evidence/local-2026-12-12/heap-overflow-01/original.json` | `94a48a85db3d6b1a96afa3974c56caf32f17a13ab32bc3eb1c60a7e75a292743` | 2580 | evidence |
-| `docs/plan/evidence/local-2026-12-12/heap-overflow-01/verdict.json` | `3ef195ec51a8f9cf27d5d8551de7c4c9a6e6012f47a888727ccc486acafd7d52` | 2218 | evidence |
+| `docs/plan/evidence/local-2026-12-12/heap-overflow-01/candidate.json` | `2a0369209c112919040525aa0d908ac96209d6c5df9dc1a56db09b8f4feeee3f` | 2506 | evidence |
+| `docs/plan/evidence/local-2026-12-12/heap-overflow-01/original.json` | `d0321102e042c13e010d8b02961d443dfca8bc6e7c3a7577d3b810ef31383272` | 2580 | evidence |
+| `docs/plan/evidence/local-2026-12-12/heap-overflow-01/verdict.json` | `1ef846e5370ec9ab74f35974ae5d15021af21d614b83b973fe53b0481ac6f172` | 2218 | evidence |
 | `docs/plan/evidence/local-2026-12-12/matrix.json` | `a0a506f6ada2f8000cd73d5c720255fc8ee72548093f162020bdb31d563f78c9` | 3482 | evidence |
-| `docs/plan/evidence/local-2026-12-12/null-deref-01/candidate.json` | `e3df55d62ee9c34bdf28396a3cc8bb2398599098ab38147cc7c7d0d687cbb962` | 2466 | evidence |
-| `docs/plan/evidence/local-2026-12-12/null-deref-01/original.json` | `4f22338df32127555973ecc31a36caeb62355b95fbfea46343ae2c5fa78ca267` | 2580 | evidence |
-| `docs/plan/evidence/local-2026-12-12/null-deref-01/verdict.json` | `d5ad594df59de6964763d16d41a8219bda83420438053697aa3f700f3eed1566` | 2218 | evidence |
-| `docs/plan/evidence/local-2026-12-12/over-read-01/candidate.json` | `f24a4a45843624f0673210fa049becb6a3bf9078af08e88bec370b2fcd9eb603` | 2514 | evidence |
-| `docs/plan/evidence/local-2026-12-12/over-read-01/original.json` | `fba81a83a3e022128aceb3cba51b3a405fadfecec2ab5fd0526033723d15ef1e` | 2580 | evidence |
-| `docs/plan/evidence/local-2026-12-12/over-read-01/verdict.json` | `03bc152f9835b69a88a0cf9cbb2eadbeb346ff9c20d892f014751459a6a17d05` | 2218 | evidence |
-| `docs/plan/evidence/local-2026-12-12/use-after-free-01/candidate.json` | `85cfd11b3a2a8d627e30822f78d734853a3765708b7a98ffcd1591068edaf492` | 2642 | evidence |
-| `docs/plan/evidence/local-2026-12-12/use-after-free-01/original.json` | `2d454a82f6f3851c9b8b33e52ccd79448d2d6a5ba1e8f4db7f2aae4ef238aef7` | 2580 | evidence |
-| `docs/plan/evidence/local-2026-12-12/use-after-free-01/verdict.json` | `c8f062e1eb5b2d3b91fb4f33a0a95e4f5c0aee34093fb26057a7d478ee85fbd1` | 2218 | evidence |
+| `docs/plan/evidence/local-2026-12-12/null-deref-01/candidate.json` | `5cac9b8d28859c8490b2992de4a3e44b29834f4071fedb53c0ac3823cbf5ac17` | 2466 | evidence |
+| `docs/plan/evidence/local-2026-12-12/null-deref-01/original.json` | `12f2e7de450299bba5b0ce064c3b208b5d263d2a3912a1716dff2854d610899d` | 2580 | evidence |
+| `docs/plan/evidence/local-2026-12-12/null-deref-01/verdict.json` | `06f58686cf47fdde4904b26d70151a56cac3b1972c7ef1c710956b765103d499` | 2218 | evidence |
+| `docs/plan/evidence/local-2026-12-12/over-read-01/candidate.json` | `6b47b95ad5c75c915bffa5cb91f31e48d8a313b5be44272443c17e6eb22f4c3b` | 2514 | evidence |
+| `docs/plan/evidence/local-2026-12-12/over-read-01/original.json` | `b644fdb939adbd50a4a6b998104597b7fd84de6006f3a3a93f4001251545616a` | 2580 | evidence |
+| `docs/plan/evidence/local-2026-12-12/over-read-01/verdict.json` | `2aa555746773dace821f22fe0e39de97835348f107a4c5f052ed810aa44a7896` | 2218 | evidence |
+| `docs/plan/evidence/local-2026-12-12/use-after-free-01/candidate.json` | `61692120acddd8e1b5e1774aa8b7feb6d4f32ed49db5b4b6453267bc54759bb3` | 2642 | evidence |
+| `docs/plan/evidence/local-2026-12-12/use-after-free-01/original.json` | `5f26404d99955e754ccb022efa0027e5e909bb7730255ffb145eb1c799126aef` | 2580 | evidence |
+| `docs/plan/evidence/local-2026-12-12/use-after-free-01/verdict.json` | `cffd259cf862b68c9586b784482451aad62d24c3cbb2c42e3695f8b0fbde8720` | 2218 | evidence |
 | `var/local-accept/eval/suite-2026-12-12.json` | `86f6f26bc5cdbcd0891e6bfadc247b7ffcebcd49d3b01d3cf39795901fa9811f` | 11093 | evaluation |
 | `var/local-accept/eval/suite-2026-12-12.md` | `86dc1f5254b43d8e63ea2fc2d761273caa4c9515e9bf08c560fed819ab68482d` | 2291 | evaluation |
 | `var/local-accept/benchmark.json` | `956376fa28b241d0bf50f4d83a0875b5308c4994b20e7579cda006a218ecd279` | 4280 | benchmark |
@@ -153,7 +153,6 @@ Environment overrides: `ACCEPT_PYTHON`, `ACCEPT_LIMACTL`, `ACCEPT_LIMA_INSTANCE`
 
 ## Uncovered / limitations
 
-- The working tree was dirty when the run started; the recorded commit does not fully identify the inputs.
 - stack-overflow-01 keeps its signed G3 evidence: the verdict and observations are replayed byte-for-byte, not re-executed (schema-1 gcc fixture).
 - V5-reapply is not_run for the schema-2 fixtures; the matrix records V0-V4 and the frozen optional V5 slot.
 - A passing verdict is scoped to the frozen contract and case set, not whole-program correctness or security (VerdictV1 limitations).
