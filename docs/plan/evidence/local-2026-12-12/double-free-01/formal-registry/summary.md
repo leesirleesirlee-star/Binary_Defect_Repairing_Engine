@@ -16,4 +16,4 @@ independent of the V0-V5 verdict. Scope: accept path => class safety predicate.
 **7/7 certificates proved.**
 
 Limitations: guard-level semantics, not whole-binary equivalence; see
-`docs/verification/formal-guard.md`.
+`docs/FINAL-2026-12-14.md`.

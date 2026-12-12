@@ -297,5 +297,5 @@ with x86_64-linux-gnu-gcc-13 — and the deterministic verifier returned
 verified_against_stated_criteria for every one (V0–V4 pass; V5 not_run for the
 local runs). stack-overflow-01 replays the signed G3 record instead of being
 re-executed. Evidence and hashes: docs/plan/evidence/local-2026-12-12/summary.md;
-scope/deletion ledger: docs/plan/19-local-acceptance-2026-12-12.md. The removed
+scope/deletion ledger: docs/FINAL-2026-12-14.md. The removed
 CI/Huawei/real-CVE items are not claims of this re-run.
