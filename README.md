@@ -27,7 +27,10 @@ separation is the point of the redesign.
 > read, plus a missing stack-buffer allocation in null-deref), not to the repair
 > primitives; fixture revision 2 fixes the originals and **all four** now return
 > `verified_against_stated_criteria` (CI guest). Evidence:
-> [`docs/plan/evidence/G5-RECORD.md`](docs/plan/evidence/G5-RECORD.md). The
+> [`docs/plan/evidence/G5-RECORD.md`](docs/plan/evidence/G5-RECORD.md). A first
+> **live** model-authored guard run (3/3 schema-valid `FixPlanV3`, real provider)
+> is guest-verified for `null-deref-01`: see
+> [`docs/plan/evidence/G5-LIVE-AI.md`](docs/plan/evidence/G5-LIVE-AI.md). The
 > signed single-class chain below is unchanged.
 
 > **Status (2026-11-24):** **G0-G4 are signed**; tags `g0-bootstrap`, `fixture-v1`,

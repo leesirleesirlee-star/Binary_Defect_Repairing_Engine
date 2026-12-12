@@ -17,7 +17,9 @@ and found a real defect in two fixture originals (issue #104: an unconditional
 `[arg+31]` read, plus a missing stack-buffer allocation in null-deref); fixture
 revision 2 fixes the originals and all four classes now return
 `verified_against_stated_criteria` (run `48956827901`). The signed single-class
-chain above is untouched. Evidence:
+chain above is untouched. A first **live** model-authored guard (`FixPlanV3`,
+3/3 schema-valid, real provider) is guest-verified for `null-deref-01` — see
+[`docs/plan/evidence/G5-LIVE-AI.md`](docs/plan/evidence/G5-LIVE-AI.md). Evidence:
 [`docs/plan/evidence/G5-RECORD.md`](docs/plan/evidence/G5-RECORD.md). Read
 [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md) and
 [`docs/interfaces/multiclass-v2.md`](docs/interfaces/multiclass-v2.md) before

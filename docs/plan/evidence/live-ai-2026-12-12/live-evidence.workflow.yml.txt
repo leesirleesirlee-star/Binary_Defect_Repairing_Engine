@@ -1,0 +1,80 @@
+name: live-ai-evidence
+
+# Evidence workflow for the model-authored (FixPlanV3) repair: the plan in
+# docs/plan/evidence/live-ai-2026-12-12/ is applied to the frozen fixture on the
+# host, then the original and the candidate are executed in this disposable
+# Linux guest and judged by the deterministic verifier. The plan was authored by a
+# live model call (not a template); the audit records are committed next to it.
+
+on:
+  push:
+    branches:
+      - 'live/ai-*'
+  workflow_dispatch:
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        fixture:
+          - null-deref-01
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Compile the model-authored guard (host-side, no execution)
+        run: |
+          python scripts/live_evidence.py \
+            --fixture fixtures/${{ matrix.fixture }} \
+            --plan docs/plan/evidence/live-ai-2026-12-12/plan.json \
+            --finding docs/plan/evidence/live-ai-2026-12-12/finding-v3.json \
+            --out var/live/${{ matrix.fixture }}
+      - name: Observe the original
+        run: |
+          python guest/run_cases.py \
+            --fixture fixtures/${{ matrix.fixture }} \
+            --out var/live/${{ matrix.fixture }}/original.json
+      - name: Observe the candidate
+        run: |
+          python guest/run_cases.py \
+            --fixture fixtures/${{ matrix.fixture }} \
+            --elf var/live/${{ matrix.fixture }}/candidate.elf \
+            --out var/live/${{ matrix.fixture }}/candidate.json
+      - name: Check the original against the frozen expectations
+        run: |
+          python -m pipeline.verify.verdict \
+            --fixture-dir fixtures/${{ matrix.fixture }} \
+            --contract fixtures/${{ matrix.fixture }}/contract.json \
+            --cases fixtures/${{ matrix.fixture }}/cases/cases.json \
+            --observations var/live/${{ matrix.fixture }}/original.json \
+            --role original \
+            --now 2026-12-12T10:30:00Z \
+            --out var/live/${{ matrix.fixture }}/original-check.json || true
+      - name: Verify the candidate (exit 0 or 1 are both recorded)
+        run: |
+          python -m pipeline.verify.verdict \
+            --fixture-dir fixtures/${{ matrix.fixture }} \
+            --contract fixtures/${{ matrix.fixture }}/contract.json \
+            --cases fixtures/${{ matrix.fixture }}/cases/cases.json \
+            --observations var/live/${{ matrix.fixture }}/candidate.json \
+            --manifest var/live/${{ matrix.fixture }}/edit-manifest.json \
+            --original-elf fixtures/${{ matrix.fixture }}/vuln.elf \
+            --candidate-elf var/live/${{ matrix.fixture }}/candidate.elf \
+            --now 2026-12-12T10:30:00Z \
+            --out var/live/${{ matrix.fixture }}/verdict.json || true
+      - name: Show evidence
+        run: |
+          cat var/live/${{ matrix.fixture }}/apply-summary.json
+          cat var/live/${{ matrix.fixture }}/original-check.json
+          cat var/live/${{ matrix.fixture }}/verdict.json
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-evidence-${{ matrix.fixture }}
+          path: var/live/${{ matrix.fixture }}/

@@ -1,0 +1,8 @@
+{
+  "binary_sha256": "8a6c077da79bbcf8e72761d694ff8af5205fbc1129cb9876ebedd9d6a7b1c5c0",
+  "cases_sha256": "09068c93473043b5420d136f5f5791ba959b177baa6e141acf2f380d150c04c9",
+  "kind": "g1_original_check",
+  "outcome": "observed_original",
+  "reason": "all_cases_match",
+  "schema_version": 1
+}

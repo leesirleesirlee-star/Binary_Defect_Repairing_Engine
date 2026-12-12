@@ -55,6 +55,25 @@ revision-2 fix (issue #104) is recorded with both runs in G5-RECORD sections
 
 Test count: **729** non-guest tests pass (1 skipped, 123 subtests) per G5-RECORD.
 
+## 0.2 Live model-authored guard (2026-12-12)
+
+The guard-DSL route ("the model authors the machine code") had only mock-provider
+evidence. A live DeepSeek-compatible run on `null-deref-01` now provides the
+first end-to-end instance:
+
+| Step | Result |
+|---|---|
+| Live audit | 3 independent runs, **3/3 schema-valid `FixPlanV3`**, identical prompt hash, gateway model `deepseek-flash` |
+| Model guard | `test {destination}, {destination}; jnz .valid; jmp .reject` (run 1; run 3 identical) |
+| Engine compile | candidate `04115ddd8dfc8f6f…`, fixture unchanged, no host execution |
+| Guest | original oracle `all_cases_match`; candidate **`verified_against_stated_criteria`** (V0–V4 pass, V5 `not_run`) |
+
+Honest caveats: one class and one site; the guest was an aarch64 Ubuntu VM running
+the x86-64 target under `qemu-user` binfmt (native x86-64 rerun recommended); the
+console's live-audit path still refuses schema-2 classes (follow-up #96); and the
+verdict is scoped to the frozen contract/corpus. Record and artifacts:
+`docs/plan/evidence/G5-LIVE-AI.md`, `docs/plan/evidence/live-ai-2026-12-12/`.
+
 ## 1. What this project is
 
 An AI-driven tool that repairs known binary defects in Linux x86-64 ELF binaries
@@ -244,6 +263,10 @@ depends on the frozen inputs and the verifier, not on one machine.
   read-only and refused; the host never executes an ELF.
 - **AI hosting is scoped**: free-form turns are model-hosted; the guided flow
   narration is deterministic.
+- **The live model-authored run is one class/site, on an emulated guest.** The
+  2026-12-12 live `FixPlanV3` evidence (`G5-LIVE-AI.md`) ran the x86-64 target
+  under `qemu-user` on aarch64; native x86-64 rerun recommended, and it is not a
+  claim for the other four classes or for arbitrary binaries.
 - **`verified_against_stated_criteria` is not a product claim.** It means the
   written criteria passed on matching hashes.
 

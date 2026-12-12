@@ -15,7 +15,9 @@
   `guest-evidence` CI workflow produced real dynamic verdicts for the four new
   classes. The first run found a defect in two fixture originals (issue #104);
   fixture revision 2 fixes the originals and **all four** now return
-  `verified_against_stated_criteria` on the CI guest. See
+  `verified_against_stated_criteria` on the CI guest. A first **live**
+  model-authored `FixPlanV3` guard (real provider) is guest-verified for
+  `null-deref-01`; see `docs/plan/evidence/G5-LIVE-AI.md`. See
   `docs/plan/evidence/G5-RECORD.md` and `docs/plan/11-forward-roadmap.md`.
 
 ## Language

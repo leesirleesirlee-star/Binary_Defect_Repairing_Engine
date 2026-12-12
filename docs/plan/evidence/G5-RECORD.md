@@ -91,6 +91,23 @@ are not a whole-program correctness or security claim.
 **Guest environment:** `ubuntu-latest` (GitHub-hosted x86-64), a fresh VM per
 run; the workflow records `uname` and glibc in each observation file.
 
+### 0.3 Live model-authored guard (2026-12-12)
+
+The guard-DSL route had been exercised only with a mock provider. On 2026-12-12
+a live DeepSeek-compatible call authored a `FixPlanV3` guard for
+`null-deref-01`: **3/3 independent runs were schema-valid** (identical prompt
+hash, gateway model `deepseek-flash`, ~9.5k tokens per run). The engine compiled
+the selected plan to candidate `04115ddd8dfc8f6f…` (fixture unchanged) and the
+disposable guest returned `verified_against_stated_criteria` with V0–V4 pass
+and V5 `not_run`; the original oracle matched all cases.
+
+Caveat: the guest was a Lima Ubuntu VM and the x86-64 target ran through its
+`qemu-x86_64` binfmt handler because the analysis host is aarch64; a native
+x86-64 rerun is recommended before quoting it as the canonical dynamic evidence.
+The console's live-audit path still refuses schema-2 classes (follow-up #96).
+Full record and artifacts: `docs/plan/evidence/G5-LIVE-AI.md`,
+`docs/plan/evidence/live-ai-2026-12-12/`.
+
 The signed single-class (CWE-121) chain and G1-G4 are unchanged.
 
 ## 1. Frozen inputs
@@ -187,7 +204,7 @@ since; the number is a count, not a gate. CI is the authoritative Linux run
 | Item | State | Why |
 |---|---|---|
 | Guest observations for the four classes | **produced** | `guest-evidence` CI workflow on `ubuntu-latest`; sections 0.1/0.2 record both runs |
-| Live DeepSeek audit for the new classes | `not_run` | no provider key in this environment; AI layer tested with a mock provider only |
+| Live DeepSeek audit for the new classes | **partially run** | `null-deref-01`: 3 live runs, 3/3 schema-valid, guest-verified (section 0.3, `G5-LIVE-AI.md`); console live-audit for schema-2 classes still refused (#96) |
 | Browser DOM end-to-end | `not_run` | no browser harness here; the UI modules pass `node --check` and the API tests |
 | Live AI audit in the console for v2 classes | refused by design | `app/live_audit.supports_task` keeps live audit on the signed fixture |
 
@@ -215,6 +232,9 @@ class needs an audited primitive **and** a certificate **and** a contract.
   the frozen contract and corpus on the CI guest, never "the program is secure".
 - The first dynamic run judged fixture revision 1; its rejections are kept in
   section 0.1 as the finding that motivated revision 2.
+- The live model-authored run in section 0.3 executed the x86-64 target under
+  `qemu-user` on aarch64 (native x86-64 rerun recommended); it covers one class
+  and one site, not the other classes.
 
 ## 8. Signature
 
