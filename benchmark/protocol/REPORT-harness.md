@@ -18,7 +18,7 @@ The metric definitions were written and finalized **before** the first sweep run
 |---|---|---|
 | benchmark/protocol/metrics.md | `cb5f3b2f8b51ff5f584b1d18855dea168471dcb5a01d1e0b786c96b1b149ba5c` | frozen first; not edited after the first run |
 | benchmark/protocol/corpus-manifest.schema.json | `60b6edfb7cec1d01ca54e26a6129549d4cbd903391b2975e1e827588ace92829` | manifest structure frozen before the first run |
-| scripts/benchmark_sweep.py | `fd4da9ab0c351e622ebfbd248e73803bb469680a7c7fa8ca54e0c47d7e499121` | harness (final) |
+| scripts/benchmark_sweep.py | `9fa3b9385222c20b7508793460cb09c884a375b3286f06ace08d641f4016ff57` | harness (final; corrected from the pre-lint value, see benchmark/report/blockers.md §2) |
 | benchmark/protocol/smoke-corpus/manifest.json | `ead0a68648d9ed0a9c5175d3ba8c8ea36b8b8845c91564e7c593b4d52ab7cdf4` | self-test manifest (points at the repo fixtures; NOT A-line cases) |
 
 Schema disclosure (honesty): the case/dir/sha256 contract of the schema was

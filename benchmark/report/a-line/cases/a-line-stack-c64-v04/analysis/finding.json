@@ -1,0 +1,48 @@
+{
+  "schema_version": 2,
+  "fixture_id": "a-line-stack-c64-v04",
+  "defect_class": "stack-buffer-overflow",
+  "cwe": "CWE-121",
+  "function": "handle",
+  "address": "0x401412",
+  "instruction": "call strcpy@plt",
+  "confidence": 1.0,
+  "status": "confirmed_by_analysis",
+  "evidence": [
+    "handle issues a 5-byte call at 0x401412 to strcpy@plt (0x401060)",
+    "the site bytes e849fcffff match fixture-manifest.json and decode to 0x401060",
+    "the frozen metadata declares stack-buffer-overflow (CWE-121)"
+  ],
+  "view_sha256": "f7934959f6146ad97a3b4676f034b2262503ab1c4ac0ff668135a9c52835c1e2",
+  "class_evidence": [
+    {
+      "label": "site",
+      "value": "0x401412"
+    },
+    {
+      "label": "call target",
+      "value": "strcpy@plt (0x401060)"
+    },
+    {
+      "label": "class",
+      "value": "stack-buffer-overflow"
+    },
+    {
+      "label": "capacity_bytes",
+      "value": "64"
+    },
+    {
+      "label": "capacity_includes_terminator",
+      "value": "true"
+    },
+    {
+      "label": "invalid_threshold_bytes",
+      "value": "64"
+    },
+    {
+      "label": "max_valid_input_bytes",
+      "value": "63"
+    }
+  ],
+  "notes": "Located deterministically from the disassembly view and the frozen metadata; not a verdict."
+}

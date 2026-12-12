@@ -1,0 +1,60 @@
+{
+  "candidate_sha256": "3f0c8d29100e045ffd1177c06b810c6c1c60f1464cb3767b0bdc9762702e96e4",
+  "contract_sha256": "1e810d3b3cbeaf4ea658d2eb0f46b41c8497dbe575bd60c7f6d833a11f0a8342",
+  "coverage": {
+    "cases_run": 7,
+    "cases_total": 7,
+    "unmeasured": [
+      "V5-reapply"
+    ]
+  },
+  "criteria": [
+    {
+      "evidence_sha256": "4471d5bfeb7a2c3867cce9408666f0a68b84970ad0e399c411c420d219aa888c",
+      "id": "V0-identity",
+      "required": true,
+      "status": "pass"
+    },
+    {
+      "evidence_sha256": "7bbe87f5caed3586c0c6e3d9b4aa337b1359da23432193795362e3e1cd5e50ea",
+      "id": "V1-structure",
+      "required": true,
+      "status": "pass"
+    },
+    {
+      "evidence_sha256": "f3471448d8dbb72e62d4ac27e6cadb86383967df35ae4955cd20839884cafedb",
+      "id": "V2-valid-behaviour",
+      "required": true,
+      "status": "pass"
+    },
+    {
+      "evidence_sha256": "39121ff93390325c22386b4eb081a7429ed885fa496952e3466900e9cad90748",
+      "id": "V3-invalid-response",
+      "required": true,
+      "status": "pass"
+    },
+    {
+      "evidence_sha256": "8b555c727d8dafd55d35edb3519ca0bf293bbf85feaddf99be0deef1b0a7ba18",
+      "id": "V4-static-certificate",
+      "required": true,
+      "status": "pass"
+    },
+    {
+      "evidence_sha256": null,
+      "id": "V5-reapply",
+      "required": false,
+      "status": "not_run"
+    }
+  ],
+  "limitations": [
+    "verified_against_stated_criteria is scoped to the frozen ContractV2 and CaseSetV1 of the fixture named in the verdict; it is not a proof of whole-program correctness or security.",
+    "V5 re-apply reproducibility is optional and is reported next to the required V0-V4 checks; it is not part of the success rule.",
+    "V4 is a per-primitive static certificate decoded from the declared stub bytes with capstone; an unrecognised layout is not_run, never a pass, and a static pass is not a dynamic repair proof.",
+    "V5-reapply not_run: no reapply candidate or replay was provided"
+  ],
+  "original_sha256": "16dafebb358fa37556ab6d9d69d96398e8bb7fb4c2c3fe9fb544f58c9e4d981d",
+  "produced_at": "2026-12-12T00:00:00Z",
+  "produced_by": "pipeline.verify.multiclass",
+  "schema_version": 1,
+  "verdict": "verified_against_stated_criteria"
+}
