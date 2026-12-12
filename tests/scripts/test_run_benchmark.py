@@ -26,7 +26,7 @@ def test_repo_corpus_is_analysed(tmp_path: Path) -> None:
     assert summary["localisation_exact"] == 4
     assert summary["localisation_use_site_documented"] == 1
     assert summary["verdicts_scored"] == 0
-    assert summary["total"] == 6
+    assert summary["total"] == 7
     assert summary["repair_rate"] == 0.0
     assert summary["unsupported_rate"] == 0.0
     assert summary["unmeasured_rate"] == 1.0
