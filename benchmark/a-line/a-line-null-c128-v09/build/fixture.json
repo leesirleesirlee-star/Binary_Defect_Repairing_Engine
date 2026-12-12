@@ -1,0 +1,29 @@
+{
+  "fixture_id": "a-line-null-c128-v09",
+  "defect_class": "null-pointer-dereference",
+  "cwe": "CWE-476",
+  "title": "NULL destination selected for over-capacity input and passed to strcpy (A-line variant 9)",
+  "built_at": "2026-12-12T00:00:00Z",
+  "base_fixture": "stack-overflow-01",
+  "function": "handle",
+  "code_vaddr": "0x401400",
+  "reserved_range": {
+    "start": "0x401800",
+    "end": "0x401c00"
+  },
+  "defect_site_symbol": "strcpy@plt",
+  "parameters": {
+    "capacity_bytes": 128,
+    "capacity_includes_terminator": true,
+    "max_valid_input_bytes": 127,
+    "invalid_threshold_bytes": 128
+  },
+  "repair": {
+    "primitives": [
+      "null_guard"
+    ],
+    "default_primitive": "null_guard",
+    "static_certificate": "null_guard",
+    "error_message": "ERROR: null destination pointer\n"
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "binary": {
+    "path": "vuln.elf",
+    "sha256": "da557b30f7c7ad3c5c11a024538bb08dfa6c59bd78b7afac5b8128d65247bade"
+  },
+  "environment": {
+    "uname": "Linux lima-binaryrepair 6.8.0-149-generic #149-Ubuntu SMP PREEMPT_DYNAMIC Fri Oct 23 13:37:55 UTC 2026 aarch64 aarch64",
+    "kernel": "6.8.0-149-generic",
+    "libc": "glibc 2.39"
+  },
+  "started_at": "2026-12-12T14:26:17Z",
+  "cases": [
+    {
+      "id": "valid-0",
+      "argv_sha256": "055539df4a0b804c58caf46c0cd2941af10d64c1395ddd8e50b5f55d945841e6",
+      "exit_code": 0,
+      "signal": null,
+      "stdout_b64": "Cg==",
+      "stderr_b64": "",
+      "duration_ms": 27,
+      "timed_out": false
+    },
+    {
+      "id": "valid-1",
+      "argv_sha256": "d2a4b37cac0a57e42b1fe002a68c2449a7e41646eec1a92a0f0acd39fae589ce",
+      "exit_code": 0,
+      "signal": null,
+      "stdout_b64": "QQo=",
+      "stderr_b64": "",
+      "duration_ms": 25,
+      "timed_out": false
+    },
+    {
+      "id": "valid-2",
+      "argv_sha256": "c7a0f7154e64cd96c617f251dc12c4396b7234c2856ccf4860ab7af537dfcdd9",
+      "exit_code": 0,
+      "signal": null,
+      "stdout_b64": "aGVsbG8K",
+      "stderr_b64": "",
+      "duration_ms": 18,
+      "timed_out": false
+    },
+    {
+      "id": "valid-3",
+      "argv_sha256": "2b3c2f3a40475e28063e14df7022c84a2afa5c57e6501c1ec7776a2fdc469045",
+      "exit_code": 0,
+      "signal": null,
+      "stdout_b64": "YS1iX2MuOQo=",
+      "stderr_b64": "",
+      "duration_ms": 17,
+      "timed_out": false
+    },
+    {
+      "id": "valid-4",
+      "argv_sha256": "70814f039119510b4a05ce21f8c122ed8bcbd997fd7db36dcf599f65f35182b5",
+      "exit_code": 0,
+      "signal": null,
+      "stdout_b64": "QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQQo=",
+      "stderr_b64": "",
+      "duration_ms": 17,
+      "timed_out": false
+    },
+    {
+      "id": "invalid-128",
+      "argv_sha256": "d6f7bf253f103a6f021e2ba9f25471ba970389052f98c0cf46c0a57063388694",
+      "exit_code": -11,
+      "signal": "SIGSEGV",
+      "stdout_b64": "",
+      "stderr_b64": "cWVtdTogdW5jYXVnaHQgdGFyZ2V0IHNpZ25hbCAxMSAoU2VnbWVudGF0aW9uIGZhdWx0KSAtIGNvcmUgZHVtcGVkCg==",
+      "duration_ms": 1127,
+      "timed_out": false
+    },
+    {
+      "id": "invalid-256",
+      "argv_sha256": "5f45eb16cb2c12778d683d7cac0528fca2bb4b808c32aa9dff1ea0a7d087058a",
+      "exit_code": -11,
+      "signal": "SIGSEGV",
+      "stdout_b64": "",
+      "stderr_b64": "cWVtdTogdW5jYXVnaHQgdGFyZ2V0IHNpZ25hbCAxMSAoU2VnbWVudGF0aW9uIGZhdWx0KSAtIGNvcmUgZHVtcGVkCg==",
+      "duration_ms": 1114,
+      "timed_out": false
+    }
+  ]
+}

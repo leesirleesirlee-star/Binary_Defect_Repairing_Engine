@@ -1,0 +1,56 @@
+{
+  "schema_version": 2,
+  "fixture_id": "a-line-heap-c32-v08",
+  "defect_class": "heap-buffer-overflow",
+  "cwe": "CWE-122",
+  "function": "handle",
+  "address": "0x401651",
+  "instruction": "call strcpy@plt",
+  "confidence": 1.0,
+  "status": "confirmed_by_analysis",
+  "evidence": [
+    "handle issues a 5-byte call at 0x401651 to strcpy@plt (0x401060)",
+    "the site bytes e80afaffff match fixture-manifest.json and decode to 0x401060",
+    "the frozen metadata declares heap-buffer-overflow (CWE-122)"
+  ],
+  "view_sha256": "bbb2494f8790489a64c43ba25304d2d1e52ddf677ee70c04ccf09e202caa8f64",
+  "class_evidence": [
+    {
+      "label": "site",
+      "value": "0x401651"
+    },
+    {
+      "label": "call target",
+      "value": "strcpy@plt (0x401060)"
+    },
+    {
+      "label": "class",
+      "value": "heap-buffer-overflow"
+    },
+    {
+      "label": "allocation_bytes",
+      "value": "4096"
+    },
+    {
+      "label": "capacity_bytes",
+      "value": "32"
+    },
+    {
+      "label": "capacity_includes_terminator",
+      "value": "true"
+    },
+    {
+      "label": "guard_page",
+      "value": "true"
+    },
+    {
+      "label": "invalid_threshold_bytes",
+      "value": "32"
+    },
+    {
+      "label": "max_valid_input_bytes",
+      "value": "31"
+    }
+  ],
+  "notes": "Located deterministically from the disassembly view and the frozen metadata; not a verdict."
+}

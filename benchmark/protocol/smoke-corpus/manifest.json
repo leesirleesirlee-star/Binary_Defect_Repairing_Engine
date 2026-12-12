@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "case_id": "heap-overflow-01",
+      "class": "heap-buffer-overflow",
+      "cwe": "CWE-122",
+      "dir": "../../../fixtures/heap-overflow-01",
+      "sha256": {
+        "cases/cases.json": "7f3b01c1ac6b110c3ad839e05301062676b1266d6e0f056db700c7f9060cedaa",
+        "contract.json": "abdf0144f112cf91b3e6827cc4e26e3a337d9baab76a1a185634b1d936ac8084",
+        "fixture-manifest.json": "a8eb1cc6a28d2241faefd21afe8e6f308b0124e2495680ca33b4bbd7707f7e55",
+        "vuln.elf": "811b8b1f4a48fc50d8741d3dea667246346a1b848c6188a2f183d7af4ca23807"
+      }
+    },
+    {
+      "case_id": "over-read-01",
+      "class": "buffer-over-read",
+      "cwe": "CWE-125",
+      "dir": "../../../fixtures/over-read-01",
+      "sha256": {
+        "cases/cases.json": "c9cae3670a68c5bf1414435d611c2747f6897ee8e609c80803443ba2baee8b93",
+        "contract.json": "b989e67c20571f8faf5e4a50b3a710a7eb4fd0cc5380f10595a7eb027ce96d3c",
+        "fixture-manifest.json": "157d7d421ec96d744f11168f765125e36d5f1f1bd883347b8bfebc3876f17afe",
+        "vuln.elf": "5e1429b2fbb894e458802a929a78857006ffc35cb3c1891149d35bb72e5edf1a"
+      }
+    }
+  ],
+  "corpus": "fixtures-smoke",
+  "generated_at": "2026-12-12T00:00:00Z",
+  "generator": {
+    "name": "bench-harness smoke manifest",
+    "note": "Ad-hoc manifest-mode self-test for scripts/benchmark_sweep.py; the case dirs point at the repository fixtures, they are NOT new A-line cases.",
+    "version": "1"
+  },
+  "schema_version": 1
+}

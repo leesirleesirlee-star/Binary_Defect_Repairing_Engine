@@ -1,0 +1,52 @@
+{
+  "schema_version": 2,
+  "fixture_id": "a-line-heap-c16-v00",
+  "defect_class": "heap-buffer-overflow",
+  "cwe": "CWE-122",
+  "target_function": "handle",
+  "stated_criteria": {
+    "parameters": {
+      "capacity_bytes": 16,
+      "capacity_includes_terminator": true,
+      "max_valid_input_bytes": 15,
+      "invalid_threshold_bytes": 16,
+      "allocation_bytes": 4096,
+      "guard_page": true
+    },
+    "valid_domain": "printable ASCII, length 0..15, no NUL",
+    "valid_behavior": "write the input followed by a single LF to stdout; exit 0",
+    "forbidden_behavior": "any write past buf[capacity_bytes-1], including the terminating NUL",
+    "invalid_response": "write exactly the bytes of invalid_stderr to fd 2; exit 1; write nothing to stdout; do not crash",
+    "invalid_stderr": "ERROR: heap copy exceeds destination capacity\n"
+  },
+  "allowed_edits": {
+    "primitives": [
+      "length_guard"
+    ],
+    "redirect": "one 5-byte relative call at the strcpy call site",
+    "added_code": "at most 256 bytes in the reserved R-X range",
+    "added_data": "at most 64 bytes in the same reserved R-X range",
+    "forbidden": [
+      "new segment",
+      "new dynamic import or PLT/GOT entry",
+      "text relocation",
+      "W+X permission",
+      "change to the entry point",
+      "change to the valid-path output"
+    ]
+  },
+  "environment_assumptions": [
+    "Linux x86-64, non-PIE",
+    "glibc with strcpy/puts PLT stubs",
+    "anonymous mmap and mprotect syscalls available",
+    "no CET shadow-stack enforcement",
+    "guest runs with no network and no credentials"
+  ],
+  "binary_sha256": "4bc27e79deb163e9b98f9ca3821f6bb5a0d4e834562e8a353f4c4b9b81f7f7a8",
+  "criteria_source": "human_frozen",
+  "diagnostic_hypothesis": {
+    "statement": "handle places a 16-byte heap buffer at the end of a mapped page and copies argv[1] with an unbounded strcpy, so a 16-byte input writes its terminator into the PROT_NONE guard page",
+    "status": "to_be_confirmed_by_analysis",
+    "note": "A hypothesis, not an acceptance criterion."
+  }
+}

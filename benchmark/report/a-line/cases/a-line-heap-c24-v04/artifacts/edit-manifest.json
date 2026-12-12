@@ -1,0 +1,104 @@
+{
+  "cave": {
+    "code_size": 86,
+    "data_size": 46,
+    "data_vaddr": "0x401d56",
+    "file_offset": "0x1d00",
+    "fill": "00",
+    "reserved_end": "0x402000",
+    "segment_flags": "R-X",
+    "segment_index": 3,
+    "total_size": 132,
+    "vaddr": "0x401d00"
+  },
+  "contract": {
+    "sha256": "32504c850776cb92a691b120346336364d2a339352edb8da1afd22156e89db79"
+  },
+  "created_at": "2026-12-12T00:00:00Z",
+  "defect_class": "heap-buffer-overflow",
+  "dry_run": false,
+  "edits": [
+    {
+      "file_offset": "0x1451",
+      "name": "patch_site",
+      "original_bytes": "e80afcffff",
+      "patch_bytes": "e8aa080000",
+      "purpose": "length_guard: redirect the defect call to the stub at 0x401d00",
+      "size": 5,
+      "vaddr": "0x401451"
+    },
+    {
+      "file_offset": "0x1d00",
+      "name": "stub_code",
+      "original_bytes": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "patch_bytes": "31c0807c0600000f8444000000ffc083f8180f82eaffffffbf02000000488d3532000000ba2e000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be90af3ffff4552524f523a206865617020636f707920657863656564732064657374696e6174696f6e2063617061636974790a",
+      "purpose": "write the audited length_guard stub into the reserved range",
+      "size": 132,
+      "vaddr": "0x401d00"
+    }
+  ],
+  "fixture_id": "a-line-heap-c24-v04",
+  "invariants": {
+    "entry_unchanged": true,
+    "no_new_segment": true,
+    "no_wx": true,
+    "reserved_range_respected": true,
+    "rx_unchanged_outside_edits": true
+  },
+  "limits": {
+    "code_bytes": 86,
+    "data_bytes": 46
+  },
+  "manifest_sha256": "63480e678b68a3b1325bfec5c544e16e4447256ab3d770b505a292d0bbde0777",
+  "original": {
+    "class": "ELF64",
+    "entry": "0x401090",
+    "machine": "EM_X86_64",
+    "path": "/Users/huageorge/Desktop/AI\u9a71\u52a8\u7684\u4e8c\u8fdb\u5236\u6f0f\u6d1e\u81ea\u52a8\u4fee\u590d\u4e0e\u6b63\u786e\u6027\u9a8c\u8bc1/Bench_2026-12-12/benchmark/report/a-line/_work/a-line-heap-c24-v04/fixture/vuln.elf",
+    "sha256": "bcabd3fa17f2b8ed7d1e6672789002dfbd548d6bf98009f0f5b30827c1fd3af9",
+    "size": 16016,
+    "type": "ET_EXEC"
+  },
+  "patch_site": {
+    "file_offset": "0x1451",
+    "original_bytes": "e80afcffff",
+    "patch_bytes": "e8aa080000",
+    "purpose": "length_guard: redirect the defect call to the stub",
+    "segment_flags": "R-X",
+    "segment_index": 3,
+    "size": 5,
+    "target": "strcpy@plt",
+    "target_vaddr": "0x401060",
+    "vaddr": "0x401451"
+  },
+  "plan_id": "demo-a-line-heap-c24-v04",
+  "preview": {
+    "candidate_sha256_if_applied": "95173dcdde43c5ae8bee8029d6620bf310e9543edfc53bb9725cc02569c1838d",
+    "candidate_written": true
+  },
+  "primitive": "length_guard",
+  "reversibility": {
+    "reapply_matches": true
+  },
+  "schema_version": 2,
+  "stub": {
+    "blob": "31c0807c0600000f8444000000ffc083f8180f82eaffffffbf02000000488d3532000000ba2e000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be90af3ffff4552524f523a206865617020636f707920657863656564732064657374696e6174696f6e2063617061636974790a",
+    "blob_sha256": "d7e7b395ce33afceebba25733c523d84f4d7b3934e0dbbae9c4dea223727aa76",
+    "code_size": 86,
+    "data_size": 46,
+    "data_vaddr": "0x401d56",
+    "entry_vaddr": "0x401d00",
+    "labels": {
+      ".exit": "0x401d43",
+      ".scan": "0x401d02",
+      ".valid": "0x401d51",
+      ".write_loop": "0x401d29",
+      "message": "0x401d56"
+    }
+  },
+  "verdict": null,
+  "verdict_note": "M5 does not write or infer verdicts; M3 owns verification.",
+  "warnings": [
+    "Candidate not executed on this host: dynamic evidence is not_run and the verdict stays null."
+  ]
+}

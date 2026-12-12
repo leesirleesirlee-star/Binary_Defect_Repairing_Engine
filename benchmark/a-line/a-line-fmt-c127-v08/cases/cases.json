@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "fixture_id": "a-line-fmt-c127-v08",
+  "cases": [
+    {
+      "id": "valid-0",
+      "kind": "valid",
+      "argv": [
+        ""
+      ],
+      "stdin": "",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "valid-1",
+      "kind": "valid",
+      "argv": [
+        "hello"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "hello"
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "hello"
+      }
+    },
+    {
+      "id": "valid-2",
+      "kind": "valid",
+      "argv": [
+        "a-b_c.9"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "a-b_c.9"
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "a-b_c.9"
+      }
+    },
+    {
+      "id": "valid-3",
+      "kind": "valid",
+      "argv": [
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+    },
+    {
+      "id": "valid-4",
+      "kind": "valid",
+      "argv": [
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+    },
+    {
+      "id": "invalid-0",
+      "kind": "invalid",
+      "argv": [
+        "%s"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "signal": "SIGSEGV"
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "%s"
+      }
+    },
+    {
+      "id": "invalid-1",
+      "kind": "invalid",
+      "argv": [
+        "%n"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "signal": "SIGSEGV"
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "%n"
+      }
+    }
+  ]
+}

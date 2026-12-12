@@ -1,0 +1,48 @@
+{
+  "schema_version": 2,
+  "fixture_id": "a-line-overread-c96-v06",
+  "defect_class": "buffer-over-read",
+  "cwe": "CWE-125",
+  "function": "handle",
+  "address": "0x40135e",
+  "instruction": "call puts@plt",
+  "confidence": 1.0,
+  "status": "confirmed_by_analysis",
+  "evidence": [
+    "handle issues a 5-byte call at 0x40135e to puts@plt (0x401070)",
+    "the site bytes e80dfdffff match fixture-manifest.json and decode to 0x401070",
+    "the frozen metadata declares buffer-over-read (CWE-125)"
+  ],
+  "view_sha256": "e6cba8543bab4b6f493a1f6a35b20727305971452ac8c6d0783ed120f376fc78",
+  "class_evidence": [
+    {
+      "label": "site",
+      "value": "0x40135e"
+    },
+    {
+      "label": "call target",
+      "value": "puts@plt (0x401070)"
+    },
+    {
+      "label": "class",
+      "value": "buffer-over-read"
+    },
+    {
+      "label": "capacity_bytes",
+      "value": "96"
+    },
+    {
+      "label": "capacity_includes_terminator",
+      "value": "true"
+    },
+    {
+      "label": "invalid_threshold_bytes",
+      "value": "96"
+    },
+    {
+      "label": "max_valid_input_bytes",
+      "value": "95"
+    }
+  ],
+  "notes": "Located deterministically from the disassembly view and the frozen metadata; not a verdict."
+}

@@ -1,0 +1,18 @@
+{
+  "applied_edits": [
+    {
+      "file_offset": "0x1448",
+      "name": "patch_site",
+      "patch_sha256": "18e800921eac4b6ea289ffc28abb7e2d58e7521d3568dcacd9e3aa55096f35de",
+      "size": 5,
+      "vaddr": "0x401448"
+    }
+  ],
+  "candidate_sha256": "471562fcc3b10333ff91581d5330cdaea2a1c98c761ce890ff761887d6479170",
+  "created_at": "2026-12-12T00:00:00Z",
+  "fixture_id": "use-after-free-01",
+  "manifest_file_sha256": "d6f60ef8a1222d4e7ea7721aa0aacdd5e56715dc718de4daaff7a4a8cd98300e",
+  "manifest_sha256": "62a319a90c7e535d004c179728b7158cfd013500b7349e6a66795ae70954a580",
+  "original_sha256": "d03dd57e5b739cea0fcbfced275c7c309bfc484d2ad3866615a0f7e929e8fb5b",
+  "plan_id": "demo-use-after-free-01"
+}

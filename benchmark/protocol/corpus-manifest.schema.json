@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://binary-repair.invalid/benchmark/corpus-manifest.schema.json",
+  "title": "A-line corpus manifest",
+  "description": "Frozen structure of the A-line benchmark corpus manifest (#123). One file lists every controlled case, its directory and the SHA-256 of the four frozen input files. The corpus root is benchmark/a-line/ and each case is a directory <root>/<dir>/ holding contract.json, fixture-manifest.json, vuln.elf and cases/cases.json. Metrics protocol: benchmark/protocol/metrics.md.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema_version",
+    "corpus",
+    "generated_at",
+    "generator",
+    "cases"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "corpus": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Corpus name. A-line manifests MUST use the literal value 'a-line'."
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "UTC RFC 3339 timestamp of deterministic generation."
+    },
+    "generator": {
+      "description": "Who/what produced the corpus, with the exact command when available.",
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "object",
+          "additionalProperties": true,
+          "anyOf": [
+            {
+              "required": [
+                "name"
+              ]
+            },
+            {
+              "required": [
+                "path"
+              ]
+            }
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Generator script path (alternative to name)."
+            },
+            "version": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "description": "Generator version, either a label or an integer."
+            },
+            "command": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "description": "One entry per controlled case, in stable order.",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "case_id",
+          "dir",
+          "class",
+          "cwe",
+          "sha256"
+        ],
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "description": "Stable identifier, unique within the manifest."
+          },
+          "dir": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^/\\\\]",
+            "description": "Case directory, relative to the manifest directory (the corpus root when the manifest lives at <root>/manifest.json). Not absolute."
+          },
+          "class": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Defect class, e.g. heap-buffer-overflow."
+          },
+          "cwe": {
+            "type": "string",
+            "pattern": "^CWE-[0-9]+$",
+            "description": "CWE identifier, e.g. CWE-122."
+          },
+          "sha256": {
+            "type": "object",
+            "description": "SHA-256 of the frozen case inputs, relative to the case directory.",
+            "required": [
+              "vuln.elf",
+              "contract.json",
+              "cases/cases.json",
+              "fixture-manifest.json"
+            ],
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "properties": {
+              "vuln.elf": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "contract.json": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "cases/cases.json": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "fixture-manifest.json": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

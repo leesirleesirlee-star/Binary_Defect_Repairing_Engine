@@ -1,0 +1,48 @@
+{
+  "schema_version": 2,
+  "fixture_id": "a-line-null-c32-v01",
+  "defect_class": "null-pointer-dereference",
+  "cwe": "CWE-476",
+  "function": "handle",
+  "address": "0x401334",
+  "instruction": "call strcpy@plt",
+  "confidence": 1.0,
+  "status": "confirmed_by_analysis",
+  "evidence": [
+    "handle issues a 5-byte call at 0x401334 to strcpy@plt (0x401060)",
+    "the site bytes e827fdffff match fixture-manifest.json and decode to 0x401060",
+    "the frozen metadata declares null-pointer-dereference (CWE-476)"
+  ],
+  "view_sha256": "4d9fe06989a511aa00e7b9290b6a0240feafd0fe84d3c370818b940b59bb7b88",
+  "class_evidence": [
+    {
+      "label": "site",
+      "value": "0x401334"
+    },
+    {
+      "label": "call target",
+      "value": "strcpy@plt (0x401060)"
+    },
+    {
+      "label": "class",
+      "value": "null-pointer-dereference"
+    },
+    {
+      "label": "capacity_bytes",
+      "value": "32"
+    },
+    {
+      "label": "capacity_includes_terminator",
+      "value": "true"
+    },
+    {
+      "label": "invalid_threshold_bytes",
+      "value": "32"
+    },
+    {
+      "label": "max_valid_input_bytes",
+      "value": "31"
+    }
+  ],
+  "notes": "Located deterministically from the disassembly view and the frozen metadata; not a verdict."
+}

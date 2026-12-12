@@ -52,6 +52,7 @@
         "scripts/",
         "docs/",
         "tests/",
+        "benchmark/",
         "README.md",
         "START-HERE.md",
         "AGENTS.md",

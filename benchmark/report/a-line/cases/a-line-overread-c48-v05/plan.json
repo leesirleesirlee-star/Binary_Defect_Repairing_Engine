@@ -1,0 +1,81 @@
+{
+  "schema_version": 3,
+  "plan_id": "plan-template-a-line-overread-c48-v05",
+  "fixture_id": "a-line-overread-c48-v05",
+  "defect_class": "buffer-over-read",
+  "cwe": "CWE-125",
+  "contract_sha256": "e4b7cfbae88f8bd4d5aea955900bab7e9a6bf2ed66f72059e9c1b48d2783a5f4",
+  "model": {
+    "provider": "human-authored-template",
+    "name": "over-read-guard-template-v1",
+    "prompt_sha256": "bc163401f493f12a801127a8420ac2c2d356a5b52676e903d3b462ae812769ac"
+  },
+  "diagnosis": {
+    "function": "handle",
+    "address": "0x401769",
+    "instruction": "call puts@plt",
+    "cwe": "CWE-125",
+    "confidence": 1.0,
+    "evidence": [
+      "handle issues a 5-byte call at 0x401769 to puts@plt (0x401070)",
+      "the site bytes e802f9ffff match fixture-manifest.json and decode to 0x401070",
+      "the frozen metadata declares buffer-over-read (CWE-125)"
+    ]
+  },
+  "root_cause": "handle places a 48-byte stdin buffer at the end of a mapped page, does not write a NUL terminator because the capacity is exactly 48 bytes, and puts therefore reads past buf[47] into a PROT_NONE guard page for 48-byte non-NUL inputs",
+  "action": "site_guard",
+  "guard": {
+    "language": "asm",
+    "source": "xor eax, eax\n.scan:\n  cmp byte ptr [{destination}+rax], 0\n  je .valid\n  inc eax\n  cmp eax, {capacity_bytes}\n  jb .scan\n",
+    "estimated_size_bytes": 128
+  },
+  "roles_used": [
+    "destination"
+  ],
+  "accept": "tail_jump_site_target",
+  "reject": {
+    "message_criterion": "write exactly the bytes of invalid_stderr to fd 2; exit 1; write nothing to stdout; do not crash",
+    "exit_code": 1
+  },
+  "valid_path": "write stdin bytes followed by a single LF to stdout; exit 0",
+  "invalid_path": "write exactly the bytes of invalid_stderr to fd 2; exit 1; write nothing to stdout; do not crash",
+  "stated_criteria_coverage": [
+    {
+      "criterion": "forbidden_behavior: read or write past the capacity-byte buffer",
+      "how": "the guard scans the whole frozen capacity before the call; a buffer without a NUL inside it falls through to the engine-owned reject path"
+    },
+    {
+      "criterion": "invalid_response: write exactly the bytes of invalid_stderr to fd 2; exit 1; write nothing to stdout; do not crash",
+      "how": "reject is engine-owned: it writes the contract message to fd 2 and exits with status 1"
+    },
+    {
+      "criterion": "valid_behavior: write stdin bytes followed by a single LF to stdout; exit 0",
+      "how": "a NUL inside the capacity short-circuits the scan and tail-jumps to the original callee, leaving the valid path unchanged"
+    },
+    {
+      "criterion": "capacity_bytes",
+      "how": "frozen parameter capacity_bytes=48"
+    },
+    {
+      "criterion": "max_valid_input_bytes",
+      "how": "frozen parameter max_valid_input_bytes=47"
+    },
+    {
+      "criterion": "invalid_threshold_bytes",
+      "how": "frozen parameter invalid_threshold_bytes=48"
+    }
+  ],
+  "assumptions": [
+    "The guard source is a human-authored template committed in cases/template-guard.json; it is not model output and no provider was called.",
+    "The destination role at the site is rdi, as declared by the template and the finding.",
+    "The engine substitutes the roles and capacity parameter, compiles the guard into the reserved R-X range and writes one 5-byte redirect at the site."
+  ],
+  "uncertainties": [
+    "No guest observation exists on this host, so V2/V3 are not_run.",
+    "The static certificate proves guard shape and effects, never semantic correctness."
+  ],
+  "verification_proposal": [
+    "V0 identity, V1 structure and the V4 static certificate offline",
+    "guest observations for V2/V3 when a Linux guest is available"
+  ]
+}

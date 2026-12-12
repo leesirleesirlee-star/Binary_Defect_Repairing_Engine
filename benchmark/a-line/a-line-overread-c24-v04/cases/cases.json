@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "fixture_id": "a-line-overread-c24-v04",
+  "cases": [
+    {
+      "id": "valid-0",
+      "kind": "valid",
+      "argv": [
+        ""
+      ],
+      "stdin": "",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "valid-1",
+      "kind": "valid",
+      "argv": [
+        ""
+      ],
+      "stdin": "A",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "A\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "A\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "valid-2",
+      "kind": "valid",
+      "argv": [
+        ""
+      ],
+      "stdin": "hello",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "hello\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "hello\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "valid-3",
+      "kind": "valid",
+      "argv": [
+        ""
+      ],
+      "stdin": "a-b_c.9",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "a-b_c.9\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "a-b_c.9\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "valid-4",
+      "kind": "valid",
+      "argv": [
+        ""
+      ],
+      "stdin": "AAAAAAAAAAAAAAAAAAAAAAA",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "AAAAAAAAAAAAAAAAAAAAAAA\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "AAAAAAAAAAAAAAAAAAAAAAA\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "invalid-24",
+      "kind": "invalid",
+      "argv": [
+        ""
+      ],
+      "stdin": "AAAAAAAAAAAAAAAAAAAAAAAA",
+      "expected_original": {
+        "signal": "SIGSEGV"
+      },
+      "expected_candidate": {
+        "exit_code": 1,
+        "stdout": "",
+        "stderr": "ERROR: input is not NUL-terminated within capacity\n"
+      }
+    },
+    {
+      "id": "invalid-48",
+      "kind": "invalid",
+      "argv": [
+        ""
+      ],
+      "stdin": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "expected_original": {
+        "signal": "SIGSEGV"
+      },
+      "expected_candidate": {
+        "exit_code": 1,
+        "stdout": "",
+        "stderr": "ERROR: input is not NUL-terminated within capacity\n"
+      }
+    }
+  ]
+}
