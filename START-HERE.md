@@ -9,12 +9,15 @@ live console run is still `not_run` (needs a host with a provider key **and**
 WSL2): [`docs/plan/evidence/G4.1-DEMO.md`](docs/plan/evidence/G4.1-DEMO.md),
 [#68](https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/issues/68).
 
-**Multi-class increment (G5) — signed; dynamic evidence added 2026-12-11:** four
-more defect classes (CWE-122, CWE-476, CWE-416, CWE-134) are wired through the
-guard DSL (ADR 0007). The `guest-evidence` CI workflow produced real dynamic
-verdicts for them — two `verified_against_stated_criteria` (CWE-122, CWE-134) and
-two `rejected` on V2 (CWE-476, CWE-416, triaged in issue #104). The signed
-single-class chain above is untouched. Evidence:
+**Multi-class increment (G5) — signed; dynamic evidence complete 2026-12-12:**
+four more defect classes (CWE-122, CWE-476, CWE-416, CWE-134) are wired through
+the guard DSL (ADR 0007). The `guest-evidence` CI workflow runs the frozen corpus
+on a disposable Linux runner. The first run (2026-12-11) produced real verdicts
+and found a real defect in two fixture originals (issue #104: an unconditional
+`[arg+31]` read, plus a missing stack-buffer allocation in null-deref); fixture
+revision 2 fixes the originals and all four classes now return
+`verified_against_stated_criteria` (run `48956827901`). The signed single-class
+chain above is untouched. Evidence:
 [`docs/plan/evidence/G5-RECORD.md`](docs/plan/evidence/G5-RECORD.md). Read
 [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md) and
 [`docs/interfaces/multiclass-v2.md`](docs/interfaces/multiclass-v2.md) before
@@ -146,7 +149,7 @@ All five seats have delivered; gates G0–G5 are signed. The current state:
 | `app/` | FastAPI conversation console |
 | `schemas/`, `prompts/` | versioned contracts and prompts (v1–v3) |
 | `.github/` | PR/issue templates, `ci.yml` and the `guest-evidence` workflow |
-| `tests/` | 659 non-guest tests pass; `guest` tests run only in the disposable guest |
+| `tests/` | 729 non-guest tests pass; `guest` tests run only in the disposable guest |
 
 Current status and evidence: `AGENTS.md`, `docs/plan/evidence/G5-RECORD.md`,
 `docs/FINAL-REPORT.md`.
@@ -381,8 +384,8 @@ three class seams:
 |---|---|---|---|---|
 | `stack-buffer-overflow` | CWE-121 | `stack-overflow-01` | `length_guard` | signed G1-G4; verified |
 | `heap-buffer-overflow` | CWE-122 | `heap-overflow-01` | `length_guard` | verified (CI guest) |
-| `null-pointer-dereference` | CWE-476 | `null-deref-01` | `null_guard` | rejected V2 (#104) |
-| `use-after-free` | CWE-416 | `use-after-free-01` | `bypass_call` | rejected V2 (#104) |
+| `null-pointer-dereference` | CWE-476 | `null-deref-01` (rev 2) | `null_guard` | verified (CI guest, rev 2) |
+| `use-after-free` | CWE-416 | `use-after-free-01` (rev 2) | `bypass_call` | verified (CI guest, rev 2) |
 | `uncontrolled-format-string` | CWE-134 | `format-string-01` | `format_literalize` | verified (CI guest) |
 
 Run the offline chain for every multi-class fixture:

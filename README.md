@@ -18,11 +18,15 @@ a code path; see [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md).
 The model never writes the contract and never decides the verdict. That
 separation is the point of the redesign.
 
-> **Multi-class status (2026-12-11):** the guard DSL (ADR 0007) is wired and the
-> `guest-evidence` CI workflow produced real dynamic verdicts for the four new
-> classes — two `verified_against_stated_criteria` (CWE-122 heap, CWE-134 format
-> string) and two `rejected` on V2 (CWE-476 NULL deref, CWE-416 use-after-free,
-> triaged in issue #104). Evidence:
+> **Multi-class status (2026-12-12):** the guard DSL (ADR 0007) is wired and the
+> `guest-evidence` CI workflow runs the four new classes on a disposable Linux
+> guest. The first run (2026-12-11) returned two
+> `verified_against_stated_criteria` (CWE-122 heap, CWE-134 format string) and
+> two `rejected` on V2 (CWE-476 NULL deref, CWE-416 use-after-free). The rejection
+> was traced to the fixture originals (issue #104: an unconditional `[arg+31]`
+> read, plus a missing stack-buffer allocation in null-deref), not to the repair
+> primitives; fixture revision 2 fixes the originals and **all four** now return
+> `verified_against_stated_criteria` (CI guest). Evidence:
 > [`docs/plan/evidence/G5-RECORD.md`](docs/plan/evidence/G5-RECORD.md). The
 > signed single-class chain below is unchanged.
 
@@ -166,8 +170,9 @@ python scripts/demo_multiclass.py
 It runs analysis -> template plan -> apply -> verify for the four builder
 fixtures and prints one row per class. Offline the expected verdict is
 `unverified`: V0/V1 and the V4 static certificate pass, V2/V3 are `not_run`. The
-dynamic leg now runs on CI (`guest-evidence` workflow), which recorded two
-verified and two rejected verdicts (`docs/plan/evidence/G5-RECORD.md`).
+dynamic leg runs on CI (`guest-evidence` workflow); after the issue #104 fixture
+correction (revision 2) it records `verified_against_stated_criteria` for all
+four classes (`docs/plan/evidence/G5-RECORD.md`).
 
 ## What this project does not claim
 
@@ -177,10 +182,10 @@ verified and two rejected verdicts (`docs/plan/evidence/G5-RECORD.md`).
 - Not a production product.
 - No class outside the five listed above is supported; an unknown class is
   refused as `unsupported`, never patched by a guess.
-- Two of the four multi-class fixtures now have dynamic guest evidence (CWE-122,
-  CWE-134, `verified_against_stated_criteria`); the other two (CWE-476, CWE-416)
-  are `rejected` on V2 and are triaged in issue #104. A static certificate is
-  never a repair proof.
+- All four new classes have dynamic guest evidence on the frozen corpus
+  (`verified_against_stated_criteria`); the first run was `rejected` for
+  CWE-476/416 and led to fixture revision 2 (issue #104), which is recorded
+  alongside the rejected run. A static certificate is never a repair proof.
 - The multi-class fixtures are builder-injected assembly over a frozen gcc-built
   ELF skeleton, not independent C builds; the provenance tradeoff is recorded in
   [`docs/adr/0005-multi-class-repair.md`](docs/adr/0005-multi-class-repair.md).

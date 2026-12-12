@@ -4,11 +4,15 @@
 is tagged. On 2026-12-03 the verdict was reproduced independently and the
 `EvidenceBundleV1` export schema was added.
 
-**2026-12-11 status:** five defect classes are wired; the model authors machine
+**2026-12-12 status:** five defect classes are wired; the model authors machine
 code directly (guard DSL, ADR 0007); the `guest-evidence` CI workflow runs the four
-new classes on a Linux runner and produced real dynamic verdicts — two
+new classes on a Linux runner. The first dynamic run (2026-12-11) produced two
 `verified_against_stated_criteria` (CWE-122, CWE-134) and two `rejected` on V2
-(CWE-476, CWE-416, triaged in issue #104). See `docs/plan/07-multi-class.md`,
+(CWE-476, CWE-416, issue #104). Triage proved the cause was in the two fixture
+originals (an unconditional `[arg+31]` read; plus a missing stack-buffer
+allocation in null-deref), not in the repair primitives. Fixture revision 2 fixes
+the originals and the re-run now returns `verified_against_stated_criteria` for
+**all four** classes (run `48956827901`). See `docs/plan/07-multi-class.md`,
 `docs/plan/11-forward-roadmap.md` (autonomous repair direction),
 `docs/verification-argument.md`, and `docs/plan/evidence/G5-RECORD.md`.
 
@@ -31,7 +35,7 @@ new classes on a Linux runner and produced real dynamic verdicts — two
 | R8 | Deliverables: prototype, scheme, records, report | mostly — prototype + scheme + G1–G5 records + this report |
 | R9 | Huawei-designated binaries + business scenario | not covered (external dependency) |
 
-## 0.1 Five-class results (2026-12-11)
+## 0.1 Five-class results (2026-12-12)
 
 Five defect classes are wired through one evidence chain. Static evidence
 (V0/V1/V4) exists for all five; dynamic evidence (V2/V3) exists where a Linux
@@ -42,10 +46,14 @@ guest ran the corpus. Source of truth: `docs/plan/evidence/G5-RECORD.md`.
 | `stack-overflow-01` | CWE-121 | pass | pass (G3 guest) | `verified_against_stated_criteria` |
 | `heap-overflow-01` | CWE-122 | pass | pass (CI guest) | `verified_against_stated_criteria` |
 | `format-string-01` | CWE-134 | pass | pass (CI guest) | `verified_against_stated_criteria` |
-| `null-deref-01` | CWE-476 | pass | **fail V2** | `rejected` (issue #104) |
-| `use-after-free-01` | CWE-416 | pass | **fail V2** | `rejected` (issue #104) |
+| `null-deref-01` (rev 2) | CWE-476 | pass | pass (CI guest, rev 2) | `verified_against_stated_criteria` |
+| `use-after-free-01` (rev 2) | CWE-416 | pass | pass (CI guest, rev 2) | `verified_against_stated_criteria` |
 
-Test count: **659** non-guest tests pass (1 skipped, 118 subtests) per G5-RECORD.
+The 2026-12-11 run on fixture revision 1 returned `rejected` for CWE-476/416; the
+revision-2 fix (issue #104) is recorded with both runs in G5-RECORD sections
+0.1/0.2.
+
+Test count: **729** non-guest tests pass (1 skipped, 123 subtests) per G5-RECORD.
 
 ## 1. What this project is
 
@@ -210,15 +218,19 @@ depends on the frozen inputs and the verifier, not on one machine.
   `EvidenceBundleV1`, validated against the schema in `tests/runner/`.
 - **Platform portability**: two POSIX-only tests are skipped on Windows (file
   mode bits, symlink privilege); they still assert on the Ubuntu CI runner.
-- **Tests**: 659 non-guest tests pass (1 skipped, 118 subtests). See
+- **Tests**: 729 non-guest tests pass (1 skipped, 123 subtests). See
   `docs/plan/evidence/G5-RECORD.md` section 4.
 
 ## 8. Limitations
 
-- **Five defect classes are wired; the dynamic evidence is uneven.** CWE-121
-  (signed) and CWE-122/134 (CI guest) reach `verified_against_stated_criteria`;
-  CWE-476/416 are `rejected` on V2 and are triaged in issue #104. The signed
-  CWE-121 case remains one fixture, one model, three runs, same-team review.
+- **Five defect classes are wired; all five have a dynamic verdict.** CWE-121
+  (signed G1-G4) and CWE-122/134 (CI guest) reached
+  `verified_against_stated_criteria` first; CWE-476/416 were `rejected` on V2 by
+  the 2026-12-11 run, the rejection was traced to the fixture originals (issue
+  #104), and fixture revision 2 now returns
+  `verified_against_stated_criteria` for them too (CI guest, run 48956827901).
+  The signed CWE-121 case remains one fixture, one model, three runs, same-team
+  review.
 - **Strict guest isolation is only partly satisfied.** The original runs used a
   fresh-boot WSL2 VM and a fresh VM. A 2026-12-03 replay executed the candidate
   with no network (network namespace, only `lo` down, outbound probe
@@ -254,8 +266,9 @@ For five defect classes, the project shows that a repair plan — authored by th
 model directly as machine code (the guard DSL, ADR 0007) — can be turned into a
 byte-level patch that a deterministic verifier accepts against a frozen contract
 and corpus, with a reproducible verdict and an honest record of what was and was
-not measured. Three classes reach `verified_against_stated_criteria`; two are
-`rejected` on V2 and triaged in issue #104.
+not measured. All five classes reach `verified_against_stated_criteria` after
+fixture revision 2 fixed the two originals that the first dynamic run exposed
+(issue #104); the rejected first run is kept in the record.
 
 The value of the effort is not the few repaired binaries. It is the **evidence
 discipline**: freeze the oracle before the model, separate proposal from approval

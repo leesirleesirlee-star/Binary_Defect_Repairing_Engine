@@ -13,8 +13,9 @@
   `docs/plan/01-team-ownership.md`.
 - **Status:** five classes wired through the guard DSL (ADR 0007); the
   `guest-evidence` CI workflow produced real dynamic verdicts for the four new
-  classes — two `verified_against_stated_criteria` (CWE-122, CWE-134) and two
-  `rejected` on V2 (CWE-476, CWE-416, triaged in issue #104). See
+  classes. The first run found a defect in two fixture originals (issue #104);
+  fixture revision 2 fixes the originals and **all four** now return
+  `verified_against_stated_criteria` on the CI guest. See
   `docs/plan/evidence/G5-RECORD.md` and `docs/plan/11-forward-roadmap.md`.
 
 ## Language

@@ -42,14 +42,22 @@ model's output becomes a verdict.
 | Class id | CWE | Fixture | Repair primitive | Static evidence | Dynamic evidence |
 |---|---|---|---|---|---|
 | `stack-buffer-overflow` | CWE-121 | `stack-overflow-01` (gcc-built, signed) | `length_guard` | V0-V5, G3/G4 signed | guest, tagged `v0.1.0` |
-| `heap-buffer-overflow` | CWE-122 | `heap-overflow-01` (builder) | `length_guard` | V0/V1/V4 | `not_run` |
-| `null-pointer-dereference` | CWE-476 | `null-deref-01` (builder) | `null_guard` | V0/V1/V4 | `not_run` |
-| `use-after-free` | CWE-416 | `use-after-free-01` (builder) | `bypass_call` | V0/V1/V4 | `not_run` |
-| `uncontrolled-format-string` | CWE-134 | `format-string-01` (builder) | `format_literalize` | V0/V1/V4 | `not_run` |
+| `heap-buffer-overflow` | CWE-122 | `heap-overflow-01` (builder) | `length_guard` | V0/V1/V4 | CI guest, V2/V3 pass |
+| `null-pointer-dereference` | CWE-476 | `null-deref-01` (builder, rev 2) | `null_guard` | V0/V1/V4 | CI guest, V2/V3 pass |
+| `use-after-free` | CWE-416 | `use-after-free-01` (builder, rev 2) | `bypass_call` | V0/V1/V4 | CI guest, V2/V3 pass |
+| `uncontrolled-format-string` | CWE-134 | `format-string-01` (builder) | `format_literalize` | V0/V1/V4 | CI guest, V2/V3 pass |
 
 `fixtures/registry.json` is the machine-readable version of this table and adds
-the evidence status (`signed_g1_g4` or `static_only`). A fixture may not claim
-`verified` from a static pass.
+the evidence status (`signed_g1_g4`, `guest_verified` or `static_only`). A
+fixture may not claim `verified` from a static pass.
+
+The first dynamic run (2026-12-11) returned `rejected` for CWE-476/416 and
+exposed a defect in the two fixture originals (issue #104: an unconditional
+`[arg+31]` read; null-deref also used its stack buffer without allocating it).
+Fixture revision 2 fixes the originals without touching the contracts, corpus or
+primitives; the re-run returns `verified_against_stated_criteria` for all four
+classes. The rejected run and the corrected run are both recorded in
+`docs/plan/evidence/G5-RECORD.md` sections 0.1/0.2.
 
 ### The four primitives
 
@@ -107,11 +115,13 @@ builder plus the listing, not `gcc`.
 | Analysis | the defect site exists at the stated address with the stated bytes | that the class was inferred by the model |
 | Repair | the candidate differs from the original only in the recorded edits | that the candidate is correct |
 | Verification | V0/V1/V4 pass or fail on matching hashes | `verified_against_stated_criteria` without guest observations |
-| Dynamic | `not_run` on this host | never rendered as success |
+| Dynamic | V2/V3 on a disposable CI guest (`ubuntu-latest`), bound by hash | a whole-program correctness or security claim |
 
-A verdict for a `static_only` fixture is expected to be `unverified`, with
-`V2`/`V3` = `not_run` and the static certificate passing. That is the correct
-result, not a failure to hide.
+Offline on the analysis host a `static_only` or `guest_verified` fixture is
+expected to be reported as `unverified`, with `V2`/`V3` = `not_run` and the
+static certificate passing. That is the correct host result, not a failure to
+hide; only the guest run in `guest-evidence` can pass V2/V3, and its verdict is
+recorded in `docs/plan/evidence/G5-RECORD.md`.
 
 ## 7. Work breakdown
 
