@@ -20,6 +20,10 @@
 | [`plan/13-generality-positioning.md`](plan/13-generality-positioning.md) | class-by-class generality scope and ladder |
 | [`plan/14-coverage-matrix.md`](plan/14-coverage-matrix.md) | honest coverage matrix for the acceptance images |
 | [`plan/15-differentiators-evidence.md`](plan/15-differentiators-evidence.md) | differentiator → evidence → caveat map |
+| [`plan/16-requirement-evidence-chain.md`](plan/16-requirement-evidence-chain.md) | requirement → experiment → implementation → evidence chain |
+| [`verification/formal-guard.md`](verification/formal-guard.md) | bounded SMT formal guard argument (scope and limits) |
+| [`evaluation/2026-12-14-evaluation.md`](evaluation/2026-12-14-evaluation.md) | acceptance evaluation report |
+| [`evaluation/suite-2026-12-12.md`](evaluation/suite-2026-12-12.md) | machine-generated suite snapshot |
 | [`interfaces/multiclass-v2.md`](interfaces/multiclass-v2.md) | class ids, V2 documents and CLI contracts |
 | [`adr/0005-multi-class-repair.md`](adr/0005-multi-class-repair.md) | why class identity is data and how fixtures are built |
 | [`MIGRATION.md`](MIGRATION.md) | what to import from the v1.2.2 archive and what not |

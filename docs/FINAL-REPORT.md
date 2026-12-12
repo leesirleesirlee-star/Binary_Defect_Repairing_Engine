@@ -67,7 +67,7 @@ revision-2 fix (issue #104) is recorded with both runs in G5-RECORD sections
 0.1/0.2. The over-read fixture's guest evidence (original oracle
 `all_cases_match`, candidate V0–V4 pass) is in `G5-OVER-READ.md`.
 
-Test count: **794** non-guest tests pass (2 skipped, 123 subtests) per G5-RECORD.
+Test count: **804** non-guest tests pass (2 skipped, 123 subtests) per G5-RECORD.
 
 ## 0.2 Live model-authored guard (2026-12-12)
 
@@ -107,7 +107,11 @@ Three additions on 2026-12-12:
    `verified_against_stated_criteria` with V0–V5 pass
    (`G5-LIVE-OVER-READ.md`, `live-over-read-2026-12-12/`). The four
    differentiator claims and their evidence/caveats are mapped in
-   `docs/plan/15-differentiators-evidence.md`.
+   `docs/plan/15-differentiators-evidence.md`; the full requirement→evidence
+   chain is `docs/plan/16-requirement-evidence-chain.md`, the acceptance
+   evaluation is `docs/evaluation/2026-12-14-evaluation.md`, and the bounded SMT
+   guard certificates (6/6 proved, scope-limited) are
+   `docs/verification/formal-guard.md`.
 2. **Crash localisation (#100)** maps guest stack return addresses to the
    `E8 rel32` call site and resolves the PLT target: exact on 4 fixtures
    (`null-deref`, `heap-overflow`, `format-string`, `over-read`), and the
@@ -289,7 +293,7 @@ depends on the frozen inputs and the verifier, not on one machine.
   `EvidenceBundleV1`, validated against the schema in `tests/runner/`.
 - **Platform portability**: two POSIX-only tests are skipped on Windows (file
   mode bits, symlink privilege); they still assert on the Ubuntu CI runner.
-- **Tests**: 794 non-guest tests pass (2 skipped, 123 subtests; the second skip is
+- **Tests**: 804 non-guest tests pass (2 skipped, 123 subtests; the second skip is
   the Lima-guest integration test that needs the VM). See
   `docs/plan/evidence/G5-RECORD.md` section 4.
 

@@ -38,6 +38,10 @@ separation is the point of the redesign.
 > [`docs/plan/evidence/G5-OVER-READ.md`](docs/plan/evidence/G5-OVER-READ.md).
 > Coverage boundaries — which CWE families this engine can and cannot honestly
 > repair — are in [`docs/plan/14-coverage-matrix.md`](docs/plan/14-coverage-matrix.md).
+> The requirement→evidence logic chain and the acceptance evaluation are in
+> [`docs/plan/16-requirement-evidence-chain.md`](docs/plan/16-requirement-evidence-chain.md)
+> and [`docs/evaluation/2026-12-14-evaluation.md`](docs/evaluation/2026-12-14-evaluation.md);
+> the bounded SMT guard scheme is [`docs/verification/formal-guard.md`](docs/verification/formal-guard.md).
 > The signed single-class chain below is unchanged.
 
 > **Status (2026-11-24):** **G0-G4 are signed**; tags `g0-bootstrap`, `fixture-v1`,

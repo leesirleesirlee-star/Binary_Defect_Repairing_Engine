@@ -6,6 +6,10 @@ jsonschema>=4.21,<5
 pyelftools>=0.33,<1
 capstone>=5.0,<6
 
+# Bounded formal-guard argument (pipeline/verify/formal_guard.py). 5.5 provides
+# wheels for macOS arm64 and Linux x86_64; the module is lazy-imported by tests.
+z3-solver>=5.5,<6
+
 # S3 conversation-console API/SSE runtime and test client.
 fastapi>=0.115,<1
 uvicorn>=0.30,<1

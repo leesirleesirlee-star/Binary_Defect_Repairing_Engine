@@ -26,7 +26,13 @@ model-authored guard → guest verdict) is recorded in
 the sixth class (CWE-125 over-read) is guest-verified in
 [`docs/plan/evidence/G5-OVER-READ.md`](docs/plan/evidence/G5-OVER-READ.md);
 coverage boundaries are in
-[`docs/plan/14-coverage-matrix.md`](docs/plan/14-coverage-matrix.md). Evidence:
+[`docs/plan/14-coverage-matrix.md`](docs/plan/14-coverage-matrix.md). The
+requirement→evidence chain is
+[`docs/plan/16-requirement-evidence-chain.md`](docs/plan/16-requirement-evidence-chain.md),
+the acceptance evaluation is
+[`docs/evaluation/2026-12-14-evaluation.md`](docs/evaluation/2026-12-14-evaluation.md),
+and the bounded SMT guard scheme is
+[`docs/verification/formal-guard.md`](docs/verification/formal-guard.md). Evidence:
 [`docs/plan/evidence/G5-RECORD.md`](docs/plan/evidence/G5-RECORD.md). Read
 [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md) and
 [`docs/interfaces/multiclass-v2.md`](docs/interfaces/multiclass-v2.md) before
@@ -158,7 +164,7 @@ All five seats have delivered; gates G0–G5 are signed. The current state:
 | `app/` | FastAPI conversation console |
 | `schemas/`, `prompts/` | versioned contracts and prompts (v1–v3) |
 | `.github/` | PR/issue templates, `ci.yml` and the `guest-evidence` workflow |
-| `tests/` | 794 non-guest tests pass; `guest` tests run only in the disposable guest |
+| `tests/` | 804 non-guest tests pass; `guest` tests run only in the disposable guest |
 
 Current status and evidence: `AGENTS.md`, `docs/plan/evidence/G5-RECORD.md`,
 `docs/FINAL-REPORT.md`.
