@@ -1,0 +1,29 @@
+{
+  "fixture_id": "a-line-stack-c32-v08",
+  "defect_class": "stack-buffer-overflow",
+  "cwe": "CWE-121",
+  "title": "capacity-byte stack buffer copied with an unbounded strcpy (A-line variant 8)",
+  "built_at": "2026-12-12T00:00:00Z",
+  "base_fixture": "stack-overflow-01",
+  "function": "handle",
+  "code_vaddr": "0x401600",
+  "reserved_range": {
+    "start": "0x401e00",
+    "end": "0x402000"
+  },
+  "defect_site_symbol": "strcpy@plt",
+  "parameters": {
+    "capacity_bytes": 32,
+    "capacity_includes_terminator": true,
+    "max_valid_input_bytes": 31,
+    "invalid_threshold_bytes": 32
+  },
+  "repair": {
+    "primitives": [
+      "length_guard"
+    ],
+    "default_primitive": "length_guard",
+    "static_certificate": "length_guard",
+    "error_message": "ERROR: input exceeds destination capacity\n"
+  }
+}

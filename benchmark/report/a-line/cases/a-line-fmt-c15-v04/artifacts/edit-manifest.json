@@ -1,0 +1,100 @@
+{
+  "cave": {
+    "code_size": 17,
+    "data_size": 3,
+    "data_vaddr": "0x401d11",
+    "file_offset": "0x1d00",
+    "fill": "00",
+    "reserved_end": "0x402000",
+    "segment_flags": "R-X",
+    "segment_index": 3,
+    "total_size": 20,
+    "vaddr": "0x401d00"
+  },
+  "contract": {
+    "sha256": "fe449dde7f4dd03f1900bdbbb241dcc8a8ba3aa675818c901269c493aaa478d1"
+  },
+  "created_at": "2026-12-12T00:00:00Z",
+  "defect_class": "uncontrolled-format-string",
+  "dry_run": false,
+  "edits": [
+    {
+      "file_offset": "0x1417",
+      "name": "patch_site",
+      "original_bytes": "e864fcffff",
+      "patch_bytes": "e8e4080000",
+      "purpose": "format_literalize: redirect the defect call to the stub at 0x401d00",
+      "size": 5,
+      "vaddr": "0x401417"
+    },
+    {
+      "file_offset": "0x1d00",
+      "name": "stub_code",
+      "original_bytes": "0000000000000000000000000000000000000000",
+      "patch_bytes": "4889f2488d350700000031c0e96ff3ffff257300",
+      "purpose": "write the audited format_literalize stub into the reserved range",
+      "size": 20,
+      "vaddr": "0x401d00"
+    }
+  ],
+  "fixture_id": "a-line-fmt-c15-v04",
+  "invariants": {
+    "entry_unchanged": true,
+    "no_new_segment": true,
+    "no_wx": true,
+    "reserved_range_respected": true,
+    "rx_unchanged_outside_edits": true
+  },
+  "limits": {
+    "code_bytes": 17,
+    "data_bytes": 3
+  },
+  "manifest_sha256": "a09fcd7fe1c6fc6ec3ace794e31b9b277ecc70d8f975f5c23d4fa1d71cbc6fd6",
+  "original": {
+    "class": "ELF64",
+    "entry": "0x401090",
+    "machine": "EM_X86_64",
+    "path": "/Users/huageorge/Desktop/AI\u9a71\u52a8\u7684\u4e8c\u8fdb\u5236\u6f0f\u6d1e\u81ea\u52a8\u4fee\u590d\u4e0e\u6b63\u786e\u6027\u9a8c\u8bc1/Bench_2026-12-12/benchmark/report/a-line/_work/a-line-fmt-c15-v04/fixture/vuln.elf",
+    "sha256": "fb75489c691fcc74510890c3ba13e0946703c66de5fad09caaa39501a1424f37",
+    "size": 16016,
+    "type": "ET_EXEC"
+  },
+  "patch_site": {
+    "file_offset": "0x1417",
+    "original_bytes": "e864fcffff",
+    "patch_bytes": "e8e4080000",
+    "purpose": "format_literalize: redirect the defect call to the stub",
+    "segment_flags": "R-X",
+    "segment_index": 3,
+    "size": 5,
+    "target": "fprintf@plt",
+    "target_vaddr": "0x401080",
+    "vaddr": "0x401417"
+  },
+  "plan_id": "demo-a-line-fmt-c15-v04",
+  "preview": {
+    "candidate_sha256_if_applied": "ca713813179573a59f78412313923de289f70ec2851f1d978ca86b0168595889",
+    "candidate_written": true
+  },
+  "primitive": "format_literalize",
+  "reversibility": {
+    "reapply_matches": true
+  },
+  "schema_version": 2,
+  "stub": {
+    "blob": "4889f2488d350700000031c0e96ff3ffff257300",
+    "blob_sha256": "840373da63f327f7fd7e35340bbf9e58e965d43228256317f3eaf592e8a2ae7c",
+    "code_size": 17,
+    "data_size": 3,
+    "data_vaddr": "0x401d11",
+    "entry_vaddr": "0x401d00",
+    "labels": {
+      "literal": "0x401d11"
+    }
+  },
+  "verdict": null,
+  "verdict_note": "M5 does not write or infer verdicts; M3 owns verification.",
+  "warnings": [
+    "Candidate not executed on this host: dynamic evidence is not_run and the verdict stays null."
+  ]
+}

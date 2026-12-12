@@ -1,0 +1,159 @@
+{
+  "cases": [],
+  "corpus_errors": [
+    {
+      "case_id": "over-read-01",
+      "dir": "../../../fixtures/over-read-01",
+      "error": "sha256 mismatch for vuln.elf: 5e1429b2fbb894e458802a929a78857006ffc35cb3c1891149d35bb72e5edf1a != 0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "disagreements": {
+    "not_verified_but_ground_truth_conforms": [],
+    "verified_but_ground_truth_rejects": []
+  },
+  "limitations": [
+    "Scope: the controlled A-line corpus only. No conclusion about B-line (Juliet / real CVE) or real-world binaries follows from these numbers.",
+    "Repair candidates are deterministic offline templates (FixPlanV2 / human-authored FixPlanV3 guard), not LLM output: provider_calls = 0, tokens = 0. A live-LLM path is not part of protocol v1.",
+    "verified_against_stated_criteria is scoped to each fixture's frozen contract and case set; it is not a proof of whole-program correctness or security.",
+    "V4 is a static per-primitive certificate over declared stub bytes; a static pass alone is never a dynamic repair proof.",
+    "unsupported cases are single-listed and are never counted as failures; they do remain in the strict repair-rate denominator.",
+    "precision is measurable only where the frozen case expectations validate the original; otherwise it is reported as null, never estimated.",
+    "Guest observations are environment-bound (started_at, duration_ms); only behavioral fields enter the verdict, so verdict_sha256 is reproducible while measured durations are not.",
+    "No ELF is executed on the macOS host; execution happens only inside the Lima guest."
+  ],
+  "metrics": {
+    "cost": {
+      "cost_per_case": null,
+      "guest_exec_seconds_mean_per_case": null,
+      "guest_exec_seconds_total": 0,
+      "mean_over": "eligible cases",
+      "per_case": "tokens + guest_exec_seconds + round_trips",
+      "provider_calls": 0,
+      "round_trips_mean_per_case": null,
+      "round_trips_total": 0,
+      "tokens_total": 0,
+      "verification_calls_total": 0
+    },
+    "eligible": 0,
+    "outcomes": {
+      "error": 0,
+      "rejected": 0,
+      "unsupported": 0,
+      "unverified": 0,
+      "verified": 0
+    },
+    "precision": {
+      "definition": "verified AND ground_truth_conforms / verified AND ground_truth_measurable",
+      "denominator": 0,
+      "measurable": false,
+      "numerator": 0,
+      "reason": "no_ground_truth",
+      "value": null
+    },
+    "rejected_classification": {
+      "cases": 0,
+      "certificate": 0,
+      "compile": 0
+    },
+    "repair_rate": {
+      "definition": "verified / total (unsupported and error stay in the denominator)",
+      "denominator": 0,
+      "numerator": 0,
+      "value": null
+    },
+    "repair_rate_supported": {
+      "definition": "verified / (total - unsupported - error); diagnostic only",
+      "denominator": 0,
+      "numerator": 0,
+      "value": null
+    },
+    "total": 0,
+    "unsupported_rate": {
+      "definition": "unsupported / total; single-listed, never a failure",
+      "denominator": 0,
+      "numerator": 0,
+      "value": null
+    },
+    "verdict_distribution": {
+      "error": 0,
+      "no_verdict": 0,
+      "rejected": 0,
+      "unsupported": 0,
+      "unverified": 0,
+      "verified_against_stated_criteria": 0
+    }
+  },
+  "protocol": {
+    "manifest_schema": "benchmark/protocol/corpus-manifest.schema.json",
+    "manifest_schema_sha256": "60b6edfb7cec1d01ca54e26a6129549d4cbd903391b2975e1e827588ace92829",
+    "metrics_doc": "benchmark/protocol/metrics.md",
+    "metrics_doc_sha256": "cb5f3b2f8b51ff5f584b1d18855dea168471dcb5a01d1e0b786c96b1b149ba5c",
+    "version": 1
+  },
+  "rejected_classification": {
+    "cases": 0,
+    "certificate": 0,
+    "compile": 0
+  },
+  "run": {
+    "as_of": "2026-12-12T00:00:00Z",
+    "corpus": {
+      "cases_declared": 2,
+      "corpus_name": "fixtures-smoke",
+      "generated_at": "2026-12-12T00:00:00Z",
+      "generator": {
+        "name": "bench-harness smoke manifest",
+        "note": "Ad-hoc manifest-mode self-test for scripts/benchmark_sweep.py; the case dirs point at the repository fixtures, they are NOT new A-line cases.",
+        "version": "1"
+      },
+      "manifest": "benchmark/protocol/smoke-corpus/.tampered-manifest.tmp.json",
+      "manifest_sha256": "02a67c42ccf58ae133b732e929470760dde4ae967ade4d2873b95c057ead4c47",
+      "mode": "manifest",
+      "root": "benchmark/protocol/smoke-corpus"
+    },
+    "filters": {
+      "cases": "over-read-01",
+      "limit": null
+    },
+    "git_commit": "e4292b1d961ae954a57cbdc8eebb5fb7efa45fe5",
+    "guest": {
+      "info": {
+        "kernel": "6.8.0-149-generic",
+        "limactl": "limactl",
+        "machine": "aarch64",
+        "python": "3.12.3",
+        "run_cases_readable": true,
+        "uname_s": "Linux",
+        "vm": "binaryrepair"
+      },
+      "limactl": "limactl",
+      "per_case_timeout_s": 10.0,
+      "required": true,
+      "vm": "binaryrepair"
+    },
+    "harness": {
+      "path": "scripts/benchmark_sweep.py",
+      "python": "3.11.8",
+      "sha256": "fd4da9ab0c351e622ebfbd248e73803bb469680a7c7fa8ca54e0c47d7e499121"
+    },
+    "host_wall_seconds": 0.205,
+    "offline_template": {
+      "plan_sources": [
+        "deterministic-template",
+        "human-authored-template"
+      ],
+      "provider_calls": 0,
+      "tokens": 0
+    },
+    "requested_cases": 1
+  },
+  "schema_version": 1,
+  "verdict_distribution": {
+    "error": 0,
+    "no_verdict": 0,
+    "rejected": 0,
+    "unsupported": 0,
+    "unverified": 0,
+    "verified_against_stated_criteria": 0
+  }
+}

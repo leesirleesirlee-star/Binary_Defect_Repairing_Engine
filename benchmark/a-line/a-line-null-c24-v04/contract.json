@@ -1,0 +1,49 @@
+{
+  "schema_version": 2,
+  "fixture_id": "a-line-null-c24-v04",
+  "defect_class": "null-pointer-dereference",
+  "cwe": "CWE-476",
+  "target_function": "handle",
+  "stated_criteria": {
+    "parameters": {
+      "capacity_bytes": 24,
+      "capacity_includes_terminator": true,
+      "max_valid_input_bytes": 23,
+      "invalid_threshold_bytes": 24
+    },
+    "valid_domain": "printable ASCII, length 0..23, no NUL",
+    "valid_behavior": "write the input followed by a single LF to stdout; exit 0",
+    "forbidden_behavior": "pass a NULL destination to the copy, or dereference NULL",
+    "invalid_response": "write exactly the bytes of invalid_stderr to fd 2; exit 1; write nothing to stdout; do not crash",
+    "invalid_stderr": "ERROR: null destination pointer\n"
+  },
+  "allowed_edits": {
+    "primitives": [
+      "null_guard"
+    ],
+    "redirect": "one 5-byte relative call at the strcpy call site",
+    "added_code": "at most 256 bytes in the reserved R-X range",
+    "added_data": "at most 64 bytes in the same reserved R-X range",
+    "forbidden": [
+      "new segment",
+      "new dynamic import or PLT/GOT entry",
+      "text relocation",
+      "W+X permission",
+      "change to the entry point",
+      "change to the valid-path output"
+    ]
+  },
+  "environment_assumptions": [
+    "Linux x86-64, non-PIE",
+    "glibc with strcpy/puts PLT stubs",
+    "no CET shadow-stack enforcement",
+    "guest runs with no network and no credentials"
+  ],
+  "binary_sha256": "5582741b827a2461bbc56c9f149792410ea95cb18d0a6e25d262ac7f1ee6c0d5",
+  "criteria_source": "human_frozen",
+  "diagnostic_hypothesis": {
+    "statement": "handle selects a NULL destination for inputs of 24 bytes or more and passes it to strcpy, so the copy dereferences NULL",
+    "status": "to_be_confirmed_by_analysis",
+    "note": "A hypothesis, not an acceptance criterion."
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "binary": {
+    "path": "/tmp/bp-sweep/a-line-null-c24-v04/candidate.elf",
+    "sha256": "33b036796a3114ad2de8e8d6ab9861c45f3225248431dcfea9c6a2c6b6cd0e11"
+  },
+  "environment": {
+    "uname": "Linux lima-binaryrepair 6.8.0-149-generic #149-Ubuntu SMP PREEMPT_DYNAMIC Fri Oct 23 13:37:55 UTC 2026 aarch64 aarch64",
+    "kernel": "6.8.0-149-generic",
+    "libc": "glibc 2.39"
+  },
+  "started_at": "2026-12-12T14:26:01Z",
+  "cases": [
+    {
+      "id": "valid-0",
+      "argv_sha256": "055539df4a0b804c58caf46c0cd2941af10d64c1395ddd8e50b5f55d945841e6",
+      "exit_code": 0,
+      "signal": null,
+      "stdout_b64": "Cg==",
+      "stderr_b64": "",
+      "duration_ms": 20,
+      "timed_out": false
+    },
+    {
+      "id": "valid-1",
+      "argv_sha256": "d2a4b37cac0a57e42b1fe002a68c2449a7e41646eec1a92a0f0acd39fae589ce",
+      "exit_code": 0,
+      "signal": null,
+      "stdout_b64": "QQo=",
+      "stderr_b64": "",
+      "duration_ms": 21,
+      "timed_out": false
+    },
+    {
+      "id": "valid-2",
+      "argv_sha256": "c7a0f7154e64cd96c617f251dc12c4396b7234c2856ccf4860ab7af537dfcdd9",
+      "exit_code": 0,
+      "signal": null,
+      "stdout_b64": "aGVsbG8K",
+      "stderr_b64": "",
+      "duration_ms": 19,
+      "timed_out": false
+    },
+    {
+      "id": "valid-3",
+      "argv_sha256": "2b3c2f3a40475e28063e14df7022c84a2afa5c57e6501c1ec7776a2fdc469045",
+      "exit_code": 0,
+      "signal": null,
+      "stdout_b64": "YS1iX2MuOQo=",
+      "stderr_b64": "",
+      "duration_ms": 20,
+      "timed_out": false
+    },
+    {
+      "id": "valid-4",
+      "argv_sha256": "47c6303bc3b6f53c097de8f38fe74dc01412c5af4b83833af5734eaae949102a",
+      "exit_code": 0,
+      "signal": null,
+      "stdout_b64": "QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUEK",
+      "stderr_b64": "",
+      "duration_ms": 19,
+      "timed_out": false
+    },
+    {
+      "id": "invalid-24",
+      "argv_sha256": "6f156c1f61f4a923ed131f30ee3a01f918f14ad0280b97618009d116f432bbab",
+      "exit_code": 1,
+      "signal": null,
+      "stdout_b64": "",
+      "stderr_b64": "RVJST1I6IG51bGwgZGVzdGluYXRpb24gcG9pbnRlcgo=",
+      "duration_ms": 17,
+      "timed_out": false
+    },
+    {
+      "id": "invalid-48",
+      "argv_sha256": "1f547b89a3eca6f82abc65de2900f9c50e15b7166ba14511242ad812ab898ce3",
+      "exit_code": 1,
+      "signal": null,
+      "stdout_b64": "",
+      "stderr_b64": "RVJST1I6IG51bGwgZGVzdGluYXRpb24gcG9pbnRlcgo=",
+      "duration_ms": 16,
+      "timed_out": false
+    }
+  ]
+}

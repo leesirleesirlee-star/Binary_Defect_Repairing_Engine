@@ -1,0 +1,71 @@
+{
+  "cave": null,
+  "contract": {
+    "sha256": "45f39df1d52af4ed96432f07eddddee0ab1bd8a4d265d33edd41172e9202a7dc"
+  },
+  "created_at": "2026-12-12T00:00:00Z",
+  "defect_class": "use-after-free",
+  "dry_run": false,
+  "edits": [
+    {
+      "file_offset": "0x1646",
+      "name": "patch_site",
+      "original_bytes": "e82a000000",
+      "patch_bytes": "9090909090",
+      "purpose": "bypass_call: replace the release call with five NOPs",
+      "size": 5,
+      "vaddr": "0x401646"
+    }
+  ],
+  "fixture_id": "a-line-uaf-c128-v03",
+  "invariants": {
+    "entry_unchanged": true,
+    "no_new_segment": true,
+    "no_wx": true,
+    "reserved_range_respected": true,
+    "rx_unchanged_outside_edits": true
+  },
+  "limits": {
+    "code_bytes": 0,
+    "data_bytes": 0
+  },
+  "manifest_sha256": "30b56c4625dc4f7730503204dce9f9946d4cee6e53a44f8a7604501d6066c2ab",
+  "original": {
+    "class": "ELF64",
+    "entry": "0x401090",
+    "machine": "EM_X86_64",
+    "path": "/Users/huageorge/Desktop/AI\u9a71\u52a8\u7684\u4e8c\u8fdb\u5236\u6f0f\u6d1e\u81ea\u52a8\u4fee\u590d\u4e0e\u6b63\u786e\u6027\u9a8c\u8bc1/Bench_2026-12-12/benchmark/report/a-line/_work/a-line-uaf-c128-v03/fixture/vuln.elf",
+    "sha256": "593f0cf81c77da1e3d1ded1b3f9cb856b62d045d639ab0365a1072bfd3b87389",
+    "size": 16016,
+    "type": "ET_EXEC"
+  },
+  "patch_site": {
+    "file_offset": "0x1646",
+    "original_bytes": "e82a000000",
+    "patch_bytes": "9090909090",
+    "purpose": "bypass_call: replace the release call with five NOPs",
+    "segment_flags": "R-X",
+    "segment_index": 3,
+    "size": 5,
+    "target": "release",
+    "target_vaddr": "0x401675",
+    "vaddr": "0x401646"
+  },
+  "plan_id": "demo-a-line-uaf-c128-v03",
+  "preview": {
+    "candidate_sha256_if_applied": "fcc86dfd200c1ca57e133a1ffd069ead9e4afacf9030c7a24e0b10fb1ee5d670",
+    "candidate_written": true
+  },
+  "primitive": "bypass_call",
+  "reversibility": {
+    "reapply_matches": true
+  },
+  "schema_version": 2,
+  "stub": null,
+  "verdict": null,
+  "verdict_note": "M5 does not write or infer verdicts; M3 owns verification.",
+  "warnings": [
+    "Candidate not executed on this host: dynamic evidence is not_run and the verdict stays null.",
+    "bypass_call suppresses the release call; the mapping is leaked until process exit. This is a recorded limitation, not a correctness claim."
+  ]
+}

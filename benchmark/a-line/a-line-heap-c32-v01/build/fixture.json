@@ -1,0 +1,31 @@
+{
+  "fixture_id": "a-line-heap-c32-v01",
+  "defect_class": "heap-buffer-overflow",
+  "cwe": "CWE-122",
+  "title": "capacity-byte heap buffer at a guard-page boundary copied with an unbounded strcpy (A-line variant 1)",
+  "built_at": "2026-12-12T00:00:00Z",
+  "base_fixture": "stack-overflow-01",
+  "function": "handle",
+  "code_vaddr": "0x401300",
+  "reserved_range": {
+    "start": "0x401a00",
+    "end": "0x402000"
+  },
+  "defect_site_symbol": "strcpy@plt",
+  "parameters": {
+    "capacity_bytes": 32,
+    "capacity_includes_terminator": true,
+    "max_valid_input_bytes": 31,
+    "invalid_threshold_bytes": 32,
+    "allocation_bytes": 4096,
+    "guard_page": true
+  },
+  "repair": {
+    "primitives": [
+      "length_guard"
+    ],
+    "default_primitive": "length_guard",
+    "static_certificate": "length_guard",
+    "error_message": "ERROR: heap copy exceeds destination capacity\n"
+  }
+}

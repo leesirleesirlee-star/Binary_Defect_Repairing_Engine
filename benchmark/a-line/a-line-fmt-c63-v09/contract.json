@@ -1,0 +1,48 @@
+{
+  "schema_version": 2,
+  "fixture_id": "a-line-fmt-c63-v09",
+  "defect_class": "uncontrolled-format-string",
+  "cwe": "CWE-134",
+  "target_function": "handle",
+  "stated_criteria": {
+    "parameters": {
+      "max_valid_input_bytes": 63,
+      "forbidden_byte": 37,
+      "bogus_variadic_argument": 1
+    },
+    "valid_domain": "printable ASCII, length 0..63, containing no '%' byte",
+    "valid_behavior": "write the input unchanged to stderr; exit 0; write nothing to stdout",
+    "forbidden_behavior": "interpret any byte of the input as a conversion directive",
+    "invalid_response": "write the input unchanged to stderr; exit 0; write nothing to stdout; do not crash",
+    "invalid_stderr": ""
+  },
+  "allowed_edits": {
+    "primitives": [
+      "format_literalize"
+    ],
+    "redirect": "one 5-byte relative call at the fprintf call site",
+    "added_code": "at most 256 bytes in the reserved R-X range",
+    "added_data": "at most 64 bytes in the same reserved R-X range, including the literal format",
+    "forbidden": [
+      "new segment",
+      "new dynamic import or PLT/GOT entry",
+      "text relocation",
+      "W+X permission",
+      "change to the entry point",
+      "change to the valid-path output"
+    ]
+  },
+  "environment_assumptions": [
+    "Linux x86-64, non-PIE",
+    "glibc with fprintf PLT stub and a copy-relocated stderr",
+    "no CET shadow-stack enforcement",
+    "guest runs with no network and no credentials"
+  ],
+  "binary_sha256": "3e62140d4bc9169f00b867a9528bf232eb882194c638000c0411a0910e1cba79",
+  "criteria_source": "human_frozen",
+  "diagnostic_hypothesis": {
+    "statement": "handle passes argv[1] as the fprintf format string and supplies a bogus variadic argument, so a conversion directive in the input dereferences an attacker-influenced pointer",
+    "status": "to_be_confirmed_by_analysis",
+    "note": "A hypothesis, not an acceptance criterion."
+  }
+}
