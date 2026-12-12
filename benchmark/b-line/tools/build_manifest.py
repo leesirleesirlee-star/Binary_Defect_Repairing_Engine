@@ -57,8 +57,7 @@ BLINE_FIT = {
     "userland-elf": "direct-elf64-target",
     "library-elf": "direct-elf64-target (shared library)",
     "kernel": (
-        "kernel-target-only (PoC is ELF64 userspace but the "
-        "vulnerable artifact is not an ELF)"
+        "kernel-target-only (PoC is ELF64 userspace but the vulnerable artifact is not an ELF)"
     ),
     "android-kernel": "android-kernel-target-only",
 }
@@ -91,8 +90,11 @@ def engine_alignment(cwe_ids: list[str]) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", default=str(Path(__file__).resolve().parents[1]),
-                        help="benchmark/b-line directory")
+    parser.add_argument(
+        "--root",
+        default=str(Path(__file__).resolve().parents[1]),
+        help="benchmark/b-line directory",
+    )
     parser.add_argument("--out", default=None, help="manifest path (default <root>/manifest.json)")
     args = parser.parse_args(argv)
 
@@ -114,58 +116,62 @@ def main(argv: list[str] | None = None) -> int:
     juliet_cases = []
     for case in selection["cases"]:
         built = build_by_id.get(case["case_id"], {})
-        juliet_cases.append({
-            "case_id": case["case_id"],
-            "corpus": "juliet-1.3",
-            "engine_cwe": case["engine_cwe"],
-            "juliet_cwe": case["juliet_cwe"],
-            "defect_class": case["defect_class"],
-            "flow_variant": case["flow_variant"],
-            "status": "compiled" if built.get("status") == "PASS" else "todo",
-            "source": {
-                "path": "juliet/" + case["vendored_path"],
-                "juliet_rel": case["source_rel"],
-                "sha256": case["sha256"],
-                "bytes": case["bytes"],
-            },
-            "binary": {
-                "path": built.get("binary_rel", case["binary_rel"]),
-                "sha256": built.get("sha256"),
-                "bytes": built.get("bytes"),
-                "elf_class": built.get("elf", {}).get("class"),
-                "elf_type": built.get("elf", {}).get("type"),
-                "elf_machine": built.get("elf", {}).get("machine"),
-                "pie": built.get("elf", {}).get("pie"),
-                "debug_info": built.get("elf", {}).get("debug_info"),
-            },
-            "compile_evidence": {
-                "where": build["compile"]["where"],
-                "gcc": build["compile"]["gcc"],
-                "readelf_self_check": built.get("readelf_self_check"),
-                "deterministic_rebuild": built.get("deterministic_rebuild"),
-                "transfer_integrity": built.get("transfer_integrity"),
-            },
-        })
+        juliet_cases.append(
+            {
+                "case_id": case["case_id"],
+                "corpus": "juliet-1.3",
+                "engine_cwe": case["engine_cwe"],
+                "juliet_cwe": case["juliet_cwe"],
+                "defect_class": case["defect_class"],
+                "flow_variant": case["flow_variant"],
+                "status": "compiled" if built.get("status") == "PASS" else "todo",
+                "source": {
+                    "path": "juliet/" + case["vendored_path"],
+                    "juliet_rel": case["source_rel"],
+                    "sha256": case["sha256"],
+                    "bytes": case["bytes"],
+                },
+                "binary": {
+                    "path": built.get("binary_rel", case["binary_rel"]),
+                    "sha256": built.get("sha256"),
+                    "bytes": built.get("bytes"),
+                    "elf_class": built.get("elf", {}).get("class"),
+                    "elf_type": built.get("elf", {}).get("type"),
+                    "elf_machine": built.get("elf", {}).get("machine"),
+                    "pie": built.get("elf", {}).get("pie"),
+                    "debug_info": built.get("elf", {}).get("debug_info"),
+                },
+                "compile_evidence": {
+                    "where": build["compile"]["where"],
+                    "gcc": build["compile"]["gcc"],
+                    "readelf_self_check": built.get("readelf_self_check"),
+                    "deterministic_rebuild": built.get("deterministic_rebuild"),
+                    "transfer_integrity": built.get("transfer_integrity"),
+                },
+            }
+        )
 
     # Full-suite expansion rows: everything in the supported Juliet classes that
     # the preparation pass did not vendor/compile yet.
     juliet_todo = []
     for engine_cwe, total in sorted(selection.get("full_suite_c_file_counts", {}).items()):
         selected = selection["cwe_summary"].get(engine_cwe, 0)
-        juliet_todo.append({
-            "corpus": "juliet-1.3",
-            "engine_cwe": engine_cwe,
-            "defect_class": ENGINE_CLASSES[engine_cwe],
-            "status": "todo",
-            "full_suite_c_files": total,
-            "selected_and_compiled": selected,
-            "remaining_candidates": total - selected,
-            "todo_reason": (
-                "preparation pass only; widen the curated list and re-run "
-                "compile_juliet.sh for the B-line full run after the "
-                "2026-12-14 acceptance"
-            ),
-        })
+        juliet_todo.append(
+            {
+                "corpus": "juliet-1.3",
+                "engine_cwe": engine_cwe,
+                "defect_class": ENGINE_CLASSES[engine_cwe],
+                "status": "todo",
+                "full_suite_c_files": total,
+                "selected_and_compiled": selected,
+                "remaining_candidates": total - selected,
+                "todo_reason": (
+                    "preparation pass only; widen the curated list and re-run "
+                    "compile_juliet.sh for the B-line full run after the "
+                    "2026-12-14 acceptance"
+                ),
+            }
+        )
 
     cve_candidates = []
     for entry in sorted(spec, key=lambda item: item["cve"]):
@@ -173,49 +179,57 @@ def main(argv: list[str] | None = None) -> int:
         poc_record = poc_by_cve.get(cve, {})
         nvd_record = nvd_by_cve.get(cve, {})
         cwe_ids = nvd_record.get("cwe_ids", [])
-        alignment = engine_alignment(cwe_ids) if cwe_ids else {
-            "direct": [], "related": [], "direct_supported": False,
-            "note": "NVD record unavailable in the committed snapshot",
-        }
+        alignment = (
+            engine_alignment(cwe_ids)
+            if cwe_ids
+            else {
+                "direct": [],
+                "related": [],
+                "direct_supported": False,
+                "note": "NVD record unavailable in the committed snapshot",
+            }
+        )
         fit = BLINE_FIT.get(entry["target_kind"], "unknown")
         if "aarch64" in entry["elf64"]:
             fit = "non-x86_64-poc"
-        cve_candidates.append({
-            "cve": cve,
-            "product": entry["product"],
-            "target_kind": entry["target_kind"],
-            "b_line_fit": fit,
-            "elf64": entry["elf64"],
-            "status": "todo",
-            "todo_reason": (
-                "PoC link recorded and verified; PoC acquisition, build and "
-                "contract authoring are deferred to the B-line full run after "
-                "the 2026-12-14 acceptance (preparation-only task #125)"
-            ),
-            "poc": {
-                "repo": entry["poc_repo"],
-                "url": poc_record.get("poc", {}).get("url"),
-                "language": entry["poc_language"],
-                "stars": poc_record.get("poc", {}).get("stars"),
-                "license": poc_record.get("poc", {}).get("license"),
-                "archived": poc_record.get("poc", {}).get("archived"),
-                "pushed_at": poc_record.get("poc", {}).get("pushed_at"),
-                "evidence": poc_record.get("poc", {}).get("evidence"),
-                "content_check": poc_record.get("poc", {}).get("content_check"),
-            },
-            "nvd": {
-                "url": nvd_record.get("nvd_url", "https://nvd.nist.gov/vuln/detail/" + cve),
-                "published": nvd_record.get("published"),
-                "cvss_base_score": nvd_record.get("cvss_base_score"),
-                "cvss_severity": nvd_record.get("cvss_severity"),
-                "cwe_ids": cwe_ids,
-                "description": nvd_record.get("description"),
-                "cpe_matches": nvd_record.get("cpe_matches", []),
-                "observed_on": nvd.get("observed_on") if nvd_record else None,
-            },
-            "engine_alignment": alignment,
-            "notes": entry["notes"],
-        })
+        cve_candidates.append(
+            {
+                "cve": cve,
+                "product": entry["product"],
+                "target_kind": entry["target_kind"],
+                "b_line_fit": fit,
+                "elf64": entry["elf64"],
+                "status": "todo",
+                "todo_reason": (
+                    "PoC link recorded and verified; PoC acquisition, build and "
+                    "contract authoring are deferred to the B-line full run after "
+                    "the 2026-12-14 acceptance (preparation-only task #125)"
+                ),
+                "poc": {
+                    "repo": entry["poc_repo"],
+                    "url": poc_record.get("poc", {}).get("url"),
+                    "language": entry["poc_language"],
+                    "stars": poc_record.get("poc", {}).get("stars"),
+                    "license": poc_record.get("poc", {}).get("license"),
+                    "archived": poc_record.get("poc", {}).get("archived"),
+                    "pushed_at": poc_record.get("poc", {}).get("pushed_at"),
+                    "evidence": poc_record.get("poc", {}).get("evidence"),
+                    "content_check": poc_record.get("poc", {}).get("content_check"),
+                },
+                "nvd": {
+                    "url": nvd_record.get("nvd_url", "https://nvd.nist.gov/vuln/detail/" + cve),
+                    "published": nvd_record.get("published"),
+                    "cvss_base_score": nvd_record.get("cvss_base_score"),
+                    "cvss_severity": nvd_record.get("cvss_severity"),
+                    "cwe_ids": cwe_ids,
+                    "description": nvd_record.get("description"),
+                    "cpe_matches": nvd_record.get("cpe_matches", []),
+                    "observed_on": nvd.get("observed_on") if nvd_record else None,
+                },
+                "engine_alignment": alignment,
+                "notes": entry["notes"],
+            }
+        )
 
     direct = [item for item in cve_candidates if item["engine_alignment"]["direct_supported"]]
     userland = [item for item in cve_candidates if item["b_line_fit"].startswith("direct-elf64")]

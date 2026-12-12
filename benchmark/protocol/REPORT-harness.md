@@ -105,7 +105,7 @@ denominator, exactly as the frozen protocol says.
 $ python scripts/benchmark_sweep.py --corpus benchmark/a-line \
       --out benchmark/protocol/smoke/a-line-sample \
       --cases a-line-stack-c16-v00,a-line-overread-c16-v00
-{"cases": 2, "corpus_errors": 0, "metrics": {"cost_per_case": 4.462,
+{"cases": 2, "corpus_errors": 0, "metrics": {"cost_per_case": 3.474,
  "precision": 1.0, "repair_rate": 1.0, "unsupported_rate": 0.0},
  "mode": "manifest", "status": "ok", ...}
 ```
@@ -120,14 +120,23 @@ binding, per-case A-line directories) and drives both the FixPlanV2 primitive
 route and the human-authored FixPlanV3 guard route. The full 60-case sweep is
 #126's job; this task deliberately did not wait for it.
 
+Evidence was refreshed after the #124 corpus froze: the final corpus manifest is
+`benchmark/a-line/manifest.json` sha256
+`711ff1fafde9236ae11094d1d8a6b2ec25f34c7e541b29831244ab500fb39f92` (plus
+`benchmark/a-line/registry.json` sha256
+`546f9778ea40b51bd67372754c7d007e7913f7144730e776eac0cd5a54468cdd`, matching
+`manifest.registry.sha256`). For the two sampled cases the frozen input files,
+`candidate_sha256` and `verdict_sha256` are byte-identical across the corpus
+update; only the manifest binding hash and measured durations changed.
+
 ### C2. Determinism of verdicts across two independent guest executions
 
 ```
 a-line-overread-c16-v00 verdict_sha256 equal: True | candidate_sha256 equal: True
 a-line-stack-c16-v00   verdict_sha256 equal: True | candidate_sha256 equal: True
 DETERMINISTIC: True
-guest_seconds run1: [3.57, 3.354]
-guest_seconds run2: [3.539, 3.61]
+guest_seconds run1: [2.445, 2.503]
+guest_seconds run2: [2.445, 2.501]
 ```
 
 Same frozen inputs -> identical candidate bytes and identical `verdict_sha256`;
@@ -185,7 +194,7 @@ when no eligible case remains. No silent scoring.
 |---|---|---|---|---|---|---|---|---|---|---|
 | manifest fixtures | 2 | 2 | 0 | 0 | 0 | 0 | 1.0 | 0.0 | 1.0 (2/2) | 4.455 |
 | registry fixtures | 6 | 5 | 1 | 0 | 0 | 0 | 0.833333 | 0.166667 | 1.0 (5/5) | 3.911 |
-| real A-line sample | 2 | 2 | 0 | 0 | 0 | 0 | 1.0 | 0.0 | 1.0 (2/2) | 4.462 |
+| real A-line sample | 2 | 2 | 0 | 0 | 0 | 0 | 1.0 | 0.0 | 1.0 (2/2) | 3.474 |
 | static-only (1 case) | 1 | 0 | 0 | 0 | 1 | 0 | 0.0 | 0.0 | null (no_guest_observations) | 1.0 |
 
 Cost per case here is dominated by the guest measuring a crashing original under
@@ -203,7 +212,13 @@ other guest work); it is a measurement, not an estimate.
    timing remains fully recorded per case in the observations.
 2. **A-line corpus timing**: the real A-line manifest (60 cases, 6 classes x 10,
    every case dir present) appeared while this task was in progress; it was
-   read-only validated and sampled (section 3C). The full run belongs to #126.
+   read-only validated and sampled (section 3C). The corpus then finalized with
+   manifest sha256 `711ff1fafde9236ae11094d1d8a6b2ec25f34c7e541b29831244ab500fb39f92`
+   and a parent `registry.json` (sha256 `546f9778ea40b51bd67372754c7d007e7913f7144730e776eac0cd5a54468cdd`,
+   matching the manifest); the sample evidence was re-run against that final
+   state with unchanged verdict/candidate hashes. The harness binds whatever
+   manifest sha256 it actually reads at run time, so #126 gets the final hash
+   automatically. The full run belongs to #126.
 3. **Schema relaxation**: see section 1; final schema validates the real
    A-line manifest with 0 errors. If #124 later changes manifest fields, re-run
    `jsonschema` validation - the harness fails closed on schema errors.
