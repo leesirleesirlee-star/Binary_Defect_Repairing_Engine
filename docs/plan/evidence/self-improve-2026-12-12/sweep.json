@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "defect_class": "buffer-over-read",
+      "id": "sweep-cwe-125-overread",
+      "input_sha256": "6f1ed002ab5595859014ebf0951522d900000000000000000000000000000000",
+      "result": "rejected"
+    },
+    {
+      "defect_class": "double-free",
+      "id": "sweep-cwe-415-double-free",
+      "input_sha256": "0f343b0931126a20f133d67c2b018a3b00000000000000000000000000000000",
+      "result": "unsupported"
+    },
+    {
+      "defect_class": "null-pointer-dereference",
+      "id": "sweep-cwe-476-null",
+      "input_sha256": "2a2d8f3a5a6e4f0c1b9d7e8a6c5b4d3e00000000000000000000000000000000",
+      "result": "verified"
+    }
+  ],
+  "corpus_id": "sweep-2026-12-12",
+  "schema_version": 1
+}

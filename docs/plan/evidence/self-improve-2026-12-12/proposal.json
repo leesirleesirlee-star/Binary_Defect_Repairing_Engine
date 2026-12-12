@@ -1,0 +1,30 @@
+{
+  "hypotheses": [
+    {
+      "behavior_change": "scan destination for NUL within capacity before the call",
+      "defect_class": "buffer-over-read",
+      "id": "skill-overread-capacity",
+      "precondition": "read length can exceed the destination capacity"
+    },
+    {
+      "behavior_change": "suppress the second free call",
+      "defect_class": "double-free",
+      "id": "skill-double-free-bypass",
+      "precondition": "second free on the same allocation"
+    }
+  ],
+  "proposal_id": "historical-backfill-cwe125-cwe415",
+  "routes": [
+    {
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "primitive": "dsl_site_guard"
+    },
+    {
+      "cwe": "CWE-415",
+      "defect_class": "double-free",
+      "primitive": "bypass_call"
+    }
+  ],
+  "schema_version": 1
+}

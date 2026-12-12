@@ -1,0 +1,82 @@
+{
+  "accepted_gate": {
+    "accepted": true,
+    "baseline_rate": 0.714286,
+    "candidate_rate": 1.0,
+    "contaminated": [],
+    "mandatory_failed": [],
+    "missing_candidate": [],
+    "reasons": [],
+    "regressions": [],
+    "schema_version": 1
+  },
+  "active_skills": [
+    "skill-double-free-bypass"
+  ],
+  "growth_curve": [
+    {
+      "accepted": true,
+      "baseline_rate": 0.714286,
+      "candidate_rate": 1.0,
+      "revision": 1
+    },
+    {
+      "accepted": false,
+      "baseline_rate": 1.0,
+      "candidate_rate": 0.857143,
+      "revision": 2
+    }
+  ],
+  "heldout_cases": 7,
+  "heldout_id": "heldout-seven-class-2026-12-12",
+  "ledger_revision": 2,
+  "mandatory_cases": [
+    {
+      "defect_class": "buffer-over-read",
+      "from_sweep_case": "sweep-cwe-125-overread",
+      "id": "mandatory-sweep-cwe-125-overread",
+      "input_sha256": "6f1ed002ab5595859014ebf0951522d900000000000000000000000000000000",
+      "kind": "fail_to_pass",
+      "reason": "rejected"
+    },
+    {
+      "defect_class": "double-free",
+      "from_sweep_case": "sweep-cwe-415-double-free",
+      "id": "mandatory-sweep-cwe-415-double-free",
+      "input_sha256": "0f343b0931126a20f133d67c2b018a3b00000000000000000000000000000000",
+      "kind": "fail_to_pass",
+      "reason": "unsupported"
+    }
+  ],
+  "mode": "replayed-historical-backfill",
+  "notes": [
+    "The demo replays the historical addition of CWE-125 and CWE-415 to the seven-class local set.",
+    "The held-out suite is stored separately and is never read by the sweep ingestion path.",
+    "The gate is deterministic and uses the verifier's recorded results, not model self-reports.",
+    "This is infrastructure for grounded self-improvement, not a claim of autonomous model self-training."
+  ],
+  "rejected_gate": {
+    "accepted": false,
+    "baseline_rate": 1.0,
+    "candidate_rate": 0.857143,
+    "contaminated": [],
+    "mandatory_failed": [],
+    "missing_candidate": [],
+    "reasons": [
+      "candidate regressed on held-out cases: heldout-cwe-121",
+      "repair rate dropped: 1.0000 -> 0.8571"
+    ],
+    "regressions": [
+      "heldout-cwe-121"
+    ],
+    "schema_version": 1
+  },
+  "retired_skills": [
+    "skill-overread-capacity"
+  ],
+  "routes": [
+    "buffer-over-read",
+    "double-free"
+  ],
+  "schema_version": 1
+}

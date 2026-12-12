@@ -1,0 +1,107 @@
+{
+  "active_skills": [
+    {
+      "added_revision": 1,
+      "behavior_change": "suppress the second free call",
+      "defect_class": "double-free",
+      "id": "skill-double-free-bypass",
+      "precondition": "second free on the same allocation",
+      "status": "active"
+    }
+  ],
+  "history": [
+    {
+      "accepted": true,
+      "accepted_changes": {
+        "hypotheses": [
+          "skill-overread-capacity",
+          "skill-double-free-bypass"
+        ],
+        "routes": [
+          "buffer-over-read",
+          "double-free"
+        ]
+      },
+      "baseline_rate": 0.714286,
+      "candidate_rate": 1.0,
+      "gate": {
+        "accepted": true,
+        "baseline_rate": 0.714286,
+        "candidate_rate": 1.0,
+        "contaminated": [],
+        "mandatory_failed": [],
+        "missing_candidate": [],
+        "reasons": [],
+        "regressions": [],
+        "schema_version": 1
+      },
+      "heldout_id": "heldout-seven-class-2026-12-12",
+      "proposal_sha256": "216bc5652729852e6fb43f032584ea856700751d5a4327c59f743bb1d7ec65e0",
+      "reasons": [],
+      "revision": 1
+    },
+    {
+      "accepted": false,
+      "baseline_rate": 1.0,
+      "candidate_rate": 0.857143,
+      "gate": {
+        "accepted": false,
+        "baseline_rate": 1.0,
+        "candidate_rate": 0.857143,
+        "contaminated": [],
+        "mandatory_failed": [],
+        "missing_candidate": [],
+        "reasons": [
+          "candidate regressed on held-out cases: heldout-cwe-121",
+          "repair rate dropped: 1.0000 -> 0.8571"
+        ],
+        "regressions": [
+          "heldout-cwe-121"
+        ],
+        "schema_version": 1
+      },
+      "heldout_id": "heldout-seven-class-2026-12-12",
+      "proposal_sha256": "ce3e90d0ea2f9e6eb9ee2d715e5bce49a8c8a92a1e845785b017dcff5d644dff",
+      "reasons": [
+        "candidate regressed on held-out cases: heldout-cwe-121",
+        "repair rate dropped: 1.0000 -> 0.8571"
+      ],
+      "retired": [
+        "skill-overread-capacity"
+      ],
+      "revision": 2
+    }
+  ],
+  "ledger_id": "self-improve-demo",
+  "retired_skills": [
+    {
+      "added_revision": 1,
+      "behavior_change": "scan destination for NUL within capacity before the call",
+      "defect_class": "buffer-over-read",
+      "id": "skill-overread-capacity",
+      "precondition": "read length can exceed the destination capacity",
+      "retired_revision": 2,
+      "status": "retired"
+    }
+  ],
+  "revision": 2,
+  "routes": [
+    {
+      "added_revision": 1,
+      "route": {
+        "cwe": "CWE-125",
+        "defect_class": "buffer-over-read",
+        "primitive": "dsl_site_guard"
+      }
+    },
+    {
+      "added_revision": 1,
+      "route": {
+        "cwe": "CWE-415",
+        "defect_class": "double-free",
+        "primitive": "bypass_call"
+      }
+    }
+  ],
+  "schema_version": 1
+}
