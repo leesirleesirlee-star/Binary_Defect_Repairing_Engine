@@ -1,0 +1,9 @@
+{
+  "guard_source": "xor eax, eax\n.scan:\n  cmp byte ptr [{destination}+rax], 0\n  je .valid\n  inc eax\n  cmp eax, {capacity_bytes}\n  jb .scan\n",
+  "roles_used": [
+    "destination"
+  ],
+  "roles": {
+    "destination": "rdi"
+  }
+}

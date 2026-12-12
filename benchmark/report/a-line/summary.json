@@ -1,0 +1,3697 @@
+{
+  "cases": [
+    {
+      "candidate_sha256": "0144da42ab0173762b46a3fa13d805ece3a771f86efdccc913a03e560b6438f1",
+      "case_id": "a-line-fmt-c127-v02",
+      "cost": {
+        "guest_exec_seconds": 2.535,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "dir": "a-line-fmt-c127-v02",
+      "edit_manifest_sha256": "cfa1b8fe60d291c59f0325b7fd1dbb9047759970a339ffcc65a4825a267596e5",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-fmt-c127-v02",
+      "fixture_id": "a-line-fmt-c127-v02",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "1cfbd191c08c403f71e96924c6ffbbdd9a89f8fd672d27c87a2e67739af19728",
+        "contract.json": "795d5974e6d92266a0c5d3768bf69cab3eafa2b00816e6fe1a32a3691d2366d1",
+        "fixture-manifest.json": "373dc6ee3a49edba06bb9d85247c1711da446e20acff8a101be1eaa8f9e2c745",
+        "vuln.elf": "0d8d4daee2c8d62a501049055e5279eb5f09f493556eb9e43d9e239d18260a7b"
+      },
+      "observations": {
+        "candidate_duration_ms": 132,
+        "candidate_sha256": "faf650f0ff4865de654fb73678aa606156dc2f74dc62a1801a5da1884043aab8",
+        "guest_original_sha256": "0d8d4daee2c8d62a501049055e5279eb5f09f493556eb9e43d9e239d18260a7b",
+        "guest_wall_seconds": 2.762,
+        "original_duration_ms": 2403,
+        "original_sha256": "2635d9e4e4621f65bfba127fecc45f57a1ab74fd5090416af58a3948cf4feea8"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "format_literalize",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "929fceded24635431f7afda40e0cd7b45da914db558ab7eb2a53c9f46d527baa"
+    },
+    {
+      "candidate_sha256": "c48d4ad75566ca28964358848ffdcb935439196fe1c7d6c2516b42c0a14979ad",
+      "case_id": "a-line-fmt-c127-v08",
+      "cost": {
+        "guest_exec_seconds": 2.455,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "dir": "a-line-fmt-c127-v08",
+      "edit_manifest_sha256": "28ffd98a2b4f8df1299aeb07e19b88a8781f61dd1c5987dfa1d7beaea249374b",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-fmt-c127-v08",
+      "fixture_id": "a-line-fmt-c127-v08",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "78ce77c675a192268776e012483f1b9bbca34eeae8d6244a18000f70b28e748f",
+        "contract.json": "60d5a0f2f6a5ffb093f7e533ce943202cde06a64c7d650c2e0b99207a8ef18a2",
+        "fixture-manifest.json": "482da643d371f5e0c1853cfe1f18f175bcf5033002026794714221ecc18ec676",
+        "vuln.elf": "0cd5ed90ee95263fe6ec0997b6ec3ce574ff48332bc74a93cc7c32d7bdc30db0"
+      },
+      "observations": {
+        "candidate_duration_ms": 117,
+        "candidate_sha256": "ffcc0e38084400d0d10ec9643d95b4d8aa663b433691a5f6e0ff25b142599223",
+        "guest_original_sha256": "0cd5ed90ee95263fe6ec0997b6ec3ce574ff48332bc74a93cc7c32d7bdc30db0",
+        "guest_wall_seconds": 2.642,
+        "original_duration_ms": 2338,
+        "original_sha256": "f72a3004c27a1572693143e5472fdd3ac49a6a4a04399c8c75593f981b388c27"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "format_literalize",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "08558c466f8f76ad42c087795b8d0aa3028103489d5b4ba6d73ce4881b585d59"
+    },
+    {
+      "candidate_sha256": "ca713813179573a59f78412313923de289f70ec2851f1d978ca86b0168595889",
+      "case_id": "a-line-fmt-c15-v04",
+      "cost": {
+        "guest_exec_seconds": 2.451,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "dir": "a-line-fmt-c15-v04",
+      "edit_manifest_sha256": "7a42d70f28bfeee9b0dcb5fb8e3e8c755248b1b1a6343e03f35239583b50a583",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-fmt-c15-v04",
+      "fixture_id": "a-line-fmt-c15-v04",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "58b4bfa2d6703c111271d43687673fa78d2a30393058e241ef98cbb3fd7546ea",
+        "contract.json": "fe449dde7f4dd03f1900bdbbb241dcc8a8ba3aa675818c901269c493aaa478d1",
+        "fixture-manifest.json": "a556e1fdd20a7721bde259c1314536d8d2ffe7ed4d1d35349904eacb9ab6e040",
+        "vuln.elf": "fb75489c691fcc74510890c3ba13e0946703c66de5fad09caaa39501a1424f37"
+      },
+      "observations": {
+        "candidate_duration_ms": 120,
+        "candidate_sha256": "ee7e3e951812465b3d34c1c9b05fd552687c593195f6228771eda1f2c6413f98",
+        "guest_original_sha256": "fb75489c691fcc74510890c3ba13e0946703c66de5fad09caaa39501a1424f37",
+        "guest_wall_seconds": 2.64,
+        "original_duration_ms": 2331,
+        "original_sha256": "120fd117af44054208fee2818794c52f355e511d6ed566c771f1e643e35df933"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "format_literalize",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "7bb48a811fb19359ba701c6347fab5a9cae041672933d829195e4c8380ce89d6"
+    },
+    {
+      "candidate_sha256": "1e5cafca0db16f3999d5323e86cbc4af23783269aa79618fbce3dabcb4960fb6",
+      "case_id": "a-line-fmt-c191-v07",
+      "cost": {
+        "guest_exec_seconds": 2.455,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "dir": "a-line-fmt-c191-v07",
+      "edit_manifest_sha256": "e7a10da078ce2c85fb7861172ccc6aa545c8db777cf505bce55db04831213e6d",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-fmt-c191-v07",
+      "fixture_id": "a-line-fmt-c191-v07",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "3b4f9c8e4981a55e3e7b0be7e02a14843333a31334941a71127c7f87cf7d4eca",
+        "contract.json": "130180b343e50953a7b479a06b5e2fb27bf5a0a5c386be62cefaa13508af8117",
+        "fixture-manifest.json": "1b3b126f3e2df2a21f5c74670e23b59375a1fb9e9b8c1e8daac7f8bbe4f9b065",
+        "vuln.elf": "d58f2b7bc37b627fc5ade50240b8693ccc2ca55557a2dccf962314d8f923cd1f"
+      },
+      "observations": {
+        "candidate_duration_ms": 126,
+        "candidate_sha256": "69927ac76bc23ab6f439ace17c7748ed3993dcb16d696f6213f5af2f7bb7af8b",
+        "guest_original_sha256": "d58f2b7bc37b627fc5ade50240b8693ccc2ca55557a2dccf962314d8f923cd1f",
+        "guest_wall_seconds": 2.65,
+        "original_duration_ms": 2329,
+        "original_sha256": "5309fa39c3713f3e00f02cdf18a65a0f703bde533e2759891a8d478bd5f6c6e6"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "format_literalize",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "aa43e65e46009879e198a550ca78ff0ce543441c21997c0a24e8053b0a63f28d"
+    },
+    {
+      "candidate_sha256": "647727675650c19a370d629f1b44b0bf4cb5519b2b9fae6efe4a5f76545cfe46",
+      "case_id": "a-line-fmt-c255-v03",
+      "cost": {
+        "guest_exec_seconds": 2.485,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "dir": "a-line-fmt-c255-v03",
+      "edit_manifest_sha256": "755c0e22ef5a38b887cf2d9d9e06569b9fc8fcc9ed342064a872de218c5b87c8",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-fmt-c255-v03",
+      "fixture_id": "a-line-fmt-c255-v03",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "608a32377adb152a44ac30342757c0f6cf3b25794feaf8fcb3a5dec0e6400eeb",
+        "contract.json": "7dc93dad503cee97fefebb63f10ed172f02e40fe9355b80b8a5f04834d714d77",
+        "fixture-manifest.json": "b92d220bb0f57aee767b3a93a900de81aadaa95665562bf145549c920a88ec7a",
+        "vuln.elf": "417f1f8819a5fccbe80181d580807720af6a040d0bd25196fa4baca3ed0962f6"
+      },
+      "observations": {
+        "candidate_duration_ms": 120,
+        "candidate_sha256": "813560ecb00913cdef70520923e39444b1227cbc7640ed6878a946c71f929154",
+        "guest_original_sha256": "417f1f8819a5fccbe80181d580807720af6a040d0bd25196fa4baca3ed0962f6",
+        "guest_wall_seconds": 2.705,
+        "original_duration_ms": 2365,
+        "original_sha256": "fda16e1a14600aba51829444da0f7c3d54ec5ba94e2b63f5cd86328195737797"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "format_literalize",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "7c7a3f0e686daa62cc44dc075f5c25ce72f3b7f54fbb1c17f0bd3e88bd1cff30"
+    },
+    {
+      "candidate_sha256": "a6daa409177dba6c90c020427e2f51169a2d76345228fea9f747d56684d40e80",
+      "case_id": "a-line-fmt-c31-v00",
+      "cost": {
+        "guest_exec_seconds": 2.445,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "dir": "a-line-fmt-c31-v00",
+      "edit_manifest_sha256": "7f5a9821729a31b4fa91be036ce01ce2bcb3d4411f371937982a88e3dc951e81",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-fmt-c31-v00",
+      "fixture_id": "a-line-fmt-c31-v00",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "4d03409c875b96b7d7443421ae80205e0f968d9f7e734d5c90a0077524ecc866",
+        "contract.json": "73a0803062b57ebfa81affc4ad26e71a6932f035f4ef121631c5c0b2401cdaf5",
+        "fixture-manifest.json": "1424b4d9f5511409284ac16812163b1acdb5bcabdf2ca241cbfd888a23c0399c",
+        "vuln.elf": "fb75489c691fcc74510890c3ba13e0946703c66de5fad09caaa39501a1424f37"
+      },
+      "observations": {
+        "candidate_duration_ms": 118,
+        "candidate_sha256": "be66b57542fb29d954cdbb45729eacb27c1ea1c4cb577c6a71ce5cf25f722a7f",
+        "guest_original_sha256": "fb75489c691fcc74510890c3ba13e0946703c66de5fad09caaa39501a1424f37",
+        "guest_wall_seconds": 2.662,
+        "original_duration_ms": 2327,
+        "original_sha256": "d8317c06d6853feb2376eb79221c4371917a6a6e43689cdcc0f7831751c002f8"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "format_literalize",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "4c3f5420f56e3d57046da09f30551555b87596c2b673f6d772e6be2211e158b9"
+    },
+    {
+      "candidate_sha256": "145cd646702d9194274bafb973b436033629ee8db5b9cd32dea935863cb633fb",
+      "case_id": "a-line-fmt-c47-v05",
+      "cost": {
+        "guest_exec_seconds": 2.448,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "dir": "a-line-fmt-c47-v05",
+      "edit_manifest_sha256": "294c80079409c3733152a1afe14b9bcb00ecabc62a94f797120784ac0040f36c",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-fmt-c47-v05",
+      "fixture_id": "a-line-fmt-c47-v05",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "b943ec66a2575a20bd24313a164509548a3afdfad2b066ad37ed29d856da8625",
+        "contract.json": "bd25a9d3c08a90e2d2e868264f329f9d6ebf240d5a2f7648aee87123705e74a1",
+        "fixture-manifest.json": "0b22b72aa375719604a7fc9c433c267daa2f8408a356701a7a03d9df1c67727d",
+        "vuln.elf": "6f600e987bfb920d7b99cdab9d72b22d43a1762f32ae7546ed1ac641f25e103b"
+      },
+      "observations": {
+        "candidate_duration_ms": 127,
+        "candidate_sha256": "df272e29c5217764c01b80da1ca50dc459b552a9c7132e2aebfebc7e7fa6a6b5",
+        "guest_original_sha256": "6f600e987bfb920d7b99cdab9d72b22d43a1762f32ae7546ed1ac641f25e103b",
+        "guest_wall_seconds": 2.647,
+        "original_duration_ms": 2321,
+        "original_sha256": "be39cc2717eb1afd6235c5199c286e61efce427b3ed257739036cbeb8932acea"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "format_literalize",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "0a15014a191abb894f23c3e8fcbb4054807e4849612939261602e25c1503688d"
+    },
+    {
+      "candidate_sha256": "5b9e2b9242a88bc705e1131b7f9403705e02aa2e5ddb77ea3f2c772d722fa1a3",
+      "case_id": "a-line-fmt-c63-v01",
+      "cost": {
+        "guest_exec_seconds": 2.506,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "dir": "a-line-fmt-c63-v01",
+      "edit_manifest_sha256": "80b1466785c7fd467b53fbd26407bd35b2cebbf7a0e4681fcd8b7a2347f44f3d",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-fmt-c63-v01",
+      "fixture_id": "a-line-fmt-c63-v01",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "f14f1d0fc39e2b4bc76c91be4b8c1958962182d138b52dea22417c624e208e6e",
+        "contract.json": "6f9a2ec186952abe7b0a9545a7d7afac1a4f91d92139dff6bfcc5011411734a4",
+        "fixture-manifest.json": "de142f3d4baee8b0957b2954ed8eea8c5aaf683ad41aa7dccea6e6b7ae3d713f",
+        "vuln.elf": "22bd340d38501e4154833a3cf72d8ef4c4ea8165887cfe38e4d496689a48bc0b"
+      },
+      "observations": {
+        "candidate_duration_ms": 136,
+        "candidate_sha256": "4c040e06f1d24376992c14b28a8bb07a920253b7356fb8b9ac57338eb17fc60f",
+        "guest_original_sha256": "22bd340d38501e4154833a3cf72d8ef4c4ea8165887cfe38e4d496689a48bc0b",
+        "guest_wall_seconds": 2.723,
+        "original_duration_ms": 2370,
+        "original_sha256": "62193e750daff20e5d2022f474756669a160a528123f43ecebe3b9bd0fbe3cda"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "format_literalize",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "951996079bf7a144a48d60b5a61891f4b0576b8c6f93644166807088ca10e5a9"
+    },
+    {
+      "candidate_sha256": "4a91750cf8c46785939660c9cf43d324a583ad1dfab0f031f6ad1c9066eb7902",
+      "case_id": "a-line-fmt-c63-v09",
+      "cost": {
+        "guest_exec_seconds": 2.449,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "dir": "a-line-fmt-c63-v09",
+      "edit_manifest_sha256": "c875eb53f07573f4b80b5be35a8549415ff2d5a9d83d138dead97ee155741976",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-fmt-c63-v09",
+      "fixture_id": "a-line-fmt-c63-v09",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "1798ef9648b7e8512043d534ac10ac958d45351c4aac68ce797bfe805c49939f",
+        "contract.json": "5da9abf05bd0e5d8f6ac15dedc809f91ce2aecefbd36700a32a32af59dfd1759",
+        "fixture-manifest.json": "ff0c73b98184a4fccaab064f251523fd102f34bf3e3f17353ec753aea1e7866a",
+        "vuln.elf": "3e62140d4bc9169f00b867a9528bf232eb882194c638000c0411a0910e1cba79"
+      },
+      "observations": {
+        "candidate_duration_ms": 123,
+        "candidate_sha256": "9f05f8213c5522c4c02e34ef3b656a6518406a4a338d0cb6937cc4feb9ad181f",
+        "guest_original_sha256": "3e62140d4bc9169f00b867a9528bf232eb882194c638000c0411a0910e1cba79",
+        "guest_wall_seconds": 2.638,
+        "original_duration_ms": 2326,
+        "original_sha256": "fb310556fe756e34a08e3fab892255c88b8a115ad278109bfd46ac46f9d79995"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "format_literalize",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "fc17234d03b35dcb98399d98d41a31ae7d9035ed19eaea90c821bad92f375d86"
+    },
+    {
+      "candidate_sha256": "337c1024a13d6f1dec2fd32f5048d999ca54c9dfb6df2d75e1d3fd3f2cc1cab0",
+      "case_id": "a-line-fmt-c95-v06",
+      "cost": {
+        "guest_exec_seconds": 2.473,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "dir": "a-line-fmt-c95-v06",
+      "edit_manifest_sha256": "51aa97878aac98c046e1d1a5ddd49ca9afd62886223d6e901959cb3a5e99f7f0",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-fmt-c95-v06",
+      "fixture_id": "a-line-fmt-c95-v06",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "3f37a648cd9b7b63a6ae09ef37870e9957e5fff433890c1d1920b506402719d1",
+        "contract.json": "58659f93e411062359d97918368fdc21c80cb043c5bfcd29af09064a78a8a7ba",
+        "fixture-manifest.json": "fa9e8b095f3f1170af74d2671a6259a67da86dcef573c54b841c1c1be85a7aff",
+        "vuln.elf": "71be3a19547a53c1a6ab880242a32db6c1081074d077acc4c87f00ca3384e8b1"
+      },
+      "observations": {
+        "candidate_duration_ms": 126,
+        "candidate_sha256": "089468a372df351b4e73aca159ec3f240bb922ce1e49257e1a9eaa5947a75e39",
+        "guest_original_sha256": "71be3a19547a53c1a6ab880242a32db6c1081074d077acc4c87f00ca3384e8b1",
+        "guest_wall_seconds": 2.662,
+        "original_duration_ms": 2347,
+        "original_sha256": "5e6f627b9e1b4080f23f2c122e65d65bf82e82d469fa3c10366e88363c71c299"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "format_literalize",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "65be7743fe1eb04286d2232ab3e0b75d071f4c95924a4c9b1e14eb7c84a75ae3"
+    },
+    {
+      "candidate_sha256": "d51476bd59d45d6b3cf95d31898b1597dbc733146c571a63b8c5612b05a399ab",
+      "case_id": "a-line-heap-c128-v03",
+      "cost": {
+        "guest_exec_seconds": 2.432,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "dir": "a-line-heap-c128-v03",
+      "edit_manifest_sha256": "82b28d5a4966b6e6eeb98d3425b3876ec8d84ef7badcd9f40f1d012b1af10fe4",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-heap-c128-v03",
+      "fixture_id": "a-line-heap-c128-v03",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "6d229f188395864f4336ed296e3f0623cce75add3603980770dfc38091c79347",
+        "contract.json": "dab68b909f391a8723aa6b28534bca7caa298bf53eab48b8d5f96b9b051099c9",
+        "fixture-manifest.json": "1bfe8f3073ba87333b30d95241d0dd01f9c636175cdff6e45aafda1cbbd0cc06",
+        "vuln.elf": "71ea806d150353755097918274b63d1afd2bce0c094768483847daf08bddd747"
+      },
+      "observations": {
+        "candidate_duration_ms": 113,
+        "candidate_sha256": "7aad2bbc9eabcffc7010177e8049777ba3303046cb77598f766763b179c36a45",
+        "guest_original_sha256": "71ea806d150353755097918274b63d1afd2bce0c094768483847daf08bddd747",
+        "guest_wall_seconds": 2.611,
+        "original_duration_ms": 2319,
+        "original_sha256": "82e9911bf56ebaf5391fd0336760352cc084726f785c86b584785112dfdcec8c"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "length_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "83875fead73b3b5951eba3ab6a0f3a8f43410c48bf151f5906c5d35507ef3758"
+    },
+    {
+      "candidate_sha256": "63f3da1b8e1626dcfb70bd009b4903a31e11033d0ecca9d183868a6345838492",
+      "case_id": "a-line-heap-c128-v09",
+      "cost": {
+        "guest_exec_seconds": 2.472,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "dir": "a-line-heap-c128-v09",
+      "edit_manifest_sha256": "1a8dd3508862dc34dd57932798a915a5365e0b078fb10160e1adbbfedc7a5b32",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-heap-c128-v09",
+      "fixture_id": "a-line-heap-c128-v09",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "4f68c1774cfddc96cc388f79cc3d8997c8e6233698f48eab0d7a96012332e630",
+        "contract.json": "aa427059fa01f6ba3c723240703544ff64f750254ff6953b29268251fbfbb4c2",
+        "fixture-manifest.json": "84f0aee66fd01059eff6c7b5fb5400a2f03bc60cf752d16b7d0ef077f2dd3531",
+        "vuln.elf": "ad5a527818ce2615bcfda3206d6f1b38cf25d2694023850fb96487d658e2bdaa"
+      },
+      "observations": {
+        "candidate_duration_ms": 132,
+        "candidate_sha256": "09b9575d3d0ef8070cbc3ece7cee1384f655258a4627020f84a1f760f2761f54",
+        "guest_original_sha256": "ad5a527818ce2615bcfda3206d6f1b38cf25d2694023850fb96487d658e2bdaa",
+        "guest_wall_seconds": 2.668,
+        "original_duration_ms": 2340,
+        "original_sha256": "f88f210fe4ee77a774dcb646b0f31aed71b1a7aa7626d1d18bec1b2eea19cf95"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "length_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "ebd4854983f6ae4ce5fdef0f0d70b1620ec503452b03cad575c6e455d292a6ee"
+    },
+    {
+      "candidate_sha256": "b8b7a66cd572fda99e70a9b1875b657db130bffd3525694045ff52f060049d3e",
+      "case_id": "a-line-heap-c16-v00",
+      "cost": {
+        "guest_exec_seconds": 2.473,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "dir": "a-line-heap-c16-v00",
+      "edit_manifest_sha256": "ea8845f0f3d35a0e3388fbd067a85c7f2daa8cc8162a957343cb492dfd96b3cf",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-heap-c16-v00",
+      "fixture_id": "a-line-heap-c16-v00",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "63239935912220803fef7994c18797b3995fb07d98082df49279a945c54b2650",
+        "contract.json": "2826959232aeb03c437bf2a1935dad55da105c20a76de885b44fd8845540aec3",
+        "fixture-manifest.json": "d2bef13fd9468406f90dc418f774225ef49a621e9bf81657115a5e6550a5d6cb",
+        "vuln.elf": "4bc27e79deb163e9b98f9ca3821f6bb5a0d4e834562e8a353f4c4b9b81f7f7a8"
+      },
+      "observations": {
+        "candidate_duration_ms": 126,
+        "candidate_sha256": "a5ec76431a33667d0d7022e28cb1209f6b645d17bece836470c41a626707489c",
+        "guest_original_sha256": "4bc27e79deb163e9b98f9ca3821f6bb5a0d4e834562e8a353f4c4b9b81f7f7a8",
+        "guest_wall_seconds": 2.677,
+        "original_duration_ms": 2347,
+        "original_sha256": "f6bab567ede2bfa5a7adc1530f831ad10d57c0cb1bb4b5723ce5971bdd8a199e"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "length_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "521b1e3391b81e1851e0e3216e4c6c9f464290e7c902efca3c9de63052277f1b"
+    },
+    {
+      "candidate_sha256": "1c8581cc3e4982fed5f6eb05bc07dadf54b66f934ff6644c1468cd5467df1432",
+      "case_id": "a-line-heap-c192-v07",
+      "cost": {
+        "guest_exec_seconds": 2.489,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "dir": "a-line-heap-c192-v07",
+      "edit_manifest_sha256": "e47bbfd8720b3726aa86004c3f1f5c589a5923beccd63ba2264ae4b9ac2ed080",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-heap-c192-v07",
+      "fixture_id": "a-line-heap-c192-v07",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "dd53e7a8a8df8f85382fd9b07818d5d200b0688864e483a708abf2ebb51b9d58",
+        "contract.json": "295bfa0bfa2c621053169bdcac00e0bb24cfd95860176b9017419ec8f0e287c1",
+        "fixture-manifest.json": "f1aafe094173a5216e385b2967de24f8eb30694273e711699428547068417f46",
+        "vuln.elf": "e08bf6e428a745b47737ad9ee326ba7c17c8ec0f7b93a6eb18f7652d46c69f62"
+      },
+      "observations": {
+        "candidate_duration_ms": 132,
+        "candidate_sha256": "93cc9fc8bb1bbaf4b5457773d6074f68417586c9b4c818b2516d557926e50739",
+        "guest_original_sha256": "e08bf6e428a745b47737ad9ee326ba7c17c8ec0f7b93a6eb18f7652d46c69f62",
+        "guest_wall_seconds": 2.689,
+        "original_duration_ms": 2357,
+        "original_sha256": "bcd401532a18b82049929572e4c6a94582f049c4f1e53317fcefd9392af20b2c"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "length_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "71b669019786ca501234054c5d4b8caeca35ea0b4c2d6a09a218362ebf4e7219"
+    },
+    {
+      "candidate_sha256": "95173dcdde43c5ae8bee8029d6620bf310e9543edfc53bb9725cc02569c1838d",
+      "case_id": "a-line-heap-c24-v04",
+      "cost": {
+        "guest_exec_seconds": 2.474,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "dir": "a-line-heap-c24-v04",
+      "edit_manifest_sha256": "bad0bd5cf2d41b5d5623dd9b512800ac525b2f7eda2c600d93b1364ccfaaf69f",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-heap-c24-v04",
+      "fixture_id": "a-line-heap-c24-v04",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "3555b02b0f59a059e050465343b6b6c931a12327287328618b1b936157968253",
+        "contract.json": "32504c850776cb92a691b120346336364d2a339352edb8da1afd22156e89db79",
+        "fixture-manifest.json": "46ab178f2472e0f23a76a5a99013db21c93675f2f0a37f9e3f03f629965c4017",
+        "vuln.elf": "bcabd3fa17f2b8ed7d1e6672789002dfbd548d6bf98009f0f5b30827c1fd3af9"
+      },
+      "observations": {
+        "candidate_duration_ms": 127,
+        "candidate_sha256": "de3d7832dfc0565cd602518bac3e577c3327f7868b28548cfff0fa8ea0df6c24",
+        "guest_original_sha256": "bcabd3fa17f2b8ed7d1e6672789002dfbd548d6bf98009f0f5b30827c1fd3af9",
+        "guest_wall_seconds": 2.66,
+        "original_duration_ms": 2347,
+        "original_sha256": "ad611cc0ddc402a2bfe964f3f31460f4f9521c70c7637b66515c77a28dff29c7"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "length_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "9346ac01cb2abd141c70decfe1de4932f3a8f6891f0637da9ab432aed0b17ded"
+    },
+    {
+      "candidate_sha256": "979bd84486866d8052c9011b1cd796033e0002748cb4ed2cab2fd6e75f9589de",
+      "case_id": "a-line-heap-c32-v01",
+      "cost": {
+        "guest_exec_seconds": 2.481,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "dir": "a-line-heap-c32-v01",
+      "edit_manifest_sha256": "adfd9700aa0aadf4d8db04714f8d0efecdca6afecdc92221539876d1398904de",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-heap-c32-v01",
+      "fixture_id": "a-line-heap-c32-v01",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "94f0d8babb5f3b5ab4cbf463e61d742b412f27c9067975552d9f2e6c23a27970",
+        "contract.json": "4fc3da317d7f86acafa0e545db731cce4a54e14275c757f175ea116c0e2018d9",
+        "fixture-manifest.json": "25e7ae145df9446b264c3924ee771e2cd3ae3e79e8116f5857f0239ef9afe34a",
+        "vuln.elf": "48d76e51a83e1a3f3f6874944bf1134a2adfa74dfd8d87aa12eb510bbd4f3b31"
+      },
+      "observations": {
+        "candidate_duration_ms": 130,
+        "candidate_sha256": "6145990c5f63e019752b70c56a7a10b76228cf5d62cd6629ac40e80edcd1133e",
+        "guest_original_sha256": "48d76e51a83e1a3f3f6874944bf1134a2adfa74dfd8d87aa12eb510bbd4f3b31",
+        "guest_wall_seconds": 2.666,
+        "original_duration_ms": 2351,
+        "original_sha256": "663e0b25dc097e18ebdd9236971dee50d47f516abc74b6065bf6260b3cabc4be"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "length_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "f9f93d5cef57c6a3023552d7ec052de2b37df035bfba1778bbeba38aba410ab2"
+    },
+    {
+      "candidate_sha256": "4368c334866db93f267638a938501a30773c77303d3ebd2ccfe17280c423eb79",
+      "case_id": "a-line-heap-c32-v08",
+      "cost": {
+        "guest_exec_seconds": 2.47,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "dir": "a-line-heap-c32-v08",
+      "edit_manifest_sha256": "696a5d28db0ecb84164d65caaaf80b666f8e911ed88e2e828282992be8cc5380",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-heap-c32-v08",
+      "fixture_id": "a-line-heap-c32-v08",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "80abdcbea728be3e9d3c1c703375f654c4c80eba6667f690745da001c1588f4e",
+        "contract.json": "06995de7f45536de0cde1337ba927349a58c389fd50c3128966b089937ad4e71",
+        "fixture-manifest.json": "b657dcf40187efdce0c3cd2ae6c6120c76b49e626b2f119ec83a29e49ae2f5e7",
+        "vuln.elf": "1835889a0389b4ae33a0574eb36787386bdf55925b6c4fcd519456e9c010a0c9"
+      },
+      "observations": {
+        "candidate_duration_ms": 131,
+        "candidate_sha256": "a50f4f5067e474605cb60adcdf9a5b404fbcdcbd0c90274052622d5d35dc0227",
+        "guest_original_sha256": "1835889a0389b4ae33a0574eb36787386bdf55925b6c4fcd519456e9c010a0c9",
+        "guest_wall_seconds": 2.676,
+        "original_duration_ms": 2339,
+        "original_sha256": "a3a992b4f817565184716b7539e3d6c46b6a38cfaffd39bf515a7d1d74e5c82c"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "length_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "f08ca796a50ca168c1fd6fdb81e2e3bafd490238b71810c17a5ef0485ec00a4c"
+    },
+    {
+      "candidate_sha256": "ede0e4d4ee29959e6d10000f1cc6a4ba0ec7303eae7df8225332837bf5de0041",
+      "case_id": "a-line-heap-c48-v05",
+      "cost": {
+        "guest_exec_seconds": 2.468,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "dir": "a-line-heap-c48-v05",
+      "edit_manifest_sha256": "0b506af78c50ab78b10adcf1d5622fdc950acb4b1fd0451b3a8d0233845d9ae9",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-heap-c48-v05",
+      "fixture_id": "a-line-heap-c48-v05",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "c8adc81f93badf128bf3ccc1be1043e3c6fb1aee3ac534a3ee49f2738c2cb7d0",
+        "contract.json": "d3e3bd9eb918e74117b827ac4dc6020bd6474a95db4458755069a1ee8d41661d",
+        "fixture-manifest.json": "4c976a8c7e1c8edec4942ba18d344d56e6623b55ad2e35dc981b6fbb80a93a98",
+        "vuln.elf": "e4596389fddac941bcbf6abd9de1e6c8c95285060bd4cbdd33fe229582260fed"
+      },
+      "observations": {
+        "candidate_duration_ms": 126,
+        "candidate_sha256": "d3b995b295b14ee7b8d1209b4fbaa15e51bf8913d5102d047c9f72302565077b",
+        "guest_original_sha256": "e4596389fddac941bcbf6abd9de1e6c8c95285060bd4cbdd33fe229582260fed",
+        "guest_wall_seconds": 2.668,
+        "original_duration_ms": 2342,
+        "original_sha256": "2535098250b50cd8bb096734a6384e75f71f00ce4cec6eb4f79a6021b4c62067"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "length_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "367e6a58384ae8f9a1e44d074e1ef02fa949b8d573bd97f988e215abe2e74f8e"
+    },
+    {
+      "candidate_sha256": "efb2ca8e9c932bff00ef6a7a68c9d193b2e6ea95f00dd2d4687f01f3dad53fbd",
+      "case_id": "a-line-heap-c64-v02",
+      "cost": {
+        "guest_exec_seconds": 2.46,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "dir": "a-line-heap-c64-v02",
+      "edit_manifest_sha256": "00677a09093710f43e9d565365dc95785077c52115f386bdba9c9fea7c2eaa78",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-heap-c64-v02",
+      "fixture_id": "a-line-heap-c64-v02",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "1b48b8862dfa496db2d5edd874c717da70b54ab1429ce5a2fbb7cfffc9249584",
+        "contract.json": "2742d95d80a9f3860a5c7465bfa41281bcbfbddf5f3a406da34c11b9da6441c0",
+        "fixture-manifest.json": "5c9144cc00423dc17245ab47b4adecf874b0e370af6e9428ba488e359471ea96",
+        "vuln.elf": "9a18dbdc5ed450645c9cb14995c92247d9f72d82d9aa79ba639acb409199729b"
+      },
+      "observations": {
+        "candidate_duration_ms": 128,
+        "candidate_sha256": "6e238cf51e95207e4c63c88bc06ddcd2011e696f4a98948afe9d765bc35c3831",
+        "guest_original_sha256": "9a18dbdc5ed450645c9cb14995c92247d9f72d82d9aa79ba639acb409199729b",
+        "guest_wall_seconds": 2.66,
+        "original_duration_ms": 2332,
+        "original_sha256": "6a097448caa4389423cf01ddd9e92d75858ece86810ee3bc57c56a81de759f18"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "length_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "dce1436e8d8215959d0fdd365cf780f50ad2764adc0cea0f25e70cdd38fe26ef"
+    },
+    {
+      "candidate_sha256": "db243a179a19449eda405edff77eed051f9b619962652496a979f45dd2158ffb",
+      "case_id": "a-line-heap-c96-v06",
+      "cost": {
+        "guest_exec_seconds": 2.47,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "dir": "a-line-heap-c96-v06",
+      "edit_manifest_sha256": "c2c75ccaede51e01db94febcb90d3c7a4d892f51f1352d58dfeb56460860d421",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-heap-c96-v06",
+      "fixture_id": "a-line-heap-c96-v06",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "40bf91b69d0094f57f91bdcbb5a1b48a71cb2d141806c482456d509653a69587",
+        "contract.json": "34ae6c39d6d6397a925be8fae6cbcfe2d1622c0597ccbc6d8e571980b46a256f",
+        "fixture-manifest.json": "c5ca08b0f1614691ef9621a63efe94e86cbc88082656cfa0a854020cdfdc793e",
+        "vuln.elf": "3e1fdb7517a85c7f1651e818b5dc7f86f731eab0ea73fbfc07c1c81ec2c54d89"
+      },
+      "observations": {
+        "candidate_duration_ms": 125,
+        "candidate_sha256": "a61401abb2ce61437d164745e454eda269839c51f08c2f85cdd617846ec86188",
+        "guest_original_sha256": "3e1fdb7517a85c7f1651e818b5dc7f86f731eab0ea73fbfc07c1c81ec2c54d89",
+        "guest_wall_seconds": 2.655,
+        "original_duration_ms": 2345,
+        "original_sha256": "2dd8a6a9594beb2690be2005b4d9a36032a1878abc444dfa70bcaff19a1cc619"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "length_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "5c3f502beaf34439a7fee44e33f6cd51978874cab803677803817ed1693add5a"
+    },
+    {
+      "candidate_sha256": "b700ffe00df97b359dca6dbce9b973c56a1e9bebfd513978ecc2f8f3834cfbb3",
+      "case_id": "a-line-null-c128-v03",
+      "cost": {
+        "guest_exec_seconds": 2.474,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "dir": "a-line-null-c128-v03",
+      "edit_manifest_sha256": "897c1eb8789e5d2937e0f25119818e7b7d29c4d055c659ecc7e6db0a3cf18e29",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-null-c128-v03",
+      "fixture_id": "a-line-null-c128-v03",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "3f87e69472944fd7e516be7f06356aad3b2a76faef820235afcb98d8d62bab98",
+        "contract.json": "cfaf73833e1dffa86c4597b06d0bee4d69ec14883e00db20d8a54e9a671f4bab",
+        "fixture-manifest.json": "626113a30757075e7b258bcd130a2944fc0444730b022e3dc0e16becf3be81e7",
+        "vuln.elf": "1e559df746d17a6cfeb9ef00d894a813625e2e0ffc7064eba45ca8b58d9d06ab"
+      },
+      "observations": {
+        "candidate_duration_ms": 121,
+        "candidate_sha256": "15ae211f7c2b693fba5101b666d703f8f6b76ec2e21371ac2611df3a773dc3e4",
+        "guest_original_sha256": "1e559df746d17a6cfeb9ef00d894a813625e2e0ffc7064eba45ca8b58d9d06ab",
+        "guest_wall_seconds": 2.673,
+        "original_duration_ms": 2353,
+        "original_sha256": "68c8b71114281ded5ce5851c1557bbe30f4861db91909d76d37cecc4fbb0d836"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "null_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "ba56e44dfb8774223d25322196bbe0dfef4763c31eea53517f9630c9c82dbdf0"
+    },
+    {
+      "candidate_sha256": "d0934d6ab606a957dcaa921b76eb9826d93d6353d6d9b48be9267bf2190d5f4e",
+      "case_id": "a-line-null-c128-v09",
+      "cost": {
+        "guest_exec_seconds": 2.462,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "dir": "a-line-null-c128-v09",
+      "edit_manifest_sha256": "5beb148efedd68b025ac030fb6f94cc6537356a93138d0822121a7bc9117f4b3",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-null-c128-v09",
+      "fixture_id": "a-line-null-c128-v09",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "9fdef685308c5f0ae4bc668804f8c373157a73a066cc4f4aaaa1e572b2761dd9",
+        "contract.json": "c5262c72e7855cd026a44ab37aff0882a94d68a10e8653a3b123d172460e9381",
+        "fixture-manifest.json": "8d582557e372e0d40d2524f923342264210bcc8500944364041166deedd80fea",
+        "vuln.elf": "da557b30f7c7ad3c5c11a024538bb08dfa6c59bd78b7afac5b8128d65247bade"
+      },
+      "observations": {
+        "candidate_duration_ms": 117,
+        "candidate_sha256": "ddaf02bd1cdc2dfd7332f0c5597fe58eab810ac3656fcc9842766d0523f593c6",
+        "guest_original_sha256": "da557b30f7c7ad3c5c11a024538bb08dfa6c59bd78b7afac5b8128d65247bade",
+        "guest_wall_seconds": 2.764,
+        "original_duration_ms": 2345,
+        "original_sha256": "1753d9a94bbe4c90806dbffc3e26dc97f536e00cc1890483b4ec33a171d6050f"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "null_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "71af739c73a499d86c2f8797e9f62931edbf846d37ef6ad4db1cfd54192ff395"
+    },
+    {
+      "candidate_sha256": "dfdcb904fb9b2b95829bd2c91d9d8559a99cb0c0e4fb95e45e4f2bb8de618729",
+      "case_id": "a-line-null-c16-v00",
+      "cost": {
+        "guest_exec_seconds": 2.939,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "dir": "a-line-null-c16-v00",
+      "edit_manifest_sha256": "6bff6e2084593274b397de3a47726fa59cb99ed9d56d694f82863d94d7ac05a8",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-null-c16-v00",
+      "fixture_id": "a-line-null-c16-v00",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "7842f7fda0a6cee6fe9d22dbf8c15c67a172f43af69220bd3ecaa42d281c325e",
+        "contract.json": "b398daaa41d6cf161e32a9c28fa008b4b0b109e37c4fe149c85ee3731e61ddfc",
+        "fixture-manifest.json": "7b6c757e33a6473447adb88c3035a8d9c65b1c2a43ccbcfe44c617af5bbdf63b",
+        "vuln.elf": "4e2ff37435de567404c70d77260b98904b87ed351ba6f70adacd0a3d2279bb9e"
+      },
+      "observations": {
+        "candidate_duration_ms": 587,
+        "candidate_sha256": "e8d3d02deef8992b729c8c48a4c7bc7687793fda70dfa0608eff9d8446adca3a",
+        "guest_original_sha256": "4e2ff37435de567404c70d77260b98904b87ed351ba6f70adacd0a3d2279bb9e",
+        "guest_wall_seconds": 3.195,
+        "original_duration_ms": 2352,
+        "original_sha256": "4002506f8e6bd5cdc7d4ca7e21a358b7f4aec140fac9467577263387c89150dc"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "null_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "20f74a2183450e718df221190ff22cade0263bd8f645ccb2f96c56971648c12a"
+    },
+    {
+      "candidate_sha256": "3cca04210ab5f42d175937249f2070632518021d33880c2006b653bb4cf60d1c",
+      "case_id": "a-line-null-c192-v07",
+      "cost": {
+        "guest_exec_seconds": 2.476,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "dir": "a-line-null-c192-v07",
+      "edit_manifest_sha256": "ffcafde751ce0d6b9ff7da1473a29161d6916b9bb6570407a3dacd7a89d91fd6",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-null-c192-v07",
+      "fixture_id": "a-line-null-c192-v07",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "4150b99728847e74084266fc153a01d889820cd486736465783401e243dfbc87",
+        "contract.json": "ccdf5fd17fc18d907e5267ee06b6d734d4343dd00ed5cb280bda71c153a03844",
+        "fixture-manifest.json": "50c6711b2987a7ca331403c15c0b39b95dd61b2748e10ae95ad29a1d76eb7928",
+        "vuln.elf": "bcd9cfc5d8fc69caf0bdf73e211b80f506a6aa509d091f1b599e9df1a06a96dd"
+      },
+      "observations": {
+        "candidate_duration_ms": 127,
+        "candidate_sha256": "3aae0468ad4e52363830687679a0cb91592d9ad5b90c9f581b1bb7f62d31489d",
+        "guest_original_sha256": "bcd9cfc5d8fc69caf0bdf73e211b80f506a6aa509d091f1b599e9df1a06a96dd",
+        "guest_wall_seconds": 2.668,
+        "original_duration_ms": 2349,
+        "original_sha256": "b5892646bb0ac15373291a02d235effd8fcb7c43960ba9b03f8c043a7001284c"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "null_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "d74db67b6474e41394df4913ec72bd5fb3e204c4b10ef1f781e984681726e08b"
+    },
+    {
+      "candidate_sha256": "33b036796a3114ad2de8e8d6ab9861c45f3225248431dcfea9c6a2c6b6cd0e11",
+      "case_id": "a-line-null-c24-v04",
+      "cost": {
+        "guest_exec_seconds": 2.485,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "dir": "a-line-null-c24-v04",
+      "edit_manifest_sha256": "9aa22b0e9149ab31f4e6069de812137fa1a1b1d1383690406a7e0ad60ce59819",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-null-c24-v04",
+      "fixture_id": "a-line-null-c24-v04",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "4275fbe7099e05dce305eab7478d622a5fdcb181aed0c41150dcda61b74a1c9a",
+        "contract.json": "a5c2e1f9900b8a6030c501bcf474b7ee79f4b3c9d64904aa1a03bed2d0fdc7d9",
+        "fixture-manifest.json": "4bdcccd5f11f03fa2bea2e0ab80b5b4144e8b8620ddd2692bc81177c1085ca60",
+        "vuln.elf": "5582741b827a2461bbc56c9f149792410ea95cb18d0a6e25d262ac7f1ee6c0d5"
+      },
+      "observations": {
+        "candidate_duration_ms": 132,
+        "candidate_sha256": "141bbb092668d5b2dd25fc0f10069922213e9abadcca6d48a0752daf8276ef79",
+        "guest_original_sha256": "5582741b827a2461bbc56c9f149792410ea95cb18d0a6e25d262ac7f1ee6c0d5",
+        "guest_wall_seconds": 2.674,
+        "original_duration_ms": 2353,
+        "original_sha256": "3727bb79d12624187c14afcebf4554d517356deaa5aab6153c2cab62c0f750a4"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "null_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "018543a206e91a28175c3e2d9b63186689e79c4e580a295b2bcd001b9ccf3b8b"
+    },
+    {
+      "candidate_sha256": "02285c450c102d799d1682e5069a428f2008216cc954b5ffbcb38b5da2bb85ff",
+      "case_id": "a-line-null-c32-v01",
+      "cost": {
+        "guest_exec_seconds": 2.544,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "dir": "a-line-null-c32-v01",
+      "edit_manifest_sha256": "af8a15118bc6d5e2f3d677caa9c253b1ea122c8c530dee491f77f1f7cacb2ff1",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-null-c32-v01",
+      "fixture_id": "a-line-null-c32-v01",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "6c087c67521c567d309f963678b1a6a12c294ba083b2ebbacb6af00bf5ad7cbc",
+        "contract.json": "465e2ea8519c44ce0e014794dfbf7dc75d81fb490637b40419f4ce37a3436e53",
+        "fixture-manifest.json": "a8b4c56930d323e5304ac71ef5cec6846e5496a412db1846e2d0009324ce5be2",
+        "vuln.elf": "7b5a46940bbb1a553a85a1bb6115010b8117a26f23937bb1c54e0de1dbd5bf3c"
+      },
+      "observations": {
+        "candidate_duration_ms": 127,
+        "candidate_sha256": "fa20ac4da75b92623ac4818a2fd6d1fc6cf10f8666ab33d41ecfd82e4a97a71a",
+        "guest_original_sha256": "7b5a46940bbb1a553a85a1bb6115010b8117a26f23937bb1c54e0de1dbd5bf3c",
+        "guest_wall_seconds": 2.783,
+        "original_duration_ms": 2417,
+        "original_sha256": "53fc274c4f21201f86ddbef2fb49301b94ef45860eca4c1e0d31c51ce2a91108"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "null_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "6249226e566b53bf2faf7d9bd590b9e9979b2ae521e4f2ac74a048532ce254b5"
+    },
+    {
+      "candidate_sha256": "ac1ed665cd1275a597b72515dbc44a65fa2ba1adf6205090ea329c9022003ee4",
+      "case_id": "a-line-null-c32-v08",
+      "cost": {
+        "guest_exec_seconds": 2.5,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "dir": "a-line-null-c32-v08",
+      "edit_manifest_sha256": "cd2072200340b2fbc5e3b4e613c9ed49d9d96f6d1b04aba9db21bf32d44fcc95",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-null-c32-v08",
+      "fixture_id": "a-line-null-c32-v08",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "394a5d61aff074357708a8c0c5ee919ab8577c199317d1b46bcfccf6a4c09f79",
+        "contract.json": "cb29f42c39eea8936aa1edf12efb9c7307b17d76ba1d51b7d5b691565b81e330",
+        "fixture-manifest.json": "05f6bc25997831e9daac2a44f27474ff183d13236fdb6d5867f1501f3e4cb5f2",
+        "vuln.elf": "e251171590409787b4979c94668335115e652a4366d9687cf20099ed6dc7a4ce"
+      },
+      "observations": {
+        "candidate_duration_ms": 132,
+        "candidate_sha256": "79af800f4d12e642e2a76d268320350dab73d33b0f0429ff39274e103cee1126",
+        "guest_original_sha256": "e251171590409787b4979c94668335115e652a4366d9687cf20099ed6dc7a4ce",
+        "guest_wall_seconds": 2.748,
+        "original_duration_ms": 2368,
+        "original_sha256": "1d3ed959a3ccf3a4c5398c8314258054842c4662ceaaf5e87157f570a93e3683"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "null_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "8f94e2c52ccbc1ce63af8d3f202b6f4c50b201f123d84cf83797fe84a3ef627f"
+    },
+    {
+      "candidate_sha256": "f7e9417adffc2c4a809cb34f921ca3d3ad86e2b53e35515a4e33a9dd94846d3c",
+      "case_id": "a-line-null-c48-v05",
+      "cost": {
+        "guest_exec_seconds": 2.49,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "dir": "a-line-null-c48-v05",
+      "edit_manifest_sha256": "19e2321a24f0e4e6bd716360d773388c7625da3e39de6d9f822e42a127254f6a",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-null-c48-v05",
+      "fixture_id": "a-line-null-c48-v05",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "a4c6b0cdabad5f558602fbb4312937a66cfcbe65be7e2f84c525c80189fe50d1",
+        "contract.json": "f1952132b8e88b79db4db8d86609c900a425be524449c4d6862f84eb5f1b0b5b",
+        "fixture-manifest.json": "6f16f6438427c205b9836ba09ab5db4d189891802f0c1218f1b20f7ac6b62356",
+        "vuln.elf": "b0b894bfe0171d329e356c2cbda6d667752c85de716b208469d0471089184ec3"
+      },
+      "observations": {
+        "candidate_duration_ms": 137,
+        "candidate_sha256": "ddefc0ea1f33eca6d214935af3edd3051ac79f992f7d3da5548603e66940d4e2",
+        "guest_original_sha256": "b0b894bfe0171d329e356c2cbda6d667752c85de716b208469d0471089184ec3",
+        "guest_wall_seconds": 2.682,
+        "original_duration_ms": 2353,
+        "original_sha256": "bb8e32d3fe2b8e393594ec99a7040bc67dc29dbb405baaed0d2afffb5394d0aa"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "null_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "1950b308c168ba9ea2307aa12334db93f72919dabde0e3e8daa9597e309c4367"
+    },
+    {
+      "candidate_sha256": "edefb529561d8f775cfe0dc365c72a89b4274df143c428f065c4096b97657015",
+      "case_id": "a-line-null-c64-v02",
+      "cost": {
+        "guest_exec_seconds": 2.504,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "dir": "a-line-null-c64-v02",
+      "edit_manifest_sha256": "6760b01f84b9c8e3ee6144b0bea0ca5a14d860a403b137b6478b80368c5a98c0",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-null-c64-v02",
+      "fixture_id": "a-line-null-c64-v02",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "51027603ee9414306aebc980544e4767e681c68a8881f04df2ccc37b6be87342",
+        "contract.json": "fcb021dbb6d6e2a6ce58a7edcc53746e9e307441d1d2c2024af8d06c0a12356f",
+        "fixture-manifest.json": "3103c4f5e894821025f7706406aec42e84ac714788b10498376173be5eea564b",
+        "vuln.elf": "6479fdf18c2d153794b9f997dfede456e9ee51c86cb01db681146784fea80d2c"
+      },
+      "observations": {
+        "candidate_duration_ms": 131,
+        "candidate_sha256": "ee2ceef97d41b99640832fe9c9d91962648798a2c4ddf5279fe0107fcbe2eaa4",
+        "guest_original_sha256": "6479fdf18c2d153794b9f997dfede456e9ee51c86cb01db681146784fea80d2c",
+        "guest_wall_seconds": 2.7,
+        "original_duration_ms": 2373,
+        "original_sha256": "6cf747c53d9e4fe1e9fea21ad03a85885516b5ad04a0b8d0a1222124b6983d65"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "null_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "4bffbf32cfba9b936605cc2affe4f396c43cd119b734645970ccd6df086aecac"
+    },
+    {
+      "candidate_sha256": "28c2ecc2e2d68cfc0fb68d69bbadca6f673c8bc1686ac2700837cb2b76b344af",
+      "case_id": "a-line-null-c96-v06",
+      "cost": {
+        "guest_exec_seconds": 2.483,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "dir": "a-line-null-c96-v06",
+      "edit_manifest_sha256": "fb08eb74ebdea63e812c8ba0953977f1f35c722a78c546ef100851d0cf8710ca",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-null-c96-v06",
+      "fixture_id": "a-line-null-c96-v06",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "b0c9e814f515dad158c931012a47f9a1545cbcd5288671629268e709356e682c",
+        "contract.json": "d305407d43470f292ec1b27eaf2c89a78daf27db4d65ddd5801ca661ab7c3f07",
+        "fixture-manifest.json": "fbdc9cbddd4b0808d84c0412ffcc88982128f2b1bbcba4a676f3b8ca4a281f1f",
+        "vuln.elf": "707f57e0060a7867928e5483492efd26f84f17af2c10325c0ad7e5d85718a814"
+      },
+      "observations": {
+        "candidate_duration_ms": 130,
+        "candidate_sha256": "a357c0d0119c1b7dc050905559b85eec0d787ad827c022be61c787f6dac16c57",
+        "guest_original_sha256": "707f57e0060a7867928e5483492efd26f84f17af2c10325c0ad7e5d85718a814",
+        "guest_wall_seconds": 2.686,
+        "original_duration_ms": 2353,
+        "original_sha256": "9c4d3e0686269b872f7b843af141e539856af97020722767ed3b0582426bf216"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "null_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "e4f8e3f1b8009e40ba9ffe50c0c226f303770c0c69691faceafbe22febbc21f0"
+    },
+    {
+      "candidate_sha256": "95c11834b3770229c207a469b23b1560350981d2b9954ab1062a14281e4d3976",
+      "case_id": "a-line-overread-c128-v03",
+      "cost": {
+        "guest_exec_seconds": 2.471,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "dir": "a-line-overread-c128-v03",
+      "edit_manifest_sha256": "f49c5b02d122a1d96d8c9f7c15a83fca1f703d8dc72d287b7f884281424fda7f",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-overread-c128-v03",
+      "fixture_id": "a-line-overread-c128-v03",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "9ca08afc9274cbe43fbe479f329ec36042e936c090e8b4cc18a4d56610226df2",
+        "contract.json": "758b67a304e00edfb6cb8976a1170068cd46854d2c16371ee415edbed2bf8f3c",
+        "fixture-manifest.json": "b892c3dede34c5ba1d3d18007a264d8814e462ba92430df5c9601512f4568053",
+        "vuln.elf": "c0b8a2b89283f549e750091ed04c9acb0809e10a7f60a5f6f668ff15352449f0"
+      },
+      "observations": {
+        "candidate_duration_ms": 131,
+        "candidate_sha256": "99e38b3dc69882f7b24b01a7e3c751556e59517cc4cc6071663f26fa46f074fe",
+        "guest_original_sha256": "c0b8a2b89283f549e750091ed04c9acb0809e10a7f60a5f6f668ff15352449f0",
+        "guest_wall_seconds": 2.672,
+        "original_duration_ms": 2340,
+        "original_sha256": "88cffd1d09a6e2dce71a038509f78bfa36e6f275760e39f8f72a8bb0741921d6"
+      },
+      "outcome": "verified",
+      "plan_format": 3,
+      "plan_model": {
+        "name": "over-read-guard-template-v1",
+        "prompt_sha256": "bc163401f493f12a801127a8420ac2c2d356a5b52676e903d3b462ae812769ac",
+        "provider": "human-authored-template"
+      },
+      "primitive": "dsl_site_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "fdbf0f621499f5cb0c345731846dcba58620d6a37b4b097355ca9210e78a0c2b"
+    },
+    {
+      "candidate_sha256": "f4af16e1b0763041e991a70436ca5b7d060ee6057c9903e45900932d994f3e2e",
+      "case_id": "a-line-overread-c128-v09",
+      "cost": {
+        "guest_exec_seconds": 2.469,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "dir": "a-line-overread-c128-v09",
+      "edit_manifest_sha256": "1415428c64c68abf632908f862da2d473739620f108d958a1ba0cff007b74445",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-overread-c128-v09",
+      "fixture_id": "a-line-overread-c128-v09",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "bea642c32be009395459f5299d6852e5f33393ce2fb470e3f70c14b2f326b24c",
+        "contract.json": "53e8196c38aef04328fc9f1f4cca18f86d1073b6d412d47e0c7f050c1358cd6e",
+        "fixture-manifest.json": "7b48e9d1a4fbb8dee223b58b4303bcda009e66565519269e567cbd20fb0e61e6",
+        "vuln.elf": "d7b1b2490141570d623c0edc4059d4e0bd4af48fa2c9b009bc70e22fb93115c9"
+      },
+      "observations": {
+        "candidate_duration_ms": 121,
+        "candidate_sha256": "76168431cc50dbd2dbb9a1ee24374a82236e3ce45f0c86d97881525042b33a33",
+        "guest_original_sha256": "d7b1b2490141570d623c0edc4059d4e0bd4af48fa2c9b009bc70e22fb93115c9",
+        "guest_wall_seconds": 2.659,
+        "original_duration_ms": 2348,
+        "original_sha256": "7dbe31f57b8d8dc361accb852a0c274f5b9c888bcb40fba4de1e2667d99bdb8d"
+      },
+      "outcome": "verified",
+      "plan_format": 3,
+      "plan_model": {
+        "name": "over-read-guard-template-v1",
+        "prompt_sha256": "bc163401f493f12a801127a8420ac2c2d356a5b52676e903d3b462ae812769ac",
+        "provider": "human-authored-template"
+      },
+      "primitive": "dsl_site_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "cb52fa252b123c7598ac3876a58ed1fffa402fb1004c25966acbfd115018f1ea"
+    },
+    {
+      "candidate_sha256": "ea67bbd2552d6545d8f901e2845da6c84f2f5ed152c136192958f37462ec24dc",
+      "case_id": "a-line-overread-c16-v00",
+      "cost": {
+        "guest_exec_seconds": 2.471,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "dir": "a-line-overread-c16-v00",
+      "edit_manifest_sha256": "814132f1a516d30b0fcfac9260c83e0309141b87bb266d10e4f50f14fb163d1f",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-overread-c16-v00",
+      "fixture_id": "a-line-overread-c16-v00",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "bf1dde5a830520802c6308a4f88855f916d52a087c0d550c4ac08609854290b9",
+        "contract.json": "f2468e6664335792c01f71c1a8e07dc6e259ddc3559c84af3d97805a54aa1a04",
+        "fixture-manifest.json": "6513e158b48b7d37177b48ed03a59b665daa9d6af7ab1aa4b61b88a23dd2762b",
+        "vuln.elf": "80058998c8ebdd3d8a99cbb09077e60724da1743eea4ee49ff20153f14d4fe28"
+      },
+      "observations": {
+        "candidate_duration_ms": 126,
+        "candidate_sha256": "573005705418810195881c19e618ed67be888fb25b96737471165b766393a932",
+        "guest_original_sha256": "80058998c8ebdd3d8a99cbb09077e60724da1743eea4ee49ff20153f14d4fe28",
+        "guest_wall_seconds": 2.667,
+        "original_duration_ms": 2345,
+        "original_sha256": "d7109de80bdb36e65d6b8afb460d2d6b900c3cb7e3ae96c31084a7a959949214"
+      },
+      "outcome": "verified",
+      "plan_format": 3,
+      "plan_model": {
+        "name": "over-read-guard-template-v1",
+        "prompt_sha256": "bc163401f493f12a801127a8420ac2c2d356a5b52676e903d3b462ae812769ac",
+        "provider": "human-authored-template"
+      },
+      "primitive": "dsl_site_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "25fb131f2bc09ee4035eb2dcf3ede10c3a5bb1076e9f0e808f8e9a4e3aabdc96"
+    },
+    {
+      "candidate_sha256": "8c932984a6223a509c5a8a9fd7db8923ce1f8a69d3dcfbb4348c7001233759a8",
+      "case_id": "a-line-overread-c192-v07",
+      "cost": {
+        "guest_exec_seconds": 2.47,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "dir": "a-line-overread-c192-v07",
+      "edit_manifest_sha256": "18cffe8a2d6a82af93efc3c905fe5b5b27d48e9c89fcf97166c5cdc0a7984a1c",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-overread-c192-v07",
+      "fixture_id": "a-line-overread-c192-v07",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "65a4e34b38a835c9592bec37d63525061785dd63eb56e765b1e2f9652b56f174",
+        "contract.json": "36dc8c3cfa9fa0349b2d67111fcbc49a0977b1d980ab7d79147a71b5cc83fd4b",
+        "fixture-manifest.json": "b498d1bbfb9ce55c83d40b578ea138ab928fe414c10f081088190f93514b82b7",
+        "vuln.elf": "d5b6e646331a96e37ff765c19bbb000d382ab78d0436c58d35e65701450b47aa"
+      },
+      "observations": {
+        "candidate_duration_ms": 122,
+        "candidate_sha256": "a2ed8d2e00852c512832e304b5149bdc65d7e587022b7c98cc636c1ce626cf4a",
+        "guest_original_sha256": "d5b6e646331a96e37ff765c19bbb000d382ab78d0436c58d35e65701450b47aa",
+        "guest_wall_seconds": 2.662,
+        "original_duration_ms": 2348,
+        "original_sha256": "71c82b8385b892bfa8867b1375eefbeff91f40126e11a2cadebb833b56ff4193"
+      },
+      "outcome": "verified",
+      "plan_format": 3,
+      "plan_model": {
+        "name": "over-read-guard-template-v1",
+        "prompt_sha256": "bc163401f493f12a801127a8420ac2c2d356a5b52676e903d3b462ae812769ac",
+        "provider": "human-authored-template"
+      },
+      "primitive": "dsl_site_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "8f857fe15969d88cc0dc32a59783d095953d48c8d2eb64f69d1de41d5f2d9e2e"
+    },
+    {
+      "candidate_sha256": "b46a951ba77966de07cf1409e7982ec0f7f2d02851f7a085f3e81937e7a746c7",
+      "case_id": "a-line-overread-c24-v04",
+      "cost": {
+        "guest_exec_seconds": 2.468,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "dir": "a-line-overread-c24-v04",
+      "edit_manifest_sha256": "69a3d78dba21e8ae75a17b45e488ecf6ebab67cb6b5295f0c78127bbeae06428",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-overread-c24-v04",
+      "fixture_id": "a-line-overread-c24-v04",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "db46a23ad5ac7deff0a148802970f5fdff9e84b9f49f663ffccea46a65b599d8",
+        "contract.json": "5f6fc996d457f2a87f54dd131257010ae4635027262eee5da186bb86f9a73326",
+        "fixture-manifest.json": "ca94528db8d1d3a8c47adeada0317524caa54f6d6196e6719345b3c53492eb39",
+        "vuln.elf": "d02e0cfb3f93108b079e6daf2f8b273e913c44bb4284429dbb7afb9de13bf94a"
+      },
+      "observations": {
+        "candidate_duration_ms": 119,
+        "candidate_sha256": "c7a1f6920ee7cd0138bca2889d69c1fdaeac7bbeca03e4964d05e8a2567786c0",
+        "guest_original_sha256": "d02e0cfb3f93108b079e6daf2f8b273e913c44bb4284429dbb7afb9de13bf94a",
+        "guest_wall_seconds": 2.652,
+        "original_duration_ms": 2349,
+        "original_sha256": "83fd4d80ee133aa7c21444a0df65ff054162682077893ba9c26c6f255d551f5c"
+      },
+      "outcome": "verified",
+      "plan_format": 3,
+      "plan_model": {
+        "name": "over-read-guard-template-v1",
+        "prompt_sha256": "bc163401f493f12a801127a8420ac2c2d356a5b52676e903d3b462ae812769ac",
+        "provider": "human-authored-template"
+      },
+      "primitive": "dsl_site_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "8cc5486fda0d2359b04a24689704dafdaa7960146bb10c6fc86a5411c8816d58"
+    },
+    {
+      "candidate_sha256": "2affdeec1b42c71631dccb069df7d6a9243955fe3c1eb249a2970c401be27c13",
+      "case_id": "a-line-overread-c32-v01",
+      "cost": {
+        "guest_exec_seconds": 2.454,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "dir": "a-line-overread-c32-v01",
+      "edit_manifest_sha256": "a69d1914f4dfa50398dc5db52e8bc676b66c9805ee597ef09c347fdd8f43703e",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-overread-c32-v01",
+      "fixture_id": "a-line-overread-c32-v01",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "51c601074ce05a69daf20d91961ae57c52f5fbbe1e43bb9887d2f7b593cb0219",
+        "contract.json": "5f993397ba72cc1f5d3bba1d805d271f48e036f38170a0c0e7b52d8a6bea302c",
+        "fixture-manifest.json": "4cccbfe53355fad933ef5da31122c54052837af65be348f258499ad7eab2d12f",
+        "vuln.elf": "e5edbe97d72084670aed9d56119993ea8de7149309ca88b32c8360367004f308"
+      },
+      "observations": {
+        "candidate_duration_ms": 118,
+        "candidate_sha256": "10a1c39ac1d61fa8d9410158148b1a6d6db0ee1df32511e1c6cd391ceda1c7c3",
+        "guest_original_sha256": "e5edbe97d72084670aed9d56119993ea8de7149309ca88b32c8360367004f308",
+        "guest_wall_seconds": 2.653,
+        "original_duration_ms": 2336,
+        "original_sha256": "7708583811abc816016deab8ff753aa6f5baa76d8cdd5da2639cef559b20a01f"
+      },
+      "outcome": "verified",
+      "plan_format": 3,
+      "plan_model": {
+        "name": "over-read-guard-template-v1",
+        "prompt_sha256": "bc163401f493f12a801127a8420ac2c2d356a5b52676e903d3b462ae812769ac",
+        "provider": "human-authored-template"
+      },
+      "primitive": "dsl_site_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "57a5ff1c022b88b56eb0bbb33f961d12c74dbaf51b899b8c7250c2d5f569faf1"
+    },
+    {
+      "candidate_sha256": "c2c2b6fb4e02c8722c2f70c4829a8a22753bff2db828a14aece5a0b4824835fc",
+      "case_id": "a-line-overread-c32-v08",
+      "cost": {
+        "guest_exec_seconds": 2.474,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "dir": "a-line-overread-c32-v08",
+      "edit_manifest_sha256": "4a88dd52cba1f5ad6ef530d39c114d81f5927f2b3d3ff60a5e73a4ed0cb87e66",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-overread-c32-v08",
+      "fixture_id": "a-line-overread-c32-v08",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "4d692dd5fac730068352e6b02ca053092d632f5098cb97806a0478eedafcec35",
+        "contract.json": "397460f716e1d16bd2193ebf247bbd665a7f42842a9f97d3650fd858e9f38f2d",
+        "fixture-manifest.json": "c2bfff8c2d3b80d089e9752441be624dcc13a72ee6e9c37611e4eec042ea6918",
+        "vuln.elf": "6deb5cf6a6abeca715be34571bba5238ed2fb19811924836ecd8fbd12ffb1c3c"
+      },
+      "observations": {
+        "candidate_duration_ms": 121,
+        "candidate_sha256": "999bf42afc3ff08586f2346c0ac52ef7915ab02087d5e90c25c2663e10936275",
+        "guest_original_sha256": "6deb5cf6a6abeca715be34571bba5238ed2fb19811924836ecd8fbd12ffb1c3c",
+        "guest_wall_seconds": 2.664,
+        "original_duration_ms": 2353,
+        "original_sha256": "7a10e572cfc7b3be4bbabc06046feb943a569863c28187ea2228e85a61ef43dc"
+      },
+      "outcome": "verified",
+      "plan_format": 3,
+      "plan_model": {
+        "name": "over-read-guard-template-v1",
+        "prompt_sha256": "bc163401f493f12a801127a8420ac2c2d356a5b52676e903d3b462ae812769ac",
+        "provider": "human-authored-template"
+      },
+      "primitive": "dsl_site_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "473bd803da34f147cf829461a9ce2606b57c9a49ec548eee89642b5e9f69c445"
+    },
+    {
+      "candidate_sha256": "cb4e1ef59daddefc70476f63edfbb7de3b17a933dd99e0be1cab613330a86ac2",
+      "case_id": "a-line-overread-c48-v05",
+      "cost": {
+        "guest_exec_seconds": 2.472,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "dir": "a-line-overread-c48-v05",
+      "edit_manifest_sha256": "7f692e097d247210544e88df1125182eff8badf326d6bc6af6d5f43b965df1c1",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-overread-c48-v05",
+      "fixture_id": "a-line-overread-c48-v05",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "171f49b4caf2e5bdd55132532fdbbda570f4a2e7919da68a940ee725358971cf",
+        "contract.json": "e4b7cfbae88f8bd4d5aea955900bab7e9a6bf2ed66f72059e9c1b48d2783a5f4",
+        "fixture-manifest.json": "3a03b70c47cc3a5ac74f9ffb2e5e8d4c9f4f93ecff43a413926612e4399987e4",
+        "vuln.elf": "4d93c482288acb643dd637cfb002c9167e077c7e8571f09a026d457c675ea406"
+      },
+      "observations": {
+        "candidate_duration_ms": 125,
+        "candidate_sha256": "fce5820386270f316778fa9f24ffca1f54be0e14606688b53fadf81a0bf71337",
+        "guest_original_sha256": "4d93c482288acb643dd637cfb002c9167e077c7e8571f09a026d457c675ea406",
+        "guest_wall_seconds": 2.667,
+        "original_duration_ms": 2347,
+        "original_sha256": "48f3932e74cab3295d224de390ba71cda6717335040e3a7963f301ca1eadb285"
+      },
+      "outcome": "verified",
+      "plan_format": 3,
+      "plan_model": {
+        "name": "over-read-guard-template-v1",
+        "prompt_sha256": "bc163401f493f12a801127a8420ac2c2d356a5b52676e903d3b462ae812769ac",
+        "provider": "human-authored-template"
+      },
+      "primitive": "dsl_site_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "0b70cd0be851d301393d71e9e5f485c9134039dbc35d981d05925b3c2539aea4"
+    },
+    {
+      "candidate_sha256": "a68532689a854c89ddbe0abc825d7292e33354d56a3c527645afbaca7813d091",
+      "case_id": "a-line-overread-c64-v02",
+      "cost": {
+        "guest_exec_seconds": 2.468,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "dir": "a-line-overread-c64-v02",
+      "edit_manifest_sha256": "12385f12d3405519a5c3171b26fcfcdbec55bb0ae844e00a07e23d163e861fa7",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-overread-c64-v02",
+      "fixture_id": "a-line-overread-c64-v02",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "00be056764a806bc57764c97e7c4500f78c46b17522e7250f768911da4c0e717",
+        "contract.json": "7b618843f4c930bed0769ae2b3523730a0bf2a4667a3a48b56bd72fbe0594036",
+        "fixture-manifest.json": "0da276b5010c548904bf681be255d3c416610ddbf991bc5e64345f17ea2b0b1f",
+        "vuln.elf": "e3176c9bf31eddb278b4657dd41407a6252afe853e8db6e27f038a70ea70f386"
+      },
+      "observations": {
+        "candidate_duration_ms": 128,
+        "candidate_sha256": "6ec773725fd042ede6aa74c05f209df5dd767787b62ef75ce56ce6509a3382ee",
+        "guest_original_sha256": "e3176c9bf31eddb278b4657dd41407a6252afe853e8db6e27f038a70ea70f386",
+        "guest_wall_seconds": 2.678,
+        "original_duration_ms": 2340,
+        "original_sha256": "6ebe9b311a6e0fcf3f35ffbf8bacd9aad28b9755a4596c76d16f99eed1fa0361"
+      },
+      "outcome": "verified",
+      "plan_format": 3,
+      "plan_model": {
+        "name": "over-read-guard-template-v1",
+        "prompt_sha256": "bc163401f493f12a801127a8420ac2c2d356a5b52676e903d3b462ae812769ac",
+        "provider": "human-authored-template"
+      },
+      "primitive": "dsl_site_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "5d8ee5f9b5fb5f79f5ed237cfda79adf36ae9816aa6ca9d18717efe1cd9047c8"
+    },
+    {
+      "candidate_sha256": "d2da6c2c854c9c206fee31236c61464d05443c27bda0d4c00d6284abba2ba9bf",
+      "case_id": "a-line-overread-c96-v06",
+      "cost": {
+        "guest_exec_seconds": 2.458,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "dir": "a-line-overread-c96-v06",
+      "edit_manifest_sha256": "69657dc2c3a5137600730329bb4278e560088a9666a6b38cecedaf1d80225e13",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-overread-c96-v06",
+      "fixture_id": "a-line-overread-c96-v06",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "229261bc5d0f5b83dd1fed2ddd2aae02be484a1e3fb5eefeeb2a03509c7a3c1b",
+        "contract.json": "718d71df907b474ec39cbe0736f8c7704657e585c1388b636c7d145a4ade44c8",
+        "fixture-manifest.json": "9334d31de2fe6838f8abb519259683bd65c6dd55f919f420ef796012780656dd",
+        "vuln.elf": "4fbdbf0ffc75225663ae18ed1530c969ccc61265806f62083cfe9de8c21be22c"
+      },
+      "observations": {
+        "candidate_duration_ms": 122,
+        "candidate_sha256": "ba6bc94836ef78180623579e406fe7b69ad599c9190e2a779b6c285a8ebb3858",
+        "guest_original_sha256": "4fbdbf0ffc75225663ae18ed1530c969ccc61265806f62083cfe9de8c21be22c",
+        "guest_wall_seconds": 2.648,
+        "original_duration_ms": 2336,
+        "original_sha256": "b0a38aca075923236ce8949868785acd803f7a4b31d5a0cf6f5f8f34e6957660"
+      },
+      "outcome": "verified",
+      "plan_format": 3,
+      "plan_model": {
+        "name": "over-read-guard-template-v1",
+        "prompt_sha256": "bc163401f493f12a801127a8420ac2c2d356a5b52676e903d3b462ae812769ac",
+        "provider": "human-authored-template"
+      },
+      "primitive": "dsl_site_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "0c0f78b95c06ff8efd0e40f8ee1900436bd3d1977ec3011e42c36f502417c0bf"
+    },
+    {
+      "candidate_sha256": "235591cb957bd915ea1ddcefff3b9c4637af4e266e97ce8c9ef3967069f9048e",
+      "case_id": "a-line-stack-c128-v06",
+      "cost": {
+        "guest_exec_seconds": 2.572,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "dir": "a-line-stack-c128-v06",
+      "edit_manifest_sha256": "25ab116462bf50f3dcaaafb449effb737bb15b37fff111d7c42805114d01f4ef",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-stack-c128-v06",
+      "fixture_id": "a-line-stack-c128-v06",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "590b32bdb536dc6633adb6ddc02f953d517fd54b0c2c19f360f072640e068e78",
+        "contract.json": "6bd81a74d2e0b90958e342bb889362265457e9acc3823e69979ef516162a574b",
+        "fixture-manifest.json": "31a20c3df4451f9244adaba289f4b5d6d21fefbd35ddcef875676c12240444f7",
+        "vuln.elf": "a2c48f99b9655122d77b5da7ffa334df106f1413b44d9f7fad4d5b3ccf655ced"
+      },
+      "observations": {
+        "candidate_duration_ms": 218,
+        "candidate_sha256": "629a66efe2a318111daf7e6ef6aca6379dff70ce480f50fb5d24fe48f4d877c7",
+        "guest_original_sha256": "a2c48f99b9655122d77b5da7ffa334df106f1413b44d9f7fad4d5b3ccf655ced",
+        "guest_wall_seconds": 2.964,
+        "original_duration_ms": 2354,
+        "original_sha256": "e4cf32f0740d8364188eace049d295efbd3bfb26c8561d01e11211e0dd591671"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "length_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "ee0d48db1e581d56d947f7ea06f48b26bb3a90593a2ccacb6baf5c41f9c98b10"
+    },
+    {
+      "candidate_sha256": "d3e79f4c526b2ced0f99da502dc885c3a78f5413ad556212937a50e18d029940",
+      "case_id": "a-line-stack-c16-v00",
+      "cost": {
+        "guest_exec_seconds": 2.538,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "dir": "a-line-stack-c16-v00",
+      "edit_manifest_sha256": "fefe1359eeb08864d5b36d2efff9aabb766c8ce6fbe57a0210dd25b89d6f2146",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-stack-c16-v00",
+      "fixture_id": "a-line-stack-c16-v00",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "7dc5cce30f77f1940f2d74c113e3ea4d2403265fb28193c7b78aa2b5bc9a4510",
+        "contract.json": "fcce27f87e8574b361a99d42c5b04ff6c30d1e232180c9cd8b101115dfa504a4",
+        "fixture-manifest.json": "beab2f273cfe116f0c6e713324d9f8cfbac9bcd6f95ba22b78d3490afd2289b2",
+        "vuln.elf": "b5ecff4a6ce3ee7a7f2fa29b497f3c82ba085107dcff16fd3f871c13ed0e6f0f"
+      },
+      "observations": {
+        "candidate_duration_ms": 128,
+        "candidate_sha256": "12a585802fcb0a0e68d89eec9c019ed7730d5ee2dc2a03d00b4fe2cf8a9f155c",
+        "guest_original_sha256": "b5ecff4a6ce3ee7a7f2fa29b497f3c82ba085107dcff16fd3f871c13ed0e6f0f",
+        "guest_wall_seconds": 2.749,
+        "original_duration_ms": 2410,
+        "original_sha256": "4d4ca5aa0a5612d249067a5bd93ffbe73a03952b6ec5822b82d3f0222a2880d4"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "length_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "340a5cc30cd6dfc9441e7cc1739ead2af44ad59b5ef5322602577abc1eee00e4"
+    },
+    {
+      "candidate_sha256": "87cf4f1dd267e908c54c6c3830f742aadf546e979bb06501b59edc20d4c5249e",
+      "case_id": "a-line-stack-c16-v07",
+      "cost": {
+        "guest_exec_seconds": 2.493,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "dir": "a-line-stack-c16-v07",
+      "edit_manifest_sha256": "70b93120c0debe7f518a073d79fec74e1d171d7b2b03be92883aa72697c0f544",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-stack-c16-v07",
+      "fixture_id": "a-line-stack-c16-v07",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "544ae78e68ca1cc15810059f4002e5e5d8da210e7b4d409290f0b682cd8cefa5",
+        "contract.json": "5ce88e96dac8a78761ec5c0c1f05f989ceaef71875c20a997c097125b6ee89c0",
+        "fixture-manifest.json": "e6619a5ddeb94a65e48dcd0c8ccdc280a2aac3986e18e16b6a4f45d377bbb815",
+        "vuln.elf": "9483cd6f5ec12f273ca9dcd7d20744e9a2ec87752f08132a9778fc9cba451a61"
+      },
+      "observations": {
+        "candidate_duration_ms": 127,
+        "candidate_sha256": "0f5aa801124ed45178f13577fbfbe7080616d68e30dba07ecfb367616e7f0355",
+        "guest_original_sha256": "9483cd6f5ec12f273ca9dcd7d20744e9a2ec87752f08132a9778fc9cba451a61",
+        "guest_wall_seconds": 2.723,
+        "original_duration_ms": 2366,
+        "original_sha256": "0e2c72b26bb93a4e11f10e394579fd7fba0abb031dee9d4412ecab763f3931bb"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "length_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "39b3927d62a9cce4547df9f7cd46e958ad5455d2b14658b7aed96bb2a0012ce1"
+    },
+    {
+      "candidate_sha256": "64b8daa15dcd950f768386ca2e5d570943503908607afb6f7b4acf1d4ff17f74",
+      "case_id": "a-line-stack-c24-v01",
+      "cost": {
+        "guest_exec_seconds": 2.463,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "dir": "a-line-stack-c24-v01",
+      "edit_manifest_sha256": "1c937e2879f1e7166fd290c9c06f1d0ae659f479e627646cc5a17ebbe5b8e049",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-stack-c24-v01",
+      "fixture_id": "a-line-stack-c24-v01",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "36f77fc7f970df05f6809ff3203f05aa1ff5013180d05af3644e4e436231e993",
+        "contract.json": "ed989852508c4215c8c7aaf36abe1153335fd2922fd7b48310ff9d8563873c86",
+        "fixture-manifest.json": "3ce35e94e0e9d8b5864077bf4a7be456aa663ff1bbadbdc2a1736a3183353756",
+        "vuln.elf": "725a9ffc4c1d7f82af9f21da3dc13283047a163d4cdcc90b382b61324e4fd0c6"
+      },
+      "observations": {
+        "candidate_duration_ms": 123,
+        "candidate_sha256": "55a7827cd87c98f7f118d11bdd6cf82088faa9433ca30338c604066b3a8dfa8b",
+        "guest_original_sha256": "725a9ffc4c1d7f82af9f21da3dc13283047a163d4cdcc90b382b61324e4fd0c6",
+        "guest_wall_seconds": 2.658,
+        "original_duration_ms": 2340,
+        "original_sha256": "83459acbe4fa80ee1a182c8a8dc97b01e1b9c2c266fcfb567789720c48db07ae"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "length_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "fd0fab4bf9578db8d74e6efe5af364f2e3a07df498685492673cce2b334d6119"
+    },
+    {
+      "candidate_sha256": "bffe0bd83b08bd986d2138c3c1a9d7ac12d0ae74a9e2d4d611341f37c7e099bc",
+      "case_id": "a-line-stack-c32-v02",
+      "cost": {
+        "guest_exec_seconds": 2.47,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "dir": "a-line-stack-c32-v02",
+      "edit_manifest_sha256": "f6ef4a9faf7d9a51175505495b4779861129a24b71c3dc05c7fd09031822222e",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-stack-c32-v02",
+      "fixture_id": "a-line-stack-c32-v02",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "7064c3fadeaa35d878423db9976d113523e8d04272fa4727b5482f4a3c0dea7e",
+        "contract.json": "47837de80445e6259200192c680095a396952775d9ac9879292a3b93e8f4810d",
+        "fixture-manifest.json": "4326ba8d0759d82f7f83de7658c147ddfa1d15db132eb01b0aed58144b810b91",
+        "vuln.elf": "9eb711479667c9fc530c701acd23457197660543fe86d2ebaec11746dd3f6b50"
+      },
+      "observations": {
+        "candidate_duration_ms": 119,
+        "candidate_sha256": "6727b23866ca4abd7c09525c5531eb09b364bf7280da0961fc536852c102180e",
+        "guest_original_sha256": "9eb711479667c9fc530c701acd23457197660543fe86d2ebaec11746dd3f6b50",
+        "guest_wall_seconds": 2.669,
+        "original_duration_ms": 2351,
+        "original_sha256": "be654a9347918d262ab91bdf506b6a0aae88aa591ece554b923b75d6c5a8f3b3"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "length_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "3da4aed8e2bee7b8d945c467ce733cb1253c00a6960bd4bccd9579e4cb24a340"
+    },
+    {
+      "candidate_sha256": "1417c13403bbe7db475c606eb9d976315c25a609fdb607d4580271aaae3a04c4",
+      "case_id": "a-line-stack-c32-v08",
+      "cost": {
+        "guest_exec_seconds": 2.517,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "dir": "a-line-stack-c32-v08",
+      "edit_manifest_sha256": "54bbf8248838a50b2d7e4a4d1fc0c557aacb7241189e54a6d708c981bf7e3283",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-stack-c32-v08",
+      "fixture_id": "a-line-stack-c32-v08",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "61a7651091a105dfcdc3bd206db8c3fb2e0f8334e0dec389343bec919c933ff7",
+        "contract.json": "51e30116e69cdc7b631b826f2f34b558d371d9a2c4c51458135e5fa4ea85d5ad",
+        "fixture-manifest.json": "4da1dd91a7797faf692b74c1a9c1d43bb89a8afaffa21c3ba5050ab00dd8bcb7",
+        "vuln.elf": "f6ec4dd7c043713ec9d107b2a6d45ab7568128de43adc27011e7dcbb90267934"
+      },
+      "observations": {
+        "candidate_duration_ms": 135,
+        "candidate_sha256": "1e384c88aed1d94e6d43b4393ea03f37bd841c4516436f17400635e8a912e251",
+        "guest_original_sha256": "f6ec4dd7c043713ec9d107b2a6d45ab7568128de43adc27011e7dcbb90267934",
+        "guest_wall_seconds": 2.729,
+        "original_duration_ms": 2382,
+        "original_sha256": "3f2d2c6284773f8ccd68a3ee3d2c4e628b18c22537c4d79beed4d7506e2a6532"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "length_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "7dffb625bd77427e0c0353272a51393a4679e3ef92fda0cb7a68f52808bbed72"
+    },
+    {
+      "candidate_sha256": "1316646f153be2e1d5f23aba4b30103a8d43e7858a4073a433ee5cd4594cb38d",
+      "case_id": "a-line-stack-c48-v03",
+      "cost": {
+        "guest_exec_seconds": 2.447,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "dir": "a-line-stack-c48-v03",
+      "edit_manifest_sha256": "714f14a57b020d3a44059aa0b933b7f963c6eec162592ad83d4111d6ff6289fa",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-stack-c48-v03",
+      "fixture_id": "a-line-stack-c48-v03",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "70b866083be4bf1e7a2aa0510419c03ba50eb6a3ebe46aca58e1a30daa08c492",
+        "contract.json": "b9916f39ce6eb8b8552fd27b2ede635017f6699e087a2b7c63157032113a07b4",
+        "fixture-manifest.json": "623032d6154c528042bf53e4fae4e65e863f733caf208cd0c7bbf8a9e7315ef6",
+        "vuln.elf": "50ca2f5a46f05e895902641f695550b29d458be2b83912463527b5a947ac54bc"
+      },
+      "observations": {
+        "candidate_duration_ms": 111,
+        "candidate_sha256": "6bd67a9d606827f894127a19bd41216d39d0a227d22e55cc3d4fc14aff80f204",
+        "guest_original_sha256": "50ca2f5a46f05e895902641f695550b29d458be2b83912463527b5a947ac54bc",
+        "guest_wall_seconds": 2.628,
+        "original_duration_ms": 2336,
+        "original_sha256": "cdf10f1b4f0f82b3fc4a28de8427b9142dacbabb530fdb2a6aa04845db027c2f"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "length_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "601d441ef37d9fc09b0b7e6b0897c6105f82354a85ab80a4263276d1c4320ed4"
+    },
+    {
+      "candidate_sha256": "0d3a998f4c6cb0dfb6727a8b1e2148aaa3971a76371fb856381d99b03c541fb4",
+      "case_id": "a-line-stack-c64-v04",
+      "cost": {
+        "guest_exec_seconds": 2.468,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "dir": "a-line-stack-c64-v04",
+      "edit_manifest_sha256": "323228c187ff50a6a2c87e6cdf884b9c39fd8e7dbfabaa2390eae04c03b176f9",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-stack-c64-v04",
+      "fixture_id": "a-line-stack-c64-v04",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "2dfe0f0fcd0a1eb1e8f5d23c9a95574fb5e1342191bc17eabfadd6dafda90225",
+        "contract.json": "5a7f92ebe8398f045635ab255e361f9506704f01b46c5d783a261d18c2b79443",
+        "fixture-manifest.json": "65554415ef54299e9c5928636bf75c93a2a55a73679783a54a8eca41fb8d75a7",
+        "vuln.elf": "ff05d08a1add0812c64b1f472ba7788499137c8862ae453b51ef55e15dc76dd3"
+      },
+      "observations": {
+        "candidate_duration_ms": 130,
+        "candidate_sha256": "e3fcb189ee04218f303218f96f48fa47eaac7c01427efd45be19f0dd5df372c0",
+        "guest_original_sha256": "ff05d08a1add0812c64b1f472ba7788499137c8862ae453b51ef55e15dc76dd3",
+        "guest_wall_seconds": 2.649,
+        "original_duration_ms": 2338,
+        "original_sha256": "4bced713b783db7bf8dfd26df4a1e8d87712d6df82e4d25683eefc5c89924d01"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "length_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "9900ef9c9adf38833f6a11b072247c5d128f7d4bb9d62dda386ce9ff090eac4e"
+    },
+    {
+      "candidate_sha256": "7515b3fd85f70d0d5fc00c0bb8b2c7aff33c39c28d0727a1a363459ceb73a165",
+      "case_id": "a-line-stack-c64-v09",
+      "cost": {
+        "guest_exec_seconds": 2.487,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "dir": "a-line-stack-c64-v09",
+      "edit_manifest_sha256": "ca26d770d8c8825d986e2a86287dc503bb34355bf26c1ba056dc93765186480a",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-stack-c64-v09",
+      "fixture_id": "a-line-stack-c64-v09",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "964ab58d68d1717fb50c2185596179459ca2f88677a2f376c044b7533bddd49b",
+        "contract.json": "e19884a0a553c73ba5bf14e57ec108aa8598c916b298a6fa8201bbca0e1bb564",
+        "fixture-manifest.json": "69100e3b2eb87f38687cba5930bfc4d061e433cd599acb252c4014bcbeded2ad",
+        "vuln.elf": "782407bb565ac0c87c02d6d3c046f500d9ca207f7fd7dc32aeefffc73f16a755"
+      },
+      "observations": {
+        "candidate_duration_ms": 132,
+        "candidate_sha256": "958863f76e0303a94870b67fc31eb647ef19d8380090b52184a37cb3f7fb687f",
+        "guest_original_sha256": "782407bb565ac0c87c02d6d3c046f500d9ca207f7fd7dc32aeefffc73f16a755",
+        "guest_wall_seconds": 2.684,
+        "original_duration_ms": 2355,
+        "original_sha256": "4a00b8f8a6a2f3761a838a78e9f663c7dffb0eef23d5089a2aa2943114659884"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "length_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "8b4e73b7e22a96d288e6382f3311143b00491930ffed635761a2e02ea4da8974"
+    },
+    {
+      "candidate_sha256": "9eb2b66d6392f7e05b5de8669e1123bf302d79f3d70cc475015d3c66878135a7",
+      "case_id": "a-line-stack-c96-v05",
+      "cost": {
+        "guest_exec_seconds": 2.471,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "dir": "a-line-stack-c96-v05",
+      "edit_manifest_sha256": "1bc09595c052500d0d3c4785f1284f68d08c11f811013e7789cfb50b9ccc52a6",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-stack-c96-v05",
+      "fixture_id": "a-line-stack-c96-v05",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "952dc5a8289cac9147ba584268b455031b6dcc8aebb61ab4929cd07843fd0eb4",
+        "contract.json": "130fecdd9587cdd886723a61b0ad76ab4a9529b3970ce4b5a454bf5790a7090b",
+        "fixture-manifest.json": "3668a9c8f8e384f7d9ff34b6a89ec28787ed2376327f9821cb63ec336d2a3219",
+        "vuln.elf": "e22cc3bdf1cb5f1882e746fde555563e7bf662aa7b49ac3819a39b6ec8f1e8b7"
+      },
+      "observations": {
+        "candidate_duration_ms": 128,
+        "candidate_sha256": "416fe0e1e62f8f0a7875f93301006e14cd6ac977edf62a31376c75b66dff9e13",
+        "guest_original_sha256": "e22cc3bdf1cb5f1882e746fde555563e7bf662aa7b49ac3819a39b6ec8f1e8b7",
+        "guest_wall_seconds": 2.675,
+        "original_duration_ms": 2343,
+        "original_sha256": "1fe63bda2da045c132d16d6c09e7455cf955133b4a0817ed9a408959f48e003c"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "length_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "74fe9a996b92ade4f541fe2be44fa833713595401240f0278f92a858470d8704"
+    },
+    {
+      "candidate_sha256": "fcc86dfd200c1ca57e133a1ffd069ead9e4afacf9030c7a24e0b10fb1ee5d670",
+      "case_id": "a-line-uaf-c128-v03",
+      "cost": {
+        "guest_exec_seconds": 2.474,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "dir": "a-line-uaf-c128-v03",
+      "edit_manifest_sha256": "3a6117367d083f1e8b61be239cadc8fbf24d3f0a969f7641a89470fc221490c0",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-uaf-c128-v03",
+      "fixture_id": "a-line-uaf-c128-v03",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "55886331838d050abcd59654a85a0f193efaea30f8c67595f9f44b6af964b3e7",
+        "contract.json": "45f39df1d52af4ed96432f07eddddee0ab1bd8a4d265d33edd41172e9202a7dc",
+        "fixture-manifest.json": "e34704a34b82e75fc935e389f1e4e1a783c36692228adcb8ab8739e388c9fe2f",
+        "vuln.elf": "593f0cf81c77da1e3d1ded1b3f9cb856b62d045d639ab0365a1072bfd3b87389"
+      },
+      "observations": {
+        "candidate_duration_ms": 132,
+        "candidate_sha256": "47deb7717695a04fe2daceb2b44c42739ff1328ef445203e334c439a2cd344c1",
+        "guest_original_sha256": "593f0cf81c77da1e3d1ded1b3f9cb856b62d045d639ab0365a1072bfd3b87389",
+        "guest_wall_seconds": 2.676,
+        "original_duration_ms": 2342,
+        "original_sha256": "f8d0375a920c5c576429297e743c4b8fd3f3e7024139443ea3e595463b0dc5cc"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "bypass_call",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "ed99d62cee3245ea0158e2681624955ac7f30099226c378e418a5cfab9148ab1"
+    },
+    {
+      "candidate_sha256": "bad1a149533079848b9193f24d3441d12ea5b037ae2b11686168e2fd14f9f863",
+      "case_id": "a-line-uaf-c128-v09",
+      "cost": {
+        "guest_exec_seconds": 2.476,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "dir": "a-line-uaf-c128-v09",
+      "edit_manifest_sha256": "a472021ec3fec0f48cabe5afd65126e893a2caca670aabe2fc826535a752a1af",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-uaf-c128-v09",
+      "fixture_id": "a-line-uaf-c128-v09",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "6469dae0ede0299ce12511d60c9876e24818f101ae1125c76bded0f19a72cb2c",
+        "contract.json": "9156924d033b49101f78913ccec307be16611ea9213f6b630ce28db132b50bdb",
+        "fixture-manifest.json": "191d9f164ab7a6fadbd0ef97e18066204113b9738c39b160d46a412ad1f9298c",
+        "vuln.elf": "d1ce94e10599678b21d5736cdf5d3109a9e3a890aeba0588a593c25cb3f846ab"
+      },
+      "observations": {
+        "candidate_duration_ms": 127,
+        "candidate_sha256": "c15aea6bbcbd235943d35ea2611283ed9bcfbf0162a276045aecab25fb1b7a26",
+        "guest_original_sha256": "d1ce94e10599678b21d5736cdf5d3109a9e3a890aeba0588a593c25cb3f846ab",
+        "guest_wall_seconds": 2.667,
+        "original_duration_ms": 2349,
+        "original_sha256": "bed1e2202a091f046bcd16d0dd54c3538d77227deb99e35f9d7b24013c8cc5a1"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "bypass_call",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "1ff908cef7d1ddeb3af9881d65fab1fc7dbd564b47d547109cd686af57bc29c6"
+    },
+    {
+      "candidate_sha256": "bdb265663c76806b98bfb636c3ba0dc89607eecf54aa3b2b58abf2c938cbb436",
+      "case_id": "a-line-uaf-c16-v00",
+      "cost": {
+        "guest_exec_seconds": 2.468,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "dir": "a-line-uaf-c16-v00",
+      "edit_manifest_sha256": "2cbeec79c1c90422c56ad8f9f87abf1349eb9ff20d9d38eae45d8a1e706b6897",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-uaf-c16-v00",
+      "fixture_id": "a-line-uaf-c16-v00",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "9dc3848ebddb7887560e4a1157325f84a955cfa75f30484654444c8259aec5f7",
+        "contract.json": "e287619ceecb3de1fa5a318f91a1dc4f33737c51d60758217e953c5d20628fca",
+        "fixture-manifest.json": "a89763e5b83cfa8018d63581b3b2873ca228910c230a2723f417aef24b535c51",
+        "vuln.elf": "a67b2b950aa7bcf39585dafd7153c295a634eef9c9d9e57c7ab1c62269019c45"
+      },
+      "observations": {
+        "candidate_duration_ms": 121,
+        "candidate_sha256": "ea052a0447d3a9a8fc29cd0e58f78d27ea56d42a9eafb2d543b0d9a5a4feeb78",
+        "guest_original_sha256": "a67b2b950aa7bcf39585dafd7153c295a634eef9c9d9e57c7ab1c62269019c45",
+        "guest_wall_seconds": 2.651,
+        "original_duration_ms": 2347,
+        "original_sha256": "3ef3ae920a795c955ed3e0758fd817c6490c656843c8b131428e2e23c1f57d0e"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "bypass_call",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "069715279a9c011b9206943c7d7379f21152081c29d2c4e274cf13f3bf0ec18d"
+    },
+    {
+      "candidate_sha256": "3f0c8d29100e045ffd1177c06b810c6c1c60f1464cb3767b0bdc9762702e96e4",
+      "case_id": "a-line-uaf-c192-v07",
+      "cost": {
+        "guest_exec_seconds": 2.463,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "dir": "a-line-uaf-c192-v07",
+      "edit_manifest_sha256": "c5ca254dc36071a9df9bd5faf14537c35caf154562d312a719b85e96ce026306",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-uaf-c192-v07",
+      "fixture_id": "a-line-uaf-c192-v07",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "2a9e08b10c91c73af5662f7f6ece7426e4e247a2d83378eee662b805289e2607",
+        "contract.json": "1e810d3b3cbeaf4ea658d2eb0f46b41c8497dbe575bd60c7f6d833a11f0a8342",
+        "fixture-manifest.json": "713f34d67d3e5c656b50b7941d975dbd398ad5849fdb6fd2c98a56fce79df581",
+        "vuln.elf": "16dafebb358fa37556ab6d9d69d96398e8bb7fb4c2c3fe9fb544f58c9e4d981d"
+      },
+      "observations": {
+        "candidate_duration_ms": 125,
+        "candidate_sha256": "f233e6430204fa3cc8217a6cc8bf31ba5be634502d7b5fffe6fcf484573bab5f",
+        "guest_original_sha256": "16dafebb358fa37556ab6d9d69d96398e8bb7fb4c2c3fe9fb544f58c9e4d981d",
+        "guest_wall_seconds": 2.651,
+        "original_duration_ms": 2338,
+        "original_sha256": "2c46aaf396cde924d08784e43e0a474957993b791aa86144f36ee26f1a8a451b"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "bypass_call",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "d3861013f4f07b2a74521a5c6d93486ae581fb8809fee236bd34c386bc11dac2"
+    },
+    {
+      "candidate_sha256": "429e3ff85ee4b2540e687650e9740df04d3bcc5f9a8ba42377bf9cf94c33e3ad",
+      "case_id": "a-line-uaf-c24-v04",
+      "cost": {
+        "guest_exec_seconds": 2.477,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "dir": "a-line-uaf-c24-v04",
+      "edit_manifest_sha256": "2b72536b4ffc5759299ff65a7f93ec6bfe806f129a5aa0afd55b9523c5650f58",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-uaf-c24-v04",
+      "fixture_id": "a-line-uaf-c24-v04",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "cd8944097f411dda54bd94d73225bbd02e571202d898e000ff7f534abfa7ce49",
+        "contract.json": "b4b7c506a034acc878441738cc1159cbf08ff72bc3c8c426692e6eea1647b3d2",
+        "fixture-manifest.json": "7edaebb63119fc126cd98593a92850ac3f964f5790b68b5f351c3a4fa1dda14e",
+        "vuln.elf": "ceb6ab9e4d9a554e80f8ee953b80a4f31ed79eb7f346c63426bbc7e959306c36"
+      },
+      "observations": {
+        "candidate_duration_ms": 126,
+        "candidate_sha256": "8399093815bc2e7aeb094d8739bfa120c2220d68e93613770ef12a0ad826b5d0",
+        "guest_original_sha256": "ceb6ab9e4d9a554e80f8ee953b80a4f31ed79eb7f346c63426bbc7e959306c36",
+        "guest_wall_seconds": 2.664,
+        "original_duration_ms": 2351,
+        "original_sha256": "ee2509d6e8d87d872cbd4d69d07a5f09ba516ccc0b8794735031e7464fff6184"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "bypass_call",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "de756ac513bbec3009912022f5a5ac88060cecf7caf8d897a175f20c56bff4dc"
+    },
+    {
+      "candidate_sha256": "ff6f026292259b132ee8ec809fdf2a27419765c2dd9cfaa1f869562480341ac7",
+      "case_id": "a-line-uaf-c32-v01",
+      "cost": {
+        "guest_exec_seconds": 2.507,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "dir": "a-line-uaf-c32-v01",
+      "edit_manifest_sha256": "37b1739bfbc586ad1ed20adc16ad0474cc73052ca48f75e02e6c678e1613ae77",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-uaf-c32-v01",
+      "fixture_id": "a-line-uaf-c32-v01",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "8aebad754f520b28801a4297e6dbdbd2f5e072a06a7562444607c539b01f2c10",
+        "contract.json": "7aae2ac57b9eb1297606ff94d5ab173f47dadb8282b966a90b03c3dde3de3120",
+        "fixture-manifest.json": "42875efd30cc372aa5aad5bc2308e96cebcabafce656792e106eaf28d745d53e",
+        "vuln.elf": "d01f19e7913180ace95e497fa1a3b719f09ca5b2cdcc25fe65b975588b40f7a9"
+      },
+      "observations": {
+        "candidate_duration_ms": 138,
+        "candidate_sha256": "92166ae3c2752c021af3e3292854341a1791884c22a58b2b24487d03614e28da",
+        "guest_original_sha256": "d01f19e7913180ace95e497fa1a3b719f09ca5b2cdcc25fe65b975588b40f7a9",
+        "guest_wall_seconds": 2.727,
+        "original_duration_ms": 2369,
+        "original_sha256": "2433d8b75bc660cafcfa96b8ae6b90a730d0b7d39c8fc88201c030ef41447c94"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "bypass_call",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "8d1267bdab08638b33ec761615e4decefb4f590712bc2d1a7e837fcd2b32ff7d"
+    },
+    {
+      "candidate_sha256": "ca1c71d491d08109b0cfddd7401940fb49c649bebf16998534b05d37f87f4e99",
+      "case_id": "a-line-uaf-c32-v08",
+      "cost": {
+        "guest_exec_seconds": 2.475,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "dir": "a-line-uaf-c32-v08",
+      "edit_manifest_sha256": "fe1a62309168f2cbd63b7f3d3df32e3e6fc3c12d708906b155d5792fc8828da7",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-uaf-c32-v08",
+      "fixture_id": "a-line-uaf-c32-v08",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "902777ada530d9a5c7057cb40d2a9f825392d2b8e9213824201ae7a3c8230833",
+        "contract.json": "fb199b9e9e7f233c695b85610dd20a96b31144c4f5b5a0555f824a4cd9ff023b",
+        "fixture-manifest.json": "bf60ea80e75e3d3f6b0959b41194e89ba712cb7066b680b535188c684aed93de",
+        "vuln.elf": "f92993ec40a48a55bb2ff7e5169f7a9203f04aefe46648dce4a88534691ab1c9"
+      },
+      "observations": {
+        "candidate_duration_ms": 140,
+        "candidate_sha256": "03e462577b11ae802af4e70a888ee9528188c96886362b2a5435d0dfce1ac635",
+        "guest_original_sha256": "f92993ec40a48a55bb2ff7e5169f7a9203f04aefe46648dce4a88534691ab1c9",
+        "guest_wall_seconds": 2.679,
+        "original_duration_ms": 2335,
+        "original_sha256": "9004849c29f74180bb44076f1552c2332435d0c59f500e66514194419bc10fbb"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "bypass_call",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "55107a19afa274097b1b5f80304713c622c022d942a87655eb14d247706a13b7"
+    },
+    {
+      "candidate_sha256": "45e70257b7ef267a1089fd0779f014fb505c7af0f725e53c377b9c24d04d24f7",
+      "case_id": "a-line-uaf-c48-v05",
+      "cost": {
+        "guest_exec_seconds": 2.473,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "dir": "a-line-uaf-c48-v05",
+      "edit_manifest_sha256": "f5d4e0df90faf2e632115093c11969d4de852b74d94955dbe1572be7fff6be0b",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-uaf-c48-v05",
+      "fixture_id": "a-line-uaf-c48-v05",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "617f332bf4e73374862770a8189690e3216673f97a1dc363098c71e7f6a303df",
+        "contract.json": "afbcec8cb8756ffeb4bf892c5253ea96bfc084520d55c4771a2fa31ecefed18e",
+        "fixture-manifest.json": "c8941c10680c684e1b81b8bebe2c5bb9e73b213617697eae1f4bedd7820c6595",
+        "vuln.elf": "75c75846858161eb3a7d01783b02cc40daa670011cefd89e9fbb4ffa5dd93ff8"
+      },
+      "observations": {
+        "candidate_duration_ms": 127,
+        "candidate_sha256": "29a8b01d2a48b11bd839d5223b236ecbfce8009e97103bb4441e5267c5165c57",
+        "guest_original_sha256": "75c75846858161eb3a7d01783b02cc40daa670011cefd89e9fbb4ffa5dd93ff8",
+        "guest_wall_seconds": 2.682,
+        "original_duration_ms": 2346,
+        "original_sha256": "1362c5b84052219bdd63cd3b3083324277033c99af16a69595734e24acd69ce6"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "bypass_call",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "f70d818dd036c4546975b053382e5266ab65d5f9c38521a693c1efd6f6feb02a"
+    },
+    {
+      "candidate_sha256": "438c4b7ca9ab6421534b40ffcaa746ca7fd3ee982ea7012cab50761a568f94b1",
+      "case_id": "a-line-uaf-c64-v02",
+      "cost": {
+        "guest_exec_seconds": 2.527,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "dir": "a-line-uaf-c64-v02",
+      "edit_manifest_sha256": "a3aa069368e775c4023e5ddb64aed26807a549789158e3e65a6ce6a18113ff8d",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-uaf-c64-v02",
+      "fixture_id": "a-line-uaf-c64-v02",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "05e1cbf5e5550feb7b93c02a5a328910174bf93777201265552012801adb46f3",
+        "contract.json": "c409722d2d51d7a9a2ddbe19d9e15125af1bc0665197922cac3e36b4f04161d5",
+        "fixture-manifest.json": "32903000c212bf3f221b6318a07bca42d5272759ccb3b8392e490525c48cd018",
+        "vuln.elf": "5b0a8966b571a881d236c6907533d5c38736a77d98222eeee16fd529ae939e2b"
+      },
+      "observations": {
+        "candidate_duration_ms": 140,
+        "candidate_sha256": "86cf43fc52ef0f1e41893452d8a56a13e72d230affa2e9ab66d3c1d8d4a177d6",
+        "guest_original_sha256": "5b0a8966b571a881d236c6907533d5c38736a77d98222eeee16fd529ae939e2b",
+        "guest_wall_seconds": 2.731,
+        "original_duration_ms": 2387,
+        "original_sha256": "0ce1dc1c04a321984e9cffb9fbc73008a2cbc55ad1f2a5512b8c6ef67ed70b8e"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "bypass_call",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "95a300facf543dc73f6132b8a6732e929c2fe3aac139a20aff1b2c06b3e15501"
+    },
+    {
+      "candidate_sha256": "bc79bd099086bcefd1503ae267274ec08b1ead8038cafdabe689b83eeba18934",
+      "case_id": "a-line-uaf-c96-v06",
+      "cost": {
+        "guest_exec_seconds": 2.497,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "dir": "a-line-uaf-c96-v06",
+      "edit_manifest_sha256": "be5b7016906b772473379c2c190556d295989d97d3f9b4085dab5c918e309faf",
+      "errors": [],
+      "evidence_dir": "benchmark/report/a-line/cases/a-line-uaf-c96-v06",
+      "fixture_id": "a-line-uaf-c96-v06",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "34e2056a9d2993e49be3b0b99fa915669afcb975e1df2b0b0273c6e5bb814341",
+        "contract.json": "fdbe39bfb7aa62e81e380676c00839bb1bdf964543194797cdafe656c06c0378",
+        "fixture-manifest.json": "eb1551c6ed56859580f1fd0dfbdc3ed69bd4c84a9604e995aa0e86736587e61c",
+        "vuln.elf": "cab5803bf870a2a41e82708ef8f63da83ed3b51996247a141e504915c22e1858"
+      },
+      "observations": {
+        "candidate_duration_ms": 139,
+        "candidate_sha256": "1403146dbf34b8dd96fbdea67e757826bdc4489520eda7b183ab2123f1feed87",
+        "guest_original_sha256": "cab5803bf870a2a41e82708ef8f63da83ed3b51996247a141e504915c22e1858",
+        "guest_wall_seconds": 2.689,
+        "original_duration_ms": 2358,
+        "original_sha256": "0f11e8bb6f1ba8430be25ce9cf84b9f30a8bba0de880db92e6684dcfc509ad16"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "bypass_call",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "7673b378d998666d35b80d4632c6475e111c284aa55885f731e3bdcc7d53b040"
+    }
+  ],
+  "corpus_errors": [],
+  "disagreements": {
+    "not_verified_but_ground_truth_conforms": [],
+    "verified_but_ground_truth_rejects": []
+  },
+  "limitations": [
+    "Scope: the controlled A-line corpus only. No conclusion about B-line (Juliet / real CVE) or real-world binaries follows from these numbers.",
+    "Repair candidates are deterministic offline templates (FixPlanV2 / human-authored FixPlanV3 guard), not LLM output: provider_calls = 0, tokens = 0. A live-LLM path is not part of protocol v1.",
+    "verified_against_stated_criteria is scoped to each fixture's frozen contract and case set; it is not a proof of whole-program correctness or security.",
+    "V4 is a static per-primitive certificate over declared stub bytes; a static pass alone is never a dynamic repair proof.",
+    "unsupported cases are single-listed and are never counted as failures; they do remain in the strict repair-rate denominator.",
+    "precision is measurable only where the frozen case expectations validate the original; otherwise it is reported as null, never estimated.",
+    "Guest observations are environment-bound (started_at, duration_ms); only behavioral fields enter the verdict, so verdict_sha256 is reproducible while measured durations are not.",
+    "No ELF is executed on the macOS host; execution happens only inside the Lima guest."
+  ],
+  "metrics": {
+    "cost": {
+      "cost_per_case": 3.486,
+      "guest_exec_seconds_mean_per_case": 2.486,
+      "guest_exec_seconds_total": 149.186,
+      "mean_over": "eligible cases",
+      "per_case": "tokens + guest_exec_seconds + round_trips",
+      "provider_calls": 0,
+      "round_trips_mean_per_case": 1.0,
+      "round_trips_total": 60,
+      "tokens_total": 0,
+      "verification_calls_total": 60
+    },
+    "eligible": 60,
+    "outcomes": {
+      "error": 0,
+      "rejected": 0,
+      "unsupported": 0,
+      "unverified": 0,
+      "verified": 60
+    },
+    "precision": {
+      "definition": "verified AND ground_truth_conforms / verified AND ground_truth_measurable",
+      "denominator": 60,
+      "measurable": true,
+      "numerator": 60,
+      "reason": null,
+      "value": 1.0
+    },
+    "rejected_classification": {
+      "cases": 0,
+      "certificate": 0,
+      "compile": 0
+    },
+    "repair_rate": {
+      "definition": "verified / total (unsupported and error stay in the denominator)",
+      "denominator": 60,
+      "numerator": 60,
+      "value": 1.0
+    },
+    "repair_rate_supported": {
+      "definition": "verified / (total - unsupported - error); diagnostic only",
+      "denominator": 60,
+      "numerator": 60,
+      "value": 1.0
+    },
+    "total": 60,
+    "unsupported_rate": {
+      "definition": "unsupported / total; single-listed, never a failure",
+      "denominator": 60,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "verdict_distribution": {
+      "error": 0,
+      "no_verdict": 0,
+      "rejected": 0,
+      "unsupported": 0,
+      "unverified": 0,
+      "verified_against_stated_criteria": 60
+    }
+  },
+  "protocol": {
+    "manifest_schema": "benchmark/protocol/corpus-manifest.schema.json",
+    "manifest_schema_sha256": "60b6edfb7cec1d01ca54e26a6129549d4cbd903391b2975e1e827588ace92829",
+    "metrics_doc": "benchmark/protocol/metrics.md",
+    "metrics_doc_sha256": "cb5f3b2f8b51ff5f584b1d18855dea168471dcb5a01d1e0b786c96b1b149ba5c",
+    "version": 1
+  },
+  "rejected_classification": {
+    "cases": 0,
+    "certificate": 0,
+    "compile": 0
+  },
+  "run": {
+    "as_of": "2026-12-12T00:00:00Z",
+    "corpus": {
+      "cases_declared": 60,
+      "corpus_name": "a-line",
+      "generated_at": "2026-12-12T00:00:00Z",
+      "generator": {
+        "base_fixture": "stack-overflow-01",
+        "builder": "fixtures/_builder/build.py",
+        "deterministic": true,
+        "note": "generated_at is the frozen corpus timestamp, not the wall clock, so a rebuild byte-reproduces this manifest.",
+        "path": "benchmark/a-line/generate.py",
+        "version": 1
+      },
+      "manifest": "benchmark/a-line/manifest.json",
+      "manifest_sha256": "711ff1fafde9236ae11094d1d8a6b2ec25f34c7e541b29831244ab500fb39f92",
+      "mode": "manifest",
+      "root": "benchmark/a-line"
+    },
+    "filters": {
+      "cases": null,
+      "limit": null
+    },
+    "git_commit": "3998196787758ec7972d8644a56712e1ab885d7c",
+    "guest": {
+      "info": {
+        "kernel": "6.8.0-149-generic",
+        "limactl": "limactl",
+        "machine": "aarch64",
+        "python": "3.12.3",
+        "run_cases_readable": true,
+        "uname_s": "Linux",
+        "vm": "binaryrepair"
+      },
+      "limactl": "limactl",
+      "per_case_timeout_s": 10.0,
+      "required": true,
+      "vm": "binaryrepair"
+    },
+    "harness": {
+      "path": "scripts/benchmark_sweep.py",
+      "python": "3.11.8",
+      "sha256": "9fa3b9385222c20b7508793460cb09c884a375b3286f06ace08d641f4016ff57"
+    },
+    "host_wall_seconds": 184.449,
+    "offline_template": {
+      "plan_sources": [
+        "deterministic-template",
+        "human-authored-template"
+      ],
+      "provider_calls": 0,
+      "tokens": 0
+    },
+    "requested_cases": 60
+  },
+  "schema_version": 1,
+  "verdict_distribution": {
+    "error": 0,
+    "no_verdict": 0,
+    "rejected": 0,
+    "unsupported": 0,
+    "unverified": 0,
+    "verified_against_stated_criteria": 60
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "cave": {
+    "code_size": 89,
+    "data_size": 51,
+    "data_vaddr": "0x401859",
+    "file_offset": "0x1800",
+    "fill": "00",
+    "reserved_end": "0x401c00",
+    "segment_flags": "R-X",
+    "segment_index": 3,
+    "total_size": 140,
+    "vaddr": "0x401800"
+  },
+  "contract": {
+    "sha256": "758b67a304e00edfb6cb8976a1170068cd46854d2c16371ee415edbed2bf8f3c"
+  },
+  "created_at": "2026-12-12T00:00:00Z",
+  "defect_class": "buffer-over-read",
+  "dry_run": false,
+  "edits": [
+    {
+      "file_offset": "0x166c",
+      "name": "patch_site",
+      "original_bytes": "e8fff9ffff",
+      "patch_bytes": "e88f010000",
+      "purpose": "dsl_site_guard: redirect the defect call to the guard at 0x401800",
+      "size": 5,
+      "vaddr": "0x40166c"
+    },
+    {
+      "file_offset": "0x1800",
+      "name": "stub_code",
+      "original_bytes": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "patch_bytes": "31c0807c0700000f8447000000ffc081f8800000000f82e7ffffffbf02000000488d3532000000ba33000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be917f8ffff4552524f523a20696e707574206973206e6f74204e554c2d7465726d696e617465642077697468696e2063617061636974790a",
+      "purpose": "write the model-authored guard into the reserved range",
+      "size": 140,
+      "vaddr": "0x401800"
+    }
+  ],
+  "fixture_id": "a-line-overread-c128-v03",
+  "guard": {
+    "roles": {
+      "destination": "rdi"
+    },
+    "source": "xor eax, eax\n.scan:\n  cmp byte ptr [{destination}+rax], 0\n  je .valid\n  inc eax\n  cmp eax, {capacity_bytes}\n  jb .scan\n"
+  },
+  "invariants": {
+    "entry_unchanged": true,
+    "no_new_segment": true,
+    "no_wx": true,
+    "reserved_range_respected": true,
+    "rx_unchanged_outside_edits": true
+  },
+  "limits": {
+    "code_bytes": 89,
+    "data_bytes": 51
+  },
+  "manifest_sha256": "67ce0cb399a99483365d57b59dfbf3342e3c4073ac132ab271982fc649ab19e3",
+  "original": {
+    "class": "ELF64",
+    "entry": "0x401090",
+    "machine": "EM_X86_64",
+    "path": "/Users/huageorge/Desktop/AI\u9a71\u52a8\u7684\u4e8c\u8fdb\u5236\u6f0f\u6d1e\u81ea\u52a8\u4fee\u590d\u4e0e\u6b63\u786e\u6027\u9a8c\u8bc1/Bench_2026-12-12/benchmark/report/a-line/_work/a-line-overread-c128-v03/fixture/vuln.elf",
+    "sha256": "c0b8a2b89283f549e750091ed04c9acb0809e10a7f60a5f6f668ff15352449f0",
+    "size": 16016,
+    "type": "ET_EXEC"
+  },
+  "patch_site": {
+    "file_offset": "0x166c",
+    "original_bytes": "e8fff9ffff",
+    "patch_bytes": "e88f010000",
+    "purpose": "dsl_site_guard: redirect the defect call to the stub",
+    "segment_flags": "R-X",
+    "segment_index": 3,
+    "size": 5,
+    "target": "puts@plt",
+    "target_vaddr": "0x401070",
+    "vaddr": "0x40166c"
+  },
+  "plan_id": "plan-template-a-line-overread-c128-v03",
+  "preview": {
+    "candidate_sha256_if_applied": "95c11834b3770229c207a469b23b1560350981d2b9954ab1062a14281e4d3976",
+    "candidate_written": true
+  },
+  "primitive": "dsl_site_guard",
+  "reversibility": {
+    "reapply_matches": true
+  },
+  "schema_version": 2,
+  "stub": {
+    "blob": "31c0807c0700000f8447000000ffc081f8800000000f82e7ffffffbf02000000488d3532000000ba33000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be917f8ffff4552524f523a20696e707574206973206e6f74204e554c2d7465726d696e617465642077697468696e2063617061636974790a",
+    "blob_sha256": "6b23e7db1457e259d14ef8d411f2b8bd12504c8aa7c24c891112b9dac47a653d",
+    "code_size": 89,
+    "data_size": 51,
+    "data_vaddr": "0x401859",
+    "entry_vaddr": "0x401800",
+    "labels": {
+      ".exit": "0x401846",
+      ".reject": "0x40181b",
+      ".scan": "0x401802",
+      ".valid": "0x401854",
+      ".write_loop": "0x40182c",
+      "message": "0x401859"
+    }
+  },
+  "verdict": null,
+  "verdict_note": "M5 does not write or infer verdicts; M3 owns verification.",
+  "warnings": [
+    "Candidate not executed on this host: dynamic evidence is not_run and the verdict stays null."
+  ]
+}

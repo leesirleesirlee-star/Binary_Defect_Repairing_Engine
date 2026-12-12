@@ -1,0 +1,371 @@
+[
+  {
+    "cve": "CVE-2021-4034",
+    "product": "polkit pkexec",
+    "target_kind": "userland-elf",
+    "poc_repo": "arthepsy/CVE-2021-4034",
+    "poc_language": "c",
+    "elf64": "x86_64 userland ELF64 target; PoC builds as ELF64",
+    "notes": "PwnKit; argv OOB write in pkexec (heap)."
+  },
+  {
+    "cve": "CVE-2021-3156",
+    "product": "sudo",
+    "target_kind": "userland-elf",
+    "poc_repo": "blasty/CVE-2021-3156",
+    "poc_language": "c",
+    "elf64": "x86_64 userland ELF64 target; PoC builds as ELF64",
+    "notes": "Baron Samedit; heap buffer overflow in sudoedit argv parsing."
+  },
+  {
+    "cve": "CVE-2023-4911",
+    "product": "glibc ld.so (Looney Tunables)",
+    "target_kind": "library-elf",
+    "poc_repo": "leesh3288/CVE-2023-4911",
+    "poc_language": "c",
+    "elf64": "x86_64 ELF64 shared library target; PoC builds as ELF64",
+    "notes": "GLIBC_TUNABLES heap overflow in ld.so; PoC is LPE."
+  },
+  {
+    "cve": "CVE-2014-0160",
+    "product": "OpenSSL (Heartbleed)",
+    "target_kind": "library-elf",
+    "poc_repo": "FiloSottile/Heartbleed",
+    "poc_language": "go",
+    "elf64": "x86_64 ELF64 library target; reference PoC is Go detection tool",
+    "notes": "CWE-125 over-read in TLS heartbeat; no verified C exploit repo in this pass; reference test harness only."
+  },
+  {
+    "cve": "CVE-2015-0235",
+    "product": "glibc gethostbyname (GHOST)",
+    "target_kind": "library-elf",
+    "poc_repo": "tobyzxj/CVE-2015-0235",
+    "poc_language": "c",
+    "elf64": "x86_64 ELF64 library target; PoC ghost.c builds as ELF64",
+    "notes": "Heap overflow in __nss_hostname_digits_dots; repo content checked (ghost.c)."
+  },
+  {
+    "cve": "CVE-2020-1971",
+    "product": "OpenSSL (EDIPARTYNAME)",
+    "target_kind": "library-elf",
+    "poc_repo": "MBHudson/CVE-2020-1971",
+    "poc_language": "script",
+    "elf64": "x86_64 ELF64 library target; PoC is scan/exploit script",
+    "notes": "NULL-pointer dereference; repo is script-grade (auto scan/exploit), not a minimal C reproducer."
+  },
+  {
+    "cve": "CVE-2021-3449",
+    "product": "OpenSSL (renegotiation)",
+    "target_kind": "library-elf",
+    "poc_repo": "riptl/cve-2021-3449",
+    "poc_language": "c",
+    "elf64": "x86_64 ELF64 library target; PoC builds as ELF64",
+    "notes": "NULL-pointer dereference DoS; public exploit server/client PoC."
+  },
+  {
+    "cve": "CVE-2018-1000001",
+    "product": "glibc getcwd()",
+    "target_kind": "library-elf",
+    "poc_repo": "0x00-0x00/CVE-2018-1000001",
+    "poc_language": "c",
+    "elf64": "x86_64 ELF64 library target; repo ships compiled ELF64 binaries + source",
+    "notes": "Realpath/getcwd buffer underflow LPE; repo distributes compiled binaries."
+  },
+  {
+    "cve": "CVE-2022-37434",
+    "product": "zlib inflateGetHeader",
+    "target_kind": "library-elf",
+    "poc_repo": "xen0bit/CVE-2022-37434_poc",
+    "poc_language": "python",
+    "elf64": "x86_64 ELF64 library target; PoC is a Python harness",
+    "notes": "Heap buffer overflow; PoC-grade python harness, not ELF exploit."
+  },
+  {
+    "cve": "CVE-2019-7304",
+    "product": "Ubuntu snapd (dirty_sock)",
+    "target_kind": "userland-elf",
+    "poc_repo": "initstring/dirty_sock",
+    "poc_language": "python",
+    "elf64": "x86_64 userland ELF64 target; PoC is Python",
+    "notes": "snapd REST API LPE; not memory-safety class (operational)."
+  },
+  {
+    "cve": "CVE-2021-3560",
+    "product": "polkit",
+    "target_kind": "userland-elf",
+    "poc_repo": "secnigma/CVE-2021-3560-Polkit-Privilege-Esclation",
+    "poc_language": "shell",
+    "elf64": "x86_64 userland ELF64 target; PoC is shell",
+    "notes": "Authentication bypass via race; not memory-safety class."
+  },
+  {
+    "cve": "CVE-2021-44142",
+    "product": "Samba vfs_fruit",
+    "target_kind": "userland-elf",
+    "poc_repo": "horizon3ai/CVE-2021-44142",
+    "poc_language": "python",
+    "elf64": "x86_64 ELF64 smbd target; PoC is Python",
+    "notes": "Heap out-of-bounds write (CWE-122/787); MIT-licensed horizon3ai PoC."
+  },
+  {
+    "cve": "CVE-2023-6246",
+    "product": "glibc __vsyslog_internal",
+    "target_kind": "library-elf",
+    "poc_repo": "elpe-pinillo/CVE-2023-6246",
+    "poc_language": "unknown",
+    "elf64": "x86_64 ELF64 library target; PoC availability unverified beyond repo listing",
+    "notes": "Heap buffer overflow (CWE-122); repo small/no description; content not checked in this pass."
+  },
+  {
+    "cve": "CVE-2024-2961",
+    "product": "glibc iconv (ISO-2022-CN-EXT)",
+    "target_kind": "library-elf",
+    "poc_repo": "kyotozx/CVE-2024-2961-Remote-File-Read",
+    "poc_language": "python",
+    "elf64": "x86_64 ELF64 library target; PoC is Python-grade",
+    "notes": "Out-of-bounds write (CWE-787); community scripts only, PoC-grade."
+  },
+  {
+    "cve": "CVE-2024-1086",
+    "product": "Linux kernel netfilter nf_tables",
+    "target_kind": "kernel",
+    "poc_repo": "Notselwyn/CVE-2024-1086",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "Use-after-free; widely used LPE PoC + writeup."
+  },
+  {
+    "cve": "CVE-2022-0185",
+    "product": "Linux kernel fs_context",
+    "target_kind": "kernel",
+    "poc_repo": "Crusaders-of-Rust/CVE-2022-0185",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "Heap overflow / integer underflow in legacy_parse_param."
+  },
+  {
+    "cve": "CVE-2022-0995",
+    "product": "Linux kernel watch_queue",
+    "target_kind": "kernel",
+    "poc_repo": "Bonfee/CVE-2022-0995",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "OOB write in watch_queue filter."
+  },
+  {
+    "cve": "CVE-2022-25636",
+    "product": "Linux kernel netfilter nf_dup_netdev",
+    "target_kind": "kernel",
+    "poc_repo": "Bonfee/CVE-2022-25636",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "Heap OOB write in nft_fwd_dup_netdev_offload."
+  },
+  {
+    "cve": "CVE-2022-34918",
+    "product": "Linux kernel nf_tables",
+    "target_kind": "kernel",
+    "poc_repo": "randorisec/CVE-2022-34918-LPE-PoC",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "Type confusion -> heap overflow in nft_set_elem_init."
+  },
+  {
+    "cve": "CVE-2023-0386",
+    "product": "Linux kernel overlayfs",
+    "target_kind": "kernel",
+    "poc_repo": "xkaneiki/CVE-2023-0386",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "OverlayFS copy_up privilege escalation."
+  },
+  {
+    "cve": "CVE-2021-3493",
+    "product": "Ubuntu overlayfs",
+    "target_kind": "kernel",
+    "poc_repo": "briskets/CVE-2021-3493",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "OverlayFS capability/ownership bypass LPE."
+  },
+  {
+    "cve": "CVE-2016-5195",
+    "product": "Linux kernel mm (Dirty COW)",
+    "target_kind": "kernel",
+    "poc_repo": "gbonacini/CVE-2016-5195",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "COW race; canonical public exploit."
+  },
+  {
+    "cve": "CVE-2022-0847",
+    "product": "Linux kernel pipes (Dirty Pipe)",
+    "target_kind": "kernel",
+    "poc_repo": "Arinerron/CVE-2022-0847-DirtyPipe-Exploit",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "Uninitialized pipe_buffer flags -> file overwrite."
+  },
+  {
+    "cve": "CVE-2023-2640",
+    "product": "Ubuntu overlayfs (+ CVE-2023-32629)",
+    "target_kind": "kernel",
+    "poc_repo": "g1vi/CVE-2023-2640-CVE-2023-32629",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "Ubuntu OverlayFS LPE pair; repo covers both CVEs."
+  },
+  {
+    "cve": "CVE-2021-22555",
+    "product": "Linux kernel netfilter",
+    "target_kind": "kernel",
+    "poc_repo": "veritas501/CVE-2021-22555-PipeVersion",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "Heap OOB write; pipe-primitive rewrite of the Google kCTF exploit."
+  },
+  {
+    "cve": "CVE-2022-2588",
+    "product": "Linux kernel cls_route",
+    "target_kind": "kernel",
+    "poc_repo": "Markakd/CVE-2022-2588",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "Use-after-free in route4_change; well-known public exploit."
+  },
+  {
+    "cve": "CVE-2017-16995",
+    "product": "Linux kernel eBPF",
+    "target_kind": "kernel",
+    "poc_repo": "Al1ex/CVE-2017-16995",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "eBPF verifier OOB; Ubuntu 16.04 LPE, repo contains exploit.c."
+  },
+  {
+    "cve": "CVE-2019-2215",
+    "product": "Android kernel binder",
+    "target_kind": "android-kernel",
+    "poc_repo": "kangtastic/cve-2019-2215",
+    "poc_language": "c",
+    "elf64": "aarch64 Android PoC (ELF64 AArch64), not x86_64",
+    "notes": "Use-after-free in binder_thread; Pixel 2 temproot PoC."
+  },
+  {
+    "cve": "CVE-2020-14386",
+    "product": "Linux kernel AF_PACKET",
+    "target_kind": "kernel",
+    "poc_repo": "cgwalters/cve-2020-14386",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "tpacket_rcv integer overflow -> OOB write."
+  },
+  {
+    "cve": "CVE-2021-4154",
+    "product": "Linux kernel cgroup",
+    "target_kind": "kernel",
+    "poc_repo": "Markakd/CVE-2021-4154",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "cgroup UAF LPE."
+  },
+  {
+    "cve": "CVE-2022-29582",
+    "product": "Linux kernel io_uring",
+    "target_kind": "kernel",
+    "poc_repo": "Ruia-ruia/CVE-2022-29582-Exploit",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "io_uring UAF/race; Google kCTF exploit."
+  },
+  {
+    "cve": "CVE-2024-0582",
+    "product": "Linux kernel io_uring",
+    "target_kind": "kernel",
+    "poc_repo": "ysanatomic/io_uring_LPE-CVE-2024-0582",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "io_uring UAF LPE."
+  },
+  {
+    "cve": "CVE-2022-1015",
+    "product": "Linux kernel nf_tables",
+    "target_kind": "kernel",
+    "poc_repo": "pqlx/CVE-2022-1015",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "OOB read/write in nft_validate_register_store; 210-star PoC."
+  },
+  {
+    "cve": "CVE-2021-26708",
+    "product": "Linux kernel vsock",
+    "target_kind": "kernel",
+    "poc_repo": "azpema/CVE-2021-26708",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "Race -> UAF; repo content checked (vuln.c)."
+  },
+  {
+    "cve": "CVE-2019-18683",
+    "product": "Linux kernel v4l2 vivid",
+    "target_kind": "kernel",
+    "poc_repo": "Limesss/cve-2019-18683",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "Race -> UAF in vivid driver; repo content checked (vivid.c)."
+  },
+  {
+    "cve": "CVE-2023-32233",
+    "product": "Linux kernel nf_tables",
+    "target_kind": "kernel",
+    "poc_repo": "oferchen/POC-CVE-2023-32233",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "Batch-request UAF; PoC by Piotr Krysiuk."
+  },
+  {
+    "cve": "CVE-2021-33909",
+    "product": "Linux kernel seq_file (Sequoia)",
+    "target_kind": "kernel",
+    "poc_repo": "Liang2580/CVE-2021-33909",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "size_t-to-int underflow -> OOB write in seq_file."
+  },
+  {
+    "cve": "CVE-2023-0179",
+    "product": "Linux kernel netfilter nft_payload",
+    "target_kind": "kernel",
+    "poc_repo": "TurtleARM/CVE-2023-0179-PoC",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "nft_payload_copy_vlan OOB stack write; MIT-licensed PoC."
+  },
+  {
+    "cve": "CVE-2022-2586",
+    "product": "Linux kernel nf_tables nft_object",
+    "target_kind": "kernel",
+    "poc_repo": "aels/CVE-2022-2586-LPE",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "Use-after-free LPE."
+  },
+  {
+    "cve": "CVE-2022-27666",
+    "product": "Linux kernel esp6",
+    "target_kind": "kernel",
+    "poc_repo": "plummm/CVE-2022-27666",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "Heap overflow in esp6_output_head; 204-star PoC."
+  },
+  {
+    "cve": "CVE-2021-43267",
+    "product": "Linux kernel TIPC",
+    "target_kind": "kernel",
+    "poc_repo": "zzhacked/CVE-2021-43267",
+    "poc_language": "c",
+    "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+    "notes": "TIPC heap overflow; local PoC."
+  }
+]

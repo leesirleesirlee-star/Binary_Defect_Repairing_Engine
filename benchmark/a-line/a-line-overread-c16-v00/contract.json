@@ -1,0 +1,51 @@
+{
+  "schema_version": 2,
+  "fixture_id": "a-line-overread-c16-v00",
+  "defect_class": "buffer-over-read",
+  "cwe": "CWE-125",
+  "target_function": "handle",
+  "stated_criteria": {
+    "parameters": {
+      "capacity_bytes": 16,
+      "capacity_includes_terminator": true,
+      "max_valid_input_bytes": 15,
+      "invalid_threshold_bytes": 16
+    },
+    "valid_domain": "any bytes supplied on stdin, length 0..15",
+    "valid_behavior": "write stdin bytes followed by a single LF to stdout; exit 0",
+    "forbidden_behavior": "read or write past the capacity-byte buffer",
+    "invalid_response": "write exactly the bytes of invalid_stderr to fd 2; exit 1; write nothing to stdout; do not crash",
+    "invalid_stderr": "ERROR: input is not NUL-terminated within capacity\n"
+  },
+  "allowed_edits": {
+    "primitives": [
+      "dsl_site_guard"
+    ],
+    "redirect": "one 5-byte relative call at the puts call site",
+    "added_code": "at most 256 bytes in the reserved R-X range",
+    "added_data": "at most 64 bytes in the same reserved R-X range",
+    "forbidden": [
+      "new segment",
+      "new dynamic import or PLT/GOT entry",
+      "text relocation",
+      "W+X permission",
+      "change to the entry point",
+      "change to the valid-path output"
+    ]
+  },
+  "environment_assumptions": [
+    "Linux x86-64, non-PIE",
+    "glibc with puts PLT stub",
+    "anonymous mmap and mprotect syscalls available",
+    "stdin is a pipe or file supplying the case bytes",
+    "no CET shadow-stack enforcement",
+    "guest runs with no network and no credentials"
+  ],
+  "binary_sha256": "80058998c8ebdd3d8a99cbb09077e60724da1743eea4ee49ff20153f14d4fe28",
+  "criteria_source": "human_frozen",
+  "diagnostic_hypothesis": {
+    "statement": "handle places a 16-byte stdin buffer at the end of a mapped page, does not write a NUL terminator because the capacity is exactly 16 bytes, and puts therefore reads past buf[15] into a PROT_NONE guard page for 16-byte non-NUL inputs",
+    "status": "to_be_confirmed_by_analysis",
+    "note": "A hypothesis, not an acceptance criterion."
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "fixture_id": "a-line-uaf-c24-v04",
+  "cases": [
+    {
+      "id": "valid-0",
+      "kind": "valid",
+      "argv": [
+        ""
+      ],
+      "stdin": "",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "valid-1",
+      "kind": "valid",
+      "argv": [
+        "A"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "A\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "A\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "valid-2",
+      "kind": "valid",
+      "argv": [
+        "hello"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "hello\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "hello\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "valid-3",
+      "kind": "valid",
+      "argv": [
+        "a-b_c.9"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "a-b_c.9\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "a-b_c.9\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "valid-4",
+      "kind": "valid",
+      "argv": [
+        "AAAAAAAAAAAAAAAAAAAAAAA"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "AAAAAAAAAAAAAAAAAAAAAAA\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "AAAAAAAAAAAAAAAAAAAAAAA\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "invalid-24",
+      "kind": "invalid",
+      "argv": [
+        "AAAAAAAAAAAAAAAAAAAAAAAA"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "signal": "SIGSEGV"
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "AAAAAAAAAAAAAAAAAAAAAAAA\nAAAAAAAAAAAAAAAAAAAAAAAA\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "invalid-48",
+      "kind": "invalid",
+      "argv": [
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "signal": "SIGSEGV"
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n",
+        "stderr": ""
+      }
+    }
+  ]
+}
