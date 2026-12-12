@@ -30,7 +30,7 @@ docs/evaluation/suite-2026-12-12.json.
 | Live schema-valid FixPlanV3 audit | 3/3 runs |
 | Crash→call-site localisation | 4/5 captured exact; 1 use-site documented (UAF 0x401469 vs repair 0x401448) — not forced |
 | Guard safety formal certificates | 6/6 proved (z3; 4 SMT + 2 construction) |
-| Host regression tests | 804 passed, 2 skipped, 123 subtests |
+| Host regression tests | 840 passed, 2 skipped, 123 subtests |
 | CI (reviewed head 67f14ef) | test + modules success; 4/4 guest jobs success |
 | Post-merge CI (main) | ci success (run 48967682927) |
 | Verifier criteria | V0–V5; missing V2/V3 = not_run; unrecognised guard = not_run/unverified; V5 pass never rescues a rejected candidate |
@@ -117,7 +117,7 @@ docs/evaluation/suite-2026-12-12.json.
 |---|---|
 | Code merged to main | yes (caa30f4) |
 | CI green on reviewed head / post-merge | yes (67f14ef: test+modules+4 guest; main ci success) |
-| 804 host tests, ruff, check_modules | yes |
+| 840 host tests, ruff, check_modules | yes |
 | Six classes with dynamic evidence | yes |
 | V0–V5 semantics and honest not_run | verified by tests and review responses |
 | Live AI + autonomous demo | yes (G5-LIVE-AI, G5-AUTO-LIVE, G5-LIVE-OVER-READ) |
@@ -134,3 +134,19 @@ requirement's Huawei-file/business-scenario validation and 1900+-component scale
 claim remain external/next-stage gaps.** That is a materially honest and
 reproducible result, and it is exactly what the logic chain in
 docs/plan/16-requirement-evidence-chain.md documents link by link.
+## 9. Same-day upgrade batch (2026-12-12)
+
+After this report was first written, the following P1/P2 items were implemented
+and tested on branch upgrade/roadmap-batch-2026-12-12:
+
+| Item | Status | Where |
+|---|---|---|
+| Case-only oracle (#102), no prose contract | prototype done (9 tests; committed CWE-476 observations verified, original-as-candidate rejected) | pipeline/verify/case_oracle.py, scripts/case_verdict.py |
+| Sanitizer report router (ASan/Valgrind/UBSan -> class/move) | parser + guest runner done (17 tests); real Valgrind execution needs the x86-64 guest | pipeline/verify/sanitizer.py, guest/sanitizer_runner.py |
+| Blind candidate sampling (M1 step 4) | prototype done (5 tests; N samples, dedupe, deterministic selection) | scripts/blind_sample.py |
+| Arbitrary-ELF onboarding adapter (1900+ story) | analysis-only done (5 tests; ET_EXEC cave/call/crash draft, PIE refused) | scripts/onboard_binary.py |
+
+Host suite is now **840 passed, 2 skipped, 123 subtests**; see
+docs/plan/17-upgrade-batch-2026-12-12.md for commands, limits and the remaining
+items (real-CVE corpus, native x86 CI, combinatorial search, CWE-190/415
+fixtures, whole-program formal equivalence, Huawei files/scenarios).

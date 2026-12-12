@@ -67,7 +67,7 @@ revision-2 fix (issue #104) is recorded with both runs in G5-RECORD sections
 0.1/0.2. The over-read fixture's guest evidence (original oracle
 `all_cases_match`, candidate V0–V4 pass) is in `G5-OVER-READ.md`.
 
-Test count: **804** non-guest tests pass (2 skipped, 123 subtests) per G5-RECORD.
+Test count: **840** non-guest tests pass (2 skipped, 123 subtests) per G5-RECORD.
 
 ## 0.2 Live model-authored guard (2026-12-12)
 
@@ -293,7 +293,7 @@ depends on the frozen inputs and the verifier, not on one machine.
   `EvidenceBundleV1`, validated against the schema in `tests/runner/`.
 - **Platform portability**: two POSIX-only tests are skipped on Windows (file
   mode bits, symlink privilege); they still assert on the Ubuntu CI runner.
-- **Tests**: 804 non-guest tests pass (2 skipped, 123 subtests; the second skip is
+- **Tests**: 840 non-guest tests pass (2 skipped, 123 subtests; the second skip is
   the Lima-guest integration test that needs the VM). See
   `docs/plan/evidence/G5-RECORD.md` section 4.
 
