@@ -57,6 +57,16 @@ corpus on this guest.
    certificate constrains the patch *shape*, and more/stronger cases narrow the
    gap. It is never mitigated by a human silently approving a plausible patch.
 
+## 4.5 Formal sidecar (optional, guard-level)
+
+Since 2026-12-12 there is also a bounded SMT sidecar: for each recognised guard
+shape it proves `accept ⇒ class safety predicate` (null guard ⇒ non-null;
+length/read scan ⇒ NUL within the frozen capacity) and partitions accept/reject
+with no gap via z3. It is recorded in `formal-certificate.json` and in
+`docs/plan/evidence/formal-2026-12-12/`, but it is **not** a V-criterion: the
+verdict vocabulary is frozen, and a missing V2/V3 remains `not_run`. Scope and
+limits: [`formal-guard.md`](verification/formal-guard.md).
+
 ## 5. How it runs
 
 `docs/plan/08-guest-evidence-runbook.md` and the `.github/workflows/guest-evidence.yml`

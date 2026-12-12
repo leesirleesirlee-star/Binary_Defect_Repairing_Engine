@@ -1,0 +1,240 @@
+{
+  "fixtures": [
+    {
+      "binary_sha256": "fb75489c691fcc74510890c3ba13e0946703c66de5fad09caaa39501a1424f37",
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "dynamic_evidence": "CI guest-evidence (G5-RECORD 0.1/0.2)",
+      "dynamic_note": "literalized format",
+      "fixture_id": "format-string-01",
+      "formal": {
+        "capacity_bytes": null,
+        "certificate_sha256": "75bbda7897f7eaa17466d480ddd4138009959890a7c21cd96267690905f7f9cb",
+        "method": "construction",
+        "properties": [
+          "primitive_is_format_literalize",
+          "literal_format_is_fixed"
+        ],
+        "status": "proved"
+      },
+      "localisation": {
+        "captured": true,
+        "derived_site": "0x401417",
+        "derived_target": "fprintf@plt",
+        "exact": true,
+        "frozen_site": "0x401417",
+        "match": "exact"
+      },
+      "primitives": [
+        "format_literalize"
+      ],
+      "registry_evidence": "guest_verified",
+      "verdict": null
+    },
+    {
+      "binary_sha256": "811b8b1f4a48fc50d8741d3dea667246346a1b848c6188a2f183d7af4ca23807",
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "dynamic_evidence": "CI guest-evidence (G5-RECORD 0.1/0.2)",
+      "dynamic_note": "fixture revision 2",
+      "fixture_id": "heap-overflow-01",
+      "formal": {
+        "capacity_bytes": 32,
+        "certificate_sha256": "9ddaf0f33d9f2b9412c7b02119c1cb47bf195eefca64438375514d14b6c1d7b7",
+        "method": "z3-smt",
+        "properties": [
+          "accepted_implies_nul_within_capacity",
+          "accept_or_reject_covers_all_inputs",
+          "accept_and_reject_are_disjoint",
+          "rejected_implies_no_nul_within_capacity"
+        ],
+        "status": "proved"
+      },
+      "localisation": {
+        "captured": true,
+        "derived_site": "0x401451",
+        "derived_target": "strcpy@plt",
+        "exact": true,
+        "frozen_site": "0x401451",
+        "match": "exact"
+      },
+      "primitives": [
+        "length_guard"
+      ],
+      "registry_evidence": "guest_verified",
+      "verdict": null
+    },
+    {
+      "binary_sha256": "8a6c077da79bbcf8e72761d694ff8af5205fbc1129cb9876ebedd9d6a7b1c5c0",
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "dynamic_evidence": "CI guest + autonomous live run (V0-V5)",
+      "dynamic_note": "live model-authored guard",
+      "fixture_id": "null-deref-01",
+      "formal": {
+        "capacity_bytes": null,
+        "certificate_sha256": "bca0192eefb0f5fee071e3da84ade7a8d9bbd96b679f50cc67b0b35a17e723c0",
+        "method": "z3-smt",
+        "properties": [
+          "accept_implies_non_null",
+          "accept_or_reject_covers_all_inputs",
+          "reject_implies_null"
+        ],
+        "status": "proved"
+      },
+      "localisation": {
+        "captured": true,
+        "derived_site": "0x401432",
+        "derived_target": "strcpy@plt",
+        "exact": true,
+        "frozen_site": "0x401432",
+        "match": "exact"
+      },
+      "primitives": [
+        "null_guard"
+      ],
+      "registry_evidence": "guest_verified",
+      "verdict": {
+        "candidate_sha256": "04115ddd8dfc8f6fbfdd13623c395d08a0263dfc6b7a70209f2726b234a65b83",
+        "criteria": {
+          "V0-identity": "pass",
+          "V1-structure": "pass",
+          "V2-valid-behaviour": "pass",
+          "V3-invalid-response": "pass",
+          "V4-static-certificate": "pass",
+          "V5-reapply": "pass"
+        },
+        "path": "docs/plan/evidence/auto-live-v5-2026-12-12/guest/verdict.json",
+        "verdict": "verified_against_stated_criteria"
+      }
+    },
+    {
+      "binary_sha256": "5e1429b2fbb894e458802a929a78857006ffc35cb3c1891149d35bb72e5edf1a",
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "dynamic_evidence": "Lima guest + live variant (G5-OVER-READ, G5-LIVE-OVER-READ)",
+      "dynamic_note": "read-side NUL scan",
+      "fixture_id": "over-read-01",
+      "formal": {
+        "capacity_bytes": 32,
+        "certificate_sha256": "27e245cde2b4bd31c4607cf84ee57700ad42d1e59b3242e98d141f7cd268e33d",
+        "method": "z3-smt",
+        "properties": [
+          "accepted_implies_nul_within_capacity",
+          "accept_or_reject_covers_all_inputs",
+          "accept_and_reject_are_disjoint",
+          "rejected_implies_no_nul_within_capacity"
+        ],
+        "status": "proved"
+      },
+      "localisation": {
+        "captured": true,
+        "derived_site": "0x40145e",
+        "derived_target": "puts@plt",
+        "exact": true,
+        "frozen_site": "0x40145e",
+        "match": "exact"
+      },
+      "primitives": [
+        "dsl_site_guard"
+      ],
+      "registry_evidence": "guest_verified",
+      "verdict": {
+        "candidate_sha256": "fe8ca73a91ad9117f6462c84d9331cf59e48f33e37594f74361c954d9a0ed816",
+        "criteria": {
+          "V0-identity": "pass",
+          "V1-structure": "pass",
+          "V2-valid-behaviour": "pass",
+          "V3-invalid-response": "pass",
+          "V4-static-certificate": "pass",
+          "V5-reapply": "not_run"
+        },
+        "path": "docs/plan/evidence/over-read-2026-12-12/guest/verdict.json",
+        "verdict": "verified_against_stated_criteria"
+      }
+    },
+    {
+      "binary_sha256": "705ab9290094218af7164fb6415cde14bd800b040d52f3fc1e9d1b766b3d9c26",
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "dynamic_evidence": "signed G3 guest (G1-G4)",
+      "dynamic_note": "signed reference case",
+      "fixture_id": "stack-overflow-01",
+      "formal": {
+        "capacity_bytes": 32,
+        "certificate_sha256": "0c0408e73274f811b509f68a251c6abfa4f892caead7480d1d55ac0381c472fa",
+        "method": "z3-smt",
+        "properties": [
+          "accepted_implies_nul_within_capacity",
+          "accept_or_reject_covers_all_inputs",
+          "accept_and_reject_are_disjoint",
+          "rejected_implies_no_nul_within_capacity"
+        ],
+        "status": "proved"
+      },
+      "localisation": {
+        "captured": false,
+        "frozen_site": null,
+        "reason": "no committed crash context"
+      },
+      "primitives": [
+        "length_guard"
+      ],
+      "registry_evidence": "signed_g1_g4",
+      "verdict": {
+        "candidate_sha256": "c010c006b573b29a683540d128296bc94343e0d0c8bf73fc2c308b95aaa25b28",
+        "criteria": {
+          "V0-identity": "pass",
+          "V1-structure": "pass",
+          "V2-valid-behaviour": "pass",
+          "V3-invalid-response": "pass",
+          "V4-boundary": "pass",
+          "V5-reapply": "pass"
+        },
+        "path": "docs/plan/evidence/g3/verdict.json",
+        "verdict": "verified_against_stated_criteria"
+      }
+    },
+    {
+      "binary_sha256": "d03dd57e5b739cea0fcbfced275c7c309bfc484d2ad3866615a0f7e929e8fb5b",
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "dynamic_evidence": "CI guest-evidence (G5-RECORD 0.1/0.2)",
+      "dynamic_note": "release suppressed; leak recorded",
+      "fixture_id": "use-after-free-01",
+      "formal": {
+        "capacity_bytes": null,
+        "certificate_sha256": "2895eac2451a58ef5fdb1391b33eada2b1ff4f4e522aedfe3b6b5e0b7fcf64ea",
+        "method": "construction",
+        "properties": [
+          "primitive_is_bypass_call",
+          "call_site_identified"
+        ],
+        "status": "proved"
+      },
+      "localisation": {
+        "captured": true,
+        "derived_site": "0x401469",
+        "derived_target": "puts@plt",
+        "exact": false,
+        "frozen_site": "0x401448",
+        "match": "use-site (documented in G5-AUTO-LOCALISE)"
+      },
+      "primitives": [
+        "bypass_call"
+      ],
+      "registry_evidence": "guest_verified",
+      "verdict": null
+    }
+  ],
+  "generated_from": "fixtures/registry.json + committed evidence",
+  "schema_version": 1,
+  "summary": {
+    "classes_with_dynamic_evidence": 6,
+    "fixtures": 6,
+    "formal_proved": 6,
+    "localisation_captured": 5,
+    "localisation_exact": 4,
+    "localisation_use_site_documented": 1
+  }
+}

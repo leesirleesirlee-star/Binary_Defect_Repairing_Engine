@@ -37,6 +37,7 @@ from pipeline.analyze import build_disassembly_view  # noqa: E402
 from pipeline.analyze.localise import LocaliseError, localise_crash  # noqa: E402
 from pipeline.analyze.roles import RoleError, derive_roles  # noqa: E402
 from pipeline.repair.apply_plan import ApplyPlanError, apply_guard_plan  # noqa: E402
+from pipeline.verify.formal_guard import FormalError, prove_guard  # noqa: E402
 from pipeline.verify.multiclass import verify_candidate  # noqa: E402
 
 #: Human template guards per defect class (only used when the fixture has no
@@ -360,6 +361,24 @@ def run(args: argparse.Namespace) -> dict:
     plan_path = out_root / "plan.json"
     plan_path.write_text(json.dumps(plan, indent=2) + "\n")
     summary["plan_sha256"] = _sha256_file(plan_path)
+    # Formal sidecar: prove the recognised guard's safety implication. This is
+    # not part of the V0-V5 verdict and never turns an unverified run into one.
+    try:
+        formal = prove_guard(
+            plan=plan, contract=contract, fixture_id=fixture_id, manifest=manifest
+        )
+    except FormalError as exc:
+        formal = {
+            "schema_version": 1,
+            "kind": "formal_guard_safety",
+            "fixture_id": fixture_id,
+            "status": "unsupported",
+            "reason": str(exc),
+        }
+    formal_path = out_root / "formal-certificate.json"
+    formal_path.write_text(json.dumps(formal, indent=2, sort_keys=True) + "\n")
+    summary["formal_status"] = formal.get("status")
+    summary["formal_certificate_sha256"] = formal.get("certificate_sha256")
     try:
         result = apply_guard_plan(fixture_dir, plan_path, finding_path, artifacts)
     except ApplyPlanError as exc:

@@ -45,6 +45,8 @@ def test_null_deref_crash_to_verified_candidate(tmp_path: Path) -> None:
         "04115ddd8dfc8f6fbfdd13623c395d08a0263dfc6b7a70209f2726b234a65b83"
     )
     assert summary["fixture_unchanged"] is True
+    assert summary["formal_status"] == "proved"
+    assert summary["formal_certificate_sha256"]
     assert summary["static_criteria"]["V0-identity"] == "pass"
     assert summary["static_criteria"]["V1-structure"] == "pass"
     assert summary["static_criteria"]["V4-static-certificate"] == "pass"

@@ -34,6 +34,7 @@ state. This index was refreshed on 2026-12-12 — start from `../../START-HERE.m
 | [`13-generality-positioning.md`](13-generality-positioning.md) | Class-by-class generality scope, ladder and falsifiers (rev. 2 companion) |
 | [`14-coverage-matrix.md`](14-coverage-matrix.md) | Honest coverage matrix against both acceptance images |
 | [`15-differentiators-evidence.md`](15-differentiators-evidence.md) | Claim → evidence → caveat map for the four differentiator points |
+| [`16-requirement-evidence-chain.md`](16-requirement-evidence-chain.md) | The requirement → M1 experiment → implementation → evidence logic chain, with the honest gap register |
 
 ## The one-paragraph version
 
