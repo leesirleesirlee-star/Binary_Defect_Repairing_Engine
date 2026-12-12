@@ -61,7 +61,41 @@ The literature names the risks we must still engineer against:
 3. Priority today is the acceptance PR (#113) and the first benchmark numbers
    (#123–#126).
 
-## 6. References
+## 6. Related work — the field already does this (2026-12-12 note)
+
+Self-learning repair agents are **not** a differentiator: dedicated papers exist,
+all source-level, with the mechanisms we would need already described.
+
+- **SWE-Exp: Experience-Driven Software Issue Resolution** — cross-issue
+  experience accumulation and reuse for repair agents ("current agents act as
+  memoryless explorers").
+- **ExpeRepair: Dual-Memory Enhanced LLM-Based Repository-Level Program Repair**
+  (ACM on Software Engineering) — continuously accumulates and reuses historical
+  repair experiences via a dual-memory system; reports significant gains.
+- **SkillRevise** — execution-grounded iterative refinement of agent skills with a
+  general memory of repair principles; skills transfer across executors.
+- **Positive-only induction critique** — Voyager-class induction learns only from
+  successful rollouts and is blind to failure modes; later frameworks add quality
+  gating and failure-aware learning.
+- **WikiSkill** — a live self-improvement loop with regression-gated acceptance
+  (~$0.09/iteration), including rejection on regression.
+- **Industry engineering practice** — offline evolution loops with root-cause
+  diagnosis, candidate generation, validation gates and **automatic rollback to a
+  known-good version when key metrics regress** (the falsification gate we would
+  use is already described in engineering literature).
+
+The only possibly-open niche: none of the above targets **binary, no-source
+repair with a deterministic verifier and a frozen evidence chain as the
+improvement anchor**. That narrow claim still needs a full related-work sweep
+before it can be asserted, and the window is short.
+
+**Conclusion:** self-improvement stays a *future research direction*, not a
+selling point or a claimed differentiator. The durable moat remains: direct
+machine-code authoring without source, the deterministic certificate/evidence
+chain, zero training data, honest refusal — plus the real-corpus numbers still
+to be earned.
+
+## 7. References
 
 [1] Curriculum-Skill-Verification Trinity (Voyager architecture note):
 <https://raw.githubusercontent.com/curiositech/port-daddy/refs/heads/main/docs/research/agent-skills-expansion-20260924/drafts-pending-review/wang-2023-voyager/references/curriculum-skill-verification-trinity.md>
@@ -75,3 +109,11 @@ Agents*, NeurIPS 2026.
 LLM Skill Libraries*, arXiv:2605.19576.
 [7] *When the World Is the Test Suite*, arXiv:2611.22291 (removing the critic cuts
 skill discovery by 73 %).
+[8] *SWE-Exp: Experience-Driven Software Issue Resolution* (cross-issue repair
+experience accumulation).
+[9] *ExpeRepair: Dual-Memory Enhanced LLM-Based Repository-Level Program Repair*,
+ACM on Software Engineering, 10.1145/3808181.
+[10] *SkillRevise* (execution-grounded iterative skill refinement).
+[11] *WikiSkill* (regression-gated live self-improvement loop).
+[12] *AI Agents in Depth* (offline evolution loops: validation gates and automatic
+rollback to known-good versions).
