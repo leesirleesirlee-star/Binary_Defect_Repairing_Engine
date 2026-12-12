@@ -1,0 +1,1 @@
+{"status": "error", "reason": "cannot derive roles for vprintf@plt: no role signature for callee 'vprintf@plt'"}

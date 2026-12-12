@@ -1,0 +1,77 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "site_guard",
+  "assumptions": [
+    "The engine will apply the site_guard at the cited site 0x40154b as required by the finding, or a human reviewer will redirect it to the actual user-controlled vfprintf call at 0x40135b after reviewing the disassembly mismatch.",
+    "The address 0x402013 is the existing '%s' format literal in .rodata, as evidenced by the disassembly at 0x4016a0.",
+    "The first variadic argument in the va_list at the vulnerable call is the original console buffer, because the bad function calls badVaSink with the buffer in both rdi and rsi and badVaSink saves rsi into the va_list register-save area.",
+    "Writing the role placeholder {source} is permitted by the engine as a literalization action; no raw register name for an argument is written.",
+    "No human contract was provided, so contract_sha256 is set to the ELF SHA-256 from the disassembly view for traceability."
+  ],
+  "contract_sha256": "0a0a5b577c7af8a6a9a966b48d4e02eaf6067e248cb2f4ca030eeafb208b4aea",
+  "cwe": "CWE-134",
+  "defect_class": "uncontrolled-format-string",
+  "diagnosis": {
+    "address": "0x40154b",
+    "confidence": 0.55,
+    "cwe": "CWE-134",
+    "evidence": [
+      "finding.address = 0x40154b and localisation.primary_call_site = 0x40154b; the disassembly view decodes a 5-byte call at 0x40154b to 0x4011a0 (vfprintf@plt).",
+      "The finding names the bad function, but the disassembly view places 0x40154b inside goodG2BVaSink (0x4014a6..0x401552). The bad function at 0x401363 calls badVaSink at 0x40149e, and badVaSink calls vfprintf@plt at 0x40135b with the console buffer as the format argument.",
+      "The existing .rodata string at 0x402013 is used as the fixed '%s' format by goodB2GVaSink at 0x4016a0, so it is a known safe literal for literalization."
+    ],
+    "function": "CWE134_Uncontrolled_Format_String__char_console_vfprintf_01_bad",
+    "instruction": "call vfprintf@plt"
+  },
+  "fixture_id": "juliet-cwe134-char-console-vfprintf-01",
+  "guard": {
+    "estimated_size_bytes": 40,
+    "language": "asm",
+    "source": "xor eax, eax\n.scan:\n  cmp byte ptr [{source}+rax], 0\n  je .valid\n  cmp byte ptr [{source}+rax], 0x25\n  je .literalize\n  inc eax\n  jmp .scan\n.literalize:\n  mov {source}, 0x402013\n.valid:\n"
+  },
+  "invalid_path": "If the scan or literalization cannot be completed, execution falls through to reject; the engine writes the error message to stderr and exits 1. The intended repaired behavior for a malicious format string is the valid path: literalize it with '%s' and keep normal exit status 0.",
+  "model": {
+    "name": "deepseek-flash",
+    "prompt_sha256": "44bb15883b0a1e2ee7b64ad64437280b568c9242de0053fd90aee462e65cbe6a",
+    "provider": "deepseek"
+  },
+  "plan_id": "fixplan-cwe134-40154b-v1",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "Reject only if the guard cannot scan or safely literalize the format string; the engine writes the contract error message to file descriptor 2 and exits with status 1."
+  },
+  "roles_used": [
+    "source"
+  ],
+  "root_cause": "The bad path reads console input into a buffer and passes that buffer directly as the vfprintf format argument, so '%' directives in the input are interpreted by the format engine instead of being printed as data. The finding cites 0x40154b, but the disassembly shows the user-controlled format reaches vfprintf@plt at 0x40135b inside badVaSink; 0x40154b is the corresponding call in goodG2BVaSink, where the caller supplies a fixed string. The proposed guard is a literalization guard: it scans the format string and, if a '%' is present, replaces the format pointer with the existing safe '%s' literal at 0x402013 so the original buffer is printed as data through the va_list already prepared by the caller.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "Valid inputs must keep the expected stdout and exit code 0.",
+      "how": "For the fixed-string good path the source contains no '%', so the guard accepts unchanged. For any existing safe '%s' call the guard substitutes the same 0x402013 literal, so vfprintf behavior is unchanged."
+    },
+    {
+      "criterion": "The invalid format-string input must not crash or execute format directives and must be printed literally with exit code 0.",
+      "how": "When the source contains '%', the guard overwrites {source} with the address of the existing '%s' format at 0x402013. The caller's va_list already holds the original console buffer as the first variadic argument, so vfprintf prints that buffer as data and does not interpret %n or other directives."
+    },
+    {
+      "criterion": "The repair must stay within the edit budget and not add segments, imports, PLT/GOT entries, text relocations, W+X, or change the entry point.",
+      "how": "The plan uses one site redirect to a short in-text guard and reuses an existing .rodata literal; it adds no new segment, import, PLT/GOT entry, or entry-point change."
+    }
+  ],
+  "uncertainties": [
+    "The finding address 0x40154b is inconsistent with the stated bad function: the disassembly view places 0x40154b in goodG2BVaSink, while the bad path's user-controlled vfprintf call is at 0x40135b. A site guard placed only at 0x40154b would not intercept the bad path's malicious format string.",
+    "The dialect rules say arguments must be referenced by role, but they do not explicitly state whether a role placeholder may be used as a destination operand. The proposed literalization depends on writing {source}; if the engine forbids writing argument roles, this repair cannot be expressed as a site_guard.",
+    "The engine's exact placement and redirect mechanics are not visible here. If the engine applies the guard only to the single call at 0x40154b, the invalid-format case will still reach the unguarded call at 0x40135b.",
+    "The expected invalid candidate describes literal output with exit 0; a reject-only guard would instead exit 1 with stderr, so literalization is required to match that case.",
+    "Model prompt SHA-256 is a placeholder because the prompt hash was not provided."
+  ],
+  "valid_path": "Accept by jumping to .valid. If no '%' is found, {source} is left unchanged. If '%' is found, {source} is set to the known existing '%s' literal at 0x402013, and the engine tail-jumps to vfprintf@plt so the original console buffer is printed literally as the first va_list argument.",
+  "verification_proposal": [
+    "Compile the guard and verify it contains no forbidden call, ret, syscall, push, pop, memory store, or non-local jump.",
+    "Apply the redirect to the actual user-controlled vfprintf call (0x40135b) or to the call target entry if the engine supports it, and confirm the good-path call at 0x40154b remains safe.",
+    "Run the valid-hello and valid-empty cases and compare stdout and exit code against the stated expected_candidate outputs.",
+    "Run the invalid-format case with stdin 'hello\\n%s%n%p\\n' and confirm the process exits 0, stderr is empty, and stdout prints '%s%n%p' literally.",
+    "Disassemble the patched region to confirm the edit is limited to one five-byte redirect and the guard bytes, with no new segments, imports, PLT/GOT entries, relocations, W+X mapping, or entry-point change."
+  ]
+}

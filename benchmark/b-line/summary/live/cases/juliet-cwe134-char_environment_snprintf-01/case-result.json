@@ -1,0 +1,177 @@
+{
+  "binding_checks": {
+    "contract.binary_sha256": true,
+    "corpus_manifest.cases_sha256": true,
+    "corpus_manifest.contract_sha256": true,
+    "corpus_manifest.fixture_manifest_sha256": true,
+    "corpus_manifest.vuln_elf_sha256": true,
+    "fixture_manifest.binary.sha256": true,
+    "fixture_manifest.binary.size": true
+  },
+  "candidate_sha256": null,
+  "case_id": "juliet-cwe134-char_environment_snprintf-01",
+  "case_kinds": [
+    "invalid",
+    "valid"
+  ],
+  "cases_format": "cases-v1",
+  "corpus": "juliet",
+  "cost": {
+    "guest_seconds": 1.64,
+    "llm_tokens": {
+      "completion": 41495,
+      "prompt": 42948,
+      "total": 84443
+    },
+    "rounds": 1,
+    "verification_calls": 0
+  },
+  "criteria": null,
+  "criteria_source": null,
+  "cwe": "CWE-134",
+  "defect_class": "uncontrolled-format-string",
+  "dir": "benchmark/b-line/cases/juliet-cwe134-char_environment_snprintf-01",
+  "edit_manifest_sha256": null,
+  "errors": [],
+  "evidence_dir": "benchmark/b-line/summary/cases/juliet-cwe134-char_environment_snprintf-01",
+  "failed_cases": null,
+  "fixture_id": "juliet-cwe134-char_environment_snprintf-01",
+  "guest": {
+    "kernel": "6.8.0-149-generic",
+    "limactl": "limactl",
+    "machine": "aarch64",
+    "python": "3.12.3",
+    "uname_s": "Linux",
+    "valgrind": "valgrind-3.22.0",
+    "vm": "binaryrepair"
+  },
+  "has_valid_case": true,
+  "hash_binding": "case-files+declared",
+  "input_sha256": {
+    "cases/cases.json": "b8142a74c419ad139abeb4436e7493491125e479cb836f563d2d46a38aa4a82d",
+    "contract.json": "0904cd31499a05781e29d76e04d80c04d57a2a738bf10c6375c143c4993846dc",
+    "fixture-manifest.json": "ccdc09880a89374540b7951bab600796671c782173c87f12bb69037f7c93081b",
+    "vuln.elf": "da3a49a6325c6d1b8e42f63f7166d89d08d37bbb03f317a78ee7f9bb1ab3bef8"
+  },
+  "live_classification": {
+    "outcome": "rejected",
+    "rejected_reason": "compile",
+    "stage": "live_plan"
+  },
+  "observations": {
+    "candidate_duration_ms": 0,
+    "candidate_sha256": null,
+    "format": "ObservationV1",
+    "guest_wall_seconds": 1.328,
+    "original_duration_ms": 1152,
+    "original_sha256": "6b52aa016f6ab1a86fe2934a9ce14cb0a5927a8e0efd58d496555c1d5946a7d1"
+  },
+  "original_calibration": {
+    "cases_checked": 2,
+    "cases_total": 2,
+    "matched": true,
+    "problems": [],
+    "source": "frozen CaseSetV1 expected_original"
+  },
+  "outcome": "rejected",
+  "parameterization": "env",
+  "planner": {
+    "auto": {
+      "candidate": null,
+      "reason": "live: plan action 'site_guard' does not match the routed primitive 'format_literalize' (expected 'literalize_format')",
+      "status": "plan_rejected"
+    },
+    "errors": [],
+    "live": {
+      "key_available": true,
+      "key_source": "/Users/huageorge/Desktop/\u4e8c\u8fdb\u52362/var/assistant.key",
+      "live_plan_application": "not_wired",
+      "model_env": null,
+      "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+    },
+    "live_run": {
+      "candidate": null,
+      "candidate_sha256": null,
+      "cost": {
+        "guest_seconds": null,
+        "model_id": "deepseek-flash",
+        "model_requested": "deepseek-flash",
+        "prompt_sha256": "bf0fb4c5ab01257a96aef2abe997f840dffe020f5f300234f784870751cd3ecf",
+        "response_sha256": "75f458ff33b01fb1bb5f1b6dcf6a03f0c8094a536df25fe665949c828d01e48d",
+        "rounds": 1,
+        "tokens": {
+          "completion": 41495,
+          "prompt": 42948,
+          "total": 84443
+        }
+      },
+      "dry_run": false,
+      "exit_code": 1,
+      "model_requested": "deepseek-flash",
+      "reason": "plan action 'site_guard' does not match the routed primitive 'format_literalize' (expected 'literalize_format')",
+      "report": {
+        "cwe": "CWE-134",
+        "defect_class": "uncontrolled-format-string",
+        "error": "plan action 'site_guard' does not match the routed primitive 'format_literalize' (expected 'literalize_format')",
+        "model": "deepseek-flash",
+        "primitive": "format_literalize",
+        "prompt_builder": "build_prompt_v3_derived",
+        "prompt_sha256": "bf0fb4c5ab01257a96aef2abe997f840dffe020f5f300234f784870751cd3ecf",
+        "roles": {
+          "destination": "rdi",
+          "source": "rsi"
+        },
+        "site": "0x401445",
+        "site_kind": null,
+        "status": "rejected_primitive_mismatch",
+        "target_symbol": "snprintf@plt"
+      },
+      "status": "plan_rejected",
+      "tool": "benchmark/b-line/tools/run_live_repair.py",
+      "tool_sha256": "26f4276223d0198d1dd0842358c408c3092e66119f9f4a6878c021a50d9d1c30",
+      "wall_seconds": 150.653
+    },
+    "planner": "live"
+  },
+  "planner_name": "live",
+  "rejected_reason": "compile",
+  "sanitizer": {
+    "finding": {
+      "cwe": null,
+      "defect_class": null,
+      "error_kind": null,
+      "primitive": null,
+      "reason": "sanitizer report did not match a known error kind",
+      "status": "unsupported"
+    },
+    "guest_seconds": 0.488,
+    "mode": "native-rebuild",
+    "provenance": "sanitizer evidence from native-aarch64 rebuild of the same C source and trigger inside the guest (real native valgrind 3.22.0); the repair target remains the x86_64 ELF",
+    "reason": "sanitizer report did not match a known error kind",
+    "report_sha256": "d4099480a22db7a119ae2cdd0176328178a7920a70af11d1363332aa3ed84cd9",
+    "status": "unsupported"
+  },
+  "sanitizer_mode": "native-rebuild",
+  "site_evidence": {
+    "function": "CWE134_Uncontrolled_Format_String__char_environment_snprintf_01_bad",
+    "kind": "call",
+    "path": "benchmark/b-line/cases/juliet-cwe134-char_environment_snprintf-01/site/target/roles.json",
+    "sha256": "45eb862a297cf3d5bcea22e4cc6605a2f0ea1211b273b6d4749415441e6311c0",
+    "site": "0x401445",
+    "target": "snprintf@plt"
+  },
+  "stage": "live_plan",
+  "trigger": {
+    "argv": [],
+    "env": {
+      "ADD": "%s%n%p"
+    },
+    "stdin": ""
+  },
+  "trigger_source": "cases.json:invalid-format",
+  "unmeasured_reason": null,
+  "unsupported_reason": null,
+  "verdict": null,
+  "verdict_kind": null,
+  "verdict_sha256": null
+}

@@ -1,0 +1,33 @@
+==85779== Memcheck, a memory error detector
+==85779== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.
+==85779== Using Valgrind-3.22.0 and LibVEX; rerun with -h for copyright info
+==85779== Command: /tmp/bp-bline-native/juliet-cwe134-char_environment_printf-01/native.elf
+==85779== Parent PID: 85778
+==85779== 
+==85779== Invalid write of size 4
+==85779==    at 0x49191A4: __printf_buffer (vfprintf-process-arg.c:348)
+==85779==    by 0x4919CE7: __vfprintf_internal (vfprintf-internal.c:1544)
+==85779==    by 0x4910627: printf (printf.c:33)
+==85779==    by 0x400A6B: CWE134_Uncontrolled_Format_String__char_environment_printf_01_bad (CWE134_Uncontrolled_Format_String__char_environment_printf_01.c:51)
+==85779==    by 0x400BBF: main (CWE134_Uncontrolled_Format_String__char_environment_printf_01.c:117)
+==85779==  Address 0x63 is not stack'd, malloc'd or (recently) free'd
+==85779== 
+==85779== 
+==85779== Process terminating with default action of signal 11 (SIGSEGV)
+==85779==  Access not within mapped region at address 0x63
+==85779==    at 0x49191A4: __printf_buffer (vfprintf-process-arg.c:348)
+==85779==    by 0x4919CE7: __vfprintf_internal (vfprintf-internal.c:1544)
+==85779==    by 0x4910627: printf (printf.c:33)
+==85779==    by 0x400A6B: CWE134_Uncontrolled_Format_String__char_environment_printf_01_bad (CWE134_Uncontrolled_Format_String__char_environment_printf_01.c:51)
+==85779==    by 0x400BBF: main (CWE134_Uncontrolled_Format_String__char_environment_printf_01.c:117)
+==85779==  If you believe this happened as a result of a stack
+==85779==  overflow in your program's main thread (unlikely but
+==85779==  possible), you can try to increase the size of the
+==85779==  main thread stack using the --main-stacksize= flag.
+==85779==  The main thread stack size used in this run was 8388608.
+==85779== 
+==85779== HEAP SUMMARY:
+==85779==     in use at exit: 4,096 bytes in 1 blocks
+==85779==   total heap usage: 1 allocs, 0 frees, 4,096 bytes allocated
+==85779== 
+==85779== For
