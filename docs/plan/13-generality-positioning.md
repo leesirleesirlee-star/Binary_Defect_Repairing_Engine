@@ -58,7 +58,7 @@ the six rows above; 190/369 remain experiment-only.
 
 | Level | Generality claim | What must be true | Current status |
 |---|---|---|---|
-| **L0** (now) | the six registered fixtures/patchable classes | frozen manifest + reserved cave + guest oracle | done |
+| **L0** (now) | the seven registered fixtures/patchable classes | frozen manifest + reserved cave + guest oracle | done |
 | **L1** | same fixture family, contract derived from cases | case-driven contract + holdout/mutation suites | not implemented (#102 open) |
 | **L2** | binaries without a reserved tail | cave discovery or segment extension with verifier proof | not implemented |
 | **L3** | stripped binaries | localisation without symbols (behaviour + structure) | not implemented; #100 uses symtab/PLT |

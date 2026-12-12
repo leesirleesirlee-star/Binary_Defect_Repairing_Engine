@@ -1,7 +1,13 @@
 # Evaluation report — AI-driven binary vulnerability repair (2026-12-14 acceptance)
 
-**Status:** final evaluation for the 2026-12-14 acceptance.
-**Repo state:** merged main; PR #90 squash-merged as caa30f4.
+**Status:** final evaluation for the 2026-12-14 acceptance (local-only scope).
+**Repo state:** merged main; `e4292b1` (the #112 benchmark/search batch is the latest merge).
+**12/14 scope:** Huawei-designated binaries/business scenarios, the real-CVE
+benchmark, 1900+ scale, CI-workflow changes (CWE-125 matrix / real Valgrind) and
+whole-program formal equivalence are removed from the acceptance and are not
+claimed. The acceptance evidence is the local seven-class bundle in
+`docs/plan/evidence/local-2026-12-12/summary.md`; the plan and deletion ledger
+are in `docs/plan/19-local-acceptance-2026-12-12.md`.
 **Companions:** docs/plan/16-requirement-evidence-chain.md (the requirement→evidence
 chain), docs/evaluation/suite-2026-12-12.md/.json (machine-generated snapshot),
 docs/plan/14-coverage-matrix.md, docs/verification/formal-guard.md.
@@ -9,13 +15,19 @@ docs/plan/14-coverage-matrix.md, docs/verification/formal-guard.md.
 ## 1. Executive verdict
 
 The project delivers a **working, evidence-disciplined binary repair prototype**
-on six controlled defect classes, with an honest boundary. It explicitly does
-**not** deliver the requirement's Huawei-designated files/business-scenario
-validation, a 1900+-component benchmark, whole-program formal equivalence, or the
-deleted decompile→recompile route. Within that boundary the chain is coherent and
+on seven controlled defect classes, with an honest boundary. For the 2026-12-14
+acceptance it claims exactly what can be reproduced locally: the seven registered
+fixtures, the deterministic V0–V5 verifier and a bounded guard-level SMT
+certificate (7/7). The removed external items (Huawei assets/business scenarios,
+real-CVE benchmark, 1900+ scale, CI workflow changes, whole-program formal
+equivalence) are not claimed. Within that boundary the chain is coherent and
 reproducible: frozen contract/corpus → deterministic localisation/roles → live or
 templated repair plan → guard encoding + minimal patched bytes → V0–V5 verifier →
 guest differential verdict → bounded SMT safety certificate → evaluation snapshot.
+On 2026-12-12 the six schema-2 fixtures (including the locally built CWE-415
+double-free fixture) were re-run in the local Lima guest and verified (V0–V4
+pass; V5 `not_run`); `stack-overflow-01` replays the signed G3 record. Evidence:
+`docs/plan/evidence/local-2026-12-12/`.
 
 ## 2. Measured snapshot (2026-12-12)
 
@@ -24,15 +36,15 @@ docs/evaluation/suite-2026-12-12.json.
 
 | Metric | Result |
 |---|---|
-| Registered defect classes | 6 (CWE-121, 122, 125, 416, 476, 134) |
-| Classes with dynamic guest evidence | 6 |
+| Registered defect classes | 7 (CWE-121, 122, 125, 415, 416, 476, 134) |
+| Classes with dynamic guest evidence | 7 (local Lima re-run 2026-12-12; CWE-121 is signed G3 replay) |
 | Live model-authored guards, guest-verified | 2 classes (CWE-476, CWE-125), V0–V5 pass |
 | Live schema-valid FixPlanV3 audit | 3/3 runs |
 | Crash→call-site localisation | 4/5 captured exact; 1 use-site documented (UAF 0x401469 vs repair 0x401448) — not forced |
-| Guard safety formal certificates | 6/6 proved (z3; 4 SMT + 2 construction) |
-| Host regression tests | 840 passed, 2 skipped, 123 subtests |
-| CI (reviewed head 67f14ef) | test + modules success; 4/4 guest jobs success |
-| Post-merge CI (main) | ci success (run 48967682927) |
+| Guard safety formal certificates | 7/7 proved (z3; 4 SMT + 3 construction) |
+| Host regression tests | 852 non-guest tests collected, exit 0 at `e4292b1` (local baseline; historical G5 count was 840 passed / 2 skipped) |
+| Local guest evidence (2026-12-12) | 6 schema-2 fixtures re-run + signed G3 replay; all `verified_against_stated_criteria` (V0–V4 pass, V5 `not_run` for local runs) |
+| CI (historical) | test + modules success; guest jobs success — kept as history, not part of the 12/14 local scope |
 | Verifier criteria | V0–V5; missing V2/V3 = not_run; unrecognised guard = not_run/unverified; V5 pass never rescues a rejected candidate |
 
 ## 3. Requirement compliance (summary of the chain document)
@@ -40,12 +52,12 @@ docs/evaluation/suite-2026-12-12.json.
 | Requirement element | Verdict |
 |---|---|
 | AI vulnerability analysis (localise the defect) | **mostly delivered** on the controlled set; depends on a captured crash; not validated on real binaries |
-| AI repair-logic generation | **delivered** for six classes; live model output on two |
+| AI repair-logic generation | **delivered** for seven classes; live model output on two |
 | Hard-constraint micro patch (encoding/ABI/relocation/control flow) | **delivered** for the closed guard family; generic combinatorial search not implemented |
 | Minimal byte changes, binary compatibility | **delivered** (5-byte redirect + RX cave, no new segment/import) |
-| Formal verification | **partial but real**: V0–V5 deterministic contract/corpus verification + guard-level SMT 6/6; whole-program equivalence not claimed |
-| Business validation (functional/regression/performance/stability) | **not delivered**: no Huawei-designated binaries/scenarios |
-| 1900+ third-party binaries at hour-level scale | **not delivered**: L0 controlled fixtures only |
+| Formal verification | **partial but real**: V0–V5 deterministic contract/corpus verification + guard-level SMT 7/7; whole-program equivalence not claimed |
+| Business validation (functional/regression/performance/stability) | **removed from 12/14 scope**: no Huawei-designated binaries/scenarios; not claimed |
+| 1900+ third-party binaries at hour-level scale | **removed from 12/14 scope**: L0 controlled fixtures only; not claimed |
 | Two technical routes | **route 1 delivered; route 2 removed by team decision** (documented deviation) |
 | Prototype + patch flow + formal scheme + records + evaluation report | **delivered** (formal scheme scoped as above) |
 
@@ -82,7 +94,7 @@ docs/evaluation/suite-2026-12-12.json.
 
 1. Run docs/acceptance/2026-12-14-demo.md end-to-end from main; keep the output
    logs alongside the demo.
-2. Show the formal sidecar: python scripts/formal_verify.py (6/6) and
+2. Show the formal sidecar: python scripts/formal_verify.py (7/7) and
    python scripts/evaluate_suite.py (snapshot).
 3. State the Huawei/scale/route-2 deviations explicitly; do not over-claim.
 
@@ -95,8 +107,8 @@ docs/evaluation/suite-2026-12-12.json.
    cases (issue #102), add holdout/mutation sets; this unlocks L1.
 3. **Real-CVE subset**: 20–50 source-less binaries with PoCs, same frozen
    contract/corpus discipline; report repair-rate with denominators.
-4. **Native x86-64 guest**: rerun the six-class evidence on a native runner;
-   add CWE-125 to the CI guest matrix.
+4. **Native x86-64 guest**: rerun the seven-class evidence on a native runner
+   (post-acceptance; CI-workflow changes are external).
 5. **Combinatorial search/selection**: implement the constraint-modelled candidate
    search M1 describes (currently one audited guard per site).
 
@@ -115,19 +127,19 @@ docs/evaluation/suite-2026-12-12.json.
 
 | Check | State |
 |---|---|
-| Code merged to main | yes (caa30f4) |
-| CI green on reviewed head / post-merge | yes (67f14ef: test+modules+4 guest; main ci success) |
-| 840 host tests, ruff, check_modules | yes |
-| Six classes with dynamic evidence | yes |
+| Code merged to main | yes (`e4292b1`) |
+| Local acceptance run | 6 schema-2 fixtures re-run locally + signed G3 replay; all verified V0–V4 |
+| 852 non-guest tests collected at `e4292b1`, exit 0; ruff clean |
+| Seven classes with dynamic evidence | yes (CWE-121 signed replay; six re-run locally) |
 | V0–V5 semantics and honest not_run | verified by tests and review responses |
 | Live AI + autonomous demo | yes (G5-LIVE-AI, G5-AUTO-LIVE, G5-LIVE-OVER-READ) |
-| Formal verification scheme | guard-level SMT 6/6 (scoped, documented) |
+| Formal verification scheme | guard-level SMT 7/7 (scoped, documented) |
 | Evaluation report + evidence chain | this document + docs/plan/16 |
 | Known deviations stated | Huawei files/scenario, scale, route 2, whole-program proof |
 
 ## 8. Honest conclusion
 
-For the 2026-12-14 acceptance the defensible claim is: **a six-class, evidence-bound
+For the 2026-12-14 acceptance the defensible claim is: **a seven-class, evidence-bound
 binary micro-repair prototype with live AI authorship, deterministic verification,
 and a bounded formal guard argument, delivered on controlled fixtures; the
 requirement's Huawei-file/business-scenario validation and 1900+-component scale

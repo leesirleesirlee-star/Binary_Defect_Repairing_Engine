@@ -49,23 +49,29 @@ corpus on this guest.
 
 1. **Scoped, not whole-program.** The verdict covers the frozen contract and
    corpus only; it does not establish whole-program correctness or security.
-2. **Not a formal proof.** By project decision, there is no mathematical
-   correctness proof; the substitute is contract + corpus + differential
-   execution + a deterministic verifier.
+2. **Not a whole-program formal proof.** The project does not claim
+   whole-program equivalence or correctness (undecidable). It does provide a
+   **bounded, guard-level SMT certificate** (F1) on top of the contract + corpus +
+   differential execution + deterministic verifier; the certificate is scoped to
+   the guard semantics and its assumptions, not to the whole program.
 3. **Test-oracle risk (overfitting).** A patch can pass the given cases and still
    be wrong. This is inherent to test-driven repair. Mitigations: the generic V4
    certificate constrains the patch *shape*, and more/stronger cases narrow the
    gap. It is never mitigated by a human silently approving a plausible patch.
 
-## 4.5 Formal sidecar (optional, guard-level)
+## 4.5 Formal sidecar (guard-level; part of the local acceptance evidence)
 
-Since 2026-12-12 there is also a bounded SMT sidecar: for each recognised guard
+Since 2026-12-12 there is a bounded SMT sidecar: for each recognised guard
 shape it proves `accept ⇒ class safety predicate` (null guard ⇒ non-null;
 length/read scan ⇒ NUL within the frozen capacity) and partitions accept/reject
 with no gap via z3. It is recorded in `formal-certificate.json` and in
 `docs/plan/evidence/formal-2026-12-12/`, but it is **not** a V-criterion: the
-verdict vocabulary is frozen, and a missing V2/V3 remains `not_run`. Scope and
-limits: [`formal-guard.md`](verification/formal-guard.md).
+verdict vocabulary is frozen, and a missing V2/V3 remains `not_run`. The
+2026-12-12 local acceptance reruns it (scripts/formal_verify.py, 6/6 proved) and
+records the result in `docs/plan/evidence/local-2026-12-12/summary.md`.
+F2 (patch-level translation validation) and F3 (bounded relational refinement)
+are future work and are **not** claimed for 12/14. Scope and limits:
+[`formal-guard.md`](verification/formal-guard.md).
 
 ## 5. How it runs
 

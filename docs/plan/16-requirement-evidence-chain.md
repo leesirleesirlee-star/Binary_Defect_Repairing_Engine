@@ -8,6 +8,15 @@ report *Multi-agent defect localization and repair* (docs/plan/12,
 revision 2) and its companion docs/plan/13, plus the merged evidence chain in
 this repository.
 
+**2026-12-14 acceptance scope:** the acceptance is local-only. The Huawei assets
+and business scenarios, the real-CVE benchmark, 1900+ scale, CI-workflow changes
+(CWE-125 matrix / real Valgrind), whole-program formal equivalence and the
+decompile/recompile route are **removed from the 12/14 scope** and are not
+claimed. The 12/14 evidence is the local seven-class bundle in
+`docs/plan/evidence/local-2026-12-12/`; the plan/deletion ledger is
+`docs/plan/19-local-acceptance-2026-12-12.md`. The gap register in section 6
+keeps the historical gaps but marks which ones are out of scope for 12/14.
+
 ## 0. The chain in one paragraph
 
 The requirement asks for **AI-driven binary vulnerability repair with correctness
@@ -21,7 +30,7 @@ call site**, give it a **class-level repair move**, and constrain the output to 
 architecture: deterministic call-site localisation, a closed class→primitive
 registry, a guard DSL plus deterministic encoder, a 5-byte redirect into a
 reserved RX cave, and a deterministic verifier whose criteria (V0–V5) are bound to
-a frozen contract and corpus. Six fixture classes now carry dynamic evidence, two
+a frozen contract and corpus. Seven fixture classes now carry dynamic evidence, two
 of them with live model-authored guards; a new bounded SMT sidecar proves each
 guard's accept path implies its safety predicate. The remaining requirement
 elements — 1900+ real components, Huawei-designated files and business scenarios,
@@ -84,24 +93,24 @@ chain, not an embarrassment: they keep the acceptance claims falsifiable.
 | Binary analysis | deterministic disassembly (pipeline/analyze), crash capture via qemu gdbstub (guest/capture_crash.py), call-site localiser (#100), role derivation (#101) | tests/analysis; G5-AUTO-LOCALISE; localise_demo (4 exact + UAF use-site) |
 | Repair-logic synthesis | live model-authored FixPlanV3 (#103) and deterministic human templates; prompts/fix-plan.v3 | G5-LIVE-AI (3/3 schema-valid); G5-AUTO-LIVE (live end-to-end); G5-LIVE-OVER-READ (second class) |
 | Constraint solving / encoding | guard DSL + deterministic encoder (pipeline/repair/dsl.py, asm64.py); audited primitives; 5-byte redirect + RX cave; edit manifest | ADR 0007; tests/repair; V4 static certificate; patch constraints in contract |
-| Micro binary patch | apply_plan / apply_guard_plan; candidate + edit manifest; fixture unchanged | G1–G4 signed; six fixture candidates; auto-template/live V5 runs |
-| Automatic correctness verification | V0–V5 verifier (identity/structure/valid behaviour/invalid response/static certificate/reapply), guest oracle, verdict vocabulary, honest not_run; new bounded SMT formal sidecar (formal_guard.py) | verification-argument; V0–V5 tests; guest verdicts; formal certificates 6/6 |
+| Micro binary patch | apply_plan / apply_guard_plan; candidate + edit manifest; fixture unchanged | G1–G4 signed; seven fixture candidates; auto-template/live V5 runs |
+| Automatic correctness verification | V0–V5 verifier (identity/structure/valid behaviour/invalid response/static certificate/reapply), guest oracle, verdict vocabulary, honest not_run; new bounded SMT formal sidecar (formal_guard.py) | verification-argument; V0–V5 tests; guest verdicts; formal certificates 7/7 |
 | Business validation | not covered: no Huawei-designated binaries or business scenarios in hand | gap register below |
-| 1900+ real components | not covered: fixtures are six controlled teaching/synthetic cases | coverage matrix, L0 boundary |
+| 1900+ real components | not covered: fixtures are seven controlled teaching/synthetic cases | coverage matrix, L0 boundary |
 
 ## 4. Requirement compliance matrix (truthful status)
 
 | Requirement element | Status | Evidence / gap |
 |---|---|---|
 | AI vulnerability analysis (#1) | **partial/mostly done** | call-site localiser exact 4/5 captured cases, UAF use-site documented; depends on a crash capture; not evaluated on 1900+ real binaries |
-| AI repair-logic generation (#2) | **done for six classes** | live model-authored FixPlanV3 for CWE-476/125; templates for the other classes; M1 form-constraint evidence |
+| AI repair-logic generation (#2) | **done for seven classes** | live model-authored FixPlanV3 for CWE-476/125; templates for the other classes; M1 form-constraint evidence |
 | Hard-constraint solving (#3) | **done for the closed guard family** | instruction encoding/ABI/relocation/control-flow constraints enforced by encoder + V4 + edit manifest; generic exponential search is not implemented (M1 design idea, not shipped) |
-| Minimal binary patch (#4) | **done** | 5-byte redirect + cave stub; no new segment/import; six fixtures; V0/V1 byte-level checks |
-| Formal verification (#5) | **partial** | V0–V5 deterministic contract/corpus verification + new guard-level SMT certificates 6/6; whole-program equivalence not attempted (undecidable, scoped out) |
+| Minimal binary patch (#4) | **done** | 5-byte redirect + cave stub; no new segment/import; seven fixtures; V0/V1 byte-level checks |
+| Formal verification (#5) | **partial** | V0–V5 deterministic contract/corpus verification + new guard-level SMT certificates 7/7; whole-program equivalence not attempted (undecidable, scoped out) |
 | Business validation (#6) | **not done** | no Huawei-designated files/scenarios; external dependency, cannot be fabricated |
 | 1900+ third-party binaries | **not done** | L0 only; real-CVE benchmark is future work |
 | Two technical routes | **route 1 delivered; route 2 removed by team decision** | per the team lead's instruction, source recovery/recompile route is out of scope (no Huawei source, decompile/recompile compatibility risk); docs record it as a deliberate deviation from the original two-route text |
-| Route choice by vulnerability type/structure | **partial** | closed class→primitive registry implements the policy for six classes; no general selector for arbitrary binaries |
+| Route choice by vulnerability type/structure | **partial** | closed class→primitive registry implements the policy for seven classes; no general selector for arbitrary binaries |
 | Deliverables: prototype | **done** | repo/console/CLI/scripts; merged main |
 | Deliverables: patch-generation flow | **done** | analysis→plan→apply→verify; run_auto; edit manifest |
 | Deliverables: formal verification scheme | **partial** | V0–V5 + guard-level SMT sidecar; no whole-program formal proof |
@@ -114,11 +123,11 @@ chain, not an embarrassment: they keep the acceptance claims falsifiable.
 |---|---|---|
 | Frozen fixture/contract/oracle | fixtures/*, fixtures/registry.json | the problem instance and oracle are fixed before the model |
 | Signed gates | docs/plan/evidence/G1-RECORD.md … G4-RECORD.md | the single-class MVP chain was signed |
-| Multi-class evidence | docs/plan/evidence/G5-RECORD.md | six classes; CI guest + revision history |
+| Multi-class evidence | docs/plan/evidence/G5-RECORD.md + docs/plan/evidence/local-2026-12-12/ | seven classes; local Lima guest (six re-run) + signed G3 replay + revision history |
 | Live AI evidence | G5-LIVE-AI.md, G5-AUTO-LIVE.md, G5-LIVE-OVER-READ.md | model-authored guards, schema validity, guest verdicts |
 | Localisation evidence | G5-AUTO-LOCALISE.md | crash→call-site, exact vs use-site |
 | Over-read evidence | G5-OVER-READ.md | CWE-125 fixture and guest verdict |
-| Formal sidecar | docs/verification/formal-guard.md, docs/plan/evidence/formal-2026-12-12/ | guard-level SMT proofs, 6/6 |
+| Formal sidecar | docs/verification/formal-guard.md, docs/plan/evidence/formal-2026-12-12/ | guard-level SMT proofs, 7/7 |
 | Evaluation snapshot | docs/evaluation/suite-2026-12-12.json/.md | computed metrics |
 | M1 experiment + companion | docs/plan/12-multiagent-localization.md, docs/plan/13-generality-positioning.md | why the architecture is what it is; scope |
 | Verifier semantics | docs/verification-argument.md | V0–V5, verdict vocabulary, boundaries |
@@ -130,14 +139,14 @@ chain, not an embarrassment: they keep the acceptance claims falsifiable.
 
 | Gap | Why it exists | Acceptance impact | Next action |
 |---|---|---|---|
-| Huawei-designated binaries + real business scenarios | files/scenarios are external and were not provided | cannot claim this deliverable; must state the dependency honestly | request the files/scenario from the customer; run the onboarding + guest flow |
-| 1900+ real components | no real-CVE benchmark; six teaching fixtures | scale claims cannot be made | L1 real-CVE subset (20–50 binaries), same contract/corpus protocol |
-| Whole-program formal equivalence | undecidable; current formal proof is guard-level | formal claim must be scoped | bounded symbolic equivalence/refinement research; keep the guard-level certificate as the practical formal layer |
+| Huawei-designated binaries + real business scenarios | files/scenarios are external and were not provided | **removed from 12/14 scope; not claimed** (external dependency) | not part of 12/14; request files/scenarios only if a future acceptance needs them |
+| 1900+ real components | no real-CVE benchmark; seven teaching fixtures | **removed from 12/14 scope; not claimed** | future work only |
+| Whole-program formal equivalence | undecidable; current formal proof is guard-level | **removed from 12/14 scope; only the bounded guard-level SMT certificate is claimed** | future research; keep F1 as the practical formal layer |
 | Route 2 (decompile→C→recompile) | deleted by explicit team decision; no Huawei source route | deviation from the poster's text | document the decision and do not claim route 2; keep route 1 as the delivered path |
-| Sanitizer integration / error-kind router / blind sampling | M1 architecture components not yet implemented | limits automation story | short-term engineering: parse ASan/Valgrind report; wire the router; add candidate sampling |
-| CWE-415 / CWE-190 / CWE-908 | no crashing fixture / arithmetic rewrite beyond primitive / no clean binary fix | coverage boundary | add free@plt base; analysis-only 190; keep 908 unsupported |
-| Emulated guest | Lima aarch64 + qemu-x86_64 binfmt | evidence strength | native x86-64 rerun in CI/VM |
-| CWE-125 not in CI guest matrix | workflow-file edit needs workflow-scope token | CI completeness | owner adds one line to the over-read CI matrix |
+| Sanitizer integration / error-kind router / blind sampling | parser+router+blind sampling shipped (#110); real Valgrind in CI remains external | **not part of 12/14 scope** (no Valgrind claim) | future work |
+| CWE-415 / CWE-190 / CWE-908 | no crashing fixture / arithmetic rewrite beyond primitive / no clean binary fix | CWE-415 included only if the local fixture is verified; CWE-190/908 are out of 12/14 scope | 415 only if local evidence exists; 190/908 not claimed |
+| Emulated guest | Lima aarch64 + qemu-x86_64 binfmt | accepted as the 12/14 local evidence environment; not a native-CI claim | state the environment honestly in the evidence summary |
+| CWE-125 not in CI guest matrix | workflow-file edit needs workflow-scope token (external permission) | **removed from 12/14 scope**; local Lima evidence used instead | no CI change in 12/14 scope |
 
 ## 7. The logic chain, stated as a testable claim
 
@@ -150,11 +159,16 @@ constraints and *verify* the repair," then the chain is:
    class→primitive mapping, guard DSL/encoder, minimal redirect/cave patch.
 3. The verifier decides against a frozen contract/corpus (V0–V5) and refuses to
    convert missing evidence into success.
-4. Six classes now demonstrate the chain end-to-end, two with live model-authored
-   guards; a bounded SMT sidecar proves the guard's safety implication.
+4. Seven classes now demonstrate the chain end-to-end, two with live model-authored
+   guards; a bounded SMT sidecar proves the guard's safety implication. On
+   2026-12-12 the six schema-2 fixtures (including the local CWE-415 fixture)
+   were re-run locally in the Lima guest and
+   verified; stack-overflow-01 replays the signed G3 record
+   (`docs/plan/evidence/local-2026-12-12/`).
 5. Everything outside that envelope — 1900+ real components, Huawei files and
-   business scenarios, whole-program equivalence, route 2 — is listed as a gap or
-   a deliberate scope decision, not silently claimed.
+   business scenarios, whole-program equivalence, route 2 — is **removed from the
+   12/14 scope** and listed as a gap or a deliberate scope decision, not silently
+   claimed.
 
 That is the perfect chain we can defend: **each link has an artifact, and every
 missing link is named.**

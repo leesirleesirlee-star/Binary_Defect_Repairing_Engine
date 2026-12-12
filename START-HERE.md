@@ -38,6 +38,15 @@ and the bounded SMT guard scheme is
 [`docs/interfaces/multiclass-v2.md`](docs/interfaces/multiclass-v2.md) before
 touching the multi-class pieces.
 
+**2026-12-14 local acceptance (2026-12-12):** the six schema-2 fixtures
+(including the local CWE-415 double-free fixture) were re-run locally in the Lima
+guest and verified by the deterministic verifier (V0–V4 pass; V5 `not_run`);
+`stack-overflow-01` replays the signed G3 record.
+The 12/14 scope is local-only: Huawei assets/business scenarios, real-CVE
+benchmark, 1900+, CI/Valgrind and whole-program equivalence are removed and not
+claimed. Start with [`docs/plan/19-local-acceptance-2026-12-12.md`](docs/plan/19-local-acceptance-2026-12-12.md)
+and [`docs/plan/evidence/local-2026-12-12/summary.md`](docs/plan/evidence/local-2026-12-12/summary.md).
+
 **Target repository:** <https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine>
 **Archive repository:** <https://github.com/leesirleesirlee-star/Binary_Repair> (v1.2.2, accepted work, read-only reference)
 **Reference report:** 2026-11-19, "AI-Assisted Binary Vulnerability Repair: Project Workflow and Technical Assessment".

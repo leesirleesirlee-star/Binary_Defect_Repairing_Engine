@@ -1,7 +1,15 @@
 # Upgrade batch — case oracle, sanitizer router, blind sampling, onboarding (2026-12-12)
 
-**Status:** implemented on top of main `f7ef20a`; PR to be opened from
-`upgrade/roadmap-batch-2026-12-12`. No frozen evidence or V0–V5 semantics changed.
+**Status (updated 2026-12-12):** merged into main as **#110** (`2a8ff6e`).
+For the 2026-12-14 local-only acceptance, the real-CVE, native-CI/Valgrind and
+Huawei items in section 3 are **removed from scope** (no external data or
+workflow permissions); they stay documented here as historical next steps, not
+as acceptance claims. Counts quoted in the tables below are the historical
+six-fixture state at merge time; the current registry has seven fixtures. The
+local evidence bundle is `docs/plan/evidence/local-2026-12-12/` and the scope
+ledger is
+`docs/plan/19-local-acceptance-2026-12-12.md`. No frozen evidence or V0–V5
+semantics changed.
 
 This batch executes the P1/P2 items that can be built and tested without the
 Huawei files, a real-CVE corpus, or a native x86-64 runner in hand. Each item is

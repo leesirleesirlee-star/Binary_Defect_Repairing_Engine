@@ -1,0 +1,100 @@
+[
+  {
+    "fixture": "double-free-01",
+    "verdict": "verified_against_stated_criteria",
+    "criteria": {
+      "V0-identity": "pass",
+      "V1-structure": "pass",
+      "V2-valid-behaviour": "pass",
+      "V3-invalid-response": "pass",
+      "V4-static-certificate": "pass",
+      "V5-reapply": "not_run"
+    },
+    "candidate_sha256": "36b79e436a0aec698fc3d8c4a4f78f178dd68ecd2cb02ed212362b15bb323812",
+    "verdict_sha256": "d53cb92fd169a0c1ea5167ba1fe30411d59c84f42e5f53f4725abd22061864da"
+  },
+  {
+    "fixture": "format-string-01",
+    "verdict": "verified_against_stated_criteria",
+    "criteria": {
+      "V0-identity": "pass",
+      "V1-structure": "pass",
+      "V2-valid-behaviour": "pass",
+      "V3-invalid-response": "pass",
+      "V4-static-certificate": "pass",
+      "V5-reapply": "not_run"
+    },
+    "candidate_sha256": "a6daa409177dba6c90c020427e2f51169a2d76345228fea9f747d56684d40e80",
+    "verdict_sha256": "8765031a4f8726eed963ccd23bef8184555d34e3f1c2f458f248a41b1ac832c9"
+  },
+  {
+    "fixture": "g3",
+    "verdict": "verified_against_stated_criteria",
+    "criteria": {
+      "V0-identity": "pass",
+      "V1-structure": "pass",
+      "V2-valid-behaviour": "pass",
+      "V3-invalid-response": "pass",
+      "V4-boundary": "pass",
+      "V5-reapply": "pass"
+    },
+    "candidate_sha256": "c010c006b573b29a683540d128296bc94343e0d0c8bf73fc2c308b95aaa25b28",
+    "verdict_sha256": "51f29be55aea38070029429b1102eb7a0ee1557dbf99b15cdce64440e5bec45c"
+  },
+  {
+    "fixture": "heap-overflow-01",
+    "verdict": "verified_against_stated_criteria",
+    "criteria": {
+      "V0-identity": "pass",
+      "V1-structure": "pass",
+      "V2-valid-behaviour": "pass",
+      "V3-invalid-response": "pass",
+      "V4-static-certificate": "pass",
+      "V5-reapply": "not_run"
+    },
+    "candidate_sha256": "ff405f6b373009e4a8fd44329e6c3e5849a2a7505484f412ac869cd92a669ac5",
+    "verdict_sha256": "ed23d151336f606f10dde2bb1dd5760c12ee4ff1d9840459cc9cae2439adcc06"
+  },
+  {
+    "fixture": "null-deref-01",
+    "verdict": "verified_against_stated_criteria",
+    "criteria": {
+      "V0-identity": "pass",
+      "V1-structure": "pass",
+      "V2-valid-behaviour": "pass",
+      "V3-invalid-response": "pass",
+      "V4-static-certificate": "pass",
+      "V5-reapply": "not_run"
+    },
+    "candidate_sha256": "293c9b8321793873ee83ca95754784c78f61c489df6f7bcaa3f9d27ef82a8769",
+    "verdict_sha256": "5b1668d6235a16708b70cc7e7263efdfb5655c3c150ea13432ee2b5b2ec5e401"
+  },
+  {
+    "fixture": "over-read-01",
+    "verdict": "verified_against_stated_criteria",
+    "criteria": {
+      "V0-identity": "pass",
+      "V1-structure": "pass",
+      "V2-valid-behaviour": "pass",
+      "V3-invalid-response": "pass",
+      "V4-static-certificate": "pass",
+      "V5-reapply": "not_run"
+    },
+    "candidate_sha256": "fe8ca73a91ad9117f6462c84d9331cf59e48f33e37594f74361c954d9a0ed816",
+    "verdict_sha256": "7181bd50037f7bbe6d9bc8e1d52743dca937448f391d3a9e671a4b833eff42ba"
+  },
+  {
+    "fixture": "use-after-free-01",
+    "verdict": "verified_against_stated_criteria",
+    "criteria": {
+      "V0-identity": "pass",
+      "V1-structure": "pass",
+      "V2-valid-behaviour": "pass",
+      "V3-invalid-response": "pass",
+      "V4-static-certificate": "pass",
+      "V5-reapply": "not_run"
+    },
+    "candidate_sha256": "471562fcc3b10333ff91581d5330cdaea2a1c98c761ce890ff761887d6479170",
+    "verdict_sha256": "ff53bc0403261f7b5c940f9368d3e8423e7979248823c3b756c3699229799519"
+  }
+]

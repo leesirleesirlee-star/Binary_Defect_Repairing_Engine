@@ -1,7 +1,12 @@
 # Benchmark harness and candidate search (2026-12-12)
 
-**Status:** implemented on top of the merged upgrade batch; this is the bridge to
-a real external corpus. No frozen evidence or V0–V5 semantics changed.
+**Status (updated 2026-12-12):** merged into main as **#112** (`e4292b1`).
+The harness and the candidate-search prototype are available locally (the
+historical "6 fixtures" line in section 1 predates the seventh `double-free-01`
+fixture), but on the 2026-12-14 local-only acceptance there is no external corpus: real-CVE evaluation
+is **removed from scope**, and the search prototype is demonstrated only as a
+bounded prototype, never as a completed combinatorial search. No frozen evidence
+or V0–V5 semantics changed.
 
 ## 1. External corpus harness
 

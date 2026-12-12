@@ -52,7 +52,7 @@ machine-checkable formal argument per class; `run_auto` writes
 ## 4. How it runs
 
 ```bash
-python scripts/formal_verify.py        # six certificates + summary.md
+python scripts/formal_verify.py        # seven certificates + summary.md
 python -m pytest -q tests/verify/test_formal_guard.py
 python scripts/run_auto.py --fixture fixtures/null-deref-01 \
   --crash-context docs/plan/evidence/auto-localise-2026-12-12/null-deref-01.json \
@@ -66,6 +66,7 @@ outside the supported range returns `status: "unsupported"` — never `proved`.
 ## 5. Current result
 
 ```text
+double-free-01    construction  proved
 format-string-01  construction  proved
 heap-overflow-01  z3-smt        proved
 null-deref-01     z3-smt        proved
@@ -74,7 +75,7 @@ stack-overflow-01 z3-smt        proved
 use-after-free-01 construction  proved
 ```
 
-**6/6 registered fixtures have a proved guard-safety certificate** (certificate
+**7/7 registered fixtures have a proved guard-safety certificate** (certificate
 table in `docs/plan/evidence/formal-2026-12-12/summary.md`). This is the formal
 argument layer; it does not upgrade a `not_run` dynamic criterion.
 

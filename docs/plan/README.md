@@ -2,7 +2,11 @@
 
 **Status:** living planning package. The MVP2 scope (2026-11-20) was implemented
 and signed; the multi-class/G5 and 2026-12-12 autonomy evidence updated the current
-state. This index was refreshed on 2026-12-12 — start from `../../START-HERE.md`.
+state. For the 2026-12-14 acceptance the scope is local-only: external-dependency
+items (Huawei assets, real CVE corpus, 1900+, CI workflow/Valgrind, whole-program
+equivalence) are removed and not claimed — see
+[`19-local-acceptance-2026-12-12.md`](19-local-acceptance-2026-12-12.md). Start
+from `../../START-HERE.md`.
 **Target repository:** <https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine> (empty, default branch `main`).
 **Reference repository:** <https://github.com/leesirleesirlee-star/Binary_Repair> (v1.2.2, kept as the accepted archive).
 **Reference report:** `f1780f3c300e4d75adcdefbfc5fd1dec.pdf` (19 November 2026), "AI-Assisted Binary Vulnerability Repair: Project Workflow and Technical Assessment".
@@ -35,7 +39,9 @@ state. This index was refreshed on 2026-12-12 — start from `../../START-HERE.m
 | [`14-coverage-matrix.md`](14-coverage-matrix.md) | Honest coverage matrix against both acceptance images |
 | [`15-differentiators-evidence.md`](15-differentiators-evidence.md) | Claim → evidence → caveat map for the four differentiator points |
 | [`16-requirement-evidence-chain.md`](16-requirement-evidence-chain.md) | The requirement → M1 experiment → implementation → evidence logic chain, with the honest gap register |
-| [`17-upgrade-batch-2026-12-12.md`](17-upgrade-batch-2026-12-12.md) | Case oracle, sanitizer router, blind sampling, onboarding adapter (implemented + limits) |
+| [`17-upgrade-batch-2026-12-12.md`](17-upgrade-batch-2026-12-12.md) | Case oracle, sanitizer router, blind sampling, onboarding adapter (merged as #110; limits) |
+| [`18-benchmark-and-search.md`](18-benchmark-and-search.md) | External-corpus harness + candidate-search prototype (merged as #112; external corpus out of 12/14 scope) |
+| [`19-local-acceptance-2026-12-12.md`](19-local-acceptance-2026-12-12.md) | 2026-12-14 local-only acceptance scope, deletion ledger and evidence plan |
 
 ## The one-paragraph version
 

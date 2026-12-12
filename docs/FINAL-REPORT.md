@@ -4,8 +4,16 @@
 is tagged. On 2026-12-03 the verdict was reproduced independently and the
 `EvidenceBundleV1` export schema was added.
 
-**2026-12-12 status (evening):** six defect classes are wired (the multi-class
-five plus the new CWE-125 over-read fixture); the model authors machine code
+**2026-12-14 acceptance scope:** the 14 December acceptance is local-only. The
+Huawei-designated binaries/business scenarios, the real-CVE benchmark, the
+1900+ scale claim, the CI-workflow (CWE-125 matrix / Valgrind) items and
+whole-program formal equivalence are **removed from the 12/14 scope** and are
+not claimed by it. The acceptance evidence is the local seven-class bundle in
+`docs/plan/evidence/local-2026-12-12/`; the scope/deletion ledger is
+`docs/plan/19-local-acceptance-2026-12-12.md`.
+
+**2026-12-12 status (evening):** seven defect classes are wired (the multi-class
+five plus CWE-125 and the locally built CWE-415 double-free fixture); the model authors machine code
 directly (guard DSL, ADR 0007); the `guest-evidence` CI workflow runs the four
 multi-class fixtures on a Linux runner, and the new over-read fixture plus the
 live/autonomous runs were verified on the disposable Lima guest. The fully
@@ -36,20 +44,20 @@ pass); its class-by-class scope companion is
 
 | # | Original requirement | Status |
 |---|---|---|
-| R1 | 1900+ components; repair in hours, not weeks | not covered — no real components yet; the CI guest runner is the first step |
+| R1 | 1900+ components; repair in hours, not weeks | out of scope for 12/14 — no real components; only the seven registered local fixtures are claimed |
 | R2 | Route 1: AI generates the machine-code patch directly | **done** — the guard DSL; the model authors the machine code |
 | R3 | Route 2: decompile → C → recompile → backfill | out of scope (team decision) |
 | R4 | Choose the repair by vulnerability type / program structure | partial — crash→call-site localisation and calling-convention role derivation are demonstrated for one class (#100/#101, `G5-AUTO-LOCALISE.md`); automatic route/primitive selection across classes remains future |
 | R5 | Micro patch under hard constraints (encoding/ABI/registers/relocation/control flow) | **done** — 5-byte redirect + cave stub; whitelist + generic certificate |
-| R6 | Automatic correctness verification | **done (mechanism)** — contract/corpus + guest differential + deterministic verdict; see `docs/verification-argument.md` |
+| R6 | Automatic correctness verification | **done (mechanism)** — contract/corpus + guest differential + deterministic verdict + bounded guard-level SMT certificates 7/7; no whole-program proof; see `docs/verification-argument.md` |
 | R7 | End-to-end: analysis → repair → patch → verify | partial/advanced — the autonomous chain (crash→localise→roles→live guard→candidate→guest verdict) runs end-to-end for `null-deref-01`; other classes still use the frozen manifest path |
 | R8 | Deliverables: prototype, scheme, records, report | mostly — prototype + scheme + G1–G5 records + this report |
-| R9 | Huawei-designated binaries + business scenario | not covered (external dependency) |
+| R9 | Huawei-designated binaries + business scenario | out of scope for 12/14 (no assets); external dependency, not claimed |
 
 ## 0.1 Class results (2026-12-12)
 
-Six defect classes are wired through one evidence chain. Static evidence
-(V0/V1/V4) exists for all six; dynamic evidence (V2/V3) exists where a Linux
+Seven defect classes are wired through one evidence chain. Static evidence
+(V0/V1/V4) exists for all seven; dynamic evidence (V2/V3) exists where a Linux
 guest ran the corpus. Source of truth: `docs/plan/evidence/G5-RECORD.md`,
 `G5-OVER-READ.md`.
 
@@ -61,13 +69,25 @@ guest ran the corpus. Source of truth: `docs/plan/evidence/G5-RECORD.md`,
 | `null-deref-01` (rev 2) | CWE-476 | pass | pass (CI guest, rev 2) | `verified_against_stated_criteria` |
 | `use-after-free-01` (rev 2) | CWE-416 | pass | pass (CI guest, rev 2) | `verified_against_stated_criteria` |
 | `over-read-01` | CWE-125 | pass | pass (Lima guest, 2026-12-12) | `verified_against_stated_criteria` |
+| `double-free-01` | CWE-415 | pass | pass (local cross-gcc base + Lima guest, 2026-12-12) | `verified_against_stated_criteria` |
 
 The 2026-12-11 run on fixture revision 1 returned `rejected` for CWE-476/416; the
 revision-2 fix (issue #104) is recorded with both runs in G5-RECORD sections
 0.1/0.2. The over-read fixture's guest evidence (original oracle
 `all_cases_match`, candidate V0–V4 pass) is in `G5-OVER-READ.md`.
 
-Test count: **840** non-guest tests pass (2 skipped, 123 subtests) per G5-RECORD.
+Test count: the 2026-12-12 local baseline at commit `e4292b1` collects **852**
+non-guest tests with exit 0 (the exact count varies with the installed pytest
+version). Historical G5 count: **840** non-guest tests pass (2 skipped, 123
+subtests) per G5-RECORD.
+
+### 0.1b Local acceptance evidence (2026-12-12)
+
+The six schema-2 fixtures were re-run locally in the disposable Lima guest
+(aarch64 Ubuntu 24.04 + qemu-x86_64) and verified by the deterministic V0–V5
+verifier; `stack-overflow-01` replays the signed G3 record. The committed bundle
+`docs/plan/evidence/local-2026-12-12/summary.md` records all seven classes, V0–V4
+pass for the local runs, V5 `not_run` where not run, and every evidence hash.
 
 ## 0.2 Live model-authored guard (2026-12-12)
 
@@ -110,7 +130,7 @@ Three additions on 2026-12-12:
    `docs/plan/15-differentiators-evidence.md`; the full requirement→evidence
    chain is `docs/plan/16-requirement-evidence-chain.md`, the acceptance
    evaluation is `docs/evaluation/2026-12-14-evaluation.md`, and the bounded SMT
-   guard certificates (6/6 proved, scope-limited) are
+   guard certificates (7/7 proved, scope-limited) are
    `docs/verification/formal-guard.md`.
 2. **Crash localisation (#100)** maps guest stack return addresses to the
    `E8 rel32` call site and resolves the PLT target: exact on 4 fixtures
@@ -121,9 +141,10 @@ Three additions on 2026-12-12:
 
 **Coverage answer (honest):** this engine repairs call-site memory-safety
 classes — CWE-121/122/125/787 (read/write length guards), CWE-416, CWE-476,
-CWE-134 — with six classes now carrying dynamic evidence. CWE-415 is
-primitive-ready but needs an x86-64 base with `free@plt` for a crashing fixture;
-CWE-190 and CWE-908 are not repairable with the current call-site primitives; the
+CWE-134 — with seven classes now carrying dynamic evidence; CWE-415 was added
+locally on 2026-12-12 with an independent cross-compiled base and a
+`bypass_call` repair. CWE-190 and CWE-908 are not repairable with the current
+call-site primitives; the
 application-layer CWE Top-25 categories (injection, access control, session,
 path/input, sensitive data, SSRF, resource management) are outside a binary
 micro-patch engine and are not claimed. Details:
@@ -132,8 +153,8 @@ micro-patch engine and are not claimed. Details:
 ## 1. What this project is
 
 An AI-driven tool that repairs known binary defects in Linux x86-64 ELF binaries
-without original source. Six defect classes are wired
-(CWE-121/122/125/476/416/134);
+without original source. Seven defect classes are wired
+(CWE-121/122/125/415/476/416/134);
 the model authors the repair directly as machine code (the guard DSL, ADR 0007);
 a deterministic verifier plus a Linux guest judge the candidate and report one of
 six fixed verdicts. The direction of travel is fully autonomous repair: binary +
@@ -185,7 +206,7 @@ program is secure".
 
 | Claimed | Not claimed |
 |---|---|
-| Five defect classes (CWE-121/122/476/416/134) are wired; CWE-121 is the signed reference | General exploit detection or arbitrary binaries |
+| Seven defect classes (CWE-121/122/125/415/476/416/134) are wired; CWE-121 is the signed reference | General exploit detection or arbitrary binaries |
 | The candidate passes the frozen contract on the frozen corpus | Whole-program correctness or a formal proof |
 | The verdict is reproducible on matching hashes | "The program is secure" |
 | AI produces a usable, implementable plan from disassembly | The model's explanation is evidence |
@@ -293,19 +314,20 @@ depends on the frozen inputs and the verifier, not on one machine.
   `EvidenceBundleV1`, validated against the schema in `tests/runner/`.
 - **Platform portability**: two POSIX-only tests are skipped on Windows (file
   mode bits, symlink privilege); they still assert on the Ubuntu CI runner.
-- **Tests**: 840 non-guest tests pass (2 skipped, 123 subtests; the second skip is
-  the Lima-guest integration test that needs the VM). See
+- **Tests**: the 2026-12-12 local baseline at `e4292b1` collects 852 non-guest
+  tests with exit 0; the historical G5 count was 840 passed / 2 skipped. See
   `docs/plan/evidence/G5-RECORD.md` section 4.
 
 ## 8. Limitations
 
-- **Six defect classes are wired; six have a dynamic verdict.** CWE-121 (signed
-  G1-G4), CWE-122/134 and (after fixture revision 2) CWE-476/416 reached
+- **Seven defect classes are wired; seven have a dynamic verdict.** CWE-121
+  (signed G1-G4), CWE-122/134 and (after fixture revision 2) CWE-476/416 reached
   `verified_against_stated_criteria` on the CI guest; CWE-125 was verified on the
-  disposable Lima guest on 2026-12-12 (`G5-OVER-READ.md`). The signed CWE-121 case
+  disposable Lima guest on 2026-12-12 (`G5-OVER-READ.md`); CWE-415 was verified
+  locally on 2026-12-12 (`local-2026-12-12/double-free-01/`). The signed CWE-121 case
   remains one fixture, one model, three runs, same-team review.
-- **The coverage boundary is explicit.** CWE-415 is primitive-ready but has no
-  crashing fixture yet (the frozen base lacks `free@plt`); CWE-190/908 are not
+- **The coverage boundary is explicit.** CWE-415 is included through the local
+  independent fixture (single-site second-free suppression); CWE-190/908 are not
   repairable with call-site primitives; application-layer CWE Top-25 categories
   are outside a binary micro-patch engine. See
   `docs/plan/14-coverage-matrix.md` — no unsupported class is claimed as fixed.
@@ -318,7 +340,7 @@ depends on the frozen inputs and the verifier, not on one machine.
   `unverified`, never a pass.
 - **The verdict is scoped** to the written contract and corpus; it is not a proof
   of whole-program correctness or security.
-- **Only the six registered fixtures are patchable.** Other ELFs are analysed
+- **Only the seven registered fixtures are patchable.** Other ELFs are analysed
   read-only and refused; the host never executes an ELF.
 - **AI hosting is scoped**: free-form turns are model-hosted; the guided flow
   narration is deterministic.
@@ -334,7 +356,7 @@ depends on the frozen inputs and the verifier, not on one machine.
 
 | Level | Accepts | Missing |
 |---|---|---|
-| **L0** (this project) | the six registered fixtures | — |
+| **L0** (this project) | the seven registered fixtures | — |
 | **L1** | same fixture family; contract derived from cases | contract derivation, iteration loop, holdout/mutation suites, orchestrator module + ADR |
 | **L2** | binaries without a reserved tail | cave finding or segment extension with a cost; the verifier must prove no new segment, no permission change, same mapping page |
 | **L3** | stripped binaries | localisation without symbols from behaviour and structure |
@@ -345,11 +367,11 @@ Contract derivation and iteration — not a bigger model — are the hard part o
 
 ## 10. Conclusion
 
-For six defect classes, the project shows that a repair plan — authored by the
+For seven defect classes, the project shows that a repair plan — authored by the
 model directly as machine code (the guard DSL, ADR 0007) — can be turned into a
 byte-level patch that a deterministic verifier accepts against a frozen contract
 and corpus, with a reproducible verdict and an honest record of what was and was
-not measured. All six classes reach `verified_against_stated_criteria` after
+not measured. All seven classes reach `verified_against_stated_criteria` after
 fixture revision 2 fixed the two originals that the first dynamic run exposed
 (issue #104); the rejected first run is kept in the record. On 2026-12-12 the
 chain also ran autonomously for CWE-476: captured crash → localised call site →

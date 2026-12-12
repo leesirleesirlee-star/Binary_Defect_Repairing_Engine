@@ -9,11 +9,13 @@ compares the original and the candidate against a frozen, human-reviewed
 contract and regression corpus, and reports `verified_against_stated_criteria`,
 `rejected`, `unverified` or `unsupported`.
 
-The current build covers **five defect classes**: CWE-121 stack buffer
-overflow (the signed reference fixture), and CWE-122 heap buffer overflow,
-CWE-476 NULL pointer dereference, CWE-416 use-after-free and CWE-134 format
-string (the additive multi-class increment). Class identity is frozen data, not
-a code path; see [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md).
+The current build covers **seven defect classes**: CWE-121 stack buffer
+overflow (the signed reference fixture), CWE-122 heap buffer overflow, CWE-125
+buffer over-read, CWE-415 double free (local cross-compiled fixture), CWE-476
+NULL pointer dereference, CWE-416 use-after-free and CWE-134 format string
+(the additive multi-class increment). Class identity is
+frozen data, not a code path; see
+[`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md).
 
 The model never writes the contract and never decides the verdict. That
 separation is the point of the redesign.
@@ -43,6 +45,14 @@ separation is the point of the redesign.
 > and [`docs/evaluation/2026-12-14-evaluation.md`](docs/evaluation/2026-12-14-evaluation.md);
 > the bounded SMT guard scheme is [`docs/verification/formal-guard.md`](docs/verification/formal-guard.md).
 > The signed single-class chain below is unchanged.
+>
+> **2026-12-14 local acceptance (2026-12-12):** the five schema-2 fixtures were
+> re-run in the local Lima guest and verified (V0–V4 pass; V5 `not_run`), and
+> `stack-overflow-01` replays its signed G3 record. Scope is seven controlled
+> fixtures only; Huawei assets/business scenarios, real-CVE benchmark, 1900+,
+> CI/Valgrind and whole-program equivalence are removed from the 12/14 scope and
+> not claimed. Evidence: [`docs/plan/evidence/local-2026-12-12/summary.md`](docs/plan/evidence/local-2026-12-12/summary.md);
+> scope: [`docs/plan/19-local-acceptance-2026-12-12.md`](docs/plan/19-local-acceptance-2026-12-12.md).
 
 > **Status (2026-11-24):** **G0-G4 are signed**; tags `g0-bootstrap`, `fixture-v1`,
 > `audit-v1`, `candidate-v1` and **`v0.1.0`**. The console delivers the frozen

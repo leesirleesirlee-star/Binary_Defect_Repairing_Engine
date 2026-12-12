@@ -3,6 +3,9 @@
 > 本文回答一个问题：**图片里的漏洞类型，本引擎能修哪些、哪些只是分析、哪些诚实不支持。**
 > 依据：当前 integration 分支（`fe29a40`/f010582 之后的 2026-12-12 工作）与 G1–G5 记录。
 > 口径：只有“候选经 guest 执行 + 确定性 verifier 判定”的类型才写“已覆盖（动态证据）”。
+>
+> **2026-12-14 验收范围**：本地-only。CI/Valgrind、华为指定文件/业务场景、真实 CVE、1900+、整程序等价等外部依赖项已移出验收，不在本表声称；动态证据以本地 Lima guest 重跑为准：
+> `docs/plan/evidence/local-2026-12-12/`（范围/删除清单：`docs/plan/19-local-acceptance-2026-12-12.md`）。
 
 ## 0. 一句话回答
 
@@ -15,12 +18,12 @@
 
 | 常见类 | 占真实 CVE | 我们的修法 | 覆盖状态 | 证据 |
 |---|---|---|---|---|
-| CWE-787/125 越界读写（含 121/122） | 最高频 | 拷贝/读取前长度守卫（有界 NUL 扫描；越界写/读在容量外被拒绝） | **✅ 动态证据（读写两侧）** | 121 `stack-overflow-01` 签名 G1–G4；122 `heap-overflow-01` CI guest verified；125（新增）`over-read-01` Lima guest verified，见 `G5-OVER-READ.md`；787 为写侧同类（由 121/122 的长度守卫覆盖，无独立 fixture，见“说明”） |
+| CWE-787/125 越界读写（含 121/122） | 最高频 | 拷贝/读取前长度守卫（有界 NUL 扫描；越界写/读在容量外被拒绝） | **✅ 动态证据（读写两侧；本地重跑）** | 121 `stack-overflow-01` 签名 G1–G4；122 `heap-overflow-01` CI guest verified；125（新增）`over-read-01` Lima guest verified，见 `G5-OVER-READ.md`；2026-12-12 本地 Lima guest 重跑 5 类 + G3 replay，V0–V4 pass，见 `docs/plan/evidence/local-2026-12-12/`；787 为写侧同类（由 121/122 的长度守卫覆盖，无独立 fixture，见“说明”） |
 | CWE-416 Use-After-Free | 高频 | 移除/推迟释放（bypass 释放调用） | **✅ 动态证据** | `use-after-free-01` CI guest verified（`verified_against_stated_criteria`；释放被抑制、泄漏为记录限制） |
 | CWE-476 空指针 | 高频 | 空指针守卫（test destination） | **✅ 动态证据** | `null-deref-01` rev2 CI guest verified；live AI 生成的守卫也已 guest verified（`G5-LIVE-AI.md` / `G5-AUTO-LIVE.md`） |
 | CWE-134 格式串 | 中频 | 格式参数字面量化（固定 `"%s"`） | **✅ 动态证据** | `format-string-01` CI guest verified |
-| CWE-415 重复释放 | 中频 | primitive 已备：bypass 一次释放（`bypass_call`） | **⚠️ 可补，未给动态证据** | 现有冻结基座 `stack-overflow-01` 只导入 strcpy/puts/fprintf，没有 `free@plt`，无法构造“第二次 free 触发 glibc abort”的动态 fixture。需要一个带 `free@plt` 的 x86-64 Linux 基座（owner/CI 用 gcc 编一个十几行样例即可）才能 30 分钟内补上；在此之前**不写 ✅** |
-| CWE-190 整数溢出 | 中频 | 需要改算术指令/夹逼；call-site guard 只能表达“调用点 size 上限检查”的窄子集 | **⚠️ analysis-only（不声称已修复）** | 当前 DSL/primitive 只做调用点守卫；没有可验证的整数溢出 fixture，也没有算术重写能力。诚实记为“最难/未实现” |
+| CWE-415 重复释放 | 中频 | bypass 一次释放（`bypass_call`） | **✅ 动态证据（本地）** | 2026-12-12 新加本机 fixture `double-free-01`：本地 Lima guest 用 x86_64-linux-gnu-gcc-13 编译独立 C base，`bypass_call` 抑制第二次 free；本地 guest verdict `verified_against_stated_criteria`（V0–V4 pass，V5 not_run）。证据：`docs/plan/evidence/local-2026-12-12/double-free-01/`。一般化生命周期/所有权重写仍不承诺 |
+| CWE-190 整数溢出 | 中频 | 需要改算术指令/夹逼；call-site guard 只能表达“调用点 size 上限检查”的窄子集 | **⚠️ out of 12/14 scope（不声称）** | 当前 DSL/primitive 只做调用点守卫；没有可验证的整数溢出 fixture，也没有算术重写能力。按“今晚完成”原则从 12/14 验收中删除；CWE-908 同样不声称 |
 | CWE-908 未初始化 | 低频 | 无干净修法（没有“意图”无法定义正确初始化） | **❌ 诚实不支持** | 明确记录为 unsupported，不生成修复 claim |
 
 **说明（787 与 125 的关系）：** 787（越界写）与 121/122（栈/堆写越界）共享同一个
@@ -48,21 +51,20 @@
 | 题目难点 | 当前状态 | 说明 |
 |---|---|---|
 | 机器指令级极小修改 + 编码长度/ABI/寄存器/重定位/控制流约束 | **✅ 已在受控范围实现** | 5 字节重定向 + cave；DSL 角色绑定 + 确定性编码器；V0/V1 字节级校验；V4 静态证书 |
-| 约束建模与组合搜索（候选空间指数增长） | **⚠️ 部分** | 当前是“每 fixture 单站点 + 审计过的 primitive/模板”，没有通用候选空间搜索/择优；这是下一步研究方向，不写成已完成 |
+| 约束建模与组合搜索（候选空间指数增长） | **⚠️ out of 12/14 scope（原型只在 #112 中）** | 当前是“每 fixture 单站点 + 审计过的 primitive/模板”；#112 有 3 候选的排序原型，但不是通用候选空间搜索/择优。12/14 不把它写成已完成 |
 | 反编译 → C → 重编译 → 回填（路线二） | **删除范围** | 按组长指示删除，不再列为差距/交付 |
-| 等价性不可判定 → 在形式化契约内证明 | **⚠️ 部分（非形式化证明）** | 当前是“冻结契约 + 语料差分执行 + 确定性 verifier + 静态形状证书”；`verification-argument.md` 明确写着不是数学形式化证明。若要声称“形式化”，需补 bounded symbolic/形式化验证（post-acceptance，见 #108 之外的后续） |
+| 等价性不可判定 → 在形式化契约内证明 | **⚠️ 部分（F1 guard 级有界 SMT 证书）** | 12/14 只声称：V0–V5 确定性验证 + F1 guard 级有界 SMT 证书（本地复跑 7/7 proved），不声称整程序等价；F2/F3 为后续研究，不在 12/14 范围 |
 
 ## 4. 汇总
 
-- **有动态证据的修复类（6）：** CWE-121、122、125、416、476、134。
-- **可补但无动态证据（1）：** CWE-415（缺带 `free@plt` 的基座）。
-- **分析-only/不支持（2）：** CWE-190、CWE-908。
+- **有动态证据的修复类（7）：** CWE-121、122、125、415、416、476、134；其中 6 类为 2026-12-12 本地 Lima guest 重跑，CWE-121 为已签名 G3 replay（证据：`docs/plan/evidence/local-2026-12-12/`）。
+- **out of 12/14 scope（不声称）：** CWE-190、CWE-908、通用组合搜索、整程序等价、华为文件/业务场景、真实 CVE、1900+、CI/Valgrind。
 - **明确 out of scope：** 图片二全部应用层 CWE 类别；路线二（源码修复）已删除。
 - **live AI：** CWE-476 的真实模型生成守卫已 guest verified（3 跑审计 + 单跑端到端；
   `G5-LIVE-AI.md`、`G5-AUTO-LIVE.md`）。
 - **定位（#100）：** 4 类精确命中冻结调用点（121 之外的 122/476/134/125），UAF 命中
   使用点并如实说明与释放站点的差异；见 `G5-AUTO-LOCALISE.md`。
 
-**如果只问“能不能把所有类型都解决”：不能。** 能解决的是上表“✅ 动态证据”的 6 类 +
-条件性的 415；其余按分析/不支持/范围外如实交付，这比虚假的“全绿”更符合本题的
+**如果只问“能不能把所有类型都解决”：不能。** 能解决并已有本地动态证据的是上表
+“✅ 动态证据”的 7 类；其余按范围外/不支持如实交付，这比虚假的“全绿”更符合本题的
 证据纪律，也经得起验收追问。

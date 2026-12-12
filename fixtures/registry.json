@@ -63,6 +63,18 @@
       "note": "CI guest verdict: verified_against_stated_criteria (guest-evidence workflow); see docs/plan/evidence/G5-RECORD.md."
     },
     {
+      "fixture_id": "double-free-01",
+      "defect_class": "double-free",
+      "cwe": "CWE-415",
+      "manifest_schema": 2,
+      "contract_schema": 2,
+      "evidence": "guest_verified",
+      "primitives": [
+        "bypass_call"
+      ],
+      "note": "Local cross-compiled base (independent C source, x86_64-linux-gnu-gcc-13 on the local Lima guest) with a second free on the long-argument path; bypass_call suppresses the second free. Local Lima guest verdict: verified_against_stated_criteria (V0-V4 pass, V5 not_run). Evidence: docs/plan/evidence/local-2026-12-12/double-free-01/."
+    },
+    {
       "fixture_id": "over-read-01",
       "defect_class": "buffer-over-read",
       "cwe": "CWE-125",

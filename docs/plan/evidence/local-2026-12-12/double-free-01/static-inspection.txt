@@ -1,0 +1,81 @@
+# static inspection of fixtures/double-free-01/vuln.elf (readelf/objdump on the Lima guest; no execution)
+
+## readelf -h
+  Class:                             ELF64
+  Type:                              EXEC (Executable file)
+  Machine:                           Advanced Micro Devices X86-64
+  Entry point address:               0x401100
+
+## readelf -lW (PT_LOAD rows only)
+  LOAD           0x000000 0x0000000000400000 0x0000000000400000 0x000630 0x000630 R   0x1000
+  LOAD           0x001000 0x0000000000401000 0x0000000000401000 0x00070d 0x00070d R E 0x1000
+  LOAD           0x002000 0x0000000000402000 0x0000000000402000 0x000144 0x000144 R   0x1000
+  LOAD           0x002df8 0x0000000000403df8 0x0000000000403df8 0x000248 0x000258 RW  0x1000
+
+## readelf -SW (.text/.plt.sec)
+  [10] .rela.plt         RELA            00000000004005a0 0005a0 000090 18  AI  5  23  8
+  [12] .plt              PROGBITS        0000000000401020 001020 000070 10  AX  0   0 16
+  [13] .plt.sec          PROGBITS        0000000000401090 001090 000060 10  AX  0   0 16
+  [14] .text             PROGBITS        0000000000401100 001100 000600 00  AX  0   0 64
+  [23] .got.plt          PROGBITS        0000000000403fe8 002fe8 000048 08  WA  0   0  8
+
+## symbol table facts
+    12: 0000000000401200    31 FUNC    LOCAL  DEFAULT   14 release_buffer
+    13: 000000000040121f   124 FUNC    LOCAL  DEFAULT   14 handle
+    14: 0000000000401300  1024 OBJECT  LOCAL  DEFAULT   14 double_free_reserved
+    39: 000000000040129b    85 FUNC    GLOBAL DEFAULT   14 main
+
+## handle() disassembly
+000000000040121f <handle>:
+  40121f:	f3 0f 1e fa          	endbr64
+  401223:	55                   	push   %rbp
+  401224:	48 89 e5             	mov    %rsp,%rbp
+  401227:	48 83 ec 20          	sub    $0x20,%rsp
+  40122b:	48 89 7d e8          	mov    %rdi,-0x18(%rbp)
+  40122f:	bf 80 00 00 00       	mov    $0x80,%edi
+  401234:	e8 a7 fe ff ff       	call   4010e0 <malloc@plt>
+  401239:	48 89 45 f8          	mov    %rax,-0x8(%rbp)
+  40123d:	48 83 7d f8 00       	cmpq   $0x0,-0x8(%rbp)
+  401242:	75 07                	jne    40124b <handle+0x2c>
+  401244:	b8 02 00 00 00       	mov    $0x2,%eax
+  401249:	eb 4e                	jmp    401299 <handle+0x7a>
+  40124b:	48 8b 55 e8          	mov    -0x18(%rbp),%rdx
+  40124f:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  401253:	48 89 d6             	mov    %rdx,%rsi
+  401256:	48 89 c7             	mov    %rax,%rdi
+  401259:	e8 42 fe ff ff       	call   4010a0 <strcpy@plt>
+  40125e:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  401262:	48 89 c7             	mov    %rax,%rdi
+  401265:	e8 46 fe ff ff       	call   4010b0 <puts@plt>
+  40126a:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  40126e:	48 89 c7             	mov    %rax,%rdi
+  401271:	e8 8a ff ff ff       	call   401200 <release_buffer>
+  401276:	48 8b 45 e8          	mov    -0x18(%rbp),%rax
+  40127a:	48 89 c7             	mov    %rax,%rdi
+  40127d:	e8 3e fe ff ff       	call   4010c0 <strlen@plt>
+  401282:	48 83 f8 1f          	cmp    $0x1f,%rax
+  401286:	76 0c                	jbe    401294 <handle+0x75>
+  401288:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  40128c:	48 89 c7             	mov    %rax,%rdi
+  40128f:	e8 fc fd ff ff       	call   401090 <free@plt>
+  401294:	b8 00 00 00 00       	mov    $0x0,%eax
+  401299:	c9                   	leave
+  40129a:	c3                   	ret
+
+
+## free@plt stub
+0000000000401090 <free@plt>:
+  401090:	f3 0f 1e fa          	endbr64
+  401094:	ff 25 66 2f 00 00    	jmp    *0x2f66(%rip)        # 404000 <free@GLIBC_2.2.5>
+  40109a:	66 0f 1f 44 00 00    	nopw   0x0(%rax,%rax,1)
+
+
+## reserved range is file-backed zero inside the R-X PT_LOAD
+reserved[0x401300:0x401700] all_zero: True
+
+## toolchain
+x86_64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+GNU ld (GNU Binutils for Ubuntu) 2.42
+qemu-x86_64 version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)
+Linux lima-binaryrepair 6.8.0-149-generic #149-Ubuntu SMP PREEMPT_DYNAMIC Fri Oct 23 13:37:55 UTC 2026 aarch64 aarch64 aarch64 GNU/Linux
+libc: ('glibc', '2.39')

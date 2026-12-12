@@ -1,0 +1,53 @@
+{
+  "schema_version": 2,
+  "fixture_id": "double-free-01",
+  "defect_class": "double-free",
+  "cwe": "CWE-415",
+  "target_function": "handle",
+  "stated_criteria": {
+    "parameters": {
+      "capacity_bytes": 32,
+      "capacity_includes_terminator": false,
+      "max_valid_input_bytes": 31,
+      "invalid_threshold_bytes": 32,
+      "allocation_bytes": 128,
+      "max_invalid_input_bytes": 64
+    },
+    "valid_domain": "printable ASCII bytes in argv[1], length 0..31 (argv cannot contain NUL)",
+    "valid_behavior": "write the argument followed by a single LF to stdout; exit 0",
+    "forbidden_behavior": "call free on the same allocated pointer twice",
+    "invalid_response": "do not crash; write the argument followed by a single LF to stdout; exit 0; write nothing to stderr",
+    "invalid_stderr": ""
+  },
+  "allowed_edits": {
+    "primitives": [
+      "bypass_call"
+    ],
+    "redirect": "none; the repair replaces the 5-byte call to free@plt at 0x40128f with five NOPs, so the second free never happens; the first free through release_buffer still runs",
+    "added_code": "at most 256 bytes in the reserved R-X range",
+    "added_data": "at most 64 bytes in the same reserved R-X range",
+    "forbidden": [
+      "new segment",
+      "new dynamic import or PLT/GOT entry",
+      "text relocation",
+      "W+X permission",
+      "change to the entry point",
+      "change to the valid-path output"
+    ]
+  },
+  "environment_assumptions": [
+    "Linux x86-64, non-PIE",
+    "glibc 2.39 (Ubuntu 24.04) tcache aborts with SIGABRT on the second free",
+    "free@plt is resolved through the standard glibc PLT stub",
+    "no CET shadow-stack enforcement",
+    "guest runs with no network and no credentials",
+    "the frozen corpus caps argv[1] at 64 bytes, so the 128-byte allocation is never overflowed"
+  ],
+  "binary_sha256": "bc599680eece749fc65eb9af3874ae6684caa3224b13c21d9d8f95d4893a4e57",
+  "criteria_source": "human_frozen",
+  "diagnostic_hypothesis": {
+    "statement": "handle releases its heap buffer once through release_buffer and then, for arguments of 32 bytes or longer, calls free on the same pointer a second time; glibc tcache detects the double free and aborts with SIGABRT",
+    "status": "to_be_confirmed_by_analysis",
+    "note": "A hypothesis, not an acceptance criterion."
+  }
+}
