@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "binary": {
+    "path": "/tmp/bp-sweep/over-read-01/candidate.elf",
+    "sha256": "fe8ca73a91ad9117f6462c84d9331cf59e48f33e37594f74361c954d9a0ed816"
+  },
+  "environment": {
+    "uname": "Linux lima-binaryrepair 6.8.0-149-generic #149-Ubuntu SMP PREEMPT_DYNAMIC Fri Oct 23 13:37:55 UTC 2026 aarch64 aarch64",
+    "kernel": "6.8.0-149-generic",
+    "libc": "glibc 2.39"
+  },
+  "started_at": "2026-12-12T14:09:41Z",
+  "cases": [
+    {
+      "id": "valid-0",
+      "argv_sha256": "055539df4a0b804c58caf46c0cd2941af10d64c1395ddd8e50b5f55d945841e6",
+      "exit_code": 0,
+      "signal": null,
+      "stdout_b64": "Cg==",
+      "stderr_b64": "",
+      "duration_ms": 16,
+      "timed_out": false
+    },
+    {
+      "id": "valid-1",
+      "argv_sha256": "055539df4a0b804c58caf46c0cd2941af10d64c1395ddd8e50b5f55d945841e6",
+      "exit_code": 0,
+      "signal": null,
+      "stdout_b64": "QQo=",
+      "stderr_b64": "",
+      "duration_ms": 18,
+      "timed_out": false
+    },
+    {
+      "id": "valid-5",
+      "argv_sha256": "055539df4a0b804c58caf46c0cd2941af10d64c1395ddd8e50b5f55d945841e6",
+      "exit_code": 0,
+      "signal": null,
+      "stdout_b64": "aGVsbG8K",
+      "stderr_b64": "",
+      "duration_ms": 16,
+      "timed_out": false
+    },
+    {
+      "id": "valid-31",
+      "argv_sha256": "055539df4a0b804c58caf46c0cd2941af10d64c1395ddd8e50b5f55d945841e6",
+      "exit_code": 0,
+      "signal": null,
+      "stdout_b64": "QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQQo=",
+      "stderr_b64": "",
+      "duration_ms": 16,
+      "timed_out": false
+    },
+    {
+      "id": "valid-punct",
+      "argv_sha256": "055539df4a0b804c58caf46c0cd2941af10d64c1395ddd8e50b5f55d945841e6",
+      "exit_code": 0,
+      "signal": null,
+      "stdout_b64": "YS1iX2MuOQo=",
+      "stderr_b64": "",
+      "duration_ms": 16,
+      "timed_out": false
+    },
+    {
+      "id": "invalid-32",
+      "argv_sha256": "055539df4a0b804c58caf46c0cd2941af10d64c1395ddd8e50b5f55d945841e6",
+      "exit_code": 1,
+      "signal": null,
+      "stdout_b64": "",
+      "stderr_b64": "RVJST1I6IGlucHV0IGlzIG5vdCBOVUwtdGVybWluYXRlZCB3aXRoaW4gY2FwYWNpdHkK",
+      "duration_ms": 14,
+      "timed_out": false
+    },
+    {
+      "id": "invalid-64",
+      "argv_sha256": "055539df4a0b804c58caf46c0cd2941af10d64c1395ddd8e50b5f55d945841e6",
+      "exit_code": 1,
+      "signal": null,
+      "stdout_b64": "",
+      "stderr_b64": "RVJST1I6IGlucHV0IGlzIG5vdCBOVUwtdGVybWluYXRlZCB3aXRoaW4gY2FwYWNpdHkK",
+      "duration_ms": 13,
+      "timed_out": false
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "fixture_id": "a-line-fmt-c127-v02",
+  "defect_class": "uncontrolled-format-string",
+  "cwe": "CWE-134",
+  "title": "argv[1] passed as the fprintf format string (A-line variant 2)",
+  "built_at": "2026-12-12T00:00:00Z",
+  "base_fixture": "stack-overflow-01",
+  "function": "handle",
+  "code_vaddr": "0x401500",
+  "reserved_range": {
+    "start": "0x401e00",
+    "end": "0x402000"
+  },
+  "defect_site_symbol": "fprintf@plt",
+  "parameters": {
+    "max_valid_input_bytes": 127,
+    "forbidden_byte": 37,
+    "bogus_variadic_argument": 1
+  },
+  "repair": {
+    "primitives": [
+      "format_literalize"
+    ],
+    "default_primitive": "format_literalize",
+    "static_certificate": "format_literalize",
+    "literal_format": "%s"
+  }
+}

@@ -1,0 +1,275 @@
+{
+  "cases": [
+    {
+      "candidate_sha256": "ea67bbd2552d6545d8f901e2845da6c84f2f5ed152c136192958f37462ec24dc",
+      "case_id": "a-line-overread-c16-v00",
+      "cost": {
+        "guest_exec_seconds": 2.445,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "dir": "a-line-overread-c16-v00",
+      "edit_manifest_sha256": "a04d8a6e4e2337e1397a915a0fb484633595136ade4f408c609618474b73cd4f",
+      "errors": [],
+      "evidence_dir": "benchmark/protocol/smoke/a-line-sample-rerun/cases/a-line-overread-c16-v00",
+      "fixture_id": "a-line-overread-c16-v00",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "bf1dde5a830520802c6308a4f88855f916d52a087c0d550c4ac08609854290b9",
+        "contract.json": "f2468e6664335792c01f71c1a8e07dc6e259ddc3559c84af3d97805a54aa1a04",
+        "fixture-manifest.json": "6513e158b48b7d37177b48ed03a59b665daa9d6af7ab1aa4b61b88a23dd2762b",
+        "vuln.elf": "80058998c8ebdd3d8a99cbb09077e60724da1743eea4ee49ff20153f14d4fe28"
+      },
+      "observations": {
+        "candidate_duration_ms": 109,
+        "candidate_sha256": "a591fac137cf945b6fdac5f560a19f87e60eb84021475a5260ff4feab0bd3737",
+        "guest_original_sha256": "80058998c8ebdd3d8a99cbb09077e60724da1743eea4ee49ff20153f14d4fe28",
+        "guest_wall_seconds": 2.655,
+        "original_duration_ms": 2336,
+        "original_sha256": "1ef87e4627f693a3e9da73635225d8b6e9fbee05e8e7a5296fed826eae627d58"
+      },
+      "outcome": "verified",
+      "plan_format": 3,
+      "plan_model": {
+        "name": "over-read-guard-template-v1",
+        "prompt_sha256": "bc163401f493f12a801127a8420ac2c2d356a5b52676e903d3b462ae812769ac",
+        "provider": "human-authored-template"
+      },
+      "primitive": "dsl_site_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "25fb131f2bc09ee4035eb2dcf3ede10c3a5bb1076e9f0e808f8e9a4e3aabdc96"
+    },
+    {
+      "candidate_sha256": "d3e79f4c526b2ced0f99da502dc885c3a78f5413ad556212937a50e18d029940",
+      "case_id": "a-line-stack-c16-v00",
+      "cost": {
+        "guest_exec_seconds": 2.501,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "dir": "a-line-stack-c16-v00",
+      "edit_manifest_sha256": "e351d940879711a03cc3583a377bed7466581b862bfab35db63dbc68e83cfb07",
+      "errors": [],
+      "evidence_dir": "benchmark/protocol/smoke/a-line-sample-rerun/cases/a-line-stack-c16-v00",
+      "fixture_id": "a-line-stack-c16-v00",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "7dc5cce30f77f1940f2d74c113e3ea4d2403265fb28193c7b78aa2b5bc9a4510",
+        "contract.json": "fcce27f87e8574b361a99d42c5b04ff6c30d1e232180c9cd8b101115dfa504a4",
+        "fixture-manifest.json": "beab2f273cfe116f0c6e713324d9f8cfbac9bcd6f95ba22b78d3490afd2289b2",
+        "vuln.elf": "b5ecff4a6ce3ee7a7f2fa29b497f3c82ba085107dcff16fd3f871c13ed0e6f0f"
+      },
+      "observations": {
+        "candidate_duration_ms": 112,
+        "candidate_sha256": "749fe1a909703c1f6ad8d316b860524a65b27fbe2307700e144900287d11fb00",
+        "guest_original_sha256": "b5ecff4a6ce3ee7a7f2fa29b497f3c82ba085107dcff16fd3f871c13ed0e6f0f",
+        "guest_wall_seconds": 2.746,
+        "original_duration_ms": 2389,
+        "original_sha256": "3d25ea6bc41a24b5539b1aa1ffee418e5781b43808c436841fc50a5aa41fcb1d"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "length_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "340a5cc30cd6dfc9441e7cc1739ead2af44ad59b5ef5322602577abc1eee00e4"
+    }
+  ],
+  "corpus_errors": [],
+  "disagreements": {
+    "not_verified_but_ground_truth_conforms": [],
+    "verified_but_ground_truth_rejects": []
+  },
+  "limitations": [
+    "Scope: the controlled A-line corpus only. No conclusion about B-line (Juliet / real CVE) or real-world binaries follows from these numbers.",
+    "Repair candidates are deterministic offline templates (FixPlanV2 / human-authored FixPlanV3 guard), not LLM output: provider_calls = 0, tokens = 0. A live-LLM path is not part of protocol v1.",
+    "verified_against_stated_criteria is scoped to each fixture's frozen contract and case set; it is not a proof of whole-program correctness or security.",
+    "V4 is a static per-primitive certificate over declared stub bytes; a static pass alone is never a dynamic repair proof.",
+    "unsupported cases are single-listed and are never counted as failures; they do remain in the strict repair-rate denominator.",
+    "precision is measurable only where the frozen case expectations validate the original; otherwise it is reported as null, never estimated.",
+    "Guest observations are environment-bound (started_at, duration_ms); only behavioral fields enter the verdict, so verdict_sha256 is reproducible while measured durations are not.",
+    "No ELF is executed on the macOS host; execution happens only inside the Lima guest."
+  ],
+  "metrics": {
+    "cost": {
+      "cost_per_case": 3.473,
+      "guest_exec_seconds_mean_per_case": 2.473,
+      "guest_exec_seconds_total": 4.946,
+      "mean_over": "eligible cases",
+      "per_case": "tokens + guest_exec_seconds + round_trips",
+      "provider_calls": 0,
+      "round_trips_mean_per_case": 1.0,
+      "round_trips_total": 2,
+      "tokens_total": 0,
+      "verification_calls_total": 2
+    },
+    "eligible": 2,
+    "outcomes": {
+      "error": 0,
+      "rejected": 0,
+      "unsupported": 0,
+      "unverified": 0,
+      "verified": 2
+    },
+    "precision": {
+      "definition": "verified AND ground_truth_conforms / verified AND ground_truth_measurable",
+      "denominator": 2,
+      "measurable": true,
+      "numerator": 2,
+      "reason": null,
+      "value": 1.0
+    },
+    "rejected_classification": {
+      "cases": 0,
+      "certificate": 0,
+      "compile": 0
+    },
+    "repair_rate": {
+      "definition": "verified / total (unsupported and error stay in the denominator)",
+      "denominator": 2,
+      "numerator": 2,
+      "value": 1.0
+    },
+    "repair_rate_supported": {
+      "definition": "verified / (total - unsupported - error); diagnostic only",
+      "denominator": 2,
+      "numerator": 2,
+      "value": 1.0
+    },
+    "total": 2,
+    "unsupported_rate": {
+      "definition": "unsupported / total; single-listed, never a failure",
+      "denominator": 2,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "verdict_distribution": {
+      "error": 0,
+      "no_verdict": 0,
+      "rejected": 0,
+      "unsupported": 0,
+      "unverified": 0,
+      "verified_against_stated_criteria": 2
+    }
+  },
+  "protocol": {
+    "manifest_schema": "benchmark/protocol/corpus-manifest.schema.json",
+    "manifest_schema_sha256": "60b6edfb7cec1d01ca54e26a6129549d4cbd903391b2975e1e827588ace92829",
+    "metrics_doc": "benchmark/protocol/metrics.md",
+    "metrics_doc_sha256": "cb5f3b2f8b51ff5f584b1d18855dea168471dcb5a01d1e0b786c96b1b149ba5c",
+    "version": 1
+  },
+  "rejected_classification": {
+    "cases": 0,
+    "certificate": 0,
+    "compile": 0
+  },
+  "run": {
+    "as_of": "2026-12-12T00:00:00Z",
+    "corpus": {
+      "cases_declared": 60,
+      "corpus_name": "a-line",
+      "generated_at": "2026-12-12T00:00:00Z",
+      "generator": {
+        "base_fixture": "stack-overflow-01",
+        "builder": "fixtures/_builder/build.py",
+        "deterministic": true,
+        "note": "generated_at is the frozen corpus timestamp, not the wall clock, so a rebuild byte-reproduces this manifest.",
+        "path": "benchmark/a-line/generate.py",
+        "version": 1
+      },
+      "manifest": "benchmark/a-line/manifest.json",
+      "manifest_sha256": "711ff1fafde9236ae11094d1d8a6b2ec25f34c7e541b29831244ab500fb39f92",
+      "mode": "manifest",
+      "root": "benchmark/a-line"
+    },
+    "filters": {
+      "cases": "a-line-stack-c16-v00,a-line-overread-c16-v00",
+      "limit": null
+    },
+    "git_commit": "e4292b1d961ae954a57cbdc8eebb5fb7efa45fe5",
+    "guest": {
+      "info": {
+        "kernel": "6.8.0-149-generic",
+        "limactl": "limactl",
+        "machine": "aarch64",
+        "python": "3.12.3",
+        "run_cases_readable": true,
+        "uname_s": "Linux",
+        "vm": "binaryrepair"
+      },
+      "limactl": "limactl",
+      "per_case_timeout_s": 10.0,
+      "required": true,
+      "vm": "binaryrepair"
+    },
+    "harness": {
+      "path": "scripts/benchmark_sweep.py",
+      "python": "3.11.8",
+      "sha256": "bbe82666bab0e27f95113dab34c497c7f2cce7a0b145491bbb7844c73f6f51bf"
+    },
+    "host_wall_seconds": 6.316,
+    "offline_template": {
+      "plan_sources": [
+        "deterministic-template",
+        "human-authored-template"
+      ],
+      "provider_calls": 0,
+      "tokens": 0
+    },
+    "requested_cases": 2
+  },
+  "schema_version": 1,
+  "verdict_distribution": {
+    "error": 0,
+    "no_verdict": 0,
+    "rejected": 0,
+    "unsupported": 0,
+    "unverified": 0,
+    "verified_against_stated_criteria": 2
+  }
+}

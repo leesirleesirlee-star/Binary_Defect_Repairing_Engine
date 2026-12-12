@@ -1,0 +1,29 @@
+{
+  "fixture_id": "a-line-overread-c96-v06",
+  "defect_class": "buffer-over-read",
+  "cwe": "CWE-125",
+  "title": "puts reads past a non-terminated capacity-byte stdin buffer (A-line variant 6)",
+  "built_at": "2026-12-12T00:00:00Z",
+  "base_fixture": "stack-overflow-01",
+  "function": "handle",
+  "code_vaddr": "0x401300",
+  "reserved_range": {
+    "start": "0x401c00",
+    "end": "0x402000"
+  },
+  "defect_site_symbol": "puts@plt",
+  "parameters": {
+    "capacity_bytes": 96,
+    "capacity_includes_terminator": true,
+    "max_valid_input_bytes": 95,
+    "invalid_threshold_bytes": 96
+  },
+  "repair": {
+    "primitives": [
+      "dsl_site_guard"
+    ],
+    "default_primitive": "dsl_site_guard",
+    "static_certificate": "dsl_site_guard",
+    "error_message": "ERROR: input is not NUL-terminated within capacity\n"
+  }
+}

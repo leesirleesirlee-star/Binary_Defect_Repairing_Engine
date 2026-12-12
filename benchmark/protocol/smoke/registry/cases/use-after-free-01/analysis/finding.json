@@ -1,0 +1,52 @@
+{
+  "schema_version": 2,
+  "fixture_id": "use-after-free-01",
+  "defect_class": "use-after-free",
+  "cwe": "CWE-416",
+  "function": "handle",
+  "address": "0x401448",
+  "instruction": "call release",
+  "confidence": 1.0,
+  "status": "confirmed_by_analysis",
+  "evidence": [
+    "handle issues a 5-byte call at 0x401448 to release (0x401475)",
+    "the site bytes e828000000 match fixture-manifest.json and decode to 0x401475",
+    "the frozen metadata declares use-after-free (CWE-416)"
+  ],
+  "view_sha256": "dbe0c3eba5f9e26ed0752c6281d5c951098d8cfb163e82883745fb4c4e3ee27e",
+  "class_evidence": [
+    {
+      "label": "site",
+      "value": "0x401448"
+    },
+    {
+      "label": "call target",
+      "value": "release (0x401475)"
+    },
+    {
+      "label": "class",
+      "value": "use-after-free"
+    },
+    {
+      "label": "allocation_bytes",
+      "value": "4096"
+    },
+    {
+      "label": "capacity_bytes",
+      "value": "32"
+    },
+    {
+      "label": "capacity_includes_terminator",
+      "value": "true"
+    },
+    {
+      "label": "invalid_threshold_bytes",
+      "value": "32"
+    },
+    {
+      "label": "max_valid_input_bytes",
+      "value": "31"
+    }
+  ],
+  "notes": "Located deterministically from the disassembly view and the frozen metadata; not a verdict."
+}

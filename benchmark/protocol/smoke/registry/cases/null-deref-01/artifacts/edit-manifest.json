@@ -1,0 +1,103 @@
+{
+  "cave": {
+    "code_size": 71,
+    "data_size": 32,
+    "data_vaddr": "0x401c47",
+    "file_offset": "0x1c00",
+    "fill": "00",
+    "reserved_end": "0x402000",
+    "segment_flags": "R-X",
+    "segment_index": 3,
+    "total_size": 103,
+    "vaddr": "0x401c00"
+  },
+  "contract": {
+    "sha256": "7acbfebab1c3da8e79f071f7e34dbd33e1a3c20a93b66e6c802985e1339f4948"
+  },
+  "created_at": "2026-12-12T00:00:00Z",
+  "defect_class": "null-pointer-dereference",
+  "dry_run": false,
+  "edits": [
+    {
+      "file_offset": "0x1432",
+      "name": "patch_site",
+      "original_bytes": "e829fcffff",
+      "patch_bytes": "e8c9070000",
+      "purpose": "null_guard: redirect the defect call to the stub at 0x401c00",
+      "size": 5,
+      "vaddr": "0x401432"
+    },
+    {
+      "file_offset": "0x1c00",
+      "name": "stub_code",
+      "original_bytes": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "patch_bytes": "4885ff0f8539000000bf02000000488d3532000000ba20000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be919f4ffff4552524f523a206e756c6c2064657374696e6174696f6e20706f696e7465720a",
+      "purpose": "write the audited null_guard stub into the reserved range",
+      "size": 103,
+      "vaddr": "0x401c00"
+    }
+  ],
+  "fixture_id": "null-deref-01",
+  "invariants": {
+    "entry_unchanged": true,
+    "no_new_segment": true,
+    "no_wx": true,
+    "reserved_range_respected": true,
+    "rx_unchanged_outside_edits": true
+  },
+  "limits": {
+    "code_bytes": 71,
+    "data_bytes": 32
+  },
+  "manifest_sha256": "919ce8b17be0cf87f385914cf8a03c7575107dfa02b57a63ce4ca1f02f26176f",
+  "original": {
+    "class": "ELF64",
+    "entry": "0x401090",
+    "machine": "EM_X86_64",
+    "path": "/Users/huageorge/Desktop/AI\u9a71\u52a8\u7684\u4e8c\u8fdb\u5236\u6f0f\u6d1e\u81ea\u52a8\u4fee\u590d\u4e0e\u6b63\u786e\u6027\u9a8c\u8bc1/Bench_2026-12-12/benchmark/protocol/smoke/registry/_work/null-deref-01/fixture/vuln.elf",
+    "sha256": "8a6c077da79bbcf8e72761d694ff8af5205fbc1129cb9876ebedd9d6a7b1c5c0",
+    "size": 16016,
+    "type": "ET_EXEC"
+  },
+  "patch_site": {
+    "file_offset": "0x1432",
+    "original_bytes": "e829fcffff",
+    "patch_bytes": "e8c9070000",
+    "purpose": "null_guard: redirect the defect call to the stub",
+    "segment_flags": "R-X",
+    "segment_index": 3,
+    "size": 5,
+    "target": "strcpy@plt",
+    "target_vaddr": "0x401060",
+    "vaddr": "0x401432"
+  },
+  "plan_id": "demo-null-deref-01",
+  "preview": {
+    "candidate_sha256_if_applied": "293c9b8321793873ee83ca95754784c78f61c489df6f7bcaa3f9d27ef82a8769",
+    "candidate_written": true
+  },
+  "primitive": "null_guard",
+  "reversibility": {
+    "reapply_matches": true
+  },
+  "schema_version": 2,
+  "stub": {
+    "blob": "4885ff0f8539000000bf02000000488d3532000000ba20000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be919f4ffff4552524f523a206e756c6c2064657374696e6174696f6e20706f696e7465720a",
+    "blob_sha256": "f823e11e7ebbf5cebbe6459c22d5ded29ff479ba5e961977088b7eaa9450c24c",
+    "code_size": 71,
+    "data_size": 32,
+    "data_vaddr": "0x401c47",
+    "entry_vaddr": "0x401c00",
+    "labels": {
+      ".exit": "0x401c34",
+      ".valid": "0x401c42",
+      ".write_loop": "0x401c1a",
+      "message": "0x401c47"
+    }
+  },
+  "verdict": null,
+  "verdict_note": "M5 does not write or infer verdicts; M3 owns verification.",
+  "warnings": [
+    "Candidate not executed on this host: dynamic evidence is not_run and the verdict stays null."
+  ]
+}

@@ -1,0 +1,739 @@
+{
+  "schema_version": 1,
+  "corpus": "a-line",
+  "generated_at": "2026-12-12T00:00:00Z",
+  "generator": {
+    "path": "benchmark/a-line/generate.py",
+    "version": 1,
+    "builder": "fixtures/_builder/build.py",
+    "base_fixture": "stack-overflow-01",
+    "deterministic": true,
+    "note": "generated_at is the frozen corpus timestamp, not the wall clock, so a rebuild byte-reproduces this manifest."
+  },
+  "registry": {
+    "path": "registry.json",
+    "sha256": "546f9778ea40b51bd67372754c7d007e7913f7144730e776eac0cd5a54468cdd"
+  },
+  "cases": [
+    {
+      "case_id": "a-line-stack-c16-v00",
+      "dir": "a-line-stack-c16-v00",
+      "class": "stack-buffer-overflow",
+      "cwe": "CWE-121",
+      "sha256": {
+        "vuln.elf": "b5ecff4a6ce3ee7a7f2fa29b497f3c82ba085107dcff16fd3f871c13ed0e6f0f",
+        "contract.json": "fcce27f87e8574b361a99d42c5b04ff6c30d1e232180c9cd8b101115dfa504a4",
+        "cases/cases.json": "7dc5cce30f77f1940f2d74c113e3ea4d2403265fb28193c7b78aa2b5bc9a4510",
+        "fixture-manifest.json": "beab2f273cfe116f0c6e713324d9f8cfbac9bcd6f95ba22b78d3490afd2289b2"
+      }
+    },
+    {
+      "case_id": "a-line-stack-c24-v01",
+      "dir": "a-line-stack-c24-v01",
+      "class": "stack-buffer-overflow",
+      "cwe": "CWE-121",
+      "sha256": {
+        "vuln.elf": "725a9ffc4c1d7f82af9f21da3dc13283047a163d4cdcc90b382b61324e4fd0c6",
+        "contract.json": "ed989852508c4215c8c7aaf36abe1153335fd2922fd7b48310ff9d8563873c86",
+        "cases/cases.json": "36f77fc7f970df05f6809ff3203f05aa1ff5013180d05af3644e4e436231e993",
+        "fixture-manifest.json": "3ce35e94e0e9d8b5864077bf4a7be456aa663ff1bbadbdc2a1736a3183353756"
+      }
+    },
+    {
+      "case_id": "a-line-stack-c32-v02",
+      "dir": "a-line-stack-c32-v02",
+      "class": "stack-buffer-overflow",
+      "cwe": "CWE-121",
+      "sha256": {
+        "vuln.elf": "9eb711479667c9fc530c701acd23457197660543fe86d2ebaec11746dd3f6b50",
+        "contract.json": "47837de80445e6259200192c680095a396952775d9ac9879292a3b93e8f4810d",
+        "cases/cases.json": "7064c3fadeaa35d878423db9976d113523e8d04272fa4727b5482f4a3c0dea7e",
+        "fixture-manifest.json": "4326ba8d0759d82f7f83de7658c147ddfa1d15db132eb01b0aed58144b810b91"
+      }
+    },
+    {
+      "case_id": "a-line-stack-c48-v03",
+      "dir": "a-line-stack-c48-v03",
+      "class": "stack-buffer-overflow",
+      "cwe": "CWE-121",
+      "sha256": {
+        "vuln.elf": "50ca2f5a46f05e895902641f695550b29d458be2b83912463527b5a947ac54bc",
+        "contract.json": "b9916f39ce6eb8b8552fd27b2ede635017f6699e087a2b7c63157032113a07b4",
+        "cases/cases.json": "70b866083be4bf1e7a2aa0510419c03ba50eb6a3ebe46aca58e1a30daa08c492",
+        "fixture-manifest.json": "623032d6154c528042bf53e4fae4e65e863f733caf208cd0c7bbf8a9e7315ef6"
+      }
+    },
+    {
+      "case_id": "a-line-stack-c64-v04",
+      "dir": "a-line-stack-c64-v04",
+      "class": "stack-buffer-overflow",
+      "cwe": "CWE-121",
+      "sha256": {
+        "vuln.elf": "ff05d08a1add0812c64b1f472ba7788499137c8862ae453b51ef55e15dc76dd3",
+        "contract.json": "5a7f92ebe8398f045635ab255e361f9506704f01b46c5d783a261d18c2b79443",
+        "cases/cases.json": "2dfe0f0fcd0a1eb1e8f5d23c9a95574fb5e1342191bc17eabfadd6dafda90225",
+        "fixture-manifest.json": "65554415ef54299e9c5928636bf75c93a2a55a73679783a54a8eca41fb8d75a7"
+      }
+    },
+    {
+      "case_id": "a-line-stack-c96-v05",
+      "dir": "a-line-stack-c96-v05",
+      "class": "stack-buffer-overflow",
+      "cwe": "CWE-121",
+      "sha256": {
+        "vuln.elf": "e22cc3bdf1cb5f1882e746fde555563e7bf662aa7b49ac3819a39b6ec8f1e8b7",
+        "contract.json": "130fecdd9587cdd886723a61b0ad76ab4a9529b3970ce4b5a454bf5790a7090b",
+        "cases/cases.json": "952dc5a8289cac9147ba584268b455031b6dcc8aebb61ab4929cd07843fd0eb4",
+        "fixture-manifest.json": "3668a9c8f8e384f7d9ff34b6a89ec28787ed2376327f9821cb63ec336d2a3219"
+      }
+    },
+    {
+      "case_id": "a-line-stack-c128-v06",
+      "dir": "a-line-stack-c128-v06",
+      "class": "stack-buffer-overflow",
+      "cwe": "CWE-121",
+      "sha256": {
+        "vuln.elf": "a2c48f99b9655122d77b5da7ffa334df106f1413b44d9f7fad4d5b3ccf655ced",
+        "contract.json": "6bd81a74d2e0b90958e342bb889362265457e9acc3823e69979ef516162a574b",
+        "cases/cases.json": "590b32bdb536dc6633adb6ddc02f953d517fd54b0c2c19f360f072640e068e78",
+        "fixture-manifest.json": "31a20c3df4451f9244adaba289f4b5d6d21fefbd35ddcef875676c12240444f7"
+      }
+    },
+    {
+      "case_id": "a-line-stack-c16-v07",
+      "dir": "a-line-stack-c16-v07",
+      "class": "stack-buffer-overflow",
+      "cwe": "CWE-121",
+      "sha256": {
+        "vuln.elf": "9483cd6f5ec12f273ca9dcd7d20744e9a2ec87752f08132a9778fc9cba451a61",
+        "contract.json": "5ce88e96dac8a78761ec5c0c1f05f989ceaef71875c20a997c097125b6ee89c0",
+        "cases/cases.json": "544ae78e68ca1cc15810059f4002e5e5d8da210e7b4d409290f0b682cd8cefa5",
+        "fixture-manifest.json": "e6619a5ddeb94a65e48dcd0c8ccdc280a2aac3986e18e16b6a4f45d377bbb815"
+      }
+    },
+    {
+      "case_id": "a-line-stack-c32-v08",
+      "dir": "a-line-stack-c32-v08",
+      "class": "stack-buffer-overflow",
+      "cwe": "CWE-121",
+      "sha256": {
+        "vuln.elf": "f6ec4dd7c043713ec9d107b2a6d45ab7568128de43adc27011e7dcbb90267934",
+        "contract.json": "51e30116e69cdc7b631b826f2f34b558d371d9a2c4c51458135e5fa4ea85d5ad",
+        "cases/cases.json": "61a7651091a105dfcdc3bd206db8c3fb2e0f8334e0dec389343bec919c933ff7",
+        "fixture-manifest.json": "4da1dd91a7797faf692b74c1a9c1d43bb89a8afaffa21c3ba5050ab00dd8bcb7"
+      }
+    },
+    {
+      "case_id": "a-line-stack-c64-v09",
+      "dir": "a-line-stack-c64-v09",
+      "class": "stack-buffer-overflow",
+      "cwe": "CWE-121",
+      "sha256": {
+        "vuln.elf": "782407bb565ac0c87c02d6d3c046f500d9ca207f7fd7dc32aeefffc73f16a755",
+        "contract.json": "e19884a0a553c73ba5bf14e57ec108aa8598c916b298a6fa8201bbca0e1bb564",
+        "cases/cases.json": "964ab58d68d1717fb50c2185596179459ca2f88677a2f376c044b7533bddd49b",
+        "fixture-manifest.json": "69100e3b2eb87f38687cba5930bfc4d061e433cd599acb252c4014bcbeded2ad"
+      }
+    },
+    {
+      "case_id": "a-line-heap-c16-v00",
+      "dir": "a-line-heap-c16-v00",
+      "class": "heap-buffer-overflow",
+      "cwe": "CWE-122",
+      "sha256": {
+        "vuln.elf": "4bc27e79deb163e9b98f9ca3821f6bb5a0d4e834562e8a353f4c4b9b81f7f7a8",
+        "contract.json": "2826959232aeb03c437bf2a1935dad55da105c20a76de885b44fd8845540aec3",
+        "cases/cases.json": "63239935912220803fef7994c18797b3995fb07d98082df49279a945c54b2650",
+        "fixture-manifest.json": "d2bef13fd9468406f90dc418f774225ef49a621e9bf81657115a5e6550a5d6cb"
+      }
+    },
+    {
+      "case_id": "a-line-heap-c32-v01",
+      "dir": "a-line-heap-c32-v01",
+      "class": "heap-buffer-overflow",
+      "cwe": "CWE-122",
+      "sha256": {
+        "vuln.elf": "48d76e51a83e1a3f3f6874944bf1134a2adfa74dfd8d87aa12eb510bbd4f3b31",
+        "contract.json": "4fc3da317d7f86acafa0e545db731cce4a54e14275c757f175ea116c0e2018d9",
+        "cases/cases.json": "94f0d8babb5f3b5ab4cbf463e61d742b412f27c9067975552d9f2e6c23a27970",
+        "fixture-manifest.json": "25e7ae145df9446b264c3924ee771e2cd3ae3e79e8116f5857f0239ef9afe34a"
+      }
+    },
+    {
+      "case_id": "a-line-heap-c64-v02",
+      "dir": "a-line-heap-c64-v02",
+      "class": "heap-buffer-overflow",
+      "cwe": "CWE-122",
+      "sha256": {
+        "vuln.elf": "9a18dbdc5ed450645c9cb14995c92247d9f72d82d9aa79ba639acb409199729b",
+        "contract.json": "2742d95d80a9f3860a5c7465bfa41281bcbfbddf5f3a406da34c11b9da6441c0",
+        "cases/cases.json": "1b48b8862dfa496db2d5edd874c717da70b54ab1429ce5a2fbb7cfffc9249584",
+        "fixture-manifest.json": "5c9144cc00423dc17245ab47b4adecf874b0e370af6e9428ba488e359471ea96"
+      }
+    },
+    {
+      "case_id": "a-line-heap-c128-v03",
+      "dir": "a-line-heap-c128-v03",
+      "class": "heap-buffer-overflow",
+      "cwe": "CWE-122",
+      "sha256": {
+        "vuln.elf": "71ea806d150353755097918274b63d1afd2bce0c094768483847daf08bddd747",
+        "contract.json": "dab68b909f391a8723aa6b28534bca7caa298bf53eab48b8d5f96b9b051099c9",
+        "cases/cases.json": "6d229f188395864f4336ed296e3f0623cce75add3603980770dfc38091c79347",
+        "fixture-manifest.json": "1bfe8f3073ba87333b30d95241d0dd01f9c636175cdff6e45aafda1cbbd0cc06"
+      }
+    },
+    {
+      "case_id": "a-line-heap-c24-v04",
+      "dir": "a-line-heap-c24-v04",
+      "class": "heap-buffer-overflow",
+      "cwe": "CWE-122",
+      "sha256": {
+        "vuln.elf": "bcabd3fa17f2b8ed7d1e6672789002dfbd548d6bf98009f0f5b30827c1fd3af9",
+        "contract.json": "32504c850776cb92a691b120346336364d2a339352edb8da1afd22156e89db79",
+        "cases/cases.json": "3555b02b0f59a059e050465343b6b6c931a12327287328618b1b936157968253",
+        "fixture-manifest.json": "46ab178f2472e0f23a76a5a99013db21c93675f2f0a37f9e3f03f629965c4017"
+      }
+    },
+    {
+      "case_id": "a-line-heap-c48-v05",
+      "dir": "a-line-heap-c48-v05",
+      "class": "heap-buffer-overflow",
+      "cwe": "CWE-122",
+      "sha256": {
+        "vuln.elf": "e4596389fddac941bcbf6abd9de1e6c8c95285060bd4cbdd33fe229582260fed",
+        "contract.json": "d3e3bd9eb918e74117b827ac4dc6020bd6474a95db4458755069a1ee8d41661d",
+        "cases/cases.json": "c8adc81f93badf128bf3ccc1be1043e3c6fb1aee3ac534a3ee49f2738c2cb7d0",
+        "fixture-manifest.json": "4c976a8c7e1c8edec4942ba18d344d56e6623b55ad2e35dc981b6fbb80a93a98"
+      }
+    },
+    {
+      "case_id": "a-line-heap-c96-v06",
+      "dir": "a-line-heap-c96-v06",
+      "class": "heap-buffer-overflow",
+      "cwe": "CWE-122",
+      "sha256": {
+        "vuln.elf": "3e1fdb7517a85c7f1651e818b5dc7f86f731eab0ea73fbfc07c1c81ec2c54d89",
+        "contract.json": "34ae6c39d6d6397a925be8fae6cbcfe2d1622c0597ccbc6d8e571980b46a256f",
+        "cases/cases.json": "40bf91b69d0094f57f91bdcbb5a1b48a71cb2d141806c482456d509653a69587",
+        "fixture-manifest.json": "c5ca08b0f1614691ef9621a63efe94e86cbc88082656cfa0a854020cdfdc793e"
+      }
+    },
+    {
+      "case_id": "a-line-heap-c192-v07",
+      "dir": "a-line-heap-c192-v07",
+      "class": "heap-buffer-overflow",
+      "cwe": "CWE-122",
+      "sha256": {
+        "vuln.elf": "e08bf6e428a745b47737ad9ee326ba7c17c8ec0f7b93a6eb18f7652d46c69f62",
+        "contract.json": "295bfa0bfa2c621053169bdcac00e0bb24cfd95860176b9017419ec8f0e287c1",
+        "cases/cases.json": "dd53e7a8a8df8f85382fd9b07818d5d200b0688864e483a708abf2ebb51b9d58",
+        "fixture-manifest.json": "f1aafe094173a5216e385b2967de24f8eb30694273e711699428547068417f46"
+      }
+    },
+    {
+      "case_id": "a-line-heap-c32-v08",
+      "dir": "a-line-heap-c32-v08",
+      "class": "heap-buffer-overflow",
+      "cwe": "CWE-122",
+      "sha256": {
+        "vuln.elf": "1835889a0389b4ae33a0574eb36787386bdf55925b6c4fcd519456e9c010a0c9",
+        "contract.json": "06995de7f45536de0cde1337ba927349a58c389fd50c3128966b089937ad4e71",
+        "cases/cases.json": "80abdcbea728be3e9d3c1c703375f654c4c80eba6667f690745da001c1588f4e",
+        "fixture-manifest.json": "b657dcf40187efdce0c3cd2ae6c6120c76b49e626b2f119ec83a29e49ae2f5e7"
+      }
+    },
+    {
+      "case_id": "a-line-heap-c128-v09",
+      "dir": "a-line-heap-c128-v09",
+      "class": "heap-buffer-overflow",
+      "cwe": "CWE-122",
+      "sha256": {
+        "vuln.elf": "ad5a527818ce2615bcfda3206d6f1b38cf25d2694023850fb96487d658e2bdaa",
+        "contract.json": "aa427059fa01f6ba3c723240703544ff64f750254ff6953b29268251fbfbb4c2",
+        "cases/cases.json": "4f68c1774cfddc96cc388f79cc3d8997c8e6233698f48eab0d7a96012332e630",
+        "fixture-manifest.json": "84f0aee66fd01059eff6c7b5fb5400a2f03bc60cf752d16b7d0ef077f2dd3531"
+      }
+    },
+    {
+      "case_id": "a-line-null-c16-v00",
+      "dir": "a-line-null-c16-v00",
+      "class": "null-pointer-dereference",
+      "cwe": "CWE-476",
+      "sha256": {
+        "vuln.elf": "4e2ff37435de567404c70d77260b98904b87ed351ba6f70adacd0a3d2279bb9e",
+        "contract.json": "b398daaa41d6cf161e32a9c28fa008b4b0b109e37c4fe149c85ee3731e61ddfc",
+        "cases/cases.json": "7842f7fda0a6cee6fe9d22dbf8c15c67a172f43af69220bd3ecaa42d281c325e",
+        "fixture-manifest.json": "7b6c757e33a6473447adb88c3035a8d9c65b1c2a43ccbcfe44c617af5bbdf63b"
+      }
+    },
+    {
+      "case_id": "a-line-null-c32-v01",
+      "dir": "a-line-null-c32-v01",
+      "class": "null-pointer-dereference",
+      "cwe": "CWE-476",
+      "sha256": {
+        "vuln.elf": "7b5a46940bbb1a553a85a1bb6115010b8117a26f23937bb1c54e0de1dbd5bf3c",
+        "contract.json": "465e2ea8519c44ce0e014794dfbf7dc75d81fb490637b40419f4ce37a3436e53",
+        "cases/cases.json": "6c087c67521c567d309f963678b1a6a12c294ba083b2ebbacb6af00bf5ad7cbc",
+        "fixture-manifest.json": "a8b4c56930d323e5304ac71ef5cec6846e5496a412db1846e2d0009324ce5be2"
+      }
+    },
+    {
+      "case_id": "a-line-null-c64-v02",
+      "dir": "a-line-null-c64-v02",
+      "class": "null-pointer-dereference",
+      "cwe": "CWE-476",
+      "sha256": {
+        "vuln.elf": "6479fdf18c2d153794b9f997dfede456e9ee51c86cb01db681146784fea80d2c",
+        "contract.json": "fcb021dbb6d6e2a6ce58a7edcc53746e9e307441d1d2c2024af8d06c0a12356f",
+        "cases/cases.json": "51027603ee9414306aebc980544e4767e681c68a8881f04df2ccc37b6be87342",
+        "fixture-manifest.json": "3103c4f5e894821025f7706406aec42e84ac714788b10498376173be5eea564b"
+      }
+    },
+    {
+      "case_id": "a-line-null-c128-v03",
+      "dir": "a-line-null-c128-v03",
+      "class": "null-pointer-dereference",
+      "cwe": "CWE-476",
+      "sha256": {
+        "vuln.elf": "1e559df746d17a6cfeb9ef00d894a813625e2e0ffc7064eba45ca8b58d9d06ab",
+        "contract.json": "cfaf73833e1dffa86c4597b06d0bee4d69ec14883e00db20d8a54e9a671f4bab",
+        "cases/cases.json": "3f87e69472944fd7e516be7f06356aad3b2a76faef820235afcb98d8d62bab98",
+        "fixture-manifest.json": "626113a30757075e7b258bcd130a2944fc0444730b022e3dc0e16becf3be81e7"
+      }
+    },
+    {
+      "case_id": "a-line-null-c24-v04",
+      "dir": "a-line-null-c24-v04",
+      "class": "null-pointer-dereference",
+      "cwe": "CWE-476",
+      "sha256": {
+        "vuln.elf": "5582741b827a2461bbc56c9f149792410ea95cb18d0a6e25d262ac7f1ee6c0d5",
+        "contract.json": "a5c2e1f9900b8a6030c501bcf474b7ee79f4b3c9d64904aa1a03bed2d0fdc7d9",
+        "cases/cases.json": "4275fbe7099e05dce305eab7478d622a5fdcb181aed0c41150dcda61b74a1c9a",
+        "fixture-manifest.json": "4bdcccd5f11f03fa2bea2e0ab80b5b4144e8b8620ddd2692bc81177c1085ca60"
+      }
+    },
+    {
+      "case_id": "a-line-null-c48-v05",
+      "dir": "a-line-null-c48-v05",
+      "class": "null-pointer-dereference",
+      "cwe": "CWE-476",
+      "sha256": {
+        "vuln.elf": "b0b894bfe0171d329e356c2cbda6d667752c85de716b208469d0471089184ec3",
+        "contract.json": "f1952132b8e88b79db4db8d86609c900a425be524449c4d6862f84eb5f1b0b5b",
+        "cases/cases.json": "a4c6b0cdabad5f558602fbb4312937a66cfcbe65be7e2f84c525c80189fe50d1",
+        "fixture-manifest.json": "6f16f6438427c205b9836ba09ab5db4d189891802f0c1218f1b20f7ac6b62356"
+      }
+    },
+    {
+      "case_id": "a-line-null-c96-v06",
+      "dir": "a-line-null-c96-v06",
+      "class": "null-pointer-dereference",
+      "cwe": "CWE-476",
+      "sha256": {
+        "vuln.elf": "707f57e0060a7867928e5483492efd26f84f17af2c10325c0ad7e5d85718a814",
+        "contract.json": "d305407d43470f292ec1b27eaf2c89a78daf27db4d65ddd5801ca661ab7c3f07",
+        "cases/cases.json": "b0c9e814f515dad158c931012a47f9a1545cbcd5288671629268e709356e682c",
+        "fixture-manifest.json": "fbdc9cbddd4b0808d84c0412ffcc88982128f2b1bbcba4a676f3b8ca4a281f1f"
+      }
+    },
+    {
+      "case_id": "a-line-null-c192-v07",
+      "dir": "a-line-null-c192-v07",
+      "class": "null-pointer-dereference",
+      "cwe": "CWE-476",
+      "sha256": {
+        "vuln.elf": "bcd9cfc5d8fc69caf0bdf73e211b80f506a6aa509d091f1b599e9df1a06a96dd",
+        "contract.json": "ccdf5fd17fc18d907e5267ee06b6d734d4343dd00ed5cb280bda71c153a03844",
+        "cases/cases.json": "4150b99728847e74084266fc153a01d889820cd486736465783401e243dfbc87",
+        "fixture-manifest.json": "50c6711b2987a7ca331403c15c0b39b95dd61b2748e10ae95ad29a1d76eb7928"
+      }
+    },
+    {
+      "case_id": "a-line-null-c32-v08",
+      "dir": "a-line-null-c32-v08",
+      "class": "null-pointer-dereference",
+      "cwe": "CWE-476",
+      "sha256": {
+        "vuln.elf": "e251171590409787b4979c94668335115e652a4366d9687cf20099ed6dc7a4ce",
+        "contract.json": "cb29f42c39eea8936aa1edf12efb9c7307b17d76ba1d51b7d5b691565b81e330",
+        "cases/cases.json": "394a5d61aff074357708a8c0c5ee919ab8577c199317d1b46bcfccf6a4c09f79",
+        "fixture-manifest.json": "05f6bc25997831e9daac2a44f27474ff183d13236fdb6d5867f1501f3e4cb5f2"
+      }
+    },
+    {
+      "case_id": "a-line-null-c128-v09",
+      "dir": "a-line-null-c128-v09",
+      "class": "null-pointer-dereference",
+      "cwe": "CWE-476",
+      "sha256": {
+        "vuln.elf": "da557b30f7c7ad3c5c11a024538bb08dfa6c59bd78b7afac5b8128d65247bade",
+        "contract.json": "c5262c72e7855cd026a44ab37aff0882a94d68a10e8653a3b123d172460e9381",
+        "cases/cases.json": "9fdef685308c5f0ae4bc668804f8c373157a73a066cc4f4aaaa1e572b2761dd9",
+        "fixture-manifest.json": "8d582557e372e0d40d2524f923342264210bcc8500944364041166deedd80fea"
+      }
+    },
+    {
+      "case_id": "a-line-uaf-c16-v00",
+      "dir": "a-line-uaf-c16-v00",
+      "class": "use-after-free",
+      "cwe": "CWE-416",
+      "sha256": {
+        "vuln.elf": "a67b2b950aa7bcf39585dafd7153c295a634eef9c9d9e57c7ab1c62269019c45",
+        "contract.json": "e287619ceecb3de1fa5a318f91a1dc4f33737c51d60758217e953c5d20628fca",
+        "cases/cases.json": "9dc3848ebddb7887560e4a1157325f84a955cfa75f30484654444c8259aec5f7",
+        "fixture-manifest.json": "a89763e5b83cfa8018d63581b3b2873ca228910c230a2723f417aef24b535c51"
+      }
+    },
+    {
+      "case_id": "a-line-uaf-c32-v01",
+      "dir": "a-line-uaf-c32-v01",
+      "class": "use-after-free",
+      "cwe": "CWE-416",
+      "sha256": {
+        "vuln.elf": "d01f19e7913180ace95e497fa1a3b719f09ca5b2cdcc25fe65b975588b40f7a9",
+        "contract.json": "7aae2ac57b9eb1297606ff94d5ab173f47dadb8282b966a90b03c3dde3de3120",
+        "cases/cases.json": "8aebad754f520b28801a4297e6dbdbd2f5e072a06a7562444607c539b01f2c10",
+        "fixture-manifest.json": "42875efd30cc372aa5aad5bc2308e96cebcabafce656792e106eaf28d745d53e"
+      }
+    },
+    {
+      "case_id": "a-line-uaf-c64-v02",
+      "dir": "a-line-uaf-c64-v02",
+      "class": "use-after-free",
+      "cwe": "CWE-416",
+      "sha256": {
+        "vuln.elf": "5b0a8966b571a881d236c6907533d5c38736a77d98222eeee16fd529ae939e2b",
+        "contract.json": "c409722d2d51d7a9a2ddbe19d9e15125af1bc0665197922cac3e36b4f04161d5",
+        "cases/cases.json": "05e1cbf5e5550feb7b93c02a5a328910174bf93777201265552012801adb46f3",
+        "fixture-manifest.json": "32903000c212bf3f221b6318a07bca42d5272759ccb3b8392e490525c48cd018"
+      }
+    },
+    {
+      "case_id": "a-line-uaf-c128-v03",
+      "dir": "a-line-uaf-c128-v03",
+      "class": "use-after-free",
+      "cwe": "CWE-416",
+      "sha256": {
+        "vuln.elf": "593f0cf81c77da1e3d1ded1b3f9cb856b62d045d639ab0365a1072bfd3b87389",
+        "contract.json": "45f39df1d52af4ed96432f07eddddee0ab1bd8a4d265d33edd41172e9202a7dc",
+        "cases/cases.json": "55886331838d050abcd59654a85a0f193efaea30f8c67595f9f44b6af964b3e7",
+        "fixture-manifest.json": "e34704a34b82e75fc935e389f1e4e1a783c36692228adcb8ab8739e388c9fe2f"
+      }
+    },
+    {
+      "case_id": "a-line-uaf-c24-v04",
+      "dir": "a-line-uaf-c24-v04",
+      "class": "use-after-free",
+      "cwe": "CWE-416",
+      "sha256": {
+        "vuln.elf": "ceb6ab9e4d9a554e80f8ee953b80a4f31ed79eb7f346c63426bbc7e959306c36",
+        "contract.json": "b4b7c506a034acc878441738cc1159cbf08ff72bc3c8c426692e6eea1647b3d2",
+        "cases/cases.json": "cd8944097f411dda54bd94d73225bbd02e571202d898e000ff7f534abfa7ce49",
+        "fixture-manifest.json": "7edaebb63119fc126cd98593a92850ac3f964f5790b68b5f351c3a4fa1dda14e"
+      }
+    },
+    {
+      "case_id": "a-line-uaf-c48-v05",
+      "dir": "a-line-uaf-c48-v05",
+      "class": "use-after-free",
+      "cwe": "CWE-416",
+      "sha256": {
+        "vuln.elf": "75c75846858161eb3a7d01783b02cc40daa670011cefd89e9fbb4ffa5dd93ff8",
+        "contract.json": "afbcec8cb8756ffeb4bf892c5253ea96bfc084520d55c4771a2fa31ecefed18e",
+        "cases/cases.json": "617f332bf4e73374862770a8189690e3216673f97a1dc363098c71e7f6a303df",
+        "fixture-manifest.json": "c8941c10680c684e1b81b8bebe2c5bb9e73b213617697eae1f4bedd7820c6595"
+      }
+    },
+    {
+      "case_id": "a-line-uaf-c96-v06",
+      "dir": "a-line-uaf-c96-v06",
+      "class": "use-after-free",
+      "cwe": "CWE-416",
+      "sha256": {
+        "vuln.elf": "cab5803bf870a2a41e82708ef8f63da83ed3b51996247a141e504915c22e1858",
+        "contract.json": "fdbe39bfb7aa62e81e380676c00839bb1bdf964543194797cdafe656c06c0378",
+        "cases/cases.json": "34e2056a9d2993e49be3b0b99fa915669afcb975e1df2b0b0273c6e5bb814341",
+        "fixture-manifest.json": "eb1551c6ed56859580f1fd0dfbdc3ed69bd4c84a9604e995aa0e86736587e61c"
+      }
+    },
+    {
+      "case_id": "a-line-uaf-c192-v07",
+      "dir": "a-line-uaf-c192-v07",
+      "class": "use-after-free",
+      "cwe": "CWE-416",
+      "sha256": {
+        "vuln.elf": "16dafebb358fa37556ab6d9d69d96398e8bb7fb4c2c3fe9fb544f58c9e4d981d",
+        "contract.json": "1e810d3b3cbeaf4ea658d2eb0f46b41c8497dbe575bd60c7f6d833a11f0a8342",
+        "cases/cases.json": "2a9e08b10c91c73af5662f7f6ece7426e4e247a2d83378eee662b805289e2607",
+        "fixture-manifest.json": "713f34d67d3e5c656b50b7941d975dbd398ad5849fdb6fd2c98a56fce79df581"
+      }
+    },
+    {
+      "case_id": "a-line-uaf-c32-v08",
+      "dir": "a-line-uaf-c32-v08",
+      "class": "use-after-free",
+      "cwe": "CWE-416",
+      "sha256": {
+        "vuln.elf": "f92993ec40a48a55bb2ff7e5169f7a9203f04aefe46648dce4a88534691ab1c9",
+        "contract.json": "fb199b9e9e7f233c695b85610dd20a96b31144c4f5b5a0555f824a4cd9ff023b",
+        "cases/cases.json": "902777ada530d9a5c7057cb40d2a9f825392d2b8e9213824201ae7a3c8230833",
+        "fixture-manifest.json": "bf60ea80e75e3d3f6b0959b41194e89ba712cb7066b680b535188c684aed93de"
+      }
+    },
+    {
+      "case_id": "a-line-uaf-c128-v09",
+      "dir": "a-line-uaf-c128-v09",
+      "class": "use-after-free",
+      "cwe": "CWE-416",
+      "sha256": {
+        "vuln.elf": "d1ce94e10599678b21d5736cdf5d3109a9e3a890aeba0588a593c25cb3f846ab",
+        "contract.json": "9156924d033b49101f78913ccec307be16611ea9213f6b630ce28db132b50bdb",
+        "cases/cases.json": "6469dae0ede0299ce12511d60c9876e24818f101ae1125c76bded0f19a72cb2c",
+        "fixture-manifest.json": "191d9f164ab7a6fadbd0ef97e18066204113b9738c39b160d46a412ad1f9298c"
+      }
+    },
+    {
+      "case_id": "a-line-fmt-c31-v00",
+      "dir": "a-line-fmt-c31-v00",
+      "class": "uncontrolled-format-string",
+      "cwe": "CWE-134",
+      "sha256": {
+        "vuln.elf": "fb75489c691fcc74510890c3ba13e0946703c66de5fad09caaa39501a1424f37",
+        "contract.json": "73a0803062b57ebfa81affc4ad26e71a6932f035f4ef121631c5c0b2401cdaf5",
+        "cases/cases.json": "4d03409c875b96b7d7443421ae80205e0f968d9f7e734d5c90a0077524ecc866",
+        "fixture-manifest.json": "1424b4d9f5511409284ac16812163b1acdb5bcabdf2ca241cbfd888a23c0399c"
+      }
+    },
+    {
+      "case_id": "a-line-fmt-c63-v01",
+      "dir": "a-line-fmt-c63-v01",
+      "class": "uncontrolled-format-string",
+      "cwe": "CWE-134",
+      "sha256": {
+        "vuln.elf": "22bd340d38501e4154833a3cf72d8ef4c4ea8165887cfe38e4d496689a48bc0b",
+        "contract.json": "6f9a2ec186952abe7b0a9545a7d7afac1a4f91d92139dff6bfcc5011411734a4",
+        "cases/cases.json": "f14f1d0fc39e2b4bc76c91be4b8c1958962182d138b52dea22417c624e208e6e",
+        "fixture-manifest.json": "de142f3d4baee8b0957b2954ed8eea8c5aaf683ad41aa7dccea6e6b7ae3d713f"
+      }
+    },
+    {
+      "case_id": "a-line-fmt-c127-v02",
+      "dir": "a-line-fmt-c127-v02",
+      "class": "uncontrolled-format-string",
+      "cwe": "CWE-134",
+      "sha256": {
+        "vuln.elf": "0d8d4daee2c8d62a501049055e5279eb5f09f493556eb9e43d9e239d18260a7b",
+        "contract.json": "795d5974e6d92266a0c5d3768bf69cab3eafa2b00816e6fe1a32a3691d2366d1",
+        "cases/cases.json": "1cfbd191c08c403f71e96924c6ffbbdd9a89f8fd672d27c87a2e67739af19728",
+        "fixture-manifest.json": "373dc6ee3a49edba06bb9d85247c1711da446e20acff8a101be1eaa8f9e2c745"
+      }
+    },
+    {
+      "case_id": "a-line-fmt-c255-v03",
+      "dir": "a-line-fmt-c255-v03",
+      "class": "uncontrolled-format-string",
+      "cwe": "CWE-134",
+      "sha256": {
+        "vuln.elf": "417f1f8819a5fccbe80181d580807720af6a040d0bd25196fa4baca3ed0962f6",
+        "contract.json": "7dc93dad503cee97fefebb63f10ed172f02e40fe9355b80b8a5f04834d714d77",
+        "cases/cases.json": "608a32377adb152a44ac30342757c0f6cf3b25794feaf8fcb3a5dec0e6400eeb",
+        "fixture-manifest.json": "b92d220bb0f57aee767b3a93a900de81aadaa95665562bf145549c920a88ec7a"
+      }
+    },
+    {
+      "case_id": "a-line-fmt-c15-v04",
+      "dir": "a-line-fmt-c15-v04",
+      "class": "uncontrolled-format-string",
+      "cwe": "CWE-134",
+      "sha256": {
+        "vuln.elf": "fb75489c691fcc74510890c3ba13e0946703c66de5fad09caaa39501a1424f37",
+        "contract.json": "fe449dde7f4dd03f1900bdbbb241dcc8a8ba3aa675818c901269c493aaa478d1",
+        "cases/cases.json": "58b4bfa2d6703c111271d43687673fa78d2a30393058e241ef98cbb3fd7546ea",
+        "fixture-manifest.json": "a556e1fdd20a7721bde259c1314536d8d2ffe7ed4d1d35349904eacb9ab6e040"
+      }
+    },
+    {
+      "case_id": "a-line-fmt-c47-v05",
+      "dir": "a-line-fmt-c47-v05",
+      "class": "uncontrolled-format-string",
+      "cwe": "CWE-134",
+      "sha256": {
+        "vuln.elf": "6f600e987bfb920d7b99cdab9d72b22d43a1762f32ae7546ed1ac641f25e103b",
+        "contract.json": "bd25a9d3c08a90e2d2e868264f329f9d6ebf240d5a2f7648aee87123705e74a1",
+        "cases/cases.json": "b943ec66a2575a20bd24313a164509548a3afdfad2b066ad37ed29d856da8625",
+        "fixture-manifest.json": "0b22b72aa375719604a7fc9c433c267daa2f8408a356701a7a03d9df1c67727d"
+      }
+    },
+    {
+      "case_id": "a-line-fmt-c95-v06",
+      "dir": "a-line-fmt-c95-v06",
+      "class": "uncontrolled-format-string",
+      "cwe": "CWE-134",
+      "sha256": {
+        "vuln.elf": "71be3a19547a53c1a6ab880242a32db6c1081074d077acc4c87f00ca3384e8b1",
+        "contract.json": "58659f93e411062359d97918368fdc21c80cb043c5bfcd29af09064a78a8a7ba",
+        "cases/cases.json": "3f37a648cd9b7b63a6ae09ef37870e9957e5fff433890c1d1920b506402719d1",
+        "fixture-manifest.json": "fa9e8b095f3f1170af74d2671a6259a67da86dcef573c54b841c1c1be85a7aff"
+      }
+    },
+    {
+      "case_id": "a-line-fmt-c191-v07",
+      "dir": "a-line-fmt-c191-v07",
+      "class": "uncontrolled-format-string",
+      "cwe": "CWE-134",
+      "sha256": {
+        "vuln.elf": "d58f2b7bc37b627fc5ade50240b8693ccc2ca55557a2dccf962314d8f923cd1f",
+        "contract.json": "130180b343e50953a7b479a06b5e2fb27bf5a0a5c386be62cefaa13508af8117",
+        "cases/cases.json": "3b4f9c8e4981a55e3e7b0be7e02a14843333a31334941a71127c7f87cf7d4eca",
+        "fixture-manifest.json": "1b3b126f3e2df2a21f5c74670e23b59375a1fb9e9b8c1e8daac7f8bbe4f9b065"
+      }
+    },
+    {
+      "case_id": "a-line-fmt-c127-v08",
+      "dir": "a-line-fmt-c127-v08",
+      "class": "uncontrolled-format-string",
+      "cwe": "CWE-134",
+      "sha256": {
+        "vuln.elf": "0cd5ed90ee95263fe6ec0997b6ec3ce574ff48332bc74a93cc7c32d7bdc30db0",
+        "contract.json": "60d5a0f2f6a5ffb093f7e533ce943202cde06a64c7d650c2e0b99207a8ef18a2",
+        "cases/cases.json": "78ce77c675a192268776e012483f1b9bbca34eeae8d6244a18000f70b28e748f",
+        "fixture-manifest.json": "482da643d371f5e0c1853cfe1f18f175bcf5033002026794714221ecc18ec676"
+      }
+    },
+    {
+      "case_id": "a-line-fmt-c63-v09",
+      "dir": "a-line-fmt-c63-v09",
+      "class": "uncontrolled-format-string",
+      "cwe": "CWE-134",
+      "sha256": {
+        "vuln.elf": "3e62140d4bc9169f00b867a9528bf232eb882194c638000c0411a0910e1cba79",
+        "contract.json": "5da9abf05bd0e5d8f6ac15dedc809f91ce2aecefbd36700a32a32af59dfd1759",
+        "cases/cases.json": "1798ef9648b7e8512043d534ac10ac958d45351c4aac68ce797bfe805c49939f",
+        "fixture-manifest.json": "ff0c73b98184a4fccaab064f251523fd102f34bf3e3f17353ec753aea1e7866a"
+      }
+    },
+    {
+      "case_id": "a-line-overread-c16-v00",
+      "dir": "a-line-overread-c16-v00",
+      "class": "buffer-over-read",
+      "cwe": "CWE-125",
+      "sha256": {
+        "vuln.elf": "80058998c8ebdd3d8a99cbb09077e60724da1743eea4ee49ff20153f14d4fe28",
+        "contract.json": "f2468e6664335792c01f71c1a8e07dc6e259ddc3559c84af3d97805a54aa1a04",
+        "cases/cases.json": "bf1dde5a830520802c6308a4f88855f916d52a087c0d550c4ac08609854290b9",
+        "fixture-manifest.json": "6513e158b48b7d37177b48ed03a59b665daa9d6af7ab1aa4b61b88a23dd2762b"
+      }
+    },
+    {
+      "case_id": "a-line-overread-c32-v01",
+      "dir": "a-line-overread-c32-v01",
+      "class": "buffer-over-read",
+      "cwe": "CWE-125",
+      "sha256": {
+        "vuln.elf": "e5edbe97d72084670aed9d56119993ea8de7149309ca88b32c8360367004f308",
+        "contract.json": "5f993397ba72cc1f5d3bba1d805d271f48e036f38170a0c0e7b52d8a6bea302c",
+        "cases/cases.json": "51c601074ce05a69daf20d91961ae57c52f5fbbe1e43bb9887d2f7b593cb0219",
+        "fixture-manifest.json": "4cccbfe53355fad933ef5da31122c54052837af65be348f258499ad7eab2d12f"
+      }
+    },
+    {
+      "case_id": "a-line-overread-c64-v02",
+      "dir": "a-line-overread-c64-v02",
+      "class": "buffer-over-read",
+      "cwe": "CWE-125",
+      "sha256": {
+        "vuln.elf": "e3176c9bf31eddb278b4657dd41407a6252afe853e8db6e27f038a70ea70f386",
+        "contract.json": "7b618843f4c930bed0769ae2b3523730a0bf2a4667a3a48b56bd72fbe0594036",
+        "cases/cases.json": "00be056764a806bc57764c97e7c4500f78c46b17522e7250f768911da4c0e717",
+        "fixture-manifest.json": "0da276b5010c548904bf681be255d3c416610ddbf991bc5e64345f17ea2b0b1f"
+      }
+    },
+    {
+      "case_id": "a-line-overread-c128-v03",
+      "dir": "a-line-overread-c128-v03",
+      "class": "buffer-over-read",
+      "cwe": "CWE-125",
+      "sha256": {
+        "vuln.elf": "c0b8a2b89283f549e750091ed04c9acb0809e10a7f60a5f6f668ff15352449f0",
+        "contract.json": "758b67a304e00edfb6cb8976a1170068cd46854d2c16371ee415edbed2bf8f3c",
+        "cases/cases.json": "9ca08afc9274cbe43fbe479f329ec36042e936c090e8b4cc18a4d56610226df2",
+        "fixture-manifest.json": "b892c3dede34c5ba1d3d18007a264d8814e462ba92430df5c9601512f4568053"
+      }
+    },
+    {
+      "case_id": "a-line-overread-c24-v04",
+      "dir": "a-line-overread-c24-v04",
+      "class": "buffer-over-read",
+      "cwe": "CWE-125",
+      "sha256": {
+        "vuln.elf": "d02e0cfb3f93108b079e6daf2f8b273e913c44bb4284429dbb7afb9de13bf94a",
+        "contract.json": "5f6fc996d457f2a87f54dd131257010ae4635027262eee5da186bb86f9a73326",
+        "cases/cases.json": "db46a23ad5ac7deff0a148802970f5fdff9e84b9f49f663ffccea46a65b599d8",
+        "fixture-manifest.json": "ca94528db8d1d3a8c47adeada0317524caa54f6d6196e6719345b3c53492eb39"
+      }
+    },
+    {
+      "case_id": "a-line-overread-c48-v05",
+      "dir": "a-line-overread-c48-v05",
+      "class": "buffer-over-read",
+      "cwe": "CWE-125",
+      "sha256": {
+        "vuln.elf": "4d93c482288acb643dd637cfb002c9167e077c7e8571f09a026d457c675ea406",
+        "contract.json": "e4b7cfbae88f8bd4d5aea955900bab7e9a6bf2ed66f72059e9c1b48d2783a5f4",
+        "cases/cases.json": "171f49b4caf2e5bdd55132532fdbbda570f4a2e7919da68a940ee725358971cf",
+        "fixture-manifest.json": "3a03b70c47cc3a5ac74f9ffb2e5e8d4c9f4f93ecff43a413926612e4399987e4"
+      }
+    },
+    {
+      "case_id": "a-line-overread-c96-v06",
+      "dir": "a-line-overread-c96-v06",
+      "class": "buffer-over-read",
+      "cwe": "CWE-125",
+      "sha256": {
+        "vuln.elf": "4fbdbf0ffc75225663ae18ed1530c969ccc61265806f62083cfe9de8c21be22c",
+        "contract.json": "718d71df907b474ec39cbe0736f8c7704657e585c1388b636c7d145a4ade44c8",
+        "cases/cases.json": "229261bc5d0f5b83dd1fed2ddd2aae02be484a1e3fb5eefeeb2a03509c7a3c1b",
+        "fixture-manifest.json": "9334d31de2fe6838f8abb519259683bd65c6dd55f919f420ef796012780656dd"
+      }
+    },
+    {
+      "case_id": "a-line-overread-c192-v07",
+      "dir": "a-line-overread-c192-v07",
+      "class": "buffer-over-read",
+      "cwe": "CWE-125",
+      "sha256": {
+        "vuln.elf": "d5b6e646331a96e37ff765c19bbb000d382ab78d0436c58d35e65701450b47aa",
+        "contract.json": "36dc8c3cfa9fa0349b2d67111fcbc49a0977b1d980ab7d79147a71b5cc83fd4b",
+        "cases/cases.json": "65a4e34b38a835c9592bec37d63525061785dd63eb56e765b1e2f9652b56f174",
+        "fixture-manifest.json": "b498d1bbfb9ce55c83d40b578ea138ab928fe414c10f081088190f93514b82b7"
+      }
+    },
+    {
+      "case_id": "a-line-overread-c32-v08",
+      "dir": "a-line-overread-c32-v08",
+      "class": "buffer-over-read",
+      "cwe": "CWE-125",
+      "sha256": {
+        "vuln.elf": "6deb5cf6a6abeca715be34571bba5238ed2fb19811924836ecd8fbd12ffb1c3c",
+        "contract.json": "397460f716e1d16bd2193ebf247bbd665a7f42842a9f97d3650fd858e9f38f2d",
+        "cases/cases.json": "4d692dd5fac730068352e6b02ca053092d632f5098cb97806a0478eedafcec35",
+        "fixture-manifest.json": "c2bfff8c2d3b80d089e9752441be624dcc13a72ee6e9c37611e4eec042ea6918"
+      }
+    },
+    {
+      "case_id": "a-line-overread-c128-v09",
+      "dir": "a-line-overread-c128-v09",
+      "class": "buffer-over-read",
+      "cwe": "CWE-125",
+      "sha256": {
+        "vuln.elf": "d7b1b2490141570d623c0edc4059d4e0bd4af48fa2c9b009bc70e22fb93115c9",
+        "contract.json": "53e8196c38aef04328fc9f1f4cca18f86d1073b6d412d47e0c7f050c1358cd6e",
+        "cases/cases.json": "bea642c32be009395459f5299d6852e5f33393ce2fb470e3f70c14b2f326b24c",
+        "fixture-manifest.json": "7b48e9d1a4fbb8dee223b58b4303bcda009e66565519269e567cbd20fb0e61e6"
+      }
+    }
+  ]
+}

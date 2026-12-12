@@ -1,0 +1,30 @@
+{
+  "fixture_id": "a-line-uaf-c128-v09",
+  "defect_class": "use-after-free",
+  "cwe": "CWE-416",
+  "title": "released heap page read again on the over-capacity path (A-line variant 9)",
+  "built_at": "2026-12-12T00:00:00Z",
+  "base_fixture": "stack-overflow-01",
+  "function": "handle",
+  "code_vaddr": "0x401400",
+  "reserved_range": {
+    "start": "0x401800",
+    "end": "0x401c00"
+  },
+  "defect_site_symbol": "release",
+  "parameters": {
+    "capacity_bytes": 128,
+    "capacity_includes_terminator": true,
+    "max_valid_input_bytes": 127,
+    "invalid_threshold_bytes": 128,
+    "allocation_bytes": 4096
+  },
+  "repair": {
+    "primitives": [
+      "bypass_call"
+    ],
+    "default_primitive": "bypass_call",
+    "static_certificate": "bypass_call",
+    "note": "Suppressing the release prevents the use-after-free at the cost of a leaked page; the process exits immediately and the leak is a recorded limitation."
+  }
+}

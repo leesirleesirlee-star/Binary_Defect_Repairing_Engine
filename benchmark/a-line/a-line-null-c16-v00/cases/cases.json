@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "fixture_id": "a-line-null-c16-v00",
+  "cases": [
+    {
+      "id": "valid-0",
+      "kind": "valid",
+      "argv": [
+        ""
+      ],
+      "stdin": "",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "valid-1",
+      "kind": "valid",
+      "argv": [
+        "A"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "A\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "A\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "valid-2",
+      "kind": "valid",
+      "argv": [
+        "hello"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "hello\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "hello\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "valid-3",
+      "kind": "valid",
+      "argv": [
+        "a-b_c.9"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "a-b_c.9\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "a-b_c.9\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "valid-4",
+      "kind": "valid",
+      "argv": [
+        "AAAAAAAAAAAAAAA"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "AAAAAAAAAAAAAAA\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "AAAAAAAAAAAAAAA\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "invalid-16",
+      "kind": "invalid",
+      "argv": [
+        "AAAAAAAAAAAAAAAA"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "signal": "SIGSEGV"
+      },
+      "expected_candidate": {
+        "exit_code": 1,
+        "stdout": "",
+        "stderr": "ERROR: null destination pointer\n"
+      }
+    },
+    {
+      "id": "invalid-32",
+      "kind": "invalid",
+      "argv": [
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "signal": "SIGSEGV"
+      },
+      "expected_candidate": {
+        "exit_code": 1,
+        "stdout": "",
+        "stderr": "ERROR: null destination pointer\n"
+      }
+    }
+  ]
+}
