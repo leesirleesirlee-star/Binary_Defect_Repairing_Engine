@@ -395,8 +395,14 @@ ground truth 是同一套 frozen contract+cases。它证明的是"引擎在自�
 LLM token；precision 1.0 是"受控 ground truth 下认证候选与 ground truth 一致"，
 不等于真实世界精度。B-line 与 live 成本出数后，本句随之更新（新报告，不改旧数字）。
 
-## 13. 与 PR #119 指标口径的对照
+## 13. 与 PR #119 指标口径的对照（最终版，0ec2833 对齐后）
 
-见 benchmark/protocol/reconciliation-pr119.md：repair rate / unsupported rate /
-manifest+tag 协议完全一致；unmeasured、precision 命名、cost 表达、compile 诊断
-四处已给出唯一 canonical 映射（不会改变本次已记录的任何数字）。
+队长已在 0ec2833 把两份协议对齐：benchmark/protocol/metrics.md（protocol v1，
+本报告所用）为 A-line 指标权威；M1 的 docs/plan/19-benchmark-metrics.md 降为
+设计说明，其 harness 字段降级为 certification_rate（= verified/(verified+rejected)，
+诊断用）。本报告的 ground-truth precision 保持唯一权威（A-line 专属）。
+
+按最终命名补两个本次已记录的信息（无需重跑）：
+- unmeasured_rate = 0.0（unverified 0 + error 0 + no_verdict 0）；
+- certification_rate = 1.0（60/(60+0)，harness 诊断口径）。
+对照明细见 benchmark/protocol/reconciliation-pr119.md。
