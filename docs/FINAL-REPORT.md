@@ -21,7 +21,11 @@ allocation in null-deref), not in the repair primitives. Fixture revision 2 fixe
 the originals and the re-run now returns `verified_against_stated_criteria` for
 **all four** classes (run `48956827901`). See `docs/plan/07-multi-class.md`,
 `docs/plan/11-forward-roadmap.md` (autonomous repair direction),
-`docs/verification-argument.md`, and `docs/plan/evidence/G5-RECORD.md`.
+`docs/verification-argument.md`, and `docs/plan/evidence/G5-RECORD.md`. The
+multi-agent localisation experiment behind the architecture is documented in
+`docs/plan/12-multiagent-localization.md` (revision 2 adds the rigor/evidence
+pass); its class-by-class scope companion is
+`docs/plan/13-generality-positioning.md`.
 
 **Date:** 2026-12-03
 **Sources:** `docs/plan/evidence/G1-RECORD.md`, `G2-RECORD.md`, `G3-RECORD.md`,
