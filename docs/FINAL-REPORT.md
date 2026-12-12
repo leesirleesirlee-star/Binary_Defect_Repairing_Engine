@@ -76,7 +76,7 @@ first end-to-end instance:
 | Live audit | 3 independent runs, **3/3 schema-valid `FixPlanV3`**, identical prompt hash, gateway model `deepseek-flash` |
 | Model guard | `test {destination}, {destination}; jnz .valid; jmp .reject` (run 1; run 3 identical) |
 | Engine compile | candidate `04115ddd8dfc8f6f…`, fixture unchanged, no host execution |
-| Guest | original oracle `all_cases_match`; candidate **`verified_against_stated_criteria`** (V0–V4 pass, V5 `not_run`) |
+| Guest | original oracle `all_cases_match`; candidate **`verified_against_stated_criteria`** (the §0.3 re-run records V0–V5 all pass) |
 
 Honest caveats: one class and one site; the guest was an aarch64 Ubuntu VM running
 the x86-64 target under `qemu-user` binfmt (native x86-64 rerun recommended); the
@@ -86,7 +86,7 @@ verdict is scoped to the frozen contract/corpus. Record and artifacts:
 
 ## 0.3 Autonomous end-to-end and coverage boundaries (2026-12-12)
 
-Two additions on 2026-12-12:
+Three additions on 2026-12-12:
 
 1. **Autonomous chain (CWE-476).** `scripts/run_auto.py` combines the captured
    guest crash, the #100 localiser, the #101 calling-convention role derivation,
@@ -95,8 +95,15 @@ Two additions on 2026-12-12:
    site `0x401432` from the crash stack, derives `destination=rdi/source=rsi`,
    asks the live model for the guard, compiles the candidate
    `04115ddd8dfc8f6f…`, and the guest returns
-   `verified_against_stated_criteria` (V0–V4 pass, V5 `not_run`). Record:
-   `G5-AUTO-LIVE.md`.
+   `verified_against_stated_criteria` with **V0–V5 all pass** (V0 also binds the
+   frozen corpus bytes; V5 re-applies the plan byte-for-byte). Records:
+   `G5-AUTO-LIVE.md`, `auto-live-v5-2026-12-12/`, `auto-template-v5-2026-12-12/`.
+   The same chain ran live on the second class CWE-125 over-read: the model's
+   guard compiled to `a5ecfd66…` and the guest returned
+   `verified_against_stated_criteria` with V0–V5 pass
+   (`G5-LIVE-OVER-READ.md`, `live-over-read-2026-12-12/`). The four
+   differentiator claims and their evidence/caveats are mapped in
+   `docs/plan/15-differentiators-evidence.md`.
 2. **Crash localisation (#100)** maps guest stack return addresses to the
    `E8 rel32` call site and resolves the PLT target: exact on 4 fixtures
    (`null-deref`, `heap-overflow`, `format-string`, `over-read`), and the

@@ -364,6 +364,11 @@ def _build_parser() -> argparse.ArgumentParser:
         "multi-class verifier",
     )
     parser.add_argument(
+        "--reapply-candidate",
+        type=Path,
+        help="optional re-applied candidate ELF for the V5 reproducibility check",
+    )
+    parser.add_argument(
         "--now",
         help="fixed ISO-8601 produced_at timestamp for reproducible verdict hashes",
     )
@@ -381,6 +386,7 @@ def _verify_multiclass(
     contract: dict[str, Any],
     contract_raw: bytes,
     cases: dict[str, Any],
+    cases_raw: bytes,
     observations: dict[str, Any] | None,
 ) -> dict[str, Any]:
     """Load the v2 documents and dispatch to the multi-class verifier."""
@@ -391,17 +397,24 @@ def _verify_multiclass(
     manifest, _ = _read_json(args.manifest, "manifest")
     original_bytes = _read_bytes(args.original_elf, "original ELF")
     candidate_bytes = _read_bytes(args.candidate_elf, "candidate ELF")
+    reapply_bytes = (
+        _read_bytes(args.reapply_candidate, "reapply candidate")
+        if args.reapply_candidate is not None
+        else None
+    )
     from pipeline.verify import multiclass as multiclass_verifier
 
     return multiclass_verifier.verify_candidate(
         contract=contract,
         cases=cases,
+        cases_bytes=cases_raw,
         observations=observations,
         manifest=manifest,
         fixture_manifest=fixture_manifest,
         original_bytes=original_bytes,
         candidate_bytes=candidate_bytes,
         contract_sha256=sha256_hex(contract_raw),
+        reapply_bytes=reapply_bytes,
         now=args.now,
     )
 
@@ -439,7 +452,7 @@ def main(argv: list[str] | None = None) -> int:
             raise _CliError("--role candidate requires " + ", ".join(missing))
         if multiclass:
             verdict = _verify_multiclass(
-                args, contract, contract_raw, cases, observations
+                args, contract, contract_raw, cases, cases_raw, observations
             )
         else:
             manifest, _ = _read_json(args.manifest, "manifest")

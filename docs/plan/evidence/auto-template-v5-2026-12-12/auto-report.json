@@ -1,0 +1,49 @@
+{
+  "fixture_id": "null-deref-01",
+  "planner": "template",
+  "verify": "guest",
+  "crash": {
+    "signal": "SIGSEGV",
+    "crash_pc": "0x2aaaab47d90f",
+    "stack_base": "0x2aaaab2ab9c8"
+  },
+  "localisation": {
+    "primary_call_site": "0x401432",
+    "primary_target_symbol": "strcpy@plt",
+    "localized": true,
+    "reason": null
+  },
+  "roles": {
+    "destination": "rdi",
+    "source": "rsi"
+  },
+  "model": {
+    "provider": "human-authored-template",
+    "name": "run-auto-template-v1"
+  },
+  "plan_sha256": "9d2e380092a2ddadffd75cb16fb27c83d2a893823f564f89ce94d3e60589b73a",
+  "candidate_sha256": "04115ddd8dfc8f6fbfdd13623c395d08a0263dfc6b7a70209f2726b234a65b83",
+  "fixture_unchanged": true,
+  "reapply_sha256": "04115ddd8dfc8f6fbfdd13623c395d08a0263dfc6b7a70209f2726b234a65b83",
+  "reapply_matches_candidate": true,
+  "static_criteria": {
+    "V0-identity": "pass",
+    "V1-structure": "pass",
+    "V2-valid-behaviour": "not_run",
+    "V3-invalid-response": "not_run",
+    "V4-static-certificate": "pass",
+    "V5-reapply": "pass"
+  },
+  "static_verdict": "unverified",
+  "guest_criteria": {
+    "V0-identity": "pass",
+    "V1-structure": "pass",
+    "V2-valid-behaviour": "pass",
+    "V3-invalid-response": "pass",
+    "V4-static-certificate": "pass",
+    "V5-reapply": "pass"
+  },
+  "guest_verdict": "verified_against_stated_criteria",
+  "guest_verdict_sha256": "31d546239295980f68d5e22f4c4da3dc4692ec66163d80c8d1d491cd7fd52e32",
+  "status": "ok"
+}

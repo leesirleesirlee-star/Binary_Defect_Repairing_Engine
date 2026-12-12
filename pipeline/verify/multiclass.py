@@ -125,6 +125,10 @@ class MulticlassInputs:
     observations: dict[str, Any] | None = None
     reapply_bytes: bytes | None = None
     reapply_sha256: str | None = None
+    #: Raw bytes of cases/cases.json when the caller has them; V0 then binds the
+    #: corpus to the fixture manifest's recorded cases sha256.  None keeps the
+    #: older call shape (the check is reported as unknown, never as a pass).
+    cases_bytes: bytes | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -200,7 +204,13 @@ _REQUIRED_FIELDS = (
     "original_bytes",
     "candidate_bytes",
 )
-_OPTIONAL_FIELDS = ("contract_sha256", "observations", "reapply_bytes", "reapply_sha256")
+_OPTIONAL_FIELDS = (
+    "contract_sha256",
+    "observations",
+    "reapply_bytes",
+    "reapply_sha256",
+    "cases_bytes",
+)
 
 
 def _inputs_from_fields(fields: dict[str, Any]) -> MulticlassInputs:
@@ -229,6 +239,9 @@ def _inputs_from_fields(fields: dict[str, Any]) -> MulticlassInputs:
     reapply_sha256 = fields.get("reapply_sha256")
     if reapply_sha256 is not None and not isinstance(reapply_sha256, str):
         raise TypeError("reapply_sha256 must be a hex string or None")
+    cases_bytes = fields.get("cases_bytes")
+    if cases_bytes is not None and not isinstance(cases_bytes, (bytes, bytearray)):
+        raise TypeError("cases_bytes must be bytes or None")
     return MulticlassInputs(
         contract=fields["contract"],
         cases=fields["cases"],
@@ -240,6 +253,7 @@ def _inputs_from_fields(fields: dict[str, Any]) -> MulticlassInputs:
         observations=observations,
         reapply_bytes=None if reapply_bytes is None else bytes(reapply_bytes),
         reapply_sha256=reapply_sha256,
+        cases_bytes=None if cases_bytes is None else bytes(cases_bytes),
     )
 
 
@@ -532,6 +546,10 @@ def _check_identity(
     preview_sha = preview.get("candidate_sha256_if_applied")
     corpus = {case["id"]: case for case in inputs.cases["cases"]}
 
+    expected_cases_sha = None
+    cases_record = inputs.fixture_manifest.get("cases")
+    if isinstance(cases_record, dict):
+        expected_cases_sha = cases_record.get("sha256")
     checks: dict[str, bool | None] = {
         "original_matches_contract": original_sha == inputs.contract["binary_sha256"],
         "original_matches_fixture_manifest": (
@@ -609,9 +627,18 @@ def _check_identity(
             uncovered = [offset for offset in changed if offset not in allowed]
             checks["changed_bytes_covered_by_edits"] = same_size and not uncovered
 
+    if inputs.cases_bytes is not None:
+        # Bind the corpus too when the caller supplied the raw cases bytes; a
+        # caller that only passes the parsed document keeps the older shape and
+        # V0 does not pretend the corpus was checked.
+        checks["cases_matches_fixture_manifest"] = (
+            isinstance(expected_cases_sha, str)
+            and sha256_hex(inputs.cases_bytes) == expected_cases_sha
+        )
     status = _combine(checks)
     bound = bool(
-        checks["original_matches_contract"]
+        checks.get("cases_matches_fixture_manifest", True) is not False
+        and checks["original_matches_contract"]
         and checks["original_matches_fixture_manifest"]
         and checks["contract_matches_fixture_manifest"]
         and checks["original_matches_manifest"]
@@ -634,6 +661,10 @@ def _check_identity(
         "observations_binary_sha256": (
             inputs.observations["binary"]["sha256"] if observations_present else None
         ),
+        "cases_sha256": (
+            None if inputs.cases_bytes is None else sha256_hex(inputs.cases_bytes)
+        ),
+        "fixture_cases_sha256": expected_cases_sha,
         "changed_byte_count": changed_count,
         "uncovered_offsets": [f"0x{offset:x}" for offset in uncovered[:32]],
         "uncovered_offset_count": len(uncovered),

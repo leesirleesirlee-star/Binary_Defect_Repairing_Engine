@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "plan_id": "auto-template-null-deref-01",
+  "fixture_id": "null-deref-01",
+  "defect_class": "null-pointer-dereference",
+  "cwe": "CWE-476",
+  "contract_sha256": "7acbfebab1c3da8e79f071f7e34dbd33e1a3c20a93b66e6c802985e1339f4948",
+  "model": {
+    "provider": "human-authored-template",
+    "name": "run-auto-template-v1",
+    "prompt_sha256": "31846a6f75814c0568e00fb1d3bf30b881443be63fb3d5b9caabebc6aac4332a"
+  },
+  "diagnosis": {
+    "function": "handle",
+    "address": "0x401432",
+    "instruction": "call strcpy@plt",
+    "cwe": "CWE-476",
+    "confidence": 0.95,
+    "evidence": [
+      "the localiser mapped the guest crash to the call site (issue #100)",
+      "the role binding came from the calling convention (issue #101)"
+    ]
+  },
+  "root_cause": "the argument/buffer reaches the call site without the frozen guard invariant",
+  "action": "site_guard",
+  "guard": {
+    "language": "asm",
+    "source": "test {destination}, {destination}\njnz .valid\njmp .reject",
+    "estimated_size_bytes": 64
+  },
+  "roles_used": [
+    "destination"
+  ],
+  "accept": "tail_jump_site_target",
+  "reject": {
+    "message_criterion": "invalid_stderr",
+    "exit_code": 1
+  },
+  "valid_path": "the guard accepts and tail-jumps to the original call target",
+  "invalid_path": "the guard writes the contract message to fd 2 and exits 1",
+  "stated_criteria_coverage": [
+    {
+      "criterion": "invalid_response",
+      "how": "the compiled guard writes the frozen message and exits 1"
+    },
+    {
+      "criterion": "valid_behavior",
+      "how": "the valid path tail-jumps to the original callee"
+    }
+  ],
+  "assumptions": [
+    "the fixture contract/corpus is frozen and not edited by this demo"
+  ],
+  "uncertainties": [
+    "the guard is a human template in this mode; run --planner live for a model-authored guard"
+  ],
+  "verification_proposal": [
+    "run original and candidate on the frozen corpus in the guest"
+  ]
+}

@@ -203,7 +203,8 @@ def _build_template_plan(fixture_id: str, contract: dict, contract_sha: str,
 
 
 def _static_verdict(fixture_dir: Path, contract: dict, contract_sha: str,
-                    manifest: dict, out_artifacts: Path) -> dict:
+                    manifest: dict, out_artifacts: Path,
+                    reapply_bytes: bytes | None = None) -> dict:
     cases = json.loads((fixture_dir / "cases" / "cases.json").read_text(encoding="utf-8"))
     kwargs = {
         "contract": contract,
@@ -213,13 +214,15 @@ def _static_verdict(fixture_dir: Path, contract: dict, contract_sha: str,
         "original_bytes": (fixture_dir / "vuln.elf").read_bytes(),
         "candidate_bytes": (out_artifacts / "candidate.elf").read_bytes(),
         "contract_sha256": contract_sha,
+        "cases_bytes": (fixture_dir / "cases" / "cases.json").read_bytes(),
         "observations": None,
+        "reapply_bytes": reapply_bytes,
     }
     return verify_candidate(kwargs, now="2026-12-12T12:30:00Z")
 
 
 def _lima_guest_verify(fixture_dir: Path, out_artifacts: Path, work: Path,
-                       vm: str) -> dict:
+                       vm: str, reapply_candidate: Path | None = None) -> dict:
     """Run original + candidate in the disposable Lima guest and verify."""
     if shutil.which("limactl") is None:
         raise RuntimeError("limactl not found; --verify guest needs the Lima VM")
@@ -254,6 +257,11 @@ def _lima_guest_verify(fixture_dir: Path, out_artifacts: Path, work: Path,
         "--candidate-elf", str(out_artifacts / "candidate.elf"),
         "--now", "2026-12-12T12:30:00Z",
         "--out", str(verdict_path),
+        *(
+            ["--reapply-candidate", str(reapply_candidate)]
+            if reapply_candidate is not None
+            else []
+        ),
     ], check=False, cwd=ROOT)
     return json.loads(verdict_path.read_text(encoding="utf-8"))
 
@@ -360,11 +368,26 @@ def run(args: argparse.Namespace) -> dict:
         return summary
     summary["candidate_sha256"] = result.get("candidate_sha256")
     summary["fixture_unchanged"] = result.get("fixture_unchanged")
-    static = _static_verdict(fixture_dir, contract, contract_sha, manifest, artifacts)
+    # V5: re-applying the same plan must reproduce the candidate byte-for-byte.
+    reapply_artifacts = out_root / "artifacts-reapply"
+    if reapply_artifacts.exists():
+        shutil.rmtree(reapply_artifacts)
+    apply_guard_plan(fixture_dir, plan_path, finding_path, reapply_artifacts)
+    reapply_bytes = (reapply_artifacts / "candidate.elf").read_bytes()
+    summary["reapply_sha256"] = result.get("candidate_sha256") and _sha256_bytes(reapply_bytes)
+    summary["reapply_matches_candidate"] = (
+        summary["reapply_sha256"] == summary["candidate_sha256"]
+    )
+    static = _static_verdict(
+        fixture_dir, contract, contract_sha, manifest, artifacts, reapply_bytes
+    )
     summary["static_criteria"] = {row["id"]: row["status"] for row in static["criteria"]}
     summary["static_verdict"] = static["verdict"]
     if args.verify == "guest":
-        guest = _lima_guest_verify(fixture_dir, artifacts, out_root, args.lima_vm)
+        guest = _lima_guest_verify(
+            fixture_dir, artifacts, out_root, args.lima_vm,
+            reapply_artifacts / "candidate.elf",
+        )
         summary["guest_criteria"] = {row["id"]: row["status"] for row in guest["criteria"]}
         summary["guest_verdict"] = guest["verdict"]
         summary["guest_verdict_sha256"] = _sha256_bytes(

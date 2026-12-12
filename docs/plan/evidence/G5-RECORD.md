@@ -130,6 +130,13 @@ Three further additions, all recorded separately:
    `verified_against_stated_criteria` (V0–V4 pass, V5 `not_run`). Record:
    `G5-OVER-READ.md`.
 
+4. **Second live class + full V0–V5 (2026-12-12 evening).** The live
+   model-authored route also ran on `over-read-01` (candidate `a5ecfd66…`,
+   guest `verified_against_stated_criteria`, V0–V5 pass; `G5-LIVE-OVER-READ.md`).
+   The autonomous demo was re-run with corpus hash binding in V0 and a reapply
+   artifact in V5: template and live runs both report V0–V5 pass
+   (`auto-template-v5-2026-12-12/`, `auto-live-v5-2026-12-12/`).
+
 **Coverage boundary (honest):** the engine repairs call-site memory-safety classes
 (CWE-121/122/125/787/416/476/134 with dynamic evidence). CWE-415 is
 primitive-ready but needs a `free@plt` base for a crashing fixture; CWE-190 and

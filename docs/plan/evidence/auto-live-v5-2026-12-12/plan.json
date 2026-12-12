@@ -1,0 +1,77 @@
+{
+  "schema_version": 3,
+  "plan_id": "plan-224d2739eca4",
+  "fixture_id": "null-deref-01",
+  "defect_class": "null-pointer-dereference",
+  "cwe": "CWE-476",
+  "contract_sha256": "7acbfebab1c3da8e79f071f7e34dbd33e1a3c20a93b66e6c802985e1339f4948",
+  "model": {
+    "provider": "deepseek",
+    "name": "deepseek-chat",
+    "prompt_sha256": "81dd240d75f8e7d392bf02cd890710a737380faf5533ffc91c9f2a624ebcf25e"
+  },
+  "diagnosis": {
+    "function": "handle",
+    "address": "0x401432",
+    "instruction": "call strcpy@plt",
+    "cwe": "CWE-476",
+    "confidence": 0.95,
+    "evidence": [
+      "the guest crash backtrace contains the return address of the call at 0x401432",
+      "the call target resolves to strcpy@plt",
+      "the role binding is derived from the SysV AMD64 calling convention"
+    ]
+  },
+  "root_cause": "In handle, the destination passed to strcpy at 0x401432 is selected by the length scan: when the source string has no NUL within the first 32 bytes (ecx reaches 0x20), the code at 0x401421 does xor edx,edx and jumps to 0x40142c, so rdi (destination) becomes NULL and strcpy dereferences it. The guard rejects a NULL destination before the copy is performed.",
+  "action": "site_guard",
+  "roles_used": [
+    "destination"
+  ],
+  "accept": "tail_jump_site_target",
+  "reject": {
+    "message_criterion": "write exactly the bytes of invalid_stderr (\"ERROR: null destination pointer\\n\") to fd 2, write nothing to stdout, exit 1, do not crash",
+    "exit_code": 1
+  },
+  "valid_path": "write the input followed by a single LF to stdout; exit 0",
+  "invalid_path": "write exactly the bytes of invalid_stderr to fd 2; exit 1; write nothing to stdout; do not crash",
+  "guard": {
+    "language": "asm",
+    "source": "test {destination}, {destination}\njnz .valid\njmp .reject",
+    "estimated_size_bytes": 12
+  },
+  "stated_criteria_coverage": [
+    {
+      "criterion": "forbidden_behavior: pass a NULL destination to the copy, or dereference NULL",
+      "how": "the guard tests {destination} for NULL and jumps to .reject when it is zero, so the tail-jump to strcpy is only taken with a non-NULL destination"
+    },
+    {
+      "criterion": "invalid_response: write exactly the bytes of invalid_stderr to fd 2; exit 1; write nothing to stdout; do not crash",
+      "how": "reject is engine-owned: it writes the contract error message to fd 2 and exits 1 without executing the copy"
+    },
+    {
+      "criterion": "valid_behavior: write the input followed by a single LF to stdout; exit 0",
+      "how": "on a non-NULL destination the guard accepts via .valid, which tail-jumps to the original strcpy call target, leaving the valid-path output unchanged"
+    },
+    {
+      "criterion": "valid_domain: printable ASCII, length 0..31, no NUL",
+      "how": "for inputs of length 0..31 the length scan terminates before 32 and sets a non-NULL stack destination, so the guard accepts and the original behavior is preserved"
+    }
+  ],
+  "assumptions": [
+    "the finding's role binding is correct: {destination} is the first argument (rdi) and {source} is the second argument (rsi) at the strcpy call site 0x401432",
+    "the engine substitutes {destination} with the register holding the first argument at the site",
+    "the engine-owned reject path writes invalid_stderr to fd 2 and exits 1 as the contract states",
+    "the engine-owned accept path performs the single 5-byte relative redirect to the original call target"
+  ],
+  "uncertainties": [
+    "the exact bytes and placement of the engine-owned reject stub are not visible in this view",
+    "the contract_sha256 and model prompt_sha256 values are placeholders because they were not supplied in the input",
+    "the proof-of-concept record shows status not_run, so no runtime confirmation of the crash or the repair is available"
+  ],
+  "verification_proposal": [
+    "compile the guard and confirm it fits within the 256-byte added-code budget and the single 5-byte redirect at 0x401432",
+    "confirm the guard contains no call, ret, syscall, push, pop, memory store or non-local jump",
+    "exercise a 32-byte or longer input and confirm the reject path writes invalid_stderr to fd 2, writes nothing to stdout, and exits 1",
+    "exercise inputs of length 0..31 and confirm the valid path writes the input plus LF to stdout and exits 0"
+  ]
+}

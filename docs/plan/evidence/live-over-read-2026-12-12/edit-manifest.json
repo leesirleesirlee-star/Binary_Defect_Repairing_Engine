@@ -1,0 +1,111 @@
+{
+  "cave": {
+    "code_size": 91,
+    "data_size": 51,
+    "data_vaddr": "0x401c5b",
+    "file_offset": "0x1c00",
+    "fill": "00",
+    "reserved_end": "0x402000",
+    "segment_flags": "R-X",
+    "segment_index": 3,
+    "total_size": 142,
+    "vaddr": "0x401c00"
+  },
+  "contract": {
+    "sha256": "b989e67c20571f8faf5e4a50b3a710a7eb4fd0cc5380f10595a7eb027ce96d3c"
+  },
+  "created_at": "2026-12-12T10:52:32Z",
+  "defect_class": "buffer-over-read",
+  "dry_run": false,
+  "edits": [
+    {
+      "file_offset": "0x145e",
+      "name": "patch_site",
+      "original_bytes": "e80dfcffff",
+      "patch_bytes": "e89d070000",
+      "purpose": "dsl_site_guard: redirect the defect call to the guard at 0x401c00",
+      "size": 5,
+      "vaddr": "0x40145e"
+    },
+    {
+      "file_offset": "0x1c00",
+      "name": "stub_code",
+      "original_bytes": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "patch_bytes": "31c0807c0700000f8449000000ffc083f8200f82eaffffffe900000000bf02000000488d3532000000ba33000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be915f4ffff4552524f523a20696e707574206973206e6f74204e554c2d7465726d696e617465642077697468696e2063617061636974790a",
+      "purpose": "write the model-authored guard into the reserved range",
+      "size": 142,
+      "vaddr": "0x401c00"
+    }
+  ],
+  "fixture_id": "over-read-01",
+  "guard": {
+    "roles": {
+      "destination": "rdi"
+    },
+    "source": "xor eax, eax\n.scan:\n  cmp byte ptr [{destination}+rax], 0\n  je .valid\n  inc eax\n  cmp eax, 32\n  jb .scan\njmp .reject\n"
+  },
+  "invariants": {
+    "entry_unchanged": true,
+    "no_new_segment": true,
+    "no_wx": true,
+    "reserved_range_respected": true,
+    "rx_unchanged_outside_edits": true
+  },
+  "limits": {
+    "code_bytes": 91,
+    "data_bytes": 51
+  },
+  "manifest_sha256": "8ec7f1aec482673ff0ee9a673f997b95ed1d4797242389facf5e861c528655e9",
+  "original": {
+    "class": "ELF64",
+    "entry": "0x401090",
+    "machine": "EM_X86_64",
+    "path": "/private/tmp/pr90/fixtures/over-read-01/vuln.elf",
+    "sha256": "5e1429b2fbb894e458802a929a78857006ffc35cb3c1891149d35bb72e5edf1a",
+    "size": 16016,
+    "type": "ET_EXEC"
+  },
+  "patch_site": {
+    "file_offset": "0x145e",
+    "original_bytes": "e80dfcffff",
+    "patch_bytes": "e89d070000",
+    "purpose": "dsl_site_guard: redirect the defect call to the stub",
+    "segment_flags": "R-X",
+    "segment_index": 3,
+    "size": 5,
+    "target": "puts@plt",
+    "target_vaddr": "0x401070",
+    "vaddr": "0x40145e"
+  },
+  "plan_id": "plan-79aea050a715",
+  "preview": {
+    "candidate_sha256_if_applied": "a5ecfd66d9eb5eda5b24ce84c3dfff909a4fd07d9784caf93e0958c40b75118c",
+    "candidate_written": true
+  },
+  "primitive": "dsl_site_guard",
+  "reversibility": {
+    "reapply_matches": true
+  },
+  "schema_version": 2,
+  "stub": {
+    "blob": "31c0807c0700000f8449000000ffc083f8200f82eaffffffe900000000bf02000000488d3532000000ba33000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be915f4ffff4552524f523a20696e707574206973206e6f74204e554c2d7465726d696e617465642077697468696e2063617061636974790a",
+    "blob_sha256": "812b5815ea09be6bd465af2629800c5481033da70294e3fc610fd06b28f086ff",
+    "code_size": 91,
+    "data_size": 51,
+    "data_vaddr": "0x401c5b",
+    "entry_vaddr": "0x401c00",
+    "labels": {
+      ".exit": "0x401c48",
+      ".reject": "0x401c1d",
+      ".scan": "0x401c02",
+      ".valid": "0x401c56",
+      ".write_loop": "0x401c2e",
+      "message": "0x401c5b"
+    }
+  },
+  "verdict": null,
+  "verdict_note": "M5 does not write or infer verdicts; M3 owns verification.",
+  "warnings": [
+    "Candidate not executed on this host: dynamic evidence is not_run and the verdict stays null."
+  ]
+}

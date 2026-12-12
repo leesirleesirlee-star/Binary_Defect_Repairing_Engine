@@ -85,3 +85,13 @@ Artifacts: `docs/plan/evidence/over-read-2026-12-12/` (`candidate.elf`,
   the DSL route is in `G5-LIVE-AI.md` (CWE-476). A live-AI over-read run is a
   follow-up, not a claim in this record.
 - CWE-415/190/908 are not covered here; see `docs/plan/14-coverage-matrix.md`.
+
+## 5. Live model-authored variant (2026-12-12)
+
+A second run replaced the human template with a **live** DeepSeek-compatible model
+call (`deepseek-flash`): the model authored its own guard for the same site, the
+engine compiled it to candidate `a5ecfd66d9eb5eda…` (different from this record's
+template candidate `fe8ca73a…`), and the guest returned
+`verified_against_stated_criteria` with V0–V5 pass. Record and artifacts:
+`G5-LIVE-OVER-READ.md`, `live-over-read-2026-12-12/`. That is the second class
+with a live model-authored, guest-verified guard.

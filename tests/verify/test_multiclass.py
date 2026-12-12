@@ -490,6 +490,27 @@ def test_verdict_sha256_is_reproducible_and_excludes_produced_at() -> None:
 
 
 # ---------------------------------------------------------------------------
+# V0 - corpus hash binding (optional raw cases bytes)
+# ---------------------------------------------------------------------------
+def test_cases_bytes_bind_the_corpus_to_the_fixture_manifest() -> None:
+    kwargs = _assemble("null-deref-01")
+    cases_bytes = (FIXTURES / "null-deref-01" / "cases" / "cases.json").read_bytes()
+    kwargs["cases_bytes"] = cases_bytes
+    verdict = _verify(kwargs)
+    assert _status(verdict, "V0-identity") == PASS
+    evidence = next(row for row in verdict["criteria"] if row["id"] == "V0-identity")
+    assert evidence["evidence_sha256"] is not None
+
+
+def test_tampered_cases_bytes_fail_v0() -> None:
+    kwargs = _assemble("null-deref-01")
+    kwargs["cases_bytes"] = b'{"tampered": true}'
+    verdict = _verify(kwargs)
+    assert _status(verdict, "V0-identity") == FAIL
+    assert verdict["verdict"] == "rejected"
+
+
+# ---------------------------------------------------------------------------
 # V5 - optional reapply comparison
 # ---------------------------------------------------------------------------
 def test_matching_reapply_is_v5_pass_but_not_required() -> None:

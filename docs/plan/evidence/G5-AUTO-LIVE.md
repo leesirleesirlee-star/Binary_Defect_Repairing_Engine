@@ -60,3 +60,24 @@ Artifacts: `docs/plan/evidence/auto-live-2026-12-12/` (`auto-report.json`,
   is untrusted display data until the verifier/guest decide.
 - The single live call in this demo is one sample; the three-run live audit
   evidence is in `G5-LIVE-AI.md`.
+## 4. V0–V5 and corpus binding (re-run on 2026-12-12, later)
+
+The verifier was extended during the acceptance hardening so the autonomous demo
+can produce the full required criterion set: V0 now also binds the frozen corpus
+(when the caller supplies the raw `cases/cases.json` bytes), and run_auto
+re-applies the same plan to give V5 its reapply artifact.
+
+Re-runs (all with the Lima guest):
+
+| run | planner | V0 | V1 | V2 | V3 | V4 | V5 | verdict |
+|---|---|---|---|---|---|---|---|---|
+| template | human template | pass | pass | pass | pass | pass | **pass** | `verified_against_stated_criteria` |
+| live | `deepseek-flash` | pass | pass | pass | pass | pass | **pass** | `verified_against_stated_criteria` |
+
+- Template artifacts: `docs/plan/evidence/auto-template-v5-2026-12-12/`
+- Live artifacts: `docs/plan/evidence/auto-live-v5-2026-12-12/`
+- Live run: candidate `04115ddd8dfc8f6f…`, reapply sha equal, guest verdict SHA-256
+  `31d546239295980f…`, V2/V3/V5 all pass.
+- The CI `guest-evidence` workflow still reports V5 `not_run` for its template
+  fixtures (V5 is optional and the workflow does not supply a reapply artifact);
+  that is stated next to the claim, never folded into it.
