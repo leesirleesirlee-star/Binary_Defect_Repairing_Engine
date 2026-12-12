@@ -13,7 +13,7 @@ autonomous chain (captured crash → localised call site → derived roles → l
 model-authored guard → candidate → guest verdict) now runs as one command for
 `null-deref-01`; see section 0.3 and `docs/plan/evidence/G5-AUTO-LIVE.md`.
 Coverage boundaries (which CWE families this engine can and cannot honestly
-repair) are in `docs/plan/12-coverage-matrix.md`. The first dynamic run (2026-12-11) produced two
+repair) are in `docs/plan/13-coverage-matrix.md`. The first dynamic run (2026-12-11) produced two
 `verified_against_stated_criteria` (CWE-122, CWE-134) and two `rejected` on V2
 (CWE-476, CWE-416, issue #104). Triage proved the cause was in the two fixture
 originals (an unconditional `[arg+31]` read; plus a missing stack-buffer
@@ -112,7 +112,7 @@ CWE-190 and CWE-908 are not repairable with the current call-site primitives; th
 application-layer CWE Top-25 categories (injection, access control, session,
 path/input, sensitive data, SSRF, resource management) are outside a binary
 micro-patch engine and are not claimed. Details:
-`docs/plan/12-coverage-matrix.md`.
+`docs/plan/13-coverage-matrix.md`.
 
 ## 1. What this project is
 
@@ -293,7 +293,7 @@ depends on the frozen inputs and the verifier, not on one machine.
   crashing fixture yet (the frozen base lacks `free@plt`); CWE-190/908 are not
   repairable with call-site primitives; application-layer CWE Top-25 categories
   are outside a binary micro-patch engine. See
-  `docs/plan/12-coverage-matrix.md` — no unsupported class is claimed as fixed.
+  `docs/plan/13-coverage-matrix.md` — no unsupported class is claimed as fixed.
 - **Strict guest isolation is only partly satisfied.** The original runs used a
   fresh-boot WSL2 VM and a fresh VM. A 2026-12-03 replay executed the candidate
   with no network (network namespace, only `lo` down, outbound probe
@@ -340,7 +340,7 @@ fixture revision 2 fixed the two originals that the first dynamic run exposed
 chain also ran autonomously for CWE-476: captured crash → localised call site →
 derived roles → live model-authored guard → candidate → guest verdict
 (`G5-AUTO-LIVE.md`). What the engine does **not** claim is equally explicit:
-`docs/plan/12-coverage-matrix.md` lists the classes it cannot repair and why.
+`docs/plan/13-coverage-matrix.md` lists the classes it cannot repair and why.
 
 The value of the effort is not the few repaired binaries. It is the **evidence
 discipline**: freeze the oracle before the model, separate proposal from approval

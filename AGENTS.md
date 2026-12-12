@@ -23,7 +23,7 @@
   localiser (#100), calling-convention roles (#101) and live `FixPlanV3`
   authoring (#103) run end-to-end for `null-deref-01` (`G5-AUTO-LIVE.md`); a
   sixth fixture covers CWE-125 (`G5-OVER-READ.md`). The honest class boundary is
-  `docs/plan/12-coverage-matrix.md`; never claim a class outside it.
+  `docs/plan/13-coverage-matrix.md`; never claim a class outside it.
 
 ## Language
 
