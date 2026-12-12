@@ -372,3 +372,31 @@ observations (documentation only; no metric was changed):
 | `benchmark/report/a-line/summary.md` | `2309b5881a6af5a71d069733f4041a711e30b532d0a18819df20a1b6766bd3f1` |
 
 `benchmark/report/SHA256SUMS` lists the report files including this document.
+
+
+---
+
+## 12. 对外口径（队长校准版，2026-12-12）
+
+**A-line 60/60 是校准数（calibration），不是战报（battle report）。** 原因已写在
+benchmark/protocol/metrics.md 与 README：语料是 self-built controlled corpus，
+候选来自确定性离线模板（provider_calls = 0, tokens = 0）；precision/repair 的
+ground truth 是同一套 frozen contract+cases。它证明的是"引擎在自己生成的 60 例上
+没有翻车 + 协议与成本基线可复跑"，**不构成通用性证据**。
+
+对外只说这一句：
+
+> A 线校准：受控 60 例全通过（60/60 verified）、协议冻结、成本基线 3.5 秒/例
+> （离线模板，tokens=0）；通用性数字待 B 线产出（Juliet 30 例已编译就绪 + 真实
+> CVE 候选池 14 个直接 ELF 目标）；live-AI 成本尚未在 B 线测量（历史 G5-LIVE-AI
+> 首跑约 9.5k tokens/例，不可混入 A-line 成本）。
+
+三个数字的边界：repair_rate 1.0 是该受控语料的设计上限；cost_per_case 3.486 不含
+LLM token；precision 1.0 是"受控 ground truth 下认证候选与 ground truth 一致"，
+不等于真实世界精度。B-line 与 live 成本出数后，本句随之更新（新报告，不改旧数字）。
+
+## 13. 与 PR #119 指标口径的对照
+
+见 benchmark/protocol/reconciliation-pr119.md：repair rate / unsupported rate /
+manifest+tag 协议完全一致；unmeasured、precision 命名、cost 表达、compile 诊断
+四处已给出唯一 canonical 映射（不会改变本次已记录的任何数字）。
