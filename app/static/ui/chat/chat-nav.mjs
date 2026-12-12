@@ -1,7 +1,7 @@
 import {el} from '../shared/dom.mjs?v=20261120au';
-import {icon} from '../shared/icons.mjs?v=20261203a-mc1';
-import {settingsCopy} from '../shared/settings-copy.mjs?v=20261124b';
-import {control, displayTitle} from './chat-view.mjs?v=20261203a-mc1';
+import {icon} from '../shared/icons.mjs?v=20261213a-mc3';
+import {settingsCopy} from '../shared/settings-copy.mjs?v=20261213a-mc3';
+import {control, displayTitle} from './chat-view.mjs?v=20261213a-mc3';
 
 function settingsLabel(key) {
   let stored = null;

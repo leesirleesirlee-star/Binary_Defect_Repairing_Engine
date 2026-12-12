@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api import SESSION_TOKEN
 from app.api import router as api_router
+from app.console import router as console_router
 from app.fixture import snapshot
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -66,6 +67,7 @@ _LEGACY_OFFLINE = """<!doctype html>
 
 app = FastAPI(title="BinaryRepair conversation console")
 app.include_router(api_router)
+app.include_router(console_router)
 app.mount("/ui", StaticFiles(directory=UI_ROOT, html=True), name="ui")
 
 
@@ -86,6 +88,11 @@ async def no_cache_ui_html(request, call_next):
 @app.get("/healthz")
 def healthz() -> dict[str, bool]:
     return {"ok": True}
+
+
+@app.get("/console", include_in_schema=False)
+def console() -> FileResponse:
+    return FileResponse(UI_ROOT / "console" / "index.html")
 
 
 @app.get("/welcome", include_in_schema=False)

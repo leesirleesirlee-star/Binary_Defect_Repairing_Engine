@@ -1,21 +1,21 @@
 import {el, isAscii} from '../shared/dom.mjs?v=20261120au';
 import {saveLanguage, takeDraft} from '../shared/handoff.mjs?v=20261120au';
-import {icon} from '../shared/icons.mjs?v=20261203a-mc1';
+import {icon} from '../shared/icons.mjs?v=20261213a-mc3';
 import {LANGUAGE_CODES, languageName} from '../shared/languages.mjs?v=20261120au';
 import {slideTo} from '../shared/page-slide.mjs?v=20261120au';
 import {getSetting} from '../shared/settings-preferences.mjs?v=20261120au';
-import {bindSettingsFlyout} from '../shared/settings-flyout.mjs?v=20261124b';
+import {bindSettingsFlyout} from '../shared/settings-flyout.mjs?v=20261213a-mc3';
 import {getTheme, setTheme} from '../shared/theme.mjs?v=20261120au';
-import {label} from './chat-copy.mjs?v=20261203a-mc1';
-import {chatPreview} from './chat-stream.mjs?v=20261203a-mc1';
-import {chatTask} from './chat-task.mjs?v=20261203a-mc1';
-import {openLanguage, openModel, openSearch, openSettings} from './chat-dialogs.mjs?v=20261203a-mc1';
-import {appMark, paintSidebar, sidebar} from './chat-nav.mjs?v=20261203a-mc1';
-import {bindSidebarSpring} from './chat-spring.mjs?v=20261203a-mc1';
-import {refreshStepCard} from './chat-steps.mjs?v=20261203a-mc1';
-import {control, displayTitle, fileDropZone, renderItem, renderMarkdown, transcript} from './chat-view.mjs?v=20261203a-mc1';
-import {activityTypes, createExecution, elapsed} from './chat-workspace.mjs?v=20261203a-mc1';
-import {mountPet} from '../shared/pet.mjs?v=20261203a-mc1';
+import {label} from './chat-copy.mjs?v=20261213a-mc3';
+import {chatPreview} from './chat-stream.mjs?v=20261213a-mc3';
+import {chatTask} from './chat-task.mjs?v=20261213a-mc3';
+import {openLanguage, openModel, openSearch, openSettings} from './chat-dialogs.mjs?v=20261213a-mc3';
+import {appMark, paintSidebar, sidebar} from './chat-nav.mjs?v=20261213a-mc3';
+import {bindSidebarSpring} from './chat-spring.mjs?v=20261213a-mc3';
+import {refreshStepCard} from './chat-steps.mjs?v=20261213a-mc3';
+import {control, displayTitle, fileDropZone, renderItem, renderMarkdown, transcript} from './chat-view.mjs?v=20261213a-mc3';
+import {activityTypes, createExecution, elapsed} from './chat-workspace.mjs?v=20261213a-mc3';
+import {mountPet} from '../shared/pet.mjs?v=20261213a-mc3';
 
 const root = document.documentElement;
 const app = document.querySelector('#app');
@@ -456,35 +456,15 @@ function mount() {
     {glyph: 'file', tone: 'primary hero-attach'});
   const heroCases = control(t('attachCases'), () => casesInput.click(),
     {glyph: 'file', tone: 'sample hero-cases'});
-  const fixturePicker = el('select', {class: 'fixture-picker',
-    'aria-label': t('fixturePicker'), title: t('fixturePicker'),
-    onchange: () => { fixtureChoice = fixturePicker.value; }},
-  el('option', {value: 'stack-overflow-01'}, t('fixtureDefaultOption')));
-  if (engine.loadFixtures) {
-    engine.loadFixtures().then(list => {
-      if (!fixturePicker.isConnected || !list.length) return;
-      fixturePicker.replaceChildren(...list.map(item => el('option', {value: item.fixture_id},
-        locale === 'zh-Hans' ? item.display_name_zh : item.display_name_en)));
-      fixturePicker.value = list.some(item => item.fixture_id === fixtureChoice)
-        ? fixtureChoice : list[0].fixture_id;
-      fixtureChoice = fixturePicker.value;
-    }).catch(() => { /* the picker keeps the signed fixture when the registry is unreachable */ });
-  }
+  // Issue #144: the autonomous console has one entry only -- the three-file
+  // upload. The signed-fixture demo picker and its "fixture" note are removed.
   const hero = el('section', {class: 'empty-chat'},
     appMark('hero-mark'), el('h2', {}, t('empty')),
-    el('div', {class: 'hero-actions'}, heroAttach, heroCases,
-      engine.sendFixture ? fixturePicker : null,
-      engine.sendFixture
-        ? control(t('useFixture'), () => engine.sendFixture(selected, locale, fixturePicker.value),
-          {glyph: 'arrow', tone: 'sample', title: t('fixtureHelp')})
-        : control(t('sample'), () => send(t('samplePrompt')), {glyph: 'arrow', tone: 'sample'})),
+    el('div', {class: 'hero-actions'}, heroAttach, heroCases),
     fileDropZone({label: t('binaryDrop'), hint: t('binaryDropHint'), accept: '.elf,.bin',
       multiple: false, onFiles: files => {
         if (files[0] && engine.probeBinary) engine.probeBinary(selected, files[0], locale);
-      }}),
-    engine.sendFixture ? el('aside', {class: 'fixture-demo'},
-      el('strong', {}, t('fixtureDemoTitle')),
-      el('p', {}, t('fixtureDemoNote'))) : null);
+      }}));
   const log = el('div', {class: 'transcript', role: 'log', 'aria-live': 'off', 'aria-label': t('chats')});
   const scroll = el('div', {class: 'chat-scroll', tabindex: '0', onscroll: () => {
     if (nodes) { if (atEnd()) hideLatest(); else showLatest(); }

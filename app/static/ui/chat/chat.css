@@ -114,6 +114,8 @@
   .composer-feedback:empty { position: absolute; }
   .composer-tools { display: flex; gap: .38rem; align-items: center; flex-wrap: wrap; }
   .composer-tools .spacer { flex: 1; }
+  /* Issue #144: the binary/cases attach controls get a visible border (Image 1). */
+  .composer-tools .control:not(.send-button):not(.stop):not(.queue) { border-color: var(--line); background: color-mix(in srgb, var(--surface) 70%, transparent); }
   .composer-tools .send-button { border-radius: 50%; }
   .composer-tools .queue { border-color: var(--line); }
   .composer-tools .stop { color: var(--error); }

@@ -1,7 +1,7 @@
 import {animateDetails} from '../shared/details-anim.mjs?v=20261120au';
 import {el} from '../shared/dom.mjs?v=20261120au';
-import {icon} from '../shared/icons.mjs?v=20261203a-mc1';
-import {stepCard} from './chat-steps.mjs?v=20261203a-mc1';
+import {icon} from '../shared/icons.mjs?v=20261213a-mc3';
+import {stepCard} from './chat-steps.mjs?v=20261213a-mc3';
 
 export function fileDropZone({label, hint, accept = '', multiple = false, onFiles}) {
   const input = el('input', {type: 'file', hidden: true, accept, multiple,
@@ -657,7 +657,8 @@ export function renderItem(item, ctx) {
         p.delivery === 'queued' ? chips(t('queued')) : null);
     case 'assistant_delta':
       return el('article', {class: 'message assistant', 'aria-label': t('assistant')},
-        el('div', {class: 'reply-body'}, item.text, !item.finished ? el('span', {class: 'caret', 'aria-hidden': 'true'}) : null));
+        renderMarkdown(item.text || ''),
+        !item.finished ? el('span', {class: 'caret', 'aria-hidden': 'true'}) : null);
     case 'thinking':
       // Revision 2.2: progress lives in the right-side panels; the chat column
       // keeps conversation text only.

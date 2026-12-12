@@ -420,7 +420,8 @@ html[data-density="compact"] .transcript { row-gap: .48rem; }
 .settings-preview {
   position: fixed;
   width: min(388px, calc(100vw - 32px));
-  max-height: min(72vh, 540px);
+  max-width: calc(100vw - 24px);
+  max-height: min(72vh, calc(100dvh - 24px));
   overflow: auto;
   padding: 17px 18px 12px;
   border: 1px solid var(--line);

@@ -131,10 +131,11 @@ export function bindSettingsFlyout(trigger, options = {}) {
     const height = preview.offsetHeight || 320;
     let left = menuRect.right + 12;
     if (left + width > window.innerWidth - 12) left = menuRect.left - width - 12;
-    const top = Math.min(Math.max(8, (rowRect?.top ?? menuRect.top) - 10),
-      window.innerHeight - height - 12);
-    preview.style.left = Math.round(Math.max(12, left)) + 'px';
-    preview.style.top = Math.round(Math.max(8, top)) + 'px';
+    left = Math.max(12, Math.min(left, window.innerWidth - width - 12));
+    const top = Math.max(8, Math.min((rowRect?.top ?? menuRect.top) - 10,
+      window.innerHeight - height - 12));
+    preview.style.left = Math.round(left) + 'px';
+    preview.style.top = Math.round(top) + 'px';
   }
 
   function openMenu() {

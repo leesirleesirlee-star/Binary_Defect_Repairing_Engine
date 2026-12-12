@@ -87,32 +87,40 @@ CORRECTION_PROMPT = (
 
 _TEXTS: dict[str, dict[str, str]] = {
     "zh-Hans": {
-        "intake": "你好。把有问题的程序和崩溃现象发给我，我会整理用例、冻结契约并开始修复。",
-        "frozen": "已整理 {total} 个用例并冻结契约（hash {prefix}）。",
-        "frozen_plain": "用例已整理，契约已冻结。",
+        "intake": "上传程序的三份文件：二进制、合法用例与失败用例。一次运行会自动走完五阶段流水线"
+        "（崩溃采集 → 分类路由 → AI 生成守卫 → 补丁 → 验证），最终给出裁决与证据。",
+        "frozen": "已接收 {total} 个用例并冻结契约（hash {prefix}）；接着进入五阶段流水线。",
+        "frozen_plain": "用例已接收，契约已冻结，接着进入五阶段流水线。",
         "progress": "正在执行 {step}（{done}/{total}）…",
-        "audit": "审计完成：三次得分 {scores}，建议采用第 {best} 个方案。",
-        "audit_plain": "审计完成，但没有可用的评分。",
+        "audit": "AI 生成守卫完成：三次得分 {scores}，建议采用第 {best} 个方案。",
+        "audit_plain": "AI 生成守卫完成，但没有可用的评分。",
         "decision": "请选择继续、重跑或修改范围。",
-        "verifying": "补丁已生成，正在验证…",
-        "success": "验证完成：{word}",
-        "no_verdict": "尚无结论（{code}）；详情：{link}",
-        "no_verdict_plain": "尚无结论；详情：{link}",
+        "verifying": "补丁已应用，正在执行验证阶段…",
+        "success": "裁决：{word}。范围声明：该裁决仅对冻结契约与用例成立，"
+        "不构成整程序正确性或安全性的证明。",
+        "no_verdict": "尚无裁决（{code}）；未完成的检查会如实呈现，不伪造成功；详情：{link}",
+        "no_verdict_plain": "尚无裁决；未完成的检查会如实呈现，不伪造成功；详情：{link}",
         "failed": "运行结束：{code}；详情：{link}",
     },
     "en": {
-        "intake": "Hello. Send me the program and the crash it produces; I will collect the cases, "
-        "freeze the contract and start the repair.",
-        "frozen": "Collected {total} cases and froze the contract (hash {prefix}).",
-        "frozen_plain": "The cases are collected and the contract is frozen.",
+        "intake": "Hello. Upload three files: the binary, valid cases and failing cases. One run walks the "
+        "five-stage pipeline (crash capture -> router -> AI author -> patch -> verify) and returns "
+        "the verdict and evidence.",
+        "frozen": "Received {total} cases and froze the contract (hash {prefix}); entering the "
+        "five-stage flow.",
+        "frozen_plain": "The cases are collected and the contract is frozen; entering the five-stage "
+        "flow.",
         "progress": "Running {step} ({done}/{total})…",
-        "audit": "Audit finished: scores {scores}; the suggestion is run {best}.",
-        "audit_plain": "The audit finished without a usable score.",
+        "audit": "AI author finished: scores {scores}; the suggestion is run {best}.",
+        "audit_plain": "The AI author finished without a usable score.",
         "decision": "Choose continue, rerun or change scope.",
-        "verifying": "The patch is written and verification is running…",
-        "success": "Verification finished: {word}",
-        "no_verdict": "No verdict yet ({code}); details: {link}",
-        "no_verdict_plain": "No verdict yet; details: {link}",
+        "verifying": "The patch is applied and the verify stage is running…",
+        "success": "Verdict: {word}. Scope: this verdict holds only for the frozen contract and "
+        "cases; it is not a whole-program correctness or security proof.",
+        "no_verdict": "No verdict yet ({code}); unfinished checks are shown verbatim and are never "
+        "fabricated as success; details: {link}",
+        "no_verdict_plain": "No verdict yet; unfinished checks are shown verbatim and are never "
+        "fabricated as success; details: {link}",
         "failed": "Run ended: {code}; details: {link}",
     },
 }
