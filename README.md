@@ -1,16 +1,44 @@
-# Binary Defect Repairing Engine (MVP2)
+# Binary Defect Repairing Engine
 
-**One defect, one repair route, one evidence chain.**
+**One contract, one repair primitive, one evidence chain per defect class.**
 
-This repository is a clean redesign of the BinaryRepair project. It repairs one
-known stack buffer overflow in a Linux x86-64 ELF without original source, using
-an AI-generated repair plan that a human reviews **before** any patch is applied.
-A deterministic verifier compares the original and the candidate against a
-frozen, human-reviewed contract and regression corpus, and reports
-`verified_against_stated_criteria`, `rejected`, `unverified` or `unsupported`.
+This repository is a clean redesign of the BinaryRepair project. It repairs a
+known defect in a Linux x86-64 ELF without original source, using a repair plan
+that a human reviews **before** any patch is applied. A deterministic verifier
+compares the original and the candidate against a frozen, human-reviewed
+contract and regression corpus, and reports `verified_against_stated_criteria`,
+`rejected`, `unverified` or `unsupported`.
+
+The current build covers **five defect classes**: CWE-121 stack buffer
+overflow (the signed reference fixture), and CWE-122 heap buffer overflow,
+CWE-476 NULL pointer dereference, CWE-416 use-after-free and CWE-134 format
+string (the additive multi-class increment). Class identity is frozen data, not
+a code path; see [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md).
 
 The model never writes the contract and never decides the verdict. That
 separation is the point of the redesign.
+
+> **Multi-class status (2026-12-12):** the guard DSL (ADR 0007) is wired and the
+> `guest-evidence` CI workflow runs the four new classes on a disposable Linux
+> guest. The first run (2026-12-11) returned two
+> `verified_against_stated_criteria` (CWE-122 heap, CWE-134 format string) and
+> two `rejected` on V2 (CWE-476 NULL deref, CWE-416 use-after-free). The rejection
+> was traced to the fixture originals (issue #104: an unconditional `[arg+31]`
+> read, plus a missing stack-buffer allocation in null-deref), not to the repair
+> primitives; fixture revision 2 fixes the originals and **all four** now return
+> `verified_against_stated_criteria` (CI guest). Evidence:
+> [`docs/plan/evidence/G5-RECORD.md`](docs/plan/evidence/G5-RECORD.md). A first
+> **live** model-authored guard run (3/3 schema-valid `FixPlanV3`, real provider)
+> is guest-verified for `null-deref-01`: see
+> [`docs/plan/evidence/G5-LIVE-AI.md`](docs/plan/evidence/G5-LIVE-AI.md). The
+> first **autonomous** end-to-end run (captured crash → localised call site →
+> derived roles → live model-authored guard → guest verdict) is recorded in
+> [`docs/plan/evidence/G5-AUTO-LIVE.md`](docs/plan/evidence/G5-AUTO-LIVE.md), and
+> the sixth class (CWE-125 over-read) is guest-verified in
+> [`docs/plan/evidence/G5-OVER-READ.md`](docs/plan/evidence/G5-OVER-READ.md).
+> Coverage boundaries — which CWE families this engine can and cannot honestly
+> repair — are in [`docs/plan/14-coverage-matrix.md`](docs/plan/14-coverage-matrix.md).
+> The signed single-class chain below is unchanged.
 
 > **Status (2026-11-24):** **G0-G4 are signed**; tags `g0-bootstrap`, `fixture-v1`,
 > `audit-v1`, `candidate-v1` and **`v0.1.0`**. The console delivers the frozen
@@ -44,7 +72,9 @@ separation is the point of the redesign.
 
 - [`START-HERE.md`](START-HERE.md) - onboarding for a person or agent opening this folder.
 - [`AGENTS.md`](AGENTS.md) - binding rules, safety boundaries, module ownership.
-- [`docs/plan/00-mvp2-roadmap.md`](docs/plan/00-mvp2-roadmap.md) - scope and gates.
+- [`docs/plan/00-mvp2-roadmap.md`](docs/plan/00-mvp2-roadmap.md) - the signed MVP2 scope and gates.
+- [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md) - the multi-class scope, class matrix and G5.
+- [`docs/interfaces/multiclass-v2.md`](docs/interfaces/multiclass-v2.md) - class ids and V2 document/CLI contracts.
 - [`docs/plan/03-fixture-and-ai-audit-spec.md`](docs/plan/03-fixture-and-ai-audit-spec.md) - fixture, PoC, audit rubric.
 - [`docs/gui/conversation-console-plan.md`](docs/gui/conversation-console-plan.md) - the G4 console design (Revision 2.2).
 - [`docs/interfaces/gui-events-v1.md`](docs/interfaces/gui-events-v1.md) - runner-to-GUI event contract.
@@ -108,18 +138,18 @@ live run monitor and event journal.
 
 ```text
 app/                  FastAPI + the conversation console (api.py, journal.py, static/ui/)
-fixtures/             one 32-byte stack-overflow sample, PoC, corpus
+fixtures/             five defect fixtures + registry.json + _builder/ (toolchain-free builds)
 guest/                isolated runner; the only place a binary executes
-pipeline/analyze/     ELF facts and disassembly view
-pipeline/ai/          provider transport and prompt builder
+pipeline/analyze/     ELF facts, disassembly view, class-aware finding (detect.py)
+pipeline/ai/          provider transport, prompt v1/v2/v3
 pipeline/audit/       three-run audit harness and report
-pipeline/repair/      cave finder, patch writer, edit manifest
-pipeline/verify/      deterministic checks and verdict writer
+pipeline/repair/      cave finder, asm64 encoder, repair primitives (stubs.py), apply_plan.py
+pipeline/verify/      deterministic checks, class certificates (multiclass.py), verdict writer
 prompts/              versioned prompt templates (no source material)
-schemas/              ContractV1, FixPlanV1, ObservationV1, VerdictV1, CandidateV1, ...
-scripts/              repository checks and the task runner (run_task.py)
+schemas/              ContractV1/V2, FixPlanV1/V2/V3, EditManifestV1/V2, FindingV1/V2/V3, ...
+scripts/              repository checks, the task runner and demo_multiclass.py
 docs/plan/            the current plan, ownership and GitHub rules
-docs/adr/             architecture decision records (0001-0004)
+docs/adr/             architecture decision records (0001-0007)
 docs/interfaces/      frozen handoff contracts between seats
 docs/archive/         curated v1.2.2 documents, read-only reference
 var/                  runtime artifacts (gitignored; never committed)
@@ -141,15 +171,43 @@ python scripts/check_modules.py --base origin/main
 `guest` tests are excluded here. They run only in the disposable guest with the
 frozen fixture; CI never executes an ELF.
 
+Offline multi-class demo (no provider key, no guest, no execution):
+
+```bash
+python scripts/demo_multiclass.py
+```
+
+It runs analysis -> template plan -> apply -> verify for the four builder
+fixtures and prints one row per class. Offline the expected verdict is
+`unverified`: V0/V1 and the V4 static certificate pass, V2/V3 are `not_run`. The
+dynamic leg runs on CI (`guest-evidence` workflow); after the issue #104 fixture
+correction (revision 2) it records `verified_against_stated_criteria` for all
+four classes (`docs/plan/evidence/G5-RECORD.md`).
+
 ## What this project does not claim
 
 - Not general exploitability, not "the program is secure".
 - Not whole-program correctness or a formal proof.
 - Not coverage of stripped, real-world or client binaries.
 - Not a production product.
+- No class outside the five listed above is supported; an unknown class is
+  refused as `unsupported`, never patched by a guess.
+- All five multi-class fixtures have dynamic guest evidence on the frozen corpus
+  (`verified_against_stated_criteria`); the first run was `rejected` for
+  CWE-476/416 and led to fixture revision 2 (issue #104), which is recorded
+  alongside the rejected run. A static certificate is never a repair proof.
+- The engine repairs call-site memory-safety classes (CWE-121/122/125/787/416/476/134);
+  CWE-415 is primitive-ready but has no crashing fixture yet, CWE-190/908 are not
+  repairable with the current primitives, and application-layer CWE Top-25
+  categories are out of scope. See `docs/plan/14-coverage-matrix.md`; no
+  unsupported class is claimed as fixed.
+- The multi-class fixtures are builder-injected assembly over a frozen gcc-built
+  ELF skeleton, not independent C builds; the provenance tradeoff is recorded in
+  [`docs/adr/0005-multi-class-repair.md`](docs/adr/0005-multi-class-repair.md).
 
 The full limitations live in [`docs/plan/00-mvp2-roadmap.md`](docs/plan/00-mvp2-roadmap.md)
-and will be repeated next to every verdict.
+and [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md) and are repeated
+next to every verdict.
 
 ## Archive
 

@@ -2,15 +2,28 @@
 
 ## Project
 
-- **What this is:** a local analyst tool that repairs one known stack buffer
-  overflow in a Linux x86-64 ELF without original source, through one AI-assisted
-  route and one deterministic evidence chain.
-- **Scope:** one fixture, one PoC, one repair route, one verdict vocabulary. See
-  `docs/plan/00-mvp2-roadmap.md`.
+- **What this is:** a local analyst tool that repairs known binary defects in
+  Linux x86-64 ELF binaries without original source. Five defect classes are
+  wired through one evidence chain; the model authors the repair directly as
+  machine code (guard DSL, ADR 0007).
+- **Scope:** five defect classes (CWE-121/122/476/416/134), the guard-DSL repair
+  route, one deterministic verdict vocabulary. See `docs/plan/07-multi-class.md`
+  and `docs/plan/11-forward-roadmap.md`.
 - **Team:** five seats, M1-M5. One owner per module. See `modules.json` and
   `docs/plan/01-team-ownership.md`.
-- **Status:** G0 repository bootstrap. No fixture, AI call, patch or verdict yet.
-  Do not present the skeleton as a working product.
+- **Status:** five classes wired through the guard DSL (ADR 0007); the
+  `guest-evidence` CI workflow produced real dynamic verdicts for the four new
+  classes. The first run found a defect in two fixture originals (issue #104);
+  fixture revision 2 fixes the originals and **all four** now return
+  `verified_against_stated_criteria` on the CI guest. A first **live**
+  model-authored `FixPlanV3` guard (real provider) is guest-verified for
+  `null-deref-01`; see `docs/plan/evidence/G5-LIVE-AI.md`. See
+  `docs/plan/evidence/G5-RECORD.md` and `docs/plan/11-forward-roadmap.md`.
+- **Autonomous + coverage (2026-12-12):** the captured-crash → call-site
+  localiser (#100), calling-convention roles (#101) and live `FixPlanV3`
+  authoring (#103) run end-to-end for `null-deref-01` (`G5-AUTO-LIVE.md`); a
+  sixth fixture covers CWE-125 (`G5-OVER-READ.md`). The honest class boundary is
+  `docs/plan/14-coverage-matrix.md`; never claim a class outside it.
 
 ## Language
 

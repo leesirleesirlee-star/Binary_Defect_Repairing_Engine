@@ -1,0 +1,451 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EditManifestV2",
+  "description": "Dry-run or applied byte-edit manifest for one multi-class candidate. Records every changed byte, the primitive that produced them and the invariants the verifier replays.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "dry_run",
+    "fixture_id",
+    "defect_class",
+    "plan_id",
+    "primitive",
+    "original",
+    "patch_site",
+    "cave",
+    "stub",
+    "edits",
+    "invariants",
+    "preview",
+    "limits",
+    "warnings",
+    "verdict"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "dry_run": {
+      "type": "boolean"
+    },
+    "fixture_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "defect_class": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "plan_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "primitive": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "guard": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source",
+            "roles"
+          ],
+          "properties": {
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The model-authored guard program (dsl-v1 dialect), for human review and provenance."
+            },
+            "roles": {
+              "type": "object",
+              "minProperties": 1,
+              "description": "The role-to-register binding used to compile the guard."
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "original": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256",
+        "size",
+        "entry",
+        "class",
+        "machine",
+        "type"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "entry": {
+          "type": "string",
+          "pattern": "^0x[0-9a-f]+$"
+        },
+        "class": {
+          "enum": [
+            "ELF64"
+          ]
+        },
+        "machine": {
+          "enum": [
+            "EM_X86_64"
+          ]
+        },
+        "type": {
+          "enum": [
+            "ET_EXEC"
+          ]
+        }
+      }
+    },
+    "contract": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sha256"
+          ],
+          "properties": {
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "patch_site": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "vaddr",
+            "file_offset",
+            "size",
+            "original_bytes",
+            "patch_bytes",
+            "purpose"
+          ],
+          "properties": {
+            "vaddr": {
+              "type": "string",
+              "pattern": "^0x[0-9a-f]+$"
+            },
+            "file_offset": {
+              "type": "string",
+              "pattern": "^0x[0-9a-f]+$"
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "segment_index": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "segment_flags": {
+              "type": "string"
+            },
+            "original_bytes": {
+              "type": "string",
+              "pattern": "^([0-9a-f]{2})*$"
+            },
+            "patch_bytes": {
+              "type": "string",
+              "pattern": "^([0-9a-f]{2})*$"
+            },
+            "target": {
+              "type": "string"
+            },
+            "target_vaddr": {
+              "type": "string",
+              "pattern": "^0x[0-9a-f]+$"
+            },
+            "purpose": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "cave": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "vaddr",
+            "file_offset",
+            "total_size",
+            "fill",
+            "reserved_end"
+          ],
+          "properties": {
+            "vaddr": {
+              "type": "string",
+              "pattern": "^0x[0-9a-f]+$"
+            },
+            "file_offset": {
+              "type": "string",
+              "pattern": "^0x[0-9a-f]+$"
+            },
+            "segment_index": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "segment_flags": {
+              "type": "string"
+            },
+            "total_size": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "code_size": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "data_size": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "data_vaddr": {
+              "type": "string",
+              "pattern": "^0x[0-9a-f]+$"
+            },
+            "fill": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{2}$"
+            },
+            "reserved_end": {
+              "type": "string",
+              "pattern": "^0x[0-9a-f]+$"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "stub": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "entry_vaddr",
+            "blob",
+            "blob_sha256",
+            "code_size",
+            "data_size",
+            "data_vaddr"
+          ],
+          "properties": {
+            "entry_vaddr": {
+              "type": "string",
+              "pattern": "^0x[0-9a-f]+$"
+            },
+            "blob": {
+              "type": "string",
+              "pattern": "^([0-9a-f]{2})+$"
+            },
+            "blob_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "code_size": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "data_size": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "data_vaddr": {
+              "type": "string",
+              "pattern": "^0x[0-9a-f]+$"
+            },
+            "labels": {
+              "type": "object"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "edits": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "vaddr",
+          "file_offset",
+          "size",
+          "original_bytes",
+          "patch_bytes"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "vaddr": {
+            "type": "string",
+            "pattern": "^0x[0-9a-f]+$"
+          },
+          "file_offset": {
+            "type": "string",
+            "pattern": "^0x[0-9a-f]+$"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "original_bytes": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{2})*$"
+          },
+          "patch_bytes": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{2})*$"
+          }
+        }
+      }
+    },
+    "invariants": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entry_unchanged",
+        "no_new_segment",
+        "no_wx",
+        "reserved_range_respected",
+        "rx_unchanged_outside_edits"
+      ],
+      "properties": {
+        "entry_unchanged": {
+          "type": "boolean"
+        },
+        "no_new_segment": {
+          "type": "boolean"
+        },
+        "no_wx": {
+          "type": "boolean"
+        },
+        "reserved_range_respected": {
+          "type": "boolean"
+        },
+        "rx_unchanged_outside_edits": {
+          "type": "boolean"
+        }
+      }
+    },
+    "reversibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reapply_matches"
+      ],
+      "properties": {
+        "reapply_matches": {
+          "type": "boolean"
+        }
+      }
+    },
+    "preview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidate_written"
+      ],
+      "properties": {
+        "candidate_written": {
+          "type": "boolean"
+        },
+        "candidate_sha256_if_applied": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code_bytes",
+        "data_bytes"
+      ],
+      "properties": {
+        "code_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "data_bytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "verdict": {
+      "type": "null"
+    },
+    "verdict_note": {
+      "type": "string"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "manifest_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

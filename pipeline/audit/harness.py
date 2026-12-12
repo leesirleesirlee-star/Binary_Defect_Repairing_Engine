@@ -2,6 +2,10 @@
 
 Every run stays in the table; nothing is retried or dropped. Token usage is
 recorded per run so the report can carry it.
+
+The v2 mode forwards the FindingV2 and the selected FixPlan schema generation to
+the provider; the caller passes the same inputs to every attempt, so the three
+runs stay independent and comparable.
 """
 
 from __future__ import annotations
@@ -21,26 +25,32 @@ def run_audit(
     contract_sha256: str | None = None,
     fixture_id: str | None = None,
     base_url: str | None = None,
+    finding: dict | None = None,
+    plan_schema_version: int | None = None,
 ) -> list[dict]:
     """Return one record per attempt (plan, model, usage, raw text and any error).
 
     A provider exception is recorded as a failed attempt; the audit never aborts
-    because of one bad call, and nothing is retried.
+    because of one bad call, and nothing is retried. ``finding`` and
+    ``plan_schema_version`` are ContractV2 inputs; when they are omitted the
+    legacy v1 provider path is called with exactly its old arguments.
     """
     records: list[dict] = []
     for index in range(1, runs + 1):
         print(f"run {index}/{runs}: calling model (can take 1-2 minutes)...", flush=True)
+        kwargs: dict = {
+            "api_key": api_key,
+            "model": model,
+            "contract_sha256": contract_sha256,
+            "fixture_id": fixture_id,
+            "base_url": base_url,
+        }
+        if finding is not None:
+            kwargs["finding"] = finding
+        if plan_schema_version is not None:
+            kwargs["plan_schema_version"] = plan_schema_version
         try:
-            rec = run_plan(
-                contract,
-                view,
-                poc,
-                api_key=api_key,
-                model=model,
-                contract_sha256=contract_sha256,
-                fixture_id=fixture_id,
-                base_url=base_url,
-            )
+            rec = run_plan(contract, view, poc, **kwargs)
         except Exception as error:  # noqa: BLE001 - a failed run is still a run
             records.append(
                 {

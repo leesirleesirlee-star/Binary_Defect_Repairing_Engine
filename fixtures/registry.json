@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "description": "The fixtures the product can open, their defect class, the repair primitives that suit them, and how much evidence exists for each. Read by the app and by tests; never written by a model.",
+  "fixtures": [
+    {
+      "fixture_id": "stack-overflow-01",
+      "defect_class": "stack-buffer-overflow",
+      "cwe": "CWE-121",
+      "manifest_schema": 1,
+      "contract_schema": 1,
+      "evidence": "signed_g1_g4",
+      "primitives": [
+        "length_guard"
+      ],
+      "note": "The original MVP2 fixture; its contract and evidence are frozen."
+    },
+    {
+      "fixture_id": "heap-overflow-01",
+      "defect_class": "heap-buffer-overflow",
+      "cwe": "CWE-122",
+      "manifest_schema": 2,
+      "contract_schema": 2,
+      "evidence": "guest_verified",
+      "primitives": [
+        "length_guard"
+      ],
+      "note": "CI guest verdict: verified_against_stated_criteria (guest-evidence workflow); see docs/plan/evidence/G5-RECORD.md."
+    },
+    {
+      "fixture_id": "null-deref-01",
+      "defect_class": "null-pointer-dereference",
+      "cwe": "CWE-476",
+      "manifest_schema": 2,
+      "contract_schema": 2,
+      "evidence": "guest_verified",
+      "primitives": [
+        "null_guard"
+      ],
+      "note": "Fixture revision 2 (issue #104) fixes the original's out-of-bounds length read; CI guest verdict: verified_against_stated_criteria. See docs/plan/evidence/G5-RECORD.md."
+    },
+    {
+      "fixture_id": "use-after-free-01",
+      "defect_class": "use-after-free",
+      "cwe": "CWE-416",
+      "manifest_schema": 2,
+      "contract_schema": 2,
+      "evidence": "guest_verified",
+      "primitives": [
+        "bypass_call"
+      ],
+      "note": "Fixture revision 2 (issue #104) fixes the original's out-of-bounds length read; CI guest verdict: verified_against_stated_criteria. Repair suppresses the release; the leak is a recorded limitation."
+    },
+    {
+      "fixture_id": "format-string-01",
+      "defect_class": "uncontrolled-format-string",
+      "cwe": "CWE-134",
+      "manifest_schema": 2,
+      "contract_schema": 2,
+      "evidence": "guest_verified",
+      "primitives": [
+        "format_literalize"
+      ],
+      "note": "CI guest verdict: verified_against_stated_criteria (guest-evidence workflow); see docs/plan/evidence/G5-RECORD.md."
+    },
+    {
+      "fixture_id": "over-read-01",
+      "defect_class": "buffer-over-read",
+      "cwe": "CWE-125",
+      "manifest_schema": 2,
+      "contract_schema": 2,
+      "evidence": "guest_verified",
+      "primitives": [
+        "dsl_site_guard"
+      ],
+      "note": "Revision 1. A model-authored DSL template guard scans for a NUL inside the 32-byte capacity before puts; Lima guest verdict: verified_against_stated_criteria (see docs/plan/evidence/G5-OVER-READ.md; CI guest matrix pending owner workflow edit)."
+    }
+  ]
+}

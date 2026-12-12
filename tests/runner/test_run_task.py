@@ -10,9 +10,11 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import subprocess
 import sys
 import threading
 import time
+import uuid
 from pathlib import Path
 
 import jsonschema
@@ -511,4 +513,177 @@ def test_runner_live_guest_failure_is_honest(tmp_path: Path, monkeypatch, capsys
     assert _steps(records)["verify"] == "failed"
     assert _errors(records)["verify"] == "guest_unavailable"
     assert not (tmp_path / "artifacts" / TASK_ID / "verdict.json").exists()
+
+
+# ---------------------------------------------------------------------------
+# Schema-2 human-authored template mode (audit_mode=template)
+# ---------------------------------------------------------------------------
+V2 = REPO / "fixtures" / "null-deref-01"
+
+
+def _write_template_plan(fixture_id: str) -> tuple[str, Path]:
+    """A repo-relative plan file the runner can resolve for a schema-2 fixture."""
+    directory = REPO / "var" / "test-plans"
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"template-{fixture_id}-{uuid.uuid4().hex[:8]}.json"
+    path.write_text(
+        json.dumps({"fixture_id": fixture_id, "schema_version": 2, "plan_id": "template-test"}),
+        encoding="utf-8",
+    )
+    return path.relative_to(REPO).as_posix(), path
+
+
+def _template_task(plan_relative: str) -> dict:
+    manifest = json.loads((V2 / "fixture-manifest.json").read_text(encoding="utf-8"))
+    cases = json.loads((V2 / "cases" / "cases.json").read_text(encoding="utf-8"))
+    counts = {"valid": 0, "invalid": 0, "poc": 0}
+    for case in cases["cases"]:
+        counts[case["kind"]] += 1
+    binding = "f" * 64
+    return {
+        "id": TASK_ID,
+        "fixture_id": "null-deref-01",
+        "defect_class": "null-pointer-dereference",
+        "phase": "approved",
+        "binary": {
+            "path": manifest["binary"]["path"],
+            "sha256": manifest["binary"]["sha256"],
+            "size": manifest["binary"]["size"],
+        },
+        "corpus": {
+            "counts": counts,
+            "total": len(cases["cases"]),
+            "cases_sha256": _sha(V2 / "cases" / "cases.json"),
+        },
+        "contract_sha256": _sha(V2 / "contract.json"),
+        "review_binding_digest": binding,
+        "approval": {"approved": True, "binding_digest": binding},
+        "audit_mode": "template",
+        "plan": plan_relative,
+        "execution": {"run_id": "run_test", "status": "running"},
+    }
+
+
+def _fake_schema2_cli(calls: list[list[str]]):
+    """Fake schema-2 pipeline children; the verifier returns an honest unverified."""
+
+    def run(command: list[str], *, repo_root: Path, timeout: float, should_cancel=None):
+        calls.append(list(command))
+        module = command[2]
+        args = command[3:]
+
+        def value(flag: str) -> str:
+            return args[args.index(flag) + 1]
+
+        if module == "pipeline.analyze":
+            out = Path(value("--out-dir"))
+            out.mkdir(parents=True, exist_ok=True)
+            (out / "disassembly.json").write_text("{}\n", encoding="utf-8")
+            (out / "finding.json").write_text("{}\n", encoding="utf-8")
+            return subprocess.CompletedProcess(command, 0, json.dumps({"out_dir": str(out)}), "")
+        if module == "pipeline.repair.apply_plan":
+            out = Path(value("--out-dir"))
+            out.mkdir(parents=True, exist_ok=True)
+            candidate = out / "candidate.elf"
+            candidate.write_bytes(b"\x7fELF fake candidate")
+            manifest = out / "edit-manifest.json"
+            manifest.write_text("{}\n", encoding="utf-8")
+            record = out / "candidate-v2.json"
+            record.write_text("{}\n", encoding="utf-8")
+            summary = {
+                "candidate_written": True,
+                "candidate_sha256": _sha(candidate),
+                "manifest_file_sha256": _sha(manifest),
+                "manifest_sha256": "a" * 64,
+                "candidate_record_sha256": _sha(record),
+                "fixture_unchanged": True,
+                "executed_on_host": False,
+            }
+            return subprocess.CompletedProcess(command, 0, json.dumps(summary), "")
+        if module == "pipeline.verify.verdict":
+            out = Path(value("--out"))
+            out.parent.mkdir(parents=True, exist_ok=True)
+            verdict = {
+                "schema_version": 1,
+                "verdict": "unverified",
+                "produced_at": "2026-12-03T00:00:00Z",
+            }
+            out.write_text(json.dumps(verdict) + "\n", encoding="utf-8")
+            summary = {"verdict": "unverified", "verdict_sha256": _sha(out)}
+            return subprocess.CompletedProcess(command, 1, json.dumps(summary), "")
+        raise AssertionError(f"unexpected module: {module}")
+
+    return run
+
+
+def test_runner_template_mode_skips_ai_audit_and_still_requires_decision(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    plan_relative, plan_path = _write_template_plan("null-deref-01")
+    try:
+        _write_task(tmp_path, _template_task(plan_relative))  # no persisted decision
+        calls: list[list[str]] = []
+        monkeypatch.setattr(run_task, "_run_cli_process", _fake_schema2_cli(calls))
+        assert main(["--task", TASK_ID, "--var-root", str(tmp_path),
+                     "--repo-root", str(REPO)]) == 0
+        summary = json.loads(capsys.readouterr().out)
+        assert summary["reason_code"] == "decision_missing"
+        assert len(calls) == 1  # analysis only; repair/verify never ran
+        records = _journal(tmp_path)
+        assert "satisfied_by_signed_g2" not in json.dumps(records)
+        assert _errors(records)["audit"] == "template_plan_no_ai_audit"
+        assert _steps(records)["audit"] == "skipped"
+        assert _steps(records)["repair"] == "skipped"
+        assert not (tmp_path / "artifacts" / TASK_ID / "candidate.elf").exists()
+    finally:
+        plan_path.unlink(missing_ok=True)
+
+
+def test_runner_template_mode_records_provenance_and_never_claims_success(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    plan_relative, plan_path = _write_template_plan("null-deref-01")
+    try:
+        _write_task(tmp_path, _template_task(plan_relative))
+        _write_decision(tmp_path)
+        calls: list[list[str]] = []
+        monkeypatch.setattr(run_task, "_run_cli_process", _fake_schema2_cli(calls))
+        assert main(["--task", TASK_ID, "--var-root", str(tmp_path),
+                     "--repo-root", str(REPO)]) == 0
+        summary = json.loads(capsys.readouterr().out)
+        assert summary["execution"] == "completed"
+        assert summary["reason_code"] is None
+
+        records = _journal(tmp_path)
+        steps = _steps(records)
+        assert steps["audit"] == "skipped"
+        assert steps["decision"] == steps["repair"] == steps["verify"] == "completed"
+        assert steps["export"] == "completed"
+        assert _errors(records)["audit"] == "template_plan_no_ai_audit"
+        assert "satisfied_by_signed_g2" not in json.dumps(records)
+        assert "verified_against_stated_criteria" not in json.dumps(records)
+        evaluations = [record["payload"] for record in records
+                       if record["type"] == "verification"
+                       and record["payload"].get("kind") == "evaluation"]
+        assert evaluations and evaluations[0]["verdict"] == "unverified"
+
+        artifacts = tmp_path / "artifacts" / TASK_ID
+        verdict = json.loads((artifacts / "verdict.json").read_text(encoding="utf-8"))
+        assert verdict["verdict"] == "unverified"
+        bundle = json.loads(
+            (artifacts / "export" / "bundle-manifest.json").read_text(encoding="utf-8")
+        )
+        assert bundle["verdict"] == "unverified"
+        assert bundle["plan_origin"] == "human_template"
+        assert bundle["limitations"] == ["plan origin: human template; no AI audit"]
+        assert "plan origin: human template; no AI audit" in json.dumps(records)
+
+        repair = calls[1]
+        assert repair[2] == "pipeline.repair.apply_plan"
+        assert repair[repair.index("--plan") + 1] == str((REPO / plan_relative).resolve())
+        verify = calls[2]
+        assert verify[2] == "pipeline.verify.verdict"
+        assert "--observations" not in verify
+    finally:
+        plan_path.unlink(missing_ok=True)
 

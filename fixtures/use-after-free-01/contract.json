@@ -1,0 +1,51 @@
+{
+  "schema_version": 2,
+  "fixture_id": "use-after-free-01",
+  "defect_class": "use-after-free",
+  "cwe": "CWE-416",
+  "target_function": "handle",
+  "stated_criteria": {
+    "parameters": {
+      "capacity_bytes": 32,
+      "capacity_includes_terminator": true,
+      "max_valid_input_bytes": 31,
+      "invalid_threshold_bytes": 32,
+      "allocation_bytes": 4096
+    },
+    "valid_domain": "printable ASCII, length 0..31, no NUL",
+    "valid_behavior": "write the input followed by a single LF to stdout; exit 0",
+    "forbidden_behavior": "read or write a buffer after it has been released",
+    "invalid_response": "do not crash; write the input twice, each followed by a single LF, to stdout; exit 0; the released page may stay mapped (a recorded leak, not a correctness claim)",
+    "invalid_stderr": ""
+  },
+  "allowed_edits": {
+    "primitives": [
+      "bypass_call"
+    ],
+    "redirect": "none; the repair replaces the 5-byte call to release with five NOPs, so the release never happens",
+    "added_code": "at most 256 bytes in the reserved R-X range",
+    "added_data": "at most 64 bytes in the same reserved R-X range",
+    "forbidden": [
+      "new segment",
+      "new dynamic import or PLT/GOT entry",
+      "text relocation",
+      "W+X permission",
+      "change to the entry point",
+      "change to the valid-path output"
+    ]
+  },
+  "environment_assumptions": [
+    "Linux x86-64, non-PIE",
+    "anonymous mmap and munmap syscalls available",
+    "glibc with strcpy/puts PLT stubs",
+    "no CET shadow-stack enforcement",
+    "guest runs with no network and no credentials"
+  ],
+  "binary_sha256": "d03dd57e5b739cea0fcbfced275c7c309bfc484d2ad3866615a0f7e929e8fb5b",
+  "criteria_source": "human_frozen",
+  "diagnostic_hypothesis": {
+    "statement": "handle releases its mapped buffer through release() and then, for inputs of 32 bytes or more, reads the released buffer again with puts",
+    "status": "to_be_confirmed_by_analysis",
+    "note": "A hypothesis, not an acceptance criterion."
+  }
+}

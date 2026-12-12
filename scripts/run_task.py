@@ -28,6 +28,20 @@ The additive G4.1 live mode (ADR 0006, `live-ai-run-v1`): with
 three-run `live_audit` record (this process never calls a model or reads a key);
 with `live_guest` the `verify` stage first runs `guest/live_guest.py` to produce
 fresh WSL2 observations and binds the candidate hash before the verifier runs.
+
+The G2 change_scope fallback (ADR 0005, `audit_mode = "template"`) is a
+human-authored deterministic `FixPlanV2` for a schema-2 fixture.  Its `audit`
+step is `skipped` with `template_plan_no_ai_audit` (never
+`satisfied_by_signed_g2`), the human `proceed` decision is still required before
+repair, and the export bundle records `plan origin: human template; no AI audit`
+next to the verifier's untouched verdict.
+
+Multi-class dispatch is by the frozen fixture manifest's `schema_version`, never
+by the fixture id string.  Schema 1 keeps the legacy CLIs above byte for byte.
+Schema 2 uses `pipeline.analyze --fixture-dir`, `pipeline.repair.apply_plan
+--fixture-dir` and `pipeline.verify.verdict --fixture-dir` with `--observations`
+only when the guest wrote one; without observations the verifier's persisted
+`unverified`/`not_run` verdict is rendered verbatim and is never a success label.
 """
 
 from __future__ import annotations
@@ -60,6 +74,7 @@ _GUEST_DRIVER = "guest/live_guest.py"
 _GUEST_TIMEOUT_S = 300
 _LIVE_GUEST_DIR = "live-guest"
 _DEFAULT_PLAN = "docs/audit/fix-plan-v1.json"
+_TEMPLATE_LIMITATION = "plan origin: human template; no AI audit"
 _VERIFIED = "verified_against_stated_criteria"
 #: The frozen six-word VerdictV1 vocabulary; the runner adds and infers nothing.
 _VERDICT_VOCABULARY = frozenset(
@@ -187,14 +202,38 @@ def resolve_binary(repo_root: Path, task: dict[str, Any]) -> Path:
     return path
 
 
-def resolve_plan(repo_root: Path, task: dict[str, Any]) -> Path:
-    """Resolve the approved FixPlanV1: task override, else the G2-selected plan."""
-    path = Path(str(task.get("plan") or _DEFAULT_PLAN))
+def resolve_plan(repo_root: Path, task: dict[str, Any], *, schema: int = 1) -> Path | None:
+    """Resolve the approved plan: task override, else the signed G2 plan (schema 1).
+
+    A schema-2 fixture has no signed plan in this build, so without an explicit
+    task plan the runner refuses before repair instead of reusing FixPlanV1.
+    """
+    override = task.get("plan")
+    if schema >= 2 and not override:
+        return None
+    path = Path(str(override or _DEFAULT_PLAN))
     root = repo_root.resolve()
     resolved = (root / path).resolve()
     if path.is_absolute() or root not in resolved.parents:
         raise RunnerError("task.plan must be a relative path inside the repo", EXIT_INVALID)
     return resolved
+
+
+def fixture_dir(repo_root: Path, task: dict[str, Any]) -> Path:
+    """The frozen fixture directory the runner dispatches on."""
+    return repo_root / "fixtures" / str(task["fixture_id"])
+
+
+def fixture_schema(repo_root: Path, task: dict[str, Any]) -> int:
+    """Dispatch on ``fixture-manifest.json`` ``schema_version``, not the fixture id."""
+    path = fixture_dir(repo_root, task) / "fixture-manifest.json"
+    if not path.is_file():
+        raise RunnerError(f"fixture manifest is missing: {path.name}", EXIT_INVALID)
+    manifest = _read_json(path)
+    schema = manifest.get("schema_version")
+    if schema not in (1, 2):
+        raise RunnerError(f"unsupported fixture manifest schema_version: {schema!r}", EXIT_INVALID)
+    return int(schema)
 
 
 def _cancel_requested(var_root: Path, task_id: str) -> bool:
@@ -419,11 +458,12 @@ def _artifact_row(display_path: str, digest: str, note: str) -> dict[str, Any]:
     return {"display_path": display_path, "added": 1, "removed": 0, "diff": diff}
 
 
-def _valid_repair_output(summary: dict[str, Any], artifacts: Path) -> bool:
+def _valid_repair_output(summary: dict[str, Any], artifacts: Path, *, schema: int = 1) -> bool:
     """Check that the apply CLI summary and the artifacts it claims to write agree."""
+    record = "candidate-v2.json" if schema >= 2 else "candidate-v1.json"
     claimed = {"candidate_sha256": "candidate.elf",
                "manifest_file_sha256": "edit-manifest.json",
-               "candidate_record_sha256": "candidate-v1.json"}
+               "candidate_record_sha256": record}
     return (
         summary.get("candidate_written") is True
         and summary.get("fixture_unchanged") is True
@@ -440,15 +480,23 @@ def _valid_repair_output(summary: dict[str, Any], artifacts: Path) -> bool:
 # ---------------------------------------------------------------------------
 def _stage_analyze(
     journal: Journal, plan: Plan, binary: Path, artifacts: Path, repo_root: Path,
-    should_cancel: Callable[[], bool],
+    should_cancel: Callable[[], bool], *, schema: int = 1,
+    fixture: Path | None = None,
 ) -> StageOutcome:
     plan.update("analyze", "in_progress")
     if not _module_available("pipeline.analyze", repo_root=repo_root):
         _skipped_stage(journal, plan, "analyze", "analyze_not_wired")
         return StageOutcome("analyze_not_wired")
+    if schema >= 2:
+        if fixture is None:
+            _failed_stage(journal, plan, "analyze", "analyze_fixture_missing")
+            return StageOutcome("analyze_fixture_missing")
+        args = ["--fixture-dir", str(fixture), "--out-dir", str(artifacts)]
+    else:
+        args = ["--elf", str(binary), "--out-dir", str(artifacts)]
     result = _run_cli_stage(
         journal, "analyze", "analyze-1", "analysis", "pipeline.analyze",
-        ["--elf", str(binary), "--out-dir", str(artifacts)], repo_root=repo_root,
+        args, repo_root=repo_root,
         timeout=_ANALYZE_TIMEOUT_S, should_cancel=should_cancel, display_cwd="evidence")
     if result is None:
         _failed_stage(journal, plan, "analyze", "analyze_timeout")
@@ -469,17 +517,27 @@ def _stage_analyze(
 
 def _stage_repair(
     journal: Journal, plan: Plan, task: dict[str, Any], binary: Path,
-    plan_path: Path, artifacts: Path, repo_root: Path,
-    should_cancel: Callable[[], bool],
+    plan_path: Path | None, artifacts: Path, repo_root: Path,
+    should_cancel: Callable[[], bool], *, schema: int = 1,
+    fixture: Path | None = None,
 ) -> StageOutcome:
     plan.update("repair", "in_progress")
-    if not plan_path.is_file():
+    if plan_path is None or not plan_path.is_file():
         _failed_stage(journal, plan, "repair", "repair_plan_missing")
         return StageOutcome("repair_plan_missing")
-    args = ["--elf", str(binary), "--plan", str(plan_path),
-            "--out-dir", str(artifacts), "--fixture-id", str(task["fixture_id"])]
+    if schema >= 2:
+        if fixture is None:
+            _failed_stage(journal, plan, "repair", "repair_fixture_missing")
+            return StageOutcome("repair_fixture_missing")
+        module = "pipeline.repair.apply_plan"
+        args = ["--fixture-dir", str(fixture), "--plan", str(plan_path),
+                "--out-dir", str(artifacts)]
+    else:
+        module = "pipeline.repair.apply_fixplan"
+        args = ["--elf", str(binary), "--plan", str(plan_path),
+                "--out-dir", str(artifacts), "--fixture-id", str(task["fixture_id"])]
     result = _run_cli_stage(
-        journal, "repair", "repair-1", "repair", "pipeline.repair.apply_fixplan", args,
+        journal, "repair", "repair-1", "repair", module, args,
         repo_root=repo_root, timeout=_REPAIR_TIMEOUT_S, should_cancel=should_cancel)
     if result is None:
         _failed_stage(journal, plan, "repair", "repair_timeout")
@@ -488,17 +546,27 @@ def _stage_repair(
         _failed_stage(journal, plan, "repair", "repair_failed")
         return StageOutcome("repair_failed")
     summary = _read_json_text(result.stdout)
-    if summary is None or not _valid_repair_output(summary, artifacts):
+    if summary is None or not _valid_repair_output(summary, artifacts, schema=schema):
         _failed_stage(journal, plan, "repair", "repair_output_invalid")
         return StageOutcome("repair_output_invalid")
-    files = [
-        _artifact_row("candidate.elf", summary["candidate_sha256"],
-                      "applied approved FixPlanV1;"),
-        _artifact_row("edit-manifest.json", summary["manifest_file_sha256"],
-                      f"EditManifestV1 manifest_sha256={summary['manifest_sha256']};"),
-        _artifact_row("candidate-v1.json", summary["candidate_record_sha256"],
-                      "CandidateV1 applied-candidate record;"),
-    ]
+    if schema >= 2:
+        files = [
+            _artifact_row("candidate.elf", summary["candidate_sha256"],
+                          "applied approved FixPlanV2;"),
+            _artifact_row("edit-manifest.json", summary["manifest_file_sha256"],
+                          f"EditManifestV2 manifest_sha256={summary['manifest_sha256']};"),
+            _artifact_row("candidate-v2.json", summary["candidate_record_sha256"],
+                          "CandidateV2 applied-candidate record;"),
+        ]
+    else:
+        files = [
+            _artifact_row("candidate.elf", summary["candidate_sha256"],
+                          "applied approved FixPlanV1;"),
+            _artifact_row("edit-manifest.json", summary["manifest_file_sha256"],
+                          f"EditManifestV1 manifest_sha256={summary['manifest_sha256']};"),
+            _artifact_row("candidate-v1.json", summary["candidate_record_sha256"],
+                          "CandidateV1 applied-candidate record;"),
+        ]
     journal.append("file_change", {"change_id": "repair-1", "stage": "applied",
                                    "files": files}, step_id="repair")
     plan.update("repair", "completed")
@@ -508,12 +576,19 @@ def _stage_repair(
 def _stage_audit(
     journal: Journal, plan: Plan, task: dict[str, Any], decision: str | None
 ) -> StageOutcome:
-    """Signed evidence is skipped; a live audit is bound from the task snapshot.
+    """Signed evidence is skipped; a live or template plan is recorded honestly.
 
     The runner never calls a model: the API host already produced the live
-    three-run record (live-ai-run-v1). This step records it, verbatim.
+    three-run record (live-ai-run-v1). This step records it, verbatim. A template
+    plan has no AI audit at all and is skipped with `template_plan_no_ai_audit`.
     """
     plan.update("audit", "in_progress")
+    if task.get("audit_mode") == "template":
+        # A human-authored template plan has no AI audit to consume.  Record the
+        # honest skip reason; the human `proceed` decision gate below still
+        # applies, and this branch never claims `satisfied_by_signed_g2`.
+        _skipped_stage(journal, plan, "audit", "template_plan_no_ai_audit")
+        return StageOutcome()
     if task.get("audit_mode") != "live":
         reason = "satisfied_by_signed_g2" if decision is not None else "decision_missing"
         _skipped_stage(journal, plan, "audit", reason)
@@ -639,6 +714,7 @@ def _stage_live_guest(
 def _stage_verify(
     journal: Journal, plan: Plan, task: dict[str, Any], binary: Path,
     artifacts: Path, repo_root: Path, should_cancel: Callable[[], bool],
+    *, schema: int = 1, fixture: Path | None = None,
 ) -> StageOutcome:
     plan.update("verify", "in_progress")
     observations = artifacts / _OBSERVATIONS_FILE
@@ -650,18 +726,33 @@ def _stage_verify(
             _failed_stage(journal, plan, "verify", guest_reason)
             return StageOutcome(guest_reason)
         observations = live_observations
-    if observations is None or not observations.is_file():
-        _skipped_stage(journal, plan, "verify", "verify_observations_missing")
-        return StageOutcome("verify_observations_missing")
-    fixture = repo_root / "fixtures" / str(task["fixture_id"])
+    if fixture is None:
+        fixture = repo_root / "fixtures" / str(task["fixture_id"])
     verdict_path = artifacts / _VERDICT_FILE
-    args = ["--contract", str(fixture / "contract.json"),
-            "--cases", str(fixture / "cases" / "cases.json"),
-            "--observations", str(observations),
-            "--manifest", str(artifacts / "edit-manifest.json"),
-            "--original-elf", str(binary),
-            "--candidate-elf", str(artifacts / "candidate.elf"),
-            "--out", str(verdict_path)]
+    if schema >= 2:
+        # Offline static mode: the verifier is allowed to return ``unverified``
+        # with the dynamic criteria not_run.  A missing observation file is not a
+        # failure of the run and never becomes a success label.
+        args = ["--fixture-dir", str(fixture),
+                "--contract", str(fixture / "contract.json"),
+                "--cases", str(fixture / "cases" / "cases.json")]
+        if observations.is_file():
+            args += ["--observations", str(observations)]
+        args += ["--manifest", str(artifacts / "edit-manifest.json"),
+                 "--original-elf", str(binary),
+                 "--candidate-elf", str(artifacts / "candidate.elf"),
+                 "--out", str(verdict_path)]
+    else:
+        if observations is None or not observations.is_file():
+            _skipped_stage(journal, plan, "verify", "verify_observations_missing")
+            return StageOutcome("verify_observations_missing")
+        args = ["--contract", str(fixture / "contract.json"),
+                "--cases", str(fixture / "cases" / "cases.json"),
+                "--observations", str(observations),
+                "--manifest", str(artifacts / "edit-manifest.json"),
+                "--original-elf", str(binary),
+                "--candidate-elf", str(artifacts / "candidate.elf"),
+                "--out", str(verdict_path)]
     result = _run_cli_stage(
         journal, "verify", "verify-1", "verification", "pipeline.verify.verdict", args,
         repo_root=repo_root, timeout=_VERIFY_TIMEOUT_S, should_cancel=should_cancel)
@@ -699,7 +790,7 @@ def _stage_verify(
 
 def _stage_export(
     journal: Journal, plan: Plan, task: dict[str, Any], artifacts: Path,
-    canonical_verdict_sha256: str | None = None,
+    *, schema: int = 1, canonical_verdict_sha256: str | None = None,
 ) -> StageOutcome:
     """Write the run's EvidenceBundleV1 manifest; never recomputes the verdict."""
     plan.update("export", "in_progress")
@@ -715,10 +806,11 @@ def _stage_export(
         _failed_stage(journal, plan, "export", "export_verdict_invalid")
         return StageOutcome("export_verdict_invalid")
     files = []
+    record = "candidate-v2.json" if schema >= 2 else "candidate-v1.json"
     for name in (
         "candidate.elf",
         "edit-manifest.json",
-        "candidate-v1.json",
+        record,
         _VERDICT_FILE,
         _OBSERVATIONS_FILE,
         "disassembly.json",
@@ -737,30 +829,42 @@ def _stage_export(
             "sha256": _sha256_file(manifest_file),
         }
     manifest_path = artifacts / "export" / "bundle-manifest.json"
-    _write_json(
-        manifest_path,
-        {
-            "schema_version": 1,
-            "bundle_kind": "EvidenceBundleV1",
-            "task_id": str(task["id"]),
-            "fixture_id": str(task["fixture_id"]),
-            "verdict": verdict.get("verdict"),
-            "verdict_sha256": _sha256_file(verdict_path),
-            "verdict_canonical_sha256": canonical_verdict_sha256,
-            "original_sha256": (task.get("binary") or {}).get("sha256"),
-            "candidate_sha256": verdict.get("candidate_sha256"),
-            "contract_sha256": task.get("contract_sha256"),
-            "manifest": manifest_identity,
-            "artifacts": files,
-            "limitations": [
-                "verified_against_stated_criteria is scoped to the frozen contract and "
-                "case set; it is not a proof of whole-program correctness or security."
-            ],
-            "generated_by": "scripts.run_task",
-            "generated_at": _now(),
-        },
+    template_mode = task.get("audit_mode") == "template"
+    # The verifier's verdict is untouched.  A human-authored template plan has no
+    # AI audit to claim, so its limitation is recorded next to the verdict in the
+    # same EvidenceBundleV1 (ADR 0005 change_scope fallback).
+    limitations = (
+        [_TEMPLATE_LIMITATION]
+        if template_mode
+        else [
+            "verified_against_stated_criteria is scoped to the frozen contract and "
+            "case set; it is not a proof of whole-program correctness or security."
+        ]
     )
+    bundle: dict[str, Any] = {
+        "schema_version": 1,
+        "bundle_kind": "EvidenceBundleV1",
+        "task_id": str(task["id"]),
+        "fixture_id": str(task["fixture_id"]),
+        "verdict": verdict.get("verdict"),
+        "verdict_sha256": _sha256_file(verdict_path),
+        "verdict_canonical_sha256": canonical_verdict_sha256,
+        "original_sha256": (task.get("binary") or {}).get("sha256"),
+        "candidate_sha256": verdict.get("candidate_sha256"),
+        "contract_sha256": task.get("contract_sha256"),
+        "manifest": manifest_identity,
+        "artifacts": files,
+        "limitations": limitations,
+        "generated_by": "scripts.run_task",
+        "generated_at": _now(),
+    }
+    if template_mode:
+        bundle["plan_origin"] = "human_template"
+    _write_json(manifest_path, bundle)
     digest = _sha256_file(manifest_path)
+    note = "evidence bundle manifest;"
+    if template_mode:
+        note += f" {_TEMPLATE_LIMITATION};"
     journal.append(
         "file_change",
         {
@@ -768,7 +872,7 @@ def _stage_export(
             "stage": "exported",
             "files": [
                 _artifact_row(
-                    "export/bundle-manifest.json", digest, "evidence bundle manifest;"
+                    "export/bundle-manifest.json", digest, note
                 )
             ],
         },
@@ -784,7 +888,9 @@ def run_task(task_id: str, *, var_root: Path, repo_root: Path) -> dict[str, Any]
     task = load_task(var_root, task_id)
     check_approval(task)
     binary = resolve_binary(repo_root, task)
-    plan_path = resolve_plan(repo_root, task)
+    schema = fixture_schema(repo_root, task)
+    fixture = fixture_dir(repo_root, task)
+    plan_path = resolve_plan(repo_root, task, schema=schema)
     contract_path = repo_root / "fixtures" / str(task["fixture_id"]) / "contract.json"
     if contract_path.is_file() and _sha256_file(contract_path) != task.get("contract_sha256"):
         raise RunnerError("contract does not match the approved task", EXIT_NOT_APPROVED)
@@ -819,7 +925,8 @@ def run_task(task_id: str, *, var_root: Path, repo_root: Path) -> dict[str, Any]
         plan.update("collect", "completed")
         plan.update("freeze", "completed")
 
-        analyze = _stage_analyze(journal, plan, binary, artifacts, repo_root, should_cancel)
+        analyze = _stage_analyze(journal, plan, binary, artifacts, repo_root, should_cancel,
+                                 schema=schema, fixture=fixture)
         files_changed += analyze.files
         if analyze.reason is not None:
             reason_code = analyze.reason
@@ -851,18 +958,23 @@ def run_task(task_id: str, *, var_root: Path, repo_root: Path) -> dict[str, Any]
                 else:
                     plan.update("decision", "completed")
                     repair = _stage_repair(journal, plan, task, binary, plan_path,
-                                           artifacts, repo_root, should_cancel)
+                                           artifacts, repo_root, should_cancel,
+                                           schema=schema, fixture=fixture)
                     files_changed += repair.files
                     if repair.reason is None:
                         verify = _stage_verify(journal, plan, task, binary, artifacts,
-                                               repo_root, should_cancel)
+                                               repo_root, should_cancel,
+                                               schema=schema, fixture=fixture)
                         files_changed += verify.files
                         evaluation_id = verify.evaluation_id
                         reason_code = verify.reason
                     else:
                         reason_code = repair.reason
                     if reason_code is None:
-                        export = _stage_export(journal, plan, task, artifacts, evaluation_id)
+                        export = _stage_export(
+                            journal, plan, task, artifacts,
+                            schema=schema, canonical_verdict_sha256=evaluation_id,
+                        )
                         files_changed += export.files
                         reason_code = export.reason
                     if reason_code is None:

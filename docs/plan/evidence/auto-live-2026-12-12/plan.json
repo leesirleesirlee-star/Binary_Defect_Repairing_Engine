@@ -1,0 +1,77 @@
+{
+  "schema_version": 3,
+  "plan_id": "plan-3783319b7b91",
+  "fixture_id": "null-deref-01",
+  "defect_class": "null-pointer-dereference",
+  "cwe": "CWE-476",
+  "contract_sha256": "7acbfebab1c3da8e79f071f7e34dbd33e1a3c20a93b66e6c802985e1339f4948",
+  "model": {
+    "provider": "deepseek",
+    "name": "deepseek-chat",
+    "prompt_sha256": "f37e9078ba9340518438dd30f40aeb96da21facc18ec5c5e057d0b571e2e4fe1"
+  },
+  "diagnosis": {
+    "function": "handle",
+    "address": "0x401432",
+    "instruction": "call strcpy@plt",
+    "cwe": "CWE-476",
+    "confidence": 0.95,
+    "evidence": [
+      "finding.address is 0x401432, the call to strcpy@plt",
+      "disassembly shows rdi is set from rdx at 0x40142f, and rdx is zeroed at 0x401421 when the scan reaches 32 bytes",
+      "the scan at 0x40140a..0x40141b accepts only strings terminating before 32 bytes; otherwise rdx=0 and the copy receives a NULL destination"
+    ]
+  },
+  "root_cause": "handle scans the source for a NUL within 32 bytes. If no terminator is found within the bound, it sets the destination pointer to zero (xor edx,edx at 0x401421) and still calls strcpy at 0x401432 with rdi=0, dereferencing NULL. The repair is a null guard on the destination role at the call site: reject when the destination is NULL, otherwise accept and tail-jump to the original strcpy target.",
+  "action": "site_guard",
+  "roles_used": [
+    "destination"
+  ],
+  "accept": "tail_jump_site_target",
+  "reject": {
+    "message_criterion": "write exactly the bytes of invalid_stderr to fd 2 and exit 1",
+    "exit_code": 1
+  },
+  "valid_path": "destination is non-NULL; tail-jump to the original strcpy@plt target so the valid-path output is unchanged",
+  "invalid_path": "destination is NULL; fall through to reject, engine writes invalid_stderr to fd 2 and exits 1",
+  "guard": {
+    "language": "asm",
+    "source": "test {destination}, {destination}\njnz .valid\njmp .reject\n",
+    "estimated_size_bytes": 8
+  },
+  "stated_criteria_coverage": [
+    {
+      "criterion": "forbidden_behavior: pass a NULL destination to the copy, or dereference NULL",
+      "how": "the guard tests {destination} for zero and rejects before the tail-jump to strcpy, so a NULL destination never reaches the copy"
+    },
+    {
+      "criterion": "invalid_response: write exactly invalid_stderr to fd 2; exit 1; write nothing to stdout; do not crash",
+      "how": "reject path is engine-owned: it writes the contract error message to fd 2 and exits 1 without invoking strcpy"
+    },
+    {
+      "criterion": "valid_behavior: write the input followed by a single LF to stdout; exit 0",
+      "how": "on non-NULL destination the guard accepts and tail-jumps to the original strcpy target, leaving the valid path unchanged"
+    },
+    {
+      "criterion": "valid_domain: printable ASCII, length 0..31, no NUL",
+      "how": "for inputs of length 0..31 the scan finds a terminator and sets a non-NULL stack destination, so the guard accepts"
+    }
+  ],
+  "assumptions": [
+    "the role binding destination=rdi and source=rsi from the finding is correct per SysV AMD64",
+    "the engine substitutes {destination} with the register holding the first argument at the site",
+    "the engine-owned reject path writes invalid_stderr to fd 2 and exits 1",
+    "the engine-owned accept path performs the single tail-jump to the original call target"
+  ],
+  "uncertainties": [
+    "the contract_sha256 and model prompt_sha256 were not supplied in the prompt and are placeholders",
+    "the exact byte encoding and placement of the guard in the reserved R-X range is engine-determined",
+    "whether the verifier requires the guard to also bound-check the source length is unknown; the stated criteria only forbid a NULL destination"
+  ],
+  "verification_proposal": [
+    "compile the guard and confirm it is at most 256 bytes and contains no forbidden mnemonic",
+    "confirm the single 5-byte redirect at 0x401432 targets the guard entry",
+    "run the PoC input of 64 'A' bytes and confirm exit 1 with invalid_stderr on fd 2 and empty stdout",
+    "run a 31-byte printable input and confirm the original valid output and exit 0"
+  ]
+}

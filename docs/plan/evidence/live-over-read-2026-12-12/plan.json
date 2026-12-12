@@ -1,0 +1,81 @@
+{
+  "schema_version": 3,
+  "plan_id": "plan-79aea050a715",
+  "fixture_id": "over-read-01",
+  "defect_class": "buffer-over-read",
+  "cwe": "CWE-125",
+  "contract_sha256": "b989e67c20571f8faf5e4a50b3a710a7eb4fd0cc5380f10595a7eb027ce96d3c",
+  "model": {
+    "provider": "deepseek",
+    "name": "deepseek-chat",
+    "prompt_sha256": "3d03b4d84a4ac13aa9ff28f7c6fdf4e4f9e17851d57bb8707396e31c14b22e10"
+  },
+  "diagnosis": {
+    "function": "handle",
+    "address": "0x40145e",
+    "instruction": "call puts@plt",
+    "cwe": "CWE-125",
+    "confidence": 0.95,
+    "evidence": [
+      "the guest crash backtrace contains the return address of the call at 0x40145e",
+      "the call target resolves to puts@plt",
+      "the role binding is derived from the SysV AMD64 calling convention"
+    ]
+  },
+  "root_cause": "handle reads up to 32 bytes from stdin into a 32-byte buffer at [r12+0x1fe0] and then calls puts on that buffer without ensuring a NUL terminator exists within the 32-byte capacity. When the input fills all 32 bytes, puts scans past the buffer into the adjacent PROT_NONE guard page, causing an out-of-bounds read (CWE-125). The guard proposed here bounds the scan to the 32-byte capacity before the puts call is allowed to proceed.",
+  "action": "site_guard",
+  "roles_used": [
+    "destination"
+  ],
+  "accept": "tail_jump_site_target",
+  "reject": {
+    "message_criterion": "write exactly the contract invalid_stderr message to fd 2, write nothing to stdout, exit 1, do not crash",
+    "exit_code": 1
+  },
+  "valid_path": "write stdin bytes followed by a single LF to stdout; exit 0",
+  "invalid_path": "write the contract invalid_stderr message to fd 2; exit 1; write nothing to stdout; do not crash",
+  "guard": {
+    "language": "asm",
+    "source": "xor eax, eax\n.scan:\n  cmp byte ptr [{destination}+rax], 0\n  je .valid\n  inc eax\n  cmp eax, 32\n  jb .scan\njmp .reject\n",
+    "estimated_size_bytes": 24
+  },
+  "stated_criteria_coverage": [
+    {
+      "criterion": "forbidden_behavior: read or write past the 32-byte buffer",
+      "how": "the guard scans at most 32 bytes of {destination}; it accepts only if a NUL is found at index 0..31, so puts is never invoked on a non-terminated 32-byte buffer and cannot read past the capacity"
+    },
+    {
+      "criterion": "invalid_response: write exactly invalid_stderr bytes to fd 2; exit 1; write nothing to stdout; do not crash",
+      "how": "on fall-through to .reject the engine writes the contract message to fd 2 and exits 1 without invoking puts, so nothing is written to stdout and no out-of-bounds read occurs"
+    },
+    {
+      "criterion": "invalid_stderr: ERROR: input is not NUL-terminated within capacity\\n",
+      "how": "the reject path is engine-owned and emits the contract error message; the guard only decides accept vs reject"
+    },
+    {
+      "criterion": "valid_behavior: write stdin bytes followed by a single LF to stdout; exit 0",
+      "how": "when a NUL is found within the 32-byte capacity the guard branches to .valid, which tail-jumps to the original puts call target, preserving the valid-path output"
+    },
+    {
+      "criterion": "valid_domain: any bytes, stdin length 0..31",
+      "how": "inputs of length 0..31 leave at least one byte in the 32-byte buffer that is not overwritten by the read; the guard accepts as soon as it encounters a NUL within the first 32 bytes"
+    }
+  ],
+  "assumptions": [
+    "the destination role at the site is the buffer pointer passed to puts in rdi, as declared by the finding",
+    "the 32-byte capacity is the frozen contract parameter capacity_bytes=32 and the buffer occupies exactly that many bytes ending at the guard page",
+    "the engine substitutes the role placeholder {destination} with the register holding the first argument at the site",
+    "the engine-owned reject path writes the contract invalid_stderr message to fd 2 and exits 1"
+  ],
+  "uncertainties": [
+    "the guard cannot itself write a NUL terminator into the buffer (memory stores are forbidden in the dialect), so it can only reject non-terminated inputs rather than repair them; this matches the contract invalid_response",
+    "it is not known from the provided material whether the read syscall can return fewer than 32 bytes without a NUL; the guard treats any non-terminated 32-byte window as invalid",
+    "the exact byte layout of the reserved R-X range and the redirect encoding are engine concerns and are not asserted here"
+  ],
+  "verification_proposal": [
+    "compile the guard and confirm it fits within the 256-byte added-code budget and uses only allowed mnemonics",
+    "confirm the single 5-byte redirect is placed at the puts call site 0x40145e and that the accept path tail-jumps to the original puts target",
+    "exercise inputs of length 0..31 and confirm they reach the valid path and produce the original stdout output",
+    "exercise a 32-byte non-NUL input and confirm the reject path writes exactly the contract invalid_stderr message to fd 2, writes nothing to stdout, and exits 1 without crashing"
+  ]
+}

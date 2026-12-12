@@ -89,6 +89,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--fixture", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--timeout", type=float, default=2.0)
+    parser.add_argument(
+        "--elf",
+        type=Path,
+        default=None,
+        help="ELF to run (default: <fixture>/vuln.elf); use it to observe a candidate",
+    )
     args = parser.parse_args(argv)
 
     if not sys.platform.startswith("linux"):
@@ -96,7 +102,12 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     fixture = args.fixture.resolve()
-    elf = fixture / "vuln.elf"
+    if args.elf is not None:
+        elf = args.elf.resolve()
+        binary_path = str(args.elf)
+    else:
+        elf = fixture / "vuln.elf"
+        binary_path = "vuln.elf"
     _check_elf64(elf)
     try:
         elf.chmod(elf.stat().st_mode | 0o111)
@@ -106,7 +117,7 @@ def main(argv: list[str] | None = None) -> int:
     observations = [_run_one(elf, case, args.timeout) for case in corpus["cases"]]
     payload = {
         "schema_version": 1,
-        "binary": {"path": "vuln.elf", "sha256": _sha(elf.read_bytes())},
+        "binary": {"path": binary_path, "sha256": _sha(elf.read_bytes())},
         "environment": {
             "uname": " ".join(platform.uname()),
             "kernel": platform.release(),

@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from app import classes
 from app.fixture import snapshot
 
 TASK_ID = re.compile(r"^tsk_[a-f0-9]{24}$")
@@ -64,12 +65,16 @@ def _write(task: dict[str, Any]) -> dict[str, Any]:
     return task
 
 
-def create(*, preview: bool = False) -> dict[str, Any]:
-    fixture = snapshot()
+def create(
+    *, preview: bool = False, fixture_id: str = classes.DEFAULT_FIXTURE_ID
+) -> dict[str, Any]:
+    """Create a draft task bound to one registry fixture (legacy id by default)."""
+    fixture = snapshot(fixture_id)
     task_id = "tsk_" + secrets.token_hex(12)
     task = {
         "id": task_id,
         "fixture_id": fixture["fixture_id"],
+        "defect_class": classes.defect_class(fixture["fixture_id"]),
         "phase": "preview" if preview else "draft",
         "demo": bool(preview),
         "created_at": _now(),
@@ -104,7 +109,8 @@ def list_tasks(limit: int = 50) -> list[dict[str, Any]]:
         execution = task.get("execution") if isinstance(task.get("execution"), dict) else {}
         g4 = task.get("g4") if isinstance(task.get("g4"), dict) else {}
         tasks.append(
-            {key: task.get(key) for key in ("id", "fixture_id", "phase", "created_at")}
+            {key: task.get(key) for key in ("id", "fixture_id", "defect_class", "phase",
+                                            "created_at")}
             | {"updated_at": task.get("updated_at") or fallback,
                "verdict": task.get("verdict"), "demo": bool(task.get("demo")),
                "execution": {key: execution.get(key) for key in

@@ -1,4 +1,4 @@
-# START HERE — Binary Defect Repairing Engine (MVP2)
+# START HERE — Binary Defect Repairing Engine
 
 **Status:** **G0-G4 signed**; tag `v0.1.0` on the G4 record
 ([`docs/plan/evidence/G4-RECORD.md`](docs/plan/evidence/G4-RECORD.md)). The
@@ -8,6 +8,30 @@ merged in implementation; the per-piece evidence is recorded and the continuous
 live console run is still `not_run` (needs a host with a provider key **and**
 WSL2): [`docs/plan/evidence/G4.1-DEMO.md`](docs/plan/evidence/G4.1-DEMO.md),
 [#68](https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/issues/68).
+
+**Multi-class increment (G5) — signed; dynamic evidence complete 2026-12-12:**
+four more defect classes (CWE-122, CWE-476, CWE-416, CWE-134) are wired through
+the guard DSL (ADR 0007). The `guest-evidence` CI workflow runs the frozen corpus
+on a disposable Linux runner. The first run (2026-12-11) produced real verdicts
+and found a real defect in two fixture originals (issue #104: an unconditional
+`[arg+31]` read, plus a missing stack-buffer allocation in null-deref); fixture
+revision 2 fixes the originals and all four classes now return
+`verified_against_stated_criteria` (run `48956827901`). The signed single-class
+chain above is untouched. A first **live** model-authored guard (`FixPlanV3`,
+3/3 schema-valid, real provider) is guest-verified for `null-deref-01` — see
+[`docs/plan/evidence/G5-LIVE-AI.md`](docs/plan/evidence/G5-LIVE-AI.md). A first
+**autonomous** end-to-end run (crash → localised call site → roles → live
+model-authored guard → guest verdict) is recorded in
+[`docs/plan/evidence/G5-AUTO-LIVE.md`](docs/plan/evidence/G5-AUTO-LIVE.md), and
+the sixth class (CWE-125 over-read) is guest-verified in
+[`docs/plan/evidence/G5-OVER-READ.md`](docs/plan/evidence/G5-OVER-READ.md);
+coverage boundaries are in
+[`docs/plan/14-coverage-matrix.md`](docs/plan/14-coverage-matrix.md). Evidence:
+[`docs/plan/evidence/G5-RECORD.md`](docs/plan/evidence/G5-RECORD.md). Read
+[`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md) and
+[`docs/interfaces/multiclass-v2.md`](docs/interfaces/multiclass-v2.md) before
+touching the multi-class pieces.
+
 **Target repository:** <https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine>
 **Archive repository:** <https://github.com/leesirleesirlee-star/Binary_Repair> (v1.2.2, accepted work, read-only reference)
 **Reference report:** 2026-11-19, "AI-Assisted Binary Vulnerability Repair: Project Workflow and Technical Assessment".
@@ -36,9 +60,14 @@ no history. Read it before changing anything.
 
 ## 1. What this project is
 
-A local analyst tool that repairs **one known stack buffer overflow** in a
-**Linux x86-64 ELF without original source**, and reports evidence of correctness
-against a **human-reviewed contract** and a **frozen regression corpus**.
+A local analyst tool that repairs **known defects in Linux x86-64 ELFs without
+original source**, through an audited repair primitive and one deterministic
+evidence chain, and reports evidence of correctness against a **human-reviewed
+contract** and a **frozen regression corpus**.
+
+The signed reference case is one CWE-121 stack overflow. The multi-class
+increment adds CWE-122, CWE-476, CWE-416 and CWE-134 behind the same chain; the
+class is frozen metadata, not a code path. See section 13.
 
 The flow is deliberately short:
 
@@ -119,18 +148,20 @@ scope; copying it wholesale recreates the problem this folder exists to avoid.
 
 ## 4. What exists in this folder today
 
-| Path | State | Owner |
-|---|---|---|
-| `START-HERE.md`, `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `SECURITY.md` | written | M1 |
-| `docs/plan/00`-`04` | written | M1 |
-| `docs/MIGRATION.md`, `docs/README.md` | written | M1 |
-| `modules.json`, `scripts/module_registry.py`, `scripts/check_modules.py` | written, self-tested | M1 |
-| `.github/CODEOWNERS`, PR/issue templates, `workflows/ci.yml` | written | M1 |
-| `tests/test_module_map.py`, `tests/conftest.py` | written | M1 |
-| `app/`, `fixtures/`, `guest/`, `pipeline/`, `prompts/`, `schemas/`, `tests/*` | empty skeleton with README placeholders | each seat |
+All five seats have delivered; gates G0–G5 are signed. The current state:
 
-No Python package code, no fixture binary, no GUI implementation and no AI call
-exists yet. That is intentional: G0 is the repository, not the product.
+| Area | State |
+|---|---|
+| `pipeline/` (analyze, ai, audit, repair, verify) | implemented; the guard DSL (ADR 0007) is the repair route |
+| `fixtures/` | five defect fixtures + `registry.json` + `_builder/` |
+| `guest/` | isolated runner; the only place a binary executes |
+| `app/` | FastAPI conversation console |
+| `schemas/`, `prompts/` | versioned contracts and prompts (v1–v3) |
+| `.github/` | PR/issue templates, `ci.yml` and the `guest-evidence` workflow |
+| `tests/` | 794 non-guest tests pass; `guest` tests run only in the disposable guest |
+
+Current status and evidence: `AGENTS.md`, `docs/plan/evidence/G5-RECORD.md`,
+`docs/FINAL-REPORT.md`.
 
 ---
 
@@ -171,6 +202,10 @@ one `module:<id>` label.
 ---
 
 ## 7. The next ten days (G0 -> G1)
+
+> **Historical.** All gates G0–G5 are now signed: G0–G4 through `v0.1.0`, G5 with
+> dynamic evidence (2026-12-11). The checklists below record the original plan;
+> the signed records are in `docs/plan/evidence/`.
 
 ### G0 — bootstrap, target 2026-11-24
 
@@ -310,6 +345,9 @@ The one-time setup steps are in
 
 ## 11. What the lead must confirm before G0 closes
 
+> **Historical.** G0 is closed (tag `g0-bootstrap`). This checklist was completed
+> before the first gate; it is kept for reference only.
+
 - [ ] The five GitHub handles and the M1-M5 mapping in `modules.json`.
 - [ ] The gate dates, or the course deadline that replaces them.
 - [ ] The fixture: 32-byte buffer, 64-byte PoC, symbols kept (or 64-byte buffer).
@@ -336,3 +374,53 @@ do not let the documents and the registry drift.
 If you are an AI agent dropped into this folder, your first response should be a
 short summary of the module you own, the artifact you will produce, and the
 checks you will run. Do not start by editing shared files.
+
+---
+
+## 13. The multi-class increment (G5)
+
+Class identity is frozen metadata (`fixture-manifest.json` v2,
+`contract.json` v2, `fixtures/registry.json`), not a code path. The engine has
+three class seams:
+
+| Seam | Module | Question |
+|---|---|---|
+| Detection | `pipeline/analyze/detect.py` | where is the defect site for this declared class? |
+| Realization | `pipeline/repair/stubs.py` | which audited primitive and parameters realize the fix? |
+| Certification | `pipeline/verify/multiclass.py` | does the candidate satisfy the class's static certificate? |
+
+| Class | CWE | Fixture | Primitive | Evidence |
+|---|---|---|---|---|
+| `stack-buffer-overflow` | CWE-121 | `stack-overflow-01` | `length_guard` | signed G1-G4; verified |
+| `heap-buffer-overflow` | CWE-122 | `heap-overflow-01` | `length_guard` | verified (CI guest) |
+| `null-pointer-dereference` | CWE-476 | `null-deref-01` (rev 2) | `null_guard` | verified (CI guest, rev 2) |
+| `use-after-free` | CWE-416 | `use-after-free-01` (rev 2) | `bypass_call` | verified (CI guest, rev 2) |
+| `uncontrolled-format-string` | CWE-134 | `format-string-01` | `format_literalize` | verified (CI guest) |
+| `buffer-over-read` | CWE-125 | `over-read-01` | `dsl_site_guard` | verified (Lima guest; CI matrix pending owner workflow) |
+
+Run the offline chain for every multi-class fixture:
+
+```bash
+python scripts/demo_multiclass.py
+```
+
+Expected result offline: one row per class, `V0`/`V1`/`V4` pass, `V2`/`V3`
+`not_run`, and verdict `unverified`. A guest observation, when available, is
+passed with `--observations <fixture>=<path>`; only then can `V2`/`V3` pass. The
+dynamic leg now runs on CI (`guest-evidence` workflow); see
+`docs/plan/evidence/G5-RECORD.md`.
+
+The four builder fixtures are produced by `fixtures/_builder/build.py` from
+`build/handle.s`. Rebuild deterministically with `--check`; never run a fixture
+on the analysis host. To add a class:
+
+1. add a fixture directory with a frozen contract/corpus and a v2 manifest;
+2. add the class to `fixtures/registry.json`;
+3. reuse an audited primitive or add one **with** a static certificate in
+   `pipeline/verify/multiclass.py`;
+4. extend `pipeline/analyze/detect.py` only if the site shape is new;
+5. add tests at the fixture, repair and verify seams.
+
+A class without an audited primitive and a certificate stays `unsupported`; the
+list of currently unsupported classes is in
+[`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md) section 4.

@@ -1,0 +1,246 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FixPlanV3",
+  "description": "One model-authored repair: the model writes a guard program of machine instructions over symbolic roles; the engine compiles it to bytes. Input to the human review gate, never evidence by itself.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "plan_id",
+    "fixture_id",
+    "defect_class",
+    "cwe",
+    "contract_sha256",
+    "model",
+    "diagnosis",
+    "root_cause",
+    "action",
+    "roles_used",
+    "accept",
+    "reject",
+    "valid_path",
+    "invalid_path",
+    "stated_criteria_coverage",
+    "assumptions",
+    "uncertainties",
+    "verification_proposal"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 3
+    },
+    "plan_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]+$"
+    },
+    "fixture_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "defect_class": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "cwe": {
+      "type": "string",
+      "pattern": "^CWE-[0-9]+$"
+    },
+    "contract_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "name",
+        "prompt_sha256"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "prompt_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "diagnosis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "function",
+        "address",
+        "instruction",
+        "cwe",
+        "confidence",
+        "evidence"
+      ],
+      "properties": {
+        "function": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string",
+          "pattern": "^0x[0-9a-f]+$"
+        },
+        "instruction": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cwe": {
+          "type": "string",
+          "pattern": "^CWE-[0-9]+$"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "root_cause": {
+      "type": "string",
+      "minLength": 1
+    },
+    "action": {
+      "enum": [
+        "site_guard",
+        "bypass_call",
+        "literalize_format"
+      ]
+    },
+    "guard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "language",
+        "source",
+        "estimated_size_bytes"
+      ],
+      "properties": {
+        "language": {
+          "const": "asm"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The guard program over symbolic roles, in the dsl-v1 dialect. Required for site_guard; must not contain register names, raw bytes or syscalls."
+        },
+        "estimated_size_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        }
+      }
+    },
+    "roles_used": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "destination",
+          "source",
+          "size"
+        ]
+      }
+    },
+    "accept": {
+      "const": "tail_jump_site_target"
+    },
+    "reject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "message_criterion",
+        "exit_code"
+      ],
+      "properties": {
+        "message_criterion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "exit_code": {
+          "const": 1
+        }
+      }
+    },
+    "valid_path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "invalid_path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stated_criteria_coverage": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "criterion",
+          "how"
+        ],
+        "properties": {
+          "criterion": {
+            "type": "string",
+            "minLength": 1
+          },
+          "how": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "uncertainties": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "verification_proposal": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "action": {
+        "const": "site_guard"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "guard"
+    ]
+  }
+}

@@ -134,6 +134,13 @@
         }
       ]
     },
+    "plan_origin": {
+      "description": "Set to human_template for the deterministic human-authored FixPlanV2 fallback; omitted for the signed G2 AI plan.",
+      "enum": [
+        "human_template",
+        null
+      ]
+    },
     "artifacts": {
       "type": "array",
       "minItems": 1,

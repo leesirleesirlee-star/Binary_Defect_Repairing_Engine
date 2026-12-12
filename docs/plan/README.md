@@ -1,6 +1,8 @@
 # MVP2 planning package
 
-**Status:** proposal for team review, 2026-11-20. Nothing here is approved yet.
+**Status:** living planning package. The MVP2 scope (2026-11-20) was implemented
+and signed; the multi-class/G5 and 2026-12-12 autonomy evidence updated the current
+state. This index was refreshed on 2026-12-12 — start from `../../START-HERE.md`.
 **Target repository:** <https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine> (empty, default branch `main`).
 **Reference repository:** <https://github.com/leesirleesirlee-star/Binary_Repair> (v1.2.2, kept as the accepted archive).
 **Reference report:** `f1780f3c300e4d75adcdefbfc5fd1dec.pdf` (19 November 2026), "AI-Assisted Binary Vulnerability Repair: Project Workflow and Technical Assessment".
@@ -22,6 +24,16 @@
 | [`03-fixture-and-ai-audit-spec.md`](03-fixture-and-ai-audit-spec.md) | Fixture, PoC, corpus, disassembly view, AI audit protocol and rubric |
 | [`04-module-matching.md`](04-module-matching.md) | Module registry, `CODEOWNERS`, CI scope check, project labels and the exact module matching rules |
 | [`05-github-setup-runbook.md`](05-github-setup-runbook.md) | The one-time GitHub setup: push, labels, ruleset, project, first issues, negative test of the module check |
+| [`06-agent-roadmap.md`](06-agent-roadmap.md) | Agent-facing roadmap for the console/runner phases |
+| [`07-multi-class.md`](07-multi-class.md) | Multi-class scope, class matrix, primitives, G5 gates |
+| [`08-guest-evidence-runbook.md`](08-guest-evidence-runbook.md) | How static-only classes become guest evidence |
+| [`09-team-assignments.md`](09-team-assignments.md) | Closure and C-phase task ownership |
+| [`10-dsl-vision.md`](10-dsl-vision.md) | The audited-DSL proposal for model-authored guards |
+| [`11-forward-roadmap.md`](11-forward-roadmap.md) | L0–L4 autonomous-repair roadmap |
+| [`12-multiagent-localization.md`](12-multiagent-localization.md) | Multi-agent localisation experiment series, validated architecture, shipped-vs-experiment status (rev. 2) |
+| [`13-generality-positioning.md`](13-generality-positioning.md) | Class-by-class generality scope, ladder and falsifiers (rev. 2 companion) |
+| [`14-coverage-matrix.md`](14-coverage-matrix.md) | Honest coverage matrix against both acceptance images |
+| [`15-differentiators-evidence.md`](15-differentiators-evidence.md) | Claim → evidence → caveat map for the four differentiator points |
 
 ## The one-paragraph version
 

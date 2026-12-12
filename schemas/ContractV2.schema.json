@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ContractV2",
+  "description": "Stated criteria for one multi-class fixture: class identity, class-shaped parameters, valid and invalid behaviour, and the audited repair primitives the fix may use. Written by M1, frozen before the model is called.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "fixture_id",
+    "defect_class",
+    "cwe",
+    "target_function",
+    "stated_criteria",
+    "allowed_edits",
+    "environment_assumptions",
+    "binary_sha256",
+    "criteria_source"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "fixture_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "defect_class": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "cwe": {
+      "type": "string",
+      "pattern": "^CWE-[0-9]+$"
+    },
+    "target_function": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stated_criteria": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "parameters",
+        "valid_domain",
+        "valid_behavior",
+        "forbidden_behavior",
+        "invalid_response"
+      ],
+      "properties": {
+        "parameters": {
+          "type": "object",
+          "description": "Class-shaped facts: capacity, threshold, allocation size, forbidden byte, and so on."
+        },
+        "valid_domain": {
+          "type": "string",
+          "minLength": 1
+        },
+        "valid_behavior": {
+          "type": "string",
+          "minLength": 1
+        },
+        "forbidden_behavior": {
+          "type": "string",
+          "minLength": 1
+        },
+        "invalid_response": {
+          "type": "string",
+          "minLength": 1
+        },
+        "invalid_stderr": {
+          "type": "string"
+        }
+      }
+    },
+    "allowed_edits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "primitives",
+        "redirect",
+        "added_code",
+        "added_data",
+        "forbidden"
+      ],
+      "properties": {
+        "primitives": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          }
+        },
+        "redirect": {
+          "type": "string",
+          "minLength": 1
+        },
+        "added_code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "added_data": {
+          "type": "string",
+          "minLength": 1
+        },
+        "forbidden": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "environment_assumptions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "binary_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "criteria_source": {
+      "enum": [
+        "human_frozen",
+        "derived_from_cases"
+      ]
+    },
+    "diagnostic_hypothesis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "statement",
+        "status"
+      ],
+      "properties": {
+        "statement": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "to_be_confirmed_by_analysis",
+            "confirmed",
+            "refuted"
+          ]
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

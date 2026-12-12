@@ -1,0 +1,123 @@
+{
+  "schema_version": 2,
+  "fixture_id": "use-after-free-01",
+  "defect_class": "use-after-free",
+  "cwe": "CWE-416",
+  "title": "released heap buffer read again on the long-input path",
+  "built_at": "2026-12-12T00:00:00Z",
+  "provenance": {
+    "kind": "builder-injected-assembly",
+    "base_fixture": "stack-overflow-01",
+    "base_sha256": "705ab9290094218af7164fb6415cde14bd800b040d52f3fc1e9d1b766b3d9c26",
+    "builder": "fixtures/_builder/build.py",
+    "builder_version": 1,
+    "assembly": {
+      "path": "build/handle.s",
+      "sha256": "107244214e50023105ced943c76f211ad6e1199bbd93de39e356f28c7adf2df9"
+    },
+    "note": "Not an independent C build: the frozen gcc-built ELF is the skeleton and the function body is the checked-in assembly. See ADR 0005."
+  },
+  "binary": {
+    "path": "vuln.elf",
+    "sha256": "d03dd57e5b739cea0fcbfced275c7c309bfc484d2ad3866615a0f7e929e8fb5b",
+    "size": 16016
+  },
+  "elf": {
+    "class": "ELF64",
+    "machine": "EM_X86_64",
+    "type": "ET_EXEC",
+    "entry": "0x401090",
+    "little_endian": true
+  },
+  "segments": [
+    {
+      "type": "PT_LOAD",
+      "vaddr": "0x400000",
+      "vaddr_end": "0x400538",
+      "filesz": 1336,
+      "memsz": 1336,
+      "flags": "R"
+    },
+    {
+      "type": "PT_LOAD",
+      "vaddr": "0x401000",
+      "vaddr_end": "0x402000",
+      "filesz": 4096,
+      "memsz": 4096,
+      "flags": "RX"
+    },
+    {
+      "type": "PT_LOAD",
+      "vaddr": "0x402000",
+      "vaddr_end": "0x402170",
+      "filesz": 368,
+      "memsz": 368,
+      "flags": "R"
+    },
+    {
+      "type": "PT_LOAD",
+      "vaddr": "0x403df8",
+      "vaddr_end": "0x404028",
+      "filesz": 560,
+      "memsz": 600,
+      "flags": "RW"
+    }
+  ],
+  "functions": {
+    "handle": {
+      "address": "0x401400",
+      "size": 130
+    }
+  },
+  "symbols": {
+    "handle": "0x401400",
+    "main": "0x4011a8",
+    "fprintf@plt": "0x401080",
+    "puts@plt": "0x401070",
+    "stderr": "0x404040",
+    "strcpy@plt": "0x401060"
+  },
+  "defect_site": {
+    "kind": "call",
+    "address": "0x401448",
+    "bytes": "e828000000",
+    "target": "release",
+    "target_vaddr": "0x401475"
+  },
+  "parameters": {
+    "capacity_bytes": 32,
+    "capacity_includes_terminator": true,
+    "max_valid_input_bytes": 31,
+    "invalid_threshold_bytes": 32,
+    "allocation_bytes": 4096
+  },
+  "repair": {
+    "primitives": [
+      "bypass_call"
+    ],
+    "default_primitive": "bypass_call",
+    "static_certificate": "bypass_call",
+    "note": "Suppressing the release prevents the use-after-free at the cost of a leaked page; the process exits immediately and the leak is recorded as a limitation."
+  },
+  "reserved_range": {
+    "start": "0x401c00",
+    "end": "0x402000",
+    "size": 1024,
+    "zero_filled": true
+  },
+  "cases": {
+    "path": "cases/cases.json",
+    "sha256": "570217367feb95bd6b4d5a5a40bc7bc98db2e956dece5990b1bb72d6789b043a"
+  },
+  "poc": {
+    "path": "cases/poc.txt",
+    "sha256": "d53eda7a637c99cc7fb566d96e9fa109bf15c478410a3f5eb4d4c4e26cd081f6"
+  },
+  "observations": {
+    "original": "not_run",
+    "candidate": "not_run",
+    "reason": "The analysis host has no Linux guest. Dynamic evidence must be recorded by guest/run_cases.py on a Linux host; see docs/plan/07-multi-class.md."
+  },
+  "reproducible": true,
+  "second_sha256": "d03dd57e5b739cea0fcbfced275c7c309bfc484d2ad3866615a0f7e929e8fb5b"
+}
