@@ -135,15 +135,18 @@ def evaluate_gate(
         )
 
     missing = [case_id for case_id in heldout_ids if case_id not in cand]
+    missing_baseline = [case_id for case_id in heldout_ids if case_id not in base]
+    if missing_baseline:
+        raise EvolveError(
+            "baseline is missing held-out cases: " + ", ".join(missing_baseline)
+        )
     regressions = [
         case_id
         for case_id in heldout_ids
         if base.get(case_id, {}).get("repaired") is True
         and cand.get(case_id, {}).get("repaired") is not True
     ]
-    baseline_rate = (
-        _rate(base, heldout_ids) if all(case_id in base for case_id in heldout_ids) else 0.0
-    )
+    baseline_rate = _rate(base, heldout_ids)
     candidate_rate = (
         _rate(cand, heldout_ids) if all(case_id in cand for case_id in heldout_ids) else 0.0
     )
