@@ -10,4 +10,9 @@ import os
 
 collect_ignore: list[str] = []
 if os.environ.get("GITHUB_ACTIONS") != "true":
-    collect_ignore.append("test_native_acceptance.py")
+    collect_ignore.extend(
+        [
+            "test_native_acceptance.py",
+            "test_real_valgrind_auto_repair.py",
+        ]
+    )

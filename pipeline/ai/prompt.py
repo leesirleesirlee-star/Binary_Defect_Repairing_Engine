@@ -256,3 +256,72 @@ def build_prompt_v3_derived(
     prompt_sha256 = hashlib.sha256((system + "\n\n" + user).encode("utf-8")).hexdigest()
     return {"system": system, "user": user, "prompt_sha256": prompt_sha256}
 
+
+
+
+def build_prompt_from_sanitizer(
+    finding: dict,
+    view: dict,
+    cases: list,
+    localisation: dict,
+) -> dict:
+    """Assemble the expert prompt directly from a parsed sanitizer report.
+
+    This is the missing "report -> prompt" wiring: the sanitizer finding
+    (error kind, defect class, repair move) is embedded into the derived
+    FixPlanV3 prompt together with the disassembly, cases and localisation.
+    The prompt intentionally carries no human-authored contract.
+    """
+    if not isinstance(finding, dict):
+        raise TypeError("sanitizer finding must be a mapping")
+    if not isinstance(localisation, dict):
+        raise TypeError("localisation must be a mapping")
+    defect_class = finding.get("defect_class")
+    cwe = finding.get("cwe")
+    primitive = finding.get("primitive")
+    if not isinstance(defect_class, str) or not isinstance(cwe, str):
+        raise ValueError("sanitizer finding has no supported defect_class/cwe")
+
+    role_map = {
+        "null-pointer-dereference": {"destination": "rdi"},
+        "heap-buffer-overflow": {"destination": "rdi", "source": "rsi"},
+        "stack-buffer-overflow": {"destination": "rdi", "source": "rsi"},
+        "buffer-over-read": {"destination": "rdi"},
+        "use-after-free": {"destination": "rdi", "source": "rsi"},
+        "double-free": {"destination": "rdi", "source": "rsi"},
+        "uncontrolled-format-string": {"destination": "rdi", "source": "rsi"},
+    }.get(defect_class, {"destination": "rdi"})
+
+    derived_finding = {
+        "defect_class": defect_class,
+        "cwe": cwe,
+        "function": localisation.get("function") or "handle",
+        "address": localisation.get("primary_call_site") or localisation.get("call_site"),
+        "instruction": localisation.get("instruction") or "call",
+        "confidence": finding.get("confidence", 0.0),
+        "status": "confirmed_by_sanitizer",
+        "evidence": list(finding.get("evidence") or []),
+        "roles": role_map,
+        "roles_used": sorted(role_map),
+        "sanitizer": finding.get("sanitizer"),
+        "error_kind": finding.get("error_kind"),
+        "repair_move": finding.get("repair_move"),
+        "primitive": primitive,
+    }
+    prompt = build_prompt_v3_derived(derived_finding, view, cases, localisation)
+    payload = json.loads(prompt["user"])
+    payload["sanitizer_finding"] = finding
+    payload["assembly_note"] = (
+        "This payload was assembled automatically from a sanitizer report by "
+        "build_prompt_from_sanitizer; no human contract was used."
+    )
+    user = json.dumps(payload, indent=2, sort_keys=True)
+    prompt_material = prompt["system"] + chr(10) + chr(10) + user
+    prompt_sha256 = hashlib.sha256(prompt_material.encode("utf-8")).hexdigest()
+    return {
+        "system": prompt["system"],
+        "user": user,
+        "prompt_sha256": prompt_sha256,
+        "sanitizer_finding": finding,
+    }
+
