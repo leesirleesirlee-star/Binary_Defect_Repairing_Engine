@@ -26,7 +26,7 @@ model-authored guard → guest verdict) is recorded in
 the sixth class (CWE-125 over-read) is guest-verified in
 [`docs/plan/evidence/G5-OVER-READ.md`](docs/plan/evidence/G5-OVER-READ.md);
 coverage boundaries are in
-[`docs/plan/13-coverage-matrix.md`](docs/plan/13-coverage-matrix.md). Evidence:
+[`docs/plan/14-coverage-matrix.md`](docs/plan/14-coverage-matrix.md). Evidence:
 [`docs/plan/evidence/G5-RECORD.md`](docs/plan/evidence/G5-RECORD.md). Read
 [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md) and
 [`docs/interfaces/multiclass-v2.md`](docs/interfaces/multiclass-v2.md) before

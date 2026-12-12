@@ -134,7 +134,7 @@ Three further additions, all recorded separately:
 (CWE-121/122/125/787/416/476/134 with dynamic evidence). CWE-415 is
 primitive-ready but needs a `free@plt` base for a crashing fixture; CWE-190 and
 CWE-908 are not repairable with the current primitives; application-layer CWE
-Top-25 categories are out of scope. See `docs/plan/13-coverage-matrix.md`.
+Top-25 categories are out of scope. See `docs/plan/14-coverage-matrix.md`.
 
 The signed single-class (CWE-121) chain and G1-G4 are unchanged.
 

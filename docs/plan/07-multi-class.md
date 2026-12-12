@@ -51,7 +51,7 @@ model's output becomes a verdict.
 `fixtures/registry.json` is the machine-readable version of this table and adds
 the evidence status (`signed_g1_g4`, `guest_verified` or `static_only`). A
 fixture may not claim `verified` from a static pass. The six classes above are the
-complete honest repair set; `docs/plan/13-coverage-matrix.md` records the classes
+complete honest repair set; `docs/plan/14-coverage-matrix.md` records the classes
 this engine does **not** repair (CWE-415 pending a `free@plt` base, CWE-190/908,
 and the application-layer CWE Top-25 categories) and why.
 

@@ -37,7 +37,7 @@ separation is the point of the redesign.
 > the sixth class (CWE-125 over-read) is guest-verified in
 > [`docs/plan/evidence/G5-OVER-READ.md`](docs/plan/evidence/G5-OVER-READ.md).
 > Coverage boundaries — which CWE families this engine can and cannot honestly
-> repair — are in [`docs/plan/13-coverage-matrix.md`](docs/plan/13-coverage-matrix.md).
+> repair — are in [`docs/plan/14-coverage-matrix.md`](docs/plan/14-coverage-matrix.md).
 > The signed single-class chain below is unchanged.
 
 > **Status (2026-11-24):** **G0-G4 are signed**; tags `g0-bootstrap`, `fixture-v1`,
@@ -199,7 +199,7 @@ four classes (`docs/plan/evidence/G5-RECORD.md`).
 - The engine repairs call-site memory-safety classes (CWE-121/122/125/787/416/476/134);
   CWE-415 is primitive-ready but has no crashing fixture yet, CWE-190/908 are not
   repairable with the current primitives, and application-layer CWE Top-25
-  categories are out of scope. See `docs/plan/13-coverage-matrix.md`; no
+  categories are out of scope. See `docs/plan/14-coverage-matrix.md`; no
   unsupported class is claimed as fixed.
 - The multi-class fixtures are builder-injected assembly over a frozen gcc-built
   ELF skeleton, not independent C builds; the provenance tradeoff is recorded in

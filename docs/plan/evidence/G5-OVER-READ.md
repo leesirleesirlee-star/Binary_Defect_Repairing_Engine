@@ -84,4 +84,4 @@ Artifacts: `docs/plan/evidence/over-read-2026-12-12/` (`candidate.elf`,
 - The repair guard is a human template for this record; the live-AI evidence for
   the DSL route is in `G5-LIVE-AI.md` (CWE-476). A live-AI over-read run is a
   follow-up, not a claim in this record.
-- CWE-415/190/908 are not covered here; see `docs/plan/13-coverage-matrix.md`.
+- CWE-415/190/908 are not covered here; see `docs/plan/14-coverage-matrix.md`.
