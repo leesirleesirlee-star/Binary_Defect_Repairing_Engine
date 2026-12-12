@@ -46,10 +46,14 @@ model's output becomes a verdict.
 | `null-pointer-dereference` | CWE-476 | `null-deref-01` (builder, rev 2) | `null_guard` | V0/V1/V4 | CI guest, V2/V3 pass |
 | `use-after-free` | CWE-416 | `use-after-free-01` (builder, rev 2) | `bypass_call` | V0/V1/V4 | CI guest, V2/V3 pass |
 | `uncontrolled-format-string` | CWE-134 | `format-string-01` (builder) | `format_literalize` | V0/V1/V4 | CI guest, V2/V3 pass |
+| `buffer-over-read` | CWE-125 | `over-read-01` (builder) | `dsl_site_guard` | V0/V1/V4 | Lima guest, V2/V3 pass |
 
 `fixtures/registry.json` is the machine-readable version of this table and adds
 the evidence status (`signed_g1_g4`, `guest_verified` or `static_only`). A
-fixture may not claim `verified` from a static pass.
+fixture may not claim `verified` from a static pass. The six classes above are the
+complete honest repair set; `docs/plan/12-coverage-matrix.md` records the classes
+this engine does **not** repair (CWE-415 pending a `free@plt` base, CWE-190/908,
+and the application-layer CWE Top-25 categories) and why.
 
 The first dynamic run (2026-12-11) returned `rejected` for CWE-476/416 and
 exposed a defect in the two fixture originals (issue #104: an unconditional

@@ -19,6 +19,11 @@
   model-authored `FixPlanV3` guard (real provider) is guest-verified for
   `null-deref-01`; see `docs/plan/evidence/G5-LIVE-AI.md`. See
   `docs/plan/evidence/G5-RECORD.md` and `docs/plan/11-forward-roadmap.md`.
+- **Autonomous + coverage (2026-12-12):** the captured-crash → call-site
+  localiser (#100), calling-convention roles (#101) and live `FixPlanV3`
+  authoring (#103) run end-to-end for `null-deref-01` (`G5-AUTO-LIVE.md`); a
+  sixth fixture covers CWE-125 (`G5-OVER-READ.md`). The honest class boundary is
+  `docs/plan/12-coverage-matrix.md`; never claim a class outside it.
 
 ## Language
 

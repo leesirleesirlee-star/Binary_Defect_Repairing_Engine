@@ -1,0 +1,36 @@
+{
+  "schema_version": 3,
+  "fixture_id": "null-deref-01",
+  "defect_class": "null-pointer-dereference",
+  "cwe": "CWE-476",
+  "function": "handle",
+  "address": "0x401432",
+  "instruction": "call strcpy@plt",
+  "confidence": 0.95,
+  "status": "confirmed_by_analysis",
+  "evidence": [
+    "the guest crash backtrace contains a return address immediately after the call at 0x401432",
+    "the call target resolves to strcpy@plt",
+    "the role binding is derived from the SysV AMD64 calling convention"
+  ],
+  "view_sha256": "0449c204ba28814e999cfb5742d58cb0267739b4aa73b54455b7bf670dd515e9",
+  "class_evidence": [
+    {
+      "label": "site",
+      "value": "0x401432"
+    },
+    {
+      "label": "call target",
+      "value": "strcpy@plt"
+    },
+    {
+      "label": "derived from",
+      "value": "captured crash stack + disassembly"
+    }
+  ],
+  "roles": {
+    "destination": "rdi",
+    "source": "rsi"
+  },
+  "notes": "Located from the captured crash and the disassembly, not from a frozen site."
+}

@@ -19,7 +19,14 @@ revision 2 fixes the originals and all four classes now return
 `verified_against_stated_criteria` (run `48956827901`). The signed single-class
 chain above is untouched. A first **live** model-authored guard (`FixPlanV3`,
 3/3 schema-valid, real provider) is guest-verified for `null-deref-01` — see
-[`docs/plan/evidence/G5-LIVE-AI.md`](docs/plan/evidence/G5-LIVE-AI.md). Evidence:
+[`docs/plan/evidence/G5-LIVE-AI.md`](docs/plan/evidence/G5-LIVE-AI.md). A first
+**autonomous** end-to-end run (crash → localised call site → roles → live
+model-authored guard → guest verdict) is recorded in
+[`docs/plan/evidence/G5-AUTO-LIVE.md`](docs/plan/evidence/G5-AUTO-LIVE.md), and
+the sixth class (CWE-125 over-read) is guest-verified in
+[`docs/plan/evidence/G5-OVER-READ.md`](docs/plan/evidence/G5-OVER-READ.md);
+coverage boundaries are in
+[`docs/plan/12-coverage-matrix.md`](docs/plan/12-coverage-matrix.md). Evidence:
 [`docs/plan/evidence/G5-RECORD.md`](docs/plan/evidence/G5-RECORD.md). Read
 [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md) and
 [`docs/interfaces/multiclass-v2.md`](docs/interfaces/multiclass-v2.md) before
@@ -151,7 +158,7 @@ All five seats have delivered; gates G0–G5 are signed. The current state:
 | `app/` | FastAPI conversation console |
 | `schemas/`, `prompts/` | versioned contracts and prompts (v1–v3) |
 | `.github/` | PR/issue templates, `ci.yml` and the `guest-evidence` workflow |
-| `tests/` | 729 non-guest tests pass; `guest` tests run only in the disposable guest |
+| `tests/` | 791 non-guest tests pass; `guest` tests run only in the disposable guest |
 
 Current status and evidence: `AGENTS.md`, `docs/plan/evidence/G5-RECORD.md`,
 `docs/FINAL-REPORT.md`.
@@ -389,6 +396,7 @@ three class seams:
 | `null-pointer-dereference` | CWE-476 | `null-deref-01` (rev 2) | `null_guard` | verified (CI guest, rev 2) |
 | `use-after-free` | CWE-416 | `use-after-free-01` (rev 2) | `bypass_call` | verified (CI guest, rev 2) |
 | `uncontrolled-format-string` | CWE-134 | `format-string-01` | `format_literalize` | verified (CI guest) |
+| `buffer-over-read` | CWE-125 | `over-read-01` | `dsl_site_guard` | verified (Lima guest; CI matrix pending owner workflow) |
 
 Run the offline chain for every multi-class fixture:
 

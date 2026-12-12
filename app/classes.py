@@ -99,6 +99,20 @@ PRIMITIVES: dict[str, dict[str, Any]] = {
         "certificate_zh": "站点 5 字节重定向、桩把 rsi 指向固定字面量并跳回原目标",
         "certificate_en": "5-byte site redirect; the stub points rsi at a fixed literal",
     },
+    "dsl_site_guard": {
+        "name_zh": "DSL 守卫（模型编写）",
+        "name_en": "DSL site guard (model-authored)",
+        "code_bytes": 256,
+        "data_bytes": 64,
+        "sites": 1,
+        "redirect_bytes": 5,
+        "static_certificate": "dsl_site_guard",
+        "certificate_zh": "模型编写守卫程序，编译为字节后由通用证书校验形状与效果",
+        "certificate_en": (
+            "a model-authored guard program compiled to bytes, certified "
+            "generically for shape and effects"
+        ),
+    },
 }
 
 # ---------------------------------------------------------------------------
@@ -150,6 +164,33 @@ CLASSES: dict[str, dict[str, Any]] = {
         "plan_note_zh": "仅在调用点写入一条 5 字节重定向，不改动原有函数体。",
         "plan_note_en": (
             "Only one 5-byte redirect is written at the call site; the body is unchanged."
+        ),
+    },
+    "buffer-over-read": {
+        "cwe": "CWE-125",
+        "name_zh": "越界读取",
+        "name_en": "Buffer over-read",
+        "evidence_zh": "CI guest 动态证据：冻结语料上的 V2/V3 判定已记录",
+        "evidence_en": "CI guest evidence: V2/V3 verdicts on the frozen corpus are recorded",
+        "primitive": "dsl_site_guard",
+        "summary_zh": "在读取前检查缓冲区在容量内以 NUL 终止",
+        "summary_en": "Check the buffer is NUL-terminated within capacity before the read",
+        "reject_path_zh": "输出固定错误到 fd 2 并以状态 1 退出",
+        "reject_path_en": "write the fixed error to fd 2 and exit 1",
+        "check_zh": "有界 NUL 扫描",
+        "parameter_templates": [
+            ("capacity_bytes", "读取目标容量 {value} 字节（含终止符）"),
+            ("max_valid_input_bytes", "合法输入上限 {value} 字节"),
+        ],
+        "parameters_fallback_zh": "在读取调用前有界扫描目标缓冲区，确认容量内存在 NUL",
+        "parameters_fallback_en": (
+            "bounded-scan the destination before the read call and require a NUL "
+            "inside the capacity"
+        ),
+        "plan_note_zh": "仅在读取调用点写入一条 5 字节重定向，守卫扫描通过后跳回原目标。",
+        "plan_note_en": (
+            "One 5-byte redirect at the read call site; a passing scan jumps back "
+            "to the original target."
         ),
     },
     "null-pointer-dereference": {

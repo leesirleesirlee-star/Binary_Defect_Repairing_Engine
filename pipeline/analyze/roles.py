@@ -25,6 +25,9 @@ _SIGNATURES: dict[str, dict[str, int]] = {
     "memmove": {"destination": 0, "source": 1, "size": 2},
     "memset": {"destination": 0, "size": 2},
     "strlen": {"source": 0},
+    # puts takes the C string as its first (and only) argument; the first
+    # argument is the buffer being read, expressed as the DSL destination role.
+    "puts": {"destination": 0},
 }
 
 

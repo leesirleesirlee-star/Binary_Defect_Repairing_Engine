@@ -13,6 +13,13 @@ declared default primitive and its frozen parameters. It exists so the class
 chain can be demonstrated and re-run without a provider key. A real run uses the
 audited ``FixPlanV2`` stored under ``docs/audit/``.
 
+A fixture whose manifest declares ``dsl_site_guard`` (the guard-DSL route of
+ADR 0007) instead exercises the ``FixPlanV3`` action path: the guard body is a
+human-authored template committed in ``fixtures/<id>/cases/template-guard.json``
+and is compiled by ``pipeline.repair.apply_plan.apply_guard_plan``. That template
+is **not** model output either, and no provider is called; it exists so the V3
+path can be re-run offline. A live run replaces it with a provider-authored plan.
+
 The verifier has no guest observations on this host, so the expected verdict for
 the multi-class fixtures is ``unverified`` with the dynamic criteria ``not_run``
 and the static certificate passing. A static pass is never reported as a repair
@@ -51,6 +58,16 @@ PRIMITIVE_PARAMETERS = {
     "null_guard": ("capacity_bytes",),
     "format_literalize": ("literal_format",),
     "bypass_call": (),
+}
+#: The dsl_site_guard path is driven by a **human-authored** template, never by
+#: a provider. The model block says so explicitly so no reader mistakes the
+#: demo plan for AI output.
+HUMAN_TEMPLATE_MODEL = {
+    "provider": "human-authored-template",
+    "name": "over-read-guard-template-v1",
+    "prompt_sha256": hashlib.sha256(
+        b"demo-multiclass human-authored dsl_site_guard template, not model output"
+    ).hexdigest(),
 }
 
 
@@ -161,6 +178,150 @@ def build_plan(
     }
 
 
+def _view_sha256(view: dict) -> str:
+    """Hash the deterministic disassembly view exactly as the analyzer does."""
+    return hashlib.sha256(json.dumps(view, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def build_template_plan(
+    fixture_id: str,
+    entry: dict,
+    contract: dict,
+    manifest: dict,
+    finding: dict,
+    template: dict,
+    contract_bytes: bytes,
+) -> dict:
+    """Build the demo FixPlanV3 for a dsl_site_guard fixture.
+
+    The guard body comes from the human-authored template committed in
+    fixtures/<id>/cases/template-guard.json. The plan model block and assumptions
+    label it as a human template, not model output; the engine compiles it with
+    pipeline.repair.apply_plan.apply_guard_plan.
+    """
+    criteria = contract["stated_criteria"]
+    parameters = _parameters(contract)
+    coverage = [
+        {
+            "criterion": "forbidden_behavior: " + criteria["forbidden_behavior"],
+            "how": (
+                "the guard scans the whole frozen capacity before the call; a buffer "
+                "without a NUL inside it falls through to the engine-owned reject path"
+            ),
+        },
+        {
+            "criterion": "invalid_response: " + criteria["invalid_response"],
+            "how": (
+                "reject is engine-owned: it writes the contract message to fd 2 and "
+                "exits with status 1"
+            ),
+        },
+        {
+            "criterion": "valid_behavior: " + criteria["valid_behavior"],
+            "how": (
+                "a NUL inside the capacity short-circuits the scan and tail-jumps to "
+                "the original callee, leaving the valid path unchanged"
+            ),
+        },
+    ]
+    for key in ("capacity_bytes", "max_valid_input_bytes", "invalid_threshold_bytes"):
+        if key in parameters:
+            coverage.append(
+                {"criterion": key, "how": f"frozen parameter {key}={parameters[key]}"}
+            )
+    return {
+        "schema_version": 3,
+        "plan_id": f"plan-template-{fixture_id}",
+        "fixture_id": fixture_id,
+        "defect_class": contract["defect_class"],
+        "cwe": contract["cwe"],
+        "contract_sha256": _sha256(contract_bytes),
+        "model": dict(HUMAN_TEMPLATE_MODEL),
+        "diagnosis": {
+            "function": finding["function"],
+            "address": finding["address"],
+            "instruction": finding["instruction"],
+            "cwe": finding["cwe"],
+            "confidence": 1.0,
+            "evidence": list(finding["evidence"]),
+        },
+        "root_cause": contract.get("diagnostic_hypothesis", {}).get(
+            "statement", criteria["forbidden_behavior"]
+        ),
+        "action": "site_guard",
+        "guard": {
+            "language": "asm",
+            "source": template["guard_source"],
+            "estimated_size_bytes": 128,
+        },
+        "roles_used": list(template["roles_used"]),
+        "accept": "tail_jump_site_target",
+        "reject": {
+            "message_criterion": criteria["invalid_response"],
+            "exit_code": 1,
+        },
+        "valid_path": criteria["valid_behavior"],
+        "invalid_path": criteria["invalid_response"],
+        "stated_criteria_coverage": coverage,
+        "assumptions": [
+            (
+                "The guard source is a human-authored template committed in "
+                "cases/template-guard.json; it is not model output and no provider "
+                "was called."
+            ),
+            (
+                "The destination role at the site is rdi, as declared by the template "
+                "and the finding."
+            ),
+            (
+                "The engine substitutes the roles and capacity parameter, compiles "
+                "the guard into the reserved R-X range and writes one 5-byte redirect "
+                "at the site."
+            ),
+        ],
+        "uncertainties": [
+            "No guest observation exists on this host, so V2/V3 are not_run.",
+            (
+                "The static certificate proves guard shape and effects, never "
+                "semantic correctness."
+            ),
+        ],
+        "verification_proposal": [
+            "V0 identity, V1 structure and the V4 static certificate offline",
+            "guest observations for V2/V3 when a Linux guest is available",
+        ],
+    }
+
+
+def build_template_finding(
+    fixture_id: str,
+    contract: dict,
+    finding: dict,
+    template: dict,
+    view: dict,
+) -> dict:
+    """Build the FindingV3 role binding for a dsl_site_guard demo plan."""
+    return {
+        "schema_version": 3,
+        "fixture_id": fixture_id,
+        "defect_class": contract["defect_class"],
+        "cwe": contract["cwe"],
+        "function": finding["function"],
+        "address": finding["address"],
+        "instruction": finding["instruction"],
+        "confidence": 1.0,
+        "status": "confirmed_by_analysis",
+        "evidence": list(finding["evidence"]),
+        "view_sha256": _view_sha256(view),
+        "class_evidence": list(finding["class_evidence"]),
+        "roles": dict(template["roles"]),
+        "notes": (
+            "Role binding from the frozen human-authored template; the site was "
+            "located deterministically by pipeline.analyze, not a verdict."
+        ),
+    }
+
+
 def _verify_command(
     fixture: Path, artifacts: Path, verdict: Path, observations: Path | None
 ) -> list[str]:
@@ -220,25 +381,45 @@ def run_fixture(
     contract_bytes = (fixture / "contract.json").read_bytes()
     contract = json.loads(contract_bytes)
     manifest = json.loads((fixture / "fixture-manifest.json").read_text(encoding="utf-8"))
-    plan = build_plan(fixture_id, entry, contract, manifest, finding, contract_bytes)
+    primitive = manifest["repair"]["default_primitive"]
     plan_path = out / "plan.json"
-    plan_path.write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
-
-    _run(
-        [
-            sys.executable,
-            "-m",
-            "pipeline.repair.apply_plan",
-            "--fixture-dir",
-            str(fixture),
-            "--plan",
-            str(plan_path),
-            "--out-dir",
-            str(artifacts),
-            "--now",
-            "2026-12-03T00:00:00Z",
-        ]
-    )
+    apply_command = [
+        sys.executable,
+        "-m",
+        "pipeline.repair.apply_plan",
+        "--fixture-dir",
+        str(fixture),
+        "--plan",
+        str(plan_path),
+        "--out-dir",
+        str(artifacts),
+        "--now",
+        "2026-12-03T00:00:00Z",
+    ]
+    plan_format = 2
+    if primitive == "dsl_site_guard":
+        # The guard-DSL route takes a human-authored FixPlanV3 + FindingV3: the
+        # template is committed in cases/template-guard.json, not generated by a
+        # provider. The CLI dispatches to apply_guard_plan when --finding is given.
+        template = json.loads(
+            (fixture / "cases" / "template-guard.json").read_text(encoding="utf-8")
+        )
+        view = json.loads((analysis_dir / "disassembly.json").read_text(encoding="utf-8"))
+        plan = build_template_plan(
+            fixture_id, entry, contract, manifest, finding, template, contract_bytes
+        )
+        finding_v3 = build_template_finding(fixture_id, contract, finding, template, view)
+        plan_path.write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
+        finding_path = out / "finding-v3.json"
+        finding_path.write_text(
+            json.dumps(finding_v3, indent=2) + "\n", encoding="utf-8"
+        )
+        apply_command.extend(["--finding", str(finding_path)])
+        plan_format = 3
+    else:
+        plan = build_plan(fixture_id, entry, contract, manifest, finding, contract_bytes)
+        plan_path.write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
+    _run(apply_command)
     verdict_path = out / "verdict.json"
     result = _run(
         _verify_command(fixture, artifacts, verdict_path, observations),
@@ -249,12 +430,12 @@ def run_fixture(
         (artifacts / "edit-manifest.json").read_text(encoding="utf-8")
     )
     statuses = {row["id"]: row["status"] for row in verdict["criteria"]}
-    return {
+    row = {
         "fixture_id": fixture_id,
         "defect_class": entry["defect_class"],
         "cwe": entry["cwe"],
         "site": manifest["defect_site"]["address"],
-        "primitive": plan["primitive"]["name"],
+        "primitive": primitive,
         "candidate_sha256": _sha256((artifacts / "candidate.elf").read_bytes()),
         "edits": len(edit_manifest["edits"]),
         "verdict": verdict["verdict"],
@@ -262,6 +443,12 @@ def run_fixture(
         "verify_exit": result.returncode,
         "evidence": entry["evidence"],
     }
+    if plan_format == 3:
+        # Distinguish the human-authored template run from the V2 template runs;
+        # it is still not model output and still not a dynamic proof.
+        row["plan_format"] = "FixPlanV3"
+        row["plan_source"] = "human-authored-template (not AI output)"
+    return row
 
 
 def _print_table(rows: list[dict]) -> None:
@@ -333,8 +520,10 @@ def main(argv: list[str] | None = None) -> int:
     summary = {
         "generated_by": "scripts/demo_multiclass.py",
         "note": (
-            "Deterministic template plans, not model output. No guest observation "
-            "exists on this host, so dynamic criteria are not_run."
+            "Deterministic template plans, not model output. dsl_site_guard "
+            "fixtures use a human-authored FixPlanV3 guard template, which is also "
+            "not AI output. No guest observation exists on this host, so dynamic "
+            "criteria are not_run."
         ),
         "rows": rows,
         "failures": failures,

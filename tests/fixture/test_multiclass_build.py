@@ -17,7 +17,13 @@ from elftools.elf.elffile import ELFFile
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "fixtures"
-MULTICLASS = ("heap-overflow-01", "null-deref-01", "use-after-free-01", "format-string-01")
+MULTICLASS = (
+    "heap-overflow-01",
+    "null-deref-01",
+    "use-after-free-01",
+    "format-string-01",
+    "over-read-01",
+)
 BUILDER_PATH = FIXTURES / "_builder" / "build.py"
 
 

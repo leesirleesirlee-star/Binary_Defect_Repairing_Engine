@@ -31,7 +31,14 @@ separation is the point of the redesign.
 > **live** model-authored guard run (3/3 schema-valid `FixPlanV3`, real provider)
 > is guest-verified for `null-deref-01`: see
 > [`docs/plan/evidence/G5-LIVE-AI.md`](docs/plan/evidence/G5-LIVE-AI.md). The
-> signed single-class chain below is unchanged.
+> first **autonomous** end-to-end run (captured crash → localised call site →
+> derived roles → live model-authored guard → guest verdict) is recorded in
+> [`docs/plan/evidence/G5-AUTO-LIVE.md`](docs/plan/evidence/G5-AUTO-LIVE.md), and
+> the sixth class (CWE-125 over-read) is guest-verified in
+> [`docs/plan/evidence/G5-OVER-READ.md`](docs/plan/evidence/G5-OVER-READ.md).
+> Coverage boundaries — which CWE families this engine can and cannot honestly
+> repair — are in [`docs/plan/12-coverage-matrix.md`](docs/plan/12-coverage-matrix.md).
+> The signed single-class chain below is unchanged.
 
 > **Status (2026-11-24):** **G0-G4 are signed**; tags `g0-bootstrap`, `fixture-v1`,
 > `audit-v1`, `candidate-v1` and **`v0.1.0`**. The console delivers the frozen
@@ -185,10 +192,15 @@ four classes (`docs/plan/evidence/G5-RECORD.md`).
 - Not a production product.
 - No class outside the five listed above is supported; an unknown class is
   refused as `unsupported`, never patched by a guess.
-- All four new classes have dynamic guest evidence on the frozen corpus
+- All five multi-class fixtures have dynamic guest evidence on the frozen corpus
   (`verified_against_stated_criteria`); the first run was `rejected` for
   CWE-476/416 and led to fixture revision 2 (issue #104), which is recorded
   alongside the rejected run. A static certificate is never a repair proof.
+- The engine repairs call-site memory-safety classes (CWE-121/122/125/787/416/476/134);
+  CWE-415 is primitive-ready but has no crashing fixture yet, CWE-190/908 are not
+  repairable with the current primitives, and application-layer CWE Top-25
+  categories are out of scope. See `docs/plan/12-coverage-matrix.md`; no
+  unsupported class is claimed as fixed.
 - The multi-class fixtures are builder-injected assembly over a frozen gcc-built
   ELF skeleton, not independent C builds; the provenance tradeoff is recorded in
   [`docs/adr/0005-multi-class-repair.md`](docs/adr/0005-multi-class-repair.md).

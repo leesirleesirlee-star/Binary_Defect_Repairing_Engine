@@ -4,9 +4,16 @@
 is tagged. On 2026-12-03 the verdict was reproduced independently and the
 `EvidenceBundleV1` export schema was added.
 
-**2026-12-12 status:** five defect classes are wired; the model authors machine
-code directly (guard DSL, ADR 0007); the `guest-evidence` CI workflow runs the four
-new classes on a Linux runner. The first dynamic run (2026-12-11) produced two
+**2026-12-12 status (evening):** six defect classes are wired (the multi-class
+five plus the new CWE-125 over-read fixture); the model authors machine code
+directly (guard DSL, ADR 0007); the `guest-evidence` CI workflow runs the four
+multi-class fixtures on a Linux runner, and the new over-read fixture plus the
+live/autonomous runs were verified on the disposable Lima guest. The fully
+autonomous chain (captured crash → localised call site → derived roles → live
+model-authored guard → candidate → guest verdict) now runs as one command for
+`null-deref-01`; see section 0.3 and `docs/plan/evidence/G5-AUTO-LIVE.md`.
+Coverage boundaries (which CWE families this engine can and cannot honestly
+repair) are in `docs/plan/12-coverage-matrix.md`. The first dynamic run (2026-12-11) produced two
 `verified_against_stated_criteria` (CWE-122, CWE-134) and two `rejected` on V2
 (CWE-476, CWE-416, issue #104). Triage proved the cause was in the two fixture
 originals (an unconditional `[arg+31]` read; plus a missing stack-buffer
@@ -28,18 +35,19 @@ the originals and the re-run now returns `verified_against_stated_criteria` for
 | R1 | 1900+ components; repair in hours, not weeks | not covered — no real components yet; the CI guest runner is the first step |
 | R2 | Route 1: AI generates the machine-code patch directly | **done** — the guard DSL; the model authors the machine code |
 | R3 | Route 2: decompile → C → recompile → backfill | out of scope (team decision) |
-| R4 | Choose the repair by vulnerability type / program structure | partial — class → primitive today; autonomous selection is future (#100–#103) |
+| R4 | Choose the repair by vulnerability type / program structure | partial — crash→call-site localisation and calling-convention role derivation are demonstrated for one class (#100/#101, `G5-AUTO-LOCALISE.md`); automatic route/primitive selection across classes remains future |
 | R5 | Micro patch under hard constraints (encoding/ABI/registers/relocation/control flow) | **done** — 5-byte redirect + cave stub; whitelist + generic certificate |
 | R6 | Automatic correctness verification | **done (mechanism)** — contract/corpus + guest differential + deterministic verdict; see `docs/verification-argument.md` |
-| R7 | End-to-end: analysis → repair → patch → verify | partial — controlled fixtures end-to-end; autonomous analysis is next |
+| R7 | End-to-end: analysis → repair → patch → verify | partial/advanced — the autonomous chain (crash→localise→roles→live guard→candidate→guest verdict) runs end-to-end for `null-deref-01`; other classes still use the frozen manifest path |
 | R8 | Deliverables: prototype, scheme, records, report | mostly — prototype + scheme + G1–G5 records + this report |
 | R9 | Huawei-designated binaries + business scenario | not covered (external dependency) |
 
-## 0.1 Five-class results (2026-12-12)
+## 0.1 Class results (2026-12-12)
 
-Five defect classes are wired through one evidence chain. Static evidence
-(V0/V1/V4) exists for all five; dynamic evidence (V2/V3) exists where a Linux
-guest ran the corpus. Source of truth: `docs/plan/evidence/G5-RECORD.md`.
+Six defect classes are wired through one evidence chain. Static evidence
+(V0/V1/V4) exists for all six; dynamic evidence (V2/V3) exists where a Linux
+guest ran the corpus. Source of truth: `docs/plan/evidence/G5-RECORD.md`,
+`G5-OVER-READ.md`.
 
 | Fixture | CWE | Static (V0/V1/V4) | Dynamic (V2/V3) | Verdict |
 |---|---|---|---|---|
@@ -48,12 +56,14 @@ guest ran the corpus. Source of truth: `docs/plan/evidence/G5-RECORD.md`.
 | `format-string-01` | CWE-134 | pass | pass (CI guest) | `verified_against_stated_criteria` |
 | `null-deref-01` (rev 2) | CWE-476 | pass | pass (CI guest, rev 2) | `verified_against_stated_criteria` |
 | `use-after-free-01` (rev 2) | CWE-416 | pass | pass (CI guest, rev 2) | `verified_against_stated_criteria` |
+| `over-read-01` | CWE-125 | pass | pass (Lima guest, 2026-12-12) | `verified_against_stated_criteria` |
 
 The 2026-12-11 run on fixture revision 1 returned `rejected` for CWE-476/416; the
 revision-2 fix (issue #104) is recorded with both runs in G5-RECORD sections
-0.1/0.2.
+0.1/0.2. The over-read fixture's guest evidence (original oracle
+`all_cases_match`, candidate V0–V4 pass) is in `G5-OVER-READ.md`.
 
-Test count: **729** non-guest tests pass (1 skipped, 123 subtests) per G5-RECORD.
+Test count: **791** non-guest tests pass (2 skipped, 123 subtests) per G5-RECORD.
 
 ## 0.2 Live model-authored guard (2026-12-12)
 
@@ -74,10 +84,41 @@ console's live-audit path still refuses schema-2 classes (follow-up #96); and th
 verdict is scoped to the frozen contract/corpus. Record and artifacts:
 `docs/plan/evidence/G5-LIVE-AI.md`, `docs/plan/evidence/live-ai-2026-12-12/`.
 
+## 0.3 Autonomous end-to-end and coverage boundaries (2026-12-12)
+
+Two additions on 2026-12-12:
+
+1. **Autonomous chain (CWE-476).** `scripts/run_auto.py` combines the captured
+   guest crash, the #100 localiser, the #101 calling-convention role derivation,
+   a **live** model-authored `FixPlanV3` guard, the deterministic compiler and
+   the guest verdict in one command. On `null-deref-01` it localises the call
+   site `0x401432` from the crash stack, derives `destination=rdi/source=rsi`,
+   asks the live model for the guard, compiles the candidate
+   `04115ddd8dfc8f6f…`, and the guest returns
+   `verified_against_stated_criteria` (V0–V4 pass, V5 `not_run`). Record:
+   `G5-AUTO-LIVE.md`.
+2. **Crash localisation (#100)** maps guest stack return addresses to the
+   `E8 rel32` call site and resolves the PLT target: exact on 4 fixtures
+   (`null-deref`, `heap-overflow`, `format-string`, `over-read`), and the
+   `use-after-free` crash is reported as the later use site (`0x401469`) with the
+   frozen repair site (`0x401448`) documented, never forced. Record:
+   `G5-AUTO-LOCALISE.md`.
+
+**Coverage answer (honest):** this engine repairs call-site memory-safety
+classes — CWE-121/122/125/787 (read/write length guards), CWE-416, CWE-476,
+CWE-134 — with six classes now carrying dynamic evidence. CWE-415 is
+primitive-ready but needs an x86-64 base with `free@plt` for a crashing fixture;
+CWE-190 and CWE-908 are not repairable with the current call-site primitives; the
+application-layer CWE Top-25 categories (injection, access control, session,
+path/input, sensitive data, SSRF, resource management) are outside a binary
+micro-patch engine and are not claimed. Details:
+`docs/plan/12-coverage-matrix.md`.
+
 ## 1. What this project is
 
 An AI-driven tool that repairs known binary defects in Linux x86-64 ELF binaries
-without original source. Five defect classes are wired (CWE-121/122/476/416/134);
+without original source. Six defect classes are wired
+(CWE-121/122/125/476/416/134);
 the model authors the repair directly as machine code (the guard DSL, ADR 0007);
 a deterministic verifier plus a Linux guest judge the candidate and report one of
 six fixed verdicts. The direction of travel is fully autonomous repair: binary +
@@ -237,19 +278,22 @@ depends on the frozen inputs and the verifier, not on one machine.
   `EvidenceBundleV1`, validated against the schema in `tests/runner/`.
 - **Platform portability**: two POSIX-only tests are skipped on Windows (file
   mode bits, symlink privilege); they still assert on the Ubuntu CI runner.
-- **Tests**: 729 non-guest tests pass (1 skipped, 123 subtests). See
+- **Tests**: 791 non-guest tests pass (2 skipped, 123 subtests; the second skip is
+  the Lima-guest integration test that needs the VM). See
   `docs/plan/evidence/G5-RECORD.md` section 4.
 
 ## 8. Limitations
 
-- **Five defect classes are wired; all five have a dynamic verdict.** CWE-121
-  (signed G1-G4) and CWE-122/134 (CI guest) reached
-  `verified_against_stated_criteria` first; CWE-476/416 were `rejected` on V2 by
-  the 2026-12-11 run, the rejection was traced to the fixture originals (issue
-  #104), and fixture revision 2 now returns
-  `verified_against_stated_criteria` for them too (CI guest, run 48956827901).
-  The signed CWE-121 case remains one fixture, one model, three runs, same-team
-  review.
+- **Six defect classes are wired; six have a dynamic verdict.** CWE-121 (signed
+  G1-G4), CWE-122/134 and (after fixture revision 2) CWE-476/416 reached
+  `verified_against_stated_criteria` on the CI guest; CWE-125 was verified on the
+  disposable Lima guest on 2026-12-12 (`G5-OVER-READ.md`). The signed CWE-121 case
+  remains one fixture, one model, three runs, same-team review.
+- **The coverage boundary is explicit.** CWE-415 is primitive-ready but has no
+  crashing fixture yet (the frozen base lacks `free@plt`); CWE-190/908 are not
+  repairable with call-site primitives; application-layer CWE Top-25 categories
+  are outside a binary micro-patch engine. See
+  `docs/plan/12-coverage-matrix.md` — no unsupported class is claimed as fixed.
 - **Strict guest isolation is only partly satisfied.** The original runs used a
   fresh-boot WSL2 VM and a fresh VM. A 2026-12-03 replay executed the candidate
   with no network (network namespace, only `lo` down, outbound probe
@@ -259,14 +303,15 @@ depends on the frozen inputs and the verifier, not on one machine.
   `unverified`, never a pass.
 - **The verdict is scoped** to the written contract and corpus; it is not a proof
   of whole-program correctness or security.
-- **Only the five registered fixtures are patchable.** Other ELFs are analysed
+- **Only the six registered fixtures are patchable.** Other ELFs are analysed
   read-only and refused; the host never executes an ELF.
 - **AI hosting is scoped**: free-form turns are model-hosted; the guided flow
   narration is deterministic.
-- **The live model-authored run is one class/site, on an emulated guest.** The
-  2026-12-12 live `FixPlanV3` evidence (`G5-LIVE-AI.md`) ran the x86-64 target
-  under `qemu-user` on aarch64; native x86-64 rerun recommended, and it is not a
-  claim for the other four classes or for arbitrary binaries.
+- **The live model-authored runs are one class/site, on an emulated guest.**
+  The 2026-12-12 live `FixPlanV3` evidence (`G5-LIVE-AI.md`, `G5-AUTO-LIVE.md`)
+  ran the x86-64 target under `qemu-user` on aarch64; native x86-64 rerun is
+  recommended, and it is not a claim for the other classes or for arbitrary
+  binaries.
 - **`verified_against_stated_criteria` is not a product claim.** It means the
   written criteria passed on matching hashes.
 
@@ -274,7 +319,7 @@ depends on the frozen inputs and the verifier, not on one machine.
 
 | Level | Accepts | Missing |
 |---|---|---|
-| **L0** (this project) | the five registered fixtures | — |
+| **L0** (this project) | the six registered fixtures | — |
 | **L1** | same fixture family; contract derived from cases | contract derivation, iteration loop, holdout/mutation suites, orchestrator module + ADR |
 | **L2** | binaries without a reserved tail | cave finding or segment extension with a cost; the verifier must prove no new segment, no permission change, same mapping page |
 | **L3** | stripped binaries | localisation without symbols from behaviour and structure |
@@ -285,13 +330,17 @@ Contract derivation and iteration — not a bigger model — are the hard part o
 
 ## 10. Conclusion
 
-For five defect classes, the project shows that a repair plan — authored by the
+For six defect classes, the project shows that a repair plan — authored by the
 model directly as machine code (the guard DSL, ADR 0007) — can be turned into a
 byte-level patch that a deterministic verifier accepts against a frozen contract
 and corpus, with a reproducible verdict and an honest record of what was and was
-not measured. All five classes reach `verified_against_stated_criteria` after
+not measured. All six classes reach `verified_against_stated_criteria` after
 fixture revision 2 fixed the two originals that the first dynamic run exposed
-(issue #104); the rejected first run is kept in the record.
+(issue #104); the rejected first run is kept in the record. On 2026-12-12 the
+chain also ran autonomously for CWE-476: captured crash → localised call site →
+derived roles → live model-authored guard → candidate → guest verdict
+(`G5-AUTO-LIVE.md`). What the engine does **not** claim is equally explicit:
+`docs/plan/12-coverage-matrix.md` lists the classes it cannot repair and why.
 
 The value of the effort is not the few repaired binaries. It is the **evidence
 discipline**: freeze the oracle before the model, separate proposal from approval

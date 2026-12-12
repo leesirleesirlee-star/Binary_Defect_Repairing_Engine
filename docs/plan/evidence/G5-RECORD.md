@@ -108,6 +108,34 @@ The console's live-audit path still refuses schema-2 classes (follow-up #96).
 Full record and artifacts: `docs/plan/evidence/G5-LIVE-AI.md`,
 `docs/plan/evidence/live-ai-2026-12-12/`.
 
+### 0.4 Autonomous chain, #100 localisation and CWE-125 (2026-12-12)
+
+Three further additions, all recorded separately:
+
+1. **#100 crash→call-site localisation.** Guest crash captures (Lima Ubuntu VM,
+   qemu-x86_64 gdbstub) are mapped from stack return addresses to the `E8 rel32`
+   call site and resolved to the PLT target: exact on `null-deref-01`
+   (`0x401432`), `heap-overflow-01` (`0x401451`), `format-string-01`
+   (`0x401417`) and `over-read-01` (`0x40145e`); `use-after-free-01` returns
+   the later use site `0x401469` and documents the frozen repair site
+   `0x401448` instead of forcing it. Record: `G5-AUTO-LOCALISE.md`.
+2. **Autonomous end-to-end run (live model).** `scripts/run_auto.py` chains the
+   captured crash → localiser → role derivation (#101) → live `FixPlanV3`
+   authoring (#103) → candidate → guest verdict; on `null-deref-01` the guest
+   returns `verified_against_stated_criteria` (V0–V4 pass, V5 `not_run`).
+   Record: `G5-AUTO-LIVE.md`.
+3. **CWE-125 over-read fixture.** `fixtures/over-read-01` (32-byte buffer at a
+   page boundary, `puts` over-read into a `PROT_NONE` guard page) is repaired by
+   a `dsl_site_guard` NUL scan; the Lima guest returns
+   `verified_against_stated_criteria` (V0–V4 pass, V5 `not_run`). Record:
+   `G5-OVER-READ.md`.
+
+**Coverage boundary (honest):** the engine repairs call-site memory-safety classes
+(CWE-121/122/125/787/416/476/134 with dynamic evidence). CWE-415 is
+primitive-ready but needs a `free@plt` base for a crashing fixture; CWE-190 and
+CWE-908 are not repairable with the current primitives; application-layer CWE
+Top-25 categories are out of scope. See `docs/plan/12-coverage-matrix.md`.
+
 The signed single-class (CWE-121) chain and G1-G4 are unchanged.
 
 ## 1. Frozen inputs
@@ -118,6 +146,7 @@ The signed single-class (CWE-121) chain and G1-G4 are unchanged.
 | `null-deref-01` (rev 2) | CWE-476 null-pointer-dereference | `8a6c077da79bbcf8e72761d694ff8af5205fbc1129cb9876ebedd9d6a7b1c5c0` | `7acbfebab1c3da8e79f071f7e34dbd33e1a3c20a93b66e6c802985e1339f4948` | `09068c93473043b5420d136f5f5791ba…` |
 | `use-after-free-01` (rev 2) | CWE-416 use-after-free | `d03dd57e5b739cea0fcbfced275c7c309bfc484d2ad3866615a0f7e929e8fb5b` | `e6454fb928c80d2dc6d65e7d6a5020e2b920ba4ca4d64af5a101359c98afef6e` | `570217367feb95bd6b4d5a5a40bc7bc9…` |
 | `format-string-01` | CWE-134 uncontrolled-format-string | `fb75489c691fcc74510890c3ba13e0946703c66de5fad09caaa39501a1424f37` | `d340db4f55e2b848709e88410ed21c39fd769e9a80be7b9e5aa4d7966df363a4` | `a9dd1b244759e13457bfd8d246827353…` |
+| `over-read-01` | CWE-125 buffer-over-read | `5e1429b2fbb894e458802a929a78857006ffc35cb3c1891149d35bb72e5edf1a` | see `fixtures/over-read-01/contract.json` | `c9cae3670a68c5bf1414435d611c2747…` |
 
 Each fixture also records the full corpus/poc/assembly hashes in its
 `fixture-manifest.json` and `SHA256SUMS`. All four rebuild deterministically from
@@ -187,16 +216,18 @@ binding `b910cdf8765438efaf4b2a2dc33ba6215b490bead8dd1eff03cb9d253e52a015`).
 
 Host suite, `python -m pytest -m "not guest" tests` on 2026-12-12:
 
-- **729 passed, 1 skipped, 123 subtests passed, 0 failed** (Python 3.11.8 on the
-  analysis host; the single skip is the POSIX-only assertion that Windows skips).
+- **791 passed, 2 skipped, 123 subtests passed, 0 failed** (Python 3.11.8 on the
+  analysis host; one skip is the POSIX-only assertion that Windows skips, the
+  other is the Lima-guest integration test that needs `RUN_LIMA_GUEST=1`).
 - `ruff check .`: all checks passed.
 - `python scripts/check_modules.py --base <main> --labels module:integration`:
   every changed file matches the declared module (touched modules: ai, analysis,
   audit, contract, fixture, guest, gui, infra, repair, verify).
-- `fixtures/_builder/build.py --check` passes for all four builder fixtures.
+- `fixtures/_builder/build.py --check` passes for all five builder fixtures
+  (heap, null-deref, use-after-free, format-string, over-read).
 
-The earlier G5 run recorded 659 passed because the multi-class suite has grown
-since; the number is a count, not a gate. CI is the authoritative Linux run
+The earlier G5 run recorded 659/729 passed because the suite has grown since; the
+number is a count, not a gate. CI is the authoritative Linux run
 (`ci / test`, `ci / modules`).
 
 ## 5. Not run
@@ -204,6 +235,8 @@ since; the number is a count, not a gate. CI is the authoritative Linux run
 | Item | State | Why |
 |---|---|---|
 | Guest observations for the four classes | **produced** | `guest-evidence` CI workflow on `ubuntu-latest`; sections 0.1/0.2 record both runs |
+| CWE-125 over-read guest run | **produced (Lima)** | section 0.4, `G5-OVER-READ.md`; the CI guest matrix entry needs an owner workflow-file edit (`workflow` scope) |
+| Crash localisation (#100) | **produced** | section 0.4, `G5-AUTO-LOCALISE.md`; 4 exact + UAF use-site note |
 | Live DeepSeek audit for the new classes | **partially run** | `null-deref-01`: 3 live runs, 3/3 schema-valid, guest-verified (section 0.3, `G5-LIVE-AI.md`); console live-audit for schema-2 classes still refused (#96) |
 | Browser DOM end-to-end | `not_run` | no browser harness here; the UI modules pass `node --check` and the API tests |
 | Live AI audit in the console for v2 classes | refused by design | `app/live_audit.supports_task` keeps live audit on the signed fixture |

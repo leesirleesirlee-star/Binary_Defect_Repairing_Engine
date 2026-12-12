@@ -61,6 +61,18 @@
         "format_literalize"
       ],
       "note": "CI guest verdict: verified_against_stated_criteria (guest-evidence workflow); see docs/plan/evidence/G5-RECORD.md."
+    },
+    {
+      "fixture_id": "over-read-01",
+      "defect_class": "buffer-over-read",
+      "cwe": "CWE-125",
+      "manifest_schema": 2,
+      "contract_schema": 2,
+      "evidence": "guest_verified",
+      "primitives": [
+        "dsl_site_guard"
+      ],
+      "note": "Revision 1. A model-authored DSL template guard scans for a NUL inside the 32-byte capacity before puts; Lima guest verdict: verified_against_stated_criteria (see docs/plan/evidence/G5-OVER-READ.md; CI guest matrix pending owner workflow edit)."
     }
   ]
 }

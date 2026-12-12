@@ -23,6 +23,7 @@ CLASS_CWE = {
     "null-pointer-dereference": "CWE-476",
     "use-after-free": "CWE-416",
     "uncontrolled-format-string": "CWE-134",
+    "buffer-over-read": "CWE-125",
 }
 
 

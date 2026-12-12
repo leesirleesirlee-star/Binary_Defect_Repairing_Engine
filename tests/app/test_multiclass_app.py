@@ -140,6 +140,7 @@ def test_registry_module_is_validated_data() -> None:
         "null-deref-01",
         "use-after-free-01",
         "format-string-01",
+        "over-read-01",
     ]
     assert classes.defect_class("stack-overflow-01") == "stack-buffer-overflow"
     assert classes.defect_class(V2_FIXTURE_ID) == "null-pointer-dereference"
@@ -177,7 +178,12 @@ def test_fixtures_endpoint_lists_classes_and_evidence(client: TestClient) -> Non
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["default_fixture_id"] == "stack-overflow-01"
-    assert len(body["fixtures"]) == 5
+    assert len(body["fixtures"]) == 6
+    over_read = next(item for item in body["fixtures"] if item["fixture_id"] == "over-read-01")
+    assert over_read["defect_class"] == "buffer-over-read"
+    assert over_read["cwe"] == "CWE-125"
+    assert over_read["evidence"] == "guest_verified"
+    assert over_read["primitive"] == "dsl_site_guard"
     null_deref = next(item for item in body["fixtures"] if item["fixture_id"] == V2_FIXTURE_ID)
     assert null_deref["defect_class"] == "null-pointer-dereference"
     assert null_deref["cwe"] == "CWE-476"
