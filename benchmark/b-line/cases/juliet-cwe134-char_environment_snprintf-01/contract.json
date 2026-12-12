@@ -1,0 +1,47 @@
+{
+  "schema_version": 2,
+  "fixture_id": "juliet-cwe134-char_environment_snprintf-01",
+  "defect_class": "uncontrolled-format-string",
+  "cwe": "CWE-134",
+  "target_function": "CWE134_Uncontrolled_Format_String__char_environment_snprintf_01_bad",
+  "stated_criteria": {
+    "parameters": {
+      "input_channel": "stdin line 2 (console) or ADD environment variable (environment)",
+      "forbidden_bytes": "printf conversion directives produced by the input"
+    },
+    "valid_domain": "input bytes containing no print-format conversion directive",
+    "valid_behavior": "print the input bytes literally, exit 0, no crash",
+    "forbidden_behavior": "interpret any input byte as a printf conversion directive",
+    "invalid_response": "print the input bytes literally (format literalized), exit 0, no crash",
+    "invalid_stderr": ""
+  },
+  "allowed_edits": {
+    "primitives": [
+      "format_literalize"
+    ],
+    "redirect": "one 5-byte relative redirect at the frozen defect site (or an equivalent input-bound / literal-format guard)",
+    "added_code": "at most 256 bytes in verified-unused RX space",
+    "added_data": "at most 64 bytes in the same RX space, RIP-relative references only",
+    "forbidden": [
+      "new segment",
+      "new dynamic import or PLT/GOT entry",
+      "text relocation",
+      "W+X permission",
+      "change to the entry point",
+      "change to the valid-path output"
+    ]
+  },
+  "environment_assumptions": [
+    "Linux x86-64, non-PIE ELF64 ET_EXEC, glibc",
+    "guest runs with no network and no credentials",
+    "argv=[] and stdin exactly as frozen in cases/cases.json",
+    "environment variants: case-level env override as frozen in cases/cases.json (B-line extension; repo guest/run_cases.py does not read env)"
+  ],
+  "binary_sha256": "da3a49a6325c6d1b8e42f63f7166d89d08d37bbb03f317a78ee7f9bb1ab3bef8",
+  "criteria_source": "human_frozen",
+  "diagnostic_hypothesis": {
+    "statement": "The _bad branch consumes input on stdin line 2 / env and uses it without a class guard, triggering the defect for out-of-domain input.",
+    "status": "confirmed",
+    "note": "Guest oracle calibration: the invalid case triggers the defect, the valid case does not."
+  }
+}

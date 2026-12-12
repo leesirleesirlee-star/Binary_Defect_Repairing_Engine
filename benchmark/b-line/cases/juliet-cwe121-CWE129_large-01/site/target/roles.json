@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe121-CWE129_large-01",
+  "defect_site": {
+    "kind": "store",
+    "function": "CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01_bad",
+    "confidence": "auto-source-line",
+    "reason": null,
+    "address": "0x401287",
+    "bytes": "8b45f8",
+    "instruction": "mov -0x8(%rbp),%eax",
+    "roles": {
+      "base": "buffer",
+      "index": "data",
+      "bound": 10,
+      "element": "int",
+      "array_bytes": 40
+    },
+    "source_line": 36
+  },
+  "status": "analysis-only (fixture unsupported for the case model)"
+}

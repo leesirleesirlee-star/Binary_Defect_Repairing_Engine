@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe134-char_console_snprintf-01",
+  "runs_per_case": 2,
+  "all_deterministic": true,
+  "runs": [
+    {
+      "case": {
+        "id": "valid-hello",
+        "kind": "valid",
+        "argv": [],
+        "stdin_b64": "aGVsbG8KaGVsbG8K",
+        "env": {}
+      },
+      "run_a": {
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KZml4ZWRzdHJpbmd0ZXN0CmhlbGxvCkZpbmlzaGVkIGdvb2QoKQpDYWxsaW5nIGJhZCgpLi4uCmhlbGxvCkZpbmlzaGVkIGJhZCgpCg==",
+        "stderr_b64": "",
+        "stdout_len": 94,
+        "stderr_len": 0
+      },
+      "run_b": {
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KZml4ZWRzdHJpbmd0ZXN0CmhlbGxvCkZpbmlzaGVkIGdvb2QoKQpDYWxsaW5nIGJhZCgpLi4uCmhlbGxvCkZpbmlzaGVkIGJhZCgpCg==",
+        "stderr_b64": "",
+        "stdout_len": 94,
+        "stderr_len": 0
+      },
+      "deterministic": true
+    },
+    {
+      "case": {
+        "id": "valid-empty",
+        "kind": "valid",
+        "argv": [],
+        "stdin_b64": "Cgo=",
+        "env": {}
+      },
+      "run_a": {
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KZml4ZWRzdHJpbmd0ZXN0CgpGaW5pc2hlZCBnb29kKCkKQ2FsbGluZyBiYWQoKS4uLgoKRmluaXNoZWQgYmFkKCkK",
+        "stderr_b64": "",
+        "stdout_len": 84,
+        "stderr_len": 0
+      },
+      "run_b": {
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KZml4ZWRzdHJpbmd0ZXN0CgpGaW5pc2hlZCBnb29kKCkKQ2FsbGluZyBiYWQoKS4uLgoKRmluaXNoZWQgYmFkKCkK",
+        "stderr_b64": "",
+        "stdout_len": 84,
+        "stderr_len": 0
+      },
+      "deterministic": true
+    },
+    {
+      "case": {
+        "id": "invalid-format",
+        "kind": "invalid",
+        "argv": [],
+        "stdin_b64": "aGVsbG8KJXMlbiVwCg==",
+        "env": {}
+      },
+      "run_a": {
+        "exit_code": -11,
+        "signal": "SIGSEGV",
+        "timed_out": false,
+        "stdout_b64": "",
+        "stderr_b64": "cWVtdTogdW5jYXVnaHQgdGFyZ2V0IHNpZ25hbCAxMSAoU2VnbWVudGF0aW9uIGZhdWx0KSAtIGNvcmUgZHVtcGVkCg==",
+        "stdout_len": 0,
+        "stderr_len": 67
+      },
+      "run_b": {
+        "exit_code": -11,
+        "signal": "SIGSEGV",
+        "timed_out": false,
+        "stdout_b64": "",
+        "stderr_b64": "cWVtdTogdW5jYXVnaHQgdGFyZ2V0IHNpZ25hbCAxMSAoU2VnbWVudGF0aW9uIGZhdWx0KSAtIGNvcmUgZHVtcGVkCg==",
+        "stdout_len": 0,
+        "stderr_len": 67
+      },
+      "deterministic": true
+    }
+  ]
+}

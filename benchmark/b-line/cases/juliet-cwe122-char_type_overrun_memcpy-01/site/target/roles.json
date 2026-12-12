@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe122-char_type_overrun_memcpy-01",
+  "defect_site": {
+    "kind": "call",
+    "function": "CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memcpy_01_bad",
+    "address": "0x401318",
+    "bytes": "e855010000",
+    "target": "printLine",
+    "confidence": "auto-call-analysis-only",
+    "roles": {
+      "inferred": "analysis-only; fixture is unsupported for the case model"
+    }
+  },
+  "status": "analysis-only (fixture unsupported for the case model)"
+}

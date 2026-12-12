@@ -1,0 +1,176 @@
+
+/tmp/bline-all/binaries/cwe-125/juliet-cwe125-CWE129_fscanf-01.elf:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000401276 <CWE126_Buffer_Overread__CWE129_fscanf_01_bad>:
+CWE126_Buffer_Overread__CWE129_fscanf_01_bad():
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c:23
+#include "std_testcase.h"
+
+#ifndef OMITBAD
+
+void CWE126_Buffer_Overread__CWE129_fscanf_01_bad()
+{
+  401276:	f3 0f 1e fa          	endbr64
+  40127a:	55                   	push   %rbp
+  40127b:	48 89 e5             	mov    %rsp,%rbp
+  40127e:	48 83 ec 30          	sub    $0x30,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c:26
+    int data;
+    /* Initialize data */
+    data = -1;
+  401282:	c7 45 fc ff ff ff ff 	movl   $0xffffffff,-0x4(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c:28
+    /* POTENTIAL FLAW: Read data from the console using fscanf() */
+    fscanf(stdin, "%d", &data);
+  401289:	48 8b 05 e0 2d 00 00 	mov    0x2de0(%rip),%rax        # 404070 <stdin@GLIBC_2.2.5>
+  401290:	48 8d 55 fc          	lea    -0x4(%rbp),%rdx
+  401294:	be 08 20 40 00       	mov    $0x402008,%esi
+  401299:	48 89 c7             	mov    %rax,%rdi
+  40129c:	b8 00 00 00 00       	mov    $0x0,%eax
+  4012a1:	e8 3a fe ff ff       	call   4010e0 <__isoc99_fscanf@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c:30
+    {
+        int buffer[10] = { 0 };
+  4012a6:	66 0f ef c0          	pxor   %xmm0,%xmm0
+  4012aa:	0f 29 45 d0          	movaps %xmm0,-0x30(%rbp)
+  4012ae:	0f 29 45 e0          	movaps %xmm0,-0x20(%rbp)
+  4012b2:	66 0f d6 45 f0       	movq   %xmm0,-0x10(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c:33
+        /* POTENTIAL FLAW: Attempt to access an index of the array that is above the upper bound
+         * This check does not check the upper bounds of the array index */
+        if (data >= 0)
+  4012b7:	8b 45 fc             	mov    -0x4(%rbp),%eax
+  4012ba:	85 c0                	test   %eax,%eax
+  4012bc:	78 12                	js     4012d0 <CWE126_Buffer_Overread__CWE129_fscanf_01_bad+0x5a>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c:35
+        {
+            printIntLine(buffer[data]);
+  4012be:	8b 45 fc             	mov    -0x4(%rbp),%eax
+  4012c1:	48 98                	cltq
+  4012c3:	8b 44 85 d0          	mov    -0x30(%rbp,%rax,4),%eax
+  4012c7:	89 c7                	mov    %eax,%edi
+  4012c9:	e8 ab 01 00 00       	call   401479 <printIntLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c:42
+        else
+        {
+            printLine("ERROR: Array index is negative");
+        }
+    }
+}
+  4012ce:	eb 0a                	jmp    4012da <CWE126_Buffer_Overread__CWE129_fscanf_01_bad+0x64>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c:39
+            printLine("ERROR: Array index is negative");
+  4012d0:	bf 10 20 40 00       	mov    $0x402010,%edi
+  4012d5:	e8 49 01 00 00       	call   401423 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c:42
+}
+  4012da:	90                   	nop
+  4012db:	c9                   	leave
+  4012dc:	c3                   	ret
+
+00000000004012dd <goodG2B>:
+goodG2B():
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c:50
+
+#ifndef OMITGOOD
+
+/* goodG2B uses the GoodSource with the BadSink */
+static void goodG2B()
+{
+  4012dd:	f3 0f 1e fa          	endbr64
+  4012e1:	55                   	push   %rbp
+  4012e2:	48 89 e5             	mov    %rsp,%rbp
+  4012e5:	48 83 ec 30          	sub    $0x30,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c:53
+    int data;
+    /* Initialize data */
+    data = -1;
+  4012e9:	c7 45 fc ff ff ff ff 	movl   $0xffffffff,-0x4(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c:56
+    /* FIX: Use a value greater than 0, but less than 10 to avoid attempting to
+     * access an index of the array in the sink that is out-of-bounds */
+    data = 7;
+  4012f0:	c7 45 fc 07 00 00 00 	movl   $0x7,-0x4(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c:58
+    {
+        int buffer[10] = { 0 };
+  4012f7:	66 0f ef c0          	pxor   %xmm0,%xmm0
+  4012fb:	0f 29 45 d0          	movaps %xmm0,-0x30(%rbp)
+  4012ff:	0f 29 45 e0          	movaps %xmm0,-0x20(%rbp)
+  401303:	66 0f d6 45 f0       	movq   %xmm0,-0x10(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c:61
+        /* POTENTIAL FLAW: Attempt to access an index of the array that is above the upper bound
+         * This check does not check the upper bounds of the array index */
+        if (data >= 0)
+  401308:	83 7d fc 00          	cmpl   $0x0,-0x4(%rbp)
+  40130c:	78 12                	js     401320 <goodG2B+0x43>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c:63
+        {
+            printIntLine(buffer[data]);
+  40130e:	8b 45 fc             	mov    -0x4(%rbp),%eax
+  401311:	48 98                	cltq
+  401313:	8b 44 85 d0          	mov    -0x30(%rbp,%rax,4),%eax
+  401317:	89 c7                	mov    %eax,%edi
+  401319:	e8 5b 01 00 00       	call   401479 <printIntLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c:70
+        else
+        {
+            printLine("ERROR: Array index is negative");
+        }
+    }
+}
+  40131e:	eb 0a                	jmp    40132a <goodG2B+0x4d>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c:67
+            printLine("ERROR: Array index is negative");
+  401320:	bf 10 20 40 00       	mov    $0x402010,%edi
+  401325:	e8 f9 00 00 00       	call   401423 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c:70
+}
+  40132a:	90                   	nop
+  40132b:	c9                   	leave
+  40132c:	c3                   	ret
+
+000000000040132d <goodB2G>:
+goodB2G():
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c:74
+
+/* goodB2G uses the BadSource with the GoodSink */
+static void goodB2G()
+{
+  40132d:	f3 0f 1e fa          	endbr64
+  401331:	55                   	push   %rbp
+  401332:	48 89 e5             	mov    %rsp,%rbp
+  401335:	48 83 ec 30          	sub    $0x30,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c:77
+    int data;
+    /* Initialize data */
+    data = -1;
+  401339:	c7 45 fc ff ff ff ff 	movl   $0xffffffff,-0x4(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c:79
+    /* POTENTIAL FLAW: Read data from the console using fscanf() */
+    fscanf(stdin, "%d", &data);
+  401340:	48 8b 05 29 2d 00 00 	mov    0x2d29(%rip),%rax        # 404070 <stdin@GLIBC_2.2.5>
+  401347:	48 8d 55 fc          	lea    -0x4(%rbp),%rdx
+  40134b:	be 08 20 40 00       	mov    $0x402008,%esi
+  401350:	48 89 c7             	mov    %rax,%rdi
+  401353:	b8 00 00 00 00       	mov    $0x0,%eax
+  401358:	e8 83 fd ff ff       	call   4010e0 <__isoc99_fscanf@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c:81
+    {
+        int buffer[10] = { 0 };
+  40135d:	66 0f ef c0          	pxor   %xmm0,%xmm0
+  401361:	0f 29 45 d0          	movaps %xmm0,-0x30(%rbp)
+  401365:	0f 29 45 e0          	movaps %xmm0,-0x20(%rbp)
+  401369:	66 0f d6 45 f0       	movq   %xmm0,-0x10(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c:83
+        /* FIX: Properly validate the array index and prevent a buffer overread */
+        if (data >= 0 && data < (10))
+  40136e:	8b 45 fc             	mov    -0x4(%rbp),%eax
+  401371:	85 c0                	test   %eax,%eax
+  401373:	78 1a                	js     40138f <goodB2G+0x62>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c:83 (discriminator 1)
+  401375:	8b 45 fc             	mov    -0x4(%rbp),%eax
+  401378:	83                   	.byte 0x83

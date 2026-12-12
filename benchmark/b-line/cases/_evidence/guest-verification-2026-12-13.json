@@ -1,0 +1,429 @@
+{
+ "supported": [
+  {
+   "case_id": "juliet-cwe121-CWE129_fgets-01",
+   "sha256_ok": true,
+   "cases": [
+    {
+     "id": "valid-7",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "valid-9-boundary",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "invalid-100",
+     "kind": "invalid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "case_id": "juliet-cwe121-CWE129_fscanf-01",
+   "sha256_ok": true,
+   "cases": [
+    {
+     "id": "valid-7",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "valid-9-boundary",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "invalid-100",
+     "kind": "invalid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "case_id": "juliet-cwe122-c_CWE129_fgets-01",
+   "sha256_ok": true,
+   "cases": [
+    {
+     "id": "valid-7",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "valid-9-boundary",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "invalid-100",
+     "kind": "invalid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
+   "sha256_ok": true,
+   "cases": [
+    {
+     "id": "valid-7",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "valid-9-boundary",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "invalid-100",
+     "kind": "invalid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "case_id": "juliet-cwe125-CWE129_fgets-01",
+   "sha256_ok": true,
+   "cases": [
+    {
+     "id": "valid-7",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "valid-9-boundary",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "invalid-100",
+     "kind": "invalid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "case_id": "juliet-cwe125-CWE129_fscanf-01",
+   "sha256_ok": true,
+   "cases": [
+    {
+     "id": "valid-7",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "valid-9-boundary",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "invalid-100",
+     "kind": "invalid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "case_id": "juliet-cwe134-char_console_printf-01",
+   "sha256_ok": true,
+   "cases": [
+    {
+     "id": "valid-hello",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "valid-empty",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "invalid-format",
+     "kind": "invalid",
+     "exit_code": -11,
+     "signal": "SIGSEGV",
+     "problems": []
+    }
+   ]
+  },
+  {
+   "case_id": "juliet-cwe134-char_console_fprintf-01",
+   "sha256_ok": true,
+   "cases": [
+    {
+     "id": "valid-hello",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "valid-empty",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "invalid-format",
+     "kind": "invalid",
+     "exit_code": -11,
+     "signal": "SIGSEGV",
+     "problems": []
+    }
+   ]
+  },
+  {
+   "case_id": "juliet-cwe134-char_console_snprintf-01",
+   "sha256_ok": true,
+   "cases": [
+    {
+     "id": "valid-hello",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "valid-empty",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "invalid-format",
+     "kind": "invalid",
+     "exit_code": -11,
+     "signal": "SIGSEGV",
+     "problems": []
+    }
+   ]
+  },
+  {
+   "case_id": "juliet-cwe134-char_console_vprintf-01",
+   "sha256_ok": true,
+   "cases": [
+    {
+     "id": "valid-hello",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "valid-empty",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "invalid-format",
+     "kind": "invalid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "case_id": "juliet-cwe134-char_console_vfprintf-01",
+   "sha256_ok": true,
+   "cases": [
+    {
+     "id": "valid-hello",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "valid-empty",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "invalid-format",
+     "kind": "invalid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "case_id": "juliet-cwe134-char_environment_printf-01",
+   "sha256_ok": true,
+   "cases": [
+    {
+     "id": "valid-benign",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "invalid-format",
+     "kind": "invalid",
+     "exit_code": -11,
+     "signal": "SIGSEGV",
+     "problems": []
+    }
+   ]
+  },
+  {
+   "case_id": "juliet-cwe134-char_environment_fprintf-01",
+   "sha256_ok": true,
+   "cases": [
+    {
+     "id": "valid-benign",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "invalid-format",
+     "kind": "invalid",
+     "exit_code": -11,
+     "signal": "SIGSEGV",
+     "problems": []
+    }
+   ]
+  },
+  {
+   "case_id": "juliet-cwe134-char_environment_snprintf-01",
+   "sha256_ok": true,
+   "cases": [
+    {
+     "id": "valid-benign",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "invalid-format",
+     "kind": "invalid",
+     "exit_code": -11,
+     "signal": "SIGSEGV",
+     "problems": []
+    }
+   ]
+  },
+  {
+   "case_id": "juliet-cwe134-char_environment_vprintf-01",
+   "sha256_ok": true,
+   "cases": [
+    {
+     "id": "valid-benign",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "invalid-format",
+     "kind": "invalid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    }
+   ]
+  },
+  {
+   "case_id": "juliet-cwe134-char_environment_vfprintf-01",
+   "sha256_ok": true,
+   "cases": [
+    {
+     "id": "valid-benign",
+     "kind": "valid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    },
+    {
+     "id": "invalid-format",
+     "kind": "invalid",
+     "exit_code": 0,
+     "signal": null,
+     "problems": []
+    }
+   ]
+  }
+ ],
+ "unsupported": [
+  "juliet-cwe121-CWE129_large-01",
+  "juliet-cwe121-char_type_overrun_memcpy-01",
+  "juliet-cwe121-char_type_overrun_memmove-01",
+  "juliet-cwe121-dest_char_declare_cpy-01",
+  "juliet-cwe121-src_char_declare_cpy-01",
+  "juliet-cwe122-c_dest_char_cpy-01",
+  "juliet-cwe122-c_src_char_cpy-01",
+  "juliet-cwe122-char_type_overrun_memcpy-01",
+  "juliet-cwe122-char_type_overrun_memmove-01",
+  "juliet-cwe122-sizeof_struct-01",
+  "juliet-cwe125-CWE170_char_strncpy-01",
+  "juliet-cwe125-char_alloca_loop-01",
+  "juliet-cwe125-char_declare_loop-01",
+  "juliet-cwe125-char_declare_memcpy-01",
+  "juliet-cwe125-malloc_char_memmove-01",
+  "juliet-cwe416-malloc_free_char-01",
+  "juliet-cwe416-malloc_free_int-01",
+  "juliet-cwe416-malloc_free_long-01",
+  "juliet-cwe416-malloc_free_struct-01",
+  "juliet-cwe416-return_freed_ptr-01",
+  "juliet-cwe476-char-01",
+  "juliet-cwe476-deref_after_check-01",
+  "juliet-cwe476-int-01",
+  "juliet-cwe476-null_check_after_deref-01",
+  "juliet-cwe476-struct-01"
+ ],
+ "problems": []
+}

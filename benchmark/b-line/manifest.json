@@ -31,12 +31,12 @@
       },
       "selection": {
         "tool": "benchmark/b-line/select_juliet.py",
-        "case_count": 30,
+        "case_count": 41,
         "cwe_summary": {
-          "CWE-121": 5,
-          "CWE-122": 5,
-          "CWE-125": 5,
-          "CWE-134": 5,
+          "CWE-121": 7,
+          "CWE-122": 7,
+          "CWE-125": 7,
+          "CWE-134": 10,
           "CWE-416": 5,
           "CWE-476": 5
         },
@@ -76,6 +76,90 @@
     }
   },
   "juliet_cases": [
+    {
+      "case_id": "juliet-cwe121-CWE129_fgets-01",
+      "corpus": "juliet-1.3",
+      "engine_cwe": "CWE-121",
+      "juliet_cwe": "CWE121",
+      "defect_class": "stack-buffer-overflow",
+      "flow_variant": "01",
+      "status": "compiled",
+      "source": {
+        "path": "juliet/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_fgets_01.c",
+        "juliet_rel": "testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_fgets_01.c",
+        "sha256": "9be1cdef109b761b1aae49e0bd188b897b9f02d8248394bf4074b88c4136a3b9",
+        "bytes": 4588
+      },
+      "binary": {
+        "path": "binaries/cwe-121/juliet-cwe121-CWE129_fgets-01.elf",
+        "sha256": "eae48ab37a636aeaf658358fa0da66ab2220bea8393c35a8e84a3562472e51e2",
+        "bytes": 26960,
+        "elf_class": "ELF64",
+        "elf_type": "EXEC",
+        "elf_machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "compile_evidence": {
+        "where": "Lima guest (x86_64-linux-gnu-gcc under qemu-user binfmt); host never executes an ELF",
+        "gcc": "x86_64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "readelf_self_check": {
+          "class": true,
+          "type": true,
+          "machine": true,
+          "bad_symbol": true,
+          "good_symbol": true,
+          "main_symbol": true,
+          "debug_info": true,
+          "deterministic_rebuild": true,
+          "hash_binding": true
+        },
+        "deterministic_rebuild": true,
+        "transfer_integrity": "guest_sha256 == host_sha256"
+      }
+    },
+    {
+      "case_id": "juliet-cwe121-CWE129_fscanf-01",
+      "corpus": "juliet-1.3",
+      "engine_cwe": "CWE-121",
+      "juliet_cwe": "CWE121",
+      "defect_class": "stack-buffer-overflow",
+      "flow_variant": "01",
+      "status": "compiled",
+      "source": {
+        "path": "juliet/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_fscanf_01.c",
+        "juliet_rel": "testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_fscanf_01.c",
+        "sha256": "81068d9e7c1a71a00a20622ccb72400162ca0b535e9596eb6d689131645d48da",
+        "bytes": 4001
+      },
+      "binary": {
+        "path": "binaries/cwe-121/juliet-cwe121-CWE129_fscanf-01.elf",
+        "sha256": "9f0e42ec710d62b4268df477749b247dce5438798e8a15f48ac4c26fcd71359e",
+        "bytes": 26792,
+        "elf_class": "ELF64",
+        "elf_type": "EXEC",
+        "elf_machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "compile_evidence": {
+        "where": "Lima guest (x86_64-linux-gnu-gcc under qemu-user binfmt); host never executes an ELF",
+        "gcc": "x86_64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "readelf_self_check": {
+          "class": true,
+          "type": true,
+          "machine": true,
+          "bad_symbol": true,
+          "good_symbol": true,
+          "main_symbol": true,
+          "debug_info": true,
+          "deterministic_rebuild": true,
+          "hash_binding": true
+        },
+        "deterministic_rebuild": true,
+        "transfer_integrity": "guest_sha256 == host_sha256"
+      }
+    },
     {
       "case_id": "juliet-cwe121-CWE129_large-01",
       "corpus": "juliet-1.3",
@@ -262,6 +346,90 @@
         "path": "binaries/cwe-121/juliet-cwe121-src_char_declare_cpy-01.elf",
         "sha256": "e4fbbe4925363637df4e32ab3c8fd690b5d4efcd8cd4c1c1180ada10dcc47c8a",
         "bytes": 25512,
+        "elf_class": "ELF64",
+        "elf_type": "EXEC",
+        "elf_machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "compile_evidence": {
+        "where": "Lima guest (x86_64-linux-gnu-gcc under qemu-user binfmt); host never executes an ELF",
+        "gcc": "x86_64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "readelf_self_check": {
+          "class": true,
+          "type": true,
+          "machine": true,
+          "bad_symbol": true,
+          "good_symbol": true,
+          "main_symbol": true,
+          "debug_info": true,
+          "deterministic_rebuild": true,
+          "hash_binding": true
+        },
+        "deterministic_rebuild": true,
+        "transfer_integrity": "guest_sha256 == host_sha256"
+      }
+    },
+    {
+      "case_id": "juliet-cwe122-c_CWE129_fgets-01",
+      "corpus": "juliet-1.3",
+      "engine_cwe": "CWE-122",
+      "juliet_cwe": "CWE122",
+      "defect_class": "heap-buffer-overflow",
+      "flow_variant": "01",
+      "status": "compiled",
+      "source": {
+        "path": "juliet/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fgets_01.c",
+        "juliet_rel": "testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fgets_01.c",
+        "sha256": "082045a2dc9feb41b2feb94e8a2b15bfca4595a8a889cd4e05a19ec3e2aa46a0",
+        "bytes": 5206
+      },
+      "binary": {
+        "path": "binaries/cwe-122/juliet-cwe122-c_CWE129_fgets-01.elf",
+        "sha256": "798b8f28160deb83c2fa8d17ba5b96edefce96caae1583d60fbe0f2b24e04563",
+        "bytes": 27240,
+        "elf_class": "ELF64",
+        "elf_type": "EXEC",
+        "elf_machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "compile_evidence": {
+        "where": "Lima guest (x86_64-linux-gnu-gcc under qemu-user binfmt); host never executes an ELF",
+        "gcc": "x86_64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "readelf_self_check": {
+          "class": true,
+          "type": true,
+          "machine": true,
+          "bad_symbol": true,
+          "good_symbol": true,
+          "main_symbol": true,
+          "debug_info": true,
+          "deterministic_rebuild": true,
+          "hash_binding": true
+        },
+        "deterministic_rebuild": true,
+        "transfer_integrity": "guest_sha256 == host_sha256"
+      }
+    },
+    {
+      "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
+      "corpus": "juliet-1.3",
+      "engine_cwe": "CWE-122",
+      "juliet_cwe": "CWE122",
+      "defect_class": "heap-buffer-overflow",
+      "flow_variant": "01",
+      "status": "compiled",
+      "source": {
+        "path": "juliet/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c",
+        "juliet_rel": "testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c",
+        "sha256": "e9a80acc098dd838cbb0ab49bbbf4a65a2476d93764c75236de6e7070e040cd8",
+        "bytes": 4619
+      },
+      "binary": {
+        "path": "binaries/cwe-122/juliet-cwe122-c_CWE129_fscanf-01.elf",
+        "sha256": "eadde4a177927604a404ec84e0b15a12d87f276d37a092ebb4ae4350fd78b0b6",
+        "bytes": 27088,
         "elf_class": "ELF64",
         "elf_type": "EXEC",
         "elf_machine": "Advanced Micro Devices X86-64",
@@ -497,6 +665,90 @@
       }
     },
     {
+      "case_id": "juliet-cwe125-CWE129_fgets-01",
+      "corpus": "juliet-1.3",
+      "engine_cwe": "CWE-125",
+      "juliet_cwe": "CWE126",
+      "defect_class": "buffer-over-read",
+      "flow_variant": "01",
+      "status": "compiled",
+      "source": {
+        "path": "juliet/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fgets_01.c",
+        "juliet_rel": "testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fgets_01.c",
+        "sha256": "2cef13850c2978ec229196bf894925eea10d302e5b8499fd1ca645deee9ec513",
+        "bytes": 4035
+      },
+      "binary": {
+        "path": "binaries/cwe-125/juliet-cwe125-CWE129_fgets-01.elf",
+        "sha256": "bc5fb058527fc9c78b6d5d782445b9e9bf92e8b8fea0ea194f8e40631ecd337b",
+        "bytes": 26728,
+        "elf_class": "ELF64",
+        "elf_type": "EXEC",
+        "elf_machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "compile_evidence": {
+        "where": "Lima guest (x86_64-linux-gnu-gcc under qemu-user binfmt); host never executes an ELF",
+        "gcc": "x86_64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "readelf_self_check": {
+          "class": true,
+          "type": true,
+          "machine": true,
+          "bad_symbol": true,
+          "good_symbol": true,
+          "main_symbol": true,
+          "debug_info": true,
+          "deterministic_rebuild": true,
+          "hash_binding": true
+        },
+        "deterministic_rebuild": true,
+        "transfer_integrity": "guest_sha256 == host_sha256"
+      }
+    },
+    {
+      "case_id": "juliet-cwe125-CWE129_fscanf-01",
+      "corpus": "juliet-1.3",
+      "engine_cwe": "CWE-125",
+      "juliet_cwe": "CWE126",
+      "defect_class": "buffer-over-read",
+      "flow_variant": "01",
+      "status": "compiled",
+      "source": {
+        "path": "juliet/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c",
+        "juliet_rel": "testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c",
+        "sha256": "a1bae48f09dbc56e7890cde5c38180a2a693557bd1cb5eb1d5132e9920c7abba",
+        "bytes": 3448
+      },
+      "binary": {
+        "path": "binaries/cwe-125/juliet-cwe125-CWE129_fscanf-01.elf",
+        "sha256": "98aae70ec31adf9b5ec8bdb865b4b7aef3c73b826da9f08287e2a2a5f71e5e96",
+        "bytes": 26560,
+        "elf_class": "ELF64",
+        "elf_type": "EXEC",
+        "elf_machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "compile_evidence": {
+        "where": "Lima guest (x86_64-linux-gnu-gcc under qemu-user binfmt); host never executes an ELF",
+        "gcc": "x86_64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "readelf_self_check": {
+          "class": true,
+          "type": true,
+          "machine": true,
+          "bad_symbol": true,
+          "good_symbol": true,
+          "main_symbol": true,
+          "debug_info": true,
+          "deterministic_rebuild": true,
+          "hash_binding": true
+        },
+        "deterministic_rebuild": true,
+        "transfer_integrity": "guest_sha256 == host_sha256"
+      }
+    },
+    {
       "case_id": "juliet-cwe125-CWE170_char_strncpy-01",
       "corpus": "juliet-1.3",
       "engine_cwe": "CWE-125",
@@ -682,6 +934,216 @@
         "path": "binaries/cwe-125/juliet-cwe125-malloc_char_memmove-01.elf",
         "sha256": "85a53bbd21932855a1cf7fb85cc5f2bbf7116a04aa314577ecb8e03c930afd00",
         "bytes": 25776,
+        "elf_class": "ELF64",
+        "elf_type": "EXEC",
+        "elf_machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "compile_evidence": {
+        "where": "Lima guest (x86_64-linux-gnu-gcc under qemu-user binfmt); host never executes an ELF",
+        "gcc": "x86_64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "readelf_self_check": {
+          "class": true,
+          "type": true,
+          "machine": true,
+          "bad_symbol": true,
+          "good_symbol": true,
+          "main_symbol": true,
+          "debug_info": true,
+          "deterministic_rebuild": true,
+          "hash_binding": true
+        },
+        "deterministic_rebuild": true,
+        "transfer_integrity": "guest_sha256 == host_sha256"
+      }
+    },
+    {
+      "case_id": "juliet-cwe134-char_console_fprintf-01",
+      "corpus": "juliet-1.3",
+      "engine_cwe": "CWE-134",
+      "juliet_cwe": "CWE134",
+      "defect_class": "uncontrolled-format-string",
+      "flow_variant": "01",
+      "status": "compiled",
+      "source": {
+        "path": "juliet/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c",
+        "juliet_rel": "testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c",
+        "sha256": "41277958e15c2b98586ff934ab389134bc790d66ffa094e04c7915cc2d88016d",
+        "bytes": 4411
+      },
+      "binary": {
+        "path": "binaries/cwe-134/juliet-cwe134-char_console_fprintf-01.elf",
+        "sha256": "f7b23b71cb03ea9434014acd62ab20866e1acf1f1a3425293b1e202777c372a9",
+        "bytes": 26904,
+        "elf_class": "ELF64",
+        "elf_type": "EXEC",
+        "elf_machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "compile_evidence": {
+        "where": "Lima guest (x86_64-linux-gnu-gcc under qemu-user binfmt); host never executes an ELF",
+        "gcc": "x86_64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "readelf_self_check": {
+          "class": true,
+          "type": true,
+          "machine": true,
+          "bad_symbol": true,
+          "good_symbol": true,
+          "main_symbol": true,
+          "debug_info": true,
+          "deterministic_rebuild": true,
+          "hash_binding": true
+        },
+        "deterministic_rebuild": true,
+        "transfer_integrity": "guest_sha256 == host_sha256"
+      }
+    },
+    {
+      "case_id": "juliet-cwe134-char_console_printf-01",
+      "corpus": "juliet-1.3",
+      "engine_cwe": "CWE-134",
+      "juliet_cwe": "CWE134",
+      "defect_class": "uncontrolled-format-string",
+      "flow_variant": "01",
+      "status": "compiled",
+      "source": {
+        "path": "juliet/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_printf_01.c",
+        "juliet_rel": "testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_printf_01.c",
+        "sha256": "0d2536ad9471fb950cd3aa8976f985f6f662ea02c2f6bcb964fca6efb2ca6166",
+        "bytes": 4373
+      },
+      "binary": {
+        "path": "binaries/cwe-134/juliet-cwe134-char_console_printf-01.elf",
+        "sha256": "72aba8b4f7ef61380873afc0ab6736be753f84783b535f151943acfb426b70cc",
+        "bytes": 26768,
+        "elf_class": "ELF64",
+        "elf_type": "EXEC",
+        "elf_machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "compile_evidence": {
+        "where": "Lima guest (x86_64-linux-gnu-gcc under qemu-user binfmt); host never executes an ELF",
+        "gcc": "x86_64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "readelf_self_check": {
+          "class": true,
+          "type": true,
+          "machine": true,
+          "bad_symbol": true,
+          "good_symbol": true,
+          "main_symbol": true,
+          "debug_info": true,
+          "deterministic_rebuild": true,
+          "hash_binding": true
+        },
+        "deterministic_rebuild": true,
+        "transfer_integrity": "guest_sha256 == host_sha256"
+      }
+    },
+    {
+      "case_id": "juliet-cwe134-char_console_snprintf-01",
+      "corpus": "juliet-1.3",
+      "engine_cwe": "CWE-134",
+      "juliet_cwe": "CWE134",
+      "defect_class": "uncontrolled-format-string",
+      "flow_variant": "01",
+      "status": "compiled",
+      "source": {
+        "path": "juliet/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_snprintf_01.c",
+        "juliet_rel": "testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_snprintf_01.c",
+        "sha256": "52df2abd6de8578ced5e50c03ec8bfc271ce60d13f495aa0cc87972ee87c3aaa",
+        "bytes": 4755
+      },
+      "binary": {
+        "path": "binaries/cwe-134/juliet-cwe134-char_console_snprintf-01.elf",
+        "sha256": "623dec4943c7469de119f402893c6d3800d048335d7adae2be0b196fdb636760",
+        "bytes": 27000,
+        "elf_class": "ELF64",
+        "elf_type": "EXEC",
+        "elf_machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "compile_evidence": {
+        "where": "Lima guest (x86_64-linux-gnu-gcc under qemu-user binfmt); host never executes an ELF",
+        "gcc": "x86_64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "readelf_self_check": {
+          "class": true,
+          "type": true,
+          "machine": true,
+          "bad_symbol": true,
+          "good_symbol": true,
+          "main_symbol": true,
+          "debug_info": true,
+          "deterministic_rebuild": true,
+          "hash_binding": true
+        },
+        "deterministic_rebuild": true,
+        "transfer_integrity": "guest_sha256 == host_sha256"
+      }
+    },
+    {
+      "case_id": "juliet-cwe134-char_console_vfprintf-01",
+      "corpus": "juliet-1.3",
+      "engine_cwe": "CWE-134",
+      "juliet_cwe": "CWE134",
+      "defect_class": "uncontrolled-format-string",
+      "flow_variant": "01",
+      "status": "compiled",
+      "source": {
+        "path": "juliet/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_vfprintf_01.c",
+        "juliet_rel": "testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_vfprintf_01.c",
+        "sha256": "99f18c5abfea6c53c912a46c40db31efa987ef9f2e8abdb277424d52a667722e",
+        "bytes": 4964
+      },
+      "binary": {
+        "path": "binaries/cwe-134/juliet-cwe134-char_console_vfprintf-01.elf",
+        "sha256": "9333476c3ab63c282c660abda404182fb0ba71fcd980bff89b6028844b99e4bb",
+        "bytes": 27672,
+        "elf_class": "ELF64",
+        "elf_type": "EXEC",
+        "elf_machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "compile_evidence": {
+        "where": "Lima guest (x86_64-linux-gnu-gcc under qemu-user binfmt); host never executes an ELF",
+        "gcc": "x86_64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "readelf_self_check": {
+          "class": true,
+          "type": true,
+          "machine": true,
+          "bad_symbol": true,
+          "good_symbol": true,
+          "main_symbol": true,
+          "debug_info": true,
+          "deterministic_rebuild": true,
+          "hash_binding": true
+        },
+        "deterministic_rebuild": true,
+        "transfer_integrity": "guest_sha256 == host_sha256"
+      }
+    },
+    {
+      "case_id": "juliet-cwe134-char_console_vprintf-01",
+      "corpus": "juliet-1.3",
+      "engine_cwe": "CWE-134",
+      "juliet_cwe": "CWE134",
+      "defect_class": "uncontrolled-format-string",
+      "flow_variant": "01",
+      "status": "compiled",
+      "source": {
+        "path": "juliet/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_vprintf_01.c",
+        "juliet_rel": "testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_vprintf_01.c",
+        "sha256": "df5a629a231c55380480b7bda52d2ef50bb65af0f97007eaa83bb03c77f7fb14",
+        "bytes": 4929
+      },
+      "binary": {
+        "path": "binaries/cwe-134/juliet-cwe134-char_console_vprintf-01.elf",
+        "sha256": "af24a8bb780f8aec2438142fb2569e83d9fc0bbaee66d8f529402c7b7090afc3",
+        "bytes": 27592,
         "elf_class": "ELF64",
         "elf_type": "EXEC",
         "elf_machine": "Advanced Micro Devices X86-64",
@@ -1338,13 +1800,13 @@
     }
   ],
   "juliet_summary": {
-    "case_count": 30,
-    "compiled": 30,
+    "case_count": 41,
+    "compiled": 41,
     "cwe_summary": {
-      "CWE-121": 5,
-      "CWE-122": 5,
-      "CWE-125": 5,
-      "CWE-134": 5,
+      "CWE-121": 7,
+      "CWE-122": 7,
+      "CWE-125": 7,
+      "CWE-134": 10,
       "CWE-416": 5,
       "CWE-476": 5
     }
@@ -1356,8 +1818,8 @@
       "defect_class": "stack-buffer-overflow",
       "status": "todo",
       "full_suite_c_files": 5906,
-      "selected_and_compiled": 5,
-      "remaining_candidates": 5901,
+      "selected_and_compiled": 7,
+      "remaining_candidates": 5899,
       "todo_reason": "preparation pass only; widen the curated list and re-run compile_juliet.sh for the B-line full run after the 2026-12-14 acceptance"
     },
     {
@@ -1366,8 +1828,8 @@
       "defect_class": "heap-buffer-overflow",
       "status": "todo",
       "full_suite_c_files": 3656,
-      "selected_and_compiled": 5,
-      "remaining_candidates": 3651,
+      "selected_and_compiled": 7,
+      "remaining_candidates": 3649,
       "todo_reason": "preparation pass only; widen the curated list and re-run compile_juliet.sh for the B-line full run after the 2026-12-14 acceptance"
     },
     {
@@ -1376,8 +1838,8 @@
       "defect_class": "buffer-over-read",
       "status": "todo",
       "full_suite_c_files": 1380,
-      "selected_and_compiled": 5,
-      "remaining_candidates": 1375,
+      "selected_and_compiled": 7,
+      "remaining_candidates": 1373,
       "todo_reason": "preparation pass only; widen the curated list and re-run compile_juliet.sh for the B-line full run after the 2026-12-14 acceptance"
     },
     {
@@ -1386,8 +1848,8 @@
       "defect_class": "uncontrolled-format-string",
       "status": "todo",
       "full_suite_c_files": 3360,
-      "selected_and_compiled": 5,
-      "remaining_candidates": 3355,
+      "selected_and_compiled": 10,
+      "remaining_candidates": 3350,
       "todo_reason": "preparation pass only; widen the curated list and re-run compile_juliet.sh for the B-line full run after the 2026-12-14 acceptance"
     },
     {
