@@ -75,6 +75,25 @@ def test_null_guard_parity() -> None:
     assert {k: v for k, v in got.labels.items() if k != ".reject"} == want.labels
 
 
+def test_integer_overflow_style_guard_shape_compiles() -> None:
+    """The guard shape shown on the differentiator slide is encodable.
+
+    The exact instruction examples from the slide (`test ecx,ecx` / `jz`,
+    `cmp eax,0x3fffffff` / `ja .reject`) are expressed over a role and must
+    compile with the deterministic encoder; this is a shape test, not a claim
+    that the integer-overflow class is repaired.
+    """
+    source = (
+        "test {size}, {size}\n"
+        "jz .valid\n"
+        "cmp eax, 0x3fffffff\n"
+        "ja .reject\n"
+    )
+    got = _compile(source, roles={"size": "rcx"}, parameters={})
+    assert got.code_size > 0
+    assert b"\x3f\xff\xff\xff" in got.blob  # little-endian imm32 0x3fffffff
+
+
 def test_guard_may_jump_to_the_engine_reject_label() -> None:
     """A model guard may branch to the engine-owned reject path explicitly."""
     source = "test {destination}, {destination}\njnz .valid\njmp .reject\n"

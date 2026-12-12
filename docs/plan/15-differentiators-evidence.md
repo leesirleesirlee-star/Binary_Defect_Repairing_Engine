@@ -27,6 +27,9 @@
   （`G5-LIVE-OVER-READ.md`、`live-over-read-2026-12-12/`）。
 
 **证据强度 / 限制**
+- 页面上举的具体形状（`test {size},{size}; jz`、`cmp eax,0x3fffffff; ja .reject`）已由
+  `tests/repair/test_dsl.py::test_integer_overflow_style_guard_shape_compiles` 证明可以被
+  确定性编码器编码（这是形状测试，不等于整数溢出类已修复）。
 - 模型产出的是 **DSL 汇编**，由引擎编译，不是裸机器码字节；页面上"亲笔写机器码（DSL+确定性编码器）"的括注是准确的。
 - 目前 live 覆盖的类别/站点数量有限（不是"任意二进制"）。
 - "公开领域几乎没有"是文献判断：M1 记录引用 Scribe（路线二）[22] 与 BRAVADO（未公开）[23]；表述用"据我们检索"。
