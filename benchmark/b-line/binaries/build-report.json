@@ -1,0 +1,1238 @@
+{
+  "schema_version": 1,
+  "corpus": "b-line",
+  "corpus_section": "juliet-1.3-supported-classes",
+  "source": {
+    "name": "NIST Juliet Test Suite for C/C++",
+    "version": "1.3",
+    "zip_sha256": "ada9d7e1c323d283446df3f55bdee0d00bda1fed786785fe98764d58688f38eb",
+    "license": "CC0 1.0 Universal (Public Domain Dedication)",
+    "selection_tool": "benchmark/b-line/select_juliet.py"
+  },
+  "compile": {
+    "where": "Lima guest (x86_64-linux-gnu-gcc under qemu-user binfmt); host never executes an ELF",
+    "guest_uname_m": "aarch64",
+    "gcc": "x86_64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "readelf": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
+    "cflags": "-O0 -g -fno-pie -no-pie -fno-stack-protector -DINCLUDEMAIN -I support",
+    "ldflags": "-lpthread",
+    "required_elf": {
+      "class": "ELF64",
+      "type": "EXEC (non-PIE)",
+      "machine": "EM_X86_64",
+      "symbols": [
+        "<testcase>_bad",
+        "<testcase>_good",
+        "main"
+      ],
+      "debug_info": ".debug_info present (unstripped)"
+    }
+  },
+  "counts": {
+    "total": 30,
+    "passed": 30,
+    "failed": 0
+  },
+  "cases": [
+    {
+      "case_id": "juliet-cwe121-CWE129_large-01",
+      "engine_cwe": "CWE-121",
+      "juliet_cwe": "CWE121",
+      "defect_class": "stack-buffer-overflow",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c",
+      "source_sha256": "b80898c0e64a4e48bca3c9db199e59ce9c1caf70d3952102041b20f9132fa8bf",
+      "testcase_function": "CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01",
+      "status": "PASS",
+      "guest_sha256": "5bce8ff5a5efedb0e73636480260e125a4aea39161ea30743ac3234dd037b6ec",
+      "bytes": 25560,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "5bce8ff5a5efedb0e73636480260e125a4aea39161ea30743ac3234dd037b6ec",
+      "binary_rel": "binaries/cwe-121/juliet-cwe121-CWE129_large-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe121-char_type_overrun_memcpy-01",
+      "engine_cwe": "CWE-121",
+      "juliet_cwe": "CWE121",
+      "defect_class": "stack-buffer-overflow",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memcpy_01.c",
+      "source_sha256": "af233bbbf5f9109c5cac4792cbf81c1c19cd81ce9b0cf9389fc45f9fe2a97d1f",
+      "testcase_function": "CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memcpy_01",
+      "status": "PASS",
+      "guest_sha256": "4c0ee07af33d1ac47731551f4b9ab3ded1fa27a44729d9f48905609682af4e4a",
+      "bytes": 25496,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "4c0ee07af33d1ac47731551f4b9ab3ded1fa27a44729d9f48905609682af4e4a",
+      "binary_rel": "binaries/cwe-121/juliet-cwe121-char_type_overrun_memcpy-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe121-char_type_overrun_memmove-01",
+      "engine_cwe": "CWE-121",
+      "juliet_cwe": "CWE121",
+      "defect_class": "stack-buffer-overflow",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01.c",
+      "source_sha256": "ee1ec308dfb6907e39cff4decdbba2103d49edda266b41dc7de17a0ecdb38b6c",
+      "testcase_function": "CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01",
+      "status": "PASS",
+      "guest_sha256": "6dd3beabd68894bef87a1a8f9e39854f9e5bc3f22dfb20d5cceebb1735d1dd86",
+      "bytes": 25368,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "6dd3beabd68894bef87a1a8f9e39854f9e5bc3f22dfb20d5cceebb1735d1dd86",
+      "binary_rel": "binaries/cwe-121/juliet-cwe121-char_type_overrun_memmove-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe121-dest_char_declare_cpy-01",
+      "engine_cwe": "CWE-121",
+      "juliet_cwe": "CWE121",
+      "defect_class": "stack-buffer-overflow",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s08/CWE121_Stack_Based_Buffer_Overflow__dest_char_declare_cpy_01.c",
+      "source_sha256": "e48a46a4c5149f6f75159ffe840c9ae1a1c171b68c0266c28f4b3527becf3fc3",
+      "testcase_function": "CWE121_Stack_Based_Buffer_Overflow__dest_char_declare_cpy_01",
+      "status": "PASS",
+      "guest_sha256": "a919c30fc53e540b4fdb1948a407a976cfc661809ba82183b25e28da2c4f8d5a",
+      "bytes": 25552,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "a919c30fc53e540b4fdb1948a407a976cfc661809ba82183b25e28da2c4f8d5a",
+      "binary_rel": "binaries/cwe-121/juliet-cwe121-dest_char_declare_cpy-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe121-src_char_declare_cpy-01",
+      "engine_cwe": "CWE-121",
+      "juliet_cwe": "CWE121",
+      "defect_class": "stack-buffer-overflow",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s09/CWE121_Stack_Based_Buffer_Overflow__src_char_declare_cpy_01.c",
+      "source_sha256": "b23135b2491b643a3ea0504d4011cdc1c0e49422df985318ef936e97080d7055",
+      "testcase_function": "CWE121_Stack_Based_Buffer_Overflow__src_char_declare_cpy_01",
+      "status": "PASS",
+      "guest_sha256": "e4fbbe4925363637df4e32ab3c8fd690b5d4efcd8cd4c1c1180ada10dcc47c8a",
+      "bytes": 25512,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "e4fbbe4925363637df4e32ab3c8fd690b5d4efcd8cd4c1c1180ada10dcc47c8a",
+      "binary_rel": "binaries/cwe-121/juliet-cwe121-src_char_declare_cpy-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe122-c_dest_char_cpy-01",
+      "engine_cwe": "CWE-122",
+      "juliet_cwe": "CWE122",
+      "defect_class": "heap-buffer-overflow",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_dest_char_cpy_01.c",
+      "source_sha256": "b0e0e5b527b88745d56a22fde515c8113a719ef82728d060a5b10e89cb017e0f",
+      "testcase_function": "CWE122_Heap_Based_Buffer_Overflow__c_dest_char_cpy_01",
+      "status": "PASS",
+      "guest_sha256": "679ca272fd0d417bae14e945f3959997600d6f68f90345c1be22fb9f97330f79",
+      "bytes": 25704,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "679ca272fd0d417bae14e945f3959997600d6f68f90345c1be22fb9f97330f79",
+      "binary_rel": "binaries/cwe-122/juliet-cwe122-c_dest_char_cpy-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe122-c_src_char_cpy-01",
+      "engine_cwe": "CWE-122",
+      "juliet_cwe": "CWE122",
+      "defect_class": "heap-buffer-overflow",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c",
+      "source_sha256": "9ae6e05f23d7e07dfe285e6f551bef7586a01f39f83e4beeb1f9506960e83322",
+      "testcase_function": "CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01",
+      "status": "PASS",
+      "guest_sha256": "38f7a7ef2feb0ea0e29b0cfc2880fc789b4be734b7fccc17597e2a3b6311e748",
+      "bytes": 25704,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "38f7a7ef2feb0ea0e29b0cfc2880fc789b4be734b7fccc17597e2a3b6311e748",
+      "binary_rel": "binaries/cwe-122/juliet-cwe122-c_src_char_cpy-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe122-char_type_overrun_memcpy-01",
+      "engine_cwe": "CWE-122",
+      "juliet_cwe": "CWE122",
+      "defect_class": "heap-buffer-overflow",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memcpy_01.c",
+      "source_sha256": "ef8ca10e78af970e05ddba8d8b08611abd92ff4b4ae721795ce5e41736d7fa4a",
+      "testcase_function": "CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memcpy_01",
+      "status": "PASS",
+      "guest_sha256": "a18110e6524a9d5f8e25f0d4a9c07f88a236e8e613fe95ca1e1ee5214adced94",
+      "bytes": 25808,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "a18110e6524a9d5f8e25f0d4a9c07f88a236e8e613fe95ca1e1ee5214adced94",
+      "binary_rel": "binaries/cwe-122/juliet-cwe122-char_type_overrun_memcpy-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe122-char_type_overrun_memmove-01",
+      "engine_cwe": "CWE-122",
+      "juliet_cwe": "CWE122",
+      "defect_class": "heap-buffer-overflow",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c",
+      "source_sha256": "e2c4c6fdaea8c30f0a3c890444f5d37adff2eda7415d8d74791c1243b5db02f7",
+      "testcase_function": "CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01",
+      "status": "PASS",
+      "guest_sha256": "fcd873443c68d986de5112d9a7206fd7d09d0cc970b8b827122ac35ee9affe5a",
+      "bytes": 25624,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "fcd873443c68d986de5112d9a7206fd7d09d0cc970b8b827122ac35ee9affe5a",
+      "binary_rel": "binaries/cwe-122/juliet-cwe122-char_type_overrun_memmove-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe122-sizeof_struct-01",
+      "engine_cwe": "CWE-122",
+      "juliet_cwe": "CWE122",
+      "defect_class": "heap-buffer-overflow",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s11/CWE122_Heap_Based_Buffer_Overflow__sizeof_struct_01.c",
+      "source_sha256": "d74e3632489f31bede5ec536c0dfca0d1cbc765824cdca31db3289ae626af2ab",
+      "testcase_function": "CWE122_Heap_Based_Buffer_Overflow__sizeof_struct_01",
+      "status": "PASS",
+      "guest_sha256": "5bc8a5310c52a5d549293b110b589246e894761f01ece5440dbb81cc34b93420",
+      "bytes": 25496,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "5bc8a5310c52a5d549293b110b589246e894761f01ece5440dbb81cc34b93420",
+      "binary_rel": "binaries/cwe-122/juliet-cwe122-sizeof_struct-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe125-CWE170_char_strncpy-01",
+      "engine_cwe": "CWE-125",
+      "juliet_cwe": "CWE126",
+      "defect_class": "buffer-over-read",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE170_char_strncpy_01.c",
+      "source_sha256": "fba63260bb13f626ec24d82df7f61b2a887266186745c8fadd3f7030c58f950f",
+      "testcase_function": "CWE126_Buffer_Overread__CWE170_char_strncpy_01",
+      "status": "PASS",
+      "guest_sha256": "5e69bc4bf980f3ad4e7679db4d4f2bee58dfecf48d18f58400321086ab5e8515",
+      "bytes": 25336,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "5e69bc4bf980f3ad4e7679db4d4f2bee58dfecf48d18f58400321086ab5e8515",
+      "binary_rel": "binaries/cwe-125/juliet-cwe125-CWE170_char_strncpy-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe125-char_alloca_loop-01",
+      "engine_cwe": "CWE-125",
+      "juliet_cwe": "CWE126",
+      "defect_class": "buffer-over-read",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c",
+      "source_sha256": "350fa5c28810776b643b846a771c76a14e64580e9c18ee93d3ab7214cf137fc0",
+      "testcase_function": "CWE126_Buffer_Overread__char_alloca_loop_01",
+      "status": "PASS",
+      "guest_sha256": "9809dcb0771e601cc35fff2f4bf83ddee45dd8fe8070a2080bd290ebc0c84284",
+      "bytes": 25624,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "9809dcb0771e601cc35fff2f4bf83ddee45dd8fe8070a2080bd290ebc0c84284",
+      "binary_rel": "binaries/cwe-125/juliet-cwe125-char_alloca_loop-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe125-char_declare_loop-01",
+      "engine_cwe": "CWE-125",
+      "juliet_cwe": "CWE126",
+      "defect_class": "buffer-over-read",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_loop_01.c",
+      "source_sha256": "75ae6cb508ff564fc727677059a960014c7ce92efef652a03269789cdecd830f",
+      "testcase_function": "CWE126_Buffer_Overread__char_declare_loop_01",
+      "status": "PASS",
+      "guest_sha256": "b25d9ee7562ee99518433dab7cef0bd9d67d9d806b7ca4234ebf3f240b05a88f",
+      "bytes": 25608,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "b25d9ee7562ee99518433dab7cef0bd9d67d9d806b7ca4234ebf3f240b05a88f",
+      "binary_rel": "binaries/cwe-125/juliet-cwe125-char_declare_loop-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe125-char_declare_memcpy-01",
+      "engine_cwe": "CWE-125",
+      "juliet_cwe": "CWE126",
+      "defect_class": "buffer-over-read",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c",
+      "source_sha256": "e55fbe3ce4d8351a07886cc0e747c4a0559363ba7cd1e987f2d44d2206f847a8",
+      "testcase_function": "CWE126_Buffer_Overread__char_declare_memcpy_01",
+      "status": "PASS",
+      "guest_sha256": "ada4f96bbd27c9d97948d981d918c69efb5f2303d308b175f67eac8a9502d215",
+      "bytes": 25608,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "ada4f96bbd27c9d97948d981d918c69efb5f2303d308b175f67eac8a9502d215",
+      "binary_rel": "binaries/cwe-125/juliet-cwe125-char_declare_memcpy-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe125-malloc_char_memmove-01",
+      "engine_cwe": "CWE-125",
+      "juliet_cwe": "CWE126",
+      "defect_class": "buffer-over-read",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE126_Buffer_Overread/s02/CWE126_Buffer_Overread__malloc_char_memmove_01.c",
+      "source_sha256": "261c201df4222bf7d4a540d756025866871ec6db63f5f49c63d795cde5e5ad7f",
+      "testcase_function": "CWE126_Buffer_Overread__malloc_char_memmove_01",
+      "status": "PASS",
+      "guest_sha256": "85a53bbd21932855a1cf7fb85cc5f2bbf7116a04aa314577ecb8e03c930afd00",
+      "bytes": 25776,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "85a53bbd21932855a1cf7fb85cc5f2bbf7116a04aa314577ecb8e03c930afd00",
+      "binary_rel": "binaries/cwe-125/juliet-cwe125-malloc_char_memmove-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe134-char_environment_fprintf-01",
+      "engine_cwe": "CWE-134",
+      "juliet_cwe": "CWE134",
+      "defect_class": "uncontrolled-format-string",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE134_Uncontrolled_Format_String/s02/CWE134_Uncontrolled_Format_String__char_environment_fprintf_01.c",
+      "source_sha256": "b113d9b4eb96aed3f6d42fb24ca25660ad7d148d977f6700d12d69bd35b26ae0",
+      "testcase_function": "CWE134_Uncontrolled_Format_String__char_environment_fprintf_01",
+      "status": "PASS",
+      "guest_sha256": "235d59938e362b9f49e16d0b00c45598913f53779158bbe88527529dc2ebcafc",
+      "bytes": 26888,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "235d59938e362b9f49e16d0b00c45598913f53779158bbe88527529dc2ebcafc",
+      "binary_rel": "binaries/cwe-134/juliet-cwe134-char_environment_fprintf-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe134-char_environment_printf-01",
+      "engine_cwe": "CWE-134",
+      "juliet_cwe": "CWE134",
+      "defect_class": "uncontrolled-format-string",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE134_Uncontrolled_Format_String/s02/CWE134_Uncontrolled_Format_String__char_environment_printf_01.c",
+      "source_sha256": "041acab5f36136f56d8aa8a848b4bf755a4b34a49e50a8244b9f02f88381523e",
+      "testcase_function": "CWE134_Uncontrolled_Format_String__char_environment_printf_01",
+      "status": "PASS",
+      "guest_sha256": "4bac7db37d0634a29bbca4778ab999da85a0f03ec06cc1569eb566fe03f96b28",
+      "bytes": 25784,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "4bac7db37d0634a29bbca4778ab999da85a0f03ec06cc1569eb566fe03f96b28",
+      "binary_rel": "binaries/cwe-134/juliet-cwe134-char_environment_printf-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe134-char_environment_snprintf-01",
+      "engine_cwe": "CWE-134",
+      "juliet_cwe": "CWE134",
+      "defect_class": "uncontrolled-format-string",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE134_Uncontrolled_Format_String/s02/CWE134_Uncontrolled_Format_String__char_environment_snprintf_01.c",
+      "source_sha256": "c5ba29b25fe7fed4320be81175938f77c4d64c0a527fe55e00103909da1be5ef",
+      "testcase_function": "CWE134_Uncontrolled_Format_String__char_environment_snprintf_01",
+      "status": "PASS",
+      "guest_sha256": "da3a49a6325c6d1b8e42f63f7166d89d08d37bbb03f317a78ee7f9bb1ab3bef8",
+      "bytes": 26024,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "da3a49a6325c6d1b8e42f63f7166d89d08d37bbb03f317a78ee7f9bb1ab3bef8",
+      "binary_rel": "binaries/cwe-134/juliet-cwe134-char_environment_snprintf-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe134-char_environment_vfprintf-01",
+      "engine_cwe": "CWE-134",
+      "juliet_cwe": "CWE134",
+      "defect_class": "uncontrolled-format-string",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE134_Uncontrolled_Format_String/s02/CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01.c",
+      "source_sha256": "9c325f603a279e5b556a727331b218a8dcf00144aabf8c5b25368828d1e22a3d",
+      "testcase_function": "CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01",
+      "status": "PASS",
+      "guest_sha256": "96a1f7964ac7b6e9ba45a1c242f241128c4e56934d21cdd758856e70bf2d3b97",
+      "bytes": 27664,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "96a1f7964ac7b6e9ba45a1c242f241128c4e56934d21cdd758856e70bf2d3b97",
+      "binary_rel": "binaries/cwe-134/juliet-cwe134-char_environment_vfprintf-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe134-char_environment_vprintf-01",
+      "engine_cwe": "CWE-134",
+      "juliet_cwe": "CWE134",
+      "defect_class": "uncontrolled-format-string",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE134_Uncontrolled_Format_String/s02/CWE134_Uncontrolled_Format_String__char_environment_vprintf_01.c",
+      "source_sha256": "0000d8d09b2b4d77e87ebd5e569b5af979e6892377aa3f54c91f62d4d46a7064",
+      "testcase_function": "CWE134_Uncontrolled_Format_String__char_environment_vprintf_01",
+      "status": "PASS",
+      "guest_sha256": "d5da8edfa1e88f3d556c39d73ea169a2d33de3252cc680159432428a035e9e30",
+      "bytes": 26624,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "d5da8edfa1e88f3d556c39d73ea169a2d33de3252cc680159432428a035e9e30",
+      "binary_rel": "binaries/cwe-134/juliet-cwe134-char_environment_vprintf-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe416-malloc_free_char-01",
+      "engine_cwe": "CWE-416",
+      "juliet_cwe": "CWE416",
+      "defect_class": "use-after-free",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_char_01.c",
+      "source_sha256": "fa84a6bb9df36a8a1ab4d33a7064746d9037247f7599d3cd39659478d4b7f42e",
+      "testcase_function": "CWE416_Use_After_Free__malloc_free_char_01",
+      "status": "PASS",
+      "guest_sha256": "cb2f8d9a2bee1bce797a2e714ae603d3620641818d05827d95fc3ea12b13e28b",
+      "bytes": 25520,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "cb2f8d9a2bee1bce797a2e714ae603d3620641818d05827d95fc3ea12b13e28b",
+      "binary_rel": "binaries/cwe-416/juliet-cwe416-malloc_free_char-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe416-malloc_free_int-01",
+      "engine_cwe": "CWE-416",
+      "juliet_cwe": "CWE416",
+      "defect_class": "use-after-free",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_int_01.c",
+      "source_sha256": "1c16db92aea610f003a26d0dcc597fba24e96d838288dee913d7f396dd9dd751",
+      "testcase_function": "CWE416_Use_After_Free__malloc_free_int_01",
+      "status": "PASS",
+      "guest_sha256": "637e31167b24e8bca1fad7611a4c2f3da76b5e513371bd459d58e749281373dd",
+      "bytes": 25592,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "637e31167b24e8bca1fad7611a4c2f3da76b5e513371bd459d58e749281373dd",
+      "binary_rel": "binaries/cwe-416/juliet-cwe416-malloc_free_int-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe416-malloc_free_long-01",
+      "engine_cwe": "CWE-416",
+      "juliet_cwe": "CWE416",
+      "defect_class": "use-after-free",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c",
+      "source_sha256": "643bcdcf16fcf54556a1286416438a58d110e499cfb4a2dfbf1b967a971b78e5",
+      "testcase_function": "CWE416_Use_After_Free__malloc_free_long_01",
+      "status": "PASS",
+      "guest_sha256": "692a3e9cde0e97be3bc958fc693f39b1ea7bcf7deffe8a610cad771ac16f0d3e",
+      "bytes": 25592,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "692a3e9cde0e97be3bc958fc693f39b1ea7bcf7deffe8a610cad771ac16f0d3e",
+      "binary_rel": "binaries/cwe-416/juliet-cwe416-malloc_free_long-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe416-malloc_free_struct-01",
+      "engine_cwe": "CWE-416",
+      "juliet_cwe": "CWE416",
+      "defect_class": "use-after-free",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_struct_01.c",
+      "source_sha256": "f6a4b77a9216dd6ba4b4d7c67fd539f913746aebe4e8eb31022131e460be7756",
+      "testcase_function": "CWE416_Use_After_Free__malloc_free_struct_01",
+      "status": "PASS",
+      "guest_sha256": "799ed9a57fbd287cc04f8397e81dd15d9b33c05ab24fe110ce94590070c8ac48",
+      "bytes": 25728,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "799ed9a57fbd287cc04f8397e81dd15d9b33c05ab24fe110ce94590070c8ac48",
+      "binary_rel": "binaries/cwe-416/juliet-cwe416-malloc_free_struct-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe416-return_freed_ptr-01",
+      "engine_cwe": "CWE-416",
+      "juliet_cwe": "CWE416",
+      "defect_class": "use-after-free",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__return_freed_ptr_01.c",
+      "source_sha256": "9089bc74d002799e00c376acf97a37a39247849d946bdcd91d594a8a1c4a1f43",
+      "testcase_function": "CWE416_Use_After_Free__return_freed_ptr_01",
+      "status": "PASS",
+      "guest_sha256": "2c8a3f7cc0a3e6c6401d090a8cae0946ed2fec5800025bc5ca838301abbaca8a",
+      "bytes": 25864,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "2c8a3f7cc0a3e6c6401d090a8cae0946ed2fec5800025bc5ca838301abbaca8a",
+      "binary_rel": "binaries/cwe-416/juliet-cwe416-return_freed_ptr-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe476-char-01",
+      "engine_cwe": "CWE-476",
+      "juliet_cwe": "CWE476",
+      "defect_class": "null-pointer-dereference",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__char_01.c",
+      "source_sha256": "ea6bfbde949d7d456d8324ebd52d4fa946c3ec341a7cdb86b003f4b2f7cd5070",
+      "testcase_function": "CWE476_NULL_Pointer_Dereference__char_01",
+      "status": "PASS",
+      "guest_sha256": "e807070580a1ec9ff2fef93f9c75f99ef047e6adecd15f5c898b8fed488422c6",
+      "bytes": 25080,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "e807070580a1ec9ff2fef93f9c75f99ef047e6adecd15f5c898b8fed488422c6",
+      "binary_rel": "binaries/cwe-476/juliet-cwe476-char-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe476-deref_after_check-01",
+      "engine_cwe": "CWE-476",
+      "juliet_cwe": "CWE476",
+      "defect_class": "null-pointer-dereference",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__deref_after_check_01.c",
+      "source_sha256": "93cbe609994a05bdcc53c98385b4d1213efc82438d364ec0958c9759566b7273",
+      "testcase_function": "CWE476_NULL_Pointer_Dereference__deref_after_check_01",
+      "status": "PASS",
+      "guest_sha256": "27c0d832686948b3178bc694f21a5069ca4c2964dbda0ef7ee6003aec4b49748",
+      "bytes": 25096,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "27c0d832686948b3178bc694f21a5069ca4c2964dbda0ef7ee6003aec4b49748",
+      "binary_rel": "binaries/cwe-476/juliet-cwe476-deref_after_check-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe476-int-01",
+      "engine_cwe": "CWE-476",
+      "juliet_cwe": "CWE476",
+      "defect_class": "null-pointer-dereference",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__int_01.c",
+      "source_sha256": "202407bf5b3847ccbbaa8e8b1fa78f7d53742472e7ffbf0e4d07e745a0ac5097",
+      "testcase_function": "CWE476_NULL_Pointer_Dereference__int_01",
+      "status": "PASS",
+      "guest_sha256": "ba06dd3f4d3a84f0ae16320dd0fde962dba557165da0c5688248601d329273d8",
+      "bytes": 25104,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "ba06dd3f4d3a84f0ae16320dd0fde962dba557165da0c5688248601d329273d8",
+      "binary_rel": "binaries/cwe-476/juliet-cwe476-int-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe476-null_check_after_deref-01",
+      "engine_cwe": "CWE-476",
+      "juliet_cwe": "CWE476",
+      "defect_class": "null-pointer-dereference",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__null_check_after_deref_01.c",
+      "source_sha256": "ad904797c2211f79ca89912af66e6e83a7c506450043a3142d3cad55f861d599",
+      "testcase_function": "CWE476_NULL_Pointer_Dereference__null_check_after_deref_01",
+      "status": "PASS",
+      "guest_sha256": "c6e3ae513d3da918f4b52cf344c185fd19e4a7ef65d3d12193fdd8ba3ee97020",
+      "bytes": 25280,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "c6e3ae513d3da918f4b52cf344c185fd19e4a7ef65d3d12193fdd8ba3ee97020",
+      "binary_rel": "binaries/cwe-476/juliet-cwe476-null_check_after_deref-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    },
+    {
+      "case_id": "juliet-cwe476-struct-01",
+      "engine_cwe": "CWE-476",
+      "juliet_cwe": "CWE476",
+      "defect_class": "null-pointer-dereference",
+      "flow_variant": "01",
+      "source_rel": "sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__struct_01.c",
+      "source_sha256": "9bfc950c6a8c780fe818879193ec2c9af5d231183bbfdadf5f6c08214c430261",
+      "testcase_function": "CWE476_NULL_Pointer_Dereference__struct_01",
+      "status": "PASS",
+      "guest_sha256": "c252ccae65fe405edf433d33f96e0682d7c1426df283a6d02082487342201ebf",
+      "bytes": 25208,
+      "elf": {
+        "class": "ELF64",
+        "type": "EXEC",
+        "machine": "Advanced Micro Devices X86-64",
+        "pie": false,
+        "debug_info": true
+      },
+      "symbols": {
+        "bad": 1,
+        "good": 1,
+        "main": 1
+      },
+      "deterministic_rebuild": true,
+      "sha256": "c252ccae65fe405edf433d33f96e0682d7c1426df283a6d02082487342201ebf",
+      "binary_rel": "binaries/cwe-476/juliet-cwe476-struct-01.elf",
+      "transfer_integrity": "guest_sha256 == host_sha256",
+      "readelf_self_check": {
+        "class": true,
+        "type": true,
+        "machine": true,
+        "bad_symbol": true,
+        "good_symbol": true,
+        "main_symbol": true,
+        "debug_info": true,
+        "deterministic_rebuild": true,
+        "hash_binding": true
+      }
+    }
+  ]
+}
