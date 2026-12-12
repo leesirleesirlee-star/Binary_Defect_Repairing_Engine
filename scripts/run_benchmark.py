@@ -264,7 +264,7 @@ def _summary(rows: list[dict]) -> dict:
         "repair_rate": round(verified / total, 4) if total else 0.0,
         "unsupported_rate": round(unsupported / total, 4) if total else 0.0,
         "unmeasured_rate": round(unmeasured / total, 4) if total else 0.0,
-        "precision": round(verified / decided, 4) if decided else None,
+        "certification_rate": round(verified / decided, 4) if decided else None,
         "cost_per_case": {
             "measured": len(costs),
             "unmeasured": total - len(costs),

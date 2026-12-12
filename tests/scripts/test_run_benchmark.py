@@ -30,7 +30,7 @@ def test_repo_corpus_is_analysed(tmp_path: Path) -> None:
     assert summary["repair_rate"] == 0.0
     assert summary["unsupported_rate"] == 0.0
     assert summary["unmeasured_rate"] == 1.0
-    assert summary["precision"] is None
+    assert summary["certification_rate"] is None
     assert summary["cost_per_case"]["measured"] == 0
     assert snapshot["invalid"] == []
 
