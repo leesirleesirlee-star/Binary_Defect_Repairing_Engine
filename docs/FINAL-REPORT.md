@@ -285,7 +285,7 @@ depends on the frozen inputs and the verifier, not on one machine.
   `EvidenceBundleV1`, validated against the schema in `tests/runner/`.
 - **Platform portability**: two POSIX-only tests are skipped on Windows (file
   mode bits, symlink privilege); they still assert on the Ubuntu CI runner.
-- **Tests**: 793 non-guest tests pass (2 skipped, 123 subtests; the second skip is
+- **Tests**: 794 non-guest tests pass (2 skipped, 123 subtests; the second skip is
   the Lima-guest integration test that needs the VM). See
   `docs/plan/evidence/G5-RECORD.md` section 4.
 

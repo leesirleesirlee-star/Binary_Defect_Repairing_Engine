@@ -158,7 +158,7 @@ All five seats have delivered; gates G0–G5 are signed. The current state:
 | `app/` | FastAPI conversation console |
 | `schemas/`, `prompts/` | versioned contracts and prompts (v1–v3) |
 | `.github/` | PR/issue templates, `ci.yml` and the `guest-evidence` workflow |
-| `tests/` | 793 non-guest tests pass; `guest` tests run only in the disposable guest |
+| `tests/` | 794 non-guest tests pass; `guest` tests run only in the disposable guest |
 
 Current status and evidence: `AGENTS.md`, `docs/plan/evidence/G5-RECORD.md`,
 `docs/FINAL-REPORT.md`.

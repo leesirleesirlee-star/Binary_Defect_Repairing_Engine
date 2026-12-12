@@ -223,7 +223,7 @@ binding `b910cdf8765438efaf4b2a2dc33ba6215b490bead8dd1eff03cb9d253e52a015`).
 
 Host suite, `python -m pytest -m "not guest" tests` on 2026-12-12:
 
-- **793 passed, 2 skipped, 123 subtests passed, 0 failed** (Python 3.11.8 on the
+- **794 passed, 2 skipped, 123 subtests passed, 0 failed** (Python 3.11.8 on the
   analysis host; one skip is the POSIX-only assertion that Windows skips, the
   other is the Lima-guest integration test that needs `RUN_LIMA_GUEST=1`).
 - `ruff check .`: all checks passed.
