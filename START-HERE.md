@@ -163,12 +163,12 @@ All five seats have delivered; gates G0–G5 are signed. The current state:
 | Area | State |
 |---|---|
 | `pipeline/` (analyze, ai, audit, repair, verify) | implemented; the guard DSL (ADR 0007) is the repair route |
-| `fixtures/` | five defect fixtures + `registry.json` + `_builder/` |
+| `fixtures/` | seven defect fixtures + `registry.json` + `_builder/` |
 | `guest/` | isolated runner; the only place a binary executes |
 | `app/` | FastAPI conversation console |
 | `schemas/`, `prompts/` | versioned contracts and prompts (v1–v3) |
 | `.github/` | PR/issue templates, `ci.yml` and the `guest-evidence` workflow |
-| `tests/` | 840 non-guest tests pass; `guest` tests run only in the disposable guest |
+| `tests/` | 857 non-guest tests pass (859 collected); `guest` tests run only in the disposable guest |
 
 Current status and evidence: `AGENTS.md`, `docs/plan/evidence/G5-RECORD.md`,
 `docs/FINAL-2026-12-14.md`.

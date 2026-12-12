@@ -149,7 +149,7 @@ live run monitor and event journal.
 
 ```text
 app/                  FastAPI + the conversation console (api.py, journal.py, static/ui/)
-fixtures/             five defect fixtures + registry.json + _builder/ (toolchain-free builds)
+fixtures/             seven defect fixtures + registry.json + _builder/ (toolchain-free builds)
 guest/                isolated runner; the only place a binary executes
 pipeline/analyze/     ELF facts, disassembly view, class-aware finding (detect.py)
 pipeline/ai/          provider transport, prompt v1/v2/v3
@@ -201,19 +201,22 @@ four classes (`docs/plan/evidence/G5-RECORD.md`).
 - Not whole-program correctness or a formal proof.
 - Not coverage of stripped, real-world or client binaries.
 - Not a production product.
-- No class outside the five listed above is supported; an unknown class is
+- No class outside the seven listed above is supported; an unknown class is
   refused as `unsupported`, never patched by a guess.
-- All five multi-class fixtures have dynamic guest evidence on the frozen corpus
-  (`verified_against_stated_criteria`); the first run was `rejected` for
+- All seven fixtures have dynamic evidence on the frozen corpus: six were
+  re-executed in the local Lima guest and `stack-overflow-01` replays the signed
+  G3 record (`verified_against_stated_criteria`); the first run was `rejected` for
   CWE-476/416 and led to fixture revision 2 (issue #104), which is recorded
   alongside the rejected run. A static certificate is never a repair proof.
 - The engine repairs call-site memory-safety classes (CWE-121/122/125/787/416/476/134);
-  CWE-415 is primitive-ready but has no crashing fixture yet, CWE-190/908 are not
-  repairable with the current primitives, and application-layer CWE Top-25
+  CWE-415 has a local independent cross-compiled fixture (`double-free-01`) with
+  local guest evidence; CWE-190/908 are not repairable with the current
+  primitives, and application-layer CWE Top-25
   categories are out of scope. See `docs/FINAL-2026-12-14.md`; no
   unsupported class is claimed as fixed.
-- The multi-class fixtures are builder-injected assembly over a frozen gcc-built
-  ELF skeleton, not independent C builds; the provenance tradeoff is recorded in
+- Most multi-class fixtures are builder-injected assembly over a frozen gcc-built
+  ELF skeleton; `double-free-01` is an independent cross-compiled C build whose
+  provenance is recorded in its manifest/README. The tradeoff is recorded in
   [`docs/adr/0005-multi-class-repair.md`](docs/adr/0005-multi-class-repair.md).
 
 The full limitations live in [`docs/plan/00-mvp2-roadmap.md`](docs/plan/00-mvp2-roadmap.md)
