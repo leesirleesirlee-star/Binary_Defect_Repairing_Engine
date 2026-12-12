@@ -63,7 +63,7 @@ revision-2 fix (issue #104) is recorded with both runs in G5-RECORD sections
 0.1/0.2. The over-read fixture's guest evidence (original oracle
 `all_cases_match`, candidate V0–V4 pass) is in `G5-OVER-READ.md`.
 
-Test count: **791** non-guest tests pass (2 skipped, 123 subtests) per G5-RECORD.
+Test count: **793** non-guest tests pass (2 skipped, 123 subtests) per G5-RECORD.
 
 ## 0.2 Live model-authored guard (2026-12-12)
 
