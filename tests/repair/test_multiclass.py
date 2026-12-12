@@ -47,7 +47,7 @@ V2_CASES: dict[str, dict] = {
     "null-deref-01": {
         "defect_class": "null-pointer-dereference",
         "cwe": "CWE-476",
-        "site": "0x401418",
+        "site": "0x401432",
         "primitive": "null_guard",
         "parameters": {},
         "target": 0x401060,
@@ -58,7 +58,7 @@ V2_CASES: dict[str, dict] = {
         "site": "0x401448",
         "primitive": "bypass_call",
         "parameters": {},
-        "target": 0x401466,
+        "target": 0x401475,
     },
     "format-string-01": {
         "defect_class": "uncontrolled-format-string",

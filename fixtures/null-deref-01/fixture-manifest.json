@@ -4,7 +4,7 @@
   "defect_class": "null-pointer-dereference",
   "cwe": "CWE-476",
   "title": "NULL destination passed to strcpy",
-  "built_at": "2026-12-03T00:00:00Z",
+  "built_at": "2026-12-12T00:00:00Z",
   "provenance": {
     "kind": "builder-injected-assembly",
     "base_fixture": "stack-overflow-01",
@@ -13,13 +13,13 @@
     "builder_version": 1,
     "assembly": {
       "path": "build/handle.s",
-      "sha256": "4482ac5992b0a38c0ee1ca650390973d49375ef3d0a8dd55348c31013e1f9711"
+      "sha256": "1491fec6af875ba2369ac53b7ae88e4c10ee4e955798fd021043ab16ff8383c1"
     },
     "note": "Not an independent C build: the frozen gcc-built ELF is the skeleton and the function body is the checked-in assembly. See ADR 0005."
   },
   "binary": {
     "path": "vuln.elf",
-    "sha256": "8510fef9e7db85579e0e0c7786f304f48447225c214d448db0ee96a071407f83",
+    "sha256": "8a6c077da79bbcf8e72761d694ff8af5205fbc1129cb9876ebedd9d6a7b1c5c0",
     "size": 16016
   },
   "elf": {
@@ -66,7 +66,7 @@
   "functions": {
     "handle": {
       "address": "0x401400",
-      "size": 42
+      "size": 68
     }
   },
   "symbols": {
@@ -79,8 +79,8 @@
   },
   "defect_site": {
     "kind": "call",
-    "address": "0x401418",
-    "bytes": "e843fcffff",
+    "address": "0x401432",
+    "bytes": "e829fcffff",
     "target": "strcpy@plt",
     "target_vaddr": "0x401060"
   },
@@ -118,5 +118,5 @@
     "reason": "The analysis host has no Linux guest. Dynamic evidence must be recorded by guest/run_cases.py on a Linux host; see docs/plan/07-multi-class.md."
   },
   "reproducible": true,
-  "second_sha256": "8510fef9e7db85579e0e0c7786f304f48447225c214d448db0ee96a071407f83"
+  "second_sha256": "8a6c077da79bbcf8e72761d694ff8af5205fbc1129cb9876ebedd9d6a7b1c5c0"
 }

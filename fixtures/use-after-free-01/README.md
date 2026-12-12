@@ -1,8 +1,9 @@
 # use-after-free-01 — CWE-416 use after free
 
 **Class:** `use-after-free` (`CWE-416`)
-**Evidence:** `static_only` — construction and byte-level checks; no guest
-observation has been recorded on this host.
+**Evidence:** static construction/byte-level checks here; the dynamic verdict is
+produced by the `guest-evidence` CI workflow on a disposable Linux runner and
+recorded in `docs/plan/evidence/G5-RECORD.md`.
 
 ## The defect
 
@@ -11,8 +12,20 @@ page through `release()` (an `munmap` syscall), and then — when the argument i
 32 bytes or longer — prints the released buffer again. The second read touches
 an unmapped page and the process takes `SIGSEGV`.
 
-- length 0..31: the buffer is released but not used again; exit 0.
+- length 0..31: the scan reaches the NUL terminator; the buffer is released but
+  not used again; exit 0.
 - length 32 or more: the released buffer is read.
+
+## Revision 2 (2026-12-12, issue #104)
+
+Revision 1 was rejected by the first dynamic guest run (V2 valid-behaviour
+fail): it decided the long-input branch by reading `[rbx+31]` unconditionally,
+which reads past the NUL terminator of short valid inputs and made the original
+crash or take the long path on valid cases. Revision 2 replaces that read with a
+bounded scan that stops at the first NUL and never reads more than 32 bytes; the
+contract, the corpus and the repair primitive are unchanged. The binary, the
+assembly listing and the contract hash changed, so this is a new fixture revision,
+not an edit to a frozen one.
 
 ## Frozen contract
 
@@ -45,5 +58,5 @@ python -m pipeline.analyze --fixture-dir fixtures/use-after-free-01 --out-dir va
 ## What this fixture does not claim
 
 The release is an `munmap` syscall, not libc `free`. It is not independently
-compiled C, and with no guest run there is no dynamic evidence. `not_run` is not
-a pass.
+compiled C. The verdict recorded by the CI guest is scoped to the frozen
+contract and corpus and is not a proof of whole-program correctness.

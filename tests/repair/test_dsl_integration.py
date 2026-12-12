@@ -106,9 +106,11 @@ def test_fixplan_v3_to_candidate_and_manifest(tmp_path: Path) -> None:
     out = tmp_path / "artifacts"
     result = apply_guard_plan(FIXTURE, plan_path, finding_path, out)
 
-    # The G5 record's null_guard candidate is the byte-identity oracle.
+    # The G5 record's null_guard candidate is the byte-identity oracle.  The
+    # fixture correction (issue #104, revision 2) moves the site to 0x401432 and
+    # therefore changes the candidate hash; the G5 record records the new one.
     assert result["candidate_sha256"] == (
-        "b0263624b61dd9ebddc36688a35ab48aeaed959ff5b3e79370ff7ac85df51751"
+        "293c9b8321793873ee83ca95754784c78f61c489df6f7bcaa3f9d27ef82a8769"
     )
     assert result["candidate_written"] is True
     assert result["fixture_unchanged"] is True

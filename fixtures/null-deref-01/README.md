@@ -1,17 +1,32 @@
 # null-deref-01 — CWE-476 NULL pointer dereference
 
 **Class:** `null-pointer-dereference` (`CWE-476`)
-**Evidence:** `static_only` — construction and byte-level checks; no guest
-observation has been recorded on this host.
+**Evidence:** static construction/byte-level checks here; the dynamic verdict is
+produced by the `guest-evidence` CI workflow on a disposable Linux runner and
+recorded in `docs/plan/evidence/G5-RECORD.md`.
 
 ## The defect
 
-`handle(argv[1])` copies the argument into a 32-byte stack buffer, but when the
-argument is 32 bytes or longer (byte 31 is not NUL) it selects a NULL destination
+`handle(argv[1])` measures the argument with a bounded scan of at most 32 bytes.
+When the string is 32 bytes or longer it deliberately selects a NULL destination
 and calls `strcpy(NULL, input)`. The store through NULL takes `SIGSEGV`.
 
-- length 0..31: the copy targets the stack buffer and the input is printed.
+- length 0..31: the scan reaches the NUL terminator, the copy targets the stack
+  buffer and the input is printed.
 - length 32 or more: the destination is NULL before the copy.
+
+## Revision 2 (2026-12-12, issue #104)
+
+Revision 1 was rejected by the first dynamic guest run (V2 valid-behaviour
+fail, two classes): it decided the length by reading `[rdi+31]` unconditionally
+and it used the 32-byte stack buffer without allocating it below `rsp`. Short
+valid inputs therefore read past their terminator (misclassifying the input or
+faulting), and the 31-byte valid case let the call's return address overlap the
+buffer. Revision 2 replaces the unconditional read with a bounded scan that stops
+at the first NUL and allocates the buffer with `sub rsp, 0x20`; the contract and
+corpus are unchanged, and the repair primitive is unchanged. The binary, the
+assembly listing and the contract hash changed, so this is a new fixture revision,
+not an edit to a frozen one.
 
 ## Frozen contract
 
@@ -22,7 +37,7 @@ without crashing.
 
 ## Repair primitive
 
-`null_guard`: redirect the `call strcpy@plt` at `0x401418` to a guard that tests
+`null_guard`: redirect the `call strcpy@plt` at `0x401432` to a guard that tests
 `rdi`; a non-null destination tail-jumps to `strcpy`, a null one writes the
 contract message and exits 1.
 
@@ -39,5 +54,6 @@ python -m pipeline.analyze --fixture-dir fixtures/null-deref-01 --out-dir var/an
 
 ## What this fixture does not claim
 
-It is not independently compiled C, and with no guest run there is no dynamic
-evidence. `not_run` is not a pass.
+It is not independently compiled C. The verdict recorded by the CI guest is
+scoped to the frozen contract and corpus and is not a proof of whole-program
+correctness.

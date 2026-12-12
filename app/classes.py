@@ -132,8 +132,8 @@ CLASSES: dict[str, dict[str, Any]] = {
         "cwe": "CWE-122",
         "name_zh": "堆缓冲区溢出",
         "name_en": "Heap buffer overflow",
-        "evidence_zh": "仅静态证据：动态判据 not_run（分析主机无 Linux guest）",
-        "evidence_en": "Static evidence only: dynamic criteria are not_run (no Linux guest here)",
+        "evidence_zh": "CI guest 动态证据：冻结语料上的 V2/V3 判定已记录",
+        "evidence_en": "CI guest evidence: V2/V3 verdicts on the frozen corpus are recorded",
         "primitive": "length_guard",
         "summary_zh": "把越界写入挡在堆缓冲区容量之外",
         "summary_en": "Keep the overlong write outside the heap buffer capacity",
@@ -156,8 +156,8 @@ CLASSES: dict[str, dict[str, Any]] = {
         "cwe": "CWE-476",
         "name_zh": "空指针解引用",
         "name_en": "NULL pointer dereference",
-        "evidence_zh": "仅静态证据：动态判据 not_run（分析主机无 Linux guest）",
-        "evidence_en": "Static evidence only: dynamic criteria are not_run (no Linux guest here)",
+        "evidence_zh": "CI guest 动态证据：冻结语料上的 V2/V3 判定已记录",
+        "evidence_en": "CI guest evidence: V2/V3 verdicts on the frozen corpus are recorded",
         "primitive": "null_guard",
         "summary_zh": "在复制调用前拦住空目标指针",
         "summary_en": "Stop a NULL destination before the copy call",
@@ -176,8 +176,8 @@ CLASSES: dict[str, dict[str, Any]] = {
         "cwe": "CWE-416",
         "name_zh": "释放后使用",
         "name_en": "Use after free",
-        "evidence_zh": "仅静态证据：动态判据 not_run（分析主机无 Linux guest）",
-        "evidence_en": "Static evidence only: dynamic criteria are not_run (no Linux guest here)",
+        "evidence_zh": "CI guest 动态证据：冻结语料上的 V2/V3 判定已记录",
+        "evidence_en": "CI guest evidence: V2/V3 verdicts on the frozen corpus are recorded",
         "primitive": "bypass_call",
         "summary_zh": "抑制提前释放，使缓冲区在读取前保持有效",
         "summary_en": "Suppress the premature release so the buffer stays valid for the read",
@@ -200,8 +200,8 @@ CLASSES: dict[str, dict[str, Any]] = {
         "cwe": "CWE-134",
         "name_zh": "不受控格式化字符串",
         "name_en": "Uncontrolled format string",
-        "evidence_zh": "仅静态证据：动态判据 not_run（分析主机无 Linux guest）",
-        "evidence_en": "Static evidence only: dynamic criteria are not_run (no Linux guest here)",
+        "evidence_zh": "CI guest 动态证据：冻结语料上的 V2/V3 判定已记录",
+        "evidence_en": "CI guest evidence: V2/V3 verdicts on the frozen corpus are recorded",
         "primitive": "format_literalize",
         "summary_zh": "把用户输入从格式参数降为数据参数",
         "summary_en": "Demote the user input from a format argument to data",
@@ -276,6 +276,8 @@ def _class_info_or_none(defect_class: str | None) -> dict[str, Any] | None:
 def _evidence_status_zh(status: str) -> str:
     if status == "signed_g1_g4":
         return "签名 G1-G4 动态证据"
+    if status == "guest_verified":
+        return "CI guest 动态证据：冻结语料上的 V2/V3 判定已记录"
     if status == "static_only":
         return "仅静态证据（动态判据 not_run）"
     return str(status)

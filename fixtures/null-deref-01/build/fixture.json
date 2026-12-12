@@ -3,7 +3,7 @@
   "defect_class": "null-pointer-dereference",
   "cwe": "CWE-476",
   "title": "NULL destination passed to strcpy",
-  "built_at": "2026-12-03T00:00:00Z",
+  "built_at": "2026-12-12T00:00:00Z",
   "base_fixture": "stack-overflow-01",
   "function": "handle",
   "code_vaddr": "0x401400",

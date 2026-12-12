@@ -56,9 +56,10 @@
             ]
           },
           "evidence": {
-            "description": "signed_g1_g4 has tagged guest evidence; static_only has construction and byte-level checks but no guest observation.",
+            "description": "signed_g1_g4 has tagged guest evidence; guest_verified has a CI guest dynamic verdict recorded in docs/plan/evidence/G5-RECORD.md; static_only has construction and byte-level checks but no guest observation.",
             "enum": [
               "signed_g1_g4",
+              "guest_verified",
               "static_only"
             ]
           },

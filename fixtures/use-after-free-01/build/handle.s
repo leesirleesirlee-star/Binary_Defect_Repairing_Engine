@@ -5,6 +5,12 @@
 ; - reads the released buffer again to print the long form.  The second read
 ; touches an unmapped page and the process takes SIGSEGV.
 ;
+; Revision 2 fixes a construction bug in the first revision: the long-input
+; branch was decided by reading [rbx+31] unconditionally, which reads past the
+; NUL terminator of short valid inputs and made the original crash (or take the
+; long path) on valid cases.  The branch now runs a bounded scan that stops at
+; the first NUL and never reads more than 32 bytes.
+;
 ; The repair primitive is bypass_call: replace the 5-byte call to release() with
 ; five NOPs, so the buffer is never released before the second read.  The page
 ; is leaked; the process exits immediately, and that limitation is recorded.
@@ -31,8 +37,13 @@ handle:
     call puts@plt
     mov rdi, r12
     call release
-    cmp byte ptr [rbx+31], 0
+    xor ecx, ecx
+.len_scan:
+    cmp byte ptr [rbx+rcx], 0
     je .Ldone
+    inc rcx
+    cmp ecx, 32
+    jb .len_scan
     mov rdi, r12
     call puts@plt
 .Ldone:

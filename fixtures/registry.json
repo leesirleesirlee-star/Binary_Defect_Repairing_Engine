@@ -20,11 +20,11 @@
       "cwe": "CWE-122",
       "manifest_schema": 2,
       "contract_schema": 2,
-      "evidence": "static_only",
+      "evidence": "guest_verified",
       "primitives": [
         "length_guard"
       ],
-      "note": "No guest observation yet; dynamic criteria are not_run."
+      "note": "CI guest verdict: verified_against_stated_criteria (guest-evidence workflow); see docs/plan/evidence/G5-RECORD.md."
     },
     {
       "fixture_id": "null-deref-01",
@@ -32,11 +32,11 @@
       "cwe": "CWE-476",
       "manifest_schema": 2,
       "contract_schema": 2,
-      "evidence": "static_only",
+      "evidence": "guest_verified",
       "primitives": [
         "null_guard"
       ],
-      "note": "No guest observation yet; dynamic criteria are not_run."
+      "note": "Fixture revision 2 (issue #104) fixes the original's out-of-bounds length read; CI guest verdict: verified_against_stated_criteria. See docs/plan/evidence/G5-RECORD.md."
     },
     {
       "fixture_id": "use-after-free-01",
@@ -44,11 +44,11 @@
       "cwe": "CWE-416",
       "manifest_schema": 2,
       "contract_schema": 2,
-      "evidence": "static_only",
+      "evidence": "guest_verified",
       "primitives": [
         "bypass_call"
       ],
-      "note": "Repair suppresses the release; the leak is a recorded limitation. No guest observation yet."
+      "note": "Fixture revision 2 (issue #104) fixes the original's out-of-bounds length read; CI guest verdict: verified_against_stated_criteria. Repair suppresses the release; the leak is a recorded limitation."
     },
     {
       "fixture_id": "format-string-01",
@@ -56,11 +56,11 @@
       "cwe": "CWE-134",
       "manifest_schema": 2,
       "contract_schema": 2,
-      "evidence": "static_only",
+      "evidence": "guest_verified",
       "primitives": [
         "format_literalize"
       ],
-      "note": "No guest observation yet; dynamic criteria are not_run."
+      "note": "CI guest verdict: verified_against_stated_criteria (guest-evidence workflow); see docs/plan/evidence/G5-RECORD.md."
     }
   ]
 }

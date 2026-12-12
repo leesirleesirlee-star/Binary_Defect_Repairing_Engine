@@ -146,7 +146,7 @@ def test_registry_covers_every_fixture_and_agrees() -> None:
         assert entry["contract_schema"] == contract["schema_version"]
         manifest = _manifest(fixture_id)
         assert entry["manifest_schema"] == manifest["schema_version"]
-        assert entry["evidence"] == "static_only"
+        assert entry["evidence"] == "guest_verified"
         assert sorted(entry["primitives"]) == sorted(manifest["repair"]["primitives"])
 
 

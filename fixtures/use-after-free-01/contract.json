@@ -41,7 +41,7 @@
     "no CET shadow-stack enforcement",
     "guest runs with no network and no credentials"
   ],
-  "binary_sha256": "c16673a9f01eff2b37557b300b174db06c72eb3f4919d172b59461f56c0e4277",
+  "binary_sha256": "d03dd57e5b739cea0fcbfced275c7c309bfc484d2ad3866615a0f7e929e8fb5b",
   "criteria_source": "human_frozen",
   "diagnostic_hypothesis": {
     "statement": "handle releases its mapped buffer through release() and then, for inputs of 32 bytes or more, reads the released buffer again with puts",

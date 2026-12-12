@@ -39,7 +39,7 @@
     "no CET shadow-stack enforcement",
     "guest runs with no network and no credentials"
   ],
-  "binary_sha256": "8510fef9e7db85579e0e0c7786f304f48447225c214d448db0ee96a071407f83",
+  "binary_sha256": "8a6c077da79bbcf8e72761d694ff8af5205fbc1129cb9876ebedd9d6a7b1c5c0",
   "criteria_source": "human_frozen",
   "diagnostic_hypothesis": {
     "statement": "handle selects a NULL destination for inputs of 32 bytes or more and passes it to strcpy, so the copy dereferences NULL",

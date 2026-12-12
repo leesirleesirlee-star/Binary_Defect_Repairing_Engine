@@ -148,7 +148,7 @@ def test_registry_module_is_validated_data() -> None:
     assert budget["primitive"] == "null_guard"
     assert (budget["code_bytes"], budget["data_bytes"], budget["sites"],
             budget["redirect_bytes"]) == (256, 64, 1, 5)
-    assert "not_run" in classes.evidence_zh(V2_FIXTURE_ID)
+    assert "guest" in classes.evidence_zh(V2_FIXTURE_ID)
     assert classes.evidence_zh("stack-overflow-01") != classes.evidence_zh(V2_FIXTURE_ID)
     with pytest.raises(classes.UnknownFixtureError):
         classes.entry("no-such-fixture")
@@ -181,8 +181,8 @@ def test_fixtures_endpoint_lists_classes_and_evidence(client: TestClient) -> Non
     null_deref = next(item for item in body["fixtures"] if item["fixture_id"] == V2_FIXTURE_ID)
     assert null_deref["defect_class"] == "null-pointer-dereference"
     assert null_deref["cwe"] == "CWE-476"
-    assert null_deref["evidence"] == "static_only"
-    assert "not_run" in null_deref["evidence_zh"]
+    assert null_deref["evidence"] == "guest_verified"
+    assert "guest" in null_deref["evidence_zh"]
     assert "空指针" in null_deref["class_name_zh"]
     assert "空指针" in null_deref["display_name_zh"]
     assert null_deref["primitive"] == "null_guard"
@@ -428,7 +428,8 @@ def test_upload_wires_a_feasible_template_plan_for_a_schema2_fixture(
     assert plan["defect_class"] == "null-pointer-dereference"
     assert plan["contract_sha256"] == contract_sha
     assert plan["primitive"]["name"] == "null_guard"
-    assert plan["primitive"]["site_address"] == "0x401418"
+    fixture_manifest = _read(V2 / "fixture-manifest.json")
+    assert plan["primitive"]["site_address"] == fixture_manifest["defect_site"]["address"]
     assert plan["model"]["provider"] == "human-authored-template"
     assert any("not a model proposal" in item for item in plan["assumptions"])
     assert any("template_plan_no_ai_audit" in item for item in plan["uncertainties"])

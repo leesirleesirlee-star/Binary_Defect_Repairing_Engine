@@ -71,7 +71,7 @@ STUB_SPECS: dict[str, dict[str, Any]] = {
     },
     "null-deref-01": {
         "primitive": "null_guard",
-        "site_patch": "e8e3070000",
+        "site_patch": "e8c9070000",
         "code_hex": (
             "4885ff750cbf02000000488d351f000000ba20000000b8010000000f05b8e7"
             "000000bf010000000f050f0be930f4ffff"
@@ -99,7 +99,7 @@ STUB_SPECS: dict[str, dict[str, Any]] = {
         "data_hex": None,
         "code_size": 0,
         "data_size": 0,
-        "target": 0x401466,
+        "target": 0x401475,
         "target_symbol": "release",
     },
 }

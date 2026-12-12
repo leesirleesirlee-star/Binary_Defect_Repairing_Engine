@@ -73,8 +73,17 @@ def test_heap_program_shape() -> None:
 def test_null_deref_program_shape() -> None:
     manifest = _manifest("null-deref-01")
     program = _program("null-deref-01")
-    assert ("cmp", "byte ptr [rdi + 0x1f], 0") in program
-    assert ("cmovne", "rdx, rax") in program  # NULL destination on the long path
+    # Revision 2: the 32-byte buffer is allocated below rsp, so a call return
+    # address cannot overlap it (revision 1 crashed on the 31-byte valid case).
+    assert ("sub", "rsp, 0x20") in program
+    assert ("lea", "rdx, [rbp - 0x20]") in program
+    # Revision 2: a bounded scan stops at the first NUL and never reads past it;
+    # the long path then selects the NULL destination.
+    assert ("xor", "ecx, ecx") in program
+    assert ("cmp", "byte ptr [rdi + rcx], 0") in program
+    assert ("cmp", "ecx, 0x20") in program
+    assert any(mnemonic == "jb" for mnemonic, _ in program)
+    assert ("xor", "edx, edx") in program  # NULL destination on the long path
     assert _calls(program) == [
         manifest["symbols"]["strcpy@plt"],
         manifest["symbols"]["puts@plt"],
