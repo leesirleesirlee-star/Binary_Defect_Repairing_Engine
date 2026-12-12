@@ -42,6 +42,7 @@ jobs:
           python -m pip install -r requirements.txt
       - name: Run guest acceptance
         run: |
+          mkdir -p var/cloud-acceptance
           python -m pytest -q -m guest tests/cloud \
             --basetemp=var/cloud-acceptance
       - name: Upload evidence
