@@ -1,6 +1,12 @@
 # Benchmark metrics protocol (frozen)
 
-**Status:** frozen protocol for the A/B benchmark lines. **Owner:** M1.
+**Status:** superseded as the A-line authority by `benchmark/protocol/metrics.md`
+(protocol v1, frozen and executed on PR #127, with the first-run evidence). This
+doc remains as the design rationale. Where the two differ, the frozen protocol
+wins; in particular **precision** there is ground-truth-based (independent check
+of the frozen case expectations), while the `scripts/run_benchmark.py` summary
+field here is only a `certification_rate` (`verified/(verified+rejected)`).
+**Owner:** M1.
 **Companion:** `docs/plan/18-benchmark-and-search.md` (harness), issues #123-#126.
 
 ## 1. Per-fixture outcome buckets
@@ -23,7 +29,7 @@ For a corpus of N fixtures:
 | repair rate | `verified / N` | the headline number |
 | unsupported rate | `unsupported / N` | reported separately; **never counted as failure** |
 | unmeasured rate | `unmeasured / N` | reported separately; never a failure |
-| precision | `verified / (verified + rejected)`, else `null` | A-line only (controlled ground truth); the share of decided repairs the verifier certified |
+| certification_rate | `verified / (verified + rejected)`, else `null` | harness-native diagnostic only; the authoritative **ground-truth precision** is defined in `benchmark/protocol/metrics.md` |
 | cost per case | mean of `llm_tokens` / `guest_seconds` / `rounds` over fixtures with `cost.json` | fixtures without a cost record are excluded from the mean and counted as `cost unmeasured` |
 
 ## 3. Rejected classification
