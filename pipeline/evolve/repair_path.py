@@ -13,9 +13,20 @@ flag leaves today's repair-pipeline output byte for byte:
   probe_cases parameter, M3 review). The verifier remains the only
   authority; :func:`mandatory_results_from_verdict` maps its rows back to
   the gate's mandatory_results format.
+- P2 (#132): the assembled prompt enforces a runtime injection budget
+  (DEFAULT_MAX_ATTENTION_POINTS, configurable per call); routed attention
+  points are truncated deterministically and the overflow is recorded as
+  skipped rows, never injected silently.
 
 A mandatory case without a runnable input raises :class:`EvolveError`: the
 wiring never skips a reproducer silently.
+
+P1 (#131) adds the participation record structure for per-skill health:
+:func:`injected_skill_ids_for` names the skills a prompt run actually
+injects (after the P2 injection budget), and :func:`record_participation`
+merges an observation into a caller-owned participation log. Recording is
+opt-in: nothing in the default path records participation, so the
+assembled prompt stays byte-identical without a ledger.
 """
 
 from __future__ import annotations
@@ -58,6 +69,111 @@ def attention_points_for(
     return points
 
 
+# P2 (#132): runtime injection budget. At most this many active-skill
+# attention points are injected into any assembled expert prompt, capping
+# token growth as the ledger accumulates skills. Configurable per call via
+# assemble_expert_prompt(max_attention_points=...); overflows are truncated
+# deterministically (sorted-by-skill-id order, the same order injection
+# uses) and recorded in skipped rows instead of being dropped silently.
+DEFAULT_MAX_ATTENTION_POINTS = 5
+
+
+def budgeted_attention_points(
+    ledger: dict[str, Any],
+    defect_class: str,
+    *,
+    max_points: int | None = None,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Split the routed attention points by the per-prompt injection budget.
+
+    None selects DEFAULT_MAX_ATTENTION_POINTS. Points are ordered exactly
+    as attention_points_for orders them (sorted by skill id); the first
+    max_points are injected and every overflow point is returned as a
+    skipped record carrying a skip reason. Skipped rows are audit metadata
+    (skill_id/defect_class/reason) and never re-enter the prompt text.
+    """
+    limit = DEFAULT_MAX_ATTENTION_POINTS if max_points is None else max_points
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
+        raise EvolveError(
+            f"invalid injection budget: {limit!r} (expected a non-negative int or None)"
+        )
+    points = attention_points_for(ledger, defect_class)
+    if len(points) <= limit:
+        return points, []
+    skipped = [
+        {
+            "skill_id": point.get("skill_id"),
+            "defect_class": point.get("defect_class"),
+            "skip_reason": (
+                f"injection budget exceeded: at most {limit} attention points per prompt"
+            ),
+        }
+        for point in points[limit:]
+    ]
+    return points[:limit], skipped
+
+
+def injected_skill_ids_for(
+    ledger: dict[str, Any],
+    defect_class: str,
+    *,
+    max_points: int | None = None,
+) -> list[str]:
+    """Return the ids of the skills a prompt run actually injects.
+
+    These are exactly the skills whose attention points reach the prompt:
+    :func:`budgeted_attention_points` applies the same injection budget as
+    :func:`assemble_expert_prompt`, so a skill skipped by the budget is
+    never reported as participating. Use with :func:`record_participation`
+    to build the participation log the gate's regression attribution
+    consumes.
+    """
+    if not isinstance(defect_class, str):
+        raise EvolveError("defect_class is not a string")
+    injected, _skipped = budgeted_attention_points(
+        ledger, defect_class, max_points=max_points
+    )
+    return [str(point.get("skill_id")) for point in injected]
+
+
+def participation_entry(skill_ids: list[str]) -> dict[str, Any]:
+    """Normalize one injection observation: {"skills": [sorted unique ids]}.
+
+    This is the record shape the gate's ``participation`` parameter and
+    :func:`pipeline.evolve.gate.attribute_regressions` consume.
+    """
+    if not isinstance(skill_ids, list) or not all(
+        isinstance(skill_id, str) and skill_id for skill_id in skill_ids
+    ):
+        raise EvolveError("injected skill ids are not a non-empty string list")
+    return {"skills": sorted(set(skill_ids))}
+
+
+def record_participation(
+    log: dict[str, Any],
+    case_id: str,
+    skill_ids: list[str],
+) -> None:
+    """Merge one injection observation into a caller-owned log (opt-in).
+
+    ``log`` maps case ids to :func:`participation_entry` records. The caller
+    passes the log to :func:`pipeline.evolve.gate.apply_gate` as the
+    ``participation`` argument; nothing in the default repair path records
+    participation, so today's pipeline output is untouched unless the
+    evolve loop opts in. Merging keeps the skills list sorted and unique.
+    """
+    if not isinstance(case_id, str) or not case_id:
+        raise EvolveError("participation case id is not a non-empty string")
+    entry = participation_entry(skill_ids)
+    existing = log.get(case_id)
+    if existing is None:
+        log[case_id] = entry
+        return
+    if not isinstance(existing, dict) or not isinstance(existing.get("skills"), list):
+        raise EvolveError(f"participation log entry for {case_id!r} is malformed")
+    merged = sorted(set(existing["skills"]) | set(entry["skills"]))
+    existing["skills"] = merged
+
 def assemble_expert_prompt(
     finding: dict,
     view: dict,
@@ -66,6 +182,7 @@ def assemble_expert_prompt(
     *,
     ledger: dict[str, Any] | None = None,
     enabled: bool = False,
+    max_attention_points: int | None = None,
 ) -> dict:
     """Assemble the expert prompt, optionally with ledger attention points.
 
@@ -73,18 +190,32 @@ def assemble_expert_prompt(
     byte-identical to :func:`build_prompt_from_sanitizer` without the evolve
     wiring. An empty ledger produces an empty attention-point list, so the
     prompt is byte-identical as well.
+
+    max_attention_points (P2, #132; M4 review) is an additive, opt-in
+    injection budget: at most this many active-skill attention points are
+    injected per prompt (default DEFAULT_MAX_ATTENTION_POINTS). The routed
+    points are truncated deterministically and the overflow is recorded
+    under "evolve_skipped_attention_points" in the returned dict; the
+    model never sees it. With enabled=False or ledger=None the budget is
+    irrelevant and the prompt stays byte-identical to today's builder.
     """
     if not enabled or ledger is None:
         return build_prompt_from_sanitizer(finding, view, cases, localisation)
     defect_class = finding.get("defect_class") if isinstance(finding, dict) else None
-    points = (
-        attention_points_for(ledger, defect_class)
-        if isinstance(defect_class, str)
-        else []
-    )
-    return build_prompt_from_sanitizer(
+    points: list[dict[str, Any]]
+    skipped: list[dict[str, Any]]
+    if isinstance(defect_class, str):
+        points, skipped = budgeted_attention_points(
+            ledger, defect_class, max_points=max_attention_points
+        )
+    else:
+        points, skipped = [], []
+    prompt = build_prompt_from_sanitizer(
         finding, view, cases, localisation, attention_points=points
     )
+    if skipped:
+        prompt["evolve_skipped_attention_points"] = skipped
+    return prompt
 
 
 def probe_cases_for(

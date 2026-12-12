@@ -11,12 +11,30 @@ Design constraints (from the captain's review):
   is retired (library governance, not append-only drift).
 - These functions are deterministic: they consume recorded results, not model
   self-reports.
+
+P1 (#131) governance additions, all additive and opt-in:
+
+- Per-skill health: participation records map each held-out case to the skills
+  injected into its candidate run; merge_participation() records them in the
+  ledger under "participation" and on each active skill as "participated_cases".
+  Without a call, nothing changes.
+- Regression attribution: on a rejected gate with regressions,
+  attribute_regressions() blames the skills the participation records name for
+  the regressed cases. Only attributed skills retire; unrelated skills stay
+  active. Unattributed regressions fall back to today's conservative
+  proposal-cohort retirement and are annotated explicitly.
+- Cost dimension: evaluate_gate() may additionally require cost <= cost_budget
+  (rate >= baseline AND cost within budget to accept). apply_gate() records
+  per-skill costs from skill_costs. Ledgers or skills without cost fields are
+  treated as unmeasured and annotated in "costs_unmeasured" - never silently
+  treated as zero.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import math
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -55,6 +73,90 @@ def _rate(cases: dict[str, dict[str, Any]], ids: list[str]) -> float:
     return round(repaired / len(ids), 6)
 
 
+def _measure(name: str, value: Any) -> float | None:
+    """Validate one opt-in cost/budget measurement (P1, #131).
+
+    None means "unmeasured" and is passed through; a bool, a non-number, an
+    infinite value or a negative value raises :class:`EvolveError` so a bad
+    measurement can never silently flip the gate.
+    """
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise EvolveError(f"{name} is not a number")
+    try:
+        finite = math.isfinite(float(value))
+    except (OverflowError, ValueError):
+        finite = False
+    if not finite:
+        raise EvolveError(f"{name} is not finite")
+    if value < 0:
+        raise EvolveError(f"{name} is negative")
+    return float(value)
+
+
+def _normalize_participation(
+    participation: Any,
+) -> dict[str, dict[str, Any]]:
+    """Validate and normalize a participation observation (P1, #131).
+
+    The accepted shape maps held-out case ids to ``{"skills": [skill_id, ...]}``
+    records describing which evolve skills were injected into that case's
+    candidate run. Normalization keeps the skills list sorted and unique; a
+    malformed record raises :class:`EvolveError` (fail closed).
+    """
+    if not isinstance(participation, dict):
+        raise EvolveError("participation is not an object")
+    normalized: dict[str, dict[str, Any]] = {}
+    for case_id in sorted(participation):
+        if not isinstance(case_id, str) or not case_id:
+            raise EvolveError("participation case id is not a non-empty string")
+        record = participation[case_id]
+        if not isinstance(record, dict):
+            raise EvolveError(f"participation record for {case_id!r} is not an object")
+        skills = record.get("skills", [])
+        if not isinstance(skills, list) or not all(
+            isinstance(skill_id, str) and skill_id for skill_id in skills
+        ):
+            raise EvolveError(
+                f"participation record for {case_id!r} has an invalid skills list"
+            )
+        normalized[case_id] = {"skills": sorted(set(skills))}
+    return normalized
+
+
+def attribute_regressions(
+    regressions: list[str] | None,
+    participation: dict[str, Any] | None,
+) -> tuple[dict[str, list[str]], list[str]]:
+    """Attribute regressed held-out cases to the skills injected into them.
+
+    ``regressions`` are the gate's held-out case ids; ``participation`` maps
+    each candidate-run case id to ``{"skills": [skill_id, ...]}``. A regressed
+    case is attributed to every skill its participation record names; a
+    regressed case without a participation record (or with an empty skills
+    list) is *unattributed* and returned explicitly, never silently assigned.
+
+    Returns ``(attributed, unattributed)`` where attributed maps skill id to
+    the sorted regressed case ids it was injected into. With
+    ``participation=None`` every regression is unattributed.
+    """
+    regressed = sorted(set(regressions or []))
+    if participation is None:
+        return {}, regressed
+    normalized = _normalize_participation(participation)
+    attributed: dict[str, list[str]] = {}
+    unattributed: list[str] = []
+    for case_id in regressed:
+        record = normalized.get(case_id)
+        if record is None or not record["skills"]:
+            unattributed.append(case_id)
+            continue
+        for skill_id in record["skills"]:
+            attributed.setdefault(skill_id, []).append(case_id)
+    return attributed, unattributed
+
+
 @dataclass
 class GateResult:
     accepted: bool
@@ -65,9 +167,16 @@ class GateResult:
     mandatory_failed: list[str] = field(default_factory=list)
     contaminated: list[str] = field(default_factory=list)
     reasons: list[str] = field(default_factory=list)
+    # P1 (#131): opt-in cost dimension. None/False when the caller does not
+    # measure cost, so every legacy field and the legacy as_dict() payload
+    # stay byte-identical for callers that do not pass cost/cost_budget.
+    cost: float | None = None
+    cost_budget: float | None = None
+    cost_exceeded: bool = False
+    cost_measured: bool = False
 
     def as_dict(self) -> dict[str, Any]:
-        return {
+        payload: dict[str, Any] = {
             "schema_version": SCHEMA_VERSION,
             "accepted": self.accepted,
             "baseline_rate": self.baseline_rate,
@@ -78,6 +187,12 @@ class GateResult:
             "contaminated": list(self.contaminated),
             "reasons": list(self.reasons),
         }
+        if self.cost is not None or self.cost_budget is not None:
+            payload["cost"] = self.cost
+            payload["cost_budget"] = self.cost_budget
+            payload["cost_exceeded"] = self.cost_exceeded
+            payload["cost_measured"] = self.cost_measured
+        return payload
 
 
 def extract_mandatory_cases(sweep: dict[str, Any]) -> list[dict[str, Any]]:
@@ -132,8 +247,21 @@ def evaluate_gate(
     sweep: dict[str, Any],
     mandatory: list[dict[str, Any]],
     mandatory_results: dict[str, bool] | None = None,
+    cost: float | None = None,
+    cost_budget: float | None = None,
 ) -> GateResult:
-    """Falsification gate: no regression, no rate drop, mandatory cases pass."""
+    """Falsification gate: no regression, no rate drop, mandatory cases pass.
+
+    P1 (#131) adds an opt-in cost dimension: when both ``cost`` and
+    ``cost_budget`` are provided, the gate additionally requires
+    ``cost <= cost_budget`` to accept. Either value omitted means the cost is
+    unmeasured: no constraint is applied and the legacy acceptance behavior
+    is byte-identical.
+    """
+    measured_cost = _measure("cost", cost)
+    measured_budget = _measure("cost_budget", cost_budget)
+    cost_measured = measured_cost is not None and measured_budget is not None
+    cost_exceeded = bool(cost_measured and measured_cost > measured_budget)
     base = _case_map(baseline, "baseline")
     cand = _case_map(candidate, "candidate")
     held = _case_map(heldout, "heldout")
@@ -149,6 +277,10 @@ def evaluate_gate(
             candidate_rate=0.0,
             contaminated=contaminated,
             reasons=["held-out cases leaked into the sweep; gate refuses"],
+            cost=measured_cost,
+            cost_budget=measured_budget,
+            cost_exceeded=cost_exceeded,
+            cost_measured=cost_measured,
         )
 
     missing = [case_id for case_id in heldout_ids if case_id not in cand]
@@ -184,6 +316,8 @@ def evaluate_gate(
         reasons.append(
             "mandatory fail-to-pass cases failed: " + ", ".join(mandatory_failed)
         )
+    if cost_exceeded:
+        reasons.append(f"cost exceeded budget: {measured_cost} > {measured_budget}")
     return GateResult(
         accepted=not reasons,
         baseline_rate=baseline_rate,
@@ -192,6 +326,10 @@ def evaluate_gate(
         missing_candidate=missing,
         mandatory_failed=mandatory_failed,
         reasons=reasons,
+        cost=measured_cost,
+        cost_budget=measured_budget,
+        cost_exceeded=cost_exceeded,
+        cost_measured=cost_measured,
     )
 
 
@@ -213,13 +351,63 @@ def apply_gate(
     gate: GateResult,
     proposal: dict[str, Any],
     heldout_id: str,
+    participation: dict[str, Any] | None = None,
+    cost: float | None = None,
+    cost_budget: float | None = None,
+    skill_costs: dict[str, float] | None = None,
 ) -> dict[str, Any]:
-    """Apply an accepted proposal, or record the rejection/retirement."""
+    """Apply an accepted proposal, or record the rejection/retirement.
+
+    Every P1 (#131) parameter is additive and opt-in; when all of them are
+    omitted the returned ledger is byte-identical to the pre-P1 ledger:
+
+    - ``participation`` (case id -> {"skills": [...]}) records the skills
+      injected into each candidate run, merges per-skill health into the
+      ledger, and - on a rejected gate with regressions - attributes the
+      regressions to the skills injected into the regressed cases. Only
+      attributed skills retire; unrelated skills stay active. A regressed
+      case without a participation record is unattributed and,
+      conservatively, the proposal cohort also retires (today's behavior)
+      with the unattributed cases annotated in the entry.
+    - ``cost``/``cost_budget`` mirror the gate's cost dimension;
+      ``skill_costs`` maps proposal skill ids to their measured cost.
+      Ledgers or skills that carry no cost field are treated as unmeasured
+      and annotated in ``costs_unmeasured`` - never silently treated as
+      zero.
+    """
     if not isinstance(ledger, dict) or "revision" not in ledger:
         raise EvolveError("invalid ledger")
+    measured_cost = _measure("cost", cost if cost is not None else gate.cost)
+    measured_budget = _measure(
+        "cost_budget", cost_budget if cost_budget is not None else gate.cost_budget
+    )
+    measured_skill_costs: dict[str, float] | None = None
+    if skill_costs is not None:
+        if not isinstance(skill_costs, dict):
+            raise EvolveError("skill_costs is not an object")
+        measured_skill_costs = {}
+        for skill_id, value in skill_costs.items():
+            if not isinstance(skill_id, str) or not skill_id:
+                raise EvolveError("skill_costs keys must be non-empty strings")
+            measured = _measure(f"skill_costs[{skill_id!r}]", value)
+            if measured is None:
+                raise EvolveError(
+                    f"skill_costs[{skill_id!r}] must be a number, not null"
+                )
+            measured_skill_costs[skill_id] = measured
+    participation_norm = (
+        _normalize_participation(participation) if participation is not None else None
+    )
+    hypotheses = proposal.get("hypotheses", [])
+    hypothesis_ids = [skill.get("id") for skill in hypotheses]
+    cost_tracking = (
+        measured_cost is not None
+        or measured_budget is not None
+        or measured_skill_costs is not None
+    )
     next_ledger = json.loads(json.dumps(ledger))
     next_ledger["revision"] = int(ledger["revision"]) + 1
-    entry = {
+    entry: dict[str, Any] = {
         "revision": next_ledger["revision"],
         "heldout_id": heldout_id,
         "accepted": gate.accepted,
@@ -229,30 +417,100 @@ def apply_gate(
         "proposal_sha256": _sha256_json(proposal),
         "reasons": list(gate.reasons),
     }
+    if cost_tracking:
+        entry["cost"] = measured_cost
+        entry["cost_budget"] = measured_budget
+        entry["cost_measured"] = (
+            measured_cost is not None and measured_budget is not None
+        )
+        if measured_skill_costs is not None:
+            entry["skill_costs"] = {
+                skill_id: measured_skill_costs[skill_id]
+                for skill_id in sorted(measured_skill_costs)
+            }
+    if participation_norm is not None:
+        entry["participation"] = participation_norm
+
+    def skill_has_measured_cost(skill_id: Any) -> bool:
+        return any(
+            isinstance(active, dict)
+            and active.get("id") == skill_id
+            and active.get("cost") is not None
+            for active in next_ledger["active_skills"]
+        )
+
     if gate.accepted:
-        for skill in proposal.get("hypotheses", []):
-            next_ledger["active_skills"].append(
-                {
-                    "id": skill.get("id"),
-                    "defect_class": skill.get("defect_class"),
-                    "precondition": skill.get("precondition"),
-                    "behavior_change": skill.get("behavior_change"),
-                    "status": "active",
-                    "added_revision": next_ledger["revision"],
-                }
-            )
+        for skill in hypotheses:
+            skill_entry: dict[str, Any] = {
+                "id": skill.get("id"),
+                "defect_class": skill.get("defect_class"),
+                "precondition": skill.get("precondition"),
+                "behavior_change": skill.get("behavior_change"),
+                "status": "active",
+                "added_revision": next_ledger["revision"],
+            }
+            if cost_tracking:
+                skill_id = skill.get("id")
+                skill_entry["cost"] = (
+                    measured_skill_costs.get(skill_id)
+                    if measured_skill_costs is not None
+                    else None
+                )
+                skill_entry["cost_measured"] = (
+                    measured_skill_costs is not None
+                    and skill_id in measured_skill_costs
+                )
+            next_ledger["active_skills"].append(skill_entry)
         for route in proposal.get("routes", []):
             next_ledger["routes"].append(
                 {"route": route, "added_revision": next_ledger["revision"]}
             )
         entry["accepted_changes"] = {
-            "hypotheses": [skill.get("id") for skill in proposal.get("hypotheses", [])],
+            "hypotheses": list(hypothesis_ids),
             "routes": [
                 route.get("defect_class") for route in proposal.get("routes", [])
             ],
         }
+    elif participation_norm is not None and gate.regressions:
+        attributed, unattributed = attribute_regressions(
+            gate.regressions, participation_norm
+        )
+        retire_order = [skill_id for skill_id in sorted(attributed)]
+        cohort_ids = [
+            skill.get("id") for skill in hypotheses
+        ] if unattributed else []
+        retire_order += [
+            skill_id for skill_id in cohort_ids if skill_id not in set(retire_order)
+        ]
+        retired_now: list[Any] = []
+        for skill_id in retire_order:
+            existing = [
+                active
+                for active in next_ledger["active_skills"]
+                if isinstance(active, dict) and active.get("id") == skill_id
+            ]
+            if not existing:
+                continue
+            next_ledger["active_skills"] = [
+                active
+                for active in next_ledger["active_skills"]
+                if not (isinstance(active, dict) and active.get("id") == skill_id)
+            ]
+            for retired in existing:
+                retired["status"] = "retired"
+                retired["retired_revision"] = next_ledger["revision"]
+                next_ledger["retired_skills"].append(retired)
+            retired_now.append(skill_id)
+        entry["retired"] = retired_now
+        entry["attribution"] = {
+            "skills": {
+                skill_id: sorted(attributed[skill_id])
+                for skill_id in sorted(attributed)
+            },
+            "unattributed_regressions": unattributed,
+        }
     else:
-        for skill in proposal.get("hypotheses", []):
+        for skill in hypotheses:
             existing = [
                 active
                 for active in next_ledger["active_skills"]
@@ -270,15 +528,93 @@ def apply_gate(
                     next_ledger["retired_skills"].append(retired)
         entry["retired"] = [
             skill.get("id")
-            for skill in proposal.get("hypotheses", [])
+            for skill in hypotheses
             if any(
                 entry_skill.get("id") == skill.get("id")
                 for entry_skill in next_ledger["retired_skills"]
             )
         ]
+    if participation_norm is not None:
+        # Merge after the branch so newly accepted skills also carry their
+        # trial participation; rejected-run observations stay in the rows.
+        next_ledger = merge_participation(
+            next_ledger, participation_norm, revision=next_ledger["revision"]
+        )
+    if cost_tracking:
+        unmeasured = [
+            skill_id
+            for skill_id in sorted({str(skill_id) for skill_id in hypothesis_ids})
+            if skill_id not in (measured_skill_costs or {})
+            and not skill_has_measured_cost(skill_id)
+        ]
+        if unmeasured:
+            entry["costs_unmeasured"] = unmeasured
     next_ledger["history"].append(entry)
     return next_ledger
 
+
+def merge_participation(
+    ledger: dict[str, Any],
+    participation: dict[str, Any],
+    *,
+    revision: int | None = None,
+) -> dict[str, Any]:
+    """Merge per-skill participation records into the ledger (P1, #131).
+
+    Opt-in and additive: without a call nothing changes, and an empty
+    participation document is a no-op, so pre-P1 ledgers stay byte-identical.
+    Each observation becomes a {"skill_id", "case_id", "recorded_revision"}
+    row under ledger["participation"] (created on first use) and every active
+    skill that participated gains a sorted "participated_cases" list.
+    """
+    if not isinstance(ledger, dict) or "revision" not in ledger:
+        raise EvolveError("invalid ledger")
+    normalized = _normalize_participation(participation)
+    next_ledger = json.loads(json.dumps(ledger))
+    if not normalized:
+        return next_ledger
+    if revision is None:
+        revision = int(next_ledger["revision"])
+    else:
+        revision = int(revision)
+    active = next_ledger.get("active_skills")
+    if active is not None and not isinstance(active, list):
+        raise EvolveError("ledger active_skills is not a list")
+    by_skill: dict[str, set[str]] = {}
+    for case_id, record in sorted(normalized.items()):
+        for skill_id in record["skills"]:
+            by_skill.setdefault(skill_id, set()).add(case_id)
+    rows = next_ledger.setdefault("participation", [])
+    if not isinstance(rows, list):
+        raise EvolveError("ledger participation is not a list")
+    existing_rows = {
+        (row.get("skill_id"), row.get("case_id"), row.get("recorded_revision"))
+        for row in rows
+        if isinstance(row, dict)
+    }
+    for skill_id in sorted(by_skill):
+        for case_id in sorted(by_skill[skill_id]):
+            row_key = (skill_id, case_id, revision)
+            if row_key in existing_rows:
+                continue
+            rows.append(
+                {"skill_id": skill_id, "case_id": case_id, "recorded_revision": revision}
+            )
+            existing_rows.add(row_key)
+    if active:
+        for skill in active:
+            if not isinstance(skill, dict):
+                continue
+            skill_id = skill.get("id")
+            if not isinstance(skill_id, str) or skill_id not in by_skill:
+                continue
+            cases = skill.setdefault("participated_cases", [])
+            if not isinstance(cases, list):
+                raise EvolveError(
+                    f"skill {skill_id!r} participated_cases is not a list"
+                )
+            skill["participated_cases"] = sorted(set(cases) | by_skill[skill_id])
+    return next_ledger
 
 def growth_curve(ledger: dict[str, Any]) -> list[dict[str, Any]]:
     return [
