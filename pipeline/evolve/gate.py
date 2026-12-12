@@ -43,6 +43,32 @@ P3 (#139, #143) additions, all additive and opt-in (off by default):
   and/or min_improvement_rate (rate gain, in (0, 1]) reject a proposal with
   reason "no measurable improvement" when the candidate gains fewer cases or
   less rate than required (a no-op candidate==baseline is therefore rejected).
+- Per-class gate deltas (#140): per_class_eps / per_class_min_sample override
+  the global non-inferiority bound and minimum sample per defect class. Any
+  class whose CI lower bound drops below its own -eps rejects the gate and is
+  named in the reason; classes below their own minimum sample are reported
+  not_applicable and never guessed from. The flat per-class delta table is
+  exposed as GateResult.per_class_deltas.
+
+P4 (#142) dual holdout + Goodhart-gap rotation, all additive and opt-in
+(off by default):
+
+- Measurement holdout: ``measurement_ids`` / ``measurement_rate`` describe
+  the held-out suite the gate never sees. Any measurement id appearing in
+  the gate inputs (heldout / sweep / mandatory) refuses the gate
+  immediately (measurement contamination, reported under
+  GateResult.measurement_contaminated). A provided measurement_rate is
+  recorded on the GateResult, on each ledger history entry (with gate_rate
+  == candidate_rate) and on growth_curve rows.
+- Goodhart-gap rotation: gap = candidate_rate - measurement_rate above
+  ``goodhart_threshold`` (default DEFAULT_GOODHART_THRESHOLD) refuses the
+  gate and deterministically rotates the GATE holdout against
+  ``reserve_ids`` via rotate_gate_holdout() (default
+  DEFAULT_HOLDOUT_ROTATION_COUNT case per rotation: the count-smallest
+  sorted gate ids leave, the count-smallest sorted reserve ids enter).
+- Manifest binding: pipeline.evolve.manifest.bind_holdouts() /
+  verify_holdout_binding() hash-bind the two holdouts and the reserve in
+  a corpus manifest; see that module for the documented field layout.
 """
 
 from __future__ import annotations
@@ -87,6 +113,72 @@ def _rate(cases: dict[str, dict[str, Any]], ids: list[str]) -> float:
         return 0.0
     repaired = sum(1 for case_id in ids if cases[case_id].get("repaired") is True)
     return round(repaired / len(ids), 6)
+
+
+# P4 (#142): Goodhart-gap tripwire. A caller that supplies the recorded
+# measurement-holdout rate enables the gap check; above
+# DEFAULT_GOODHART_THRESHOLD the gate refuses and rotates the GATE holdout
+# against the reserve pool. The default is deliberately documented; loops
+# with a smaller measurement suite should pass a tighter goodhart_threshold.
+DEFAULT_GOODHART_THRESHOLD = 0.15
+
+# P4 (#142): deterministic rotation size: each triggered rotation swaps
+# exactly this many cases (the count-smallest sorted gate ids leave the
+# gate holdout, the count-smallest sorted reserve ids enter it).
+DEFAULT_HOLDOUT_ROTATION_COUNT = 1
+
+
+def _normalize_id_list(value: Any, name: str) -> list[str]:
+    """Validate a holdout/reserve id list: unique non-empty strings, sorted."""
+    if not isinstance(value, list):
+        raise EvolveError(f"{name} must be a list of non-empty strings")
+    if not all(isinstance(item, str) and item for item in value):
+        raise EvolveError(f"{name} entries must be non-empty strings")
+    if len(set(value)) != len(value):
+        raise EvolveError(f"{name} has duplicate ids")
+    return sorted(value)
+
+
+def rotate_gate_holdout(
+    gate_ids: list[str],
+    reserve_ids: list[str],
+    *,
+    count: int = DEFAULT_HOLDOUT_ROTATION_COUNT,
+) -> dict[str, list[str]]:
+    """Deterministically rotate ``count`` cases between the gate holdout
+    and the reserve pool (P4, #142).
+
+    Rule: both id lists are sorted; the ``count`` smallest gate ids leave
+    the gate holdout into the reserve, and the ``count`` smallest reserve
+    ids enter the gate holdout. Identical inputs always produce identical
+    outputs, so a triggered rotation is reproducible from the ledger.
+
+    Returns the rotated sets plus the audit lists:
+    {"gate_holdout_ids", "reserve_ids", "rotated_out", "rotated_in",
+    "count"}.
+    """
+    if isinstance(count, bool) or not isinstance(count, int) or count < 1:
+        raise EvolveError("rotation count must be a positive int")
+    gate = _normalize_id_list(gate_ids, "gate_ids")
+    reserve = _normalize_id_list(reserve_ids, "reserve_ids")
+    if set(gate) & set(reserve):
+        raise EvolveError("gate_ids and reserve_ids overlap")
+    if not reserve:
+        raise EvolveError("cannot rotate: reserve pool is empty")
+    if count > len(gate) or count > len(reserve):
+        raise EvolveError(
+            f"cannot rotate {count} cases: gate has {len(gate)}, "
+            f"reserve has {len(reserve)}"
+        )
+    rotated_out = gate[:count]
+    rotated_in = reserve[:count]
+    return {
+        "gate_holdout_ids": sorted(gate[count:] + rotated_in),
+        "reserve_ids": sorted(reserve[count:] + rotated_out),
+        "rotated_out": rotated_out,
+        "rotated_in": rotated_in,
+        "count": count,
+    }
 
 
 def _measure(name: str, value: Any) -> float | None:
@@ -196,6 +288,15 @@ class GateResult:
     # P3 (#143): minimum-improvement report, only present when the rule was
     # enabled. None keeps the legacy payload byte-identical.
     min_improvement: dict[str, Any] | None = None
+    # P3 (#140): flat per-class delta table, present only when per_class_eps
+    # or per_class_min_sample is provided. None keeps the #139/#143 payloads
+    # byte-identical.
+    per_class_deltas: dict[str, dict[str, Any]] | None = None
+    # P4 (#142): dual-holdout metrics, None keeps the legacy payload
+    # byte-identical.
+    measurement_rate: float | None = None
+    measurement_contaminated: list[str] | None = None
+    goodhart: dict[str, Any] | None = None
 
     def as_dict(self) -> dict[str, Any]:
         payload: dict[str, Any] = {
@@ -218,6 +319,14 @@ class GateResult:
             payload["evidence"] = self.evidence
         if self.min_improvement is not None:
             payload["min_improvement"] = self.min_improvement
+        if self.per_class_deltas is not None:
+            payload["per_class_deltas"] = self.per_class_deltas
+        if self.measurement_rate is not None:
+            payload["measurement_rate"] = self.measurement_rate
+        if self.measurement_contaminated is not None:
+            payload["measurement_contaminated"] = self.measurement_contaminated
+        if self.goodhart is not None:
+            payload["goodhart"] = self.goodhart
         return payload
 
 
@@ -328,6 +437,74 @@ def _bootstrap_ci_paired(
     return lower, upper
 
 
+def _normalize_per_class_eps(value: Any) -> dict[str, float]:
+    """Validate and normalize the per-class eps overrides (P3, #140)."""
+    if not isinstance(value, dict):
+        raise EvolveError("per_class_eps is not an object")
+    normalized: dict[str, float] = {}
+    for class_key in sorted(value):
+        if not isinstance(class_key, str) or not class_key:
+            raise EvolveError("per_class_eps keys must be non-empty strings")
+        eps = value[class_key]
+        if (
+            isinstance(eps, bool)
+            or not isinstance(eps, (int, float))
+            or not math.isfinite(float(eps))
+            or not 0 <= eps <= 1
+        ):
+            raise EvolveError(f"per_class_eps[{class_key!r}] must be in [0, 1]")
+        normalized[class_key] = float(eps)
+    return normalized
+
+
+def _normalize_per_class_min_sample(value: Any) -> dict[str, int]:
+    """Validate and normalize the per-class minimum samples (P3, #140)."""
+    if not isinstance(value, dict):
+        raise EvolveError("per_class_min_sample is not an object")
+    normalized: dict[str, int] = {}
+    for class_key in sorted(value):
+        if not isinstance(class_key, str) or not class_key:
+            raise EvolveError("per_class_min_sample keys must be non-empty strings")
+        min_sample = value[class_key]
+        if isinstance(min_sample, bool) or not isinstance(min_sample, int) or min_sample < 1:
+            raise EvolveError(
+                f"per_class_min_sample[{class_key!r}] must be a positive int"
+            )
+        normalized[class_key] = min_sample
+    return normalized
+
+
+def _per_class_delta_table(
+    report: dict[str, Any],
+    violations: list[dict[str, Any]],
+) -> dict[str, dict[str, Any]]:
+    """Flat per-class delta table for GateResult.per_class_deltas (P3, #140).
+
+    Evaluated classes carry the same fields as the evidence report plus a
+    verdict ("pass" or "violated"); not_applicable classes carry the sample
+    facts with null effect columns and verdict "not_applicable".
+    """
+    violated_classes = {violation["defect_class"] for violation in violations}
+    table: dict[str, dict[str, Any]] = {}
+    for class_key, record in report["classes"].items():
+        table[class_key] = dict(
+            record,
+            verdict="violated" if class_key in violated_classes else "pass",
+        )
+    for item in report["not_applicable_classes"]:
+        table[item["defect_class"]] = {
+            "n": item["n"],
+            "positive_diffs": None,
+            "negative_diffs": None,
+            "delta": None,
+            "ci_lower": None,
+            "ci_upper": None,
+            "eps": item.get("eps"),
+            "min_sample": item["min_sample"],
+            "verdict": "not_applicable",
+        }
+    return table
+
 def _evaluate_evidence(
     base: dict[str, dict[str, Any]],
     cand: dict[str, dict[str, Any]],
@@ -339,16 +516,22 @@ def _evaluate_evidence(
     alpha: float,
     replicates: int,
     seed: int,
+    per_class_eps: dict[str, float] | None = None,
+    per_class_min_sample: dict[str, int] | None = None,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """Per-class paired effect-size evidence (P3, #139).
+    """Per-class paired effect-size evidence (P3, #139 / #140).
 
     Groups the paired diffs by the held-out cases' defect_class (missing
-    class -> "__unclassified__"). A class with fewer than min_sample cases
-    is reported not_applicable and never evaluated; every evaluated class
-    gets a Cliff's-delta point estimate plus a seeded bootstrap CI, and a
-    class whose CI lower bound is below -eps is a non-inferiority
-    violation. Returns (report, violations).
+    class -> "__unclassified__"). A class with fewer than its minimum sample
+    cases is reported not_applicable and never evaluated; every evaluated
+    class gets a Cliff's-delta point estimate plus a seeded bootstrap CI, and
+    a class whose CI lower bound is below its -eps is a non-inferiority
+    violation. With per-class overrides (#140) each class resolves its own
+    eps/min_sample (falling back to the global values) and the class records,
+    violations and not_applicable rows carry the effective values.
+    Returns (report, violations).
     """
+    per_class = per_class_eps is not None or per_class_min_sample is not None
     diffs = _paired_case_diffs(base, cand, heldout_ids)
     grouped: dict[str, list[int]] = {}
     for case_id in heldout_ids:
@@ -364,10 +547,17 @@ def _evaluate_evidence(
     for class_key in sorted(grouped):
         class_diffs = grouped[class_key]
         n = len(class_diffs)
-        if n < min_sample:
-            not_applicable.append(
-                {"defect_class": class_key, "n": n, "min_sample": min_sample}
-            )
+        class_min = (per_class_min_sample or {}).get(class_key, min_sample)
+        class_eps = (per_class_eps or {}).get(class_key, eps)
+        if n < class_min:
+            item: dict[str, Any] = {
+                "defect_class": class_key,
+                "n": n,
+                "min_sample": class_min,
+            }
+            if per_class:
+                item["eps"] = class_eps
+            not_applicable.append(item)
             continue
         delta = _cliff_delta_paired(class_diffs)
         lower, upper = _bootstrap_ci_paired(
@@ -381,8 +571,11 @@ def _evaluate_evidence(
             "ci_lower": lower,
             "ci_upper": upper,
         }
+        if per_class:
+            record["eps"] = class_eps
+            record["min_sample"] = class_min
         evaluated[class_key] = record
-        if lower < -eps:
+        if lower < -class_eps:
             violations.append(dict(record, defect_class=class_key))
     verdict = "violated" if violations else "not_applicable" if not evaluated else "pass"
     report: dict[str, Any] = {
@@ -396,6 +589,10 @@ def _evaluate_evidence(
         "classes": evaluated,
         "not_applicable_classes": not_applicable,
     }
+    if per_class_eps is not None:
+        report["eps_class"] = dict(per_class_eps)
+    if per_class_min_sample is not None:
+        report["min_sample_class"] = dict(per_class_min_sample)
     return report, violations
 
 def evaluate_gate(
@@ -414,8 +611,14 @@ def evaluate_gate(
     ci_alpha: float = 0.05,
     bootstrap_replicates: int = 2000,
     bootstrap_seed: int = 139,
+    per_class_eps: dict[str, float] | None = None,
+    per_class_min_sample: dict[str, int] | None = None,
     min_improvement_cases: int | None = None,
     min_improvement_rate: float | None = None,
+    measurement_ids: list[str] | None = None,
+    measurement_rate: float | None = None,
+    goodhart_threshold: float | None = None,
+    reserve_ids: list[str] | None = None,
 ) -> GateResult:
     """Falsification gate: no regression, no rate drop, mandatory cases pass.
 
@@ -440,6 +643,31 @@ def evaluate_gate(
     fewer repaired cases or less rate than required, so a no-op
     (candidate == baseline) proposal can never pass.
 
+    P3 (#140) per-class gate deltas: ``per_class_eps`` (defect_class ->
+    eps in [0, 1]) and ``per_class_min_sample`` (defect_class -> positive
+    int) override the global ``non_inferiority_eps`` /
+    ``min_sample_per_class`` per class. Any class whose CI lower bound is
+    below its own -eps is named in the rejection reason; classes below their
+    own minimum sample are reported not_applicable and never guessed from.
+    Providing either map switches the per-class delta table on
+    (GateResult.per_class_deltas plus per-class eps/min_sample rows in the
+    evidence report); classes without an override use the global defaults,
+    and the #139/#143 behavior stays byte-identical when no map is passed.
+
+    P4 (#142) dual holdout + Goodhart-gap rotation: ``measurement_ids`` and
+    ``measurement_rate`` describe the measurement hold-out (the suite the
+    gate never sees). A measurement id appearing in the gate inputs
+    (heldout / sweep / mandatory) refuses the gate immediately
+    (measurement contamination). When ``measurement_rate`` is provided the
+    gap ``candidate_rate - measurement_rate`` is checked against
+    ``goodhart_threshold`` (default DEFAULT_GOODHART_THRESHOLD); above the
+    threshold the gate refuses and deterministically rotates the GATE
+    holdout against ``reserve_ids`` (default
+    DEFAULT_HOLDOUT_ROTATION_COUNT case per rotation, see
+    rotate_gate_holdout()). A triggered rotation is reported under
+    GateResult.goodhart; without reserve ids the gate still refuses and
+    the report carries rotated=False.
+
     Every new parameter defaults off/None; without them the result and its
     as_dict() payload stay byte-identical to the pre-P3 gate.
     """
@@ -447,7 +675,19 @@ def evaluate_gate(
     measured_budget = _measure("cost_budget", cost_budget)
     cost_measured = measured_cost is not None and measured_budget is not None
     cost_exceeded = bool(cost_measured and measured_cost > measured_budget)
-    if evidence_mode:
+    per_class_eps_norm = (
+        _normalize_per_class_eps(per_class_eps) if per_class_eps is not None else None
+    )
+    per_class_min_sample_norm = (
+        _normalize_per_class_min_sample(per_class_min_sample)
+        if per_class_min_sample is not None
+        else None
+    )
+    per_class_enabled = (
+        per_class_eps_norm is not None or per_class_min_sample_norm is not None
+    )
+    evidence_enabled = evidence_mode or per_class_enabled
+    if evidence_enabled:
         if (
             isinstance(min_sample_per_class, bool)
             or not isinstance(min_sample_per_class, int)
@@ -489,6 +729,31 @@ def evaluate_gate(
         or not 0 < min_improvement_rate <= 1
     ):
         raise EvolveError("min_improvement_rate must be in (0, 1] or None")
+    measured_measurement_rate: float | None = None
+    if measurement_rate is not None:
+        if (
+            isinstance(measurement_rate, bool)
+            or not isinstance(measurement_rate, (int, float))
+            or not math.isfinite(float(measurement_rate))
+            or not 0 <= measurement_rate <= 1
+        ):
+            raise EvolveError("measurement_rate must be in [0, 1] or None")
+        measured_measurement_rate = float(measurement_rate)
+    if goodhart_threshold is not None and (
+        isinstance(goodhart_threshold, bool)
+        or not isinstance(goodhart_threshold, (int, float))
+        or not math.isfinite(float(goodhart_threshold))
+        or not 0 <= goodhart_threshold <= 1
+    ):
+        raise EvolveError("goodhart_threshold must be in [0, 1] or None")
+    measurement_norm = (
+        _normalize_id_list(measurement_ids, "measurement_ids")
+        if measurement_ids is not None
+        else None
+    )
+    reserve_norm = (
+        _normalize_id_list(reserve_ids, "reserve_ids") if reserve_ids is not None else None
+    )
     base = _case_map(baseline, "baseline")
     cand = _case_map(candidate, "candidate")
     held = _case_map(heldout, "heldout")
@@ -504,6 +769,35 @@ def evaluate_gate(
             candidate_rate=0.0,
             contaminated=contaminated,
             reasons=["held-out cases leaked into the sweep; gate refuses"],
+            cost=measured_cost,
+            cost_budget=measured_budget,
+            cost_exceeded=cost_exceeded,
+            cost_measured=cost_measured,
+        )
+
+    mandatory_id_values: set[str] = set()
+    for case in mandatory:
+        if not isinstance(case, dict):
+            continue
+        for key in ("id", "from_sweep_case"):
+            value = case.get(key)
+            if isinstance(value, str) and value:
+                mandatory_id_values.add(value)
+    measurement_leaks = sorted(
+        set(measurement_norm or [])
+        & (set(heldout_ids) | sweep_ids | mandatory_id_values)
+    )
+    if measurement_leaks:
+        return GateResult(
+            accepted=False,
+            baseline_rate=0.0,
+            candidate_rate=0.0,
+            reasons=[
+                "measurement hold-out cases leaked into gate inputs: "
+                + ", ".join(measurement_leaks)
+            ],
+            measurement_rate=measured_measurement_rate,
+            measurement_contaminated=measurement_leaks,
             cost=measured_cost,
             cost_budget=measured_budget,
             cost_exceeded=cost_exceeded,
@@ -534,7 +828,8 @@ def evaluate_gate(
     ]
     evidence_report: dict[str, Any] | None = None
     evidence_violations: list[dict[str, Any]] = []
-    if evidence_mode:
+    per_class_deltas: dict[str, dict[str, Any]] | None = None
+    if evidence_enabled:
         evidence_report, evidence_violations = _evaluate_evidence(
             base,
             cand,
@@ -545,7 +840,13 @@ def evaluate_gate(
             alpha=ci_alpha,
             replicates=bootstrap_replicates,
             seed=bootstrap_seed,
+            per_class_eps=per_class_eps_norm,
+            per_class_min_sample=per_class_min_sample_norm,
         )
+        if per_class_enabled:
+            per_class_deltas = _per_class_delta_table(
+                evidence_report, evidence_violations
+            )
     min_improvement_report: dict[str, Any] | None = None
     min_improvement_satisfied = True
     if min_improvement_cases is not None or min_improvement_rate is not None:
@@ -581,14 +882,60 @@ def evaluate_gate(
     if cost_exceeded:
         reasons.append(f"cost exceeded budget: {measured_cost} > {measured_budget}")
     for violation in evidence_violations:
-        reasons.append(
-            f"class {violation['defect_class']} failed the non-inferiority bound: "
-            f"Cliff's delta {violation['delta']:.4f}, bootstrap CI lower "
-            f"{violation['ci_lower']:.4f} < -{non_inferiority_eps} "
-            f"(n={violation['n']})"
-        )
+        if per_class_enabled:
+            reasons.append(
+                f"class {violation['defect_class']} failed the per-class "
+                f"non-inferiority bound: Cliff's delta {violation['delta']:.4f}, "
+                f"bootstrap CI lower {violation['ci_lower']:.4f} < "
+                f"-eps_class {violation['eps']} (n={violation['n']})"
+            )
+        else:
+            reasons.append(
+                f"class {violation['defect_class']} failed the non-inferiority bound: "
+                f"Cliff's delta {violation['delta']:.4f}, bootstrap CI lower "
+                f"{violation['ci_lower']:.4f} < -{non_inferiority_eps} "
+                f"(n={violation['n']})"
+            )
     if not min_improvement_satisfied:
         reasons.append("no measurable improvement")
+    goodhart_report: dict[str, Any] | None = None
+    if measured_measurement_rate is not None:
+        gap = round(candidate_rate - measured_measurement_rate, 6)
+        threshold = (
+            DEFAULT_GOODHART_THRESHOLD
+            if goodhart_threshold is None
+            else float(goodhart_threshold)
+        )
+        if gap > threshold:
+            rotated = False
+            rotated_in: list[str] = []
+            rotated_out: list[str] = []
+            new_gate_ids = list(heldout_ids)
+            new_reserve_ids = list(reserve_norm or [])
+            if reserve_norm:
+                rotation = rotate_gate_holdout(heldout_ids, reserve_norm)
+                rotated = True
+                rotated_in = rotation["rotated_in"]
+                rotated_out = rotation["rotated_out"]
+                new_gate_ids = rotation["gate_holdout_ids"]
+                new_reserve_ids = rotation["reserve_ids"]
+            goodhart_report = {
+                "gap": gap,
+                "threshold": threshold,
+                "rotated": rotated,
+                "rotated_in": rotated_in,
+                "rotated_out": rotated_out,
+                "gate_holdout_ids": new_gate_ids,
+                "reserve_ids": new_reserve_ids,
+            }
+            reasons.append(
+                f"goodhart gap {gap:.4f} exceeds threshold {threshold}; "
+                + (
+                    "gate holdout rotated"
+                    if rotated
+                    else "rotation unavailable: no reserve ids"
+                )
+            )
     return GateResult(
         accepted=not reasons,
         baseline_rate=baseline_rate,
@@ -603,6 +950,9 @@ def evaluate_gate(
         cost_measured=cost_measured,
         evidence=evidence_report,
         min_improvement=min_improvement_report,
+        per_class_deltas=per_class_deltas,
+        measurement_rate=measured_measurement_rate,
+        goodhart=goodhart_report,
     )
 
 
@@ -690,6 +1040,11 @@ def apply_gate(
         "proposal_sha256": _sha256_json(proposal),
         "reasons": list(gate.reasons),
     }
+    if gate.measurement_rate is not None:
+        entry["gate_rate"] = gate.candidate_rate
+        entry["measurement_rate"] = gate.measurement_rate
+    if gate.goodhart is not None:
+        entry["goodhart"] = gate.goodhart
     if cost_tracking:
         entry["cost"] = measured_cost
         entry["cost_budget"] = measured_budget
@@ -890,12 +1245,22 @@ def merge_participation(
     return next_ledger
 
 def growth_curve(ledger: dict[str, Any]) -> list[dict[str, Any]]:
-    return [
-        {
+    """Per-revision rates; dual-holdout revisions also expose both rates.
+
+    Legacy entries keep their exact four fields. An entry that recorded a
+    measurement rate (P4, #142) additionally exposes gate_rate (the gate
+    hold-out candidate rate) and measurement_rate.
+    """
+    curve: list[dict[str, Any]] = []
+    for entry in ledger.get("history", []):
+        row: dict[str, Any] = {
             "revision": entry["revision"],
             "accepted": entry["accepted"],
             "baseline_rate": entry["baseline_rate"],
             "candidate_rate": entry["candidate_rate"],
         }
-        for entry in ledger.get("history", [])
-    ]
+        if "measurement_rate" in entry:
+            row["gate_rate"] = entry.get("gate_rate", entry["candidate_rate"])
+            row["measurement_rate"] = entry["measurement_rate"]
+        curve.append(row)
+    return curve
