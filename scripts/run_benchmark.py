@@ -22,6 +22,7 @@ executes an ELF on the host.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -39,6 +40,51 @@ REQUIRED = ("contract.json", "fixture-manifest.json", "vuln.elf")
 
 class CorpusError(Exception):
     """Raised when one corpus entry cannot be analysed."""
+
+
+def _classify_reject(criteria: dict) -> str | None:
+    """Classify a rejected verdict by the failing criterion (frozen protocol)."""
+    if criteria.get("V4-static-certificate") == "fail":
+        return "certificate"
+    if any(
+        criteria.get(key) == "fail"
+        for key in ("V2-valid-behaviour", "V3-invalid-response")
+    ):
+        return "cases"
+    failing = sorted(key for key, value in criteria.items() if value == "fail")
+    return "criteria:" + ",".join(failing) if failing else None
+
+
+def _hashes(fixture: Path) -> dict:
+    """SHA-256 of the frozen inputs, for the corpus manifest."""
+    result: dict = {}
+    for name in (
+        "contract.json",
+        "fixture-manifest.json",
+        "vuln.elf",
+        "cases/cases.json",
+    ):
+        path = fixture / name
+        if path.is_file():
+            result[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return result
+
+
+def _cost(fixture: Path) -> dict:
+    """Optional per-fixture cost record (llm_tokens / guest_seconds / rounds)."""
+    path = fixture / "cost.json"
+    if not path.is_file():
+        return {"measured": False}
+    try:
+        payload = _load_json(path)
+    except CorpusError:
+        return {"measured": False}
+    return {
+        "measured": True,
+        "llm_tokens": payload.get("llm_tokens"),
+        "guest_seconds": payload.get("guest_seconds"),
+        "rounds": payload.get("rounds"),
+    }
 
 
 def _registry_entry(fixture_id: str) -> dict | None:
@@ -142,11 +188,15 @@ def _verdict(fixture: Path, contract: dict, manifest: dict) -> dict:
         result = verify_candidate(kwargs, now="2026-12-12T00:00:00Z")
     except Exception as exc:
         return {"scored": False, "error": str(exc)}
-    return {
+    criteria = {row.get("id"): row.get("status") for row in result.get("criteria", [])}
+    entry = {
         "scored": True,
         "verdict": result.get("verdict"),
-        "criteria": {row.get("id"): row.get("status") for row in result.get("criteria", [])},
+        "criteria": criteria,
     }
+    if result.get("verdict") == "rejected":
+        entry["reject_reason"] = _classify_reject(criteria)
+    return entry
 
 
 def inspect_fixture(fixture: Path, crash_dir: Path | None) -> dict:
@@ -171,6 +221,8 @@ def inspect_fixture(fixture: Path, crash_dir: Path | None) -> dict:
         "fixture_id": fixture.name,
         "defect_class": contract.get("defect_class") or manifest.get("defect_class"),
         "cwe": contract.get("cwe") or manifest.get("cwe"),
+        "hashes": _hashes(fixture),
+        "cost": _cost(fixture),
         "localisation": localisation,
         "formal": formal,
         "verdict": verdict,
@@ -184,7 +236,20 @@ def _summary(rows: list[dict]) -> dict:
     verified = sum(
         1 for row in scored if row["verdict"].get("verdict") == "verified_against_stated_criteria"
     )
+    rejected = sum(1 for row in scored if row["verdict"].get("verdict") == "rejected")
+    unsupported = sum(1 for row in scored if row["verdict"].get("verdict") == "unsupported")
+    total = len(rows)
+    unmeasured = total - len(scored)
+    decided = verified + rejected
+    costs = [row["cost"] for row in rows if row["cost"].get("measured")]
+
+    def _mean(key: str) -> float | None:
+        if not costs:
+            return None
+        return round(sum(c[key] for c in costs) / len(costs), 2)
+
     return {
+        "total": total,
         "fixtures": len(rows),
         "formal_proved": sum(1 for row in rows if row["formal"].get("status") == "proved"),
         "localisation_captured": len(captured),
@@ -192,6 +257,21 @@ def _summary(rows: list[dict]) -> dict:
         "localisation_use_site_documented": len(captured) - exact,
         "verdicts_scored": len(scored),
         "verdicts_verified": verified,
+        "verified": verified,
+        "rejected": rejected,
+        "unsupported": unsupported,
+        "unmeasured": unmeasured,
+        "repair_rate": round(verified / total, 4) if total else 0.0,
+        "unsupported_rate": round(unsupported / total, 4) if total else 0.0,
+        "unmeasured_rate": round(unmeasured / total, 4) if total else 0.0,
+        "precision": round(verified / decided, 4) if decided else None,
+        "cost_per_case": {
+            "measured": len(costs),
+            "unmeasured": total - len(costs),
+            "mean_llm_tokens": _mean("llm_tokens"),
+            "mean_guest_seconds": _mean("guest_seconds"),
+            "mean_rounds": _mean("rounds"),
+        },
     }
 
 

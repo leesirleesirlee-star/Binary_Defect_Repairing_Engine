@@ -6,7 +6,7 @@ import json
 import shutil
 from pathlib import Path
 
-from scripts.run_benchmark import inspect_fixture, main
+from scripts.run_benchmark import _classify_reject, inspect_fixture, main
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "fixtures"
@@ -26,6 +26,12 @@ def test_repo_corpus_is_analysed(tmp_path: Path) -> None:
     assert summary["localisation_exact"] == 4
     assert summary["localisation_use_site_documented"] == 1
     assert summary["verdicts_scored"] == 0
+    assert summary["total"] == 6
+    assert summary["repair_rate"] == 0.0
+    assert summary["unsupported_rate"] == 0.0
+    assert summary["unmeasured_rate"] == 1.0
+    assert summary["precision"] is None
+    assert summary["cost_per_case"]["measured"] == 0
     assert snapshot["invalid"] == []
 
 
@@ -52,3 +58,30 @@ def test_broken_entry_is_reported_not_crashing(tmp_path: Path) -> None:
     snapshot = json.loads(out.read_text(encoding="utf-8"))
     assert snapshot["invalid"][0]["fixture_id"] == "broken"
     assert "missing" in snapshot["invalid"][0]["error"]
+
+
+def test_classify_reject_reason() -> None:
+    assert _classify_reject({"V4-static-certificate": "fail"}) == "certificate"
+    assert _classify_reject({"V2-valid-behaviour": "fail"}) == "cases"
+    assert _classify_reject({"V3-invalid-response": "fail"}) == "cases"
+    assert _classify_reject({"V0-identity": "fail"}) == "criteria:V0-identity"
+    assert _classify_reject({"V0-identity": "pass"}) is None
+
+
+def test_cost_and_hashes_are_read(tmp_path: Path) -> None:
+    fixture = tmp_path / "null-deref-01"
+    shutil.copytree(FIXTURES / "null-deref-01", fixture)
+    (fixture / "cost.json").write_text(
+        '{"llm_tokens": 9500, "guest_seconds": 12.5, "rounds": 1}', encoding="utf-8"
+    )
+    row = inspect_fixture(fixture, CRASHES)
+    assert row["cost"]["measured"] is True
+    assert row["cost"]["llm_tokens"] == 9500
+    assert row["cost"]["rounds"] == 1
+    assert set(row["hashes"]) == {
+        "contract.json",
+        "fixture-manifest.json",
+        "vuln.elf",
+        "cases/cases.json",
+    }
+    assert all(len(value) == 64 for value in row["hashes"].values())
