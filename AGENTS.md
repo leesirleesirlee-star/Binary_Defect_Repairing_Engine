@@ -113,7 +113,8 @@ way.
 - **`docs/plan/` is current; `docs/archive/` is history.** If they conflict, the
   plan wins.
 - **CI does not run the binary.** A green CI is not a repair result. Only the
-  guest run plus the verifier can produce a verdict.
+  guest run plus the verifier can produce a verdict. Cloud-native acceptance is a
+  separate `cloud-acceptance.yml` guest workflow, not `ci / test`.
 - **`verified_against_stated_criteria` is scoped.** It means the written
   criteria passed on matching hashes; it never means "secure" or "correct in
   general".

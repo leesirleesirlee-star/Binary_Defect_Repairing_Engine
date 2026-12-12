@@ -1,7 +1,9 @@
-"""Collect the cloud-native acceptance only on GitHub Actions.
+"""Collect cloud-native acceptance only on GitHub Actions.
 
-The local Mac acceptance must stay offline and unchanged; the cloud file is
-executed by the existing ci.yml test job on ubuntu-latest.
+These tests execute fixture ELFs and therefore carry ``pytest.mark.guest``.
+``ci.yml`` runs ``-m "not guest"``; the separate ``cloud-acceptance.yml``
+workflow runs them on the disposable Ubuntu runner and uploads the evidence.
+The local Mac acceptance stays offline and unchanged.
 """
 
 from __future__ import annotations

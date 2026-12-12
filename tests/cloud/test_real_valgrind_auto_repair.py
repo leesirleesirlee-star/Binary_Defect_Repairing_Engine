@@ -26,12 +26,15 @@ FIXTURE = "double-free-01"
 SITE = "0x40128f"
 TARGET = "free@plt"
 
-pytestmark = pytest.mark.skipif(
-    os.environ.get("GITHUB_ACTIONS") != "true"
-    or sys.platform != "linux"
-    or platform.machine() != "x86_64",
-    reason="real Valgrind acceptance runs only on the GitHub x86_64 Linux runner",
-)
+pytestmark = [
+    pytest.mark.guest,
+    pytest.mark.skipif(
+        os.environ.get("GITHUB_ACTIONS") != "true"
+        or sys.platform != "linux"
+        or platform.machine() != "x86_64",
+        reason="real Valgrind acceptance runs only on the GitHub x86_64 Linux runner",
+    ),
+]
 
 
 def _run(args: list[str], timeout: int = 180) -> subprocess.CompletedProcess:

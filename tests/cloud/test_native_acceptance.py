@@ -32,12 +32,15 @@ FIXTURES = [
     "over-read-01",
 ]
 
-pytestmark = pytest.mark.skipif(
-    os.environ.get("GITHUB_ACTIONS") != "true"
-    or sys.platform != "linux"
-    or platform.machine() != "x86_64",
-    reason="cloud-native acceptance runs only on the GitHub x86_64 Linux runner",
-)
+pytestmark = [
+    pytest.mark.guest,
+    pytest.mark.skipif(
+        os.environ.get("GITHUB_ACTIONS") != "true"
+        or sys.platform != "linux"
+        or platform.machine() != "x86_64",
+        reason="cloud-native acceptance runs only on the GitHub x86_64 Linux runner",
+    ),
+]
 
 
 def _run(args: list[str]) -> subprocess.CompletedProcess:
