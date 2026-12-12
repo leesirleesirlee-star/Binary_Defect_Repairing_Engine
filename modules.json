@@ -273,6 +273,20 @@
       ],
       "gate": "G4",
       "notes": "Renders persisted JSON. Never computes a verdict or a success label. May read verdict JSON by path, not by import."
+    },
+    {
+      "id": "evolve",
+      "title": "Self-improvement, held-out gate and skill-library governance",
+      "seat": "M1",
+      "owner": "@leesirleesirlee-star",
+      "paths": [
+        "pipeline/evolve/"
+      ],
+      "may_depend_on": [],
+      "forbidden_paths": [],
+      "interfaces": [],
+      "gate": "G3",
+      "notes": "Offline-validated library growth; the held-out suite is the only gate; no model self-training."
     }
   ]
 }

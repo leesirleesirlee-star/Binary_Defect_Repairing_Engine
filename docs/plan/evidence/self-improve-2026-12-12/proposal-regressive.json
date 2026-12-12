@@ -1,0 +1,19 @@
+{
+  "hypotheses": [
+    {
+      "behavior_change": "remove the over-read guard (deliberately regressive)",
+      "defect_class": "buffer-over-read",
+      "id": "skill-overread-capacity",
+      "precondition": "read length can exceed the destination capacity"
+    }
+  ],
+  "proposal_id": "regressive-challenge",
+  "routes": [
+    {
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "primitive": "bypass_call"
+    }
+  ],
+  "schema_version": 1
+}

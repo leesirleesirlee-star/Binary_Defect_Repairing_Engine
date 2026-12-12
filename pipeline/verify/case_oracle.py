@@ -64,7 +64,7 @@ def _case_map(cases_doc: dict[str, Any]) -> dict[str, dict[str, Any]]:
         if case_id in result:
             raise CaseOracleError(f"duplicate case id {case_id!r}")
         kind = case.get("kind")
-        if kind not in ("valid", "invalid"):
+        if kind not in ("valid", "invalid", "poc"):
             raise CaseOracleError(f"case {case_id!r} has unknown kind {kind!r}")
         argv = case.get("argv")
         if not isinstance(argv, list) or not all(isinstance(a, str) for a in argv):
@@ -95,7 +95,12 @@ def _observation_map(observations: dict[str, Any], label: str) -> dict[str, dict
     return result
 
 
-def _expected_match(expected: dict[str, Any], observed: dict[str, Any]) -> list[str]:
+def _expected_match(
+    expected: dict[str, Any],
+    observed: dict[str, Any],
+    *,
+    ignore: tuple[str, ...] = (),
+) -> list[str]:
     """Compare the fields present in expected against one observation."""
     problems: list[str] = []
     if "exit_code" in expected and observed.get("exit_code") != expected["exit_code"]:
@@ -105,6 +110,8 @@ def _expected_match(expected: dict[str, Any], observed: dict[str, Any]) -> list[
     if "signal" in expected and observed.get("signal") != expected["signal"]:
         problems.append(f"signal expected {expected['signal']} got {observed.get('signal')}")
     for key in ("stdout", "stderr"):
+        if key in ignore:
+            continue
         if key in expected:
             b64_key = key + "_b64"
             expected_bytes = (
@@ -120,8 +127,16 @@ def _expected_match(expected: dict[str, Any], observed: dict[str, Any]) -> list[
     return problems
 
 
-def _candidate_case_check(case: dict[str, Any], observed: dict[str, Any]) -> list[str]:
-    problems = _expected_match(case.get("expected_candidate", {}), observed)
+def _candidate_case_check(
+    case: dict[str, Any],
+    observed: dict[str, Any],
+    *,
+    strict_invalid_messages: bool = True,
+) -> list[str]:
+    ignore: tuple[str, ...] = ()
+    if case.get("kind") in ("invalid", "poc") and not strict_invalid_messages:
+        ignore = ("stderr",)
+    problems = _expected_match(case.get("expected_candidate", {}), observed, ignore=ignore)
     if observed.get("signal") is not None:
         problems.append(f"candidate crashed with signal {observed.get('signal')}")
     if observed.get("timed_out") is True:
@@ -133,8 +148,15 @@ def verify_cases_only(
     cases_doc: dict[str, Any],
     original_observations: dict[str, Any],
     candidate_observations: dict[str, Any],
+    *,
+    strict_invalid_messages: bool = True,
 ) -> dict[str, Any]:
-    """Return a case-derived verdict without reading a prose contract."""
+    """Return a case-derived verdict without reading a prose contract.
+
+    With strict_invalid_messages=False the candidate may use its own reject
+    message for invalid/poc cases (an arbitrary binary's message is unknown);
+    exit code/stdout/no-crash checks still apply.
+    """
     cases = _case_map(cases_doc)
     original = _observation_map(original_observations, "original")
     candidate = _observation_map(candidate_observations, "candidate")
@@ -180,7 +202,9 @@ def verify_cases_only(
                 "problems": original_problems,
             }
         )
-        candidate_problems = _candidate_case_check(case, candidate_observed)
+        candidate_problems = _candidate_case_check(
+            case, candidate_observed, strict_invalid_messages=strict_invalid_messages
+        )
         row["checks"].append(
             {
                 "id": "candidate_matches_expected_candidate",

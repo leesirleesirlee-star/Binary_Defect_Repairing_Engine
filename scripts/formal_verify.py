@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the bounded formal-guard argument over the six registered fixtures.
+"""Run the bounded formal-guard argument over the seven registered fixtures.
 
 This is a host-side, deterministic check: no ELF is executed and the V0-V5
 verdict is unchanged. It writes certificates + a summary into the given output
@@ -88,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
         f"**{proved}/{len(certificates)} certificates proved.**",
         "",
         "Limitations: guard-level semantics, not whole-binary equivalence; see",
-        "`docs/verification/formal-guard.md`.",
+        "`docs/FINAL-2026-12-14.md`.",
         "",
     ]
     (out / "summary.md").write_text(chr(10).join(lines), encoding="utf-8")

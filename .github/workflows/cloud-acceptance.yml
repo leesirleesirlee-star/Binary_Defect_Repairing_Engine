@@ -1,0 +1,54 @@
+name: cloud-acceptance
+
+# Disposable Linux guest for the cloud-native acceptance. This workflow is
+# deliberately separate from ci.yml: ci.yml never executes an ELF, while this
+# job executes the frozen fixtures on the Ubuntu x86_64 runner and uploads the
+# resulting observations/verdicts as evidence. A green ci.yml remains a static
+# check, not a repair result.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "tests/cloud/**"
+      - "fixtures/**"
+      - "scripts/demo_multiclass.py"
+      - "guest/run_cases.py"
+      - ".github/workflows/cloud-acceptance.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud-acceptance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cloud:
+    name: cloud native acceptance
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Run guest acceptance
+        run: |
+          mkdir -p var/cloud-acceptance
+          python -m pytest -q -m guest tests/cloud \
+            --basetemp=var/cloud-acceptance
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloud-acceptance-evidence
+          path: var/cloud-acceptance/
+          if-no-files-found: warn
