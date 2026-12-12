@@ -81,7 +81,13 @@ class GateResult:
 
 
 def extract_mandatory_cases(sweep: dict[str, Any]) -> list[dict[str, Any]]:
-    """Turn sweep failures into fail-to-pass mandatory cases (L1)."""
+    """Turn sweep failures into fail-to-pass mandatory cases (L1).
+
+    When the sweep case records the raw input (``argv`` / ``stdin``), it is
+    copied into the mandatory record so the reproducer stays runnable
+    (additive keys for P0-A, #129). Hash-only sweeps keep the pre-evolve
+    record shape; a malformed raw input raises :class:`EvolveError`.
+    """
     cases = _case_map(sweep, "sweep")
     seen: set[str] = set()
     mandatory: list[dict[str, Any]] = []
@@ -94,16 +100,27 @@ def extract_mandatory_cases(sweep: dict[str, Any]) -> list[dict[str, Any]]:
         if input_sha in seen:
             continue
         seen.add(input_sha)
-        mandatory.append(
-            {
-                "id": "mandatory-" + case_id,
-                "from_sweep_case": case_id,
-                "defect_class": case.get("defect_class"),
-                "input_sha256": input_sha,
-                "kind": "fail_to_pass",
-                "reason": case.get("result"),
-            }
-        )
+        raw_input: dict[str, Any] = {}
+        argv = case.get("argv")
+        if argv is not None:
+            if not isinstance(argv, list) or not all(isinstance(a, str) for a in argv):
+                raise EvolveError(f"sweep failure {case_id!r} argv is not a string list")
+            raw_input["argv"] = list(argv)
+        stdin = case.get("stdin")
+        if stdin is not None:
+            if not isinstance(stdin, str):
+                raise EvolveError(f"sweep failure {case_id!r} stdin is not a string")
+            raw_input["stdin"] = stdin
+        record: dict[str, Any] = {
+            "id": "mandatory-" + case_id,
+            "from_sweep_case": case_id,
+            "defect_class": case.get("defect_class"),
+            "input_sha256": input_sha,
+            "kind": "fail_to_pass",
+            "reason": case.get("result"),
+        }
+        record.update(raw_input)
+        mandatory.append(record)
     return mandatory
 
 
