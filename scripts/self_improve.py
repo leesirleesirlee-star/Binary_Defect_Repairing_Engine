@@ -112,10 +112,14 @@ def run_demo(evidence_dir: Path = DEFAULT_EVIDENCE, out_dir: Path | None = None)
         "retired_skills": [skill["id"] for skill in ledger["retired_skills"]],
         "growth_curve": curve,
         "notes": [
-            "The demo replays the historical addition of CWE-125 and CWE-415 to the seven-class local set.",
-            "The held-out suite is stored separately and is never read by the sweep ingestion path.",
-            "The gate is deterministic and uses the verifier's recorded results, not model self-reports.",
-            "This is infrastructure for grounded self-improvement, not a claim of autonomous model self-training.",
+            "The demo replays the historical addition of CWE-125 and CWE-415 "
+            "to the seven-class local set.",
+            "The held-out suite is stored separately and is never read by the "
+            "sweep ingestion path.",
+            "The gate is deterministic and uses the verifier's recorded results, "
+            "not model self-reports.",
+            "This is infrastructure for grounded self-improvement, not a claim "
+            "of autonomous model self-training.",
         ],
     }
     _dump(out / "gate-result.json", summary)
@@ -131,13 +135,8 @@ def run_demo(evidence_dir: Path = DEFAULT_EVIDENCE, out_dir: Path | None = None)
     ]
     for row in curve:
         lines.append(
-            "| %s | %s | %.4f -> %.4f |"
-            % (
-                row["revision"],
-                row["accepted"],
-                row["baseline_rate"],
-                row["candidate_rate"],
-            )
+            f"| {row['revision']} | {row['accepted']} | "
+            f"{row['baseline_rate']:.4f} -> {row['candidate_rate']:.4f} |"
         )
     lines += [
         "",

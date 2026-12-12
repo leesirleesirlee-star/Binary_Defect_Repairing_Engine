@@ -70,7 +70,11 @@ def _gate(
         heldout=_heldout(),
         sweep=sweep or _sweep(),
         mandatory=_mandatory(),
-        mandatory_results=mandatory_results if mandatory_results is not None else {"mandatory-1": True},
+        mandatory_results=(
+            mandatory_results
+            if mandatory_results is not None
+            else {"mandatory-1": True}
+        ),
     )
 
 

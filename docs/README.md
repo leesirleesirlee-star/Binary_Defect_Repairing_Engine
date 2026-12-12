@@ -18,6 +18,8 @@
 | [`plan/11-forward-roadmap.md`](plan/11-forward-roadmap.md) | L0–L4 autonomous-repair roadmap |
 | [`FINAL-2026-12-14.md`](FINAL-2026-12-14.md) | **single final delivery & acceptance report** (requirements, 7-class evidence, formal, M1 summary, local replay, deleted scope) |
 | [`plan/12-multiagent-localization.md`](plan/12-multiagent-localization.md) | multi-agent localisation experiment series and validated architecture (rev. 2) |
+| [`plan/13-generality-positioning.md`](plan/13-generality-positioning.md) | public landscape and accurate generality positioning (Scribe/BRAVADO/direct-bits vs this project) |
+| [`plan/20-self-improvement.md`](plan/20-self-improvement.md) | held-out-gated self-improvement design and offline historical replay |
 | [`interfaces/multiclass-v2.md`](interfaces/multiclass-v2.md) | class ids, V2 documents and CLI contracts |
 | [`adr/0005-multi-class-repair.md`](adr/0005-multi-class-repair.md) | why class identity is data and how fixtures are built |
 | [`MIGRATION.md`](MIGRATION.md) | what to import from the v1.2.2 archive and what not |

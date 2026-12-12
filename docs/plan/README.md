@@ -35,7 +35,9 @@ from `../../START-HERE.md`.
 | [`10-dsl-vision.md`](10-dsl-vision.md) | The audited-DSL proposal for model-authored guards |
 | [`11-forward-roadmap.md`](11-forward-roadmap.md) | L0–L4 autonomous-repair roadmap |
 | [`12-multiagent-localization.md`](12-multiagent-localization.md) | Multi-agent localisation experiment series, validated architecture, shipped-vs-experiment status (rev. 2) |
-| [`../FINAL-2026-12-14.md`](../FINAL-2026-12-14.md) | **single final delivery & acceptance report** (supersedes 13–19) |
+| [`13-generality-positioning.md`](13-generality-positioning.md) | Public landscape (Scribe/BRAVADO/direct-bits), decoding-bottleneck positioning and related-work checklist |
+| [`20-self-improvement.md`](20-self-improvement.md) | Held-out falsification gate, L1–L3 autonomy, skill-library governance and offline replay |
+| [`../FINAL-2026-12-14.md`](../FINAL-2026-12-14.md) | **single final delivery & acceptance report** (supersedes 14–19; see 13/20 for positioning and evolution) |
 
 ## The one-paragraph version
 
