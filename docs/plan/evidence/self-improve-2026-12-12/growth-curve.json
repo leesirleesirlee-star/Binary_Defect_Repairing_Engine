@@ -1,0 +1,14 @@
+[
+  {
+    "accepted": true,
+    "baseline_rate": 0.714286,
+    "candidate_rate": 1.0,
+    "revision": 1
+  },
+  {
+    "accepted": false,
+    "baseline_rate": 1.0,
+    "candidate_rate": 0.857143,
+    "revision": 2
+  }
+]

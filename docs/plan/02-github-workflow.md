@@ -297,6 +297,11 @@ How to revert this change safely.
 CI is a **host-side static check**. It must never execute the fixture, a candidate
 or model-generated code. Guest tests are marked `@pytest.mark.guest` and excluded.
 
+Cloud-native acceptance is deliberately a separate `cloud-acceptance.yml`
+workflow: it executes the fixtures on the disposable Ubuntu x86_64 runner, keeps
+the `guest` marker, and uploads observations/verdicts as evidence. A green
+`ci / test` remains a static check, never a repair result.
+
 ```yaml
 name: ci
 

@@ -140,6 +140,7 @@ def test_registry_module_is_validated_data() -> None:
         "null-deref-01",
         "use-after-free-01",
         "format-string-01",
+        "double-free-01",
         "over-read-01",
     ]
     assert classes.defect_class("stack-overflow-01") == "stack-buffer-overflow"
@@ -178,7 +179,7 @@ def test_fixtures_endpoint_lists_classes_and_evidence(client: TestClient) -> Non
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["default_fixture_id"] == "stack-overflow-01"
-    assert len(body["fixtures"]) == 6
+    assert len(body["fixtures"]) == 7
     over_read = next(item for item in body["fixtures"] if item["fixture_id"] == "over-read-01")
     assert over_read["defect_class"] == "buffer-over-read"
     assert over_read["cwe"] == "CWE-125"

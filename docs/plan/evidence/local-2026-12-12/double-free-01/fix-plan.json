@@ -1,0 +1,69 @@
+{
+  "schema_version": 2,
+  "plan_id": "double-free-01-offline-bypass-call-r1",
+  "fixture_id": "double-free-01",
+  "defect_class": "double-free",
+  "cwe": "CWE-415",
+  "contract_sha256": "69327dfb727c3026b27a0a3b0c535b3867fbed6ffaeac3d4160d8e266a375f00",
+  "model": {
+    "provider": "hand-authored",
+    "name": "offline-fixture-repair",
+    "prompt_sha256": "0e5c1e6f9e1c72c2f5a8d1b7d3b2f6f0e4c1a9b8d7e6f5a4b3c2d1e0f9a8b7c6"
+  },
+  "diagnosis": {
+    "function": "handle",
+    "address": "0x40128f",
+    "instruction": "call free@plt",
+    "cwe": "CWE-415",
+    "confidence": 0.99,
+    "evidence": [
+      "fixture-manifest.json defect_site.address=0x40128f bytes=e8fcfdffff decode to call 0x401090 free@plt",
+      "handle() calls release_buffer() once (0x401271) and then, for strlen(argv[1]) >= 32, calls free() on the same pointer again at 0x40128f",
+      "guest observation: 32..64-byte argv[1] aborts with SIGABRT and 'free(): double free detected in tcache 2'"
+    ]
+  },
+  "root_cause": "handle() frees the heap buffer through release_buffer() and then frees the same pointer a second time on the long-argument branch; glibc tcache detects the double free and aborts.",
+  "primitive": {
+    "name": "bypass_call",
+    "site_address": "0x40128f"
+  },
+  "stub_sketch": {
+    "language": "asm",
+    "source": "nop; nop; nop; nop; nop  ; replaces call free@plt at 0x40128f",
+    "estimated_size_bytes": 5
+  },
+  "valid_path": "The valid path (0..31 bytes) is untouched: allocate, copy, puts, free once through release_buffer, return 0.",
+  "invalid_path": "The second free call is replaced by five NOPs; the invalid path returns 0 after the first free, so the process does not abort and prints the argument once.",
+  "stated_criteria_coverage": [
+    {
+      "criterion": "valid behaviour unchanged",
+      "how": "the site is outside the valid path; V2 re-runs every valid case"
+    },
+    {
+      "criterion": "invalid response does not crash",
+      "how": "the second free never executes; V3 re-runs every invalid/poc case"
+    },
+    {
+      "criterion": "forbidden double free removed",
+      "how": "V4 bypass_call certificate: five NOPs and no call to free@plt remains in handle"
+    },
+    {
+      "criterion": "no new imports/segments",
+      "how": "the only edit is the 5-byte site; V1 replays the edit and re-measures segments/imports"
+    }
+  ],
+  "assumptions": [
+    "The second free is the only free@plt call in handle's body; the first free is in release_buffer.",
+    "glibc tcache aborts on the second free, so the original's invalid path is observable as SIGABRT.",
+    "Suppressing the second free is sufficient because the buffer is never used after the first free."
+  ],
+  "uncertainties": [
+    "The fixture is scoped to the frozen 0..64-byte corpus; inputs longer than 127 bytes would overflow the 128-byte allocation, which is outside the contract.",
+    "glibc abort text is environment-specific and is not part of the candidate criteria."
+  ],
+  "verification_proposal": [
+    "guest/run_cases.py original and candidate on the Lima guest",
+    "pipeline.verify.verdict V0-V5 with the guest observations",
+    "scripts/formal_verify.py construction certificate for the bypass_call primitive"
+  ]
+}

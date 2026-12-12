@@ -137,7 +137,7 @@ def test_handle_symbol_and_main_call_agree(fixture_id: str) -> None:
 def test_registry_covers_every_fixture_and_agrees() -> None:
     registry = json.loads((FIXTURES / "registry.json").read_text(encoding="utf-8"))
     entries = {entry["fixture_id"]: entry for entry in registry["fixtures"]}
-    assert set(entries) == {"stack-overflow-01", *MULTICLASS}
+    assert set(entries) == {"stack-overflow-01", *MULTICLASS, "double-free-01"}
     for fixture_id, entry in entries.items():
         contract = _contract(fixture_id)
         if fixture_id == "stack-overflow-01":

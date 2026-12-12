@@ -1,0 +1,41 @@
+{
+  "cases": [
+    {
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "id": "heldout-cwe-121"
+    },
+    {
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "id": "heldout-cwe-122"
+    },
+    {
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "id": "heldout-cwe-125"
+    },
+    {
+      "cwe": "CWE-415",
+      "defect_class": "double-free",
+      "id": "heldout-cwe-415"
+    },
+    {
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "id": "heldout-cwe-416"
+    },
+    {
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "id": "heldout-cwe-476"
+    },
+    {
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "id": "heldout-cwe-134"
+    }
+  ],
+  "heldout_id": "heldout-seven-class-2026-12-12",
+  "schema_version": 1
+}

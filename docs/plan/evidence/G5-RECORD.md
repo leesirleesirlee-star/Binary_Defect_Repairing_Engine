@@ -242,7 +242,7 @@ number is a count, not a gate. CI is the authoritative Linux run
 | Item | State | Why |
 |---|---|---|
 | Guest observations for the four classes | **produced** | `guest-evidence` CI workflow on `ubuntu-latest`; sections 0.1/0.2 record both runs |
-| CWE-125 over-read guest run | **produced (Lima)** | section 0.4, `G5-OVER-READ.md`; the CI guest matrix entry needs an owner workflow-file edit (`workflow` scope) |
+| CWE-125 over-read guest run | **produced (Lima); re-run locally 2026-12-12** | section 0.4, `G5-OVER-READ.md`; local re-run in `docs/plan/evidence/local-2026-12-12/over-read-01/`. The CI matrix entry is out of the 12/14 scope (workflow permission is external) |
 | Crash localisation (#100) | **produced** | section 0.4, `G5-AUTO-LOCALISE.md`; 4 exact + UAF use-site note |
 | Live DeepSeek audit for the new classes | **partially run** | `null-deref-01`: 3 live runs, 3/3 schema-valid, guest-verified (section 0.3, `G5-LIVE-AI.md`); console live-audit for schema-2 classes still refused (#96) |
 | Browser DOM end-to-end | `not_run` | no browser harness here; the UI modules pass `node --check` and the API tests |
@@ -250,14 +250,18 @@ number is a count, not a gate. CI is the authoritative Linux run
 
 ## 6. Class support boundary
 
-Supported (analysis + audited primitive + static certificate):
-`stack-buffer-overflow`, `heap-buffer-overflow`, `null-pointer-dereference`,
-`use-after-free`, `uncontrolled-format-string`.
+Supported (analysis + audited primitive + static certificate + dynamic evidence):
+`stack-buffer-overflow`, `heap-buffer-overflow`, `buffer-over-read`,
+`double-free`, `null-pointer-dereference`, `use-after-free`,
+`uncontrolled-format-string`.
+The 2026-12-12 local re-run of the five schema-2 fixtures (plus the signed G3
+replay) is recorded in `docs/plan/evidence/local-2026-12-12/summary.md`.
 
-Unsupported and refused as `unsupported`: CWE-190, CWE-787, CWE-125, CWE-415,
-CWE-78/94, build-time hardening. The reasons are in
-`docs/plan/07-multi-class.md` section 4. "Any vulnerability" is not claimed: a
-class needs an audited primitive **and** a certificate **and** a contract.
+Unsupported and refused as `unsupported`: CWE-190, CWE-787, CWE-78/94,
+build-time hardening (CWE-415 only if its local fixture is verified; otherwise
+not claimed). The reasons are in `docs/plan/07-multi-class.md` section 4.
+"Any vulnerability" is not claimed: a class needs an audited primitive **and** a
+certificate **and** a contract.
 
 ## 7. Limitations to repeat next to every verdict
 
@@ -282,4 +286,16 @@ Signed by M1 as a **static-evidence gate**: the class-generic chain is complete
 and reproducible. The dynamic claims are recorded separately in section 0 and are
 scoped to the guest/corpus evidence. The #104 fixture correction (revision 2) is
 the follow-up that turned the two rejected classes into verified ones; the next
-work is the autonomous roadmap (`docs/plan/11-forward-roadmap.md`).
+work is the autonomous roadmap (docs/plan/11-forward-roadmap.md).
+
+## 9. Local acceptance re-run (2026-12-12, no CI dependency)
+
+The 2026-12-14 acceptance is local-only. The six schema-2 fixtures were re-run in
+the local Lima guest (aarch64 Ubuntu 24.04 + qemu-x86_64) — including the locally
+built CWE-415 double-free-01 fixture, whose independent base is cross-compiled
+with x86_64-linux-gnu-gcc-13 — and the deterministic verifier returned
+verified_against_stated_criteria for every one (V0–V4 pass; V5 not_run for the
+local runs). stack-overflow-01 replays the signed G3 record instead of being
+re-executed. Evidence and hashes: docs/plan/evidence/local-2026-12-12/summary.md;
+scope/deletion ledger: docs/FINAL-2026-12-14.md. The removed
+CI/Huawei/real-CVE items are not claims of this re-run.

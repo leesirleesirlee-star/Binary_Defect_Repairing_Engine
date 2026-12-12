@@ -1,0 +1,49 @@
+{
+  "capacity_bytes": null,
+  "cases_checked": 1,
+  "certificate_sha256": "5918ab60bf6c9c89e6be175c2f735f9c357ffd66c02e493c99f22b734afe2c75",
+  "checks": [
+    {
+      "id": "primitive_is_bypass_call",
+      "note": "construction: apply_plan replaces the call with five NOPs for bypass_call",
+      "result": "sat",
+      "unsat": true
+    },
+    {
+      "id": "call_site_identified",
+      "note": "manifest defect_site=0x40128f",
+      "result": "sat",
+      "unsat": true
+    }
+  ],
+  "defect_class": "double-free",
+  "fixture_id": "double-free-01",
+  "guard_source": "call-site suppressed to five NOPs",
+  "guard_source_sha256": "ed80768e8fbfe0953808eec20413c316d6358c4900a29c46f73622ad93179fcf",
+  "kind": "formal_guard_safety",
+  "limitations": [
+    "The proof is over the guard's control-flow semantics, not over the full ELF.",
+    "Memory is modelled as a symbolic byte window of capacity_bytes; reads past it are outside the model.",
+    "Construction-level proofs for bypass_call / format_literalize rely on the audited engine semantics, not on SMT over the call's body.",
+    "The frozen contract and corpus remain the authority for valid/invalid behaviour (V0-V5)."
+  ],
+  "method": "construction",
+  "primitive": "bypass_call",
+  "properties": [
+    {
+      "detail": "construction: apply_plan replaces the call with five NOPs for bypass_call",
+      "id": "primitive_is_bypass_call",
+      "status": "proved"
+    },
+    {
+      "detail": "manifest defect_site=0x40128f",
+      "id": "call_site_identified",
+      "status": "proved"
+    }
+  ],
+  "reason": null,
+  "schema_version": 1,
+  "scope": "bounded guard-level safety implication (accept => class safety predicate); not a whole-binary equivalence or whole-program correctness proof",
+  "solver": "z3-5.5.0",
+  "status": "proved"
+}
