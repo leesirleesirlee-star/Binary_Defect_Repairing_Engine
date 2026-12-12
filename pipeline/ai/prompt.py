@@ -317,6 +317,10 @@ def build_prompt_from_sanitizer(
     )
     user = json.dumps(payload, indent=2, sort_keys=True)
     prompt_material = prompt["system"] + chr(10) + chr(10) + user
+    # The sanitizer finding is injected after build_prompt_v3_derived already ran
+    # its source check, and a raw Valgrind/ASan report can carry source
+    # file:line references, so the final prompt must be re-checked before use.
+    _assert_no_source(prompt_material)
     prompt_sha256 = hashlib.sha256(prompt_material.encode("utf-8")).hexdigest()
     return {
         "system": prompt["system"],
