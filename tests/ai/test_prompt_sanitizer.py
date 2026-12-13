@@ -11,9 +11,11 @@ from pipeline.ai.prompt import build_prompt_from_sanitizer
 FINDING = {
     "defect_class": "double-free",
     "cwe": "CWE-415",
-    "primitive": "bypass_call",
+    # #162: the finding carries the closed repair mechanism (guard | skip |
+    # replace), not a per-class primitive; error_kind stays as AI context.
+    "primitive": "skip",
+    "mechanism": "skip",
     "error_kind": "InvalidFree",
-    "repair_move": "bypass_call",
     "sanitizer": "valgrind",
     "confidence": 0.9,
     "evidence": [],
