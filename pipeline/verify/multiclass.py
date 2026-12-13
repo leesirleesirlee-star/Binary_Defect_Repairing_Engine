@@ -311,11 +311,11 @@ def _instruction_guard_inputs(
         injected_vaddr = int(injection["injected"]["p_vaddr"], 16)
         injected_end = injected_vaddr + int(injection["injected"]["p_memsz"])
         reserved_end = f"0x{injected_end:x}"
-        appended_offset = int(injection["appended_range"]["file_offset"], 16)
+        injected_offset = int(injection["injected"]["p_offset"], 16)
     else:
         reserved_end = fixture["reserved_range"]["end"]
         injected_vaddr = None
-        appended_offset = None
+        injected_offset = None
     cave_vaddr = hex_int(manifest["cave_vaddr"], "cave_vaddr")
     edits: list[dict[str, Any]] = []
     patch_edit: dict[str, Any] | None = None
@@ -325,10 +325,10 @@ def _instruction_guard_inputs(
         size = edit["length"]
         if (
             injected_vaddr is not None
-            and appended_offset is not None
+            and injected_offset is not None
             and edit["name"] == "stub_code"
         ):
-            vaddr = injected_vaddr + (offset - appended_offset)
+            vaddr = injected_vaddr + (offset - injected_offset)
         else:
             vaddr = _offset_to_vaddr(original, offset, size)
         mapped = {
@@ -688,18 +688,19 @@ def _validate_inputs(inputs: MulticlassInputs) -> None:
                 "candidate ELF bytes"
             )
         cave_vaddr = hex_int(inputs.manifest["cave_vaddr"], "cave_vaddr")
-        reserved_start = hex_int(
-            inputs.fixture_manifest["reserved_range"]["start"],
-            "reserved_range.start",
-        )
-        reserved_end = hex_int(
-            inputs.fixture_manifest["reserved_range"]["end"],
-            "reserved_range.end",
-        )
-        if not reserved_start <= cave_vaddr < reserved_end:
-            raise UnsupportedInput(
-                "instruction guard cave is outside the fixture reserved range"
+        if inputs.manifest.get("injection") is None:
+            reserved_start = hex_int(
+                inputs.fixture_manifest["reserved_range"]["start"],
+                "reserved_range.start",
             )
+            reserved_end = hex_int(
+                inputs.fixture_manifest["reserved_range"]["end"],
+                "reserved_range.end",
+            )
+            if not reserved_start <= cave_vaddr < reserved_end:
+                raise UnsupportedInput(
+                    "instruction guard cave is outside the fixture reserved range"
+                )
     declared = inputs.fixture_manifest["repair"].get("static_certificate")
     if declared is not None and declared not in KNOWN_PRIMITIVES:
         raise UnsupportedInput(
@@ -1120,9 +1121,8 @@ def _check_structure(
     reserved_range_zero = _original_reserved_zero(
         original, reserved_start, reserved_end, inputs.original_bytes
     )
-    checks["reserved_range_zero_filled"] = (
-        True if injection_result is not None else reserved_range_zero
-    )
+    if injection_result is None:
+        checks["reserved_range_zero_filled"] = reserved_range_zero
 
     cave = manifest.get("cave")
     cave_values: tuple[int, int, int] | None = None
@@ -1143,23 +1143,35 @@ def _check_structure(
             checks["cave_maps_to_file_offset"] = _maps_to(
                 candidate, cave_vaddr, cave_size, cave_offset
             )
-            checks["cave_original_bytes_zero"] = (
-                True
-                if injection_result is not None
-                else all(
+            if injection_result is None:
+                checks["cave_original_bytes_zero"] = all(
                     byte == 0
                     for byte in inputs.original_bytes[
                         cave_offset:cave_offset + cave_size
                     ]
                 )
-            )
-            checks["cave_reserved_end_matches_fixture"] = (
-                True
-                if injection_result is not None
-                else hex_int(cave["reserved_end"], "cave.reserved_end") == reserved_end
-            )
+                checks["cave_reserved_end_matches_fixture"] = (
+                    hex_int(cave["reserved_end"], "cave.reserved_end") == reserved_end
+                )
         except (KeyError, TypeError, ValueError):
             checks["cave_declaration_usable"] = False
+
+    if injection_result is not None:
+        decl = injection_result.decl
+        checks["injection_stub_range_matches_edit"] = (
+            cave_values is not None
+            and decl.stub_offset == cave_values[1]
+            and decl.stub_length == cave_values[2]
+        )
+        checks["injection_stub_maps_to_cave"] = (
+            cave_values is not None
+            and _maps_to(
+                candidate,
+                cave_values[0],
+                decl.stub_length,
+                decl.stub_offset,
+            )
+        )
 
     stub = manifest.get("stub")
     if primitive == "bypass_call":
@@ -1205,7 +1217,19 @@ def _check_structure(
 
     original_len = len(inputs.original_bytes)
     candidate_len = len(inputs.candidate_bytes)
+    injection_mode = injection_result is not None
     forward = bytearray(inputs.original_bytes)
+    if injection_mode:
+        decl = injection_result.decl
+        forward.extend(b"\x00" * (candidate_len - original_len))
+        phdr_start = (
+            original.e_phoff + decl.phdr_index * original.e_phentsize
+        )
+        phdr_size = original.e_phentsize
+        forward[phdr_start:phdr_start + phdr_size] = inputs.candidate_bytes[
+            phdr_start:phdr_start + phdr_size
+        ]
+    base = bytearray(forward)
     inverse = bytearray(inputs.candidate_bytes)
     preimages = postimages = mappings = sizes = in_ranges = True
     applied = True
@@ -1226,13 +1250,14 @@ def _check_structure(
             continue
         if (
             offset < 0
-            or offset + size > original_len
             or offset + size > candidate_len
+            or (not injection_mode and offset + size > original_len)
         ):
             preimages = postimages = mappings = False
             applied = False
             continue
-        if inputs.original_bytes[offset:offset + size] != before:
+        preimage_source = base if injection_mode else inputs.original_bytes
+        if preimage_source[offset:offset + size] != before:
             preimages = False
         if inputs.candidate_bytes[offset:offset + size] != after:
             postimages = False
@@ -1241,10 +1266,23 @@ def _check_structure(
         if not (
             _range_inside(vaddr, size, *site_range)
             or _range_inside(vaddr, size, reserved_start, reserved_end)
+            or (
+                cave_values is not None
+                and _range_inside(
+                    vaddr, size, cave_values[0], cave_values[0] + cave_values[2]
+                )
+            )
         ):
             in_ranges = False
         forward[offset:offset + size] = after
-        inverse[offset:offset + size] = inputs.original_bytes[offset:offset + size]
+        inverse[offset:offset + size] = (
+            before if injection_mode else inputs.original_bytes[offset:offset + size]
+        )
+    if injection_mode:
+        inverse[phdr_start:phdr_start + phdr_size] = inputs.original_bytes[
+            phdr_start:phdr_start + phdr_size
+        ]
+        del inverse[original_len:]
     checks["edit_sizes_consistent"] = sizes
     checks["edit_preimages_match_original"] = preimages
     checks["edit_postimages_match_candidate"] = postimages
@@ -1252,12 +1290,12 @@ def _check_structure(
     checks["edits_inside_site_or_reserved_range"] = in_ranges
     checks["applied_edits_reproduce_candidate"] = (
         applied
-        and original_len == candidate_len
+        and (original_len == candidate_len or injection_mode)
         and sha256_hex(bytes(forward)) == sha256_hex(inputs.candidate_bytes)
     )
     checks["inverse_edits_restore_original"] = (
         applied
-        and original_len == candidate_len
+        and (original_len == candidate_len or injection_mode)
         and sha256_hex(bytes(inverse)) == sha256_hex(inputs.original_bytes)
     )
 

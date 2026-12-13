@@ -15,6 +15,8 @@ from typing import Any
 from pipeline.verify.canonical import hex_int, sha256_hex
 from pipeline.verify.elf64 import ELF64, PT_LOAD
 
+PT_NOTE = 4
+
 
 class InjectionError(ValueError):
     """The declared injection is malformed or does not match the bytes."""
@@ -113,6 +115,7 @@ class InjectionDecl:
 class InjectionResult:
     checks: dict[str, bool]
     injected: SegmentView
+    decl: InjectionDecl
 
     @property
     def ok(self) -> bool:
@@ -166,6 +169,8 @@ def validate_injection(
 
     if not (0 <= decl.phdr_index < len(original.program_headers)):
         raise InjectionError("injection.phdr_index is outside the original PHDR table")
+    if decl.original is None:
+        raise InjectionError("injection.original is required")
     before = SegmentView.from_segment(original.program_headers[decl.phdr_index])
     after = SegmentView.from_segment(candidate.program_headers[decl.phdr_index])
     injected = decl.injected
@@ -198,8 +203,8 @@ def validate_injection(
             )
         ),
         "injection_original_fields": (
-            decl.original is None
-            or (
+            decl.original is not None
+            and (
                 before.p_flags == decl.original.p_flags
                 and before.p_offset == decl.original.p_offset
                 and before.p_vaddr == decl.original.p_vaddr
@@ -210,7 +215,7 @@ def validate_injection(
     }
     if decl.kind == "new_pt_load":
         checks["injection_new_load"] = (
-            before.p_type != PT_LOAD and after.p_type == PT_LOAD
+            before.p_type == PT_NOTE and after.p_type == PT_LOAD
         )
         checks["injection_load_count"] = (
             len(candidate.load_segments()) == len(original.load_segments()) + 1
@@ -219,8 +224,12 @@ def validate_injection(
         checks["injection_extension_only"] = (
             before.p_type == PT_LOAD
             and after.p_type == PT_LOAD
+            and before.p_flags == 5
+            and after.p_flags == 5
             and after.p_offset == before.p_offset
             and after.p_vaddr == before.p_vaddr
+            and after.p_filesz > before.p_filesz
+            and after.p_memsz > before.p_memsz
         )
         checks["injection_load_count"] = (
             len(candidate.load_segments()) == len(original.load_segments())
@@ -228,11 +237,31 @@ def validate_injection(
 
     start = decl.appended_offset
     end = start + decl.appended_length
-    checks["injection_appended_in_file"] = (
-        start >= len(original_bytes)
-        and end <= len(candidate_bytes)
-        and injected.p_offset == start
-        and injected.p_offset + injected.p_filesz <= len(candidate_bytes)
+    growth = len(candidate_bytes) - len(original_bytes)
+    checks["injection_appended_at_eof"] = start == len(original_bytes)
+    checks["injection_appended_length_matches"] = (
+        decl.appended_length == growth and growth > 0
+    )
+    checks["injection_appended_end_at_candidate_eof"] = end == len(candidate_bytes)
+    checks["injection_segment_covers_appended"] = (
+        injected.p_offset <= end
+        and injected.p_offset + injected.p_filesz == end
+    )
+    if decl.kind == "new_pt_load":
+        checks["injection_segment_offset"] = injected.p_offset >= start
+    else:
+        checks["injection_segment_offset"] = (
+            injected.p_offset == before.p_offset
+            and start == before.p_offset + before.p_filesz
+            and injected.p_filesz
+            == before.p_filesz + decl.appended_length
+            and injected.p_memsz
+            == before.p_memsz + decl.appended_length
+        )
+    checks["injection_stub_inside_segment"] = (
+        injected.p_offset <= decl.stub_offset
+        and decl.stub_offset + decl.stub_length
+        <= injected.p_offset + injected.p_filesz
     )
     appended = candidate_bytes[start:end]
     checks["injection_appended_hash"] = (
@@ -248,4 +277,4 @@ def validate_injection(
         rel_start = decl.stub_offset - start
         outside[rel_start:rel_start + decl.stub_length] = b"\x00" * decl.stub_length
     checks["injection_appended_zero_outside_stub"] = all(byte == 0 for byte in outside)
-    return InjectionResult(checks=checks, injected=injected)
+    return InjectionResult(checks=checks, injected=injected, decl=decl)
