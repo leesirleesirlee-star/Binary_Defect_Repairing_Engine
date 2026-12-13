@@ -29,28 +29,6 @@ def _client() -> TestClient:
     return client
 
 
-def test_console_page_is_served() -> None:
-    response = _client().get("/console")
-    assert response.status_code == 200
-    assert "text/html" in response.headers["content-type"]
-    for marker in ("三文件入口", "五阶段流水线", "裁决卡", "证据链", "专家 / 审计抽屉"):
-        assert marker in response.text
-
-
-def test_console_page_references_only_local_assets() -> None:
-    html = _client().get("/console").text
-    assert "http://" not in html
-    assert "https://" not in html
-    assert "https://cdn" not in html
-
-
-def test_console_page_does_not_hardcode_a_success_label() -> None:
-    html = _client().get("/console").text
-    # The verdict word is initialised to an em-dash placeholder, never a verdict.
-    assert '<div class="verdict-word" id="verdict-word" data-outcome="">—</div>' in html
-    assert "verdict-word" in html
-
-
 def test_console_meta_returns_the_frozen_six_word_vocabulary() -> None:
     meta = _client().get("/api/console/meta").json()
     assert tuple(meta["six_word_verdicts"]) == FROZEN_VERDICT_VOCABULARY
@@ -124,38 +102,6 @@ def test_stage_status_ignores_unmapped_steps() -> None:
         {"step_id": "export", "status": "completed"},
     ])
     assert all(status == "pending" for status in result.values())
-
-
-def test_console_module_parses_with_node() -> None:
-    """A dead inline module must not pass HTTP + substring checks again."""
-    import re
-    import shutil
-    import subprocess
-    import tempfile
-    from pathlib import Path
-
-    html = _client().get("/console").text
-    match = re.search(r'<script type="module">(.*?)</script>', html, re.S)
-    assert match, "console page has no inline module"
-    node = shutil.which("node")
-    assert node, "node is required to parse the console module"
-    handle = tempfile.NamedTemporaryFile("w", suffix=".mjs", delete=False, encoding="utf-8")
-    try:
-        handle.write(match.group(1))
-        handle.close()
-        proc = subprocess.run(
-            [node, "--check", handle.name], capture_output=True, text=True, timeout=30
-        )
-    finally:
-        Path(handle.name).unlink(missing_ok=True)
-    assert proc.returncode == 0, proc.stderr
-
-
-def test_console_never_writes_a_verdict_word_on_timeout() -> None:
-    """The verifier is the only writer; a poll timeout is 'no verdict', not a word."""
-    html = _client().get("/console").text
-    assert "textContent = 'unverified'" not in html
-    assert "尚无裁决（verdict=null" in html
 
 
 def test_backend_list_returns_github_linux_and_placeholders() -> None:

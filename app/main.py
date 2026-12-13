@@ -96,11 +96,6 @@ def healthz() -> dict[str, bool]:
     return {"ok": True}
 
 
-@app.get("/console", include_in_schema=False)
-def console() -> FileResponse:
-    return FileResponse(UI_ROOT / "console" / "index.html")
-
-
 @app.get("/welcome", include_in_schema=False)
 def welcome() -> FileResponse:
     return FileResponse(UI_ROOT / "welcome" / "index.html")
