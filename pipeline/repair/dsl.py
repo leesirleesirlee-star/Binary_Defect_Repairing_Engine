@@ -312,8 +312,34 @@ def compile_guard(
 
 import struct  # noqa: E402
 
+from capstone import (  # noqa: E402
+    CS_ARCH_X86,
+    CS_GRP_CALL,
+    CS_GRP_INT,
+    CS_GRP_IRET,
+    CS_GRP_JUMP,
+    CS_GRP_RET,
+    CS_MODE_64,
+    Cs,
+)
+from capstone.x86 import X86_OP_MEM, X86_REG_INVALID, X86_REG_RIP  # noqa: E402
+
 #: External name for the return jump back to the instruction after the site.
 _RETURN_TARGET = "return_target"
+
+#: Closed blacklist categories for relocation (not a whitelist of opcodes):
+#: control-flow groups and OS-transfer mnemonics.
+_CONTROL_FLOW_GROUPS = frozenset(
+    {CS_GRP_JUMP, CS_GRP_CALL, CS_GRP_RET, CS_GRP_INT, CS_GRP_IRET}
+)
+_OS_TRANSFER_MNEMONICS = frozenset({"syscall", "sysenter", "sysexit", "sysret"})
+
+
+def _capstone() -> Cs:
+    """Return a fresh detail-enabled x86-64 decoder (deterministic per call)."""
+    md = Cs(CS_ARCH_X86, CS_MODE_64)
+    md.detail = True
+    return md
 
 #: 5-byte site redirect; the displaced instruction is padded with NOPs.
 _SITE_PATCH_SIZE = 5
@@ -324,65 +350,37 @@ _BRANCH_FIRST_BYTES = frozenset(
 
 
 def _decode_non_call_instruction(instruction: bytes) -> tuple[str, int]:
-    """Decode one supported non-call form; return (form, length).
+    """Decode any x86-64 instruction with capstone; refuse only the closed set
+    of non-relocatable forms.
 
-    Supported forms (P2 #116, documented whitelist):
-      div/idiv  F6 /6, F7 /7
-      imul      0F AF /r, 69 /r id, 6B /r ib
-      mov       88 /r, 89 /r, 8A /r, 8B /r  (load/store)
-    An optional single REX prefix (0x40-0x4F) is accepted.  RIP-relative
-    addressing (mod=00 rm=101) is refused because the relocated copy would
-    read the original absolute address.  Anything else raises DslError; the
-    whitelist is the honesty boundary, not a decoder.
+    This is a blacklist, not a whitelist: any load/store/arithmetic/logic
+    instruction decodes and is accepted, so the relocation never grows one
+    opcode at a time.  The refused categories are closed:
+
+      * control-flow (jump/call/return) and OS transfer (int/syscall/iret);
+      * RIP-relative operands (the relocated copy would read the wrong address);
+      * absolute-address operands (moffs), which are base-independent only in
+        the non-PIE case and are refused conservatively.
     """
     if not instruction:
         raise _unsupported(REASON_TRUNCATED, "displaced instruction is empty")
-    pos = 0
-    if instruction[0] & 0xF0 == 0x40:  # optional REX prefix
-        pos = 1
-    if pos >= len(instruction):
-        raise _unsupported(REASON_TRUNCATED, "REX prefix alone is not an instruction")
-    op = instruction[pos]
-    if op in _BRANCH_FIRST_BYTES:
-        raise _unsupported(
-            REASON_BRANCH_RETURN, "branch/return opcodes cannot be relocated to a cave"
-        )
-    if op in (0xF6, 0xF7):
-        if pos + 1 >= len(instruction):
-            raise _unsupported(REASON_TRUNCATED, "div/idiv form is truncated")
-        modrm = instruction[pos + 1]
-        if (modrm >> 3) & 7 not in (6, 7):
-            raise _unsupported(
-                REASON_NON_WHITELISTED,
-                "F6/F7 with a reg field other than 6/7 is not div/idiv",
-            )
-        length = (pos + 1) + _modrm_form_length(instruction, pos + 1, modrm)
-        # reg field 7 is idiv (F6 /7 = idiv r/m8, F7 /7 = idiv r/m64);
-        # reg field 6 is the unsigned div.  The form label must match.
-        return ("idiv" if (modrm >> 3) & 7 == 7 else "div"), length
-    if op == 0x0F:
-        if pos + 2 >= len(instruction) or instruction[pos + 1] != 0xAF:
-            raise _unsupported(
-                REASON_NON_WHITELISTED,
-                "0F-prefixed opcode is not the supported imul form",
-            )
-        length = (pos + 2) + _modrm_form_length(instruction, pos + 2, instruction[pos + 2])
-        return "imul", length
-    if op in (0x69, 0x6B):
-        if pos + 1 >= len(instruction):
-            raise _unsupported(REASON_TRUNCATED, "imul immediate form is truncated")
-        length = (pos + 1) + _modrm_form_length(instruction, pos + 1, instruction[pos + 1])
-        return "imul", length + (4 if op == 0x69 else 1)
-    if op in (0x88, 0x89, 0x8A, 0x8B):
-        if pos + 1 >= len(instruction):
-            raise _unsupported(REASON_TRUNCATED, "mov form is truncated")
-        length = (pos + 1) + _modrm_form_length(instruction, pos + 1, instruction[pos + 1])
-        return ("mov-store" if op in (0x88, 0x89) else "mov-load"), length
-    raise _unsupported(
-        REASON_NON_WHITELISTED,
-        "displaced instruction is not a supported non-call form "
-        "(div/idiv/imul/mov only, P2 #116)",
-    )
+    insns = list(_capstone().disasm(bytes(instruction), 0))
+    if not insns:
+        raise _unsupported(REASON_TRUNCATED, "instruction does not decode")
+    insn = insns[0]
+    if insn.size != len(instruction):
+        raise _unsupported(REASON_TRUNCATED, "instruction has trailing bytes")
+    if insn.groups and (set(insn.groups) & _CONTROL_FLOW_GROUPS):
+        raise _unsupported(REASON_BRANCH_RETURN, "control-flow cannot be relocated")
+    if insn.mnemonic in _OS_TRANSFER_MNEMONICS:
+        raise _unsupported(REASON_BRANCH_RETURN, "OS-transfer instruction cannot be relocated")
+    for op in insn.operands:
+        if op.type == X86_OP_MEM:
+            if op.mem.base == X86_REG_RIP:
+                raise _unsupported(REASON_RIP_RELATIVE, "rip-relative cannot be relocated")
+            if op.mem.base == X86_REG_INVALID and op.mem.disp != 0:
+                raise _unsupported(REASON_RIP_RELATIVE, "absolute address cannot be relocated")
+    return insn.mnemonic, insn.size
 
 
 def _modrm_form_length(instruction: bytes, modrm_pos: int, modrm: int) -> int:
