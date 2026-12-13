@@ -350,10 +350,11 @@ def _instruction_guard_inputs(
     stub_size = stub_edit["size"]
     blob = inputs.candidate_bytes[stub_offset : stub_offset + stub_size]
     message = manifest["guard"]["message"].encode("utf-8")
-    # #223: a continue reject stores no message bytes; the whole stub edit is
-    # guard code. The frozen terminate shape keeps its message tail unchanged.
-    continue_mode = _manifest_reject_mode(manifest) == "continue"
-    if continue_mode:
+    # #223/#223b: a continue reject stores no message bytes; a continue_stdout
+    # reject writes the contract message to stdout and keeps the message tail.
+    # The frozen terminate shape keeps its message tail unchanged as well.
+    reject_mode = _manifest_reject_mode(manifest)
+    if reject_mode == "continue":
         data_size = 0
         code_size = stub_size
     else:
@@ -1659,36 +1660,48 @@ def _manifest_reject_mode(manifest: dict[str, Any]) -> str:
     reject field (future schema), the guard object, the first EditManifestV2
     warning prefix, or the instruction-guard reject-mode certificate.
     """
+    modes = ("terminate", "continue", "continue_stdout")
     guard = manifest.get("guard")
     if isinstance(guard, dict):
         for key in ("reject", "reject_mode"):
             value = guard.get(key)
-            if value in ("terminate", "continue"):
+            if value in modes:
                 return str(value)
     for key in ("reject", "reject_mode"):
         value = manifest.get(key)
-        if value in ("terminate", "continue"):
+        if value in modes:
             return str(value)
     warnings = manifest.get("warnings")
     if isinstance(warnings, list):
         for item in warnings:
-            if isinstance(item, str) and item.startswith("reject_mode=continue"):
+            if not isinstance(item, str):
+                continue
+            if item.startswith("reject_mode=continue_stdout"):
+                return "continue_stdout"
+            if item.startswith("reject_mode=continue"):
                 return "continue"
     certificate = manifest.get("certificate")
     if isinstance(certificate, dict):
         value = certificate.get("reject_mode")
-        if value in ("terminate", "continue"):
+        if value in modes:
             return str(value)
         if certificate.get("kind") == "reject-mode-certificate":
+            return str(certificate.get("reject_mode") or "continue")
+        passed_ids = {
+            str(check.get("id"))
+            for check in certificate.get("checks") or []
+            if isinstance(check, dict) and check.get("passed") is True
+        }
+        # Priority matters: the stdout certificate carries both generic and
+        # stdout-specific checks, so classify by the strongest marker first.
+        if passed_ids & {
+            "reject_mode_continue_stdout",
+            "reject_writes_stdout",
+            "reject_writes_message_to_stdout",
+        }:
+            return "continue_stdout"
+        if passed_ids & {"reject_mode_continue", "reject_branches_over_site"}:
             return "continue"
-        for check in certificate.get("checks") or []:
-            if not isinstance(check, dict):
-                continue
-            if check.get("id") in (
-                "reject_mode_continue",
-                "reject_branches_over_site",
-            ) and check.get("passed") is True:
-                return "continue"
     return "terminate"
 
 
@@ -1874,6 +1887,248 @@ def _continue_instruction_guard_certificate(
     return checks, evidence
 
 
+def _stdout_write_shape(
+    decoded: list[Any] | None, code_bytes: bytes
+) -> tuple[bool, bool, list[str]]:
+    """Re-derive a write(1, ...) syscall from the decoded stub.
+
+    Returns (write_stdout_seen, no_exit_or_ud2, notes). Register tracking starts
+    from immediate moves/xor before each syscall; only rax=1 (write) and rdi=1
+    (stdout) count. exit/exit_group and ud2 anywhere fail closed.
+    """
+    notes: list[str] = []
+    if b"\x0f\x0b" in code_bytes:
+        return False, False, ["ud2 byte sequence present"]
+    writes = False
+    exit_seen = False
+    registers: dict[str, int | None] = {}
+    for instruction in decoded or []:
+        mnemonic = instruction.mnemonic
+        operands = list(instruction.operands)
+        if mnemonic in ("mov", "lea") and len(operands) == 2:
+            destination = operands[0]
+            if destination.type == X86_OP_REG:
+                register = _reg64_name(instruction.reg_name(destination.reg))
+                if operands[1].type == X86_OP_IMM:
+                    registers[register] = int(operands[1].imm)
+                else:
+                    registers[register] = None
+            continue
+        if mnemonic == "xor" and len(operands) == 2:
+            if (
+                operands[0].type == X86_OP_REG
+                and operands[1].type == X86_OP_REG
+                and operands[0].reg == operands[1].reg
+            ):
+                registers[_reg64_name(instruction.reg_name(operands[0].reg))] = 0
+            continue
+        if mnemonic == "syscall":
+            rax_value = registers.get("rax")
+            rdi_value = registers.get("rdi")
+            if rax_value in (60, 231):
+                exit_seen = True
+                notes.append("exit syscall " + str(rax_value))
+            elif rax_value == 1 and rdi_value == 1:
+                writes = True
+                notes.append("write fd=1 syscall")
+            else:
+                notes.append(
+                    "syscall rax=" + str(rax_value) + " rdi=" + str(rdi_value)
+                )
+            registers = {}
+            continue
+        if mnemonic == "call" or mnemonic.startswith("j"):
+            registers = {}
+    return writes, not exit_seen, notes
+
+
+def _continue_stdout_site_guard_certificate(
+    inputs: MulticlassInputs, original: ELF64, candidate: ELF64
+) -> tuple[dict[str, bool | None], dict[str, Any]]:
+    """V4 for a continue_stdout dsl site guard (#223b).
+
+    The reject block writes the contract message to stdout (write fd=1) and
+    branches over the guarded call; there is no exit/ud2. Message bytes and
+    length are re-derived from the candidate and compared with the contract.
+    """
+    manifest = inputs.manifest
+    stub = manifest.get("stub")
+    patch_site = manifest.get("patch_site")
+    if not isinstance(stub, dict) or not isinstance(patch_site, dict):
+        raise ValueError("continue_stdout site guard needs stub and patch_site")
+    entry_vaddr = hex_int(stub["entry_vaddr"], "stub.entry_vaddr")
+    code_size = stub["code_size"]
+    data_size = stub["data_size"]
+    blob = hex_bytes(stub["blob"], "stub.blob")
+    site_vaddr = hex_int(patch_site["vaddr"], "patch_site.vaddr")
+    target_vaddr = hex_int(patch_site["target_vaddr"], "patch_site.target_vaddr")
+    declared_original = hex_bytes(patch_site["original_bytes"], "patch_site.original_bytes")
+    declared_patch = hex_bytes(patch_site["patch_bytes"], "patch_site.patch_bytes")
+    candidate_stub = _read_vaddr(candidate, entry_vaddr, code_size)
+    candidate_site = _read_vaddr(candidate, site_vaddr, 5)
+    original_site = _read_vaddr(original, site_vaddr, 5)
+    decoded = (
+        None if candidate_stub is None else _decode(candidate_stub, entry_vaddr)
+    )
+    decoded_complete = (
+        _decode_complete(decoded, entry_vaddr, code_size)
+        if candidate_stub is not None and isinstance(code_size, int) and code_size > 0
+        else False
+    )
+    targets = _decoded_rel32_targets(decoded)
+    skip_target = site_vaddr + 5
+    site_target = None
+    if candidate_site is not None and len(candidate_site) == 5 and candidate_site[0] == 0xE8:
+        site_target = site_vaddr + 5 + int.from_bytes(
+            candidate_site[1:5], "little", signed=True
+        )
+    write_stdout, no_exit, write_notes = _stdout_write_shape(
+        decoded, candidate_stub or b""
+    )
+    criteria = inputs.contract["stated_criteria"]
+    message_value = criteria.get("invalid_stdout", criteria.get("invalid_stderr"))
+    message = (
+        str(message_value).encode("utf-8") if isinstance(message_value, str) else b""
+    )
+    candidate_message = (
+        None
+        if not isinstance(code_size, int) or not isinstance(data_size, int)
+        else _read_vaddr(candidate, entry_vaddr + code_size, data_size)
+    )
+    checks: dict[str, bool | None] = {
+        "reject_mode_continue_stdout_declared": True,
+        "candidate_stub_matches_manifest_view": (
+            candidate_stub is not None
+            and isinstance(code_size, int)
+            and candidate_stub == blob[:code_size]
+        ),
+        "continue_stdout_stub_decodes_completely": decoded_complete,
+        "reject_branch_targets_site_plus_patch": targets.count(skip_target) == 1,
+        "valid_tail_jump_targets_declared_target": target_vaddr in targets,
+        "continue_stdout_writes_to_stdout": write_stdout,
+        "continue_stdout_has_no_exit_or_ud2": no_exit,
+        "continue_stdout_message_length_matches_contract": (
+            bool(message) and data_size == len(message)
+        ),
+        "continue_stdout_message_bytes_match_contract": (
+            candidate_message is not None and candidate_message == message
+        ),
+        "site_redirect_is_e8_to_stub_entry": (
+            candidate_site is not None
+            and len(candidate_site) == 5
+            and candidate_site[0] == 0xE8
+            and site_target == entry_vaddr
+        ),
+        "site_preimage_matches_original_bytes": (
+            original_site is not None
+            and original_site == declared_original
+            and candidate_site is not None
+            and candidate_site == declared_patch
+        ),
+    }
+    evidence = {
+        "primitive": "dsl_site_guard",
+        "reject_mode": "continue_stdout",
+        "site_vaddr": f"0x{site_vaddr:x}",
+        "stub_entry_vaddr": f"0x{entry_vaddr:x}",
+        "skip_target": f"0x{skip_target:x}",
+        "write_notes": write_notes,
+        "contract_message_len": len(message),
+        "data_size": data_size,
+        "decoded_jump_targets": [f"0x{target:x}" for target in targets],
+        "checks": dict(checks),
+    }
+    return checks, evidence
+
+
+def _continue_stdout_instruction_guard_certificate(
+    inputs: MulticlassInputs, original: ELF64, candidate: ELF64
+) -> tuple[dict[str, bool | None], dict[str, Any]]:
+    """V4 for a continue_stdout instruction guard (#223b).
+
+    Replays the displaced instruction, writes the contract message to stdout,
+    and returns to the skip target without exit/ud2. Message bytes are
+    re-derived from the candidate cave tail and compared with the manifest.
+    """
+    manifest = inputs.manifest
+    stub = manifest.get("stub")
+    if not isinstance(stub, dict):
+        raise ValueError("instruction guard manifest view has no stub declaration")
+    site_vaddr = hex_int(manifest["site_vaddr"], "site_vaddr")
+    cave_vaddr = hex_int(manifest["cave_vaddr"], "cave_vaddr")
+    blob = hex_bytes(stub["blob"], "stub.blob")
+    code_size = stub["code_size"]
+    data_size = stub["data_size"]
+    instruction_hex = manifest.get("instruction_hex")
+    try:
+        instruction_length = (
+            len(bytes.fromhex(instruction_hex))
+            if isinstance(instruction_hex, str)
+            else 5
+        )
+    except ValueError:
+        instruction_length = 5
+    patch_size = instruction_length if instruction_length > 5 else 5
+    skip_target = site_vaddr + patch_size
+    site_candidate = _read_vaddr(candidate, site_vaddr, 5)
+    site_original = _read_vaddr(original, site_vaddr, 5)
+    redirect_target = None
+    if site_candidate is not None and len(site_candidate) == 5 and site_candidate[0] == 0xE9:
+        redirect_target = site_vaddr + 5 + int.from_bytes(
+            site_candidate[1:5], "little", signed=True
+        )
+    code = blob[:code_size] if isinstance(code_size, int) else b""
+    decoded = _decode(code, cave_vaddr)
+    decoded_complete = _decode_complete(decoded, cave_vaddr, code_size)
+    targets = _decoded_rel32_targets(decoded)
+    replay_ok = (
+        site_original is not None
+        and len(site_original) == 5
+        and blob.startswith(site_original)
+    )
+    write_stdout, no_exit, write_notes = _stdout_write_shape(decoded, code)
+    message_value = manifest.get("guard", {}).get("message")
+    message = str(message_value).encode("utf-8") if isinstance(message_value, str) else b""
+    candidate_message = (
+        None
+        if not isinstance(code_size, int) or not isinstance(data_size, int)
+        else _read_vaddr(candidate, cave_vaddr + code_size, data_size)
+    )
+    checks: dict[str, bool | None] = {
+        "reject_mode_continue_stdout_declared": True,
+        "site_redirect_is_e9_jmp_to_cave": (
+            site_candidate is not None
+            and len(site_candidate) == 5
+            and site_candidate[0] == 0xE9
+            and redirect_target == cave_vaddr
+        ),
+        "displaced_instruction_replayed": replay_ok,
+        "continue_stdout_stub_decodes_completely": decoded_complete,
+        "reject_branch_targets_skip_target": targets.count(skip_target) == 2,
+        "continue_stdout_writes_to_stdout": write_stdout,
+        "continue_stdout_has_no_exit_or_ud2": no_exit,
+        "continue_stdout_message_length_matches_manifest": (
+            bool(message) and data_size == len(message)
+        ),
+        "continue_stdout_message_bytes_match_manifest": (
+            candidate_message is not None and candidate_message == message
+        ),
+    }
+    evidence = {
+        "primitive": "dsl_instruction_guard",
+        "reject_mode": "continue_stdout",
+        "site_vaddr": f"0x{site_vaddr:x}",
+        "cave_vaddr": f"0x{cave_vaddr:x}",
+        "skip_target": f"0x{skip_target:x}",
+        "write_notes": write_notes,
+        "manifest_message_len": len(message),
+        "data_size": data_size,
+        "decoded_jump_targets": [f"0x{target:x}" for target in targets],
+        "checks": dict(checks),
+    }
+    return checks, evidence
+
+
 def _instruction_guard_certificate(
     inputs: MulticlassInputs,
     original: ELF64,
@@ -1888,8 +2143,13 @@ def _instruction_guard_certificate(
     failure, never a not_run.
     """
     manifest = inputs.manifest
-    if _manifest_reject_mode(manifest) == "continue":
+    reject_mode = _manifest_reject_mode(manifest)
+    if reject_mode == "continue":
         return _continue_instruction_guard_certificate(inputs, original, candidate)
+    if reject_mode == "continue_stdout":
+        return _continue_stdout_instruction_guard_certificate(
+            inputs, original, candidate
+        )
     certificate = manifest.get("certificate")
     if not isinstance(certificate, dict):
         raise ValueError("instruction guard manifest has no certificate object")
@@ -2492,8 +2752,11 @@ def _dsl_certificate(
     from pipeline.verify import dsl_cert
 
     manifest = inputs.manifest
-    if _manifest_reject_mode(manifest) == "continue":
+    reject_mode = _manifest_reject_mode(manifest)
+    if reject_mode == "continue":
         return _continue_site_guard_certificate(inputs, original, candidate)
+    if reject_mode == "continue_stdout":
+        return _continue_stdout_site_guard_certificate(inputs, original, candidate)
     stub = manifest.get("stub")
     if not isinstance(stub, dict):
         raise ValueError("stub is null")
