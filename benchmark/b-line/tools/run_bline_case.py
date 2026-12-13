@@ -947,8 +947,10 @@ def classify_live_run(live_run: dict) -> dict:
             "unsupported_reason": "live plan refused (shape/capability): " + reason,
         }
     if status in ("plan_rejected", "apply_failed") or report_status in (
+        "rejected_mechanism_mismatch",
         "rejected_primitive_mismatch",
         "rejected_plan_invalid",
+        "rejected_plan_language",
         "rejected_site_mismatch",
         "apply_failed",
     ):
@@ -1014,7 +1016,11 @@ def run_live_repair_stage(case: dict, ctx: dict, sanitizer: dict, out_dir: Path)
         "--model",
         str(ctx.get("live_model") or "deepseek-flash"),
     ]
-    key_file = ctx.get("live_key_file") or default_key_file()
+    # Lead rule (task-27): the provider key is decoded in memory and injected as
+    # DEEPSEEK_API_KEY for the subprocess; never pass or write a key file when
+    # the environment already carries the key.
+    env_key = (os.environ.get("DEEPSEEK_API_KEY") or "").strip()
+    key_file = None if env_key else (ctx.get("live_key_file") or default_key_file())
     if key_file:
         command.extend(["--key-file", str(key_file)])
     if ctx.get("live_dry_run"):
@@ -1057,7 +1063,10 @@ def run_live_repair_stage(case: dict, ctx: dict, sanitizer: dict, out_dir: Path)
                 "site",
                 "site_kind",
                 "target_symbol",
-                "primitive",
+                "mechanism",
+                "expected_action",
+                "action",
+                "declared_primitives",
                 "prompt_builder",
                 "prompt_sha256",
                 "model",
@@ -1086,9 +1095,12 @@ def run_live_repair_stage(case: dict, ctx: dict, sanitizer: dict, out_dir: Path)
         "dry_run": "dry_run",
         "provider_error": "provider_error",
         "unsupported_site_kind": "unsupported",
+        "unsupported_mechanism": "unsupported",
         "unsupported_primitive": "unsupported",
         "rejected_plan_invalid": "plan_rejected",
+        "rejected_mechanism_mismatch": "plan_rejected",
         "rejected_primitive_mismatch": "plan_rejected",
+        "rejected_plan_language": "plan_rejected",
         "rejected_site_mismatch": "plan_rejected",
         "apply_failed": "apply_failed",
     }.get(str(status), "error")
@@ -1705,7 +1717,15 @@ def run_case(case: dict, ctx: dict) -> dict:
     row["sanitizer"]["finding"] = (
         {
             key: sanitizer["finding"].get(key)
-            for key in ("status", "error_kind", "defect_class", "cwe", "primitive", "reason")
+            for key in (
+                "status",
+                "error_kind",
+                "defect_class",
+                "cwe",
+                "mechanism",
+                "primitive",
+                "reason",
+            )
         }
         if isinstance(sanitizer.get("finding"), dict)
         else None

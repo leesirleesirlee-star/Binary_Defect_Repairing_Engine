@@ -1,0 +1,27 @@
+{
+  "candidate_sha256": null,
+  "case_id": "juliet-cwe134-char_environment_fprintf-01",
+  "explanation": "cost components: llm_tokens (null = no live call), guest_seconds (in-guest measured durations), rounds (candidate builds fed back to verification)",
+  "guest_seconds": 3.121,
+  "llm_model": "deepseek-flash",
+  "llm_prompt_sha256": "4012b772e6691e5e0e8707642471a42bdf0860ab102fdc1ac64a11ae80609b0d",
+  "llm_tokens": {
+    "completion": 12315,
+    "prompt": 39621,
+    "total": 51936
+  },
+  "llm_tokens_note": "measured by benchmark/b-line/tools/run_live_repair.py (the single wired live entry point) and copied from its cost.json; null means no per-case live provider call was made - never estimated",
+  "model": "none",
+  "planner": "live",
+  "prompt_sha256": null,
+  "provider": {
+    "key_available": true,
+    "key_source": "env:DEEPSEEK_API_KEY",
+    "live_plan_application": "not_wired",
+    "model_env": null,
+    "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+  },
+  "rounds": 1,
+  "sanitizer_mode": "native-rebuild",
+  "verification_calls": 0
+}

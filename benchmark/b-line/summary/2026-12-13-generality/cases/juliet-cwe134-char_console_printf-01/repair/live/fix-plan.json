@@ -1,0 +1,79 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "literalize_format",
+  "assumptions": [
+    "The call at 0x4013ca is printf@plt and rdi is its format argument, as stated by the finding and localisation.",
+    "The buffer at [rbp-0x8] is the user-controlled char-console buffer populated earlier in the function.",
+    "The engine can supply or reuse a constant format string at the call site and can arrange the original buffer as the variadic data argument without changing ordinary-text behavior.",
+    "The existing newline-stripping code before 0x4013ca remains in effect; the literalize_format rewrite is applied at the call site.",
+    "The engine implements the literalize_format action; this plan does not author a guard program."
+  ],
+  "contract_sha256": "f3272a24708779d9a111445378060e78a66d64b8483eaae95504b4b11d9f2e8b",
+  "cwe": "CWE-134",
+  "defect_class": "uncontrolled-format-string",
+  "diagnosis": {
+    "address": "0x4013ca",
+    "confidence": 0.95,
+    "cwe": "CWE-134",
+    "evidence": [
+      "The finding records the defect site as a 5-byte CALL at 0x4013ca and identifies it as call printf@plt.",
+      "The disassembly at 0x4013be-0x4013ca loads qword ptr [rbp-0x8] into rax, moves rax into rdi, zeroes eax, and calls 0x401120, which the localisation identifies as printf@plt.",
+      "The same [rbp-0x8] buffer is the char-console buffer populated earlier in the function, so rdi is a user-controlled format pointer at the printf call."
+    ],
+    "function": "CWE134_Uncontrolled_Format_String__char_console_printf_01_bad",
+    "instruction": "call printf@plt"
+  },
+  "fixture_id": "juliet-cwe134-char-console-printf-01",
+  "invalid_path": "A format-like input such as %s%n%p is rendered as data through the fixed format string rather than being interpreted by printf. In particular, %n is not executed and the original SIGSEGV path is avoided. The engine-owned literalize_format rewrite must preserve the case-specific line-ending behavior described in the stated criteria.",
+  "model": {
+    "name": "deepseek-flash",
+    "prompt_sha256": "7d5cd513882877ed25e464e56d7b95f1ff7d2756a60173a2155801b95cad441c",
+    "provider": "deepseek"
+  },
+  "plan_id": "plan-cwe134-literalize-0x4013ca",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "Literalize_format does not define a new reject path. If the engine cannot complete the rewrite, it should use the contract's standard file-descriptor-2 error message and exit status."
+  },
+  "roles_used": [
+    "destination",
+    "source"
+  ],
+  "root_cause": "At 0x4013ca the bad() function calls printf with rdi pointing at the user-controlled console buffer. Because printf treats rdi as a format string, format specifiers such as %n, %s and %p in the input are interpreted instead of printed literally, giving an uncontrolled format string (CWE-134). The repair is to literalize the format argument: use a fixed format string at the call site and pass the original buffer as data to that fixed format.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "valid-hello: stdin hello\\nhello\\n must exit 0; good() output is unchanged and bad() prints the ordinary text hello as data rather than interpreting it as a format.",
+      "how": "The literalize_format rewrite at 0x4013ca replaces the user-controlled format pointer with a fixed format and passes the existing console buffer as data, so ordinary text is preserved through the existing newline-stripping and finished path."
+    },
+    {
+      "criterion": "valid-empty: stdin \\n\\n must exit 0; bad() emits no extra text before the finished path.",
+      "how": "With the fixed format string, an empty console buffer contributes no bytes from the bad() call, so the valid-empty output shape is preserved."
+    },
+    {
+      "criterion": "invalid-format: stdin hello\\n%s%n%p\\n must exit 0 instead of SIGSEGV; the candidate stdout must contain the literal text %s%n%p with the case's observed line termination before Finished bad().",
+      "how": "Literalizing the format means %, s, %, n, %, p are data rather than printf directives; no %n write or %s/%p dereference occurs. The original buffer is passed as the data argument to the fixed format string."
+    },
+    {
+      "criterion": "The defect site is cited from finding.address, not invented.",
+      "how": "The diagnosis uses 0x4013ca, the address supplied in finding.address and localisation.primary_call_site."
+    },
+    {
+      "criterion": "The repair stays within the edit budget: one five-byte redirect where needed, no new segment, no new import or PLT/GOT entry, no text relocation, no W+X, no entry-point or valid-path output change.",
+      "how": "The plan is limited to the engine-owned literalize_format rewrite at the existing printf call site and does not request new segments, imports, PLT/GOT entries, text relocations, W+X pages, or entry-point changes."
+    }
+  ],
+  "uncertainties": [
+    "contract_sha256 and model.prompt_sha256 were not supplied in the input; the values above are placeholders and must be replaced by the harness if it validates exact hashes.",
+    "The exact constant format string chosen by the engine is not specified. A safe choice is %s with the original buffer supplied as the variadic argument, but the engine must preserve the case-specific line-ending behavior.",
+    "The expected invalid-format stdout shows a newline after the literal %s%n%p, while the provided disassembly strips a trailing newline before 0x4013ca. The source of that exact newline is not fully determined from the provided material.",
+    "No execution, testing, fixing, or verification of the binary is claimed by this plan."
+  ],
+  "valid_path": "At 0x4013ca, replace the user-controlled format pointer in the printf argument position with a constant format string, such as %s, and arrange for the original console buffer to be supplied as the corresponding variadic data argument. Ordinary text continues through the existing bad() path and then to the existing finished path. No user-controlled pointer remains as printf's format argument.",
+  "verification_proposal": [
+    "Run the three provided cases against the candidate and original under the deterministic verifier, checking exit codes and exact stdout/stderr.",
+    "Inspect the rewritten bytes at 0x4013ca to confirm printf no longer receives a user-controlled format pointer.",
+    "Confirm the edit budget: at most one five-byte redirect where used, no new segment, no new import or PLT/GOT entry, no text relocation, and no W+X page.",
+    "Confirm the invalid-format case does not reach printf with a user-controlled format pointer, so %n cannot be interpreted."
+  ]
+}

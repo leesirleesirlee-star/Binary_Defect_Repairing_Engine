@@ -1,0 +1,7 @@
+{
+  "key_available": true,
+  "key_source": "env:DEEPSEEK_API_KEY",
+  "live_plan_application": "not_wired",
+  "model_env": null,
+  "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+}

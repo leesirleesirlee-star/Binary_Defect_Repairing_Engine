@@ -1,0 +1,31 @@
+{
+  "command": [
+    "valgrind",
+    "--tool=memcheck",
+    "--error-exitcode=99",
+    "--leak-check=no",
+    "--log-file=/tmp/valgrind-tbq5ngxl.log",
+    "--"
+  ],
+  "exit_code": -11,
+  "finding": {
+    "confidence": 0.7,
+    "coverage_status": "supported",
+    "cwe": "CWE-121",
+    "defect_class": "stack-buffer-overflow",
+    "error_kind": "stack-buffer-overflow",
+    "evidence": [
+      "==95506== Invalid write of size 4"
+    ],
+    "mechanism": "guard",
+    "primitive": "guard",
+    "reason": null,
+    "report_sha256": "97ddde5d3712ccdc0ce15ffb7e199788b3425fd525e01b9bfadbe2c6c13eebe3",
+    "sanitizer": "valgrind",
+    "schema_version": 1,
+    "status": "routed"
+  },
+  "report_excerpt": "==95506== Memcheck, a memory error detector\n==95506== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.\n==95506== Using Valgrind-3.22.0 and LibVEX; rerun with -h for copyright info\n==95506== Command: /tmp/bp-bline-native/juliet-cwe134-char_console_fprintf-01/native.elf\n==95506== Parent PID: 95505\n==95506== \n==95506== Invalid write of size 4\n==95506==    at 0x49191A4: __printf_buffer (vfprintf-process-arg.c:348)\n==95506==    by 0x4919CE7: __vfprintf_internal (vfprintf-internal.c:1544)\n==95506==    by 0x490F9C3: fprintf (fprintf.c:32)\n==95506==    by 0x400B6F: CWE134_Uncontrolled_Format_String__char_console_fprintf_01_bad (CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:57)\n==95506==    by 0x400D5F: main (CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:137)\n==95506==  Address 0xa is not stack'd, malloc'd or (recently) free'd\n==95506== \n==95506== \n==95506== Process terminating with default action of signal 11 (SIGSEGV)\n==95506==  Access not within mapped region at address 0xA\n==95506==    at 0x49191A4: __printf_buffer (vfprintf-process-arg.c:348)\n==95506==    by 0x4919CE7: __vfprintf_internal (vfprintf-internal.c:1544)\n==95506==    by 0x490F9C3: fprintf (fprintf.c:32)\n==95506==    by 0x400B6F: CWE134_Uncontrolled_Format_String__char_console_fprintf_01_bad (CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:57)\n==95506==    by 0x400D5F: main (CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:137)\n==95506==  If you believe this happened as a result of a stack\n==95506==  overflow in your program's main thread (unlikely but\n==95506==  possible), you can try to increase the size of the\n==95506==  main thread stack using the --main-stacksize= flag.\n==95506==  The main thread stack size used in this run was 8388608.\n==95506== \n==95506== HEAP SUMMARY:\n==95506==     in use at exit: 8,192 bytes in 2 blocks\n==95506==   total heap usage: 2 allocs, 0 frees, 8,192 bytes allocated\n==95506== \n==95506== For a detailed leak an",
+  "schema_version": 1,
+  "tool": "valgrind"
+}

@@ -1,0 +1,182 @@
+{
+  "binding_checks": {
+    "contract.binary_sha256": true,
+    "corpus_manifest.cases_sha256": true,
+    "corpus_manifest.contract_sha256": true,
+    "corpus_manifest.fixture_manifest_sha256": true,
+    "corpus_manifest.vuln_elf_sha256": true,
+    "fixture_manifest.binary.sha256": true,
+    "fixture_manifest.binary.size": true
+  },
+  "candidate_sha256": null,
+  "case_id": "juliet-cwe134-char_console_fprintf-01",
+  "case_kinds": [
+    "invalid",
+    "valid"
+  ],
+  "cases_format": "cases-v1",
+  "corpus": "juliet",
+  "cost": {
+    "guest_seconds": 3.03,
+    "llm_tokens": {
+      "completion": 8549,
+      "prompt": 42500,
+      "total": 51049
+    },
+    "rounds": 1,
+    "verification_calls": 0
+  },
+  "criteria": null,
+  "criteria_source": null,
+  "cwe": "CWE-134",
+  "defect_class": "uncontrolled-format-string",
+  "dir": "benchmark/b-line/cases/juliet-cwe134-char_console_fprintf-01",
+  "edit_manifest_sha256": null,
+  "errors": [],
+  "evidence_dir": "benchmark/b-line/summary/2026-12-13-generality/cases/juliet-cwe134-char_console_fprintf-01",
+  "failed_cases": null,
+  "fixture_id": "juliet-cwe134-char_console_fprintf-01",
+  "guest": {
+    "kernel": "6.8.0-149-generic",
+    "limactl": "limactl",
+    "machine": "aarch64",
+    "python": "3.12.3",
+    "uname_s": "Linux",
+    "valgrind": "valgrind-3.22.0",
+    "vm": "binaryrepair"
+  },
+  "has_valid_case": true,
+  "hash_binding": "case-files+declared",
+  "input_sha256": {
+    "cases/cases.json": "6618c96273fa21bba64194e29f94a64a2c27fd983d542360fd1d4ce957e9001c",
+    "contract.json": "780ef66e3c4359194e9491c5f60b0d6f7bc13d775368991c8cc69767d3bc2691",
+    "fixture-manifest.json": "9bf1a3c1c4fe3fd52df7d2c80e43b79f6dcca24d3975b35684309506c7e06331",
+    "vuln.elf": "f7b23b71cb03ea9434014acd62ab20866e1acf1f1a3425293b1e202777c372a9"
+  },
+  "live_classification": {
+    "outcome": "rejected",
+    "rejected_reason": "compile",
+    "stage": "live_plan"
+  },
+  "observations": {
+    "candidate_duration_ms": 0,
+    "candidate_sha256": null,
+    "format": "ObservationV1",
+    "guest_wall_seconds": 1.496,
+    "original_duration_ms": 1237,
+    "original_sha256": "e0c4694cfe406cb72f8bf7d47f61074cb1bdc13f407a2b27a139aa766e1dfeea"
+  },
+  "original_calibration": {
+    "cases_checked": 3,
+    "cases_total": 3,
+    "matched": true,
+    "problems": [],
+    "source": "frozen CaseSetV1 expected_original"
+  },
+  "outcome": "rejected",
+  "parameterization": "stdin",
+  "planner": {
+    "auto": {
+      "candidate": null,
+      "reason": "live: no RX zero cave candidate for the replace redirect",
+      "status": "apply_failed"
+    },
+    "errors": [],
+    "live": {
+      "key_available": true,
+      "key_source": "env:DEEPSEEK_API_KEY",
+      "live_plan_application": "not_wired",
+      "model_env": null,
+      "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+    },
+    "live_run": {
+      "candidate": null,
+      "candidate_sha256": null,
+      "cost": {
+        "guest_seconds": null,
+        "model_id": "deepseek-flash",
+        "model_requested": "deepseek-flash",
+        "prompt_sha256": "7caaf7d51c1d6ff8d15591f3a948cb0ddbfb669e1e3f39ad5cbc8f9a7e8ee3dc",
+        "response_sha256": "efda7f43777d425f51fb970add4ecb199c69bd3630b4ef005f09e2f42ff8b3e0",
+        "rounds": 1,
+        "tokens": {
+          "completion": 8549,
+          "prompt": 42500,
+          "total": 51049
+        }
+      },
+      "dry_run": false,
+      "exit_code": 0,
+      "model_requested": "deepseek-flash",
+      "reason": "no RX zero cave candidate for the replace redirect",
+      "report": {
+        "action": "literalize_format",
+        "cwe": "CWE-134",
+        "declared_primitives": [
+          "format_literalize",
+          "format_literalize"
+        ],
+        "defect_class": "uncontrolled-format-string",
+        "error": "no RX zero cave candidate for the replace redirect",
+        "expected_action": "literalize_format",
+        "mechanism": "replace",
+        "model": "deepseek-flash",
+        "prompt_builder": "build_prompt_v3_derived",
+        "prompt_sha256": "7caaf7d51c1d6ff8d15591f3a948cb0ddbfb669e1e3f39ad5cbc8f9a7e8ee3dc",
+        "roles": {
+          "destination": "rdi",
+          "source": "rsi"
+        },
+        "site": "0x4013f4",
+        "site_kind": "call",
+        "status": "apply_failed",
+        "target_symbol": "fprintf@plt"
+      },
+      "status": "apply_failed",
+      "tool": "benchmark/b-line/tools/run_live_repair.py",
+      "tool_sha256": "54e06ccc1947d0d5d3293612278ed42760ede9609250120079547ec16d87f2b8",
+      "wall_seconds": 41.541
+    },
+    "planner": "live"
+  },
+  "planner_name": "live",
+  "rejected_reason": "compile",
+  "sanitizer": {
+    "finding": {
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "error_kind": "stack-buffer-overflow",
+      "mechanism": "guard",
+      "primitive": "guard",
+      "reason": null,
+      "status": "routed"
+    },
+    "guest_seconds": 1.793,
+    "mode": "native-rebuild",
+    "provenance": "sanitizer evidence from native-aarch64 rebuild of the same C source and trigger inside the guest (real native valgrind 3.22.0); the repair target remains the x86_64 ELF",
+    "reason": null,
+    "report_sha256": "3d841f3dfb6a2239e2262466ef6c9665ff49fbfac3d7e05106a30344427398b6",
+    "status": "routed"
+  },
+  "sanitizer_mode": "native-rebuild",
+  "site_evidence": {
+    "function": "CWE134_Uncontrolled_Format_String__char_console_fprintf_01_bad",
+    "kind": "call",
+    "path": "benchmark/b-line/cases/juliet-cwe134-char_console_fprintf-01/site/target/roles.json",
+    "sha256": "34dafad8ab721f85f24fcbb0362a89ade79d406ccb89a0c915f1e4d66de33462",
+    "site": "0x4013f4",
+    "target": "fprintf@plt"
+  },
+  "stage": "live_plan",
+  "trigger": {
+    "argv": [],
+    "env": {},
+    "stdin": "hello\n%s%n%p\n"
+  },
+  "trigger_source": "cases.json:invalid-format",
+  "unmeasured_reason": null,
+  "unsupported_reason": null,
+  "verdict": null,
+  "verdict_kind": null,
+  "verdict_sha256": null
+}

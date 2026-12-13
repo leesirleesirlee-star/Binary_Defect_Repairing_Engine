@@ -1,0 +1,88 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "literalize_format",
+  "assumptions": [
+    "The engine's literalize_format action can use a read-only constant \"%s\" at the site without a new segment, import, PLT/GOT entry, text relocation, W+X, entry-point change, or valid-path output change.",
+    "rsi is the existing va_list and is preserved; the first variadic argument in that va_list is the same buffer that was the unsafe format in the bad path.",
+    "The call target 0x4011c0 is vprintf@plt as stated by the finding and disassembly.",
+    "No separate repair-contract digest or prompt digest appears in the prompt; contract_sha256 uses the supplied ELF SHA-256, and prompt_sha256 is a validation placeholder.",
+    "The constant \"%s\" is the minimal safe literal because replacing with a copy of the buffer would leave format interpretation, while \"%s\" prints the buffer as data."
+  ],
+  "contract_sha256": "bc025df254c116cd62d25f07214f3d54f4b07a45d1117107d8f43a61b63bfcd8",
+  "cwe": "CWE-134",
+  "defect_class": "uncontrolled-format-string",
+  "diagnosis": {
+    "address": "0x4014fb",
+    "confidence": 0.95,
+    "cwe": "CWE-134",
+    "evidence": [
+      "finding.address is 0x4014fb and finding.instruction is call vprintf@plt.",
+      "At 0x4014f8 the disassembly loads rdi from [rbp-0xd8], the saved format/first-argument pointer, and at 0x4014f5 it loads rsi from [rbp-0xc8], the va_list pointer; 0x4014fb calls 0x4011c0 (vprintf@plt).",
+      "The bad-path wrapper has an analogous vprintf@plt call at 0x401374, while the disassembly function table places 0x4014fb inside goodG2BVaSink; this plan obeys the mandated finding.address 0x4014fb and records the discrepancy under uncertainties."
+    ],
+    "function": "CWE134_Uncontrolled_Format_String__char_environment_vprintf_01_bad",
+    "instruction": "call vprintf@plt"
+  },
+  "fixture_id": "juliet-cwe134-char-environment-vprintf-01",
+  "invalid_path": "No new reject branch is authored for literalize_format. Inputs containing format metacharacters are no longer interpreted as directives; they are printed as data by the fixed \"%s\" format. If the engine cannot materialize the literal, it uses the engine-owned error exit status 1 rather than authoring a guard.",
+  "model": {
+    "name": "deepseek-flash",
+    "prompt_sha256": "383557b2f1b75df3c6b14e257d249961ae9b0747c992d3322cb044a7b9e7da3f",
+    "provider": "deepseek"
+  },
+  "plan_id": "cwe134-literalize-4014fb",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "Not used by literalize_format: no guard reject path is authored. If the engine cannot apply the literalization, it uses its contract error message on fd 2 and exits 1."
+  },
+  "roles_used": [
+    "destination",
+    "source"
+  ],
+  "root_cause": "CWE-134: a user-controlled buffer reaches vprintf as the first argument instead of a fixed format string. At the cited site, rdi is loaded from the saved buffer pointer rather than a constant, so vprintf interprets bytes such as %n or %p. In the bad path the same buffer is also supplied as the first variadic argument, so replacing the format with the constant \"%s\" preserves the intended output by printing that buffer as data. Per instruction, the target site cited is finding.address 0x4014fb.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "Repair action must be literalize_format and no guard program may be authored.",
+      "how": "action is literalize_format and no guard object is included."
+    },
+    {
+      "criterion": "Replace the user-controlled format argument at finding.address with a constant format string.",
+      "how": "The plan directs the engine to use the read-only constant \"%s\" as the destination/format argument at 0x4014fb instead of the user buffer."
+    },
+    {
+      "criterion": "Cite the defect site from finding.address, not from an invented address.",
+      "how": "diagnosis.address is 0x4014fb, exactly as supplied in finding.address."
+    },
+    {
+      "criterion": "Preserve the valid benign behavior.",
+      "how": "With ADD=benignstring, \"%s\" prints the buffer as data, so the bad-section output and exit code remain as expected_candidate."
+    },
+    {
+      "criterion": "Neutralize format metacharacters in the invalid case.",
+      "how": "With ADD=%s%n%p, the fixed \"%s\" treats those bytes as data; no %n, %p, or other conversion is interpreted from the environment value."
+    },
+    {
+      "criterion": "Stay within the edit budget and avoid new segment/import/PLT/GOT/text relocation/W+X/entry-point changes.",
+      "how": "The plan uses the engine-owned literalization action at the existing call site and assumes the constant is materialized within the existing read-only/budgeted storage."
+    },
+    {
+      "criterion": "Do not claim execution, testing, fixing, or verification.",
+      "how": "The plan states only proposed static and behavioral checks; no execution or fixing claim is made."
+    }
+  ],
+  "uncertainties": [
+    "Disassembly function sizes place 0x4014fb inside goodG2BVaSink, not the function named CWE134_Uncontrolled_Format_String__char_environment_vprintf_01_bad; the bad path's analogous vprintf@plt call is at 0x401374. This plan obeys the mandated finding.address 0x4014fb and does not silently retarget.",
+    "The exact storage address for the constant \"%s\" is not provided; the engine must materialize it within budget. No address is invented here.",
+    "No execution, testing, fixing, or verification is claimed.",
+    "Dynamic symbol resolution at 0x4011c0 is taken from the finding and disassembly, not independently observed."
+  ],
+  "valid_path": "Literalize the format argument at 0x4014fb to the read-only constant \"%s\", leave rsi (the existing va_list) unchanged, and let the original call proceed. The first variadic argument, the same buffer, is printed literally, then execution continues at 0x401500 and returns via the original epilogue.",
+  "verification_proposal": [
+    "Static check: at 0x4014fb, rdi resolves to a read-only constant \"%s\" and rsi remains the original va_list.",
+    "Policy check: no new segment, import, PLT/GOT entry, text relocation, W+X mapping, or entry-point change is introduced.",
+    "Behavioral proposal: ADD=benignstring should still produce the expected candidate output and exit 0; ADD=%s%n%p should be printed literally without format interpretation and exit 0 as expected_candidate.",
+    "Reviewer check: resolve the finding/disassembly address discrepancy before applying if 0x401374 is the intended bad-path site; the same literalization logic would apply there.",
+    "No claim that these checks were executed."
+  ]
+}

@@ -1,0 +1,29 @@
+==96140== Memcheck, a memory error detector
+==96140== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.
+==96140== Using Valgrind-3.22.0 and LibVEX; rerun with -h for copyright info
+==96140== Command: /tmp/bp-bline-native/juliet-cwe134-char_environment_vprintf-01/native.elf
+==96140== Parent PID: 96139
+==96140== 
+==96140== Invalid write of size 4
+==96140==    at 0x49191A4: __printf_buffer (vfprintf-process-arg.c:348)
+==96140==    by 0x4919CE7: __vfprintf_internal (vfprintf-internal.c:1544)
+==96140==    by 0x492CE2F: vprintf (vprintf.c:30)
+==96140==    by 0x400AF7: badVaSink (CWE134_Uncontrolled_Format_String__char_environment_vprintf_01.c:41)
+==96140==    by 0x400B8B: CWE134_Uncontrolled_Format_String__char_environment_vprintf_01_bad (CWE134_Uncontrolled_Format_String__char_environment_vprintf_01.c:62)
+==96140==    by 0x400E23: main (CWE134_Uncontrolled_Format_String__char_environment_vprintf_01.c:148)
+==96140==  Address 0x63 is not stack'd, malloc'd or (recently) free'd
+==96140== 
+==96140== 
+==96140== Process terminating with default action of signal 11 (SIGSEGV)
+==96140==  Access not within mapped region at address 0x63
+==96140==    at 0x49191A4: __printf_buffer (vfprintf-process-arg.c:348)
+==96140==    by 0x4919CE7: __vfprintf_internal (vfprintf-internal.c:1544)
+==96140==    by 0x492CE2F: vprintf (vprintf.c:30)
+==96140==    by 0x400AF7: badVaSink (CWE134_Uncontrolled_Format_String__char_environment_vprintf_01.c:41)
+==96140==    by 0x400B8B: CWE134_Uncontrolled_Format_String__char_environment_vprintf_01_bad (CWE134_Uncontrolled_Format_String__char_environment_vprintf_01.c:62)
+==96140==    by 0x400E23: main (CWE134_Uncontrolled_Format_String__char_environment_vprintf_01.c:148)
+==96140==  If you believe this happened as a result of a stack
+==96140==  overflow in your program's main thread (unlikely but
+==96140==  possible), you can try to increase the size of the
+==96140==  main thread stack using the --main-stacksize= flag.
+==96140==  The main thread st

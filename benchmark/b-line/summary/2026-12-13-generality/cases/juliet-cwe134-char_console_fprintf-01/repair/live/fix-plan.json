@@ -1,0 +1,88 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "literalize_format",
+  "assumptions": [
+    "The call at 0x4013f4 is the fprintf site in the bad function, as stated by the finding.",
+    "At that site rdi is the destination stream and rsi is the source/format pointer, matching the finding roles.",
+    "A constant \"%s\" format with the original buffer as the first variadic argument is behavior-preserving for the listed cases.",
+    "The engine's literalize_format action owns the exact instruction rewrite and can fit it within the contract edit budget."
+  ],
+  "contract_sha256": "780ef66e3c4359194e9491c5f60b0d6f7bc13d775368991c8cc69767d3bc2691",
+  "cwe": "CWE-134",
+  "defect_class": "uncontrolled-format-string",
+  "diagnosis": {
+    "address": "0x4013f4",
+    "confidence": 0.98,
+    "cwe": "CWE-134",
+    "evidence": [
+      "finding.address is 0x4013f4",
+      "finding.instruction is call fprintf@plt",
+      "finding.function is CWE134_Uncontrolled_Format_String__char_console_fprintf_01_bad",
+      "finding.evidence states the defect site is a 5-byte CALL at 0x4013f4 decoded from the disassembly view"
+    ],
+    "function": "CWE134_Uncontrolled_Format_String__char_console_fprintf_01_bad",
+    "instruction": "call fprintf@plt"
+  },
+  "fixture_id": "juliet-cwe134-char-console-fprintf-01",
+  "invalid_path": "If the literalize_format rewrite cannot be represented within the contract edit budget, the plan is unsupported and must not be applied. The engine's contract reject path, if used, writes the contract error message to fd 2 and exits 1.",
+  "model": {
+    "name": "deepseek-flash",
+    "prompt_sha256": "7caaf7d51c1d6ff8d15591f3a948cb0ddbfb669e1e3f39ad5cbc8f9a7e8ee3dc",
+    "provider": "deepseek"
+  },
+  "plan_id": "fixplan-cwe134-char-console-fprintf-01",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "If the engine cannot apply the literalized format rewrite or the replacement would violate the contract edit budget, emit the contract error message to file descriptor 2 and exit with status 1."
+  },
+  "roles_used": [
+    "destination",
+    "source"
+  ],
+  "root_cause": "The bad function passes a console-read buffer as the format argument to fprintf. Because the buffer is controlled by stdin, format directives are interpreted by fprintf, causing CWE-134. The defect site is the call at 0x4013f4 where the source/format role is user data.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "Use action=literalize_format and do not author a guard program.",
+      "how": "The plan sets action to literalize_format and omits the guard object entirely."
+    },
+    {
+      "criterion": "Cite the defect site from finding.address 0x4013f4.",
+      "how": "diagnosis.address and valid_path both reference 0x4013f4, the address given in finding.address."
+    },
+    {
+      "criterion": "Replace the user-controlled format argument with a constant format string.",
+      "how": "valid_path specifies replacing the format operand at 0x4013f4 with a constant safe format, proposed as \"%s\", and passing the original buffer as printable data."
+    },
+    {
+      "criterion": "Address CWE-134 uncontrolled format string.",
+      "how": "root_cause identifies that user-controlled stdin data is interpreted as an fprintf format, and the literalization makes it data rather than a format."
+    },
+    {
+      "criterion": "Preserve expected valid-path output and avoid the invalid-format crash.",
+      "how": "A constant \"%s\" format with the original buffer as the variadic argument prints the buffer literally, so %s%n%p is not interpreted as format directives."
+    },
+    {
+      "criterion": "Stay within the edit budget: no new segment, import, PLT/GOT entry, text relocation, W+X, or entry-point/output change.",
+      "how": "The plan proposes only a site-level format literalization at 0x4013f4 and does not propose adding segments, imports, PLT/GOT entries, relocations, or W+X memory."
+    },
+    {
+      "criterion": "Do not claim the binary was executed, tested, fixed, verified, or made secure.",
+      "how": "The plan is explicitly a proposal; verification_proposal lists checks for the engine and reviewer, and no execution, test, fix, or security claim is made."
+    }
+  ],
+  "uncertainties": [
+    "contract_sha256 was not supplied in the prompt; the value here is a placeholder and must be replaced by the engine or reviewer.",
+    "prompt_sha256 was not supplied; model.prompt_sha256 is a placeholder.",
+    "The exact literal format string and instruction rewrite are engine-owned for literalize_format; \"%s\" is proposed, but the final safe literal must preserve the expected literal output.",
+    "The provided view does not establish whether other uncontrolled format sites exist; this plan addresses only the confirmed finding at 0x4013f4.",
+    "No source code was provided, so this plan does not reconstruct or modify source."
+  ],
+  "valid_path": "literalize_format should replace the user-controlled format operand at 0x4013f4 with a constant safe format string, proposed as \"%s\", and ensure the original user buffer is supplied as the printable variadic argument. This preserves literal output for inputs such as %s%n%p and then continues the normal return path.",
+  "verification_proposal": [
+    "Apply the literalize_format rewrite at 0x4013f4 in a sandbox and compare candidate stdout, stderr, and exit code for the valid-hello, valid-empty, and invalid-format cases against expected_candidate.",
+    "Confirm that the invalid-format input %s%n%p exits 0 and is printed literally rather than being interpreted by fprintf.",
+    "Disassemble the rewritten site and confirm the format operand is a constant string, the original buffer is passed as data, and no new segment, import, PLT/GOT entry, text relocation, W+X mapping, or entry-point change was introduced.",
+    "Re-run the valid cases to confirm good() and bad() output remain consistent with the expected valid-path output."
+  ]
+}
