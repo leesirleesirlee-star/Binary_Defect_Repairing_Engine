@@ -345,23 +345,37 @@ export function bindSettingsFlyout(trigger, options = {}) {
         el('h4', {}, '仓库'), repo, el('h4', {}, '最近提交'), commits, el('h4', {}, '未合并 PR'), pulls);
     } else if (id === 'evolve') {
       const lessons = el('p', {class: 'settings-value'}, '读取中…');
-      const curve = el('pre', {class: 'settings-pre'});
+      const chart = el('div', {class: 'settings-chart'});
+      const rows = el('pre', {class: 'settings-pre'});
+      function drawChart(history) {
+        const w = 320, h = 130, padL = 30, padB = 18, padT = 8, padR = 8;
+        const innerW = w - padL - padR, innerH = h - padT - padB;
+        const n = history.length;
+        const x = i => padL + (n <= 1 ? innerW / 2 : innerW * i / (n - 1));
+        const y = r => padT + innerH * (1 - Math.max(0, Math.min(1, r)));
+        const grid = [0, 0.25, 0.5, 0.75, 1].map(v =>
+          '<line x1="' + padL + '" y1="' + y(v) + '" x2="' + (w - padR) + '" y2="' + y(v) + '" stroke="var(--line)" stroke-dasharray="2 3"/>'
+          + '<text x="' + (padL - 4) + '" y="' + (y(v) + 3) + '" font-size="9" text-anchor="end" fill="var(--muted)">' + v + '</text>').join('');
+        const pts = history.map((row, i) => [x(i), y(typeof row.candidate_rate === 'number' ? row.candidate_rate : 0), !!row.accepted, row]);
+        const poly = pts.map(p => p[0] + ',' + p[1]).join(' ');
+        const dots = pts.map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.5" fill="' + (p[2] ? 'var(--ok, #2f9e63)' : 'var(--bad, #d94f4f)') + '"><title>rev ' + p[3].revision + ' · ' + (p[2] ? 'accepted' : 'rejected') + ' · ' + p[3].candidate_rate + '</title></circle>').join('');
+        chart.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="growth curve" style="width:100%;height:auto">' + grid + '<polyline points="' + poly + '" fill="none" stroke="var(--text)" stroke-width="1.6"/>' + dots + '</svg>';
+      }
       fetch('/api/evolve/status', {credentials: 'same-origin', cache: 'no-store'})
         .then(response => response.json())
         .then(ev => {
           if (ev && ev.available) {
             lessons.textContent = '已积累 ' + (ev.active_skills ?? 0) + ' 条修复经验 · 离线 held-out gate，未接入修复流水线';
-            const blocks = '▁▂▃▄▅▆▇█';
-            const line = (ev.history_rows || []).map(h => typeof h.candidate_rate === 'number'
-              ? blocks[Math.max(0, Math.min(7, Math.round(h.candidate_rate * 7)))] : '·').join('');
-            curve.textContent = '增长曲线 ' + (line || '—') + '\n'
-              + (ev.history_rows || []).map(h => 'rev ' + h.revision + ' · ' + (h.accepted ? 'accepted' : 'rejected')
-                + ' · ' + (h.baseline_rate ?? '—') + ' → ' + (h.candidate_rate ?? '—')).join('\n');
+            const history = ev.history_rows || [];
+            if (history.length) drawChart(history);
+            else chart.textContent = '暂无历史门控记录';
+            rows.textContent = history.map(h => 'rev ' + h.revision + ' · ' + (h.accepted ? 'accepted' : 'rejected')
+              + ' · ' + (h.baseline_rate ?? '—') + ' → ' + (h.candidate_rate ?? '—')).join('\n');
           } else {
             lessons.textContent = '自进化不可用';
           }
         }).catch(() => { lessons.textContent = '读取失败'; });
-      body.push(el('h3', {}, '自进化成果'), lessons, el('h4', {}, '增长曲线'), curve);
+      body.push(el('h3', {}, '自进化成果'), lessons, el('h4', {}, '增长曲线'), chart, el('h4', {}, '历史门控'), rows);
     } else if (id === 'shortcuts') {
       const sendKeys = getSetting('enterToSend') ? 'Enter' : 'Ctrl/⌘ + Enter';
       const newlineKeys = getSetting('enterToSend') ? 'Shift + Enter' : 'Enter';
