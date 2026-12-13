@@ -35,7 +35,13 @@ from elftools.elf.elffile import ELFFile
 from elftools.elf.relocation import RelocationSection
 from elftools.elf.sections import SymbolTableSection
 
-__all__ = ["LocaliseError", "localise_crash", "localise_store_site", "localise_format_string", "localise_index_source"]
+__all__ = [
+    "LocaliseError",
+    "localise_crash",
+    "localise_store_site",
+    "localise_format_string",
+    "localise_index_source",
+]
 
 _SCHEMA_VERSION = 1
 
