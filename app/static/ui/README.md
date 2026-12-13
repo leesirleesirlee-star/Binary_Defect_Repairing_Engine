@@ -9,8 +9,7 @@ The product has three surfaces, all served by the same local session:
 | Archive | `/ui/` | Library: task state, checks, verdict, artifacts, export, and the link back into the conversation |
 
 The launcher opens `/welcome?token=...`; the redirect sets the HttpOnly cookie and
-removes the token from the address. `/ui/`, `/console` and `/ui/chat/` then share
-that cookie.
+removes the token from the address. `/ui/` and `/ui/chat/` then share that cookie.
 
 ## Run it
 
