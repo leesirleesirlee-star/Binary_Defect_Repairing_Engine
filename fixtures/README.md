@@ -13,6 +13,8 @@ class and evidence status.
 | `format-string-01` | `uncontrolled-format-string` | CWE-134 | `_builder/` from `build/handle.s` |
 | `over-read-01` | `buffer-over-read` | CWE-125 | `_builder/` from `build/handle.s` |
 | `double-free-01` | `double-free` | CWE-415 | independent C cross-gcc build in the local Lima guest |
+| `juliet-cwe369-divide-01` | `divide-by-zero` | CWE-369 | independent cross-gcc build of NIST Juliet 1.3 C source (Lima guest); evidence `static_only` |
+| `juliet-cwe190-overflow-01` | `integer-overflow` | CWE-190 | independent cross-gcc build of NIST Juliet 1.3 C source (Lima guest); evidence `static_only` |
 
 ```text
 stack-overflow-01/            the signed v1 fixture: build/ + vuln.elf + contract + cases
@@ -23,6 +25,8 @@ stack-overflow-01/            the signed v1 fixture: build/ + vuln.elf + contrac
 <new>/contract.json           frozen contract (schema v2)
 <new>/cases/                  cases.json + poc.txt
 _builder/                     the deterministic toolchain-free fixture builder
+<public-corpus>/build/source.c   verbatim public-corpus C source (Juliet 1.3, CC0), BUILD-ONLY
+<public-corpus>/build/support/   public-corpus support headers/sources, BUILD-ONLY
 ```
 
 ## Rules

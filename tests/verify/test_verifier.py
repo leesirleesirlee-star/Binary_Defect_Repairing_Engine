@@ -22,7 +22,7 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from pipeline.verify.canonical import verdict_sha256
-from pipeline.verify.verdict import main, verify_candidate
+from pipeline.verify.verdict import main, validate_verdict, verify_candidate
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "fixtures" / "stack-overflow-01"
@@ -890,3 +890,21 @@ def test_cli_original_role_still_matches_g1_record(
     assert payload["binary_sha256"] == _sha(ORIGINAL)
     assert payload["cases_sha256"] == _sha(CASES_BYTES)
     assert json.loads(capsys.readouterr().out)["outcome"] == "observed_original"
+
+
+# ---------------------------------------------------------------------------
+# validate_verdict: malformed input returns an error envelope instead of raising
+# (#108)
+# ---------------------------------------------------------------------------
+def test_validate_verdict_returns_error_envelope_for_malformed_input() -> None:
+    envelope = validate_verdict({"verdict": "success", "criteria": []}, now=NOW)
+    _assert_schema_valid(envelope)
+    assert envelope["verdict"] == "error"
+    assert envelope["original_sha256"] is None
+    assert all(row["status"] == NOT_RUN for row in envelope["criteria"])
+    assert any("malformed verdict refused" in note for note in envelope["limitations"])
+
+
+def test_validate_verdict_passes_a_well_formed_verdict_through() -> None:
+    verdict = _verify()
+    assert validate_verdict(verdict, now=NOW) is verdict

@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -137,8 +138,12 @@ def test_handle_symbol_and_main_call_agree(fixture_id: str) -> None:
 def test_registry_covers_every_fixture_and_agrees() -> None:
     registry = json.loads((FIXTURES / "registry.json").read_text(encoding="utf-8"))
     entries = {entry["fixture_id"]: entry for entry in registry["fixtures"]}
-    assert set(entries) == {"stack-overflow-01", *MULTICLASS, "double-free-01"}
+    # The frozen multiclass fixtures must all be declared; additional
+    # analysis-only corpora (e.g. the Juliet fixtures) may be registered too.
+    assert {"stack-overflow-01", *MULTICLASS, "double-free-01"} <= set(entries)
     for fixture_id, entry in entries.items():
+        if not (FIXTURES / fixture_id).is_dir():
+            continue  # a registry entry may describe a corpus prepared elsewhere
         contract = _contract(fixture_id)
         if fixture_id == "stack-overflow-01":
             # The signed v1 contract predates class metadata; the registry is
@@ -152,8 +157,11 @@ def test_registry_covers_every_fixture_and_agrees() -> None:
         assert entry["contract_schema"] == contract["schema_version"]
         manifest = _manifest(fixture_id)
         assert entry["manifest_schema"] == manifest["schema_version"]
-        assert entry["evidence"] == "guest_verified"
-        assert sorted(entry["primitives"]) == sorted(manifest["repair"]["primitives"])
+        if fixture_id in (*MULTICLASS, "double-free-01"):
+            assert entry["evidence"] == "guest_verified"
+            assert sorted(entry["primitives"]) == sorted(
+                manifest["repair"]["primitives"]
+            )
 
 
 @pytest.mark.parametrize("fixture_id", MULTICLASS)
@@ -172,3 +180,29 @@ def test_sha256sums_lists_the_committed_artifacts(fixture_id: str) -> None:
     }
     for name, digest in sums.items():
         assert hashlib.sha256((fixture / name).read_bytes()).hexdigest() == digest
+
+
+def test_registry_records_g5_evidence_links_for_guest_verified_fixtures() -> None:
+    """#108: every guest_verified registry entry links a real G5 evidence record."""
+    registry_path = FIXTURES / "registry.json"
+    raw = registry_path.read_bytes()
+    assert raw.endswith(b"\n"), "fixtures/registry.json must end with a newline"
+    registry = json.loads(raw)
+    for entry in registry["fixtures"]:
+        if entry.get("evidence") != "guest_verified":
+            continue
+        note = entry.get("note", "")
+        references = re.findall(r"docs/plan/evidence/[A-Za-z0-9_./-]+", note)
+        assert references, (
+            f"{entry['fixture_id']} is guest_verified but links no evidence record"
+        )
+        for reference in references:
+            path = ROOT / reference.rstrip("/.,;")
+            assert path.exists(), (
+                f"{entry['fixture_id']} links a missing evidence record: {reference}"
+            )
+        assert any(
+            reference.rstrip("/.,;").split("/")[-1].startswith("G5")
+            or "/local-" in reference
+            for reference in references
+        ), f"{entry['fixture_id']} needs a G5 record or local guest-evidence link"

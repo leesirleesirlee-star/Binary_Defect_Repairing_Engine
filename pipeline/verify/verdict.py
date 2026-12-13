@@ -234,8 +234,60 @@ def _case_count(cases: Any) -> int:
     return len(items) if isinstance(items, list) else 0
 
 
-def validate_verdict(verdict: dict[str, Any]) -> None:
-    """Enforce the success rule and the frozen VerdictV1 schema before writing."""
+def _is_sha256_hex(value: Any) -> bool:
+    """Return true for a lowercase 64-character hex digest."""
+    return (
+        isinstance(value, str)
+        and len(value) == 64
+        and all(character in "0123456789abcdef" for character in value)
+    )
+
+
+def _error_envelope(
+    verdict: Any, reason: str, *, now: str | None = None
+) -> dict[str, Any]:
+    """Build a schema-valid error envelope for an unmaterialisable verdict (#108).
+
+    The envelope keeps only hashes that already satisfied the hex shape; it
+    never invents a digest for a malformed document.
+    """
+    source: dict[str, Any] = verdict if isinstance(verdict, dict) else {}
+    rows = [evidence_row(criterion_id, required, NOT_RUN) for criterion_id, required in CRITERIA]
+    return {
+        "schema_version": 1,
+        "verdict": "error",
+        "original_sha256": (
+            source.get("original_sha256")
+            if _is_sha256_hex(source.get("original_sha256"))
+            else None
+        ),
+        "candidate_sha256": (
+            source.get("candidate_sha256")
+            if _is_sha256_hex(source.get("candidate_sha256"))
+            else None
+        ),
+        "contract_sha256": (
+            source.get("contract_sha256")
+            if _is_sha256_hex(source.get("contract_sha256"))
+            else None
+        ),
+        "criteria": rows,
+        "coverage": {
+            "cases_total": 0,
+            "cases_run": 0,
+            "unmeasured": [criterion_id for criterion_id, _ in CRITERIA],
+        },
+        "limitations": [
+            SCOPE_LIMITATION,
+            f"error: malformed verdict refused before writing ({reason})",
+        ],
+        "produced_at": now or utc_now(),
+        "produced_by": PRODUCED_BY,
+    }
+
+
+def _assert_verdict_valid(verdict: dict[str, Any]) -> None:
+    """Enforce the success rule and the frozen VerdictV1 schema; raises if invalid."""
     if verdict.get("verdict") not in VERDICT_VOCABULARY:
         raise VerifierError(f"verdict {verdict.get('verdict')!r} is outside the vocabulary")
     if verdict.get("verdict") == VERIFIED:
@@ -248,6 +300,24 @@ def validate_verdict(verdict: dict[str, Any]) -> None:
     errors = sorted(Draft202012Validator(schema).iter_errors(verdict), key=str)
     if errors:
         raise VerifierError(f"VerdictV1 schema validation failed: {errors[0].message}")
+
+
+def validate_verdict(
+    verdict: dict[str, Any], *, now: str | None = None
+) -> dict[str, Any]:
+    """Validate one verdict before writing; return an error envelope on failure.
+
+    #108: a malformed verdict is a verifier-side failure. It must never crash
+    the caller and must never be written as a success label, so it is converted
+    into the schema-valid error envelope and returned.
+    """
+    try:
+        _assert_verdict_valid(verdict)
+        return verdict
+    except Exception as exc:  # noqa: BLE001 - validation must never raise here
+        envelope = _error_envelope(verdict, f"{type(exc).__name__}: {exc}", now=now)
+        _assert_verdict_valid(envelope)
+        return envelope
 
 
 def verify_candidate(
@@ -288,8 +358,8 @@ def verify_candidate(
             f"{type(exc).__name__}: {exc}",
             now,
         )
-    validate_verdict(verdict)
-    return verdict
+    # #108: validation never raises; a malformed verdict becomes an error envelope.
+    return validate_verdict(verdict, now=now)
 
 
 # ---------------------------------------------------------------------------

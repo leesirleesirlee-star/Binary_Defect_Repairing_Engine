@@ -20,13 +20,13 @@ def test_repo_corpus_is_analysed(tmp_path: Path) -> None:
     assert code == 0
     snapshot = json.loads(out.read_text(encoding="utf-8"))
     summary = snapshot["summary"]
-    assert summary["fixtures"] == 7
+    assert summary["fixtures"] == 9
     assert summary["formal_proved"] == 7
     assert summary["localisation_captured"] == 5
     assert summary["localisation_exact"] == 4
     assert summary["localisation_use_site_documented"] == 1
     assert summary["verdicts_scored"] == 0
-    assert summary["total"] == 7
+    assert summary["total"] == 9
     assert summary["repair_rate"] == 0.0
     assert summary["unsupported_rate"] == 0.0
     assert summary["unmeasured_rate"] == 1.0

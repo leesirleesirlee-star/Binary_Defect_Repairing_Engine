@@ -103,8 +103,9 @@ OPTIONAL_LIMITATION = (
 )
 STATIC_LIMITATION = (
     "V4 is a per-primitive static certificate decoded from the declared stub bytes "
-    "with capstone; an unrecognised layout is not_run, never a pass, and a static "
-    "pass is not a dynamic repair proof."
+    "with capstone; a required stub fact the certificate cannot evidence is fail, "
+    "never a pass and never an honest not_run, and a static pass is not a dynamic "
+    "repair proof."
 )
 
 _VERDICT_SCHEMA = Path(__file__).resolve().parents[2] / "schemas" / "VerdictV1.schema.json"
@@ -124,10 +125,9 @@ class MulticlassInputs:
     contract_sha256: str | None = None
     observations: dict[str, Any] | None = None
     reapply_bytes: bytes | None = None
-    reapply_sha256: str | None = None
-    #: Raw bytes of cases/cases.json when the caller has them; V0 then binds the
-    #: corpus to the fixture manifest's recorded cases sha256.  None keeps the
-    #: older call shape (the check is reported as unknown, never as a pass).
+    #: Raw bytes of cases/cases.json; V0 binds the corpus to the fixture
+    #: manifest's recorded cases sha256 (#108).  verified_against_stated_criteria
+    #: requires this binding, so None yields an unverified verdict.
     cases_bytes: bytes | None = None
 
 
@@ -175,8 +175,8 @@ def verify_candidate(
             f"{type(exc).__name__}: {exc}",
             now=now,
         )
-    validate_verdict(verdict)
-    return verdict
+    # #108: validation never raises; a malformed verdict becomes an error envelope.
+    return validate_verdict(verdict, now=now)
 
 
 def _resolve_inputs(
@@ -208,7 +208,6 @@ _OPTIONAL_FIELDS = (
     "contract_sha256",
     "observations",
     "reapply_bytes",
-    "reapply_sha256",
     "cases_bytes",
 )
 
@@ -236,9 +235,6 @@ def _inputs_from_fields(fields: dict[str, Any]) -> MulticlassInputs:
     reapply_bytes = fields.get("reapply_bytes")
     if reapply_bytes is not None and not isinstance(reapply_bytes, (bytes, bytearray)):
         raise TypeError("reapply_bytes must be bytes or None")
-    reapply_sha256 = fields.get("reapply_sha256")
-    if reapply_sha256 is not None and not isinstance(reapply_sha256, str):
-        raise TypeError("reapply_sha256 must be a hex string or None")
     cases_bytes = fields.get("cases_bytes")
     if cases_bytes is not None and not isinstance(cases_bytes, (bytes, bytearray)):
         raise TypeError("cases_bytes must be bytes or None")
@@ -252,7 +248,6 @@ def _inputs_from_fields(fields: dict[str, Any]) -> MulticlassInputs:
         contract_sha256=contract_sha256,
         observations=observations,
         reapply_bytes=None if reapply_bytes is None else bytes(reapply_bytes),
-        reapply_sha256=reapply_sha256,
         cases_bytes=None if cases_bytes is None else bytes(cases_bytes),
     )
 
@@ -313,6 +308,10 @@ def _run_checks(
         "original_sha256": sha256_hex(inputs.original_bytes),
         "candidate_sha256": candidate_sha,
         "contract_sha256": contract_sha,
+        "cases_sha256": (
+            None if inputs.cases_bytes is None else sha256_hex(inputs.cases_bytes)
+        ),
+        "fixture_revision": inputs.fixture_manifest.get("revision"),
         "criteria": rows,
         "coverage": compute_coverage(inputs.cases, observed, rows),
         "limitations": _limitations(rows, notes),
@@ -376,6 +375,14 @@ def _not_computed(
         "original_sha256": original_sha,
         "candidate_sha256": candidate_sha,
         "contract_sha256": contract_sha,
+        "cases_sha256": (
+            None if inputs.cases_bytes is None else sha256_hex(inputs.cases_bytes)
+        ),
+        "fixture_revision": (
+            inputs.fixture_manifest.get("revision")
+            if isinstance(inputs.fixture_manifest, dict)
+            else None
+        ),
         "criteria": rows,
         "coverage": {
             "cases_total": _case_count(inputs.cases),
@@ -396,8 +403,72 @@ def _case_count(cases: Any) -> int:
     return len(items) if isinstance(items, list) else 0
 
 
-def validate_verdict(verdict: dict[str, Any]) -> None:
-    """Enforce the success rule and the frozen VerdictV1 schema before returning."""
+def _is_sha256_hex(value: Any) -> bool:
+    """Return true for a lowercase 64-character hex digest."""
+    return (
+        isinstance(value, str)
+        and len(value) == 64
+        and all(character in "0123456789abcdef" for character in value)
+    )
+
+
+def _error_envelope(
+    verdict: Any, reason: str, *, now: str | None = None
+) -> dict[str, Any]:
+    """Build a schema-valid error envelope for an unmaterialisable verdict (#108).
+
+    The envelope keeps only hashes that already satisfied the hex shape; it
+    never invents a digest for a malformed document.
+    """
+    source: dict[str, Any] = verdict if isinstance(verdict, dict) else {}
+    revision = source.get("fixture_revision")
+    if isinstance(revision, bool) or not isinstance(revision, int) or revision < 1:
+        revision = None
+    rows = [
+        evidence_row(criterion_id, required, NOT_RUN)
+        for criterion_id, required in CRITERIA
+    ]
+    return {
+        "schema_version": 1,
+        "verdict": "error",
+        "original_sha256": (
+            source.get("original_sha256")
+            if _is_sha256_hex(source.get("original_sha256"))
+            else None
+        ),
+        "candidate_sha256": (
+            source.get("candidate_sha256")
+            if _is_sha256_hex(source.get("candidate_sha256"))
+            else None
+        ),
+        "contract_sha256": (
+            source.get("contract_sha256")
+            if _is_sha256_hex(source.get("contract_sha256"))
+            else None
+        ),
+        "cases_sha256": (
+            source.get("cases_sha256")
+            if _is_sha256_hex(source.get("cases_sha256"))
+            else None
+        ),
+        "fixture_revision": revision,
+        "criteria": rows,
+        "coverage": {
+            "cases_total": 0,
+            "cases_run": 0,
+            "unmeasured": [criterion_id for criterion_id, _ in CRITERIA],
+        },
+        "limitations": [
+            SCOPE_LIMITATION,
+            f"error: malformed verdict refused before writing ({reason})",
+        ],
+        "produced_at": now or utc_now(),
+        "produced_by": PRODUCED_BY,
+    }
+
+
+def _assert_verdict_valid(verdict: dict[str, Any]) -> None:
+    """Enforce the success rule and the frozen VerdictV1 schema; raises if invalid."""
     if verdict.get("verdict") not in VERDICT_VOCABULARY:
         raise VerifierError(
             f"verdict {verdict.get('verdict')!r} is outside the vocabulary"
@@ -430,6 +501,24 @@ def validate_verdict(verdict: dict[str, Any]) -> None:
     errors = sorted(Draft202012Validator(schema).iter_errors(verdict), key=str)
     if errors:
         raise VerifierError(f"VerdictV1 schema validation failed: {errors[0].message}")
+
+
+def validate_verdict(
+    verdict: dict[str, Any], *, now: str | None = None
+) -> dict[str, Any]:
+    """Validate one verdict before writing; return an error envelope on failure.
+
+    #108: a malformed verdict is a verifier-side failure. It must never crash
+    the caller and must never be written as a success label, so it is converted
+    into the schema-valid error envelope and returned.
+    """
+    try:
+        _assert_verdict_valid(verdict)
+        return verdict
+    except Exception as exc:  # noqa: BLE001 - validation must never raise here
+        envelope = _error_envelope(verdict, f"{type(exc).__name__}: {exc}", now=now)
+        _assert_verdict_valid(envelope)
+        return envelope
 
 
 # ---------------------------------------------------------------------------
@@ -628,16 +717,22 @@ def _check_identity(
             checks["changed_bytes_covered_by_edits"] = same_size and not uncovered
 
     if inputs.cases_bytes is not None:
-        # Bind the corpus too when the caller supplied the raw cases bytes; a
-        # caller that only passes the parsed document keeps the older shape and
-        # V0 does not pretend the corpus was checked.
+        # #108: bind the corpus bytes to the fixture manifest's recorded cases
+        # sha256. A mismatch is a V0 fail; a fixture manifest that records no
+        # cases hash cannot bind and is treated as missing evidence.
         checks["cases_matches_fixture_manifest"] = (
             isinstance(expected_cases_sha, str)
             and sha256_hex(inputs.cases_bytes) == expected_cases_sha
         )
+    else:
+        # #108: without the raw corpus bytes V0 cannot bind the frozen case set.
+        # The check is not_run and the success binding below stays false, so a
+        # caller that only passes the parsed document can never get verified.
+        checks["cases_matches_fixture_manifest"] = None
     status = _combine(checks)
+    cases_bound = checks["cases_matches_fixture_manifest"] is True
     bound = bool(
-        checks.get("cases_matches_fixture_manifest", True) is not False
+        cases_bound
         and checks["original_matches_contract"]
         and checks["original_matches_fixture_manifest"]
         and checks["contract_matches_fixture_manifest"]
@@ -665,6 +760,7 @@ def _check_identity(
             None if inputs.cases_bytes is None else sha256_hex(inputs.cases_bytes)
         ),
         "fixture_cases_sha256": expected_cases_sha,
+        "cases_bound": cases_bound,
         "changed_byte_count": changed_count,
         "uncovered_offsets": [f"0x{offset:x}" for offset in uncovered[:32]],
         "uncovered_offset_count": len(uncovered),
@@ -672,11 +768,12 @@ def _check_identity(
         "duplicate_observation_ids": duplicate_ids,
         "argv_mismatch_case_ids": argv_mismatch,
     }
-    return (
-        evidence_row("V0-identity", True, status, evidence),
-        _check_notes("V0-identity", checks),
-        bound,
-    )
+    notes = _check_notes("V0-identity", checks)
+    if inputs.cases_bytes is None:
+        notes.append("V0 cases binding not_run: raw cases bytes were not supplied")
+    elif checks["cases_matches_fixture_manifest"] is not True:
+        notes.append("V0 cases binding fail: cases bytes do not match the fixture manifest")
+    return evidence_row("V0-identity", True, status, evidence), notes, bound
 
 
 # ---------------------------------------------------------------------------
@@ -1107,8 +1204,13 @@ def _check_static_certificate(
     """V4: decode the declared stub and certify the frozen primitive invariants."""
     primitive = inputs.manifest["primitive"]
     if candidate is None:
-        return evidence_row("V4-static-certificate", True, NOT_RUN, None), [
-            "V4-static-certificate not_run: candidate is not a readable ELF64 image"
+        evidence = {
+            "primitive": primitive,
+            "candidate_readable": False,
+            "reason": "candidate is not a readable ELF64 image",
+        }
+        return evidence_row("V4-static-certificate", True, FAIL, evidence), [
+            "V4-static-certificate fail: candidate is not a readable ELF64 image"
         ]
     try:
         if primitive == "bypass_call":
@@ -1122,12 +1224,24 @@ def _check_static_certificate(
         else:  # pragma: no cover - _validate_inputs rejects unknown primitives
             raise ValueError(f"no certificate for primitive {primitive!r}")
     except (KeyError, TypeError, ValueError) as exc:
-        return evidence_row("V4-static-certificate", True, NOT_RUN, None), [
-            f"V4-static-certificate not_run: manifest fields needed by the "
-            f"certificate are not usable ({exc})"
+        evidence = {
+            "primitive": primitive,
+            "manifest_fields_usable": False,
+            "reason": str(exc),
+        }
+        return evidence_row("V4-static-certificate", True, FAIL, evidence), [
+            "V4-static-certificate fail: manifest fields needed by the certificate "
+            f"are not usable ({exc})"
         ]
+    # #108: every stub fact the certificate needs is required evidence. A fact
+    # the certificate cannot evidence is fail, never not_run.
+    unevidenced = sorted(name for name, value in checks.items() if value is None)
+    checks = {
+        name: (False if value is None else value) for name, value in checks.items()
+    }
     evidence["primitive"] = primitive
     evidence["checks"] = checks
+    evidence["unevidenced_checks"] = unevidenced
     status = _combine(checks)
     return evidence_row("V4-static-certificate", True, status, evidence), _check_notes(
         "V4-static-certificate", checks
@@ -1455,24 +1569,28 @@ def _call_targets(code: bytes | None, base: int) -> set[int] | None:
 def _check_reapply(
     inputs: MulticlassInputs, candidate_sha: str
 ) -> tuple[dict[str, Any], list[str]]:
-    """V5: compare a supplied reapply artifact with the candidate hash."""
-    if inputs.reapply_bytes is not None:
-        reapply_sha = sha256_hex(inputs.reapply_bytes)
-    elif inputs.reapply_sha256 is not None:
-        reapply_sha = inputs.reapply_sha256
-    else:
+    """V5: compare a reapply artifact hashed by the verifier itself.
+
+    #108: a caller-supplied hash string is never accepted. Only bytes hashed
+    here can pass V5, so a stale or forged caller hash cannot produce a pass.
+    """
+    if inputs.reapply_bytes is None:
         return evidence_row("V5-reapply", False, NOT_RUN, None), [
-            "V5-reapply not_run: no reapply candidate or replay was provided"
+            "V5-reapply not_run: no reapply candidate bytes were supplied "
+            "(caller-supplied hashes are not accepted)"
         ]
+    reapply_sha = sha256_hex(inputs.reapply_bytes)
     status = PASS if reapply_sha == candidate_sha else FAIL
     evidence = {
-        "reapply_sha256": reapply_sha,
+        "computed_reapply_sha256": reapply_sha,
         "actual_candidate_sha256": candidate_sha,
+        "reapply_hash_source": "verifier-computed-from-bytes",
     }
     notes = []
     if status == FAIL:
         notes.append(
-            f"V5-reapply fail: replay hash {reapply_sha} != candidate {candidate_sha}"
+            f"V5-reapply fail: verifier-computed reapply hash {reapply_sha} "
+            f"!= candidate {candidate_sha}"
         )
     return evidence_row("V5-reapply", False, status, evidence), notes
 

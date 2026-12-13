@@ -31,6 +31,11 @@
     "schema_version": {
       "const": 2
     },
+    "revision": {
+      "$comment": "Explicit, machine-readable fixture revision (#108). Monotonic per fixture; a verdict records the revision it judged. Optional only for backwards compatibility with manifests built before this field was introduced (absent means unknown/legacy, never 1).",
+      "type": "integer",
+      "minimum": 1
+    },
     "fixture_id": {
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]*$"

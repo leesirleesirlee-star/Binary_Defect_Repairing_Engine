@@ -28,8 +28,16 @@
       ]
     },
     "original_sha256": {
-      "type": "string",
-      "pattern": "^[0-9a-f]{64}$"
+      "description": "SHA-256 of the frozen original bytes. Null only on an error envelope produced when the verifier refused a malformed verdict before a trustworthy original hash existed.",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "candidate_sha256": {
       "anyOf": [
@@ -47,6 +55,30 @@
         {
           "type": "string",
           "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "cases_sha256": {
+      "description": "SHA-256 of the raw cases/cases.json bytes the verifier bound to the fixture manifest's recorded cases hash (#108). Null when the caller supplied only the parsed cases document; verified_against_stated_criteria requires the binding to pass.",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "fixture_revision": {
+      "description": "Explicit fixture revision recorded by FixtureManifestV2.revision; null when the judged fixture manifest predates the revision field (#108).",
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
         },
         {
           "type": "null"

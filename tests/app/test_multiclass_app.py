@@ -134,15 +134,13 @@ def test_registry_module_is_validated_data() -> None:
     schema = _read(REPO / "schemas" / "FixtureRegistryV1.schema.json")
     jsonschema.validate(registry, schema)
     ids = [entry["fixture_id"] for entry in classes.entries()]
-    assert ids == [
-        "stack-overflow-01",
-        "heap-overflow-01",
-        "null-deref-01",
-        "use-after-free-01",
-        "format-string-01",
-        "double-free-01",
-        "over-read-01",
-    ]
+    # The registry grows with new corpus fixtures (B-line Juliet rows); the
+    # console surface must mirror the registry exactly, never a hardcoded
+    # count, and must cover the newest analysis-only fixture ids.
+    registry_ids = [entry["fixture_id"] for entry in registry["fixtures"]]
+    assert ids == registry_ids
+    assert len(ids) >= 7
+    assert {"juliet-cwe369-divide-01", "juliet-cwe190-overflow-01"} <= set(ids)
     assert classes.defect_class("stack-overflow-01") == "stack-buffer-overflow"
     assert classes.defect_class(V2_FIXTURE_ID) == "null-pointer-dereference"
     assert classes.supported_classes()["null-pointer-dereference"] == "null_guard"
@@ -179,7 +177,23 @@ def test_fixtures_endpoint_lists_classes_and_evidence(client: TestClient) -> Non
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["default_fixture_id"] == "stack-overflow-01"
-    assert len(body["fixtures"]) == 7
+    assert len(body["fixtures"]) >= 7
+    divide = next(
+        item for item in body["fixtures"]
+        if item["fixture_id"] == "juliet-cwe369-divide-01"
+    )
+    assert divide["defect_class"] == "divide-by-zero"
+    assert divide["cwe"] == "CWE-369"
+    assert divide["evidence"] == "static_only"
+    assert divide["supported"] is False
+    overflow = next(
+        item for item in body["fixtures"]
+        if item["fixture_id"] == "juliet-cwe190-overflow-01"
+    )
+    assert overflow["defect_class"] == "integer-overflow"
+    assert overflow["cwe"] == "CWE-190"
+    assert overflow["evidence"] == "static_only"
+    assert overflow["supported"] is False
     over_read = next(item for item in body["fixtures"] if item["fixture_id"] == "over-read-01")
     assert over_read["defect_class"] == "buffer-over-read"
     assert over_read["cwe"] == "CWE-125"

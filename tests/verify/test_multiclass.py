@@ -25,7 +25,11 @@ from jsonschema import Draft202012Validator
 
 from pipeline.verify.canonical import argv_sha256, sha256_hex, verdict_sha256
 from pipeline.verify.elf64 import E_ENTRY_OFFSET, ELF64
-from pipeline.verify.multiclass import MulticlassInputs, verify_candidate
+from pipeline.verify.multiclass import (
+    MulticlassInputs,
+    validate_verdict,
+    verify_candidate,
+)
 from pipeline.verify.verdict import main
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -290,6 +294,9 @@ def _assemble(
     return {
         "contract": docs["contract"],
         "cases": docs["cases"],
+        # #108: V0 binds the raw corpus bytes to the fixture manifest's cases
+        # sha256; without them a verified verdict is impossible.
+        "cases_bytes": (FIXTURES / fixture_id / "cases" / "cases.json").read_bytes(),
         "fixture_manifest": fixture,
         "original_bytes": original,
         "candidate_bytes": candidate_bytes,
@@ -510,6 +517,75 @@ def test_tampered_cases_bytes_fail_v0() -> None:
     assert verdict["verdict"] == "rejected"
 
 
+def test_verified_requires_the_corpus_binding() -> None:
+    """#108: parsed cases alone cannot produce verified; the raw bytes must bind."""
+    fixture_id = "heap-overflow-01"
+    kwargs = _with_observations(fixture_id, _assemble(fixture_id))
+    bound = _verify(kwargs)
+    assert bound["verdict"] == VERIFIED
+    del kwargs["cases_bytes"]
+    unbound = _verify(kwargs)
+    assert _status(unbound, "V0-identity") == NOT_RUN
+    assert unbound["verdict"] == "unverified"
+    assert _notes_contain(unbound, "cases bytes were not supplied")
+
+
+def test_tampered_cases_turn_a_verified_candidate_into_rejected() -> None:
+    """#108 tamper demo: same candidate, corpus bytes changed after verification."""
+    fixture_id = "format-string-01"
+    kwargs = _with_observations(fixture_id, _assemble(fixture_id))
+    verdict = _verify(kwargs)
+    assert verdict["verdict"] == VERIFIED
+    tampered = dict(kwargs, cases_bytes=b'{"tampered": true}')
+    rejected = _verify(tampered)
+    assert _status(rejected, "V0-identity") == FAIL
+    assert rejected["verdict"] == "rejected"
+    assert _notes_contain(rejected, "cases bytes do not match the fixture manifest")
+
+
+def test_verdict_records_the_bound_cases_sha256() -> None:
+    kwargs = _assemble("null-deref-01")
+    verdict = _verify(kwargs)
+    _assert_schema_valid(verdict)
+    assert verdict["cases_sha256"] == sha256_hex(kwargs["cases_bytes"])
+    evidence = next(row for row in verdict["criteria"] if row["id"] == "V0-identity")
+    assert evidence["evidence_sha256"] is not None
+
+
+def test_verdict_records_the_fixture_revision() -> None:
+    kwargs = _assemble("heap-overflow-01")
+    verdict = _verify(kwargs)
+    _assert_schema_valid(verdict)
+    assert verdict["fixture_revision"] is None  # frozen fixture predates the field
+    fixture_manifest = json.loads(json.dumps(kwargs["fixture_manifest"]))
+    fixture_manifest["revision"] = 3
+    revised = _verify(dict(kwargs, fixture_manifest=fixture_manifest))
+    _assert_schema_valid(revised)
+    assert revised["fixture_revision"] == 3
+
+
+def test_validate_verdict_returns_an_error_envelope_instead_of_raising() -> None:
+    malformed = {
+        "schema_version": 1,
+        "verdict": "verified_against_stated_criteria",
+        "original_sha256": "not-a-hash",
+        "criteria": [],
+    }
+    envelope = validate_verdict(malformed, now=NOW)
+    _assert_schema_valid(envelope)
+    assert envelope["verdict"] == "error"
+    assert envelope["original_sha256"] is None
+    assert all(row["status"] == NOT_RUN for row in envelope["criteria"])
+    assert _notes_contain(envelope, "malformed verdict refused")
+
+
+def test_validate_verdict_passes_a_well_formed_verdict_through() -> None:
+    kwargs = _with_observations("format-string-01", _assemble("format-string-01"))
+    verdict = _verify(kwargs)
+    validated = validate_verdict(verdict, now=NOW)
+    assert validated is verdict
+
+
 # ---------------------------------------------------------------------------
 # V5 - optional reapply comparison
 # ---------------------------------------------------------------------------
@@ -525,11 +601,27 @@ def test_matching_reapply_is_v5_pass_but_not_required() -> None:
 def test_failed_reapply_is_reported_next_to_a_verified_verdict() -> None:
     kwargs = _assemble("heap-overflow-01")
     kwargs = _with_observations("heap-overflow-01", kwargs)
-    kwargs["reapply_sha256"] = "0" * 64
+    kwargs["reapply_bytes"] = b"a different re-applied candidate"
     verdict = _verify(kwargs)
     assert _status(verdict, "V5-reapply") == FAIL
     assert verdict["verdict"] == VERIFIED
     assert _notes_contain(verdict, "optional check(s) failed: V5-reapply")
+    assert _notes_contain(verdict, "verifier-computed reapply hash")
+
+
+def test_caller_supplied_reapply_hash_is_not_accepted() -> None:
+    """#108: a pure caller-supplied V5 hash can never be a pass."""
+    kwargs = _assemble("heap-overflow-01")
+    with pytest.raises(TypeError):
+        _verify(dict(kwargs, reapply_sha256="0" * 64))
+
+
+def test_reapply_passes_only_when_the_verifier_hashes_matching_bytes() -> None:
+    kwargs = _assemble("heap-overflow-01")
+    kwargs["reapply_bytes"] = kwargs["candidate_bytes"]
+    verdict = _verify(kwargs)
+    assert _status(verdict, "V5-reapply") == PASS
+    assert _required(verdict, "V5-reapply") is False
 
 
 # ---------------------------------------------------------------------------
@@ -659,9 +751,10 @@ def test_wrong_original_preimage_is_rejected() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Static certificate: unknown layouts are not_run, contradictions are fail
+# Static certificate: required stub evidence missing is fail (#108);
+# contradictory evidence also fails.
 # ---------------------------------------------------------------------------
-def test_length_guard_without_capacity_compare_is_v4_not_run() -> None:
+def test_length_guard_without_capacity_compare_is_v4_fail() -> None:
     message = _documents("heap-overflow-01")["contract"]["stated_criteria"][
         "invalid_stderr"
     ].encode("utf-8")
@@ -671,12 +764,12 @@ def test_length_guard_without_capacity_compare_is_v4_not_run() -> None:
     )
     kwargs = _with_observations("heap-overflow-01", kwargs)
     verdict = _verify(kwargs)
-    assert _status(verdict, "V4-static-certificate") == NOT_RUN
-    assert verdict["verdict"] == "unverified"
+    assert _status(verdict, "V4-static-certificate") == FAIL
+    assert verdict["verdict"] == "rejected"
     assert _notes_contain(verdict, "capacity_comparison_present")
 
 
-def test_null_guard_without_test_rdi_is_v4_not_run() -> None:
+def test_null_guard_without_test_rdi_is_v4_fail() -> None:
     message = _documents("null-deref-01")["contract"]["stated_criteria"][
         "invalid_stderr"
     ].encode("utf-8")
@@ -684,9 +777,17 @@ def test_null_guard_without_test_rdi_is_v4_not_run() -> None:
     kwargs = _assemble("null-deref-01", code_hex=code.hex(), data_hex=message.hex())
     kwargs = _with_observations("null-deref-01", kwargs)
     verdict = _verify(kwargs)
-    assert _status(verdict, "V4-static-certificate") == NOT_RUN
-    assert verdict["verdict"] == "unverified"
+    assert _status(verdict, "V4-static-certificate") == FAIL
+    assert verdict["verdict"] == "rejected"
     assert _notes_contain(verdict, "test_rdi_rdi_present")
+
+
+def test_v4_fails_without_a_readable_candidate() -> None:
+    kwargs = _assemble("heap-overflow-01")
+    kwargs["candidate_bytes"] = b"not an ELF"
+    verdict = _verify(kwargs)
+    assert _status(verdict, "V4-static-certificate") == FAIL
+    assert verdict["verdict"] == "rejected"
 
 
 def test_length_guard_message_mismatch_is_rejected() -> None:

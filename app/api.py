@@ -26,7 +26,17 @@ from urllib.parse import quote, unquote
 from fastapi import APIRouter, Body, Depends, Header, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
-from app import assistant, assistant_client, assistant_key, classes, g4, journal, live_audit, tasks
+from app import (
+    assistant,
+    assistant_client,
+    assistant_key,
+    classes,
+    g4,
+    guard_card,
+    journal,
+    live_audit,
+    tasks,
+)
 from app.journal import JournalError, read_records, wait_for_records
 from app.preview_events import ensure_preview_journal
 
@@ -817,6 +827,45 @@ def get_analysis(task_id: str) -> dict[str, Any]:
     view = _read_task_file(task_id, "disassembly.json")
     finding = _read_task_file(task_id, "finding.json")
     return {"available": bool(view and finding), "view": view, "finding": finding}
+
+
+def _task_plan(task: dict[str, Any], task_id: str) -> dict[str, Any] | None:
+    """Resolve the task's plan document (selected plan file, then audit.json)."""
+    selected = task.get("selected_plan")
+    selected = selected if isinstance(selected, dict) else {}
+    plan = _safe_task_json(selected.get("path") or task.get("plan"))
+    if plan is not None:
+        return plan
+    audit = _read_task_file(task_id, "audit.json")
+    candidate = audit.get("selected_plan") if isinstance(audit, dict) else None
+    return candidate if isinstance(candidate, dict) else None
+
+
+@router.get("/tasks/{task_id}/plan-card", dependencies=[Depends(require_session)])
+def get_plan_card(task_id: str) -> dict[str, Any]:
+    """Read-only guard-card surface for the console (#97, additive).
+
+    A schema-3 (FixPlanV3) task renders the model-authored guard card:
+    action, guard source, roles_used, the compiled stub (bytes + disassembly
+    from the persisted "guard-stub.json" record, or missing) and the approval
+    wording "model-authored, machine-checked, not yet guest-verified".
+    Template and AI plans render no guard card and never carry a success
+    label: only a persisted verdict can produce one.
+    """
+    task = _task(task_id)
+    plan = _task_plan(task, task_id)
+    compiled = _read_task_file(task_id, "guard-stub.json")
+    schema_version = plan.get("schema_version") if isinstance(plan, dict) else None
+    schema3 = guard_card.is_schema3_plan(plan)
+    return {
+        "task_id": task_id,
+        "schema_version": schema_version,
+        "guard_card": guard_card.render_guard_card(plan, compiled) if schema3 else None,
+        "plan_note": guard_card.render_plan_note(plan),
+        "approval_wording": guard_card.GUARD_APPROVAL_WORDING if schema3 else None,
+        "facts": guard_card.guard_card_facts(plan),
+        "compiled_stub": guard_card.compiled_stub_facts(compiled),
+    }
 
 
 @router.get("/tasks/{task_id}/artifacts", dependencies=[Depends(require_session)])
