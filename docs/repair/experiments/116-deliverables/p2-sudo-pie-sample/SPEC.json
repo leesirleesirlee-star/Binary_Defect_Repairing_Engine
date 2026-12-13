@@ -1,0 +1,15 @@
+{
+  "candidate_sha256": "aa5a3b975a6ab864f19dce94348c2f59ca0831284e08e0dd35fb581b83d19660",
+  "certificate_all_passed": true,
+  "et_dyn": true,
+  "instruction_asm": "mov [rdi+rax*4], ecx",
+  "instruction_hex": "890c87",
+  "relocation_rules": [
+    "E9 redirect is relative and base-independent",
+    "replay contains no absolute address and no RIP-relative operand",
+    "no relocation entry is rewritten; absolute/RIP forms stay unsupported",
+    "no PT_LOAD/segment/header mutation"
+  ],
+  "synthetic_only": true,
+  "why_not_sudo": "the vendored sudo binary is ET_EXEC non-PIE and has no exact faulting instruction; this is a synthetic ET_DYN shape only"
+}

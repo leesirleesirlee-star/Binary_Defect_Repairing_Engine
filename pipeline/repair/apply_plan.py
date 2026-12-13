@@ -1075,6 +1075,7 @@ def apply_instruction_guard(
     primitive: str = "dsl_instruction_guard",
     now: str | None = None,
     allow_et_dyn: bool = False,
+    trampoline: bool = False,
 ) -> dict[str, Any]:
     """Compile and apply a non-call instruction guard (P2 #116).
 
@@ -1131,6 +1132,7 @@ def apply_instruction_guard(
             entry_vaddr=entry_vaddr,
             message=message,
             operand_registers=operand_registers,
+            trampoline=trampoline,
         )
     except DslError as exc:
         reason = exc.reason if isinstance(exc, UnsupportedInstructionError) else None
@@ -1192,6 +1194,7 @@ def apply_instruction_guard(
         entry_vaddr=entry_vaddr,
         stub=stub,
         redirect=redirect,
+        trampoline=trampoline,
     )
     edit_records = [
         {
@@ -1243,6 +1246,13 @@ def apply_instruction_guard(
             "RIP-relative reference; the E9 redirect and the replay are "
             "position-independent. The V4 matcher does not certify this PIE "
             "shape yet, so the candidate remains unsupported until M3 catches up."
+        )
+    if trampoline:
+        manifest["limitations"].append(
+            "P1 trampoline scope: all GPRs + rflags are saved and restored before "
+            "the displaced instruction is replayed; the V4 matcher does not "
+            "certify this frame yet, so the candidate remains unsupported until "
+            "M3 catches up."
         )
     # Fail closed before any file is written: the manifest must satisfy its
     # frozen schema or nothing is emitted (#157).
