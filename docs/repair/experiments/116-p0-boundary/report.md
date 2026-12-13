@@ -37,6 +37,21 @@ Corpus: 20 fragments; supported 8; unsupported 12.
 | `et_dyn_not_supported` | non-ET_EXEC binary | P2 #116 |
 | `insufficient_cave_space` | overlong form or no file-backed R-X cave | counted now |
 
+## P1 status (compiler-internal, gated)
+
+- `asm64.instruction_guard_prologue()` emits `pushfq` + 15 pushes
+  (24 bytes); `instruction_guard_epilogue()` emits the reverse 15 pops
+  + `popfq` (24 bytes).  `rsp` is preserved by the balanced stack.
+- The frame restores context BEFORE replay, so the displaced
+  instruction's own register writes and flags persist.
+- Limitation: while the frame is active `rsp` points at the saved
+  context; a guard that addresses the stack through `rsp` is refused
+  with `rsp_relative_guard` (use `rbp`-relative addressing).
+- Default compile path remains replay-first for the current V4 matcher;
+  `trampoline=True` is the explicit P1 path until M3 catches up
+  (M1 correction 3).  CODE_LIMIT overflow returns
+  `code_limit_exceeded`, never truncation.
+
 ## P1 constraints (M1 review of the trampoline plan)
 
 1. Full save/restore of ALL GPRs + rflags, not only the guard-touched set.
