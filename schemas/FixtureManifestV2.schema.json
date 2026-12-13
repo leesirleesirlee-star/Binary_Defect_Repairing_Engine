@@ -250,13 +250,15 @@
       "required": [
         "kind",
         "address",
-        "bytes",
-        "target",
-        "target_vaddr"
+        "bytes"
       ],
       "properties": {
         "kind": {
-          "const": "call"
+          "description": "call: a call-site defect (redirect target in target/target_vaddr). store: an instruction-level store defect (instruction + semantic roles), added for the #116 store-kind fixtures.",
+          "enum": [
+            "call",
+            "store"
+          ]
         },
         "address": {
           "type": "string",
@@ -273,7 +275,71 @@
         "target_vaddr": {
           "type": "string",
           "pattern": "^0x[0-9a-f]+$"
+        },
+        "instruction": {
+          "description": "Decoded instruction at address, for a store-kind site (e.g. 'movl $0x1,-0x40(%rbp,%rax,4)').",
+          "type": "string",
+          "minLength": 1
+        },
+        "function": {
+          "description": "Enclosing function of the store-kind site, when the localiser resolved one.",
+          "type": "string",
+          "minLength": 1
+        },
+        "confidence": {
+          "description": "How the site was derived. Free text would drift, so this is a closed set.",
+          "enum": [
+            "auto-source-line",
+            "static-decode",
+            "manual"
+          ]
+        },
+        "reason": {
+          "description": "Optional human note when the site was derived with a caveat.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "roles": {
+          "description": "Semantic role bindings of a store-kind site (base/index/bound/element/array_bytes and similar). Names are semantic, never registers alone.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "integer",
+              "boolean"
+            ]
+          }
+        },
+        "source_line": {
+          "description": "Source line number when the fixture was built with line info.",
+          "type": "integer",
+          "minimum": 1
         }
+      },
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "call"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "target",
+          "target_vaddr"
+        ]
+      },
+      "else": {
+        "required": [
+          "instruction",
+          "roles"
+        ]
       }
     },
     "parameters": {
