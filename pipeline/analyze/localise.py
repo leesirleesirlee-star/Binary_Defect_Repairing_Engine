@@ -431,10 +431,13 @@ _FORMAT_REGISTER: dict[str, str] = {
 
 
 def _bare_symbol(symbol: str | None) -> str | None:
-    """Strip a PLT / version suffix from a resolved symbol name."""
+    """Strip a PLT / version suffix and the glibc stdio redirection prefix."""
     if not symbol:
         return None
-    return symbol.split("@", 1)[0]
+    name = symbol.split("@", 1)[0]
+    if name.startswith("__isoc99_"):
+        name = name[len("__isoc99_"):]
+    return name
 
 
 #: ``lea <reg>, [rip+disp32]`` modrm byte per format register (mod=00, rm=101).
