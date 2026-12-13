@@ -1,0 +1,109 @@
+{
+  "candidate_sha256": "e1f154a84ae3171d111df3aebd2460fae85bba57f9a51604d00ef23c4008c714",
+  "cave_vaddr": "0x405000",
+  "certificate": {
+    "all_passed": true,
+    "checks": [
+      {
+        "evidence": "e93d3d0000",
+        "id": "site_redirect_is_e9_jmp_to_cave",
+        "passed": true
+      },
+      {
+        "evidence": "8b45fc4898",
+        "id": "displaced_instruction_replayed",
+        "instruction_form": "mov",
+        "instruction_length": 3,
+        "passed": true
+      },
+      {
+        "evidence": "e977c2ffff",
+        "id": "valid_path_returns_to_site_plus_five",
+        "passed": true
+      },
+      {
+        "evidence": "reject at +4214798",
+        "id": "guard_check_precedes_reject",
+        "passed": true
+      },
+      {
+        "evidence": "76 code bytes, 36 data bytes",
+        "id": "message_follows_code",
+        "passed": true
+      }
+    ],
+    "kind": "dsl-instruction-guard",
+    "schema_version": 1
+  },
+  "created_at": "2026-12-13T00:00:00Z",
+  "edits": [
+    {
+      "length": 5,
+      "name": "patch_site",
+      "offset": 4798,
+      "postimage": "e93d3d0000",
+      "preimage": "8b45fc4898",
+      "purpose": "dsl_instruction_guard: redirect the mov at 0x4012be to the guard at 0x405000"
+    },
+    {
+      "length": 112,
+      "name": "stub_code",
+      "offset": 28672,
+      "postimage": "8b45fc489883f80a0f8c39000000bf02000000488d3532000000ba24000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be977c2ffff4552524f523a20417272617920696e646578206973206f75742d6f662d626f756e64730a",
+      "preimage": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "purpose": "write the replayed instruction and the guard into the cave"
+    }
+  ],
+  "executed_on_host": false,
+  "guard": {
+    "message": "ERROR: Array index is out-of-bounds\n",
+    "operand_registers": {},
+    "parameters": {
+      "array_bytes": 40,
+      "bound": 10,
+      "element_bytes": 4
+    },
+    "roles": {},
+    "source": "cmp eax, 10\njl .valid"
+  },
+  "injection": {
+    "appended_range": {
+      "file_offset": "0x67c0",
+      "length": 6208,
+      "sha256": "7619a16aae8f7cc9fd1beb274ac6df86d4ffdb8ecc1a56fd6f824ce4b8d2062a"
+    },
+    "injected": {
+      "p_filesz": 4096,
+      "p_flags": "RX",
+      "p_memsz": 4096,
+      "p_offset": "0x7000",
+      "p_vaddr": "0x405000"
+    },
+    "kind": "new_pt_load",
+    "original": {
+      "p_filesz": 48,
+      "p_flags": "R",
+      "p_memsz": 48,
+      "p_offset": "0x338",
+      "p_vaddr": "0x400338"
+    },
+    "phdr_index": 7,
+    "stub_range": {
+      "file_offset": "0x7000",
+      "length": 112
+    }
+  },
+  "instruction_form": "mov",
+  "instruction_hex": "8b45fc",
+  "kind": "dsl-instruction-guard-manifest",
+  "limitations": [
+    "Synthetic/limited scope (P2 #116): the relocated instruction must be a supported non-call form without RIP-relative addressing.",
+    "No verifier matcher exists for instruction-guard manifests yet: the verify-side matcher for non-call sites is delivered by the verify module in the same batch, and until it lands the verifier reports such manifests as unsupported. This manifest carries the repair-side certificate only and is not a verdict."
+  ],
+  "original_sha256": "98aae70ec31adf9b5ec8bdb865b4b7aef3c73b826da9f08287e2a2a5f71e5e96",
+  "plan_id": "cwe126-buffer-overread-fscanf-01-site-guard-1",
+  "primitive": "dsl_instruction_guard",
+  "schema_version": 1,
+  "site_kind": "instruction",
+  "site_vaddr": "0x4012be"
+}
