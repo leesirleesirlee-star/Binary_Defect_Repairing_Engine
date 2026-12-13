@@ -39,9 +39,9 @@
     "function": "CWE121_Stack_Based_Buffer_Overflow__CWE129_fgets_01_bad",
     "confidence": "auto-source-line",
     "reason": null,
-    "address": "0x401308",
-    "bytes": "8b45fc",
-    "instruction": "mov -0x4(%rbp),%eax",
+    "address": "0x40130d",
+    "bytes": "c74485c001000000",
+    "instruction": "movl $0x1,-0x40(%rbp,%rax,4)",
     "roles": {
       "base": "buffer",
       "index": "data",
