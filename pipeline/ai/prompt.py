@@ -237,7 +237,10 @@ def build_prompt_v3(contract: dict, finding: dict, view: dict, poc: dict) -> dic
             "{\"kind\": \"memory\", \"base\": \"source\", \"offset\": N}. A true "
             "predicate accepts (the original call proceeds); a false predicate rejects "
             "(the engine writes the contract message to fd 2 and exits 1). Fill in "
-            "guard, roles_used, accept and reject. Cite the defect site address from "
+            "Set guard.reject to 'continue' when the contract expects the program to keep running "
+            "after rejecting the guarded operation, otherwise 'terminate'. Fill in guard, "
+            "roles_used, "
+            "accept and reject. Cite the defect site address from "
             "finding.address. Do not claim the binary was executed, tested or fixed."
         ),
     }
