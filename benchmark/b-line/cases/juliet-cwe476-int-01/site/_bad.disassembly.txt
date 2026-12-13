@@ -1,0 +1,58 @@
+
+/tmp/bline-all/binaries/cwe-476/juliet-cwe476-int-01.elf:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000401256 <CWE476_NULL_Pointer_Dereference__int_01_bad>:
+CWE476_NULL_Pointer_Dereference__int_01_bad():
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__int_01.c:25
+#include <wchar.h>
+
+#ifndef OMITBAD
+
+void CWE476_NULL_Pointer_Dereference__int_01_bad()
+{
+  401256:	f3 0f 1e fa          	endbr64
+  40125a:	55                   	push   %rbp
+  40125b:	48 89 e5             	mov    %rsp,%rbp
+  40125e:	48 83 ec 10          	sub    $0x10,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__int_01.c:28
+    int * data;
+    /* POTENTIAL FLAW: Set data to NULL */
+    data = NULL;
+  401262:	48 c7 45 f8 00 00 00 	movq   $0x0,-0x8(%rbp)
+  401269:	00 
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__int_01.c:30
+    /* POTENTIAL FLAW: Attempt to use data, which may be NULL */
+    printIntLine(*data);
+  40126a:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  40126e:	8b 00                	mov    (%rax),%eax
+  401270:	89 c7                	mov    %eax,%edi
+  401272:	e8 41 01 00 00       	call   4013b8 <printIntLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__int_01.c:31
+}
+  401277:	90                   	nop
+  401278:	c9                   	leave
+  401279:	c3                   	ret
+
+000000000040127a <goodG2B>:
+goodG2B():
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__int_01.c:39
+
+#ifndef OMITGOOD
+
+/* goodG2B uses the GoodSource with the BadSink */
+static void goodG2B()
+{
+  40127a:	f3 0f 1e fa          	endbr64
+  40127e:	55                   	push   %rbp
+  40127f:	48 89 e5             	mov    %rsp,%rbp
+  401282:	48 83 ec 10          	sub    $0x10,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__int_01.c:41
+    int * data;
+    int tmpData = 5;
+  401286:	c7                   	.byte 0xc7
+  401287:	45 f4                	rex.RB hlt
+  401289:	05                   	.byte 0x5
+	...

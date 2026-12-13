@@ -1,0 +1,98 @@
+
+/tmp/bline-all/binaries/cwe-121/juliet-cwe121-dest_char_declare_cpy-01.elf:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000401296 <CWE121_Stack_Based_Buffer_Overflow__dest_char_declare_cpy_01_bad>:
+CWE121_Stack_Based_Buffer_Overflow__dest_char_declare_cpy_01_bad():
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s08/CWE121_Stack_Based_Buffer_Overflow__dest_char_declare_cpy_01.c:24
+#include <wchar.h>
+
+#ifndef OMITBAD
+
+void CWE121_Stack_Based_Buffer_Overflow__dest_char_declare_cpy_01_bad()
+{
+  401296:	f3 0f 1e fa          	endbr64
+  40129a:	55                   	push   %rbp
+  40129b:	48 89 e5             	mov    %rsp,%rbp
+  40129e:	48 81 ec 20 01 00 00 	sub    $0x120,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s08/CWE121_Stack_Based_Buffer_Overflow__dest_char_declare_cpy_01.c:30
+    char * data;
+    char dataBadBuffer[50];
+    char dataGoodBuffer[100];
+    /* FLAW: Set a pointer to a "small" buffer. This buffer will be used in the sinks as a destination
+     * buffer in various memory copying functions using a "large" source buffer. */
+    data = dataBadBuffer;
+  4012a5:	48 8d 45 c0          	lea    -0x40(%rbp),%rax
+  4012a9:	48 89 45 f8          	mov    %rax,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s08/CWE121_Stack_Based_Buffer_Overflow__dest_char_declare_cpy_01.c:31
+    data[0] = '\0'; /* null terminate */
+  4012ad:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  4012b1:	c6 00 00             	movb   $0x0,(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s08/CWE121_Stack_Based_Buffer_Overflow__dest_char_declare_cpy_01.c:34
+    {
+        char source[100];
+        memset(source, 'C', 100-1); /* fill with 'C's */
+  4012b4:	48 8d 85 e0 fe ff ff 	lea    -0x120(%rbp),%rax
+  4012bb:	ba 63 00 00 00       	mov    $0x63,%edx
+  4012c0:	be 43 00 00 00       	mov    $0x43,%esi
+  4012c5:	48 89 c7             	mov    %rax,%rdi
+  4012c8:	e8 63 fe ff ff       	call   401130 <memset@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s08/CWE121_Stack_Based_Buffer_Overflow__dest_char_declare_cpy_01.c:35
+        source[100-1] = '\0'; /* null terminate */
+  4012cd:	c6 85 43 ff ff ff 00 	movb   $0x0,-0xbd(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s08/CWE121_Stack_Based_Buffer_Overflow__dest_char_declare_cpy_01.c:37
+        /* POTENTIAL FLAW: Possible buffer overflow if the size of data is less than the length of source */
+        strcpy(data, source);
+  4012d4:	48 8d 95 e0 fe ff ff 	lea    -0x120(%rbp),%rdx
+  4012db:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  4012df:	48 89 d6             	mov    %rdx,%rsi
+  4012e2:	48 89 c7             	mov    %rax,%rdi
+  4012e5:	e8 06 fe ff ff       	call   4010f0 <strcpy@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s08/CWE121_Stack_Based_Buffer_Overflow__dest_char_declare_cpy_01.c:38
+        printLine(data);
+  4012ea:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  4012ee:	48 89 c7             	mov    %rax,%rdi
+  4012f1:	e8 e5 00 00 00       	call   4013db <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s08/CWE121_Stack_Based_Buffer_Overflow__dest_char_declare_cpy_01.c:40
+    }
+}
+  4012f6:	90                   	nop
+  4012f7:	c9                   	leave
+  4012f8:	c3                   	ret
+
+00000000004012f9 <goodG2B>:
+goodG2B():
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s08/CWE121_Stack_Based_Buffer_Overflow__dest_char_declare_cpy_01.c:48
+
+#ifndef OMITGOOD
+
+/* goodG2B uses the GoodSource with the BadSink */
+static void goodG2B()
+{
+  4012f9:	f3 0f 1e fa          	endbr64
+  4012fd:	55                   	push   %rbp
+  4012fe:	48 89 e5             	mov    %rsp,%rbp
+  401301:	48 81 ec 20 01 00 00 	sub    $0x120,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s08/CWE121_Stack_Based_Buffer_Overflow__dest_char_declare_cpy_01.c:53
+    char * data;
+    char dataBadBuffer[50];
+    char dataGoodBuffer[100];
+    /* FIX: Set a pointer to a "large" buffer, thus avoiding buffer overflows in the sinks. */
+    data = dataGoodBuffer;
+  401308:	48 8d 85 50 ff ff ff 	lea    -0xb0(%rbp),%rax
+  40130f:	48 89 45 f8          	mov    %rax,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s08/CWE121_Stack_Based_Buffer_Overflow__dest_char_declare_cpy_01.c:54
+    data[0] = '\0'; /* null terminate */
+  401313:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  401317:	c6 00 00             	movb   $0x0,(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s08/CWE121_Stack_Based_Buffer_Overflow__dest_char_declare_cpy_01.c:57
+    {
+        char source[100];
+        memset(source, 'C', 100-1); /* fill with 'C's */
+  40131a:	48 8d 85 e0 fe ff ff 	lea    -0x120(%rbp),%rax
+  401321:	ba 63 00 00 00       	mov    $0x63,%edx
+  401326:	be 43 00 00 00       	mov    $0x43,%esi
+  40132b:	48 89 c7             	mov    %rax,%rdi
+  40132e:	e8                   	.byte 0xe8

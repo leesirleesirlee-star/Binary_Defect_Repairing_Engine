@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe125-CWE129_fscanf-01",
+  "binary": {
+    "path": "vuln.elf",
+    "sha256": "98aae70ec31adf9b5ec8bdb865b4b7aef3c73b826da9f08287e2a2a5f71e5e96"
+  },
+  "environment": {
+    "where": "Lima guest (limactl shell binaryrepair), x86_64 under qemu binfmt",
+    "host_executed_elf": false
+  },
+  "runs": [
+    {
+      "case": {
+        "id": "valid-7",
+        "kind": "valid",
+        "argv": [],
+        "stdin_b64": "Nwo3Cg==",
+        "env": {}
+      },
+      "run_a": {
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KMAowCkZpbmlzaGVkIGdvb2QoKQpDYWxsaW5nIGJhZCgpLi4uCjAKRmluaXNoZWQgYmFkKCkK",
+        "stderr_b64": "",
+        "stdout_len": 72,
+        "stderr_len": 0
+      },
+      "run_b": {
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KMAowCkZpbmlzaGVkIGdvb2QoKQpDYWxsaW5nIGJhZCgpLi4uCjAKRmluaXNoZWQgYmFkKCkK",
+        "stderr_b64": "",
+        "stdout_len": 72,
+        "stderr_len": 0
+      },
+      "deterministic": true
+    },
+    {
+      "case": {
+        "id": "valid-9-boundary",
+        "kind": "valid",
+        "argv": [],
+        "stdin_b64": "Nwo5Cg==",
+        "env": {}
+      },
+      "run_a": {
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KMAowCkZpbmlzaGVkIGdvb2QoKQpDYWxsaW5nIGJhZCgpLi4uCjAKRmluaXNoZWQgYmFkKCkK",
+        "stderr_b64": "",
+        "stdout_len": 72,
+        "stderr_len": 0
+      },
+      "run_b": {
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KMAowCkZpbmlzaGVkIGdvb2QoKQpDYWxsaW5nIGJhZCgpLi4uCjAKRmluaXNoZWQgYmFkKCkK",
+        "stderr_b64": "",
+        "stdout_len": 72,
+        "stderr_len": 0
+      },
+      "deterministic": true
+    },
+    {
+      "case": {
+        "id": "invalid-100",
+        "kind": "invalid",
+        "argv": [],
+        "stdin_b64": "NwoxMDAK",
+        "env": {}
+      },
+      "run_a": {
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KMAowCkZpbmlzaGVkIGdvb2QoKQpDYWxsaW5nIGJhZCgpLi4uCi0xNDIzMjYyMzQwCkZpbmlzaGVkIGJhZCgpCg==",
+        "stderr_b64": "",
+        "stdout_len": 82,
+        "stderr_len": 0
+      },
+      "run_b": {
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KMAowCkZpbmlzaGVkIGdvb2QoKQpDYWxsaW5nIGJhZCgpLi4uCi0xNDIzMjYyMzQwCkZpbmlzaGVkIGJhZCgpCg==",
+        "stderr_b64": "",
+        "stdout_len": 82,
+        "stderr_len": 0
+      },
+      "deterministic": true
+    }
+  ]
+}

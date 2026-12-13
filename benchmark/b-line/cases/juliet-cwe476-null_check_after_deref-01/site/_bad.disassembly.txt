@@ -1,0 +1,97 @@
+
+/tmp/bline-all/binaries/cwe-476/juliet-cwe476-null_check_after_deref-01.elf:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000401276 <CWE476_NULL_Pointer_Dereference__null_check_after_deref_01_bad>:
+CWE476_NULL_Pointer_Dereference__null_check_after_deref_01_bad():
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__null_check_after_deref_01.c:21
+#include "std_testcase.h"
+
+#ifndef OMITBAD
+
+void CWE476_NULL_Pointer_Dereference__null_check_after_deref_01_bad()
+{
+  401276:	f3 0f 1e fa          	endbr64
+  40127a:	55                   	push   %rbp
+  40127b:	48 89 e5             	mov    %rsp,%rbp
+  40127e:	48 83 ec 10          	sub    $0x10,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__null_check_after_deref_01.c:23
+    {
+        int *intPointer = NULL;
+  401282:	48 c7 45 f8 00 00 00 	movq   $0x0,-0x8(%rbp)
+  401289:	00 
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__null_check_after_deref_01.c:24
+        intPointer = (int *)malloc(sizeof(int));
+  40128a:	bf 04 00 00 00       	mov    $0x4,%edi
+  40128f:	e8 ac fe ff ff       	call   401140 <malloc@plt>
+  401294:	48 89 45 f8          	mov    %rax,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__null_check_after_deref_01.c:25
+        *intPointer = 5;
+  401298:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  40129c:	c7 00 05 00 00 00    	movl   $0x5,(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__null_check_after_deref_01.c:26
+        printIntLine(*intPointer);
+  4012a2:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  4012a6:	8b 00                	mov    (%rax),%eax
+  4012a8:	89 c7                	mov    %eax,%edi
+  4012aa:	e8 46 01 00 00       	call   4013f5 <printIntLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__null_check_after_deref_01.c:28
+        /* FLAW: Check for NULL after dereferencing the pointer. This NULL check is unnecessary. */
+        if (intPointer != NULL)
+  4012af:	48 83 7d f8 00       	cmpq   $0x0,-0x8(%rbp)
+  4012b4:	74 0a                	je     4012c0 <CWE476_NULL_Pointer_Dereference__null_check_after_deref_01_bad+0x4a>
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__null_check_after_deref_01.c:30
+        {
+            *intPointer = 10;
+  4012b6:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  4012ba:	c7 00 0a 00 00 00    	movl   $0xa,(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__null_check_after_deref_01.c:32
+        }
+        printIntLine(*intPointer);
+  4012c0:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  4012c4:	8b 00                	mov    (%rax),%eax
+  4012c6:	89 c7                	mov    %eax,%edi
+  4012c8:	e8 28 01 00 00       	call   4013f5 <printIntLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__null_check_after_deref_01.c:34
+    }
+}
+  4012cd:	90                   	nop
+  4012ce:	c9                   	leave
+  4012cf:	c3                   	ret
+
+00000000004012d0 <good1>:
+good1():
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__null_check_after_deref_01.c:41
+#endif /* OMITBAD */
+
+#ifndef OMITGOOD
+
+static void good1()
+{
+  4012d0:	f3 0f 1e fa          	endbr64
+  4012d4:	55                   	push   %rbp
+  4012d5:	48 89 e5             	mov    %rsp,%rbp
+  4012d8:	48 83 ec 10          	sub    $0x10,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__null_check_after_deref_01.c:43
+    {
+        int *intPointer = NULL;
+  4012dc:	48 c7 45 f8 00 00 00 	movq   $0x0,-0x8(%rbp)
+  4012e3:	00 
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__null_check_after_deref_01.c:44
+        intPointer = (int *)malloc(sizeof(int));
+  4012e4:	bf 04 00 00 00       	mov    $0x4,%edi
+  4012e9:	e8 52 fe ff ff       	call   401140 <malloc@plt>
+  4012ee:	48 89 45 f8          	mov    %rax,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__null_check_after_deref_01.c:45
+        *intPointer = 5;
+  4012f2:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  4012f6:	c7 00 05 00 00 00    	movl   $0x5,(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__null_check_after_deref_01.c:46
+        printIntLine(*intPointer);
+  4012fc:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  401300:	8b 00                	mov    (%rax),%eax
+  401302:	89 c7                	mov    %eax,%edi
+  401304:	e8                   	.byte 0xe8
+  401305:	ec                   	in     (%dx),%al

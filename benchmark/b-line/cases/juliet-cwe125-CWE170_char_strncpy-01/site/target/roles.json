@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe125-CWE170_char_strncpy-01",
+  "defect_site": {
+    "kind": "call",
+    "function": "CWE126_Buffer_Overread__CWE170_char_strncpy_01_bad",
+    "address": "0x4012db",
+    "bytes": "e810feffff",
+    "target": "strncpy",
+    "confidence": "auto-call-analysis-only",
+    "roles": {
+      "inferred": "analysis-only; fixture is unsupported for the case model"
+    }
+  },
+  "status": "analysis-only (fixture unsupported for the case model)"
+}
