@@ -39,9 +39,9 @@
     "function": "CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01_bad",
     "confidence": "auto-source-line",
     "reason": null,
-    "address": "0x401359",
-    "bytes": "8b45ec",
-    "instruction": "mov -0x14(%rbp),%eax",
+    "address": "0x40136d",
+    "bytes": "c70001000000",
+    "instruction": "movl $0x1,(%rax)",
     "roles": {
       "base": "buffer",
       "index": "data",
