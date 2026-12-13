@@ -333,13 +333,41 @@
         "required": [
           "target",
           "target_vaddr"
-        ]
+        ],
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "instruction"
+              ]
+            },
+            {
+              "required": [
+                "roles"
+              ]
+            }
+          ]
+        }
       },
       "else": {
         "required": [
           "instruction",
           "roles"
-        ]
+        ],
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "target"
+              ]
+            },
+            {
+              "required": [
+                "target_vaddr"
+              ]
+            }
+          ]
+        }
       }
     },
     "parameters": {

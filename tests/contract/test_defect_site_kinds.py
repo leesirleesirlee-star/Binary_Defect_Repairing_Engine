@@ -112,3 +112,20 @@ def test_unknown_field_is_refused() -> None:
     site = _store_site()
     site["operands"] = {"destination": "rax"}
     assert _errors(site)
+
+
+@pytest.mark.parametrize("field", ["target", "target_vaddr"])
+def test_store_site_forbids_call_site_fields(field: str) -> None:
+    """`additionalProperties: false` only rejects *unknown* keys; target and
+    target_vaddr are known properties, so the store branch must exclude them
+    explicitly or a mixed call/store record would validate (#216 review)."""
+    site = _store_site()
+    site[field] = "strcpy@plt" if field == "target" else "0x4010c0"
+    assert _errors(site)
+
+
+@pytest.mark.parametrize("field", ["instruction", "roles"])
+def test_call_site_forbids_store_site_fields(field: str) -> None:
+    site = _call_site()
+    site[field] = "movl $0x1,(%rax)" if field == "instruction" else {"index": "rax"}
+    assert _errors(site)
