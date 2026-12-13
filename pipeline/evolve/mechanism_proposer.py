@@ -214,6 +214,117 @@ def _plt_imports(elf: Any) -> dict[str, int]:
     return imports
 
 
+def evaluate_prepared_case_facts(case_dir: str | Any) -> dict[str, Any] | None:
+    """Precondition facts for a B-line prepared case (no engine fixture).
+
+    Prepared cases have no reserved RX range, so the engine fixture loader is
+    not applicable. The facts are derived from the frozen manifest + ELF bytes
+    only; the adapter still performs the real apply and can refuse.
+    """
+    import json
+    from pathlib import Path
+
+    from pipeline.verify.elf64 import ELF64 as VerifyELF64
+
+    directory = Path(case_dir)
+    binary = directory / "vuln.elf"
+    manifest_path = directory / "fixture-manifest.json"
+    if not binary.is_file() or not manifest_path.is_file():
+        return None
+    try:
+        fixture = json.loads(manifest_path.read_text(encoding="utf-8"))
+        data = binary.read_bytes()
+        verify_elf = VerifyELF64.from_bytes(data)
+    except (OSError, ValueError, TypeError):
+        return None
+    if not isinstance(fixture, dict) or not isinstance(fixture.get("defect_site"), dict):
+        return None
+    defect = dict(fixture["defect_site"])
+    kind = defect.get("kind")
+    target_name = str(defect.get("target") or "")
+    base_symbol = target_name.split("@", 1)[0].lower()
+    try:
+        site_bytes = bytes.fromhex(str(defect.get("bytes") or ""))
+    except ValueError:
+        site_bytes = b""
+    facts: dict[str, Any] = {
+        "case_id": directory.name,
+        "prepared": True,
+        "defect_site": defect,
+        "defect_class": fixture.get("defect_class"),
+        "cwe": fixture.get("cwe"),
+        "site_vaddr": defect.get("address"),
+        "target_name": target_name,
+        "preconditions": {},
+        "apply_supported": {},
+    }
+    call_site = kind == "call"
+    non_call_site = kind in ("store", "load", "instruction")
+    skip_ok = bool(
+        call_site
+        and len(site_bytes) == 5
+        and site_bytes
+        and site_bytes[0] == 0xE8
+    )
+    guard_ok = bool(non_call_site and len(site_bytes) > 0)
+    format_family = base_symbol in (
+        "printf",
+        "fprintf",
+        "snprintf",
+        "vprintf",
+        "vfprintf",
+    )
+    replace_window_ok = bool(call_site and format_family and not base_symbol.startswith("v"))
+    replace_call_ok = False
+    replace_call_reason = "call target is not a v*printf family call"
+    if call_site and base_symbol.startswith("v") and len(base_symbol) > 1:
+        imports = _plt_imports(verify_elf)
+        sibling = base_symbol[1:]
+        if sibling in imports:
+            replace_call_ok = True
+            replace_call_reason = "sibling PLT import " + sibling + " exists"
+        else:
+            replace_call_reason = "no same-family PLT sibling for " + target_name
+    facts["preconditions"] = {
+        "guard-redirect-stub": {
+            "ok": guard_ok,
+            "reason": (
+                "prepared non-call site; instruction guard via cave-free injection"
+                if guard_ok
+                else "guard mechanism requires a non-call store/load site"
+            ),
+        },
+        "skip-nop5": {
+            "ok": skip_ok,
+            "reason": "prepared 5-byte direct call" if skip_ok else "not a 5-byte direct call",
+        },
+        "literalize-stub": {
+            "ok": False,
+            "reason": "prepared cases have no reserved RX cave",
+        },
+        "literalize-inplace-window": {
+            "ok": replace_window_ok,
+            "reason": (
+                "prepared replace-inplace (derived window)"
+                if replace_window_ok
+                else "call target is not a non-v printf-family call"
+            ),
+        },
+        "literalize-inplace-call-rewrite": {
+            "ok": replace_call_ok,
+            "reason": replace_call_reason,
+        },
+    }
+    facts["apply_supported"] = {
+        "guard-redirect-stub": guard_ok,
+        "skip-nop5": skip_ok,
+        "literalize-stub": False,
+        "literalize-inplace-window": replace_window_ok,
+        "literalize-inplace-call-rewrite": replace_call_ok,
+    }
+    return facts
+
+
 def evaluate_case_facts(case_dir: str | Any, *, literal_format: str | None = None) -> dict[str, Any]:  # noqa: E501
     """Derive the precondition facts of one corpus case from its frozen bytes.
 
@@ -245,6 +356,9 @@ def evaluate_case_facts(case_dir: str | Any, *, literal_format: str | None = Non
         repair_elf = RepairELF64.from_path(fixture.elf_path)
         verify_elf = VerifyELF64.from_bytes(Path(fixture.elf_path).read_bytes())
     except (PlanV2Error, OSError, ValueError) as exc:
+        prepared = evaluate_prepared_case_facts(directory)
+        if prepared is not None:
+            return prepared
         for spec in MECHANISM_VOCABULARY:
             facts["preconditions"][spec.id] = {
                 "ok": False,
