@@ -464,7 +464,7 @@ def test_selected_plan_layout_without_length_compare_is_v4_not_run() -> None:
     verdict = verify_candidate(**kwargs)
     assert _status(verdict, "V4-boundary") == NOT_RUN
     assert verdict["verdict"] == "unverified"
-    assert _notes_contain(verdict, "no comparison against the 31/32-byte boundary")
+    assert _notes_contain(verdict, "no comparison against the contract boundary")
 
 
 def test_extended_compare_immediate_encoding_passes_v4() -> None:
@@ -724,7 +724,7 @@ def test_unrecognised_guard_layout_makes_v4_not_run() -> None:
     verdict = verify_candidate(**kwargs)
     assert _status(verdict, "V4-boundary") == NOT_RUN
     assert verdict["verdict"] == "unverified"
-    assert _notes_contain(verdict, "no comparison against the 31/32-byte boundary")
+    assert _notes_contain(verdict, "no comparison against the contract boundary")
 
 
 def test_compare_after_copy_jump_makes_v4_fail() -> None:

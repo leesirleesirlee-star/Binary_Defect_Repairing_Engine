@@ -71,13 +71,53 @@ def test_classify_reports(report: str, error_kind: str, status: str) -> None:
     assert finding["report_sha256"]
 
 
-def test_route_reports_gives_a_move_for_supported_classes() -> None:
+def test_route_reports_gives_a_mechanism_for_supported_classes() -> None:
     finding = route_report(ASAN_HEAP)
     assert finding["status"] == "routed"
     assert finding["defect_class"] == "heap-buffer-overflow"
     assert finding["cwe"] == "CWE-122"
-    assert finding["primitive"] == "length_guard"
-    assert finding["repair_move"]
+    assert finding["primitive"] == "guard"
+    assert finding["mechanism"] == "guard"
+    # #162: the error kind is kept as AI context, never derived away.
+    assert finding["error_kind"] == "heap-buffer-overflow"
+
+
+@pytest.mark.parametrize(
+    ("report", "mechanism"),
+    [
+        (ASAN_HEAP, "guard"),
+        (ASAN_STACK, "guard"),
+        (ASAN_UAF, "skip"),
+        (ASAN_DOUBLE_FREE, "skip"),
+        (ASAN_NULL, "guard"),
+        (VALGRIND_READ, "guard"),
+        (VALGRIND_WRITE, "guard"),
+        (UBSAN_OVERFLOW, "guard"),
+        (UBSAN_DIVZERO, "guard"),
+        ("AddressSanitizer: global-buffer-overflow on address 0x1", None),
+        ("some random crash log without sanitizer syntax", None),
+    ],
+)
+def test_classification_carries_the_three_mechanism_vocabulary(report, mechanism) -> None:
+    finding = classify_report(report)
+    assert finding["mechanism"] == mechanism
+    assert mechanism is None or mechanism in {"guard", "skip", "replace"}
+
+
+def test_guard_family_collapses_to_one_primitive() -> None:
+    findings = [
+        classify_report(report)
+        for report in (ASAN_HEAP, ASAN_STACK, ASAN_NULL, UBSAN_OVERFLOW, UBSAN_DIVZERO)
+    ]
+    assert {finding["primitive"] for finding in findings} == {"guard"}
+
+
+def test_format_string_is_the_replace_mechanism() -> None:
+    finding = classify_report("AddressSanitizer: format-string on address 0x1")
+    # ASan does not match a format string here; the UBSan pattern does.
+    finding = classify_report("runtime error: format string is not a string literal")
+    assert finding["error_kind"] == "uncontrolled-format-string"
+    assert finding["mechanism"] == "replace"
 
 
 def test_double_free_is_conditional_not_silently_supported() -> None:

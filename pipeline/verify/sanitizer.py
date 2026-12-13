@@ -1,9 +1,11 @@
-"""Parse ASan / Valgrind / UBSan reports into a repair class (sanitizer router).
+"""Parse ASan / Valgrind / UBSan reports into one of three repair mechanisms.
 
 This is the concrete first step of the M1 architecture (sanitizer report ->
-deterministic error kind -> repair move). It does not execute a binary: the
-report text is the input, so it is testable offline and the guest runner in
-guest/sanitizer_runner.py is the only part that needs a Linux x86-64 guest.
+deterministic error kind -> repair mechanism, #162). It does not execute a
+binary: the report text is the input, so it is testable offline and the guest
+runner in guest/sanitizer_runner.py is the only part that needs a Linux x86-64
+guest. The error kind stays in the finding as AI context; it is not a dispatch
+key into a per-class primitive (docs/plan/23-generality-path.md).
 
 Mapping is closed and conservative: anything not recognised is unsupported.
 """
@@ -16,27 +18,34 @@ from typing import Any
 
 SCHEMA_VERSION = 1
 SUPPORTED = "supported"
+#: The closed repair mechanisms (#162); keep in sync with pipeline.analyze.router.
+MECHANISMS: frozenset[str] = frozenset({"guard", "skip", "replace"})
 CONDITIONAL = "conditional"
 ANALYSIS_ONLY = "analysis_only"
 UNSUPPORTED = "unsupported"
 
-# error kind -> (defect class, cwe, primitive, coverage status)
-ERROR_KINDS: dict[str, tuple[str, str, str, str]] = {
-    "heap-buffer-overflow": ("heap-buffer-overflow", "CWE-122", "length_guard", SUPPORTED),
-    "stack-buffer-overflow": ("stack-buffer-overflow", "CWE-121", "length_guard", SUPPORTED),
-    "buffer-over-read": ("buffer-over-read", "CWE-125", "dsl_site_guard", SUPPORTED),
-    "heap-use-after-free": ("use-after-free", "CWE-416", "bypass_call", SUPPORTED),
-    "null-pointer-dereference": ("null-pointer-dereference", "CWE-476", "null_guard", SUPPORTED),
-    "double-free": ("double-free", "CWE-415", "bypass_call", CONDITIONAL),
+# error kind -> (defect class, cwe, primitive/mechanism, coverage status).
+# #162: the third field is the closed repair mechanism (guard | skip | replace).
+# The guard family collapses to guard, suppression classes to skip, and
+# format-string literalization to replace. error_kind remains the AI-facing
+# context, never a per-class predicate dispatch key. Unsupported kinds carry
+# None: no mechanism is claimed.
+ERROR_KINDS: dict[str, tuple[str, str, str | None, str]] = {
+    "heap-buffer-overflow": ("heap-buffer-overflow", "CWE-122", "guard", SUPPORTED),
+    "stack-buffer-overflow": ("stack-buffer-overflow", "CWE-121", "guard", SUPPORTED),
+    "buffer-over-read": ("buffer-over-read", "CWE-125", "guard", SUPPORTED),
+    "heap-use-after-free": ("use-after-free", "CWE-416", "skip", SUPPORTED),
+    "null-pointer-dereference": ("null-pointer-dereference", "CWE-476", "guard", SUPPORTED),
+    "double-free": ("double-free", "CWE-415", "skip", CONDITIONAL),
     "uncontrolled-format-string": (
         "uncontrolled-format-string",
         "CWE-134",
-        "format_literalize",
+        "replace",
         SUPPORTED,
     ),
-    "integer-overflow": ("integer-overflow", "CWE-190", "arithmetic_guard", ANALYSIS_ONLY),
-    "division-by-zero": ("division-by-zero", "CWE-369", "divisor_guard", ANALYSIS_ONLY),
-    "uninitialized-value": ("uninitialized-value", "CWE-908", "none", UNSUPPORTED),
+    "integer-overflow": ("integer-overflow", "CWE-190", "guard", ANALYSIS_ONLY),
+    "division-by-zero": ("division-by-zero", "CWE-369", "guard", ANALYSIS_ONLY),
+    "uninitialized-value": ("uninitialized-value", "CWE-908", None, UNSUPPORTED),
 }
 
 _ASAN_PATTERNS: list[tuple[re.Pattern[str], str, float]] = [
@@ -167,6 +176,7 @@ def classify_report(text: str) -> dict[str, Any]:
             "defect_class": None,
             "cwe": None,
             "primitive": None,
+            "mechanism": None,
             "coverage_status": UNSUPPORTED,
             "confidence": 0.0,
             "status": "unsupported",
@@ -177,6 +187,7 @@ def classify_report(text: str) -> dict[str, Any]:
     defect_class, cwe, primitive, coverage_status = ERROR_KINDS.get(
         kind, (None, None, None, UNSUPPORTED)
     )
+    mechanism = primitive if primitive in MECHANISMS else None
     supported = coverage_status in (SUPPORTED, CONDITIONAL)
     return {
         "schema_version": SCHEMA_VERSION,
@@ -184,7 +195,8 @@ def classify_report(text: str) -> dict[str, Any]:
         "error_kind": kind,
         "defect_class": defect_class,
         "cwe": cwe,
-        "primitive": primitive,
+        "primitive": mechanism,
+        "mechanism": mechanism,
         "coverage_status": coverage_status,
         "confidence": round(confidence, 2),
         "status": "routed" if supported else "unsupported",
@@ -197,21 +209,14 @@ def classify_report(text: str) -> dict[str, Any]:
 
 
 def route_report(text: str) -> dict[str, Any]:
-    """Return a repair move for a report, or an explicit unsupported result."""
+    """Return a report finding carrying its repair mechanism, or unsupported.
+
+    #162: the mechanism is the closed dispatch value (guard | skip | replace);
+    the sanitizer error kind stays in the finding as AI context.
+    """
     finding = classify_report(text)
-    if finding["status"] == "routed":
-        move = {
-            "heap-buffer-overflow": "bounded length scan before the write",
-            "stack-buffer-overflow": "bounded length scan before the write",
-            "buffer-over-read": "bounded NUL scan before the read",
-            "heap-use-after-free": "suppress/defer the deallocation",
-            "null-pointer-dereference": "null guard before the call",
-            "double-free": "suppress the second free",
-            "uncontrolled-format-string": "literalize the format operand",
-        }.get(finding["error_kind"])
-        finding["repair_move"] = move
-    else:
-        finding["repair_move"] = None
+    if finding["status"] != "routed":
+        finding["mechanism"] = None
     return finding
 
 

@@ -59,24 +59,26 @@ Exit codes:
 
 | Check | What it proves | Implementation |
 |---|---|---|
-| V0 identity | original hash = contract = manifest original; candidate hash = observation = manifest `preview.candidate_sha256_if_applied`; observed `argv_sha256` values match the frozen corpus; ELF header (except the entry field), program header table and section header table are byte-identical to the original; every changed byte is covered by a manifest edit range or by the ADR 0001 reserved tail `0x401211-0x402000`; the original tail is zero-filled | `check_identity` |
-| V1 structure | candidate parses as ELF64 x86-64 `ET_EXEC`; entry unchanged; `PT_LOAD` count/flags unchanged; no W+X; `.dynamic`/`.dynsym`/`.dynstr` and `DT_NEEDED` unchanged; no relocation targets an executable segment (no text relocation); patch site is a declared 5-byte `E8` call whose rel32 target is the declared cave entry; the original call target matches the manifest's `strcpy@plt`; the cave is in the R-X `PT_LOAD`, inside the reserved tail, zero-filled in the original and holds exactly the declared trampoline bytes/hash; every edit has a matching preimage and postimage and maps vaddr to file offset; undo edits restore the original hash; applying the edits reproduces the candidate hash | `check_structure` |
+| V0 identity | original hash = contract = manifest original; candidate hash = observation = manifest `preview.candidate_sha256_if_applied`; observed `argv_sha256` values match the frozen corpus; ELF header (except the entry field), program header table and section header table are byte-identical to the original; every changed byte is covered by a manifest edit range or by the reserved zero-filled tail (derived from the original image as the region after the last executable section of the R-X `PT_LOAD`); the original tail is zero-filled | `check_identity` |
+| V1 structure | candidate parses as ELF64 x86-64 `ET_EXEC`; entry unchanged; `PT_LOAD` count/flags unchanged; no W+X; `.dynamic`/`.dynsym`/`.dynstr` and `DT_NEEDED` unchanged; no relocation targets an executable segment (no text relocation); patch site is a declared 5-byte `E8` call whose rel32 target is the declared cave entry; the original call target matches the copy target declared by the manifest; the cave is in the R-X `PT_LOAD`, inside the derived reserved tail, zero-filled in the original and holds exactly the declared trampoline bytes/hash; every edit has a matching preimage and postimage and maps vaddr to file offset; undo edits restore the original hash; applying the edits reproduces the candidate hash | `check_structure` |
 | V2 valid behaviour | every `valid` case matches `expected_candidate` exactly: exit code, stdout bytes, stderr bytes, `signal: null`, `timed_out: false` | `check_valid` |
 | V3 invalid response | every `invalid`/`poc` case exits 1, writes empty stdout, writes exactly `contract.stated_criteria.invalid_stderr` to stderr, has `signal: null` and no timeout; this includes the frozen 64-byte PoC case `invalid-64` | `check_invalid` |
-| V4 boundary | a 31-byte valid case is accepted and a 32-byte invalid case is rejected by the observations (with `capacity - terminator == max_valid` consistency), **and** static evidence for either recognised guard layout (legacy or G2-selected plan) that the redirect target is inside the declared cave and that a length comparison against 31/32 precedes the tail jump to the original copy target, with no call to the copy target before the comparison | `check_boundary` |
+| V4 boundary | the contract `max_valid_input_bytes` valid case is accepted and the `max_valid_input_bytes + 1` invalid case is rejected by the observations (with `capacity - terminator == max_valid` consistency), **and** static evidence for either recognised guard layout (frozen v1 or G2-selected plan) that the redirect target is inside the declared cave and that a length comparison against the contract-derived boundary precedes the tail jump to the original copy target, with no call to the copy target before the comparison | `check_boundary` |
 | V5 reapply reproducibility (optional) | applying the manifest to the original in memory reproduces the candidate sha256 | `check_reapply` |
 
 V4 static evidence is a bounded byte-pattern check over the declared cave code.
 It recognises the two guard layouts G3 can hand it:
 
-- the legacy `pipeline.repair.guard` layout (`cmp eax, 32` / `83 f8 20`);
-- the G2-selected plan's guard (`cmp rdx, 31` / `48 83 fa 1f` after `inc rdx`,
-  endbr64 + printable-ASCII scan, tail `e9 rel32` to `strcpy@plt`).
+- the frozen v1 guard layout (capacity-immediate length scan);
+- the G2-selected plan's guard (incremented length compared with the
+  contract maximum-valid immediate, endbr64 + printable-ASCII scan, tail
+  `e9 rel32` to the copy target).
 
 The matcher accepts the register compare-immediate forms
 `83 /7 ib`, `48 83 /7 ib`, `81 /7 id`, `48 81 /7 id`, `3d id` and `48 3d id`
-with an immediate of 31 or 32. It deliberately does not accept a memory compare
-or `cmp al, 0x20`/`0x7e` (the printable checks) as a length bound. If the cave
+whose immediate equals one of the two contract-derived boundary values
+(`max_valid_input_bytes`, `max_valid_input_bytes + 1`). It deliberately does
+not accept a memory compare or the printable-ASCII comparisons as a length bound. If the cave
 code cannot be recognised (no boundary comparison, no tail jump to the copy
 target), V4 is `not_run` with a reason, never `pass`. It is not a full
 disassembly or a formal proof. The 90-byte selected-plan layout is locked by a
@@ -98,7 +100,7 @@ in one place (`pipeline.verify.verdict._decide`):
 | no criterion can be computed at all | `not_run` (never a success) |
 
 `verified_against_stated_criteria` is scoped to the frozen `ContractV1` and
-`CaseSetV1` of `stack-overflow-01`. It is not a proof of whole-program
+`CaseSetV1` documents bound by hash. It is not a proof of whole-program
 correctness or security.
 
 Defence in depth: `verify_candidate` refuses to return success unless the V0 hash
