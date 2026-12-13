@@ -224,7 +224,9 @@ def experiment_a(records: list[dict[str, Any]], heldout_ids: set[str]) -> dict[s
                 "id": record["case_id"],
                 "defect_class": record["defect_class"],
                 "primitive": fixture["primitive"],
-                "bucket": "unmeasured",
+                "bucket": (
+                    "unsupported" if static_result == "dsl-unsupported" else "unmeasured"
+                ),
                 "repaired": False,
                 "static_result": static_result,
                 "detail": detail,
@@ -264,7 +266,7 @@ def _case_docs(records: list[dict[str, Any]], rows: list[dict[str, Any]]) -> tup
                 "id": record["case_id"],
                 "defect_class": record["defect_class"],
                 "repaired": False,
-                "bucket": "unmeasured",
+                "bucket": row.get("bucket", "unmeasured"),
                 "static_result": row.get(
                     "static_result", row.get("role_status", "not_applicable")
                 ),
@@ -536,6 +538,11 @@ def _summary_draft(
     a: dict[str, Any], b: dict[str, Any], c: dict[str, Any], tags: dict[str, str]
 ) -> None:
     path = EVIDENCE_ROOT / "SUMMARY-DRAFT.md"
+
+    def buckets(rows: list[dict[str, Any]]) -> Counter[str]:
+        return Counter(row["bucket"] for row in rows)
+
+    a_buckets, b_buckets, c_buckets = buckets(a["rows"]), buckets(b["rows"]), buckets(c["rows"])
     lines = [
         "# DSL route experiments — summary draft",
         "",
@@ -553,12 +560,20 @@ def _summary_draft(
         "",
         "| experiment | verified | rejected | unsupported | unmeasured |",
         "|---|---:|---:|---:|---:|",
-        f"| A | 0 | 0 | 0 | {len(a['rows'])} |",
-        f"| B | 0 | 0 | 0 | {len(b['rows'])} |",
-        f"| C | 0 | 0 | 0 | {len(c['rows'])} |",
+        f"| A | {a_buckets['verified']} | {a_buckets['rejected']} | {a_buckets['unsupported']} | {a_buckets['unmeasured']} |",
+        f"| B | {b_buckets['verified']} | {b_buckets['rejected']} | {b_buckets['unsupported']} | {b_buckets['unmeasured']} |",
+        f"| C | {c_buckets['verified']} | {c_buckets['rejected']} | {c_buckets['unsupported']} | {c_buckets['unmeasured']} |",
         "",
         "No verified or rejected row exists in this static-only run. `unsupported`",
         "is reported inside A as a DSL-path limitation, not counted as failure.",
+        "",
+        "## Metrics (static-only; no cost.json in A-line)",
+        "",
+        "| experiment | repair rate | unsupported rate | unmeasured rate | certification_rate | cost |",
+        "|---|---:|---:|---:|---:|---|",
+        f"| A | 0.000 | {a_buckets['unsupported'] / 60:.3f} | {a_buckets['unmeasured'] / 60:.3f} | null | unmeasured |",
+        f"| B | 0.000 | {b_buckets['unsupported'] / 60:.3f} | {b_buckets['unmeasured'] / 60:.3f} | null | unmeasured |",
+        f"| C | 0.000 | {c_buckets['unsupported'] / 60:.3f} | {c_buckets['unmeasured'] / 60:.3f} | null | unmeasured |",
         "",
         "## Recommendations (not decisions)",
         "",
