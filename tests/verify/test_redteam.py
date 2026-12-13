@@ -631,22 +631,81 @@ def test_run_redteam_round_drops_non_discriminating_before_the_verifier() -> Non
     assert all(row.get("probe") is not True for row in result["verifier_result"]["cases"])
 
 
-def test_pipeline_calls_propose_probes_outside_its_definition() -> None:
-    """M1 blocker 5 acceptance: a non-test caller inside pipeline/ invokes
-    propose_probes (run_redteam_round)."""
-    pipeline_dir = Path(redteam_module.__file__).resolve().parents[1]
-    call_sites: list[str] = []
-    for path in sorted(pipeline_dir.rglob("*.py")):
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            if (
-                isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Name)
-                and node.func.id == "propose_probes"
-            ):
-                call_sites.append(f"{path.relative_to(pipeline_dir)}:{node.lineno}")
-    assert call_sites
-    assert any(site.startswith("verify/redteam.py") for site in call_sites)
+def test_redteam_entry_feeds_probe_rows_into_the_verifier(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """M1 #155: the production entry (scripts.redteam) really hands the
+    filtered probe rows to verify_cases_only - asserted with a spy on the
+    verifier, not by reading source text."""
+    from scripts.redteam import run_round
+
+    received: dict[str, Any] = {}
+    real_verify = verify_cases_only
+
+    def spy_verify(
+        cases_doc: dict,
+        original_observations: dict,
+        candidate_observations: dict,
+        *,
+        strict_invalid_messages: bool = True,
+        probe_cases: list | None = None,
+    ) -> dict:
+        received["probe_cases"] = probe_cases
+        return real_verify(
+            cases_doc,
+            original_observations,
+            candidate_observations,
+            strict_invalid_messages=strict_invalid_messages,
+            probe_cases=probe_cases,
+        )
+
+    monkeypatch.setattr("pipeline.verify.redteam.verify_cases_only", spy_verify)
+    chat, _ = _canned_chat(_probe_json())
+    preview = propose_probes(
+        CONTRACT,
+        GUARD_SOURCE_PARAM,
+        writer=ProviderProbeWriter(chat),
+        generated_on="2026-12-13",
+    )
+    probe = preview["probes"][0]
+    cases_doc = _round_docs()
+    original = {
+        "cases": [
+            _observation("valid-0", [], exit_code=0, stdout=b"orig\n"),
+            _observation(probe["id"], probe["argv"], exit_code=1),
+        ]
+    }
+    candidate = {
+        "cases": [
+            _observation("valid-0", [], exit_code=0, stdout=b"cand\n"),
+            _observation(probe["id"], probe["argv"], exit_code=0),
+        ]
+    }
+    (tmp_path / "contract.json").write_text(json.dumps(CONTRACT), encoding="utf-8")
+    (tmp_path / "guard.asm").write_text(GUARD_SOURCE_PARAM, encoding="utf-8")
+    (tmp_path / "cases.json").write_text(json.dumps(cases_doc), encoding="utf-8")
+    (tmp_path / "original.json").write_text(json.dumps(original), encoding="utf-8")
+    candidate_path = tmp_path / "candidate.json"
+    candidate_path.write_text(json.dumps(candidate), encoding="utf-8")
+    result = run_round(
+        fixture="redteam-01",
+        contract_path=str(tmp_path / "contract.json"),
+        guard_source_path=str(tmp_path / "guard.asm"),
+        cases_path=str(tmp_path / "cases.json"),
+        original_observations_path=str(tmp_path / "original.json"),
+        candidate_observations_path=str(candidate_path),
+        chat=chat,
+        generated_on="2026-12-13",
+    )
+    assert received["probe_cases"] is not None
+    assert len(received["probe_cases"]) == 1
+    assert received["probe_cases"][0]["id"] == probe["id"]
+    # the verifier consumed exactly the record's filtered probe rows
+    assert received["probe_cases"] == result["probe_cases"]
+    assert received["probe_cases"] == result["record"]["probes"]
+    record_path = tmp_path / "redteam-record.json"
+    assert record_path.is_file()
+    assert json.loads(record_path.read_text(encoding="utf-8")) == result["record"]
 
 
 def test_honest_capability_headline() -> None:
