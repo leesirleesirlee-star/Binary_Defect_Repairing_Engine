@@ -1,0 +1,54 @@
+{
+  "cases": [
+    {
+      "defect_class": "stack-buffer-overflow",
+      "id": "a-line-stack-c16-v00"
+    },
+    {
+      "defect_class": "stack-buffer-overflow",
+      "id": "a-line-stack-c128-v06"
+    },
+    {
+      "defect_class": "heap-buffer-overflow",
+      "id": "a-line-heap-c128-v03"
+    },
+    {
+      "defect_class": "heap-buffer-overflow",
+      "id": "a-line-heap-c128-v09"
+    },
+    {
+      "defect_class": "null-pointer-dereference",
+      "id": "a-line-null-c128-v03"
+    },
+    {
+      "defect_class": "null-pointer-dereference",
+      "id": "a-line-null-c128-v09"
+    },
+    {
+      "defect_class": "use-after-free",
+      "id": "a-line-uaf-c128-v03"
+    },
+    {
+      "defect_class": "use-after-free",
+      "id": "a-line-uaf-c128-v09"
+    },
+    {
+      "defect_class": "uncontrolled-format-string",
+      "id": "a-line-fmt-c127-v02"
+    },
+    {
+      "defect_class": "uncontrolled-format-string",
+      "id": "a-line-fmt-c127-v08"
+    },
+    {
+      "defect_class": "buffer-over-read",
+      "id": "a-line-overread-c128-v03"
+    },
+    {
+      "defect_class": "buffer-over-read",
+      "id": "a-line-overread-c128-v09"
+    }
+  ],
+  "heldout_id": "a-line-exp-heldout",
+  "sha256": "b574cf47060394645115810b0194fb598c3eba9b9980295912e71c473c7a5b94"
+}

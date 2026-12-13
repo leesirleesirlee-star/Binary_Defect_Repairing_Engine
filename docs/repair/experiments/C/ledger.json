@@ -1,0 +1,34 @@
+{
+  "active_skills": [],
+  "history": [
+    {
+      "accepted": true,
+      "accepted_changes": {
+        "hypotheses": [],
+        "routes": []
+      },
+      "baseline_rate": 0.0,
+      "candidate_rate": 0.0,
+      "gate": {
+        "accepted": true,
+        "baseline_rate": 0.0,
+        "candidate_rate": 0.0,
+        "contaminated": [],
+        "mandatory_failed": [],
+        "missing_candidate": [],
+        "reasons": [],
+        "regressions": [],
+        "schema_version": 1
+      },
+      "heldout_id": "a-line-c-heldout",
+      "proposal_sha256": "f7ed5bc942e5f96c32f6e0b0bc6a6edffca22ac6990a3645320463dec199415d",
+      "reasons": [],
+      "revision": 1
+    }
+  ],
+  "ledger_id": "dsl-exp-C",
+  "retired_skills": [],
+  "revision": 1,
+  "routes": [],
+  "schema_version": 1
+}

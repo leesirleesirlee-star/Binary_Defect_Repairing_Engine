@@ -1,0 +1,11 @@
+{
+  "accepted": true,
+  "baseline_rate": 0.0,
+  "candidate_rate": 0.0,
+  "contaminated": [],
+  "mandatory_failed": [],
+  "missing_candidate": [],
+  "reasons": [],
+  "regressions": [],
+  "schema_version": 1
+}
