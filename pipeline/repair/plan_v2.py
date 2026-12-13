@@ -371,6 +371,20 @@ def _message_value(value: object, fixture_id: str) -> bytes | None:
     return value.encode("utf-8")
 
 
+def _legacy_defect_call(manifest: dict[str, Any]) -> dict[str, Any] | None:
+    """Return the frozen v1 manifest defect-call record, if one is present.
+
+    The v1 manifest names the record after the callee.  Reading the single
+    suffixed call object keeps the loader data-driven instead of hardcoding one
+    fixture's callee name.
+    """
+    keys = [key for key in manifest if key.endswith("_call")]
+    if len(keys) != 1:
+        return None
+    value = manifest[keys[0]]
+    return value if isinstance(value, dict) else None
+
+
 def _load_v1_fixture(
     *,
     directory: Path,
@@ -397,10 +411,12 @@ def _load_v1_fixture(
         raise PlanV2Error(f"fixture registry row {fixture_id!r} has no cwe")
     primitives = _primitives(row, f"fixture registry row {fixture_id!r}")
 
-    call = manifest.get("strcpy_call")
+    call = _legacy_defect_call(manifest)
     if not isinstance(call, dict):
-        raise PlanV2Error(f"legacy fixture {fixture_id!r} has no strcpy_call object")
-    site_vaddr = _address(call, "address", f"legacy fixture {fixture_id!r} strcpy_call")
+        raise PlanV2Error(
+            f"legacy fixture {fixture_id!r} has no defect-call object"
+        )
+    site_vaddr = _address(call, "address", f"legacy fixture {fixture_id!r} defect-call")
     site_declared = call.get("bytes")
     site_bytes_declared: bytes | None
     if isinstance(site_declared, str):
@@ -408,17 +424,19 @@ def _load_v1_fixture(
             site_bytes_declared = bytes.fromhex(site_declared)
         except ValueError as exc:
             raise PlanV2Error(
-                f"legacy fixture {fixture_id!r} strcpy_call.bytes is not hexadecimal"
+                f"legacy fixture {fixture_id!r} defect-call.bytes is not hexadecimal"
             ) from exc
     elif site_declared is None:
         site_bytes_declared = None
     else:
         raise PlanV2Error(
-            f"legacy fixture {fixture_id!r} strcpy_call.bytes must be a string"
+            f"legacy fixture {fixture_id!r} defect-call.bytes must be a string"
         )
     target_name = call.get("target")
     if not isinstance(target_name, str) or not target_name:
-        raise PlanV2Error(f"legacy fixture {fixture_id!r} strcpy_call.target is missing")
+        raise PlanV2Error(
+            f"legacy fixture {fixture_id!r} defect-call.target is missing"
+        )
 
     criteria = contract.get("stated_criteria")
     if not isinstance(criteria, dict):

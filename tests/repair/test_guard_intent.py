@@ -1,0 +1,221 @@
+"""Tests for the predicate-IR guard intent (#152/#169).
+
+Synthetic-only: no ELF is executed.  The parity tests pin that the intent
+path reproduces the audited stub bytes exactly (null guard) and that the
+apply path emits identical candidates for the legacy dsl-v1 source and the
+equivalent predicate-IR intent on the same fixture.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from pipeline.repair.apply_plan import ApplyPlanError, apply_guard
+from pipeline.repair.guard_intent import (
+    IntentError,
+    compile_guard_intent,
+    parse_intent,
+)
+from pipeline.repair.stubs import build_stub
+
+ENTRY = 0x401C00
+SITE = 0x401432
+TARGET = 0x401060
+MESSAGE = b"ERROR: null destination pointer\n"
+
+NULL_INTENT = (
+    '{"op": "ne", "lhs": {"kind": "operand", "name": "destination"}, '
+    '"rhs": {"kind": "constant", "value": 0}}'
+)
+DIV_INTENT = (
+    '{"op": "ne", "lhs": {"kind": "operand", "name": "divisor"}, '
+    '"rhs": {"kind": "constant", "value": 0}}'
+)
+
+
+def test_null_intent_is_byte_identical_to_the_audited_null_guard() -> None:
+    intent = compile_guard_intent(
+        NULL_INTENT,
+        operand_map={"destination": "rdi"},
+        parameters={},
+        entry_vaddr=ENTRY,
+        target_vaddr=TARGET,
+        message=MESSAGE,
+    )
+    audited = build_stub(
+        "null_guard",
+        entry_vaddr=ENTRY,
+        site_vaddr=SITE,
+        target_vaddr=TARGET,
+        parameters={},
+        message=MESSAGE,
+    )
+    assert intent.blob == audited.blob  # bytes are the parity contract
+
+
+def test_encoding_is_deterministic() -> None:
+    first = compile_guard_intent(
+        DIV_INTENT,
+        operand_map={"divisor": "rcx"},
+        parameters={},
+        entry_vaddr=ENTRY,
+        target_vaddr=TARGET,
+        message=b"ERROR: division by zero\n",
+    )
+    second = compile_guard_intent(
+        DIV_INTENT,
+        operand_map={"divisor": "rcx"},
+        parameters={},
+        entry_vaddr=ENTRY,
+        target_vaddr=TARGET,
+        message=b"ERROR: division by zero\n",
+    )
+    assert first.blob == second.blob
+    assert first.labels == second.labels
+
+
+def test_divide_by_zero_predicate_compiles() -> None:
+    stub = compile_guard_intent(
+        DIV_INTENT,
+        operand_map={"divisor": "rcx"},
+        parameters={},
+        entry_vaddr=ENTRY,
+        target_vaddr=TARGET,
+        message=b"ERROR: division by zero\n",
+    )
+    # test rcx, rcx; jnz .valid (near); engine reject framing follows.
+    assert stub.blob[:3] == bytes.fromhex("4885c9")
+    assert stub.blob[3] == 0x0F and stub.blob[4] == 0x85
+    assert b"ERROR: division by zero\n" in stub.blob
+
+
+def test_overflow_predicate_with_parameter_and_reg_reg_cmp() -> None:
+    intent = (
+        '{"op": "and", '
+        '"lhs": {"op": "lt", "lhs": {"kind": "operand", "name": "index"}, '
+        '"rhs": {"kind": "parameter", "name": "bound"}}, '
+        '"rhs": {"op": "ge", "lhs": {"kind": "operand", "name": "index"}, '
+        '"rhs": {"kind": "constant", "value": 0}}}'
+    )
+    stub = compile_guard_intent(
+        intent,
+        operand_map={"index": "rax"},
+        parameters={"bound": 10},
+        entry_vaddr=ENTRY,
+        target_vaddr=TARGET,
+        message=b"ERROR: out of bounds\n",
+    )
+    assert bytes.fromhex("4881f80a000000") in stub.blob  # cmp rax, 10
+    assert bytes.fromhex("4881f800000000") in stub.blob  # cmp rax, 0
+
+
+def test_reg_reg_relation_uses_39_slash_r_encoding() -> None:
+    intent = (
+        '{"op": "lt", "lhs": {"kind": "operand", "name": "a"}, '
+        '"rhs": {"kind": "operand", "name": "b"}}'
+    )
+    stub = compile_guard_intent(
+        intent,
+        operand_map={"a": "eax", "b": "ebx"},
+        parameters={},
+        entry_vaddr=ENTRY,
+        target_vaddr=TARGET,
+        message=b"m\n",
+    )
+    assert stub.blob[:2] == bytes.fromhex("39d8")  # cmp eax, ebx
+
+
+def test_memory_byte_compare_form() -> None:
+    intent = (
+        '{"op": "eq", "lhs": {"kind": "memory", "base": "source", "offset": 0}, '
+        '"rhs": {"kind": "constant", "value": 0}}'
+    )
+    stub = compile_guard_intent(
+        intent,
+        operand_map={"source": "rsi"},
+        parameters={},
+        entry_vaddr=ENTRY,
+        target_vaddr=TARGET,
+        message=b"m\n",
+    )
+    assert bytes.fromhex("803e00") in stub.blob  # cmp byte ptr [rsi], 0
+
+
+@pytest.mark.parametrize(
+    ("source", "match"),
+    [
+        ('{"op": "unknown"}', "unknown intent op"),
+        ("not json", "not valid JSON"),
+        ('{"op": "not", "child": 5}', "intent node must be an object"),
+        (
+            '{"op": "eq", "lhs": {"kind": "operand", "name": "nope"}, '
+            '"rhs": {"kind": "constant", "value": 0}}',
+            "not bound by the operand_map",
+        ),
+        (
+            '{"op": "lt", "lhs": {"kind": "constant", "value": 1}, '
+            '"rhs": {"kind": "constant", "value": 0}}',
+            "lhs must be a register or memory",
+        ),
+        (
+            '{"op": "eq", "lhs": {"kind": "operand", "name": "a"}, '
+            '"rhs": {"kind": "parameter", "name": "missing"}}',
+            "not supplied",
+        ),
+    ],
+)
+def test_malformed_intents_are_refused(source: str, match: str) -> None:
+    with pytest.raises(IntentError, match=match):
+        compile_guard_intent(
+            source,
+            operand_map={"a": "eax", "destination": "rdi"},
+            parameters={},
+            entry_vaddr=ENTRY,
+            target_vaddr=TARGET,
+            message=MESSAGE,
+        )
+
+
+def test_parse_intent_returns_the_validated_root() -> None:
+    document = parse_intent(NULL_INTENT)
+    assert document["op"] == "ne"
+    assert document["lhs"]["kind"] == "operand"
+
+
+def test_apply_guard_intent_matches_the_legacy_asm_candidate(tmp_path) -> None:
+    """apply-level byte parity: intent plan == dsl-v1 plan on the same fixture."""
+    fixture = "fixtures/null-deref-01"
+    roles = {"destination": "rdi"}
+    asm_source = "test {destination}, {destination}\njnz .valid\n"
+    asm_result = apply_guard(
+        fixture,
+        asm_source,
+        roles,
+        tmp_path / "asm",
+        plan_id="asm-parity",
+        guard_language="asm",
+    )
+    intent_result = apply_guard(
+        fixture,
+        NULL_INTENT,
+        roles,
+        tmp_path / "intent",
+        plan_id="intent-parity",
+        guard_language="intent",
+    )
+    asm_candidate = (tmp_path / "asm" / "candidate.elf").read_bytes()
+    intent_candidate = (tmp_path / "intent" / "candidate.elf").read_bytes()
+    assert asm_candidate == intent_candidate
+    assert asm_result["candidate_sha256"] == intent_result["candidate_sha256"]
+    assert intent_result["executed_on_host"] is False
+
+
+def test_apply_guard_rejects_an_unknown_language(tmp_path) -> None:
+    with pytest.raises(ApplyPlanError, match="unknown guard language"):
+        apply_guard(
+            "fixtures/null-deref-01",
+            NULL_INTENT,
+            {"destination": "rdi"},
+            tmp_path / "out",
+            guard_language="binary",
+        )
