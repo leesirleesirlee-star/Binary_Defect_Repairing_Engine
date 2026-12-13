@@ -165,6 +165,40 @@ def test_any_arithmetic_store_is_relocatable() -> None:
         assert stub.blob[: len(raw)] == raw
 
 
+def test_over_five_byte_instruction_replays_full_and_returns_after_it() -> None:
+    """A >5-byte store overwrites 5 bytes and replays the whole instruction."""
+    raw = bytes.fromhex("48899800100000")  # mov [rax+0x1000], rbx (7 bytes)
+    stub = compile_instruction_guard(
+        "test {operand}, {operand}\njz .reject",
+        instruction=raw,
+        site_vaddr=SITE,
+        roles={},
+        parameters={},
+        entry_vaddr=ENTRY,
+        message=b"m",
+        operand_registers={"operand": "rcx"},
+    )
+    assert stub.blob[: len(raw)] == raw
+
+
+def test_short_instruction_replays_the_clobbered_successor_bytes() -> None:
+    """For a <5-byte instruction the site redirect clobbers the successor's
+    first bytes, so the replay is the 5 raw site bytes, not a NOP pad."""
+    raw = bytes.fromhex("890c87")  # mov [rdi+rax*4], ecx (3 bytes)
+    site = bytes.fromhex("890c879090")  # instruction + 2-byte successor (nop nop)
+    stub = compile_instruction_guard(
+        "",
+        instruction=raw,
+        site_vaddr=SITE,
+        roles={},
+        parameters={},
+        entry_vaddr=ENTRY,
+        message=b"m",
+        site_bytes=site,
+    )
+    assert stub.blob[:5] == site  # replay = the 5 raw site bytes, not NOPs
+
+
 def test_apply_synthetic_idiv_guard_writes_candidate_and_manifest(tmp_path) -> None:
     """The apply path patches the idiv site with an E9 redirect (synthetic-only)."""
     image = _synthetic_idiv_image()
