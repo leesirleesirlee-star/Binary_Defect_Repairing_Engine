@@ -20,7 +20,13 @@ from pathlib import Path
 
 import pytest
 
-from pipeline.analyze.localise import LocaliseError, localise_crash, localise_format_string, localise_index_source, localise_store_site
+from pipeline.analyze.localise import (
+    LocaliseError,
+    localise_crash,
+    localise_format_string,
+    localise_index_source,
+    localise_store_site,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "fixtures"
