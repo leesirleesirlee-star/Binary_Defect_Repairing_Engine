@@ -33,6 +33,7 @@ from typing import Any
 import jsonschema
 
 from pipeline.repair.canonical import manifest_sha256
+from pipeline.repair.cave_finder import find_caves_in_segments
 from pipeline.repair.dsl import (
     REASON_ET_DYN,
     REASON_INSUFFICIENT_CAVE_SPACE,
@@ -54,6 +55,7 @@ from pipeline.repair.elf64 import (
     ELFError,
     align_up,
     encode_rel32_branch,
+    fits_rel32,
 )
 from pipeline.repair.guard_intent import IntentError, compile_guard_intent
 from pipeline.repair.literalize import (
@@ -69,7 +71,11 @@ from pipeline.repair.plan_v2 import (
     load_fixture,
     load_plan,
 )
-from pipeline.repair.stubs import StubError, build_stub
+from pipeline.repair.segment_inject import (
+    SegmentInjectionError,
+    inject_executable_space,
+)
+from pipeline.repair.stubs import CODE_LIMIT, StubError, build_stub
 
 __all__ = [
     "ApplyPlanError",
@@ -94,6 +100,68 @@ _STUB_ALIGNMENT = 16
 _CALL_OPCODE = 0xE8
 _JMP_OPCODE = 0xE9
 _INSTRUCTION_GUARD_MESSAGE = b"ERROR: instruction guard rejected the input" + bytes([10])
+#: Cave-free injection is gated until the M3 V0/V1 verifier accepts the
+#: documented PT_NOTE/segment-extension delta.
+CAVE_FREE_NOT_CERTIFIED = "cave_free_not_certified"
+
+
+def _pflags_text(flags: int) -> str:
+    """Return the manifest spelling for a non-writable segment."""
+    if flags & PF_X:
+        return "RX"
+    return "R"
+
+
+def _injection_manifest(
+    original: ELF64,
+    injected_segment: Any,
+    *,
+    appended_start: int,
+    appended_length: int,
+    appended_sha256: str,
+    stub_offset: int,
+    stub_length: int,
+) -> dict[str, Any]:
+    """Build the ADR-0011 / InstructionGuardManifestV1 injection declaration."""
+    original_segment = next(
+        (segment for segment in original.segments if segment.index == injected_segment.index),
+        None,
+    )
+    kind = (
+        "new_pt_load"
+        if original_segment is None or original_segment.p_type != 1
+        else "extend_pt_load"
+    )
+    original_view = None
+    if original_segment is not None:
+        original_view = {
+            "p_offset": _hex(original_segment.p_offset),
+            "p_vaddr": _hex(original_segment.p_vaddr),
+            "p_filesz": original_segment.p_filesz,
+            "p_memsz": original_segment.p_memsz,
+            "p_flags": _pflags_text(original_segment.p_flags),
+        }
+    return {
+        "kind": kind,
+        "phdr_index": injected_segment.index,
+        "original": original_view,
+        "injected": {
+            "p_offset": _hex(injected_segment.p_offset),
+            "p_vaddr": _hex(injected_segment.p_vaddr),
+            "p_filesz": injected_segment.p_filesz,
+            "p_memsz": injected_segment.p_memsz,
+            "p_flags": _pflags_text(injected_segment.p_flags),
+        },
+        "appended_range": {
+            "file_offset": _hex(appended_start),
+            "length": appended_length,
+            "sha256": appended_sha256,
+        },
+        "stub_range": {
+            "file_offset": _hex(stub_offset),
+            "length": stub_length,
+        },
+    }
 
 
 class ApplyPlanError(ValueError):
@@ -1085,7 +1153,7 @@ def apply_instruction_guard(
     out_dir: str | Path,
     *,
     site_vaddr: int,
-    cave_vaddr: int,
+    cave_vaddr: int | None = None,
     guard_source: str,
     instruction: bytes,
     roles: dict[str, str] | None = None,
@@ -1097,6 +1165,7 @@ def apply_instruction_guard(
     now: str | None = None,
     allow_et_dyn: bool = False,
     trampoline: bool = False,
+    allow_cave_free: bool = False,
 ) -> dict[str, Any]:
     """Compile and apply a non-call instruction guard (P2 #116).
 
@@ -1110,10 +1179,12 @@ def apply_instruction_guard(
     roles = roles or {}
     parameters = parameters or {}
     operand_registers = operand_registers or {}
+    injection_info: dict[str, Any] | None = None
     if message is None:
         message = _INSTRUCTION_GUARD_MESSAGE
     try:
-        elf = ELF64(Path(binary).read_bytes(), source=str(binary))
+        original_image = Path(binary).read_bytes()
+        elf = ELF64(original_image, source=str(binary))
     except (OSError, ELFError) as exc:
         raise ApplyPlanError(f"cannot read binary {binary}: {exc}") from exc
     original_sha = elf.sha256()
@@ -1129,6 +1200,53 @@ def apply_instruction_guard(
         form, length = _decode_non_call_instruction(instruction)
     except UnsupportedInstructionError as exc:
         raise ApplyPlanError(str(exc), unsupported_reason=exc.reason) from exc
+    if cave_vaddr is None:
+        # Product path (#191): use a zero cave when one exists.  Cave-free
+        # injection is intentionally gated until the M1 manifest delta and M3
+        # V0/V1 rules land; never emit an injected, uncertifiable candidate.
+        needed = CODE_LIMIT + len(message)
+        candidates = find_caves_in_segments(
+            elf,
+            min_size=needed,
+            alignment=_STUB_ALIGNMENT,
+            patch_sites=(site_vaddr,),
+        )
+        reachable = [
+            candidate
+            for candidate in candidates
+            if fits_rel32(site_vaddr + SITE_PATCH_SIZE, candidate.vaddr)
+        ]
+        if reachable:
+            cave_vaddr = reachable[0].vaddr
+        elif not allow_cave_free:
+            raise ApplyPlanError(
+                "no reachable zero cave; cave-free injection is gated until "
+                "allow_cave_free=True is explicitly requested on a verifier that "
+                "accepts the documented injection delta",
+                unsupported_reason=CAVE_FREE_NOT_CERTIFIED,
+            )
+        else:
+            try:
+                injected_image, injected_segment = inject_executable_space(
+                    original_image, b"\x00" * align_up(needed, 0x1000)
+                )
+            except (SegmentInjectionError, ELFError) as exc:
+                raise ApplyPlanError(
+                    f"no cave and cannot inject executable space: {exc}",
+                    unsupported_reason=REASON_INSUFFICIENT_CAVE_SPACE,
+                ) from exc
+            injection_info = {
+                "original": elf,
+                "segment": injected_segment,
+                # ADR-0011: the appended range is the whole candidate growth
+                # from original EOF, including any page padding inserted before
+                # the injected segment's file offset.
+                "appended_start": len(original_image),
+                "appended_length": len(injected_image) - len(original_image),
+                "image": injected_image,
+            }
+            elf = ELF64(injected_image, source="<injected>")
+            cave_vaddr = injected_segment.p_vaddr
     site_bytes = elf.read_vaddr(site_vaddr, SITE_PATCH_SIZE)
     overlap = min(length, SITE_PATCH_SIZE)
     if site_bytes[:overlap] != instruction[:overlap]:
@@ -1257,6 +1375,20 @@ def apply_instruction_guard(
             " certificate only and is not a verdict.",
         ],
     }
+    if injection_info is not None:
+        appended = injection_info["image"][
+            injection_info["appended_start"] :
+            injection_info["appended_start"] + injection_info["appended_length"]
+        ]
+        manifest["injection"] = _injection_manifest(
+            injection_info["original"],
+            injection_info["segment"],
+            appended_start=injection_info["appended_start"],
+            appended_length=injection_info["appended_length"],
+            appended_sha256=_sha256(appended),
+            stub_offset=cave_offset,
+            stub_length=stub.total_size,
+        )
     if et_dyn:
         manifest["limitations"].append(
             "P2 ET_DYN scope: the displaced instruction has no absolute or "
