@@ -1,0 +1,128 @@
+{
+  "buckets": {
+    "rejected": 0,
+    "unmeasured": 4,
+    "unsupported": 5,
+    "verified": 0
+  },
+  "evidence_level": "static-only",
+  "generated_at": "2026-12-13T09:29:14+00:00Z",
+  "juliet_cases": 41,
+  "m1_decisions": {
+    "acceptance": "static compile + schema-valid manifest + repair-side certificate; V4/guest not_run/unverified",
+    "et_dyn_in_p3_scope": "yes, gated and default-off",
+    "gating_flip": "after M3 V4 accepts P1 frame and P2 ET_DYN on synthetic AND real prepared cases",
+    "sudo": "M1/M4 provide source/licence/exact site; stays unsupported"
+  },
+  "missing_store_kind_cases": 3,
+  "notes": [
+    "No corpus case was downloaded, built or executed by this report.",
+    "M5 does not extend or modify benchmark/b-line/**.",
+    "M1 decisions from issue #116 (2026-12-13) are recorded below."
+  ],
+  "reasons": {
+    "earlier_7_gap_error": "the first report used only the live summary (1 case) and missed the 5 records in cases/manifest.json; corrected here",
+    "recorded_vs_requested": "5 store records in the frozen manifest, 3 requested template instances absent",
+    "sudo": "no exact faulting instruction/site; vendored binary is ET_EXEC non-PIE and repair_status=unsupported",
+    "template_names": "the frozen corpus has no authoritative case->template name mapping; the 8 names in deliverables are generic synthetic shapes, not corpus template identities",
+    "why_all_unsupported": "the recorded address is the load before the store; the real store is 6-8 bytes, longer than the 5-byte E9 site redirect"
+  },
+  "recorded_store_kind_cases": 5,
+  "requested_store_kind_cases": 8,
+  "schema_version": 1,
+  "source": "benchmark/b-line/cases/manifest.json",
+  "store_cases": [
+    {
+      "actual_store": {
+        "address": "0x40130d",
+        "bytes": "c74485c001000000",
+        "instruction": "mov dword ptr [rbp + rax*4 - 0x40], 1",
+        "length": 8
+      },
+      "case_id": "juliet-cwe121-CWE129_fgets-01",
+      "defect_class": "stack-buffer-overflow",
+      "manifest_status": "supported",
+      "patchable_with_5_byte_redirect": false,
+      "recorded_bytes": "8b45fc",
+      "recorded_instruction": "mov -0x4(%rbp),%eax",
+      "recorded_site": "0x401308",
+      "recorded_site_kind": "store",
+      "unsupported_reason": "store_longer_than_5_byte_redirect"
+    },
+    {
+      "actual_store": {
+        "address": "0x4012c3",
+        "bytes": "c74485d001000000",
+        "instruction": "mov dword ptr [rbp + rax*4 - 0x30], 1",
+        "length": 8
+      },
+      "case_id": "juliet-cwe121-CWE129_fscanf-01",
+      "defect_class": "stack-buffer-overflow",
+      "manifest_status": "supported",
+      "patchable_with_5_byte_redirect": false,
+      "recorded_bytes": "8b45f8",
+      "recorded_instruction": "mov -0x8(%rbp),%eax",
+      "recorded_site": "0x4012be",
+      "recorded_site_kind": "store",
+      "unsupported_reason": "store_longer_than_5_byte_redirect"
+    },
+    {
+      "actual_store": {
+        "address": "0x4013b7",
+        "bytes": "c70001000000",
+        "instruction": "mov dword ptr [rax], 1",
+        "length": 6
+      },
+      "case_id": "juliet-cwe122-c_CWE129_fgets-01",
+      "defect_class": "heap-buffer-overflow",
+      "manifest_status": "supported",
+      "patchable_with_5_byte_redirect": false,
+      "recorded_bytes": "8b45fc",
+      "recorded_instruction": "mov -0x4(%rbp),%eax",
+      "recorded_site": "0x4013a3",
+      "recorded_site_kind": "store",
+      "unsupported_reason": "store_longer_than_5_byte_redirect"
+    },
+    {
+      "actual_store": {
+        "address": "0x40136d",
+        "bytes": "c70001000000",
+        "instruction": "mov dword ptr [rax], 1",
+        "length": 6
+      },
+      "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
+      "defect_class": "heap-buffer-overflow",
+      "manifest_status": "supported",
+      "patchable_with_5_byte_redirect": false,
+      "recorded_bytes": "8b45ec",
+      "recorded_instruction": "mov -0x14(%rbp),%eax",
+      "recorded_site": "0x401359",
+      "recorded_site_kind": "store",
+      "unsupported_reason": "store_longer_than_5_byte_redirect"
+    },
+    {
+      "actual_store": null,
+      "case_id": "juliet-cwe121-CWE129_large-01",
+      "defect_class": "stack-buffer-overflow",
+      "manifest_status": "unsupported",
+      "patchable_with_5_byte_redirect": false,
+      "recorded_bytes": "8b45f8",
+      "recorded_instruction": "mov -0x8(%rbp),%eax",
+      "recorded_site": "0x401287",
+      "recorded_site_kind": "store",
+      "unsupported_reason": "analysis_only_unsupported"
+    }
+  ],
+  "sudo": {
+    "binary_elf": "ELF64 ET_EXEC EM_X86_64 little-endian non-PIE, with .debug_info, not stripped",
+    "exact_site": false,
+    "localisation_not_claimed": [
+      "exact faulting instruction address",
+      "exact call site / redirect location for a repair primitive",
+      "stack trace (x86_64 gdb/valgrind are not usable under qemu-user in the guest)"
+    ],
+    "repair_status": "unsupported",
+    "site_info_status": "manual"
+  },
+  "supported_case_model": 4
+}

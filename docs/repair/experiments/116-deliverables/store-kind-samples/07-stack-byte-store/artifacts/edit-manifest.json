@@ -1,0 +1,93 @@
+{
+  "candidate_sha256": "8e9a949d43eb9e28bf6094998fa4b80640c479024ed8cb94a7fc468f3170c50a",
+  "cave_vaddr": "0x401220",
+  "certificate": {
+    "all_passed": true,
+    "checks": [
+      {
+        "evidence": "e987000000",
+        "id": "site_redirect_is_e9_jmp_to_cave",
+        "passed": true
+      },
+      {
+        "evidence": "9c4157415641554154415341524151415057565553525150",
+        "id": "trampoline_prologue_saves_context",
+        "passed": true
+      },
+      {
+        "evidence": "884405f090",
+        "id": "displaced_instruction_replayed",
+        "instruction_form": "mov-store",
+        "instruction_length": 4,
+        "passed": true
+      },
+      {
+        "evidence": "e932ffffff",
+        "id": "valid_path_returns_to_site_plus_five",
+        "passed": true
+      },
+      {
+        "evidence": "58595a5b5d5e5f41584159415a415b415c415d415e415f9d",
+        "id": "reject_path_restores_context",
+        "passed": true
+      },
+      {
+        "evidence": "reject at +4199015",
+        "id": "guard_check_precedes_reject",
+        "passed": true
+      },
+      {
+        "evidence": "152 code bytes, 52 data bytes",
+        "id": "message_follows_code",
+        "passed": true
+      }
+    ],
+    "kind": "dsl-instruction-guard",
+    "schema_version": 1
+  },
+  "created_at": "2026-12-13T09:29:14Z",
+  "edits": [
+    {
+      "length": 5,
+      "name": "patch_site",
+      "offset": 4500,
+      "postimage": "e987000000",
+      "preimage": "884405f090",
+      "purpose": "dsl_instruction_guard: redirect the mov-store at 0x401194 to the guard at 0x401220"
+    },
+    {
+      "length": 204,
+      "name": "stub_code",
+      "offset": 4640,
+      "postimage": "9c41574156415541544153415241514150575655535251504881f8200000000f832200000058595a5b5d5e5f41584159415a415b415c415d415e415f9d884405f090e932ffffff58595a5b5d5e5f41584159415a415b415c415d415e415f9dbf02000000488d352d000000ba34000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0b4552524f523a2073746f726520696e646578206f757473696465207468652064657374696e6174696f6e2063617061636974790a",
+      "preimage": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "purpose": "write the replayed instruction and the guard into the cave"
+    }
+  ],
+  "executed_on_host": false,
+  "guard": {
+    "message": "ERROR: store index outside the destination capacity\n",
+    "operand_registers": {
+      "index": "rax"
+    },
+    "parameters": {
+      "capacity_bytes": 32
+    },
+    "roles": {},
+    "source": "cmp {index}, {capacity_bytes}\njae .reject"
+  },
+  "instruction_form": "mov-store",
+  "instruction_hex": "884405f0",
+  "kind": "dsl-instruction-guard-manifest",
+  "limitations": [
+    "Synthetic/limited scope (P2 #116): the relocated instruction must be a supported non-call form without RIP-relative addressing.",
+    "No verifier matcher exists for instruction-guard manifests yet: the verify-side matcher for non-call sites is delivered by the verify module in the same batch, and until it lands the verifier reports such manifests as unsupported. This manifest carries the repair-side certificate only and is not a verdict.",
+    "P1 trampoline scope: all GPRs + rflags are saved and restored before the displaced instruction is replayed; the V4 matcher does not certify this frame yet, so the candidate remains unsupported until M3 catches up."
+  ],
+  "original_sha256": "030419424760c973fec3e8ee82b30baa1b068a57aefa63b8f61e36c8187445fb",
+  "plan_id": "sample-stack-byte-store",
+  "primitive": "dsl_instruction_guard",
+  "schema_version": 1,
+  "site_kind": "instruction",
+  "site_vaddr": "0x401194"
+}

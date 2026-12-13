@@ -20,7 +20,12 @@ from __future__ import annotations
 
 import re
 
-from pipeline.repair.asm64 import AsmError, assemble
+from pipeline.repair.asm64 import (
+    AsmError,
+    assemble,
+    instruction_guard_epilogue,
+    instruction_guard_prologue,
+)
 from pipeline.repair.stubs import (
     _MESSAGE_LABEL,
     _TARGET,
@@ -32,9 +37,18 @@ from pipeline.repair.stubs import (
 
 __all__ = [
     "DslError",
+    "UnsupportedInstructionError",
     "ROLES",
     "ALLOWED_MNEMONICS",
     "JCC_MNEMONICS",
+    "REASON_RIP_RELATIVE",
+    "REASON_BRANCH_RETURN",
+    "REASON_TRUNCATED",
+    "REASON_INSUFFICIENT_CAVE_SPACE",
+    "REASON_NON_WHITELISTED",
+    "REASON_ET_DYN",
+    "REASON_CODE_LIMIT",
+    "REASON_RSP_RELATIVE_GUARD",
     "compile_guard",
     "compile_instruction_guard",
     "instruction_guard_certificate",
@@ -71,10 +85,46 @@ _LABEL_DEF = re.compile(r"^(\.?[A-Za-z_][A-Za-z0-9_.]*):$")
 _LOCAL_LABEL = re.compile(r"^\.[A-Za-z_][A-Za-z0-9_.]*$")
 _PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 _TOKEN_SPLIT = re.compile(r"[^A-Za-z0-9_.]+")
+_RSP_OPERAND = re.compile(r"\[\s*(?:rsp|esp)\b", re.IGNORECASE)
 
 
 class DslError(ValueError):
     """Raised when a guard violates the dialect or cannot be compiled."""
+
+
+#: Structured refusal codes for the non-call instruction whitelist (P0 #116).
+#: Every refusal of the decode/compile path carries one of these codes so the
+#: capability boundary is countable instead of implicit.
+REASON_RIP_RELATIVE = "rip_relative_instruction"
+REASON_BRANCH_RETURN = "branch_or_return_instruction"
+REASON_TRUNCATED = "truncated_instruction"
+REASON_INSUFFICIENT_CAVE_SPACE = "insufficient_cave_space"
+REASON_NON_WHITELISTED = "non_whitelisted_instruction"
+#: ELF-level refusal (raised by apply_plan, not by the decoder).
+REASON_ET_DYN = "et_dyn_not_supported"
+#: P1 refusal: the full save/restore frame + guard + displaced instruction
+#: exceeds CODE_LIMIT.  Explicit unsupported, never truncation.
+REASON_CODE_LIMIT = "code_limit_exceeded"
+#: P1 refusal: the guard addresses the stack through rsp while the trampoline
+#: frame is active, so the operand would point into the saved context.
+REASON_RSP_RELATIVE_GUARD = "rsp_relative_guard"
+
+
+class UnsupportedInstructionError(DslError):
+    """A non-call instruction refusal with a countable reason code.
+
+    ``reason`` is one of the ``REASON_*`` constants above.  It is the
+    structured twin of the human message; downstream layers may rely on the
+    code without parsing the prose.
+    """
+
+    def __init__(self, reason: str, message: str) -> None:
+        super().__init__(message)
+        self.reason = reason
+
+
+def _unsupported(reason: str, message: str) -> UnsupportedInstructionError:
+    return UnsupportedInstructionError(reason, message)
 
 
 def _split_instruction(text: str) -> tuple[str, list[str]]:
@@ -249,14 +299,16 @@ def compile_guard(
 # --- P2 (#116): non-call instruction guards ---------------------------------
 #
 # A non-call site (idiv/imul/load/store) is redirected with a 5-byte E9 jmp
-# that pushes no return address.  The stub therefore replays the displaced
-# instruction verbatim, runs the model-authored check, and the .valid path
-# jumps back to site_vaddr + 5.  Relocation is offered only for a closed,
-# deterministic whitelist of RIP-independent forms (div/idiv, imul, mov
-# load/store with an optional REX prefix); everything else raises DslError,
-# honestly, never a guess.  The certificate below is repair-side evidence
-# for the manifest (the V4 matcher extension lives in the verify module and
-# belongs to M3).
+# that pushes no return address.  The stub is a P1 trampoline: the
+# engine-owned frame saves all GPRs + rflags (pushfq + 15 pushes), runs the
+# model-authored check, restores the context, then replays the displaced
+# instruction verbatim (NOP-padded) and jumps back to site_vaddr + 5; the
+# reject path restores the context before the engine-owned reject block.
+# Relocation is offered only for a closed, deterministic whitelist of
+# RIP-independent forms (div/idiv, imul, mov load/store with an optional REX
+# prefix); everything else raises DslError, honestly, never a guess.  The
+# certificate below is repair-side evidence for the manifest (the V4 matcher
+# extension lives in the verify module and belongs to M3).
 
 import struct  # noqa: E402
 
@@ -284,43 +336,52 @@ def _decode_non_call_instruction(instruction: bytes) -> tuple[str, int]:
     whitelist is the honesty boundary, not a decoder.
     """
     if not instruction:
-        raise DslError("displaced instruction is empty")
+        raise _unsupported(REASON_TRUNCATED, "displaced instruction is empty")
     pos = 0
     if instruction[0] & 0xF0 == 0x40:  # optional REX prefix
         pos = 1
     if pos >= len(instruction):
-        raise DslError("REX prefix alone is not an instruction")
+        raise _unsupported(REASON_TRUNCATED, "REX prefix alone is not an instruction")
     op = instruction[pos]
     if op in _BRANCH_FIRST_BYTES:
-        raise DslError("branch/return opcodes cannot be relocated to a cave")
+        raise _unsupported(
+            REASON_BRANCH_RETURN, "branch/return opcodes cannot be relocated to a cave"
+        )
     if op in (0xF6, 0xF7):
         if pos + 1 >= len(instruction):
-            raise DslError("div/idiv form is truncated")
+            raise _unsupported(REASON_TRUNCATED, "div/idiv form is truncated")
         modrm = instruction[pos + 1]
         if (modrm >> 3) & 7 not in (6, 7):
-            raise DslError("F6/F7 with a reg field other than 6/7 is not div/idiv")
+            raise _unsupported(
+                REASON_NON_WHITELISTED,
+                "F6/F7 with a reg field other than 6/7 is not div/idiv",
+            )
         length = (pos + 1) + _modrm_form_length(instruction, pos + 1, modrm)
         # reg field 7 is idiv (F6 /7 = idiv r/m8, F7 /7 = idiv r/m64);
         # reg field 6 is the unsigned div.  The form label must match.
         return ("idiv" if (modrm >> 3) & 7 == 7 else "div"), length
     if op == 0x0F:
         if pos + 2 >= len(instruction) or instruction[pos + 1] != 0xAF:
-            raise DslError("0F-prefixed opcode is not the supported imul form")
+            raise _unsupported(
+                REASON_NON_WHITELISTED,
+                "0F-prefixed opcode is not the supported imul form",
+            )
         length = (pos + 2) + _modrm_form_length(instruction, pos + 2, instruction[pos + 2])
         return "imul", length
     if op in (0x69, 0x6B):
         if pos + 1 >= len(instruction):
-            raise DslError("imul immediate form is truncated")
+            raise _unsupported(REASON_TRUNCATED, "imul immediate form is truncated")
         length = (pos + 1) + _modrm_form_length(instruction, pos + 1, instruction[pos + 1])
         return "imul", length + (4 if op == 0x69 else 1)
     if op in (0x88, 0x89, 0x8A, 0x8B):
         if pos + 1 >= len(instruction):
-            raise DslError("mov form is truncated")
+            raise _unsupported(REASON_TRUNCATED, "mov form is truncated")
         length = (pos + 1) + _modrm_form_length(instruction, pos + 1, instruction[pos + 1])
         return ("mov-store" if op in (0x88, 0x89) else "mov-load"), length
-    raise DslError(
+    raise _unsupported(
+        REASON_NON_WHITELISTED,
         "displaced instruction is not a supported non-call form "
-        "(div/idiv/imul/mov only, P2 #116)"
+        "(div/idiv/imul/mov only, P2 #116)",
     )
 
 
@@ -335,10 +396,12 @@ def _modrm_form_length(instruction: bytes, modrm_pos: int, modrm: int) -> int:
     if mod == 3:
         return 1  # register operand: no disp, no SIB
     if mod == 0 and rm == 5:
-        raise DslError("rip-relative addressing cannot be relocated to a cave")
+        raise _unsupported(
+            REASON_RIP_RELATIVE, "rip-relative addressing cannot be relocated to a cave"
+        )
     if rm == 4:
         if modrm_pos + 1 >= len(instruction):
-            raise DslError("SIB form is truncated")
+            raise _unsupported(REASON_TRUNCATED, "SIB form is truncated")
         base = instruction[modrm_pos + 1] & 7
         disp = 4 if mod == 0 and base == 5 else {0: 0, 1: 1, 2: 4}[mod]
         total = 2 + disp  # modrm + sib + disp
@@ -346,8 +409,13 @@ def _modrm_form_length(instruction: bytes, modrm_pos: int, modrm: int) -> int:
         disp = {0: 0, 1: 1, 2: 4}[mod]
         total = 1 + disp
     if modrm_pos + total > len(instruction):
-        raise DslError("displaced instruction is truncated")
+        raise _unsupported(REASON_TRUNCATED, "displaced instruction is truncated")
     return total
+
+
+def _db_line(data: bytes) -> str:
+    """Render engine-owned bytes as one asm64 ``db`` line."""
+    return "db " + ", ".join(f"0x{byte:02x}" for byte in data)
 
 
 def compile_instruction_guard(
@@ -360,17 +428,23 @@ def compile_instruction_guard(
     entry_vaddr: int,
     message: bytes,
     operand_registers: dict[str, str] | None = None,
+    trampoline: bool = False,
 ) -> StubPlan:
-    """Compile a non-call redirect-to-cave guard (P2 #116).
+    """Compile a non-call redirect-to-cave guard (P2 #116, P1 trampoline).
 
-    The site redirect is an E9 jmp that pushes no return address, so the
-    stub replays ``instruction`` verbatim (NOP-padded to the 5-byte site),
-    runs the model-authored check, and the .valid path jumps back to
-    ``site_vaddr + 5``.  ``operand_registers`` binds extra placeholders
-    (for example ``{"operand": "rcx"}`` for a div guard) without changing
-    the frozen ROLES tuple.  Encoding is deterministic: the replay prefix is
-    emitted with the asm64 ``db`` directive and every branch is resolved by
-    the same encoder as :func:`compile_guard`.
+    The site redirect is an E9 jmp that pushes no return address.  With
+    ``trampoline=False`` (the default, kept until the verify-side V4 matcher
+    catches up) the stub replays ``instruction`` verbatim, runs the check and
+    jumps back to ``site_vaddr + 5``.  With ``trampoline=True`` the engine-owned
+    frame saves all GPRs + rflags, runs the check, restores the context and only
+    then replays the displaced instruction, so guard-clobbered registers cannot
+    corrupt the replay and the instruction's own writes/flags persist.
+
+    ``operand_registers`` binds extra placeholders (for example
+    ``{"operand": "rcx"}`` for a div guard) without changing the frozen ROLES
+    tuple.  Encoding is deterministic: the frame and replay prefix are emitted
+    with the asm64 ``db`` directive and every branch is resolved by the same
+    encoder as :func:`compile_guard`.
     """
     for name, value in (("site_vaddr", site_vaddr), ("entry_vaddr", entry_vaddr)):
         if isinstance(value, bool) or not isinstance(value, int):
@@ -388,14 +462,16 @@ def compile_instruction_guard(
         raise DslError("instruction must be non-empty bytes")
     form, length = _decode_non_call_instruction(instruction)
     if len(instruction) != length:
-        raise DslError(
+        raise _unsupported(
+            REASON_TRUNCATED,
             f"instruction has {len(instruction)} bytes but decodes as a "
-            f"{length}-byte {form} form; trailing bytes are refused"
+            f"{length}-byte {form} form; trailing bytes are refused",
         )
     if length > _SITE_PATCH_SIZE:
-        raise DslError(
+        raise _unsupported(
+            REASON_INSUFFICIENT_CAVE_SPACE,
             f"displaced {form} is {length} bytes; the 5-byte site redirect "
-            "only supports instructions up to 5 bytes"
+            "only supports instructions up to 5 bytes",
         )
     operand_registers = operand_registers or {}
     if not isinstance(operand_registers, dict):
@@ -407,23 +483,45 @@ def compile_instruction_guard(
             raise DslError(f"operand {name!r} maps to unsupported register {reg!r}")
     protected = _protected_registers(roles)
     _validate(source, protected)
+    if trampoline and _RSP_OPERAND.search(source):
+        raise _unsupported(
+            REASON_RSP_RELATIVE_GUARD,
+            "rsp-relative guard operand would address the trampoline saved "
+            "context, not the original stack; use rbp-relative addressing",
+        )
     bindings = dict(roles)
     bindings.update(operand_registers)
     substituted = _substitute(source, bindings, parameters)
 
     replay = instruction + bytes([0x90]) * (_SITE_PATCH_SIZE - length)
-    db_line = "db " + ", ".join(f"0x{byte:02x}" for byte in replay)
     reject = _reject_source(len(message)).rstrip(chr(10))
-    full = chr(10).join([
-        db_line,
-        substituted.rstrip(chr(10)),
-        ".reject:",
-        reject,
-        ".valid:",
-        f"jmp {_RETURN_TARGET}",
-        f"{_MESSAGE_LABEL}:",
-        "",
-    ])
+    if trampoline:
+        prologue = instruction_guard_prologue()
+        epilogue = instruction_guard_epilogue()
+        full = chr(10).join([
+            _db_line(prologue),
+            substituted.rstrip(chr(10)),
+            ".valid:",
+            _db_line(epilogue),
+            _db_line(replay),
+            f"jmp {_RETURN_TARGET}",
+            ".reject:",
+            _db_line(epilogue),
+            reject,
+            f"{_MESSAGE_LABEL}:",
+            "",
+        ])
+    else:
+        full = chr(10).join([
+            _db_line(replay),
+            substituted.rstrip(chr(10)),
+            ".reject:",
+            reject,
+            ".valid:",
+            f"jmp {_RETURN_TARGET}",
+            f"{_MESSAGE_LABEL}:",
+            "",
+        ])
 
     try:
         assembled = assemble(
@@ -437,7 +535,10 @@ def compile_instruction_guard(
     if assembled.size <= 0:
         raise DslError("instruction guard compiled to an empty stub")
     if assembled.size > CODE_LIMIT:
-        raise DslError(f"guard code {assembled.size} bytes exceeds {CODE_LIMIT}")
+        raise _unsupported(
+            REASON_CODE_LIMIT,
+            f"guard code {assembled.size} bytes exceeds {CODE_LIMIT}",
+        )
     if len(message) > DATA_LIMIT:
         raise DslError(f"guard data {len(message)} bytes exceeds {DATA_LIMIT}")
 
@@ -462,6 +563,7 @@ def instruction_guard_certificate(
     entry_vaddr: int,
     stub: StubPlan,
     redirect: bytes,
+    trampoline: bool = False,
 ) -> dict:
     """Return deterministic shape/effect evidence for a non-call guard.
 
@@ -469,6 +571,11 @@ def instruction_guard_certificate(
     them with the emitted stub and site redirect.  This is repair-side
     evidence only: turning it into a V4 pass is the verify module's matcher
     (delivered in the same batch), which is the only authority for verdicts.
+
+    ``trampoline=False`` certifies the default replay-first layout that the
+    current V4 matcher understands.  ``trampoline=True`` certifies the P1
+    save/restore frame; the V4 matcher does not understand that layout yet, so
+    the candidate stays unsupported until M3 catches up (correction 3).
     """
     form, length = _decode_non_call_instruction(instruction)
     replay = instruction + bytes([0x90]) * (_SITE_PATCH_SIZE - length)
@@ -486,46 +593,136 @@ def instruction_guard_certificate(
             "evidence": redirect.hex(),
         }
     )
-    checks.append(
-        {
-            "id": "displaced_instruction_replayed",
-            "passed": stub.blob[:5] == replay,
-            "evidence": stub.blob[:5].hex(),
-            "instruction_form": form,
-            "instruction_length": length,
-        }
-    )
     valid_offset = stub.labels.get(".valid")
-    return_ok = False
-    return_bytes = b""
-    if valid_offset is not None:
-        byte_offset = valid_offset - stub.entry_vaddr
-        if 0 <= byte_offset <= len(stub.blob) - 5:
-            return_bytes = stub.blob[byte_offset : byte_offset + 5]
-            return_ok = bool(
-                return_bytes[0] == 0xE9
-                and struct.unpack("<i", return_bytes[1:5])[0]
-                == (site_vaddr + _SITE_PATCH_SIZE) - (valid_offset + 5)
-            )
-    checks.append(
-        {
-            "id": "valid_path_returns_to_site_plus_five",
-            "passed": return_ok,
-            "evidence": return_bytes.hex(),
-        }
-    )
     reject_offset = stub.labels.get(".reject")
-    checks.append(
-        {
-            "id": "guard_check_precedes_reject",
-            "passed": bool(
-                reject_offset is not None and reject_offset - _SITE_PATCH_SIZE > 0
-            ),
-            "evidence": (
-                f"reject at +{reject_offset}" if reject_offset is not None else "no reject label"
-            ),
-        }
-    )
+    if trampoline:
+        prologue = instruction_guard_prologue()
+        epilogue = instruction_guard_epilogue()
+        checks.append(
+            {
+                "id": "trampoline_prologue_saves_context",
+                "passed": stub.blob[: len(prologue)] == prologue,
+                "evidence": stub.blob[: len(prologue)].hex(),
+            }
+        )
+        replay_offset = None
+        if valid_offset is not None:
+            replay_offset = valid_offset - stub.entry_vaddr + len(epilogue)
+        checks.append(
+            {
+                "id": "displaced_instruction_replayed",
+                "passed": bool(
+                    replay_offset is not None
+                    and 0 <= replay_offset <= len(stub.blob) - len(replay)
+                    and stub.blob[replay_offset : replay_offset + len(replay)] == replay
+                ),
+                "evidence": (
+                    stub.blob[replay_offset : replay_offset + len(replay)].hex()
+                    if replay_offset is not None
+                    else ""
+                ),
+                "instruction_form": form,
+                "instruction_length": length,
+            }
+        )
+        return_ok = False
+        return_bytes = b""
+        if valid_offset is not None and replay_offset is not None:
+            jmp_offset = replay_offset + len(replay)
+            if 0 <= jmp_offset <= len(stub.blob) - 5:
+                return_bytes = stub.blob[jmp_offset : jmp_offset + 5]
+                return_ok = bool(
+                    return_bytes[0] == 0xE9
+                    and struct.unpack("<i", return_bytes[1:5])[0]
+                    == (site_vaddr + _SITE_PATCH_SIZE)
+                    - (valid_offset + len(epilogue) + len(replay) + 5)
+                )
+        checks.append(
+            {
+                "id": "valid_path_returns_to_site_plus_five",
+                "passed": return_ok,
+                "evidence": return_bytes.hex(),
+            }
+        )
+        checks.append(
+            {
+                "id": "reject_path_restores_context",
+                "passed": bool(
+                    reject_offset is not None
+                    and 0 <= reject_offset - stub.entry_vaddr
+                    <= len(stub.blob) - len(epilogue)
+                    and stub.blob[
+                        reject_offset - stub.entry_vaddr :
+                        reject_offset - stub.entry_vaddr + len(epilogue)
+                    ]
+                    == epilogue
+                ),
+                "evidence": (
+                    stub.blob[
+                        reject_offset - stub.entry_vaddr :
+                        reject_offset - stub.entry_vaddr + len(epilogue)
+                    ].hex()
+                    if reject_offset is not None
+                    else ""
+                ),
+            }
+        )
+        checks.append(
+            {
+                "id": "guard_check_precedes_reject",
+                "passed": bool(
+                    reject_offset is not None
+                    and reject_offset - stub.entry_vaddr >= len(prologue)
+                ),
+                "evidence": (
+                    f"reject at +{reject_offset}"
+                    if reject_offset is not None
+                    else "no reject label"
+                ),
+            }
+        )
+    else:
+        checks.append(
+            {
+                "id": "displaced_instruction_replayed",
+                "passed": stub.blob[:5] == replay,
+                "evidence": stub.blob[:5].hex(),
+                "instruction_form": form,
+                "instruction_length": length,
+            }
+        )
+        return_ok = False
+        return_bytes = b""
+        if valid_offset is not None:
+            byte_offset = valid_offset - stub.entry_vaddr
+            if 0 <= byte_offset <= len(stub.blob) - 5:
+                return_bytes = stub.blob[byte_offset : byte_offset + 5]
+                return_ok = bool(
+                    return_bytes[0] == 0xE9
+                    and struct.unpack("<i", return_bytes[1:5])[0]
+                    == (site_vaddr + _SITE_PATCH_SIZE) - (valid_offset + 5)
+                )
+        checks.append(
+            {
+                "id": "valid_path_returns_to_site_plus_five",
+                "passed": return_ok,
+                "evidence": return_bytes.hex(),
+            }
+        )
+        checks.append(
+            {
+                "id": "guard_check_precedes_reject",
+                "passed": bool(
+                    reject_offset is not None
+                    and reject_offset - _SITE_PATCH_SIZE > 0
+                ),
+                "evidence": (
+                    f"reject at +{reject_offset}"
+                    if reject_offset is not None
+                    else "no reject label"
+                ),
+            }
+        )
     checks.append(
         {
             "id": "message_follows_code",

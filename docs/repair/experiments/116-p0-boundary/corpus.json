@@ -1,0 +1,208 @@
+{
+  "corpus_size": 20,
+  "elf_level_refusals": [
+    {
+      "reason": "et_dyn_not_supported",
+      "status": "P2 #116 future work",
+      "trigger": "apply_instruction_guard on a non-ET_EXEC binary"
+    },
+    {
+      "reason": "insufficient_cave_space",
+      "status": "P0 counted, P1/P2 future work",
+      "trigger": "cave outside a file-backed executable PT_LOAD or an overlong displaced form"
+    }
+  ],
+  "evidence_level": "static-only",
+  "generated_at": "2026-12-13T08:52:01+00:00Z",
+  "reason_counts": {
+    "branch_or_return_instruction": 2,
+    "insufficient_cave_space": 2,
+    "non_whitelisted_instruction": 2,
+    "rip_relative_instruction": 2,
+    "truncated_instruction": 4
+  },
+  "rows": [
+    {
+      "bytes": "f7f1",
+      "form": "div",
+      "length": 2,
+      "name": "div rcx",
+      "site_budget_ok": true,
+      "status": "supported",
+      "unsupported_reason": null
+    },
+    {
+      "bytes": "48f7f9",
+      "form": "idiv",
+      "length": 3,
+      "name": "idiv rcx (REX.W)",
+      "site_budget_ok": true,
+      "status": "supported",
+      "unsupported_reason": null
+    },
+    {
+      "bytes": "0fafc3",
+      "form": "imul",
+      "length": 3,
+      "name": "imul eax, ebx (0F AF)",
+      "site_budget_ok": true,
+      "status": "supported",
+      "unsupported_reason": null
+    },
+    {
+      "bytes": "6bc304",
+      "form": "imul",
+      "length": 3,
+      "name": "imul ebx, eax, 4 (6B ib)",
+      "site_budget_ok": true,
+      "status": "supported",
+      "unsupported_reason": null
+    },
+    {
+      "bytes": "69c300040000",
+      "form": "imul",
+      "length": 6,
+      "name": "imul ebx, eax, 1024 (69 id, 6 bytes)",
+      "site_budget_ok": false,
+      "status": "unsupported",
+      "unsupported_reason": "insufficient_cave_space"
+    },
+    {
+      "bytes": "8803",
+      "form": "mov-store",
+      "length": 2,
+      "name": "mov [rbx], al (88)",
+      "site_budget_ok": true,
+      "status": "supported",
+      "unsupported_reason": null
+    },
+    {
+      "bytes": "89c3",
+      "form": "mov-store",
+      "length": 2,
+      "name": "mov ebx, eax (89)",
+      "site_budget_ok": true,
+      "status": "supported",
+      "unsupported_reason": null
+    },
+    {
+      "bytes": "8a03",
+      "form": "mov-load",
+      "length": 2,
+      "name": "mov al, [rbx] (8A)",
+      "site_budget_ok": true,
+      "status": "supported",
+      "unsupported_reason": null
+    },
+    {
+      "bytes": "8b03",
+      "form": "mov-load",
+      "length": 2,
+      "name": "mov eax, [rbx] (8B)",
+      "site_budget_ok": true,
+      "status": "supported",
+      "unsupported_reason": null
+    },
+    {
+      "bytes": "488b8304000000",
+      "form": "mov-load",
+      "length": 7,
+      "name": "mov rax, [rbx+disp32] (REX.W 8B, 7 bytes)",
+      "site_budget_ok": false,
+      "status": "unsupported",
+      "unsupported_reason": "insufficient_cave_space"
+    },
+    {
+      "bytes": "8b0500000000",
+      "form": null,
+      "length": null,
+      "name": "mov eax, [rip+disp32] (rip-relative)",
+      "site_budget_ok": null,
+      "status": "unsupported",
+      "unsupported_reason": "rip_relative_instruction"
+    },
+    {
+      "bytes": "890500000000",
+      "form": null,
+      "length": null,
+      "name": "mov [rip+disp32], eax (rip-relative)",
+      "site_budget_ok": null,
+      "status": "unsupported",
+      "unsupported_reason": "rip_relative_instruction"
+    },
+    {
+      "bytes": "e900000000",
+      "form": null,
+      "length": null,
+      "name": "jmp rel32 (branch)",
+      "site_budget_ok": null,
+      "status": "unsupported",
+      "unsupported_reason": "branch_or_return_instruction"
+    },
+    {
+      "bytes": "c3",
+      "form": null,
+      "length": null,
+      "name": "ret (return)",
+      "site_budget_ok": null,
+      "status": "unsupported",
+      "unsupported_reason": "branch_or_return_instruction"
+    },
+    {
+      "bytes": "f7",
+      "form": null,
+      "length": null,
+      "name": "truncated div form",
+      "site_budget_ok": null,
+      "status": "unsupported",
+      "unsupported_reason": "truncated_instruction"
+    },
+    {
+      "bytes": "48",
+      "form": null,
+      "length": null,
+      "name": "REX prefix alone",
+      "site_budget_ok": null,
+      "status": "unsupported",
+      "unsupported_reason": "truncated_instruction"
+    },
+    {
+      "bytes": "8b04",
+      "form": null,
+      "length": null,
+      "name": "SIB form without the SIB byte",
+      "site_budget_ok": null,
+      "status": "unsupported",
+      "unsupported_reason": "truncated_instruction"
+    },
+    {
+      "bytes": "90",
+      "form": null,
+      "length": null,
+      "name": "nop (not in the whitelist)",
+      "site_budget_ok": null,
+      "status": "unsupported",
+      "unsupported_reason": "non_whitelisted_instruction"
+    },
+    {
+      "bytes": "ffc0",
+      "form": null,
+      "length": null,
+      "name": "inc eax (FF opcode, not in the whitelist)",
+      "site_budget_ok": null,
+      "status": "unsupported",
+      "unsupported_reason": "non_whitelisted_instruction"
+    },
+    {
+      "bytes": "488bf99090",
+      "form": "mov-load",
+      "length": 3,
+      "name": "trailing bytes after a decoded form",
+      "site_budget_ok": false,
+      "status": "unsupported",
+      "unsupported_reason": "truncated_instruction"
+    }
+  ],
+  "supported": 8,
+  "unsupported": 12
+}

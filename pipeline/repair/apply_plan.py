@@ -34,7 +34,10 @@ import jsonschema
 
 from pipeline.repair.canonical import manifest_sha256
 from pipeline.repair.dsl import (
+    REASON_ET_DYN,
+    REASON_INSUFFICIENT_CAVE_SPACE,
     DslError,
+    UnsupportedInstructionError,
     _decode_non_call_instruction,
     compile_guard,
     compile_instruction_guard,
@@ -43,6 +46,7 @@ from pipeline.repair.dsl import (
 from pipeline.repair.elf64 import (
     ELF64,
     EM_X86_64,
+    ET_DYN,
     ET_EXEC,
     PF_W,
     PF_X,
@@ -94,6 +98,12 @@ _INSTRUCTION_GUARD_MESSAGE = b"ERROR: instruction guard rejected the input" + by
 
 class ApplyPlanError(ValueError):
     """Raised when a plan cannot be applied without breaking the fixture."""
+
+    def __init__(self, message: str, *, unsupported_reason: str | None = None) -> None:
+        super().__init__(message)
+        # Structured refusal code for the #116 trampoline boundary (P0).
+        # Countable, never parsed from the prose.
+        self.unsupported_reason = unsupported_reason
 
 
 def _sha256(data: bytes) -> str:
@@ -1085,6 +1095,8 @@ def apply_instruction_guard(
     plan_id: str = "instruction-guard",
     primitive: str = "dsl_instruction_guard",
     now: str | None = None,
+    allow_et_dyn: bool = False,
+    trampoline: bool = False,
 ) -> dict[str, Any]:
     """Compile and apply a non-call instruction guard (P2 #116).
 
@@ -1105,11 +1117,23 @@ def apply_instruction_guard(
     except (OSError, ELFError) as exc:
         raise ApplyPlanError(f"cannot read binary {binary}: {exc}") from exc
     original_sha = elf.sha256()
-    form, length = _decode_non_call_instruction(instruction)
+    et_dyn = elf.e_type == ET_DYN
+    if elf.e_type != ET_EXEC and not (allow_et_dyn and et_dyn):
+        reason = REASON_ET_DYN if et_dyn else None
+        raise ApplyPlanError(
+            f"instruction guard requires an ET_EXEC binary; e_type "
+            f"{elf.e_type} is not supported yet (PIE/ET_DYN relocation is P2 #116)",
+            unsupported_reason=reason,
+        )
+    try:
+        form, length = _decode_non_call_instruction(instruction)
+    except UnsupportedInstructionError as exc:
+        raise ApplyPlanError(str(exc), unsupported_reason=exc.reason) from exc
     if length > SITE_PATCH_SIZE:
         raise ApplyPlanError(
             f"displaced {form} is {length} bytes; the 5-byte site redirect "
-            "supports instructions up to 5 bytes"
+            "supports instructions up to 5 bytes",
+            unsupported_reason=REASON_INSUFFICIENT_CAVE_SPACE,
         )
     expected_replay = instruction + bytes([0x90]) * (SITE_PATCH_SIZE - length)
     site_bytes = elf.read_vaddr(site_vaddr, SITE_PATCH_SIZE)
@@ -1129,10 +1153,20 @@ def apply_instruction_guard(
             entry_vaddr=entry_vaddr,
             message=message,
             operand_registers=operand_registers,
+            trampoline=trampoline,
         )
     except DslError as exc:
-        raise ApplyPlanError(f"cannot compile the instruction guard: {exc}") from exc
-    _segment_for(elf, entry_vaddr, stub.total_size, what="instruction guard cave")
+        reason = exc.reason if isinstance(exc, UnsupportedInstructionError) else None
+        raise ApplyPlanError(
+            f"cannot compile the instruction guard: {exc}", unsupported_reason=reason
+        ) from exc
+    try:
+        _segment_for(elf, entry_vaddr, stub.total_size, what="instruction guard cave")
+    except ApplyPlanError as exc:
+        raise ApplyPlanError(
+            f"instruction guard cave does not fit: {exc}",
+            unsupported_reason=REASON_INSUFFICIENT_CAVE_SPACE,
+        ) from exc
     cave_offset = elf.vaddr_to_offset(entry_vaddr, stub.total_size)
     cave_original = elf.read_vaddr(entry_vaddr, stub.total_size)
     if any(cave_original):
@@ -1181,6 +1215,7 @@ def apply_instruction_guard(
         entry_vaddr=entry_vaddr,
         stub=stub,
         redirect=redirect,
+        trampoline=trampoline,
     )
     edit_records = [
         {
@@ -1226,6 +1261,20 @@ def apply_instruction_guard(
             " certificate only and is not a verdict.",
         ],
     }
+    if et_dyn:
+        manifest["limitations"].append(
+            "P2 ET_DYN scope: the displaced instruction has no absolute or "
+            "RIP-relative reference; the E9 redirect and the replay are "
+            "position-independent. The V4 matcher does not certify this PIE "
+            "shape yet, so the candidate remains unsupported until M3 catches up."
+        )
+    if trampoline:
+        manifest["limitations"].append(
+            "P1 trampoline scope: all GPRs + rflags are saved and restored before "
+            "the displaced instruction is replayed; the V4 matcher does not "
+            "certify this frame yet, so the candidate remains unsupported until "
+            "M3 catches up."
+        )
     # Fail closed before any file is written: the manifest must satisfy its
     # frozen schema or nothing is emitted (#157).
     _validate_instruction_guard_manifest(manifest)
@@ -1622,7 +1671,11 @@ def main(argv: list[str] | None = None) -> int:
                 now=args.now,
             )
     except (ApplyPlanError, PlanV2Error, StubError, OSError, ValueError) as exc:
-        print(json.dumps({"error": str(exc)}, ensure_ascii=False))
+        payload: dict[str, Any] = {"error": str(exc)}
+        reason = getattr(exc, "unsupported_reason", None)
+        if reason is not None:
+            payload["unsupported_reason"] = reason
+        print(json.dumps(payload, ensure_ascii=False))
         return 2
     print(json.dumps(result, indent=2, sort_keys=True))
     return 0

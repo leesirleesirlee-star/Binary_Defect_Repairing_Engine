@@ -1,0 +1,26 @@
+{
+  "candidate": "artifacts/candidate.elf",
+  "candidate_sha256": "29d766929aa79909c27b4156e4c461af977fbf70d2495fbecb123bac2c03e433",
+  "cave_vaddr": "0x401211",
+  "certificate_all_passed": true,
+  "defect_class": "stack-buffer-overflow",
+  "freeze_requirements": [
+    "real fixture contract + cases at the site",
+    "site bytes NOP-padded to 5 or a documented instruction",
+    "zero-filled RX cave >= manifest cave total_size",
+    "semantic operand binding for index/capacity from analysis"
+  ],
+  "guard_intent": "cmp {index}, {capacity_bytes} jae .reject",
+  "instruction_asm": "mov [rbp+rax*4-0x30], eax",
+  "instruction_hex": "89 44 85 d0",
+  "manifest": "artifacts/edit-manifest.json",
+  "operand_binding": {
+    "index": "rax"
+  },
+  "parameters": {
+    "capacity_bytes": 32
+  },
+  "site_vaddr": "0x401194",
+  "synthetic_only": true,
+  "template": "stack-array-store"
+}
