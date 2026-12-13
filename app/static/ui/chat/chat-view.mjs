@@ -1,7 +1,7 @@
 import {animateDetails} from '../shared/details-anim.mjs?v=20261120au';
 import {el} from '../shared/dom.mjs?v=20261120au';
-import {icon} from '../shared/icons.mjs?v=20261213a-mc3';
-import {stepCard} from './chat-steps.mjs?v=20261213a-mc3';
+import {icon} from '../shared/icons.mjs?v=20261213a-mc4';
+import {stepCard} from './chat-steps.mjs?v=20261213a-mc4';
 
 export function fileDropZone({label, hint, accept = '', multiple = false, onFiles}) {
   const input = el('input', {type: 'file', hidden: true, accept, multiple,

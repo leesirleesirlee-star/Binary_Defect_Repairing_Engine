@@ -1,21 +1,22 @@
 import {el, isAscii} from '../shared/dom.mjs?v=20261120au';
 import {saveLanguage, takeDraft} from '../shared/handoff.mjs?v=20261120au';
-import {icon} from '../shared/icons.mjs?v=20261213a-mc3';
+import {icon} from '../shared/icons.mjs?v=20261213a-mc4';
 import {LANGUAGE_CODES, languageName} from '../shared/languages.mjs?v=20261120au';
 import {slideTo} from '../shared/page-slide.mjs?v=20261120au';
 import {getSetting} from '../shared/settings-preferences.mjs?v=20261120au';
-import {bindSettingsFlyout} from '../shared/settings-flyout.mjs?v=20261213a-mc3';
+import {bindSettingsFlyout} from '../shared/settings-flyout.mjs?v=20261213a-mc4';
 import {getTheme, setTheme} from '../shared/theme.mjs?v=20261120au';
-import {label} from './chat-copy.mjs?v=20261213a-mc3';
-import {chatPreview} from './chat-stream.mjs?v=20261213a-mc3';
-import {chatTask} from './chat-task.mjs?v=20261213a-mc3';
-import {openGitHub, openLanguage, openModel, openSearch, openSettings} from './chat-dialogs.mjs?v=20261213a-mc3';
-import {appMark, paintSidebar, sidebar} from './chat-nav.mjs?v=20261213a-mc3';
-import {bindSidebarSpring} from './chat-spring.mjs?v=20261213a-mc3';
-import {refreshStepCard} from './chat-steps.mjs?v=20261213a-mc3';
-import {control, displayTitle, fileDropZone, renderItem, renderMarkdown, transcript} from './chat-view.mjs?v=20261213a-mc3';
-import {activityTypes, createExecution, elapsed} from './chat-workspace.mjs?v=20261213a-mc3';
-import {mountPet} from '../shared/pet.mjs?v=20261213a-mc3';
+import {label} from './chat-copy.mjs?v=20261213a-mc4';
+import {chatPreview} from './chat-stream.mjs?v=20261213a-mc4';
+import {chatTask} from './chat-task.mjs?v=20261213a-mc4';
+import {openGitHub, openLanguage, openModel, openSearch, openSettings} from './chat-dialogs.mjs?v=20261213a-mc4';
+import {openRepairIntake} from './repair-intake.mjs?v=20261213a-mc4';
+import {appMark, paintSidebar, sidebar} from './chat-nav.mjs?v=20261213a-mc4';
+import {bindSidebarSpring} from './chat-spring.mjs?v=20261213a-mc4';
+import {refreshStepCard} from './chat-steps.mjs?v=20261213a-mc4';
+import {control, displayTitle, fileDropZone, renderItem, renderMarkdown, transcript} from './chat-view.mjs?v=20261213a-mc4';
+import {activityTypes, createExecution, elapsed} from './chat-workspace.mjs?v=20261213a-mc4';
+import {mountPet} from '../shared/pet.mjs?v=20261213a-mc4';
 
 const root = document.documentElement;
 const app = document.querySelector('#app');
@@ -449,10 +450,9 @@ function mount() {
   const openExecution = control(t('execution'), () => changePane(true), {glyph: 'terminal', tone: 'compact-only',
     'aria-controls': 'execution-pane'});
   const execution = createExecution(t, () => changePane(false), Boolean(engine.taskMode));
-  const openGitHubButton = control('GitHub', () => openGitHub({t}), {glyph: 'branch', compact: true});
   const header = el('header', {class: 'chat-header'}, openNav, title,
     el('span', {class: 'preview-label'}, el('span', {'aria-hidden': 'true'}),
-      t(engine.live ? 'liveLabel' : 'preview')), modeBadge, openExecution, openGitHubButton, language);
+      t(engine.live ? 'liveLabel' : 'preview')), modeBadge, openExecution, language);
   const heroAttach = control(t('attachBinary'), () => file.click(),
     {glyph: 'file', tone: 'primary hero-attach'});
   const heroCases = control(t('attachCases'), () => casesInput.click(),
@@ -520,10 +520,12 @@ function mount() {
   const queue = control(t('queue'), null, {type: 'submit', tone: 'queue'});
   const latest = control(t('latest'), jump, {glyph: 'down', tone: 'latest'});
   latest.classList.add('latest-dim');
+  const repair = control('修复', () => openRepairIntake({onRun: ({taskId}) => changePane(true)}),
+    {glyph: 'wand', tone: 'primary'});
   const composer = el('form', {class: 'composer', onsubmit: event => {
     event.preventDefault();
     send(input.value);
-  }}, attached, input, composerFeedback, el('div', {class: 'composer-tools'}, file, casesInput, attach, casesControl, el('span', {class: 'spacer'}), stop, queue, sendButton));
+  }}, attached, input, composerFeedback, el('div', {class: 'composer-tools'}, file, casesInput, repair, attach, casesControl, el('span', {class: 'spacer'}), stop, queue, sendButton));
 
   const left = el('section', {class: 'chat-main glass'}, el('div', {}, header, execution.metrics), scroll,
     el('footer', {class: 'composer-wrap'}, latest, composer));

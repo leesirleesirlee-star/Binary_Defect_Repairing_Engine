@@ -1,4 +1,4 @@
-import {extraCopy} from './chat-copy-extra.mjs?v=20261213a-mc3';
+import {extraCopy} from './chat-copy-extra.mjs?v=20261213a-mc4';
 
 const copy = {
   skip: ['Skip to conversation', '跳转到对话'], new: ['New chat', '新建对话'],
@@ -18,7 +18,7 @@ const copy = {
   openNav: ['Open conversations', '打开对话列表'], close: ['Close', '关闭'],
   pinSidebar: ['Pin sidebar open', '固定展开侧栏'],
   conversation: ['Conversation', '对话'],
-  console: ['Console', '自主控制台'],
+  console: ['Console', '自主修复控制台'],
   execution: ['Execution', '执行详情'],
   activity: ['Event log', '事件日志'],
   noActivity: ['Run activity will appear here.', '运行活动将在此显示。'],
