@@ -1,0 +1,29 @@
+==86838== Memcheck, a memory error detector
+==86838== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.
+==86838== Using Valgrind-3.22.0 and LibVEX; rerun with -h for copyright info
+==86838== Command: /tmp/bp-bline-native/juliet-cwe134-char_environment_fprintf-01/native.elf
+==86838== Parent PID: 86837
+==86838== 
+==86838== Invalid read of size 1
+==86838==    at 0xREDACTED: __GI_strlen (in /usr/libexec/valgrind/vgpreload_memcheck-arm64-linux.so)
+==86838==    by 0xREDACTED: __printf_buffer (vfprintf-process-arg.c:435)
+==86838==    by 0xREDACTED: __vfprintf_internal (vfprintf-internal.c:1544)
+==86838==    by 0xREDACTED: fprintf (fprintf.c:32)
+==86838==    by 0xREDACTED: CWE134_Uncontrolled_Format_String__char_environment_fprintf_01_bad (CWE134_Uncontrolled_Format_String__char_environment_fprintf_01.c:51)
+==86838==    by 0xREDACTED: main (CWE134_Uncontrolled_Format_String__char_environment_fprintf_01.c:117)
+==86838==  Address 0xREDACTED is not stack'd, malloc'd or (recently) free'd
+==86838== 
+==86838== 
+==86838== Process terminating with default action of signal 11 (SIGSEGV)
+==86838==  Access not within mapped region at address 0xREDACTED
+==86838==    at 0xREDACTED: __GI_strlen (in /usr/libexec/valgrind/vgpreload_memcheck-arm64-linux.so)
+==86838==    by 0xREDACTED: __printf_buffer (vfprintf-process-arg.c:435)
+==86838==    by 0xREDACTED: __vfprintf_internal (vfprintf-internal.c:1544)
+==86838==    by 0xREDACTED: fprintf (fprintf.c:32)
+==86838==    by 0xREDACTED: CWE134_Uncontrolled_Format_String__char_environment_fprintf_01_bad (CWE134_Uncontrolled_Format_String__char_environment_fprintf_01.c:51)
+==86838==    by 0xREDACTED: main (CWE134_Uncontrolled_Format_String__char_environment_fprintf_01.c:117)
+==86838==  If you believe this happened as a result of a stack
+==86838==  overflow in your program's main thread (unlikely but
+==86838==  possible), you can try to increase the size of the
+==86838==  main thread stack using the --main-stacksize= flag.
+==86838==  The main thread stack size used

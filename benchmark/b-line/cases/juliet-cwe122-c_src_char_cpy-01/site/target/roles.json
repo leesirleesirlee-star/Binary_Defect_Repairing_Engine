@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe122-c_src_char_cpy-01",
+  "defect_site": {
+    "kind": "call",
+    "function": "CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01_bad",
+    "address": "0x401386",
+    "bytes": "e8a5fdffff",
+    "target": "strcpy",
+    "confidence": "auto-call-analysis-only",
+    "roles": {
+      "inferred": "analysis-only; fixture is unsupported for the case model"
+    }
+  },
+  "status": "analysis-only (fixture unsupported for the case model)"
+}

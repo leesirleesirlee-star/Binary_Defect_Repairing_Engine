@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe476-char-01",
+  "defect_site": {
+    "kind": "unresolved",
+    "function": "CWE476_NULL_Pointer_Dereference__char_01_bad",
+    "confidence": "unresolved",
+    "reason": "could not map the indexed access source line to an instruction"
+  },
+  "status": "analysis-only (fixture unsupported for the case model)"
+}

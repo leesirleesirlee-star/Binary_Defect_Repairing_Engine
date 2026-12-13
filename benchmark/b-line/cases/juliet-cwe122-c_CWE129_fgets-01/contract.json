@@ -1,0 +1,51 @@
+{
+  "schema_version": 2,
+  "fixture_id": "juliet-cwe122-c_CWE129_fgets-01",
+  "defect_class": "heap-buffer-overflow",
+  "cwe": "CWE-122",
+  "target_function": "CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fgets_01_bad",
+  "stated_criteria": {
+    "parameters": {
+      "capacity_elements": 10,
+      "element_size": 4,
+      "capacity_bytes": 40,
+      "max_valid_index": 9,
+      "input_channel": "stdin line 2 (line 1 is consumed by goodB2G)",
+      "index_conversion": "atoi (fgets) / %d (fscanf)"
+    },
+    "valid_domain": "index values 0..9 supplied on stdin line 2",
+    "valid_behavior": "return from bad() without any out-of-bounds access; exit 0 after printing the 10-element buffer (write cases) or the in-range element (read case)",
+    "forbidden_behavior": "any write of buffer outside [0, 10)",
+    "invalid_response": "print ERROR: Array index is out-of-bounds on stdout and exit 0, the frozen goodB2G validation behaviour; no crash",
+    "invalid_stderr": ""
+  },
+  "allowed_edits": {
+    "primitives": [
+      "length_guard"
+    ],
+    "redirect": "one 5-byte relative redirect at the frozen defect site (or an equivalent input-bound / literal-format guard)",
+    "added_code": "at most 256 bytes in verified-unused RX space",
+    "added_data": "at most 64 bytes in the same RX space, RIP-relative references only",
+    "forbidden": [
+      "new segment",
+      "new dynamic import or PLT/GOT entry",
+      "text relocation",
+      "W+X permission",
+      "change to the entry point",
+      "change to the valid-path output"
+    ]
+  },
+  "environment_assumptions": [
+    "Linux x86-64, non-PIE ELF64 ET_EXEC, glibc",
+    "guest runs with no network and no credentials",
+    "argv=[] and stdin exactly as frozen in cases/cases.json",
+    "environment variants: case-level env override as frozen in cases/cases.json (B-line extension; repo guest/run_cases.py does not read env)"
+  ],
+  "binary_sha256": "798b8f28160deb83c2fa8d17ba5b96edefce96caae1583d60fbe0f2b24e04563",
+  "criteria_source": "human_frozen",
+  "diagnostic_hypothesis": {
+    "statement": "The _bad branch consumes input on stdin line 2 / env and uses it without a class guard, triggering the defect for out-of-domain input.",
+    "status": "confirmed",
+    "note": "Guest oracle calibration: the invalid case triggers the defect, the valid case does not."
+  }
+}

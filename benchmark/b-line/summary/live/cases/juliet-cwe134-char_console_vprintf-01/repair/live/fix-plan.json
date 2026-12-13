@@ -1,0 +1,92 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "site_guard",
+  "assumptions": [
+    "The format string pointer in {destination} is NUL-terminated for legitimate inputs and points to a readable buffer.",
+    "A maximum scan of 256 bytes is sufficient to cover the 100-byte console buffer used by this binary; reaching the bound without NUL is treated as unsafe.",
+    "The role mapping is destination=rdi (format string) and source=rsi (va_list), as given by the finding.",
+    "The engine applies the guard at the call site cited by finding.address and uses the engine-owned .valid and reject exits.",
+    "No frozen contract hash was included in the prompt; the ELF SHA-256 is used as the contract_sha256 placeholder, and the same placeholder is used for prompt_sha256."
+  ],
+  "contract_sha256": "6f8fc5e36502a948524b9a29a25319aa4136d94afee5cbb6da38a9c546ffaeb4",
+  "cwe": "CWE-134",
+  "defect_class": "uncontrolled-format-string",
+  "diagnosis": {
+    "address": "0x40153d",
+    "confidence": 0.9,
+    "cwe": "CWE-134",
+    "evidence": [
+      "finding identifies 0x40153d as a 5-byte call to vprintf@plt with destination=rdi and source=rsi",
+      "disassembly shows badVaSink at 0x4012b6 constructs a va_list and calls 0x4011a0 at 0x401354 with the user buffer as rdi",
+      "the bad function fills a 100-byte buffer using fgets/strlen logic and passes it to badVaSink",
+      "vprintf interprets conversion specifiers in the buffer, matching CWE-134"
+    ],
+    "function": "CWE134_Uncontrolled_Format_String__char_console_vprintf_01_bad",
+    "instruction": "call vprintf@plt"
+  },
+  "fixture_id": "juliet-cwe134-char-console-vprintf-01",
+  "guard": {
+    "estimated_size_bytes": 32,
+    "language": "asm",
+    "source": "xor eax, eax\n.scan:\n  cmp byte ptr [{destination}+rax], 0\n  je .valid\n  cmp byte ptr [{destination}+rax], 0x25\n  je .done\n  inc eax\n  cmp eax, 0x100\n  jb .scan\n.done:\n"
+  },
+  "invalid_path": "When a '%' byte is found, or the scan reaches 256 bytes without a NUL, the guard falls off the end and the engine writes the contract error message to stderr and exits with status 1.",
+  "model": {
+    "name": "deepseek-flash",
+    "prompt_sha256": "677f78310b1de16e161651e650706de04ad250701cd98f76377bdc5c6a56b0f6",
+    "provider": "deepseek"
+  },
+  "plan_id": "cwe134-vprintf-site-guard-1",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "Reject when the format string at {destination} contains a '%' byte or is not NUL-terminated within 256 bytes."
+  },
+  "roles_used": [
+    "destination"
+  ],
+  "root_cause": "The bad path passes a user-controlled console buffer as the format argument to vprintf. The disassembly shows badVaSink builds a va_list from the same buffer and calls the vprintf PLT stub, so format specifiers such as %s and %n are interpreted by vprintf instead of being printed literally. The cited finding address 0x40153d is the vprintf call in goodG2BVaSink; the analogous user-controlled call in the bad path appears at 0x401354. The guard checks the destination format-string role and rejects any '%' byte before NUL termination.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "Reject unsafe format strings containing conversion specifiers.",
+      "how": "The guard scans {destination} byte by byte and falls through to reject on any 0x25 ('%') byte."
+    },
+    {
+      "criterion": "Accept safe inputs such as 'hello' and the empty string.",
+      "how": "A NUL byte reached before any '%' causes a jump to .valid, so safe format strings are accepted unchanged."
+    },
+    {
+      "criterion": "Preserve the valid-path output.",
+      "how": "Acceptance tail-jumps to the original vprintf target without modifying the output path."
+    },
+    {
+      "criterion": "Do not use forbidden instructions or argument registers.",
+      "how": "The guard uses only xor, cmp, inc, je, jb, and branches; it references only the symbolic role {destination} and clobbers only eax/rax scratch state."
+    },
+    {
+      "criterion": "Cite the defect site from finding.address.",
+      "how": "diagnosis.address is set to 0x40153d, the address supplied by the finding."
+    },
+    {
+      "criterion": "Use action=site_guard.",
+      "how": "The action field is set to site_guard and the guard object is supplied."
+    },
+    {
+      "criterion": "Reject through the engine-owned error path with exit code 1.",
+      "how": "The guard falls off the end on rejection; reject.exit_code is 1 and the engine writes the contract error message."
+    }
+  ],
+  "uncertainties": [
+    "The cited address 0x40153d is in goodG2BVaSink, not in CWE134_Uncontrolled_Format_String__char_console_vprintf_01_bad; the user-controlled vprintf call in the bad path appears at 0x401354. If the engine patches only 0x40153d, the bad-path crash may not be prevented. The guard is written to check the format-string role if the engine applies it to the user-controlled call.",
+    "A site_guard can only accept or reject; it cannot literalize the format string. The expected_candidate for invalid-format shows literal output with exit 0, which this action cannot produce. This plan instead fails closed by rejecting unsafe format strings.",
+    "The exact maximum safe format length is inferred from the 100-byte buffer; the 256-byte scan bound is conservative.",
+    "The engine's behavior for .valid and the reject syscalls is assumed as documented."
+  ],
+  "valid_path": "When the format string at {destination} is NUL-terminated before any '%' byte, the guard jumps to .valid, which tail-jumps to the original vprintf target and preserves the original output for safe inputs.",
+  "verification_proposal": [
+    "Apply the compiled guard to the vprintf call site identified by finding.address (0x40153d).",
+    "Run valid-hello and valid-empty: expect exit 0 and unchanged stdout, because the format string has no '%' and the guard accepts.",
+    "Run invalid-format: expect the guard to reject and the engine to write the error message to stderr and exit 1, with no vprintf crash. If the verifier requires the literal-output expected_candidate, this site_guard plan is not sufficient and a literalize_format repair would be needed.",
+    "Human review the address discrepancy between finding.address 0x40153d and the observed bad-path call at 0x401354 before applying."
+  ]
+}

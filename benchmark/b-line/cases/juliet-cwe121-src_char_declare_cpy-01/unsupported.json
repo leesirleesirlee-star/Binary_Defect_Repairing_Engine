@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe121-src_char_declare_cpy-01",
+  "status": "unsupported",
+  "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+  "evidence": {
+    "host_executed_elf": false,
+    "where": "Lima guest",
+    "runs": {
+      "empty_a": {
+        "argv": [],
+        "stdin_b64": "",
+        "env_extra": {},
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQQpGaW5pc2hlZCBnb29kKCkKQ2FsbGluZyBiYWQoKS4uLgpBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQQpGaW5pc2hlZCBiYWQoKQo=",
+        "stderr_b64": "",
+        "stdout_len": 152,
+        "stderr_len": 0
+      },
+      "empty_b": {
+        "argv": [],
+        "stdin_b64": "",
+        "env_extra": {},
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQQpGaW5pc2hlZCBnb29kKCkKQ2FsbGluZyBiYWQoKS4uLgpBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQQpGaW5pc2hlZCBiYWQoKQo=",
+        "stderr_b64": "",
+        "stdout_len": 152,
+        "stderr_len": 0
+      },
+      "argv_stdin": {
+        "argv": [
+          "arg-one",
+          "arg-two"
+        ],
+        "stdin_b64": "QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQQ==",
+        "env_extra": {},
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQQpGaW5pc2hlZCBnb29kKCkKQ2FsbGluZyBiYWQoKS4uLgpBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQQpGaW5pc2hlZCBiYWQoKQo=",
+        "stderr_b64": "",
+        "stdout_len": 152,
+        "stderr_len": 0
+      },
+      "env_add_pct": {
+        "argv": [],
+        "stdin_b64": "",
+        "env_extra": {
+          "ADD": "%s%n%p"
+        },
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQQpGaW5pc2hlZCBnb29kKCkKQ2FsbGluZyBiYWQoKS4uLgpBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQQpGaW5pc2hlZCBiYWQoKQo=",
+        "stderr_b64": "",
+        "stdout_len": 152,
+        "stderr_len": 0
+      }
+    },
+    "determinism": {
+      "exit_equal": true,
+      "signal_equal": true,
+      "stdout_equal": true,
+      "stderr_equal": true,
+      "stable": true
+    },
+    "parameterization": {
+      "argv_stdin_same_behavior": true,
+      "env_add_changes_behavior": false
+    }
+  },
+  "defect_site_analysis": {
+    "kind": "call",
+    "function": "CWE121_Stack_Based_Buffer_Overflow__src_char_declare_cpy_01_bad",
+    "address": "0x401327",
+    "bytes": "e8c4fdffff",
+    "target": "strcpy",
+    "confidence": "auto-call-analysis-only",
+    "roles": {
+      "inferred": "analysis-only; fixture is unsupported for the case model"
+    }
+  },
+  "objdump_evidence": {
+    "tool": "x86_64-linux-gnu-objdump -dSl",
+    "where": "Lima guest",
+    "raw_disassembly_file": "site/_bad.disassembly.txt"
+  }
+}

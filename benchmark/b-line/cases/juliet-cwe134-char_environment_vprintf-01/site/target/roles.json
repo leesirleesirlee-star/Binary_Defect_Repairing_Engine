@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe134-char_environment_vprintf-01",
+  "defect_site": {
+    "kind": "call",
+    "function": "CWE134_Uncontrolled_Format_String__char_environment_vprintf_01_bad",
+    "confidence": "auto-call",
+    "reason": null,
+    "address": "0x4014fb",
+    "bytes": "e8c0fcffff",
+    "target": "vprintf@plt",
+    "instruction": "call 4011c0 <vprintf@plt>",
+    "roles": {
+      "format_argument_register": "rdi",
+      "format_data_source": "stdin line 2 (console) or ADD env var (environment)"
+    }
+  },
+  "objdump_evidence": {
+    "tool": "x86_64-linux-gnu-objdump -dSl",
+    "where": "Lima guest",
+    "excerpt": [
+      "  4014fb:\te8 c0 fc ff ff       \tcall   4011c0 <vprintf@plt>"
+    ],
+    "raw_disassembly_file": "site/_bad.disassembly.txt"
+  }
+}
