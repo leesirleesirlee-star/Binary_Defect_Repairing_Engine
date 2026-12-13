@@ -24,6 +24,7 @@ NEW_SCHEMAS = (
     "FindingV2",
     "FixPlanV2",
     "EditManifestV2",
+    "ErrorDocumentV1",
 )
 
 
@@ -214,3 +215,92 @@ def test_edit_manifest_rejects_a_missing_invariant() -> None:
     del manifest["invariants"]["no_wx"]
     with pytest.raises(ValidationError):
         _validate(manifest, "EditManifestV2")
+
+
+# --- M1 review of PR #153: strict-schema regression tests ---
+
+
+def _heap_manifest() -> dict:
+    return json.loads(
+        (FIXTURES / "heap-overflow-01" / "fixture-manifest.json").read_text(encoding="utf-8")
+    )
+
+
+def _heap_contract() -> dict:
+    return json.loads((FIXTURES / "heap-overflow-01" / "contract.json").read_text(encoding="utf-8"))
+
+
+def test_verdict_original_sha256_null_is_rejected() -> None:
+    verdict = {
+        "schema_version": 1,
+        "verdict": "error",
+        "original_sha256": None,
+        "criteria": [],
+    }
+    with pytest.raises(ValidationError):
+        _validate(verdict, "VerdictV1")
+
+
+def test_fixture_manifest_revision_zero_and_string_are_rejected() -> None:
+    for bad in (0, "1"):
+        doc = _heap_manifest()
+        doc["revision"] = bad
+        with pytest.raises(ValidationError):
+            _validate(doc, "FixtureManifestV2")
+
+
+def test_unknown_provenance_kind_is_rejected() -> None:
+    doc = _heap_manifest()
+    doc["provenance"]["kind"] = "hand-written"
+    with pytest.raises(ValidationError):
+        _validate(doc, "FixtureManifestV2")
+
+
+def test_independent_c_build_requires_note() -> None:
+    doc = _heap_manifest()
+    doc["provenance"]["kind"] = "independent-c-build"
+    doc["provenance"]["note"] = ""
+    with pytest.raises(ValidationError):
+        _validate(doc, "FixtureManifestV2")
+    doc["provenance"]["note"] = "NIST Juliet C/C++ 1.3 (CC0 1.0), gcc in Lima guest"
+    _validate(doc, "FixtureManifestV2")
+
+
+def test_analysis_only_manifest_needs_note_but_no_default_primitive() -> None:
+    doc = _heap_manifest()
+    doc["repair"] = {
+        "primitives": [],
+        "note": "declared_but_unimplemented: no audited repair primitive",
+    }
+    _validate(doc, "FixtureManifestV2")
+    doc["repair"] = {"primitives": []}
+    with pytest.raises(ValidationError):
+        _validate(doc, "FixtureManifestV2")
+
+
+def test_repairable_manifest_without_default_primitive_is_rejected() -> None:
+    doc = _heap_manifest()
+    doc["repair"] = {"primitives": ["length_guard"]}
+    with pytest.raises(ValidationError):
+        _validate(doc, "FixtureManifestV2")
+
+
+def test_contract_v2_empty_primitives_plus_note_passes() -> None:
+    doc = _heap_contract()
+    doc["allowed_edits"] = {
+        "primitives": [],
+        "note": "declared_but_unimplemented: no audited repair primitive",
+    }
+    _validate(doc, "ContractV2")
+
+
+def test_fixture_registry_empty_primitives_passes() -> None:
+    doc = json.loads((FIXTURES / "registry.json").read_text(encoding="utf-8"))
+    doc["fixtures"][0]["primitives"] = []
+    _validate(doc, "FixtureRegistryV1")
+
+
+def test_error_document_v1_validates_and_is_strict() -> None:
+    _validate({"status": "error", "error": "boom"}, "ErrorDocumentV1")
+    with pytest.raises(ValidationError):
+        _validate({"status": "error"}, "ErrorDocumentV1")
