@@ -847,6 +847,7 @@ def create_task(
     case_files: Any,
     defect: Any = "",
     declared_class: Any = None,
+    self_learning: Any = False,
 ) -> dict[str, Any]:
     """Store the uploads, analyze the ELF, and persist the task with its contracts."""
     data, name = _decode_binary(binary_base64, binary_name)
@@ -1044,6 +1045,7 @@ def create_task(
                 "selected_option": None,
             },
         }
+    task["self_learning"] = bool(self_learning)
     tasks.update(task)
     return {
         "task": _public_task(task),

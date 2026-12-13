@@ -30,8 +30,11 @@ from app import (
     assistant,
     assistant_client,
     assistant_key,
+    backend,
     classes,
+    evolve,
     g4,
+    github,
     journal,
     live_audit,
     tasks,
@@ -355,6 +358,7 @@ def upload_task(body: Annotated[dict[str, Any] | None, Body()] = None) -> dict[s
             case_files=payload.get("case_files"),
             defect=payload.get("defect"),
             declared_class=payload.get("declared_class"),
+            self_learning=bool(payload.get("self_learning")),
         )
     except g4.G4Error as error:
         raise _error(error.status, error.code, **error.extra) from error
@@ -679,6 +683,14 @@ def start_task(
             },
         )
         raise _error(503, "runner_unavailable") from error
+    try:
+        requested_backend = backend.ensure_supported(
+            str(body.get("backend") or backend.DEFAULT_BACKEND)
+        )
+    except ValueError as error:
+        raise _error(400, "unknown_backend") from error
+    except NotImplementedError as error:
+        raise _error(501, "backend_not_implemented", detail=str(error)) from error
     execution = task.get("execution") or {}
     execution.update(
         {
@@ -686,10 +698,11 @@ def start_task(
             "status": "queued",
             "terminal": False,
             "pid": process.pid,
+            "backend": requested_backend,
         }
     )
     tasks.set_execution(task_id, execution)
-    return {"run_id": acknowledgement["run_id"], "phase": "queued"}
+    return {"run_id": acknowledgement["run_id"], "phase": "queued", "backend": requested_backend}
 
 
 @router.post(
@@ -1046,3 +1059,105 @@ def assistant_turn(task_id: str, body: Annotated[dict[str, Any], Body()]) -> dic
     return response
 
 
+# ---------------------------------------------------------------------------
+# GitHub integration (issue #144 follow-up): a read-only repository interface.
+# The token stays in one host process (env or var/github.token); the browser
+# only ever sees a masked status and read-only repo/commit/PR rows.
+# ---------------------------------------------------------------------------
+@router.get("/github/status", dependencies=[Depends(require_session)])
+def github_status() -> dict[str, Any]:
+    return github.status()
+
+
+@router.get("/github/repo", dependencies=[Depends(require_session)])
+def github_repo() -> dict[str, Any]:
+    try:
+        return github.repo_info()
+    except github.GitHubError as error:
+        raise _error(502, error.code, detail=error.detail) from error
+
+
+@router.get("/github/commits", dependencies=[Depends(require_session)])
+def github_commits(limit: int = 10) -> dict[str, Any]:
+    try:
+        return {"commits": github.commits(limit)}
+    except github.GitHubError as error:
+        raise _error(502, error.code, detail=error.detail) from error
+
+
+@router.get("/github/pulls", dependencies=[Depends(require_session)])
+def github_pulls(state: str = "open") -> dict[str, Any]:
+    try:
+        return {"pulls": github.pulls(state)}
+    except github.GitHubError as error:
+        raise _error(502, error.code, detail=error.detail) from error
+
+
+# ---------------------------------------------------------------------------
+# Self-evolution (evolve): read-only ledger status. The loop itself is offline
+# (pipeline/evolve + scripts/self_improve.py) and is not wired into repair.
+# ---------------------------------------------------------------------------
+@router.get("/evolve/status", dependencies=[Depends(require_session)])
+def evolve_status() -> dict[str, Any]:
+    snapshot = evolve.status()
+    snapshot["publish_target"] = {
+        "repo": github.status().get("repo"),
+        "file_path": "docs/plan/evidence/evolve-report.md",
+        "branch": "evolve/report-rev" + str(snapshot.get("revision")),
+        "title": "docs(evolve): self-evolution ledger report",
+    }
+    return snapshot
+
+
+@router.get("/backend/list", dependencies=[Depends(require_session)])
+def backend_list() -> dict[str, Any]:
+    """Execution-backend registry (integration design section 1)."""
+    return {"backends": backend.list_backends(), "default": backend.DEFAULT_BACKEND}
+
+
+@router.post(
+    "/evolve/publish",
+    dependencies=[Depends(require_session), Depends(require_csrf)],
+)
+def evolve_publish() -> dict[str, Any]:
+    """The single guarded write path: open a GitHub PR with the evolve report.
+
+    The token stays in the GitHub interface script; the PR is created only when
+    the captain explicitly presses publish.
+    """
+    status = evolve.status()
+    if not status.get("available"):
+        raise _error(409, "evolve_ledger_missing")
+    lines = [
+        "# Self-evolution ledger report",
+        "",
+        "- ledger: " + str(status.get("ledger_id")),
+        "- revision: " + str(status.get("revision")),
+        "- active_skills: " + str(status.get("active_skills")),
+        "- retired_skills: " + str(status.get("retired_skills")),
+        "- routes: " + str(status.get("routes")),
+        "- wired: " + str(bool(status.get("wired"))),
+        "",
+        "## Gate history",
+        "",
+    ]
+    for row in status.get("history_rows") or []:
+        lines.append(
+            "- rev " + str(row.get("revision")) + " · "
+            + ("accepted" if row.get("accepted") else "rejected")
+            + " · " + str(row.get("baseline_rate")) + " -> " + str(row.get("candidate_rate"))
+            + ((" · retired " + ", ".join(row.get("retired") or [])) if row.get("retired") else "")
+            + ((" · " + "; ".join(row.get("reasons") or [])) if row.get("reasons") else "")
+        )
+    report = "\n".join(lines) + "\n"
+    try:
+        return github.publish_evolve(
+            title="docs(evolve): self-evolution ledger report",
+            body="Generated by the BinaryRepair console from the committed evolve ledger. "
+                 "Read-only summary; the self-evolution loop is offline and not wired into repair.",
+            file_path="docs/plan/evidence/evolve-report.md",
+            report=report,
+            revision=status.get("revision"),
+        )
+    except github.GitHubError as error:
+        raise _error(502, error.code, detail=error.detail) from error
