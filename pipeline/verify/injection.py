@@ -30,7 +30,7 @@ class SegmentView:
     p_memsz: int
 
     @classmethod
-    def from_segment(cls, segment: Any) -> "SegmentView":
+    def from_segment(cls, segment: Any) -> SegmentView:
         return cls(
             p_type=int(segment.p_type),
             p_flags=int(segment.p_flags),
