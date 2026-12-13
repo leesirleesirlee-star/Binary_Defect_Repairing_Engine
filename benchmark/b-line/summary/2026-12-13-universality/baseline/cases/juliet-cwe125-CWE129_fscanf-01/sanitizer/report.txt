@@ -1,0 +1,15 @@
+==104239== Memcheck, a memory error detector
+==104239== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.
+==104239== Using Valgrind-3.22.0 and LibVEX; rerun with -h for copyright info
+==104239== Command: /tmp/bp-bline-native/juliet-cwe125-CWE129_fscanf-01/native.elf
+==104239== Parent PID: 104238
+==104239== 
+==104239== 
+==104239== HEAP SUMMARY:
+==104239==     in use at exit: 0 bytes in 0 blocks
+==104239==   total heap usage: 2 allocs, 2 frees, 8,192 bytes allocated
+==104239== 
+==104239== For a detailed leak analysis, rerun with: --leak-check=full
+==104239== 
+==104239== For lists of detected and suppressed errors, rerun with: -s
+==104239== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)

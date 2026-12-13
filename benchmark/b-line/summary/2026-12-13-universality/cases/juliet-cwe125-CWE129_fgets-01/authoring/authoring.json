@@ -1,0 +1,13 @@
+{
+  "case_id": "juliet-cwe125-CWE129_fgets-01",
+  "error": null,
+  "plan_valid": true,
+  "prompt_sha256": "a38c3983d75ab006babb7e07377610a61d66bc01ff5599281598329900190470",
+  "rebound_from_recorded_response": true,
+  "response_sha256": "6d1012e27f1d5fb6f5976a172118885f950109697e8fe26d32f9c1b0b9ca541a",
+  "tokens": {
+    "completion": 12613,
+    "prompt": 8904,
+    "total": 21517
+  }
+}

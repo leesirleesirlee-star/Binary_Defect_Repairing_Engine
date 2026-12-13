@@ -1,0 +1,60 @@
+{
+  "action": "literalize_format",
+  "attempts": [
+    {
+      "prompt_sha256": "5812d00cfcde89043c432ef65f397ae18a882940f85a26bcfa03a0dbff28fe80",
+      "response_sha256": "1447b5d78a7ebc82bc2355a4ab5d6c6b8f7b2a60bc837e81b67eb7df1b82d639",
+      "round": 1,
+      "tokens": {
+        "completion": 6534,
+        "prompt": 45846,
+        "total": 52380
+      }
+    }
+  ],
+  "candidate_sha256": "2ca9f60025aaeebe1851ef9da36076b092b29a70a08a2197fe36810f3f9fcf3d",
+  "case_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe134-char_console_snprintf-01",
+  "case_id": "juliet-cwe134-char-console-snprintf-01",
+  "certificate_all_passed": true,
+  "certificate_sha256": "cef1b571823a54ecc12609548b1c2864d2ed27165f4f4e387fc91e545b0caf26",
+  "constant_vaddr": "0x4020c8",
+  "cwe": "CWE-134",
+  "declared_literal_format": null,
+  "declared_primitives": [
+    "format_literalize",
+    "format_literalize"
+  ],
+  "defect_class": "uncontrolled-format-string",
+  "executed_on_host": false,
+  "expected_action": "literalize_format",
+  "fixture_mode": false,
+  "inplace_mode": "window",
+  "manifest_sha256": "833e9b8a7d57776ac55ceed663512df0fbe83353d5988ef5f426603e9e4f39a7",
+  "mechanism": "replace",
+  "mechanism_mismatch": false,
+  "model": "deepseek-flash",
+  "original_sha256": "623dec4943c7469de119f402893c6d3800d048335d7adae2be0b196fdb636760",
+  "plan_id": "cwe134-char-console-snprintf-01-literalize-401487",
+  "prompt_builder": "build_prompt_v3_derived",
+  "prompt_sha256": "5812d00cfcde89043c432ef65f397ae18a882940f85a26bcfa03a0dbff28fe80",
+  "replace_apply": "inplace",
+  "response_sha256": "1447b5d78a7ebc82bc2355a4ab5d6c6b8f7b2a60bc837e81b67eb7df1b82d639",
+  "retries": 0,
+  "roles": {
+    "destination": "rdi",
+    "source": "rsi"
+  },
+  "rounds": 1,
+  "schema_valid": true,
+  "schema_version": 1,
+  "site": "0x401487",
+  "site_kind": "call",
+  "status": "candidate_written",
+  "target": "0x401140",
+  "target_symbol": "snprintf@plt",
+  "tokens": {
+    "completion": 6534,
+    "prompt": 45846,
+    "total": 52380
+  }
+}

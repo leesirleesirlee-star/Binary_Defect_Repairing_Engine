@@ -1,0 +1,1409 @@
+{
+  "cases": [
+    {
+      "candidate_sha256": "f68e623c0547b024c031c3f6540b61231a2217e27cdb1ab8ded530fd4d5e7df8",
+      "case_id": "juliet-cwe134-char_console_fprintf-01",
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/cases-refrozen/juliet-cwe134-char_console_fprintf-01",
+      "llm_tokens": {
+        "completion": 29025,
+        "prompt": 42500,
+        "total": 71525
+      },
+      "mechanism": "replace-inplace",
+      "new_provider_calls": 0,
+      "outcome": "verified",
+      "provider_plan_reused": true,
+      "reject_reason": null,
+      "runnable": true,
+      "site_address": "0x4013f4",
+      "site_kind": "call",
+      "verdict_sha256": "a769b8427ea566a05c2237a202a929ec9a7535a79333494242ae50cdec2b1466",
+      "verified": true
+    },
+    {
+      "candidate_sha256": "7b40133c79eedf35ffe2b6276944e21ab9781464891c7e164924835ec27d740b",
+      "case_id": "juliet-cwe134-char_console_printf-01",
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/cases-refrozen/juliet-cwe134-char_console_printf-01",
+      "llm_tokens": {
+        "completion": 16085,
+        "prompt": 41915,
+        "total": 58000
+      },
+      "mechanism": "replace-inplace",
+      "new_provider_calls": 0,
+      "outcome": "verified",
+      "provider_plan_reused": true,
+      "reject_reason": null,
+      "runnable": true,
+      "site_address": "0x4013ca",
+      "site_kind": "call",
+      "verdict_sha256": "033ab00c1d355f8d1f4f6a1a8fac8e7483144b40101e79561f82f9743c773304",
+      "verified": true
+    },
+    {
+      "candidate_sha256": "2ca9f60025aaeebe1851ef9da36076b092b29a70a08a2197fe36810f3f9fcf3d",
+      "case_id": "juliet-cwe134-char_console_snprintf-01",
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/cases-refrozen/juliet-cwe134-char_console_snprintf-01",
+      "llm_tokens": {
+        "completion": 6534,
+        "prompt": 45846,
+        "total": 52380
+      },
+      "mechanism": "replace-inplace",
+      "new_provider_calls": 0,
+      "outcome": "verified",
+      "provider_plan_reused": true,
+      "reject_reason": null,
+      "runnable": true,
+      "site_address": "0x401487",
+      "site_kind": "call",
+      "verdict_sha256": "e52ca42eb86dbd5545ab6e29803c90097f28c06f73835afe327db77f719e6cbd",
+      "verified": true
+    },
+    {
+      "candidate_sha256": "f6637d68002e1f300473a174ba02494dc3fee1815e532946e0a28a161315e983",
+      "case_id": "juliet-cwe134-char_console_vfprintf-01",
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/cases-refrozen/juliet-cwe134-char_console_vfprintf-01",
+      "llm_tokens": {
+        "completion": 13787,
+        "prompt": 48444,
+        "total": 62231
+      },
+      "mechanism": "replace-inplace",
+      "new_provider_calls": 0,
+      "outcome": "verified",
+      "provider_plan_reused": true,
+      "reject_reason": null,
+      "runnable": true,
+      "site_address": "0x40154b",
+      "site_kind": "call",
+      "verdict_sha256": "d4175c085d0bbe862f7cf477559c679b036a0757aa74a367fec1cf399ab4c136",
+      "verified": true
+    },
+    {
+      "candidate_sha256": "dcfe5d1a1fc41b09f3fbe89a531716af2e4298fb79706ca18e8191ae64f75163",
+      "case_id": "juliet-cwe134-char_console_vprintf-01",
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/cases-refrozen/juliet-cwe134-char_console_vprintf-01",
+      "llm_tokens": {
+        "completion": 17616,
+        "prompt": 48232,
+        "total": 65848
+      },
+      "mechanism": "replace-inplace",
+      "new_provider_calls": 0,
+      "outcome": "verified",
+      "provider_plan_reused": true,
+      "reject_reason": null,
+      "runnable": true,
+      "site_address": "0x40153d",
+      "site_kind": "call",
+      "verdict_sha256": "8e70f7c03d1796ec5068149da55afa295d8798a47fc8961e338fe8bb7972f948",
+      "verified": true
+    },
+    {
+      "candidate_sha256": "7d4171acf6d8246dd2ae161088d191e417f9e874e35407f0b2df9a9a5ef7f2de",
+      "case_id": "juliet-cwe134-char_environment_fprintf-01",
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/cases-refrozen/juliet-cwe134-char_environment_fprintf-01",
+      "llm_tokens": {
+        "completion": 13022,
+        "prompt": 39621,
+        "total": 52643
+      },
+      "mechanism": "replace-inplace",
+      "new_provider_calls": 0,
+      "outcome": "verified",
+      "provider_plan_reused": true,
+      "reject_reason": null,
+      "runnable": true,
+      "site_address": "0x4013b2",
+      "site_kind": "call",
+      "verdict_sha256": "6eda8e79cd58880463737bfd277a3b2ad99b87cfedcaec4634ebff2d5f056a19",
+      "verified": true
+    },
+    {
+      "candidate_sha256": "1c2962d89530338c5f4b42af29e88f324dcd84ff2d0f3041368962e908e82fe9",
+      "case_id": "juliet-cwe134-char_environment_printf-01",
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/cases-refrozen/juliet-cwe134-char_environment_printf-01",
+      "llm_tokens": {
+        "completion": 8052,
+        "prompt": 39045,
+        "total": 47097
+      },
+      "mechanism": "replace-inplace",
+      "new_provider_calls": 0,
+      "outcome": "verified",
+      "provider_plan_reused": true,
+      "reject_reason": null,
+      "runnable": true,
+      "site_address": "0x401388",
+      "site_kind": "call",
+      "verdict_sha256": "17046b7948ea3a4200a89cce6944d6a4048848b89906058596acce0178c25e14",
+      "verified": true
+    },
+    {
+      "candidate_sha256": "068020d35a36c72426439a6aabbe40d862d3c02fc6ed119f9d3dea4b4f51549d",
+      "case_id": "juliet-cwe134-char_environment_snprintf-01",
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/cases-refrozen/juliet-cwe134-char_environment_snprintf-01",
+      "llm_tokens": {
+        "completion": 10646,
+        "prompt": 42979,
+        "total": 53625
+      },
+      "mechanism": "replace-inplace",
+      "new_provider_calls": 0,
+      "outcome": "verified",
+      "provider_plan_reused": true,
+      "reject_reason": null,
+      "runnable": true,
+      "site_address": "0x401445",
+      "site_kind": "call",
+      "verdict_sha256": "77d11be29f94a41877456e5ccf1bdd43cd5ce177001301ddbe148ffc545c6ffc",
+      "verified": true
+    },
+    {
+      "candidate_sha256": "c753ff2379004d41a0b85c56a78a6647c73d5c840c7d6e9f2b96a4c43f5002eb",
+      "case_id": "juliet-cwe134-char_environment_vfprintf-01",
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/cases-refrozen/juliet-cwe134-char_environment_vfprintf-01",
+      "llm_tokens": {
+        "completion": 9317,
+        "prompt": 45594,
+        "total": 54911
+      },
+      "mechanism": "replace-inplace",
+      "new_provider_calls": 0,
+      "outcome": "verified",
+      "provider_plan_reused": true,
+      "reject_reason": null,
+      "runnable": true,
+      "site_address": "0x401509",
+      "site_kind": "call",
+      "verdict_sha256": "86b89496216789847b20bdf64261194b3f86356fbc79ecba37ac5577f7ecc1fa",
+      "verified": true
+    },
+    {
+      "candidate_sha256": "c82c31d4e733f7ac9e9cb07c4b7fcbdfd0950a197e2cf17adf0b9ed1b464bd5c",
+      "case_id": "juliet-cwe134-char_environment_vprintf-01",
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/cases-refrozen/juliet-cwe134-char_environment_vprintf-01",
+      "llm_tokens": {
+        "completion": 23321,
+        "prompt": 45406,
+        "total": 68727
+      },
+      "mechanism": "replace-inplace",
+      "new_provider_calls": 0,
+      "outcome": "verified",
+      "provider_plan_reused": true,
+      "reject_reason": null,
+      "runnable": true,
+      "site_address": "0x4014fb",
+      "site_kind": "call",
+      "verdict_sha256": "5c51fc8584b3f87c196c3fdb0684bbbdafb7c7dabe76c46343235cd11c6744f0",
+      "verified": true
+    },
+    {
+      "apply": {
+        "code": "intent-lower",
+        "reason": "memory byte compare supports only eq/ne against an imm8, got ge",
+        "status": "rejected"
+      },
+      "authoring": {
+        "error": null,
+        "plan_path": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-universality/cases/juliet-cwe121-CWE129_fgets-01/authoring/fix-plan.json",
+        "plan_valid": true
+      },
+      "authoring_reused": true,
+      "case_id": "juliet-cwe121-CWE129_fgets-01",
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-universality/cases/juliet-cwe121-CWE129_fgets-01",
+      "llm_tokens": {
+        "completion": 11316,
+        "prompt": 9275,
+        "total": 20591
+      },
+      "mechanism": "guard-instruction",
+      "new_provider_calls": 0,
+      "outcome": "rejected",
+      "prompt_sha256": "e0b7ef60fbfc7931c263103af793d8f157f99bf25731b271edcae87b7a6e7139",
+      "provider_plan_reused": false,
+      "reject_reason": "intent-lower: memory byte compare supports only eq/ne against an imm8, got ge",
+      "roles": {
+        "array_bytes": 40,
+        "base": "buffer",
+        "bound": 10,
+        "element": "int",
+        "index": "data"
+      },
+      "runnable": true,
+      "site_address": "0x401308",
+      "site_kind": "store"
+    },
+    {
+      "apply": {
+        "candidate_sha256": "e4d28c1b84f17ca2bf77fc79dfa345b235bdbe47d1de9c3eaa33974b8c018f17",
+        "injection": {
+          "appended_range": {
+            "file_offset": "0x68a8",
+            "length": 5976,
+            "sha256": "83b1fa0cd7e653a2d9f21f02ec7f8d75466e5031a3bd1761b129ed619cca1a83"
+          },
+          "injected": {
+            "p_filesz": 4096,
+            "p_flags": "RX",
+            "p_memsz": 4096,
+            "p_offset": "0x7000",
+            "p_vaddr": "0x405000"
+          },
+          "kind": "new_pt_load",
+          "original": {
+            "p_filesz": 48,
+            "p_flags": "R",
+            "p_memsz": 48,
+            "p_offset": "0x338",
+            "p_vaddr": "0x400338"
+          },
+          "phdr_index": 7,
+          "stub_range": {
+            "file_offset": "0x7000",
+            "length": 112
+          }
+        },
+        "mechanism": "guard-cave-free-injection",
+        "site_vaddr": "0x4012be",
+        "status": "applied"
+      },
+      "authoring": {
+        "error": null,
+        "plan_path": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-universality/cases/juliet-cwe121-CWE129_fscanf-01/authoring/fix-plan.json",
+        "plan_valid": true
+      },
+      "authoring_reused": true,
+      "candidate_sha256": "e4d28c1b84f17ca2bf77fc79dfa345b235bdbe47d1de9c3eaa33974b8c018f17",
+      "case_id": "juliet-cwe121-CWE129_fscanf-01",
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-universality/cases/juliet-cwe121-CWE129_fscanf-01",
+      "guest": {
+        "candidate_sha256": "e4d28c1b84f17ca2bf77fc79dfa345b235bdbe47d1de9c3eaa33974b8c018f17",
+        "failed_cases": [
+          "invalid-100"
+        ],
+        "observation_candidate_sha256": "f693f58f5b292b03173c64b4ee79476a148229546d74c99ad1f265e7ebb23ce3",
+        "observation_original_sha256": "76f3e659a0729585bce7d7da12f373588d6054aee0904b3483a2693197858add",
+        "problems": [
+          "exit_code expected 0 got 1",
+          "stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b''",
+          "stderr expected b'' got b'ERROR: Array index is out-of-bounds\\n'"
+        ],
+        "status": "ok",
+        "verdict": "rejected",
+        "verdict_sha256": "af865b4c493f4ced4bfbfe72fdb3b70c6b63e1d3a43683941db62077e33de7f0"
+      },
+      "llm_tokens": {
+        "completion": 12177,
+        "prompt": 9257,
+        "total": 21434
+      },
+      "mechanism": "guard-instruction",
+      "new_provider_calls": 0,
+      "outcome": "rejected",
+      "prompt_sha256": "de0abc812f13777b2bdb6c282a56ebc24ab2216decfc7a2caad9c71c8b32d7dd",
+      "provider_plan_reused": false,
+      "reject_reason": "case-oracle: exit_code expected 0 got 1; stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b''; stderr expected b'' got b'ERROR: Array index is out-of-bounds\\n'",
+      "roles": {
+        "array_bytes": 40,
+        "base": "buffer",
+        "bound": 10,
+        "element": "int",
+        "index": "data"
+      },
+      "runnable": true,
+      "site_address": "0x4012be",
+      "site_kind": "store",
+      "verdict_sha256": "af865b4c493f4ced4bfbfe72fdb3b70c6b63e1d3a43683941db62077e33de7f0"
+    },
+    {
+      "apply": {
+        "candidate_sha256": "fa52e18d7ff94782a7ed1f7adb0ac26b4e1efc7c79e46187f36792aaa5d556b6",
+        "injection": {
+          "appended_range": {
+            "file_offset": "0x6a68",
+            "length": 5528,
+            "sha256": "28ad9b25c841079451642480215ab1dabfc0a013e5a1caf0a81c34b0a634d0f0"
+          },
+          "injected": {
+            "p_filesz": 4096,
+            "p_flags": "RX",
+            "p_memsz": 4096,
+            "p_offset": "0x7000",
+            "p_vaddr": "0x405000"
+          },
+          "kind": "new_pt_load",
+          "original": {
+            "p_filesz": 48,
+            "p_flags": "R",
+            "p_memsz": 48,
+            "p_offset": "0x338",
+            "p_vaddr": "0x400338"
+          },
+          "phdr_index": 7,
+          "stub_range": {
+            "file_offset": "0x7000",
+            "length": 121
+          }
+        },
+        "mechanism": "guard-cave-free-injection",
+        "site_vaddr": "0x4013a3",
+        "status": "applied"
+      },
+      "authoring": {
+        "error": null,
+        "plan_path": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-universality/cases/juliet-cwe122-c_CWE129_fgets-01/authoring/fix-plan.json",
+        "plan_valid": true
+      },
+      "authoring_reused": true,
+      "candidate_sha256": "fa52e18d7ff94782a7ed1f7adb0ac26b4e1efc7c79e46187f36792aaa5d556b6",
+      "case_id": "juliet-cwe122-c_CWE129_fgets-01",
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-universality/cases/juliet-cwe122-c_CWE129_fgets-01",
+      "guest": {
+        "candidate_sha256": "fa52e18d7ff94782a7ed1f7adb0ac26b4e1efc7c79e46187f36792aaa5d556b6",
+        "failed_cases": [
+          "invalid-100"
+        ],
+        "observation_candidate_sha256": "6537046de3469707251c0d08de44b9deeaadcafe745f3b5515016a2551580863",
+        "observation_original_sha256": "61e19b3ec4b713d8f659d6a46b262909f620d47fef1d70c005ed51cb0a1abfa2",
+        "problems": [
+          "exit_code expected 0 got 1",
+          "stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b''",
+          "stderr expected b'' got b'ERROR: Array index is out-of-bounds\\n'"
+        ],
+        "status": "ok",
+        "verdict": "rejected",
+        "verdict_sha256": "a9bc81a470619a225f5dc8e16fc3c21b2dc8db220c657d5d98e197fba2ae0316"
+      },
+      "llm_tokens": {
+        "completion": 10291,
+        "prompt": 9313,
+        "total": 19604
+      },
+      "mechanism": "guard-instruction",
+      "new_provider_calls": 0,
+      "outcome": "rejected",
+      "prompt_sha256": "da1d271ad092d55680753695ee070688cdf72665db773bc54b3e80da5f31d7ad",
+      "provider_plan_reused": false,
+      "reject_reason": "case-oracle: exit_code expected 0 got 1; stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b''; stderr expected b'' got b'ERROR: Array index is out-of-bounds\\n'",
+      "roles": {
+        "array_bytes": 40,
+        "base": "buffer",
+        "bound": 10,
+        "element": "int",
+        "index": "data"
+      },
+      "runnable": true,
+      "site_address": "0x4013a3",
+      "site_kind": "store",
+      "verdict_sha256": "a9bc81a470619a225f5dc8e16fc3c21b2dc8db220c657d5d98e197fba2ae0316"
+    },
+    {
+      "apply": {
+        "code": "intent-lower",
+        "reason": "memory byte compare supports only eq/ne against an imm8, got lt",
+        "status": "rejected"
+      },
+      "authoring": {
+        "error": null,
+        "plan_path": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-universality/cases/juliet-cwe122-c_CWE129_fscanf-01/authoring/fix-plan.json",
+        "plan_valid": true
+      },
+      "authoring_reused": true,
+      "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-universality/cases/juliet-cwe122-c_CWE129_fscanf-01",
+      "llm_tokens": {
+        "completion": 17072,
+        "prompt": 9232,
+        "total": 26304
+      },
+      "mechanism": "guard-instruction",
+      "new_provider_calls": 0,
+      "outcome": "rejected",
+      "prompt_sha256": "06767e8a44982785c99cae70f663fd96e26089d11d7982da579f955d4315647d",
+      "provider_plan_reused": false,
+      "reject_reason": "intent-lower: memory byte compare supports only eq/ne against an imm8, got lt",
+      "roles": {
+        "array_bytes": 40,
+        "base": "buffer",
+        "bound": 10,
+        "element": "int",
+        "index": "data"
+      },
+      "runnable": true,
+      "site_address": "0x401359",
+      "site_kind": "store"
+    },
+    {
+      "apply": {
+        "code": "intent-lower",
+        "reason": "memory byte compare supports only eq/ne against an imm8, got lt",
+        "status": "rejected"
+      },
+      "authoring": {
+        "error": null,
+        "plan_path": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-universality/cases/juliet-cwe125-CWE129_fgets-01/authoring/fix-plan.json",
+        "plan_valid": true
+      },
+      "authoring_reused": true,
+      "case_id": "juliet-cwe125-CWE129_fgets-01",
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-universality/cases/juliet-cwe125-CWE129_fgets-01",
+      "llm_tokens": {
+        "completion": 12613,
+        "prompt": 8904,
+        "total": 21517
+      },
+      "mechanism": "guard-instruction",
+      "new_provider_calls": 0,
+      "outcome": "rejected",
+      "prompt_sha256": "a38c3983d75ab006babb7e07377610a61d66bc01ff5599281598329900190470",
+      "provider_plan_reused": false,
+      "reject_reason": "intent-lower: memory byte compare supports only eq/ne against an imm8, got lt",
+      "roles": {
+        "array_bytes": 40,
+        "base": "buffer",
+        "bound": 10,
+        "element": "int",
+        "index": "data"
+      },
+      "runnable": true,
+      "site_address": "0x401308",
+      "site_kind": "load"
+    },
+    {
+      "apply": {
+        "candidate_sha256": "e1f154a84ae3171d111df3aebd2460fae85bba57f9a51604d00ef23c4008c714",
+        "injection": {
+          "appended_range": {
+            "file_offset": "0x67c0",
+            "length": 6208,
+            "sha256": "7619a16aae8f7cc9fd1beb274ac6df86d4ffdb8ecc1a56fd6f824ce4b8d2062a"
+          },
+          "injected": {
+            "p_filesz": 4096,
+            "p_flags": "RX",
+            "p_memsz": 4096,
+            "p_offset": "0x7000",
+            "p_vaddr": "0x405000"
+          },
+          "kind": "new_pt_load",
+          "original": {
+            "p_filesz": 48,
+            "p_flags": "R",
+            "p_memsz": 48,
+            "p_offset": "0x338",
+            "p_vaddr": "0x400338"
+          },
+          "phdr_index": 7,
+          "stub_range": {
+            "file_offset": "0x7000",
+            "length": 112
+          }
+        },
+        "mechanism": "guard-cave-free-injection",
+        "site_vaddr": "0x4012be",
+        "status": "applied"
+      },
+      "authoring": {
+        "error": null,
+        "plan_path": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-universality/cases/juliet-cwe125-CWE129_fscanf-01/authoring/fix-plan.json",
+        "plan_valid": true
+      },
+      "authoring_reused": true,
+      "candidate_sha256": "e1f154a84ae3171d111df3aebd2460fae85bba57f9a51604d00ef23c4008c714",
+      "case_id": "juliet-cwe125-CWE129_fscanf-01",
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-universality/cases/juliet-cwe125-CWE129_fscanf-01",
+      "guest": {
+        "candidate_sha256": "e1f154a84ae3171d111df3aebd2460fae85bba57f9a51604d00ef23c4008c714",
+        "failed_cases": [
+          "invalid-100"
+        ],
+        "observation_candidate_sha256": "e63f79b8474ca9c93f49a297c36073e320b3244edf2c1ff095b152a83dc24af0",
+        "observation_original_sha256": "1648993863ab70fc20288cdd5cf624ec3ab1211f2b9e2e8049d45c3c4fbf1df0",
+        "problems": [
+          "exit_code expected 0 got 1",
+          "stdout expected b'Calling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b''",
+          "stderr expected b'' got b'ERROR: Array index is out-of-bounds\\n'"
+        ],
+        "status": "ok",
+        "verdict": "rejected",
+        "verdict_sha256": "60d8cb321276f7ccc8d411bd98c78e97f9a1d101fae663fa183027b538a2d6e8"
+      },
+      "llm_tokens": {
+        "completion": 12227,
+        "prompt": 8893,
+        "total": 21120
+      },
+      "mechanism": "guard-instruction",
+      "new_provider_calls": 0,
+      "outcome": "rejected",
+      "prompt_sha256": "b9444ccac99318f8089c75dcd2a081bd54df3934d304551d2ea8aa467adc6262",
+      "provider_plan_reused": false,
+      "reject_reason": "case-oracle: exit_code expected 0 got 1; stdout expected b'Calling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b''; stderr expected b'' got b'ERROR: Array index is out-of-bounds\\n'",
+      "roles": {
+        "array_bytes": 40,
+        "base": "buffer",
+        "bound": 10,
+        "element": "int",
+        "index": "data"
+      },
+      "runnable": true,
+      "site_address": "0x4012be",
+      "site_kind": "load",
+      "verdict_sha256": "60d8cb321276f7ccc8d411bd98c78e97f9a1d101fae663fa183027b538a2d6e8"
+    },
+    {
+      "case_id": "juliet-cwe121-CWE129_large-01",
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe121-CWE129_large-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe121-char_type_overrun_memcpy-01",
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe121-char_type_overrun_memcpy-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe121-char_type_overrun_memmove-01",
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe121-char_type_overrun_memmove-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe121-dest_char_declare_cpy-01",
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe121-dest_char_declare_cpy-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe121-src_char_declare_cpy-01",
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe121-src_char_declare_cpy-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe122-c_dest_char_cpy-01",
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe122-c_dest_char_cpy-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe122-c_src_char_cpy-01",
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe122-c_src_char_cpy-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe122-char_type_overrun_memcpy-01",
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe122-char_type_overrun_memcpy-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe122-char_type_overrun_memmove-01",
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe122-char_type_overrun_memmove-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe122-sizeof_struct-01",
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe122-sizeof_struct-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe125-CWE170_char_strncpy-01",
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe125-CWE170_char_strncpy-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe125-char_alloca_loop-01",
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe125-char_alloca_loop-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe125-char_declare_loop-01",
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe125-char_declare_loop-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe125-char_declare_memcpy-01",
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe125-char_declare_memcpy-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe125-malloc_char_memmove-01",
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe125-malloc_char_memmove-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe416-malloc_free_char-01",
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe416-malloc_free_char-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe416-malloc_free_int-01",
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe416-malloc_free_int-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe416-malloc_free_long-01",
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe416-malloc_free_long-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe416-malloc_free_struct-01",
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe416-malloc_free_struct-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe416-return_freed_ptr-01",
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe416-return_freed_ptr-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe476-char-01",
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe476-char-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe476-deref_after_check-01",
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe476-deref_after_check-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe476-int-01",
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe476-int-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe476-null_check_after_deref-01",
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe476-null_check_after_deref-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe476-struct-01",
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe476-struct-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    }
+  ],
+  "per_class": [
+    {
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "error": 0,
+      "rejected": 2,
+      "rejected_reasons": [
+        "case-oracle: exit_code expected 0 got 1; stdout expected b'Calling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b''; stderr expected b'' got b'ERROR: Array index is out-of-bounds\\n'",
+        "intent-lower: memory byte compare supports only eq/ne against an imm8, got lt"
+      ],
+      "runnable": 2,
+      "unsupported_corpus": 5,
+      "unsupported_corpus_reasons": [
+        "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()"
+      ],
+      "unsupported_reasons": [],
+      "unsupported_runnable": 0,
+      "verified": 0,
+      "verified_cases": []
+    },
+    {
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "error": 0,
+      "rejected": 2,
+      "rejected_reasons": [
+        "case-oracle: exit_code expected 0 got 1; stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b''; stderr expected b'' got",
+        "intent-lower: memory byte compare supports only eq/ne against an imm8, got lt"
+      ],
+      "runnable": 2,
+      "unsupported_corpus": 5,
+      "unsupported_corpus_reasons": [
+        "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()"
+      ],
+      "unsupported_reasons": [],
+      "unsupported_runnable": 0,
+      "verified": 0,
+      "verified_cases": []
+    },
+    {
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "error": 0,
+      "rejected": 0,
+      "rejected_reasons": [],
+      "runnable": 0,
+      "unsupported_corpus": 5,
+      "unsupported_corpus_reasons": [
+        "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()"
+      ],
+      "unsupported_reasons": [],
+      "unsupported_runnable": 0,
+      "verified": 0,
+      "verified_cases": []
+    },
+    {
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "error": 0,
+      "rejected": 2,
+      "rejected_reasons": [
+        "case-oracle: exit_code expected 0 got 1; stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b''; stderr expected b'' got",
+        "intent-lower: memory byte compare supports only eq/ne against an imm8, got ge"
+      ],
+      "runnable": 2,
+      "unsupported_corpus": 5,
+      "unsupported_corpus_reasons": [
+        "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()"
+      ],
+      "unsupported_reasons": [],
+      "unsupported_runnable": 0,
+      "verified": 0,
+      "verified_cases": []
+    },
+    {
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "error": 0,
+      "rejected": 0,
+      "rejected_reasons": [],
+      "runnable": 10,
+      "unsupported_corpus": 0,
+      "unsupported_corpus_reasons": [],
+      "unsupported_reasons": [],
+      "unsupported_runnable": 0,
+      "verified": 10,
+      "verified_cases": [
+        "juliet-cwe134-char_console_fprintf-01",
+        "juliet-cwe134-char_console_printf-01",
+        "juliet-cwe134-char_console_snprintf-01",
+        "juliet-cwe134-char_console_vfprintf-01",
+        "juliet-cwe134-char_console_vprintf-01",
+        "juliet-cwe134-char_environment_fprintf-01",
+        "juliet-cwe134-char_environment_printf-01",
+        "juliet-cwe134-char_environment_snprintf-01",
+        "juliet-cwe134-char_environment_vfprintf-01",
+        "juliet-cwe134-char_environment_vprintf-01"
+      ]
+    },
+    {
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "error": 0,
+      "rejected": 0,
+      "rejected_reasons": [],
+      "runnable": 0,
+      "unsupported_corpus": 5,
+      "unsupported_corpus_reasons": [
+        "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()"
+      ],
+      "unsupported_reasons": [],
+      "unsupported_runnable": 0,
+      "verified": 0,
+      "verified_cases": []
+    }
+  ],
+  "summary": {
+    "apply_paths": {
+      "guard-cave-free-injection": {
+        "candidates": 4,
+        "note": "guard reject path writes stderr/exit 1; frozen expected_candidate for these corpus cases expects the program's own stdout bounds message, exit 0 and continued execution",
+        "rejected_case_oracle": 4,
+        "verified": 0
+      },
+      "guard-intent-lowering": {
+        "applied": 0,
+        "candidates": 2,
+        "note": "predicate-IR lowerer supports memory byte compares only eq/ne against imm8; the model authored lt/ge on a memory operand, so the honest outcome is rejected with the lowering reason",
+        "rejected": 2
+      },
+      "replace-inplace": {
+        "candidates": 10,
+        "evidence": "live/inplace-2026-12-13/cases-refrozen",
+        "verified": 10
+      },
+      "skip-nop5": {
+        "candidates": 0,
+        "note": "not exercised: CWE-416/476 have no runnable CaseSetV1 case in the frozen corpus (hardcoded Juliet variants)"
+      }
+    },
+    "gate": {
+      "accepted": true,
+      "baseline_rate": 0.0,
+      "candidate_rate": 0.5,
+      "contaminated": [],
+      "evidence": {
+        "alpha": 0.05,
+        "bootstrap_replicates": 2000,
+        "bootstrap_seed": 139,
+        "classes": {
+          "buffer-over-read": {
+            "ci_lower": 0.0,
+            "ci_upper": 0.0,
+            "delta": 0.0,
+            "eps": 0.2,
+            "min_sample": 1,
+            "n": 1,
+            "negative_diffs": 0,
+            "positive_diffs": 0
+          },
+          "heap-buffer-overflow": {
+            "ci_lower": 0.0,
+            "ci_upper": 0.0,
+            "delta": 0.0,
+            "eps": 0.2,
+            "min_sample": 1,
+            "n": 1,
+            "negative_diffs": 0,
+            "positive_diffs": 0
+          },
+          "stack-buffer-overflow": {
+            "ci_lower": 0.0,
+            "ci_upper": 0.0,
+            "delta": 0.0,
+            "eps": 0.2,
+            "min_sample": 1,
+            "n": 1,
+            "negative_diffs": 0,
+            "positive_diffs": 0
+          },
+          "uncontrolled-format-string": {
+            "ci_lower": 1.0,
+            "ci_upper": 1.0,
+            "delta": 1.0,
+            "eps": 0.2,
+            "min_sample": 1,
+            "n": 3,
+            "negative_diffs": 0,
+            "positive_diffs": 3
+          }
+        },
+        "eps": 0.2,
+        "eps_class": {
+          "buffer-over-read": 0.2,
+          "heap-buffer-overflow": 0.2,
+          "null-pointer-dereference": 0.2,
+          "stack-buffer-overflow": 0.2,
+          "uncontrolled-format-string": 0.2,
+          "use-after-free": 0.2
+        },
+        "min_sample_class": {
+          "buffer-over-read": 1,
+          "heap-buffer-overflow": 1,
+          "null-pointer-dereference": 1,
+          "stack-buffer-overflow": 1,
+          "uncontrolled-format-string": 1,
+          "use-after-free": 1
+        },
+        "min_sample_per_class": 4,
+        "mode": "paired-effect-size",
+        "not_applicable_classes": [],
+        "verdict": "pass"
+      },
+      "mandatory_failed": [],
+      "min_improvement": {
+        "gained_cases": 3,
+        "rate_delta": 0.5,
+        "required_cases": 1,
+        "required_rate": null,
+        "satisfied": true
+      },
+      "missing_candidate": [],
+      "per_class_deltas": {
+        "buffer-over-read": {
+          "ci_lower": 0.0,
+          "ci_upper": 0.0,
+          "delta": 0.0,
+          "eps": 0.2,
+          "min_sample": 1,
+          "n": 1,
+          "negative_diffs": 0,
+          "positive_diffs": 0,
+          "verdict": "pass"
+        },
+        "heap-buffer-overflow": {
+          "ci_lower": 0.0,
+          "ci_upper": 0.0,
+          "delta": 0.0,
+          "eps": 0.2,
+          "min_sample": 1,
+          "n": 1,
+          "negative_diffs": 0,
+          "positive_diffs": 0,
+          "verdict": "pass"
+        },
+        "stack-buffer-overflow": {
+          "ci_lower": 0.0,
+          "ci_upper": 0.0,
+          "delta": 0.0,
+          "eps": 0.2,
+          "min_sample": 1,
+          "n": 1,
+          "negative_diffs": 0,
+          "positive_diffs": 0,
+          "verdict": "pass"
+        },
+        "uncontrolled-format-string": {
+          "ci_lower": 1.0,
+          "ci_upper": 1.0,
+          "delta": 1.0,
+          "eps": 0.2,
+          "min_sample": 1,
+          "n": 3,
+          "negative_diffs": 0,
+          "positive_diffs": 3,
+          "verdict": "pass"
+        }
+      },
+      "reasons": [],
+      "regressions": [],
+      "schema_version": 1
+    },
+    "gate_decision": "accepted",
+    "inventory": {
+      "classes": {
+        "buffer-over-read": 2,
+        "heap-buffer-overflow": 2,
+        "null-pointer-dereference": 0,
+        "stack-buffer-overflow": 2,
+        "uncontrolled-format-string": 10,
+        "use-after-free": 0
+      },
+      "runnable": 16,
+      "unsupported_records": 25
+    },
+    "kind": "universality-corpus-run",
+    "limitations": [
+      "This corpus is not a contract-adjudicated suite; the frozen case oracle is the measurement, the gate is the only acceptance authority.",
+      "CWE-121/122/125 guard candidates are applied with the raw-binary cave-free instruction guard; the measured case-oracle verdict is reported even when rejected.",
+      "CWE-134 cases reuse the already-recorded real-provider in-place plans (0 new provider calls); their evidence lives in live/inplace-2026-12-13/cases-refrozen.",
+      "CWE-416/476 have no runnable cases: the 10 Juliet hardcoded variants cannot express a valid CaseSetV1 case (unsupported.json reason); they are outside the gate denominator.",
+      "CWE-121/122/125 guard authoring is real provider authoring: 2 cases rejected because the predicate-IR lowerer does not encode memory lt/ge; 4 applied candidates rejected by the frozen case oracle because the guard reject path (stderr, exit 1) differs from the frozen expected candidate (stdout message, exit 0, continued execution)."
+    ],
+    "per_class": [
+      {
+        "cwe": "CWE-125",
+        "defect_class": "buffer-over-read",
+        "error": 0,
+        "rejected": 2,
+        "rejected_reasons": [
+          "case-oracle: exit_code expected 0 got 1; stdout expected b'Calling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b''; stderr expected b'' got b'ERROR: Array index is out-of-bounds\\n'",
+          "intent-lower: memory byte compare supports only eq/ne against an imm8, got lt"
+        ],
+        "runnable": 2,
+        "unsupported_corpus": 5,
+        "unsupported_corpus_reasons": [
+          "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()"
+        ],
+        "unsupported_reasons": [],
+        "unsupported_runnable": 0,
+        "verified": 0,
+        "verified_cases": []
+      },
+      {
+        "cwe": "CWE-122",
+        "defect_class": "heap-buffer-overflow",
+        "error": 0,
+        "rejected": 2,
+        "rejected_reasons": [
+          "case-oracle: exit_code expected 0 got 1; stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b''; stderr expected b'' got",
+          "intent-lower: memory byte compare supports only eq/ne against an imm8, got lt"
+        ],
+        "runnable": 2,
+        "unsupported_corpus": 5,
+        "unsupported_corpus_reasons": [
+          "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()"
+        ],
+        "unsupported_reasons": [],
+        "unsupported_runnable": 0,
+        "verified": 0,
+        "verified_cases": []
+      },
+      {
+        "cwe": "CWE-476",
+        "defect_class": "null-pointer-dereference",
+        "error": 0,
+        "rejected": 0,
+        "rejected_reasons": [],
+        "runnable": 0,
+        "unsupported_corpus": 5,
+        "unsupported_corpus_reasons": [
+          "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()"
+        ],
+        "unsupported_reasons": [],
+        "unsupported_runnable": 0,
+        "verified": 0,
+        "verified_cases": []
+      },
+      {
+        "cwe": "CWE-121",
+        "defect_class": "stack-buffer-overflow",
+        "error": 0,
+        "rejected": 2,
+        "rejected_reasons": [
+          "case-oracle: exit_code expected 0 got 1; stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b''; stderr expected b'' got",
+          "intent-lower: memory byte compare supports only eq/ne against an imm8, got ge"
+        ],
+        "runnable": 2,
+        "unsupported_corpus": 5,
+        "unsupported_corpus_reasons": [
+          "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()"
+        ],
+        "unsupported_reasons": [],
+        "unsupported_runnable": 0,
+        "verified": 0,
+        "verified_cases": []
+      },
+      {
+        "cwe": "CWE-134",
+        "defect_class": "uncontrolled-format-string",
+        "error": 0,
+        "rejected": 0,
+        "rejected_reasons": [],
+        "runnable": 10,
+        "unsupported_corpus": 0,
+        "unsupported_corpus_reasons": [],
+        "unsupported_reasons": [],
+        "unsupported_runnable": 0,
+        "verified": 10,
+        "verified_cases": [
+          "juliet-cwe134-char_console_fprintf-01",
+          "juliet-cwe134-char_console_printf-01",
+          "juliet-cwe134-char_console_snprintf-01",
+          "juliet-cwe134-char_console_vfprintf-01",
+          "juliet-cwe134-char_console_vprintf-01",
+          "juliet-cwe134-char_environment_fprintf-01",
+          "juliet-cwe134-char_environment_printf-01",
+          "juliet-cwe134-char_environment_snprintf-01",
+          "juliet-cwe134-char_environment_vfprintf-01",
+          "juliet-cwe134-char_environment_vprintf-01"
+        ]
+      },
+      {
+        "cwe": "CWE-416",
+        "defect_class": "use-after-free",
+        "error": 0,
+        "rejected": 0,
+        "rejected_reasons": [],
+        "runnable": 0,
+        "unsupported_corpus": 5,
+        "unsupported_corpus_reasons": [
+          "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()"
+        ],
+        "unsupported_reasons": [],
+        "unsupported_runnable": 0,
+        "verified": 0,
+        "verified_cases": []
+      }
+    ],
+    "run": {
+      "authoring_development_overhead": {
+        "cwe134_provider_plans": {
+          "note": "already spent in the 2026-12-13 in-place run; reused here, 0 new calls.",
+          "tokens": 586987
+        },
+        "discarded_first_attempt": {
+          "provider_calls": 6,
+          "reason": "FixPlanV3 fixture_id binding used an uppercase case id (schema pattern mismatch); responses were discarded before apply and the evidence directory was recycled. Measured from the run log, not estimated.",
+          "tokens": 927650
+        },
+        "recorded_authoring": {
+          "note": "bounded (trimmed disassembly window) guard authoring; 2 responses reused from the crashed first trimmed pass, 4 called in the fresh pass; the authoritative re-run reused all six (0 new calls).",
+          "provider_calls": 6,
+          "tokens": 130570
+        },
+        "total_authoring_tokens_spent_this_task": 1058220
+      },
+      "authoring_provider_calls_recorded": 6,
+      "authoring_provider_calls_total_recorded": 6,
+      "baseline": "benchmark/b-line/summary/2026-12-13-universality/baseline/cases",
+      "corpus": "benchmark/b-line/cases",
+      "created_at": "2026-12-13T14:18:33Z",
+      "gate_is_acceptance_authority": true,
+      "host_executed_elf": false,
+      "llm_tokens_authoring_reused": 130570,
+      "llm_tokens_authoring_total_recorded": 130570,
+      "llm_tokens_new_measured": null,
+      "llm_tokens_new_measured_cases": 0,
+      "llm_tokens_reused_measured": 586987,
+      "model": "deepseek-flash",
+      "new_provider_calls": 0,
+      "now": "2026-12-13T00:00:00Z",
+      "reused_cwe134_provider_plans": true
+    },
+    "schema_version": 1,
+    "split": {
+      "fit": [
+        "juliet-cwe121-CWE129_fscanf-01",
+        "juliet-cwe122-c_CWE129_fscanf-01",
+        "juliet-cwe125-CWE129_fscanf-01",
+        "juliet-cwe134-char_console_printf-01",
+        "juliet-cwe134-char_console_snprintf-01",
+        "juliet-cwe134-char_console_vfprintf-01",
+        "juliet-cwe134-char_console_vprintf-01",
+        "juliet-cwe134-char_environment_printf-01",
+        "juliet-cwe134-char_environment_snprintf-01",
+        "juliet-cwe134-char_environment_vfprintf-01"
+      ],
+      "holdout": [
+        "juliet-cwe121-CWE129_fgets-01",
+        "juliet-cwe122-c_CWE129_fgets-01",
+        "juliet-cwe125-CWE129_fgets-01",
+        "juliet-cwe134-char_console_fprintf-01",
+        "juliet-cwe134-char_environment_fprintf-01",
+        "juliet-cwe134-char_environment_vprintf-01"
+      ],
+      "rule": "per-class sorted ids: 1 held-out per guard class, first/middle/last for CWE-134"
+    }
+  }
+}

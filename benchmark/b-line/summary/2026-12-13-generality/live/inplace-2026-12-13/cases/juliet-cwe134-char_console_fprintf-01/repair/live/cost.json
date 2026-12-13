@@ -1,0 +1,29 @@
+{
+  "attempts": [
+    {
+      "prompt_sha256": "7caaf7d51c1d6ff8d15591f3a948cb0ddbfb669e1e3f39ad5cbc8f9a7e8ee3dc",
+      "response_sha256": "f7b49c3ef9593a44dec541331d0b8828629ecfb81b1fa8b63f00227f287d9af9",
+      "round": 1,
+      "tokens": {
+        "completion": 29025,
+        "prompt": 42500,
+        "total": 71525
+      }
+    }
+  ],
+  "guest_seconds": null,
+  "model": "deepseek-flash",
+  "model_id": "deepseek-flash",
+  "model_requested": "deepseek-flash",
+  "prompt_builder": "build_prompt_v3_derived",
+  "prompt_sha256": "7caaf7d51c1d6ff8d15591f3a948cb0ddbfb669e1e3f39ad5cbc8f9a7e8ee3dc",
+  "prompt_sha256_final": "7caaf7d51c1d6ff8d15591f3a948cb0ddbfb669e1e3f39ad5cbc8f9a7e8ee3dc",
+  "response_sha256": "f7b49c3ef9593a44dec541331d0b8828629ecfb81b1fa8b63f00227f287d9af9",
+  "retries": 0,
+  "rounds": 1,
+  "tokens": {
+    "completion": 29025,
+    "prompt": 42500,
+    "total": 71525
+  }
+}

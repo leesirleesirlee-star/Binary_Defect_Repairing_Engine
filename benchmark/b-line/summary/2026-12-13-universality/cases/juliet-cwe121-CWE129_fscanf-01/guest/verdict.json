@@ -1,0 +1,89 @@
+{
+  "cases": [
+    {
+      "checks": [
+        {
+          "id": "argv_matches_case",
+          "passed": true
+        },
+        {
+          "id": "original_matches_case_oracle",
+          "passed": true,
+          "problems": []
+        },
+        {
+          "id": "candidate_matches_expected_candidate",
+          "passed": false,
+          "problems": [
+            "exit_code expected 0 got 1",
+            "stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b''",
+            "stderr expected b'' got b'ERROR: Array index is out-of-bounds\\n'"
+          ]
+        }
+      ],
+      "id": "invalid-100",
+      "kind": "invalid",
+      "status": "fail"
+    },
+    {
+      "checks": [
+        {
+          "id": "argv_matches_case",
+          "passed": true
+        },
+        {
+          "id": "original_matches_case_oracle",
+          "passed": true,
+          "problems": []
+        },
+        {
+          "id": "candidate_matches_expected_candidate",
+          "passed": true,
+          "problems": []
+        }
+      ],
+      "id": "valid-7",
+      "kind": "valid",
+      "status": "pass"
+    },
+    {
+      "checks": [
+        {
+          "id": "argv_matches_case",
+          "passed": true
+        },
+        {
+          "id": "original_matches_case_oracle",
+          "passed": true,
+          "problems": []
+        },
+        {
+          "id": "candidate_matches_expected_candidate",
+          "passed": true,
+          "problems": []
+        }
+      ],
+      "id": "valid-9-boundary",
+      "kind": "valid",
+      "status": "pass"
+    }
+  ],
+  "coverage": {
+    "all_covered": true,
+    "candidate_covered": 3,
+    "cases": 3,
+    "original_covered": 3
+  },
+  "criteria_source": "cases-only",
+  "evidence_schema": "case-evidence-v1",
+  "fixture_id": "juliet-cwe121-CWE129_fscanf-01",
+  "limitations": [
+    "The case set, not a prose contract, is the oracle; held-out cases are not covered.",
+    "The expected_candidate field is part of the frozen CaseSetV1 and was reviewed before the model.",
+    "This prototype does not change the V0-V5 verdict; it demonstrates the #102 case-driven path."
+  ],
+  "problems": [],
+  "result_sha256": "af865b4c493f4ced4bfbfe72fdb3b70c6b63e1d3a43683941db62077e33de7f0",
+  "schema_version": 1,
+  "verdict": "rejected"
+}

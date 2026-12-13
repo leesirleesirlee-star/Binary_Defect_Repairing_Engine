@@ -1,0 +1,307 @@
+{
+  "critic": {
+    "ok": true,
+    "reason": "offline placeholder critic accepts without review; production loops must inject an independent LLM-backed judge",
+    "stage": "judge"
+  },
+  "gate": {
+    "accepted": true,
+    "baseline_rate": 0.0,
+    "candidate_rate": 1.0,
+    "contaminated": [],
+    "evidence": {
+      "alpha": 0.05,
+      "bootstrap_replicates": 2000,
+      "bootstrap_seed": 139,
+      "classes": {
+        "uncontrolled-format-string": {
+          "ci_lower": 1.0,
+          "ci_upper": 1.0,
+          "delta": 1.0,
+          "eps": 0.2,
+          "min_sample": 4,
+          "n": 4,
+          "negative_diffs": 0,
+          "positive_diffs": 4
+        }
+      },
+      "eps": 0.2,
+      "min_sample_class": {
+        "uncontrolled-format-string": 4
+      },
+      "min_sample_per_class": 4,
+      "mode": "paired-effect-size",
+      "not_applicable_classes": [],
+      "verdict": "pass"
+    },
+    "mandatory_failed": [],
+    "min_improvement": {
+      "gained_cases": 4,
+      "rate_delta": 1.0,
+      "required_cases": 4,
+      "required_rate": 1.0,
+      "satisfied": true
+    },
+    "missing_candidate": [],
+    "per_class_deltas": {
+      "uncontrolled-format-string": {
+        "ci_lower": 1.0,
+        "ci_upper": 1.0,
+        "delta": 1.0,
+        "eps": 0.2,
+        "min_sample": 4,
+        "n": 4,
+        "negative_diffs": 0,
+        "positive_diffs": 4,
+        "verdict": "pass"
+      }
+    },
+    "reasons": [],
+    "regressions": [],
+    "schema_version": 1
+  },
+  "injection": {
+    "active_skills": [
+      "skill-inplace-literalize-no-cave-replace"
+    ],
+    "artifacts": [
+      {
+        "blob_sha256": "666ef60d30e498fe118541d13c0a21dcadde127b786decbf3e1dd87a047680ba",
+        "commit": "90f334de3ab20ea74b44a868b8890a3d6847e3e0",
+        "path": "pipeline/repair/literalize.py"
+      },
+      {
+        "blob_sha256": "ca359365cad66d7cd06f716af04365d95c08059d6139e49e3c538916656a76de",
+        "commit": "90f334de3ab20ea74b44a868b8890a3d6847e3e0",
+        "path": "pipeline/repair/apply_plan.py"
+      },
+      {
+        "blob_sha256": "f952046045a6790e1f60eb23cbe6df341ea8993001b08aafaa6ba8a118067713",
+        "commit": "90f334de3ab20ea74b44a868b8890a3d6847e3e0",
+        "path": "tests/repair/test_literalize.py"
+      }
+    ],
+    "evidence_commit": "0ab67f19898d3cc753e7fde3b924704fce5db14a",
+    "evidence_commit_subject": "bench(b-line): in-place re-verification 10/10 verified on the refrozen CWE-134 corpus",
+    "ledger_id": "evolve-inplace-2026-12-13",
+    "ledger_revision": 1,
+    "mechanism_commit": "90f334de3ab20ea74b44a868b8890a3d6847e3e0",
+    "mechanism_commit_branch": "feat/inplace-literalize-repair (sibling branch; not yet an ancestor of this evidence branch)",
+    "mechanism_commit_subject": "feat(repair): literalize in-place (window rewrite + call-target rewrite, no RX cave) with 8-check certificate (#150 follow-up, captain e2e)",
+    "mode": "repo-artifact-on-sibling-branch",
+    "note": "The in-place literalize mechanism is implemented in commit 90f334de3ab20ea74b44a868b8890a3d6847e3e0 on the sibling branch feat/inplace-literalize-repair (sibling branch; not yet an ancestor of this evidence branch); the frozen 10/10 re-verification evidence lives in commit 0ab67f19898d3cc753e7fde3b924704fce5db14a on this evidence branch. This ledger entry binds the accepted mechanism-level skill to both. No new provider call or ELF execution is performed by this replay."
+  },
+  "inputs": {
+    "baseline": {
+      "case_results": [
+        {
+          "case_result_sha256": "ab7b908442e4eed1245ab64badbe41f0de0385d9e0f8796cf158da20d245fab2",
+          "id": "juliet-cwe134-char_console_fprintf-01",
+          "outcome": "rejected",
+          "verdict": null
+        },
+        {
+          "case_result_sha256": "1143b28c893743014d493e9981c055be2601ff340fe5ecd95a8f67e80d08b187",
+          "id": "juliet-cwe134-char_console_printf-01",
+          "outcome": "rejected",
+          "verdict": null
+        },
+        {
+          "case_result_sha256": "e85f03c539a526d4dcc0ae187afe596dd37e6d37fe4ae833b3efa849a9b09d12",
+          "id": "juliet-cwe134-char_console_snprintf-01",
+          "outcome": "rejected",
+          "verdict": null
+        },
+        {
+          "case_result_sha256": "809d19459dfcb35300a79bed82ffed5afdd98b15a6b4797121fb8e9487fe72fa",
+          "id": "juliet-cwe134-char_console_vfprintf-01",
+          "outcome": "rejected",
+          "verdict": null
+        },
+        {
+          "case_result_sha256": "6beff5d8a005782193da0c92a0a025a27c46f4c020288255a7f5b31b5ae2787e",
+          "id": "juliet-cwe134-char_console_vprintf-01",
+          "outcome": "rejected",
+          "verdict": null
+        },
+        {
+          "case_result_sha256": "77bfd46ecbf1593e01eaa6c8183990c1222f0302a6c7ea812c0a85c1363a709c",
+          "id": "juliet-cwe134-char_environment_fprintf-01",
+          "outcome": "rejected",
+          "verdict": null
+        },
+        {
+          "case_result_sha256": "dadc0f10d14dbee404d813e341fff2c223d86105ab7470615c73845639dd1df7",
+          "id": "juliet-cwe134-char_environment_printf-01",
+          "outcome": "rejected",
+          "verdict": null
+        },
+        {
+          "case_result_sha256": "d3de1db3e8ef0b0a847e0deb81372c8f6dc48e76b152e304bf75dcc39af47d5e",
+          "id": "juliet-cwe134-char_environment_snprintf-01",
+          "outcome": "rejected",
+          "verdict": null
+        },
+        {
+          "case_result_sha256": "3c188b8fc9068f3fff9eeebf9895a7f05f994e86e7fda0aaa6dad5d8a907d669",
+          "id": "juliet-cwe134-char_environment_vfprintf-01",
+          "outcome": "rejected",
+          "verdict": null
+        },
+        {
+          "case_result_sha256": "286a7bcbbbb3ed87096957c09f2bd0b57bf28c2ad34d5e72a1f6f802cdf52c7a",
+          "id": "juliet-cwe134-char_environment_vprintf-01",
+          "outcome": "rejected",
+          "verdict": null
+        }
+      ],
+      "root": "benchmark/b-line/summary/2026-12-13-generality/live/cases"
+    },
+    "candidate": {
+      "case_results": [
+        {
+          "candidate_sha256": "f68e623c0547b024c031c3f6540b61231a2217e27cdb1ab8ded530fd4d5e7df8",
+          "case_result_sha256": "235a90f66da5f25460f44e3beebf3ec9ecf7179491d534191ffab83f4728cdf2",
+          "id": "juliet-cwe134-char_console_fprintf-01",
+          "outcome": "verified",
+          "verdict": "verified",
+          "verdict_sha256": "a769b8427ea566a05c2237a202a929ec9a7535a79333494242ae50cdec2b1466"
+        },
+        {
+          "candidate_sha256": "7b40133c79eedf35ffe2b6276944e21ab9781464891c7e164924835ec27d740b",
+          "case_result_sha256": "f86bac911b863f438f93b76d4b07a643222b031e71804859f0886afa5cbe55b1",
+          "id": "juliet-cwe134-char_console_printf-01",
+          "outcome": "verified",
+          "verdict": "verified",
+          "verdict_sha256": "033ab00c1d355f8d1f4f6a1a8fac8e7483144b40101e79561f82f9743c773304"
+        },
+        {
+          "candidate_sha256": "2ca9f60025aaeebe1851ef9da36076b092b29a70a08a2197fe36810f3f9fcf3d",
+          "case_result_sha256": "47e428f16a8ae2170f07ed48c6efa739d224e4a85c18846cc7d43a841e8a3c7b",
+          "id": "juliet-cwe134-char_console_snprintf-01",
+          "outcome": "verified",
+          "verdict": "verified",
+          "verdict_sha256": "e52ca42eb86dbd5545ab6e29803c90097f28c06f73835afe327db77f719e6cbd"
+        },
+        {
+          "candidate_sha256": "f6637d68002e1f300473a174ba02494dc3fee1815e532946e0a28a161315e983",
+          "case_result_sha256": "d3278bd5956d62bb4e254e1d56b5a68a863fbc3ceb4d560d7ad0111c9c8ad6c8",
+          "id": "juliet-cwe134-char_console_vfprintf-01",
+          "outcome": "verified",
+          "verdict": "verified",
+          "verdict_sha256": "d4175c085d0bbe862f7cf477559c679b036a0757aa74a367fec1cf399ab4c136"
+        },
+        {
+          "candidate_sha256": "dcfe5d1a1fc41b09f3fbe89a531716af2e4298fb79706ca18e8191ae64f75163",
+          "case_result_sha256": "b29796d3ef15c03b422d4a551bea083eb668472660cdbca7fadcbe3f264bc62b",
+          "id": "juliet-cwe134-char_console_vprintf-01",
+          "outcome": "verified",
+          "verdict": "verified",
+          "verdict_sha256": "8e70f7c03d1796ec5068149da55afa295d8798a47fc8961e338fe8bb7972f948"
+        },
+        {
+          "candidate_sha256": "7d4171acf6d8246dd2ae161088d191e417f9e874e35407f0b2df9a9a5ef7f2de",
+          "case_result_sha256": "ca502ac54e8d34fedde7752fb56c1739a82991061f0337cf05291c7a3c2b195a",
+          "id": "juliet-cwe134-char_environment_fprintf-01",
+          "outcome": "verified",
+          "verdict": "verified",
+          "verdict_sha256": "6eda8e79cd58880463737bfd277a3b2ad99b87cfedcaec4634ebff2d5f056a19"
+        },
+        {
+          "candidate_sha256": "1c2962d89530338c5f4b42af29e88f324dcd84ff2d0f3041368962e908e82fe9",
+          "case_result_sha256": "00fec5a9443bd6eddae523d0d1814a7c78a30fd41d9bc5cec0f74604a698037a",
+          "id": "juliet-cwe134-char_environment_printf-01",
+          "outcome": "verified",
+          "verdict": "verified",
+          "verdict_sha256": "17046b7948ea3a4200a89cce6944d6a4048848b89906058596acce0178c25e14"
+        },
+        {
+          "candidate_sha256": "068020d35a36c72426439a6aabbe40d862d3c02fc6ed119f9d3dea4b4f51549d",
+          "case_result_sha256": "069205de162bc92e3c95fe473d1a69734b1b57414b047743c05666d306e20e10",
+          "id": "juliet-cwe134-char_environment_snprintf-01",
+          "outcome": "verified",
+          "verdict": "verified",
+          "verdict_sha256": "77d11be29f94a41877456e5ccf1bdd43cd5ce177001301ddbe148ffc545c6ffc"
+        },
+        {
+          "candidate_sha256": "c753ff2379004d41a0b85c56a78a6647c73d5c840c7d6e9f2b96a4c43f5002eb",
+          "case_result_sha256": "16ba3faba6bc46f0cfa862cc2e4aa36a8b86b74df20a2a1b18995f520a7b0e53",
+          "id": "juliet-cwe134-char_environment_vfprintf-01",
+          "outcome": "verified",
+          "verdict": "verified",
+          "verdict_sha256": "86b89496216789847b20bdf64261194b3f86356fbc79ecba37ac5577f7ecc1fa"
+        },
+        {
+          "candidate_sha256": "c82c31d4e733f7ac9e9cb07c4b7fcbdfd0950a197e2cf17adf0b9ed1b464bd5c",
+          "case_result_sha256": "a4fd6bb447f13c649007907fecd239869bf5b9338e8d28a00ec6b5d5737c1970",
+          "id": "juliet-cwe134-char_environment_vprintf-01",
+          "outcome": "verified",
+          "verdict": "verified",
+          "verdict_sha256": "5c51fc8584b3f87c196c3fdb0684bbbdafb7c7dabe76c46343235cd11c6744f0"
+        }
+      ],
+      "refrozen_index": {
+        "path": "benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/cases-refrozen/REFROZEN.json",
+        "sha256": "63b7968793617f8451251d602d52bdaa8a1e75e355f2947cb6f10fb21ecc48c0"
+      },
+      "root": "benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/cases-refrozen"
+    },
+    "evidence_commit": "0ab67f19898d3cc753e7fde3b924704fce5db14a",
+    "inplace_doc": {
+      "path": "benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/INPLACE.md",
+      "sha256": "701e32d87bc1c2dcfba2e2256951500f3ff7571ed7b7ac42c6da7fa9c65efcf1"
+    },
+    "mechanism_commit": "90f334de3ab20ea74b44a868b8890a3d6847e3e0"
+  },
+  "ledger_sha256": "0e18a4913b497d2065137db7c202cdbd777a95d71fd7f9ac60a4c89318bd7884",
+  "metric": {
+    "baseline": {
+      "cases": 10,
+      "verified": 0
+    },
+    "candidate": {
+      "cases": 10,
+      "verified": 10
+    },
+    "definition": "1 iff the frozen case-result is end-to-end verified by the deterministic verifier/case oracle",
+    "name": "end_to_end_verified"
+  },
+  "mode": "replayed-frozen-live-bline-inplace",
+  "proposal": {
+    "hypothesis_ids": [
+      "skill-inplace-literalize-no-cave-replace"
+    ],
+    "origin": "mechanism level, proposed by engineering (in-place literalize fallback, task-29/task-30); deterministic offline writer used for replay; the gate is the only acceptance authority",
+    "proposal_id": "propose-4e5ed2fa470fb687"
+  },
+  "schema_version": 1,
+  "split": {
+    "fit": [
+      "juliet-cwe134-char_console_fprintf-01",
+      "juliet-cwe134-char_console_printf-01",
+      "juliet-cwe134-char_console_snprintf-01",
+      "juliet-cwe134-char_console_vfprintf-01",
+      "juliet-cwe134-char_console_vprintf-01",
+      "juliet-cwe134-char_environment_fprintf-01"
+    ],
+    "holdout": [
+      "juliet-cwe134-char_environment_printf-01",
+      "juliet-cwe134-char_environment_snprintf-01",
+      "juliet-cwe134-char_environment_vfprintf-01",
+      "juliet-cwe134-char_environment_vprintf-01"
+    ],
+    "rule": "sorted case ids; first 6 = fit (proposer/sweep), last 4 = held-out gate suite"
+  },
+  "sweep": {
+    "cases": [
+      "juliet-cwe134-char_console_fprintf-01",
+      "juliet-cwe134-char_console_printf-01",
+      "juliet-cwe134-char_console_snprintf-01",
+      "juliet-cwe134-char_console_vfprintf-01",
+      "juliet-cwe134-char_console_vprintf-01",
+      "juliet-cwe134-char_environment_fprintf-01"
+    ],
+    "policy": "fit-only baseline failures; held-out cases never enter the sweep"
+  },
+  "task": "captain task-32: gate acceptance closure for the in-place literalize breakthrough"
+}

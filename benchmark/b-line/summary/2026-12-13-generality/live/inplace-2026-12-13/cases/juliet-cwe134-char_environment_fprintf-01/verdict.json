@@ -1,0 +1,77 @@
+{
+  "candidate_sha256": "7d4171acf6d8246dd2ae161088d191e417f9e874e35407f0b2df9a9a5ef7f2de",
+  "cases": [
+    {
+      "checks": [
+        {
+          "id": "argv_matches_case",
+          "passed": true
+        },
+        {
+          "id": "original_matches_case_oracle",
+          "passed": true,
+          "problems": []
+        },
+        {
+          "id": "candidate_matches_expected_candidate",
+          "passed": true,
+          "problems": []
+        }
+      ],
+      "id": "invalid-format",
+      "kind": "invalid",
+      "status": "pass"
+    },
+    {
+      "checks": [
+        {
+          "id": "argv_matches_case",
+          "passed": true
+        },
+        {
+          "id": "original_matches_case_oracle",
+          "passed": true,
+          "problems": []
+        },
+        {
+          "id": "candidate_matches_expected_candidate",
+          "passed": true,
+          "problems": []
+        }
+      ],
+      "id": "valid-benign",
+      "kind": "valid",
+      "status": "pass"
+    }
+  ],
+  "coverage": {
+    "all_covered": true,
+    "candidate_covered": 2,
+    "cases": 2,
+    "original_covered": 2
+  },
+  "criteria_source": "cases-only",
+  "evidence_schema": "case-evidence-v1",
+  "fixture_id": "juliet-cwe134-char_environment_fprintf-01",
+  "input_sha256": {
+    "cases/cases.json": "357f3404592b10189d6a09569281783be7c0f1b8a59384ec7fd2f860ba7a6f9d",
+    "contract.json": "1266f1161286ebe9db24479db9528eed0884c9d67d50cb29dbfd19d508f59bf8",
+    "fixture-manifest.json": "3612db4559860dbcdcb612c438da366238ca21577543169f6d8aab595c3c51c7",
+    "vuln.elf": "235d59938e362b9f49e16d0b00c45598913f53779158bbe88527529dc2ebcafc"
+  },
+  "limitations": [
+    "The case set, not a prose contract, is the oracle; held-out cases are not covered.",
+    "The expected_candidate field is part of the frozen CaseSetV1 and was reviewed before the model.",
+    "This prototype does not change the V0-V5 verdict; it demonstrates the #102 case-driven path."
+  ],
+  "observation_sha256": {
+    "candidate": "b1bbd8ac6b48119aae7c1d6aa37349127fb4698d184baa971c72bf20f412008a",
+    "original": "c1c77fd1802d37ae844a5845c57bc790ab39b404a8797377a2fefbaad6eb0bd0"
+  },
+  "problems": [],
+  "produced_at": "2026-12-13T00:00:00Z",
+  "produced_by": "benchmark/b-line/tools/run_bline_case.py (case_oracle)",
+  "result_sha256": "6eda8e79cd58880463737bfd277a3b2ad99b87cfedcaec4634ebff2d5f056a19",
+  "schema_version": 1,
+  "verdict": "verified"
+}

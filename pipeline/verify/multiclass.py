@@ -33,6 +33,7 @@ Rules that are enforced here rather than documented only:
 from __future__ import annotations
 
 import json
+import struct
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
@@ -64,6 +65,7 @@ from pipeline.verify.checks import (
     validate_document,
 )
 from pipeline.verify.elf64 import ELF64, EM_X86_64, ET_DYN, ET_EXEC, ELFError
+from pipeline.verify.injection import InjectionError, validate_injection
 
 PRODUCED_BY = "pipeline.verify.multiclass"
 
@@ -212,9 +214,7 @@ def _resolve_inputs(
     """Normalise the accepted input shapes into one dataclass."""
     if inputs is not None:
         if fields:
-            raise TypeError(
-                "pass either one MulticlassInputs/mapping or keyword fields, not both"
-            )
+            raise TypeError("pass either one MulticlassInputs/mapping or keyword fields, not both")
         if isinstance(inputs, MulticlassInputs):
             return inputs
         if isinstance(inputs, dict):
@@ -305,7 +305,16 @@ def _instruction_guard_inputs(
     """
     manifest = inputs.manifest
     fixture = inputs.fixture_manifest
-    reserved_end = fixture["reserved_range"]["end"]
+    injection = manifest.get("injection")
+    if injection is not None:
+        injected_vaddr = int(injection["injected"]["p_vaddr"], 16)
+        injected_end = injected_vaddr + int(injection["injected"]["p_memsz"])
+        reserved_end = f"0x{injected_end:x}"
+        injected_offset = int(injection["injected"]["p_offset"], 16)
+    else:
+        reserved_end = fixture["reserved_range"]["end"]
+        injected_vaddr = None
+        injected_offset = None
     cave_vaddr = hex_int(manifest["cave_vaddr"], "cave_vaddr")
     edits: list[dict[str, Any]] = []
     patch_edit: dict[str, Any] | None = None
@@ -313,7 +322,14 @@ def _instruction_guard_inputs(
     for edit in manifest["edits"]:
         offset = edit["offset"]
         size = edit["length"]
-        vaddr = _offset_to_vaddr(original, offset, size)
+        if (
+            injected_vaddr is not None
+            and injected_offset is not None
+            and edit["name"] == "stub_code"
+        ):
+            vaddr = injected_vaddr + (offset - injected_offset)
+        else:
+            vaddr = _offset_to_vaddr(original, offset, size)
         mapped = {
             "name": edit["name"],
             "purpose": edit["purpose"],
@@ -329,17 +345,22 @@ def _instruction_guard_inputs(
         elif edit["name"] == "stub_code":
             stub_edit = mapped
     if patch_edit is None or stub_edit is None:
-        raise ValueError(
-            "instruction guard manifest is missing the patch_site/stub_code edits"
-        )
+        raise ValueError("instruction guard manifest is missing the patch_site/stub_code edits")
     stub_offset = hex_int(stub_edit["file_offset"], "stub_code.file_offset")
     stub_size = stub_edit["size"]
-    blob = inputs.candidate_bytes[stub_offset:stub_offset + stub_size]
+    blob = inputs.candidate_bytes[stub_offset : stub_offset + stub_size]
     message = manifest["guard"]["message"].encode("utf-8")
-    data_size = len(message)
-    if data_size >= stub_size:
-        raise ValueError("instruction guard cave is too small for its guard message")
-    code_size = stub_size - data_size
+    # #223: a continue reject stores no message bytes; the whole stub edit is
+    # guard code. The frozen terminate shape keeps its message tail unchanged.
+    continue_mode = _manifest_reject_mode(manifest) == "continue"
+    if continue_mode:
+        data_size = 0
+        code_size = stub_size
+    else:
+        data_size = len(message)
+        if data_size >= stub_size:
+            raise ValueError("instruction guard cave is too small for its guard message")
+        code_size = stub_size - data_size
     data_vaddr = f"0x{cave_vaddr + code_size:x}"
     view: dict[str, Any] = {
         "schema_version": 2,
@@ -350,6 +371,7 @@ def _instruction_guard_inputs(
         "site_vaddr": manifest["site_vaddr"],
         "cave_vaddr": manifest["cave_vaddr"],
         "guard": manifest["guard"],
+        "injection": injection,
         "original": {
             "sha256": manifest["original_sha256"],
             "size": fixture["binary"]["size"],
@@ -447,9 +469,7 @@ def _run_checks(
         "original_sha256": sha256_hex(inputs.original_bytes),
         "candidate_sha256": candidate_sha,
         "contract_sha256": contract_sha,
-        "cases_sha256": (
-            None if inputs.cases_bytes is None else sha256_hex(inputs.cases_bytes)
-        ),
+        "cases_sha256": (None if inputs.cases_bytes is None else sha256_hex(inputs.cases_bytes)),
         "fixture_revision": inputs.fixture_manifest.get("revision"),
         "criteria": rows,
         "coverage": compute_coverage(inputs.cases, observed, rows),
@@ -473,9 +493,7 @@ def _limitations(rows: list[dict[str, Any]], notes: list[str]) -> list[str]:
     """Assemble the deterministic limitations list in a fixed order."""
     limitations = [SCOPE_LIMITATION, OPTIONAL_LIMITATION, STATIC_LIMITATION]
     limitations.extend(notes)
-    optional_failed = [
-        row["id"] for row in rows if not row["required"] and row["status"] == FAIL
-    ]
+    optional_failed = [row["id"] for row in rows if not row["required"] and row["status"] == FAIL]
     if optional_failed:
         limitations.append("optional check(s) failed: " + ", ".join(optional_failed))
     return limitations
@@ -504,19 +522,14 @@ def _not_computed(
     now: str | None = None,
 ) -> dict[str, Any]:
     """Build an unsupported/error envelope with every criterion explicitly not_run."""
-    rows = [
-        evidence_row(criterion_id, required, NOT_RUN)
-        for criterion_id, required in CRITERIA
-    ]
+    rows = [evidence_row(criterion_id, required, NOT_RUN) for criterion_id, required in CRITERIA]
     return {
         "schema_version": 1,
         "verdict": outcome,
         "original_sha256": original_sha,
         "candidate_sha256": candidate_sha,
         "contract_sha256": contract_sha,
-        "cases_sha256": (
-            None if inputs.cases_bytes is None else sha256_hex(inputs.cases_bytes)
-        ),
+        "cases_sha256": (None if inputs.cases_bytes is None else sha256_hex(inputs.cases_bytes)),
         "fixture_revision": (
             inputs.fixture_manifest.get("revision")
             if isinstance(inputs.fixture_manifest, dict)
@@ -545,27 +558,22 @@ def _case_count(cases: Any) -> int:
 def _assert_verdict_valid(verdict: dict[str, Any]) -> None:
     """Enforce the success rule and the frozen VerdictV1 schema; raises if invalid."""
     if verdict.get("verdict") not in VERDICT_VOCABULARY:
-        raise VerifierError(
-            f"verdict {verdict.get('verdict')!r} is outside the vocabulary"
-        )
+        raise VerifierError(f"verdict {verdict.get('verdict')!r} is outside the vocabulary")
     rows = verdict.get("criteria", [])
     for row in rows:
         if row.get("status") in (PASS, FAIL) and row.get("evidence_sha256") is None:
-            raise VerifierError(
-                f"{row.get('id')} is {row.get('status')} without an evidence hash"
-            )
+            raise VerifierError(f"{row.get('id')} is {row.get('status')} without an evidence hash")
         if row.get("status") == NOT_RUN and row.get("evidence_sha256") is not None:
             raise VerifierError(f"{row.get('id')} is not_run with an evidence hash")
     if verdict.get("verdict") == VERIFIED:
         required = [row for row in rows if row.get("required")]
         if not required or any(row.get("status") != PASS for row in required):
-            raise VerifierError(
-                "refusing to return success without every required check passing"
-            )
+            raise VerifierError("refusing to return success without every required check passing")
         statuses = {row["id"]: row["status"] for row in rows}
-        if statuses.get("V2-valid-behaviour") != PASS or statuses.get(
-            "V3-invalid-response"
-        ) != PASS:
+        if (
+            statuses.get("V2-valid-behaviour") != PASS
+            or statuses.get("V3-invalid-response") != PASS
+        ):
             raise VerifierError("refusing success without passing dynamic observations")
         coverage = verdict.get("coverage", {})
         if coverage.get("cases_run") != coverage.get("cases_total"):
@@ -629,8 +637,7 @@ def _validate_inputs(inputs: MulticlassInputs) -> None:
     for label, document in documents.items():
         if document["fixture_id"] != fixture_id:
             raise UnsupportedInput(
-                f"{label} fixture_id {document['fixture_id']!r} does not match "
-                f"{fixture_id!r}"
+                f"{label} fixture_id {document['fixture_id']!r} does not match {fixture_id!r}"
             )
     if inputs.contract["defect_class"] != inputs.fixture_manifest["defect_class"]:
         raise UnsupportedInput("contract and fixture manifest declare different classes")
@@ -649,9 +656,7 @@ def _validate_inputs(inputs: MulticlassInputs) -> None:
         raise UnsupportedInput(f"primitive {primitive!r} has no static certificate")
     if primitive not in DSL_PRIMITIVES:
         if primitive not in inputs.contract["allowed_edits"]["primitives"]:
-            raise UnsupportedInput(
-                f"primitive {primitive!r} is not allowed by the contract"
-            )
+            raise UnsupportedInput(f"primitive {primitive!r} is not allowed by the contract")
         if primitive not in inputs.fixture_manifest["repair"]["primitives"]:
             raise UnsupportedInput(
                 f"primitive {primitive!r} is not declared by the fixture manifest"
@@ -661,27 +666,27 @@ def _validate_inputs(inputs: MulticlassInputs) -> None:
         # from; the cave must stay inside the frozen reserved range.
         if inputs.manifest["original_sha256"] != sha256_hex(inputs.original_bytes):
             raise UnsupportedInput(
-                "instruction guard manifest original_sha256 does not match the "
-                "original ELF bytes"
+                "instruction guard manifest original_sha256 does not match the original ELF bytes"
             )
         if inputs.manifest["candidate_sha256"] != sha256_hex(inputs.candidate_bytes):
             raise UnsupportedInput(
-                "instruction guard manifest candidate_sha256 does not match the "
-                "candidate ELF bytes"
+                "instruction guard manifest candidate_sha256 does not match the candidate ELF bytes"
             )
         cave_vaddr = hex_int(inputs.manifest["cave_vaddr"], "cave_vaddr")
-        reserved_start = hex_int(
-            inputs.fixture_manifest["reserved_range"]["start"],
-            "reserved_range.start",
-        )
-        reserved_end = hex_int(
-            inputs.fixture_manifest["reserved_range"]["end"],
-            "reserved_range.end",
-        )
-        if not reserved_start <= cave_vaddr < reserved_end:
-            raise UnsupportedInput(
-                "instruction guard cave is outside the fixture reserved range"
+
+        if inputs.manifest.get("injection") is None:
+            reserved_start = hex_int(
+                inputs.fixture_manifest["reserved_range"]["start"],
+                "reserved_range.start",
             )
+            reserved_end = hex_int(
+                inputs.fixture_manifest["reserved_range"]["end"],
+                "reserved_range.end",
+            )
+            if not reserved_start <= cave_vaddr < reserved_end:
+                raise UnsupportedInput(
+                    "instruction guard cave is outside the fixture reserved range"
+                )
     declared = inputs.fixture_manifest["repair"].get("static_certificate")
     if declared is not None and declared not in KNOWN_PRIMITIVES:
         raise UnsupportedInput(
@@ -755,8 +760,7 @@ def _check_identity(
             and len(inputs.original_bytes) == inputs.fixture_manifest["binary"]["size"]
         ),
         "contract_matches_fixture_manifest": (
-            inputs.contract["binary_sha256"]
-            == inputs.fixture_manifest["binary"]["sha256"]
+            inputs.contract["binary_sha256"] == inputs.fixture_manifest["binary"]["sha256"]
         ),
         "original_matches_manifest": (
             original_sha == manifest_original["sha256"]
@@ -784,17 +788,57 @@ def _check_identity(
     manifest_contract = inputs.manifest.get("contract")
     if manifest_contract is not None:
         checks["manifest_contract_matches"] = (
-            None
-            if inputs.contract_sha256 is None
-            else manifest_contract["sha256"] == contract_sha
+            None if inputs.contract_sha256 is None else manifest_contract["sha256"] == contract_sha
         )
 
     same_size = len(inputs.original_bytes) == len(inputs.candidate_bytes)
+    injection_result = None
+    injection_error: str | None = None
+    if candidate is not None:
+        try:
+            injection_result = validate_injection(
+                original,
+                candidate,
+                inputs.manifest,
+                inputs.original_bytes,
+                inputs.candidate_bytes,
+            )
+        except (InjectionError, IndexError, KeyError, TypeError, ValueError) as exc:
+            injection_error = str(exc)
     changed_count: int | None = None
     uncovered: list[int] = []
     if candidate is None:
         checks["headers_byte_identical"] = None
         checks["changed_bytes_covered_by_edits"] = None
+    elif injection_result is not None:
+        checks.update(injection_result.checks)
+        checks["headers_byte_identical"] = (
+            injection_result.checks["injection_header_unchanged"]
+            and injection_result.checks["injection_single_phdr_delta"]
+        )
+        changed = [
+            offset
+            for offset, (before, after) in enumerate(
+                zip(inputs.original_bytes, inputs.candidate_bytes, strict=False)
+            )
+            if before != after
+        ]
+        changed_count = len(changed)
+        allowed: set[int] = set()
+        for edit in inputs.manifest["edits"]:
+            offset = hex_int(edit["file_offset"], "edits[].file_offset")
+            size = edit["size"]
+            allowed.update(range(offset, offset + size))
+        phdr_index = int(inputs.manifest["injection"]["phdr_index"])
+        phdr_offset = original.e_phoff + phdr_index * original.e_phentsize
+        allowed.update(range(phdr_offset, phdr_offset + original.e_phentsize))
+        uncovered = [offset for offset in changed if offset not in allowed]
+        checks["changed_bytes_covered_by_edits"] = not uncovered
+    elif injection_error is not None:
+        checks["injection_declared"] = False
+        checks["injection_error"] = False
+        checks["headers_byte_identical"] = False
+        checks["changed_bytes_covered_by_edits"] = False
     else:
         checks["headers_byte_identical"] = (
             same_size
@@ -847,10 +891,7 @@ def _check_identity(
         and checks["contract_matches_fixture_manifest"]
         and checks["original_matches_manifest"]
         and checks["candidate_matches_manifest_preview"] is True
-        and (
-            not observations_present
-            or checks["candidate_matches_observations"] is True
-        )
+        and (not observations_present or checks["candidate_matches_observations"] is True)
     )
     evidence = {
         "checks": checks,
@@ -865,9 +906,7 @@ def _check_identity(
         "observations_binary_sha256": (
             inputs.observations["binary"]["sha256"] if observations_present else None
         ),
-        "cases_sha256": (
-            None if inputs.cases_bytes is None else sha256_hex(inputs.cases_bytes)
-        ),
+        "cases_sha256": (None if inputs.cases_bytes is None else sha256_hex(inputs.cases_bytes)),
         "fixture_cases_sha256": expected_cases_sha,
         "cases_bound": cases_bound,
         "changed_byte_count": changed_count,
@@ -888,6 +927,139 @@ def _check_identity(
 # ---------------------------------------------------------------------------
 # V1 - structure
 # ---------------------------------------------------------------------------
+def _is_inplace_literalize_manifest(manifest: dict[str, Any]) -> bool:
+    """Return true for the #150-followup in-place literalize manifest (#206)."""
+    if manifest.get("primitive") != "format_literalize":
+        return False
+    edits = manifest.get("edits")
+    if not isinstance(edits, list):
+        return False
+    names = {edit.get("name") for edit in edits if isinstance(edit, dict)}
+    return bool(names & {"literal_constant", "format_load_window", "call_target"})
+
+
+def _inplace_structure(
+    inputs: MulticlassInputs, original: ELF64, candidate: ELF64
+) -> tuple[dict[str, Any], list[str]]:
+    """V1 for in-place literalize: no cave/redirect, edits replayed in place."""
+    manifest = inputs.manifest
+    fixture = inputs.fixture_manifest
+    patch_site = manifest["patch_site"]
+    defect_site = fixture["defect_site"]
+    patch_vaddr = hex_int(patch_site["vaddr"], "patch_site.vaddr")
+    patch_offset = hex_int(patch_site["file_offset"], "patch_site.file_offset")
+    declared_original = hex_bytes(patch_site["original_bytes"], "patch_site.original_bytes")
+    declared_patch = hex_bytes(patch_site["patch_bytes"], "patch_site.patch_bytes")
+    defect_vaddr = hex_int(defect_site["address"], "defect_site.address")
+    defect_bytes = hex_bytes(defect_site["bytes"], "defect_site.bytes")
+    original_loads = original.load_segments()
+    candidate_loads = candidate.load_segments()
+    checks: dict[str, bool | None] = {
+        "candidate_is_elf64_x86_64_exec": (
+            candidate.e_type == ET_EXEC and candidate.e_machine == EM_X86_64
+        ),
+        "entry_unchanged": candidate.e_entry == original.e_entry,
+        "pt_load_count_unchanged": len(original_loads) == len(candidate_loads),
+        "pt_load_segments_unchanged": (
+            [_segment_tuple(segment) for segment in original_loads]
+            == [_segment_tuple(segment) for segment in candidate_loads]
+        ),
+        "no_wx_segments": all(
+            not (segment.writable and segment.executable) for segment in candidate_loads
+        ),
+        "dynamic_imports_unchanged": original.dynamic_needed() == candidate.dynamic_needed(),
+        "no_cave_and_no_stub": (manifest.get("cave") is None and manifest.get("stub") is None),
+        "patch_site_size_is_five": patch_site["size"] == 5
+        and len(declared_original) == 5
+        and len(declared_patch) == 5,
+        "patch_site_original_bytes_match": (
+            inputs.original_bytes[patch_offset : patch_offset + 5] == declared_original
+        ),
+        "patch_site_patch_bytes_match": (
+            inputs.candidate_bytes[patch_offset : patch_offset + 5] == declared_patch
+        ),
+        "defect_site_matches_fixture": (
+            patch_vaddr == defect_vaddr
+            and declared_original == defect_bytes
+            and inputs.original_bytes[patch_offset : patch_offset + len(defect_bytes)]
+            == defect_bytes
+        ),
+        "defect_site_is_call": bool(defect_bytes and defect_bytes[0] == 0xE8),
+    }
+    checks["no_text_relocations"] = not [
+        (name, offset)
+        for name, offset in candidate.relocation_offsets()
+        if candidate.vaddr_in_executable(offset)
+    ]
+    original_len = len(inputs.original_bytes)
+    candidate_len = len(inputs.candidate_bytes)
+    forward = bytearray(inputs.original_bytes)
+    inverse = bytearray(inputs.candidate_bytes)
+    preimages = postimages = mappings = sizes = applied = True
+    allowed: set[int] = set()
+    for edit in manifest["edits"]:
+        try:
+            offset = hex_int(edit["file_offset"], "edits[].file_offset")
+            vaddr = hex_int(edit["vaddr"], "edits[].vaddr")
+            size = edit["size"]
+            before = hex_bytes(edit["original_bytes"], "edits[].original_bytes")
+            after = hex_bytes(edit["patch_bytes"], "edits[].patch_bytes")
+        except (KeyError, TypeError, ValueError):
+            sizes = preimages = postimages = mappings = applied = False
+            continue
+        if size != len(before) or size != len(after):
+            sizes = applied = False
+            continue
+        if offset < 0 or offset + size > original_len or offset + size > candidate_len:
+            preimages = postimages = mappings = applied = False
+            continue
+        allowed.update(range(offset, offset + size))
+        if inputs.original_bytes[offset : offset + size] != before:
+            preimages = False
+        if inputs.candidate_bytes[offset : offset + size] != after:
+            postimages = False
+        if not _maps_to(candidate, vaddr, size, offset):
+            mappings = False
+        forward[offset : offset + size] = after
+        inverse[offset : offset + size] = inputs.original_bytes[offset : offset + size]
+    checks["edit_sizes_consistent"] = sizes
+    checks["edit_preimages_match_original"] = preimages
+    checks["edit_postimages_match_candidate"] = postimages
+    checks["edit_vaddrs_map_to_file_offsets"] = mappings
+    checks["applied_edits_reproduce_candidate"] = (
+        applied
+        and original_len == candidate_len
+        and sha256_hex(bytes(forward)) == sha256_hex(inputs.candidate_bytes)
+    )
+    checks["inverse_edits_restore_original"] = (
+        applied
+        and original_len == candidate_len
+        and sha256_hex(bytes(inverse)) == sha256_hex(inputs.original_bytes)
+    )
+    changed = {
+        index
+        for index, (before, after) in enumerate(
+            zip(inputs.original_bytes, inputs.candidate_bytes, strict=True)
+        )
+        if before != after
+    }
+    checks["changed_bytes_covered_by_edits"] = not (changed - allowed)
+    status = _combine(checks)
+    evidence = {
+        "checks": checks,
+        "inplace": True,
+        "patch_site": {
+            "vaddr": f"0x{patch_vaddr:x}",
+            "file_offset": f"0x{patch_offset:x}",
+            "declared_original": declared_original.hex(),
+            "declared_patch": declared_patch.hex(),
+        },
+    }
+    return evidence_row("V1-structure", True, status, evidence), _check_notes(
+        "V1-structure", checks
+    )
+
+
 def _check_structure(
     inputs: MulticlassInputs,
     original: ELF64,
@@ -898,36 +1070,48 @@ def _check_structure(
     if candidate is None:
         evidence = {"candidate_parse_error": candidate_error}
         note = (
-            "V1-structure fail: candidate is not a readable ELF64 x86-64 image "
-            f"({candidate_error})"
+            f"V1-structure fail: candidate is not a readable ELF64 x86-64 image ({candidate_error})"
         )
         return evidence_row("V1-structure", True, FAIL, evidence), [note]
 
     manifest = inputs.manifest
     fixture = inputs.fixture_manifest
     primitive = manifest["primitive"]
+    if _is_inplace_literalize_manifest(manifest):
+        return _inplace_structure(inputs, original, candidate)
     try:
-        reserved_start = hex_int(fixture["reserved_range"]["start"], "reserved_range.start")
-        reserved_end = hex_int(fixture["reserved_range"]["end"], "reserved_range.end")
+        injection_result = validate_injection(
+            original, candidate, manifest, inputs.original_bytes, inputs.candidate_bytes
+        )
+    except (InjectionError, IndexError, KeyError, TypeError, ValueError) as exc:
+        return evidence_row(
+            "V1-structure", True, FAIL, {"injection_error": str(exc)}
+        ), [f"V1-structure fail: declared injection is unusable ({exc})"]
+    raw_injection = manifest.get("injection")
+    try:
+        if raw_injection is not None:
+            reserved_start = int(raw_injection["injected"]["p_vaddr"], 16)
+            reserved_end = reserved_start + int(raw_injection["injected"]["p_memsz"])
+        else:
+            reserved_start = hex_int(
+                fixture["reserved_range"]["start"], "reserved_range.start"
+            )
+            reserved_end = hex_int(
+                fixture["reserved_range"]["end"], "reserved_range.end"
+            )
         patch_site = manifest["patch_site"]
         if not isinstance(patch_site, dict):
             raise ValueError("patch_site is null")
         patch_vaddr = hex_int(patch_site["vaddr"], "patch_site.vaddr")
         patch_offset = hex_int(patch_site["file_offset"], "patch_site.file_offset")
         patch_size = patch_site["size"]
-        declared_original = hex_bytes(
-            patch_site["original_bytes"], "patch_site.original_bytes"
-        )
+        declared_original = hex_bytes(patch_site["original_bytes"], "patch_site.original_bytes")
         declared_patch = hex_bytes(patch_site["patch_bytes"], "patch_site.patch_bytes")
         if primitive in INSTRUCTION_GUARD_PRIMITIVES:
             # #116: the defect is a non-call instruction declared in the frozen
             # contract (FixtureManifestV2.defect_site only models call sites).
-            instruction = inputs.contract["stated_criteria"]["parameters"][
-                "defect_instruction"
-            ]
-            defect_vaddr = hex_int(
-                instruction["address"], "defect_instruction.address"
-            )
+            instruction = inputs.contract["stated_criteria"]["parameters"]["defect_instruction"]
+            defect_vaddr = hex_int(instruction["address"], "defect_instruction.address")
             defect_bytes = hex_bytes(instruction["bytes"], "defect_instruction.bytes")
         else:
             defect_site = fixture["defect_site"]
@@ -937,6 +1121,12 @@ def _check_structure(
         evidence = {"manifest_error": str(exc)}
         note = f"V1-structure fail: manifest patch site is not usable ({exc})"
         return evidence_row("V1-structure", True, FAIL, evidence), [note]
+
+    if injection_result is not None:
+        reserved_start = injection_result.injected.p_vaddr
+        reserved_end = (
+            injection_result.injected.p_vaddr + injection_result.injected.p_memsz
+        )
 
     original_loads = original.load_segments()
     candidate_loads = candidate.load_segments()
@@ -948,10 +1138,18 @@ def _check_structure(
         "manifest_entry_matches_original": (
             hex_int(manifest["original"]["entry"], "original.entry") == original.e_entry
         ),
-        "pt_load_count_unchanged": len(original_loads) == len(candidate_loads),
+        "pt_load_count_unchanged": (
+            injection_result.checks["injection_load_count"]
+            if injection_result is not None
+            else len(original_loads) == len(candidate_loads)
+        ),
         "pt_load_segments_unchanged": (
-            [_segment_tuple(segment) for segment in original_loads]
-            == [_segment_tuple(segment) for segment in candidate_loads]
+            injection_result.checks["injection_single_phdr_delta"]
+            if injection_result is not None
+            else (
+                [_segment_tuple(segment) for segment in original_loads]
+                == [_segment_tuple(segment) for segment in candidate_loads]
+            )
         ),
         "no_wx_segments": all(
             not (segment.writable and segment.executable) for segment in candidate_loads
@@ -965,10 +1163,10 @@ def _check_structure(
         "dynstr_section_unchanged": (
             _section_bytes(original, ".dynstr") == _section_bytes(candidate, ".dynstr")
         ),
-        "dynamic_imports_unchanged": (
-            original.dynamic_needed() == candidate.dynamic_needed()
-        ),
+        "dynamic_imports_unchanged": (original.dynamic_needed() == candidate.dynamic_needed()),
     }
+    if injection_result is not None:
+        checks.update(injection_result.checks)
     text_relocations = [
         (name, offset)
         for name, offset in candidate.relocation_offsets()
@@ -978,9 +1176,7 @@ def _check_structure(
 
     patch_segment = candidate.segment_for_vaddr(patch_vaddr, patch_size or 0)
     checks["patch_site_size_is_five"] = (
-        patch_size == 5
-        and len(declared_original) == 5
-        and len(declared_patch) == 5
+        patch_size == 5 and len(declared_original) == 5 and len(declared_patch) == 5
     )
     checks["patch_site_maps_to_file_offset"] = _maps_to(
         candidate, patch_vaddr, patch_size or 0, patch_offset
@@ -989,37 +1185,31 @@ def _check_structure(
         patch_segment is not None and patch_segment.executable
     )
     checks["patch_site_original_bytes_match"] = (
-        inputs.original_bytes[patch_offset:patch_offset + 5] == declared_original
+        inputs.original_bytes[patch_offset : patch_offset + 5] == declared_original
     )
     checks["patch_site_patch_bytes_match"] = (
-        inputs.candidate_bytes[patch_offset:patch_offset + 5] == declared_patch
+        inputs.candidate_bytes[patch_offset : patch_offset + 5] == declared_patch
     )
     if primitive in INSTRUCTION_GUARD_PRIMITIVES:
         # The 5-byte displaced domain is instruction + NOP padding, so only the
         # instruction prefix is compared with the contract's defect_instruction.
         checks["defect_site_matches_contract_instruction"] = (
             patch_vaddr == defect_vaddr
-            and inputs.original_bytes[
-                patch_offset:patch_offset + len(defect_bytes)
-            ]
+            and inputs.original_bytes[patch_offset : patch_offset + len(defect_bytes)]
             == defect_bytes
         )
     else:
         checks["defect_site_matches_fixture"] = (
             patch_vaddr == defect_vaddr
             and declared_original == defect_bytes
-            and inputs.original_bytes[
-                patch_offset:patch_offset + len(defect_bytes)
-            ]
+            and inputs.original_bytes[patch_offset : patch_offset + len(defect_bytes)]
             == defect_bytes
         )
     target_vaddr = patch_site.get("target_vaddr")
     if target_vaddr is not None:
         try:
             declared_target = hex_int(target_vaddr, "patch_site.target_vaddr")
-            fixture_target = hex_int(
-                defect_site["target_vaddr"], "defect_site.target_vaddr"
-            )
+            fixture_target = hex_int(defect_site["target_vaddr"], "defect_site.target_vaddr")
             checks["patch_site_target_matches_fixture"] = declared_target == fixture_target
         except (KeyError, TypeError, ValueError):
             checks["patch_site_target_matches_fixture"] = False
@@ -1027,7 +1217,8 @@ def _check_structure(
     reserved_range_zero = _original_reserved_zero(
         original, reserved_start, reserved_end, inputs.original_bytes
     )
-    checks["reserved_range_zero_filled"] = reserved_range_zero
+    if injection_result is None:
+        checks["reserved_range_zero_filled"] = reserved_range_zero
 
     cave = manifest.get("cave")
     cave_values: tuple[int, int, int] | None = None
@@ -1042,21 +1233,41 @@ def _check_structure(
             cave_size = cave["total_size"]
             cave_values = (cave_vaddr, cave_offset, cave_size)
             checks["cave_inside_reserved_range"] = (
-                reserved_start <= cave_vaddr
-                and cave_vaddr + cave_size <= reserved_end
+                reserved_start <= cave_vaddr and cave_vaddr + cave_size <= reserved_end
             )
             checks["cave_maps_to_file_offset"] = _maps_to(
                 candidate, cave_vaddr, cave_size, cave_offset
             )
-            checks["cave_original_bytes_zero"] = all(
-                byte == 0
-                for byte in inputs.original_bytes[cave_offset:cave_offset + cave_size]
-            )
-            checks["cave_reserved_end_matches_fixture"] = (
-                hex_int(cave["reserved_end"], "cave.reserved_end") == reserved_end
-            )
+
+            if injection_result is None:
+                checks["cave_original_bytes_zero"] = all(
+                    byte == 0
+                    for byte in inputs.original_bytes[
+                        cave_offset:cave_offset + cave_size
+                    ]
+                )
+                checks["cave_reserved_end_matches_fixture"] = (
+                    hex_int(cave["reserved_end"], "cave.reserved_end") == reserved_end
+                )
         except (KeyError, TypeError, ValueError):
             checks["cave_declaration_usable"] = False
+
+    if injection_result is not None:
+        decl = injection_result.decl
+        checks["injection_stub_range_matches_edit"] = (
+            cave_values is not None
+            and decl.stub_offset == cave_values[1]
+            and decl.stub_length == cave_values[2]
+        )
+        checks["injection_stub_maps_to_cave"] = (
+            cave_values is not None
+            and _maps_to(
+                candidate,
+                cave_values[0],
+                decl.stub_length,
+                decl.stub_offset,
+            )
+        )
 
     stub = manifest.get("stub")
     if primitive == "bypass_call":
@@ -1070,15 +1281,12 @@ def _check_structure(
             code_size = stub["code_size"]
             data_size = stub["data_size"]
             data_vaddr = hex_int(stub["data_vaddr"], "stub.data_vaddr")
-            checks["stub_blob_hash_matches"] = (
-                sha256_hex(blob) == stub["blob_sha256"]
-            )
+            checks["stub_blob_hash_matches"] = sha256_hex(blob) == stub["blob_sha256"]
             checks["stub_blob_matches_candidate"] = (
                 _read_vaddr(candidate, entry_vaddr, len(blob)) == blob
             )
             checks["stub_entry_inside_reserved_range"] = (
-                reserved_start <= entry_vaddr
-                and entry_vaddr + len(blob) <= reserved_end
+                reserved_start <= entry_vaddr and entry_vaddr + len(blob) <= reserved_end
             )
             checks["stub_code_size_within_limits"] = (
                 isinstance(code_size, int)
@@ -1089,20 +1297,30 @@ def _check_structure(
                 isinstance(data_size, int) and 0 <= data_size <= MAX_DATA_BYTES
             )
             checks["stub_data_inside_reserved_range"] = (
-                reserved_start <= data_vaddr
-                and data_vaddr + data_size <= reserved_end
+                reserved_start <= data_vaddr and data_vaddr + data_size <= reserved_end
             )
             if cave_values is not None:
                 checks["stub_entry_inside_cave"] = (
-                    cave_values[0] <= entry_vaddr
-                    < cave_values[0] + cave_values[2]
+                    cave_values[0] <= entry_vaddr < cave_values[0] + cave_values[2]
                 )
         except (KeyError, TypeError, ValueError):
             checks["stub_declaration_usable"] = False
 
     original_len = len(inputs.original_bytes)
     candidate_len = len(inputs.candidate_bytes)
+    injection_mode = injection_result is not None
     forward = bytearray(inputs.original_bytes)
+    if injection_mode:
+        decl = injection_result.decl
+        forward.extend(b"\x00" * (candidate_len - original_len))
+        phdr_start = (
+            original.e_phoff + decl.phdr_index * original.e_phentsize
+        )
+        phdr_size = original.e_phentsize
+        forward[phdr_start:phdr_start + phdr_size] = inputs.candidate_bytes[
+            phdr_start:phdr_start + phdr_size
+        ]
+    base = bytearray(forward)
     inverse = bytearray(inputs.candidate_bytes)
     preimages = postimages = mappings = sizes = in_ranges = True
     applied = True
@@ -1121,27 +1339,43 @@ def _check_structure(
             sizes = False
             applied = False
             continue
+
         if (
             offset < 0
-            or offset + size > original_len
             or offset + size > candidate_len
+            or (not injection_mode and offset + size > original_len)
         ):
             preimages = postimages = mappings = False
             applied = False
             continue
-        if inputs.original_bytes[offset:offset + size] != before:
+        preimage_source = base if injection_mode else inputs.original_bytes
+        if preimage_source[offset:offset + size] != before:
             preimages = False
-        if inputs.candidate_bytes[offset:offset + size] != after:
+        if inputs.candidate_bytes[offset : offset + size] != after:
             postimages = False
         if not _maps_to(candidate, vaddr, size, offset):
             mappings = False
         if not (
             _range_inside(vaddr, size, *site_range)
             or _range_inside(vaddr, size, reserved_start, reserved_end)
+            or (
+                cave_values is not None
+                and _range_inside(
+                    vaddr, size, cave_values[0], cave_values[0] + cave_values[2]
+                )
+            )
         ):
             in_ranges = False
+
         forward[offset:offset + size] = after
-        inverse[offset:offset + size] = inputs.original_bytes[offset:offset + size]
+        inverse[offset:offset + size] = (
+            before if injection_mode else inputs.original_bytes[offset:offset + size]
+        )
+    if injection_mode:
+        inverse[phdr_start:phdr_start + phdr_size] = inputs.original_bytes[
+            phdr_start:phdr_start + phdr_size
+        ]
+        del inverse[original_len:]
     checks["edit_sizes_consistent"] = sizes
     checks["edit_preimages_match_original"] = preimages
     checks["edit_postimages_match_candidate"] = postimages
@@ -1149,12 +1383,12 @@ def _check_structure(
     checks["edits_inside_site_or_reserved_range"] = in_ranges
     checks["applied_edits_reproduce_candidate"] = (
         applied
-        and original_len == candidate_len
+        and (original_len == candidate_len or injection_mode)
         and sha256_hex(bytes(forward)) == sha256_hex(inputs.candidate_bytes)
     )
     checks["inverse_edits_restore_original"] = (
         applied
-        and original_len == candidate_len
+        and (original_len == candidate_len or injection_mode)
         and sha256_hex(bytes(inverse)) == sha256_hex(inputs.original_bytes)
     )
 
@@ -1183,8 +1417,7 @@ def _check_structure(
         ),
         "edit_count": len(manifest["edits"]),
         "text_relocations": [
-            {"section": name, "offset": f"0x{offset:x}"}
-            for name, offset in text_relocations[:8]
+            {"section": name, "offset": f"0x{offset:x}"} for name, offset in text_relocations[:8]
         ],
     }
     return evidence_row("V1-structure", True, status, evidence), _check_notes(
@@ -1217,9 +1450,7 @@ def _check_invalid(
     observations_present: bool,
 ) -> tuple[dict[str, Any], list[str]]:
     """V3: every invalid/PoC case matches ``expected_candidate``."""
-    invalid_cases = [
-        case for case in inputs.cases["cases"] if case["kind"] in ("invalid", "poc")
-    ]
+    invalid_cases = [case for case in inputs.cases["cases"] if case["kind"] in ("invalid", "poc")]
     return _check_cases(
         "V3-invalid-response",
         invalid_cases,
@@ -1247,24 +1478,17 @@ def _check_cases(
         case_id = case["id"]
         observed_case = observed.get(case_id)
         if observed_case is None:
-            reason = (
-                "no guest observations" if not observations_present else "no observation"
-            )
-            results.append(
-                {"id": case_id, "status": NOT_RUN, "differences": [reason]}
-            )
+            reason = "no guest observations" if not observations_present else "no observation"
+            results.append({"id": case_id, "status": NOT_RUN, "differences": [reason]})
             continue
-        differences = _case_differences(
-            observed_case, case["expected_candidate"]
-        )
+        differences = _case_differences(observed_case, case["expected_candidate"])
         results.append(
             {
                 "id": case_id,
-                "status": NOT_RUN if differences is None else (
-                    FAIL if differences else PASS
-                ),
+                "status": NOT_RUN if differences is None else (FAIL if differences else PASS),
                 "differences": (
-                    ["expected behaviour is crash_or_undefined"] if differences is None
+                    ["expected behaviour is crash_or_undefined"]
+                    if differences is None
                     else differences
                 ),
             }
@@ -1274,24 +1498,16 @@ def _check_cases(
     if not observations_present:
         notes.append(f"{criterion} not_run: no guest observations")
     else:
-        not_run_ids = sorted(
-            result["id"] for result in results if result["status"] == NOT_RUN
-        )
-        failed_ids = sorted(
-            result["id"] for result in results if result["status"] == FAIL
-        )
+        not_run_ids = sorted(result["id"] for result in results if result["status"] == NOT_RUN)
+        failed_ids = sorted(result["id"] for result in results if result["status"] == FAIL)
         if not_run_ids:
-            notes.append(
-                f"{criterion} not_run: no observation for {', '.join(not_run_ids)}"
-            )
+            notes.append(f"{criterion} not_run: no observation for {', '.join(not_run_ids)}")
         if failed_ids:
             notes.append(f"{criterion} fail: mismatch on {', '.join(failed_ids)}")
     return evidence_row(criterion, True, status, {"cases": results}), notes
 
 
-def _case_differences(
-    observed: dict[str, Any], expected: dict[str, Any]
-) -> list[str] | None:
+def _case_differences(observed: dict[str, Any], expected: dict[str, Any]) -> list[str] | None:
     """Return normalised differences, or None when the expectation is undefined."""
     if expected.get("crash_or_undefined"):
         return None
@@ -1302,15 +1518,11 @@ def _case_differences(
     observed_signal = observed.get("signal")
     if expected_signal is not None:
         if observed_signal != expected_signal:
-            differences.append(
-                f"signal {observed_signal!r} != {expected_signal!r}"
-            )
+            differences.append(f"signal {observed_signal!r} != {expected_signal!r}")
     elif observed_signal is not None:
         differences.append(f"signal is {observed_signal!r}")
     if "exit_code" in expected and observed.get("exit_code") != expected["exit_code"]:
-        differences.append(
-            f"exit_code {observed.get('exit_code')!r} != {expected['exit_code']!r}"
-        )
+        differences.append(f"exit_code {observed.get('exit_code')!r} != {expected['exit_code']!r}")
     for expected_field, observed_field in (
         ("stdout", "stdout_b64"),
         ("stderr", "stderr_b64"),
@@ -1346,18 +1558,16 @@ def _check_static_certificate(
             "V4-static-certificate fail: candidate is not a readable ELF64 image"
         ]
     try:
-        if primitive == "bypass_call":
+        if _is_inplace_literalize_manifest(inputs.manifest):
+            checks, evidence = _inplace_literalize_certificate(inputs, original, candidate)
+        elif primitive == "bypass_call":
             checks, evidence = _bypass_certificate(inputs, original, candidate, primitive)
         elif primitive == "dsl_site_guard":
-            checks, evidence = _dsl_certificate(inputs, candidate)
+            checks, evidence = _dsl_certificate(inputs, original, candidate)
         elif primitive in INSTRUCTION_GUARD_PRIMITIVES:
-            checks, evidence = _instruction_guard_certificate(
-                inputs, original, candidate
-            )
+            checks, evidence = _instruction_guard_certificate(inputs, original, candidate)
         elif primitive in REDIRECT_PRIMITIVES:
-            checks, evidence = _redirect_certificate(
-                inputs, candidate, primitive
-            )
+            checks, evidence = _redirect_certificate(inputs, candidate, primitive)
         else:  # pragma: no cover - _validate_inputs rejects unknown primitives
             raise ValueError(f"no certificate for primitive {primitive!r}")
     except (KeyError, TypeError, ValueError) as exc:
@@ -1373,9 +1583,7 @@ def _check_static_certificate(
     # #108: every stub fact the certificate needs is required evidence. A fact
     # the certificate cannot evidence is fail, never not_run.
     unevidenced = sorted(name for name, value in checks.items() if value is None)
-    checks = {
-        name: (False if value is None else value) for name, value in checks.items()
-    }
+    checks = {name: (False if value is None else value) for name, value in checks.items()}
     evidence["primitive"] = primitive
     evidence["checks"] = checks
     evidence["unevidenced_checks"] = unevidenced
@@ -1402,7 +1610,7 @@ def _reject_evidence_offset(evidence: Any) -> int | None:
     if not isinstance(evidence, str) or not evidence.startswith(prefix):
         return None
     try:
-        return int(evidence[len(prefix):])
+        return int(evidence[len(prefix) :])
     except ValueError:
         return None
 
@@ -1443,6 +1651,229 @@ def _et_dyn_relative_instruction(code: bytes) -> bool:
     return True
 
 
+def _manifest_reject_mode(manifest: dict[str, Any]) -> str:
+    """Return the declared guard reject mode (terminate by default, #223).
+
+    The frozen terminate shape declares nothing and stays byte-identical. A
+    continue guard is declared by one of the repair-side carriers: a manifest
+    reject field (future schema), the guard object, the first EditManifestV2
+    warning prefix, or the instruction-guard reject-mode certificate.
+    """
+    guard = manifest.get("guard")
+    if isinstance(guard, dict):
+        for key in ("reject", "reject_mode"):
+            value = guard.get(key)
+            if value in ("terminate", "continue"):
+                return str(value)
+    for key in ("reject", "reject_mode"):
+        value = manifest.get(key)
+        if value in ("terminate", "continue"):
+            return str(value)
+    warnings = manifest.get("warnings")
+    if isinstance(warnings, list):
+        for item in warnings:
+            if isinstance(item, str) and item.startswith("reject_mode=continue"):
+                return "continue"
+    certificate = manifest.get("certificate")
+    if isinstance(certificate, dict):
+        value = certificate.get("reject_mode")
+        if value in ("terminate", "continue"):
+            return str(value)
+        if certificate.get("kind") == "reject-mode-certificate":
+            return "continue"
+        for check in certificate.get("checks") or []:
+            if not isinstance(check, dict):
+                continue
+            if check.get("id") in (
+                "reject_mode_continue",
+                "reject_branches_over_site",
+            ) and check.get("passed") is True:
+                return "continue"
+    return "terminate"
+
+
+def _jmp_rel32_target(instruction: Any) -> int | None:
+    """Return the absolute target of a 5-byte E9 rel32 jump, else None."""
+    if instruction is None or instruction.mnemonic != "jmp":
+        return None
+    if not instruction.bytes or instruction.bytes[0] != 0xE9:
+        return None
+    return _immediate_target(instruction)
+
+
+def _decoded_rel32_targets(decoded: list[Any] | None) -> list[int]:
+    """Return the rel32 targets of every E9 jump in a decoded instruction list."""
+    targets: list[int] = []
+    for instruction in decoded or []:
+        target = _jmp_rel32_target(instruction)
+        if target is not None:
+            targets.append(target)
+    return targets
+
+
+def _continue_site_guard_certificate(
+    inputs: MulticlassInputs, original: ELF64, candidate: ELF64
+) -> tuple[dict[str, bool | None], dict[str, Any]]:
+    """V4 for a continue-mode dsl site guard (#223).
+
+    Every fact is re-derived from the original/candidate bytes: the site is an
+    E8 redirect to the stub entry, the candidate stub bytes equal the declared
+    blob, the stub decodes completely, exactly one E9 rejects over the guarded
+    call to site+5, the valid path tail-jumps to the original target, and the
+    stub carries no syscall/ud2 or message bytes.
+    """
+    manifest = inputs.manifest
+    stub = manifest.get("stub")
+    patch_site = manifest.get("patch_site")
+    if not isinstance(stub, dict) or not isinstance(patch_site, dict):
+        raise ValueError("continue site guard needs stub and patch_site")
+    entry_vaddr = hex_int(stub["entry_vaddr"], "stub.entry_vaddr")
+    code_size = stub["code_size"]
+    data_size = stub["data_size"]
+    blob = hex_bytes(stub["blob"], "stub.blob")
+    site_vaddr = hex_int(patch_site["vaddr"], "patch_site.vaddr")
+    target_vaddr = hex_int(patch_site["target_vaddr"], "patch_site.target_vaddr")
+    declared_original = hex_bytes(patch_site["original_bytes"], "patch_site.original_bytes")
+    declared_patch = hex_bytes(patch_site["patch_bytes"], "patch_site.patch_bytes")
+    candidate_stub = _read_vaddr(candidate, entry_vaddr, code_size)
+    candidate_site = _read_vaddr(candidate, site_vaddr, 5)
+    original_site = _read_vaddr(original, site_vaddr, 5)
+    decoded = (
+        None
+        if candidate_stub is None
+        else _decode(candidate_stub, entry_vaddr)
+    )
+    decoded_complete = (
+        _decode_complete(decoded, entry_vaddr, code_size)
+        if candidate_stub is not None
+        and isinstance(code_size, int)
+        and code_size > 0
+        else False
+    )
+    targets = _decoded_rel32_targets(decoded)
+    skip_target = site_vaddr + 5
+    site_target = None
+    if candidate_site is not None and len(candidate_site) == 5 and candidate_site[0] == 0xE8:
+        site_target = site_vaddr + 5 + int.from_bytes(candidate_site[1:5], "little", signed=True)
+    checks: dict[str, bool | None] = {
+        "reject_mode_continue_declared": True,
+        "candidate_stub_matches_manifest_view": (
+            candidate_stub is not None and candidate_stub == blob
+        ),
+        "continue_stub_decodes_completely": decoded_complete,
+        "reject_branch_targets_site_plus_patch": targets.count(skip_target) == 1,
+        "valid_tail_jump_targets_declared_target": target_vaddr in targets,
+        "continue_stub_has_no_syscall_or_ud2": (
+            candidate_stub is not None
+            and b"\x0f\x05" not in candidate_stub
+            and b"\x0f\x0b" not in candidate_stub
+        ),
+        "continue_stub_has_no_message_data": (
+            data_size == 0 and isinstance(code_size, int) and len(blob) == code_size
+        ),
+        "site_redirect_is_e8_to_stub_entry": (
+            candidate_site is not None
+            and len(candidate_site) == 5
+            and candidate_site[0] == 0xE8
+            and site_target == entry_vaddr
+        ),
+        "site_preimage_matches_original_bytes": (
+            original_site is not None
+            and original_site == declared_original
+            and candidate_site is not None
+            and candidate_site == declared_patch
+        ),
+    }
+    evidence = {
+        "primitive": "dsl_site_guard",
+        "reject_mode": "continue",
+        "site_vaddr": f"0x{site_vaddr:x}",
+        "stub_entry_vaddr": f"0x{entry_vaddr:x}",
+        "skip_target": f"0x{skip_target:x}",
+        "candidate_stub": None if candidate_stub is None else candidate_stub.hex(),
+        "decoded_jump_targets": [f"0x{target:x}" for target in targets],
+        "checks": dict(checks),
+    }
+    return checks, evidence
+
+
+def _continue_instruction_guard_certificate(
+    inputs: MulticlassInputs, original: ELF64, candidate: ELF64
+) -> tuple[dict[str, bool | None], dict[str, Any]]:
+    """V4 for a continue-mode instruction guard (#223).
+
+    The site is an E9 redirect to the cave; the candidate cave bytes replay the
+    displaced instruction, contain a rel32 reject branch to the skip target, and
+    carry no syscall/ud2 or message data. Terminate certificates stay untouched.
+    """
+    manifest = inputs.manifest
+    stub = manifest.get("stub")
+    if not isinstance(stub, dict):
+        raise ValueError("instruction guard manifest view has no stub declaration")
+    site_vaddr = hex_int(manifest["site_vaddr"], "site_vaddr")
+    cave_vaddr = hex_int(manifest["cave_vaddr"], "cave_vaddr")
+    blob = hex_bytes(stub["blob"], "stub.blob")
+    code_size = stub["code_size"]
+    data_size = stub["data_size"]
+    instruction_hex = manifest.get("instruction_hex")
+    try:
+        instruction_length = (
+            len(bytes.fromhex(instruction_hex))
+            if isinstance(instruction_hex, str)
+            else 5
+        )
+    except ValueError:
+        instruction_length = 5
+    patch_size = instruction_length if instruction_length > 5 else 5
+    skip_target = site_vaddr + patch_size
+    site_candidate = _read_vaddr(candidate, site_vaddr, 5)
+    site_original = _read_vaddr(original, site_vaddr, 5)
+    redirect_target = None
+    if site_candidate is not None and len(site_candidate) == 5 and site_candidate[0] == 0xE9:
+        redirect_target = site_vaddr + 5 + int.from_bytes(
+            site_candidate[1:5], "little", signed=True
+        )
+    decoded = _decode(blob, cave_vaddr)
+    decoded_complete = _decode_complete(decoded, cave_vaddr, code_size)
+    targets = _decoded_rel32_targets(decoded)
+    replay_ok = (
+        site_original is not None and len(site_original) == 5 and blob.startswith(site_original)
+    )
+    checks: dict[str, bool | None] = {
+        "reject_mode_continue_declared": True,
+        "site_redirect_is_e9_jmp_to_cave": (
+            site_candidate is not None
+            and len(site_candidate) == 5
+            and site_candidate[0] == 0xE9
+            and redirect_target == cave_vaddr
+        ),
+        "displaced_instruction_replayed": replay_ok,
+        "continue_stub_decodes_completely": decoded_complete,
+        # The compiled continue layout has exactly two E9 jumps to the skip
+        # target: the reject branch (before .valid) and the valid path's
+        # explicit return jump. Requiring exactly two makes a retargeted reject
+        # branch observable even though the valid path shares the same target.
+        "reject_branch_targets_skip_target": targets.count(skip_target) == 2,
+        "continue_stub_has_no_syscall_or_ud2": (
+            b"\x0f\x05" not in blob and b"\x0f\x0b" not in blob
+        ),
+        "continue_stub_has_no_message_data": (
+            data_size == 0 and isinstance(code_size, int) and len(blob) == code_size
+        ),
+    }
+    evidence = {
+        "primitive": "dsl_instruction_guard",
+        "reject_mode": "continue",
+        "site_vaddr": f"0x{site_vaddr:x}",
+        "cave_vaddr": f"0x{cave_vaddr:x}",
+        "skip_target": f"0x{skip_target:x}",
+        "cave_code_size": code_size,
+        "decoded_jump_targets": [f"0x{target:x}" for target in targets],
+        "checks": dict(checks),
+    }
+    return checks, evidence
+
+
 def _instruction_guard_certificate(
     inputs: MulticlassInputs,
     original: ELF64,
@@ -1457,13 +1888,14 @@ def _instruction_guard_certificate(
     failure, never a not_run.
     """
     manifest = inputs.manifest
+    if _manifest_reject_mode(manifest) == "continue":
+        return _continue_instruction_guard_certificate(inputs, original, candidate)
     certificate = manifest.get("certificate")
     if not isinstance(certificate, dict):
         raise ValueError("instruction guard manifest has no certificate object")
     if certificate.get("kind") != INSTRUCTION_GUARD_CERTIFICATE_KIND:
         raise ValueError(
-            "instruction guard certificate kind is not "
-            + INSTRUCTION_GUARD_CERTIFICATE_KIND
+            "instruction guard certificate kind is not " + INSTRUCTION_GUARD_CERTIFICATE_KIND
         )
     if certificate.get("schema_version") != 1:
         raise ValueError("instruction guard certificate schema_version is not 1")
@@ -1494,9 +1926,7 @@ def _instruction_guard_certificate(
     site = _read_vaddr(candidate, site_vaddr, 5)
     redirect_target: int | None = None
     if site is not None and len(site) == 5 and site[0] == 0xE9:
-        redirect_target = site_vaddr + 5 + int.from_bytes(
-            site[1:5], "little", signed=True
-        )
+        redirect_target = site_vaddr + 5 + int.from_bytes(site[1:5], "little", signed=True)
     redirect_evidence = by_id.get("site_redirect_is_e9_jmp_to_cave", {}).get("evidence")
     checks["site_redirect_is_e9_jmp_to_cave"] = (
         site is not None
@@ -1565,12 +1995,10 @@ def _instruction_guard_certificate(
     for index in range(search_start, max(search_start, len(blob) - 4)):
         if blob[index] != 0xE9:
             continue
-        displacement = int.from_bytes(blob[index + 1:index + 5], "little", signed=True)
+        displacement = int.from_bytes(blob[index + 1 : index + 5], "little", signed=True)
         if cave_vaddr + index + 5 + displacement == target:
-            valid_payloads.append(blob[index:index + 5].hex())
-    valid_evidence = by_id.get(
-        "valid_path_returns_to_site_plus_five", {}
-    ).get("evidence")
+            valid_payloads.append(blob[index : index + 5].hex())
+    valid_evidence = by_id.get("valid_path_returns_to_site_plus_five", {}).get("evidence")
     checks["valid_path_returns_to_site_plus_five"] = (
         bool(valid_payloads) and valid_evidence in valid_payloads
     )
@@ -1580,16 +2008,14 @@ def _instruction_guard_certificate(
     code_size = stub_code_size
     data_size = stub_data_size
     checks["stub_code_and_data_fit"] = (
-        code_size > 0
-        and data_size >= 0
-        and code_size + data_size == len(blob)
+        code_size > 0 and data_size >= 0 and code_size + data_size == len(blob)
     )
     message_evidence = by_id.get("message_follows_code", {}).get("evidence")
     checks["message_follows_code"] = (
         code_size > 0
         and data_size == len(message)
         and _message_evidence_sizes(message_evidence) == (code_size, data_size)
-        and blob[code_size:code_size + data_size] == message
+        and blob[code_size : code_size + data_size] == message
     )
 
     reject_evidence = by_id.get("guard_check_precedes_reject", {}).get("evidence")
@@ -1609,6 +2035,365 @@ def _instruction_guard_certificate(
         "certificate_kind": certificate.get("kind"),
         "repair_side_checks": raw_checks,
         "recomputed_checks": dict(checks),
+    }
+    return checks, evidence
+
+
+_INPLACE_EDIT_NAMES = {
+    "literal_constant": "constant",
+    "format_load_window": "window",
+    "call_target": "call",
+}
+
+#: Format register per rewritten printf-family target, and the first variadic
+#: register the window must bind for the rewritten call.
+_INPLACE_FORMAT_REGISTER = {
+    "printf": "rdi",
+    "fprintf": "rsi",
+    "sprintf": "rsi",
+    "snprintf": "rdx",
+    "vprintf": "rdi",
+    "vfprintf": "rsi",
+    "vsprintf": "rsi",
+    "vsnprintf": "rdx",
+}
+_INPLACE_VARIADIC_REGISTER = {
+    "printf": "rsi",
+    "fprintf": "rdx",
+    "snprintf": "rcx",
+    "vprintf": "rsi",
+    "vfprintf": "rdx",
+    "vsnprintf": "rcx",
+}
+
+
+def _inplace_edits(manifest: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Normalize the in-place edits by role; unusable records are explicit."""
+    normalized: dict[str, dict[str, Any]] = {}
+    for entry in manifest.get("edits") or []:
+        if not isinstance(entry, dict):
+            continue
+        role = _INPLACE_EDIT_NAMES.get(entry.get("name"))
+        if role is None:
+            continue
+        try:
+            normalized[role] = {
+                "name": entry["name"],
+                "vaddr": hex_int(entry["vaddr"], "edits[].vaddr"),
+                "file_offset": hex_int(entry["file_offset"], "edits[].file_offset"),
+                "size": entry["size"],
+                "pre": hex_bytes(entry["original_bytes"], "edits[].original_bytes"),
+                "post": hex_bytes(entry["patch_bytes"], "edits[].patch_bytes"),
+            }
+        except (KeyError, TypeError, ValueError):
+            normalized[role] = {"name": entry.get("name"), "unusable": True}
+    return normalized
+
+
+def _plt_import_name(elf: ELF64, target_vaddr: int) -> str | None:
+    """Resolve a PLT stub vaddr to its imported symbol name from ELF bytes."""
+    try:
+        head = elf.read_vaddr(target_vaddr, 16)
+    except (ValueError, TypeError):
+        return None
+    for start in (0, 4):
+        if len(head) < start + 6:
+            continue
+        if head[start] != 0xFF or head[start + 1] != 0x25:
+            continue
+        disp = int.from_bytes(head[start + 2 : start + 6], "little", signed=True)
+        got = target_vaddr + start + 6 + disp
+        rela_section = elf.section_by_name(".rela.plt")
+        dynsym_section = elf.section_by_name(".dynsym")
+        dynstr_section = elf.section_by_name(".dynstr")
+        if rela_section is None or dynsym_section is None or dynstr_section is None:
+            return None
+        rela = elf.section_bytes(rela_section) or b""
+        dynsym = elf.section_bytes(dynsym_section) or b""
+        dynstr = elf.section_bytes(dynstr_section) or b""
+        for index in range(0, len(rela) - 23, 24):
+            r_offset = int.from_bytes(rela[index : index + 8], "little")
+            if r_offset != got:
+                continue
+            r_info = int.from_bytes(rela[index + 8 : index + 16], "little")
+            sym = r_info >> 32
+            if sym * 24 + 4 > len(dynsym):
+                return None
+            name_off = int.from_bytes(dynsym[sym * 24 : sym * 24 + 4], "little")
+            if name_off >= len(dynstr):
+                return None
+            end = dynstr.find(b"\x00", name_off)
+            if end < 0:
+                return None
+            return dynstr[name_off:end].decode("ascii", "replace")
+    return None
+
+
+_REG32_TO_64 = {
+    "eax": "rax",
+    "ecx": "rcx",
+    "edx": "rdx",
+    "ebx": "rbx",
+    "esp": "rsp",
+    "ebp": "rbp",
+    "esi": "rsi",
+    "edi": "rdi",
+    "r8d": "r8",
+    "r9d": "r9",
+    "r10d": "r10",
+    "r11d": "r11",
+    "r12d": "r12",
+    "r13d": "r13",
+    "r14d": "r14",
+    "r15d": "r15",
+}
+
+
+def _reg64_name(register: str) -> str:
+    return _REG32_TO_64.get(register, register)
+
+
+def _family_base(name: str | None) -> str | None:
+    if not name:
+        return None
+    base = name.split("@", 1)[0]
+    return base[1:] if base.startswith("v") else base
+
+
+def _call_family_preserved(original_name: str | None, candidate_name: str | None) -> bool:
+    """v* -> same non-v family is allowed; non-v -> v* is rejected (#206)."""
+    if not original_name or not candidate_name:
+        return False
+    original = original_name.split("@", 1)[0]
+    candidate = candidate_name.split("@", 1)[0]
+    if original == candidate:
+        return True
+    if original.startswith("v") and not candidate.startswith("v"):
+        return original[1:] == candidate
+    return False
+
+
+def _decode_inplace_window(
+    elf: ELF64, vaddr: int, data: bytes
+) -> tuple[list[Any], bool]:
+    md = Cs(CS_ARCH_X86, CS_MODE_64)
+    md.detail = True
+    insns = list(md.disasm(data, vaddr))
+    return insns, sum(len(insn.bytes) for insn in insns) == len(data)
+
+
+def _inplace_constant_literal(fixture: dict[str, Any]) -> bytes:
+    literal = str((fixture.get("repair") or {}).get("literal_format", "%s"))
+    return literal.encode("utf-8") + b"\x00"
+
+
+def _inplace_literalize_certificate(
+    inputs: MulticlassInputs, original: ELF64, candidate: ELF64
+) -> tuple[dict[str, bool], dict[str, Any]]:
+    """V4: re-derive every in-place literalize fact from the two byte images.
+
+    The repair-side literalize certificate is evidence only; none of its
+    booleans are read here. Missing/contradictory in-place evidence is a fail
+    (required evidence), never not_run: the checks dict is always all-boolean.
+    """
+    manifest = inputs.manifest
+    fixture = inputs.fixture_manifest
+    patch_site = manifest["patch_site"]
+    edits = _inplace_edits(manifest)
+    site_vaddr = hex_int(patch_site["vaddr"], "patch_site.vaddr")
+    site_offset = hex_int(patch_site["file_offset"], "patch_site.file_offset")
+    site_bytes = inputs.original_bytes[site_offset : site_offset + 5]
+    candidate_site = inputs.candidate_bytes[site_offset : site_offset + 5]
+    frozen_literal = _inplace_constant_literal(fixture)
+    checks: dict[str, bool] = {
+        "inplace_edits_present": bool(edits.get("constant")),
+        "inplace_edits_usable": all(
+            isinstance(edit, dict) and not edit.get("unusable") for edit in edits.values()
+        ),
+        "no_redirect_and_no_cave": (manifest.get("cave") is None and manifest.get("stub") is None),
+        "window_or_data_mode": ("window" in edits or "constant" in edits),
+    }
+    for role in ("constant", "window", "call"):
+        edit = edits.get(role)
+        if role == "call" and edit is None:
+            # A window/data-mode repair leaves the call site untouched; the
+            # manifest then records no call edit and the site bytes are the
+            # evidence.
+            checks["inplace_call_pre_matches_original"] = True
+            checks["inplace_call_post_matches_candidate"] = True
+            checks["inplace_call_size_consistent"] = True
+            continue
+        if not isinstance(edit, dict) or edit.get("unusable"):
+            checks["inplace_" + role + "_pre_matches_original"] = False
+            checks["inplace_" + role + "_post_matches_candidate"] = False
+            checks["inplace_" + role + "_size_consistent"] = False
+            continue
+        offset = edit["file_offset"]
+        size = edit["size"]
+        pre = edit["pre"]
+        post = edit["post"]
+        checks["inplace_" + role + "_pre_matches_original"] = (
+            size == len(pre) and inputs.original_bytes[offset : offset + size] == pre
+        )
+        checks["inplace_" + role + "_post_matches_candidate"] = (
+            size == len(post) and inputs.candidate_bytes[offset : offset + size] == post
+        )
+        checks["inplace_" + role + "_size_consistent"] = size == len(pre) == len(post)
+    constant = edits.get("constant") or {}
+    if constant and not constant.get("unusable"):
+        post = constant["post"]
+        checks["constant_slot_starts_with_frozen_literal"] = post.startswith(frozen_literal)
+        checks["constant_slot_padding_is_zero"] = all(
+            byte == 0 for byte in post[len(frozen_literal) :]
+        )
+        checks["constant_slot_matches_candidate_bytes"] = (
+            inputs.candidate_bytes[
+                constant["file_offset"] : constant["file_offset"] + constant["size"]
+            ]
+            == post
+        )
+    else:
+        checks["constant_slot_starts_with_frozen_literal"] = False
+        checks["constant_slot_padding_is_zero"] = False
+        checks["constant_slot_matches_candidate_bytes"] = False
+    call = edits.get("call")
+    declared_call = (
+        call["post"] if isinstance(call, dict) and not call.get("unusable") else site_bytes
+    )
+    checks["call_post_matches_candidate_site"] = candidate_site == declared_call
+    checks["call_pre_matches_original_site"] = site_bytes == (
+        call["pre"] if isinstance(call, dict) and not call.get("unusable") else site_bytes
+    )
+    checks["call_site_is_e8_relative"] = bool(site_bytes) and site_bytes[0] == 0xE8
+    original_target = (
+        site_vaddr + 5 + struct.unpack("<i", site_bytes[1:5])[0]
+        if site_bytes and len(site_bytes) == 5 and site_bytes[0] == 0xE8
+        else None
+    )
+    candidate_target = (
+        site_vaddr + 5 + struct.unpack("<i", candidate_site[1:5])[0]
+        if len(candidate_site) == 5 and candidate_site[0] == 0xE8
+        else None
+    )
+    original_name = (
+        _plt_import_name(original, original_target) if original_target is not None else None
+    )
+    candidate_name = (
+        _plt_import_name(candidate, candidate_target) if candidate_target is not None else None
+    )
+    checks["call_target_symbols_resolved"] = bool(original_name and candidate_name)
+    checks["call_target_family_preserved"] = _call_family_preserved(original_name, candidate_name)
+    allowed: set[int] = set()
+    for edit in edits.values():
+        if isinstance(edit, dict) and not edit.get("unusable"):
+            allowed.update(range(edit["file_offset"], edit["file_offset"] + edit["size"]))
+    changed = {
+        index
+        for index, (before, after) in enumerate(
+            zip(inputs.original_bytes, inputs.candidate_bytes, strict=True)
+        )
+        if before != after
+    }
+    checks["changed_bytes_confined_to_inplace_edits"] = bool(allowed) and not (changed - allowed)
+    window = edits.get("window")
+    if isinstance(window, dict) and not window.get("unusable"):
+        insns, complete = _decode_inplace_window(
+            candidate, window["vaddr"], window["post"]
+        )
+        checks["window_decodes_completely"] = complete
+        checks["window_has_no_non_literalize_instruction"] = bool(insns) and all(
+            insn.mnemonic == "nop"
+            or (
+                insn.mnemonic in ("mov", "lea")
+                and (
+                    len(insn.operands) == 2
+                    and insn.operands[0].type == X86_OP_REG
+                    and insn.operands[1].type in (X86_OP_IMM, X86_OP_REG)
+                )
+            )
+            for insn in insns
+        )
+        first = insns[0] if insns else None
+        format_register = None
+        constant_load = False
+        if first is not None and first.mnemonic == "mov" and len(first.operands) == 2:
+            if first.operands[0].type == X86_OP_REG and first.operands[1].type == X86_OP_IMM:
+                format_register = _reg64_name(first.reg_name(first.operands[0].reg))
+                constant_vaddr = (
+                    constant.get("vaddr")
+                    if isinstance(constant, dict) and not constant.get("unusable")
+                    else None
+                )
+                constant_load = constant_vaddr is not None and (
+                    first.operands[1].imm == constant_vaddr
+                )
+        checks["window_format_register_derivable"] = format_register is not None
+        expected_format = _INPLACE_FORMAT_REGISTER.get((candidate_name or "").split("@", 1)[0])
+        checks["format_register_matches_call_convention"] = (
+            expected_format is not None and format_register == expected_format
+        )
+        checks["format_load_is_constant_immediate"] = bool(constant_load)
+        rebind = None
+        for insn in insns[1:]:
+            if (
+                insn.mnemonic == "mov"
+                and len(insn.operands) == 2
+                and insn.operands[0].type == X86_OP_REG
+                and insn.operands[1].type == X86_OP_REG
+            ):
+                rebind = insn.reg_name(insn.operands[0].reg)
+                break
+        expected_variadic = _INPLACE_VARIADIC_REGISTER.get((candidate_name or "").split("@", 1)[0])
+        checks["variadic_rebind_matches_call_convention"] = (
+            rebind is None or rebind == expected_variadic
+        )
+        evidence_window = {
+            "vaddr": f"0x{window['vaddr']:x}",
+            "bytes": window["post"].hex(),
+            "decoded": [f"{insn.mnemonic} {insn.op_str}" for insn in insns],
+            "format_register": format_register,
+            "variadic_rebind_register": rebind,
+        }
+    else:
+        checks["window_decodes_completely"] = True
+        checks["window_has_no_non_literalize_instruction"] = True
+        checks["window_format_register_derivable"] = True
+        checks["format_register_matches_call_convention"] = True
+        checks["format_load_is_constant_immediate"] = True
+        checks["variadic_rebind_matches_call_convention"] = True
+        evidence_window = {"mode": "data", "code_bytes_changed": False}
+        checks["data_mode_code_unchanged"] = not (
+            changed
+            - (
+                set(
+                    range(
+                        constant["file_offset"],
+                        constant["file_offset"] + constant["size"],
+                    )
+                )
+                if isinstance(constant, dict) and not constant.get("unusable")
+                else set()
+            )
+        )
+    evidence = {
+        "primitive": "format_literalize",
+        "inplace": True,
+        "window": evidence_window,
+        "constant_vaddr_edit": (None if constant.get("unusable") else f"0x{constant['vaddr']:x}"),
+        "call": {
+            "original_target": None if original_target is None else f"0x{original_target:x}",
+            "candidate_target": None if candidate_target is None else f"0x{candidate_target:x}",
+            "original_symbol": original_name,
+            "candidate_symbol": candidate_name,
+        },
+        "edits": {
+            role: (
+                {"file_offset": f"0x{edit['file_offset']:x}", "size": edit["size"]}
+                if isinstance(edit, dict) and not edit.get("unusable")
+                else {"unusable": True}
+            )
+            for role, edit in edits.items()
+        },
     }
     return checks, evidence
 
@@ -1642,9 +2427,7 @@ def _redirect_certificate(
     site = _read_vaddr(candidate, site_vaddr, 5)
     checks: dict[str, bool | None] = {}
     redirect_target: int | None = None
-    checks["site_is_five_byte_e8"] = (
-        site is not None and len(site) == 5 and site[0] == 0xE8
-    )
+    checks["site_is_five_byte_e8"] = site is not None and len(site) == 5 and site[0] == 0xE8
     if checks["site_is_five_byte_e8"]:
         redirect_target = site_vaddr + 5 + int.from_bytes(site[1:5], "little", signed=True)
         checks["redirect_target_inside_reserved_range"] = (
@@ -1665,33 +2448,23 @@ def _redirect_certificate(
     )
     if complete and decoded is not None:
         if primitive == "length_guard":
-            checks["capacity_comparison_present"] = _capacity_comparison(
-                decoded, inputs.contract
-            )
+            checks["capacity_comparison_present"] = _capacity_comparison(decoded, inputs.contract)
         elif primitive == "null_guard":
             checks["test_rdi_rdi_present"] = _test_rdi(decoded)
         elif primitive == "format_literalize":
-            checks["rsi_set_by_rip_relative_lea"] = _rip_relative_rsi_lea(
-                decoded, data_vaddr
-            )
+            checks["rsi_set_by_rip_relative_lea"] = _rip_relative_rsi_lea(decoded, data_vaddr)
     data = _read_vaddr(candidate, data_vaddr, data_size) if data_size else b""
     if primitive in ("length_guard", "null_guard"):
         message = inputs.contract["stated_criteria"].get("invalid_stderr")
         if message is not None:
-            checks["message_size_declared"] = data_size >= len(
-                message.encode("utf-8")
-            )
+            checks["message_size_declared"] = data_size >= len(message.encode("utf-8"))
         checks["message_matches_contract_invalid_stderr"] = _message_status(
             inputs.contract, candidate, data_vaddr
         )
     elif primitive == "format_literalize":
         literal = fixture["repair"].get("literal_format", "%s")
-        checks["literal_size_declared"] = data_size >= len(
-            literal.encode("utf-8")
-        ) + 1
-        checks["literal_matches_at_data_vaddr"] = _literal_status(
-            fixture, candidate, data_vaddr
-        )
+        checks["literal_size_declared"] = data_size >= len(literal.encode("utf-8")) + 1
+        checks["literal_matches_at_data_vaddr"] = _literal_status(fixture, candidate, data_vaddr)
     evidence = {
         "primitive": primitive,
         "patch_site": {
@@ -1713,12 +2486,14 @@ def _redirect_certificate(
 
 
 def _dsl_certificate(
-    inputs: MulticlassInputs, candidate: ELF64
+    inputs: MulticlassInputs, original: ELF64, candidate: ELF64
 ) -> tuple[dict[str, bool | None], dict[str, Any]]:
     """Generic certificate for a model-authored guard (dsl-v1)."""
     from pipeline.verify import dsl_cert
 
     manifest = inputs.manifest
+    if _manifest_reject_mode(manifest) == "continue":
+        return _continue_site_guard_certificate(inputs, original, candidate)
     stub = manifest.get("stub")
     if not isinstance(stub, dict):
         raise ValueError("stub is null")
@@ -1815,9 +2590,7 @@ def _declared_target(inputs: MulticlassInputs) -> int:
     return hex_int(defect_site["target_vaddr"], "defect_site.target_vaddr")
 
 
-def _tail_jump_status(
-    decoded: list[Any] | None, complete: bool, target: int | None
-) -> bool | None:
+def _tail_jump_status(decoded: list[Any] | None, complete: bool, target: int | None) -> bool | None:
     """Return whether the stub ends in a rel32 ``jmp`` to ``target``."""
     if not complete or decoded is None or target is None:
         return None
@@ -1885,9 +2658,7 @@ def _rip_relative_rsi_lea(decoded: list[Any], data_vaddr: int) -> bool | None:
     return True if found else None
 
 
-def _message_status(
-    contract: dict[str, Any], candidate: ELF64, data_vaddr: int
-) -> bool | None:
+def _message_status(contract: dict[str, Any], candidate: ELF64, data_vaddr: int) -> bool | None:
     """Compare the bytes at ``data_vaddr`` with the contract invalid_stderr."""
     message = contract["stated_criteria"].get("invalid_stderr")
     if message is None:
@@ -1899,9 +2670,7 @@ def _message_status(
     return got == want
 
 
-def _literal_status(
-    fixture: dict[str, Any], candidate: ELF64, data_vaddr: int
-) -> bool | None:
+def _literal_status(fixture: dict[str, Any], candidate: ELF64, data_vaddr: int) -> bool | None:
     """Compare the bytes at ``data_vaddr`` with the declared literal plus NUL."""
     literal = fixture["repair"].get("literal_format", "%s")
     want = literal.encode("utf-8") + b"\x00"
@@ -1981,9 +2750,7 @@ def _decode(code: bytes, base: int) -> list[Any] | None:
         return None
 
 
-def _decode_complete(
-    decoded: list[Any] | None, base: int, size: int
-) -> bool:
+def _decode_complete(decoded: list[Any] | None, base: int, size: int) -> bool:
     """Return true when ``decoded`` covers every byte of the declared code region."""
     if not decoded or size <= 0:
         return False
@@ -2020,9 +2787,7 @@ def _maps_to(elf: ELF64, vaddr: int, size: int, offset: int) -> bool:
         return False
 
 
-def _range_inside(
-    start: int, size: int, range_start: int, range_end: int
-) -> bool:
+def _range_inside(start: int, size: int, range_start: int, range_end: int) -> bool:
     """Return true when ``[start, start+size)`` is inside the given range."""
     return range_start <= start and start + size <= range_end
 
@@ -2067,9 +2832,7 @@ def _combine(checks: dict[str, bool | None]) -> str:
     return PASS
 
 
-def _check_notes(
-    criterion: str, checks: dict[str, bool | None]
-) -> list[str]:
+def _check_notes(criterion: str, checks: dict[str, bool | None]) -> list[str]:
     """Turn failed/unknown sub-checks into deterministic limitation lines."""
     notes = []
     failed = sorted(name for name, value in checks.items() if value is False)

@@ -350,3 +350,222 @@ def test_literalize_candidate_verifies_static_only_with_reasons(tmp_path: Path) 
     # Honest: without guest observations the verdict is unverified with reasons.
     assert verdict["verdict"] == "unverified"
     assert any("no guest observations" in item for item in verdict.get("limitations", []))
+
+
+
+
+# --- in-place literalize (no cave fallback, #206 proofs) ---------------------
+
+
+from pipeline.repair.apply_plan import apply_literalize_inplace  # noqa: E402
+from pipeline.repair.literalize import (  # noqa: E402
+    compile_literalize_inplace,
+    literalize_inplace_certificate,
+)
+
+#: Proven explicit slot: the 11-byte zero padding at 0x4020cd (.rodata).
+SLOT = 0x4020CD
+GOLDEN_INPLACE_SHA256 = "e452fb187f379576d6b0cf622d5012a16dbb027d1010802f76358b6303e58b2a"
+
+
+def _replacement_window(slot: int = SLOT) -> bytes:
+    import struct
+
+    return (
+        bytes([0xBE])
+        + struct.pack("<I", slot)  # mov esi, slot
+        + bytes.fromhex("4889fa")  # mov rdx, rdi (input -> variadic)
+        + bytes.fromhex("488b3d2d2c0000")  # mov rdi, [rip+0x2c2b] (stream, byte-identical)
+        + bytes.fromhex("31c0")  # xor eax, eax
+        + b"\x90\x90"
+    )
+
+
+def test_inplace_compile_is_deterministic() -> None:
+    fixture = load_fixture(FIXTURE)
+    from pipeline.repair.elf64 import ELF64
+
+    elf = ELF64.from_path(fixture.elf_path)
+    kwargs = dict(
+        constant_vaddr=SLOT, replacement_window=_replacement_window()
+    )
+    first = compile_literalize_inplace(elf, site_vaddr=fixture.site_vaddr, **kwargs)
+    second = compile_literalize_inplace(elf, site_vaddr=fixture.site_vaddr, **kwargs)
+    assert first.mode == second.mode == "window"
+    assert first.window_new == second.window_new
+    assert first.literal_new == second.literal_new
+    assert first.constant_vaddr == second.constant_vaddr == SLOT
+    # The window is DERIVED from decoding: format write -> call (19 bytes).
+    assert first.window_edit[0] == 0x401404
+    assert len(first.window_old) == 0x401417 - 0x401404
+
+
+def test_inplace_apply_golden_and_manifest_records_both_edits(tmp_path: Path) -> None:
+    out = tmp_path / "inplace"
+    if out.exists():
+        shutil.rmtree(out, ignore_errors=True)
+    result = apply_literalize_inplace(
+        FIXTURE,
+        out,
+        constant_vaddr=SLOT,
+        replacement_window=_replacement_window(),
+        now="2026-12-13T00:00:00Z",
+    )
+    assert result["candidate_sha256"] == GOLDEN_INPLACE_SHA256
+    assert result["certificate_all_passed"] is True
+    assert result["fixture_unchanged"] is True
+    assert result["executed_on_host"] is False
+    manifest = json.loads((out / "edit-manifest.json").read_text(encoding="utf-8"))
+    assert manifest["primitive"] == "format_literalize"
+    # Both edits carry pre/post bytes in the manifest (#206).
+    by_name = {record["name"]: record for record in manifest["edits"]}
+    assert set(by_name) == {"literal_constant", "format_load_window"}
+    assert by_name["literal_constant"]["original_bytes"] == "00" * 11
+    assert by_name["literal_constant"]["patch_bytes"].startswith("2573")  # "%s"
+    assert (
+        by_name["format_load_window"]["original_bytes"]
+        != by_name["format_load_window"]["patch_bytes"]
+    )
+    assert len(by_name["format_load_window"]["patch_bytes"]) == 2 * 19
+    certificate = json.loads(
+        (out / "literalize-certificate.json").read_text(encoding="utf-8")
+    )
+    assert certificate["all_passed"] is True
+    by_id = {check["id"]: check for check in certificate["checks"]}
+    assert by_id["format_load_is_constant_immediate"]["passed"] is True
+    assert by_id["convention_stream_register_preserved"]["passed"] is True
+    assert by_id["call_site_untouched"]["passed"] is True
+    # The slot proof facts are recorded for re-review (#206).
+    proof = certificate["constant_slot_proof"]
+    assert proof["gap_start"] == "0x4020cd"
+    assert proof["zero_interval"] == ["0x4020cd", "0x4020d8"]
+    assert "covered_by_alloc_sections" in proof
+
+
+def test_inplace_certificate_detects_tampering() -> None:
+    fixture = load_fixture(FIXTURE)
+    from pipeline.repair.elf64 import ELF64
+
+    elf = ELF64.from_path(fixture.elf_path)
+    plan = compile_literalize_inplace(
+        elf,
+        site_vaddr=fixture.site_vaddr,
+        constant_vaddr=SLOT,
+        replacement_window=_replacement_window(),
+    )
+    candidate = bytearray(elf.data)
+    candidate[plan.literal_offset] ^= 0xFF
+    certificate = literalize_inplace_certificate(
+        plan=plan, elf=elf, candidate=bytes(candidate), site_vaddr=fixture.site_vaddr
+    )
+    assert certificate["all_passed"] is False
+    by_id = {check["id"]: check for check in certificate["checks"]}
+    assert by_id["constant_literal_bytes_match_frozen_constant"]["passed"] is False
+
+
+def test_inplace_literal_too_long_rejected() -> None:
+    fixture = load_fixture(FIXTURE)
+    from pipeline.repair.elf64 import ELF64
+
+    elf = ELF64.from_path(fixture.elf_path)
+    with pytest.raises(LiteralizeError, match="literal-too-long"):
+        compile_literalize_inplace(
+            elf,
+            site_vaddr=fixture.site_vaddr,
+            literal_format="a" * 19,
+            constant_vaddr=0x402004,  # "usage: %s <input>\n\0" is 19 bytes
+            replacement_window=_replacement_window(),
+        )
+
+
+def test_inplace_slot_discovery_fails_closed_without_a_proven_gap() -> None:
+    # Every zero run in format-string-01 is inside an allocated section or
+    # overlaps ELF bookkeeping (header/PHDR/section table); automatic
+    # discovery must refuse instead of guessing (#206).
+    fixture = load_fixture(FIXTURE)
+    from pipeline.repair.elf64 import ELF64
+
+    elf = ELF64.from_path(fixture.elf_path)
+    with pytest.raises(LiteralizeError, match="no proven constant slot"):
+        compile_literalize_inplace(
+            elf,
+            site_vaddr=fixture.site_vaddr,
+            replacement_window=_replacement_window(),
+        )
+
+
+def test_inplace_slot_inside_a_referenced_section_is_rejected() -> None:
+    # A slot range referenced by the dynamic table (DT_STRTAB points at
+    # .dynstr) must be refused even when passed explicitly (#206).
+    fixture = load_fixture(FIXTURE)
+    from pipeline.repair.elf64 import ELF64
+    from pipeline.repair.literalize import _prove_constant_slot
+
+    elf = ELF64.from_path(fixture.elf_path)
+    dynstr = elf.section_by_name(".dynstr")
+    assert dynstr is not None
+    with pytest.raises(LiteralizeError, match="referenced"):
+        _prove_constant_slot(elf, dynstr.sh_addr, 4)
+
+
+def test_inplace_cross_family_call_rewrite_rejected() -> None:
+    fixture = load_fixture(FIXTURE)
+    from pipeline.repair.elf64 import ELF64
+
+    elf = ELF64.from_path(fixture.elf_path)
+    with pytest.raises(LiteralizeError, match="crosses families"):
+        compile_literalize_inplace(
+            elf,
+            site_vaddr=fixture.site_vaddr,
+            constant_vaddr=SLOT,
+            replacement_window=_replacement_window(),
+            call_target_vaddr=0x401070,  # puts@plt
+            call_source_name="fprintf@plt",
+            call_target_name="puts@plt",
+        )
+
+
+def test_inplace_v_to_non_v_without_provable_convention_rejected() -> None:
+    # Same-family v->non-v rewrite is only accepted when the decoded window
+    # proves the convention; the auto window clobbers the stream load, so
+    # the certificate must fail and the apply must refuse (#206).
+    out = Path("var") / "lit-v-nonv-reject"
+    if out.exists():
+        shutil.rmtree(out, ignore_errors=True)
+    with pytest.raises(ApplyPlanError, match="convention_stream_register_preserved"):
+        apply_literalize_inplace(
+            FIXTURE,
+            out,
+            constant_vaddr=SLOT,
+            call_target_vaddr=0x401080,  # fprintf@plt (same target: shape proof only)
+            call_source_name="vfprintf@plt",
+            call_target_name="fprintf@plt",
+            now="2026-12-13T00:00:00Z",
+        )
+
+
+def test_inplace_v_to_non_v_convention_proven_with_replacement() -> None:
+    fixture = load_fixture(FIXTURE)
+    from pipeline.repair.elf64 import ELF64
+
+    elf = ELF64.from_path(fixture.elf_path)
+    plan = compile_literalize_inplace(
+        elf,
+        site_vaddr=fixture.site_vaddr,
+        constant_vaddr=SLOT,
+        replacement_window=_replacement_window(),
+        call_target_vaddr=0x401080,  # fprintf@plt
+        call_source_name="vfprintf@plt",
+        call_target_name="fprintf@plt",
+    )
+    assert plan.family == "fprintf"
+    assert plan.v_to_non_v is True
+    candidate = bytearray(elf.data)
+    candidate[plan.literal_offset : plan.literal_offset + len(plan.literal_old)] = plan.literal_new
+    candidate[plan.window_edit[1] : plan.window_edit[1] + len(plan.window_old)] = plan.window_new
+    certificate = literalize_inplace_certificate(
+        plan=plan, elf=elf, candidate=bytes(candidate), site_vaddr=fixture.site_vaddr
+    )
+    assert certificate["all_passed"] is True
+    assert certificate["family"] == "fprintf"
+    assert certificate["v_to_non_v"] is True

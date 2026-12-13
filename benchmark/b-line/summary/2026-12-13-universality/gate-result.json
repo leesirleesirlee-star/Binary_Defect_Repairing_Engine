@@ -1,0 +1,458 @@
+{
+  "baseline": {
+    "cases": [
+      {
+        "cwe": "CWE-121",
+        "defect_class": "stack-buffer-overflow",
+        "end_to_end_verified": 0,
+        "id": "juliet-cwe121-CWE129_fgets-01",
+        "repaired": false
+      },
+      {
+        "cwe": "CWE-121",
+        "defect_class": "stack-buffer-overflow",
+        "end_to_end_verified": 0,
+        "id": "juliet-cwe121-CWE129_fscanf-01",
+        "repaired": false
+      },
+      {
+        "cwe": "CWE-122",
+        "defect_class": "heap-buffer-overflow",
+        "end_to_end_verified": 0,
+        "id": "juliet-cwe122-c_CWE129_fgets-01",
+        "repaired": false
+      },
+      {
+        "cwe": "CWE-122",
+        "defect_class": "heap-buffer-overflow",
+        "end_to_end_verified": 0,
+        "id": "juliet-cwe122-c_CWE129_fscanf-01",
+        "repaired": false
+      },
+      {
+        "cwe": "CWE-125",
+        "defect_class": "buffer-over-read",
+        "end_to_end_verified": 0,
+        "id": "juliet-cwe125-CWE129_fgets-01",
+        "repaired": false
+      },
+      {
+        "cwe": "CWE-125",
+        "defect_class": "buffer-over-read",
+        "end_to_end_verified": 0,
+        "id": "juliet-cwe125-CWE129_fscanf-01",
+        "repaired": false
+      },
+      {
+        "cwe": "CWE-134",
+        "defect_class": "uncontrolled-format-string",
+        "end_to_end_verified": 0,
+        "id": "juliet-cwe134-char_console_fprintf-01",
+        "repaired": false
+      },
+      {
+        "cwe": "CWE-134",
+        "defect_class": "uncontrolled-format-string",
+        "end_to_end_verified": 0,
+        "id": "juliet-cwe134-char_console_printf-01",
+        "repaired": false
+      },
+      {
+        "cwe": "CWE-134",
+        "defect_class": "uncontrolled-format-string",
+        "end_to_end_verified": 0,
+        "id": "juliet-cwe134-char_console_snprintf-01",
+        "repaired": false
+      },
+      {
+        "cwe": "CWE-134",
+        "defect_class": "uncontrolled-format-string",
+        "end_to_end_verified": 0,
+        "id": "juliet-cwe134-char_console_vfprintf-01",
+        "repaired": false
+      },
+      {
+        "cwe": "CWE-134",
+        "defect_class": "uncontrolled-format-string",
+        "end_to_end_verified": 0,
+        "id": "juliet-cwe134-char_console_vprintf-01",
+        "repaired": false
+      },
+      {
+        "cwe": "CWE-134",
+        "defect_class": "uncontrolled-format-string",
+        "end_to_end_verified": 0,
+        "id": "juliet-cwe134-char_environment_fprintf-01",
+        "repaired": false
+      },
+      {
+        "cwe": "CWE-134",
+        "defect_class": "uncontrolled-format-string",
+        "end_to_end_verified": 0,
+        "id": "juliet-cwe134-char_environment_printf-01",
+        "repaired": false
+      },
+      {
+        "cwe": "CWE-134",
+        "defect_class": "uncontrolled-format-string",
+        "end_to_end_verified": 0,
+        "id": "juliet-cwe134-char_environment_snprintf-01",
+        "repaired": false
+      },
+      {
+        "cwe": "CWE-134",
+        "defect_class": "uncontrolled-format-string",
+        "end_to_end_verified": 0,
+        "id": "juliet-cwe134-char_environment_vfprintf-01",
+        "repaired": false
+      },
+      {
+        "cwe": "CWE-134",
+        "defect_class": "uncontrolled-format-string",
+        "end_to_end_verified": 0,
+        "id": "juliet-cwe134-char_environment_vprintf-01",
+        "repaired": false
+      }
+    ],
+    "corpus_id": "b-line-universality-baseline-template",
+    "metric": "end_to_end_verified",
+    "schema_version": 1
+  },
+  "candidate": {
+    "cases": [
+      {
+        "cwe": "CWE-121",
+        "defect_class": "stack-buffer-overflow",
+        "end_to_end_verified": 0,
+        "id": "juliet-cwe121-CWE129_fgets-01",
+        "repaired": false
+      },
+      {
+        "cwe": "CWE-121",
+        "defect_class": "stack-buffer-overflow",
+        "end_to_end_verified": 0,
+        "id": "juliet-cwe121-CWE129_fscanf-01",
+        "repaired": false
+      },
+      {
+        "cwe": "CWE-122",
+        "defect_class": "heap-buffer-overflow",
+        "end_to_end_verified": 0,
+        "id": "juliet-cwe122-c_CWE129_fgets-01",
+        "repaired": false
+      },
+      {
+        "cwe": "CWE-122",
+        "defect_class": "heap-buffer-overflow",
+        "end_to_end_verified": 0,
+        "id": "juliet-cwe122-c_CWE129_fscanf-01",
+        "repaired": false
+      },
+      {
+        "cwe": "CWE-125",
+        "defect_class": "buffer-over-read",
+        "end_to_end_verified": 0,
+        "id": "juliet-cwe125-CWE129_fgets-01",
+        "repaired": false
+      },
+      {
+        "cwe": "CWE-125",
+        "defect_class": "buffer-over-read",
+        "end_to_end_verified": 0,
+        "id": "juliet-cwe125-CWE129_fscanf-01",
+        "repaired": false
+      },
+      {
+        "cwe": "CWE-134",
+        "defect_class": "uncontrolled-format-string",
+        "end_to_end_verified": 1,
+        "id": "juliet-cwe134-char_console_fprintf-01",
+        "repaired": true
+      },
+      {
+        "cwe": "CWE-134",
+        "defect_class": "uncontrolled-format-string",
+        "end_to_end_verified": 1,
+        "id": "juliet-cwe134-char_console_printf-01",
+        "repaired": true
+      },
+      {
+        "cwe": "CWE-134",
+        "defect_class": "uncontrolled-format-string",
+        "end_to_end_verified": 1,
+        "id": "juliet-cwe134-char_console_snprintf-01",
+        "repaired": true
+      },
+      {
+        "cwe": "CWE-134",
+        "defect_class": "uncontrolled-format-string",
+        "end_to_end_verified": 1,
+        "id": "juliet-cwe134-char_console_vfprintf-01",
+        "repaired": true
+      },
+      {
+        "cwe": "CWE-134",
+        "defect_class": "uncontrolled-format-string",
+        "end_to_end_verified": 1,
+        "id": "juliet-cwe134-char_console_vprintf-01",
+        "repaired": true
+      },
+      {
+        "cwe": "CWE-134",
+        "defect_class": "uncontrolled-format-string",
+        "end_to_end_verified": 1,
+        "id": "juliet-cwe134-char_environment_fprintf-01",
+        "repaired": true
+      },
+      {
+        "cwe": "CWE-134",
+        "defect_class": "uncontrolled-format-string",
+        "end_to_end_verified": 1,
+        "id": "juliet-cwe134-char_environment_printf-01",
+        "repaired": true
+      },
+      {
+        "cwe": "CWE-134",
+        "defect_class": "uncontrolled-format-string",
+        "end_to_end_verified": 1,
+        "id": "juliet-cwe134-char_environment_snprintf-01",
+        "repaired": true
+      },
+      {
+        "cwe": "CWE-134",
+        "defect_class": "uncontrolled-format-string",
+        "end_to_end_verified": 1,
+        "id": "juliet-cwe134-char_environment_vfprintf-01",
+        "repaired": true
+      },
+      {
+        "cwe": "CWE-134",
+        "defect_class": "uncontrolled-format-string",
+        "end_to_end_verified": 1,
+        "id": "juliet-cwe134-char_environment_vprintf-01",
+        "repaired": true
+      }
+    ],
+    "corpus_id": "b-line-universality-live-generality",
+    "metric": "end_to_end_verified",
+    "schema_version": 1
+  },
+  "decision": "accepted",
+  "gate": {
+    "accepted": true,
+    "baseline_rate": 0.0,
+    "candidate_rate": 0.5,
+    "contaminated": [],
+    "evidence": {
+      "alpha": 0.05,
+      "bootstrap_replicates": 2000,
+      "bootstrap_seed": 139,
+      "classes": {
+        "buffer-over-read": {
+          "ci_lower": 0.0,
+          "ci_upper": 0.0,
+          "delta": 0.0,
+          "eps": 0.2,
+          "min_sample": 1,
+          "n": 1,
+          "negative_diffs": 0,
+          "positive_diffs": 0
+        },
+        "heap-buffer-overflow": {
+          "ci_lower": 0.0,
+          "ci_upper": 0.0,
+          "delta": 0.0,
+          "eps": 0.2,
+          "min_sample": 1,
+          "n": 1,
+          "negative_diffs": 0,
+          "positive_diffs": 0
+        },
+        "stack-buffer-overflow": {
+          "ci_lower": 0.0,
+          "ci_upper": 0.0,
+          "delta": 0.0,
+          "eps": 0.2,
+          "min_sample": 1,
+          "n": 1,
+          "negative_diffs": 0,
+          "positive_diffs": 0
+        },
+        "uncontrolled-format-string": {
+          "ci_lower": 1.0,
+          "ci_upper": 1.0,
+          "delta": 1.0,
+          "eps": 0.2,
+          "min_sample": 1,
+          "n": 3,
+          "negative_diffs": 0,
+          "positive_diffs": 3
+        }
+      },
+      "eps": 0.2,
+      "eps_class": {
+        "buffer-over-read": 0.2,
+        "heap-buffer-overflow": 0.2,
+        "null-pointer-dereference": 0.2,
+        "stack-buffer-overflow": 0.2,
+        "uncontrolled-format-string": 0.2,
+        "use-after-free": 0.2
+      },
+      "min_sample_class": {
+        "buffer-over-read": 1,
+        "heap-buffer-overflow": 1,
+        "null-pointer-dereference": 1,
+        "stack-buffer-overflow": 1,
+        "uncontrolled-format-string": 1,
+        "use-after-free": 1
+      },
+      "min_sample_per_class": 4,
+      "mode": "paired-effect-size",
+      "not_applicable_classes": [],
+      "verdict": "pass"
+    },
+    "mandatory_failed": [],
+    "min_improvement": {
+      "gained_cases": 3,
+      "rate_delta": 0.5,
+      "required_cases": 1,
+      "required_rate": null,
+      "satisfied": true
+    },
+    "missing_candidate": [],
+    "per_class_deltas": {
+      "buffer-over-read": {
+        "ci_lower": 0.0,
+        "ci_upper": 0.0,
+        "delta": 0.0,
+        "eps": 0.2,
+        "min_sample": 1,
+        "n": 1,
+        "negative_diffs": 0,
+        "positive_diffs": 0,
+        "verdict": "pass"
+      },
+      "heap-buffer-overflow": {
+        "ci_lower": 0.0,
+        "ci_upper": 0.0,
+        "delta": 0.0,
+        "eps": 0.2,
+        "min_sample": 1,
+        "n": 1,
+        "negative_diffs": 0,
+        "positive_diffs": 0,
+        "verdict": "pass"
+      },
+      "stack-buffer-overflow": {
+        "ci_lower": 0.0,
+        "ci_upper": 0.0,
+        "delta": 0.0,
+        "eps": 0.2,
+        "min_sample": 1,
+        "n": 1,
+        "negative_diffs": 0,
+        "positive_diffs": 0,
+        "verdict": "pass"
+      },
+      "uncontrolled-format-string": {
+        "ci_lower": 1.0,
+        "ci_upper": 1.0,
+        "delta": 1.0,
+        "eps": 0.2,
+        "min_sample": 1,
+        "n": 3,
+        "negative_diffs": 0,
+        "positive_diffs": 3,
+        "verdict": "pass"
+      }
+    },
+    "reasons": [],
+    "regressions": [],
+    "schema_version": 1
+  },
+  "holdout": {
+    "cases": [
+      {
+        "cwe": "CWE-121",
+        "defect_class": "stack-buffer-overflow",
+        "id": "juliet-cwe121-CWE129_fgets-01"
+      },
+      {
+        "cwe": "CWE-122",
+        "defect_class": "heap-buffer-overflow",
+        "id": "juliet-cwe122-c_CWE129_fgets-01"
+      },
+      {
+        "cwe": "CWE-125",
+        "defect_class": "buffer-over-read",
+        "id": "juliet-cwe125-CWE129_fgets-01"
+      },
+      {
+        "cwe": "CWE-134",
+        "defect_class": "uncontrolled-format-string",
+        "id": "juliet-cwe134-char_console_fprintf-01"
+      },
+      {
+        "cwe": "CWE-134",
+        "defect_class": "uncontrolled-format-string",
+        "id": "juliet-cwe134-char_environment_fprintf-01"
+      },
+      {
+        "cwe": "CWE-134",
+        "defect_class": "uncontrolled-format-string",
+        "id": "juliet-cwe134-char_environment_vprintf-01"
+      }
+    ],
+    "heldout_id": "b-line-universality-stratified-2026-12-13",
+    "rule": "per-class sorted ids: 1 held-out per guard class, first/middle/last for CWE-134",
+    "schema_version": 1
+  },
+  "schema_version": 1,
+  "split": {
+    "fit": [
+      "juliet-cwe121-CWE129_fscanf-01",
+      "juliet-cwe122-c_CWE129_fscanf-01",
+      "juliet-cwe125-CWE129_fscanf-01",
+      "juliet-cwe134-char_console_printf-01",
+      "juliet-cwe134-char_console_snprintf-01",
+      "juliet-cwe134-char_console_vfprintf-01",
+      "juliet-cwe134-char_console_vprintf-01",
+      "juliet-cwe134-char_environment_printf-01",
+      "juliet-cwe134-char_environment_snprintf-01",
+      "juliet-cwe134-char_environment_vfprintf-01"
+    ],
+    "holdout": [
+      "juliet-cwe121-CWE129_fgets-01",
+      "juliet-cwe122-c_CWE129_fgets-01",
+      "juliet-cwe125-CWE129_fgets-01",
+      "juliet-cwe134-char_console_fprintf-01",
+      "juliet-cwe134-char_environment_fprintf-01",
+      "juliet-cwe134-char_environment_vprintf-01"
+    ],
+    "rule": "per-class sorted ids: 1 held-out per guard class, first/middle/last for CWE-134"
+  },
+  "sweep": {
+    "cases": [
+      {
+        "defect_class": "stack-buffer-overflow",
+        "id": "juliet-cwe121-CWE129_fscanf-01",
+        "reject_reason": "case-oracle: exit_code expected 0 got 1; stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b''; stderr expected b'' got",
+        "result": "rejected"
+      },
+      {
+        "defect_class": "heap-buffer-overflow",
+        "id": "juliet-cwe122-c_CWE129_fscanf-01",
+        "reject_reason": "intent-lower: memory byte compare supports only eq/ne against an imm8, got lt",
+        "result": "rejected"
+      },
+      {
+        "defect_class": "buffer-over-read",
+        "id": "juliet-cwe125-CWE129_fscanf-01",
+        "reject_reason": "case-oracle: exit_code expected 0 got 1; stdout expected b'Calling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b''; stderr expected b'' got b'ERROR: Array index is out-of-bounds\\n'",
+        "result": "rejected"
+      }
+    ],
+    "corpus_id": "universality-fit-failures",
+    "schema_version": 1
+  }
+}

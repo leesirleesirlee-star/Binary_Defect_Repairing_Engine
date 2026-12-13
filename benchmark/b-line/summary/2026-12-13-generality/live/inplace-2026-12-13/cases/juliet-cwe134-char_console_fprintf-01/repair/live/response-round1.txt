@@ -1,0 +1,99 @@
+{
+  "schema_version": 3,
+  "plan_id": "cwe134-fprintf-literalize-4013f4",
+  "fixture_id": "cwe134-char-console-fprintf-01",
+  "defect_class": "uncontrolled-format-string",
+  "cwe": "CWE-134",
+  "contract_sha256": "f7b23b71cb03ea9434014acd62ab20866e1acf1f1a3425293b1e202777c372a9",
+  "model": {
+    "provider": "unspecified",
+    "name": "unspecified",
+    "prompt_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "diagnosis": {
+    "function": "CWE134_Uncontrolled_Format_String__char_console_fprintf_01_bad",
+    "address": "0x4013f4",
+    "instruction": "call fprintf@plt",
+    "cwe": "CWE-134",
+    "confidence": 0.95,
+    "evidence": [
+      "The finding places the defect at the 5-byte CALL at 0x4013f4 inside CWE134_Uncontrolled_Format_String__char_console_fprintf_01_bad (0x4012b6, size 326).",
+      "Disassembly 0x4013f4 decodes as 'e8 77 fd ff ff' = call 0x401170 (fprintf@plt).",
+      "Argument setup at 0x4013de-0x4013ec: 'mov rax, qword ptr [rip + 0x2c9b]' loads the stdio stream from .bss (0x404080 region), 'mov rdx, qword ptr [rbp - 8]' loads the console buffer pointer, then 'mov rsi, rdx' makes rsi (the format argument) alias that same buffer, and 'mov rdi, rax' passes the stream as the destination role.",
+      "The buffer is filled from console input earlier in the same function: 0x401338 calls 0x401120 (strlen) on the empty buffer, 0x40137b calls 0x401150 (fgets) writing into [rbp-8]+len, and 0x4013c1/0x4013db write the NUL that strips the trailing newline; the resulting bytes reach fprintf unmodified.",
+      "The sibling G2B path builds the identical call shape but with a constant format: 0x4015dc-0x4015f4 loads the stream into rdi, the buffer into rdx, and 'mov esi, 0x402013' into rsi before 'call 0x401170'.",
+      "0x402013 lies inside .rodata (vaddr 0x402000, size 0xCC): the literal 'fgets() failed' referenced by 0x4013c6/0x4015c4 occupies 0x402004..0x402012 (14 chars + NUL), and 'Calling good()...\\n' starts at 0x402017, so the 4 bytes 0x402013..0x402016 are a 3-character conversion plus NUL, i.e. the good path's '%s\\n'."
+    ]
+  },
+  "root_cause": "In CWE134_Uncontrolled_Format_String__char_console_fprintf_01_bad the console buffer at [rbp-8] is used directly as the fprintf format string. At 0x4013de-0x4013ec the code loads the stream into rax, copies the buffer pointer into rdx, then executes 'mov rsi, rdx' so that rsi (the format role) points at attacker-influenced bytes before the CALL at 0x4013f4. Any printf conversion in that buffer is interpreted: a '%s%n%p' line is executed as a conversion specification, which can read or write memory and abort the process. The repair literalizes the format: rsi is loaded from a constant NUL-terminated '%s' in .rodata instead of from the buffer, while the buffer is left in rdx as the single variadic argument. The constant must be a bare '%s' (no trailing newline) because the pre-repair output for non-format input is the buffer verbatim with no newline added; the sibling path's '%s\\n' at 0x402013 would append a newline and change the valid-path stdout. Concretely, the 11 bytes 0x4013e9..0x4013f3 (originally 'mov rsi, rdx' + 'mov rdi, rax' + 'mov eax, 0', 3+3+5 bytes) are re-emitted in place as: 'mov esi, LIT' (be <4-byte LIT>), 'mov rdi, rax' (48 89 c7), 'xor eax, eax' (31 c0) and one 'nop' (90), so the CALL at 0x4013f4 stays at its original address with its original encoding and rdx still holds the buffer from 0x4013e5. LIT is proposed as 0x402000, the 4-byte .rodata slot immediately before the 'fgets() failed' literal that no instruction in the disassembly view references; its bytes must be 25 73 00 ('%','s',NUL). If 0x402000 already holds that literal, no data edit is needed; otherwise that existing file-backed .rodata slot is rewritten in place. No redirect, no new segment, no import or PLT/GOT change and no text relocation is required.",
+  "action": "literalize_format",
+  "roles_used": [
+    "destination",
+    "source"
+  ],
+  "accept": "tail_jump_site_target",
+  "reject": {
+    "message_criterion": "On the reject path the engine writes the frozen contract error message to file descriptor 2 and exits with status 1. The untrusted console buffer is never substituted into the format role; if no resolvable constant '%s' literal can be bound to rsi, the site is rejected rather than left calling fprintf with the buffer as format.",
+    "exit_code": 1
+  },
+  "valid_path": "The call at 0x4013f4 executes as fprintf(stream=rdi=stdout, format=rsi=LIT=\"%s\", arg=rdx=console buffer, al=0). For input without printf conversions the bytes written are identical to the pre-repair output because '%s' expands to the same buffer that was previously used as a literal format, and no newline is added. For the contract cases this keeps 'Calling good()...\\nfixedstringtesthello\\nFinished good()\\nCalling bad()...\\nhelloFinished bad()\\n' and 'Calling good()...\\nfixedstringtest\\nFinished good()\\nCalling bad()...\\nFinished bad()\\n' byte-for-byte, and makes the '%s%n%p' input print literally as '%s%n%p' with no conversion executed.",
+  "invalid_path": "Reject: the literalization is not applied (no bindable '%s' constant, unsupported site, or rewrite that would not fit the 11 bytes at 0x4013e9..0x4013f3). The engine writes the frozen contract error message to file descriptor 2 and exits with status 1; the binary is never left with the console buffer in the format role.",
+  "stated_criteria_coverage": [
+    {
+      "criterion": "Replace the user-controlled format argument at finding.address (0x4013f4) with a constant format string.",
+      "how": "The format argument rsi is loaded from a constant .rodata '%s' (proposed LIT = 0x402000) instead of from rdx/the console buffer, while rdi keeps the stream role, rdx keeps the buffer as the variadic argument, and al is zeroed at the call."
+    },
+    {
+      "criterion": "Do not author a guard program.",
+      "how": "action is literalize_format and no guard object, guard source or predicate program is emitted anywhere in this plan."
+    },
+    {
+      "criterion": "Cite the defect site from finding.address, never an invented address.",
+      "how": "diagnosis.address is 0x4013f4, matching finding.address and localisation.primary_call_site, and every other address used (0x4013e5, 0x4013e9, 0x4013f3, 0x4015e7, 0x402013, 0x402000, 0x402004, 0x402017) is read from the disassembly view or from the section table's .rodata extent."
+    },
+    {
+      "criterion": "Do not claim the binary was executed, tested, fixed or made secure.",
+      "how": "All statements are static readings of the disassembly view and section/symbol tables; the plan is a proposal for human review and engine compilation, and verification_proposal lists checks that a separate deterministic verifier would perform."
+    },
+    {
+      "criterion": "Do not change the valid-path output (valid-hello and valid-empty expectations).",
+      "how": "A bare '%s' reproduces the previous data-as-format output exactly for input without conversions, including the absence of a trailing newline after bad()'s buffer; the good path's '%s\\n' at 0x402013 is deliberately not reused because it would add a newline."
+    },
+    {
+      "criterion": "Invalid input '%s%n%p' must not be interpreted and must not crash; expected candidate prints it literally.",
+      "how": "With the format fixed to '%s' the buffer becomes an ordinary argument, so '%', 'n', 'p' have no conversion meaning, no %n write occurs, and the literal bytes '%s%n%p' are emitted."
+    },
+    {
+      "criterion": "Stay inside the edit budget: at most one five-byte redirect, no new segment, no new import or PLT/GOT entry, no text relocation, no W+X, no entry-point change.",
+      "how": "The whole rewrite is an in-place re-encoding of the existing 11 bytes 0x4013e9..0x4013f3 (5+3+2+1), so it needs no redirect at all; the fprintf CALL at 0x4013f4, _start at 0x4011d0, .text, .rodata extent, imports and PLT/GOT are untouched apart from at most writing '%','s',NUL into the existing file-backed .rodata slot at 0x402000."
+    },
+    {
+      "criterion": "Preserve the defect class and CWE identification.",
+      "how": "diagnosis.cwe, cwe and defect_class restate CWE-134 / uncontrolled-format-string from the finding, and the repair removes the untrusted-format condition rather than masking the call."
+    }
+  ],
+  "assumptions": [
+    "fprintf@plt is 0x401170 and the call at 0x4013f4 has exactly two fixed arguments (stream in rdi, format in rsi) plus one variadic argument already sitting in rdx, so only the format register needs to change.",
+    "The console buffer pointer is still in rdx at the call after the rewrite: 0x4013e5 'mov rdx, qword ptr [rbp - 8]' is left in place and the new sequence only writes esi, rdi and eax.",
+    "The correct constant format is a bare '%s' with no trailing newline, because the contract's valid-case candidate stdout shows bad()'s buffer followed immediately by 'Finished bad()'.",
+    "0x402000 is an unreferenced 4-byte slot at the start of .rodata (vaddr 0x402000, size 0xCC) and can hold or already holds the three bytes '%','s',NUL; writing those bytes there stays inside an existing file-backed read-only section and adds no segment or relocation.",
+    "The engine's literalize_format action performs the described instruction re-encoding in place; no guard program and no tail-jump redirect are needed for this action.",
+    "al must be zero at the variadic call; 'xor eax, eax' is equivalent to the replaced 'mov eax, 0' for that purpose."
+  ],
+  "uncertainties": [
+    ".rodata contents are not included in the disassembly view, so the presence of a NUL-terminated bare '%s' literal at any specific address cannot be confirmed from the supplied material; 0x402000 is inferred only from the length arithmetic (0x402004 starts the 'fgets() failed' literal) and from the fact that no shown instruction references it.",
+    "If 0x402000 is referenced by code in the region 0x401205-0x4012b5, which is not present in the disassembly view, an alternative unreferenced .rodata slot with three spare bytes must be chosen instead of 0x402000.",
+    "The exact contents of the 10-byte region at 0x40209a and the tail region after 0x4020ac are not evidenced; they were only used to check that '%s\\n' at 0x402013 is 4 bytes long, and no repair step depends on them.",
+    "contract_sha256 was not supplied with the prompt; the ELF sha256 from the disassembly view (f7b23b71cb03ea9434014acd62ab20866e1acf1f1a3425293b1e202777c372a9) is used as the identifier, so a mismatch with the frozen contract hash is possible.",
+    "model.prompt_sha256 is an all-zero placeholder because the prompt digest was not supplied.",
+    "It is not known whether the engine's literalize_format implementation accepts an explicit literal address or resolves '%s' itself; the byte-level layout above is the concrete proposal it would need to realise."
+  ],
+  "verification_proposal": [
+    "Static diff of the patched image against the original: only bytes 0x4013e9..0x4013f3 may change (and optionally the 4 bytes at 0x402000); the CALL at 0x4013f4 must still decode as 'e8 77 fd ff ff' targeting 0x401170, and 0x4013de-0x4013e8 must be unchanged.",
+    "Confirm that the bytes at the chosen literal address are 25 73 00 ('%','s',NUL) and that the address lies inside .rodata's declared extent (0x402000, size 0xCC).",
+    "Confirm section and segment tables are unchanged in count, flags and extents, that no import, PLT/GOT entry, relocation or entry point (0x4011d0) changed, and that no page is both writable and executable.",
+    "Disassemble the rewritten window and check the register roles at the call: rdi holds the loaded stream, rsi holds an immediate .rodata address, rdx still derives from [rbp-8], and eax is zero.",
+    "Run the three contract cases (valid-hello with stdin 'hello\\nhello\\n', valid-empty with stdin '\\n\\n', invalid-format with stdin 'hello\\n%s%n%p\\n') against the patched candidate and compare exit status, stdout and stderr byte-for-byte with the expected_candidate records; the invalid case must exit 0 with the literal text rather than a signal.",
+    "Confirm no guard program was compiled for this fix and that the applied change is attributed only to the literalize_format action."
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "case_id": "juliet-cwe134-char_console_vprintf-01",
+  "guest_seconds": 0.0,
+  "llm_model": "deepseek-flash",
+  "llm_tokens": {
+    "completion": 17616,
+    "prompt": 48232,
+    "total": 65848
+  },
+  "llm_tokens_note": "reused from the already-spent provider plan; the refrozen re-run made 0 new provider calls",
+  "planner": "live",
+  "refrozen_corpus": true,
+  "retries": 0,
+  "rounds": 1,
+  "verification_calls": 1
+}

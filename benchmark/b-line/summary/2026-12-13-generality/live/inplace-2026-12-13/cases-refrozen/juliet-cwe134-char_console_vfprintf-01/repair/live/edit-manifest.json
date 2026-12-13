@@ -1,0 +1,43 @@
+{
+  "action": "literalize_format",
+  "candidate_sha256": "f6637d68002e1f300473a174ba02494dc3fee1815e532946e0a28a161315e983",
+  "case_id": "juliet-cwe134-char_console_vfprintf-01",
+  "edits": [
+    {
+      "length": 7,
+      "offset": 8392,
+      "postimage": "25730000000000",
+      "preimage": "011b033b9c0100",
+      "purpose": "in-place frozen constant format slot at 0x4020c8"
+    },
+    {
+      "length": 13,
+      "offset": 4942,
+      "postimage": "bfc8204000488bb528ffffff90",
+      "preimage": "488b8d28ffffff4889ce4889c7",
+      "purpose": "in-place format-load window rewire"
+    },
+    {
+      "length": 5,
+      "offset": 4955,
+      "postimage": "e8d0fdffff",
+      "preimage": "e840feffff",
+      "purpose": "in-place call rel32 rewrite to printf@plt"
+    }
+  ],
+  "executed_on_host": false,
+  "inplace": {
+    "call_target_vaddr": "0x40135b",
+    "constant_vaddr": "0x4020c8",
+    "format_register": "rdi",
+    "input_register": "rax",
+    "literal": "%s",
+    "mode": "window",
+    "variadic_register": "rax"
+  },
+  "kind": "b-line-live-repair",
+  "original_sha256": "9333476c3ab63c282c660abda404182fb0ba71fcd980bff89b6028844b99e4bb",
+  "plan_id": "4202696",
+  "replace_mode": "inplace",
+  "schema_version": 1
+}

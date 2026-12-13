@@ -1,0 +1,62 @@
+{
+  "action": "literalize_format",
+  "attempts": [
+    {
+      "prompt_sha256": "7d5cd513882877ed25e464e56d7b95f1ff7d2756a60173a2155801b95cad441c",
+      "response_sha256": "4960ff26e8373eb49a49b30f91f548cdd5e7519f25c05ffd1faa508006aebaa0",
+      "round": 1,
+      "tokens": {
+        "completion": 16085,
+        "prompt": 41915,
+        "total": 58000
+      }
+    }
+  ],
+  "candidate_sha256": "7b40133c79eedf35ffe2b6276944e21ab9781464891c7e164924835ec27d740b",
+  "case_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe134-char_console_printf-01",
+  "case_id": "juliet-cwe134-char-console-printf-01",
+  "certificate_all_passed": true,
+  "certificate_sha256": "3fd6fbf2d743c95313ece8aaa94b61fe18b6bb3baf701c1ac8b6ae4fa8f56f64",
+  "constant_vaddr": "0x4020c8",
+  "cwe": "CWE-134",
+  "declared_literal_format": null,
+  "declared_primitives": [
+    "format_literalize",
+    "format_literalize"
+  ],
+  "defect_class": "uncontrolled-format-string",
+  "executed_on_host": false,
+  "expected_action": "literalize_format",
+  "fixture_mode": false,
+  "inplace_mode": "window",
+  "manifest_sha256": "572b7026822cbb07839383928ddbe29cdda2ff374fc92d22b95816eb721f9a4c",
+  "mechanism": "replace",
+  "mechanism_mismatch": false,
+  "model": "deepseek-flash",
+  "original_sha256": "72aba8b4f7ef61380873afc0ab6736be753f84783b535f151943acfb426b70cc",
+  "plan_id": "cwe134-char-console-printf-01-literalize-format",
+  "prompt_builder": "build_prompt_v3_derived",
+  "prompt_sha256": "7d5cd513882877ed25e464e56d7b95f1ff7d2756a60173a2155801b95cad441c",
+  "provider_plan_reused": true,
+  "refrozen_corpus": true,
+  "replace_apply": "inplace",
+  "response_sha256": "4960ff26e8373eb49a49b30f91f548cdd5e7519f25c05ffd1faa508006aebaa0",
+  "retries": 0,
+  "roles": {
+    "destination": "rdi",
+    "source": "rsi"
+  },
+  "rounds": 1,
+  "schema_valid": true,
+  "schema_version": 1,
+  "site": "0x4013ca",
+  "site_kind": "call",
+  "status": "candidate_written",
+  "target": "0x401120",
+  "target_symbol": "printf@plt",
+  "tokens": {
+    "completion": 16085,
+    "prompt": 41915,
+    "total": 58000
+  }
+}

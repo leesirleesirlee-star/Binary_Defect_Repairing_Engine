@@ -1,0 +1,31 @@
+==104656== Memcheck, a memory error detector
+==104656== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.
+==104656== Using Valgrind-3.22.0 and LibVEX; rerun with -h for copyright info
+==104656== Command: /tmp/bp-bline-native/juliet-cwe134-char_environment_printf-01/native.elf
+==104656== Parent PID: 104655
+==104656== 
+==104656== Invalid write of size 4
+==104656==    at 0x49191A4: __printf_buffer (vfprintf-process-arg.c:348)
+==104656==    by 0x4919CE7: __vfprintf_internal (vfprintf-internal.c:1544)
+==104656==    by 0x4910627: printf (printf.c:33)
+==104656==    by 0x400A6B: CWE134_Uncontrolled_Format_String__char_environment_printf_01_bad (CWE134_Uncontrolled_Format_String__char_environment_printf_01.c:51)
+==104656==    by 0x400BBF: main (CWE134_Uncontrolled_Format_String__char_environment_printf_01.c:117)
+==104656==  Address 0x63 is not stack'd, malloc'd or (recently) free'd
+==104656== 
+==104656== 
+==104656== Process terminating with default action of signal 11 (SIGSEGV)
+==104656==  Access not within mapped region at address 0x63
+==104656==    at 0x49191A4: __printf_buffer (vfprintf-process-arg.c:348)
+==104656==    by 0x4919CE7: __vfprintf_internal (vfprintf-internal.c:1544)
+==104656==    by 0x4910627: printf (printf.c:33)
+==104656==    by 0x400A6B: CWE134_Uncontrolled_Format_String__char_environment_printf_01_bad (CWE134_Uncontrolled_Format_String__char_environment_printf_01.c:51)
+==104656==    by 0x400BBF: main (CWE134_Uncontrolled_Format_String__char_environment_printf_01.c:117)
+==104656==  If you believe this happened as a result of a stack
+==104656==  overflow in your program's main thread (unlikely but
+==104656==  possible), you can try to increase the size of the
+==104656==  main thread stack using the --main-stacksize= flag.
+==104656==  The main thread stack size used in this run was 8388608.
+==104656== 
+==104656== HEAP SUMMARY:
+==104656==     in use at exit: 4,096 bytes in 1 blocks
+==104656==   total heap usage: 1 allocs, 0 frees, 4,096 bytes al
