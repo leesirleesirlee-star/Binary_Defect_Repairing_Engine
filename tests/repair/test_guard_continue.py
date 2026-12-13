@@ -6,7 +6,7 @@ import struct
 
 import pytest
 
-from pipeline.repair.apply_plan import apply_guard
+from pipeline.repair.apply_plan import apply_guard, apply_instruction_guard
 from pipeline.repair.dsl import (
     DslError,
     compile_guard,
@@ -104,3 +104,37 @@ def test_apply_guard_terminate_default_matches_frozen_path(tmp_path) -> None:
         "fixtures/null-deref-01", GUARD, ROLES, out_b, reject_mode="terminate"
     )
     assert result_a["candidate_sha256"] == result_b["candidate_sha256"]
+
+
+def test_apply_instruction_guard_reject_check_ids_unique(tmp_path) -> None:
+    """#223 M3 review: each reject-mode check id appears exactly once."""
+    import json as _json
+
+    from tests.repair.test_instruction_guard import (
+        IDIV_RCX,
+        MESSAGE,
+        RESERVED_START,
+        SITE,
+        _synthetic_idiv_image,
+    )
+
+    binary = tmp_path / "synthetic.elf"
+    binary.write_bytes(_synthetic_idiv_image())
+    out = tmp_path / "out"
+    result = apply_instruction_guard(
+        binary,
+        out,
+        site_vaddr=SITE,
+        cave_vaddr=RESERVED_START,
+        guard_source="test {operand}, {operand}\njz .reject",
+        instruction=IDIV_RCX,
+        operand_registers={"operand": "rcx"},
+        message=MESSAGE,
+        reject_mode="continue_stdout",
+    )
+    assert result["certificate_all_passed"] is True
+    manifest = _json.loads((out / "edit-manifest.json").read_text(encoding="utf-8"))
+    checks = manifest["certificate"]["checks"]
+    ids = [c["id"] for c in checks if c["id"].startswith("reject_")]
+    assert len(ids) == len(set(ids)), f"duplicate reject check ids: {ids}"
+    assert ids, "expected reject-mode checks in the certificate"
