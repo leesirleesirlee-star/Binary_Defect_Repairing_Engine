@@ -1,6 +1,6 @@
 # #116 M5 sample deliverables (synthetic-only)
 
-generated_at: 2026-12-13T09:20:39+00:00Z
+generated_at: 2026-12-13T09:29:14+00:00Z
 
 Every sample is built on `tests/repair/elf_builder.py`; none is a real
 B-line fixture and none was executed.  Freeze only the manifest shape;

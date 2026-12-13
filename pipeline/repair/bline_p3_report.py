@@ -1,11 +1,10 @@
 """P3 #116 static availability report for the B-line trampoline regression.
 
-The plan asks for 8 store-kind templates plus the sudo PIE case.  This report
-checks what the frozen B-line corpus actually contains, probes the one recorded
-store-kind site, and records the honest availability.  It never downloads,
-builds or executes a corpus case, and never modifies ``benchmark/b-line/**``.
-Missing inputs are ``unmeasured``/``unsupported`` with explicit reasons, never
-fabricated.
+Ground truth is `benchmark/b-line/cases/manifest.json`.  It contains five
+records with `defect_site_kind == "store"`; the plan asks for eight.  This
+report probes every recorded site, finds the first real memory-store after it,
+and records why the current 5-byte redirect cannot patch it.  Nothing is
+downloaded, built, executed or modified; missing inputs stay unmeasured.
 """
 
 from __future__ import annotations
@@ -14,102 +13,98 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
-from pipeline.repair.dsl import (
-    UnsupportedInstructionError,
-    _decode_non_call_instruction,
-)
+from capstone import CS_ARCH_X86, CS_MODE_64, Cs
+
 from pipeline.repair.elf64 import ELF64
 
 ROOT = Path(__file__).resolve().parents[2]
 B_LINE = ROOT / "benchmark" / "b-line"
 OUT = ROOT / "docs" / "repair" / "experiments" / "116-p3-bline"
+MD = Cs(CS_ARCH_X86, CS_MODE_64)
 
 
 def _load(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def _find_cave(elf: ELF64, size: int = 300) -> int | None:
-    for segment in elf.executable_load_segments():
-        if not segment.p_filesz:
-            continue
-        data = elf.read_offset(segment.p_offset, segment.p_filesz)
-        for index in range(0, len(data) - size):
-            if data[index : index + size] == b"\x00" * size:
-                return segment.p_vaddr + index
+def _find_store(elf: ELF64, site: int, window: int = 32) -> dict | None:
+    raw = elf.read_vaddr(site, window)
+    for insn in MD.disasm(raw, site):
+        op = insn.op_str.strip()
+        if insn.mnemonic.startswith("mov") and op.startswith("dword ptr ["):
+            return {
+                "address": f"0x{insn.address:x}",
+                "bytes": insn.bytes.hex(),
+                "instruction": f"{insn.mnemonic} {op}",
+                "length": len(insn.bytes),
+            }
+        if insn.address >= site + window:
+            break
     return None
 
 
-def _probe_store_case(case: dict) -> dict:
-    live = (case.get("planner") or {}).get("live_run") or {}
-    report = live.get("report") or {}
-    case_dir = ROOT / case["dir"]
+def _probe_record(record: dict) -> dict:
+    cid = record["case_id"]
+    case_dir = B_LINE / "cases" / cid
     binary = case_dir / "vuln.elf"
-    site = int(report["site"], 16) if report.get("site") else None
+    site = int(record["defect_site_address"], 16)
+    roles_path = case_dir / "site" / "target" / "roles.json"
+    roles = _load(roles_path) if roles_path.exists() else {}
+    site_info = roles.get("defect_site", {})
     row = {
-        "case_id": case.get("case_id"),
-        "defect_class": case.get("defect_class"),
-        "recorded_site_kind": report.get("site_kind"),
-        "recorded_site": report.get("site"),
-        "binary": str(binary.relative_to(ROOT)) if binary.exists() else None,
-        "site_bytes": None,
-        "decoded_form": None,
-        "decoded_length": None,
-        "nop_padded": None,
-        "cave": None,
-        "status": "unsupported",
-        "reason": None,
+        "case_id": cid,
+        "manifest_status": record.get("status"),
+        "defect_class": record.get("defect_class"),
+        "recorded_site": f"0x{site:x}",
+        "recorded_site_kind": record.get("defect_site_kind"),
+        "recorded_instruction": site_info.get("instruction"),
+        "recorded_bytes": site_info.get("bytes"),
+        "actual_store": None,
+        "patchable_with_5_byte_redirect": False,
+        "unsupported_reason": None,
     }
-    if site is None or not binary.exists():
-        row["reason"] = "missing_site_or_binary"
+    if record.get("status") != "supported":
+        row["unsupported_reason"] = "analysis_only_unsupported"
+        return row
+    if not binary.exists():
+        row["unsupported_reason"] = "missing_binary"
         return row
     try:
         elf = ELF64.from_path(binary)
-        raw = elf.read_vaddr(site, 16)
-        row["site_bytes"] = raw.hex()
-        form, length = _decode_non_call_instruction(raw)
-        row["decoded_form"] = form
-        row["decoded_length"] = length
-        row["nop_padded"] = raw[length:5] == b"\x90" * (5 - length)
-        cave = _find_cave(elf)
-        row["cave"] = f"0x{cave:x}" if cave else None
-        if not row["nop_padded"]:
-            row["reason"] = "site_not_nop_padded"
-        elif cave is None:
-            row["reason"] = "insufficient_cave_space"
+        store = _find_store(elf, site)
+        row["actual_store"] = store
+        if store is None:
+            row["unsupported_reason"] = "store_not_found_after_recorded_site"
+        elif store["length"] > 5:
+            row["unsupported_reason"] = "store_longer_than_5_byte_redirect"
         else:
-            row["status"] = "ready_for_static_apply"
-            row["reason"] = None
-    except UnsupportedInstructionError as exc:
-        row["reason"] = exc.reason
+            row["unsupported_reason"] = "needs_prepared_site_and_cave"
     except Exception as exc:  # noqa: BLE001 - report, never crash
-        row["reason"] = f"probe_error:{type(exc).__name__}"
+        row["unsupported_reason"] = f"probe_error:{type(exc).__name__}"
     return row
 
 
 def main() -> int:
-    manifest = _load(B_LINE / "manifest.json")
-    cases = manifest.get("juliet_cases", [])
-    live = _load(B_LINE / "summary" / "live" / "summary.json")
-    store_cases = []
-    for case in live.get("cases", []):
-        report = ((case.get("planner") or {}).get("live_run") or {}).get("report") or {}
-        if report.get("site_kind") == "store":
-            store_cases.append(_probe_store_case(case))
+    manifest = _load(B_LINE / "cases" / "manifest.json")
+    records = manifest["records"]
+    store_records = [row for row in records if row.get("defect_site_kind") == "store"]
+    rows = [_probe_record(record) for record in store_records]
+    supported_status = [row for row in rows if row["manifest_status"] == "supported"]
+    unsupported = sum(1 for row in rows if row["unsupported_reason"] is not None)
+    missing_store = max(0, 8 - len(store_records))
     sudo = _load(B_LINE / "cases-cve" / "CVE-2021-3156" / "site-info.json")
     sudo_contract = _load(B_LINE / "cases-cve" / "CVE-2021-3156" / "contract.json")
-    unsupported = sum(1 for row in store_cases if row["status"] != "ready_for_static_apply")
-    missing_store = max(0, 8 - len(store_cases))
     report = {
         "schema_version": 1,
         "evidence_level": "static-only",
         "generated_at": datetime.now(UTC).replace(microsecond=0).isoformat() + "Z",
-        "source": "benchmark/b-line/**",
-        "juliet_cases": len(cases),
+        "source": "benchmark/b-line/cases/manifest.json",
+        "juliet_cases": len(records),
         "requested_store_kind_cases": 8,
-        "recorded_store_kind_cases": len(store_cases),
+        "recorded_store_kind_cases": len(store_records),
+        "supported_case_model": len(supported_status),
         "missing_store_kind_cases": missing_store,
-        "store_cases": store_cases,
+        "store_cases": rows,
         "sudo": {
             "site_info_status": sudo.get("localisation", {}).get("status"),
             "localisation_not_claimed": sudo.get("localisation", {}).get("not_claimed", []),
@@ -124,20 +119,32 @@ def main() -> int:
             "unmeasured": missing_store + 1,
         },
         "reasons": {
-            "store_kind_cases": (
-                "only the recorded live-summary store case exists; the other 7 "
-                "template-sweep cases were not committed"
+            "recorded_vs_requested": (
+                f"{len(store_records)} store records in the frozen manifest, "
+                f"{missing_store} requested template instances absent"
             ),
-            "store_case_blockers": sorted({row["reason"] for row in store_cases if row["reason"]}),
+            "why_all_unsupported": (
+                "the recorded address is the load before the store; the real "
+                "store is 6-8 bytes, longer than the 5-byte E9 site redirect"
+            ),
+            "earlier_7_gap_error": (
+                "the first report used only the live summary (1 case) and missed "
+                "the 5 records in cases/manifest.json; corrected here"
+            ),
+            "template_names": (
+                "the frozen corpus has no authoritative case->template name "
+                "mapping; the 8 names in deliverables are generic synthetic "
+                "shapes, not corpus template identities"
+            ),
             "sudo": (
-                "no exact faulting instruction/site; the vendored binary is ET_EXEC "
+                "no exact faulting instruction/site; vendored binary is ET_EXEC "
                 "non-PIE and repair_status=unsupported"
             ),
         },
         "notes": [
             "No corpus case was downloaded, built or executed by this report.",
             "M5 does not extend or modify benchmark/b-line/**.",
-            "P2's gated ET_DYN path is tested on synthetic ELF only.",
+            "M1 decisions from issue #116 (2026-12-13) are recorded below.",
         ],
         "m1_decisions": {
             "et_dyn_in_p3_scope": "yes, gated and default-off",
@@ -160,33 +167,61 @@ def main() -> int:
         "evidence-level: static-only",
         "# P3 #116 B-line regression availability",
         "",
-        "| input | requested | available | bucket | reason |",
-        "|---|---:|---:|---|---|",
-        f"| store-kind templates | 8 | {len(store_cases)} | unsupported/missing | "
-        "`site_not_nop_padded` / `insufficient_cave_space` |",
-        "| sudo PIE case | 1 | 0 | unmeasured | `corpus_missing` (no exact site; ET_EXEC) |",
+        f"Frozen manifest: {len(records)} Juliet cases; "
+        f"{len(store_records)} records with `defect_site_kind == \"store\"`; "
+        f"{len(supported_status)} of them have `status == \"supported\"`.",
+        "The plan asks for 8 store-kind cases, so **3** template instances are absent.",
         "",
-        f"Frozen B-line manifest: {len(cases)} Juliet cases; live-summary store-kind "
-        f"cases: {len(store_cases)} (7 requested templates absent).",
+        "## Recorded store-kind cases",
         "",
-        "## Store-kind probe",
-        "",
-        "| case | site | bytes | decoded | NOP padded | cave | reason |",
-        "|---|---|---|---|---|---|---|",
+        "| case_id | manifest | recorded site | recorded instruction | "
+        "actual store | store bytes | patchable | reason |",
+        "|---|---|---|---|---|---:|---|---|",
     ]
-    for row in store_cases:
+    for row in rows:
+        store = row["actual_store"] or {}
         lines.append(
-            f"| {row['case_id']} | {row['recorded_site']} | `{row['site_bytes']}` | "
-            f"{row['decoded_form']}/{row['decoded_length']} | {row['nop_padded']} | "
-            f"{row['cave']} | `{row['reason']}` |"
+            f"| {row['case_id']} | {row['manifest_status']} | {row['recorded_site']} | "
+            f"`{row['recorded_instruction']}` | `{store.get('instruction', '-')}` | "
+            f"{store.get('length', '-')} | {row['patchable_with_5_byte_redirect']} | "
+            f"`{row['unsupported_reason']}` |"
         )
     lines += [
+        "",
+        "The recorded address points at the **load** that computes the index; the",
+        "real store follows it and is 6-8 bytes long.  A 5-byte E9 redirect cannot",
+        "displace it without instruction splitting or a longer redirect, so every",
+        "recorded store case is `unsupported` for the current mechanism.",
+        "",
+        "## sudo",
+        "",
+        f"- `localisation.status = {report['sudo']['site_info_status']}`",
+        f"- `repair_status = {report['sudo']['repair_status']}`",
+        f"- binary: {report['sudo']['binary_elf']}",
+        "- exact faulting instruction: not claimed (no exact site)",
         "",
         "## Four-bucket distribution",
         "",
         "| verified | rejected | unsupported | unmeasured |",
         "|---:|---:|---:|---:|",
         f"| 0 | 0 | {unsupported} | {missing_store + 1} |",
+        "",
+        "5 recorded store cases are unsupported by the current mechanism; 3 absent",
+        "store template instances + 1 sudo PIE case stay unmeasured.  No fabricated",
+        "fixture, no guest execution, no verdict.",
+        "",
+        "## Why the earlier P3 report said 7 missing",
+        "",
+        "The first report scanned only `summary/live/summary.json` (1 store case)",
+        "and assumed 8 - 1 = 7 missing.  That was wrong: the frozen",
+        "`cases/manifest.json` carries 5 store records.  This report uses the",
+        "manifest as ground truth; the correct gap is 3, not 7.",
+        "",
+        "## Template names",
+        "",
+        "The frozen corpus does not map these case ids to the 8 synthetic template",
+        "names in `docs/repair/experiments/116-deliverables`.  Those names are",
+        "generic shapes, not corpus identities; M5 will not invent a mapping.",
         "",
         "## M1 decisions applied (2026-12-13)",
         "",
@@ -196,12 +231,6 @@ def main() -> int:
         "- Gating flips only after M3 accepts P1 frame and P2 ET_DYN on synthetic",
         "  AND real prepared cases.",
         "- sudo source/licence/exact site is M1/M4-owned; stays unsupported.",
-        "",
-        "The one recorded site decodes as the store case's local load and is not",
-        "NOP-padded; the executable segment has no zero cave >= 300 bytes.  A",
-        "5-byte E9 redirect cannot be inserted without changing the fixture, so",
-        "no manifest is fabricated.  The sudo binary has no exact site and is",
-        "non-PIE.  No guest execution and no verdict.",
         "",
     ]
     (OUT / "REPORT.md").write_text("\n".join(lines), encoding="utf-8")
