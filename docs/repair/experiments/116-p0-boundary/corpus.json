@@ -13,7 +13,7 @@
     }
   ],
   "evidence_level": "static-only",
-  "generated_at": "2026-12-13T08:42:10+00:00Z",
+  "generated_at": "2026-12-13T08:52:01+00:00Z",
   "reason_counts": {
     "branch_or_return_instruction": 2,
     "insufficient_cave_space": 2,

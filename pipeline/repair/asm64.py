@@ -29,7 +29,13 @@ import re
 import struct
 from dataclasses import dataclass, field
 
-__all__ = ["AsmError", "Assembled", "assemble"]
+__all__ = [
+    "AsmError",
+    "Assembled",
+    "assemble",
+    "instruction_guard_prologue",
+    "instruction_guard_epilogue",
+]
 
 
 class AsmError(ValueError):
@@ -620,3 +626,61 @@ def assemble(
         labels={name: base_vaddr + offset for name, offset in asm.labels.items()},
         externals=asm.externals,
     )
+
+
+#: 64-bit push encodings in save order (all GPRs except rsp; rsp is preserved
+#: by the balanced stack instead of being pushed onto itself).
+_PUSH64 = {
+    "r15": b"\x41\x57",
+    "r14": b"\x41\x56",
+    "r13": b"\x41\x55",
+    "r12": b"\x41\x54",
+    "r11": b"\x41\x53",
+    "r10": b"\x41\x52",
+    "r9": b"\x41\x51",
+    "r8": b"\x41\x50",
+    "rdi": b"\x57",
+    "rsi": b"\x56",
+    "rbp": b"\x55",
+    "rbx": b"\x53",
+    "rdx": b"\x52",
+    "rcx": b"\x51",
+    "rax": b"\x50",
+}
+#: 64-bit pop encodings, the exact reverse of ``_PUSH64``.
+_POP64 = {
+    "r15": b"\x41\x5f",
+    "r14": b"\x41\x5e",
+    "r13": b"\x41\x5d",
+    "r12": b"\x41\x5c",
+    "r11": b"\x41\x5b",
+    "r10": b"\x41\x5a",
+    "r9": b"\x41\x59",
+    "r8": b"\x41\x58",
+    "rdi": b"\x5f",
+    "rsi": b"\x5e",
+    "rbp": b"\x5d",
+    "rbx": b"\x5b",
+    "rdx": b"\x5a",
+    "rcx": b"\x59",
+    "rax": b"\x58",
+}
+_SAVE_ORDER = (
+    "r15", "r14", "r13", "r12", "r11", "r10", "r9", "r8",
+    "rdi", "rsi", "rbp", "rbx", "rdx", "rcx", "rax",
+)
+
+
+def instruction_guard_prologue() -> bytes:
+    """Save every GPR (except rsp) and rflags for the #116 trampoline.
+
+    Engine-owned frame, never visible to the DSL: ``pushfq`` plus 15 ``push``
+    instructions, deterministic bytes.  ``rsp`` is preserved by the balanced
+    push/pop pairs rather than saved onto itself.
+    """
+    return b"\x9c" + b"".join(_PUSH64[reg] for reg in _SAVE_ORDER)
+
+
+def instruction_guard_epilogue() -> bytes:
+    """Restore every GPR (except rsp) and rflags, in reverse save order."""
+    return b"".join(_POP64[reg] for reg in reversed(_SAVE_ORDER)) + b"\x9d"
