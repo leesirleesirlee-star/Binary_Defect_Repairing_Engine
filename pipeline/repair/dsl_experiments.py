@@ -159,7 +159,9 @@ def experiment1() -> dict[str, Any]:
         )
     correct = sum(row["adaptive_target_ok"] for row in rows)
     savings = sum(row["fixed_size"] - row["adaptive_size"] for row in rows)
-    long_rows = [row for row in rows if row["encoding"] in {"rel32", "mixed"}]
+    short_rows = [row for row in rows if not row["nested"] and row["encoding"] == "rel8"]
+    long_rows = [row for row in rows if not row["nested"] and row["encoding"] == "rel32"]
+    nested_rows = [row for row in rows if row["nested"]]
     return {
         "experiment": "jump-encoding",
         "rows": rows,
@@ -167,8 +169,11 @@ def experiment1() -> dict[str, Any]:
         "correct": correct,
         "total": len(rows),
         "byte_savings": savings,
-        "long_c0_parity": sum(row["c0_parity"] for row in long_rows),
+        "short_count": len(short_rows),
         "long_count": len(long_rows),
+        "long_c0_parity": sum(row["c0_parity"] for row in long_rows),
+        "nested_count": len(nested_rows),
+        "nested_long_parity": sum(row["c0_parity"] for row in nested_rows),
         "certificate": "unsupported: fragment has no generic V4 certificate",
     }
 
@@ -376,7 +381,10 @@ def _write_exp(slug: str, data: dict[str, Any], tag: str) -> None:
         lines += [
             f"- adaptive target correctness: {data['correct']}/{data['total']}",
             f"- byte savings (all cases): {data['byte_savings']}",
-            f"- long-jump C0 parity: {data['long_c0_parity']}/{data['long_count']}",
+            f"- long-jump C0 parity (long cases only): "
+            f"{data['long_c0_parity']}/{data['long_count']}",
+            f"- nested fragments: {data['nested_count']}; "
+            f"nested long-jump parity {data['nested_long_parity']}/{data['nested_count']}",
             f"- certificate: {data['certificate']}",
         ]
     elif slug == "relocation":
@@ -432,8 +440,9 @@ def main() -> int:
         "|---|---|---|---|",
         (
             f"| jump encoding | fixed rel32 | adaptive rel8/rel32 | "
-            f"saves {jump['byte_savings']} bytes; long parity "
-            f"{jump['long_c0_parity']}/{jump['long_count']} |"
+            f"saves {jump['byte_savings']} bytes; long-only parity "
+            f"{jump['long_c0_parity']}/{jump['long_count']}; nested "
+            f"{jump['nested_long_parity']}/{jump['nested_count']} |"
         ),
         (
             f"| relocation | single pass | two pass | two-pass "

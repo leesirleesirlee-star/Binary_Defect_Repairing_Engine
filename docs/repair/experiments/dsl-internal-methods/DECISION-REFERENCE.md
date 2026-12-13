@@ -9,7 +9,7 @@ interfaces.
 
 | Experiment | Baseline | Candidate | Recommendation |
 |---|---|---|---|
-| jump encoding | fixed rel32 | adaptive rel8/rel32 | Adaptive saves 59 bytes across the 20 fragments and keeps 7/7 long-jump C0 parity; prototype it for new guards only, keep fixed rel32 for existing call-site emission. |
+| jump encoding | fixed rel32 | adaptive rel8/rel32 | Adaptive saves 59 bytes across the 20 fragments; the five dedicated long cases keep 5/5 C0 parity, and the five nested fragments keep 5/5 on their rel32 parts. Prototype it for new guards only, keep fixed rel32 for existing call-site emission. |
 | relocation | single pass | two pass | Two-pass resolves 20/20 (single-pass 10/20 on forward labels). Keep the current fixup-then-resolve design. |
 | role binding | shallow substitution | deep input validation | Deep validation accepts 10/10 frozen roles and rejects 4/4 malformed maps. It is repair-side input validation, not a substitute for M4's semantic role derivation (#152). |
 
