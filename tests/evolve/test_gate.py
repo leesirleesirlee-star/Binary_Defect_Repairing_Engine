@@ -185,3 +185,29 @@ def test_committed_demo_replays_historical_backfill(tmp_path: Path) -> None:
     assert summary["growth_curve"][0]["baseline_rate"] == pytest.approx(5 / 7, abs=1e-6)
     assert summary["growth_curve"][0]["candidate_rate"] == 1.0
     assert (tmp_path / "summary.md").is_file()
+
+
+def test_gate_rejects_baseline_missing_heldout_cases() -> None:
+    baseline = _results(HELDOUT_IDS[:-1], set(HELDOUT_IDS))
+    candidate = _results(HELDOUT_IDS, set(HELDOUT_IDS))
+    with pytest.raises(EvolveError, match="baseline is missing held-out cases"):
+        evaluate_gate(
+            baseline=baseline,
+            candidate=candidate,
+            heldout=_heldout(),
+            sweep=_sweep(),
+            mandatory=_mandatory(),
+        )
+
+
+def test_gate_rejects_empty_baseline() -> None:
+    baseline = _results([], set())
+    candidate = _results(HELDOUT_IDS, set(HELDOUT_IDS))
+    with pytest.raises(EvolveError, match="baseline is empty"):
+        evaluate_gate(
+            baseline=baseline,
+            candidate=candidate,
+            heldout=_heldout(),
+            sweep=_sweep(),
+            mandatory=_mandatory(),
+        )
