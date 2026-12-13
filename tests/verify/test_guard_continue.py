@@ -109,3 +109,102 @@ def test_retargeted_continue_reject_e9_is_v4_fail_and_rejected() -> None:
 def test_terminate_site_guard_byte_checks_unchanged() -> None:
     verdict = _verify(_terminate_kwargs())
     assert _status(verdict, "V4-static-certificate") == "pass"
+
+
+
+def _stdout_message() -> bytes:
+    from tests.verify.test_multiclass import _documents
+
+    contract = _documents("over-read-01")["contract"]
+    value = contract["stated_criteria"].get(
+        "invalid_stdout", contract["stated_criteria"].get("invalid_stderr")
+    )
+    return str(value).encode("utf-8")
+
+
+def _continue_stdout_code(entry_vaddr: int, site_vaddr: int, target_vaddr: int) -> tuple[str, int]:
+    import struct
+
+    message = _stdout_message()
+    guard = bytes.fromhex("4885ff")
+    jnz_len = 6
+    reject_len = 5 + 5 + 5 + 5 + 2 + 5
+    code_len = len(guard) + jnz_len + reject_len + 5
+    data_vaddr = entry_vaddr + code_len
+    valid_offset = len(guard) + jnz_len + reject_len
+    jnz = b"\x0f\x85" + struct.pack("<i", valid_offset - (len(guard) + jnz_len))
+    reject = b"".join(
+        [
+            bytes.fromhex("bf01000000"),
+            b"\xbe" + struct.pack("<I", data_vaddr),
+            b"\xba" + struct.pack("<I", len(message)),
+            bytes.fromhex("b801000000"),
+            bytes.fromhex("0f05"),
+        ]
+    )
+    reject_offset = len(guard) + jnz_len + len(reject)
+    reject_jump = b"\xe9" + struct.pack(
+        "<i", (site_vaddr + 5) - (entry_vaddr + reject_offset + 5)
+    )
+    valid_jump = b"\xe9" + struct.pack(
+        "<i", target_vaddr - (entry_vaddr + valid_offset + 5)
+    )
+    code = guard + jnz + reject + reject_jump + valid_jump
+    assert len(code) == code_len
+    return code.hex(), len(message)
+
+
+def _continue_stdout_kwargs() -> dict:
+    message = _stdout_message()
+    entry = 0x401C00
+    site = 0x40145E
+    target = 0x401070
+    code_hex, _ = _continue_stdout_code(entry, site, target)
+    kwargs = _assemble(
+        "over-read-01",
+        code_hex=code_hex,
+        data_hex=message.hex(),
+        site_patch_hex="e89d070000",
+        primitive="dsl_site_guard",
+    )
+    manifest = kwargs["manifest"]
+    manifest["guard"] = {
+        "source": "test {destination}, {destination}" + chr(10) + "jnz .valid",
+        "roles": {"destination": "rdi"},
+    }
+    manifest["warnings"] = [
+        "reject_mode=continue_stdout: the reject path writes the contract "
+        "message to stdout and branches over the guarded call (site+5)"
+    ]
+    return kwargs
+
+
+def test_continue_stdout_site_guard_v4_passes() -> None:
+    verdict = _verify(_continue_stdout_kwargs())
+    assert _status(verdict, "V4-static-certificate") == "pass"
+
+
+def test_continue_stdout_fd2_is_v4_fail_and_rejected() -> None:
+    kwargs = _continue_stdout_kwargs()
+    original = kwargs["original_bytes"]
+    candidate = bytearray(kwargs["candidate_bytes"])
+    elf = ELF64.from_bytes(original)
+    stub_offset = elf.vaddr_to_offset(0x401C00, 41)
+    # mov edi,1 is the first reject instruction; change the immediate fd to 2.
+    candidate[stub_offset + 1] = 2
+    tampered = _rebind(kwargs, bytes(candidate))
+    verdict = _verify(tampered)
+    assert _status(verdict, "V4-static-certificate") == "fail"
+    assert verdict["verdict"] == "rejected"
+
+
+def test_continue_stdout_tampered_message_is_v4_fail() -> None:
+    kwargs = _continue_stdout_kwargs()
+    candidate = bytearray(kwargs["candidate_bytes"])
+    elf = ELF64.from_bytes(kwargs["original_bytes"])
+    stub_offset = elf.vaddr_to_offset(0x401C00, 41 + len(_stdout_message()))
+    candidate[stub_offset] ^= 0x20
+    tampered = _rebind(kwargs, bytes(candidate))
+    verdict = _verify(tampered)
+    assert _status(verdict, "V4-static-certificate") == "fail"
+
