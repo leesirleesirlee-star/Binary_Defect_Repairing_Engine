@@ -1,0 +1,481 @@
+
+/tmp/bline-all/binaries/cwe-125/juliet-cwe125-char_alloca_loop-01.elf:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000401296 <CWE126_Buffer_Overread__char_alloca_loop_01_bad>:
+CWE126_Buffer_Overread__char_alloca_loop_01_bad():
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:24
+#include <wchar.h>
+
+#ifndef OMITBAD
+
+void CWE126_Buffer_Overread__char_alloca_loop_01_bad()
+{
+  401296:	f3 0f 1e fa          	endbr64
+  40129a:	55                   	push   %rbp
+  40129b:	48 89 e5             	mov    %rsp,%rbp
+  40129e:	48 81 ec 90 00 00 00 	sub    $0x90,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:26
+    char * data;
+    char * dataBadBuffer = (char *)ALLOCA(50*sizeof(char));
+  4012a5:	b8 10 00 00 00       	mov    $0x10,%eax
+  4012aa:	48 83 e8 01          	sub    $0x1,%rax
+  4012ae:	48 83 c0 3a          	add    $0x3a,%rax
+  4012b2:	be 10 00 00 00       	mov    $0x10,%esi
+  4012b7:	ba 00 00 00 00       	mov    $0x0,%edx
+  4012bc:	48 f7 f6             	div    %rsi
+  4012bf:	48 6b c0 10          	imul   $0x10,%rax,%rax
+  4012c3:	48 89 c1             	mov    %rax,%rcx
+  4012c6:	48 81 e1 00 f0 ff ff 	and    $0xfffffffffffff000,%rcx
+  4012cd:	48 89 e2             	mov    %rsp,%rdx
+  4012d0:	48 29 ca             	sub    %rcx,%rdx
+  4012d3:	48 39 d4             	cmp    %rdx,%rsp
+  4012d6:	74 12                	je     4012ea <CWE126_Buffer_Overread__char_alloca_loop_01_bad+0x54>
+  4012d8:	48 81 ec 00 10 00 00 	sub    $0x1000,%rsp
+  4012df:	48 83 8c 24 f8 0f 00 	orq    $0x0,0xff8(%rsp)
+  4012e6:	00 00 
+  4012e8:	eb e9                	jmp    4012d3 <CWE126_Buffer_Overread__char_alloca_loop_01_bad+0x3d>
+  4012ea:	48 89 c2             	mov    %rax,%rdx
+  4012ed:	81 e2 ff 0f 00 00    	and    $0xfff,%edx
+  4012f3:	48 29 d4             	sub    %rdx,%rsp
+  4012f6:	48 89 c2             	mov    %rax,%rdx
+  4012f9:	81 e2 ff 0f 00 00    	and    $0xfff,%edx
+  4012ff:	48 85 d2             	test   %rdx,%rdx
+  401302:	74 10                	je     401314 <CWE126_Buffer_Overread__char_alloca_loop_01_bad+0x7e>
+  401304:	25 ff 0f 00 00       	and    $0xfff,%eax
+  401309:	48 83 e8 08          	sub    $0x8,%rax
+  40130d:	48 01 e0             	add    %rsp,%rax
+  401310:	48 83 08 00          	orq    $0x0,(%rax)
+  401314:	48 89 e0             	mov    %rsp,%rax
+  401317:	48 83 c0 0f          	add    $0xf,%rax
+  40131b:	48 c1 e8 04          	shr    $0x4,%rax
+  40131f:	48 c1 e0 04          	shl    $0x4,%rax
+  401323:	48 89 45 f0          	mov    %rax,-0x10(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:27
+    char * dataGoodBuffer = (char *)ALLOCA(100*sizeof(char));
+  401327:	b8 10 00 00 00       	mov    $0x10,%eax
+  40132c:	48 83 e8 01          	sub    $0x1,%rax
+  401330:	48 83 c0 6c          	add    $0x6c,%rax
+  401334:	be 10 00 00 00       	mov    $0x10,%esi
+  401339:	ba 00 00 00 00       	mov    $0x0,%edx
+  40133e:	48 f7 f6             	div    %rsi
+  401341:	48 6b c0 10          	imul   $0x10,%rax,%rax
+  401345:	48 89 c1             	mov    %rax,%rcx
+  401348:	48 81 e1 00 f0 ff ff 	and    $0xfffffffffffff000,%rcx
+  40134f:	48 89 e2             	mov    %rsp,%rdx
+  401352:	48 29 ca             	sub    %rcx,%rdx
+  401355:	48 39 d4             	cmp    %rdx,%rsp
+  401358:	74 12                	je     40136c <CWE126_Buffer_Overread__char_alloca_loop_01_bad+0xd6>
+  40135a:	48 81 ec 00 10 00 00 	sub    $0x1000,%rsp
+  401361:	48 83 8c 24 f8 0f 00 	orq    $0x0,0xff8(%rsp)
+  401368:	00 00 
+  40136a:	eb e9                	jmp    401355 <CWE126_Buffer_Overread__char_alloca_loop_01_bad+0xbf>
+  40136c:	48 89 c2             	mov    %rax,%rdx
+  40136f:	81 e2 ff 0f 00 00    	and    $0xfff,%edx
+  401375:	48 29 d4             	sub    %rdx,%rsp
+  401378:	48 89 c2             	mov    %rax,%rdx
+  40137b:	81 e2 ff 0f 00 00    	and    $0xfff,%edx
+  401381:	48 85 d2             	test   %rdx,%rdx
+  401384:	74 10                	je     401396 <CWE126_Buffer_Overread__char_alloca_loop_01_bad+0x100>
+  401386:	25 ff 0f 00 00       	and    $0xfff,%eax
+  40138b:	48 83 e8 08          	sub    $0x8,%rax
+  40138f:	48 01 e0             	add    %rsp,%rax
+  401392:	48 83 08 00          	orq    $0x0,(%rax)
+  401396:	48 89 e0             	mov    %rsp,%rax
+  401399:	48 83 c0 0f          	add    $0xf,%rax
+  40139d:	48 c1 e8 04          	shr    $0x4,%rax
+  4013a1:	48 c1 e0 04          	shl    $0x4,%rax
+  4013a5:	48 89 45 e8          	mov    %rax,-0x18(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:28
+    memset(dataBadBuffer, 'A', 50-1); /* fill with 'A's */
+  4013a9:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  4013ad:	ba 31 00 00 00       	mov    $0x31,%edx
+  4013b2:	be 41 00 00 00       	mov    $0x41,%esi
+  4013b7:	48 89 c7             	mov    %rax,%rdi
+  4013ba:	e8 71 fd ff ff       	call   401130 <memset@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:29
+    dataBadBuffer[50-1] = '\0'; /* null terminate */
+  4013bf:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  4013c3:	48 83 c0 31          	add    $0x31,%rax
+  4013c7:	c6 00 00             	movb   $0x0,(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:30
+    memset(dataGoodBuffer, 'A', 100-1); /* fill with 'A's */
+  4013ca:	48 8b 45 e8          	mov    -0x18(%rbp),%rax
+  4013ce:	ba 63 00 00 00       	mov    $0x63,%edx
+  4013d3:	be 41 00 00 00       	mov    $0x41,%esi
+  4013d8:	48 89 c7             	mov    %rax,%rdi
+  4013db:	e8 50 fd ff ff       	call   401130 <memset@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:31
+    dataGoodBuffer[100-1] = '\0'; /* null terminate */
+  4013e0:	48 8b 45 e8          	mov    -0x18(%rbp),%rax
+  4013e4:	48 83 c0 63          	add    $0x63,%rax
+  4013e8:	c6 00 00             	movb   $0x0,(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:33
+    /* FLAW: Set data pointer to a small buffer */
+    data = dataBadBuffer;
+  4013eb:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  4013ef:	48 89 45 e0          	mov    %rax,-0x20(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:37
+    {
+        size_t i, destLen;
+        char dest[100];
+        memset(dest, 'C', 100-1);
+  4013f3:	48 8d 85 70 ff ff ff 	lea    -0x90(%rbp),%rax
+  4013fa:	ba 63 00 00 00       	mov    $0x63,%edx
+  4013ff:	be 43 00 00 00       	mov    $0x43,%esi
+  401404:	48 89 c7             	mov    %rax,%rdi
+  401407:	e8 24 fd ff ff       	call   401130 <memset@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:38
+        dest[100-1] = '\0'; /* null terminate */
+  40140c:	c6 45 d3 00          	movb   $0x0,-0x2d(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:39
+        destLen = strlen(dest);
+  401410:	48 8d 85 70 ff ff ff 	lea    -0x90(%rbp),%rax
+  401417:	48 89 c7             	mov    %rax,%rdi
+  40141a:	e8 f1 fc ff ff       	call   401110 <strlen@plt>
+  40141f:	48 89 45 d8          	mov    %rax,-0x28(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:42
+        /* POTENTIAL FLAW: using length of the dest where data
+         * could be smaller than dest causing buffer overread */
+        for (i = 0; i < destLen; i++)
+  401423:	48 c7 45 f8 00 00 00 	movq   $0x0,-0x8(%rbp)
+  40142a:	00 
+  40142b:	eb 23                	jmp    401450 <CWE126_Buffer_Overread__char_alloca_loop_01_bad+0x1ba>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:44
+        {
+            dest[i] = data[i];
+  40142d:	48 8b 55 e0          	mov    -0x20(%rbp),%rdx
+  401431:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  401435:	48 01 d0             	add    %rdx,%rax
+  401438:	0f b6 00             	movzbl (%rax),%eax
+  40143b:	48 8d 8d 70 ff ff ff 	lea    -0x90(%rbp),%rcx
+  401442:	48 8b 55 f8          	mov    -0x8(%rbp),%rdx
+  401446:	48 01 ca             	add    %rcx,%rdx
+  401449:	88 02                	mov    %al,(%rdx)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:42 (discriminator 3)
+        for (i = 0; i < destLen; i++)
+  40144b:	48 83 45 f8 01       	addq   $0x1,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:42 (discriminator 1)
+  401450:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  401454:	48 3b 45 d8          	cmp    -0x28(%rbp),%rax
+  401458:	72 d3                	jb     40142d <CWE126_Buffer_Overread__char_alloca_loop_01_bad+0x197>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:46
+        }
+        dest[100-1] = '\0';
+  40145a:	c6 45 d3 00          	movb   $0x0,-0x2d(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:47
+        printLine(dest);
+  40145e:	48 8d 85 70 ff ff ff 	lea    -0x90(%rbp),%rax
+  401465:	48 89 c7             	mov    %rax,%rdi
+  401468:	e8 59 02 00 00       	call   4016c6 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:49
+    }
+}
+  40146d:	90                   	nop
+  40146e:	c9                   	leave
+  40146f:	c3                   	ret
+
+0000000000401470 <goodG2B>:
+goodG2B():
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:57
+
+#ifndef OMITGOOD
+
+/* goodG2B uses the GoodSource with the BadSink */
+static void goodG2B()
+{
+  401470:	f3 0f 1e fa          	endbr64
+  401474:	55                   	push   %rbp
+  401475:	48 89 e5             	mov    %rsp,%rbp
+  401478:	48 81 ec 90 00 00 00 	sub    $0x90,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:59
+    char * data;
+    char * dataBadBuffer = (char *)ALLOCA(50*sizeof(char));
+  40147f:	b8 10 00 00 00       	mov    $0x10,%eax
+  401484:	48 83 e8 01          	sub    $0x1,%rax
+  401488:	48 83 c0 3a          	add    $0x3a,%rax
+  40148c:	be 10 00 00 00       	mov    $0x10,%esi
+  401491:	ba 00 00 00 00       	mov    $0x0,%edx
+  401496:	48 f7 f6             	div    %rsi
+  401499:	48 6b c0 10          	imul   $0x10,%rax,%rax
+  40149d:	48 89 c1             	mov    %rax,%rcx
+  4014a0:	48 81 e1 00 f0 ff ff 	and    $0xfffffffffffff000,%rcx
+  4014a7:	48 89 e2             	mov    %rsp,%rdx
+  4014aa:	48 29 ca             	sub    %rcx,%rdx
+  4014ad:	48 39 d4             	cmp    %rdx,%rsp
+  4014b0:	74 12                	je     4014c4 <goodG2B+0x54>
+  4014b2:	48 81 ec 00 10 00 00 	sub    $0x1000,%rsp
+  4014b9:	48 83 8c 24 f8 0f 00 	orq    $0x0,0xff8(%rsp)
+  4014c0:	00 00 
+  4014c2:	eb e9                	jmp    4014ad <goodG2B+0x3d>
+  4014c4:	48 89 c2             	mov    %rax,%rdx
+  4014c7:	81 e2 ff 0f 00 00    	and    $0xfff,%edx
+  4014cd:	48 29 d4             	sub    %rdx,%rsp
+  4014d0:	48 89 c2             	mov    %rax,%rdx
+  4014d3:	81 e2 ff 0f 00 00    	and    $0xfff,%edx
+  4014d9:	48 85 d2             	test   %rdx,%rdx
+  4014dc:	74 10                	je     4014ee <goodG2B+0x7e>
+  4014de:	25 ff 0f 00 00       	and    $0xfff,%eax
+  4014e3:	48 83 e8 08          	sub    $0x8,%rax
+  4014e7:	48 01 e0             	add    %rsp,%rax
+  4014ea:	48 83 08 00          	orq    $0x0,(%rax)
+  4014ee:	48 89 e0             	mov    %rsp,%rax
+  4014f1:	48 83 c0 0f          	add    $0xf,%rax
+  4014f5:	48 c1 e8 04          	shr    $0x4,%rax
+  4014f9:	48 c1 e0 04          	shl    $0x4,%rax
+  4014fd:	48 89 45 f0          	mov    %rax,-0x10(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:60
+    char * dataGoodBuffer = (char *)ALLOCA(100*sizeof(char));
+  401501:	b8 10 00 00 00       	mov    $0x10,%eax
+  401506:	48 83 e8 01          	sub    $0x1,%rax
+  40150a:	48 83 c0 6c          	add    $0x6c,%rax
+  40150e:	be 10 00 00 00       	mov    $0x10,%esi
+  401513:	ba 00 00 00 00       	mov    $0x0,%edx
+  401518:	48 f7 f6             	div    %rsi
+  40151b:	48 6b c0 10          	imul   $0x10,%rax,%rax
+  40151f:	48 89 c1             	mov    %rax,%rcx
+  401522:	48 81 e1 00 f0 ff ff 	and    $0xfffffffffffff000,%rcx
+  401529:	48 89 e2             	mov    %rsp,%rdx
+  40152c:	48 29 ca             	sub    %rcx,%rdx
+  40152f:	48 39 d4             	cmp    %rdx,%rsp
+  401532:	74 12                	je     401546 <goodG2B+0xd6>
+  401534:	48 81 ec 00 10 00 00 	sub    $0x1000,%rsp
+  40153b:	48 83 8c 24 f8 0f 00 	orq    $0x0,0xff8(%rsp)
+  401542:	00 00 
+  401544:	eb e9                	jmp    40152f <goodG2B+0xbf>
+  401546:	48 89 c2             	mov    %rax,%rdx
+  401549:	81 e2 ff 0f 00 00    	and    $0xfff,%edx
+  40154f:	48 29 d4             	sub    %rdx,%rsp
+  401552:	48 89 c2             	mov    %rax,%rdx
+  401555:	81 e2 ff 0f 00 00    	and    $0xfff,%edx
+  40155b:	48 85 d2             	test   %rdx,%rdx
+  40155e:	74 10                	je     401570 <goodG2B+0x100>
+  401560:	25 ff 0f 00 00       	and    $0xfff,%eax
+  401565:	48 83 e8 08          	sub    $0x8,%rax
+  401569:	48 01 e0             	add    %rsp,%rax
+  40156c:	48 83 08 00          	orq    $0x0,(%rax)
+  401570:	48 89 e0             	mov    %rsp,%rax
+  401573:	48 83 c0 0f          	add    $0xf,%rax
+  401577:	48 c1 e8 04          	shr    $0x4,%rax
+  40157b:	48 c1 e0 04          	shl    $0x4,%rax
+  40157f:	48 89 45 e8          	mov    %rax,-0x18(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:61
+    memset(dataBadBuffer, 'A', 50-1); /* fill with 'A's */
+  401583:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  401587:	ba 31 00 00 00       	mov    $0x31,%edx
+  40158c:	be 41 00 00 00       	mov    $0x41,%esi
+  401591:	48 89 c7             	mov    %rax,%rdi
+  401594:	e8 97 fb ff ff       	call   401130 <memset@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:62
+    dataBadBuffer[50-1] = '\0'; /* null terminate */
+  401599:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  40159d:	48 83 c0 31          	add    $0x31,%rax
+  4015a1:	c6 00 00             	movb   $0x0,(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:63
+    memset(dataGoodBuffer, 'A', 100-1); /* fill with 'A's */
+  4015a4:	48 8b 45 e8          	mov    -0x18(%rbp),%rax
+  4015a8:	ba 63 00 00 00       	mov    $0x63,%edx
+  4015ad:	be 41 00 00 00       	mov    $0x41,%esi
+  4015b2:	48 89 c7             	mov    %rax,%rdi
+  4015b5:	e8 76 fb ff ff       	call   401130 <memset@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:64
+    dataGoodBuffer[100-1] = '\0'; /* null terminate */
+  4015ba:	48 8b 45 e8          	mov    -0x18(%rbp),%rax
+  4015be:	48 83 c0 63          	add    $0x63,%rax
+  4015c2:	c6 00 00             	movb   $0x0,(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:66
+    /* FIX: Set data pointer to a large buffer */
+    data = dataGoodBuffer;
+  4015c5:	48 8b 45 e8          	mov    -0x18(%rbp),%rax
+  4015c9:	48 89 45 e0          	mov    %rax,-0x20(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:70
+    {
+        size_t i, destLen;
+        char dest[100];
+        memset(dest, 'C', 100-1);
+  4015cd:	48 8d 85 70 ff ff ff 	lea    -0x90(%rbp),%rax
+  4015d4:	ba 63 00 00 00       	mov    $0x63,%edx
+  4015d9:	be 43 00 00 00       	mov    $0x43,%esi
+  4015de:	48 89 c7             	mov    %rax,%rdi
+  4015e1:	e8 4a fb ff ff       	call   401130 <memset@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:71
+        dest[100-1] = '\0'; /* null terminate */
+  4015e6:	c6 45 d3 00          	movb   $0x0,-0x2d(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:72
+        destLen = strlen(dest);
+  4015ea:	48 8d 85 70 ff ff ff 	lea    -0x90(%rbp),%rax
+  4015f1:	48 89 c7             	mov    %rax,%rdi
+  4015f4:	e8 17 fb ff ff       	call   401110 <strlen@plt>
+  4015f9:	48 89 45 d8          	mov    %rax,-0x28(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:75
+        /* POTENTIAL FLAW: using length of the dest where data
+         * could be smaller than dest causing buffer overread */
+        for (i = 0; i < destLen; i++)
+  4015fd:	48 c7 45 f8 00 00 00 	movq   $0x0,-0x8(%rbp)
+  401604:	00 
+  401605:	eb 23                	jmp    40162a <goodG2B+0x1ba>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:77
+        {
+            dest[i] = data[i];
+  401607:	48 8b 55 e0          	mov    -0x20(%rbp),%rdx
+  40160b:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  40160f:	48 01 d0             	add    %rdx,%rax
+  401612:	0f b6 00             	movzbl (%rax),%eax
+  401615:	48 8d 8d 70 ff ff ff 	lea    -0x90(%rbp),%rcx
+  40161c:	48 8b 55 f8          	mov    -0x8(%rbp),%rdx
+  401620:	48 01 ca             	add    %rcx,%rdx
+  401623:	88 02                	mov    %al,(%rdx)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:75 (discriminator 3)
+        for (i = 0; i < destLen; i++)
+  401625:	48 83 45 f8 01       	addq   $0x1,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:75 (discriminator 1)
+  40162a:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  40162e:	48 3b 45 d8          	cmp    -0x28(%rbp),%rax
+  401632:	72 d3                	jb     401607 <goodG2B+0x197>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:79
+        }
+        dest[100-1] = '\0';
+  401634:	c6 45 d3 00          	movb   $0x0,-0x2d(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:80
+        printLine(dest);
+  401638:	48 8d 85 70 ff ff ff 	lea    -0x90(%rbp),%rax
+  40163f:	48 89 c7             	mov    %rax,%rdi
+  401642:	e8 7f 00 00 00       	call   4016c6 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:82
+    }
+}
+  401647:	90                   	nop
+  401648:	c9                   	leave
+  401649:	c3                   	ret
+
+000000000040164a <CWE126_Buffer_Overread__char_alloca_loop_01_good>:
+CWE126_Buffer_Overread__char_alloca_loop_01_good():
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:85
+
+void CWE126_Buffer_Overread__char_alloca_loop_01_good()
+{
+  40164a:	f3 0f 1e fa          	endbr64
+  40164e:	55                   	push   %rbp
+  40164f:	48 89 e5             	mov    %rsp,%rbp
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:86
+    goodG2B();
+  401652:	b8 00 00 00 00       	mov    $0x0,%eax
+  401657:	e8 14 fe ff ff       	call   401470 <goodG2B>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:87
+}
+  40165c:	90                   	nop
+  40165d:	5d                   	pop    %rbp
+  40165e:	c3                   	ret
+
+000000000040165f <main>:
+main():
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:100
+ */
+
+#ifdef INCLUDEMAIN
+
+int main(int argc, char * argv[])
+{
+  40165f:	f3 0f 1e fa          	endbr64
+  401663:	55                   	push   %rbp
+  401664:	48 89 e5             	mov    %rsp,%rbp
+  401667:	48 83 ec 10          	sub    $0x10,%rsp
+  40166b:	89 7d fc             	mov    %edi,-0x4(%rbp)
+  40166e:	48 89 75 f0          	mov    %rsi,-0x10(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:102
+    /* seed randomness */
+    srand( (unsigned)time(NULL) );
+  401672:	bf 00 00 00 00       	mov    $0x0,%edi
+  401677:	e8 e4 fa ff ff       	call   401160 <time@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:102 (discriminator 1)
+  40167c:	89 c7                	mov    %eax,%edi
+  40167e:	e8 bd fa ff ff       	call   401140 <srand@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:104
+#ifndef OMITGOOD
+    printLine("Calling good()...");
+  401683:	bf 04 20 40 00       	mov    $0x402004,%edi
+  401688:	e8 39 00 00 00       	call   4016c6 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:105
+    CWE126_Buffer_Overread__char_alloca_loop_01_good();
+  40168d:	b8 00 00 00 00       	mov    $0x0,%eax
+  401692:	e8 b3 ff ff ff       	call   40164a <CWE126_Buffer_Overread__char_alloca_loop_01_good>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:106
+    printLine("Finished good()");
+  401697:	bf 16 20 40 00       	mov    $0x402016,%edi
+  40169c:	e8 25 00 00 00       	call   4016c6 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:109
+#endif /* OMITGOOD */
+#ifndef OMITBAD
+    printLine("Calling bad()...");
+  4016a1:	bf 26 20 40 00       	mov    $0x402026,%edi
+  4016a6:	e8 1b 00 00 00       	call   4016c6 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:110
+    CWE126_Buffer_Overread__char_alloca_loop_01_bad();
+  4016ab:	b8 00 00 00 00       	mov    $0x0,%eax
+  4016b0:	e8 e1 fb ff ff       	call   401296 <CWE126_Buffer_Overread__char_alloca_loop_01_bad>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:111
+    printLine("Finished bad()");
+  4016b5:	bf 37 20 40 00       	mov    $0x402037,%edi
+  4016ba:	e8 07 00 00 00       	call   4016c6 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:113
+#endif /* OMITBAD */
+    return 0;
+  4016bf:	b8 00 00 00 00       	mov    $0x0,%eax
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_alloca_loop_01.c:114
+}
+  4016c4:	c9                   	leave
+  4016c5:	c3                   	ret
+
+00000000004016c6 <printLine>:
+printLine():
+/tmp/bline-juliet-compile/support/io.c:12
+#ifndef _WIN32
+#include <wchar.h>
+#endif
+
+void printLine (const char * line)
+{
+  4016c6:	f3 0f 1e fa          	endbr64
+  4016ca:	55                   	push   %rbp
+  4016cb:	48 89 e5             	mov    %rsp,%rbp
+  4016ce:	48 83 ec 10          	sub    $0x10,%rsp
+  4016d2:	48 89 7d f8          	mov    %rdi,-0x8(%rbp)
+/tmp/bline-juliet-compile/support/io.c:13
+    if(line != NULL) 
+  4016d6:	48 83 7d f8 00       	cmpq   $0x0,-0x8(%rbp)
+  4016db:	74 0c                	je     4016e9 <printLine+0x23>
+/tmp/bline-juliet-compile/support/io.c:15
+    {
+        printf("%s\n", line);
+  4016dd:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  4016e1:	48 89 c7             	mov    %rax,%rdi
+  4016e4:	e8 07 fa ff ff       	call   4010f0 <puts@plt>
+/tmp/bline-juliet-compile/support/io.c:17
+    }
+}
+  4016e9:	90                   	nop
+  4016ea:	c9                   	leave
+  4016eb:	c3                   	ret
+
+00000000004016ec <printWLine>:
+printWLine():
+/tmp/bline-juliet-compile/support/io.c:20
+
+void printWLine (const wchar_t * line)
+{
+  4016ec:	f3 0f 1e fa          	endbr64
+  4016f0:	55                   	push   %rbp
+  4016f1:	48 89 e5             	mov    %rsp,%rbp
+  4016f4:	48 83 ec 10          	sub    $0x10,%rsp
+  4016f8:	48 89 7d f8          	mov    %rdi,-0x8(%rbp)
+/tmp/bline-juliet-compile/support/io.c:21
+    if(line != NULL) 
+  4016fc:	48 83 7d f8 00       	cmpq   $0x0,-0x8(%rbp)
+  401701:	74 16                	je     401719 <printWLine+0x2d>
+/tmp/bline-juliet-compile/support/io.c:23
+    {
+        wprintf(L"%ls\n", line);
+  401703:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  401707:	48 89 c6             	mov    %rax,%rsi

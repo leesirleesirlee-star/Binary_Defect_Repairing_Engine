@@ -1,0 +1,30 @@
+{
+  "command": [
+    "valgrind",
+    "--tool=memcheck",
+    "--error-exitcode=99",
+    "--leak-check=no",
+    "--log-file=/tmp/valgrind-362qir4v.log",
+    "--"
+  ],
+  "exit_code": -11,
+  "finding": {
+    "confidence": 0.7,
+    "coverage_status": "supported",
+    "cwe": "CWE-125",
+    "defect_class": "buffer-over-read",
+    "error_kind": "buffer-over-read",
+    "evidence": [
+      "==86633== Invalid read of size 1"
+    ],
+    "primitive": "dsl_site_guard",
+    "reason": null,
+    "report_sha256": "635688c33ef841d4d48fedd7979d61be8cc9e8b33ffa03822770cba82a3591bf",
+    "sanitizer": "valgrind",
+    "schema_version": 1,
+    "status": "routed"
+  },
+  "report_excerpt": "==86633== Memcheck, a memory error detector\n==86633== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.\n==86633== Using Valgrind-3.22.0 and LibVEX; rerun with -h for copyright info\n==86633== Command: /tmp/bp-bline-native/juliet-cwe134-char_console_snprintf-01/native.elf\n==86633== Parent PID: 86632\n==86633== \n==86633== Invalid read of size 1\n==86633==    at 0x488DCE0: __GI_strlen (in /usr/libexec/valgrind/vgpreload_memcheck-arm64-linux.so)\n==86633==    by 0x4919423: __printf_buffer (vfprintf-process-arg.c:435)\n==86633==    by 0x4939B57: __vsnprintf_internal (vsnprintf.c:96)\n==86633==    by 0x49156E3: snprintf (snprintf.c:31)\n==86633==    by 0x400B47: CWE134_Uncontrolled_Format_String__char_console_snprintf_01_bad (CWE134_Uncontrolled_Format_String__char_console_snprintf_01.c:65)\n==86633==    by 0x400D7F: main (CWE134_Uncontrolled_Format_String__char_console_snprintf_01.c:155)\n==86633==  Address 0xa is not stack'd, malloc'd or (recently) free'd\n==86633== \n==86633== \n==86633== Process terminating with default action of signal 11 (SIGSEGV)\n==86633==  Access not within mapped region at address 0xA\n==86633==    at 0x488DCE0: __GI_strlen (in /usr/libexec/valgrind/vgpreload_memcheck-arm64-linux.so)\n==86633==    by 0x4919423: __printf_buffer (vfprintf-process-arg.c:435)\n==86633==    by 0x4939B57: __vsnprintf_internal (vsnprintf.c:96)\n==86633==    by 0x49156E3: snprintf (snprintf.c:31)\n==86633==    by 0x400B47: CWE134_Uncontrolled_Format_String__char_console_snprintf_01_bad (CWE134_Uncontrolled_Format_String__char_console_snprintf_01.c:65)\n==86633==    by 0x400D7F: main (CWE134_Uncontrolled_Format_String__char_console_snprintf_01.c:155)\n==86633==  If you believe this happened as a result of a stack\n==86633==  overflow in your program's main thread (unlikely but\n==86633==  possible), you can try to increase the size of the\n==86633==  main thread stack using the --main-stacksize= flag.\n==86633==  The main thread stack size used in this run was 8388608.\n==86633== \n",
+  "schema_version": 1,
+  "tool": "valgrind"
+}

@@ -1,0 +1,28 @@
+{
+  "command": [
+    "valgrind",
+    "--tool=memcheck",
+    "--error-exitcode=99",
+    "--leak-check=no",
+    "--log-file=/tmp/valgrind-fsz8b1r4.log",
+    "--"
+  ],
+  "exit_code": 0,
+  "finding": {
+    "confidence": 0.0,
+    "coverage_status": "unsupported",
+    "cwe": null,
+    "defect_class": null,
+    "error_kind": null,
+    "evidence": [],
+    "primitive": null,
+    "reason": "sanitizer report did not match a known error kind",
+    "report_sha256": "15926a886b4803b04fa7ab2a2d58c42c90ca834598708abc1123f6de56a904b7",
+    "sanitizer": "valgrind",
+    "schema_version": 1,
+    "status": "unsupported"
+  },
+  "report_excerpt": "==84975== Memcheck, a memory error detector\n==84975== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.\n==84975== Using Valgrind-3.22.0 and LibVEX; rerun with -h for copyright info\n==84975== Command: /tmp/bp-bline-native/juliet-cwe134-char_console_vprintf-01/native.elf\n==84975== Parent PID: 84974\n==84975== \n==84975== \n==84975== HEAP SUMMARY:\n==84975==     in use at exit: 0 bytes in 0 blocks\n==84975==   total heap usage: 2 allocs, 2 frees, 8,192 bytes allocated\n==84975== \n==84975== For a detailed leak analysis, rerun with: --leak-check=full\n==84975== \n==84975== For lists of detected and suppressed errors, rerun with: -s\n==84975== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)\n",
+  "schema_version": 1,
+  "tool": "valgrind"
+}

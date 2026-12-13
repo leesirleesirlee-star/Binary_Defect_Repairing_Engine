@@ -69,10 +69,10 @@
     }
   ],
   "cwe_summary": {
-    "CWE-121": 5,
-    "CWE-122": 5,
-    "CWE-125": 5,
-    "CWE-134": 5,
+    "CWE-121": 7,
+    "CWE-122": 7,
+    "CWE-125": 7,
+    "CWE-134": 10,
     "CWE-416": 5,
     "CWE-476": 5
   },
@@ -86,6 +86,44 @@
   },
   "full_suite_count_note": "counts of every .c file under the Juliet class directory (all sinks and flow variants); only the curated cases above are vendored and compiled in this preparation pass",
   "cases": [
+    {
+      "case_id": "juliet-cwe121-CWE129_fgets-01",
+      "engine_cwe": "CWE-121",
+      "juliet_cwe": "CWE121",
+      "juliet_class_dir": "CWE121_Stack_Based_Buffer_Overflow",
+      "defect_class": "stack-buffer-overflow",
+      "flow_variant": "01",
+      "source_rel": "testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_fgets_01.c",
+      "vendored_path": "sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_fgets_01.c",
+      "testcase_function": "CWE121_Stack_Based_Buffer_Overflow__CWE129_fgets_01",
+      "binary_rel": "binaries/cwe-121/juliet-cwe121-CWE129_fgets-01.elf",
+      "sha256": "9be1cdef109b761b1aae49e0bd188b897b9f02d8248394bf4074b88c4136a3b9",
+      "bytes": 4588,
+      "parameterization": {
+        "channel": "stdin",
+        "case_model": "good() consumes line 1, bad() consumes line 2 (CWE129) or bad()'s own read is line 2 (console variants)"
+      },
+      "selection_origin": "b-line targeted re-selection 2026-12-13 (Lead decision C): bad() path driven by stdin"
+    },
+    {
+      "case_id": "juliet-cwe121-CWE129_fscanf-01",
+      "engine_cwe": "CWE-121",
+      "juliet_cwe": "CWE121",
+      "juliet_class_dir": "CWE121_Stack_Based_Buffer_Overflow",
+      "defect_class": "stack-buffer-overflow",
+      "flow_variant": "01",
+      "source_rel": "testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_fscanf_01.c",
+      "vendored_path": "sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_fscanf_01.c",
+      "testcase_function": "CWE121_Stack_Based_Buffer_Overflow__CWE129_fscanf_01",
+      "binary_rel": "binaries/cwe-121/juliet-cwe121-CWE129_fscanf-01.elf",
+      "sha256": "81068d9e7c1a71a00a20622ccb72400162ca0b535e9596eb6d689131645d48da",
+      "bytes": 4001,
+      "parameterization": {
+        "channel": "stdin",
+        "case_model": "good() consumes line 1, bad() consumes line 2 (CWE129) or bad()'s own read is line 2 (console variants)"
+      },
+      "selection_origin": "b-line targeted re-selection 2026-12-13 (Lead decision C): bad() path driven by stdin"
+    },
     {
       "case_id": "juliet-cwe121-CWE129_large-01",
       "engine_cwe": "CWE-121",
@@ -155,6 +193,44 @@
       "binary_rel": "binaries/cwe-121/juliet-cwe121-src_char_declare_cpy-01.elf",
       "sha256": "b23135b2491b643a3ea0504d4011cdc1c0e49422df985318ef936e97080d7055",
       "bytes": 2625
+    },
+    {
+      "case_id": "juliet-cwe122-c_CWE129_fgets-01",
+      "engine_cwe": "CWE-122",
+      "juliet_cwe": "CWE122",
+      "juliet_class_dir": "CWE122_Heap_Based_Buffer_Overflow",
+      "defect_class": "heap-buffer-overflow",
+      "flow_variant": "01",
+      "source_rel": "testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fgets_01.c",
+      "vendored_path": "sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fgets_01.c",
+      "testcase_function": "CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fgets_01",
+      "binary_rel": "binaries/cwe-122/juliet-cwe122-c_CWE129_fgets-01.elf",
+      "sha256": "082045a2dc9feb41b2feb94e8a2b15bfca4595a8a889cd4e05a19ec3e2aa46a0",
+      "bytes": 5206,
+      "parameterization": {
+        "channel": "stdin",
+        "case_model": "good() consumes line 1, bad() consumes line 2 (CWE129) or bad()'s own read is line 2 (console variants)"
+      },
+      "selection_origin": "b-line targeted re-selection 2026-12-13 (Lead decision C): bad() path driven by stdin"
+    },
+    {
+      "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
+      "engine_cwe": "CWE-122",
+      "juliet_cwe": "CWE122",
+      "juliet_class_dir": "CWE122_Heap_Based_Buffer_Overflow",
+      "defect_class": "heap-buffer-overflow",
+      "flow_variant": "01",
+      "source_rel": "testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c",
+      "vendored_path": "sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c",
+      "testcase_function": "CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01",
+      "binary_rel": "binaries/cwe-122/juliet-cwe122-c_CWE129_fscanf-01.elf",
+      "sha256": "e9a80acc098dd838cbb0ab49bbbf4a65a2476d93764c75236de6e7070e040cd8",
+      "bytes": 4619,
+      "parameterization": {
+        "channel": "stdin",
+        "case_model": "good() consumes line 1, bad() consumes line 2 (CWE129) or bad()'s own read is line 2 (console variants)"
+      },
+      "selection_origin": "b-line targeted re-selection 2026-12-13 (Lead decision C): bad() path driven by stdin"
     },
     {
       "case_id": "juliet-cwe122-c_dest_char_cpy-01",
@@ -227,6 +303,44 @@
       "bytes": 2566
     },
     {
+      "case_id": "juliet-cwe125-CWE129_fgets-01",
+      "engine_cwe": "CWE-125",
+      "juliet_cwe": "CWE126",
+      "juliet_class_dir": "CWE126_Buffer_Overread",
+      "defect_class": "buffer-over-read",
+      "flow_variant": "01",
+      "source_rel": "testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fgets_01.c",
+      "vendored_path": "sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fgets_01.c",
+      "testcase_function": "CWE126_Buffer_Overread__CWE129_fgets_01",
+      "binary_rel": "binaries/cwe-125/juliet-cwe125-CWE129_fgets-01.elf",
+      "sha256": "2cef13850c2978ec229196bf894925eea10d302e5b8499fd1ca645deee9ec513",
+      "bytes": 4035,
+      "parameterization": {
+        "channel": "stdin",
+        "case_model": "good() consumes line 1, bad() consumes line 2 (CWE129) or bad()'s own read is line 2 (console variants)"
+      },
+      "selection_origin": "b-line targeted re-selection 2026-12-13 (Lead decision C): bad() path driven by stdin"
+    },
+    {
+      "case_id": "juliet-cwe125-CWE129_fscanf-01",
+      "engine_cwe": "CWE-125",
+      "juliet_cwe": "CWE126",
+      "juliet_class_dir": "CWE126_Buffer_Overread",
+      "defect_class": "buffer-over-read",
+      "flow_variant": "01",
+      "source_rel": "testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c",
+      "vendored_path": "sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c",
+      "testcase_function": "CWE126_Buffer_Overread__CWE129_fscanf_01",
+      "binary_rel": "binaries/cwe-125/juliet-cwe125-CWE129_fscanf-01.elf",
+      "sha256": "a1bae48f09dbc56e7890cde5c38180a2a693557bd1cb5eb1d5132e9920c7abba",
+      "bytes": 3448,
+      "parameterization": {
+        "channel": "stdin",
+        "case_model": "good() consumes line 1, bad() consumes line 2 (CWE129) or bad()'s own read is line 2 (console variants)"
+      },
+      "selection_origin": "b-line targeted re-selection 2026-12-13 (Lead decision C): bad() path driven by stdin"
+    },
+    {
       "case_id": "juliet-cwe125-CWE170_char_strncpy-01",
       "engine_cwe": "CWE-125",
       "juliet_cwe": "CWE126",
@@ -297,6 +411,101 @@
       "bytes": 2904
     },
     {
+      "case_id": "juliet-cwe134-char_console_fprintf-01",
+      "engine_cwe": "CWE-134",
+      "juliet_cwe": "CWE134",
+      "juliet_class_dir": "CWE134_Uncontrolled_Format_String",
+      "defect_class": "uncontrolled-format-string",
+      "flow_variant": "01",
+      "source_rel": "testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c",
+      "vendored_path": "sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c",
+      "testcase_function": "CWE134_Uncontrolled_Format_String__char_console_fprintf_01",
+      "binary_rel": "binaries/cwe-134/juliet-cwe134-char_console_fprintf-01.elf",
+      "sha256": "41277958e15c2b98586ff934ab389134bc790d66ffa094e04c7915cc2d88016d",
+      "bytes": 4411,
+      "parameterization": {
+        "channel": "stdin",
+        "case_model": "good() consumes line 1, bad() consumes line 2 (CWE129) or bad()'s own read is line 2 (console variants)"
+      },
+      "selection_origin": "b-line targeted re-selection 2026-12-13 (Lead decision C): bad() path driven by stdin"
+    },
+    {
+      "case_id": "juliet-cwe134-char_console_printf-01",
+      "engine_cwe": "CWE-134",
+      "juliet_cwe": "CWE134",
+      "juliet_class_dir": "CWE134_Uncontrolled_Format_String",
+      "defect_class": "uncontrolled-format-string",
+      "flow_variant": "01",
+      "source_rel": "testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_printf_01.c",
+      "vendored_path": "sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_printf_01.c",
+      "testcase_function": "CWE134_Uncontrolled_Format_String__char_console_printf_01",
+      "binary_rel": "binaries/cwe-134/juliet-cwe134-char_console_printf-01.elf",
+      "sha256": "0d2536ad9471fb950cd3aa8976f985f6f662ea02c2f6bcb964fca6efb2ca6166",
+      "bytes": 4373,
+      "parameterization": {
+        "channel": "stdin",
+        "case_model": "good() consumes line 1, bad() consumes line 2 (CWE129) or bad()'s own read is line 2 (console variants)"
+      },
+      "selection_origin": "b-line targeted re-selection 2026-12-13 (Lead decision C): bad() path driven by stdin"
+    },
+    {
+      "case_id": "juliet-cwe134-char_console_snprintf-01",
+      "engine_cwe": "CWE-134",
+      "juliet_cwe": "CWE134",
+      "juliet_class_dir": "CWE134_Uncontrolled_Format_String",
+      "defect_class": "uncontrolled-format-string",
+      "flow_variant": "01",
+      "source_rel": "testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_snprintf_01.c",
+      "vendored_path": "sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_snprintf_01.c",
+      "testcase_function": "CWE134_Uncontrolled_Format_String__char_console_snprintf_01",
+      "binary_rel": "binaries/cwe-134/juliet-cwe134-char_console_snprintf-01.elf",
+      "sha256": "52df2abd6de8578ced5e50c03ec8bfc271ce60d13f495aa0cc87972ee87c3aaa",
+      "bytes": 4755,
+      "parameterization": {
+        "channel": "stdin",
+        "case_model": "good() consumes line 1, bad() consumes line 2 (CWE129) or bad()'s own read is line 2 (console variants)"
+      },
+      "selection_origin": "b-line targeted re-selection 2026-12-13 (Lead decision C): bad() path driven by stdin"
+    },
+    {
+      "case_id": "juliet-cwe134-char_console_vfprintf-01",
+      "engine_cwe": "CWE-134",
+      "juliet_cwe": "CWE134",
+      "juliet_class_dir": "CWE134_Uncontrolled_Format_String",
+      "defect_class": "uncontrolled-format-string",
+      "flow_variant": "01",
+      "source_rel": "testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_vfprintf_01.c",
+      "vendored_path": "sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_vfprintf_01.c",
+      "testcase_function": "CWE134_Uncontrolled_Format_String__char_console_vfprintf_01",
+      "binary_rel": "binaries/cwe-134/juliet-cwe134-char_console_vfprintf-01.elf",
+      "sha256": "99f18c5abfea6c53c912a46c40db31efa987ef9f2e8abdb277424d52a667722e",
+      "bytes": 4964,
+      "parameterization": {
+        "channel": "stdin",
+        "case_model": "good() consumes line 1, bad() consumes line 2 (CWE129) or bad()'s own read is line 2 (console variants)"
+      },
+      "selection_origin": "b-line targeted re-selection 2026-12-13 (Lead decision C): bad() path driven by stdin"
+    },
+    {
+      "case_id": "juliet-cwe134-char_console_vprintf-01",
+      "engine_cwe": "CWE-134",
+      "juliet_cwe": "CWE134",
+      "juliet_class_dir": "CWE134_Uncontrolled_Format_String",
+      "defect_class": "uncontrolled-format-string",
+      "flow_variant": "01",
+      "source_rel": "testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_vprintf_01.c",
+      "vendored_path": "sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_vprintf_01.c",
+      "testcase_function": "CWE134_Uncontrolled_Format_String__char_console_vprintf_01",
+      "binary_rel": "binaries/cwe-134/juliet-cwe134-char_console_vprintf-01.elf",
+      "sha256": "df5a629a231c55380480b7bda52d2ef50bb65af0f97007eaa83bb03c77f7fb14",
+      "bytes": 4929,
+      "parameterization": {
+        "channel": "stdin",
+        "case_model": "good() consumes line 1, bad() consumes line 2 (CWE129) or bad()'s own read is line 2 (console variants)"
+      },
+      "selection_origin": "b-line targeted re-selection 2026-12-13 (Lead decision C): bad() path driven by stdin"
+    },
+    {
       "case_id": "juliet-cwe134-char_environment_fprintf-01",
       "engine_cwe": "CWE-134",
       "juliet_cwe": "CWE134",
@@ -308,7 +517,11 @@
       "testcase_function": "CWE134_Uncontrolled_Format_String__char_environment_fprintf_01",
       "binary_rel": "binaries/cwe-134/juliet-cwe134-char_environment_fprintf-01.elf",
       "sha256": "b113d9b4eb96aed3f6d42fb24ca25660ad7d148d977f6700d12d69bd35b26ae0",
-      "bytes": 3611
+      "bytes": 3611,
+      "parameterization": {
+        "channel": "env",
+        "case_model": "ADD environment variable feeds both goodB2G and bad()"
+      }
     },
     {
       "case_id": "juliet-cwe134-char_environment_printf-01",
@@ -322,7 +535,11 @@
       "testcase_function": "CWE134_Uncontrolled_Format_String__char_environment_printf_01",
       "binary_rel": "binaries/cwe-134/juliet-cwe134-char_environment_printf-01.elf",
       "sha256": "041acab5f36136f56d8aa8a848b4bf755a4b34a49e50a8244b9f02f88381523e",
-      "bytes": 3573
+      "bytes": 3573,
+      "parameterization": {
+        "channel": "env",
+        "case_model": "ADD environment variable feeds both goodB2G and bad()"
+      }
     },
     {
       "case_id": "juliet-cwe134-char_environment_snprintf-01",
@@ -336,7 +553,11 @@
       "testcase_function": "CWE134_Uncontrolled_Format_String__char_environment_snprintf_01",
       "binary_rel": "binaries/cwe-134/juliet-cwe134-char_environment_snprintf-01.elf",
       "sha256": "c5ba29b25fe7fed4320be81175938f77c4d64c0a527fe55e00103909da1be5ef",
-      "bytes": 3955
+      "bytes": 3955,
+      "parameterization": {
+        "channel": "env",
+        "case_model": "ADD environment variable feeds both goodB2G and bad()"
+      }
     },
     {
       "case_id": "juliet-cwe134-char_environment_vfprintf-01",
@@ -350,7 +571,11 @@
       "testcase_function": "CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01",
       "binary_rel": "binaries/cwe-134/juliet-cwe134-char_environment_vfprintf-01.elf",
       "sha256": "9c325f603a279e5b556a727331b218a8dcf00144aabf8c5b25368828d1e22a3d",
-      "bytes": 4164
+      "bytes": 4164,
+      "parameterization": {
+        "channel": "env",
+        "case_model": "ADD environment variable feeds both goodB2G and bad()"
+      }
     },
     {
       "case_id": "juliet-cwe134-char_environment_vprintf-01",
@@ -364,7 +589,11 @@
       "testcase_function": "CWE134_Uncontrolled_Format_String__char_environment_vprintf_01",
       "binary_rel": "binaries/cwe-134/juliet-cwe134-char_environment_vprintf-01.elf",
       "sha256": "0000d8d09b2b4d77e87ebd5e569b5af979e6892377aa3f54c91f62d4d46a7064",
-      "bytes": 4129
+      "bytes": 4129,
+      "parameterization": {
+        "channel": "env",
+        "case_model": "ADD environment variable feeds both goodB2G and bad()"
+      }
     },
     {
       "case_id": "juliet-cwe416-malloc_free_char-01",
@@ -507,5 +736,28 @@
       "bytes": 2472
     }
   ],
-  "case_count": 30
+  "case_count": 41,
+  "extension": {
+    "added_on": "2026-12-13",
+    "reason": "Lead decision C: hardcoded Juliet variants cannot express valid cases; add stdin/env-driven variants",
+    "added_cases": 11,
+    "parameterized_cases": [
+      "juliet-cwe121-CWE129_fgets-01",
+      "juliet-cwe121-CWE129_fscanf-01",
+      "juliet-cwe122-c_CWE129_fgets-01",
+      "juliet-cwe122-c_CWE129_fscanf-01",
+      "juliet-cwe125-CWE129_fgets-01",
+      "juliet-cwe125-CWE129_fscanf-01",
+      "juliet-cwe134-char_console_fprintf-01",
+      "juliet-cwe134-char_console_printf-01",
+      "juliet-cwe134-char_console_snprintf-01",
+      "juliet-cwe134-char_console_vfprintf-01",
+      "juliet-cwe134-char_console_vprintf-01",
+      "juliet-cwe134-char_environment_fprintf-01",
+      "juliet-cwe134-char_environment_printf-01",
+      "juliet-cwe134-char_environment_snprintf-01",
+      "juliet-cwe134-char_environment_vfprintf-01",
+      "juliet-cwe134-char_environment_vprintf-01"
+    ]
+  }
 }
