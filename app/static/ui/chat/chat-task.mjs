@@ -4,7 +4,7 @@
 // uploads the binary and its case files to the console API, lets the user pick
 // one repair contract from the analyzed options, then follows the real runner
 // journal and renders the persisted VerdictV1 and the artifact download links.
-import {label} from './chat-copy.mjs?v=20261203a-mc1';
+import {label} from './chat-copy.mjs?v=20261213a-mc3';
 
 const newId = () => crypto.randomUUID();
 const autoTitle = (chat, value) => {
@@ -290,12 +290,12 @@ export function chatTask({notify = () => {}} = {}) {
       }, 'collect');
       state(chat, 'awaiting_cases');
     } catch (error) {
-      const problems = error.detail?.problems;
-      const detail = Array.isArray(problems) && problems.length
-        ? '\n' + problems.map(item => '• ' + item).join('\n') : '';
+      const problems = Array.isArray(error.detail?.problems) ? error.detail.problems : [];
+      const code = error.detail?.code || error.message;
+      const bullet = problems.length ? '\n\n' + problems.map(item => '- ' + item).join('\n') : '';
       say(chat, t(locale,
-        `文件不符合修复要求：${error.detail?.code || error.message}${detail}`,
-        `The file does not meet the repair requirements: ${error.detail?.code || error.message}${detail}`));
+        '**文件不符合修复要求**：`' + code + '`' + bullet,
+        '**The file does not meet the repair requirements**: `' + code + '`' + bullet));
       state(chat, 'failed');
     }
   }

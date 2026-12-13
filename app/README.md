@@ -9,6 +9,16 @@
 
 Owner: M2 (`gui` module). Gate: G4.
 
+## Autonomous console (issue #144)
+
+`/console` replaces the manual task wizard with the autonomous repair console:
+a single three-file entry (binary + valid cases + failing cases) drives the
+five-stage pipeline (crash capture → router → AI author → patch → verify), then
+renders the verdict card and evidence chain from persisted JSON. See
+`../docs/plan/21-gui-upgrade.md` for the design basis. `app/console.py` holds the
+read-only honesty helpers (the frozen six-word verdict vocabulary and the
+8-step → 5-stage projection); it never computes a verdict.
+
 ## Four screens
 
 1. **Task** - fixture identity, hashes, contract revision, run button.

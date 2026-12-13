@@ -130,3 +130,44 @@
     .route-scope, .step-card, .route-lane:is([data-status="not_run"], [data-status="pending"]) { background: var(--surface); }
   }
 }
+
+/* Autonomous repair console (issue #144): five-stage pipeline in the execution pane. */
+.pipeline-slot { grid-column: 1 / -1; position: relative; display: grid; gap: .5rem; }
+.pipeline-stage {
+  position: relative;
+  display: grid; grid-template-columns: 1.4rem 1fr auto auto; gap: .6rem; align-items: center;
+  padding: .6rem .7rem; border: 1px solid var(--line); border-radius: .75rem;
+  background: color-mix(in srgb, var(--surface) 65%, transparent);
+  font-size: .8rem; transition: border-color 240ms var(--ios-ease, cubic-bezier(.42, 0, .58, 1));
+}
+/* A single straight line connects the five stages (the Route A/B brace is gone). */
+.pipeline-stage + .pipeline-stage::before {
+  content: '';
+  position: absolute;
+  left: 1.4rem;
+  top: calc(-.5rem - 1px);
+  width: 1px;
+  height: calc(.5rem + 1px);
+  background: var(--line);
+  transform: translateX(-50%);
+}
+.pipeline-order {
+  display: grid; place-items: center; height: 1.27rem; width: 1.27rem;
+  border-radius: .34rem; background: var(--accent-soft); color: var(--accent);
+  font: 650 .76rem/1 ui-monospace, monospace;
+}
+.pipeline-name { font-weight: 650; white-space: nowrap; }
+.pipeline-where { color: var(--muted); font-size: .7rem; }
+.pipeline-status { display: inline-flex; gap: .28rem; align-items: center; color: var(--muted); }
+.pipeline-stage[data-status="completed"] .pipeline-status { color: var(--pass); }
+.pipeline-stage[data-status="failed"] .pipeline-status { color: var(--error); }
+.pipeline-stage[data-status="in_progress"] { border-color: var(--accent); }
+.pipeline-stage[data-status="in_progress"] .pipeline-status { color: var(--accent); }
+.pipeline-stage:is([data-status="pending"], [data-status="skipped"]) {
+  background: color-mix(in srgb, var(--surface) 36%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pipeline-stage[data-status="in_progress"] .pipeline-status {
+    animation: route-pulse 1.35s ease-out infinite alternate;
+  }
+}

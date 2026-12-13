@@ -26,7 +26,16 @@ from urllib.parse import quote, unquote
 from fastapi import APIRouter, Body, Depends, Header, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
-from app import assistant, assistant_client, assistant_key, classes, g4, journal, live_audit, tasks
+from app import (
+    assistant,
+    assistant_client,
+    assistant_key,
+    classes,
+    g4,
+    journal,
+    live_audit,
+    tasks,
+)
 from app.journal import JournalError, read_records, wait_for_records
 from app.preview_events import ensure_preview_journal
 
@@ -550,6 +559,7 @@ def approve_task(task_id: str, body: Annotated[dict[str, Any], Body()]) -> dict[
             str(body.get("expected_review_binding_digest") or ""),
             str(body.get("reviewer_label") or "M2"),
             plan_sha256=selected.get("canonical_sha256"),
+            approval_mode=str(body.get("approval_mode") or "") or None,
         )
     except ValueError as error:
         raise _error(
@@ -1034,3 +1044,5 @@ def assistant_turn(task_id: str, body: Annotated[dict[str, Any], Body()]) -> dic
     )
     response["requested_model"] = requested_model
     return response
+
+
