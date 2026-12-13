@@ -64,6 +64,7 @@ from pipeline.verify.checks import (
     validate_document,
 )
 from pipeline.verify.elf64 import ELF64, EM_X86_64, ET_DYN, ET_EXEC, ELFError
+from pipeline.verify.injection import InjectionError, validate_injection
 
 PRODUCED_BY = "pipeline.verify.multiclass"
 
@@ -305,7 +306,16 @@ def _instruction_guard_inputs(
     """
     manifest = inputs.manifest
     fixture = inputs.fixture_manifest
-    reserved_end = fixture["reserved_range"]["end"]
+    injection = manifest.get("injection")
+    if injection is not None:
+        injected_vaddr = int(injection["injected"]["p_vaddr"], 16)
+        injected_end = injected_vaddr + int(injection["injected"]["p_memsz"])
+        reserved_end = f"0x{injected_end:x}"
+        appended_offset = int(injection["appended_range"]["file_offset"], 16)
+    else:
+        reserved_end = fixture["reserved_range"]["end"]
+        injected_vaddr = None
+        appended_offset = None
     cave_vaddr = hex_int(manifest["cave_vaddr"], "cave_vaddr")
     edits: list[dict[str, Any]] = []
     patch_edit: dict[str, Any] | None = None
@@ -313,7 +323,14 @@ def _instruction_guard_inputs(
     for edit in manifest["edits"]:
         offset = edit["offset"]
         size = edit["length"]
-        vaddr = _offset_to_vaddr(original, offset, size)
+        if (
+            injected_vaddr is not None
+            and appended_offset is not None
+            and edit["name"] == "stub_code"
+        ):
+            vaddr = injected_vaddr + (offset - appended_offset)
+        else:
+            vaddr = _offset_to_vaddr(original, offset, size)
         mapped = {
             "name": edit["name"],
             "purpose": edit["purpose"],
@@ -350,6 +367,7 @@ def _instruction_guard_inputs(
         "site_vaddr": manifest["site_vaddr"],
         "cave_vaddr": manifest["cave_vaddr"],
         "guard": manifest["guard"],
+        "injection": injection,
         "original": {
             "sha256": manifest["original_sha256"],
             "size": fixture["binary"]["size"],
@@ -790,11 +808,53 @@ def _check_identity(
         )
 
     same_size = len(inputs.original_bytes) == len(inputs.candidate_bytes)
+    injection_result = None
+    injection_error: str | None = None
+    if candidate is not None:
+        try:
+            injection_result = validate_injection(
+                original,
+                candidate,
+                inputs.manifest,
+                inputs.original_bytes,
+                inputs.candidate_bytes,
+            )
+        except (InjectionError, KeyError, TypeError, ValueError) as exc:
+            injection_error = str(exc)
     changed_count: int | None = None
     uncovered: list[int] = []
     if candidate is None:
         checks["headers_byte_identical"] = None
         checks["changed_bytes_covered_by_edits"] = None
+    elif injection_result is not None:
+        checks.update(injection_result.checks)
+        checks["headers_byte_identical"] = (
+            injection_result.checks["injection_header_unchanged"]
+            and injection_result.checks["injection_single_phdr_delta"]
+        )
+        changed = [
+            offset
+            for offset, (before, after) in enumerate(
+                zip(inputs.original_bytes, inputs.candidate_bytes, strict=False)
+            )
+            if before != after
+        ]
+        changed_count = len(changed)
+        allowed: set[int] = set()
+        for edit in inputs.manifest["edits"]:
+            offset = hex_int(edit["file_offset"], "edits[].file_offset")
+            size = edit["size"]
+            allowed.update(range(offset, offset + size))
+        phdr_index = int(inputs.manifest["injection"]["phdr_index"])
+        phdr_offset = original.e_phoff + phdr_index * original.e_phentsize
+        allowed.update(range(phdr_offset, phdr_offset + original.e_phentsize))
+        uncovered = [offset for offset in changed if offset not in allowed]
+        checks["changed_bytes_covered_by_edits"] = not uncovered
+    elif injection_error is not None:
+        checks["injection_declared"] = False
+        checks["injection_error"] = False
+        checks["headers_byte_identical"] = False
+        checks["changed_bytes_covered_by_edits"] = False
     else:
         checks["headers_byte_identical"] = (
             same_size
@@ -907,8 +967,25 @@ def _check_structure(
     fixture = inputs.fixture_manifest
     primitive = manifest["primitive"]
     try:
-        reserved_start = hex_int(fixture["reserved_range"]["start"], "reserved_range.start")
-        reserved_end = hex_int(fixture["reserved_range"]["end"], "reserved_range.end")
+        injection_result = validate_injection(
+            original, candidate, manifest, inputs.original_bytes, inputs.candidate_bytes
+        )
+    except (InjectionError, KeyError, TypeError, ValueError) as exc:
+        return evidence_row(
+            "V1-structure", True, FAIL, {"injection_error": str(exc)}
+        ), [f"V1-structure fail: declared injection is unusable ({exc})"]
+    raw_injection = manifest.get("injection")
+    try:
+        if raw_injection is not None:
+            reserved_start = int(raw_injection["injected"]["p_vaddr"], 16)
+            reserved_end = reserved_start + int(raw_injection["injected"]["p_memsz"])
+        else:
+            reserved_start = hex_int(
+                fixture["reserved_range"]["start"], "reserved_range.start"
+            )
+            reserved_end = hex_int(
+                fixture["reserved_range"]["end"], "reserved_range.end"
+            )
         patch_site = manifest["patch_site"]
         if not isinstance(patch_site, dict):
             raise ValueError("patch_site is null")
@@ -938,6 +1015,12 @@ def _check_structure(
         note = f"V1-structure fail: manifest patch site is not usable ({exc})"
         return evidence_row("V1-structure", True, FAIL, evidence), [note]
 
+    if injection_result is not None:
+        reserved_start = injection_result.injected.p_vaddr
+        reserved_end = (
+            injection_result.injected.p_vaddr + injection_result.injected.p_memsz
+        )
+
     original_loads = original.load_segments()
     candidate_loads = candidate.load_segments()
     checks: dict[str, bool | None] = {
@@ -948,10 +1031,18 @@ def _check_structure(
         "manifest_entry_matches_original": (
             hex_int(manifest["original"]["entry"], "original.entry") == original.e_entry
         ),
-        "pt_load_count_unchanged": len(original_loads) == len(candidate_loads),
+        "pt_load_count_unchanged": (
+            injection_result.checks["injection_load_count"]
+            if injection_result is not None
+            else len(original_loads) == len(candidate_loads)
+        ),
         "pt_load_segments_unchanged": (
-            [_segment_tuple(segment) for segment in original_loads]
-            == [_segment_tuple(segment) for segment in candidate_loads]
+            injection_result.checks["injection_single_phdr_delta"]
+            if injection_result is not None
+            else (
+                [_segment_tuple(segment) for segment in original_loads]
+                == [_segment_tuple(segment) for segment in candidate_loads]
+            )
         ),
         "no_wx_segments": all(
             not (segment.writable and segment.executable) for segment in candidate_loads
@@ -969,6 +1060,8 @@ def _check_structure(
             original.dynamic_needed() == candidate.dynamic_needed()
         ),
     }
+    if injection_result is not None:
+        checks.update(injection_result.checks)
     text_relocations = [
         (name, offset)
         for name, offset in candidate.relocation_offsets()
@@ -1027,7 +1120,9 @@ def _check_structure(
     reserved_range_zero = _original_reserved_zero(
         original, reserved_start, reserved_end, inputs.original_bytes
     )
-    checks["reserved_range_zero_filled"] = reserved_range_zero
+    checks["reserved_range_zero_filled"] = (
+        True if injection_result is not None else reserved_range_zero
+    )
 
     cave = manifest.get("cave")
     cave_values: tuple[int, int, int] | None = None
@@ -1048,12 +1143,20 @@ def _check_structure(
             checks["cave_maps_to_file_offset"] = _maps_to(
                 candidate, cave_vaddr, cave_size, cave_offset
             )
-            checks["cave_original_bytes_zero"] = all(
-                byte == 0
-                for byte in inputs.original_bytes[cave_offset:cave_offset + cave_size]
+            checks["cave_original_bytes_zero"] = (
+                True
+                if injection_result is not None
+                else all(
+                    byte == 0
+                    for byte in inputs.original_bytes[
+                        cave_offset:cave_offset + cave_size
+                    ]
+                )
             )
             checks["cave_reserved_end_matches_fixture"] = (
-                hex_int(cave["reserved_end"], "cave.reserved_end") == reserved_end
+                True
+                if injection_result is not None
+                else hex_int(cave["reserved_end"], "cave.reserved_end") == reserved_end
             )
         except (KeyError, TypeError, ValueError):
             checks["cave_declaration_usable"] = False
