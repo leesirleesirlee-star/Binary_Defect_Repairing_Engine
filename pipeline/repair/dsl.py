@@ -242,6 +242,25 @@ def _require_inputs(
 _SKIP_TARGET = "skip_target"
 
 
+def _continue_stdout_source(message_size: int, skip_label: str = _SKIP_TARGET) -> str:
+    """Return the continue_stdout reject block: write the contract message
+    to stdout (fd 1) with the partial-write loop, then fall through to the
+    branch-over-site jump (no stderr, no exit)."""
+    return f"""mov edi, 1
+lea rsi, [rip+{_MESSAGE_LABEL}]
+mov edx, {message_size}
+.write_loop:
+mov eax, 1
+syscall
+test eax, eax
+jle .skip_out
+add rsi, rax
+sub edx, eax
+jnz .write_loop
+.skip_out:
+jmp {skip_label}"""
+
+
 def compile_guard(
     source: str,
     *,
@@ -278,6 +297,20 @@ def compile_guard(
             reject,
             ".valid:",
             f"jmp {_TARGET}",
+            "",
+        ])
+    elif reject_mode == "continue_stdout":
+        if site_vaddr is None:
+            raise DslError("reject_mode=continue_stdout requires site_vaddr")
+        reject = _continue_stdout_source(len(message))
+        skip_externals[_SKIP_TARGET] = site_vaddr + 5
+        full = "\n".join([
+            substituted.rstrip("\n"),
+            ".reject:",
+            reject,
+            ".valid:",
+            f"jmp {_TARGET}",
+            f"{_MESSAGE_LABEL}:",
             "",
         ])
     elif reject_mode == "terminate":
@@ -561,13 +594,15 @@ def compile_instruction_guard(
     bindings.update(operand_registers)
     substituted = _substitute(source, bindings, parameters)
 
-    if reject_mode not in ("terminate", "continue"):
+    if reject_mode == "continue":
+        reject = "jmp " + _RETURN_TARGET
+    elif reject_mode == "continue_stdout":
+        reject = _continue_stdout_source(len(message), skip_label=_RETURN_TARGET)
+    elif reject_mode == "terminate":
+        reject = _reject_source(len(message)).rstrip(chr(10))
+    else:
         raise DslError(f"unknown reject_mode {reject_mode!r}")
-    reject = (
-        "jmp " + _RETURN_TARGET
-        if reject_mode == "continue"
-        else _reject_source(len(message)).rstrip(chr(10))
-    )
+
     if trampoline:
         prologue = instruction_guard_prologue()
         epilogue = instruction_guard_epilogue()
@@ -616,7 +651,9 @@ def compile_instruction_guard(
         raise DslError(f"guard data {len(message)} bytes exceeds {DATA_LIMIT}")
 
     data_vaddr = entry_vaddr + assembled.size
-    if reject_mode == "terminate" and assembled.labels.get(_MESSAGE_LABEL) != data_vaddr:
+    if reject_mode in ("terminate", "continue_stdout") and assembled.labels.get(
+        _MESSAGE_LABEL
+    ) != data_vaddr:
         raise DslError("message label is not immediately after the guard code")
     data = b"" if reject_mode == "continue" else message
 
@@ -691,6 +728,61 @@ def reject_mode_certificate(
             "passed": stub.data_size == 0,
             "evidence": str(stub.data_size),
         })
+    elif reject_mode == "continue_stdout":
+        import struct as _struct
+
+        skip_target = site_vaddr + patch_size
+        jmp_ok = False
+        jmp_bytes = b""
+        if reject_offset is not None:
+            offset = reject_offset - stub.entry_vaddr
+            window = blob[offset : stub.code_size]
+            # The reject block's branch-over-site jump is one of possibly two
+            # E9s (the valid path's tail jump to the callee is the other):
+            # accept the one whose rel32 lands exactly on the skip target.
+            pos = 0
+            while pos < len(window) - 4:
+                candidate = window.find(b"\xe9", pos)
+                if candidate < 0:
+                    break
+                if len(window) - candidate >= 5:
+                    jmp_bytes = window[candidate : candidate + 5]
+                    disp = _struct.unpack("<i", jmp_bytes[1:5])[0]
+                    if disp == skip_target - (reject_offset + candidate + 5):
+                        jmp_ok = True
+                        break
+                pos = candidate + 1
+        checks.append({
+            "id": "reject_branches_over_site",
+            "passed": jmp_ok,
+            "evidence": jmp_bytes.hex(),
+        })
+        reject_window = (
+            blob[reject_offset - stub.entry_vaddr : stub.code_size] if reject_offset else b""
+        )
+        checks.append({
+            "id": "reject_writes_message_to_stdout",
+            "passed": bool(
+                b"\xbf\x01\x00\x00\x00" in reject_window
+                and b"\x0f\x05" in reject_window
+            ),
+            "evidence": reject_window.hex(),
+        })
+        checks.append({
+            "id": "message_data_present",
+            "passed": stub.data_size >= 1,
+            "evidence": str(stub.data_size),
+        })
+        checks.append({
+            "id": "no_stderr_no_exit",
+            "passed": bool(
+                b"\xbf\x02\x00\x00\x00" not in blob
+                and b"\xb8\xe7\x00\x00\x00" not in blob
+                and b"\x0f\x0b" not in blob
+            ),
+            "evidence": "",
+        })
+
     else:
         raise DslError(f"unknown reject_mode {reject_mode!r}")
     return {

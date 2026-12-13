@@ -826,6 +826,7 @@ def apply_plan(
     plan_path: str | Path,
     out_dir: str | Path,
     *,
+    reject_mode: str = "terminate",
     now: str | None = None,
 ) -> dict[str, Any]:
     """Apply ``plan_path`` to the fixture in ``fixture_dir`` and write artifacts."""
@@ -1097,11 +1098,18 @@ def apply_guard(
         created_at=created_at,
         guard={"source": guard_source, "roles": roles},
     )
-    if reject_mode == "continue":
-        manifest["warnings"].append(
-            "reject_mode=continue: the guard branches over the guarded call "
-            "(site+5) and execution continues; no contract message is written"
-        )
+    if reject_mode in ("continue", "continue_stdout"):
+        if reject_mode == "continue":
+            manifest["warnings"].append(
+                "reject_mode=continue: the guard branches over the guarded call "
+                "(site+5) and execution continues; no contract message is written"
+            )
+        else:
+            manifest["warnings"].append(
+                "reject_mode=continue_stdout: the guard writes the contract "
+                "message to stdout (fd 1) and branches over the guarded call "
+                "(site+5); execution continues"
+            )
         manifest["manifest_sha256"] = manifest_sha256(manifest)
     _validate_manifest_v2(manifest)
 
@@ -1192,6 +1200,7 @@ def apply_instruction_guard(
     allow_et_dyn: bool = False,
     trampoline: bool = False,
     allow_cave_free: bool = True,
+    reject_mode: str = "terminate",
 ) -> dict[str, Any]:
     """Compile and apply a non-call instruction guard (P2 #116).
 
@@ -1309,6 +1318,7 @@ def apply_instruction_guard(
             operand_registers=operand_registers,
             trampoline=trampoline,
             site_bytes=site_bytes,
+            reject_mode=reject_mode,
         )
     except DslError as exc:
         reason = exc.reason if isinstance(exc, UnsupportedInstructionError) else None
@@ -1373,6 +1383,17 @@ def apply_instruction_guard(
         trampoline=trampoline,
         site_bytes=site_bytes,
     )
+    if reject_mode != "terminate":
+        _form, _length = _decode_non_call_instruction(instruction)
+        patch_size = 5 if _length <= 5 else _length
+        reject_cert = reject_mode_certificate(
+            stub=stub, reject_mode=reject_mode, site_vaddr=site_vaddr, patch_size=patch_size
+        )
+        if not reject_cert["all_passed"]:
+            failed = [c["id"] for c in reject_cert["checks"] if not c["passed"]]
+            raise ApplyPlanError("reject-mode certificate failed: " + ", ".join(failed))
+        certificate["checks"].extend(reject_cert["checks"])
+        certificate["reject_mode"] = reject_mode
     edit_records = [
         {
             "offset": edit.offset,
@@ -1471,6 +1492,7 @@ def apply_instruction_guard(
         "binary_unchanged": True,
         "certificate_all_passed": certificate["all_passed"],
         "self_check": "checks_passed",
+        "reject_mode": reject_mode,
         "verdict": None,
         "executed_on_host": False,
     }
@@ -1503,6 +1525,7 @@ def apply_guard_plan(
     out_dir: str | Path,
     *,
     now: str | None = None,
+    reject_mode: str = "terminate",
 ) -> dict[str, Any]:
     """Apply a ``FixPlanV3`` guard, using the finding's role binding.
 
@@ -1556,7 +1579,7 @@ def apply_guard_plan(
         parameters=parameters,
         plan_id=plan["plan_id"],
         guard_language=guard.get("language", "asm"),
-        now=now,
+        reject_mode=reject_mode, now=now,
     )
 
 

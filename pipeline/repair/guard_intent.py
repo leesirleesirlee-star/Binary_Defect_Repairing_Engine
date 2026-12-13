@@ -230,6 +230,23 @@ def lower_intent_to_lines(
 
 _SKIP = ".skip_site"
 
+def _continue_stdout_listing(message_size: int) -> str:
+    """fd1 write loop + branch-over-site (continue_stdout reject)."""
+    return f"""mov edi, 1
+lea rsi, [rip+{_MESSAGE_LABEL}]
+mov edx, {message_size}
+.write_loop:
+mov eax, 1
+syscall
+test eax, eax
+jle .skip_out
+add rsi, rax
+sub edx, eax
+jnz .write_loop
+.skip_out:
+jmp {_SKIP}"""
+
+
 def compile_guard_intent(
     source: str | dict[str, Any],
     *,
@@ -276,6 +293,21 @@ def compile_guard_intent(
             ]
         )
         message = b""
+    elif reject_mode == "continue_stdout":
+        if site_vaddr is None:
+            raise IntentError("reject_mode=continue_stdout requires site_vaddr")
+        skip_externals = {_TARGET: target_vaddr, _SKIP: site_vaddr + patch_size}
+        full = chr(10).join(
+            [
+                chr(10).join(checks).rstrip(chr(10)),
+                ".reject:",
+                _continue_stdout_listing(len(message)),
+                ".valid:",
+                f"jmp {_TARGET}",
+                f"{_MESSAGE_LABEL}:",
+                "",
+            ]
+        )
     elif reject_mode == "terminate":
         reject = _reject_source(len(message)).rstrip(chr(10))
         skip_externals = {_TARGET: target_vaddr}
