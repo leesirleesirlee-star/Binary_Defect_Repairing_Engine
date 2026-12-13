@@ -1,0 +1,101 @@
+
+/tmp/bline-all/binaries/cwe-122/juliet-cwe122-sizeof_struct-01.elf:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+00000000004012b6 <CWE122_Heap_Based_Buffer_Overflow__sizeof_struct_01_bad>:
+CWE122_Heap_Based_Buffer_Overflow__sizeof_struct_01_bad():
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s11/CWE122_Heap_Based_Buffer_Overflow__sizeof_struct_01.c:22
+#include "std_testcase.h"
+
+#ifndef OMITBAD
+
+void CWE122_Heap_Based_Buffer_Overflow__sizeof_struct_01_bad()
+{
+  4012b6:	f3 0f 1e fa          	endbr64
+  4012ba:	55                   	push   %rbp
+  4012bb:	48 89 e5             	mov    %rsp,%rbp
+  4012be:	48 83 ec 10          	sub    $0x10,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s11/CWE122_Heap_Based_Buffer_Overflow__sizeof_struct_01.c:25
+    twoIntsStruct * data;
+    /* Initialize data */
+    data = NULL;
+  4012c2:	48 c7 45 f8 00 00 00 	movq   $0x0,-0x8(%rbp)
+  4012c9:	00 
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s11/CWE122_Heap_Based_Buffer_Overflow__sizeof_struct_01.c:28
+    /* INCIDENTAL: CWE-467 (Use of sizeof() on a pointer type) */
+    /* FLAW: Using sizeof the pointer and not the data type in malloc() */
+    data = (twoIntsStruct *)malloc(sizeof(data));
+  4012ca:	bf 08 00 00 00       	mov    $0x8,%edi
+  4012cf:	e8 9c fe ff ff       	call   401170 <malloc@plt>
+  4012d4:	48 89 45 f8          	mov    %rax,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s11/CWE122_Heap_Based_Buffer_Overflow__sizeof_struct_01.c:29
+    if (data == NULL) {exit(-1);}
+  4012d8:	48 83 7d f8 00       	cmpq   $0x0,-0x8(%rbp)
+  4012dd:	75 0a                	jne    4012e9 <CWE122_Heap_Based_Buffer_Overflow__sizeof_struct_01_bad+0x33>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s11/CWE122_Heap_Based_Buffer_Overflow__sizeof_struct_01.c:29 (discriminator 1)
+  4012df:	bf ff ff ff ff       	mov    $0xffffffff,%edi
+  4012e4:	e8 b7 fe ff ff       	call   4011a0 <exit@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s11/CWE122_Heap_Based_Buffer_Overflow__sizeof_struct_01.c:30
+    data->intOne = 1;
+  4012e9:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  4012ed:	c7 00 01 00 00 00    	movl   $0x1,(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s11/CWE122_Heap_Based_Buffer_Overflow__sizeof_struct_01.c:31
+    data->intTwo = 2;
+  4012f3:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  4012f7:	c7 40 04 02 00 00 00 	movl   $0x2,0x4(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s11/CWE122_Heap_Based_Buffer_Overflow__sizeof_struct_01.c:33
+    /* POTENTIAL FLAW: Attempt to use data, which may not have enough memory allocated */
+    printStructLine(data);
+  4012fe:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  401302:	48 89 c7             	mov    %rax,%rdi
+  401305:	e8 1e 03 00 00       	call   401628 <printStructLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s11/CWE122_Heap_Based_Buffer_Overflow__sizeof_struct_01.c:34
+    free(data);
+  40130a:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  40130e:	48 89 c7             	mov    %rax,%rdi
+  401311:	e8 ea fd ff ff       	call   401100 <free@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s11/CWE122_Heap_Based_Buffer_Overflow__sizeof_struct_01.c:35
+}
+  401316:	90                   	nop
+  401317:	c9                   	leave
+  401318:	c3                   	ret
+
+0000000000401319 <goodG2B>:
+goodG2B():
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s11/CWE122_Heap_Based_Buffer_Overflow__sizeof_struct_01.c:43
+
+#ifndef OMITGOOD
+
+/* goodG2B uses the GoodSource with the BadSink */
+static void goodG2B()
+{
+  401319:	f3 0f 1e fa          	endbr64
+  40131d:	55                   	push   %rbp
+  40131e:	48 89 e5             	mov    %rsp,%rbp
+  401321:	48 83 ec 10          	sub    $0x10,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s11/CWE122_Heap_Based_Buffer_Overflow__sizeof_struct_01.c:46
+    twoIntsStruct * data;
+    /* Initialize data */
+    data = NULL;
+  401325:	48 c7 45 f8 00 00 00 	movq   $0x0,-0x8(%rbp)
+  40132c:	00 
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s11/CWE122_Heap_Based_Buffer_Overflow__sizeof_struct_01.c:48
+    /* FIX: Using sizeof the data type in malloc() */
+    data = (twoIntsStruct *)malloc(sizeof(*data));
+  40132d:	bf 08 00 00 00       	mov    $0x8,%edi
+  401332:	e8 39 fe ff ff       	call   401170 <malloc@plt>
+  401337:	48 89 45 f8          	mov    %rax,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s11/CWE122_Heap_Based_Buffer_Overflow__sizeof_struct_01.c:49
+    if (data == NULL) {exit(-1);}
+  40133b:	48 83 7d f8 00       	cmpq   $0x0,-0x8(%rbp)
+  401340:	75 0a                	jne    40134c <goodG2B+0x33>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s11/CWE122_Heap_Based_Buffer_Overflow__sizeof_struct_01.c:49 (discriminator 1)
+  401342:	bf ff ff ff ff       	mov    $0xffffffff,%edi
+  401347:	e8 54 fe ff ff       	call   4011a0 <exit@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s11/CWE122_Heap_Based_Buffer_Overflow__sizeof_struct_01.c:50
+    data->intOne = 1;
+  40134c:	48                   	rex.W
+  40134d:	8b                   	.byte 0x8b
+  40134e:	45                   	rex.RB

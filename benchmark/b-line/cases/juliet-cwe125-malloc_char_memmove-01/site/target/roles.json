@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe125-malloc_char_memmove-01",
+  "defect_site": {
+    "kind": "call",
+    "function": "CWE126_Buffer_Overread__malloc_char_memmove_01_bad",
+    "address": "0x4013a1",
+    "bytes": "e84afeffff",
+    "target": "memmove",
+    "confidence": "auto-call-analysis-only",
+    "roles": {
+      "inferred": "analysis-only; fixture is unsupported for the case model"
+    }
+  },
+  "status": "analysis-only (fixture unsupported for the case model)"
+}

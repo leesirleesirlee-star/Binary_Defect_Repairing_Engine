@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe134-char_environment_fprintf-01",
+  "binary": {
+    "path": "vuln.elf",
+    "sha256": "235d59938e362b9f49e16d0b00c45598913f53779158bbe88527529dc2ebcafc"
+  },
+  "environment": {
+    "where": "Lima guest (limactl shell binaryrepair), x86_64 under qemu binfmt",
+    "host_executed_elf": false
+  },
+  "runs": [
+    {
+      "case": {
+        "id": "valid-benign",
+        "kind": "valid",
+        "argv": [],
+        "stdin_b64": "",
+        "env": {
+          "ADD": "benignstring"
+        }
+      },
+      "run_a": {
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KZml4ZWRzdHJpbmd0ZXN0YmVuaWduc3RyaW5nCkZpbmlzaGVkIGdvb2QoKQpDYWxsaW5nIGJhZCgpLi4uCmJlbmlnbnN0cmluZ0ZpbmlzaGVkIGJhZCgpCg==",
+        "stderr_b64": "",
+        "stdout_len": 106,
+        "stderr_len": 0
+      },
+      "run_b": {
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KZml4ZWRzdHJpbmd0ZXN0YmVuaWduc3RyaW5nCkZpbmlzaGVkIGdvb2QoKQpDYWxsaW5nIGJhZCgpLi4uCmJlbmlnbnN0cmluZ0ZpbmlzaGVkIGJhZCgpCg==",
+        "stderr_b64": "",
+        "stdout_len": 106,
+        "stderr_len": 0
+      },
+      "deterministic": true
+    },
+    {
+      "case": {
+        "id": "invalid-format",
+        "kind": "invalid",
+        "argv": [],
+        "stdin_b64": "",
+        "env": {
+          "ADD": "%s%n%p"
+        }
+      },
+      "run_a": {
+        "exit_code": -11,
+        "signal": "SIGSEGV",
+        "timed_out": false,
+        "stdout_b64": "",
+        "stderr_b64": "cWVtdTogdW5jYXVnaHQgdGFyZ2V0IHNpZ25hbCAxMSAoU2VnbWVudGF0aW9uIGZhdWx0KSAtIGNvcmUgZHVtcGVkCg==",
+        "stdout_len": 0,
+        "stderr_len": 67
+      },
+      "run_b": {
+        "exit_code": -11,
+        "signal": "SIGSEGV",
+        "timed_out": false,
+        "stdout_b64": "",
+        "stderr_b64": "cWVtdTogdW5jYXVnaHQgdGFyZ2V0IHNpZ25hbCAxMSAoU2VnbWVudGF0aW9uIGZhdWx0KSAtIGNvcmUgZHVtcGVkCg==",
+        "stdout_len": 0,
+        "stderr_len": 67
+      },
+      "deterministic": true
+    }
+  ]
+}

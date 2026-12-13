@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe134-char_environment_snprintf-01",
+  "defect_site": {
+    "kind": "call",
+    "function": "CWE134_Uncontrolled_Format_String__char_environment_snprintf_01_bad",
+    "confidence": "auto-call",
+    "reason": null,
+    "address": "0x401445",
+    "bytes": "e816fdffff",
+    "target": "snprintf@plt",
+    "instruction": "call 401160 <snprintf@plt>",
+    "roles": {
+      "format_argument_register": "rdx",
+      "format_data_source": "stdin line 2 (console) or ADD env var (environment)"
+    }
+  },
+  "objdump_evidence": {
+    "tool": "x86_64-linux-gnu-objdump -dSl",
+    "where": "Lima guest",
+    "excerpt": [
+      "  401445:\te8 16 fd ff ff       \tcall   401160 <snprintf@plt>"
+    ],
+    "raw_disassembly_file": "site/_bad.disassembly.txt"
+  }
+}

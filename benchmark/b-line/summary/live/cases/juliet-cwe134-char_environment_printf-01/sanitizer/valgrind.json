@@ -1,0 +1,30 @@
+{
+  "command": [
+    "valgrind",
+    "--tool=memcheck",
+    "--error-exitcode=99",
+    "--leak-check=no",
+    "--log-file=/tmp/valgrind-k44k5luz.log",
+    "--"
+  ],
+  "exit_code": -11,
+  "finding": {
+    "confidence": 0.7,
+    "coverage_status": "supported",
+    "cwe": "CWE-121",
+    "defect_class": "stack-buffer-overflow",
+    "error_kind": "stack-buffer-overflow",
+    "evidence": [
+      "==85779== Invalid write of size 4"
+    ],
+    "primitive": "length_guard",
+    "reason": null,
+    "report_sha256": "19ca027d05e1657276c5b4f0329caf361cca79952644a05cbf0bf91d6a4e99f1",
+    "sanitizer": "valgrind",
+    "schema_version": 1,
+    "status": "routed"
+  },
+  "report_excerpt": "==85779== Memcheck, a memory error detector\n==85779== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.\n==85779== Using Valgrind-3.22.0 and LibVEX; rerun with -h for copyright info\n==85779== Command: /tmp/bp-bline-native/juliet-cwe134-char_environment_printf-01/native.elf\n==85779== Parent PID: 85778\n==85779== \n==85779== Invalid write of size 4\n==85779==    at 0x49191A4: __printf_buffer (vfprintf-process-arg.c:348)\n==85779==    by 0x4919CE7: __vfprintf_internal (vfprintf-internal.c:1544)\n==85779==    by 0x4910627: printf (printf.c:33)\n==85779==    by 0x400A6B: CWE134_Uncontrolled_Format_String__char_environment_printf_01_bad (CWE134_Uncontrolled_Format_String__char_environment_printf_01.c:51)\n==85779==    by 0x400BBF: main (CWE134_Uncontrolled_Format_String__char_environment_printf_01.c:117)\n==85779==  Address 0x63 is not stack'd, malloc'd or (recently) free'd\n==85779== \n==85779== \n==85779== Process terminating with default action of signal 11 (SIGSEGV)\n==85779==  Access not within mapped region at address 0x63\n==85779==    at 0x49191A4: __printf_buffer (vfprintf-process-arg.c:348)\n==85779==    by 0x4919CE7: __vfprintf_internal (vfprintf-internal.c:1544)\n==85779==    by 0x4910627: printf (printf.c:33)\n==85779==    by 0x400A6B: CWE134_Uncontrolled_Format_String__char_environment_printf_01_bad (CWE134_Uncontrolled_Format_String__char_environment_printf_01.c:51)\n==85779==    by 0x400BBF: main (CWE134_Uncontrolled_Format_String__char_environment_printf_01.c:117)\n==85779==  If you believe this happened as a result of a stack\n==85779==  overflow in your program's main thread (unlikely but\n==85779==  possible), you can try to increase the size of the\n==85779==  main thread stack using the --main-stacksize= flag.\n==85779==  The main thread stack size used in this run was 8388608.\n==85779== \n==85779== HEAP SUMMARY:\n==85779==     in use at exit: 4,096 bytes in 1 blocks\n==85779==   total heap usage: 1 allocs, 0 frees, 4,096 bytes allocated\n==85779== \n==85779== For",
+  "schema_version": 1,
+  "tool": "valgrind"
+}

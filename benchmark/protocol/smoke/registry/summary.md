@@ -1,0 +1,83 @@
+# A-line benchmark sweep
+
+Protocol v1 (frozen) - benchmark/protocol/metrics.md
+
+| run field | value |
+|---|---|
+| mode | registry-discovery |
+| corpus root | fixtures |
+| corpus name | fixtures |
+| manifest | None |
+| manifest sha256 | None |
+| as_of (pinned) | 2026-12-12T00:00:00Z |
+| git commit | e4292b1d961ae954a57cbdc8eebb5fb7efa45fe5 |
+| guest | {'uname_s': 'Linux', 'machine': 'aarch64', 'kernel': '6.8.0-149-generic', 'python': '3.12.3', 'run_cases_readable': True, 'vm': 'binaryrepair', 'limactl': 'limactl'} |
+| offline template (no provider, tokens=0) | {'provider_calls': 0, 'tokens': 0, 'plan_sources': ['deterministic-template', 'human-authored-template']} |
+
+## Frozen metrics
+
+| metric | value | numerator / denominator |
+|---|---|---|
+| repair_rate | 0.833333 | 5 / 6 |
+| unsupported_rate | 0.166667 | 1 / 6 |
+| precision | 1.0 | 5 / 5 |
+| cost_per_case | 3.911 | tokens=0, guest_exec_seconds=18.468s, round_trips=5 |
+
+Secondary (diagnostic only, never substituted): repair_rate_supported = 1.0 (5/5).
+
+## Verdict distribution
+
+| verdict | count |
+|---|---|
+| verified_against_stated_criteria | 5 |
+| rejected | 0 |
+| unverified | 0 |
+| unsupported | 0 |
+| error | 0 |
+| no_verdict | 1 |
+
+## Rejected classification (only outcome 'rejected')
+
+| category | count |
+|---|---|
+| cases | 0 |
+| certificate | 0 |
+| compile | 0 |
+
+Unsupported (single-listed, never a failure): 1 (stack-overflow-01)
+
+## Per-case results
+
+| case | class | cwe | primitive | outcome | verdict | verdict_sha256 | candidate_sha256 | ground truth | guest s | round trips |
+|---|---|---|---|---|---|---|---|---|---|---|
+| format-string-01 | uncontrolled-format-string | CWE-134 | format_literalize | verified | verified_against_stated_criteria | 8765031a4f8726eed963ccd23bef8184555d34e3f1c2f458f248a41b1ac832c9 | a6daa409177dba6c90c020427e2f51169a2d76345228fea9f747d56684d40e80 | measurable, conforms | 3.522 | 1 |
+| heap-overflow-01 | heap-buffer-overflow | CWE-122 | length_guard | verified | verified_against_stated_criteria | ed23d151336f606f10dde2bb1dd5760c12ee4ff1d9840459cc9cae2439adcc06 | ff405f6b373009e4a8fd44329e6c3e5849a2a7505484f412ac869cd92a669ac5 | measurable, conforms | 4.199 | 1 |
+| null-deref-01 | null-pointer-dereference | CWE-476 | null_guard | verified | verified_against_stated_criteria | 5b1668d6235a16708b70cc7e7263efdfb5655c3c150ea13432ee2b5b2ec5e401 | 293c9b8321793873ee83ca95754784c78f61c489df6f7bcaa3f9d27ef82a8769 | measurable, conforms | 3.565 | 1 |
+| over-read-01 | buffer-over-read | CWE-125 | dsl_site_guard | verified | verified_against_stated_criteria | 7181bd50037f7bbe6d9bc8e1d52743dca937448f391d3a9e671a4b833eff42ba | fe8ca73a91ad9117f6462c84d9331cf59e48f33e37594f74361c954d9a0ed816 | measurable, conforms | 3.593 | 1 |
+| stack-overflow-01 | stack-buffer-overflow | CWE-121 | None | unsupported | None | None | None | not measurable | 0.0 | 0 |
+| use-after-free-01 | use-after-free | CWE-416 | bypass_call | verified | verified_against_stated_criteria | ff53bc0403261f7b5c940f9368d3e8423e7979248823c3b756c3699229799519 | 471562fcc3b10333ff91581d5330cdaea2a1c98c761ce890ff761887d6479170 | measurable, conforms | 3.589 | 1 |
+
+## Ground-truth disagreements
+
+- verified but ground truth rejects: []
+- not verified but ground truth conforms: []
+
+## Reproducibility
+
+- Verdicts were produced with pinned --now 2026-12-12T00:00:00Z; verdict_sha256 excludes produced_at and is deterministic for the same inputs.
+- Each row binds input files by SHA-256, the candidate by candidate_sha256, the edit manifest by edit_manifest_sha256 and the verdict by verdict_sha256.
+- Guest observation file hashes are execution-specific (started_at, duration_ms); they are evidence, not reproducible bytes. verdict_sha256 does not depend on them.
+- No ELF was executed on the macOS host; execution was guest-only.
+
+## Limitations
+
+- Scope: the controlled A-line corpus only. No conclusion about B-line (Juliet / real CVE) or real-world binaries follows from these numbers.
+- Repair candidates are deterministic offline templates (FixPlanV2 / human-authored FixPlanV3 guard), not LLM output: provider_calls = 0, tokens = 0. A live-LLM path is not part of protocol v1.
+- verified_against_stated_criteria is scoped to each fixture's frozen contract and case set; it is not a proof of whole-program correctness or security.
+- V4 is a static per-primitive certificate over declared stub bytes; a static pass alone is never a dynamic repair proof.
+- unsupported cases are single-listed and are never counted as failures; they do remain in the strict repair-rate denominator.
+- precision is measurable only where the frozen case expectations validate the original; otherwise it is reported as null, never estimated.
+- Guest observations are environment-bound (started_at, duration_ms); only behavioral fields enter the verdict, so verdict_sha256 is reproducible while measured durations are not.
+- No ELF is executed on the macOS host; execution happens only inside the Lima guest.
+
+Generated by scripts/benchmark_sweep.py (sha256 fd4da9ab0c351e622ebfbd248e73803bb469680a7c7fa8ca54e0c47d7e499121).

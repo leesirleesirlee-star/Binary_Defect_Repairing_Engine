@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe125-char_alloca_loop-01",
+  "defect_site": {
+    "kind": "call",
+    "function": "CWE126_Buffer_Overread__char_alloca_loop_01_bad",
+    "address": "0x401468",
+    "bytes": "e859020000",
+    "target": "printLine",
+    "confidence": "auto-call-analysis-only",
+    "roles": {
+      "inferred": "analysis-only; fixture is unsupported for the case model"
+    }
+  },
+  "status": "analysis-only (fixture unsupported for the case model)"
+}

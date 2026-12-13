@@ -1,0 +1,311 @@
+
+/tmp/bline-all/binaries/cwe-122/juliet-cwe122-c_CWE129_fscanf-01.elf:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+00000000004012d6 <CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01_bad>:
+CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01_bad():
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:23
+#include "std_testcase.h"
+
+#ifndef OMITBAD
+
+void CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01_bad()
+{
+  4012d6:	f3 0f 1e fa          	endbr64
+  4012da:	55                   	push   %rbp
+  4012db:	48 89 e5             	mov    %rsp,%rbp
+  4012de:	48 83 ec 20          	sub    $0x20,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:26
+    int data;
+    /* Initialize data */
+    data = -1;
+  4012e2:	c7 45 ec ff ff ff ff 	movl   $0xffffffff,-0x14(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:28
+    /* POTENTIAL FLAW: Read data from the console using fscanf() */
+    fscanf(stdin, "%d", &data);
+  4012e9:	48 8b 05 a0 2d 00 00 	mov    0x2da0(%rip),%rax        # 404090 <stdin@GLIBC_2.2.5>
+  4012f0:	48 8d 55 ec          	lea    -0x14(%rbp),%rdx
+  4012f4:	be 08 20 40 00       	mov    $0x402008,%esi
+  4012f9:	48 89 c7             	mov    %rax,%rdi
+  4012fc:	b8 00 00 00 00       	mov    $0x0,%eax
+  401301:	e8 1a fe ff ff       	call   401120 <__isoc99_fscanf@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:31
+    {
+        int i;
+        int * buffer = (int *)malloc(10 * sizeof(int));
+  401306:	bf 28 00 00 00       	mov    $0x28,%edi
+  40130b:	e8 80 fe ff ff       	call   401190 <malloc@plt>
+  401310:	48 89 45 f0          	mov    %rax,-0x10(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:32
+        if (buffer == NULL) {exit(-1);}
+  401314:	48 83 7d f0 00       	cmpq   $0x0,-0x10(%rbp)
+  401319:	75 0a                	jne    401325 <CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01_bad+0x4f>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:32 (discriminator 1)
+  40131b:	bf ff ff ff ff       	mov    $0xffffffff,%edi
+  401320:	e8 9b fe ff ff       	call   4011c0 <exit@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:34
+        /* initialize buffer */
+        for (i = 0; i < 10; i++)
+  401325:	c7 45 fc 00 00 00 00 	movl   $0x0,-0x4(%rbp)
+  40132c:	eb 1e                	jmp    40134c <CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01_bad+0x76>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:36
+        {
+            buffer[i] = 0;
+  40132e:	8b 45 fc             	mov    -0x4(%rbp),%eax
+  401331:	48 98                	cltq
+  401333:	48 8d 14 85 00 00 00 	lea    0x0(,%rax,4),%rdx
+  40133a:	00 
+  40133b:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  40133f:	48 01 d0             	add    %rdx,%rax
+  401342:	c7 00 00 00 00 00    	movl   $0x0,(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:34 (discriminator 3)
+        for (i = 0; i < 10; i++)
+  401348:	83 45 fc 01          	addl   $0x1,-0x4(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:34 (discriminator 1)
+  40134c:	83 7d fc 09          	cmpl   $0x9,-0x4(%rbp)
+  401350:	7e dc                	jle    40132e <CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01_bad+0x58>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:40
+        }
+        /* POTENTIAL FLAW: Attempt to write to an index of the array that is above the upper bound
+         * This code does check to see if the array index is negative */
+        if (data >= 0)
+  401352:	8b 45 ec             	mov    -0x14(%rbp),%eax
+  401355:	85 c0                	test   %eax,%eax
+  401357:	78 4c                	js     4013a5 <CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01_bad+0xcf>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:42
+        {
+            buffer[data] = 1;
+  401359:	8b 45 ec             	mov    -0x14(%rbp),%eax
+  40135c:	48 98                	cltq
+  40135e:	48 8d 14 85 00 00 00 	lea    0x0(,%rax,4),%rdx
+  401365:	00 
+  401366:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  40136a:	48 01 d0             	add    %rdx,%rax
+  40136d:	c7 00 01 00 00 00    	movl   $0x1,(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:44
+            /* Print the array values */
+            for(i = 0; i < 10; i++)
+  401373:	c7 45 fc 00 00 00 00 	movl   $0x0,-0x4(%rbp)
+  40137a:	eb 21                	jmp    40139d <CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01_bad+0xc7>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:46
+            {
+                printIntLine(buffer[i]);
+  40137c:	8b 45 fc             	mov    -0x4(%rbp),%eax
+  40137f:	48 98                	cltq
+  401381:	48 8d 14 85 00 00 00 	lea    0x0(,%rax,4),%rdx
+  401388:	00 
+  401389:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  40138d:	48 01 d0             	add    %rdx,%rax
+  401390:	8b 00                	mov    (%rax),%eax
+  401392:	89 c7                	mov    %eax,%edi
+  401394:	e8 c2 02 00 00       	call   40165b <printIntLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:44 (discriminator 3)
+            for(i = 0; i < 10; i++)
+  401399:	83 45 fc 01          	addl   $0x1,-0x4(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:44 (discriminator 1)
+  40139d:	83 7d fc 09          	cmpl   $0x9,-0x4(%rbp)
+  4013a1:	7e d9                	jle    40137c <CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01_bad+0xa6>
+  4013a3:	eb 0a                	jmp    4013af <CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01_bad+0xd9>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:51
+            }
+        }
+        else
+        {
+            printLine("ERROR: Array index is negative.");
+  4013a5:	bf 10 20 40 00       	mov    $0x402010,%edi
+  4013aa:	e8 56 02 00 00       	call   401605 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:53
+        }
+        free(buffer);
+  4013af:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  4013b3:	48 89 c7             	mov    %rax,%rdi
+  4013b6:	e8 55 fd ff ff       	call   401110 <free@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:55
+    }
+}
+  4013bb:	90                   	nop
+  4013bc:	c9                   	leave
+  4013bd:	c3                   	ret
+
+00000000004013be <goodG2B>:
+goodG2B():
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:63
+
+#ifndef OMITGOOD
+
+/* goodG2B uses the GoodSource with the BadSink */
+static void goodG2B()
+{
+  4013be:	f3 0f 1e fa          	endbr64
+  4013c2:	55                   	push   %rbp
+  4013c3:	48 89 e5             	mov    %rsp,%rbp
+  4013c6:	48 83 ec 10          	sub    $0x10,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:66
+    int data;
+    /* Initialize data */
+    data = -1;
+  4013ca:	c7 45 f8 ff ff ff ff 	movl   $0xffffffff,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:69
+    /* FIX: Use a value greater than 0, but less than 10 to avoid attempting to
+    * access an index of the array in the sink that is out-of-bounds */
+    data = 7;
+  4013d1:	c7 45 f8 07 00 00 00 	movl   $0x7,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:72
+    {
+        int i;
+        int * buffer = (int *)malloc(10 * sizeof(int));
+  4013d8:	bf 28 00 00 00       	mov    $0x28,%edi
+  4013dd:	e8 ae fd ff ff       	call   401190 <malloc@plt>
+  4013e2:	48 89 45 f0          	mov    %rax,-0x10(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:73
+        if (buffer == NULL) {exit(-1);}
+  4013e6:	48 83 7d f0 00       	cmpq   $0x0,-0x10(%rbp)
+  4013eb:	75 0a                	jne    4013f7 <goodG2B+0x39>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:73 (discriminator 1)
+  4013ed:	bf ff ff ff ff       	mov    $0xffffffff,%edi
+  4013f2:	e8 c9 fd ff ff       	call   4011c0 <exit@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:75
+        /* initialize buffer */
+        for (i = 0; i < 10; i++)
+  4013f7:	c7 45 fc 00 00 00 00 	movl   $0x0,-0x4(%rbp)
+  4013fe:	eb 1e                	jmp    40141e <goodG2B+0x60>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:77
+        {
+            buffer[i] = 0;
+  401400:	8b 45 fc             	mov    -0x4(%rbp),%eax
+  401403:	48 98                	cltq
+  401405:	48 8d 14 85 00 00 00 	lea    0x0(,%rax,4),%rdx
+  40140c:	00 
+  40140d:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  401411:	48 01 d0             	add    %rdx,%rax
+  401414:	c7 00 00 00 00 00    	movl   $0x0,(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:75 (discriminator 3)
+        for (i = 0; i < 10; i++)
+  40141a:	83 45 fc 01          	addl   $0x1,-0x4(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:75 (discriminator 1)
+  40141e:	83 7d fc 09          	cmpl   $0x9,-0x4(%rbp)
+  401422:	7e dc                	jle    401400 <goodG2B+0x42>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:81
+        }
+        /* POTENTIAL FLAW: Attempt to write to an index of the array that is above the upper bound
+         * This code does check to see if the array index is negative */
+        if (data >= 0)
+  401424:	83 7d f8 00          	cmpl   $0x0,-0x8(%rbp)
+  401428:	78 4c                	js     401476 <goodG2B+0xb8>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:83
+        {
+            buffer[data] = 1;
+  40142a:	8b 45 f8             	mov    -0x8(%rbp),%eax
+  40142d:	48 98                	cltq
+  40142f:	48 8d 14 85 00 00 00 	lea    0x0(,%rax,4),%rdx
+  401436:	00 
+  401437:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  40143b:	48 01 d0             	add    %rdx,%rax
+  40143e:	c7 00 01 00 00 00    	movl   $0x1,(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:85
+            /* Print the array values */
+            for(i = 0; i < 10; i++)
+  401444:	c7 45 fc 00 00 00 00 	movl   $0x0,-0x4(%rbp)
+  40144b:	eb 21                	jmp    40146e <goodG2B+0xb0>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:87
+            {
+                printIntLine(buffer[i]);
+  40144d:	8b 45 fc             	mov    -0x4(%rbp),%eax
+  401450:	48 98                	cltq
+  401452:	48 8d 14 85 00 00 00 	lea    0x0(,%rax,4),%rdx
+  401459:	00 
+  40145a:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  40145e:	48 01 d0             	add    %rdx,%rax
+  401461:	8b 00                	mov    (%rax),%eax
+  401463:	89 c7                	mov    %eax,%edi
+  401465:	e8 f1 01 00 00       	call   40165b <printIntLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:85 (discriminator 3)
+            for(i = 0; i < 10; i++)
+  40146a:	83 45 fc 01          	addl   $0x1,-0x4(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:85 (discriminator 1)
+  40146e:	83 7d fc 09          	cmpl   $0x9,-0x4(%rbp)
+  401472:	7e d9                	jle    40144d <goodG2B+0x8f>
+  401474:	eb 0a                	jmp    401480 <goodG2B+0xc2>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:92
+            }
+        }
+        else
+        {
+            printLine("ERROR: Array index is negative.");
+  401476:	bf 10 20 40 00       	mov    $0x402010,%edi
+  40147b:	e8 85 01 00 00       	call   401605 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:94
+        }
+        free(buffer);
+  401480:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  401484:	48 89 c7             	mov    %rax,%rdi
+  401487:	e8 84 fc ff ff       	call   401110 <free@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:96
+    }
+}
+  40148c:	90                   	nop
+  40148d:	c9                   	leave
+  40148e:	c3                   	ret
+
+000000000040148f <goodB2G>:
+goodB2G():
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:100
+
+/* goodB2G uses the BadSource with the GoodSink */
+static void goodB2G()
+{
+  40148f:	f3 0f 1e fa          	endbr64
+  401493:	55                   	push   %rbp
+  401494:	48 89 e5             	mov    %rsp,%rbp
+  401497:	48 83 ec 20          	sub    $0x20,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:103
+    int data;
+    /* Initialize data */
+    data = -1;
+  40149b:	c7 45 ec ff ff ff ff 	movl   $0xffffffff,-0x14(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:105
+    /* POTENTIAL FLAW: Read data from the console using fscanf() */
+    fscanf(stdin, "%d", &data);
+  4014a2:	48 8b 05 e7 2b 00 00 	mov    0x2be7(%rip),%rax        # 404090 <stdin@GLIBC_2.2.5>
+  4014a9:	48 8d 55 ec          	lea    -0x14(%rbp),%rdx
+  4014ad:	be 08 20 40 00       	mov    $0x402008,%esi
+  4014b2:	48 89 c7             	mov    %rax,%rdi
+  4014b5:	b8 00 00 00 00       	mov    $0x0,%eax
+  4014ba:	e8 61 fc ff ff       	call   401120 <__isoc99_fscanf@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:108
+    {
+        int i;
+        int * buffer = (int *)malloc(10 * sizeof(int));
+  4014bf:	bf 28 00 00 00       	mov    $0x28,%edi
+  4014c4:	e8 c7 fc ff ff       	call   401190 <malloc@plt>
+  4014c9:	48 89 45 f0          	mov    %rax,-0x10(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:109
+        if (buffer == NULL) {exit(-1);}
+  4014cd:	48 83 7d f0 00       	cmpq   $0x0,-0x10(%rbp)
+  4014d2:	75 0a                	jne    4014de <goodB2G+0x4f>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:109 (discriminator 1)
+  4014d4:	bf ff ff ff ff       	mov    $0xffffffff,%edi
+  4014d9:	e8 e2 fc ff ff       	call   4011c0 <exit@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:111
+        /* initialize buffer */
+        for (i = 0; i < 10; i++)
+  4014de:	c7 45 fc 00 00 00 00 	movl   $0x0,-0x4(%rbp)
+  4014e5:	eb 1e                	jmp    401505 <goodB2G+0x76>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:113
+        {
+            buffer[i] = 0;
+  4014e7:	8b 45 fc             	mov    -0x4(%rbp),%eax
+  4014ea:	48 98                	cltq
+  4014ec:	48 8d 14 85 00 00 00 	lea    0x0(,%rax,4),%rdx
+  4014f3:	00 
+  4014f4:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  4014f8:	48 01 d0             	add    %rdx,%rax
+  4014fb:	c7 00 00 00 00 00    	movl   $0x0,(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:111 (discriminator 3)
+        for (i = 0; i < 10; i++)
+  401501:	83 45 fc 01          	addl   $0x1,-0x4(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:111 (discriminator 1)
+  401505:	83                   	.byte 0x83
+  401506:	7d fc                	jge    401504 <goodB2G+0x75>

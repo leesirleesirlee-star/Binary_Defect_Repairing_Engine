@@ -1,0 +1,952 @@
+{
+  "schema_version": 1,
+  "description": "Public proof-of-concept availability evidence for the B-line real-CVE candidate list. Network observations, not code redistributions: only repository URLs and metadata were captured.",
+  "observed_on": "2026-12-12",
+  "poc_count": 41,
+  "records": [
+    {
+      "cve": "CVE-2021-4034",
+      "product": "polkit pkexec",
+      "poc_repo": "arthepsy/CVE-2021-4034",
+      "target_kind": "userland-elf",
+      "poc_language": "c",
+      "elf64": "x86_64 userland ELF64 target; PoC builds as ELF64",
+      "notes": "PwnKit; argv OOB write in pkexec (heap).",
+      "poc": {
+        "url": "https://github.com/arthepsy/CVE-2021-4034",
+        "description": "PoC for PwnKit: Local Privilege Escalation Vulnerability in polkit\u2019s pkexec (CVE-2021-4034)",
+        "stars": 1179,
+        "archived": false,
+        "pushed_at": "2023-05-04T19:24:39Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /repos/arthepsy/CVE-2021-4034",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2021-3156",
+      "product": "sudo",
+      "poc_repo": "blasty/CVE-2021-3156",
+      "target_kind": "userland-elf",
+      "poc_language": "c",
+      "elf64": "x86_64 userland ELF64 target; PoC builds as ELF64",
+      "notes": "Baron Samedit; heap buffer overflow in sudoedit argv parsing.",
+      "poc": {
+        "url": "https://github.com/blasty/CVE-2021-3156",
+        "description": "",
+        "stars": 1035,
+        "archived": false,
+        "pushed_at": "2021-02-02T17:07:09Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /repos/blasty/CVE-2021-3156",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2023-4911",
+      "product": "glibc ld.so (Looney Tunables)",
+      "poc_repo": "leesh3288/CVE-2023-4911",
+      "target_kind": "library-elf",
+      "poc_language": "c",
+      "elf64": "x86_64 ELF64 shared library target; PoC builds as ELF64",
+      "notes": "GLIBC_TUNABLES heap overflow in ld.so; PoC is LPE.",
+      "poc": {
+        "url": "https://github.com/leesh3288/CVE-2023-4911",
+        "description": "PoC for CVE-2023-4911",
+        "stars": 394,
+        "archived": false,
+        "pushed_at": "2023-10-04T14:16:36Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /repos/leesh3288/CVE-2023-4911",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2014-0160",
+      "product": "OpenSSL (Heartbleed)",
+      "poc_repo": "FiloSottile/Heartbleed",
+      "target_kind": "library-elf",
+      "poc_language": "go",
+      "elf64": "x86_64 ELF64 library target; reference PoC is Go detection tool",
+      "notes": "CWE-125 over-read in TLS heartbeat; no verified C exploit repo in this pass; reference test harness only.",
+      "poc": {
+        "url": "https://github.com/FiloSottile/Heartbleed",
+        "description": "A checker (site and tool) for CVE-2014-0160",
+        "stars": 2373,
+        "archived": false,
+        "pushed_at": "2021-02-24T09:17:24Z",
+        "license": "MIT",
+        "default_branch": "master",
+        "evidence": {
+          "source": "github REST GET /repos/FiloSottile/Heartbleed",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2015-0235",
+      "product": "glibc gethostbyname (GHOST)",
+      "poc_repo": "tobyzxj/CVE-2015-0235",
+      "target_kind": "library-elf",
+      "poc_language": "c",
+      "elf64": "x86_64 ELF64 library target; PoC ghost.c builds as ELF64",
+      "notes": "Heap overflow in __nss_hostname_digits_dots; repo content checked (ghost.c).",
+      "poc": {
+        "url": "https://github.com/tobyzxj/CVE-2015-0235",
+        "description": "glibc gethostbyname bug",
+        "stars": 0,
+        "archived": false,
+        "pushed_at": "2015-01-30T10:02:28Z",
+        "license": "Apache-2.0",
+        "default_branch": "master",
+        "evidence": {
+          "source": "github REST GET /search/repositories?q=CVE-2015-0235+in:name&sort=stars",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2020-1971",
+      "product": "OpenSSL (EDIPARTYNAME)",
+      "poc_repo": "MBHudson/CVE-2020-1971",
+      "target_kind": "library-elf",
+      "poc_language": "script",
+      "elf64": "x86_64 ELF64 library target; PoC is scan/exploit script",
+      "notes": "NULL-pointer dereference; repo is script-grade (auto scan/exploit), not a minimal C reproducer.",
+      "poc": {
+        "url": "https://github.com/MBHudson/CVE-2020-1971",
+        "description": "CVE-2020-1971 Auto Scan & Remote Exploit Script. Auto Local Scan & Patch Script.",
+        "stars": 7,
+        "archived": false,
+        "pushed_at": "2020-12-10T02:27:02Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /search/repositories?q=CVE-2020-1971+in:name&sort=stars",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2021-3449",
+      "product": "OpenSSL (renegotiation)",
+      "poc_repo": "riptl/cve-2021-3449",
+      "target_kind": "library-elf",
+      "poc_language": "c",
+      "elf64": "x86_64 ELF64 library target; PoC builds as ELF64",
+      "notes": "NULL-pointer dereference DoS; public exploit server/client PoC.",
+      "poc": {
+        "url": "https://github.com/riptl/cve-2021-3449",
+        "description": "CVE-2021-3449 OpenSSL denial-of-service exploit \ud83d\udc68\ud83c\udffb\u200d\ud83d\udcbb",
+        "stars": 223,
+        "archived": false,
+        "pushed_at": "2021-08-25T01:00:49Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /search/repositories?q=CVE-2021-3449+in:name&sort=stars",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2018-1000001",
+      "product": "glibc getcwd()",
+      "poc_repo": "0x00-0x00/CVE-2018-1000001",
+      "target_kind": "library-elf",
+      "poc_language": "c",
+      "elf64": "x86_64 ELF64 library target; repo ships compiled ELF64 binaries + source",
+      "notes": "Realpath/getcwd buffer underflow LPE; repo distributes compiled binaries.",
+      "poc": {
+        "url": "https://github.com/0x00-0x00/CVE-2018-1000001",
+        "description": "glibc getcwd() local privilege escalation compiled binaries",
+        "stars": 31,
+        "archived": false,
+        "pushed_at": "2018-02-09T22:35:06Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "master",
+        "evidence": {
+          "source": "github REST GET /search/repositories?q=CVE-2018-1000001+in:name&sort=stars",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2022-37434",
+      "product": "zlib inflateGetHeader",
+      "poc_repo": "xen0bit/CVE-2022-37434_poc",
+      "target_kind": "library-elf",
+      "poc_language": "python",
+      "elf64": "x86_64 ELF64 library target; PoC is a Python harness",
+      "notes": "Heap buffer overflow; PoC-grade python harness, not ELF exploit.",
+      "poc": {
+        "url": "https://github.com/xen0bit/CVE-2022-37434_poc",
+        "description": "u think that it doesnt but it do",
+        "stars": 3,
+        "archived": false,
+        "pushed_at": "2022-10-15T00:46:03Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /search/repositories?q=CVE-2022-37434+in:name&sort=stars",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2019-7304",
+      "product": "Ubuntu snapd (dirty_sock)",
+      "poc_repo": "initstring/dirty_sock",
+      "target_kind": "userland-elf",
+      "poc_language": "python",
+      "elf64": "x86_64 userland ELF64 target; PoC is Python",
+      "notes": "snapd REST API LPE; not memory-safety class (operational).",
+      "poc": {
+        "url": "https://github.com/initstring/dirty_sock",
+        "description": "Linux privilege escalation exploit via snapd (CVE-2019-7304)",
+        "stars": 681,
+        "archived": false,
+        "pushed_at": "2019-05-09T21:34:26Z",
+        "license": "GPL-3.0",
+        "default_branch": "master",
+        "evidence": {
+          "source": "github REST GET /repos/initstring/dirty_sock",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2021-3560",
+      "product": "polkit",
+      "poc_repo": "secnigma/CVE-2021-3560-Polkit-Privilege-Esclation",
+      "target_kind": "userland-elf",
+      "poc_language": "shell",
+      "elf64": "x86_64 userland ELF64 target; PoC is shell",
+      "notes": "Authentication bypass via race; not memory-safety class.",
+      "poc": {
+        "url": "https://github.com/secnigma/CVE-2021-3560-Polkit-Privilege-Esclation",
+        "description": "",
+        "stars": 127,
+        "archived": false,
+        "pushed_at": "2022-11-16T13:14:56Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /repos/secnigma/CVE-2021-3560-Polkit-Privilege-Esclation",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2021-44142",
+      "product": "Samba vfs_fruit",
+      "poc_repo": "horizon3ai/CVE-2021-44142",
+      "target_kind": "userland-elf",
+      "poc_language": "python",
+      "elf64": "x86_64 ELF64 smbd target; PoC is Python",
+      "notes": "Heap out-of-bounds write (CWE-122/787); MIT-licensed horizon3ai PoC.",
+      "poc": {
+        "url": "https://github.com/horizon3ai/CVE-2021-44142",
+        "description": "",
+        "stars": 10,
+        "archived": false,
+        "pushed_at": "2022-03-29T20:47:13Z",
+        "license": "MIT",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /search/repositories?q=CVE-2021-44142+in:name&sort=stars",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2023-6246",
+      "product": "glibc __vsyslog_internal",
+      "poc_repo": "elpe-pinillo/CVE-2023-6246",
+      "target_kind": "library-elf",
+      "poc_language": "unknown",
+      "elf64": "x86_64 ELF64 library target; PoC availability unverified beyond repo listing",
+      "notes": "Heap buffer overflow (CWE-122); repo small/no description; content not checked in this pass.",
+      "poc": {
+        "url": "https://github.com/elpe-pinillo/CVE-2023-6246",
+        "description": "",
+        "stars": 8,
+        "archived": false,
+        "pushed_at": "2024-03-06T20:12:50Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /search/repositories?q=CVE-2023-6246+in:name&sort=stars",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2024-2961",
+      "product": "glibc iconv (ISO-2022-CN-EXT)",
+      "poc_repo": "kyotozx/CVE-2024-2961-Remote-File-Read",
+      "target_kind": "library-elf",
+      "poc_language": "python",
+      "elf64": "x86_64 ELF64 library target; PoC is Python-grade",
+      "notes": "Out-of-bounds write (CWE-787); community scripts only, PoC-grade.",
+      "poc": {
+        "url": "https://github.com/kyotozx/CVE-2024-2961-Remote-File-Read",
+        "description": "This script demonstrates a proof-of-concept (PoC) for exploiting a file read vulnerability in the iconv library, as detailed in Ambionics Security's blog https://www.ambionics.io/blog/iconv-cve-2024-2961-p1.",
+        "stars": 5,
+        "archived": false,
+        "pushed_at": "2025-05-07T17:59:49Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /search/repositories?q=CVE-2024-2961+in:name&sort=stars",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2024-1086",
+      "product": "Linux kernel netfilter nf_tables",
+      "poc_repo": "Notselwyn/CVE-2024-1086",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "Use-after-free; widely used LPE PoC + writeup.",
+      "poc": {
+        "url": "https://github.com/Notselwyn/CVE-2024-1086",
+        "description": "Universal local privilege escalation Proof-of-Concept exploit for CVE-2024-1086, working on most Linux kernels between v5.14 and v6.6, including Debian, Ubuntu, and KernelCTF. The success rate is 99.4% in KernelCTF images.",
+        "stars": 2463,
+        "archived": false,
+        "pushed_at": "2024-04-17T16:09:54Z",
+        "license": "MIT",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /repos/Notselwyn/CVE-2024-1086",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2022-0185",
+      "product": "Linux kernel fs_context",
+      "poc_repo": "Crusaders-of-Rust/CVE-2022-0185",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "Heap overflow / integer underflow in legacy_parse_param.",
+      "poc": {
+        "url": "https://github.com/Crusaders-of-Rust/CVE-2022-0185",
+        "description": "CVE-2022-0185",
+        "stars": 377,
+        "archived": false,
+        "pushed_at": "2022-04-25T04:11:33Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "master",
+        "evidence": {
+          "source": "github REST GET /repos/Crusaders-of-Rust/CVE-2022-0185",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2022-0995",
+      "product": "Linux kernel watch_queue",
+      "poc_repo": "Bonfee/CVE-2022-0995",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "OOB write in watch_queue filter.",
+      "poc": {
+        "url": "https://github.com/Bonfee/CVE-2022-0995",
+        "description": "CVE-2022-0995 exploit",
+        "stars": 497,
+        "archived": false,
+        "pushed_at": "2022-03-27T09:07:01Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /repos/Bonfee/CVE-2022-0995",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2022-25636",
+      "product": "Linux kernel netfilter nf_dup_netdev",
+      "poc_repo": "Bonfee/CVE-2022-25636",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "Heap OOB write in nft_fwd_dup_netdev_offload.",
+      "poc": {
+        "url": "https://github.com/Bonfee/CVE-2022-25636",
+        "description": "CVE-2022-25636",
+        "stars": 438,
+        "archived": false,
+        "pushed_at": "2022-03-07T17:18:19Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /repos/Bonfee/CVE-2022-25636",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2022-34918",
+      "product": "Linux kernel nf_tables",
+      "poc_repo": "randorisec/CVE-2022-34918-LPE-PoC",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "Type confusion -> heap overflow in nft_set_elem_init.",
+      "poc": {
+        "url": "https://github.com/randorisec/CVE-2022-34918-LPE-PoC",
+        "description": "",
+        "stars": 243,
+        "archived": false,
+        "pushed_at": "2022-09-06T14:05:22Z",
+        "license": "BSD-3-Clause",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /repos/randorisec/CVE-2022-34918-LPE-PoC",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2023-0386",
+      "product": "Linux kernel overlayfs",
+      "poc_repo": "xkaneiki/CVE-2023-0386",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "OverlayFS copy_up privilege escalation.",
+      "poc": {
+        "url": "https://github.com/xkaneiki/CVE-2023-0386",
+        "description": "CVE-2023-0386\u5728ubuntu22.04\u4e0a\u7684\u63d0\u6743",
+        "stars": 417,
+        "archived": false,
+        "pushed_at": "2023-06-13T08:58:53Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /repos/xkaneiki/CVE-2023-0386",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2021-3493",
+      "product": "Ubuntu overlayfs",
+      "poc_repo": "briskets/CVE-2021-3493",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "OverlayFS capability/ownership bypass LPE.",
+      "poc": {
+        "url": "https://github.com/briskets/CVE-2021-3493",
+        "description": "Ubuntu OverlayFS Local Privesc",
+        "stars": 448,
+        "archived": false,
+        "pushed_at": "2024-04-02T02:48:18Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /repos/briskets/CVE-2021-3493",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2016-5195",
+      "product": "Linux kernel mm (Dirty COW)",
+      "poc_repo": "gbonacini/CVE-2016-5195",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "COW race; canonical public exploit.",
+      "poc": {
+        "url": "https://github.com/gbonacini/CVE-2016-5195",
+        "description": "A CVE-2016-5195 exploit example.",
+        "stars": 341,
+        "archived": false,
+        "pushed_at": "2017-03-21T16:46:38Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "master",
+        "evidence": {
+          "source": "github REST GET /repos/gbonacini/CVE-2016-5195",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2022-0847",
+      "product": "Linux kernel pipes (Dirty Pipe)",
+      "poc_repo": "Arinerron/CVE-2022-0847-DirtyPipe-Exploit",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "Uninitialized pipe_buffer flags -> file overwrite.",
+      "poc": {
+        "url": "https://github.com/Arinerron/CVE-2022-0847-DirtyPipe-Exploit",
+        "description": "A root exploit for CVE-2022-0847 (Dirty Pipe)",
+        "stars": 1141,
+        "archived": false,
+        "pushed_at": "2022-03-08T06:20:05Z",
+        "license": "GPL-2.0",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /repos/Arinerron/CVE-2022-0847-DirtyPipe-Exploit",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2023-2640",
+      "product": "Ubuntu overlayfs (+ CVE-2023-32629)",
+      "poc_repo": "g1vi/CVE-2023-2640-CVE-2023-32629",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "Ubuntu OverlayFS LPE pair; repo covers both CVEs.",
+      "poc": {
+        "url": "https://github.com/g1vi/CVE-2023-2640-CVE-2023-32629",
+        "description": "GameOver(lay) Ubuntu Privilege Escalation",
+        "stars": 137,
+        "archived": false,
+        "pushed_at": "2023-10-09T22:44:21Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /repos/g1vi/CVE-2023-2640-CVE-2023-32629",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2021-22555",
+      "product": "Linux kernel netfilter",
+      "poc_repo": "veritas501/CVE-2021-22555-PipeVersion",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "Heap OOB write; pipe-primitive rewrite of the Google kCTF exploit.",
+      "poc": {
+        "url": "https://github.com/veritas501/CVE-2021-22555-PipeVersion",
+        "description": "CVE-2021-22555 exploit rewritten with pipe primitive",
+        "stars": 40,
+        "archived": false,
+        "pushed_at": "2022-05-18T03:10:10Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "master",
+        "evidence": {
+          "source": "github REST GET /search/repositories?q=CVE-2021-22555+in:name&sort=stars",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2022-2588",
+      "product": "Linux kernel cls_route",
+      "poc_repo": "Markakd/CVE-2022-2588",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "Use-after-free in route4_change; well-known public exploit.",
+      "poc": {
+        "url": "https://github.com/Markakd/CVE-2022-2588",
+        "description": "exploit for CVE-2022-2588",
+        "stars": 488,
+        "archived": false,
+        "pushed_at": "2023-03-04T05:52:28Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "master",
+        "evidence": {
+          "source": "github REST GET /search/repositories?q=CVE-2022-2588+in:name&sort=stars",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2017-16995",
+      "product": "Linux kernel eBPF",
+      "poc_repo": "Al1ex/CVE-2017-16995",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "eBPF verifier OOB; Ubuntu 16.04 LPE, repo contains exploit.c.",
+      "poc": {
+        "url": "https://github.com/Al1ex/CVE-2017-16995",
+        "description": "CVE-2017-16995\uff08Ubuntu\u672c\u5730\u63d0\u6743\u6f0f\u6d1e\uff09",
+        "stars": 15,
+        "archived": false,
+        "pushed_at": "2021-09-08T03:53:24Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "master",
+        "evidence": {
+          "source": "github REST GET /search/repositories?q=CVE-2017-16995+in:name&sort=stars",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2019-2215",
+      "product": "Android kernel binder",
+      "poc_repo": "kangtastic/cve-2019-2215",
+      "target_kind": "android-kernel",
+      "poc_language": "c",
+      "elf64": "aarch64 Android PoC (ELF64 AArch64), not x86_64",
+      "notes": "Use-after-free in binder_thread; Pixel 2 temproot PoC.",
+      "poc": {
+        "url": "https://github.com/kangtastic/cve-2019-2215",
+        "description": "Temproot for Pixel 2 and Pixel 2 XL via CVE-2019-2215",
+        "stars": 139,
+        "archived": false,
+        "pushed_at": "2019-10-15T01:04:08Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "master",
+        "evidence": {
+          "source": "github REST GET /search/repositories?q=CVE-2019-2215+in:name&sort=stars",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2020-14386",
+      "product": "Linux kernel AF_PACKET",
+      "poc_repo": "cgwalters/cve-2020-14386",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "tpacket_rcv integer overflow -> OOB write.",
+      "poc": {
+        "url": "https://github.com/cgwalters/cve-2020-14386",
+        "description": "",
+        "stars": 42,
+        "archived": false,
+        "pushed_at": "2020-09-18T00:01:00Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "master",
+        "evidence": {
+          "source": "github REST GET /search/repositories?q=CVE-2020-14386+in:name&sort=stars",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2021-4154",
+      "product": "Linux kernel cgroup",
+      "poc_repo": "Markakd/CVE-2021-4154",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "cgroup UAF LPE.",
+      "poc": {
+        "url": "https://github.com/Markakd/CVE-2021-4154",
+        "description": "CVE-2021-4154 exploit",
+        "stars": 66,
+        "archived": false,
+        "pushed_at": "2022-10-07T04:56:36Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "master",
+        "evidence": {
+          "source": "github REST GET /search/repositories?q=CVE-2021-4154+in:name&sort=stars",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2022-29582",
+      "product": "Linux kernel io_uring",
+      "poc_repo": "Ruia-ruia/CVE-2022-29582-Exploit",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "io_uring UAF/race; Google kCTF exploit.",
+      "poc": {
+        "url": "https://github.com/Ruia-ruia/CVE-2022-29582-Exploit",
+        "description": "Exploit for CVE-2022-29582 targeting Google's Kernel CTF",
+        "stars": 76,
+        "archived": false,
+        "pushed_at": "2022-08-08T04:13:33Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /search/repositories?q=CVE-2022-29582+in:name&sort=stars",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2024-0582",
+      "product": "Linux kernel io_uring",
+      "poc_repo": "ysanatomic/io_uring_LPE-CVE-2024-0582",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "io_uring UAF LPE.",
+      "poc": {
+        "url": "https://github.com/ysanatomic/io_uring_LPE-CVE-2024-0582",
+        "description": "LPE exploit for CVE-2024-0582 (io_uring)",
+        "stars": 101,
+        "archived": false,
+        "pushed_at": "2024-03-29T16:05:31Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /search/repositories?q=CVE-2024-0582+in:name&sort=stars",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2022-1015",
+      "product": "Linux kernel nf_tables",
+      "poc_repo": "pqlx/CVE-2022-1015",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "OOB read/write in nft_validate_register_store; 210-star PoC.",
+      "poc": {
+        "url": "https://github.com/pqlx/CVE-2022-1015",
+        "description": "Local privilege escalation PoC for Linux kernel CVE-2022-1015",
+        "stars": 210,
+        "archived": false,
+        "pushed_at": "2022-04-03T01:36:45Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "master",
+        "evidence": {
+          "source": "github REST GET /search/repositories?q=CVE-2022-1015+in:name&sort=stars",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2021-26708",
+      "product": "Linux kernel vsock",
+      "poc_repo": "azpema/CVE-2021-26708",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "Race -> UAF; repo content checked (vuln.c).",
+      "poc": {
+        "url": "https://github.com/azpema/CVE-2021-26708",
+        "description": "",
+        "stars": 0,
+        "archived": false,
+        "pushed_at": "2021-06-12T14:22:54Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "master",
+        "evidence": {
+          "source": "github REST GET /search/repositories?q=CVE-2021-26708+in:name&sort=stars",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2019-18683",
+      "product": "Linux kernel v4l2 vivid",
+      "poc_repo": "Limesss/cve-2019-18683",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "Race -> UAF in vivid driver; repo content checked (vivid.c).",
+      "poc": {
+        "url": "https://github.com/Limesss/cve-2019-18683",
+        "description": "",
+        "stars": 1,
+        "archived": false,
+        "pushed_at": "2022-11-13T07:15:27Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /search/repositories?q=CVE-2019-18683+in:name&sort=stars",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2023-32233",
+      "product": "Linux kernel nf_tables",
+      "poc_repo": "oferchen/POC-CVE-2023-32233",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "Batch-request UAF; PoC by Piotr Krysiuk.",
+      "poc": {
+        "url": "https://github.com/oferchen/POC-CVE-2023-32233",
+        "description": "Use-After-Free in Netfilter nf_tables when processing batch requests CVE-2023-32233",
+        "stars": 53,
+        "archived": false,
+        "pushed_at": "2023-06-20T06:58:04Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /search/repositories?q=CVE-2023-32233+in:name&sort=stars",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2021-33909",
+      "product": "Linux kernel seq_file (Sequoia)",
+      "poc_repo": "Liang2580/CVE-2021-33909",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "size_t-to-int underflow -> OOB write in seq_file.",
+      "poc": {
+        "url": "https://github.com/Liang2580/CVE-2021-33909",
+        "description": "Sequoia exploit (7/20/21)",
+        "stars": 78,
+        "archived": false,
+        "pushed_at": "2021-07-20T23:04:13Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /search/repositories?q=CVE-2021-33909+in:name&sort=stars",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2023-0179",
+      "product": "Linux kernel netfilter nft_payload",
+      "poc_repo": "TurtleARM/CVE-2023-0179-PoC",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "nft_payload_copy_vlan OOB stack write; MIT-licensed PoC.",
+      "poc": {
+        "url": "https://github.com/TurtleARM/CVE-2023-0179-PoC",
+        "description": "",
+        "stars": 214,
+        "archived": false,
+        "pushed_at": "2024-03-29T00:19:09Z",
+        "license": "MIT",
+        "default_branch": "master",
+        "evidence": {
+          "source": "github REST GET /search/repositories?q=CVE-2023-0179+in:name&sort=stars",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2022-2586",
+      "product": "Linux kernel nf_tables nft_object",
+      "poc_repo": "aels/CVE-2022-2586-LPE",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "Use-after-free LPE.",
+      "poc": {
+        "url": "https://github.com/aels/CVE-2022-2586-LPE",
+        "description": "CVE-2022-2586: Linux kernel nft_object UAF",
+        "stars": 22,
+        "archived": false,
+        "pushed_at": "2022-09-03T19:06:45Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /search/repositories?q=CVE-2022-2586+in:name&sort=stars",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2022-27666",
+      "product": "Linux kernel esp6",
+      "poc_repo": "plummm/CVE-2022-27666",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "Heap overflow in esp6_output_head; 204-star PoC.",
+      "poc": {
+        "url": "https://github.com/plummm/CVE-2022-27666",
+        "description": "Exploit for CVE-2022-27666",
+        "stars": 204,
+        "archived": false,
+        "pushed_at": "2022-03-28T18:21:00Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /search/repositories?q=CVE-2022-27666+in:name&sort=stars",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    },
+    {
+      "cve": "CVE-2021-43267",
+      "product": "Linux kernel TIPC",
+      "poc_repo": "zzhacked/CVE-2021-43267",
+      "target_kind": "kernel",
+      "poc_language": "c",
+      "elf64": "kernel target (not ELF); PoC builds as ELF64 userspace exploit",
+      "notes": "TIPC heap overflow; local PoC.",
+      "poc": {
+        "url": "https://github.com/zzhacked/CVE-2021-43267",
+        "description": "Local PoC exploit for CVE-2021-43267 (Linux TIPC)",
+        "stars": 4,
+        "archived": false,
+        "pushed_at": "2021-11-26T01:54:47Z",
+        "license": "no license declared in repository metadata (reference-only link; code not redistributed)",
+        "default_branch": "main",
+        "evidence": {
+          "source": "github REST GET /search/repositories?q=CVE-2021-43267+in:name&sort=stars",
+          "http_status": 200,
+          "queried_on": "2026-12-12"
+        }
+      }
+    }
+  ],
+  "unresolved": []
+}
