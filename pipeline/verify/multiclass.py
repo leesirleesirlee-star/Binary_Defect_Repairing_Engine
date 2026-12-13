@@ -63,7 +63,7 @@ from pipeline.verify.checks import (
     compute_coverage,
     validate_document,
 )
-from pipeline.verify.elf64 import ELF64, EM_X86_64, ET_EXEC, ET_DYN, ELFError
+from pipeline.verify.elf64 import ELF64, EM_X86_64, ET_DYN, ET_EXEC, ELFError
 
 PRODUCED_BY = "pipeline.verify.multiclass"
 
