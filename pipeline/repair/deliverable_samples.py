@@ -358,6 +358,8 @@ def main() -> int:
         "  edit-manifest.json and SPEC.json.",
         "- `p1-trampoline/sample.json`: full save/restore stub + certificate.",
         "- `p2-sudo-pie-sample/`: synthetic ET_DYN store patch + relocation rules.",
+        "- `CASE-MAPPING-PROPOSAL.md`: M3 freeze response for the five recorded",
+        "  store cases and the three absent instances.",
         "",
         "## M1 decisions (2026-12-13)",
         "",
