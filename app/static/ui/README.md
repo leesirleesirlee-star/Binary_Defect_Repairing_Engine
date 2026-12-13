@@ -1,17 +1,15 @@
 # BinaryRepair web UI
 
-The product has four surfaces, all served by the same local session:
+The product has three surfaces, all served by the same local session:
 
 | Surface | Path | Role |
 | --- | --- | --- |
-| Welcome | `/welcome` | Entry page: choose conversation, console or archive, switch language |
-| Console | `/console` | Autonomous repair console (issue #144): three files in (binary + valid + failing cases), a five-stage pipeline view, verdict + evidence out |
-| Conversation | `/ui/chat/` | Main workspace: attach the binary, describe the defect, review and approve the contract, start, watch, cancel |
+| Welcome | `/welcome` | Entry page: choose conversation or archive, switch language and appearance |
+| Conversation | `/ui/chat/` | Main workspace: the guided repair intake (binary → cases → defect class → execution backend), the five-stage pipeline view, verdict + evidence |
 | Archive | `/ui/` | Library: task state, checks, verdict, artifacts, export, and the link back into the conversation |
 
 The launcher opens `/welcome?token=...`; the redirect sets the HttpOnly cookie and
-removes the token from the address. `/ui/`, `/console` and `/ui/chat/` then share
-that cookie.
+removes the token from the address. `/ui/` and `/ui/chat/` then share that cookie.
 
 ## Run it
 
