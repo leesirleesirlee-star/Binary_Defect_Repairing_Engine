@@ -203,6 +203,149 @@
     "executed_on_host": {
       "const": false
     },
+    "injection": {
+      "description": "Cave-free fallback (#202, ADR-0011): exactly one documented executable-space injection. Absent when the candidate used the reserved-cave path; the verifier re-derives every field from the ELF and never trusts the booleans here.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "phdr_index",
+            "original",
+            "injected",
+            "appended_range",
+            "stub_range"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "new_pt_load",
+                "extend_pt_load"
+              ]
+            },
+            "phdr_index": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "original": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": false,
+              "required": [
+                "p_offset",
+                "p_vaddr",
+                "p_filesz",
+                "p_memsz",
+                "p_flags"
+              ],
+              "properties": {
+                "p_offset": {
+                  "type": "string",
+                  "pattern": "^0x[0-9a-f]+$"
+                },
+                "p_vaddr": {
+                  "type": "string",
+                  "pattern": "^0x[0-9a-f]+$"
+                },
+                "p_filesz": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "p_memsz": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "p_flags": {
+                  "enum": [
+                    "R",
+                    "RX"
+                  ]
+                }
+              }
+            },
+            "injected": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "p_offset",
+                "p_vaddr",
+                "p_filesz",
+                "p_memsz",
+                "p_flags"
+              ],
+              "properties": {
+                "p_offset": {
+                  "type": "string",
+                  "pattern": "^0x[0-9a-f]+$"
+                },
+                "p_vaddr": {
+                  "type": "string",
+                  "pattern": "^0x[0-9a-f]+$"
+                },
+                "p_filesz": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "p_memsz": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "p_flags": {
+                  "const": "RX"
+                }
+              }
+            },
+            "appended_range": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "file_offset",
+                "length",
+                "sha256"
+              ],
+              "properties": {
+                "file_offset": {
+                  "type": "string",
+                  "pattern": "^0x[0-9a-f]+$"
+                },
+                "length": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              }
+            },
+            "stub_range": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "file_offset",
+                "length"
+              ],
+              "properties": {
+                "file_offset": {
+                  "type": "string",
+                  "pattern": "^0x[0-9a-f]+$"
+                },
+                "length": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
     "limitations": {
       "type": "array",
       "items": {
