@@ -13,7 +13,6 @@
     "instruction_form",
     "instruction_hex",
     "site_vaddr",
-    "cave_vaddr",
     "original_sha256",
     "candidate_sha256",
     "created_at",
@@ -55,6 +54,42 @@
     "cave_vaddr": {
       "type": "string",
       "pattern": "^0x[0-9a-f]+$"
+    },
+    "injection_delta": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Present when the guard is injected via cave-free executable-space injection (no cave_vaddr). Records what the segment injection changed so the verifier can re-derive V0/V1 layout facts for the injected segment.",
+      "required": [
+        "method",
+        "segment_vaddr",
+        "segment_file_offset",
+        "segment_size",
+        "program_header_index"
+      ],
+      "properties": {
+        "method": {
+          "enum": [
+            "pt_note_to_load",
+            "segment_extension"
+          ]
+        },
+        "segment_vaddr": {
+          "type": "string",
+          "pattern": "^0x[0-9a-f]+$"
+        },
+        "segment_file_offset": {
+          "type": "string",
+          "pattern": "^0x[0-9a-f]+$"
+        },
+        "segment_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "program_header_index": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
     },
     "original_sha256": {
       "type": "string",
