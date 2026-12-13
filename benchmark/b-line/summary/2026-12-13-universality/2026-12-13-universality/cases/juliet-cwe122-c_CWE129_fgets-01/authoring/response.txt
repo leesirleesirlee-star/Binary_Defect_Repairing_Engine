@@ -1,0 +1,87 @@
+{
+  "schema_version": 3,
+  "plan_id": "fixplan-cwe122-heap-overflow-0x4013b7",
+  "fixture_id": "cwe122-heap-buffer-overflow-cwe129-fgets",
+  "defect_class": "heap-buffer-overflow",
+  "cwe": "CWE-122",
+  "contract_sha256": "798b8f28160deb83c2fa8d17ba5b96edefce96caae1583d60fbe0f2b24e04563",
+  "model": {
+    "provider": "openai",
+    "name": "gpt-5",
+    "prompt_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "diagnosis": {
+    "function": "CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fgets_01_bad",
+    "address": "0x4013b7",
+    "instruction": "movl $0x1,(%rax)",
+    "cwe": "CWE-122",
+    "confidence": 0.95,
+    "evidence": [
+      "finding confirms the defect store at 0x4013b7",
+      "disassembly shows the store address is computed as buffer ([rbp-0x10]) + index ([rbp-4])*4",
+      "the only preceding index check is js at 0x4013a1, which rejects negative indices but not indices >= bound=10",
+      "parameter array_bytes=40 and element_bytes=4 imply a 10-element int array"
+    ]
+  },
+  "root_cause": "The bad function converts fgets input to an integer index in [rbp-4], checks only for negative values at 0x4013a1, and then stores 1 at buffer + index*4 at 0x4013b7. There is no upper-bound check against bound=10 (array_bytes=40 / element_bytes=4), so an index such as 100 writes past the 40-byte heap allocation.",
+  "action": "site_guard",
+  "roles_used": [
+    "source"
+  ],
+  "accept": "tail_jump_site_target",
+  "reject": {
+    "message_criterion": "On predicate false at the guarded site, emit the contract message \"ERROR: Array index is out-of-bounds\" to stdout and skip the guarded operation, continuing execution as specified by guard.reject=continue_stdout; the nominal terminating reject exit code is 1.",
+    "exit_code": 1
+  },
+  "valid_path": "Predicate true: index at [source-4] < bound (10). The original store at 0x4013b7 proceeds, preserving the valid in-bounds behavior for indices 0..9.",
+  "invalid_path": "Predicate false: index at [source-4] >= bound (10). With guard.reject=continue_stdout the engine writes \"ERROR: Array index is out-of-bounds\" to stdout, skips the guarded operation, and continues; this matches the invalid-100 expected candidate, which keeps the process running and prints Finished bad().",
+  "stated_criteria_coverage": [
+    {
+      "criterion": "valid-7 and valid-9-boundary must preserve the original stdout and exit code 0 for in-bounds indices 7 and 9",
+      "how": "The predicate accepts when [source-4] < bound=10, so indices 7 and 9 take the original store path and the existing array-printing behavior is unchanged."
+    },
+    {
+      "criterion": "invalid-100 must not perform the out-of-bounds store and must not crash",
+      "how": "The predicate rejects index 100 because 100 >= bound=10, so the guarded store at 0x4013b7 is skipped instead of writing past the 40-byte heap array."
+    },
+    {
+      "criterion": "invalid-100 must emit ERROR: Array index is out-of-bounds to stdout and continue to Finished bad()",
+      "how": "guard.reject is set to continue_stdout, which writes the contract message to stdout and continues rather than terminating the process."
+    },
+    {
+      "criterion": "good() output must remain unchanged in all provided cases",
+      "how": "The guard is scoped to the bad function's defect site and the predicate only gates the bad-path store; good() does not pass through this site."
+    },
+    {
+      "criterion": "The edit budget must remain one five-byte redirect with no new segment, import/PLT/GOT entry, text relocation, W+X, entry-point change, or valid-path output change",
+      "how": "The plan authorizes only a site_guard predicate at finding.address 0x4013b7; it introduces no new data, imports, segments, or executable-memory changes, and the accept path leaves the original valid behavior intact."
+    }
+  ],
+  "assumptions": [
+    "The local at [source-4] is the converted integer index used to compute the store address; this is inferred from 0x4013a3 loading [rbp-4], 0x4013a8 forming rax*4, and 0x4013b4 adding it to the buffer base.",
+    "The heap buffer base is [source-0x10] and its size is array_bytes=40 bytes, i.e. bound=10 int elements of element_bytes=4.",
+    "The guard is applied at 0x4013b7 after the existing js at 0x4013a1, so negative indices have already been diverted and only the missing upper-bound check needs to be added.",
+    "The expected invalid-100 candidate indicates that a false predicate should use guard.reject=continue_stdout, writing the error to stdout and continuing without the bad-path array output.",
+    "The engine will perform the actual redirect and will not require the guard source to contain register names, raw bytes, calls, or syscalls."
+  ],
+  "uncertainties": [
+    "No localisation.crash_pc field is present in the supplied input, so no crash_pc is cited.",
+    "No repair-contract SHA-256 was supplied; contract_sha256 uses the ELF SHA-256 from the disassembly view as the only available digest.",
+    "The model.prompt_sha256 value is a placeholder because the prompt hash was not supplied.",
+    "The exact engine implementation of continue_stdout for a non-call store site is not described in detail; the plan assumes it produces the behavior shown by the invalid-100 expected candidate.",
+    "This is a proposal only; the binary has not been executed, tested, fixed, or verified by this plan."
+  ],
+  "verification_proposal": [
+    "Run the compiled candidate on the three provided cases (valid-7, valid-9-boundary, invalid-100) and compare stdout, stderr, and exit code against expected_candidate.",
+    "Confirm invalid-100 does not contain an out-of-bounds write, prints the error to stdout, and still reaches Finished bad().",
+    "Confirm valid-7 and valid-9-boundary preserve the original array outputs and exit code 0.",
+    "Inspect the patched binary to confirm only the authorized site 0x4013b7 is redirected and no new segment, import, PLT/GOT entry, text relocation, W+X mapping, or entry-point change was introduced.",
+    "Confirm the guard source uses only semantic roles and parameter names and contains no register names, raw bytes, syscalls, calls, or ret instructions."
+  ],
+  "guard": {
+    "language": "intent",
+    "source": "{\"op\":\"lt\",\"lhs\":{\"kind\":\"memory\",\"base\":\"source\",\"offset\":-4},\"rhs\":{\"kind\":\"parameter\",\"name\":\"bound\"}}",
+    "estimated_size_bytes": 24,
+    "reject": "continue_stdout"
+  }
+}

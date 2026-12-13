@@ -1,0 +1,76 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "site_guard",
+  "assumptions": [
+    "The parameter name bound from finding.parameters is the array length (10) and is the correct upper-bound parameter for the intent predicate.",
+    "The existing negative-index check at 0x401306 remains in place; the predicate also checks destination >= 0 defensively.",
+    "No separate contract hash was supplied, so contract_sha256 is taken from disassembly_view.elf.sha256.",
+    "guard.reject=continue_stdout is inferred from the expected_candidate for invalid-100, which shows a stdout error message and process exit 0 rather than termination on fd 2 with exit 1.",
+    "The engine's continue_stdout mode is assumed to skip the remainder of the bad function's array-print loop as implied by the invalid-100 expected_candidate."
+  ],
+  "contract_sha256": "400f8d3cdf7da8a05623750bc14fef95e29fc222876eda9e372d23cc53183fd0",
+  "cwe": "CWE-121",
+  "defect_class": "stack-buffer-overflow",
+  "diagnosis": {
+    "address": "0x40130d",
+    "confidence": 0.99,
+    "cwe": "CWE-121",
+    "evidence": [
+      "finding: defect site is a store instruction at 0x40130d decoded from the disassembly view",
+      "disassembly at 0x40130d: movl $0x1,-0x40(%rbp,%rax,4)",
+      "finding parameters: array_bytes=40, bound=10, element_bytes=4"
+    ],
+    "function": "CWE121_Stack_Based_Buffer_Overflow__CWE129_fgets_01_bad",
+    "instruction": "movl $0x1,-0x40(%rbp,%rax,4)"
+  },
+  "fixture_id": "juliet-cwe121-cwe129-fgets-01",
+  "guard": {
+    "estimated_size_bytes": 24,
+    "language": "intent",
+    "reject": "continue_stdout",
+    "source": "{\"op\":\"and\",\"lhs\":{\"op\":\"ge\",\"lhs\":{\"kind\":\"operand\",\"name\":\"destination\"},\"rhs\":{\"kind\":\"constant\",\"value\":0}},\"rhs\":{\"op\":\"lt\",\"lhs\":{\"kind\":\"operand\",\"name\":\"destination\"},\"rhs\":{\"kind\":\"parameter\",\"name\":\"bound\"}}}"
+  },
+  "invalid_path": "If destination is outside [0, bound), the predicate is false. With guard.reject=continue_stdout, the engine writes the out-of-bounds message to stdout and skips the guarded bad-path operation; the provided expected_candidate for input 100 shows bad() ending without its array-print loop, followed by main printing Finished bad() and exiting 0.",
+  "model": {
+    "name": "deepseek-flash",
+    "prompt_sha256": "d47e5965ea7f7b10c5221f3a512f8f67cdf16edf6238d47ba2bc7087185882e8",
+    "provider": "deepseek"
+  },
+  "plan_id": "cwe121-fgets-site-guard-0x40130d",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "Contract error text: ERROR: Array index is out-of-bounds. For the provided invalid case the effective guard path uses continue_stdout, so the message is written to stdout and the guarded bad-path operation is skipped."
+  },
+  "roles_used": [
+    "destination"
+  ],
+  "root_cause": "The bad function reads an integer into [rbp-4] and uses it as an index to store 1 into a 10-element int array at [rbp-0x40 + index*4]. The original code checks only for a negative index via the js at 0x401306; it does not check the upper bound. An input such as 100 reaches the store at 0x40130d and writes outside the 40-byte stack array, causing a stack-buffer-overflow.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "valid-7: input 7 must match the original output and exit 0",
+      "how": "destination=7 satisfies 0 <= destination < bound(10), so the guard accepts and the original store proceeds unchanged."
+    },
+    {
+      "criterion": "valid-9-boundary: input 9 must match the original output and exit 0",
+      "how": "destination=9 satisfies 0 <= destination < bound(10), so the boundary index is accepted and the original store proceeds unchanged."
+    },
+    {
+      "criterion": "invalid-100: input 100 must print ERROR: Array index is out-of-bounds and not take the overflowing store path",
+      "how": "destination=100 violates destination < bound(10), so the guard rejects; guard.reject=continue_stdout prints the contract message to stdout and skips the guarded bad-path operation per the expected_candidate."
+    }
+  ],
+  "uncertainties": [
+    "The exact engine lowering of continue_stdout is not fully specified; the provided invalid-100 expected_candidate implies the rest of bad() is skipped rather than only the single store being skipped.",
+    "The top-level reject.exit_code is fixed at 1 by the schema, while the provided invalid-100 expected_candidate has exit_code 0; the effective case behavior is governed by guard.reject=continue_stdout.",
+    "Whether the engine inserts the guard immediately before 0x40130d only after the existing js check is not explicitly stated; the predicate handles nonnegative indices and is robust for the defect case.",
+    "No runtime execution, testing, or verification is claimed; the plan is a proposal for human review and deterministic engine verification."
+  ],
+  "valid_path": "If destination is in [0, bound), the predicate is true and the engine tail-jumps to the original site target, preserving the original store and the existing good output for valid inputs 7 and 9.",
+  "verification_proposal": [
+    "Compile the guard with the engine and run the provided cases valid-7, valid-9-boundary, and invalid-100; compare stdout, stderr, and exit_code against expected_candidate.",
+    "Static review that the guard references only destination and the declared bound parameter, contains no register names, raw bytes, calls, rets, or syscalls.",
+    "Confirm the edit budget uses at most one five-byte redirect at the defect site and introduces no new segment, import/PLT/GOT entry, text relocation, W+X mapping, or entry-point/output change.",
+    "Verify that invalid-100 does not execute the store at 0x40130d and does not write outside the 40-byte array at [rbp-0x40, rbp-0x18)."
+  ]
+}

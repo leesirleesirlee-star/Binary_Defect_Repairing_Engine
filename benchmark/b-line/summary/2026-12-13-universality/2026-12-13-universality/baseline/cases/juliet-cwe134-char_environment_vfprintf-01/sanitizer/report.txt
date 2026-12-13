@@ -1,0 +1,28 @@
+==104939== Memcheck, a memory error detector
+==104939== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.
+==104939== Using Valgrind-3.22.0 and LibVEX; rerun with -h for copyright info
+==104939== Command: /tmp/bp-bline-native/juliet-cwe134-char_environment_vfprintf-01/native.elf
+==104939== Parent PID: 104938
+==104939== 
+==104939== Invalid write of size 4
+==104939==    at 0x49191A4: __printf_buffer (vfprintf-process-arg.c:348)
+==104939==    by 0x4919CE7: __vfprintf_internal (vfprintf-internal.c:1544)
+==104939==    by 0x49161AF: vfprintf (vfprintf.c:23)
+==104939==    by 0x400B47: badVaSink (CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01.c:41)
+==104939==    by 0x400BDB: CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01_bad (CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01.c:62)
+==104939==    by 0x400E93: main (CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01.c:148)
+==104939==  Address 0x63 is not stack'd, malloc'd or (recently) free'd
+==104939== 
+==104939== 
+==104939== Process terminating with default action of signal 11 (SIGSEGV)
+==104939==  Access not within mapped region at address 0x63
+==104939==    at 0x49191A4: __printf_buffer (vfprintf-process-arg.c:348)
+==104939==    by 0x4919CE7: __vfprintf_internal (vfprintf-internal.c:1544)
+==104939==    by 0x49161AF: vfprintf (vfprintf.c:23)
+==104939==    by 0x400B47: badVaSink (CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01.c:41)
+==104939==    by 0x400BDB: CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01_bad (CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01.c:62)
+==104939==    by 0x400E93: main (CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01.c:148)
+==104939==  If you believe this happened as a result of a stack
+==104939==  overflow in your program's main thread (unlikely but
+==104939==  possible), you can try to increase the size of the
+==104939==  main thread stack using the --main-stac

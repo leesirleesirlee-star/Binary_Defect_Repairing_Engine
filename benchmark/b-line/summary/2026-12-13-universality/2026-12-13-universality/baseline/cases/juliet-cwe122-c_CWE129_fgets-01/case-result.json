@@ -1,0 +1,129 @@
+{
+  "binding_checks": {
+    "contract.binary_sha256": true,
+    "corpus_manifest.cases_sha256": true,
+    "corpus_manifest.contract_sha256": true,
+    "corpus_manifest.fixture_manifest_sha256": true,
+    "corpus_manifest.vuln_elf_sha256": true,
+    "fixture_manifest.binary.sha256": true,
+    "fixture_manifest.binary.size": true
+  },
+  "candidate_sha256": null,
+  "case_id": "juliet-cwe122-c_CWE129_fgets-01",
+  "case_kinds": [
+    "invalid",
+    "valid"
+  ],
+  "cases_format": "cases-v1",
+  "corpus": "juliet",
+  "cost": {
+    "guest_seconds": 0.499,
+    "llm_tokens": null,
+    "retries": 0,
+    "rounds": 0,
+    "verification_calls": 0
+  },
+  "criteria": null,
+  "criteria_source": null,
+  "cwe": "CWE-122",
+  "defect_class": "heap-buffer-overflow",
+  "dir": "benchmark/b-line/cases/juliet-cwe122-c_CWE129_fgets-01",
+  "edit_manifest_sha256": null,
+  "errors": [],
+  "evidence_dir": "benchmark/b-line/summary/2026-12-13-universality/baseline/cases/juliet-cwe122-c_CWE129_fgets-01",
+  "failed_cases": null,
+  "fixture_id": "juliet-cwe122-c_CWE129_fgets-01",
+  "guest": {
+    "kernel": "6.8.0-149-generic",
+    "limactl": "limactl",
+    "machine": "aarch64",
+    "python": "3.12.3",
+    "uname_s": "Linux",
+    "valgrind": "valgrind-3.22.0",
+    "vm": "binaryrepair"
+  },
+  "has_valid_case": true,
+  "hash_binding": "case-files+declared",
+  "input_sha256": {
+    "cases/cases.json": "2533b7488680f296c08685f91ea7e17a4d3d445739ba72a3f624e000be36a492",
+    "contract.json": "e459767d59503e47e3ffd43639442681cd35be2091101df14264f7f6404207ec",
+    "fixture-manifest.json": "44cf5f638ef56ccb500fed47d6cffef5078f0af958164e3ef0ea887969316915",
+    "vuln.elf": "798b8f28160deb83c2fa8d17ba5b96edefce96caae1583d60fbe0f2b24e04563"
+  },
+  "observations": {
+    "candidate_duration_ms": 0,
+    "candidate_sha256": null,
+    "format": "ObservationV1",
+    "guest_wall_seconds": 0.171,
+    "original_duration_ms": 49,
+    "original_sha256": "f2f07cee024bc9d739808b7c428d5b849f2d629d913bf01ee2bad51d96bdd7dc"
+  },
+  "original_calibration": {
+    "cases_checked": 3,
+    "cases_total": 3,
+    "matched": true,
+    "problems": [],
+    "source": "frozen CaseSetV1 expected_original"
+  },
+  "outcome": "unsupported",
+  "parameterization": "stdin",
+  "planner": {
+    "auto": {
+      "candidate": null,
+      "reason": "auto_repair refused: no patchable CALL could be selected from the report",
+      "status": "unsupported"
+    },
+    "errors": [],
+    "live": {
+      "key_available": true,
+      "key_source": "/Users/huageorge/Desktop/\u4e8c\u8fdb\u52362/var/assistant.key",
+      "live_plan_application": "not_wired",
+      "model_env": null,
+      "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+    },
+    "planner": "auto",
+    "report_for_repair_sha256": "c107a84d8b8921acdeb6c39e64b282d8ab7ac1bb21f7342254472919e9c90086",
+    "report_raw_sha256": "6ae8e028d98eeb0ee0d960561c97082c8480e475dde1795816e349cbfcaf30db",
+    "report_transform": "hex addresses redacted for the repair stage (native-aarch64 report vs x86_64 target; error-kind text unchanged; raw report kept as evidence)"
+  },
+  "planner_name": "auto",
+  "rejected_reason": null,
+  "sanitizer": {
+    "finding": {
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "error_kind": "heap-buffer-overflow",
+      "mechanism": "guard",
+      "primitive": "guard",
+      "reason": null,
+      "status": "routed"
+    },
+    "guest_seconds": 0.45,
+    "mode": "native-rebuild",
+    "provenance": "sanitizer evidence from native-aarch64 rebuild of the same C source and trigger inside the guest (real native valgrind 3.22.0); the repair target remains the x86_64 ELF",
+    "reason": null,
+    "report_sha256": "6ae8e028d98eeb0ee0d960561c97082c8480e475dde1795816e349cbfcaf30db",
+    "status": "routed"
+  },
+  "sanitizer_mode": "native-rebuild",
+  "site_evidence": {
+    "function": "CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fgets_01_bad",
+    "kind": "store",
+    "path": "benchmark/b-line/cases/juliet-cwe122-c_CWE129_fgets-01/site/target/roles.json",
+    "sha256": "94849e63ef2b81480b4ee0c7ecba14078ee5cb7cecf78ebc72b6bee6ad798e9b",
+    "site": "0x4013a3",
+    "target": null
+  },
+  "stage": "repair",
+  "trigger": {
+    "argv": [],
+    "env": {},
+    "stdin": "7\n100\n"
+  },
+  "trigger_source": "cases.json:invalid-100",
+  "unmeasured_reason": null,
+  "unsupported_reason": "auto_repair refused: no patchable CALL could be selected from the report",
+  "verdict": null,
+  "verdict_kind": null,
+  "verdict_sha256": null
+}

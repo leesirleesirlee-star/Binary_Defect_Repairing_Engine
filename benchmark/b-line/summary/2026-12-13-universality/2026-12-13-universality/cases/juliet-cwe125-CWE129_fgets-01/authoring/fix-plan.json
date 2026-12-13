@@ -1,0 +1,87 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "site_guard",
+  "assumptions": [
+    "The parsed index is a signed 32-bit value stored at [rbp-4], and the source role denotes rbp in the finding.",
+    "bound=10 represents the number of int elements, consistent with array_bytes=40 and element_bytes=4.",
+    "The guard engine evaluates the predicate before the unsafe indexed access and can use continue_stdout to skip that access.",
+    "The existing negative-index check at 0x401306 remains in place; the proposed predicate also rejects negatives harmlessly.",
+    "The message text in the cases is the contract message for the out-of-bounds condition."
+  ],
+  "contract_sha256": "2bd1612e23b577fa5a262ca2d7e0804c9bbbd8703b2ecf427e3fcd7538713535",
+  "cwe": "CWE-125",
+  "defect_class": "buffer-over-read",
+  "diagnosis": {
+    "address": "0x401308",
+    "confidence": 0.95,
+    "cwe": "CWE-125",
+    "evidence": [
+      "0x401302 compares dword ptr [rbp - 4] against 0, and 0x401306 js 0x40131a only checks the sign of the parsed index.",
+      "0x401308 loads the parsed index from [rbp - 4] into eax; 0x40130b cdqe sign-extends it.",
+      "0x40130d uses the index in mov eax, dword ptr [rbp + rax*4 - 0x40], indexing a 40-byte local array with no upper-bound check.",
+      "Finding parameters state array_bytes=40, bound=10, element_bytes=4, so valid element indexes are 0 through 9."
+    ],
+    "function": "CWE126_Buffer_Overread__CWE129_fgets_01_bad",
+    "instruction": "mov -0x4(%rbp),%eax"
+  },
+  "fixture_id": "juliet-cwe125-cwe129-fgets-01",
+  "guard": {
+    "estimated_size_bytes": 32,
+    "language": "intent",
+    "reject": "continue_stdout",
+    "source": "{\"op\":\"and\",\"lhs\":{\"op\":\"ge\",\"lhs\":{\"kind\":\"memory\",\"base\":\"source\",\"offset\":-4},\"rhs\":{\"kind\":\"constant\",\"value\":0}},\"rhs\":{\"op\":\"lt\",\"lhs\":{\"kind\":\"memory\",\"base\":\"source\",\"offset\":-4},\"rhs\":{\"kind\":\"parameter\",\"name\":\"bound\"}}}"
+  },
+  "invalid_path": "For index 100, the predicate is false: guard.reject=continue_stdout writes 'ERROR: Array index is out-of-bounds' to stdout, skips the unsafe array access, and lets bad() continue to 'Finished bad()' with exit 0.",
+  "model": {
+    "name": "deepseek-flash",
+    "prompt_sha256": "b251520cdc37e56c85ecbef4148a98ff4f25c693d1d7099ca7fd5dec3508d4aa",
+    "provider": "deepseek"
+  },
+  "plan_id": "plan-cwe126-buffer-overread-fgets-01-bad",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "Out-of-bounds index must produce the exact text 'ERROR: Array index is out-of-bounds'; the schema-required terminate fallback exits 1, while guard.reject=continue_stdout matches the supplied invalid-100 case on stdout."
+  },
+  "roles_used": [
+    "source"
+  ],
+  "root_cause": "The bad function reads an integer from stdin into [rbp-4], checks only whether it is negative, then uses it as a signed scaled index into a 40-byte local int array (10 elements). There is no upper-bound check before the indexed load at 0x40130d, so a positive index such as 100 reads past the array.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "valid-7 must preserve original stdout and exit 0",
+      "how": "Index 7 satisfies 0 <= index < bound (10), so the guard accepts and the original path is unchanged."
+    },
+    {
+      "criterion": "valid-9-boundary must be accepted",
+      "how": "Index 9 satisfies index < bound where bound=10, so the last valid array element is accepted."
+    },
+    {
+      "criterion": "invalid-100 must not over-read and must report the out-of-bounds error",
+      "how": "The predicate rejects 100 because 100 < 10 is false; continue_stdout writes the required message to stdout and skips the unsafe access."
+    },
+    {
+      "criterion": "CWE-125 buffer over-read at the indexed array access",
+      "how": "The upper-bound predicate prevents any index >= 10 from reaching the 40-byte/10-element array load."
+    },
+    {
+      "criterion": "Edit budget: one five-byte redirect, no new segment/import/PLT/GOT, no text relocation, no W+X, no entry point or valid-output change",
+      "how": "The plan is a site_guard predicate compiled in place at the defect site; it requires no imports, no new segment, no text relocation, and does not alter the entry point or valid path output."
+    }
+  ],
+  "uncertainties": [
+    "No separate contract_sha256 was supplied in the prompt; the ELF SHA-256 from the disassembly view is used as the available 64-hex value.",
+    "The model prompt SHA-256 was not supplied; the model metadata uses a placeholder 64-hex value.",
+    "The exact engine skip target for continue_stdout is not stated; the intended behavior is to skip the bad array access and continue at the path that prints 'Finished bad()'.",
+    "It is not fully specified whether the predicate site is evaluated before or after the 0x401308 index load; the predicate therefore checks the stored index via memory [source-4].",
+    "The binary was not executed, tested, fixed, or verified by this plan."
+  ],
+  "valid_path": "When the stored index is in [0, bound), the predicate is true, the original site proceeds, and valid outputs remain unchanged for indexes 7 and 9.",
+  "verification_proposal": [
+    "Compile the intent guard and confirm it fits within the 256-byte limit and requires only one site redirect.",
+    "Verify static properties: no new segment, no new import or PLT/GOT entry, no text relocation, no W+X, and no entry-point change.",
+    "Run the supplied cases valid-7 and valid-9-boundary and compare stdout/stderr/exit against expected_original.",
+    "Run invalid-100 and confirm stdout contains 'ERROR: Array index is out-of-bounds', bad() continues to 'Finished bad()', and exit code is 0.",
+    "Use an emulator or memory-watch check to confirm index 100 is rejected before the indexed load at 0x40130d and that no out-of-bounds read occurs."
+  ]
+}
