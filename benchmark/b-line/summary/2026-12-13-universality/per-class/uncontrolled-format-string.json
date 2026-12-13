@@ -1,0 +1,251 @@
+{
+  "cases": [
+    {
+      "candidate_sha256": "f68e623c0547b024c031c3f6540b61231a2217e27cdb1ab8ded530fd4d5e7df8",
+      "case_id": "juliet-cwe134-char_console_fprintf-01",
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/cases-refrozen/juliet-cwe134-char_console_fprintf-01",
+      "llm_tokens": {
+        "completion": 29025,
+        "prompt": 42500,
+        "total": 71525
+      },
+      "mechanism": "replace-inplace",
+      "new_provider_calls": 0,
+      "outcome": "verified",
+      "provider_plan_reused": true,
+      "reject_reason": null,
+      "runnable": true,
+      "site_address": "0x4013f4",
+      "site_kind": "call",
+      "verdict_sha256": "a769b8427ea566a05c2237a202a929ec9a7535a79333494242ae50cdec2b1466",
+      "verified": true
+    },
+    {
+      "candidate_sha256": "7b40133c79eedf35ffe2b6276944e21ab9781464891c7e164924835ec27d740b",
+      "case_id": "juliet-cwe134-char_console_printf-01",
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/cases-refrozen/juliet-cwe134-char_console_printf-01",
+      "llm_tokens": {
+        "completion": 16085,
+        "prompt": 41915,
+        "total": 58000
+      },
+      "mechanism": "replace-inplace",
+      "new_provider_calls": 0,
+      "outcome": "verified",
+      "provider_plan_reused": true,
+      "reject_reason": null,
+      "runnable": true,
+      "site_address": "0x4013ca",
+      "site_kind": "call",
+      "verdict_sha256": "033ab00c1d355f8d1f4f6a1a8fac8e7483144b40101e79561f82f9743c773304",
+      "verified": true
+    },
+    {
+      "candidate_sha256": "2ca9f60025aaeebe1851ef9da36076b092b29a70a08a2197fe36810f3f9fcf3d",
+      "case_id": "juliet-cwe134-char_console_snprintf-01",
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/cases-refrozen/juliet-cwe134-char_console_snprintf-01",
+      "llm_tokens": {
+        "completion": 6534,
+        "prompt": 45846,
+        "total": 52380
+      },
+      "mechanism": "replace-inplace",
+      "new_provider_calls": 0,
+      "outcome": "verified",
+      "provider_plan_reused": true,
+      "reject_reason": null,
+      "runnable": true,
+      "site_address": "0x401487",
+      "site_kind": "call",
+      "verdict_sha256": "e52ca42eb86dbd5545ab6e29803c90097f28c06f73835afe327db77f719e6cbd",
+      "verified": true
+    },
+    {
+      "candidate_sha256": "f6637d68002e1f300473a174ba02494dc3fee1815e532946e0a28a161315e983",
+      "case_id": "juliet-cwe134-char_console_vfprintf-01",
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/cases-refrozen/juliet-cwe134-char_console_vfprintf-01",
+      "llm_tokens": {
+        "completion": 13787,
+        "prompt": 48444,
+        "total": 62231
+      },
+      "mechanism": "replace-inplace",
+      "new_provider_calls": 0,
+      "outcome": "verified",
+      "provider_plan_reused": true,
+      "reject_reason": null,
+      "runnable": true,
+      "site_address": "0x40154b",
+      "site_kind": "call",
+      "verdict_sha256": "d4175c085d0bbe862f7cf477559c679b036a0757aa74a367fec1cf399ab4c136",
+      "verified": true
+    },
+    {
+      "candidate_sha256": "dcfe5d1a1fc41b09f3fbe89a531716af2e4298fb79706ca18e8191ae64f75163",
+      "case_id": "juliet-cwe134-char_console_vprintf-01",
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/cases-refrozen/juliet-cwe134-char_console_vprintf-01",
+      "llm_tokens": {
+        "completion": 17616,
+        "prompt": 48232,
+        "total": 65848
+      },
+      "mechanism": "replace-inplace",
+      "new_provider_calls": 0,
+      "outcome": "verified",
+      "provider_plan_reused": true,
+      "reject_reason": null,
+      "runnable": true,
+      "site_address": "0x40153d",
+      "site_kind": "call",
+      "verdict_sha256": "8e70f7c03d1796ec5068149da55afa295d8798a47fc8961e338fe8bb7972f948",
+      "verified": true
+    },
+    {
+      "candidate_sha256": "7d4171acf6d8246dd2ae161088d191e417f9e874e35407f0b2df9a9a5ef7f2de",
+      "case_id": "juliet-cwe134-char_environment_fprintf-01",
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/cases-refrozen/juliet-cwe134-char_environment_fprintf-01",
+      "llm_tokens": {
+        "completion": 13022,
+        "prompt": 39621,
+        "total": 52643
+      },
+      "mechanism": "replace-inplace",
+      "new_provider_calls": 0,
+      "outcome": "verified",
+      "provider_plan_reused": true,
+      "reject_reason": null,
+      "runnable": true,
+      "site_address": "0x4013b2",
+      "site_kind": "call",
+      "verdict_sha256": "6eda8e79cd58880463737bfd277a3b2ad99b87cfedcaec4634ebff2d5f056a19",
+      "verified": true
+    },
+    {
+      "candidate_sha256": "1c2962d89530338c5f4b42af29e88f324dcd84ff2d0f3041368962e908e82fe9",
+      "case_id": "juliet-cwe134-char_environment_printf-01",
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/cases-refrozen/juliet-cwe134-char_environment_printf-01",
+      "llm_tokens": {
+        "completion": 8052,
+        "prompt": 39045,
+        "total": 47097
+      },
+      "mechanism": "replace-inplace",
+      "new_provider_calls": 0,
+      "outcome": "verified",
+      "provider_plan_reused": true,
+      "reject_reason": null,
+      "runnable": true,
+      "site_address": "0x401388",
+      "site_kind": "call",
+      "verdict_sha256": "17046b7948ea3a4200a89cce6944d6a4048848b89906058596acce0178c25e14",
+      "verified": true
+    },
+    {
+      "candidate_sha256": "068020d35a36c72426439a6aabbe40d862d3c02fc6ed119f9d3dea4b4f51549d",
+      "case_id": "juliet-cwe134-char_environment_snprintf-01",
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/cases-refrozen/juliet-cwe134-char_environment_snprintf-01",
+      "llm_tokens": {
+        "completion": 10646,
+        "prompt": 42979,
+        "total": 53625
+      },
+      "mechanism": "replace-inplace",
+      "new_provider_calls": 0,
+      "outcome": "verified",
+      "provider_plan_reused": true,
+      "reject_reason": null,
+      "runnable": true,
+      "site_address": "0x401445",
+      "site_kind": "call",
+      "verdict_sha256": "77d11be29f94a41877456e5ccf1bdd43cd5ce177001301ddbe148ffc545c6ffc",
+      "verified": true
+    },
+    {
+      "candidate_sha256": "c753ff2379004d41a0b85c56a78a6647c73d5c840c7d6e9f2b96a4c43f5002eb",
+      "case_id": "juliet-cwe134-char_environment_vfprintf-01",
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/cases-refrozen/juliet-cwe134-char_environment_vfprintf-01",
+      "llm_tokens": {
+        "completion": 9317,
+        "prompt": 45594,
+        "total": 54911
+      },
+      "mechanism": "replace-inplace",
+      "new_provider_calls": 0,
+      "outcome": "verified",
+      "provider_plan_reused": true,
+      "reject_reason": null,
+      "runnable": true,
+      "site_address": "0x401509",
+      "site_kind": "call",
+      "verdict_sha256": "86b89496216789847b20bdf64261194b3f86356fbc79ecba37ac5577f7ecc1fa",
+      "verified": true
+    },
+    {
+      "candidate_sha256": "c82c31d4e733f7ac9e9cb07c4b7fcbdfd0950a197e2cf17adf0b9ed1b464bd5c",
+      "case_id": "juliet-cwe134-char_environment_vprintf-01",
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/cases-refrozen/juliet-cwe134-char_environment_vprintf-01",
+      "llm_tokens": {
+        "completion": 23321,
+        "prompt": 45406,
+        "total": 68727
+      },
+      "mechanism": "replace-inplace",
+      "new_provider_calls": 0,
+      "outcome": "verified",
+      "provider_plan_reused": true,
+      "reject_reason": null,
+      "runnable": true,
+      "site_address": "0x4014fb",
+      "site_kind": "call",
+      "verdict_sha256": "5c51fc8584b3f87c196c3fdb0684bbbdafb7c7dabe76c46343235cd11c6744f0",
+      "verified": true
+    }
+  ],
+  "cwe": "CWE-134",
+  "defect_class": "uncontrolled-format-string",
+  "table": {
+    "cwe": "CWE-134",
+    "defect_class": "uncontrolled-format-string",
+    "error": 0,
+    "rejected": 0,
+    "rejected_reasons": [],
+    "runnable": 10,
+    "unsupported_corpus": 0,
+    "unsupported_corpus_reasons": [],
+    "unsupported_reasons": [],
+    "unsupported_runnable": 0,
+    "verified": 10,
+    "verified_cases": [
+      "juliet-cwe134-char_console_fprintf-01",
+      "juliet-cwe134-char_console_printf-01",
+      "juliet-cwe134-char_console_snprintf-01",
+      "juliet-cwe134-char_console_vfprintf-01",
+      "juliet-cwe134-char_console_vprintf-01",
+      "juliet-cwe134-char_environment_fprintf-01",
+      "juliet-cwe134-char_environment_printf-01",
+      "juliet-cwe134-char_environment_snprintf-01",
+      "juliet-cwe134-char_environment_vfprintf-01",
+      "juliet-cwe134-char_environment_vprintf-01"
+    ]
+  }
+}

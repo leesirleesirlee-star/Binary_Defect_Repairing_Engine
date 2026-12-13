@@ -9,12 +9,12 @@ Juliet 1.3 test case: testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Unc
 
 ## Defect site
 
-- confidence: auto-call
+- confidence: auto-bad-path-clone
 - kind: call
-- address: 0x40154b
-- bytes: e850fcffff
+- address: 0x40135b
+- bytes: e840feffff
 - target: vfprintf@plt
-- instruction: call 4011a0 <vfprintf@plt>
+- instruction: call 0x40135b <vfprintf@plt>
 - roles: {"format_argument_register": "rsi", "format_data_source": "stdin line 2 (console) or ADD env var (environment)"}
 
 Raw guest objdump: site/_bad.disassembly.txt

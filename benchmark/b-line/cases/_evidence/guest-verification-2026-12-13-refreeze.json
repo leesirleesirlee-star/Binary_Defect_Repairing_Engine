@@ -1,0 +1,447 @@
+{
+  "schema_version": 2,
+  "where": "Lima guest (limactl shell binaryrepair, qemu-x86_64); the analysis host never executes an ELF",
+  "purpose": "Frozen-corpus refreeze evidence: per-case original calibration plus the candidate-expectation derivation that justifies every expected_candidate changed by the 2026-12-13 refreeze. Every expected byte is derived from a guest-measured valid bad-sink output, not fitted to the candidate.",
+  "cases": [
+    {
+      "case_id": "juliet-cwe134-char_console_printf-01",
+      "vuln_elf_sha256": "72aba8b4f7ef61380873afc0ab6736be753f84783b535f151943acfb426b70cc",
+      "sha_binds_manifest": true,
+      "cases_sha256": "117f989d675c5579d7655bd5bfb5d7365c24ae01a2fe9299a9fe54bddb6676b3",
+      "defect_site": {
+        "address": "0x4013ca",
+        "target": "printf@plt",
+        "resolved_in": "CWE134_Uncontrolled_Format_String__char_console_printf_01_bad",
+        "resolved_via": "direct"
+      },
+      "original_calibration": {
+        "valid_case": "valid-hello",
+        "valid_deterministic_two_runs": true,
+        "valid_problems": [],
+        "invalid_case": "invalid-format",
+        "invalid_original_exit_code": -11,
+        "invalid_original_signal": "SIGSEGV"
+      },
+      "candidate_expectation_derivation": [
+        {
+          "case": "invalid-format",
+          "rule": "the bad sink receives the input bytes verbatim; the repaired call uses the constant format %s, so the sink emits the data without adding a newline; console variants strip the fgets trailing newline before the sink, and snprintf prints through printLine which adds exactly one newline",
+          "basis": {
+            "valid_case_measured_sink_output": "hello",
+            "valid_case_benign_input": "hello",
+            "invalid_case_original_signal": "SIGSEGV",
+            "invalid_input_data": "%s%n%p",
+            "environment_variant_prefix_rule": "goodB2G reads the same ADD env value, so the good-phase prefix is the valid prefix with the benign value replaced by the invalid value",
+            "invalid_case_original_observation": {
+              "exit_code": -11,
+              "signal": "SIGSEGV",
+              "note": "SIGSEGV at the format sink"
+            }
+          },
+          "derivation": "expected_candidate.stdout = measured good-phase prefix (valid run, benign->invalid data for env) + measured valid bad-sink bytes with benign->invalid data + \"Finished bad()\n\"",
+          "expected_stdout": "Calling good()...\nfixedstringtesthello\nFinished good()\nCalling bad()...\n%s%n%pFinished bad()\n",
+          "expected_stdout_sha256": "486985fcbdcf6c62d488ac919a8441142855271725d714fe1f69146c67a8cd8f",
+          "frozen_expected_stdout": "Calling good()...\nfixedstringtesthello\nFinished good()\nCalling bad()...\n%s%n%pFinished bad()\n",
+          "frozen_expected_stdout_sha256": "486985fcbdcf6c62d488ac919a8441142855271725d714fe1f69146c67a8cd8f",
+          "matches_frozen": true
+        }
+      ]
+    },
+    {
+      "case_id": "juliet-cwe134-char_console_fprintf-01",
+      "vuln_elf_sha256": "f7b23b71cb03ea9434014acd62ab20866e1acf1f1a3425293b1e202777c372a9",
+      "sha_binds_manifest": true,
+      "cases_sha256": "bd044e3c60981093151e9731bd349513ceea306b0d15774c98b0de5ee6d3b54e",
+      "defect_site": {
+        "address": "0x4013f4",
+        "target": "fprintf@plt",
+        "resolved_in": "CWE134_Uncontrolled_Format_String__char_console_fprintf_01_bad",
+        "resolved_via": "direct"
+      },
+      "original_calibration": {
+        "valid_case": "valid-hello",
+        "valid_deterministic_two_runs": true,
+        "valid_problems": [],
+        "invalid_case": "invalid-format",
+        "invalid_original_exit_code": -11,
+        "invalid_original_signal": "SIGSEGV"
+      },
+      "candidate_expectation_derivation": [
+        {
+          "case": "invalid-format",
+          "rule": "the bad sink receives the input bytes verbatim; the repaired call uses the constant format %s, so the sink emits the data without adding a newline; console variants strip the fgets trailing newline before the sink, and snprintf prints through printLine which adds exactly one newline",
+          "basis": {
+            "valid_case_measured_sink_output": "hello",
+            "valid_case_benign_input": "hello",
+            "invalid_case_original_signal": "SIGSEGV",
+            "invalid_input_data": "%s%n%p",
+            "environment_variant_prefix_rule": "goodB2G reads the same ADD env value, so the good-phase prefix is the valid prefix with the benign value replaced by the invalid value",
+            "invalid_case_original_observation": {
+              "exit_code": -11,
+              "signal": "SIGSEGV",
+              "note": "SIGSEGV at the format sink"
+            }
+          },
+          "derivation": "expected_candidate.stdout = measured good-phase prefix (valid run, benign->invalid data for env) + measured valid bad-sink bytes with benign->invalid data + \"Finished bad()\n\"",
+          "expected_stdout": "Calling good()...\nfixedstringtesthello\nFinished good()\nCalling bad()...\n%s%n%pFinished bad()\n",
+          "expected_stdout_sha256": "486985fcbdcf6c62d488ac919a8441142855271725d714fe1f69146c67a8cd8f",
+          "frozen_expected_stdout": "Calling good()...\nfixedstringtesthello\nFinished good()\nCalling bad()...\n%s%n%pFinished bad()\n",
+          "frozen_expected_stdout_sha256": "486985fcbdcf6c62d488ac919a8441142855271725d714fe1f69146c67a8cd8f",
+          "matches_frozen": true
+        }
+      ]
+    },
+    {
+      "case_id": "juliet-cwe134-char_console_snprintf-01",
+      "vuln_elf_sha256": "623dec4943c7469de119f402893c6d3800d048335d7adae2be0b196fdb636760",
+      "sha_binds_manifest": true,
+      "cases_sha256": "c86f8efb236770dea00f7aabc7b1d6b9f6da51da450871e7736f8d8bbf1b4b77",
+      "defect_site": {
+        "address": "0x401487",
+        "target": "snprintf@plt",
+        "resolved_in": "CWE134_Uncontrolled_Format_String__char_console_snprintf_01_bad",
+        "resolved_via": "direct"
+      },
+      "original_calibration": {
+        "valid_case": "valid-hello",
+        "valid_deterministic_two_runs": true,
+        "valid_problems": [],
+        "invalid_case": "invalid-format",
+        "invalid_original_exit_code": -11,
+        "invalid_original_signal": "SIGSEGV"
+      },
+      "candidate_expectation_derivation": [
+        {
+          "case": "invalid-format",
+          "rule": "the bad sink receives the input bytes verbatim; the repaired call uses the constant format %s, so the sink emits the data without adding a newline; console variants strip the fgets trailing newline before the sink, and snprintf prints through printLine which adds exactly one newline",
+          "basis": {
+            "valid_case_measured_sink_output": "hello\n",
+            "valid_case_benign_input": "hello",
+            "invalid_case_original_signal": "SIGSEGV",
+            "invalid_input_data": "%s%n%p",
+            "environment_variant_prefix_rule": "goodB2G reads the same ADD env value, so the good-phase prefix is the valid prefix with the benign value replaced by the invalid value",
+            "invalid_case_original_observation": {
+              "exit_code": -11,
+              "signal": "SIGSEGV",
+              "note": "SIGSEGV at the format sink"
+            }
+          },
+          "derivation": "expected_candidate.stdout = measured good-phase prefix (valid run, benign->invalid data for env) + measured valid bad-sink bytes with benign->invalid data + \"Finished bad()\n\"",
+          "expected_stdout": "Calling good()...\nfixedstringtest\nhello\nFinished good()\nCalling bad()...\n%s%n%p\nFinished bad()\n",
+          "expected_stdout_sha256": "16683e1e171a4f12aeb44353366d7b2d492376f1761c7aeec26a10654ff4c701",
+          "frozen_expected_stdout": "Calling good()...\nfixedstringtest\nhello\nFinished good()\nCalling bad()...\n%s%n%p\nFinished bad()\n",
+          "frozen_expected_stdout_sha256": "16683e1e171a4f12aeb44353366d7b2d492376f1761c7aeec26a10654ff4c701",
+          "matches_frozen": true
+        }
+      ]
+    },
+    {
+      "case_id": "juliet-cwe134-char_console_vprintf-01",
+      "vuln_elf_sha256": "af24a8bb780f8aec2438142fb2569e83d9fc0bbaee66d8f529402c7b7090afc3",
+      "sha_binds_manifest": true,
+      "cases_sha256": "33978544708ed0765cf689d93908926c2b2e287401c89f7ca6aa90a21d214d38",
+      "defect_site": {
+        "address": "0x401354",
+        "target": "vprintf@plt",
+        "resolved_in": "badVaSink",
+        "resolved_via": "bad-sink-callee"
+      },
+      "original_calibration": {
+        "valid_case": "valid-hello",
+        "valid_deterministic_two_runs": true,
+        "valid_problems": [],
+        "invalid_case": "invalid-format",
+        "invalid_original_exit_code": 0,
+        "invalid_original_signal": null
+      },
+      "candidate_expectation_derivation": [
+        {
+          "case": "invalid-format",
+          "rule": "the bad sink receives the input bytes verbatim; the repaired call uses the constant format %s, so the sink emits the data without adding a newline; console variants strip the fgets trailing newline before the sink, and snprintf prints through printLine which adds exactly one newline",
+          "basis": {
+            "valid_case_measured_sink_output": "hello",
+            "valid_case_benign_input": "hello",
+            "invalid_case_original_signal": null,
+            "invalid_input_data": "%s%n%p",
+            "environment_variant_prefix_rule": "goodB2G reads the same ADD env value, so the good-phase prefix is the valid prefix with the benign value replaced by the invalid value",
+            "invalid_case_original_observation": {
+              "exit_code": 0,
+              "signal": null,
+              "note": "original does not crash: it exits 0 while leaking garbage through the format string (undefined behavior); the frozen invalid expectation therefore records crash_or_undefined and the candidate expectation is anchored on the measured valid bad-sink bytes, not on the invalid run"
+            }
+          },
+          "derivation": "expected_candidate.stdout = measured good-phase prefix (valid run, benign->invalid data for env) + measured valid bad-sink bytes with benign->invalid data + \"Finished bad()\n\"",
+          "expected_stdout": "Calling good()...\nfixedstringtesthelloFinished good()\nCalling bad()...\n%s%n%pFinished bad()\n",
+          "expected_stdout_sha256": "2c72017f8f48c82af5c907ccc83577f71ed51a55b82e7aef45677238c5683fa8",
+          "frozen_expected_stdout": "Calling good()...\nfixedstringtesthelloFinished good()\nCalling bad()...\n%s%n%pFinished bad()\n",
+          "frozen_expected_stdout_sha256": "2c72017f8f48c82af5c907ccc83577f71ed51a55b82e7aef45677238c5683fa8",
+          "matches_frozen": true
+        }
+      ]
+    },
+    {
+      "case_id": "juliet-cwe134-char_console_vfprintf-01",
+      "vuln_elf_sha256": "9333476c3ab63c282c660abda404182fb0ba71fcd980bff89b6028844b99e4bb",
+      "sha_binds_manifest": true,
+      "cases_sha256": "c4737ac96dbc328ff40b1f01f1e5d89f410d0c66ffea32d7e5141208b0f0feb6",
+      "defect_site": {
+        "address": "0x40135b",
+        "target": "vfprintf@plt",
+        "resolved_in": "badVaSink",
+        "resolved_via": "bad-sink-callee"
+      },
+      "original_calibration": {
+        "valid_case": "valid-hello",
+        "valid_deterministic_two_runs": true,
+        "valid_problems": [],
+        "invalid_case": "invalid-format",
+        "invalid_original_exit_code": 0,
+        "invalid_original_signal": null
+      },
+      "candidate_expectation_derivation": [
+        {
+          "case": "invalid-format",
+          "rule": "the bad sink receives the input bytes verbatim; the repaired call uses the constant format %s, so the sink emits the data without adding a newline; console variants strip the fgets trailing newline before the sink, and snprintf prints through printLine which adds exactly one newline",
+          "basis": {
+            "valid_case_measured_sink_output": "hello",
+            "valid_case_benign_input": "hello",
+            "invalid_case_original_signal": null,
+            "invalid_input_data": "%s%n%p",
+            "environment_variant_prefix_rule": "goodB2G reads the same ADD env value, so the good-phase prefix is the valid prefix with the benign value replaced by the invalid value",
+            "invalid_case_original_observation": {
+              "exit_code": 0,
+              "signal": null,
+              "note": "original does not crash: it exits 0 while leaking garbage through the format string (undefined behavior); the frozen invalid expectation therefore records crash_or_undefined and the candidate expectation is anchored on the measured valid bad-sink bytes, not on the invalid run"
+            }
+          },
+          "derivation": "expected_candidate.stdout = measured good-phase prefix (valid run, benign->invalid data for env) + measured valid bad-sink bytes with benign->invalid data + \"Finished bad()\n\"",
+          "expected_stdout": "Calling good()...\nfixedstringtesthelloFinished good()\nCalling bad()...\n%s%n%pFinished bad()\n",
+          "expected_stdout_sha256": "2c72017f8f48c82af5c907ccc83577f71ed51a55b82e7aef45677238c5683fa8",
+          "frozen_expected_stdout": "Calling good()...\nfixedstringtesthelloFinished good()\nCalling bad()...\n%s%n%pFinished bad()\n",
+          "frozen_expected_stdout_sha256": "2c72017f8f48c82af5c907ccc83577f71ed51a55b82e7aef45677238c5683fa8",
+          "matches_frozen": true
+        }
+      ]
+    },
+    {
+      "case_id": "juliet-cwe134-char_environment_printf-01",
+      "vuln_elf_sha256": "4bac7db37d0634a29bbca4778ab999da85a0f03ec06cc1569eb566fe03f96b28",
+      "sha_binds_manifest": true,
+      "cases_sha256": "7ef1cbfebca75e7f82c766ecbdf1822e33b56641d6bea99b85f8510f126494f8",
+      "defect_site": {
+        "address": "0x401388",
+        "target": "printf@plt",
+        "resolved_in": "CWE134_Uncontrolled_Format_String__char_environment_printf_01_bad",
+        "resolved_via": "direct"
+      },
+      "original_calibration": {
+        "valid_case": "valid-benign",
+        "valid_deterministic_two_runs": true,
+        "valid_problems": [],
+        "invalid_case": "invalid-format",
+        "invalid_original_exit_code": -11,
+        "invalid_original_signal": "SIGSEGV"
+      },
+      "candidate_expectation_derivation": [
+        {
+          "case": "invalid-format",
+          "rule": "the bad sink receives the input bytes verbatim; the repaired call uses the constant format %s, so the sink emits the data without adding a newline; console variants strip the fgets trailing newline before the sink, and snprintf prints through printLine which adds exactly one newline",
+          "basis": {
+            "valid_case_measured_sink_output": "benignstring",
+            "valid_case_benign_input": "benignstring",
+            "invalid_case_original_signal": "SIGSEGV",
+            "invalid_input_data": "%s%n%p",
+            "environment_variant_prefix_rule": "goodB2G reads the same ADD env value, so the good-phase prefix is the valid prefix with the benign value replaced by the invalid value",
+            "invalid_case_original_observation": {
+              "exit_code": -11,
+              "signal": "SIGSEGV",
+              "note": "SIGSEGV at the format sink"
+            }
+          },
+          "derivation": "expected_candidate.stdout = measured good-phase prefix (valid run, benign->invalid data for env) + measured valid bad-sink bytes with benign->invalid data + \"Finished bad()\n\"",
+          "expected_stdout": "Calling good()...\nfixedstringtest%s%n%p\nFinished good()\nCalling bad()...\n%s%n%pFinished bad()\n",
+          "expected_stdout_sha256": "d387181bf15221969c25288538ad317e69946ec6c793b1be540a9ec9b4b41772",
+          "frozen_expected_stdout": "Calling good()...\nfixedstringtest%s%n%p\nFinished good()\nCalling bad()...\n%s%n%pFinished bad()\n",
+          "frozen_expected_stdout_sha256": "d387181bf15221969c25288538ad317e69946ec6c793b1be540a9ec9b4b41772",
+          "matches_frozen": true
+        }
+      ]
+    },
+    {
+      "case_id": "juliet-cwe134-char_environment_fprintf-01",
+      "vuln_elf_sha256": "235d59938e362b9f49e16d0b00c45598913f53779158bbe88527529dc2ebcafc",
+      "sha_binds_manifest": true,
+      "cases_sha256": "357f3404592b10189d6a09569281783be7c0f1b8a59384ec7fd2f860ba7a6f9d",
+      "defect_site": {
+        "address": "0x4013b2",
+        "target": "fprintf@plt",
+        "resolved_in": "CWE134_Uncontrolled_Format_String__char_environment_fprintf_01_bad",
+        "resolved_via": "direct"
+      },
+      "original_calibration": {
+        "valid_case": "valid-benign",
+        "valid_deterministic_two_runs": true,
+        "valid_problems": [],
+        "invalid_case": "invalid-format",
+        "invalid_original_exit_code": -11,
+        "invalid_original_signal": "SIGSEGV"
+      },
+      "candidate_expectation_derivation": [
+        {
+          "case": "invalid-format",
+          "rule": "the bad sink receives the input bytes verbatim; the repaired call uses the constant format %s, so the sink emits the data without adding a newline; console variants strip the fgets trailing newline before the sink, and snprintf prints through printLine which adds exactly one newline",
+          "basis": {
+            "valid_case_measured_sink_output": "benignstring",
+            "valid_case_benign_input": "benignstring",
+            "invalid_case_original_signal": "SIGSEGV",
+            "invalid_input_data": "%s%n%p",
+            "environment_variant_prefix_rule": "goodB2G reads the same ADD env value, so the good-phase prefix is the valid prefix with the benign value replaced by the invalid value",
+            "invalid_case_original_observation": {
+              "exit_code": -11,
+              "signal": "SIGSEGV",
+              "note": "SIGSEGV at the format sink"
+            }
+          },
+          "derivation": "expected_candidate.stdout = measured good-phase prefix (valid run, benign->invalid data for env) + measured valid bad-sink bytes with benign->invalid data + \"Finished bad()\n\"",
+          "expected_stdout": "Calling good()...\nfixedstringtest%s%n%p\nFinished good()\nCalling bad()...\n%s%n%pFinished bad()\n",
+          "expected_stdout_sha256": "d387181bf15221969c25288538ad317e69946ec6c793b1be540a9ec9b4b41772",
+          "frozen_expected_stdout": "Calling good()...\nfixedstringtest%s%n%p\nFinished good()\nCalling bad()...\n%s%n%pFinished bad()\n",
+          "frozen_expected_stdout_sha256": "d387181bf15221969c25288538ad317e69946ec6c793b1be540a9ec9b4b41772",
+          "matches_frozen": true
+        }
+      ]
+    },
+    {
+      "case_id": "juliet-cwe134-char_environment_snprintf-01",
+      "vuln_elf_sha256": "da3a49a6325c6d1b8e42f63f7166d89d08d37bbb03f317a78ee7f9bb1ab3bef8",
+      "sha_binds_manifest": true,
+      "cases_sha256": "a11e08c79e58e1d7dc4b0128f82da323a9ba9593a4756f91e731b22d7f71ec85",
+      "defect_site": {
+        "address": "0x401445",
+        "target": "snprintf@plt",
+        "resolved_in": "CWE134_Uncontrolled_Format_String__char_environment_snprintf_01_bad",
+        "resolved_via": "direct"
+      },
+      "original_calibration": {
+        "valid_case": "valid-benign",
+        "valid_deterministic_two_runs": true,
+        "valid_problems": [],
+        "invalid_case": "invalid-format",
+        "invalid_original_exit_code": -11,
+        "invalid_original_signal": "SIGSEGV"
+      },
+      "candidate_expectation_derivation": [
+        {
+          "case": "invalid-format",
+          "rule": "the bad sink receives the input bytes verbatim; the repaired call uses the constant format %s, so the sink emits the data without adding a newline; console variants strip the fgets trailing newline before the sink, and snprintf prints through printLine which adds exactly one newline",
+          "basis": {
+            "valid_case_measured_sink_output": "benignstring\n",
+            "valid_case_benign_input": "benignstring",
+            "invalid_case_original_signal": "SIGSEGV",
+            "invalid_input_data": "%s%n%p",
+            "environment_variant_prefix_rule": "goodB2G reads the same ADD env value, so the good-phase prefix is the valid prefix with the benign value replaced by the invalid value",
+            "invalid_case_original_observation": {
+              "exit_code": -11,
+              "signal": "SIGSEGV",
+              "note": "SIGSEGV at the format sink"
+            }
+          },
+          "derivation": "expected_candidate.stdout = measured good-phase prefix (valid run, benign->invalid data for env) + measured valid bad-sink bytes with benign->invalid data + \"Finished bad()\n\"",
+          "expected_stdout": "Calling good()...\nfixedstringtest\n%s%n%p\nFinished good()\nCalling bad()...\n%s%n%p\nFinished bad()\n",
+          "expected_stdout_sha256": "663b239b61c41f696834774289133af0124e9c3a4438741dee3198a2cb03aa24",
+          "frozen_expected_stdout": "Calling good()...\nfixedstringtest\n%s%n%p\nFinished good()\nCalling bad()...\n%s%n%p\nFinished bad()\n",
+          "frozen_expected_stdout_sha256": "663b239b61c41f696834774289133af0124e9c3a4438741dee3198a2cb03aa24",
+          "matches_frozen": true
+        }
+      ]
+    },
+    {
+      "case_id": "juliet-cwe134-char_environment_vprintf-01",
+      "vuln_elf_sha256": "d5da8edfa1e88f3d556c39d73ea169a2d33de3252cc680159432428a035e9e30",
+      "sha_binds_manifest": true,
+      "cases_sha256": "7bcbcfb4f751a741701ba4277c05e552cee35ffebe1bffe9563682be4f0d93fd",
+      "defect_site": {
+        "address": "0x401374",
+        "target": "vprintf@plt",
+        "resolved_in": "badVaSink",
+        "resolved_via": "bad-sink-callee"
+      },
+      "original_calibration": {
+        "valid_case": "valid-benign",
+        "valid_deterministic_two_runs": true,
+        "valid_problems": [],
+        "invalid_case": "invalid-format",
+        "invalid_original_exit_code": 0,
+        "invalid_original_signal": null
+      },
+      "candidate_expectation_derivation": [
+        {
+          "case": "invalid-format",
+          "rule": "the bad sink receives the input bytes verbatim; the repaired call uses the constant format %s, so the sink emits the data without adding a newline; console variants strip the fgets trailing newline before the sink, and snprintf prints through printLine which adds exactly one newline",
+          "basis": {
+            "valid_case_measured_sink_output": "benignstring",
+            "valid_case_benign_input": "benignstring",
+            "invalid_case_original_signal": null,
+            "invalid_input_data": "%s%n%p",
+            "environment_variant_prefix_rule": "goodB2G reads the same ADD env value, so the good-phase prefix is the valid prefix with the benign value replaced by the invalid value",
+            "invalid_case_original_observation": {
+              "exit_code": 0,
+              "signal": null,
+              "note": "original does not crash: it exits 0 while leaking garbage through the format string (undefined behavior); the frozen invalid expectation therefore records crash_or_undefined and the candidate expectation is anchored on the measured valid bad-sink bytes, not on the invalid run"
+            }
+          },
+          "derivation": "expected_candidate.stdout = measured good-phase prefix (valid run, benign->invalid data for env) + measured valid bad-sink bytes with benign->invalid data + \"Finished bad()\n\"",
+          "expected_stdout": "Calling good()...\nfixedstringtest%s%n%pFinished good()\nCalling bad()...\n%s%n%pFinished bad()\n",
+          "expected_stdout_sha256": "359ee516cf69032cd400c41c414c5b065f31a480bac29fb1a451dc2806c24355",
+          "frozen_expected_stdout": "Calling good()...\nfixedstringtest%s%n%pFinished good()\nCalling bad()...\n%s%n%pFinished bad()\n",
+          "frozen_expected_stdout_sha256": "359ee516cf69032cd400c41c414c5b065f31a480bac29fb1a451dc2806c24355",
+          "matches_frozen": true
+        }
+      ]
+    },
+    {
+      "case_id": "juliet-cwe134-char_environment_vfprintf-01",
+      "vuln_elf_sha256": "96a1f7964ac7b6e9ba45a1c242f241128c4e56934d21cdd758856e70bf2d3b97",
+      "sha_binds_manifest": true,
+      "cases_sha256": "39fc42a744eb7f657eeb6f93ee51ac0983a15add5ad5114a68214e0f8e3d2699",
+      "defect_site": {
+        "address": "0x40137b",
+        "target": "vfprintf@plt",
+        "resolved_in": "badVaSink",
+        "resolved_via": "bad-sink-callee"
+      },
+      "original_calibration": {
+        "valid_case": "valid-benign",
+        "valid_deterministic_two_runs": true,
+        "valid_problems": [],
+        "invalid_case": "invalid-format",
+        "invalid_original_exit_code": 0,
+        "invalid_original_signal": null
+      },
+      "candidate_expectation_derivation": [
+        {
+          "case": "invalid-format",
+          "rule": "the bad sink receives the input bytes verbatim; the repaired call uses the constant format %s, so the sink emits the data without adding a newline; console variants strip the fgets trailing newline before the sink, and snprintf prints through printLine which adds exactly one newline",
+          "basis": {
+            "valid_case_measured_sink_output": "benignstring",
+            "valid_case_benign_input": "benignstring",
+            "invalid_case_original_signal": null,
+            "invalid_input_data": "%s%n%p",
+            "environment_variant_prefix_rule": "goodB2G reads the same ADD env value, so the good-phase prefix is the valid prefix with the benign value replaced by the invalid value",
+            "invalid_case_original_observation": {
+              "exit_code": 0,
+              "signal": null,
+              "note": "original does not crash: it exits 0 while leaking garbage through the format string (undefined behavior); the frozen invalid expectation therefore records crash_or_undefined and the candidate expectation is anchored on the measured valid bad-sink bytes, not on the invalid run"
+            }
+          },
+          "derivation": "expected_candidate.stdout = measured good-phase prefix (valid run, benign->invalid data for env) + measured valid bad-sink bytes with benign->invalid data + \"Finished bad()\n\"",
+          "expected_stdout": "Calling good()...\nfixedstringtest%s%n%pFinished good()\nCalling bad()...\n%s%n%pFinished bad()\n",
+          "expected_stdout_sha256": "359ee516cf69032cd400c41c414c5b065f31a480bac29fb1a451dc2806c24355",
+          "frozen_expected_stdout": "Calling good()...\nfixedstringtest%s%n%pFinished good()\nCalling bad()...\n%s%n%pFinished bad()\n",
+          "frozen_expected_stdout_sha256": "359ee516cf69032cd400c41c414c5b065f31a480bac29fb1a451dc2806c24355",
+          "matches_frozen": true
+        }
+      ]
+    }
+  ]
+}

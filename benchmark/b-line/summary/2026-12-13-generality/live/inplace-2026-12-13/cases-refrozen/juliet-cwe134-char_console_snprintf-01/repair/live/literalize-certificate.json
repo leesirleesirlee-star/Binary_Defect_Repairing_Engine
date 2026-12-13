@@ -1,0 +1,44 @@
+{
+  "all_passed": true,
+  "candidate_sha256": "2ca9f60025aaeebe1851ef9da36076b092b29a70a08a2197fe36810f3f9fcf3d",
+  "checks": [
+    {
+      "evidence": "25730000000000",
+      "id": "constant_literal_bytes_match_frozen_constant",
+      "passed": true
+    },
+    {
+      "evidence": "bac8204000488d8510ffffff4889c7488b4df8be63000000",
+      "id": "window_rewritten_same_size",
+      "passed": true
+    },
+    {
+      "evidence": "bac8204000488d8510ffffff4889c7488b4df8be63000000",
+      "id": "format_load_is_constant_immediate",
+      "passed": true
+    },
+    {
+      "evidence": "e8b4fcffff",
+      "id": "call_site_untouched",
+      "passed": true
+    },
+    {
+      "evidence": "[]",
+      "id": "no_bytes_changed_outside_declared_ranges",
+      "passed": true
+    },
+    {
+      "evidence": "bac8204000488d8510ffffff4889c7488b4df8be63000000",
+      "id": "deterministic_rebuild_reproduces_edits",
+      "passed": true
+    }
+  ],
+  "constant_vaddr": "0x4020c8",
+  "kind": "literalize-inplace-certificate",
+  "literal": "%s",
+  "literal_hex": "257300",
+  "manifest_sha256": "833e9b8a7d57776ac55ceed663512df0fbe83353d5988ef5f426603e9e4f39a7",
+  "mode": "window",
+  "schema_version": 1,
+  "site_vaddr": "0x401487"
+}

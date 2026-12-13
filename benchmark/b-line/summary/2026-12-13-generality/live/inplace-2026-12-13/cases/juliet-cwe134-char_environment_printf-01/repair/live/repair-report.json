@@ -1,0 +1,60 @@
+{
+  "action": "literalize_format",
+  "attempts": [
+    {
+      "prompt_sha256": "56b65e732e7538d5bc8c7e22466ca0e7783461b82204062aa71668c507ddab06",
+      "response_sha256": "931e4c81d69dce74ec61ee2a84e4b5034551caf6889b9c465f817630c2674947",
+      "round": 1,
+      "tokens": {
+        "completion": 8052,
+        "prompt": 39045,
+        "total": 47097
+      }
+    }
+  ],
+  "candidate_sha256": "1c2962d89530338c5f4b42af29e88f324dcd84ff2d0f3041368962e908e82fe9",
+  "case_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe134-char_environment_printf-01",
+  "case_id": "juliet-cwe134-char-environment-printf-01",
+  "certificate_all_passed": true,
+  "certificate_sha256": "873ed875a4c9839184bd8c29eb90e14fa969d1308dd4f1782d099fabf268ca55",
+  "constant_vaddr": "0x4020bc",
+  "cwe": "CWE-134",
+  "declared_literal_format": null,
+  "declared_primitives": [
+    "format_literalize",
+    "format_literalize"
+  ],
+  "defect_class": "uncontrolled-format-string",
+  "executed_on_host": false,
+  "expected_action": "literalize_format",
+  "fixture_mode": false,
+  "inplace_mode": "window",
+  "manifest_sha256": "6e64641a0ae964986776dbd88e9a79c122c76f54c726a9e025001ce3322ce086",
+  "mechanism": "replace",
+  "mechanism_mismatch": false,
+  "model": "deepseek-flash",
+  "original_sha256": "4bac7db37d0634a29bbca4778ab999da85a0f03ec06cc1569eb566fe03f96b28",
+  "plan_id": "cwe134-0x401388-literalize-format-01",
+  "prompt_builder": "build_prompt_v3_derived",
+  "prompt_sha256": "56b65e732e7538d5bc8c7e22466ca0e7783461b82204062aa71668c507ddab06",
+  "replace_apply": "inplace",
+  "response_sha256": "931e4c81d69dce74ec61ee2a84e4b5034551caf6889b9c465f817630c2674947",
+  "retries": 0,
+  "roles": {
+    "destination": "rdi",
+    "source": "rsi"
+  },
+  "rounds": 1,
+  "schema_valid": true,
+  "schema_version": 1,
+  "site": "0x401388",
+  "site_kind": "call",
+  "status": "candidate_written",
+  "target": "0x401140",
+  "target_symbol": "printf@plt",
+  "tokens": {
+    "completion": 8052,
+    "prompt": 39045,
+    "total": 47097
+  }
+}

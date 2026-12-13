@@ -1,0 +1,79 @@
+{
+  "cases": [
+    {
+      "candidate_sha256": "7b40133c79eedf35ffe2b6276944e21ab9781464891c7e164924835ec27d740b",
+      "case_id": "juliet-cwe134-char_console_printf-01",
+      "rebuilt": false,
+      "tokens_total": 58000,
+      "verdict_sha256": "033ab00c1d355f8d1f4f6a1a8fac8e7483144b40101e79561f82f9743c773304"
+    },
+    {
+      "candidate_sha256": "f68e623c0547b024c031c3f6540b61231a2217e27cdb1ab8ded530fd4d5e7df8",
+      "case_id": "juliet-cwe134-char_console_fprintf-01",
+      "rebuilt": false,
+      "tokens_total": 71525,
+      "verdict_sha256": "a769b8427ea566a05c2237a202a929ec9a7535a79333494242ae50cdec2b1466"
+    },
+    {
+      "candidate_sha256": "2ca9f60025aaeebe1851ef9da36076b092b29a70a08a2197fe36810f3f9fcf3d",
+      "case_id": "juliet-cwe134-char_console_snprintf-01",
+      "rebuilt": false,
+      "tokens_total": 52380,
+      "verdict_sha256": "e52ca42eb86dbd5545ab6e29803c90097f28c06f73835afe327db77f719e6cbd"
+    },
+    {
+      "candidate_sha256": "dcfe5d1a1fc41b09f3fbe89a531716af2e4298fb79706ca18e8191ae64f75163",
+      "case_id": "juliet-cwe134-char_console_vprintf-01",
+      "rebuilt": true,
+      "tokens_total": 65848,
+      "verdict_sha256": "8e70f7c03d1796ec5068149da55afa295d8798a47fc8961e338fe8bb7972f948"
+    },
+    {
+      "candidate_sha256": "f6637d68002e1f300473a174ba02494dc3fee1815e532946e0a28a161315e983",
+      "case_id": "juliet-cwe134-char_console_vfprintf-01",
+      "rebuilt": true,
+      "tokens_total": 62231,
+      "verdict_sha256": "d4175c085d0bbe862f7cf477559c679b036a0757aa74a367fec1cf399ab4c136"
+    },
+    {
+      "candidate_sha256": "1c2962d89530338c5f4b42af29e88f324dcd84ff2d0f3041368962e908e82fe9",
+      "case_id": "juliet-cwe134-char_environment_printf-01",
+      "rebuilt": false,
+      "tokens_total": 47097,
+      "verdict_sha256": "17046b7948ea3a4200a89cce6944d6a4048848b89906058596acce0178c25e14"
+    },
+    {
+      "candidate_sha256": "7d4171acf6d8246dd2ae161088d191e417f9e874e35407f0b2df9a9a5ef7f2de",
+      "case_id": "juliet-cwe134-char_environment_fprintf-01",
+      "rebuilt": false,
+      "tokens_total": 52643,
+      "verdict_sha256": "6eda8e79cd58880463737bfd277a3b2ad99b87cfedcaec4634ebff2d5f056a19"
+    },
+    {
+      "candidate_sha256": "068020d35a36c72426439a6aabbe40d862d3c02fc6ed119f9d3dea4b4f51549d",
+      "case_id": "juliet-cwe134-char_environment_snprintf-01",
+      "rebuilt": false,
+      "tokens_total": 53625,
+      "verdict_sha256": "77d11be29f94a41877456e5ccf1bdd43cd5ce177001301ddbe148ffc545c6ffc"
+    },
+    {
+      "candidate_sha256": "c82c31d4e733f7ac9e9cb07c4b7fcbdfd0950a197e2cf17adf0b9ed1b464bd5c",
+      "case_id": "juliet-cwe134-char_environment_vprintf-01",
+      "rebuilt": true,
+      "tokens_total": 68727,
+      "verdict_sha256": "5c51fc8584b3f87c196c3fdb0684bbbdafb7c7dabe76c46343235cd11c6744f0"
+    },
+    {
+      "candidate_sha256": "c753ff2379004d41a0b85c56a78a6647c73d5c840c7d6e9f2b96a4c43f5002eb",
+      "case_id": "juliet-cwe134-char_environment_vfprintf-01",
+      "rebuilt": true,
+      "tokens_total": 54911,
+      "verdict_sha256": "86b89496216789847b20bdf64261194b3f86356fbc79ecba37ac5577f7ecc1fa"
+    }
+  ],
+  "corpus": "benchmark/b-line/cases (refrozen 2026-12-13)",
+  "kind": "refrozen-corpus-rerun",
+  "new_provider_calls": 0,
+  "schema_version": 1,
+  "where": "Lima guest (binaryrepair, qemu-x86_64); host never executes ELF"
+}

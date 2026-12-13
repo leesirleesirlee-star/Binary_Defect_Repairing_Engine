@@ -1,0 +1,82 @@
+{
+  "schema_version": 3,
+  "plan_id": "cwe134-0x401509-literalize-format-v1",
+  "fixture_id": "cwe134-char-environment-vfprintf-01",
+  "defect_class": "uncontrolled-format-string",
+  "cwe": "CWE-134",
+  "contract_sha256": "96a1f7964ac7b6e9ba45a1c242f241128c4e56934d21cdd758856e70bf2d3b97",
+  "model": {
+    "provider": "unstated",
+    "name": "fixplan-author",
+    "prompt_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "diagnosis": {
+    "function": "CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01_bad",
+    "address": "0x401509",
+    "instruction": "call vfprintf@plt",
+    "cwe": "CWE-134",
+    "confidence": 0.6,
+    "evidence": [
+      "finding addresses a 5-byte CALL at 0x401509; the disassembly view decodes that address as bytes 'e8 b2 fc ff ff' with mnemonic 'call' and op_str '0x4011c0'.",
+      "the call target 0x4011c0 is a .plt.sec stub of the same shape as every other imported-function stub in the view (endbr64 at 0x4011c0, jmp qword ptr [rip + 0x2e8e] at 0x4011c4); the finding names the imported symbol vfprintf@plt.",
+      "argument registers at 0x401509, per the immediately preceding instructions: rdi = qword ptr [rip + 0x2b93] (loaded at 0x4014ee, resolving to a .bss slot at 0x404088), rsi = qword ptr [rbp - 0xd8] (the routine's first argument, spilled at 0x401473), rdx = lea rdx, [rbp - 0xc8] (the va_list descriptor initialised at 0x4014c1-0x4014e7 with gp_offset 8 / fp_offset 0x30 / overflow_arg_area / reg_save_area).",
+      "the same variadic sink shape exists at 0x4012d6 (badVaSink, call vfprintf at 0x40137b) and at 0x4015c6 (goodB2GVaSink, call vfprintf at 0x401666); at 0x4015c6 the routine instead loads a .rodata literal into the format slot ('mov esi, 0x402008' at 0x40165e) while forwarding the identical va_list, i.e. a constant-format passthrough of the caller's first variadic pointer.",
+      "callers pass the same buffer for both the format slot and the first variadic slot, e.g. 0x401449-0x40145c (rdx = [rbp-8]; rax = [rbp-8]; rsi = rdx; rdi = rax; eax = 0; call 0x4012d6) and 0x401734-0x401747 (call 0x4015c6), so the environment-supplied text is consumed as a directive-bearing format rather than as data."
+    ]
+  },
+  "root_cause": "At the cited call site the format-string argument (role source, held in rsi) is not a program-owned constant; it is the caller-supplied, environment-derived text that is simultaneously forwarded as the first variadic argument via the va_list descriptor built on the stack. vfprintf therefore parses attacker-influenced bytes as conversion specifications, so an value such as '%s%n%p' can drive %s (out-of-bounds read through an uninitialised variadic slot) and %n (write through a variadic pointer). The correct shape of the repair is already exhibited elsewhere in the same binary: the sibling sink at 0x4015c6 loads a .rodata constant into the format slot (mov esi, 0x402008 at 0x40165e) and lets the caller's first variadic pointer supply the data. The repair is therefore a literalization of the format argument (role source) at 0x401509: keep destination (the stream handle) and the va_list intact, and present a constant format literal instead of the user text, so the environment string is rendered as data rather than interpreted. This plan does not author a guard program; it names the literalize_format action for the engine.",
+  "action": "literalize_format",
+  "roles_used": [
+    "source"
+  ],
+  "accept": "tail_jump_site_target",
+  "reject": {
+    "message_criterion": "Not applicable on the repaired path: literalize_format introduces no input-dependent branch and no reject exit is authored. If the engine cannot apply the rewrite at finding.address it must fall back to the contract reject behaviour, i.e. write the contract error message to file descriptor 2 and exit with status 1.",
+    "exit_code": 1
+  },
+  "valid_path": "Unchanged program behaviour: the call at 0x401509 still reaches the same vfprintf target with the same destination stream handle and the same va_list; only the source (format) argument becomes a constant literal. No new segment, import, PLT/GOT entry, text relocation, W+X mapping, or entry-point change is required, and the surrounding function prologue/epilogue and callers are untouched.",
+  "invalid_path": "No separate invalid path exists for this action. After literalization, an input such as '%s%n%p' is no longer parsed as directives: it is consumed as data by the constant format, so the directive characters are echoed literally, the process does not crash, and nothing is written to file descriptor 2. Behaviour on the defect path becomes identical to the benign path except for the echoed text.",
+  "stated_criteria_coverage": [
+    {
+      "criterion": "valid-benign: with ADD=benignstring the program exits 0, stderr is empty, and stdout matches the original byte-for-byte ('Calling good()...', 'fixedstringtestbenignstring', 'Finished good()', 'Calling bad()...', 'benignstring', 'Finished bad()').",
+      "how": "The rewrite only substitutes the source/format operand at 0x401509 with a constant literal; the destination handle, the va_list descriptor and every other call in main, good() and bad() are untouched, so for an input that contains no directive characters the rendered output is identical to the original valid-path output and no reject message is emitted."
+    },
+    {
+      "criterion": "invalid-format: with ADD=%s%n%p the repaired program must exit 0, write nothing to stderr, and print the environment string literally ('fixedstringtest%s%n%p' on the good path, '%s%n%p' on the bad path) instead of the original crash_or_undefined behaviour.",
+      "how": "With a constant format literal in the source slot, vfprintf no longer interprets '%s', '%n' or '%p'; the caller-supplied pointer that already occupies the first variadic slot is consumed as data by the constant format, so the user text is echoed literally, no %n write occurs, and the process returns normally through the unchanged epilogue with status 0 and empty stderr."
+    },
+    {
+      "criterion": "Edit budget: one five-byte redirect at most, no new segment, no new import or PLT/GOT entry, no text relocation, no W+X, no change to the entry point or to the valid-path output.",
+      "how": "The proposed action is a single operand literalization inside the existing call sequence at 0x401509 (the format operand in the source role), not a new code region, trampoline or import. Destination handling, the .plt.sec stub at 0x4011c0, the .rodata/.bss layout and the entry point at 0x4011f0 are all left as they are."
+    },
+    {
+      "criterion": "Do not claim the binary was executed, tested, fixed or made secure; the plan is a proposal for human review and deterministic verification.",
+      "how": "This plan asserts only what the finding and the disassembly view show. It reports no execution, no test run, no verification and no security claim; all behavioural expectations above are predictions to be checked by the verifier against the supplied cases."
+    }
+  ],
+  "assumptions": [
+    "The engine's literalize_format handler rewrites only the format (role source, rsi at 0x401509) operand of the cited call to a program-owned constant format literal, leaving the destination stream handle (rdi) and the va_list pointer (rdx) intact.",
+    "The required repair is the same shape the binary already uses at 0x4015c6: a constant format that consumes exactly one variadic pointer as data, i.e. a '%s'-style passthrough. The expected candidate outputs imply this, because with ADD=%s%n%p the good path is expected to print 'fixedstringtest%s%n%p' rather than a dereferenced string.",
+    "The first variadic slot of the sink reached from 0x401509 is the caller's buffer pointer (gp_offset 8 pushes the first variadic GP argument to the entry-time rsi slot, saved at rbp-0xa8), so a one-conversion constant format reads only that pointer and no uninitialised slot.",
+    "A constant format literal suitable for the rewrite already exists in .rodata and is already referenced by the same binary at 0x40165e (mov esi, 0x402008); the engine may reuse it or place an equivalent constant within the edit budget.",
+    "The valid-path output text and exit code must remain byte-identical, so the rewrite must not add, remove or reorder any other call, especially the strncat-style fill at 0x401423-0x401444 and the stream-open sequence at 0x40140e-0x401418.",
+    "contract_sha256 is populated from the ELF sha256 given in the disassembly view (96a1f796...) because no separate contract digest was supplied to me; model.prompt_sha256 is an all-zero placeholder because the prompt digest was not supplied either."
+  ],
+  "uncertainties": [
+    "Address/enclosing-function mismatch: the finding names CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01_bad, but the cited address 0x401509 lies inside the function the disassembly view labels goodG2BVaSink (0x401464, size 173, ending at 0x401510). The genuinely environment-driven sink of the bad path appears to be the call at 0x40145c into badVaSink (0x4012d6), whose vfprintf call is at 0x40137b. I cite finding.address as instructed; a human reviewer should confirm which site the contract intends to rewrite.",
+    "The .rodata contents at 0x402004, 0x402008 and 0x402050 are not visible in the disassembly view, so I cannot confirm that 0x402008 is exactly '%s' or that 0x402004 is exactly 'ADD'; that reading is inferred from the argument order and from the expected outputs.",
+    "The .plt.sec stubs are not resolved to symbol names in the view (the plt map is empty), so the identification of the target at 0x4011c0 as vfprintf@plt rests on the finding's instruction text, not on the view alone.",
+    "Because the literalize_format rewrite is engine-owned, I cannot state the exact encoded instruction sequence, its length, or whether the tail-jump accept plumbing is used at all for this action; if the engine's substitution needs more than the site itself it falls outside what I can express here.",
+    "I have not inspected how the destination stream handle at [rip + 0x2b93] (0x404088) is initialised, so I cannot rule out that output ordering depends on that slot; the rewrite does not touch it, but this is unverified.",
+    "Whether the first variadic slot at run time really holds the buffer pointer depends on the caller sequence at 0x401734-0x401747 (eax = 0, no arguments beyond rdi/rsi); this is read from the disassembly and not observed."
+  ],
+  "verification_proposal": [
+    "Confirm that 0x401509 is the call site the contract intends and reconcile it with the function name in the finding, since the address falls inside the routine the disassembly view labels goodG2BVaSink.",
+    "Re-run the two supplied cases against the recompiled candidate and require exit code 0, empty stderr, and stdout byte-identical to the expected_candidate values for both valid-benign and invalid-format.",
+    "Diff the candidate against the original image and assert that only the format operand of the call at 0x401509 changed: no new segment, no new import or PLT/GOT entry, no text relocation, no W+X segment, and entry 0x4011f0 unchanged.",
+    "Assert statically that after the rewrite the rsi value reaching the vfprintf target at 0x4011c0 is a program-owned constant in a read-only section, not a register derived from [rbp - 0xd8] or any other caller-supplied spill slot.",
+    "Assert that the va_list descriptor built at 0x4014c1-0x4014e7 (gp_offset 8, fp_offset 0x30) is unchanged, so the constant format consumes exactly the caller's first variadic pointer.",
+    "Exercise at least one further directive-heavy input (for example additional %n and %s sequences beyond the supplied case) and require literal echo with no crash, no stderr output and exit status 0.",
+    "Check that the benign case output remains byte-identical to the original, in particular the concatenated 'fixedstringtestbenignstring' segment produced around 0x401423-0x401444."
+  ]
+}
