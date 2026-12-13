@@ -67,6 +67,22 @@ recompile loses nothing there.
 - #149 — primitive enforcement over the 3-mechanism action enum (done).
 - #150 — implement `literalize_format`, 1 of the 3 closed mechanisms.
 - #116 — encoder generalization (trampoline rewriting, L2+L3 collapse).
-- **DSL generalization** — new issue (generalization #1 above); it absorbs the
-  old "printf-family role signature" one-function-at-a-time task.
+- #152 — guard DSL generalization (roles/operands from instruction semantics).
+- #162 — collapse the router to the 3 mechanisms.
 - **non-crash localizer** — generalization #3, future.
+
+## 8. Legacy smells being purged (self-audit)
+
+The narrow implementation leaked the first fixture and per-class/per-callee tables
+into the pipeline. These are all removed by the same generalisation:
+
+| Smell | Where | Task |
+|---|---|---|
+| hardcoded `strcpy@plt` guard, 32-byte buffer, "31/32-byte boundary" | `repair/guard.py`, `analyze/finding.py`, `verify/checks.py`, `ai/prompt.py` | de-hardcode fixture task |
+| per-defect-class `role_map` (class -> rdi/rsi) | `ai/prompt.py` `build_prompt_from_sanitizer` | #152 (roles from call-site semantics) |
+| call-site + cave + `0xE8` redirect crutch | `analyze/localise.py`, `analyze/detect.py`, `repair/apply_*.py`, `repair/cave_finder.py`, `verify/checks.py` | #116 |
+| per-callee `_SIGNATURES` table | `analyze/roles.py` | #152 (#151 closed) |
+
+The target state: no fixture-specific constant, no per-class table, no per-callee
+table, no call-site assumption — only the three closed mechanisms plus the three
+component generalisations.
