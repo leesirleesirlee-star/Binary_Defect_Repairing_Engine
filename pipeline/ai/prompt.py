@@ -258,15 +258,17 @@ def _derived_instruction(action: str) -> str:
             "executed, tested or fixed."
         )
     return (
-        "Author exactly one repair as a guard program in the dsl-v1 dialect. "
-        "Use only the derived roles ({destination}, {source}, {size}), the "
-        "localisation and the cases below; no human contract is provided. "
-        "Never write a register name that holds an argument, a raw byte "
-        "string, a syscall, a call or a ret. Accept by branching to .valid; "
-        "reject by falling off the end or jumping to .reject. Use "
-        "action=site_guard and fill in guard, roles_used, accept and reject. "
-        "Cite the defect site from finding.address and the crash from "
-        "localisation.crash_pc."
+        "Emit exactly one repair plan as a guard-intent predicate IR, not "
+        "assembly. Use only the derived semantic operands ({destination}, "
+        "{source}, {size}), the localisation and the cases below; no human "
+        "contract is provided. Express the precondition as a boolean "
+        "combination of the six relations (==, !=, <, <=, >, >=) over the "
+        "operands and integer literals, combined with and/or/not. Set "
+        'guard.language to "intent" and guard.source to the S-expression '
+        "predicate. Use action=site_guard and fill in guard, roles_used, "
+        "accept and reject. Never write a register name, a raw byte string, "
+        "a syscall, a call or a ret. Cite the defect site from "
+        "finding.address and the crash from localisation.crash_pc."
     )
 
 
