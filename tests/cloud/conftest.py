@@ -17,5 +17,6 @@ if os.environ.get("GITHUB_ACTIONS") != "true":
             "test_native_acceptance.py",
             "test_real_valgrind_auto_repair.py",
             "test_instruction_guard_cloud.py",
+            "test_literalize_cloud.py",
         ]
     )
