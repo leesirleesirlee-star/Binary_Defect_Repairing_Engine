@@ -22,7 +22,8 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from pipeline.verify.canonical import verdict_sha256
-from pipeline.verify.verdict import main, verify_candidate
+from pipeline.verify.checks import VerifierError
+from pipeline.verify.verdict import main, validate_verdict, verify_candidate
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "fixtures" / "stack-overflow-01"
@@ -890,3 +891,43 @@ def test_cli_original_role_still_matches_g1_record(
     assert payload["binary_sha256"] == _sha(ORIGINAL)
     assert payload["cases_sha256"] == _sha(CASES_BYTES)
     assert json.loads(capsys.readouterr().out)["outcome"] == "observed_original"
+
+
+# ---------------------------------------------------------------------------
+# validate_verdict: malformed input raises; the CLI boundary writes a separate
+# error document (#108 review / ADR-0010)
+# ---------------------------------------------------------------------------
+def test_validate_verdict_raises_for_malformed_input() -> None:
+    with pytest.raises(VerifierError):
+        validate_verdict({"verdict": "success", "criteria": []})
+
+
+def test_validate_verdict_passes_a_well_formed_verdict_through() -> None:
+    verdict = _verify()
+    assert validate_verdict(verdict) is None
+
+
+def test_cli_write_boundary_emits_a_separate_error_document(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A malformed verdict on the CLI path becomes {status:error}, never VerdictV1."""
+    import pipeline.verify.verdict as verdict_module
+
+    malformed = {
+        "schema_version": 1,
+        "verdict": "verified_against_stated_criteria",
+        "original_sha256": "0" * 64,
+        "criteria": [],
+    }
+    monkeypatch.setattr(
+        verdict_module, "verify_candidate", lambda *args, **kwargs: malformed
+    )
+    args = _cli_args(tmp_path, _observations(_sha(_candidate())))
+    assert main(args) == 2
+    payload = json.loads((tmp_path / "verdict.json").read_text(encoding="utf-8"))
+    assert payload["status"] == "error"
+    assert "criteria" not in payload  # not a VerdictV1
+    err = json.loads(capsys.readouterr().err.strip().splitlines()[-1])
+    assert err["status"] == "error"

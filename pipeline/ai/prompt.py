@@ -24,6 +24,43 @@ _FIXPLAN_SCHEMA = _ROOT / "schemas" / "FixPlanV1.schema.json"
 _FIXPLAN_SCHEMA_V2 = _ROOT / "schemas" / "FixPlanV2.schema.json"
 _FIXPLAN_SCHEMA_V3 = _ROOT / "schemas" / "FixPlanV3.schema.json"
 
+#: Router primitive -> FixPlanV3 action. The model must author the action the
+#: router determined, never choose one itself. ``analysis_only`` primitives
+#: (``arithmetic_guard`` / ``divisor_guard``) are intentionally absent: they are
+#: not authorable yet and must surface as unsupported upstream, not fall through.
+PRIMITIVE_TO_ACTION: dict[str, str] = {
+    "length_guard": "site_guard",
+    "null_guard": "site_guard",
+    "dsl_site_guard": "site_guard",
+    "bypass_call": "bypass_call",
+    "format_literalize": "literalize_format",
+}
+
+
+def required_action(primitive: str | None) -> str:
+    """Map a router primitive to the FixPlanV3 action it requires.
+
+    ``None`` (no sanitizer-derived primitive, e.g. a human-contract caller) and
+    any unknown primitive fall back to ``site_guard`` — byte-identical to the
+    pre-evolve behaviour. The router only emits known primitives, so a mismatch
+    at validation time is a real authoring defect, never a fallback.
+    """
+    if primitive is None:
+        return "site_guard"
+    return PRIMITIVE_TO_ACTION.get(primitive, "site_guard")
+
+
+def validate_primitive(plan: dict | None, primitive: str | None) -> dict:
+    """Deterministic pre-check: the plan ``action`` must equal the router's
+    required action. Run before compile/guest; a mismatch is a cheap, actionable
+    rejection. The B-line live sweep hit 10 ``rejected_primitive_mismatch``
+    cases precisely because this constraint was never enforced.
+    """
+    expected = required_action(primitive)
+    actual = (plan or {}).get("action")
+    return {"ok": actual == expected, "expected": expected, "actual": actual}
+
+
 # One paragraph; no source text, no source path. Frozen with the prompt version.
 DEFECT_DESCRIPTION = (
     "A CWE-121 stack buffer overflow: the function `handle` copies an "
@@ -202,6 +239,37 @@ def build_prompt_v3(contract: dict, finding: dict, view: dict, poc: dict) -> dic
     return {"system": system, "user": user, "prompt_sha256": prompt_sha256}
 
 
+def _derived_instruction(action: str) -> str:
+    """The per-action instruction for the derived (no-contract) prompt."""
+    if action == "bypass_call":
+        return (
+            "Produce exactly one repair plan with action=bypass_call: skip the "
+            "defect call at finding.address (the deallocation or the unsafe "
+            "call). Do not author a guard program. Cite the defect site from "
+            "finding.address and the crash from localisation.crash_pc. Do not "
+            "claim the binary was executed, tested or fixed."
+        )
+    if action == "literalize_format":
+        return (
+            "Produce exactly one repair plan with action=literalize_format: "
+            "replace the user-controlled format argument at finding.address with "
+            "a constant format string. Do not author a guard program. Cite the "
+            "defect site from finding.address. Do not claim the binary was "
+            "executed, tested or fixed."
+        )
+    return (
+        "Author exactly one repair as a guard program in the dsl-v1 dialect. "
+        "Use only the derived roles ({destination}, {source}, {size}), the "
+        "localisation and the cases below; no human contract is provided. "
+        "Never write a register name that holds an argument, a raw byte "
+        "string, a syscall, a call or a ret. Accept by branching to .valid; "
+        "reject by falling off the end or jumping to .reject. Use "
+        "action=site_guard and fill in guard, roles_used, accept and reject. "
+        "Cite the defect site from finding.address and the crash from "
+        "localisation.crash_pc."
+    )
+
+
 def build_prompt_v3_derived(
     finding: dict,
     view: dict,
@@ -227,6 +295,7 @@ def build_prompt_v3_derived(
     roles_available = [role for role in ("destination", "source", "size") if role in roles]
     if not roles_available:
         roles_available = ["destination", "source"]
+    action = required_action(finding.get("primitive"))
 
     user_payload = {
         "defect_class": finding.get("defect_class"),
@@ -238,17 +307,7 @@ def build_prompt_v3_derived(
         "roles_available": roles_available,
         "disassembly_view": view,
         "output_schema": fixplan_schema,
-        "instruction": (
-            "Author exactly one repair as a guard program in the dsl-v1 dialect. "
-            "Use only the derived roles ({destination}, {source}, {size}), the "
-            "localisation and the cases below; no human contract is provided. "
-            "Never write a register name that holds an argument, a raw byte "
-            "string, a syscall, a call or a ret. Accept by branching to .valid; "
-            "reject by falling off the end or jumping to .reject. Use "
-            "action=site_guard and fill in guard, roles_used, accept and reject. "
-            "Cite the defect site from finding.address and the crash from "
-            "localisation.crash_pc."
-        ),
+        "instruction": _derived_instruction(action),
     }
     user = json.dumps(user_payload, indent=2, sort_keys=True)
 

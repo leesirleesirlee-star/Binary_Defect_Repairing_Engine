@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.console import (
@@ -155,3 +156,24 @@ def test_console_never_writes_a_verdict_word_on_timeout() -> None:
     html = _client().get("/console").text
     assert "textContent = 'unverified'" not in html
     assert "尚无裁决（verdict=null" in html
+
+
+def test_backend_list_returns_github_linux_and_placeholders() -> None:
+    data = _client().get("/api/backend/list").json()
+    ids = [b["id"] for b in data["backends"]]
+    assert ids == ["github-linux", "managed-sandbox", "private-sandbox"]
+    implemented = {b["id"]: b["implemented"] for b in data["backends"]}
+    assert implemented["github-linux"] is True
+    assert implemented["managed-sandbox"] is False
+    assert implemented["private-sandbox"] is False
+    assert data["default"] == "github-linux"
+
+
+def test_backend_ensure_supported_rejects_placeholders() -> None:
+    from app import backend as backend_mod
+
+    assert backend_mod.ensure_supported("github-linux") == "github-linux"
+    with pytest.raises(NotImplementedError):
+        backend_mod.ensure_supported("managed-sandbox")
+    with pytest.raises(ValueError):
+        backend_mod.ensure_supported("not-a-backend")
