@@ -1,0 +1,29 @@
+==93959== Memcheck, a memory error detector
+==93959== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.
+==93959== Using Valgrind-3.22.0 and LibVEX; rerun with -h for copyright info
+==93959== Command: /tmp/bp-bline-native/juliet-cwe134-char_environment_vfprintf-01/native.elf
+==93959== Parent PID: 93958
+==93959== 
+==93959== Invalid write of size 4
+==93959==    at 0xREDACTED: __printf_buffer (vfprintf-process-arg.c:348)
+==93959==    by 0xREDACTED: __vfprintf_internal (vfprintf-internal.c:1544)
+==93959==    by 0xREDACTED: vfprintf (vfprintf.c:23)
+==93959==    by 0xREDACTED: badVaSink (CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01.c:41)
+==93959==    by 0xREDACTED: CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01_bad (CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01.c:62)
+==93959==    by 0xREDACTED: main (CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01.c:148)
+==93959==  Address 0xREDACTED is not stack'd, malloc'd or (recently) free'd
+==93959== 
+==93959== 
+==93959== Process terminating with default action of signal 11 (SIGSEGV)
+==93959==  Access not within mapped region at address 0xREDACTED
+==93959==    at 0xREDACTED: __printf_buffer (vfprintf-process-arg.c:348)
+==93959==    by 0xREDACTED: __vfprintf_internal (vfprintf-internal.c:1544)
+==93959==    by 0xREDACTED: vfprintf (vfprintf.c:23)
+==93959==    by 0xREDACTED: badVaSink (CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01.c:41)
+==93959==    by 0xREDACTED: CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01_bad (CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01.c:62)
+==93959==    by 0xREDACTED: main (CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01.c:148)
+==93959==  If you believe this happened as a result of a stack
+==93959==  overflow in your program's main thread (unlikely but
+==93959==  possible), you can try to increase the size of the
+==93959==  main thread stack using the --main-stacksize= flag.
+==93959==  The m

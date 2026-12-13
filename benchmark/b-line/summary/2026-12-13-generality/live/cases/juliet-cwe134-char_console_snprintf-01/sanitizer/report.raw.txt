@@ -1,0 +1,30 @@
+==93539== Memcheck, a memory error detector
+==93539== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.
+==93539== Using Valgrind-3.22.0 and LibVEX; rerun with -h for copyright info
+==93539== Command: /tmp/bp-bline-native/juliet-cwe134-char_console_snprintf-01/native.elf
+==93539== Parent PID: 93538
+==93539== 
+==93539== Invalid read of size 1
+==93539==    at 0x488DCE0: __GI_strlen (in /usr/libexec/valgrind/vgpreload_memcheck-arm64-linux.so)
+==93539==    by 0x4919423: __printf_buffer (vfprintf-process-arg.c:435)
+==93539==    by 0x4939B57: __vsnprintf_internal (vsnprintf.c:96)
+==93539==    by 0x49156E3: snprintf (snprintf.c:31)
+==93539==    by 0x400B47: CWE134_Uncontrolled_Format_String__char_console_snprintf_01_bad (CWE134_Uncontrolled_Format_String__char_console_snprintf_01.c:65)
+==93539==    by 0x400D7F: main (CWE134_Uncontrolled_Format_String__char_console_snprintf_01.c:155)
+==93539==  Address 0xa is not stack'd, malloc'd or (recently) free'd
+==93539== 
+==93539== 
+==93539== Process terminating with default action of signal 11 (SIGSEGV)
+==93539==  Access not within mapped region at address 0xA
+==93539==    at 0x488DCE0: __GI_strlen (in /usr/libexec/valgrind/vgpreload_memcheck-arm64-linux.so)
+==93539==    by 0x4919423: __printf_buffer (vfprintf-process-arg.c:435)
+==93539==    by 0x4939B57: __vsnprintf_internal (vsnprintf.c:96)
+==93539==    by 0x49156E3: snprintf (snprintf.c:31)
+==93539==    by 0x400B47: CWE134_Uncontrolled_Format_String__char_console_snprintf_01_bad (CWE134_Uncontrolled_Format_String__char_console_snprintf_01.c:65)
+==93539==    by 0x400D7F: main (CWE134_Uncontrolled_Format_String__char_console_snprintf_01.c:155)
+==93539==  If you believe this happened as a result of a stack
+==93539==  overflow in your program's main thread (unlikely but
+==93539==  possible), you can try to increase the size of the
+==93539==  main thread stack using the --main-stacksize= flag.
+==93539==  The main thread stack size used in this run was 8388608.
+==93539== 

@@ -1,0 +1,33 @@
+==94298== Memcheck, a memory error detector
+==94298== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.
+==94298== Using Valgrind-3.22.0 and LibVEX; rerun with -h for copyright info
+==94298== Command: /tmp/bp-bline-native/juliet-cwe134-char_console_fprintf-01/native.elf
+==94298== Parent PID: 94297
+==94298== 
+==94298== Invalid write of size 4
+==94298==    at 0x49191A4: __printf_buffer (vfprintf-process-arg.c:348)
+==94298==    by 0x4919CE7: __vfprintf_internal (vfprintf-internal.c:1544)
+==94298==    by 0x490F9C3: fprintf (fprintf.c:32)
+==94298==    by 0x400B6F: CWE134_Uncontrolled_Format_String__char_console_fprintf_01_bad (CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:57)
+==94298==    by 0x400D5F: main (CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:137)
+==94298==  Address 0xa is not stack'd, malloc'd or (recently) free'd
+==94298== 
+==94298== 
+==94298== Process terminating with default action of signal 11 (SIGSEGV)
+==94298==  Access not within mapped region at address 0xA
+==94298==    at 0x49191A4: __printf_buffer (vfprintf-process-arg.c:348)
+==94298==    by 0x4919CE7: __vfprintf_internal (vfprintf-internal.c:1544)
+==94298==    by 0x490F9C3: fprintf (fprintf.c:32)
+==94298==    by 0x400B6F: CWE134_Uncontrolled_Format_String__char_console_fprintf_01_bad (CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:57)
+==94298==    by 0x400D5F: main (CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:137)
+==94298==  If you believe this happened as a result of a stack
+==94298==  overflow in your program's main thread (unlikely but
+==94298==  possible), you can try to increase the size of the
+==94298==  main thread stack using the --main-stacksize= flag.
+==94298==  The main thread stack size used in this run was 8388608.
+==94298== 
+==94298== HEAP SUMMARY:
+==94298==     in use at exit: 8,192 bytes in 2 blocks
+==94298==   total heap usage: 2 allocs, 0 frees, 8,192 bytes allocated
+==94298== 
+==94298== For a detailed leak an

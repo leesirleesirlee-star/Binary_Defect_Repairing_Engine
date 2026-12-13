@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "binary": {
+    "path": "vuln.elf",
+    "sha256": "235d59938e362b9f49e16d0b00c45598913f53779158bbe88527529dc2ebcafc"
+  },
+  "environment": {
+    "uname": "Linux lima-binaryrepair 6.8.0-149-generic #149-Ubuntu SMP PREEMPT_DYNAMIC Fri Oct 23 13:37:55 UTC 2026 aarch64 aarch64",
+    "kernel": "6.8.0-149-generic",
+    "libc": "glibc 2.39"
+  },
+  "started_at": "2026-12-13T09:09:31Z",
+  "cases": [
+    {
+      "id": "valid-benign",
+      "argv_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "exit_code": 0,
+      "signal": null,
+      "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KZml4ZWRzdHJpbmd0ZXN0YmVuaWduc3RyaW5nCkZpbmlzaGVkIGdvb2QoKQpDYWxsaW5nIGJhZCgpLi4uCmJlbmlnbnN0cmluZ0ZpbmlzaGVkIGJhZCgpCg==",
+      "stderr_b64": "",
+      "duration_ms": 21,
+      "timed_out": false
+    },
+    {
+      "id": "invalid-format",
+      "argv_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "exit_code": -11,
+      "signal": "SIGSEGV",
+      "stdout_b64": "",
+      "stderr_b64": "cWVtdTogdW5jYXVnaHQgdGFyZ2V0IHNpZ25hbCAxMSAoU2VnbWVudGF0aW9uIGZhdWx0KSAtIGNvcmUgZHVtcGVkCg==",
+      "duration_ms": 1130,
+      "timed_out": false
+    }
+  ]
+}

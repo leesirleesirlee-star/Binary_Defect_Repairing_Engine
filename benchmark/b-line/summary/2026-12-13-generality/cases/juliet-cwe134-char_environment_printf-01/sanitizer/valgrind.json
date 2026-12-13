@@ -1,0 +1,31 @@
+{
+  "command": [
+    "valgrind",
+    "--tool=memcheck",
+    "--error-exitcode=99",
+    "--leak-check=no",
+    "--log-file=/tmp/valgrind-yvym34pz.log",
+    "--"
+  ],
+  "exit_code": -11,
+  "finding": {
+    "confidence": 0.7,
+    "coverage_status": "supported",
+    "cwe": "CWE-121",
+    "defect_class": "stack-buffer-overflow",
+    "error_kind": "stack-buffer-overflow",
+    "evidence": [
+      "==95930== Invalid write of size 4"
+    ],
+    "mechanism": "guard",
+    "primitive": "guard",
+    "reason": null,
+    "report_sha256": "7c141fe9e3e1818db6da4a3113e99093bb7658a34b7fbefc5ca4eda667589ae7",
+    "sanitizer": "valgrind",
+    "schema_version": 1,
+    "status": "routed"
+  },
+  "report_excerpt": "==95930== Memcheck, a memory error detector\n==95930== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.\n==95930== Using Valgrind-3.22.0 and LibVEX; rerun with -h for copyright info\n==95930== Command: /tmp/bp-bline-native/juliet-cwe134-char_environment_printf-01/native.elf\n==95930== Parent PID: 95929\n==95930== \n==95930== Invalid write of size 4\n==95930==    at 0x49191A4: __printf_buffer (vfprintf-process-arg.c:348)\n==95930==    by 0x4919CE7: __vfprintf_internal (vfprintf-internal.c:1544)\n==95930==    by 0x4910627: printf (printf.c:33)\n==95930==    by 0x400A6B: CWE134_Uncontrolled_Format_String__char_environment_printf_01_bad (CWE134_Uncontrolled_Format_String__char_environment_printf_01.c:51)\n==95930==    by 0x400BBF: main (CWE134_Uncontrolled_Format_String__char_environment_printf_01.c:117)\n==95930==  Address 0x63 is not stack'd, malloc'd or (recently) free'd\n==95930== \n==95930== \n==95930== Process terminating with default action of signal 11 (SIGSEGV)\n==95930==  Access not within mapped region at address 0x63\n==95930==    at 0x49191A4: __printf_buffer (vfprintf-process-arg.c:348)\n==95930==    by 0x4919CE7: __vfprintf_internal (vfprintf-internal.c:1544)\n==95930==    by 0x4910627: printf (printf.c:33)\n==95930==    by 0x400A6B: CWE134_Uncontrolled_Format_String__char_environment_printf_01_bad (CWE134_Uncontrolled_Format_String__char_environment_printf_01.c:51)\n==95930==    by 0x400BBF: main (CWE134_Uncontrolled_Format_String__char_environment_printf_01.c:117)\n==95930==  If you believe this happened as a result of a stack\n==95930==  overflow in your program's main thread (unlikely but\n==95930==  possible), you can try to increase the size of the\n==95930==  main thread stack using the --main-stacksize= flag.\n==95930==  The main thread stack size used in this run was 8388608.\n==95930== \n==95930== HEAP SUMMARY:\n==95930==     in use at exit: 4,096 bytes in 1 blocks\n==95930==   total heap usage: 1 allocs, 0 frees, 4,096 bytes allocated\n==95930== \n==95930== For",
+  "schema_version": 1,
+  "tool": "valgrind"
+}

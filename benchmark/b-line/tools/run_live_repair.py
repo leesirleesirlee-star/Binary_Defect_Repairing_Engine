@@ -17,9 +17,16 @@ Pipeline:
     -> parse + FixPlanV3 schema validation + identity binding
     -> apply by plan action:
          site_guard       fixture mode: pipeline.repair.apply_plan.apply_guard_plan
-                          prepared mode: dsl.compile_guard + cave + 5-byte redirect
-         bypass_call      NOP5 the call site (5 bytes)
-         literalize_format recorded as unsupported (not implemented, honest)
+                          prepared mode: guard_intent.compile_guard_intent (the
+                          model's predicate-IR intent) + RX cave + 5-byte redirect
+         bypass_call      NOP5 the call site (5 bytes); the closed "skip" mechanism
+         literalize_format
+                          replace mechanism: literalize.compile_literalize (the
+                          engine-frozen format literal) + cave + 5-byte redirect
+
+The repair mechanism comes only from the sanitizer/router (guard | skip |
+replace) or from the frozen case documents' declared primitives; there is no
+per-class fallback table (docs/plan/23-generality-path.md section 1).
     -> candidate.elf + edit-manifest.json + cost.json + fix-plan.json + report
 
 The macOS host never executes an ELF. The API key is read from a BRKEY0 key
@@ -55,7 +62,8 @@ from pipeline.ai.provider import ProviderError, call_chat, load_fixplan_schema  
 from pipeline.analyze.roles import RoleError, derive_roles  # noqa: E402
 from pipeline.analyze.view import build_disassembly_view  # noqa: E402
 from pipeline.repair.apply_plan import ApplyPlanError, apply_guard_plan  # noqa: E402
-from pipeline.repair.dsl import DslError, compile_guard  # noqa: E402
+from pipeline.repair.guard_intent import IntentError, compile_guard_intent  # noqa: E402
+from pipeline.repair.literalize import LiteralizeError, compile_literalize  # noqa: E402
 from pipeline.verify.sanitizer import classify_report  # noqa: E402
 from scripts.auto_repair import (  # noqa: E402
     AutoRepairError,
@@ -68,25 +76,34 @@ from scripts.auto_repair import (  # noqa: E402
 NOP5 = b"\x90" * 5
 REJECT_MESSAGE = b"ERROR: live-repair guard rejected the input" + bytes([10])
 
-CLASS_PRIMITIVE = {
-    "null-pointer-dereference": "null_guard",
-    "heap-buffer-overflow": "length_guard",
-    "stack-buffer-overflow": "length_guard",
-    "buffer-over-read": "dsl_site_guard",
-    "use-after-free": "bypass_call",
-    "double-free": "bypass_call",
-    "uncontrolled-format-string": "format_literalize",
+#: The closed repair mechanisms (docs/plan/23-generality-path.md section 1).
+MECHANISMS = ("guard", "skip", "replace")
+
+#: Closed mechanism -> required FixPlanV3 action. There is deliberately no
+#: per-class primitive table: the sanitizer/router is the only dispatch source
+#: (#162) and a mechanism-less case is not forced into one.
+MECHANISM_ACTION = {
+    "guard": "site_guard",
+    "skip": "bypass_call",
+    "replace": "literalize_format",
+}
+
+#: Legacy primitive names that a *frozen case document* may still declare
+#: (contract.allowed_edits.primitives / fixture-manifest.repair.primitives).
+#: These are declared corpus data, mapped once to the closed mechanism set.
+DECLARED_MECHANISM = {
+    "length_guard": "guard",
+    "null_guard": "guard",
+    "dsl_site_guard": "guard",
+    "arithmetic_guard": "guard",
+    "divisor_guard": "guard",
+    "init_guard": "guard",
+    "bypass_call": "skip",
+    "format_literalize": "replace",
+    "literalize_format": "replace",
 }
 
 CASE_ID_RE = re.compile(r"[^a-z0-9-]")
-
-EXPECTED_ACTION = {
-    "null_guard": "site_guard",
-    "length_guard": "site_guard",
-    "dsl_site_guard": "site_guard",
-    "bypass_call": "bypass_call",
-    "format_literalize": "literalize_format",
-}
 
 
 class LiveRepairError(RuntimeError):
@@ -139,6 +156,7 @@ def load_case(case_dir: Path) -> dict[str, Any]:
             break
     manifest_path = case_dir / "fixture-manifest.json"
     engine_fixture = False
+    manifest: dict[str, Any] | None = None
     if manifest_path.is_file():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         site = manifest.get("defect_site") or {}
@@ -159,6 +177,39 @@ def load_case(case_dir: Path) -> dict[str, Any]:
             reserved.get("zero_filled") is True and (case_dir / "contract.json").is_file()
         )
     fixture_mode = engine_fixture
+
+    # The frozen corpus may declare the allowed repair move in its contract
+    # and/or fixture manifest (legacy primitive names). Map it once to the
+    # closed mechanism set; absence means "no mechanism declared", never a
+    # per-class guess.
+    contract: dict[str, Any] | None = None
+    contract_path = case_dir / "contract.json"
+    if contract_path.is_file():
+        contract = json.loads(contract_path.read_text(encoding="utf-8"))
+    declared_primitives: list[str] = []
+    literal_format: str | None = None
+    if isinstance(contract, dict):
+        allowed = contract.get("allowed_edits")
+        if isinstance(allowed, dict):
+            raw = allowed.get("primitives")
+            if isinstance(raw, list):
+                declared_primitives.extend(str(item) for item in raw)
+            if isinstance(allowed.get("literal_format"), str):
+                literal_format = allowed["literal_format"]
+    if isinstance(manifest, dict):
+        repair = manifest.get("repair")
+        if isinstance(repair, dict):
+            raw = repair.get("primitives")
+            if isinstance(raw, list):
+                declared_primitives.extend(str(item) for item in raw)
+            if isinstance(repair.get("literal_format"), str):
+                literal_format = literal_format or repair["literal_format"]
+    declared_mechanism = None
+    for primitive_name in declared_primitives:
+        if primitive_name in DECLARED_MECHANISM:
+            declared_mechanism = DECLARED_MECHANISM[primitive_name]
+            break
+
     cases_doc: dict[str, Any] | None = None
     for candidate in (case_dir / "cases" / "cases.json", case_dir / "cases.json"):
         if candidate.is_file():
@@ -177,6 +228,10 @@ def load_case(case_dir: Path) -> dict[str, Any]:
         "cases": cases_doc,
         "valgrind": valgrind,
         "fixture_mode": fixture_mode,
+        "contract": contract,
+        "declared_primitives": declared_primitives,
+        "declared_mechanism": declared_mechanism,
+        "literal_format": literal_format,
     }
 
 
@@ -252,6 +307,17 @@ def _sanitizer_finding(valgrind: dict[str, Any] | None) -> dict[str, Any] | None
     return finding
 
 
+def _finding_mechanism(finding: dict[str, Any] | None) -> str | None:
+    """Return the closed mechanism carried by a sanitizer finding, if any."""
+    if not isinstance(finding, dict):
+        return None
+    for key in ("mechanism", "primitive"):
+        value = finding.get(key)
+        if isinstance(value, str) and value in MECHANISMS:
+            return value
+    return None
+
+
 def _build_prompt(
     *,
     case: dict[str, Any],
@@ -260,6 +326,7 @@ def _build_prompt(
     cases_list: list,
     localisation: dict,
     roles: dict[str, str],
+    mechanism: str | None,
 ) -> tuple[dict, str]:
     if finding is not None:
         prompt = build_prompt_from_sanitizer(finding, view, cases_list, localisation)
@@ -272,6 +339,8 @@ def _build_prompt(
         "address": localisation.get("primary_call_site"),
         "instruction": localisation.get("instruction"),
         "roles": meta.get("roles") or roles,
+        "mechanism": mechanism,
+        "primitive": mechanism,
         "status": "confirmed_by_analysis",
         "evidence": [
             "the defect site is a 5-byte CALL at "
@@ -347,79 +416,103 @@ def _edits_manifest(
     }
 
 
-def _apply_direct(
-    *,
-    data: bytes,
-    site_vaddr: int,
-    target_vaddr: int,
-    action: str,
-    guard_source: str | None,
-    roles: dict[str, str],
-    parameters: dict[str, int],
-    caves: list[dict],
-) -> tuple[bytes, list[dict]]:
+def _check_call_site(candidate: bytearray, site_offset: int, site_vaddr: int) -> None:
+    if bytes(candidate[site_offset : site_offset + 1]) != b"\xe8":
+        raise LiveRepairError(hex(site_vaddr) + " is not a 5-byte direct CALL")
+
+
+def _patch_bypass(*, data: bytes, site_vaddr: int) -> tuple[bytes, list[dict]]:
     segments = _segments(data)
     site_offset = _vaddr_to_offset(site_vaddr, segments)
     candidate = bytearray(data)
-    edits: list[dict] = []
-    if action == "bypass_call":
-        pre = bytes(candidate[site_offset : site_offset + 5])
-        candidate[site_offset : site_offset + 5] = NOP5
-        edits.append(
-            {
-                "offset": site_offset,
-                "length": 5,
-                "preimage": pre.hex(),
-                "postimage": NOP5.hex(),
-                "purpose": "bypass the call at " + hex(site_vaddr),
-            }
-        )
-        return bytes(candidate), edits
-    if action != "site_guard" or not guard_source:
-        raise LiveRepairError("site_guard plan requires guard.source")
-    if not caves:
-        raise LiveRepairError("no RX zero cave candidate for the guard redirect")
-    cave_vaddr = int(caves[0]["start_vaddr"], 16)
+    _check_call_site(candidate, site_offset, site_vaddr)
+    pre = bytes(candidate[site_offset : site_offset + 5])
+    candidate[site_offset : site_offset + 5] = NOP5
+    edits = [
+        {
+            "offset": site_offset,
+            "length": 5,
+            "preimage": pre.hex(),
+            "postimage": NOP5.hex(),
+            "purpose": "skip: bypass the call at " + hex(site_vaddr),
+        }
+    ]
+    return bytes(candidate), edits
+
+
+def _patch_stub_redirect(
+    *,
+    data: bytes,
+    site_vaddr: int,
+    cave: dict,
+    stub_blob: bytes,
+    purpose: str,
+) -> tuple[bytes, list[dict]]:
+    """Write one compiled stub into the RX cave and redirect the CALL to it."""
+    segments = _segments(data)
+    site_offset = _vaddr_to_offset(site_vaddr, segments)
+    cave_vaddr = int(cave["start_vaddr"], 16)
     cave_offset = _vaddr_to_offset(cave_vaddr, segments)
-    try:
-        plan = compile_guard(
-            guard_source,
-            roles=roles,
-            parameters=parameters,
-            entry_vaddr=cave_vaddr,
-            target_vaddr=target_vaddr,
-            message=REJECT_MESSAGE,
+    cave_size = int(cave.get("size_bytes") or 0)
+    if cave_size and len(stub_blob) > cave_size:
+        raise LiveRepairError(
+            "stub " + str(len(stub_blob)) + " bytes exceeds the " + str(cave_size) + "-byte cave"
         )
-    except DslError as exc:
-        raise LiveRepairError("guard compile failed: " + str(exc)) from exc
-    if cave_offset + len(plan.blob) > len(candidate):
+    if cave_offset + len(stub_blob) > len(data):
         raise LiveRepairError("cave candidate is outside the file")
     displacement = cave_vaddr - (site_vaddr + 5)
     if not -(2**31) <= displacement < 2**31:
         raise LiveRepairError("call-site redirect is out of rel32 range")
-    candidate[cave_offset : cave_offset + len(plan.blob)] = plan.blob
+    candidate = bytearray(data)
+    _check_call_site(candidate, site_offset, site_vaddr)
     pre_site = bytes(candidate[site_offset : site_offset + 5])
+    pre_stub = bytes(data[cave_offset : cave_offset + len(stub_blob)])
+    candidate[cave_offset : cave_offset + len(stub_blob)] = stub_blob
     candidate[site_offset] = 0xE8
     candidate[site_offset + 1 : site_offset + 5] = displacement.to_bytes(4, "little", signed=True)
-    edits.append(
+    edits = [
         {
             "offset": cave_offset,
-            "length": len(plan.blob),
-            "preimage": bytes(data[cave_offset : cave_offset + len(plan.blob)]).hex(),
-            "postimage": plan.blob.hex(),
-            "purpose": "model-authored guard at cave " + hex(cave_vaddr),
-        }
-    )
-    edits.append(
+            "length": len(stub_blob),
+            "preimage": pre_stub.hex(),
+            "postimage": stub_blob.hex(),
+            "purpose": purpose + " at cave " + hex(cave_vaddr),
+        },
         {
             "offset": site_offset,
             "length": 5,
             "preimage": pre_site.hex(),
             "postimage": bytes(candidate[site_offset : site_offset + 5]).hex(),
             "purpose": "redirect the call at " + hex(site_vaddr) + " to the cave",
-        }
-    )
+        },
+    ]
     return bytes(candidate), edits
+
+
+def _write_direct_candidate(
+    *,
+    out: Path,
+    case_id: str,
+    action: str,
+    plan_id: str,
+    data: bytes,
+    candidate_bytes: bytes,
+    edits: list[dict],
+) -> dict[str, str]:
+    (out / "candidate.elf").write_bytes(candidate_bytes)
+    manifest = _edits_manifest(
+        case_id=case_id,
+        action=action,
+        plan_id=plan_id,
+        original=data,
+        candidate=candidate_bytes,
+        edits=edits,
+    )
+    _write_json(out / "edit-manifest.json", manifest)
+    return {
+        "candidate_sha256": _sha(candidate_bytes),
+        "manifest_sha256": _sha_text(json.dumps(manifest, sort_keys=True, separators=(",", ":"))),
+    }
 
 
 def _finding_v3(
@@ -487,7 +580,9 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             "error": (
                 "defect site kind is "
                 + repr(site_kind)
-                + "; the guard/bypass mechanics only patch direct CALL sites"
+                + "; this live tool only patches direct CALL sites - the non-call "
+                "instruction-guard apply path exists in pipeline.repair.apply_plan "
+                "but is not wired into the B-line live driver yet (recorded blocker)"
             ),
             "executed_on_host": False,
         }
@@ -521,6 +616,8 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         "instruction": "call " + (target_symbol or hex(target_vaddr)),
         "function": case["meta"].get("function") or "handle",
     }
+    mechanism = _finding_mechanism(finding) or case.get("declared_mechanism")
+    expected_action = MECHANISM_ACTION.get(mechanism) if mechanism else None
     prompt, builder = _build_prompt(
         case=case,
         finding=finding,
@@ -528,6 +625,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         cases_list=cases_list,
         localisation=localisation,
         roles=roles,
+        mechanism=mechanism,
     )
     capacity = None
     if defect_class in ("heap-buffer-overflow", "stack-buffer-overflow"):
@@ -535,7 +633,6 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     parameters: dict[str, int] = {}
     if capacity:
         parameters["capacity_bytes"] = int(capacity)
-    primitive = (finding or {}).get("primitive") or CLASS_PRIMITIVE.get(defect_class, "unknown")
     contract_sha256 = _contract_sha(case)
     report: dict[str, Any] = {
         "schema_version": 1,
@@ -548,7 +645,11 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         "target_symbol": target_symbol,
         "target": hex(target_vaddr),
         "roles": roles,
-        "primitive": primitive,
+        "mechanism": mechanism,
+        "expected_action": expected_action,
+        "declared_primitives": case.get("declared_primitives"),
+        "declared_literal_format": case.get("literal_format"),
+        "site_kind": site_kind,
         "prompt_builder": builder,
         "prompt_sha256": prompt["prompt_sha256"],
         "original_sha256": original_sha,
@@ -668,15 +769,14 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     action = plan.get("action")
     report["action"] = action
     report["plan_id"] = plan.get("plan_id")
-    expected_action = EXPECTED_ACTION.get(primitive)
-    report["primitive_mismatch"] = bool(expected_action and action != expected_action)
+    report["mechanism_mismatch"] = bool(expected_action and action != expected_action)
     if expected_action and action != expected_action:
-        report["status"] = "rejected_primitive_mismatch"
+        report["status"] = "rejected_mechanism_mismatch"
         report["error"] = (
             "plan action "
             + repr(action)
-            + " does not match the routed primitive "
-            + repr(primitive)
+            + " does not match the routed mechanism "
+            + repr(mechanism)
             + " (expected "
             + repr(expected_action)
             + ")"
@@ -684,6 +784,19 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         _write_json(out / "repair-report.json", report)
         print(json.dumps(report, indent=2, sort_keys=True))
         return report
+    # New plans must author the predicate-IR intent (#169); the legacy asm
+    # dialect stays available only through the frozen fixture-mode path.
+    if action == "site_guard" and not case["fixture_mode"]:
+        language = (plan.get("guard") or {}).get("language")
+        if language != "intent":
+            report["status"] = "rejected_plan_language"
+            report["error"] = (
+                "site_guard plan must use guard.language='intent' (predicate IR); got "
+                + repr(language)
+            )
+            _write_json(out / "repair-report.json", report)
+            print(json.dumps(report, indent=2, sort_keys=True))
+            return report
     diagnosis = plan.get("diagnosis") or {}
     if diagnosis.get("address") and str(diagnosis.get("address")) != hex(site_vaddr):
         report["status"] = "rejected_site_mismatch"
@@ -697,14 +810,8 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         print(json.dumps(report, indent=2, sort_keys=True))
         return report
 
-    if action == "literalize_format":
-        report["status"] = "unsupported_primitive"
-        report["error"] = "literalize_format apply is not implemented in this tool"
-        _write_json(out / "repair-report.json", report)
-        print(json.dumps(report, indent=2, sort_keys=True))
-        return report
-
-    guard_source = (plan.get("guard") or {}).get("source") if action == "site_guard" else None
+    guard = plan.get("guard") if isinstance(plan.get("guard"), dict) else {}
+    guard_source = guard.get("source") if action == "site_guard" else None
     try:
         if action == "site_guard" and case["fixture_mode"]:
             finding_doc = _finding_v3(
@@ -727,33 +834,84 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             report["status"] = "candidate_written"
             report["candidate_sha256"] = apply_result.get("candidate_sha256")
             report["manifest_sha256"] = _sha(manifest_bytes)
-        else:
-            candidate_bytes, edits = _apply_direct(
+        elif action == "bypass_call":
+            candidate_bytes, edits = _patch_bypass(data=data, site_vaddr=site_vaddr)
+            report.update(
+                _write_direct_candidate(
+                    out=out,
+                    case_id=case_id,
+                    action=action,
+                    plan_id=plan["plan_id"],
+                    data=data,
+                    candidate_bytes=candidate_bytes,
+                    edits=edits,
+                )
+            )
+            report["status"] = "candidate_written"
+        elif action == "site_guard":
+            if not isinstance(guard_source, str) or not guard_source.strip():
+                raise LiveRepairError("site_guard plan requires guard.source")
+            if not caves:
+                raise LiveRepairError("no RX zero cave candidate for the guard redirect")
+            cave = caves[0]
+            stub = compile_guard_intent(
+                guard_source,
+                operand_map=roles,
+                parameters=parameters,
+                entry_vaddr=int(cave["start_vaddr"], 16),
+                target_vaddr=target_vaddr,
+                message=REJECT_MESSAGE,
+            )
+            candidate_bytes, edits = _patch_stub_redirect(
                 data=data,
                 site_vaddr=site_vaddr,
-                target_vaddr=target_vaddr,
-                action=action,
-                guard_source=guard_source,
-                roles=roles,
-                parameters=parameters,
-                caves=caves,
+                cave=cave,
+                stub_blob=stub.blob,
+                purpose="model-authored guard (predicate IR)",
             )
-            (out / "candidate.elf").write_bytes(candidate_bytes)
-            manifest = _edits_manifest(
-                case_id=case_id,
-                action=action,
-                plan_id=plan["plan_id"],
-                original=data,
-                candidate=candidate_bytes,
-                edits=edits,
+            report.update(
+                _write_direct_candidate(
+                    out=out,
+                    case_id=case_id,
+                    action=action,
+                    plan_id=plan["plan_id"],
+                    data=data,
+                    candidate_bytes=candidate_bytes,
+                    edits=edits,
+                )
             )
-            _write_json(out / "edit-manifest.json", manifest)
             report["status"] = "candidate_written"
-            report["candidate_sha256"] = _sha(candidate_bytes)
-            report["manifest_sha256"] = _sha_text(
-                json.dumps(manifest, sort_keys=True, separators=(",", ":"))
+        elif action == "literalize_format":
+            if not caves:
+                raise LiveRepairError("no RX zero cave candidate for the replace redirect")
+            cave = caves[0]
+            stub = compile_literalize(
+                case.get("literal_format"),
+                entry_vaddr=int(cave["start_vaddr"], 16),
+                target_vaddr=target_vaddr,
             )
-    except (ApplyPlanError, DslError, LiveRepairError, AutoRepairError) as exc:
+            candidate_bytes, edits = _patch_stub_redirect(
+                data=data,
+                site_vaddr=site_vaddr,
+                cave=cave,
+                stub_blob=stub.blob,
+                purpose="model-authored replace (literalized format)",
+            )
+            report.update(
+                _write_direct_candidate(
+                    out=out,
+                    case_id=case_id,
+                    action=action,
+                    plan_id=plan["plan_id"],
+                    data=data,
+                    candidate_bytes=candidate_bytes,
+                    edits=edits,
+                )
+            )
+            report["status"] = "candidate_written"
+        else:
+            raise LiveRepairError("unsupported plan action " + repr(action))
+    except (ApplyPlanError, IntentError, LiteralizeError, LiveRepairError, AutoRepairError) as exc:
         report["status"] = "apply_failed"
         report["error"] = str(exc)[:500]
         _write_json(out / "repair-report.json", report)
@@ -793,7 +951,7 @@ def main(argv: list[str] | None = None) -> int:
             "candidate_written",
             "rejected_plan_invalid",
             "rejected_site_mismatch",
-            "unsupported_primitive",
+            "unsupported_mechanism",
             "provider_error",
             "apply_failed",
         )

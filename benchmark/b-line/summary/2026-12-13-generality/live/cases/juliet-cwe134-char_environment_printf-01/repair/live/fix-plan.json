@@ -1,0 +1,83 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "literalize_format",
+  "assumptions": [
+    "The finding's mapping of 0x401388 to printf@plt is authoritative; the disassembly view shows the call target as 0x401140.",
+    "The original buffer pointer at [rbp-8] remains valid and can be supplied as the first variadic printf argument in rsi.",
+    "A constant literal format string can be introduced or selected by the engine without a new segment, new import, PLT/GOT entry, text relocation, W+X mapping, or entry-point change.",
+    "The intended literalized format is %s, so the entire environment-derived buffer is printed as data."
+  ],
+  "contract_sha256": "3ade8b23d6ea19ee4855c4fd7bdee0eb745f2f302912e18c2bc1f3835fdd0ef9",
+  "cwe": "CWE-134",
+  "defect_class": "uncontrolled-format-string",
+  "diagnosis": {
+    "address": "0x401388",
+    "confidence": 0.98,
+    "cwe": "CWE-134",
+    "evidence": [
+      "The finding cites the defect site as 0x401388 with instruction call printf@plt and roles destination=rdi, source=rsi.",
+      "At 0x40137c-0x401380 the function loads the environment-derived buffer pointer from [rbp-8] into rdi, then at 0x401388 calls the printf stub.",
+      "The buffer is populated from the ADD environment value via the getenv call at 0x401346 and concatenated at 0x401377, so the rdi value at the printf call is user-controlled."
+    ],
+    "function": "CWE134_Uncontrolled_Format_String__char_environment_printf_01_bad",
+    "instruction": "call printf@plt"
+  },
+  "fixture_id": "juliet-cwe134-char-environment-printf-01",
+  "invalid_path": "For ADD values containing printf directives such as %s%n%p, the literalized call treats the value as the %s data argument rather than as the format string. The directive characters are emitted literally, and %n is not interpreted as a conversion through this call site.",
+  "model": {
+    "name": "deepseek-flash",
+    "prompt_sha256": "56b65e732e7538d5bc8c7e22466ca0e7783461b82204062aa71668c507ddab06",
+    "provider": "deepseek"
+  },
+  "plan_id": "cwe134-0x401388-literalize-format",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "Not applicable for literalize_format: this plan introduces no guard or reject path. If the engine reports an unsupported literal substitution, the contract's standard error message and exit status apply."
+  },
+  "roles_used": [
+    "destination"
+  ],
+  "root_cause": "The bad() path passes the environment-derived buffer directly as printf's format argument. Because the value comes from ADD and is placed in rdi before the printf call at 0x401388, format directives embedded in ADD are interpreted by printf instead of being treated as ordinary data.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "Replace the user-controlled format argument at finding.address with a constant format string.",
+      "how": "The plan uses action literalize_format at 0x401388, replacing the attacker-controlled format pointer with a constant literal format and passing the buffer as data."
+    },
+    {
+      "criterion": "Do not author a guard program.",
+      "how": "No guard object is included; the action is literalize_format rather than site_guard."
+    },
+    {
+      "criterion": "Cite the defect site from finding.address.",
+      "how": "diagnosis.address is 0x401388, matching finding.address exactly."
+    },
+    {
+      "criterion": "Preserve the valid-benign behavior shown in the case record.",
+      "how": "For ADD=benignstring the buffer is still printed as data through the literalized format, so the bad() site's textual output is intended to remain unchanged."
+    },
+    {
+      "criterion": "Handle the invalid-format case shown in the case record.",
+      "how": "For ADD=%s%n%p the literalized format prints the value literally as data rather than interpreting %s or %n, avoiding the original crash path at this site."
+    },
+    {
+      "criterion": "Do not claim the binary was executed, tested, fixed or verified.",
+      "how": "The plan uses proposal language only; verification_proposal lists checks for the deterministic verifier rather than asserting results."
+    }
+  ],
+  "uncertainties": [
+    "No separate repair-contract SHA-256 appears in the provided material; contract_sha256 reuses the supplied ELF SHA-256 to satisfy the schema's 64-hex requirement and should be replaced if a distinct contract hash exists.",
+    "The exact address or storage location of the literal format string is not present in the finding; the engine must select or place it within the edit budget.",
+    "The model and prompt hash metadata are placeholders because those values were not supplied.",
+    "If literalize_format is implemented by rewriting more than the argument setup at 0x401388, a human reviewer must confirm compliance with the one-five-byte-redirect edit budget.",
+    "This plan does not assert runtime behavior; the deterministic verifier must confirm the expected candidate outputs."
+  ],
+  "valid_path": "At defect site 0x401388, the repair replaces printf's user-controlled format pointer with a constant literal format string, such as %s, and supplies the original environment-derived buffer pointer as the corresponding data argument. For ADD=benignstring, printf emits the buffer text as data, preserving the existing bad() output and exit behavior.",
+  "verification_proposal": [
+    "Disassemble around 0x401388 after compilation and confirm printf receives a constant, non-user-controlled format pointer and that the original buffer pointer is passed as variadic data.",
+    "Run the valid-benign case with ADD=benignstring and compare stdout, stderr, and exit code with expected_candidate.",
+    "Run the invalid-format case with ADD=%s%n%p and confirm the text is emitted literally, the process exits without the original SIGSEGV at this site, and stdout matches expected_candidate.",
+    "Verify that no new segment, import, PLT/GOT entry, text relocation, W+X mapping, entry-point change, or valid-path output change is introduced.",
+    "Verify that no guard program is emitted and that the literalization edit stays within the contract edit budget."
+  ]
+}

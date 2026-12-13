@@ -1,0 +1,87 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "literalize_format",
+  "assumptions": [
+    "The literalize_format engine will implement the ABI rewrite at 0x401445: destination in rdi, size 0x63, a constant format pointer in the format operand, and the original ADD-derived pointer as the variadic data argument.",
+    "The finding and disassembly view are accurate for this repair proposal, and 0x401445 is the only in-scope defect site.",
+    "The expected_candidate streams in the provided cases are the acceptance oracle; no source code is requested or reconstructed.",
+    "No new segment, import, PLT/GOT entry, text relocation, W+X mapping, entry-point change, or valid-path output change is needed.",
+    "The prompt did not include a separate contract hash; contract_sha256 is populated with the supplied ELF SHA-256 as the only available 64-hex digest and should be replaced by the actual frozen contract digest during human review."
+  ],
+  "contract_sha256": "0904cd31499a05781e29d76e04d80c04d57a2a738bf10c6375c143c4993846dc",
+  "cwe": "CWE-134",
+  "defect_class": "uncontrolled-format-string",
+  "diagnosis": {
+    "address": "0x401445",
+    "confidence": 0.95,
+    "cwe": "CWE-134",
+    "evidence": [
+      "The finding marks 0x401445 as a 5-byte CALL in CWE134_Uncontrolled_Format_String__char_environment_snprintf_01_bad with status confirmed_by_analysis.",
+      "Disassembly at 0x401445 decodes as call snprintf@plt.",
+      "Disassembly before the call shows a buffer pointer loaded into rdx at 0x40142d from the ADD-derived buffer, consistent with the user-controlled format argument reaching snprintf.",
+      "The finding supplies call-site roles destination=rdi and source=rsi; the repair relies on the engine role/literalization convention and the disassembly-confirmed snprintf call."
+    ],
+    "function": "CWE134_Uncontrolled_Format_String__char_environment_snprintf_01_bad",
+    "instruction": "call snprintf@plt"
+  },
+  "fixture_id": "juliet-cwe134-char-environment-snprintf-01",
+  "invalid_path": "For ADD=%s%n%p, the constant format string (expected \"%s\") treats the entire ADD value as data rather than as a format program. snprintf should write the literal characters and must not interpret %n or %p. The expected outcome is the invalid-format candidate output with exit code 0 and empty stderr, rather than the original SIGSEGV.",
+  "model": {
+    "name": "deepseek-flash",
+    "prompt_sha256": "cb546d04164914c2e96e84238d41b277ababff20d17007f0f3a9352506ac12fa",
+    "provider": "deepseek"
+  },
+  "plan_id": "cwe134-char-environment-snprintf-01-bad-literalize-0x401445",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "No guard reject path is authored for literalize_format; invalid ADD input is handled by the repaired snprintf path, not by a guard reject exit. If an engine requires a reject message, it must use the contract-owned error message."
+  },
+  "roles_used": [
+    "destination",
+    "source"
+  ],
+  "root_cause": "The bad function invokes snprintf with a user-controlled environment value as the format string: the ADD-derived buffer pointer is loaded at 0x40142d and reaches the snprintf call at 0x401445. Format directives in ADD, such as %n, are therefore interpreted by snprintf. The repair must literalize the format operand to a constant format string, expected to be \"%s\", and pass the ADD-derived string as data instead of as the format.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "The repair action must be literalize_format, not a guard plan.",
+      "how": "The action field is literalize_format and no guard block is authored."
+    },
+    {
+      "criterion": "Cite the defect site from finding.address.",
+      "how": "diagnosis.address is 0x401445 and the diagnosis identifies the instruction as call snprintf@plt."
+    },
+    {
+      "criterion": "Replace the user-controlled format argument at 0x401445 with a constant format string.",
+      "how": "valid_path and invalid_path specify literalizing the format operand to a constant, expected \"%s\", while passing the ADD-derived string as data; no guard program is authored."
+    },
+    {
+      "criterion": "Preserve the benign ADD=benignstring behavior: exit 0, empty stderr, and the expected candidate stdout.",
+      "how": "valid_path states that the valid-benign output must remain unchanged, and verification_proposal compares the full stream against expected_candidate."
+    },
+    {
+      "criterion": "Handle ADD=%s%n%p without format interpretation or SIGSEGV and match the expected candidate output.",
+      "how": "invalid_path states that the ADD value is consumed as data, no %n write occurs, and verification_proposal checks exit 0, empty stderr, and expected_candidate stdout."
+    },
+    {
+      "criterion": "Do not claim the binary was executed, tested, fixed, or verified.",
+      "how": "All dynamic checks are listed only as proposed verification steps; the plan makes no execution or verification claim."
+    }
+  ],
+  "uncertainties": [
+    "The exact contract_sha256 and prompt_sha256 were not present in the prompt. contract_sha256 uses the supplied ELF digest as a placeholder and prompt_sha256 uses zeros; human review should substitute the actual hashes.",
+    "The finding role map lists source=rsi, while SysV x86-64 snprintf normally takes the format in rdx. The plan relies on the disassembly at 0x40142d through 0x401445 and the engine's role/literalization convention to target the actual format operand. If the engine interprets source=rsi literally, it may affect the size argument instead of the format; human review must confirm the ABI rewrite.",
+    "The exact constant format string chosen by the engine is expected to be \"%s\". If the engine uses a different literalization convention, the resulting behavior must still match the provided expected_candidate oracle.",
+    "I cannot know from the prompt whether the engine requires explicit variadic-register shuffling; that is engine-owned and must be reviewed for ABI correctness.",
+    "The provided invalid-format expected_candidate stdout appears to omit a newline after the literal malicious string. The plan targets the stated expected_candidate as the oracle without asserting why that exact stream is expected."
+  ],
+  "valid_path": "For ADD=benignstring, the repaired call at 0x401445 should call snprintf with the destination buffer, the existing size 0x63, a constant format string (expected \"%s\"), and the ADD-derived string as the data argument. The expected candidate stdout, exit code 0, and empty stderr for valid-benign must be preserved, including unchanged good() and bad() output.",
+  "verification_proposal": [
+    "Static review: confirm action=literalize_format at 0x401445, no guard program is present, and no new segment, import, PLT/GOT entry, text relocation, W+X mapping, or entry-point change is introduced.",
+    "Static/ABI review: confirm the engine emits a call equivalent to snprintf(destination, 0x63, constant_format, ADD_derived_string) with the ADD pointer no longer used as the format operand.",
+    "Proposed dynamic check: run the valid-benign case in a sandbox and compare exit_code=0, stderr=\"\", and stdout exactly against expected_candidate.",
+    "Proposed dynamic check: run the invalid-format case in a sandbox and compare exit_code=0, stderr=\"\", and stdout exactly against expected_candidate; confirm no SIGSEGV and no %n side effect occurs.",
+    "Regression review: confirm the good() path still prints fixedstringtest as before and the bad() benign path still prints benignstring as before.",
+    "Treat all results as verifier input only; this plan itself is not evidence that the binary was executed, tested, fixed, or made secure."
+  ]
+}

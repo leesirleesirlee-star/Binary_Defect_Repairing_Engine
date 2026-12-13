@@ -1,0 +1,40 @@
+{
+  "action": "literalize_format",
+  "case_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe134-char_environment_snprintf-01",
+  "case_id": "juliet-cwe134-char-environment-snprintf-01",
+  "cwe": "CWE-134",
+  "declared_literal_format": null,
+  "declared_primitives": [
+    "format_literalize",
+    "format_literalize"
+  ],
+  "defect_class": "uncontrolled-format-string",
+  "error": "no RX zero cave candidate for the replace redirect",
+  "executed_on_host": false,
+  "expected_action": "literalize_format",
+  "fixture_mode": false,
+  "mechanism": "replace",
+  "mechanism_mismatch": false,
+  "model": "deepseek-flash",
+  "original_sha256": "da3a49a6325c6d1b8e42f63f7166d89d08d37bbb03f317a78ee7f9bb1ab3bef8",
+  "plan_id": "cwe134-char-environment-snprintf-01-bad-literalize-0x401445",
+  "prompt_builder": "build_prompt_v3_derived",
+  "prompt_sha256": "cb546d04164914c2e96e84238d41b277ababff20d17007f0f3a9352506ac12fa",
+  "response_sha256": "7702769c22dc8f1afda8b53198538228e5dfbb009bc6b0cb7b9046937ab10c70",
+  "roles": {
+    "destination": "rdi",
+    "source": "rsi"
+  },
+  "schema_valid": true,
+  "schema_version": 1,
+  "site": "0x401445",
+  "site_kind": "call",
+  "status": "apply_failed",
+  "target": "0x401160",
+  "target_symbol": "snprintf@plt",
+  "tokens": {
+    "completion": 10944,
+    "prompt": 42979,
+    "total": 53923
+  }
+}
