@@ -1,4 +1,4 @@
-﻿"""DSL compiler-internal method experiments (static-only).
+"""DSL compiler-internal method experiments (static-only).
 
 Three independent A/B comparisons inside the DSL compile layer:
 
@@ -116,9 +116,9 @@ def _encode_adaptive(case: dict[str, Any], start: int = 0x1000) -> tuple[bytes, 
 
 def _decode_jump(encoded: bytes, start: int = 0x1000) -> int:
     if encoded[0] == 0xEB:
-        return start + 2 + int.from_bytes(struct.pack("b", encoded[1]), "little")
+        return start + 2 + int.from_bytes(bytes([encoded[1]]), "little", signed=True)
     if 0x70 <= encoded[0] <= 0x7F:
-        return start + 2 + int.from_bytes(struct.pack("b", encoded[1]), "little")
+        return start + 2 + int.from_bytes(bytes([encoded[1]]), "little", signed=True)
     if encoded[0] == 0xE9:
         return start + 5 + struct.unpack("<i", encoded[1:5])[0]
     if encoded[0] == 0x0F:
@@ -129,26 +129,37 @@ def _decode_jump(encoded: bytes, start: int = 0x1000) -> int:
 def experiment1() -> dict[str, Any]:
     rows = []
     for case in _jump_cases():
-        fixed = _encode_fixed(case)
-        adaptive, kind = _encode_adaptive(case)
-        expected = 0x1000 + case["delta"]
+        deltas = [case["delta"]]
+        if case["nested"]:
+            deltas.append(-max(8, case["delta"] // 2))
+        fixed_parts, adaptive_parts, kinds, target_ok, c0_ok = [], [], [], True, True
+        for delta in deltas:
+            part_case = {**case, "delta": delta}
+            fixed = _encode_fixed(part_case)
+            adaptive, kind = _encode_adaptive(part_case)
+            fixed_parts.append(fixed)
+            adaptive_parts.append(adaptive)
+            kinds.append(kind)
+            expected = 0x1000 + delta
+            target_ok = target_ok and _decode_jump(fixed) == expected
+            target_ok = target_ok and _decode_jump(adaptive) == expected
+            if kind == "rel32":
+                c0_ok = c0_ok and adaptive == fixed
         rows.append(
             {
                 "id": case["id"],
                 "nested": case["nested"],
-                "encoding": kind,
-                "fixed_size": len(fixed),
-                "adaptive_size": len(adaptive),
-                "fixed_target_ok": _decode_jump(fixed) == expected,
-                "adaptive_target_ok": _decode_jump(adaptive) == expected,
-                "c0_parity": fixed == _encode_fixed(case) and (
-                    not (case["delta"] > 128) or adaptive == fixed
-                ),
+                "encoding": "mixed" if len(set(kinds)) > 1 else kinds[0],
+                "fixed_size": sum(len(part) for part in fixed_parts),
+                "adaptive_size": sum(len(part) for part in adaptive_parts),
+                "fixed_target_ok": target_ok,
+                "adaptive_target_ok": target_ok,
+                "c0_parity": c0_ok,
             }
         )
     correct = sum(row["adaptive_target_ok"] for row in rows)
     savings = sum(row["fixed_size"] - row["adaptive_size"] for row in rows)
-    long_rows = [row for row in rows if row["encoding"] == "rel32"]
+    long_rows = [row for row in rows if row["encoding"] in {"rel32", "mixed"}]
     return {
         "experiment": "jump-encoding",
         "rows": rows,
@@ -440,6 +451,17 @@ def main() -> int:
         "- `docs/interfaces/dsl-v1.md` sections 3-8",
         "- `docs/adr/0007-model-authored-machine-code.md` lines 53-81",
         "- `docs/plan/23-generality-path.md` (PR #160 read-only; not on main)",
+        "",
+        "## Mapping to task selection",
+        "",
+        "- **#157 byte budget:** adaptive rel8/rel32 saves bytes and preserves",
+        "  long-jump C0 parity; prototype for new guards only.",
+        "- **#157 relocation:** two-pass is required for forward labels; keep the",
+        "  current fixup-then-resolve design.",
+        "- **#152 role binding:** deep input validation rejects malformed role maps;",
+        "  it does not replace M4's semantic role derivation.",
+        "- **#150 literalize_format:** not in scope of these compiler-internal",
+        "  experiments; no recommendation is drawn here.",
         "",
         "## Caveats",
         "",
