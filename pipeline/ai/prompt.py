@@ -24,24 +24,22 @@ _FIXPLAN_SCHEMA = _ROOT / "schemas" / "FixPlanV1.schema.json"
 _FIXPLAN_SCHEMA_V2 = _ROOT / "schemas" / "FixPlanV2.schema.json"
 _FIXPLAN_SCHEMA_V3 = _ROOT / "schemas" / "FixPlanV3.schema.json"
 
-#: Router primitive -> FixPlanV3 action. The model must author the action the
-#: router determined, never choose one itself. ``analysis_only`` primitives
-#: (``arithmetic_guard`` / ``divisor_guard``) are intentionally absent: they are
-#: not authorable yet and must surface as unsupported upstream, not fall through.
+#: Closed repair mechanism -> FixPlanV3 action (#162). The router/sanitizer now
+#: emit exactly three mechanisms (guard | skip | replace); per-class presets such
+#: as arithmetic_guard / divisor_guard / init_guard do not exist: a non-memory
+#: predicate is a guard the AI writes (docs/plan/23-generality-path.md).
 PRIMITIVE_TO_ACTION: dict[str, str] = {
-    "length_guard": "site_guard",
-    "null_guard": "site_guard",
-    "dsl_site_guard": "site_guard",
-    "bypass_call": "bypass_call",
-    "format_literalize": "literalize_format",
+    "guard": "site_guard",
+    "skip": "bypass_call",
+    "replace": "literalize_format",
 }
 
 
 def required_action(primitive: str | None) -> str:
-    """Map a router primitive to the FixPlanV3 action it requires.
+    """Map a router/sanitizer mechanism to the FixPlanV3 action it requires.
 
-    ``None`` (no sanitizer-derived primitive, e.g. a human-contract caller) and
-    any unknown primitive fall back to ``site_guard`` — byte-identical to the
+    ``None`` (no sanitizer-derived mechanism, e.g. a human-contract caller) and
+    any unknown mechanism fall back to ``site_guard`` — byte-identical to the
     pre-evolve behaviour. The router only emits known primitives, so a mismatch
     at validation time is a real authoring defect, never a fallback.
     """
@@ -61,11 +59,14 @@ def validate_primitive(plan: dict | None, primitive: str | None) -> dict:
     return {"ok": actual == expected, "expected": expected, "actual": actual}
 
 
-# One paragraph; no source text, no source path. Frozen with the prompt version.
+# One paragraph; no source text, no source path. Generic on purpose: the
+# autonomous path must not carry the first fixture's specifics (#163).
 DEFECT_DESCRIPTION = (
-    "A CWE-121 stack buffer overflow: the function `handle` copies an "
-    "attacker-controlled argument into a 32-byte stack buffer with an unbounded "
-    "`strcpy`, so inputs of 32 bytes or more overwrite the saved frame."
+    "A binary defect at the declared site: an attacker-influenced value or "
+    "buffer reaches a forbidden state (an out-of-bounds write or read, a null "
+    "access, a divide by zero, or the like). The repair must reject exactly "
+    "the inputs that reach that state, without changing the behaviour for "
+    "inputs that do not."
 )
 
 _SOURCE_MARKERS = (
@@ -222,14 +223,22 @@ def build_prompt_v3(contract: dict, finding: dict, view: dict, poc: dict) -> dic
         "proof_of_concept": poc,
         "output_schema": fixplan_schema,
         "instruction": (
-            "Author exactly one repair as a guard program in the dsl-v1 dialect. "
-            "Reference the arguments only by role ({destination}, {source}, {size}); "
-            "never write a register name that holds an argument, a raw byte string, "
-            "a syscall, a call or a ret. Accept by branching to .valid; reject by "
-            "falling off the end or jumping to .reject. Use action=site_guard and "
-            "fill in guard, roles_used, accept and reject. Cite the defect site "
-            "address from finding.address. Do not claim the binary was executed, "
-            "tested or fixed."
+            "Author exactly one repair with action=site_guard. Write the guard as a "
+            "predicate-IR intent: set guard.language to \"intent\" and put in "
+            "guard.source a JSON predicate over semantic operands. Operands are "
+            "referenced by role name only ({destination}, {source}, {size}) or by the "
+            "declared parameter names; never write a register name, a raw byte "
+            "string, a syscall, a call or a ret. A relation node is {\"op\": "
+            "\"lt\"|\"le\"|\"eq\"|\"ne\"|\"ge\"|\"gt\", \"lhs\": <operand>, \"rhs\": "
+            "<operand>}; combine nodes with {\"op\": \"and\"|\"or\", \"lhs\": ..., "
+            "\"rhs\": ...} and {\"op\": \"not\", \"child\": ...}. Operands are {\"kind\": "
+            "\"operand\", \"name\": \"destination\"}, {\"kind\": \"constant\", "
+            "\"value\": N}, {\"kind\": \"parameter\", \"name\": \"capacity_bytes\"} or "
+            "{\"kind\": \"memory\", \"base\": \"source\", \"offset\": N}. A true "
+            "predicate accepts (the original call proceeds); a false predicate rejects "
+            "(the engine writes the contract message to fd 2 and exits 1). Fill in "
+            "guard, roles_used, accept and reject. Cite the defect site address from "
+            "finding.address. Do not claim the binary was executed, tested or fixed."
         ),
     }
     user = json.dumps(user_payload, indent=2, sort_keys=True)
@@ -258,15 +267,24 @@ def _derived_instruction(action: str) -> str:
             "executed, tested or fixed."
         )
     return (
-        "Author exactly one repair as a guard program in the dsl-v1 dialect. "
-        "Use only the derived roles ({destination}, {source}, {size}), the "
-        "localisation and the cases below; no human contract is provided. "
-        "Never write a register name that holds an argument, a raw byte "
-        "string, a syscall, a call or a ret. Accept by branching to .valid; "
-        "reject by falling off the end or jumping to .reject. Use "
-        "action=site_guard and fill in guard, roles_used, accept and reject. "
-        "Cite the defect site from finding.address and the crash from "
-        "localisation.crash_pc."
+        "Author exactly one repair with action=site_guard. Write the guard as a "
+        "predicate-IR intent: set guard.language to \"intent\" and put in "
+        "guard.source a JSON predicate over semantic operands. Use only the "
+        "derived roles ({destination}, {source}, {size}), the localisation and "
+        "the cases below; no human contract is provided. Operands are referenced "
+        "by role name only or by the declared parameter names; never write a "
+        "register name, a raw byte string, a syscall, a call or a ret. A relation "
+        "node is {\"op\": \"lt\"|\"le\"|\"eq\"|\"ne\"|\"ge\"|\"gt\", \"lhs\": "
+        "<operand>, \"rhs\": <operand>}; combine nodes with {\"op\": \"and\"|\"or\", "
+        "\"lhs\": ..., \"rhs\": ...} and {\"op\": \"not\", \"child\": ...}. Operands "
+        "are {\"kind\": \"operand\", \"name\": \"destination\"}, {\"kind\": "
+        "\"constant\", \"value\": N}, {\"kind\": \"parameter\", \"name\": "
+        "\"capacity_bytes\"} or {\"kind\": \"memory\", \"base\": \"source\", "
+        "\"offset\": N}. A true predicate accepts (the original call proceeds); a "
+        "false predicate rejects (the engine writes the contract message to fd 2 "
+        "and exits 1). Fill in guard, roles_used, accept and reject. Cite the "
+        "defect site from finding.address and the crash from localisation.crash_pc. "
+        "Do not claim the binary was executed, tested or fixed."
     )
 
 
