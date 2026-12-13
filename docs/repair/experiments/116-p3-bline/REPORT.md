@@ -3,17 +3,25 @@ evidence-level: static-only
 
 | input | requested | available | bucket | reason |
 |---|---:|---:|---|---|
-| store-kind templates | 8 | 0 | unmeasured | `corpus_missing` |
-| sudo PIE case | 1 | 0 | unmeasured | `corpus_missing` |
+| store-kind templates | 8 | 1 | unsupported/missing | `site_not_nop_padded` / `insufficient_cave_space` |
+| sudo PIE case | 1 | 0 | unmeasured | `corpus_missing` (no exact site; ET_EXEC) |
 
-Frozen B-line manifest: 41 Juliet cases, 41 compiled, 0 PIE/ET_DYN.
-sudo candidate rows: 1 (status ['reference-only']); no vendored PIE ELF.
+Frozen B-line manifest: 41 Juliet cases; live-summary store-kind cases: 1 (7 requested templates absent).
+
+## Store-kind probe
+
+| case | site | bytes | decoded | NOP padded | cave | reason |
+|---|---|---|---|---|---|---|
+| juliet-cwe121-CWE129_fscanf-01 | 0x4012be | `8b45f84898c74485d001000000c745fc` | mov-load/3 | False | None | `site_not_nop_padded` |
 
 ## Four-bucket distribution
 
 | verified | rejected | unsupported | unmeasured |
 |---:|---:|---:|---:|
-| 0 | 0 | 0 | 9 |
+| 0 | 0 | 1 | 8 |
 
-No case was fabricated to fill the requested 8+1 inputs; the missing
-corpus is the honest result.  No guest execution and no verdict.
+The one recorded site decodes as the store case's local load and is not
+NOP-padded; the executable segment has no zero cave >= 300 bytes.  A
+5-byte E9 redirect cannot be inserted without changing the fixture, so
+no manifest is fabricated.  The sudo binary has no exact site and is
+non-PIE.  No guest execution and no verdict.
