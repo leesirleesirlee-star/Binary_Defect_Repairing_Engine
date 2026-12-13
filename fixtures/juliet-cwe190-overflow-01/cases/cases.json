@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe190-overflow-01",
+  "cases": [
+    {
+      "id": "valid-5-7",
+      "kind": "valid",
+      "argv": [],
+      "stdin": "5\n7\n",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\n3\n6\nFinished good()\nCalling bad()...\n8\nFinished bad()\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\n3\n6\nFinished good()\nCalling bad()...\n8\nFinished bad()\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "valid-5-0",
+      "kind": "valid",
+      "argv": [],
+      "stdin": "5\n0\n",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\n3\n6\nFinished good()\nCalling bad()...\n1\nFinished bad()\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\n3\n6\nFinished good()\nCalling bad()...\n1\nFinished bad()\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "invalid-5-intmax",
+      "kind": "invalid",
+      "argv": [],
+      "stdin": "5\n2147483647\n",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\n3\n6\nFinished good()\nCalling bad()...\n-2147483648\nFinished bad()\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "crash_or_undefined": true
+      }
+    }
+  ]
+}

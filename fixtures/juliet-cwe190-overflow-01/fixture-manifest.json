@@ -1,0 +1,132 @@
+{
+  "schema_version": 2,
+  "revision": 1,
+  "fixture_id": "juliet-cwe190-overflow-01",
+  "defect_class": "integer-overflow",
+  "cwe": "CWE-190",
+  "title": "signed 32-bit overflow in data + 1 (Juliet CWE190 int_fgets_add)",
+  "built_at": "2026-12-13T00:00:00Z",
+  "provenance": {
+    "kind": "independent-c-build",
+    "base_fixture": "NIST Juliet Test Suite for C/C++ 1.3 (SARD test suite 112) - testcases/CWE190_Integer_Overflow/s02/CWE190_Integer_Overflow__int_fgets_add_01.c",
+    "base_sha256": "1670ea33be573d5c9a9e6b451b397fcfb105b773db4d0cde5109ba6bfd58b020",
+    "builder": "fixtures/juliet-cwe190-overflow-01/build/build.sh on the local Lima guest (aarch64 Ubuntu 24.04) with x86_64-linux-gnu-gcc 13.3.0 and GNU ld 2.42",
+    "builder_version": 1,
+    "assembly": {
+      "path": "build/defect.s",
+      "sha256": "5bded3f0447bca4ce3699924a24462f75fb8fc5572d8ac884dd746b56abc5307"
+    },
+    "note": "Verbatim NIST Juliet Test Suite for C/C++ 1.3 test case (CC0 1.0), independently compiled with x86_64-linux-gnu-gcc 13.3.0 in the local Lima guest (aarch64 host, x86_64 target); two builds are byte-identical. base_sha256 is the SHA-256 of the verbatim build/source.c; assembly is the compiler -S listing build/defect.s. See docs/adr/ADR-0010 and docs/fixture/2026-12-13-juliet-fixtures.md."
+  },
+  "binary": {
+    "path": "vuln.elf",
+    "sha256": "fe0aa39660ccb2cab490b522accdc487362aec7c7b38312ef501ae25d9343a69",
+    "size": 26568
+  },
+  "elf": {
+    "class": "ELF64",
+    "machine": "EM_X86_64",
+    "type": "ET_EXEC",
+    "entry": "0x4011b0",
+    "little_endian": true
+  },
+  "segments": [
+    {
+      "type": "PT_LOAD",
+      "vaddr": "0x0000000000400000",
+      "vaddr_end": "0x4007f0",
+      "filesz": 2032,
+      "memsz": 2032,
+      "flags": "R"
+    },
+    {
+      "type": "PT_LOAD",
+      "vaddr": "0x0000000000401000",
+      "vaddr_end": "0x4019ad",
+      "filesz": 2477,
+      "memsz": 2477,
+      "flags": "R"
+    },
+    {
+      "type": "PT_LOAD",
+      "vaddr": "0x0000000000402000",
+      "vaddr_end": "0x40286c",
+      "filesz": 2156,
+      "memsz": 2156,
+      "flags": "R"
+    },
+    {
+      "type": "PT_LOAD",
+      "vaddr": "0x0000000000403df8",
+      "vaddr_end": "0x4040a0",
+      "filesz": 640,
+      "memsz": 680,
+      "flags": "RW"
+    }
+  ],
+  "functions": {
+    "CWE190_Integer_Overflow__int_fgets_add_01_bad": {
+      "address": "0x401296",
+      "size": 275
+    },
+    "main": {
+      "address": "0x4013dc",
+      "size": 259
+    }
+  },
+  "symbols": {
+    "CWE190_Integer_Overflow__int_fgets_add_01_bad": "0x401296",
+    "main": "0x4013dc",
+    "printIntLine": "0x401499",
+    "printLine": "0x401443"
+  },
+  "defect_site": {
+    "kind": "call",
+    "address": "0x40142d",
+    "bytes": "e864feffff",
+    "target": "CWE190_Integer_Overflow__int_fgets_add_01_bad",
+    "target_vaddr": "0x401296"
+  },
+  "parameters": {
+    "input_channel": "stdin line 2 (line 1 is consumed by goodB2G inside good())",
+    "input_buffer_bytes": 14,
+    "index_conversion": "atoi (fgets into a 14-byte buffer)",
+    "defect_instruction": {
+      "address": "0x4012f4",
+      "bytes": "83c001",
+      "mnemonic": "add",
+      "operands": "$0x1,%eax"
+    },
+    "fixture_manifest_note": "FixtureManifestV2 defect_site only models call sites; the instruction-level defect site is recorded here because this class is not a call-site defect.",
+    "guest_oracle": "cases/cases.json expected_original is calibrated by two guest runs per case",
+    "max_safe_addend": 2147483646,
+    "overflow_value": 2147483647,
+    "result_on_original": "observed deterministic wrap to -2147483648",
+    "ub_note": "signed integer overflow is undefined behavior in C; the frozen binary and guest produce a deterministic wrap, recorded as the calibrated original behavior, not a portability claim"
+  },
+  "repair": {
+    "primitives": [],
+    "note": "declared_but_unimplemented: the class is analysis-only on this branch; no audited repair primitive or static certificate exists, so the fixture is frozen for localization and generalization evidence only."
+  },
+  "reserved_range": {
+    "start": "0x4011db",
+    "end": "0x4011e0",
+    "size": 5,
+    "zero_filled": true
+  },
+  "cases": {
+    "path": "cases/cases.json",
+    "sha256": "65ab23a13bbe5531b6f8f4f6a84d4c9bf18fa4812e787d0a4dccc3c0df6a93dc"
+  },
+  "poc": {
+    "path": "cases/poc.txt",
+    "sha256": "aa0bbe99e4a1412cfb8a51d0f4352d15becae77f838296e1decb3c21e64596eb"
+  },
+  "observations": {
+    "original": "recorded",
+    "candidate": "not_run",
+    "reason": "guest oracle calibration of the original two runs per case is frozen in cases/cases.json expected_original; no candidate or verdict exists because the class has no audited repair primitive on this branch"
+  },
+  "reproducible": true,
+  "second_sha256": "fe0aa39660ccb2cab490b522accdc487362aec7c7b38312ef501ae25d9343a69"
+}
