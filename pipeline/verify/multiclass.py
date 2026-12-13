@@ -63,7 +63,7 @@ from pipeline.verify.checks import (
     compute_coverage,
     validate_document,
 )
-from pipeline.verify.elf64 import ELF64, EM_X86_64, ET_EXEC, ELFError
+from pipeline.verify.elf64 import ELF64, EM_X86_64, ET_EXEC, ET_DYN, ELFError
 
 PRODUCED_BY = "pipeline.verify.multiclass"
 
@@ -100,6 +100,20 @@ REDIRECT_PRIMITIVES = frozenset({"length_guard", "null_guard", "format_literaliz
 INSTRUCTION_GUARD_PRIMITIVES = frozenset({"dsl_instruction_guard"})
 INSTRUCTION_GUARD_MANIFEST_KIND = "dsl-instruction-guard-manifest"
 INSTRUCTION_GUARD_CERTIFICATE_KIND = "dsl-instruction-guard"
+
+#: #116 P1: the full save/restore trampoline frame is a frozen byte shape.
+#: The verifier re-measures these bytes from the candidate, never trusts the
+#: repair-side certificate's claims.
+TRAMPOLINE_PROLOGUE = bytes.fromhex(
+    "9c4157415641554154415341524151415057565553525150"
+)
+TRAMPOLINE_EPILOGUE = bytes.fromhex(
+    "58595a5b5d5e5f41584159415a415b415c415d415e415f9d"
+)
+TRAMPOLINE_CERTIFICATE_CHECKS = (
+    "trampoline_prologue_saves_context",
+    "reject_path_restores_context",
+)
 
 NOP_SITE = b"\x90" * 5
 MAX_CODE_BYTES = 256
@@ -1411,6 +1425,24 @@ def _message_evidence_sizes(evidence: Any) -> tuple[int, int] | None:
     return code, data
 
 
+def _et_dyn_relative_instruction(code: bytes) -> bool:
+    """True when the replayed instruction has no RIP/absolute memory operand."""
+    md = Cs(CS_ARCH_X86, CS_MODE_64)
+    md.detail = True
+    insn = next(md.disasm(code, 0), None)
+    if insn is None:
+        return False
+    for operand in insn.operands:
+        if operand.type != X86_OP_MEM:
+            continue
+        if operand.mem.base == X86_REG_RIP:
+            return False
+        # Capstone reports an absolute memory operand with base == index == 0.
+        if operand.mem.base == 0 and operand.mem.index == 0:
+            return False
+    return True
+
+
 def _instruction_guard_certificate(
     inputs: MulticlassInputs,
     original: ELF64,
@@ -1443,7 +1475,10 @@ def _instruction_guard_certificate(
         if isinstance(item, dict) and isinstance(item.get("id"), str):
             by_id[item["id"]] = item
 
-    required = INSTRUCTION_GUARD_CERTIFICATE_CHECKS
+    trampoline = any(check_id in by_id for check_id in TRAMPOLINE_CERTIFICATE_CHECKS)
+    required = INSTRUCTION_GUARD_CERTIFICATE_CHECKS + (
+        TRAMPOLINE_CERTIFICATE_CHECKS if trampoline else ()
+    )
     checks: dict[str, bool | None] = {
         "certificate_kind": True,
         "certificate_schema_version": True,
@@ -1481,17 +1516,53 @@ def _instruction_guard_certificate(
         raise ValueError("instruction guard stub sizes are not integers")
     original_site = _read_vaddr(original, site_vaddr, 5)
     replay_evidence = by_id.get("displaced_instruction_replayed", {}).get("evidence")
+    replay_index = 0
+    if trampoline:
+        prologue_evidence = by_id.get(
+            "trampoline_prologue_saves_context", {}
+        ).get("evidence")
+        epilogue_evidence = by_id.get(
+            "reject_path_restores_context", {}
+        ).get("evidence")
+        try:
+            prologue = hex_bytes(prologue_evidence, "trampoline prologue evidence")
+            epilogue = hex_bytes(epilogue_evidence, "trampoline epilogue evidence")
+        except (TypeError, ValueError):
+            prologue = b""
+            epilogue = b""
+        checks["trampoline_prologue_saves_context"] = (
+            prologue == TRAMPOLINE_PROLOGUE
+            and blob.startswith(prologue)
+            and by_id.get("trampoline_prologue_saves_context", {}).get("passed") is True
+        )
+        epilogue_index = blob.find(epilogue) if epilogue else -1
+        if original_site is not None:
+            replay_index = blob.find(original_site)
+        checks["reject_path_restores_context"] = (
+            epilogue == TRAMPOLINE_EPILOGUE
+            and epilogue_index >= len(TRAMPOLINE_PROLOGUE)
+            and replay_index > epilogue_index
+            and by_id.get("reject_path_restores_context", {}).get("passed") is True
+        )
+        checks["restore_precedes_replay"] = (
+            replay_index > epilogue_index >= 0
+        )
     checks["displaced_instruction_replayed"] = (
         original_site is not None
         and len(original_site) == 5
-        and len(blob) >= 5
-        and blob[:5] == original_site
-        and blob[:5].hex() == replay_evidence
+        and len(blob) >= replay_index + 5
+        and blob[replay_index:replay_index + 5] == original_site
+        and blob[replay_index:replay_index + 5].hex() == replay_evidence
     )
+    if candidate.e_type == ET_DYN:
+        checks["et_dyn_relative_redirect"] = _et_dyn_relative_instruction(
+            blob[replay_index:replay_index + 15]
+        )
 
     target = site_vaddr + 5
     valid_payloads: list[str] = []
-    for index in range(6, max(6, len(blob) - 4)):
+    search_start = replay_index + 5 if trampoline else 6
+    for index in range(search_start, max(search_start, len(blob) - 4)):
         if blob[index] != 0xE9:
             continue
         displacement = int.from_bytes(blob[index + 1:index + 5], "little", signed=True)
