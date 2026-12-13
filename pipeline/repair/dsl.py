@@ -32,9 +32,16 @@ from pipeline.repair.stubs import (
 
 __all__ = [
     "DslError",
+    "UnsupportedInstructionError",
     "ROLES",
     "ALLOWED_MNEMONICS",
     "JCC_MNEMONICS",
+    "REASON_RIP_RELATIVE",
+    "REASON_BRANCH_RETURN",
+    "REASON_TRUNCATED",
+    "REASON_INSUFFICIENT_CAVE_SPACE",
+    "REASON_NON_WHITELISTED",
+    "REASON_ET_DYN",
     "compile_guard",
     "compile_instruction_guard",
     "instruction_guard_certificate",
@@ -75,6 +82,35 @@ _TOKEN_SPLIT = re.compile(r"[^A-Za-z0-9_.]+")
 
 class DslError(ValueError):
     """Raised when a guard violates the dialect or cannot be compiled."""
+
+
+#: Structured refusal codes for the non-call instruction whitelist (P0 #116).
+#: Every refusal of the decode/compile path carries one of these codes so the
+#: capability boundary is countable instead of implicit.
+REASON_RIP_RELATIVE = "rip_relative_instruction"
+REASON_BRANCH_RETURN = "branch_or_return_instruction"
+REASON_TRUNCATED = "truncated_instruction"
+REASON_INSUFFICIENT_CAVE_SPACE = "insufficient_cave_space"
+REASON_NON_WHITELISTED = "non_whitelisted_instruction"
+#: ELF-level refusal (raised by apply_plan, not by the decoder).
+REASON_ET_DYN = "et_dyn_not_supported"
+
+
+class UnsupportedInstructionError(DslError):
+    """A non-call instruction refusal with a countable reason code.
+
+    ``reason`` is one of the ``REASON_*`` constants above.  It is the
+    structured twin of the human message; downstream layers may rely on the
+    code without parsing the prose.
+    """
+
+    def __init__(self, reason: str, message: str) -> None:
+        super().__init__(message)
+        self.reason = reason
+
+
+def _unsupported(reason: str, message: str) -> UnsupportedInstructionError:
+    return UnsupportedInstructionError(reason, message)
 
 
 def _split_instruction(text: str) -> tuple[str, list[str]]:
@@ -284,43 +320,52 @@ def _decode_non_call_instruction(instruction: bytes) -> tuple[str, int]:
     whitelist is the honesty boundary, not a decoder.
     """
     if not instruction:
-        raise DslError("displaced instruction is empty")
+        raise _unsupported(REASON_TRUNCATED, "displaced instruction is empty")
     pos = 0
     if instruction[0] & 0xF0 == 0x40:  # optional REX prefix
         pos = 1
     if pos >= len(instruction):
-        raise DslError("REX prefix alone is not an instruction")
+        raise _unsupported(REASON_TRUNCATED, "REX prefix alone is not an instruction")
     op = instruction[pos]
     if op in _BRANCH_FIRST_BYTES:
-        raise DslError("branch/return opcodes cannot be relocated to a cave")
+        raise _unsupported(
+            REASON_BRANCH_RETURN, "branch/return opcodes cannot be relocated to a cave"
+        )
     if op in (0xF6, 0xF7):
         if pos + 1 >= len(instruction):
-            raise DslError("div/idiv form is truncated")
+            raise _unsupported(REASON_TRUNCATED, "div/idiv form is truncated")
         modrm = instruction[pos + 1]
         if (modrm >> 3) & 7 not in (6, 7):
-            raise DslError("F6/F7 with a reg field other than 6/7 is not div/idiv")
+            raise _unsupported(
+                REASON_NON_WHITELISTED,
+                "F6/F7 with a reg field other than 6/7 is not div/idiv",
+            )
         length = (pos + 1) + _modrm_form_length(instruction, pos + 1, modrm)
         # reg field 7 is idiv (F6 /7 = idiv r/m8, F7 /7 = idiv r/m64);
         # reg field 6 is the unsigned div.  The form label must match.
         return ("idiv" if (modrm >> 3) & 7 == 7 else "div"), length
     if op == 0x0F:
         if pos + 2 >= len(instruction) or instruction[pos + 1] != 0xAF:
-            raise DslError("0F-prefixed opcode is not the supported imul form")
+            raise _unsupported(
+                REASON_NON_WHITELISTED,
+                "0F-prefixed opcode is not the supported imul form",
+            )
         length = (pos + 2) + _modrm_form_length(instruction, pos + 2, instruction[pos + 2])
         return "imul", length
     if op in (0x69, 0x6B):
         if pos + 1 >= len(instruction):
-            raise DslError("imul immediate form is truncated")
+            raise _unsupported(REASON_TRUNCATED, "imul immediate form is truncated")
         length = (pos + 1) + _modrm_form_length(instruction, pos + 1, instruction[pos + 1])
         return "imul", length + (4 if op == 0x69 else 1)
     if op in (0x88, 0x89, 0x8A, 0x8B):
         if pos + 1 >= len(instruction):
-            raise DslError("mov form is truncated")
+            raise _unsupported(REASON_TRUNCATED, "mov form is truncated")
         length = (pos + 1) + _modrm_form_length(instruction, pos + 1, instruction[pos + 1])
         return ("mov-store" if op in (0x88, 0x89) else "mov-load"), length
-    raise DslError(
+    raise _unsupported(
+        REASON_NON_WHITELISTED,
         "displaced instruction is not a supported non-call form "
-        "(div/idiv/imul/mov only, P2 #116)"
+        "(div/idiv/imul/mov only, P2 #116)",
     )
 
 
@@ -335,10 +380,12 @@ def _modrm_form_length(instruction: bytes, modrm_pos: int, modrm: int) -> int:
     if mod == 3:
         return 1  # register operand: no disp, no SIB
     if mod == 0 and rm == 5:
-        raise DslError("rip-relative addressing cannot be relocated to a cave")
+        raise _unsupported(
+            REASON_RIP_RELATIVE, "rip-relative addressing cannot be relocated to a cave"
+        )
     if rm == 4:
         if modrm_pos + 1 >= len(instruction):
-            raise DslError("SIB form is truncated")
+            raise _unsupported(REASON_TRUNCATED, "SIB form is truncated")
         base = instruction[modrm_pos + 1] & 7
         disp = 4 if mod == 0 and base == 5 else {0: 0, 1: 1, 2: 4}[mod]
         total = 2 + disp  # modrm + sib + disp
@@ -346,7 +393,7 @@ def _modrm_form_length(instruction: bytes, modrm_pos: int, modrm: int) -> int:
         disp = {0: 0, 1: 1, 2: 4}[mod]
         total = 1 + disp
     if modrm_pos + total > len(instruction):
-        raise DslError("displaced instruction is truncated")
+        raise _unsupported(REASON_TRUNCATED, "displaced instruction is truncated")
     return total
 
 
@@ -388,14 +435,16 @@ def compile_instruction_guard(
         raise DslError("instruction must be non-empty bytes")
     form, length = _decode_non_call_instruction(instruction)
     if len(instruction) != length:
-        raise DslError(
+        raise _unsupported(
+            REASON_TRUNCATED,
             f"instruction has {len(instruction)} bytes but decodes as a "
-            f"{length}-byte {form} form; trailing bytes are refused"
+            f"{length}-byte {form} form; trailing bytes are refused",
         )
     if length > _SITE_PATCH_SIZE:
-        raise DslError(
+        raise _unsupported(
+            REASON_INSUFFICIENT_CAVE_SPACE,
             f"displaced {form} is {length} bytes; the 5-byte site redirect "
-            "only supports instructions up to 5 bytes"
+            "only supports instructions up to 5 bytes",
         )
     operand_registers = operand_registers or {}
     if not isinstance(operand_registers, dict):
