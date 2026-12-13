@@ -9,17 +9,21 @@
 
 Owner: M2 (`gui` module). Gate: G4.
 
-## Autonomous console (issue #144)
+## Guided repair intake (issue #144)
 
-`/console` replaces the manual task wizard with the autonomous repair console:
-a single three-file entry (binary + valid cases + failing cases) drives the
-five-stage pipeline (crash capture → router → AI author → patch → verify), then
-renders the verdict card and evidence chain from persisted JSON. See
-`../docs/plan/21-gui-upgrade.md` for the design basis. `app/console.py` holds the
-read-only honesty helpers (the frozen six-word verdict vocabulary and the
-8-step → 5-stage projection); it never computes a verdict.
+The repair entry lives inside the conversation dialog, not in a separate
+console: the chat composer runs a guided four-step intake (binary detection →
+case files → defect class → execution backend) and then walks the five-stage
+pipeline and renders the verdict card and evidence chain from persisted JSON.
+There is no `/console` page — the route returns 404 — and the GitHub connection
+plus self-evolution (evolve) live in the Settings flyout. See
+`../docs/plan/21-gui-upgrade.md` for the design basis (superseded for the
+surface, see the note there) and `../docs/plan/25-integration-design.md` for the
+backend/self-learning direction. The GUI never computes a verdict.
 
-## Four screens
+## Surfaces (three)
+
+Welcome / Conversation / Archive are the three served surfaces; the v1.2.2 four-screen wizard below is the historical reference.
 
 1. **Task** - fixture identity, hashes, contract revision, run button.
 2. **Analysis** - disassembly view, finding, AI plan card with assumptions and

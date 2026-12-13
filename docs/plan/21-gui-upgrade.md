@@ -3,6 +3,14 @@
 **Status:** function-level spec (no visuals). **Planner:** M1. **Implementer:** M2.
 **Companion:** `docs/plan/07-multi-class.md` (repair flow), `docs/verification-argument.md`
 (verdict vocabulary), `docs/plan/13-verification-hardening.md` (verdict hardening).
+> **Superseded for the surface (2026-12-13, PR #173):** the standalone `/console`
+> page this plan describes has been removed. The three-file entry now lives in
+> the chat conversation dialog as a guided four-step intake (binary → cases →
+> defect class → execution backend); GitHub and self-evolution (evolve) live in
+> the Settings flyout; the three surfaces are Welcome / Conversation / Archive.
+> The pipeline projection, verdict-card and honesty rules in this plan still
+> apply unchanged.
+
 **Supersedes/absorbs:** #97 (render the model-authored guard), #122 (risk-note critic display).
 
 ## 0. Where the console sits (host vs cloud)

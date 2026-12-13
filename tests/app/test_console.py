@@ -1,26 +1,12 @@
-"""Autonomous repair console (issue #144): route, frozen vocabulary and honesty."""
+"""GUI close-out (issue #144): the deleted console surface and the remaining honesty invariants."""
 
 from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app.console import (
-    FIVE_STAGES,
-    SIX_WORD_VERDICTS,
-    VERDICT_SCOPE_ZH,
-    stage_status,
-)
+from app import backend as backend_mod
 from app.main import app
-
-FROZEN_VERDICT_VOCABULARY = (
-    "verified_against_stated_criteria",
-    "rejected",
-    "unverified",
-    "unsupported",
-    "error",
-    "not_run",
-)
 
 
 def _client() -> TestClient:
@@ -29,79 +15,30 @@ def _client() -> TestClient:
     return client
 
 
-def test_console_meta_returns_the_frozen_six_word_vocabulary() -> None:
-    meta = _client().get("/api/console/meta").json()
-    assert tuple(meta["six_word_verdicts"]) == FROZEN_VERDICT_VOCABULARY
-    assert tuple(SIX_WORD_VERDICTS) == FROZEN_VERDICT_VOCABULARY
-    assert "not_run" in meta["six_word_verdicts"]
+def test_console_page_is_gone() -> None:
+    # The standalone console was deleted; the route must 404 so it cannot
+    # quietly come back without a route.
+    assert TestClient(app).get("/console").status_code == 404
 
 
-def test_console_meta_returns_five_stages_in_order() -> None:
-    meta = _client().get("/api/console/meta").json()
-    assert [stage["id"] for stage in meta["stages"]] == [
-        "input_freeze",
-        "router",
-        "ai_author",
-        "patch",
-        "verify",
-    ]
-    assert [stage["id"] for stage in FIVE_STAGES] == [
-        "input_freeze",
-        "router",
-        "ai_author",
-        "patch",
-        "verify",
-    ]
+def test_chat_surface_never_links_the_deleted_console() -> None:
+    html = _client().get("/ui/chat/").text
+    assert "/console" not in html
 
 
-def test_console_meta_carries_the_scope_statement() -> None:
-    meta = _client().get("/api/console/meta").json()
-    assert meta["verdict_scope_zh"] == VERDICT_SCOPE_ZH
-    assert "不构成整程序正确性或安全性的证明" in meta["verdict_scope_zh"]
-
-
-def test_stage_status_projects_completed_steps() -> None:
-    steps = [
-        {"step_id": "collect", "status": "completed"},
-        {"step_id": "freeze", "status": "completed"},
-        {"step_id": "analyze", "status": "completed"},
-    ]
-    result = stage_status(steps)
-    assert result["input_freeze"] == "completed"
-    assert result["router"] == "completed"
-
-
-def test_stage_status_maps_in_progress() -> None:
-    result = stage_status([{"step_id": "analyze", "status": "in_progress"}])
-    assert result["router"] == "in_progress"
-
-
-def test_stage_status_failed_wins_over_completed() -> None:
-    steps = [
-        {"step_id": "collect", "status": "completed"},
-        {"step_id": "freeze", "status": "failed"},
-    ]
-    assert stage_status(steps)["input_freeze"] == "failed"
-
-
-def test_stage_status_skipped_is_not_completed() -> None:
-    result = stage_status([{"step_id": "audit", "status": "skipped"}])
-    assert result["ai_author"] == "skipped"
-
-
-def test_stage_status_never_invents_completed() -> None:
-    # A stage with no observed steps stays pending, never completed.
-    result = stage_status([])
-    assert all(status == "pending" for status in result.values())
-
-
-def test_stage_status_ignores_unmapped_steps() -> None:
-    # decision and export fold into surrounding stages; they map to no stage.
-    result = stage_status([
-        {"step_id": "decision", "status": "completed"},
-        {"step_id": "export", "status": "completed"},
-    ])
-    assert all(status == "pending" for status in result.values())
+def test_intake_and_verdict_rendering_are_honest() -> None:
+    # The guided intake never fabricates a verdict word; the verifier is the
+    # only writer. not_run / unverified are rendered verbatim as not-run /
+    # failed, never relabelled as success.
+    app_text = open("app/static/ui/chat/chat-app.mjs", encoding="utf-8").read()
+    view_text = open("app/static/ui/chat/chat-view.mjs", encoding="utf-8").read()
+    workspace_text = open("app/static/ui/chat/chat-workspace.mjs", encoding="utf-8").read()
+    assert "verdict-word" not in app_text
+    for word in ("verified_against_stated_criteria", "unverified", "not_run"):
+        assert ("textContent = '" + word) not in app_text
+    # unverified is part of the rejected list; not_run renders as a slash icon.
+    assert "'unverified'" in view_text
+    assert "'not_run'" in workspace_text
 
 
 def test_backend_list_returns_github_linux_and_placeholders() -> None:
@@ -116,8 +53,6 @@ def test_backend_list_returns_github_linux_and_placeholders() -> None:
 
 
 def test_backend_ensure_supported_rejects_placeholders() -> None:
-    from app import backend as backend_mod
-
     assert backend_mod.ensure_supported("github-linux") == "github-linux"
     with pytest.raises(NotImplementedError):
         backend_mod.ensure_supported("managed-sandbox")

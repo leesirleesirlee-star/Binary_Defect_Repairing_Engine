@@ -18,7 +18,6 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api import SESSION_TOKEN
 from app.api import router as api_router
-from app.console import router as console_router
 from app.fixture import snapshot
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -67,7 +66,6 @@ _LEGACY_OFFLINE = """<!doctype html>
 
 app = FastAPI(title="BinaryRepair conversation console")
 app.include_router(api_router)
-app.include_router(console_router)
 app.mount("/ui", StaticFiles(directory=UI_ROOT, html=True), name="ui")
 
 
