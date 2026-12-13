@@ -20,13 +20,17 @@ def test_repo_corpus_is_analysed(tmp_path: Path) -> None:
     assert code == 0
     snapshot = json.loads(out.read_text(encoding="utf-8"))
     summary = snapshot["summary"]
-    assert summary["fixtures"] == 7
+    registry_ids = {
+        row["fixture_id"]
+        for row in json.loads((FIXTURES / "registry.json").read_text(encoding="utf-8"))["fixtures"]
+    }
+    assert summary["fixtures"] == len(registry_ids)
     assert summary["formal_proved"] == 7
     assert summary["localisation_captured"] == 5
     assert summary["localisation_exact"] == 4
     assert summary["localisation_use_site_documented"] == 1
     assert summary["verdicts_scored"] == 0
-    assert summary["total"] == 7
+    assert summary["total"] == len(registry_ids)
     assert summary["repair_rate"] == 0.0
     assert summary["unsupported_rate"] == 0.0
     assert summary["unmeasured_rate"] == 1.0
