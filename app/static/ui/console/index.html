@@ -145,6 +145,10 @@
         <label for="class">声明缺陷类别（可选，默认自动识别）</label>
         <select id="class"></select>
       </div>
+      <div class="field">
+        <label for="backend">执行后端</label>
+        <select id="backend"></select>
+      </div>
       <div class="field" style="flex-direction:row;align-items:center;gap:8px">
         <input type="checkbox" id="self-learning">
         <label for="self-learning">允许本任务进入自学习（默认关闭；当前仅记录，自学习循环离线，不会改变本次运行）</label>
@@ -540,7 +544,7 @@
       await api('/api/tasks/' + state.taskId + '/decision', 'POST', { decision: 'proceed' });
       const idem = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : ('idem-' + Date.now());
       const started = await api('/api/tasks/' + state.taskId + '/start', 'POST',
-        { expected_review_binding_digest: task.review_binding_digest },
+        { expected_review_binding_digest: task.review_binding_digest, backend: byId('backend').value },
         { 'Idempotency-Key': idem });
       setStatus('运行已排队（' + started.run_id + '）');
       byId('pipeline-card').hidden = false;
@@ -632,10 +636,35 @@
     }
   }
 
+  async function renderBackends() {
+    // Execution-backend registry (integration design section 1): GitHub Linux is
+    // the only real backend; the SaaS/private rows are placeholder interfaces.
+    const sel = byId('backend');
+    try {
+      const b = await api('/api/backend/list');
+      sel.innerHTML = '';
+      (b.backends || []).forEach(function (be) {
+        const opt = document.createElement('option');
+        opt.value = be.id;
+        opt.textContent = (be.label_zh || be.id) + (be.implemented ? '' : '（占位接口，未实现）');
+        opt.disabled = !be.implemented;
+        sel.appendChild(opt);
+      });
+      sel.value = b.default || 'github-linux';
+    } catch (e) {
+      const opt = document.createElement('option');
+      opt.value = 'github-linux';
+      opt.textContent = 'GitHub Linux（唯一真实执行后端）';
+      sel.appendChild(opt);
+      sel.value = 'github-linux';
+    }
+  }
+
   async function init() {
     try { const sess = await api('/api/session'); state.csrf = sess.csrf_token; } catch (e) { showError('无法建立会话'); return; }
     try { state.meta = await api('/api/console/meta'); } catch (e) { state.meta = null; }
     try { renderClassSelect(await api('/api/fixtures')); } catch (e) { byId('expert-registry').textContent = '注册表加载失败'; }
+    renderBackends();
     buildStages();
     byId('run').addEventListener('click', run);
     byId('github-refresh').addEventListener('click', () => { loadGitHub(); loadLessons(); });

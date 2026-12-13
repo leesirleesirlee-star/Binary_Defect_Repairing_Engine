@@ -30,6 +30,7 @@ from app import (
     assistant,
     assistant_client,
     assistant_key,
+    backend,
     classes,
     evolve,
     g4,
@@ -682,6 +683,14 @@ def start_task(
             },
         )
         raise _error(503, "runner_unavailable") from error
+    try:
+        requested_backend = backend.ensure_supported(
+            str(body.get("backend") or backend.DEFAULT_BACKEND)
+        )
+    except ValueError as error:
+        raise _error(400, "unknown_backend") from error
+    except NotImplementedError as error:
+        raise _error(501, "backend_not_implemented", detail=str(error)) from error
     execution = task.get("execution") or {}
     execution.update(
         {
@@ -689,10 +698,11 @@ def start_task(
             "status": "queued",
             "terminal": False,
             "pid": process.pid,
+            "backend": requested_backend,
         }
     )
     tasks.set_execution(task_id, execution)
-    return {"run_id": acknowledgement["run_id"], "phase": "queued"}
+    return {"run_id": acknowledgement["run_id"], "phase": "queued", "backend": requested_backend}
 
 
 @router.post(
@@ -1097,6 +1107,12 @@ def evolve_status() -> dict[str, Any]:
         "title": "docs(evolve): self-evolution ledger report",
     }
     return snapshot
+
+
+@router.get("/backend/list", dependencies=[Depends(require_session)])
+def backend_list() -> dict[str, Any]:
+    """Execution-backend registry (integration design section 1)."""
+    return {"backends": backend.list_backends(), "default": backend.DEFAULT_BACKEND}
 
 
 @router.post(
