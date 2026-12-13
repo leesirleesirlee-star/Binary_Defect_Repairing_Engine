@@ -51,6 +51,7 @@ from pipeline.repair.elf64 import (
     ET_EXEC,
     PF_W,
     PF_X,
+    PT_LOAD,
     Edit,
     ELFError,
     align_up,
@@ -1165,7 +1166,7 @@ def apply_instruction_guard(
     now: str | None = None,
     allow_et_dyn: bool = False,
     trampoline: bool = False,
-    allow_cave_free: bool = False,
+    allow_cave_free: bool = True,
 ) -> dict[str, Any]:
     """Compile and apply a non-call instruction guard (P2 #116).
 
@@ -1235,6 +1236,22 @@ def apply_instruction_guard(
                     f"no cave and cannot inject executable space: {exc}",
                     unsupported_reason=REASON_INSUFFICIENT_CAVE_SPACE,
                 ) from exc
+            original_segment = next(
+                (
+                    segment
+                    for segment in elf.segments
+                    if segment.index == injected_segment.index
+                ),
+                None,
+            )
+            if original_segment is not None and original_segment.p_type == PT_LOAD:
+                # Segment extension appends code at the old end of the segment,
+                # not at the segment's base address.
+                entry_base = (
+                    original_segment.p_vaddr + original_segment.p_filesz
+                )
+            else:
+                entry_base = injected_segment.p_vaddr
             injection_info = {
                 "original": elf,
                 "segment": injected_segment,
@@ -1246,7 +1263,7 @@ def apply_instruction_guard(
                 "image": injected_image,
             }
             elf = ELF64(injected_image, source="<injected>")
-            cave_vaddr = injected_segment.p_vaddr
+            cave_vaddr = entry_base
     site_bytes = elf.read_vaddr(site_vaddr, SITE_PATCH_SIZE)
     overlap = min(length, SITE_PATCH_SIZE)
     if site_bytes[:overlap] != instruction[:overlap]:
@@ -1376,7 +1393,7 @@ def apply_instruction_guard(
         ],
     }
     if injection_info is not None:
-        appended = injection_info["image"][
+        appended = candidate[
             injection_info["appended_start"] :
             injection_info["appended_start"] + injection_info["appended_length"]
         ]
