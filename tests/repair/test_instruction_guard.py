@@ -298,7 +298,9 @@ def test_memory_operand_idiv_form_used_by_the_117_fixture() -> None:
         message=MESSAGE,
     )
     assert stub.blob[:5] == memory_idiv + b"\x90\x90"
-    assert bytes.fromhex("807dfc00") in stub.blob[5:]  # cmp dword ptr [rbp-4], 0 (80 /7 ib)
+    # #224: a dword-hinted memory compare now encodes as 81 /7 id, the
+    # correct 32-bit form (the old pin was the byte encoding).
+    assert bytes.fromhex("817dfc00000000") in stub.blob[5:]
 
 def test_instruction_guard_manifest_is_unsupported_until_the_verify_matcher_lands(
     tmp_path,
