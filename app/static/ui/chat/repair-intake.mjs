@@ -117,11 +117,19 @@ export function openRepairIntake({onRun} = {}) {
   async function populateClasses(detected) {
     classSelect.innerHTML = '';
     try {
-      const meta = await api('/api/console/meta');
-      const options = meta.classes || [];
-      const auto = el('option', {value: ''}); auto.textContent = '自动识别（检测到 ' + (detected || '—') + '）';
+      const data = await api('/api/fixtures');
+      const entries = data.fixtures || [];
+      const auto = el('option', {value: ''});
+      auto.textContent = detected ? ('自动识别（检测到 ' + detected + '）') : '自动识别（推荐）';
       classSelect.append(auto);
-      options.forEach(c => { const o = el('option', {value: c.id}); o.textContent = c.label_zh || c.id; classSelect.append(o); });
+      const seen = {};
+      entries.forEach(e => {
+        if (seen[e.defect_class]) return;
+        seen[e.defect_class] = true;
+        const o = el('option', {value: e.defect_class});
+        o.textContent = (e.class_name_zh || e.defect_class) + ' · ' + (e.cwe || '');
+        classSelect.append(o);
+      });
     } catch (e) {
       const o = el('option', {value: ''}); o.textContent = '自动识别'; classSelect.append(o);
     }
