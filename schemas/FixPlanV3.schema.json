@@ -150,6 +150,13 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 256
+        },
+        "reject": {
+          "enum": [
+            "terminate",
+            "continue"
+          ],
+          "description": "terminate (default, frozen): the reject block writes the contract message and exits. continue: the guarded operation is skipped and execution continues at the next instruction (branch-over-site). The model must set continue only when the contract expects the program to keep running after a rejection."
         }
       }
     },
