@@ -1,0 +1,64 @@
+{
+  "certificate": {
+    "all_passed": true,
+    "checks": [
+      {
+        "evidence": "e987000000",
+        "id": "site_redirect_is_e9_jmp_to_cave",
+        "passed": true
+      },
+      {
+        "evidence": "9c4157415641554154415341524151415057565553525150",
+        "id": "trampoline_prologue_saves_context",
+        "passed": true
+      },
+      {
+        "evidence": "48f7f99090",
+        "id": "displaced_instruction_replayed",
+        "instruction_form": "idiv",
+        "instruction_length": 3,
+        "passed": true
+      },
+      {
+        "evidence": "e936ffffff",
+        "id": "valid_path_returns_to_site_plus_five",
+        "passed": true
+      },
+      {
+        "evidence": "58595a5b5d5e5f41584159415a415b415c415d415e415f9d",
+        "id": "reject_path_restores_context",
+        "passed": true
+      },
+      {
+        "evidence": "reject at +4199011",
+        "id": "guard_check_precedes_reject",
+        "passed": true
+      },
+      {
+        "evidence": "148 code bytes, 24 data bytes",
+        "id": "message_follows_code",
+        "passed": true
+      }
+    ],
+    "kind": "dsl-instruction-guard",
+    "schema_version": 1
+  },
+  "epilogue_bytes": 24,
+  "epilogue_hex": "58595a5b5d5e5f41584159415a415b415c415d415e415f9d",
+  "layout": "save all GPRs + rflags -> guard -> restore -> replay -> return",
+  "prologue_bytes": 24,
+  "prologue_hex": "9c4157415641554154415341524151415057565553525150",
+  "restore_before_replay": true,
+  "rsp_policy": "balanced push/pop; rsp is not restored from a saved slot",
+  "stub_blob_hex": "9c41574156415541544153415241514150575655535251504885c90f842200000058595a5b5d5e5f41584159415a415b415c415d415e415f9d48f7f99090e936ffffff58595a5b5d5e5f41584159415a415b415c415d415e415f9dbf02000000488d352d000000ba18000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0b4552524f523a206469766973696f6e206279207a65726f0a",
+  "stub_code_size": 148,
+  "stub_total_size": 172,
+  "synthetic_only": true,
+  "tags": {
+    ".exit": 4199078,
+    ".reject": 4199011,
+    ".valid": 4198977,
+    ".write_loop": 4199052,
+    "message": 4199092
+  }
+}
