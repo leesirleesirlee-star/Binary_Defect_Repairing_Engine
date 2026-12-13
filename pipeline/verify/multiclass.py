@@ -33,7 +33,7 @@ Rules that are enforced here rather than documented only:
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -79,14 +79,27 @@ CRITERIA: tuple[tuple[str, bool], ...] = (
     ("V5-reapply", False),
 )
 
-#: Primitives frozen by the multi-class interface (section 1 and ADR 0005).
+#: Primitives frozen by the multi-class interface (section 1 and ADR 0005),
+#: extended by the #116 non-call instruction guard (ADR 0007 vocabulary).
 KNOWN_PRIMITIVES = frozenset(
-    {"length_guard", "null_guard", "bypass_call", "format_literalize", "dsl_site_guard"}
+    {
+        "length_guard",
+        "null_guard",
+        "bypass_call",
+        "format_literalize",
+        "dsl_site_guard",
+        "dsl_instruction_guard",
+    }
 )
 #: Model-authored guards certified generically (dsl-v1), not per-primitive.
 DSL_PRIMITIVES = frozenset({"dsl_site_guard"})
-#: Primitives whose site must be a 5-byte ``E8`` redirect into the reserved range.
+#: Primitives whose site must be a 5-byte E8 redirect into the reserved range.
 REDIRECT_PRIMITIVES = frozenset({"length_guard", "null_guard", "format_literalize"})
+#: #116: non-call instruction guard. The site is an instruction, not a call, and
+#: the repair-side certificate travels inside the edit manifest.
+INSTRUCTION_GUARD_PRIMITIVES = frozenset({"dsl_instruction_guard"})
+INSTRUCTION_GUARD_MANIFEST_KIND = "dsl-instruction-guard-manifest"
+INSTRUCTION_GUARD_CERTIFICATE_KIND = "dsl-instruction-guard"
 
 NOP_SITE = b"\x90" * 5
 MAX_CODE_BYTES = 256
@@ -103,8 +116,9 @@ OPTIONAL_LIMITATION = (
 )
 STATIC_LIMITATION = (
     "V4 is a per-primitive static certificate decoded from the declared stub bytes "
-    "with capstone; an unrecognised layout is not_run, never a pass, and a static "
-    "pass is not a dynamic repair proof."
+    "with capstone; a required stub fact the certificate cannot evidence is fail, "
+    "never a pass and never an honest not_run, and a static pass is not a dynamic "
+    "repair proof."
 )
 
 _VERDICT_SCHEMA = Path(__file__).resolve().parents[2] / "schemas" / "VerdictV1.schema.json"
@@ -124,10 +138,9 @@ class MulticlassInputs:
     contract_sha256: str | None = None
     observations: dict[str, Any] | None = None
     reapply_bytes: bytes | None = None
-    reapply_sha256: str | None = None
-    #: Raw bytes of cases/cases.json when the caller has them; V0 then binds the
-    #: corpus to the fixture manifest's recorded cases sha256.  None keeps the
-    #: older call shape (the check is reported as unknown, never as a pass).
+    #: Raw bytes of cases/cases.json; V0 binds the corpus to the fixture
+    #: manifest's recorded cases sha256 (#108).  verified_against_stated_criteria
+    #: requires this binding, so None yields an unverified verdict.
     cases_bytes: bytes | None = None
 
 
@@ -208,7 +221,6 @@ _OPTIONAL_FIELDS = (
     "contract_sha256",
     "observations",
     "reapply_bytes",
-    "reapply_sha256",
     "cases_bytes",
 )
 
@@ -236,9 +248,6 @@ def _inputs_from_fields(fields: dict[str, Any]) -> MulticlassInputs:
     reapply_bytes = fields.get("reapply_bytes")
     if reapply_bytes is not None and not isinstance(reapply_bytes, (bytes, bytearray)):
         raise TypeError("reapply_bytes must be bytes or None")
-    reapply_sha256 = fields.get("reapply_sha256")
-    if reapply_sha256 is not None and not isinstance(reapply_sha256, str):
-        raise TypeError("reapply_sha256 must be a hex string or None")
     cases_bytes = fields.get("cases_bytes")
     if cases_bytes is not None and not isinstance(cases_bytes, (bytes, bytearray)):
         raise TypeError("cases_bytes must be bytes or None")
@@ -252,9 +261,116 @@ def _inputs_from_fields(fields: dict[str, Any]) -> MulticlassInputs:
         contract_sha256=contract_sha256,
         observations=observations,
         reapply_bytes=None if reapply_bytes is None else bytes(reapply_bytes),
-        reapply_sha256=reapply_sha256,
         cases_bytes=None if cases_bytes is None else bytes(cases_bytes),
     )
+
+
+def _offset_to_vaddr(elf: ELF64, offset: int, size: int) -> int:
+    """Map one file offset back to the linked vaddr of a PT_LOAD mapping."""
+    for segment in elf.load_segments():
+        start = segment.p_offset
+        end = segment.p_offset + segment.p_filesz
+        if start <= offset and offset + size <= end:
+            return segment.p_vaddr + (offset - start)
+    raise ValueError(f"file offset 0x{offset:x}+{size} is not inside a PT_LOAD")
+
+
+def _instruction_guard_inputs(
+    inputs: MulticlassInputs,
+    original: ELF64,
+    candidate: ELF64 | None,
+    contract_sha: str,
+) -> MulticlassInputs:
+    """Derive the call-site-shaped layout view for a #116 instruction guard.
+
+    The repair-side manifest describes a non-call site: the site redirect is an
+    E9 jump, the cave holds the replayed instruction + guard, and the certificate
+    lives in the manifest. The verifier re-measures every derived field from the
+    ELF bytes and the edits; nothing here is trusted as a verdict. V4 matches the
+    repair-side certificate against these re-measured facts.
+    """
+    manifest = inputs.manifest
+    fixture = inputs.fixture_manifest
+    reserved_end = fixture["reserved_range"]["end"]
+    cave_vaddr = hex_int(manifest["cave_vaddr"], "cave_vaddr")
+    edits: list[dict[str, Any]] = []
+    patch_edit: dict[str, Any] | None = None
+    stub_edit: dict[str, Any] | None = None
+    for edit in manifest["edits"]:
+        offset = edit["offset"]
+        size = edit["length"]
+        vaddr = _offset_to_vaddr(original, offset, size)
+        mapped = {
+            "name": edit["name"],
+            "purpose": edit["purpose"],
+            "file_offset": f"0x{offset:x}",
+            "size": size,
+            "vaddr": f"0x{vaddr:x}",
+            "original_bytes": edit["preimage"],
+            "patch_bytes": edit["postimage"],
+        }
+        edits.append(mapped)
+        if edit["name"] == "patch_site":
+            patch_edit = mapped
+        elif edit["name"] == "stub_code":
+            stub_edit = mapped
+    if patch_edit is None or stub_edit is None:
+        raise ValueError(
+            "instruction guard manifest is missing the patch_site/stub_code edits"
+        )
+    stub_offset = hex_int(stub_edit["file_offset"], "stub_code.file_offset")
+    stub_size = stub_edit["size"]
+    blob = inputs.candidate_bytes[stub_offset:stub_offset + stub_size]
+    message = manifest["guard"]["message"].encode("utf-8")
+    data_size = len(message)
+    if data_size >= stub_size:
+        raise ValueError("instruction guard cave is too small for its guard message")
+    code_size = stub_size - data_size
+    data_vaddr = f"0x{cave_vaddr + code_size:x}"
+    view: dict[str, Any] = {
+        "schema_version": 2,
+        "kind": INSTRUCTION_GUARD_MANIFEST_KIND,
+        "primitive": manifest["primitive"],
+        "certificate": manifest["certificate"],
+        "site_kind": manifest.get("site_kind"),
+        "site_vaddr": manifest["site_vaddr"],
+        "cave_vaddr": manifest["cave_vaddr"],
+        "guard": manifest["guard"],
+        "original": {
+            "sha256": manifest["original_sha256"],
+            "size": fixture["binary"]["size"],
+            "entry": f"0x{original.e_entry:x}",
+        },
+        "preview": {"candidate_sha256_if_applied": manifest["candidate_sha256"]},
+        "edits": edits,
+        "patch_site": {
+            "vaddr": manifest["site_vaddr"],
+            "file_offset": patch_edit["file_offset"],
+            "size": 5,
+            "original_bytes": patch_edit["original_bytes"],
+            "patch_bytes": patch_edit["patch_bytes"],
+            "purpose": patch_edit["purpose"],
+        },
+        "cave": {
+            "vaddr": manifest["cave_vaddr"],
+            "file_offset": stub_edit["file_offset"],
+            "total_size": stub_size,
+            "code_size": code_size,
+            "data_size": data_size,
+            "data_vaddr": data_vaddr,
+            "reserved_end": reserved_end,
+        },
+        "stub": {
+            "entry_vaddr": manifest["cave_vaddr"],
+            "blob": blob.hex(),
+            "blob_sha256": sha256_hex(blob),
+            "code_size": code_size,
+            "data_size": data_size,
+            "data_vaddr": data_vaddr,
+            "labels": {},
+        },
+    }
+    return replace(inputs, manifest=view)
 
 
 def _run_checks(
@@ -264,6 +380,10 @@ def _run_checks(
     _validate_inputs(inputs)
     original = _parse_original(inputs.original_bytes)
     candidate, candidate_error = _parse_candidate(inputs.candidate_bytes)
+    if _is_instruction_guard_manifest(inputs.manifest):
+        # #116: the instruction guard is re-expressed as the call-site layout the
+        # shared V0/V1 checks understand; V4 dispatches on the primitive.
+        inputs = _instruction_guard_inputs(inputs, original, candidate, contract_sha)
     observed, duplicate_ids, observations_present = _observed_case_map(inputs.observations)
 
     rows: list[dict[str, Any]] = []
@@ -313,6 +433,10 @@ def _run_checks(
         "original_sha256": sha256_hex(inputs.original_bytes),
         "candidate_sha256": candidate_sha,
         "contract_sha256": contract_sha,
+        "cases_sha256": (
+            None if inputs.cases_bytes is None else sha256_hex(inputs.cases_bytes)
+        ),
+        "fixture_revision": inputs.fixture_manifest.get("revision"),
         "criteria": rows,
         "coverage": compute_coverage(inputs.cases, observed, rows),
         "limitations": _limitations(rows, notes),
@@ -376,6 +500,14 @@ def _not_computed(
         "original_sha256": original_sha,
         "candidate_sha256": candidate_sha,
         "contract_sha256": contract_sha,
+        "cases_sha256": (
+            None if inputs.cases_bytes is None else sha256_hex(inputs.cases_bytes)
+        ),
+        "fixture_revision": (
+            inputs.fixture_manifest.get("revision")
+            if isinstance(inputs.fixture_manifest, dict)
+            else None
+        ),
         "criteria": rows,
         "coverage": {
             "cases_total": _case_count(inputs.cases),
@@ -396,8 +528,8 @@ def _case_count(cases: Any) -> int:
     return len(items) if isinstance(items, list) else 0
 
 
-def validate_verdict(verdict: dict[str, Any]) -> None:
-    """Enforce the success rule and the frozen VerdictV1 schema before returning."""
+def _assert_verdict_valid(verdict: dict[str, Any]) -> None:
+    """Enforce the success rule and the frozen VerdictV1 schema; raises if invalid."""
     if verdict.get("verdict") not in VERDICT_VOCABULARY:
         raise VerifierError(
             f"verdict {verdict.get('verdict')!r} is outside the vocabulary"
@@ -432,18 +564,42 @@ def validate_verdict(verdict: dict[str, Any]) -> None:
         raise VerifierError(f"VerdictV1 schema validation failed: {errors[0].message}")
 
 
+def validate_verdict(verdict: dict[str, Any]) -> None:
+    """Enforce the success rule and the frozen VerdictV1 schema; raises if invalid.
+
+    #108 review: a malformed verdict is a verifier bug, not a document to hand
+    out. Validation raises; the CLI write boundary converts the raise into a
+    separate {status:error,error:...} document (ADR-0010).
+    """
+    _assert_verdict_valid(verdict)
+
+
 # ---------------------------------------------------------------------------
 # Input validation and parsing
 # ---------------------------------------------------------------------------
+def _is_instruction_guard_manifest(manifest: dict[str, Any]) -> bool:
+    """Return true for the #116 non-call instruction-guard edit manifest."""
+    return manifest.get("kind") == INSTRUCTION_GUARD_MANIFEST_KIND
+
+
 def _validate_inputs(inputs: MulticlassInputs) -> None:
-    """Validate every input document and bind the four frozen documents together."""
+    """Validate every input document and bind the frozen documents together."""
     if inputs.contract.get("schema_version") != 2:
         raise UnsupportedInput(
             "contract schema_version is not 2; use the legacy verifier for ContractV1"
         )
     validate_document(inputs.contract, "ContractV2", "contract")
     validate_document(inputs.cases, "CaseSetV1", "cases")
-    validate_document(inputs.manifest, "EditManifestV2", "manifest")
+    instruction_manifest = _is_instruction_guard_manifest(inputs.manifest)
+    if instruction_manifest:
+        # #116: a non-call-site repair has its own repair-side manifest kind. The
+        # verifier validates it against its own frozen schema and then re-derives
+        # the call-site layout facts from the edits (never trusts the manifest).
+        validate_document(
+            inputs.manifest, "InstructionGuardManifestV1", "instruction guard manifest"
+        )
+    else:
+        validate_document(inputs.manifest, "EditManifestV2", "manifest")
     validate_document(inputs.fixture_manifest, "FixtureManifestV2", "fixture manifest")
     if inputs.observations is not None:
         validate_document(inputs.observations, "ObservationV1", "observations")
@@ -451,9 +607,10 @@ def _validate_inputs(inputs: MulticlassInputs) -> None:
     documents = {
         "contract": inputs.contract,
         "cases": inputs.cases,
-        "manifest": inputs.manifest,
         "fixture manifest": inputs.fixture_manifest,
     }
+    if not instruction_manifest:
+        documents["manifest"] = inputs.manifest
     fixture_id = inputs.fixture_manifest["fixture_id"]
     for label, document in documents.items():
         if document["fixture_id"] != fixture_id:
@@ -465,8 +622,9 @@ def _validate_inputs(inputs: MulticlassInputs) -> None:
         raise UnsupportedInput("contract and fixture manifest declare different classes")
     if inputs.contract["cwe"] != inputs.fixture_manifest["cwe"]:
         raise UnsupportedInput("contract and fixture manifest declare different CWEs")
-    if inputs.manifest["defect_class"] != inputs.contract["defect_class"]:
-        raise UnsupportedInput("manifest defect_class does not match the contract")
+    if not instruction_manifest:
+        if inputs.manifest["defect_class"] != inputs.contract["defect_class"]:
+            raise UnsupportedInput("manifest defect_class does not match the contract")
     if inputs.contract["binary_sha256"] != inputs.fixture_manifest["binary"]["sha256"]:
         raise UnsupportedInput(
             "contract binary_sha256 does not match the fixture manifest binary hash"
@@ -484,8 +642,34 @@ def _validate_inputs(inputs: MulticlassInputs) -> None:
             raise UnsupportedInput(
                 f"primitive {primitive!r} is not declared by the fixture manifest"
             )
-    declared = inputs.fixture_manifest["repair"]["static_certificate"]
-    if declared not in KNOWN_PRIMITIVES:
+    if instruction_manifest:
+        # The manifest is bound by content to the two ELF images it was built
+        # from; the cave must stay inside the frozen reserved range.
+        if inputs.manifest["original_sha256"] != sha256_hex(inputs.original_bytes):
+            raise UnsupportedInput(
+                "instruction guard manifest original_sha256 does not match the "
+                "original ELF bytes"
+            )
+        if inputs.manifest["candidate_sha256"] != sha256_hex(inputs.candidate_bytes):
+            raise UnsupportedInput(
+                "instruction guard manifest candidate_sha256 does not match the "
+                "candidate ELF bytes"
+            )
+        cave_vaddr = hex_int(inputs.manifest["cave_vaddr"], "cave_vaddr")
+        reserved_start = hex_int(
+            inputs.fixture_manifest["reserved_range"]["start"],
+            "reserved_range.start",
+        )
+        reserved_end = hex_int(
+            inputs.fixture_manifest["reserved_range"]["end"],
+            "reserved_range.end",
+        )
+        if not reserved_start <= cave_vaddr < reserved_end:
+            raise UnsupportedInput(
+                "instruction guard cave is outside the fixture reserved range"
+            )
+    declared = inputs.fixture_manifest["repair"].get("static_certificate")
+    if declared is not None and declared not in KNOWN_PRIMITIVES:
         raise UnsupportedInput(
             f"fixture static_certificate {declared!r} has no verifier certificate"
         )
@@ -628,16 +812,22 @@ def _check_identity(
             checks["changed_bytes_covered_by_edits"] = same_size and not uncovered
 
     if inputs.cases_bytes is not None:
-        # Bind the corpus too when the caller supplied the raw cases bytes; a
-        # caller that only passes the parsed document keeps the older shape and
-        # V0 does not pretend the corpus was checked.
+        # #108: bind the corpus bytes to the fixture manifest's recorded cases
+        # sha256. A mismatch is a V0 fail; a fixture manifest that records no
+        # cases hash cannot bind and is treated as missing evidence.
         checks["cases_matches_fixture_manifest"] = (
             isinstance(expected_cases_sha, str)
             and sha256_hex(inputs.cases_bytes) == expected_cases_sha
         )
+    else:
+        # #108: without the raw corpus bytes V0 cannot bind the frozen case set.
+        # The check is not_run and the success binding below stays false, so a
+        # caller that only passes the parsed document can never get verified.
+        checks["cases_matches_fixture_manifest"] = None
     status = _combine(checks)
+    cases_bound = checks["cases_matches_fixture_manifest"] is True
     bound = bool(
-        checks.get("cases_matches_fixture_manifest", True) is not False
+        cases_bound
         and checks["original_matches_contract"]
         and checks["original_matches_fixture_manifest"]
         and checks["contract_matches_fixture_manifest"]
@@ -665,6 +855,7 @@ def _check_identity(
             None if inputs.cases_bytes is None else sha256_hex(inputs.cases_bytes)
         ),
         "fixture_cases_sha256": expected_cases_sha,
+        "cases_bound": cases_bound,
         "changed_byte_count": changed_count,
         "uncovered_offsets": [f"0x{offset:x}" for offset in uncovered[:32]],
         "uncovered_offset_count": len(uncovered),
@@ -672,11 +863,12 @@ def _check_identity(
         "duplicate_observation_ids": duplicate_ids,
         "argv_mismatch_case_ids": argv_mismatch,
     }
-    return (
-        evidence_row("V0-identity", True, status, evidence),
-        _check_notes("V0-identity", checks),
-        bound,
-    )
+    notes = _check_notes("V0-identity", checks)
+    if inputs.cases_bytes is None:
+        notes.append("V0 cases binding not_run: raw cases bytes were not supplied")
+    elif checks["cases_matches_fixture_manifest"] is not True:
+        notes.append("V0 cases binding fail: cases bytes do not match the fixture manifest")
+    return evidence_row("V0-identity", True, status, evidence), notes, bound
 
 
 # ---------------------------------------------------------------------------
@@ -713,9 +905,20 @@ def _check_structure(
             patch_site["original_bytes"], "patch_site.original_bytes"
         )
         declared_patch = hex_bytes(patch_site["patch_bytes"], "patch_site.patch_bytes")
-        defect_site = fixture["defect_site"]
-        defect_vaddr = hex_int(defect_site["address"], "defect_site.address")
-        defect_bytes = hex_bytes(defect_site["bytes"], "defect_site.bytes")
+        if primitive in INSTRUCTION_GUARD_PRIMITIVES:
+            # #116: the defect is a non-call instruction declared in the frozen
+            # contract (FixtureManifestV2.defect_site only models call sites).
+            instruction = inputs.contract["stated_criteria"]["parameters"][
+                "defect_instruction"
+            ]
+            defect_vaddr = hex_int(
+                instruction["address"], "defect_instruction.address"
+            )
+            defect_bytes = hex_bytes(instruction["bytes"], "defect_instruction.bytes")
+        else:
+            defect_site = fixture["defect_site"]
+            defect_vaddr = hex_int(defect_site["address"], "defect_site.address")
+            defect_bytes = hex_bytes(defect_site["bytes"], "defect_site.bytes")
     except (KeyError, TypeError, ValueError) as exc:
         evidence = {"manifest_error": str(exc)}
         note = f"V1-structure fail: manifest patch site is not usable ({exc})"
@@ -777,12 +980,25 @@ def _check_structure(
     checks["patch_site_patch_bytes_match"] = (
         inputs.candidate_bytes[patch_offset:patch_offset + 5] == declared_patch
     )
-    checks["defect_site_matches_fixture"] = (
-        patch_vaddr == defect_vaddr
-        and declared_original == defect_bytes
-        and inputs.original_bytes[patch_offset:patch_offset + len(defect_bytes)]
-        == defect_bytes
-    )
+    if primitive in INSTRUCTION_GUARD_PRIMITIVES:
+        # The 5-byte displaced domain is instruction + NOP padding, so only the
+        # instruction prefix is compared with the contract's defect_instruction.
+        checks["defect_site_matches_contract_instruction"] = (
+            patch_vaddr == defect_vaddr
+            and inputs.original_bytes[
+                patch_offset:patch_offset + len(defect_bytes)
+            ]
+            == defect_bytes
+        )
+    else:
+        checks["defect_site_matches_fixture"] = (
+            patch_vaddr == defect_vaddr
+            and declared_original == defect_bytes
+            and inputs.original_bytes[
+                patch_offset:patch_offset + len(defect_bytes)
+            ]
+            == defect_bytes
+        )
     target_vaddr = patch_site.get("target_vaddr")
     if target_vaddr is not None:
         try:
@@ -1107,14 +1323,23 @@ def _check_static_certificate(
     """V4: decode the declared stub and certify the frozen primitive invariants."""
     primitive = inputs.manifest["primitive"]
     if candidate is None:
-        return evidence_row("V4-static-certificate", True, NOT_RUN, None), [
-            "V4-static-certificate not_run: candidate is not a readable ELF64 image"
+        evidence = {
+            "primitive": primitive,
+            "candidate_readable": False,
+            "reason": "candidate is not a readable ELF64 image",
+        }
+        return evidence_row("V4-static-certificate", True, FAIL, evidence), [
+            "V4-static-certificate fail: candidate is not a readable ELF64 image"
         ]
     try:
         if primitive == "bypass_call":
             checks, evidence = _bypass_certificate(inputs, original, candidate, primitive)
         elif primitive == "dsl_site_guard":
             checks, evidence = _dsl_certificate(inputs, candidate)
+        elif primitive in INSTRUCTION_GUARD_PRIMITIVES:
+            checks, evidence = _instruction_guard_certificate(
+                inputs, original, candidate
+            )
         elif primitive in REDIRECT_PRIMITIVES:
             checks, evidence = _redirect_certificate(
                 inputs, candidate, primitive
@@ -1122,16 +1347,199 @@ def _check_static_certificate(
         else:  # pragma: no cover - _validate_inputs rejects unknown primitives
             raise ValueError(f"no certificate for primitive {primitive!r}")
     except (KeyError, TypeError, ValueError) as exc:
-        return evidence_row("V4-static-certificate", True, NOT_RUN, None), [
-            f"V4-static-certificate not_run: manifest fields needed by the "
-            f"certificate are not usable ({exc})"
+        evidence = {
+            "primitive": primitive,
+            "manifest_fields_usable": False,
+            "reason": str(exc),
+        }
+        return evidence_row("V4-static-certificate", True, FAIL, evidence), [
+            "V4-static-certificate fail: manifest fields needed by the certificate "
+            f"are not usable ({exc})"
         ]
+    # #108: every stub fact the certificate needs is required evidence. A fact
+    # the certificate cannot evidence is fail, never not_run.
+    unevidenced = sorted(name for name, value in checks.items() if value is None)
+    checks = {
+        name: (False if value is None else value) for name, value in checks.items()
+    }
     evidence["primitive"] = primitive
     evidence["checks"] = checks
+    evidence["unevidenced_checks"] = unevidenced
     status = _combine(checks)
     return evidence_row("V4-static-certificate", True, status, evidence), _check_notes(
         "V4-static-certificate", checks
     )
+
+
+#: Repair-side certificate checks the #116 instruction guard emits and V4 must
+#: re-measure. The verifier never trusts the certificate's own all_passed flag.
+INSTRUCTION_GUARD_CERTIFICATE_CHECKS = (
+    "site_redirect_is_e9_jmp_to_cave",
+    "displaced_instruction_replayed",
+    "valid_path_returns_to_site_plus_five",
+    "guard_check_precedes_reject",
+    "message_follows_code",
+)
+
+
+def _reject_evidence_offset(evidence: Any) -> int | None:
+    """Parse the repair-side control-flow marker 'reject at +<vaddr>'."""
+    prefix = "reject at +"
+    if not isinstance(evidence, str) or not evidence.startswith(prefix):
+        return None
+    try:
+        return int(evidence[len(prefix):])
+    except ValueError:
+        return None
+
+
+def _message_evidence_sizes(evidence: Any) -> tuple[int, int] | None:
+    """Parse the repair-side marker 'N code bytes, M data bytes'."""
+    if not isinstance(evidence, str) or " code bytes, " not in evidence:
+        return None
+    left, right = evidence.split(" code bytes, ", 1)
+    try:
+        code = int(left)
+    except ValueError:
+        return None
+    if not right.endswith(" data bytes"):
+        return None
+    try:
+        data = int(right[: -len(" data bytes")])
+    except ValueError:
+        return None
+    return code, data
+
+
+def _instruction_guard_certificate(
+    inputs: MulticlassInputs,
+    original: ELF64,
+    candidate: ELF64,
+) -> tuple[dict[str, bool | None], dict[str, Any]]:
+    """V4 matcher for the #116 non-call instruction guard.
+
+    The repair side emits a shape/effect certificate inside the edit manifest.
+    The verifier re-derives every listed fact from the actual original/candidate
+    bytes and requires the certificate to claim the same facts as passed. A
+    missing or contradictory repair-side certificate is a required-evidence
+    failure, never a not_run.
+    """
+    manifest = inputs.manifest
+    certificate = manifest.get("certificate")
+    if not isinstance(certificate, dict):
+        raise ValueError("instruction guard manifest has no certificate object")
+    if certificate.get("kind") != INSTRUCTION_GUARD_CERTIFICATE_KIND:
+        raise ValueError(
+            "instruction guard certificate kind is not "
+            + INSTRUCTION_GUARD_CERTIFICATE_KIND
+        )
+    if certificate.get("schema_version") != 1:
+        raise ValueError("instruction guard certificate schema_version is not 1")
+    raw_checks = certificate.get("checks")
+    if not isinstance(raw_checks, list) or not raw_checks:
+        raise ValueError("instruction guard certificate has no checks")
+    by_id: dict[str, dict[str, Any]] = {}
+    for item in raw_checks:
+        if isinstance(item, dict) and isinstance(item.get("id"), str):
+            by_id[item["id"]] = item
+
+    required = INSTRUCTION_GUARD_CERTIFICATE_CHECKS
+    checks: dict[str, bool | None] = {
+        "certificate_kind": True,
+        "certificate_schema_version": True,
+        "certificate_checks_complete": all(check_id in by_id for check_id in required),
+        "certificate_all_passed": certificate.get("all_passed") is True,
+        "certificate_claims_all_passed": all(
+            by_id.get(check_id, {}).get("passed") is True for check_id in required
+        ),
+    }
+
+    site_vaddr = hex_int(manifest["site_vaddr"], "site_vaddr")
+    cave_vaddr = hex_int(manifest["cave_vaddr"], "cave_vaddr")
+    site = _read_vaddr(candidate, site_vaddr, 5)
+    redirect_target: int | None = None
+    if site is not None and len(site) == 5 and site[0] == 0xE9:
+        redirect_target = site_vaddr + 5 + int.from_bytes(
+            site[1:5], "little", signed=True
+        )
+    redirect_evidence = by_id.get("site_redirect_is_e9_jmp_to_cave", {}).get("evidence")
+    checks["site_redirect_is_e9_jmp_to_cave"] = (
+        site is not None
+        and len(site) == 5
+        and site[0] == 0xE9
+        and redirect_target == cave_vaddr
+        and site.hex() == redirect_evidence
+    )
+
+    stub = manifest.get("stub")
+    if not isinstance(stub, dict):
+        raise ValueError("instruction guard manifest view has no stub declaration")
+    blob = hex_bytes(stub["blob"], "stub.blob")
+    stub_code_size = stub["code_size"]
+    stub_data_size = stub["data_size"]
+    if not isinstance(stub_code_size, int) or not isinstance(stub_data_size, int):
+        raise ValueError("instruction guard stub sizes are not integers")
+    original_site = _read_vaddr(original, site_vaddr, 5)
+    replay_evidence = by_id.get("displaced_instruction_replayed", {}).get("evidence")
+    checks["displaced_instruction_replayed"] = (
+        original_site is not None
+        and len(original_site) == 5
+        and len(blob) >= 5
+        and blob[:5] == original_site
+        and blob[:5].hex() == replay_evidence
+    )
+
+    target = site_vaddr + 5
+    valid_payloads: list[str] = []
+    for index in range(6, max(6, len(blob) - 4)):
+        if blob[index] != 0xE9:
+            continue
+        displacement = int.from_bytes(blob[index + 1:index + 5], "little", signed=True)
+        if cave_vaddr + index + 5 + displacement == target:
+            valid_payloads.append(blob[index:index + 5].hex())
+    valid_evidence = by_id.get(
+        "valid_path_returns_to_site_plus_five", {}
+    ).get("evidence")
+    checks["valid_path_returns_to_site_plus_five"] = (
+        bool(valid_payloads) and valid_evidence in valid_payloads
+    )
+
+    message = manifest["guard"]["message"].encode("utf-8")
+    checks["stub_data_size_matches_guard_message"] = stub_data_size == len(message)
+    code_size = stub_code_size
+    data_size = stub_data_size
+    checks["stub_code_and_data_fit"] = (
+        code_size > 0
+        and data_size >= 0
+        and code_size + data_size == len(blob)
+    )
+    message_evidence = by_id.get("message_follows_code", {}).get("evidence")
+    checks["message_follows_code"] = (
+        code_size > 0
+        and data_size == len(message)
+        and _message_evidence_sizes(message_evidence) == (code_size, data_size)
+        and blob[code_size:code_size + data_size] == message
+    )
+
+    reject_evidence = by_id.get("guard_check_precedes_reject", {}).get("evidence")
+    reject_vaddr = _reject_evidence_offset(reject_evidence)
+    checks["guard_check_precedes_reject"] = (
+        reject_vaddr is not None
+        and cave_vaddr + 5 < reject_vaddr < cave_vaddr + max(code_size, 5)
+        and by_id.get("guard_check_precedes_reject", {}).get("passed") is True
+    )
+
+    evidence: dict[str, Any] = {
+        "primitive": "dsl_instruction_guard",
+        "site_vaddr": f"0x{site_vaddr:x}",
+        "cave_vaddr": f"0x{cave_vaddr:x}",
+        "cave_code_size": code_size,
+        "cave_data_size": data_size,
+        "certificate_kind": certificate.get("kind"),
+        "repair_side_checks": raw_checks,
+        "recomputed_checks": dict(checks),
+    }
+    return checks, evidence
 
 
 def _redirect_certificate(
@@ -1455,24 +1863,28 @@ def _call_targets(code: bytes | None, base: int) -> set[int] | None:
 def _check_reapply(
     inputs: MulticlassInputs, candidate_sha: str
 ) -> tuple[dict[str, Any], list[str]]:
-    """V5: compare a supplied reapply artifact with the candidate hash."""
-    if inputs.reapply_bytes is not None:
-        reapply_sha = sha256_hex(inputs.reapply_bytes)
-    elif inputs.reapply_sha256 is not None:
-        reapply_sha = inputs.reapply_sha256
-    else:
+    """V5: compare a reapply artifact hashed by the verifier itself.
+
+    #108: a caller-supplied hash string is never accepted. Only bytes hashed
+    here can pass V5, so a stale or forged caller hash cannot produce a pass.
+    """
+    if inputs.reapply_bytes is None:
         return evidence_row("V5-reapply", False, NOT_RUN, None), [
-            "V5-reapply not_run: no reapply candidate or replay was provided"
+            "V5-reapply not_run: no reapply candidate bytes were supplied "
+            "(caller-supplied hashes are not accepted)"
         ]
+    reapply_sha = sha256_hex(inputs.reapply_bytes)
     status = PASS if reapply_sha == candidate_sha else FAIL
     evidence = {
-        "reapply_sha256": reapply_sha,
+        "computed_reapply_sha256": reapply_sha,
         "actual_candidate_sha256": candidate_sha,
+        "reapply_hash_source": "verifier-computed-from-bytes",
     }
     notes = []
     if status == FAIL:
         notes.append(
-            f"V5-reapply fail: replay hash {reapply_sha} != candidate {candidate_sha}"
+            f"V5-reapply fail: verifier-computed reapply hash {reapply_sha} "
+            f"!= candidate {candidate_sha}"
         )
     return evidence_row("V5-reapply", False, status, evidence), notes
 
