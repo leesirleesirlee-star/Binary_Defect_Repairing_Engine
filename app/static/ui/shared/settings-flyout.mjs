@@ -26,6 +26,8 @@ const SECTIONS = [
   ['chat', 'chat', 'navChat'],
   ['model', 'model', 'modelTitle'],
   ['data', 'tasks', 'navData'],
+  ['github', 'branch', 'GitHub 云端'],
+  ['evolve', 'thinking', '自进化 (evolve)'],
   ['shortcuts', 'tool', 'navShortcuts'],
   ['about', 'info', 'navAbout'],
 ];
@@ -310,6 +312,56 @@ export function bindSettingsFlyout(trigger, options = {}) {
         row(t('dataReset'), t('dataResetDesc'), resetButton),
         row(t('dataClearDrafts'), t('dataClearDraftsDesc'), clearButton),
         el('p', {class: 'settings-note'}, t('dataNote')), file, status);
+    } else if (id === 'github') {
+      const status = el('p', {class: 'settings-status', role: 'status'}, '读取中…');
+      const repo = el('pre', {class: 'settings-pre'});
+      const commits = el('pre', {class: 'settings-pre'});
+      const pulls = el('pre', {class: 'settings-pre'});
+      const fetchJson = async path => {
+        const response = await fetch(path, {credentials: 'same-origin', cache: 'no-store'});
+        return response.ok ? response.json() : null;
+      };
+      (async () => {
+        try {
+          const st = await fetchJson('/api/github/status');
+          status.textContent = st && st.configured ? '已连接 · ' + st.repo
+            : '未配置 GitHub token（设置 BINARYREPAIR_GITHUB_TOKEN 或 var/github.token）';
+          status.dataset.state = st && st.configured ? 'good' : 'off';
+          if (st && st.configured) {
+            const info = await fetchJson('/api/github/repo');
+            if (info) repo.textContent = info.full_name + ' · ' + (info.default_branch || '')
+              + ' · ★' + (info.stars ?? 0) + ' · open issues ' + (info.open_issues ?? 0);
+            const recent = await fetchJson('/api/github/commits?limit=5');
+            commits.textContent = (recent?.commits || []).map(c => c.sha + '  ' + c.message).join('\n') || '无';
+            const prs = await fetchJson('/api/github/pulls?state=open');
+            pulls.textContent = (prs?.pulls || []).map(p => '#' + p.number + '  ' + p.title).join('\n') || '无';
+          }
+        } catch {
+          status.textContent = '读取失败';
+          status.dataset.state = 'bad';
+        }
+      })();
+      body.push(el('h3', {}, 'GitHub 云端入口'), status,
+        el('h4', {}, '仓库'), repo, el('h4', {}, '最近提交'), commits, el('h4', {}, '未合并 PR'), pulls);
+    } else if (id === 'evolve') {
+      const lessons = el('p', {class: 'settings-value'}, '读取中…');
+      const curve = el('pre', {class: 'settings-pre'});
+      fetch('/api/evolve/status', {credentials: 'same-origin', cache: 'no-store'})
+        .then(response => response.json())
+        .then(ev => {
+          if (ev && ev.available) {
+            lessons.textContent = '已积累 ' + (ev.active_skills ?? 0) + ' 条修复经验 · 离线 held-out gate，未接入修复流水线';
+            const blocks = '▁▂▃▄▅▆▇█';
+            const line = (ev.history_rows || []).map(h => typeof h.candidate_rate === 'number'
+              ? blocks[Math.max(0, Math.min(7, Math.round(h.candidate_rate * 7)))] : '·').join('');
+            curve.textContent = '增长曲线 ' + (line || '—') + '\n'
+              + (ev.history_rows || []).map(h => 'rev ' + h.revision + ' · ' + (h.accepted ? 'accepted' : 'rejected')
+                + ' · ' + (h.baseline_rate ?? '—') + ' → ' + (h.candidate_rate ?? '—')).join('\n');
+          } else {
+            lessons.textContent = '自进化不可用';
+          }
+        }).catch(() => { lessons.textContent = '读取失败'; });
+      body.push(el('h3', {}, '自进化成果'), lessons, el('h4', {}, '增长曲线'), curve);
     } else if (id === 'shortcuts') {
       const sendKeys = getSetting('enterToSend') ? 'Enter' : 'Ctrl/⌘ + Enter';
       const newlineKeys = getSetting('enterToSend') ? 'Shift + Enter' : 'Enter';
