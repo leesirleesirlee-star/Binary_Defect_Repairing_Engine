@@ -80,9 +80,18 @@ def guard_card_facts(plan: Any) -> dict[str, Any]:
     if isinstance(roles, list) and roles and all(isinstance(role, str) for role in roles):
         roles_text = ", ".join(roles)
     if isinstance(source, str) and source:
-        source_text: str = source
+        if guard.get("language") == "intent":
+            # Intent sources are JSON strings (FixPlanV3 schema, #174): pretty-
+            # print the predicate so the card is readable; a malformed string
+            # is shown verbatim, never hidden.
+            try:
+                source_text = json.dumps(json.loads(source), indent=2, sort_keys=True)
+            except (TypeError, ValueError):
+                source_text = source
+        else:
+            source_text = source
     elif isinstance(source, Mapping):
-        # Predicate-IR intent (#169): the source is a structured JSON node.
+        # Defensive only: the schema forbids a structured source.
         source_text = json.dumps(source, indent=2, sort_keys=True)
     else:
         source_text = MISSING
