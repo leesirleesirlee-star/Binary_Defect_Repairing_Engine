@@ -1095,6 +1095,7 @@ def apply_instruction_guard(
     plan_id: str = "instruction-guard",
     primitive: str = "dsl_instruction_guard",
     now: str | None = None,
+    allow_et_dyn: bool = False,
 ) -> dict[str, Any]:
     """Compile and apply a non-call instruction guard (P2 #116).
 
@@ -1115,8 +1116,9 @@ def apply_instruction_guard(
     except (OSError, ELFError) as exc:
         raise ApplyPlanError(f"cannot read binary {binary}: {exc}") from exc
     original_sha = elf.sha256()
-    if elf.e_type != ET_EXEC:
-        reason = REASON_ET_DYN if elf.e_type == ET_DYN else None
+    et_dyn = elf.e_type == ET_DYN
+    if elf.e_type != ET_EXEC and not (allow_et_dyn and et_dyn):
+        reason = REASON_ET_DYN if et_dyn else None
         raise ApplyPlanError(
             f"instruction guard requires an ET_EXEC binary; e_type "
             f"{elf.e_type} is not supported yet (PIE/ET_DYN relocation is P2 #116)",
@@ -1256,6 +1258,13 @@ def apply_instruction_guard(
             " certificate only and is not a verdict.",
         ],
     }
+    if et_dyn:
+        manifest["limitations"].append(
+            "P2 ET_DYN scope: the displaced instruction has no absolute or "
+            "RIP-relative reference; the E9 redirect and the replay are "
+            "position-independent. The V4 matcher does not certify this PIE "
+            "shape yet, so the candidate remains unsupported until M3 catches up."
+        )
     # Fail closed before any file is written: the manifest must satisfy its
     # frozen schema or nothing is emitted (#157).
     _validate_instruction_guard_manifest(manifest)

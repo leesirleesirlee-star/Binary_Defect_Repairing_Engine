@@ -1,0 +1,32 @@
+{
+  "buckets": {
+    "rejected": 0,
+    "unmeasured": 9,
+    "unsupported": 0,
+    "verified": 0
+  },
+  "compiled": 41,
+  "evidence_level": "static-only",
+  "generated_at": "2026-12-13T08:56:34+00:00Z",
+  "juliet_cases": 41,
+  "notes": [
+    "No corpus case was downloaded, built or executed by this report.",
+    "M5 does not extend or modify benchmark/b-line/**.",
+    "P2's gated ET_DYN path is tested on synthetic ELF only."
+  ],
+  "pie_et_dyn": 0,
+  "reasons": {
+    "pie_et_dyn_in_juliet": "0 of 41 compiled Juliet cases are PIE/ET_DYN",
+    "store_kind_templates": "not present in the frozen corpus; the 8 cases were template-sweep results, not committed fixtures",
+    "sudo_pie": "candidate rows present=1, status=['reference-only']; no vendored PIE ELF, so no static patch is attempted"
+  },
+  "requested_store_kind_cases": 8,
+  "requested_sudo_pie": 1,
+  "schema_version": 1,
+  "source": "benchmark/b-line/manifest.json",
+  "store_kind_templates": 0,
+  "sudo_candidates": 1,
+  "sudo_status": [
+    "reference-only"
+  ]
+}
