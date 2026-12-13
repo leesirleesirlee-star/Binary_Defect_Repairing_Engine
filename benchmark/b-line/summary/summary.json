@@ -1,0 +1,3358 @@
+{
+  "cases": [
+    {
+      "candidate_sha256": null,
+      "case_id": "CVE-2019-7304",
+      "corpus": "cve",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": null,
+      "defect_class": null,
+      "dir": "benchmark/b-line/cases-cve/CVE-2019-7304",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases-cve/CVE-2019-7304",
+      "input_sha256": {
+        "unsupported.json": "6df4b7cbabd7e0f11c31312e0bcef6eadee1523fead7da24373c5b97485a8660",
+        "vuln.elf": null
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "not frozen as cases. The defect is not a memory-safety bug in the engine's supported classes; there is no crash oracle.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "binding_checks": {
+        "SHA256SUMS:CVE-2021-3156/LICENSE-sudo-1.9.5p1.txt": true,
+        "SHA256SUMS:CVE-2021-3156/build.sh": true,
+        "SHA256SUMS:CVE-2021-3156/cases/cases.json": true,
+        "SHA256SUMS:CVE-2021-3156/contract.json": true,
+        "SHA256SUMS:CVE-2021-3156/evidence/guest-runner-observations.json": true,
+        "SHA256SUMS:CVE-2021-3156/evidence/sudo-build-info.txt": true,
+        "SHA256SUMS:CVE-2021-3156/evidence/sudo-calibration.txt": true,
+        "SHA256SUMS:CVE-2021-3156/evidence/sudo-crash-runs.txt": true,
+        "SHA256SUMS:CVE-2021-3156/evidence/sudo-invalid-stderr-raw.bin": true,
+        "SHA256SUMS:CVE-2021-3156/evidence/sudo-readelf-d.txt": true,
+        "SHA256SUMS:CVE-2021-3156/evidence/sudo-readelf-h.txt": true,
+        "SHA256SUMS:CVE-2021-3156/evidence/sudo-source.txt": true,
+        "SHA256SUMS:CVE-2021-3156/evidence/sudo-symbols-parse-args.txt": true,
+        "SHA256SUMS:CVE-2021-3156/evidence/sudo-valid-edit-hostname.stderr": true,
+        "SHA256SUMS:CVE-2021-3156/evidence/sudo-valid-help.stdout": true,
+        "SHA256SUMS:CVE-2021-3156/evidence/sudo-valid-noargs.stderr": true,
+        "SHA256SUMS:CVE-2021-3156/evidence/sudo-valid-version.stderr": true,
+        "SHA256SUMS:CVE-2021-3156/license.md": true,
+        "SHA256SUMS:CVE-2021-3156/poc-evidence.md": true,
+        "SHA256SUMS:CVE-2021-3156/site-info.json": true,
+        "SHA256SUMS:CVE-2021-3156/vuln.elf": true,
+        "contract.binary_sha256": true
+      },
+      "candidate_sha256": null,
+      "case_id": "CVE-2021-3156",
+      "case_kinds": [
+        "invalid",
+        "valid"
+      ],
+      "cases_format": "cve-cases-v1",
+      "corpus": "cve",
+      "corpus_error": false,
+      "cost": {
+        "guest_seconds": 0.299,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "criteria": null,
+      "criteria_source": null,
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "dir": "benchmark/b-line/cases-cve/CVE-2021-3156",
+      "edit_manifest_sha256": null,
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/summary/cases/CVE-2021-3156",
+      "failed_cases": null,
+      "fixture_id": "cve-2021-3156",
+      "guest": {
+        "kernel": "6.8.0-149-generic",
+        "limactl": "limactl",
+        "machine": "aarch64",
+        "python": "3.12.3",
+        "uname_s": "Linux",
+        "valgrind": "valgrind-3.22.0",
+        "vm": "binaryrepair"
+      },
+      "has_valid_case": true,
+      "hash_binding": "case-files+declared",
+      "input_sha256": {
+        "cases/cases.json": "4f42a618f1f4ba1f0a31ee0bef8ec58d2013cf06c1b5bbd9f1846f451a3551f7",
+        "contract.json": "c507337503d14a1d1a00d2f01df7177d8f9394d7234ba37afb351751d96dd10f",
+        "vuln.elf": "ad4991bb9d565d667b4736321f62c21574f2ad07406a8f3255a12a80a64cdabd"
+      },
+      "observations": {
+        "candidate_duration_ms": 0,
+        "candidate_sha256": null,
+        "format": "cve-cases-observations-v1",
+        "guest_wall_seconds": 0.425,
+        "original_duration_ms": 299,
+        "original_sha256": "acc505d7729d28916ee49d8e89c091dae06664d7d97b6915d9af88432c4428b2"
+      },
+      "original_calibration": {
+        "cases_checked": 5,
+        "cases_total": 5,
+        "matched": true,
+        "problems": [],
+        "source": "frozen cve-cases-v1 expected_original (cases-cve reference runner)"
+      },
+      "outcome": "unsupported",
+      "parameterization": false,
+      "planner": {
+        "auto": {
+          "candidate": null,
+          "reason": "sanitizer report did not route: no vendored C source for a native-aarch64 rebuild (the real-CVE target source is fetched by build.sh at build time and is not vendored), and a real x86_64 valgrind cannot run on this aarch64 guest (measured: qemu-x86_64 + valgrind-amd64 aborts with an internal MAPERR SIGSEGV); sanitizer evidence for this real-CVE target is deferred to a cloud x86_64 runner",
+          "status": "blocked"
+        },
+        "errors": [],
+        "live": {
+          "key_available": true,
+          "key_source": "/Users/huageorge/Desktop/\u4e8c\u8fdb\u52362/var/assistant.key",
+          "live_plan_application": "not_wired",
+          "model_env": null,
+          "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+        },
+        "planner": "auto"
+      },
+      "planner_name": "auto",
+      "rejected_reason": null,
+      "sanitizer": {
+        "finding": null,
+        "guest_seconds": 0.0,
+        "mode": "native-rebuild",
+        "provenance": null,
+        "reason": "no vendored C source for a native-aarch64 rebuild (the real-CVE target source is fetched by build.sh at build time and is not vendored), and a real x86_64 valgrind cannot run on this aarch64 guest (measured: qemu-x86_64 + valgrind-amd64 aborts with an internal MAPERR SIGSEGV); sanitizer evidence for this real-CVE target is deferred to a cloud x86_64 runner",
+        "report_sha256": null,
+        "status": "unsupported"
+      },
+      "sanitizer_mode": "native-rebuild",
+      "site_evidence": {
+        "function": "parse_args",
+        "kind": "manual",
+        "path": "benchmark/b-line/cases-cve/CVE-2021-3156/site-info.json",
+        "sha256": "7788f5fbb37c213c202fb34199112d64491cc20822ac6bbdae6e1c4c67fc373a",
+        "site": "0x41639d",
+        "target": null
+      },
+      "stage": "sanitizer",
+      "trigger": {
+        "argv": [
+          "-s",
+          "\\",
+          "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        ],
+        "env": {},
+        "stdin": ""
+      },
+      "trigger_source": "cases.json:invalid-sudoedit-backslash-1000",
+      "unmeasured_reason": null,
+      "unsupported_reason": "sanitizer report did not route: no vendored C source for a native-aarch64 rebuild (the real-CVE target source is fetched by build.sh at build time and is not vendored), and a real x86_64 valgrind cannot run on this aarch64 guest (measured: qemu-x86_64 + valgrind-amd64 aborts with an internal MAPERR SIGSEGV); sanitizer evidence for this real-CVE target is deferred to a cloud x86_64 runner",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.553
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "CVE-2021-3560",
+      "corpus": "cve",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": null,
+      "defect_class": null,
+      "dir": "benchmark/b-line/cases-cve/CVE-2021-3560",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases-cve/CVE-2021-3560",
+      "input_sha256": {
+        "unsupported.json": "b975ad44d734c30f902cfc7720996aec84f4065dff4b0901f19f0c67df0d3048",
+        "vuln.elf": null
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "not frozen as cases. The defect is a race-condition authorization bypass, not a memory-safety crash; there is no crash oracle and the target is a DBus service, not a CLI ELF.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "CVE-2021-4034",
+      "corpus": "cve",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": null,
+      "defect_class": null,
+      "dir": "benchmark/b-line/cases-cve/CVE-2021-4034",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases-cve/CVE-2021-4034",
+      "input_sha256": {
+        "unsupported.json": "7dd765cee7adecdfc9081f58cdf991e70753ae83837538d2720f8b80c64d3663",
+        "vuln.elf": null
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "not frozen as cases. Two independent blockers: target ELF shape, and an execution-environment blocker that prevents full PoC reproduction in this guest. Evidence below is measured, not estimated.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "CVE-2021-44142",
+      "corpus": "cve",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": null,
+      "defect_class": null,
+      "dir": "benchmark/b-line/cases-cve/CVE-2021-44142",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases-cve/CVE-2021-44142",
+      "input_sha256": {
+        "unsupported.json": "4455cbac3b6c24b694d4a27a7b8439f0dca5fd18eb139fae5bf1a9f2a5441787",
+        "vuln.elf": null
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "not frozen as cases. The defect is real and the PoC is MIT-licensed, but the target is a multi-threaded network daemon and the required server stack is not available in the guest; no crash/CLI oracle can be frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "binding_checks": {
+        "contract.binary_sha256": true,
+        "corpus_manifest.cases_sha256": true,
+        "corpus_manifest.contract_sha256": true,
+        "corpus_manifest.fixture_manifest_sha256": true,
+        "corpus_manifest.vuln_elf_sha256": true,
+        "fixture_manifest.binary.sha256": true,
+        "fixture_manifest.binary.size": true
+      },
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe121-CWE129_fgets-01",
+      "case_kinds": [
+        "invalid",
+        "valid"
+      ],
+      "cases_format": "cases-v1",
+      "corpus": "juliet",
+      "corpus_error": false,
+      "cost": {
+        "guest_seconds": 0.579,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "criteria": null,
+      "criteria_source": null,
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "dir": "benchmark/b-line/cases/juliet-cwe121-CWE129_fgets-01",
+      "edit_manifest_sha256": null,
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/summary/cases/juliet-cwe121-CWE129_fgets-01",
+      "failed_cases": null,
+      "fixture_id": "juliet-cwe121-CWE129_fgets-01",
+      "guest": {
+        "kernel": "6.8.0-149-generic",
+        "limactl": "limactl",
+        "machine": "aarch64",
+        "python": "3.12.3",
+        "uname_s": "Linux",
+        "valgrind": "valgrind-3.22.0",
+        "vm": "binaryrepair"
+      },
+      "has_valid_case": true,
+      "hash_binding": "case-files+declared",
+      "input_sha256": {
+        "cases/cases.json": "dc66c3d98a04fa34ca9823a925e4d1df4ac089a9fe60628741e4578cec74772b",
+        "contract.json": "400f8d3cdf7da8a05623750bc14fef95e29fc222876eda9e372d23cc53183fd0",
+        "fixture-manifest.json": "0f3578cf7f704cce50876c9a12bb00b59cb0e0f81aedbef45925e10bf5b2a1cb",
+        "vuln.elf": "eae48ab37a636aeaf658358fa0da66ab2220bea8393c35a8e84a3562472e51e2"
+      },
+      "observations": {
+        "candidate_duration_ms": 0,
+        "candidate_sha256": null,
+        "format": "ObservationV1",
+        "guest_wall_seconds": 0.143,
+        "original_duration_ms": 42,
+        "original_sha256": "6fe5aaccc121c1353e49edbe23b7aaffd9a3b4d151427a479eac7f657f1a47c2"
+      },
+      "original_calibration": {
+        "cases_checked": 3,
+        "cases_total": 3,
+        "matched": true,
+        "problems": [],
+        "source": "frozen CaseSetV1 expected_original"
+      },
+      "outcome": "unsupported",
+      "parameterization": "stdin",
+      "planner": {
+        "auto": {
+          "candidate": null,
+          "reason": "sanitizer report did not route: sanitizer report did not match a known error kind",
+          "status": "blocked"
+        },
+        "errors": [],
+        "live": {
+          "key_available": true,
+          "key_source": "/Users/huageorge/Desktop/\u4e8c\u8fdb\u52362/var/assistant.key",
+          "live_plan_application": "not_wired",
+          "model_env": null,
+          "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+        },
+        "planner": "auto"
+      },
+      "planner_name": "auto",
+      "rejected_reason": null,
+      "sanitizer": {
+        "finding": {
+          "cwe": null,
+          "defect_class": null,
+          "error_kind": null,
+          "primitive": null,
+          "reason": "sanitizer report did not match a known error kind",
+          "status": "unsupported"
+        },
+        "guest_seconds": 0.537,
+        "mode": "native-rebuild",
+        "provenance": "sanitizer evidence from native-aarch64 rebuild of the same C source and trigger inside the guest (real native valgrind 3.22.0); the repair target remains the x86_64 ELF",
+        "reason": "sanitizer report did not match a known error kind",
+        "report_sha256": "3bda7b3563a7079c108957a109f5ab1c3b2ed149c5b186389ac7141a4160255a",
+        "status": "unsupported"
+      },
+      "sanitizer_mode": "native-rebuild",
+      "site_evidence": {
+        "function": "CWE121_Stack_Based_Buffer_Overflow__CWE129_fgets_01_bad",
+        "kind": "store",
+        "path": "benchmark/b-line/cases/juliet-cwe121-CWE129_fgets-01/site/target/roles.json",
+        "sha256": "ac23ac655dc802e461af07d97d056583f84261ea835b7a8be3dcbe656f07abea",
+        "site": "0x401308",
+        "target": null
+      },
+      "stage": "sanitizer",
+      "trigger": {
+        "argv": [],
+        "env": {},
+        "stdin": "7\n100\n"
+      },
+      "trigger_source": "cases.json:invalid-100",
+      "unmeasured_reason": null,
+      "unsupported_reason": "sanitizer report did not route: sanitizer report did not match a known error kind",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.899
+    },
+    {
+      "binding_checks": {
+        "contract.binary_sha256": true,
+        "corpus_manifest.cases_sha256": true,
+        "corpus_manifest.contract_sha256": true,
+        "corpus_manifest.fixture_manifest_sha256": true,
+        "corpus_manifest.vuln_elf_sha256": true,
+        "fixture_manifest.binary.sha256": true,
+        "fixture_manifest.binary.size": true
+      },
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe121-CWE129_fscanf-01",
+      "case_kinds": [
+        "invalid",
+        "valid"
+      ],
+      "cases_format": "cases-v1",
+      "corpus": "juliet",
+      "corpus_error": false,
+      "cost": {
+        "guest_seconds": 0.458,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "criteria": null,
+      "criteria_source": null,
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "dir": "benchmark/b-line/cases/juliet-cwe121-CWE129_fscanf-01",
+      "edit_manifest_sha256": null,
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/summary/cases/juliet-cwe121-CWE129_fscanf-01",
+      "failed_cases": null,
+      "fixture_id": "juliet-cwe121-CWE129_fscanf-01",
+      "guest": {
+        "kernel": "6.8.0-149-generic",
+        "limactl": "limactl",
+        "machine": "aarch64",
+        "python": "3.12.3",
+        "uname_s": "Linux",
+        "valgrind": "valgrind-3.22.0",
+        "vm": "binaryrepair"
+      },
+      "has_valid_case": true,
+      "hash_binding": "case-files+declared",
+      "input_sha256": {
+        "cases/cases.json": "053f3f6e0d8412210021a87d6a71c0fb7ce2583ca8a11ac375f87623b3afd9db",
+        "contract.json": "fc001e344d925ba2cf18c040afa6283d2f57c8fbc78b660fc9809c4a7a1e3fa8",
+        "fixture-manifest.json": "70902abed3a6644cf54747104bd18feb34e3fed00d948258daf38070cbbeac08",
+        "vuln.elf": "9f0e42ec710d62b4268df477749b247dce5438798e8a15f48ac4c26fcd71359e"
+      },
+      "observations": {
+        "candidate_duration_ms": 0,
+        "candidate_sha256": null,
+        "format": "ObservationV1",
+        "guest_wall_seconds": 0.132,
+        "original_duration_ms": 38,
+        "original_sha256": "53dade308d144d45c06ca56641a1704b4f6f45d9f06c4b8a9bdb7f3a521fc1b3"
+      },
+      "original_calibration": {
+        "cases_checked": 3,
+        "cases_total": 3,
+        "matched": true,
+        "problems": [],
+        "source": "frozen CaseSetV1 expected_original"
+      },
+      "outcome": "unsupported",
+      "parameterization": "stdin",
+      "planner": {
+        "auto": {
+          "candidate": null,
+          "reason": "sanitizer report did not route: sanitizer report did not match a known error kind",
+          "status": "blocked"
+        },
+        "errors": [],
+        "live": {
+          "key_available": true,
+          "key_source": "/Users/huageorge/Desktop/\u4e8c\u8fdb\u52362/var/assistant.key",
+          "live_plan_application": "not_wired",
+          "model_env": null,
+          "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+        },
+        "planner": "auto"
+      },
+      "planner_name": "auto",
+      "rejected_reason": null,
+      "sanitizer": {
+        "finding": {
+          "cwe": null,
+          "defect_class": null,
+          "error_kind": null,
+          "primitive": null,
+          "reason": "sanitizer report did not match a known error kind",
+          "status": "unsupported"
+        },
+        "guest_seconds": 0.42,
+        "mode": "native-rebuild",
+        "provenance": "sanitizer evidence from native-aarch64 rebuild of the same C source and trigger inside the guest (real native valgrind 3.22.0); the repair target remains the x86_64 ELF",
+        "reason": "sanitizer report did not match a known error kind",
+        "report_sha256": "a901b7df6c6bdf607828d796e30d537fd096715dc5035e90320d6960c35c03c8",
+        "status": "unsupported"
+      },
+      "sanitizer_mode": "native-rebuild",
+      "site_evidence": {
+        "function": "CWE121_Stack_Based_Buffer_Overflow__CWE129_fscanf_01_bad",
+        "kind": "store",
+        "path": "benchmark/b-line/cases/juliet-cwe121-CWE129_fscanf-01/site/target/roles.json",
+        "sha256": "91c996ee571014cacf2787e7402e3c54d13a7f989a7def1aed0ba7bebfc1fa7c",
+        "site": "0x4012be",
+        "target": null
+      },
+      "stage": "sanitizer",
+      "trigger": {
+        "argv": [],
+        "env": {},
+        "stdin": "7\n100\n"
+      },
+      "trigger_source": "cases.json:invalid-100",
+      "unmeasured_reason": null,
+      "unsupported_reason": "sanitizer report did not route: sanitizer report did not match a known error kind",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.674
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe121-CWE129_large-01",
+      "corpus": "juliet",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "dir": "benchmark/b-line/cases/juliet-cwe121-CWE129_large-01",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases/juliet-cwe121-CWE129_large-01",
+      "input_sha256": {
+        "unsupported.json": "8f788319f0ed761a79b69b0d82d3cc38304812b72fbee285e750411b0109886b",
+        "vuln.elf": "5bce8ff5a5efedb0e73636480260e125a4aea39161ea30743ac3234dd037b6ec"
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe121-char_type_overrun_memcpy-01",
+      "corpus": "juliet",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "dir": "benchmark/b-line/cases/juliet-cwe121-char_type_overrun_memcpy-01",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases/juliet-cwe121-char_type_overrun_memcpy-01",
+      "input_sha256": {
+        "unsupported.json": "b61ee9cce62319cef1397dcce4acfbbc10950a756242cd9f9b93f7fa67fcb642",
+        "vuln.elf": "4c0ee07af33d1ac47731551f4b9ab3ded1fa27a44729d9f48905609682af4e4a"
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe121-char_type_overrun_memmove-01",
+      "corpus": "juliet",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "dir": "benchmark/b-line/cases/juliet-cwe121-char_type_overrun_memmove-01",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases/juliet-cwe121-char_type_overrun_memmove-01",
+      "input_sha256": {
+        "unsupported.json": "10774f99ba0803e687962e3ea4218005dc16b2192d4ac34d9876728368ad344e",
+        "vuln.elf": "6dd3beabd68894bef87a1a8f9e39854f9e5bc3f22dfb20d5cceebb1735d1dd86"
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe121-dest_char_declare_cpy-01",
+      "corpus": "juliet",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "dir": "benchmark/b-line/cases/juliet-cwe121-dest_char_declare_cpy-01",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases/juliet-cwe121-dest_char_declare_cpy-01",
+      "input_sha256": {
+        "unsupported.json": "e19af5b95053038f8bcda5fdccf423ccbcd0901c3d9ecebfac93e6d8151643f4",
+        "vuln.elf": "a919c30fc53e540b4fdb1948a407a976cfc661809ba82183b25e28da2c4f8d5a"
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe121-src_char_declare_cpy-01",
+      "corpus": "juliet",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "dir": "benchmark/b-line/cases/juliet-cwe121-src_char_declare_cpy-01",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases/juliet-cwe121-src_char_declare_cpy-01",
+      "input_sha256": {
+        "unsupported.json": "f976b77798bcdd3049b2dff037f6e302b2ea45ac65a4f9a1e6017d98d29b42ea",
+        "vuln.elf": "e4fbbe4925363637df4e32ab3c8fd690b5d4efcd8cd4c1c1180ada10dcc47c8a"
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "binding_checks": {
+        "contract.binary_sha256": true,
+        "corpus_manifest.cases_sha256": true,
+        "corpus_manifest.contract_sha256": true,
+        "corpus_manifest.fixture_manifest_sha256": true,
+        "corpus_manifest.vuln_elf_sha256": true,
+        "fixture_manifest.binary.sha256": true,
+        "fixture_manifest.binary.size": true
+      },
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe122-c_CWE129_fgets-01",
+      "case_kinds": [
+        "invalid",
+        "valid"
+      ],
+      "cases_format": "cases-v1",
+      "corpus": "juliet",
+      "corpus_error": false,
+      "cost": {
+        "guest_seconds": 0.443,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "criteria": null,
+      "criteria_source": null,
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "dir": "benchmark/b-line/cases/juliet-cwe122-c_CWE129_fgets-01",
+      "edit_manifest_sha256": null,
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/summary/cases/juliet-cwe122-c_CWE129_fgets-01",
+      "failed_cases": null,
+      "fixture_id": "juliet-cwe122-c_CWE129_fgets-01",
+      "guest": {
+        "kernel": "6.8.0-149-generic",
+        "limactl": "limactl",
+        "machine": "aarch64",
+        "python": "3.12.3",
+        "uname_s": "Linux",
+        "valgrind": "valgrind-3.22.0",
+        "vm": "binaryrepair"
+      },
+      "has_valid_case": true,
+      "hash_binding": "case-files+declared",
+      "input_sha256": {
+        "cases/cases.json": "2533b7488680f296c08685f91ea7e17a4d3d445739ba72a3f624e000be36a492",
+        "contract.json": "e459767d59503e47e3ffd43639442681cd35be2091101df14264f7f6404207ec",
+        "fixture-manifest.json": "44cf5f638ef56ccb500fed47d6cffef5078f0af958164e3ef0ea887969316915",
+        "vuln.elf": "798b8f28160deb83c2fa8d17ba5b96edefce96caae1583d60fbe0f2b24e04563"
+      },
+      "observations": {
+        "candidate_duration_ms": 0,
+        "candidate_sha256": null,
+        "format": "ObservationV1",
+        "guest_wall_seconds": 0.139,
+        "original_duration_ms": 41,
+        "original_sha256": "0fc4dc37d4549cf15cda05e2e205a879b92e48b2a7d48b14acedb3edb57837d9"
+      },
+      "original_calibration": {
+        "cases_checked": 3,
+        "cases_total": 3,
+        "matched": true,
+        "problems": [],
+        "source": "frozen CaseSetV1 expected_original"
+      },
+      "outcome": "unsupported",
+      "parameterization": "stdin",
+      "planner": {
+        "auto": {
+          "candidate": null,
+          "reason": "auto_repair refused: no patchable CALL could be selected from the report",
+          "status": "unsupported"
+        },
+        "errors": [],
+        "live": {
+          "key_available": true,
+          "key_source": "/Users/huageorge/Desktop/\u4e8c\u8fdb\u52362/var/assistant.key",
+          "live_plan_application": "not_wired",
+          "model_env": null,
+          "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+        },
+        "planner": "auto",
+        "report_for_repair_sha256": "acbc79f25e58800a79a440185c9fe4d4d91dbc7b37fd0ae08d87fa34dc798df6",
+        "report_raw_sha256": "8779d9e0cb35a57ee3263e7a690e941b5c5050ca10dfd036c83861089308cb6b",
+        "report_transform": "hex addresses redacted for the repair stage (native-aarch64 report vs x86_64 target; error-kind text unchanged; raw report kept as evidence)"
+      },
+      "planner_name": "auto",
+      "rejected_reason": null,
+      "sanitizer": {
+        "finding": {
+          "cwe": "CWE-122",
+          "defect_class": "heap-buffer-overflow",
+          "error_kind": "heap-buffer-overflow",
+          "primitive": "length_guard",
+          "reason": null,
+          "status": "routed"
+        },
+        "guest_seconds": 0.402,
+        "mode": "native-rebuild",
+        "provenance": "sanitizer evidence from native-aarch64 rebuild of the same C source and trigger inside the guest (real native valgrind 3.22.0); the repair target remains the x86_64 ELF",
+        "reason": null,
+        "report_sha256": "8779d9e0cb35a57ee3263e7a690e941b5c5050ca10dfd036c83861089308cb6b",
+        "status": "routed"
+      },
+      "sanitizer_mode": "native-rebuild",
+      "site_evidence": {
+        "function": "CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fgets_01_bad",
+        "kind": "store",
+        "path": "benchmark/b-line/cases/juliet-cwe122-c_CWE129_fgets-01/site/target/roles.json",
+        "sha256": "94849e63ef2b81480b4ee0c7ecba14078ee5cb7cecf78ebc72b6bee6ad798e9b",
+        "site": "0x4013a3",
+        "target": null
+      },
+      "stage": "repair",
+      "trigger": {
+        "argv": [],
+        "env": {},
+        "stdin": "7\n100\n"
+      },
+      "trigger_source": "cases.json:invalid-100",
+      "unmeasured_reason": null,
+      "unsupported_reason": "auto_repair refused: no patchable CALL could be selected from the report",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.765
+    },
+    {
+      "binding_checks": {
+        "contract.binary_sha256": true,
+        "corpus_manifest.cases_sha256": true,
+        "corpus_manifest.contract_sha256": true,
+        "corpus_manifest.fixture_manifest_sha256": true,
+        "corpus_manifest.vuln_elf_sha256": true,
+        "fixture_manifest.binary.sha256": true,
+        "fixture_manifest.binary.size": true
+      },
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
+      "case_kinds": [
+        "invalid",
+        "valid"
+      ],
+      "cases_format": "cases-v1",
+      "corpus": "juliet",
+      "corpus_error": false,
+      "cost": {
+        "guest_seconds": 0.448,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "criteria": null,
+      "criteria_source": null,
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "dir": "benchmark/b-line/cases/juliet-cwe122-c_CWE129_fscanf-01",
+      "edit_manifest_sha256": null,
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/summary/cases/juliet-cwe122-c_CWE129_fscanf-01",
+      "failed_cases": null,
+      "fixture_id": "juliet-cwe122-c_CWE129_fscanf-01",
+      "guest": {
+        "kernel": "6.8.0-149-generic",
+        "limactl": "limactl",
+        "machine": "aarch64",
+        "python": "3.12.3",
+        "uname_s": "Linux",
+        "valgrind": "valgrind-3.22.0",
+        "vm": "binaryrepair"
+      },
+      "has_valid_case": true,
+      "hash_binding": "case-files+declared",
+      "input_sha256": {
+        "cases/cases.json": "47869a630907440b60acfd9c7e3c13754ff46d624d3030b2338164f05e70d3ec",
+        "contract.json": "53602a17bbe5b9d65a4635b53f54ee0b6e7aeb865f20c16d2b8e175ce95e0aab",
+        "fixture-manifest.json": "1affbdc372ab4faa88d40fc10ff25c7c1da554844a4b5b5bb3d37681a56ffc62",
+        "vuln.elf": "eadde4a177927604a404ec84e0b15a12d87f276d37a092ebb4ae4350fd78b0b6"
+      },
+      "observations": {
+        "candidate_duration_ms": 0,
+        "candidate_sha256": null,
+        "format": "ObservationV1",
+        "guest_wall_seconds": 0.137,
+        "original_duration_ms": 41,
+        "original_sha256": "727d976596d1d92e1221505213beb4963c94f65541665804917b42395e349441"
+      },
+      "original_calibration": {
+        "cases_checked": 3,
+        "cases_total": 3,
+        "matched": true,
+        "problems": [],
+        "source": "frozen CaseSetV1 expected_original"
+      },
+      "outcome": "unsupported",
+      "parameterization": "stdin",
+      "planner": {
+        "auto": {
+          "candidate": null,
+          "reason": "auto_repair refused: no patchable CALL could be selected from the report",
+          "status": "unsupported"
+        },
+        "errors": [],
+        "live": {
+          "key_available": true,
+          "key_source": "/Users/huageorge/Desktop/\u4e8c\u8fdb\u52362/var/assistant.key",
+          "live_plan_application": "not_wired",
+          "model_env": null,
+          "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+        },
+        "planner": "auto",
+        "report_for_repair_sha256": "7d3eb6b9bca5f1835f1797479e5414ac17d3e2b451bbba2c7973138a2bfc9052",
+        "report_raw_sha256": "46a7d9d9a12bfe9bb38be04ff339bf64f12b1d5a234b30c45359f5a61b3a1717",
+        "report_transform": "hex addresses redacted for the repair stage (native-aarch64 report vs x86_64 target; error-kind text unchanged; raw report kept as evidence)"
+      },
+      "planner_name": "auto",
+      "rejected_reason": null,
+      "sanitizer": {
+        "finding": {
+          "cwe": "CWE-122",
+          "defect_class": "heap-buffer-overflow",
+          "error_kind": "heap-buffer-overflow",
+          "primitive": "length_guard",
+          "reason": null,
+          "status": "routed"
+        },
+        "guest_seconds": 0.407,
+        "mode": "native-rebuild",
+        "provenance": "sanitizer evidence from native-aarch64 rebuild of the same C source and trigger inside the guest (real native valgrind 3.22.0); the repair target remains the x86_64 ELF",
+        "reason": null,
+        "report_sha256": "46a7d9d9a12bfe9bb38be04ff339bf64f12b1d5a234b30c45359f5a61b3a1717",
+        "status": "routed"
+      },
+      "sanitizer_mode": "native-rebuild",
+      "site_evidence": {
+        "function": "CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01_bad",
+        "kind": "store",
+        "path": "benchmark/b-line/cases/juliet-cwe122-c_CWE129_fscanf-01/site/target/roles.json",
+        "sha256": "f63480914cb4bdd4b6968fcd193d0357a982e46c94100367223943147df5dbad",
+        "site": "0x401359",
+        "target": null
+      },
+      "stage": "repair",
+      "trigger": {
+        "argv": [],
+        "env": {},
+        "stdin": "7\n100\n"
+      },
+      "trigger_source": "cases.json:invalid-100",
+      "unmeasured_reason": null,
+      "unsupported_reason": "auto_repair refused: no patchable CALL could be selected from the report",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.751
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe122-c_dest_char_cpy-01",
+      "corpus": "juliet",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "dir": "benchmark/b-line/cases/juliet-cwe122-c_dest_char_cpy-01",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases/juliet-cwe122-c_dest_char_cpy-01",
+      "input_sha256": {
+        "unsupported.json": "1f87772ce864be890ad874e4c7f88397d858339d80fcac4b605ef817f41cd2ae",
+        "vuln.elf": "679ca272fd0d417bae14e945f3959997600d6f68f90345c1be22fb9f97330f79"
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe122-c_src_char_cpy-01",
+      "corpus": "juliet",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "dir": "benchmark/b-line/cases/juliet-cwe122-c_src_char_cpy-01",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases/juliet-cwe122-c_src_char_cpy-01",
+      "input_sha256": {
+        "unsupported.json": "862ddaab2b27905ec3909564dbdcdf18d6ce73176e2b90c7ad49de7abc8507f3",
+        "vuln.elf": "38f7a7ef2feb0ea0e29b0cfc2880fc789b4be734b7fccc17597e2a3b6311e748"
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe122-char_type_overrun_memcpy-01",
+      "corpus": "juliet",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "dir": "benchmark/b-line/cases/juliet-cwe122-char_type_overrun_memcpy-01",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases/juliet-cwe122-char_type_overrun_memcpy-01",
+      "input_sha256": {
+        "unsupported.json": "dbe3df727fa7e88b7e95cde7dfda9d2cfc62784daed7a7168c8c879fa381c705",
+        "vuln.elf": "a18110e6524a9d5f8e25f0d4a9c07f88a236e8e613fe95ca1e1ee5214adced94"
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe122-char_type_overrun_memmove-01",
+      "corpus": "juliet",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "dir": "benchmark/b-line/cases/juliet-cwe122-char_type_overrun_memmove-01",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases/juliet-cwe122-char_type_overrun_memmove-01",
+      "input_sha256": {
+        "unsupported.json": "2d1f7ca1b6f3520ed93a15d30158e4b9cd2eceff4bc6298af72e1df882df9b8b",
+        "vuln.elf": "fcd873443c68d986de5112d9a7206fd7d09d0cc970b8b827122ac35ee9affe5a"
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe122-sizeof_struct-01",
+      "corpus": "juliet",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "dir": "benchmark/b-line/cases/juliet-cwe122-sizeof_struct-01",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases/juliet-cwe122-sizeof_struct-01",
+      "input_sha256": {
+        "unsupported.json": "343c40dac1db64a0b6ecbce4d7dc7c68be3a09d0b225159b268e6749a069a215",
+        "vuln.elf": "5bc8a5310c52a5d549293b110b589246e894761f01ece5440dbb81cc34b93420"
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "binding_checks": {
+        "contract.binary_sha256": true,
+        "corpus_manifest.cases_sha256": true,
+        "corpus_manifest.contract_sha256": true,
+        "corpus_manifest.fixture_manifest_sha256": true,
+        "corpus_manifest.vuln_elf_sha256": true,
+        "fixture_manifest.binary.sha256": true,
+        "fixture_manifest.binary.size": true
+      },
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe125-CWE129_fgets-01",
+      "case_kinds": [
+        "invalid",
+        "valid"
+      ],
+      "cases_format": "cases-v1",
+      "corpus": "juliet",
+      "corpus_error": false,
+      "cost": {
+        "guest_seconds": 0.433,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "criteria": null,
+      "criteria_source": null,
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "dir": "benchmark/b-line/cases/juliet-cwe125-CWE129_fgets-01",
+      "edit_manifest_sha256": null,
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/summary/cases/juliet-cwe125-CWE129_fgets-01",
+      "failed_cases": null,
+      "fixture_id": "juliet-cwe125-CWE129_fgets-01",
+      "guest": {
+        "kernel": "6.8.0-149-generic",
+        "limactl": "limactl",
+        "machine": "aarch64",
+        "python": "3.12.3",
+        "uname_s": "Linux",
+        "valgrind": "valgrind-3.22.0",
+        "vm": "binaryrepair"
+      },
+      "has_valid_case": true,
+      "hash_binding": "case-files+declared",
+      "input_sha256": {
+        "cases/cases.json": "36b681e4c7f774104590ef76eb3debbb39908227af7ec7147f29cabe3384693b",
+        "contract.json": "2bd1612e23b577fa5a262ca2d7e0804c9bbbd8703b2ecf427e3fcd7538713535",
+        "fixture-manifest.json": "e6e6c6e9464d838b8e40d84e6c7b05fbb90f957c7ae4d4f517e917ee8faeee50",
+        "vuln.elf": "bc5fb058527fc9c78b6d5d782445b9e9bf92e8b8fea0ea194f8e40631ecd337b"
+      },
+      "observations": {
+        "candidate_duration_ms": 0,
+        "candidate_sha256": null,
+        "format": "ObservationV1",
+        "guest_wall_seconds": 0.136,
+        "original_duration_ms": 38,
+        "original_sha256": "62536f3d8fef5fb054f31d3a485e008165424bc3eaa791b3d358549b9c7236fd"
+      },
+      "original_calibration": {
+        "cases_checked": 3,
+        "cases_total": 3,
+        "matched": true,
+        "problems": [],
+        "source": "frozen CaseSetV1 expected_original"
+      },
+      "outcome": "unsupported",
+      "parameterization": "stdin",
+      "planner": {
+        "auto": {
+          "candidate": null,
+          "reason": "sanitizer report did not route: sanitizer report did not match a known error kind",
+          "status": "blocked"
+        },
+        "errors": [],
+        "live": {
+          "key_available": true,
+          "key_source": "/Users/huageorge/Desktop/\u4e8c\u8fdb\u52362/var/assistant.key",
+          "live_plan_application": "not_wired",
+          "model_env": null,
+          "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+        },
+        "planner": "auto"
+      },
+      "planner_name": "auto",
+      "rejected_reason": null,
+      "sanitizer": {
+        "finding": {
+          "cwe": null,
+          "defect_class": null,
+          "error_kind": null,
+          "primitive": null,
+          "reason": "sanitizer report did not match a known error kind",
+          "status": "unsupported"
+        },
+        "guest_seconds": 0.395,
+        "mode": "native-rebuild",
+        "provenance": "sanitizer evidence from native-aarch64 rebuild of the same C source and trigger inside the guest (real native valgrind 3.22.0); the repair target remains the x86_64 ELF",
+        "reason": "sanitizer report did not match a known error kind",
+        "report_sha256": "8bfbb9b9393b980be11989aa8926347517ce9b62c09670767af6feef5548eea6",
+        "status": "unsupported"
+      },
+      "sanitizer_mode": "native-rebuild",
+      "site_evidence": {
+        "function": "CWE126_Buffer_Overread__CWE129_fgets_01_bad",
+        "kind": "load",
+        "path": "benchmark/b-line/cases/juliet-cwe125-CWE129_fgets-01/site/target/roles.json",
+        "sha256": "9a7c3c8e34cc1d42860a227167d1c23ec6a4eb3b7b7463f93a3f26102c75ff05",
+        "site": "0x401308",
+        "target": null
+      },
+      "stage": "sanitizer",
+      "trigger": {
+        "argv": [],
+        "env": {},
+        "stdin": "7\n100\n"
+      },
+      "trigger_source": "cases.json:invalid-100",
+      "unmeasured_reason": null,
+      "unsupported_reason": "sanitizer report did not route: sanitizer report did not match a known error kind",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.66
+    },
+    {
+      "binding_checks": {
+        "contract.binary_sha256": true,
+        "corpus_manifest.cases_sha256": true,
+        "corpus_manifest.contract_sha256": true,
+        "corpus_manifest.fixture_manifest_sha256": true,
+        "corpus_manifest.vuln_elf_sha256": true,
+        "fixture_manifest.binary.sha256": true,
+        "fixture_manifest.binary.size": true
+      },
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe125-CWE129_fscanf-01",
+      "case_kinds": [
+        "invalid",
+        "valid"
+      ],
+      "cases_format": "cases-v1",
+      "corpus": "juliet",
+      "corpus_error": false,
+      "cost": {
+        "guest_seconds": 0.434,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "criteria": null,
+      "criteria_source": null,
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "dir": "benchmark/b-line/cases/juliet-cwe125-CWE129_fscanf-01",
+      "edit_manifest_sha256": null,
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/summary/cases/juliet-cwe125-CWE129_fscanf-01",
+      "failed_cases": null,
+      "fixture_id": "juliet-cwe125-CWE129_fscanf-01",
+      "guest": {
+        "kernel": "6.8.0-149-generic",
+        "limactl": "limactl",
+        "machine": "aarch64",
+        "python": "3.12.3",
+        "uname_s": "Linux",
+        "valgrind": "valgrind-3.22.0",
+        "vm": "binaryrepair"
+      },
+      "has_valid_case": true,
+      "hash_binding": "case-files+declared",
+      "input_sha256": {
+        "cases/cases.json": "8e23ce363b68cff06e76d9d3c4be791093a337fbc344b953403dd38bf114e744",
+        "contract.json": "c02c8e100f83627b3cc6b0863e33bfbf17eb2d445848b83f622cb3bf6179b5b6",
+        "fixture-manifest.json": "10b0ee78b936ddbe449adf0af3bc0a961ff531cd2be097ec14d5b7a5f53240e0",
+        "vuln.elf": "98aae70ec31adf9b5ec8bdb865b4b7aef3c73b826da9f08287e2a2a5f71e5e96"
+      },
+      "observations": {
+        "candidate_duration_ms": 0,
+        "candidate_sha256": null,
+        "format": "ObservationV1",
+        "guest_wall_seconds": 0.136,
+        "original_duration_ms": 40,
+        "original_sha256": "b6e01b0b81c44514dcae4b522efc1a08bce32ecc361e182119291b4824131f5d"
+      },
+      "original_calibration": {
+        "cases_checked": 3,
+        "cases_total": 3,
+        "matched": true,
+        "problems": [],
+        "source": "frozen CaseSetV1 expected_original"
+      },
+      "outcome": "unsupported",
+      "parameterization": "stdin",
+      "planner": {
+        "auto": {
+          "candidate": null,
+          "reason": "sanitizer report did not route: sanitizer report did not match a known error kind",
+          "status": "blocked"
+        },
+        "errors": [],
+        "live": {
+          "key_available": true,
+          "key_source": "/Users/huageorge/Desktop/\u4e8c\u8fdb\u52362/var/assistant.key",
+          "live_plan_application": "not_wired",
+          "model_env": null,
+          "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+        },
+        "planner": "auto"
+      },
+      "planner_name": "auto",
+      "rejected_reason": null,
+      "sanitizer": {
+        "finding": {
+          "cwe": null,
+          "defect_class": null,
+          "error_kind": null,
+          "primitive": null,
+          "reason": "sanitizer report did not match a known error kind",
+          "status": "unsupported"
+        },
+        "guest_seconds": 0.394,
+        "mode": "native-rebuild",
+        "provenance": "sanitizer evidence from native-aarch64 rebuild of the same C source and trigger inside the guest (real native valgrind 3.22.0); the repair target remains the x86_64 ELF",
+        "reason": "sanitizer report did not match a known error kind",
+        "report_sha256": "605221e96f7551b601583107d9d988c1e8c8af0ad7ba9152de747f9b60d6de59",
+        "status": "unsupported"
+      },
+      "sanitizer_mode": "native-rebuild",
+      "site_evidence": {
+        "function": "CWE126_Buffer_Overread__CWE129_fscanf_01_bad",
+        "kind": "load",
+        "path": "benchmark/b-line/cases/juliet-cwe125-CWE129_fscanf-01/site/target/roles.json",
+        "sha256": "fc08c8f7b0b407019bec04b37ea0aa64151bbf63d5677bb7521f69b953aab618",
+        "site": "0x4012be",
+        "target": null
+      },
+      "stage": "sanitizer",
+      "trigger": {
+        "argv": [],
+        "env": {},
+        "stdin": "7\n100\n"
+      },
+      "trigger_source": "cases.json:invalid-100",
+      "unmeasured_reason": null,
+      "unsupported_reason": "sanitizer report did not route: sanitizer report did not match a known error kind",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.657
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe125-CWE170_char_strncpy-01",
+      "corpus": "juliet",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "dir": "benchmark/b-line/cases/juliet-cwe125-CWE170_char_strncpy-01",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases/juliet-cwe125-CWE170_char_strncpy-01",
+      "input_sha256": {
+        "unsupported.json": "db5dab15d72edff96be1e38ec8cdc638ec4c2ef3807aae436a8d86305afa9a3d",
+        "vuln.elf": "5e69bc4bf980f3ad4e7679db4d4f2bee58dfecf48d18f58400321086ab5e8515"
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe125-char_alloca_loop-01",
+      "corpus": "juliet",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "dir": "benchmark/b-line/cases/juliet-cwe125-char_alloca_loop-01",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases/juliet-cwe125-char_alloca_loop-01",
+      "input_sha256": {
+        "unsupported.json": "42e168f388eb59b0319b22eec5c22fa8f7eb3e45d219310e0f796c7eb79fc7b9",
+        "vuln.elf": "9809dcb0771e601cc35fff2f4bf83ddee45dd8fe8070a2080bd290ebc0c84284"
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe125-char_declare_loop-01",
+      "corpus": "juliet",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "dir": "benchmark/b-line/cases/juliet-cwe125-char_declare_loop-01",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases/juliet-cwe125-char_declare_loop-01",
+      "input_sha256": {
+        "unsupported.json": "54d15f837711b1035ba42fc7441cafc5c02a6a2a42eb47e6451a0633ad9c129a",
+        "vuln.elf": "b25d9ee7562ee99518433dab7cef0bd9d67d9d806b7ca4234ebf3f240b05a88f"
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe125-char_declare_memcpy-01",
+      "corpus": "juliet",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "dir": "benchmark/b-line/cases/juliet-cwe125-char_declare_memcpy-01",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases/juliet-cwe125-char_declare_memcpy-01",
+      "input_sha256": {
+        "unsupported.json": "e71943a3a8568553f1647860c85b20bcdd9734dedb0595e2798218d7aec44701",
+        "vuln.elf": "ada4f96bbd27c9d97948d981d918c69efb5f2303d308b175f67eac8a9502d215"
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe125-malloc_char_memmove-01",
+      "corpus": "juliet",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "dir": "benchmark/b-line/cases/juliet-cwe125-malloc_char_memmove-01",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases/juliet-cwe125-malloc_char_memmove-01",
+      "input_sha256": {
+        "unsupported.json": "3538509aa0b81b2c1ff77656e2a27bf684ede2b2e9abe6e50d9457b12116e8b1",
+        "vuln.elf": "85a53bbd21932855a1cf7fb85cc5f2bbf7116a04aa314577ecb8e03c930afd00"
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "binding_checks": {
+        "contract.binary_sha256": true,
+        "corpus_manifest.cases_sha256": true,
+        "corpus_manifest.contract_sha256": true,
+        "corpus_manifest.fixture_manifest_sha256": true,
+        "corpus_manifest.vuln_elf_sha256": true,
+        "fixture_manifest.binary.sha256": true,
+        "fixture_manifest.binary.size": true
+      },
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe134-char_console_fprintf-01",
+      "case_kinds": [
+        "invalid",
+        "valid"
+      ],
+      "cases_format": "cases-v1",
+      "corpus": "juliet",
+      "corpus_error": false,
+      "cost": {
+        "guest_seconds": 2.568,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "criteria": null,
+      "criteria_source": null,
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "dir": "benchmark/b-line/cases/juliet-cwe134-char_console_fprintf-01",
+      "edit_manifest_sha256": null,
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/summary/cases/juliet-cwe134-char_console_fprintf-01",
+      "failed_cases": null,
+      "fixture_id": "juliet-cwe134-char_console_fprintf-01",
+      "guest": {
+        "kernel": "6.8.0-149-generic",
+        "limactl": "limactl",
+        "machine": "aarch64",
+        "python": "3.12.3",
+        "uname_s": "Linux",
+        "valgrind": "valgrind-3.22.0",
+        "vm": "binaryrepair"
+      },
+      "has_valid_case": true,
+      "hash_binding": "case-files+declared",
+      "input_sha256": {
+        "cases/cases.json": "6618c96273fa21bba64194e29f94a64a2c27fd983d542360fd1d4ce957e9001c",
+        "contract.json": "780ef66e3c4359194e9491c5f60b0d6f7bc13d775368991c8cc69767d3bc2691",
+        "fixture-manifest.json": "9bf1a3c1c4fe3fd52df7d2c80e43b79f6dcca24d3975b35684309506c7e06331",
+        "vuln.elf": "f7b23b71cb03ea9434014acd62ab20866e1acf1f1a3425293b1e202777c372a9"
+      },
+      "observations": {
+        "candidate_duration_ms": 0,
+        "candidate_sha256": null,
+        "format": "ObservationV1",
+        "guest_wall_seconds": 1.218,
+        "original_duration_ms": 1109,
+        "original_sha256": "82fb6e49df627f6a5f0f84d6936a03a5127cf2c097932f487bd7d23b6aedc1bc"
+      },
+      "original_calibration": {
+        "cases_checked": 3,
+        "cases_total": 3,
+        "matched": true,
+        "problems": [],
+        "source": "frozen CaseSetV1 expected_original"
+      },
+      "outcome": "unsupported",
+      "parameterization": "stdin",
+      "planner": {
+        "auto": {
+          "candidate": null,
+          "reason": "auto_repair refused: cannot derive roles for fprintf@plt: no role signature for callee 'fprintf@plt'",
+          "status": "unsupported"
+        },
+        "errors": [],
+        "live": {
+          "key_available": true,
+          "key_source": "/Users/huageorge/Desktop/\u4e8c\u8fdb\u52362/var/assistant.key",
+          "live_plan_application": "not_wired",
+          "model_env": null,
+          "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+        },
+        "planner": "auto",
+        "report_for_repair_sha256": "0da52c4ccff03f64839a5d3841aeb3552e6fd6909aeb714d1293024db0b47e60",
+        "report_raw_sha256": "57d3c52832a06eb32fe3384550a3791165cb9d7b5947ebe3f2da421dc8756d44",
+        "report_transform": "hex addresses redacted for the repair stage (native-aarch64 report vs x86_64 target; error-kind text unchanged; raw report kept as evidence)"
+      },
+      "planner_name": "auto",
+      "rejected_reason": null,
+      "sanitizer": {
+        "finding": {
+          "cwe": "CWE-121",
+          "defect_class": "stack-buffer-overflow",
+          "error_kind": "stack-buffer-overflow",
+          "primitive": "length_guard",
+          "reason": null,
+          "status": "routed"
+        },
+        "guest_seconds": 1.459,
+        "mode": "native-rebuild",
+        "provenance": "sanitizer evidence from native-aarch64 rebuild of the same C source and trigger inside the guest (real native valgrind 3.22.0); the repair target remains the x86_64 ELF",
+        "reason": null,
+        "report_sha256": "57d3c52832a06eb32fe3384550a3791165cb9d7b5947ebe3f2da421dc8756d44",
+        "status": "routed"
+      },
+      "sanitizer_mode": "native-rebuild",
+      "site_evidence": {
+        "function": "CWE134_Uncontrolled_Format_String__char_console_fprintf_01_bad",
+        "kind": "call",
+        "path": "benchmark/b-line/cases/juliet-cwe134-char_console_fprintf-01/site/target/roles.json",
+        "sha256": "34dafad8ab721f85f24fcbb0362a89ade79d406ccb89a0c915f1e4d66de33462",
+        "site": "0x4013f4",
+        "target": "fprintf@plt"
+      },
+      "stage": "repair",
+      "trigger": {
+        "argv": [],
+        "env": {},
+        "stdin": "hello\n%s%n%p\n"
+      },
+      "trigger_source": "cases.json:invalid-format",
+      "unmeasured_reason": null,
+      "unsupported_reason": "auto_repair refused: cannot derive roles for fprintf@plt: no role signature for callee 'fprintf@plt'",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 2.882
+    },
+    {
+      "binding_checks": {
+        "contract.binary_sha256": true,
+        "corpus_manifest.cases_sha256": true,
+        "corpus_manifest.contract_sha256": true,
+        "corpus_manifest.fixture_manifest_sha256": true,
+        "corpus_manifest.vuln_elf_sha256": true,
+        "fixture_manifest.binary.sha256": true,
+        "fixture_manifest.binary.size": true
+      },
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe134-char_console_printf-01",
+      "case_kinds": [
+        "invalid",
+        "valid"
+      ],
+      "cases_format": "cases-v1",
+      "corpus": "juliet",
+      "corpus_error": false,
+      "cost": {
+        "guest_seconds": 1.499,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "criteria": null,
+      "criteria_source": null,
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "dir": "benchmark/b-line/cases/juliet-cwe134-char_console_printf-01",
+      "edit_manifest_sha256": null,
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/summary/cases/juliet-cwe134-char_console_printf-01",
+      "failed_cases": null,
+      "fixture_id": "juliet-cwe134-char_console_printf-01",
+      "guest": {
+        "kernel": "6.8.0-149-generic",
+        "limactl": "limactl",
+        "machine": "aarch64",
+        "python": "3.12.3",
+        "uname_s": "Linux",
+        "valgrind": "valgrind-3.22.0",
+        "vm": "binaryrepair"
+      },
+      "has_valid_case": true,
+      "hash_binding": "case-files+declared",
+      "input_sha256": {
+        "cases/cases.json": "1fbcd83604f6347dc879a1933ac1b5815a3d46ec94f46897994602643a8afe65",
+        "contract.json": "f3272a24708779d9a111445378060e78a66d64b8483eaae95504b4b11d9f2e8b",
+        "fixture-manifest.json": "9ec0d77914d9e99bc68144cb1b952070bde0f2687a42894490a3815027601052",
+        "vuln.elf": "72aba8b4f7ef61380873afc0ab6736be753f84783b535f151943acfb426b70cc"
+      },
+      "observations": {
+        "candidate_duration_ms": 0,
+        "candidate_sha256": null,
+        "format": "ObservationV1",
+        "guest_wall_seconds": 1.201,
+        "original_duration_ms": 1107,
+        "original_sha256": "9ef02abdce3c9278c5cbb296609a1bd7b6b4b4f5303142bb8b4436fa11bab5cb"
+      },
+      "original_calibration": {
+        "cases_checked": 3,
+        "cases_total": 3,
+        "matched": true,
+        "problems": [],
+        "source": "frozen CaseSetV1 expected_original"
+      },
+      "outcome": "unsupported",
+      "parameterization": "stdin",
+      "planner": {
+        "auto": {
+          "candidate": null,
+          "reason": "sanitizer report did not route: sanitizer report did not match a known error kind",
+          "status": "blocked"
+        },
+        "errors": [],
+        "live": {
+          "key_available": true,
+          "key_source": "/Users/huageorge/Desktop/\u4e8c\u8fdb\u52362/var/assistant.key",
+          "live_plan_application": "not_wired",
+          "model_env": null,
+          "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+        },
+        "planner": "auto"
+      },
+      "planner_name": "auto",
+      "rejected_reason": null,
+      "sanitizer": {
+        "finding": {
+          "cwe": null,
+          "defect_class": null,
+          "error_kind": null,
+          "primitive": null,
+          "reason": "sanitizer report did not match a known error kind",
+          "status": "unsupported"
+        },
+        "guest_seconds": 0.392,
+        "mode": "native-rebuild",
+        "provenance": "sanitizer evidence from native-aarch64 rebuild of the same C source and trigger inside the guest (real native valgrind 3.22.0); the repair target remains the x86_64 ELF",
+        "reason": "sanitizer report did not match a known error kind",
+        "report_sha256": "041833714b95bf8bcc92081abc8d44ce76a9f12f80ec74cc59d02752f30c494d",
+        "status": "unsupported"
+      },
+      "sanitizer_mode": "native-rebuild",
+      "site_evidence": {
+        "function": "CWE134_Uncontrolled_Format_String__char_console_printf_01_bad",
+        "kind": "call",
+        "path": "benchmark/b-line/cases/juliet-cwe134-char_console_printf-01/site/target/roles.json",
+        "sha256": "2d690c5eabf21ceddc7c816cae874e67809b2a8d2fc1e7bfb08056a2f4bf4070",
+        "site": "0x4013ca",
+        "target": "printf@plt"
+      },
+      "stage": "sanitizer",
+      "trigger": {
+        "argv": [],
+        "env": {},
+        "stdin": "hello\n%s%n%p\n"
+      },
+      "trigger_source": "cases.json:invalid-format",
+      "unmeasured_reason": null,
+      "unsupported_reason": "sanitizer report did not route: sanitizer report did not match a known error kind",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 1.735
+    },
+    {
+      "binding_checks": {
+        "contract.binary_sha256": true,
+        "corpus_manifest.cases_sha256": true,
+        "corpus_manifest.contract_sha256": true,
+        "corpus_manifest.fixture_manifest_sha256": true,
+        "corpus_manifest.vuln_elf_sha256": true,
+        "fixture_manifest.binary.sha256": true,
+        "fixture_manifest.binary.size": true
+      },
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe134-char_console_snprintf-01",
+      "case_kinds": [
+        "invalid",
+        "valid"
+      ],
+      "cases_format": "cases-v1",
+      "corpus": "juliet",
+      "corpus_error": false,
+      "cost": {
+        "guest_seconds": 2.618,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "criteria": null,
+      "criteria_source": null,
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "dir": "benchmark/b-line/cases/juliet-cwe134-char_console_snprintf-01",
+      "edit_manifest_sha256": null,
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/summary/cases/juliet-cwe134-char_console_snprintf-01",
+      "failed_cases": null,
+      "fixture_id": "juliet-cwe134-char_console_snprintf-01",
+      "guest": {
+        "kernel": "6.8.0-149-generic",
+        "limactl": "limactl",
+        "machine": "aarch64",
+        "python": "3.12.3",
+        "uname_s": "Linux",
+        "valgrind": "valgrind-3.22.0",
+        "vm": "binaryrepair"
+      },
+      "has_valid_case": true,
+      "hash_binding": "case-files+declared",
+      "input_sha256": {
+        "cases/cases.json": "c86f8efb236770dea00f7aabc7b1d6b9f6da51da450871e7736f8d8bbf1b4b77",
+        "contract.json": "d20ab9d3d0fefb41cc25c6461ce81533000719e0fcba58d7a27d34f1d332b739",
+        "fixture-manifest.json": "f8096e8d410e477feb59e78b5c16184ff826e6ce43e0ffc534419a300941e7de",
+        "vuln.elf": "623dec4943c7469de119f402893c6d3800d048335d7adae2be0b196fdb636760"
+      },
+      "observations": {
+        "candidate_duration_ms": 0,
+        "candidate_sha256": null,
+        "format": "ObservationV1",
+        "guest_wall_seconds": 1.216,
+        "original_duration_ms": 1115,
+        "original_sha256": "d299cafc780e238f3aee9f22f4006be6bd566cb213df93d5f53d466cf954b4f7"
+      },
+      "original_calibration": {
+        "cases_checked": 3,
+        "cases_total": 3,
+        "matched": true,
+        "problems": [],
+        "source": "frozen CaseSetV1 expected_original"
+      },
+      "outcome": "unsupported",
+      "parameterization": "stdin",
+      "planner": {
+        "auto": {
+          "candidate": null,
+          "reason": "auto_repair refused: cannot derive roles for snprintf@plt: no role signature for callee 'snprintf@plt'",
+          "status": "unsupported"
+        },
+        "errors": [],
+        "live": {
+          "key_available": true,
+          "key_source": "/Users/huageorge/Desktop/\u4e8c\u8fdb\u52362/var/assistant.key",
+          "live_plan_application": "not_wired",
+          "model_env": null,
+          "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+        },
+        "planner": "auto",
+        "report_for_repair_sha256": "a5d3ed6ff3b4c48f85a26543f90632ae407518b49e5b382c989eadf569d61e60",
+        "report_raw_sha256": "7656a754cab4c704988ebb4bfd4f70880c83ba00c249820d497cfe1009debedf",
+        "report_transform": "hex addresses redacted for the repair stage (native-aarch64 report vs x86_64 target; error-kind text unchanged; raw report kept as evidence)"
+      },
+      "planner_name": "auto",
+      "rejected_reason": null,
+      "sanitizer": {
+        "finding": {
+          "cwe": "CWE-125",
+          "defect_class": "buffer-over-read",
+          "error_kind": "buffer-over-read",
+          "primitive": "dsl_site_guard",
+          "reason": null,
+          "status": "routed"
+        },
+        "guest_seconds": 1.503,
+        "mode": "native-rebuild",
+        "provenance": "sanitizer evidence from native-aarch64 rebuild of the same C source and trigger inside the guest (real native valgrind 3.22.0); the repair target remains the x86_64 ELF",
+        "reason": null,
+        "report_sha256": "7656a754cab4c704988ebb4bfd4f70880c83ba00c249820d497cfe1009debedf",
+        "status": "routed"
+      },
+      "sanitizer_mode": "native-rebuild",
+      "site_evidence": {
+        "function": "CWE134_Uncontrolled_Format_String__char_console_snprintf_01_bad",
+        "kind": "call",
+        "path": "benchmark/b-line/cases/juliet-cwe134-char_console_snprintf-01/site/target/roles.json",
+        "sha256": "6500f02a51f28a6b84b94a8b7a669866ddb9efd4d4959d4bfaa62603bb9840f5",
+        "site": "0x401487",
+        "target": "snprintf@plt"
+      },
+      "stage": "repair",
+      "trigger": {
+        "argv": [],
+        "env": {},
+        "stdin": "hello\n%s%n%p\n"
+      },
+      "trigger_source": "cases.json:invalid-format",
+      "unmeasured_reason": null,
+      "unsupported_reason": "auto_repair refused: cannot derive roles for snprintf@plt: no role signature for callee 'snprintf@plt'",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 2.94
+    },
+    {
+      "binding_checks": {
+        "contract.binary_sha256": true,
+        "corpus_manifest.cases_sha256": true,
+        "corpus_manifest.contract_sha256": true,
+        "corpus_manifest.fixture_manifest_sha256": true,
+        "corpus_manifest.vuln_elf_sha256": true,
+        "fixture_manifest.binary.sha256": true,
+        "fixture_manifest.binary.size": true
+      },
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe134-char_console_vfprintf-01",
+      "case_kinds": [
+        "invalid",
+        "valid"
+      ],
+      "cases_format": "cases-v1",
+      "corpus": "juliet",
+      "corpus_error": false,
+      "cost": {
+        "guest_seconds": 0.427,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "criteria": null,
+      "criteria_source": null,
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "dir": "benchmark/b-line/cases/juliet-cwe134-char_console_vfprintf-01",
+      "edit_manifest_sha256": null,
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/summary/cases/juliet-cwe134-char_console_vfprintf-01",
+      "failed_cases": null,
+      "fixture_id": "juliet-cwe134-char_console_vfprintf-01",
+      "guest": {
+        "kernel": "6.8.0-149-generic",
+        "limactl": "limactl",
+        "machine": "aarch64",
+        "python": "3.12.3",
+        "uname_s": "Linux",
+        "valgrind": "valgrind-3.22.0",
+        "vm": "binaryrepair"
+      },
+      "has_valid_case": true,
+      "hash_binding": "case-files+declared",
+      "input_sha256": {
+        "cases/cases.json": "422ee185a968de6e6f111e1796680e0a380c9f528b57be0fecff04ea9a859ee2",
+        "contract.json": "0a0a5b577c7af8a6a9a966b48d4e02eaf6067e248cb2f4ca030eeafb208b4aea",
+        "fixture-manifest.json": "75f0255cb2ae0f03db275d2cafc35958546f22c799c0dbd77af4aed5d46cc8e0",
+        "vuln.elf": "9333476c3ab63c282c660abda404182fb0ba71fcd980bff89b6028844b99e4bb"
+      },
+      "observations": {
+        "candidate_duration_ms": 0,
+        "candidate_sha256": null,
+        "format": "ObservationV1",
+        "guest_wall_seconds": 0.129,
+        "original_duration_ms": 37,
+        "original_sha256": "4c8520840b5952f002a15e372c9825adca29454b183a12e8f78307e78cbb762e"
+      },
+      "original_calibration": {
+        "cases_checked": 3,
+        "cases_total": 3,
+        "matched": true,
+        "problems": [],
+        "source": "frozen CaseSetV1 expected_original"
+      },
+      "outcome": "unsupported",
+      "parameterization": "stdin",
+      "planner": {
+        "auto": {
+          "candidate": null,
+          "reason": "sanitizer report did not route: sanitizer report did not match a known error kind",
+          "status": "blocked"
+        },
+        "errors": [],
+        "live": {
+          "key_available": true,
+          "key_source": "/Users/huageorge/Desktop/\u4e8c\u8fdb\u52362/var/assistant.key",
+          "live_plan_application": "not_wired",
+          "model_env": null,
+          "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+        },
+        "planner": "auto"
+      },
+      "planner_name": "auto",
+      "rejected_reason": null,
+      "sanitizer": {
+        "finding": {
+          "cwe": null,
+          "defect_class": null,
+          "error_kind": null,
+          "primitive": null,
+          "reason": "sanitizer report did not match a known error kind",
+          "status": "unsupported"
+        },
+        "guest_seconds": 0.39,
+        "mode": "native-rebuild",
+        "provenance": "sanitizer evidence from native-aarch64 rebuild of the same C source and trigger inside the guest (real native valgrind 3.22.0); the repair target remains the x86_64 ELF",
+        "reason": "sanitizer report did not match a known error kind",
+        "report_sha256": "c1a0d3ed54050c22d9d277042bfb9315d9e8ea56d1fe0784459a684cca7fbdf8",
+        "status": "unsupported"
+      },
+      "sanitizer_mode": "native-rebuild",
+      "site_evidence": {
+        "function": "CWE134_Uncontrolled_Format_String__char_console_vfprintf_01_bad",
+        "kind": "call",
+        "path": "benchmark/b-line/cases/juliet-cwe134-char_console_vfprintf-01/site/target/roles.json",
+        "sha256": "d2ab96cfcdc976f2da5666359dcd2e92f5b3f25dc7aabf0fe77ebae0cf03ee0e",
+        "site": "0x40154b",
+        "target": "vfprintf@plt"
+      },
+      "stage": "sanitizer",
+      "trigger": {
+        "argv": [],
+        "env": {},
+        "stdin": "hello\n%s%n%p\n"
+      },
+      "trigger_source": "cases.json:invalid-format",
+      "unmeasured_reason": null,
+      "unsupported_reason": "sanitizer report did not route: sanitizer report did not match a known error kind",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.649
+    },
+    {
+      "binding_checks": {
+        "contract.binary_sha256": true,
+        "corpus_manifest.cases_sha256": true,
+        "corpus_manifest.contract_sha256": true,
+        "corpus_manifest.fixture_manifest_sha256": true,
+        "corpus_manifest.vuln_elf_sha256": true,
+        "fixture_manifest.binary.sha256": true,
+        "fixture_manifest.binary.size": true
+      },
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe134-char_console_vprintf-01",
+      "case_kinds": [
+        "invalid",
+        "valid"
+      ],
+      "cases_format": "cases-v1",
+      "corpus": "juliet",
+      "corpus_error": false,
+      "cost": {
+        "guest_seconds": 0.426,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "criteria": null,
+      "criteria_source": null,
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "dir": "benchmark/b-line/cases/juliet-cwe134-char_console_vprintf-01",
+      "edit_manifest_sha256": null,
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/summary/cases/juliet-cwe134-char_console_vprintf-01",
+      "failed_cases": null,
+      "fixture_id": "juliet-cwe134-char_console_vprintf-01",
+      "guest": {
+        "kernel": "6.8.0-149-generic",
+        "limactl": "limactl",
+        "machine": "aarch64",
+        "python": "3.12.3",
+        "uname_s": "Linux",
+        "valgrind": "valgrind-3.22.0",
+        "vm": "binaryrepair"
+      },
+      "has_valid_case": true,
+      "hash_binding": "case-files+declared",
+      "input_sha256": {
+        "cases/cases.json": "4361441a5f013e1ea2264816e3d949116fbcf28a2cb688861073442ca51cdb5a",
+        "contract.json": "6f8fc5e36502a948524b9a29a25319aa4136d94afee5cbb6da38a9c546ffaeb4",
+        "fixture-manifest.json": "d49a0a969023468f12ca487fabb4a210bb1c1110244f7e9ea41692d698755ba9",
+        "vuln.elf": "af24a8bb780f8aec2438142fb2569e83d9fc0bbaee66d8f529402c7b7090afc3"
+      },
+      "observations": {
+        "candidate_duration_ms": 0,
+        "candidate_sha256": null,
+        "format": "ObservationV1",
+        "guest_wall_seconds": 0.127,
+        "original_duration_ms": 36,
+        "original_sha256": "23ae716a7e95cac43cc48809224bcf95d9b198ca7b9a2d9291b5b900eb77553a"
+      },
+      "original_calibration": {
+        "cases_checked": 3,
+        "cases_total": 3,
+        "matched": true,
+        "problems": [],
+        "source": "frozen CaseSetV1 expected_original"
+      },
+      "outcome": "unsupported",
+      "parameterization": "stdin",
+      "planner": {
+        "auto": {
+          "candidate": null,
+          "reason": "sanitizer report did not route: sanitizer report did not match a known error kind",
+          "status": "blocked"
+        },
+        "errors": [],
+        "live": {
+          "key_available": true,
+          "key_source": "/Users/huageorge/Desktop/\u4e8c\u8fdb\u52362/var/assistant.key",
+          "live_plan_application": "not_wired",
+          "model_env": null,
+          "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+        },
+        "planner": "auto"
+      },
+      "planner_name": "auto",
+      "rejected_reason": null,
+      "sanitizer": {
+        "finding": {
+          "cwe": null,
+          "defect_class": null,
+          "error_kind": null,
+          "primitive": null,
+          "reason": "sanitizer report did not match a known error kind",
+          "status": "unsupported"
+        },
+        "guest_seconds": 0.39,
+        "mode": "native-rebuild",
+        "provenance": "sanitizer evidence from native-aarch64 rebuild of the same C source and trigger inside the guest (real native valgrind 3.22.0); the repair target remains the x86_64 ELF",
+        "reason": "sanitizer report did not match a known error kind",
+        "report_sha256": "6da75f3a1f06b4e31f8c607edf19b45d1d70b40ecf5ab89c677047c569db464f",
+        "status": "unsupported"
+      },
+      "sanitizer_mode": "native-rebuild",
+      "site_evidence": {
+        "function": "CWE134_Uncontrolled_Format_String__char_console_vprintf_01_bad",
+        "kind": "call",
+        "path": "benchmark/b-line/cases/juliet-cwe134-char_console_vprintf-01/site/target/roles.json",
+        "sha256": "a64f19e3dedef228d5ee28d5e89bb40e1c00bfd40d854dbdf032b667f202e52f",
+        "site": "0x40153d",
+        "target": "vprintf@plt"
+      },
+      "stage": "sanitizer",
+      "trigger": {
+        "argv": [],
+        "env": {},
+        "stdin": "hello\n%s%n%p\n"
+      },
+      "trigger_source": "cases.json:invalid-format",
+      "unmeasured_reason": null,
+      "unsupported_reason": "sanitizer report did not route: sanitizer report did not match a known error kind",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.637
+    },
+    {
+      "binding_checks": {
+        "contract.binary_sha256": true,
+        "corpus_manifest.cases_sha256": true,
+        "corpus_manifest.contract_sha256": true,
+        "corpus_manifest.fixture_manifest_sha256": true,
+        "corpus_manifest.vuln_elf_sha256": true,
+        "fixture_manifest.binary.sha256": true,
+        "fixture_manifest.binary.size": true
+      },
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe134-char_environment_fprintf-01",
+      "case_kinds": [
+        "invalid",
+        "valid"
+      ],
+      "cases_format": "cases-v1",
+      "corpus": "juliet",
+      "corpus_error": false,
+      "cost": {
+        "guest_seconds": 2.575,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "criteria": null,
+      "criteria_source": null,
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "dir": "benchmark/b-line/cases/juliet-cwe134-char_environment_fprintf-01",
+      "edit_manifest_sha256": null,
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/summary/cases/juliet-cwe134-char_environment_fprintf-01",
+      "failed_cases": null,
+      "fixture_id": "juliet-cwe134-char_environment_fprintf-01",
+      "guest": {
+        "kernel": "6.8.0-149-generic",
+        "limactl": "limactl",
+        "machine": "aarch64",
+        "python": "3.12.3",
+        "uname_s": "Linux",
+        "valgrind": "valgrind-3.22.0",
+        "vm": "binaryrepair"
+      },
+      "has_valid_case": true,
+      "hash_binding": "case-files+declared",
+      "input_sha256": {
+        "cases/cases.json": "357f3404592b10189d6a09569281783be7c0f1b8a59384ec7fd2f860ba7a6f9d",
+        "contract.json": "1266f1161286ebe9db24479db9528eed0884c9d67d50cb29dbfd19d508f59bf8",
+        "fixture-manifest.json": "3612db4559860dbcdcb612c438da366238ca21577543169f6d8aab595c3c51c7",
+        "vuln.elf": "235d59938e362b9f49e16d0b00c45598913f53779158bbe88527529dc2ebcafc"
+      },
+      "observations": {
+        "candidate_duration_ms": 0,
+        "candidate_sha256": null,
+        "format": "ObservationV1",
+        "guest_wall_seconds": 1.189,
+        "original_duration_ms": 1093,
+        "original_sha256": "67811193881d019e2f5701909df1cd193cc1f9c09956cd05bc7ffc38ac5e9b78"
+      },
+      "original_calibration": {
+        "cases_checked": 2,
+        "cases_total": 2,
+        "matched": true,
+        "problems": [],
+        "source": "frozen CaseSetV1 expected_original"
+      },
+      "outcome": "unsupported",
+      "parameterization": "env",
+      "planner": {
+        "auto": {
+          "candidate": null,
+          "reason": "auto_repair refused: cannot derive roles for fprintf@plt: no role signature for callee 'fprintf@plt'",
+          "status": "unsupported"
+        },
+        "errors": [],
+        "live": {
+          "key_available": true,
+          "key_source": "/Users/huageorge/Desktop/\u4e8c\u8fdb\u52362/var/assistant.key",
+          "live_plan_application": "not_wired",
+          "model_env": null,
+          "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+        },
+        "planner": "auto",
+        "report_for_repair_sha256": "e627583e2701ee51bc594036a29ddfb0c77a91e85936dfbe3e14231c628761cc",
+        "report_raw_sha256": "bee2cd07bd0694b45ff70f6a981013850737def4beff15d2cc3bb2bcd71a78b4",
+        "report_transform": "hex addresses redacted for the repair stage (native-aarch64 report vs x86_64 target; error-kind text unchanged; raw report kept as evidence)"
+      },
+      "planner_name": "auto",
+      "rejected_reason": null,
+      "sanitizer": {
+        "finding": {
+          "cwe": "CWE-125",
+          "defect_class": "buffer-over-read",
+          "error_kind": "buffer-over-read",
+          "primitive": "dsl_site_guard",
+          "reason": null,
+          "status": "routed"
+        },
+        "guest_seconds": 1.482,
+        "mode": "native-rebuild",
+        "provenance": "sanitizer evidence from native-aarch64 rebuild of the same C source and trigger inside the guest (real native valgrind 3.22.0); the repair target remains the x86_64 ELF",
+        "reason": null,
+        "report_sha256": "bee2cd07bd0694b45ff70f6a981013850737def4beff15d2cc3bb2bcd71a78b4",
+        "status": "routed"
+      },
+      "sanitizer_mode": "native-rebuild",
+      "site_evidence": {
+        "function": "CWE134_Uncontrolled_Format_String__char_environment_fprintf_01_bad",
+        "kind": "call",
+        "path": "benchmark/b-line/cases/juliet-cwe134-char_environment_fprintf-01/site/target/roles.json",
+        "sha256": "c439efba3ca0b21952b6550f765ccdae65cf34f19a3b01840036c0b39b5ced59",
+        "site": "0x4013b2",
+        "target": "fprintf@plt"
+      },
+      "stage": "repair",
+      "trigger": {
+        "argv": [],
+        "env": {
+          "ADD": "%s%n%p"
+        },
+        "stdin": ""
+      },
+      "trigger_source": "cases.json:invalid-format",
+      "unmeasured_reason": null,
+      "unsupported_reason": "auto_repair refused: cannot derive roles for fprintf@plt: no role signature for callee 'fprintf@plt'",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 2.876
+    },
+    {
+      "binding_checks": {
+        "contract.binary_sha256": true,
+        "corpus_manifest.cases_sha256": true,
+        "corpus_manifest.contract_sha256": true,
+        "corpus_manifest.fixture_manifest_sha256": true,
+        "corpus_manifest.vuln_elf_sha256": true,
+        "fixture_manifest.binary.sha256": true,
+        "fixture_manifest.binary.size": true
+      },
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe134-char_environment_printf-01",
+      "case_kinds": [
+        "invalid",
+        "valid"
+      ],
+      "cases_format": "cases-v1",
+      "corpus": "juliet",
+      "corpus_error": false,
+      "cost": {
+        "guest_seconds": 2.607,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "criteria": null,
+      "criteria_source": null,
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "dir": "benchmark/b-line/cases/juliet-cwe134-char_environment_printf-01",
+      "edit_manifest_sha256": null,
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/summary/cases/juliet-cwe134-char_environment_printf-01",
+      "failed_cases": null,
+      "fixture_id": "juliet-cwe134-char_environment_printf-01",
+      "guest": {
+        "kernel": "6.8.0-149-generic",
+        "limactl": "limactl",
+        "machine": "aarch64",
+        "python": "3.12.3",
+        "uname_s": "Linux",
+        "valgrind": "valgrind-3.22.0",
+        "vm": "binaryrepair"
+      },
+      "has_valid_case": true,
+      "hash_binding": "case-files+declared",
+      "input_sha256": {
+        "cases/cases.json": "7ef1cbfebca75e7f82c766ecbdf1822e33b56641d6bea99b85f8510f126494f8",
+        "contract.json": "3ade8b23d6ea19ee4855c4fd7bdee0eb745f2f302912e18c2bc1f3835fdd0ef9",
+        "fixture-manifest.json": "91323303fa5882a62d1b26b025639178b1a1c7b12346c802ffa7eb18f39a8ebb",
+        "vuln.elf": "4bac7db37d0634a29bbca4778ab999da85a0f03ec06cc1569eb566fe03f96b28"
+      },
+      "observations": {
+        "candidate_duration_ms": 0,
+        "candidate_sha256": null,
+        "format": "ObservationV1",
+        "guest_wall_seconds": 1.198,
+        "original_duration_ms": 1104,
+        "original_sha256": "7151c942104a218d020de3f2161ce2ca3883337189f8399c2a0a8c8642ceec54"
+      },
+      "original_calibration": {
+        "cases_checked": 2,
+        "cases_total": 2,
+        "matched": true,
+        "problems": [],
+        "source": "frozen CaseSetV1 expected_original"
+      },
+      "outcome": "unsupported",
+      "parameterization": "env",
+      "planner": {
+        "auto": {
+          "candidate": null,
+          "reason": "auto_repair refused: cannot derive roles for printf@plt: no role signature for callee 'printf@plt'",
+          "status": "unsupported"
+        },
+        "errors": [],
+        "live": {
+          "key_available": true,
+          "key_source": "/Users/huageorge/Desktop/\u4e8c\u8fdb\u52362/var/assistant.key",
+          "live_plan_application": "not_wired",
+          "model_env": null,
+          "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+        },
+        "planner": "auto",
+        "report_for_repair_sha256": "ecf95c20e9cdb1f8ecdfd4b025f0c717ab5f255df37a2ecd07115a514237de70",
+        "report_raw_sha256": "4be8c612e0e6f9cb4ba71c939f5745a4d57f76d7e27fb6ec21c0b5f69a02689b",
+        "report_transform": "hex addresses redacted for the repair stage (native-aarch64 report vs x86_64 target; error-kind text unchanged; raw report kept as evidence)"
+      },
+      "planner_name": "auto",
+      "rejected_reason": null,
+      "sanitizer": {
+        "finding": {
+          "cwe": "CWE-121",
+          "defect_class": "stack-buffer-overflow",
+          "error_kind": "stack-buffer-overflow",
+          "primitive": "length_guard",
+          "reason": null,
+          "status": "routed"
+        },
+        "guest_seconds": 1.503,
+        "mode": "native-rebuild",
+        "provenance": "sanitizer evidence from native-aarch64 rebuild of the same C source and trigger inside the guest (real native valgrind 3.22.0); the repair target remains the x86_64 ELF",
+        "reason": null,
+        "report_sha256": "4be8c612e0e6f9cb4ba71c939f5745a4d57f76d7e27fb6ec21c0b5f69a02689b",
+        "status": "routed"
+      },
+      "sanitizer_mode": "native-rebuild",
+      "site_evidence": {
+        "function": "CWE134_Uncontrolled_Format_String__char_environment_printf_01_bad",
+        "kind": "call",
+        "path": "benchmark/b-line/cases/juliet-cwe134-char_environment_printf-01/site/target/roles.json",
+        "sha256": "ad8a322738fd51da3f4ce7b4d3f99e94332d3fde1370ef0c534c44a27c8e6e25",
+        "site": "0x401388",
+        "target": "printf@plt"
+      },
+      "stage": "repair",
+      "trigger": {
+        "argv": [],
+        "env": {
+          "ADD": "%s%n%p"
+        },
+        "stdin": ""
+      },
+      "trigger_source": "cases.json:invalid-format",
+      "unmeasured_reason": null,
+      "unsupported_reason": "auto_repair refused: cannot derive roles for printf@plt: no role signature for callee 'printf@plt'",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 2.931
+    },
+    {
+      "binding_checks": {
+        "contract.binary_sha256": true,
+        "corpus_manifest.cases_sha256": true,
+        "corpus_manifest.contract_sha256": true,
+        "corpus_manifest.fixture_manifest_sha256": true,
+        "corpus_manifest.vuln_elf_sha256": true,
+        "fixture_manifest.binary.sha256": true,
+        "fixture_manifest.binary.size": true
+      },
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe134-char_environment_snprintf-01",
+      "case_kinds": [
+        "invalid",
+        "valid"
+      ],
+      "cases_format": "cases-v1",
+      "corpus": "juliet",
+      "corpus_error": false,
+      "cost": {
+        "guest_seconds": 1.516,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "criteria": null,
+      "criteria_source": null,
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "dir": "benchmark/b-line/cases/juliet-cwe134-char_environment_snprintf-01",
+      "edit_manifest_sha256": null,
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/summary/cases/juliet-cwe134-char_environment_snprintf-01",
+      "failed_cases": null,
+      "fixture_id": "juliet-cwe134-char_environment_snprintf-01",
+      "guest": {
+        "kernel": "6.8.0-149-generic",
+        "limactl": "limactl",
+        "machine": "aarch64",
+        "python": "3.12.3",
+        "uname_s": "Linux",
+        "valgrind": "valgrind-3.22.0",
+        "vm": "binaryrepair"
+      },
+      "has_valid_case": true,
+      "hash_binding": "case-files+declared",
+      "input_sha256": {
+        "cases/cases.json": "b8142a74c419ad139abeb4436e7493491125e479cb836f563d2d46a38aa4a82d",
+        "contract.json": "0904cd31499a05781e29d76e04d80c04d57a2a738bf10c6375c143c4993846dc",
+        "fixture-manifest.json": "ccdc09880a89374540b7951bab600796671c782173c87f12bb69037f7c93081b",
+        "vuln.elf": "da3a49a6325c6d1b8e42f63f7166d89d08d37bbb03f317a78ee7f9bb1ab3bef8"
+      },
+      "observations": {
+        "candidate_duration_ms": 0,
+        "candidate_sha256": null,
+        "format": "ObservationV1",
+        "guest_wall_seconds": 1.209,
+        "original_duration_ms": 1107,
+        "original_sha256": "297013d91bc51f990f4929706fd8bee0433fa867a979888ea60dc172b64eae63"
+      },
+      "original_calibration": {
+        "cases_checked": 2,
+        "cases_total": 2,
+        "matched": true,
+        "problems": [],
+        "source": "frozen CaseSetV1 expected_original"
+      },
+      "outcome": "unsupported",
+      "parameterization": "env",
+      "planner": {
+        "auto": {
+          "candidate": null,
+          "reason": "sanitizer report did not route: sanitizer report did not match a known error kind",
+          "status": "blocked"
+        },
+        "errors": [],
+        "live": {
+          "key_available": true,
+          "key_source": "/Users/huageorge/Desktop/\u4e8c\u8fdb\u52362/var/assistant.key",
+          "live_plan_application": "not_wired",
+          "model_env": null,
+          "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+        },
+        "planner": "auto"
+      },
+      "planner_name": "auto",
+      "rejected_reason": null,
+      "sanitizer": {
+        "finding": {
+          "cwe": null,
+          "defect_class": null,
+          "error_kind": null,
+          "primitive": null,
+          "reason": "sanitizer report did not match a known error kind",
+          "status": "unsupported"
+        },
+        "guest_seconds": 0.409,
+        "mode": "native-rebuild",
+        "provenance": "sanitizer evidence from native-aarch64 rebuild of the same C source and trigger inside the guest (real native valgrind 3.22.0); the repair target remains the x86_64 ELF",
+        "reason": "sanitizer report did not match a known error kind",
+        "report_sha256": "a97e156cfca9004db470f4f376e97941e9e5fd694b9f111e9575cf5649b01024",
+        "status": "unsupported"
+      },
+      "sanitizer_mode": "native-rebuild",
+      "site_evidence": {
+        "function": "CWE134_Uncontrolled_Format_String__char_environment_snprintf_01_bad",
+        "kind": "call",
+        "path": "benchmark/b-line/cases/juliet-cwe134-char_environment_snprintf-01/site/target/roles.json",
+        "sha256": "45eb862a297cf3d5bcea22e4cc6605a2f0ea1211b273b6d4749415441e6311c0",
+        "site": "0x401445",
+        "target": "snprintf@plt"
+      },
+      "stage": "sanitizer",
+      "trigger": {
+        "argv": [],
+        "env": {
+          "ADD": "%s%n%p"
+        },
+        "stdin": ""
+      },
+      "trigger_source": "cases.json:invalid-format",
+      "unmeasured_reason": null,
+      "unsupported_reason": "sanitizer report did not route: sanitizer report did not match a known error kind",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 1.767
+    },
+    {
+      "binding_checks": {
+        "contract.binary_sha256": true,
+        "corpus_manifest.cases_sha256": true,
+        "corpus_manifest.contract_sha256": true,
+        "corpus_manifest.fixture_manifest_sha256": true,
+        "corpus_manifest.vuln_elf_sha256": true,
+        "fixture_manifest.binary.sha256": true,
+        "fixture_manifest.binary.size": true
+      },
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe134-char_environment_vfprintf-01",
+      "case_kinds": [
+        "invalid",
+        "valid"
+      ],
+      "cases_format": "cases-v1",
+      "corpus": "juliet",
+      "corpus_error": false,
+      "cost": {
+        "guest_seconds": 1.491,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "criteria": null,
+      "criteria_source": null,
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "dir": "benchmark/b-line/cases/juliet-cwe134-char_environment_vfprintf-01",
+      "edit_manifest_sha256": null,
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/summary/cases/juliet-cwe134-char_environment_vfprintf-01",
+      "failed_cases": null,
+      "fixture_id": "juliet-cwe134-char_environment_vfprintf-01",
+      "guest": {
+        "kernel": "6.8.0-149-generic",
+        "limactl": "limactl",
+        "machine": "aarch64",
+        "python": "3.12.3",
+        "uname_s": "Linux",
+        "valgrind": "valgrind-3.22.0",
+        "vm": "binaryrepair"
+      },
+      "has_valid_case": true,
+      "hash_binding": "case-files+declared",
+      "input_sha256": {
+        "cases/cases.json": "39fc42a744eb7f657eeb6f93ee51ac0983a15add5ad5114a68214e0f8e3d2699",
+        "contract.json": "283f23224f47d1a81aac4cf2bd4fb839237b6856b8688edf6fbbdd87cbdf1482",
+        "fixture-manifest.json": "ba42d2a2f4c3270335c56962fb199b3b1f6e961a300fa529f6d7f5b9869e61b2",
+        "vuln.elf": "96a1f7964ac7b6e9ba45a1c242f241128c4e56934d21cdd758856e70bf2d3b97"
+      },
+      "observations": {
+        "candidate_duration_ms": 0,
+        "candidate_sha256": null,
+        "format": "ObservationV1",
+        "guest_wall_seconds": 0.134,
+        "original_duration_ms": 26,
+        "original_sha256": "77f2a51774407f48662d9a5c2497d8c5718770f5800c9aa04b2251a9c977e511"
+      },
+      "original_calibration": {
+        "cases_checked": 2,
+        "cases_total": 2,
+        "matched": true,
+        "problems": [],
+        "source": "frozen CaseSetV1 expected_original"
+      },
+      "outcome": "unsupported",
+      "parameterization": "env",
+      "planner": {
+        "auto": {
+          "candidate": null,
+          "reason": "auto_repair refused: cannot derive roles for vfprintf@plt: no role signature for callee 'vfprintf@plt'",
+          "status": "unsupported"
+        },
+        "errors": [],
+        "live": {
+          "key_available": true,
+          "key_source": "/Users/huageorge/Desktop/\u4e8c\u8fdb\u52362/var/assistant.key",
+          "live_plan_application": "not_wired",
+          "model_env": null,
+          "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+        },
+        "planner": "auto",
+        "report_for_repair_sha256": "07bfafec74c95ba18a797b39263da3f766b536bad66e6fbe8238fe9fbff202a0",
+        "report_raw_sha256": "6f6360be48a73ad0b488127b6b5fd2a8097fdac4a7abb10ab85989ed880a6f6e",
+        "report_transform": "hex addresses redacted for the repair stage (native-aarch64 report vs x86_64 target; error-kind text unchanged; raw report kept as evidence)"
+      },
+      "planner_name": "auto",
+      "rejected_reason": null,
+      "sanitizer": {
+        "finding": {
+          "cwe": "CWE-121",
+          "defect_class": "stack-buffer-overflow",
+          "error_kind": "stack-buffer-overflow",
+          "primitive": "length_guard",
+          "reason": null,
+          "status": "routed"
+        },
+        "guest_seconds": 1.465,
+        "mode": "native-rebuild",
+        "provenance": "sanitizer evidence from native-aarch64 rebuild of the same C source and trigger inside the guest (real native valgrind 3.22.0); the repair target remains the x86_64 ELF",
+        "reason": null,
+        "report_sha256": "6f6360be48a73ad0b488127b6b5fd2a8097fdac4a7abb10ab85989ed880a6f6e",
+        "status": "routed"
+      },
+      "sanitizer_mode": "native-rebuild",
+      "site_evidence": {
+        "function": "CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01_bad",
+        "kind": "call",
+        "path": "benchmark/b-line/cases/juliet-cwe134-char_environment_vfprintf-01/site/target/roles.json",
+        "sha256": "a5d173b8b65c7e737acd87d81a7ed4d0a19dc3dd6fb4a104f9fc4c85082cf1ab",
+        "site": "0x401509",
+        "target": "vfprintf@plt"
+      },
+      "stage": "repair",
+      "trigger": {
+        "argv": [],
+        "env": {
+          "ADD": "%s%n%p"
+        },
+        "stdin": ""
+      },
+      "trigger_source": "cases.json:invalid-format",
+      "unmeasured_reason": null,
+      "unsupported_reason": "auto_repair refused: cannot derive roles for vfprintf@plt: no role signature for callee 'vfprintf@plt'",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 1.82
+    },
+    {
+      "binding_checks": {
+        "contract.binary_sha256": true,
+        "corpus_manifest.cases_sha256": true,
+        "corpus_manifest.contract_sha256": true,
+        "corpus_manifest.fixture_manifest_sha256": true,
+        "corpus_manifest.vuln_elf_sha256": true,
+        "fixture_manifest.binary.sha256": true,
+        "fixture_manifest.binary.size": true
+      },
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe134-char_environment_vprintf-01",
+      "case_kinds": [
+        "invalid",
+        "valid"
+      ],
+      "cases_format": "cases-v1",
+      "corpus": "juliet",
+      "corpus_error": false,
+      "cost": {
+        "guest_seconds": 1.521,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "criteria": null,
+      "criteria_source": null,
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "dir": "benchmark/b-line/cases/juliet-cwe134-char_environment_vprintf-01",
+      "edit_manifest_sha256": null,
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/summary/cases/juliet-cwe134-char_environment_vprintf-01",
+      "failed_cases": null,
+      "fixture_id": "juliet-cwe134-char_environment_vprintf-01",
+      "guest": {
+        "kernel": "6.8.0-149-generic",
+        "limactl": "limactl",
+        "machine": "aarch64",
+        "python": "3.12.3",
+        "uname_s": "Linux",
+        "valgrind": "valgrind-3.22.0",
+        "vm": "binaryrepair"
+      },
+      "has_valid_case": true,
+      "hash_binding": "case-files+declared",
+      "input_sha256": {
+        "cases/cases.json": "7bcbcfb4f751a741701ba4277c05e552cee35ffebe1bffe9563682be4f0d93fd",
+        "contract.json": "bc025df254c116cd62d25f07214f3d54f4b07a45d1117107d8f43a61b63bfcd8",
+        "fixture-manifest.json": "f11754c6718ebb6c4718aa4a4d1d897a750a6315c39e48f931c5a3dba863d7ed",
+        "vuln.elf": "d5da8edfa1e88f3d556c39d73ea169a2d33de3252cc680159432428a035e9e30"
+      },
+      "observations": {
+        "candidate_duration_ms": 0,
+        "candidate_sha256": null,
+        "format": "ObservationV1",
+        "guest_wall_seconds": 0.117,
+        "original_duration_ms": 26,
+        "original_sha256": "74f3f506e571b44cc9ef0985eba4f51980a7e641ca2c10b97f210d6ec71924f1"
+      },
+      "original_calibration": {
+        "cases_checked": 2,
+        "cases_total": 2,
+        "matched": true,
+        "problems": [],
+        "source": "frozen CaseSetV1 expected_original"
+      },
+      "outcome": "unsupported",
+      "parameterization": "env",
+      "planner": {
+        "auto": {
+          "candidate": null,
+          "reason": "auto_repair refused: cannot derive roles for vprintf@plt: no role signature for callee 'vprintf@plt'",
+          "status": "unsupported"
+        },
+        "errors": [],
+        "live": {
+          "key_available": true,
+          "key_source": "/Users/huageorge/Desktop/\u4e8c\u8fdb\u52362/var/assistant.key",
+          "live_plan_application": "not_wired",
+          "model_env": null,
+          "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+        },
+        "planner": "auto",
+        "report_for_repair_sha256": "6d776f77a2aba15691f0c07c6decd1e7d3b174e1d4071591c757ba5f6e2c46fe",
+        "report_raw_sha256": "c6491c27b2596ce39f18ee1776cfc0bf8d3d37610ce984ad10c1e2d0b03339ad",
+        "report_transform": "hex addresses redacted for the repair stage (native-aarch64 report vs x86_64 target; error-kind text unchanged; raw report kept as evidence)"
+      },
+      "planner_name": "auto",
+      "rejected_reason": null,
+      "sanitizer": {
+        "finding": {
+          "cwe": "CWE-121",
+          "defect_class": "stack-buffer-overflow",
+          "error_kind": "stack-buffer-overflow",
+          "primitive": "length_guard",
+          "reason": null,
+          "status": "routed"
+        },
+        "guest_seconds": 1.495,
+        "mode": "native-rebuild",
+        "provenance": "sanitizer evidence from native-aarch64 rebuild of the same C source and trigger inside the guest (real native valgrind 3.22.0); the repair target remains the x86_64 ELF",
+        "reason": null,
+        "report_sha256": "c6491c27b2596ce39f18ee1776cfc0bf8d3d37610ce984ad10c1e2d0b03339ad",
+        "status": "routed"
+      },
+      "sanitizer_mode": "native-rebuild",
+      "site_evidence": {
+        "function": "CWE134_Uncontrolled_Format_String__char_environment_vprintf_01_bad",
+        "kind": "call",
+        "path": "benchmark/b-line/cases/juliet-cwe134-char_environment_vprintf-01/site/target/roles.json",
+        "sha256": "4090b43e14883603794b70519990291b5fc842a701b0583336b90bea22ea0ee4",
+        "site": "0x4014fb",
+        "target": "vprintf@plt"
+      },
+      "stage": "repair",
+      "trigger": {
+        "argv": [],
+        "env": {
+          "ADD": "%s%n%p"
+        },
+        "stdin": ""
+      },
+      "trigger_source": "cases.json:invalid-format",
+      "unmeasured_reason": null,
+      "unsupported_reason": "auto_repair refused: cannot derive roles for vprintf@plt: no role signature for callee 'vprintf@plt'",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 1.818
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe416-malloc_free_char-01",
+      "corpus": "juliet",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "dir": "benchmark/b-line/cases/juliet-cwe416-malloc_free_char-01",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases/juliet-cwe416-malloc_free_char-01",
+      "input_sha256": {
+        "unsupported.json": "7492937408875ad95967ae6685c596a52e0eb9b1ebd47b20b630d9a55a39fb32",
+        "vuln.elf": "cb2f8d9a2bee1bce797a2e714ae603d3620641818d05827d95fc3ea12b13e28b"
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe416-malloc_free_int-01",
+      "corpus": "juliet",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "dir": "benchmark/b-line/cases/juliet-cwe416-malloc_free_int-01",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases/juliet-cwe416-malloc_free_int-01",
+      "input_sha256": {
+        "unsupported.json": "c5a08110bb7a53f98376661335f59df495ec93abc7315a8ff7e456097afc334d",
+        "vuln.elf": "637e31167b24e8bca1fad7611a4c2f3da76b5e513371bd459d58e749281373dd"
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe416-malloc_free_long-01",
+      "corpus": "juliet",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "dir": "benchmark/b-line/cases/juliet-cwe416-malloc_free_long-01",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases/juliet-cwe416-malloc_free_long-01",
+      "input_sha256": {
+        "unsupported.json": "0175024a1d1c6299d189e372a260d1f91fe91b52d1306b601fe238ba600d654a",
+        "vuln.elf": "692a3e9cde0e97be3bc958fc693f39b1ea7bcf7deffe8a610cad771ac16f0d3e"
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe416-malloc_free_struct-01",
+      "corpus": "juliet",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "dir": "benchmark/b-line/cases/juliet-cwe416-malloc_free_struct-01",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases/juliet-cwe416-malloc_free_struct-01",
+      "input_sha256": {
+        "unsupported.json": "6c942c7183173521ac12baef3bea95c3589ac1e29c173a29a382e756d48884cc",
+        "vuln.elf": "799ed9a57fbd287cc04f8397e81dd15d9b33c05ab24fe110ce94590070c8ac48"
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe416-return_freed_ptr-01",
+      "corpus": "juliet",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "dir": "benchmark/b-line/cases/juliet-cwe416-return_freed_ptr-01",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases/juliet-cwe416-return_freed_ptr-01",
+      "input_sha256": {
+        "unsupported.json": "10f505eaed526c503e0c4d140d726c04a1fab611277bb13bc95c741cbf18361c",
+        "vuln.elf": "2c8a3f7cc0a3e6c6401d090a8cae0946ed2fec5800025bc5ca838301abbaca8a"
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe476-char-01",
+      "corpus": "juliet",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "dir": "benchmark/b-line/cases/juliet-cwe476-char-01",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases/juliet-cwe476-char-01",
+      "input_sha256": {
+        "unsupported.json": "aa25bcea886ec7b3320d9d74970f9203333a43931ae01fe22e0d887e7eea40f8",
+        "vuln.elf": "e807070580a1ec9ff2fef93f9c75f99ef047e6adecd15f5c898b8fed488422c6"
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe476-deref_after_check-01",
+      "corpus": "juliet",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "dir": "benchmark/b-line/cases/juliet-cwe476-deref_after_check-01",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases/juliet-cwe476-deref_after_check-01",
+      "input_sha256": {
+        "unsupported.json": "19db2d81fcc05ce79a7956896ae7e185c6f06ce33227afc5b2cea4a8acdde9be",
+        "vuln.elf": "27c0d832686948b3178bc694f21a5069ca4c2964dbda0ef7ee6003aec4b49748"
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe476-int-01",
+      "corpus": "juliet",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "dir": "benchmark/b-line/cases/juliet-cwe476-int-01",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases/juliet-cwe476-int-01",
+      "input_sha256": {
+        "unsupported.json": "af03f574282ae542e27650101cf73e87273b31a19370448cd711451cc284ce72",
+        "vuln.elf": "ba06dd3f4d3a84f0ae16320dd0fde962dba557165da0c5688248601d329273d8"
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe476-null_check_after_deref-01",
+      "corpus": "juliet",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "dir": "benchmark/b-line/cases/juliet-cwe476-null_check_after_deref-01",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases/juliet-cwe476-null_check_after_deref-01",
+      "input_sha256": {
+        "unsupported.json": "3ecec31fb579d245cfe6aa74325a7f51cb9c2f0cbb9d00d72e4efebe28f03e1a",
+        "vuln.elf": "c6e3ae513d3da918f4b52cf344c185fd19e4a7ef65d3d12193fdd8ba3ee97020"
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    },
+    {
+      "candidate_sha256": null,
+      "case_id": "juliet-cwe476-struct-01",
+      "corpus": "juliet",
+      "cost": {
+        "guest_seconds": 0.0,
+        "llm_tokens": null,
+        "rounds": 0,
+        "verification_calls": 0
+      },
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "dir": "benchmark/b-line/cases/juliet-cwe476-struct-01",
+      "errors": [],
+      "evidence_dir": "benchmark/b-line/cases/juliet-cwe476-struct-01",
+      "input_sha256": {
+        "unsupported.json": "915097999d091a9f6f2385312f7bfef4dab0a33b587f009e67d693fd6609c5c7",
+        "vuln.elf": "c252ccae65fe405edf433d33f96e0682d7c1426df283a6d02082487342201ebf"
+      },
+      "outcome": "unsupported",
+      "parameterization": null,
+      "rejected_reason": null,
+      "sanitizer": null,
+      "stage": "scope",
+      "unmeasured_reason": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "verdict": null,
+      "verdict_kind": null,
+      "verdict_sha256": null,
+      "wall_seconds": 0.0
+    }
+  ],
+  "cloud_x86_64_valgrind": {
+    "artifact_limitation": "pytest captured stdout, so passing BLINE_CLOUD_VALGRIND lines are absent from the log; the uploaded artifact contains only the pytest basetemp and not the var/cloud-acceptance/bline-valgrind mirror files (recorded as an environment limitation of the run)",
+    "authority": "native x86_64 GitHub Actions runner; the local Lima guest is aarch64 and cannot run real x86-64 valgrind (measured)",
+    "head": "ad8ba00",
+    "per_case_assertions_passed": [
+      "valgrind executed and exit_code recorded",
+      "report_bytes > 0 (real report captured from process streams)",
+      "sanitizer router finding non-null"
+    ],
+    "per_case_report_basis": "green per-case assertions on the runner plus the local native-aarch64 valgrind records under summary/cases/<case_id>/; no cloud report bytes are invented",
+    "runs": [
+      {
+        "conclusion": "completed success",
+        "head": "ad8ba00",
+        "run_id": 49008156939,
+        "tests": 15,
+        "trigger": "workflow_dispatch"
+      },
+      {
+        "conclusion": "completed success",
+        "head": "ad8ba00",
+        "run_id": 49008456903,
+        "tests": 15,
+        "trigger": "workflow_dispatch"
+      },
+      {
+        "conclusion": "completed success",
+        "head": "ad8ba00",
+        "run_id": 49007742514,
+        "tests": 15,
+        "trigger": "pull_request"
+      }
+    ],
+    "scope": "6 Juliet index cases + CVE-2021-3156 (parametrized per-case cloud tests)",
+    "workflow": "cloud-acceptance.yml"
+  },
+  "corpus_errors": [],
+  "corpus_manifest": {
+    "counts": {
+      "supported": 16,
+      "total": 41,
+      "unsupported": 25
+    },
+    "path": "benchmark/b-line/cases/manifest.json",
+    "sha256": "c49db70302c5e86d3bde4ab7945cf19c063b58ad92e921ce66f2ce7471909327"
+  },
+  "limitations": [
+    "Scope: the prepared B-line external corpus only (selected Juliet cases + a prepared real-CVE subset). No claim about arbitrary binaries, whole-program correctness or other corpora follows.",
+    "B-line precision is not reported: real-corpus cases do not carry the independent measured ground truth the protocol would require (reconciliation-pr119 section 3.2).",
+    "verified means the frozen CaseSetV1 case-oracle accepted the candidate observations for this case set; it is not a proof of whole-program correctness or security.",
+    "Sanitizer evidence provenance is recorded per case. On this aarch64 guest the native-x86_64 path cannot run real valgrind (measured), so the default fallback is a real native-aarch64 valgrind report of the same C source and trigger; the repair target stays the x86_64 ELF. Cloud x86_64 valgrind runs are the authoritative follow-up.",
+    "unsupported cases are single-listed with their reasons and never counted as failures; compile-stage failures carry no verdict and land in unmeasured with a stage diagnostic.",
+    "cost is reported as three measured components; llm_tokens is null when no real provider call produced a candidate (the offline deterministic-template path is never called a model repair).",
+    "The macOS host never executes an ELF; execution happens only inside the Lima guest.",
+    "Cloud x86_64 valgrind is the authoritative sanitizer evidence (runs 49008156939/49008456903/49007742514, head ad8ba00, success); per-case cloud report contents are not downloadable (pytest stdout capture + artifact contains only pytest basetemp), so they are supported by the green per-case assertions and the local native-aarch64 records, never invented.",
+    "Cloud runs show real x86-64 valgrind executes and routes on the prepared targets; they are not a repair claim."
+  ],
+  "live_rerun": {
+    "buckets": {
+      "rejected": 10,
+      "total": 12,
+      "unmeasured": 0,
+      "unsupported": 2,
+      "verified": 0
+    },
+    "coverage": "12/17 runnable cases (10 printf-family juliet + 1 fscanf index + CVE-2021-3156); 5 index cases skipped by Lead ruling (identical store/load shape refusal, 0 tokens)",
+    "live_outcome_note": "no live candidate was produced: 10 rejected (candidate construction failed at the live plan gate, compile diagnostic) + 2 unsupported (shape/capability refusal); no verdict exists and none is invented",
+    "live_summary": "live/summary.json",
+    "llm_tokens_total": 653738,
+    "model": "deepseek-flash",
+    "provider_calls_measured": 10,
+    "report": "LIVE.md"
+  },
+  "metrics": {
+    "buckets": {
+      "rejected": 0,
+      "total": 46,
+      "unmeasured": 0,
+      "unsupported": 46,
+      "verified": 0
+    },
+    "by_class": {
+      "buffer-over-read": {
+        "cases": 7,
+        "rejected": 0,
+        "unmeasured": 0,
+        "unsupported": 7,
+        "verified": 0
+      },
+      "heap-buffer-overflow": {
+        "cases": 8,
+        "rejected": 0,
+        "unmeasured": 0,
+        "unsupported": 8,
+        "verified": 0
+      },
+      "null-pointer-dereference": {
+        "cases": 5,
+        "rejected": 0,
+        "unmeasured": 0,
+        "unsupported": 5,
+        "verified": 0
+      },
+      "stack-buffer-overflow": {
+        "cases": 7,
+        "rejected": 0,
+        "unmeasured": 0,
+        "unsupported": 7,
+        "verified": 0
+      },
+      "uncontrolled-format-string": {
+        "cases": 10,
+        "rejected": 0,
+        "unmeasured": 0,
+        "unsupported": 10,
+        "verified": 0
+      },
+      "unknown": {
+        "cases": 4,
+        "rejected": 0,
+        "unmeasured": 0,
+        "unsupported": 4,
+        "verified": 0
+      },
+      "use-after-free": {
+        "cases": 5,
+        "rejected": 0,
+        "unmeasured": 0,
+        "unsupported": 5,
+        "verified": 0
+      }
+    },
+    "corpus_error_count": 0,
+    "corpus_errors": [],
+    "cost": {
+      "cases_total": 46,
+      "definition": "per case: llm_tokens + guest_seconds + rounds; components reported separately, never merged into one fabricated number",
+      "guest_seconds": {
+        "mean_per_case": 0.442,
+        "measured_cases": 46,
+        "total": 20.342
+      },
+      "llm_tokens": {
+        "mean_per_case": null,
+        "measured_cases": 0,
+        "note": "null when no case made a real provider call; never estimated",
+        "total": null,
+        "unmeasured_cases": 46
+      },
+      "rounds": {
+        "mean_per_case": 0.0,
+        "measured_cases": 46
+      },
+      "verification_calls_total": 0
+    },
+    "precision": {
+      "reason": "precision is not reported for B-line (reconciliation-pr119 section 3.2)",
+      "reported": false,
+      "value": null
+    },
+    "rejected_classification": {
+      "cases": 0,
+      "certificate": 0,
+      "compile": 0,
+      "criteria": 0,
+      "criteria_detail": {}
+    },
+    "repair_rate": {
+      "definition": "verified / total (unsupported + unmeasured stay in the denominator)",
+      "denominator": 46,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "unmeasured_rate": {
+      "definition": "unmeasured / total; unmeasured = unverified + error + no_verdict",
+      "denominator": 46,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "unmeasured_reasons": {},
+    "unsupported_by_stage": {
+      "repair": 8,
+      "sanitizer": 9,
+      "scope": 29
+    },
+    "unsupported_rate": {
+      "definition": "unsupported / total; single-listed, never a failure",
+      "denominator": 46,
+      "numerator": 46,
+      "value": 1.0
+    },
+    "unsupported_reasons": {
+      "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.": 25,
+      "auto_repair refused: cannot derive roles for fprintf@plt: no role signature for callee 'fprintf@plt'": 2,
+      "auto_repair refused: cannot derive roles for printf@plt: no role signature for callee 'printf@plt'": 1,
+      "auto_repair refused: cannot derive roles for snprintf@plt: no role signature for callee 'snprintf@plt'": 1,
+      "auto_repair refused: cannot derive roles for vfprintf@plt: no role signature for callee 'vfprintf@plt'": 1,
+      "auto_repair refused: cannot derive roles for vprintf@plt: no role signature for callee 'vprintf@plt'": 1,
+      "auto_repair refused: no patchable CALL could be selected from the report": 2,
+      "not frozen as cases. The defect is a race-condition authorization bypass, not a memory-safety crash; there is no crash oracle and the target is a DBus service, not a CLI ELF.": 1,
+      "not frozen as cases. The defect is not a memory-safety bug in the engine's supported classes; there is no crash oracle.": 1,
+      "not frozen as cases. The defect is real and the PoC is MIT-licensed, but the target is a multi-threaded network daemon and the required server stack is not available in the guest; no crash/CLI oracle can be frozen.": 1,
+      "not frozen as cases. Two independent blockers: target ELF shape, and an execution-environment blocker that prevents full PoC reproduction in this guest. Evidence below is measured, not estimated.": 1,
+      "sanitizer report did not route: no vendored C source for a native-aarch64 rebuild (the real-CVE target source is fetched by build.sh at build time and is not vendored), and a real x86_64 valgrind cannot run on this aarch64 guest (measured: qemu-x86_64 + valgrind-amd64 aborts with an internal MAPERR SIGSEGV); sanitizer evidence for this real-CVE target is deferred to a cloud x86_64 runner": 1,
+      "sanitizer report did not route: sanitizer report did not match a known error kind": 8
+    },
+    "verdict_distribution": {
+      "error": 0,
+      "no_verdict": 46,
+      "rejected": 0,
+      "unsupported": 0,
+      "unverified": 0,
+      "verified": 0,
+      "verified_against_stated_criteria": 0
+    }
+  },
+  "not_prepared": [],
+  "run": {
+    "as_of": "2026-12-13T00:00:00Z",
+    "cases_requested": 46,
+    "corpus_manifest": {
+      "counts": {
+        "supported": 16,
+        "total": 41,
+        "unsupported": 25
+      },
+      "path": "benchmark/b-line/cases/manifest.json",
+      "sha256": "c49db70302c5e86d3bde4ab7945cf19c063b58ad92e921ce66f2ce7471909327"
+    },
+    "corpus_roots": [
+      "benchmark/b-line/cases",
+      "benchmark/b-line/cases-cve"
+    ],
+    "git_commit": "0ef7783e0b3ee7abd9bb7e3195b686238e6cc0a1",
+    "guest": {
+      "kernel": "6.8.0-149-generic",
+      "limactl": "limactl",
+      "machine": "aarch64",
+      "python": "3.12.3",
+      "uname_s": "Linux",
+      "valgrind": "valgrind-3.22.0",
+      "vm": "binaryrepair"
+    },
+    "harness": {
+      "path": "benchmark/b-line/tools/run_bline_case.py",
+      "python": "3.11.8",
+      "sha256": "db64ad2b62e2595e0241b4febe9853955f984eae557fa547da4507bdb5aa37c6",
+      "sweep_path": "benchmark/b-line/tools/run_bline_sweep.py",
+      "sweep_sha256": "e2aff5e0e6b6e19049f8711e27f454d95d1ea68cfc1c546df1369108d3e6fa0e"
+    },
+    "host_wall_seconds": 25.046,
+    "live_provider": {
+      "key_available": true,
+      "key_source": "/Users/huageorge/Desktop/\u4e8c\u8fdb\u52362/var/assistant.key",
+      "live_plan_application": "not_wired",
+      "model_env": null,
+      "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+    },
+    "planner": "auto",
+    "protocol": {
+      "metrics_doc": "benchmark/protocol/metrics.md",
+      "metrics_doc_sha256": "cb5f3b2f8b51ff5f584b1d18855dea168471dcb5a01d1e0b786c96b1b149ba5c",
+      "reconciliation_doc": "benchmark/protocol/reconciliation-pr119.md",
+      "reconciliation_doc_sha256": "58d0a3c5b452cd639cbf87e8045553ee4728942ebf45eec3860011e4518e839c"
+    },
+    "sanitizer_mode": "native-rebuild"
+  },
+  "schema_version": 1
+}

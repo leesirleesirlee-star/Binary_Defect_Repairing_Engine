@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe122-c_CWE129_fgets-01",
+  "defect_site": {
+    "kind": "store",
+    "function": "CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fgets_01_bad",
+    "confidence": "auto-source-line",
+    "reason": null,
+    "address": "0x4013a3",
+    "bytes": "8b45fc",
+    "instruction": "mov -0x4(%rbp),%eax",
+    "roles": {
+      "base": "buffer",
+      "index": "data",
+      "bound": 10,
+      "element": "int",
+      "array_bytes": 40
+    },
+    "source_line": 55
+  },
+  "objdump_evidence": {
+    "tool": "x86_64-linux-gnu-objdump -dSl",
+    "where": "Lima guest",
+    "excerpt": [
+      "  4013a3:\t8b 45 fc             \tmov    -0x4(%rbp),%eax"
+    ],
+    "raw_disassembly_file": "site/_bad.disassembly.txt"
+  }
+}

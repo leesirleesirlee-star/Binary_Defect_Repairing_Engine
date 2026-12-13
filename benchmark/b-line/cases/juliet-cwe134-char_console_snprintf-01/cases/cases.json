@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe134-char_console_snprintf-01",
+  "cases": [
+    {
+      "id": "valid-hello",
+      "kind": "valid",
+      "argv": [],
+      "stdin": "hello\nhello\n",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\nfixedstringtest\nhello\nFinished good()\nCalling bad()...\nhello\nFinished bad()\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\nfixedstringtest\nhello\nFinished good()\nCalling bad()...\nhello\nFinished bad()\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "valid-empty",
+      "kind": "valid",
+      "argv": [],
+      "stdin": "\n\n",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\nfixedstringtest\n\nFinished good()\nCalling bad()...\n\nFinished bad()\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\nfixedstringtest\n\nFinished good()\nCalling bad()...\n\nFinished bad()\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "invalid-format",
+      "kind": "invalid",
+      "argv": [],
+      "stdin": "hello\n%s%n%p\n",
+      "expected_original": {
+        "signal": "SIGSEGV"
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\nfixedstringtest\nhello\nFinished good()\nCalling bad()...\n%s%n%p\nFinished bad()\n",
+        "stderr": ""
+      }
+    }
+  ]
+}

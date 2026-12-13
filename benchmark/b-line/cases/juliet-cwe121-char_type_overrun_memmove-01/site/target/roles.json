@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe121-char_type_overrun_memmove-01",
+  "defect_site": {
+    "kind": "call",
+    "function": "CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01_bad",
+    "address": "0x401271",
+    "bytes": "e831010000",
+    "target": "printLine",
+    "confidence": "auto-call-analysis-only",
+    "roles": {
+      "inferred": "analysis-only; fixture is unsupported for the case model"
+    }
+  },
+  "status": "analysis-only (fixture unsupported for the case model)"
+}

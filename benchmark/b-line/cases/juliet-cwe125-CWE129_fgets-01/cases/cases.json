@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe125-CWE129_fgets-01",
+  "cases": [
+    {
+      "id": "valid-7",
+      "kind": "valid",
+      "argv": [],
+      "stdin": "7\n7\n",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\n0\n0\nFinished good()\nCalling bad()...\n0\nFinished bad()\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\n0\n0\nFinished good()\nCalling bad()...\n0\nFinished bad()\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "valid-9-boundary",
+      "kind": "valid",
+      "argv": [],
+      "stdin": "7\n9\n",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\n0\n0\nFinished good()\nCalling bad()...\n0\nFinished bad()\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\n0\n0\nFinished good()\nCalling bad()...\n0\nFinished bad()\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "invalid-100",
+      "kind": "invalid",
+      "argv": [],
+      "stdin": "7\n100\n",
+      "expected_original": {
+        "crash_or_undefined": true
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\n0\n0\nFinished good()\nCalling bad()...\nERROR: Array index is out-of-bounds\nFinished bad()\n",
+        "stderr": ""
+      }
+    }
+  ]
+}

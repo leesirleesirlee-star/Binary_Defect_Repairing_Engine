@@ -1,0 +1,89 @@
+
+/tmp/bline-all/binaries/cwe-125/juliet-cwe125-CWE170_char_strncpy-01.elf:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000401296 <CWE126_Buffer_Overread__CWE170_char_strncpy_01_bad>:
+CWE126_Buffer_Overread__CWE170_char_strncpy_01_bad():
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE170_char_strncpy_01.c:23
+#include <wchar.h>
+
+#ifndef OMITBAD
+
+void CWE126_Buffer_Overread__CWE170_char_strncpy_01_bad()
+{
+  401296:	f3 0f 1e fa          	endbr64
+  40129a:	55                   	push   %rbp
+  40129b:	48 89 e5             	mov    %rsp,%rbp
+  40129e:	48 81 ec 10 01 00 00 	sub    $0x110,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE170_char_strncpy_01.c:27
+    {
+        char data[150], dest[100];
+        /* Initialize data */
+        memset(data, 'A', 149);
+  4012a5:	48 8d 85 60 ff ff ff 	lea    -0xa0(%rbp),%rax
+  4012ac:	ba 95 00 00 00       	mov    $0x95,%edx
+  4012b1:	be 41 00 00 00       	mov    $0x41,%esi
+  4012b6:	48 89 c7             	mov    %rax,%rdi
+  4012b9:	e8 72 fe ff ff       	call   401130 <memset@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE170_char_strncpy_01.c:28
+        data[149] = '\0';
+  4012be:	c6 45 f5 00          	movb   $0x0,-0xb(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE170_char_strncpy_01.c:31
+        /* strncpy() does not null terminate if the string in the src buffer is larger than
+         * the number of characters being copied to the dest buffer */
+        strncpy(dest, data, 99);
+  4012c2:	48 8d 8d 60 ff ff ff 	lea    -0xa0(%rbp),%rcx
+  4012c9:	48 8d 85 f0 fe ff ff 	lea    -0x110(%rbp),%rax
+  4012d0:	ba 63 00 00 00       	mov    $0x63,%edx
+  4012d5:	48 89 ce             	mov    %rcx,%rsi
+  4012d8:	48 89 c7             	mov    %rax,%rdi
+  4012db:	e8 10 fe ff ff       	call   4010f0 <strncpy@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE170_char_strncpy_01.c:33
+        /* FLAW: do not explicitly null terminate dest after the use of strncpy() */
+        printLine(dest);
+  4012e0:	48 8d 85 f0 fe ff ff 	lea    -0x110(%rbp),%rax
+  4012e7:	48 89 c7             	mov    %rax,%rdi
+  4012ea:	e8 e2 00 00 00       	call   4013d1 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE170_char_strncpy_01.c:35
+    }
+}
+  4012ef:	90                   	nop
+  4012f0:	c9                   	leave
+  4012f1:	c3                   	ret
+
+00000000004012f2 <good1>:
+good1():
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE170_char_strncpy_01.c:42
+#endif /* OMITBAD */
+
+#ifndef OMITGOOD
+
+static void good1()
+{
+  4012f2:	f3 0f 1e fa          	endbr64
+  4012f6:	55                   	push   %rbp
+  4012f7:	48 89 e5             	mov    %rsp,%rbp
+  4012fa:	48 81 ec 10 01 00 00 	sub    $0x110,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE170_char_strncpy_01.c:46
+    {
+        char data[150], dest[100];
+        /* Initialize data */
+        memset(data, 'A', 149);
+  401301:	48 8d 85 60 ff ff ff 	lea    -0xa0(%rbp),%rax
+  401308:	ba 95 00 00 00       	mov    $0x95,%edx
+  40130d:	be 41 00 00 00       	mov    $0x41,%esi
+  401312:	48 89 c7             	mov    %rax,%rdi
+  401315:	e8 16 fe ff ff       	call   401130 <memset@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE170_char_strncpy_01.c:47
+        data[149] = '\0';
+  40131a:	c6 45 f5 00          	movb   $0x0,-0xb(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE170_char_strncpy_01.c:50
+        /* strncpy() does not null terminate if the string in the src buffer is larger than
+         * the number of characters being copied to the dest buffer */
+        strncpy(dest, data, 99);
+  40131e:	48 8d 8d 60 ff ff ff 	lea    -0xa0(%rbp),%rcx
+  401325:	48                   	rex.W
+  401326:	8d                   	.byte 0x8d
+  401327:	85                   	.byte 0x85

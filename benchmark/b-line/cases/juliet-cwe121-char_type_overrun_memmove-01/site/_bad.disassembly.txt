@@ -1,0 +1,172 @@
+
+/tmp/bline-all/binaries/cwe-121/juliet-cwe121-char_type_overrun_memmove-01.elf:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000401256 <CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01_bad>:
+CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01_bad():
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:35
+} charVoid;
+
+#ifndef OMITBAD
+
+void CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01_bad()
+{
+  401256:	f3 0f 1e fa          	endbr64
+  40125a:	55                   	push   %rbp
+  40125b:	48 89 e5             	mov    %rsp,%rbp
+  40125e:	48 83 ec 20          	sub    $0x20,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:38
+    {
+        charVoid structCharVoid;
+        structCharVoid.voidSecond = (void *)SRC_STR;
+  401262:	48 c7 45 f0 08 20 40 	movq   $0x402008,-0x10(%rbp)
+  401269:	00 
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:40
+        /* Print the initial block pointed to by structCharVoid.voidSecond */
+        printLine((char *)structCharVoid.voidSecond);
+  40126a:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  40126e:	48 89 c7             	mov    %rax,%rdi
+  401271:	e8 31 01 00 00       	call   4013a7 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:42
+        /* FLAW: Use the sizeof(structCharVoid) which will overwrite the pointer voidSecond */
+        memmove(structCharVoid.charFirst, SRC_STR, sizeof(structCharVoid));
+  401276:	48 8d 45 e0          	lea    -0x20(%rbp),%rax
+  40127a:	48 ba 30 31 32 33 34 	movabs $0x3736353433323130,%rdx
+  401281:	35 36 37 
+  401284:	48 b9 38 39 61 62 63 	movabs $0x6665646362613938,%rcx
+  40128b:	64 65 66 
+  40128e:	48 89 10             	mov    %rdx,(%rax)
+  401291:	48 89 48 08          	mov    %rcx,0x8(%rax)
+  401295:	48 be 30 31 32 33 34 	movabs $0x3736353433323130,%rsi
+  40129c:	35 36 37 
+  40129f:	48 bf 38 39 61 62 63 	movabs $0x65646362613938,%rdi
+  4012a6:	64 65 00 
+  4012a9:	48 89 70 10          	mov    %rsi,0x10(%rax)
+  4012ad:	48 89 78 18          	mov    %rdi,0x18(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:43
+        structCharVoid.charFirst[(sizeof(structCharVoid.charFirst)/sizeof(char))-1] = '\0'; /* null terminate the string */
+  4012b1:	c6 45 ef 00          	movb   $0x0,-0x11(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:44
+        printLine((char *)structCharVoid.charFirst);
+  4012b5:	48 8d 45 e0          	lea    -0x20(%rbp),%rax
+  4012b9:	48 89 c7             	mov    %rax,%rdi
+  4012bc:	e8 e6 00 00 00       	call   4013a7 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:45
+        printLine((char *)structCharVoid.voidSecond);
+  4012c1:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  4012c5:	48 89 c7             	mov    %rax,%rdi
+  4012c8:	e8 da 00 00 00       	call   4013a7 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:47
+    }
+}
+  4012cd:	90                   	nop
+  4012ce:	c9                   	leave
+  4012cf:	c3                   	ret
+
+00000000004012d0 <good1>:
+good1():
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:54
+#endif /* OMITBAD */
+
+#ifndef OMITGOOD
+
+static void good1()
+{
+  4012d0:	f3 0f 1e fa          	endbr64
+  4012d4:	55                   	push   %rbp
+  4012d5:	48 89 e5             	mov    %rsp,%rbp
+  4012d8:	48 83 ec 20          	sub    $0x20,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:57
+    {
+        charVoid structCharVoid;
+        structCharVoid.voidSecond = (void *)SRC_STR;
+  4012dc:	48 c7 45 f0 08 20 40 	movq   $0x402008,-0x10(%rbp)
+  4012e3:	00 
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:59
+        /* Print the initial block pointed to by structCharVoid.voidSecond */
+        printLine((char *)structCharVoid.voidSecond);
+  4012e4:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  4012e8:	48 89 c7             	mov    %rax,%rdi
+  4012eb:	e8 b7 00 00 00       	call   4013a7 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:61
+        /* FIX: Use sizeof(structCharVoid.charFirst) to avoid overwriting the pointer voidSecond */
+        memmove(structCharVoid.charFirst, SRC_STR, sizeof(structCharVoid.charFirst));
+  4012f0:	48 b8 30 31 32 33 34 	movabs $0x3736353433323130,%rax
+  4012f7:	35 36 37 
+  4012fa:	48 ba 38 39 61 62 63 	movabs $0x6665646362613938,%rdx
+  401301:	64 65 66 
+  401304:	48 89 45 e0          	mov    %rax,-0x20(%rbp)
+  401308:	48 89 55 e8          	mov    %rdx,-0x18(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:62
+        structCharVoid.charFirst[(sizeof(structCharVoid.charFirst)/sizeof(char))-1] = '\0'; /* null terminate the string */
+  40130c:	c6 45 ef 00          	movb   $0x0,-0x11(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:63
+        printLine((char *)structCharVoid.charFirst);
+  401310:	48 8d 45 e0          	lea    -0x20(%rbp),%rax
+  401314:	48 89 c7             	mov    %rax,%rdi
+  401317:	e8 8b 00 00 00       	call   4013a7 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:64
+        printLine((char *)structCharVoid.voidSecond);
+  40131c:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  401320:	48 89 c7             	mov    %rax,%rdi
+  401323:	e8 7f 00 00 00       	call   4013a7 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:66
+    }
+}
+  401328:	90                   	nop
+  401329:	c9                   	leave
+  40132a:	c3                   	ret
+
+000000000040132b <CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01_good>:
+CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01_good():
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:69
+
+void CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01_good()
+{
+  40132b:	f3 0f 1e fa          	endbr64
+  40132f:	55                   	push   %rbp
+  401330:	48 89 e5             	mov    %rsp,%rbp
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:70
+    good1();
+  401333:	b8 00 00 00 00       	mov    $0x0,%eax
+  401338:	e8 93 ff ff ff       	call   4012d0 <good1>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:71
+}
+  40133d:	90                   	nop
+  40133e:	5d                   	pop    %rbp
+  40133f:	c3                   	ret
+
+0000000000401340 <main>:
+main():
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:83
+   application, which is how source code analysis tools are tested. */
+
+#ifdef INCLUDEMAIN
+
+int main(int argc, char * argv[])
+{
+  401340:	f3 0f 1e fa          	endbr64
+  401344:	55                   	push   %rbp
+  401345:	48 89 e5             	mov    %rsp,%rbp
+  401348:	48 83 ec 10          	sub    $0x10,%rsp
+  40134c:	89 7d fc             	mov    %edi,-0x4(%rbp)
+  40134f:	48 89 75 f0          	mov    %rsi,-0x10(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:85
+    /* seed randomness */
+    srand( (unsigned)time(NULL) );
+  401353:	bf 00 00 00 00       	mov    $0x0,%edi
+  401358:	e8 c3 fd ff ff       	call   401120 <time@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:85 (discriminator 1)
+  40135d:	89 c7                	mov    %eax,%edi
+  40135f:	e8 9c fd ff ff       	call   401100 <srand@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:87
+#ifndef OMITGOOD
+    printLine("Calling good()...");
+  401364:	bf 28 20 40 00       	mov    $0x402028,%edi
+  401369:	e8 39 00 00 00       	call   4013a7 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:88
+    CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01_good();
+  40136e:	b8 00 00 00 00       	mov    $0x0,%eax
+  401373:	e8 b3 ff ff ff       	call   40132b <CWE121_Stack_Based_Buffer_Overflow__char_type_overrun_memmove_01_good>

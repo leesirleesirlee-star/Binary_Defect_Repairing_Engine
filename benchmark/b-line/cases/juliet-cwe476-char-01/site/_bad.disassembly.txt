@@ -1,0 +1,64 @@
+
+/tmp/bline-all/binaries/cwe-476/juliet-cwe476-char-01.elf:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000401256 <CWE476_NULL_Pointer_Dereference__char_01_bad>:
+CWE476_NULL_Pointer_Dereference__char_01_bad():
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__char_01.c:25
+#include <wchar.h>
+
+#ifndef OMITBAD
+
+void CWE476_NULL_Pointer_Dereference__char_01_bad()
+{
+  401256:	f3 0f 1e fa          	endbr64
+  40125a:	55                   	push   %rbp
+  40125b:	48 89 e5             	mov    %rsp,%rbp
+  40125e:	48 83 ec 10          	sub    $0x10,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__char_01.c:28
+    char * data;
+    /* POTENTIAL FLAW: Set data to NULL */
+    data = NULL;
+  401262:	48 c7 45 f8 00 00 00 	movq   $0x0,-0x8(%rbp)
+  401269:	00 
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__char_01.c:31
+    /* POTENTIAL FLAW: Attempt to use data, which may be NULL */
+    /* printLine() checks for NULL, so we cannot use it here */
+    printHexCharLine(data[0]);
+  40126a:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  40126e:	0f b6 00             	movzbl (%rax),%eax
+  401271:	0f be c0             	movsbl %al,%eax
+  401274:	89 c7                	mov    %eax,%edi
+  401276:	e8 43 02 00 00       	call   4014be <printHexCharLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__char_01.c:32
+}
+  40127b:	90                   	nop
+  40127c:	c9                   	leave
+  40127d:	c3                   	ret
+
+000000000040127e <goodG2B>:
+goodG2B():
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__char_01.c:40
+
+#ifndef OMITGOOD
+
+/* goodG2B uses the GoodSource with the BadSink */
+static void goodG2B()
+{
+  40127e:	f3 0f 1e fa          	endbr64
+  401282:	55                   	push   %rbp
+  401283:	48 89 e5             	mov    %rsp,%rbp
+  401286:	48 83 ec 10          	sub    $0x10,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__char_01.c:43
+    char * data;
+    /* FIX: Initialize data */
+    data = "Good";
+  40128a:	48 c7 45 f8 04 20 40 	movq   $0x402004,-0x8(%rbp)
+  401291:	00 
+/tmp/bline-juliet-compile/sources/testcases/CWE476_NULL_Pointer_Dereference/CWE476_NULL_Pointer_Dereference__char_01.c:46
+    /* POTENTIAL FLAW: Attempt to use data, which may be NULL */
+    /* printLine() checks for NULL, so we cannot use it here */
+    printHexCharLine(data[0]);
+  401292:	48 8b 45 f8          	mov    -0x8(%rbp),%rax

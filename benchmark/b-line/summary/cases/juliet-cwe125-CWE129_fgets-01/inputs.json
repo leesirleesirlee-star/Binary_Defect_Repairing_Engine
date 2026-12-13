@@ -1,0 +1,32 @@
+{
+  "binding_checks": {
+    "contract.binary_sha256": true,
+    "corpus_manifest.cases_sha256": true,
+    "corpus_manifest.contract_sha256": true,
+    "corpus_manifest.fixture_manifest_sha256": true,
+    "corpus_manifest.vuln_elf_sha256": true,
+    "fixture_manifest.binary.sha256": true,
+    "fixture_manifest.binary.size": true
+  },
+  "case_id": "juliet-cwe125-CWE129_fgets-01",
+  "case_kinds": [
+    "invalid",
+    "valid"
+  ],
+  "corpus": "juliet",
+  "dir": "benchmark/b-line/cases/juliet-cwe125-CWE129_fgets-01",
+  "has_valid_case": true,
+  "hash_binding": "case-files+declared",
+  "input_sha256": {
+    "cases/cases.json": "36b681e4c7f774104590ef76eb3debbb39908227af7ec7147f29cabe3384693b",
+    "contract.json": "2bd1612e23b577fa5a262ca2d7e0804c9bbbd8703b2ecf427e3fcd7538713535",
+    "fixture-manifest.json": "e6e6c6e9464d838b8e40d84e6c7b05fbb90f957c7ae4d4f517e917ee8faeee50",
+    "vuln.elf": "bc5fb058527fc9c78b6d5d782445b9e9bf92e8b8fea0ea194f8e40631ecd337b"
+  },
+  "trigger": {
+    "argv": [],
+    "env": {},
+    "stdin": "7\n100\n"
+  },
+  "trigger_source": "cases.json:invalid-100"
+}

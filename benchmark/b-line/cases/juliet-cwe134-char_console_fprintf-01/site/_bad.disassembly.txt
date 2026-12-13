@@ -1,0 +1,340 @@
+
+/tmp/bline-all/binaries/cwe-134/juliet-cwe134-char_console_fprintf-01.elf:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+00000000004012b6 <CWE134_Uncontrolled_Format_String__char_console_fprintf_01_bad>:
+CWE134_Uncontrolled_Format_String__char_console_fprintf_01_bad():
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:27
+#endif
+
+#ifndef OMITBAD
+
+void CWE134_Uncontrolled_Format_String__char_console_fprintf_01_bad()
+{
+  4012b6:	f3 0f 1e fa          	endbr64
+  4012ba:	55                   	push   %rbp
+  4012bb:	48 89 e5             	mov    %rsp,%rbp
+  4012be:	48 83 c4 80          	add    $0xffffffffffffff80,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:29
+    char * data;
+    char dataBuffer[100] = "";
+  4012c2:	48 c7 45 80 00 00 00 	movq   $0x0,-0x80(%rbp)
+  4012c9:	00 
+  4012ca:	48 c7 45 88 00 00 00 	movq   $0x0,-0x78(%rbp)
+  4012d1:	00 
+  4012d2:	48 c7 45 90 00 00 00 	movq   $0x0,-0x70(%rbp)
+  4012d9:	00 
+  4012da:	48 c7 45 98 00 00 00 	movq   $0x0,-0x68(%rbp)
+  4012e1:	00 
+  4012e2:	48 c7 45 a0 00 00 00 	movq   $0x0,-0x60(%rbp)
+  4012e9:	00 
+  4012ea:	48 c7 45 a8 00 00 00 	movq   $0x0,-0x58(%rbp)
+  4012f1:	00 
+  4012f2:	48 c7 45 b0 00 00 00 	movq   $0x0,-0x50(%rbp)
+  4012f9:	00 
+  4012fa:	48 c7 45 b8 00 00 00 	movq   $0x0,-0x48(%rbp)
+  401301:	00 
+  401302:	48 c7 45 c0 00 00 00 	movq   $0x0,-0x40(%rbp)
+  401309:	00 
+  40130a:	48 c7 45 c8 00 00 00 	movq   $0x0,-0x38(%rbp)
+  401311:	00 
+  401312:	48 c7 45 d0 00 00 00 	movq   $0x0,-0x30(%rbp)
+  401319:	00 
+  40131a:	48 c7 45 d8 00 00 00 	movq   $0x0,-0x28(%rbp)
+  401321:	00 
+  401322:	c7 45 e0 00 00 00 00 	movl   $0x0,-0x20(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:30
+    data = dataBuffer;
+  401329:	48 8d 45 80          	lea    -0x80(%rbp),%rax
+  40132d:	48 89 45 f8          	mov    %rax,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:33
+    {
+        /* Read input from the console */
+        size_t dataLen = strlen(data);
+  401331:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  401335:	48 89 c7             	mov    %rax,%rdi
+  401338:	e8 e3 fd ff ff       	call   401120 <strlen@plt>
+  40133d:	48 89 45 f0          	mov    %rax,-0x10(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:35
+        /* if there is room in data, read into it from the console */
+        if (100-dataLen > 1)
+  401341:	b8 64 00 00 00       	mov    $0x64,%eax
+  401346:	48 2b 45 f0          	sub    -0x10(%rbp),%rax
+  40134a:	48 83 f8 01          	cmp    $0x1,%rax
+  40134e:	0f 86 8a 00 00 00    	jbe    4013de <CWE134_Uncontrolled_Format_String__char_console_fprintf_01_bad+0x128>
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:38
+        {
+            /* POTENTIAL FLAW: Read data from the console */
+            if (fgets(data+dataLen, (int)(100-dataLen), stdin) != NULL)
+  401354:	48 8b 05 35 2d 00 00 	mov    0x2d35(%rip),%rax        # 404090 <stdin@GLIBC_2.2.5>
+  40135b:	48 8b 55 f0          	mov    -0x10(%rbp),%rdx
+  40135f:	89 d1                	mov    %edx,%ecx
+  401361:	ba 64 00 00 00       	mov    $0x64,%edx
+  401366:	29 ca                	sub    %ecx,%edx
+  401368:	89 d6                	mov    %edx,%esi
+  40136a:	48 8b 4d f8          	mov    -0x8(%rbp),%rcx
+  40136e:	48 8b 55 f0          	mov    -0x10(%rbp),%rdx
+  401372:	48 01 d1             	add    %rdx,%rcx
+  401375:	48 89 c2             	mov    %rax,%rdx
+  401378:	48 89 cf             	mov    %rcx,%rdi
+  40137b:	e8 d0 fd ff ff       	call   401150 <fgets@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:38 (discriminator 1)
+  401380:	48 85 c0             	test   %rax,%rax
+  401383:	74 41                	je     4013c6 <CWE134_Uncontrolled_Format_String__char_console_fprintf_01_bad+0x110>
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:42
+            {
+                /* The next few lines remove the carriage return from the string that is
+                 * inserted by fgets() */
+                dataLen = strlen(data);
+  401385:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  401389:	48 89 c7             	mov    %rax,%rdi
+  40138c:	e8 8f fd ff ff       	call   401120 <strlen@plt>
+  401391:	48 89 45 f0          	mov    %rax,-0x10(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:43
+                if (dataLen > 0 && data[dataLen-1] == '\n')
+  401395:	48 83 7d f0 00       	cmpq   $0x0,-0x10(%rbp)
+  40139a:	74 42                	je     4013de <CWE134_Uncontrolled_Format_String__char_console_fprintf_01_bad+0x128>
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:43 (discriminator 1)
+  40139c:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  4013a0:	48 8d 50 ff          	lea    -0x1(%rax),%rdx
+  4013a4:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  4013a8:	48 01 d0             	add    %rdx,%rax
+  4013ab:	0f b6 00             	movzbl (%rax),%eax
+  4013ae:	3c 0a                	cmp    $0xa,%al
+  4013b0:	75 2c                	jne    4013de <CWE134_Uncontrolled_Format_String__char_console_fprintf_01_bad+0x128>
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:45
+                {
+                    data[dataLen-1] = '\0';
+  4013b2:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  4013b6:	48 8d 50 ff          	lea    -0x1(%rax),%rdx
+  4013ba:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  4013be:	48 01 d0             	add    %rdx,%rax
+  4013c1:	c6 00 00             	movb   $0x0,(%rax)
+  4013c4:	eb 18                	jmp    4013de <CWE134_Uncontrolled_Format_String__char_console_fprintf_01_bad+0x128>
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:50
+                }
+            }
+            else
+            {
+                printLine("fgets() failed");
+  4013c6:	bf 04 20 40 00       	mov    $0x402004,%edi
+  4013cb:	e8 b2 02 00 00       	call   401682 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:52
+                /* Restore NUL terminator if fgets fails */
+                data[dataLen] = '\0';
+  4013d0:	48 8b 55 f8          	mov    -0x8(%rbp),%rdx
+  4013d4:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  4013d8:	48 01 d0             	add    %rdx,%rax
+  4013db:	c6 00 00             	movb   $0x0,(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:57
+            }
+        }
+    }
+    /* POTENTIAL FLAW: Do not specify the format allowing a possible format string vulnerability */
+    fprintf(stdout, data);
+  4013de:	48 8b 05 9b 2c 00 00 	mov    0x2c9b(%rip),%rax        # 404080 <stdout@GLIBC_2.2.5>
+  4013e5:	48 8b 55 f8          	mov    -0x8(%rbp),%rdx
+  4013e9:	48 89 d6             	mov    %rdx,%rsi
+  4013ec:	48 89 c7             	mov    %rax,%rdi
+  4013ef:	b8 00 00 00 00       	mov    $0x0,%eax
+  4013f4:	e8 77 fd ff ff       	call   401170 <fprintf@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:58
+}
+  4013f9:	90                   	nop
+  4013fa:	c9                   	leave
+  4013fb:	c3                   	ret
+
+00000000004013fc <goodG2B>:
+goodG2B():
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:66
+
+#ifndef OMITGOOD
+
+/* goodG2B uses the GoodSource with the BadSink */
+static void goodG2B()
+{
+  4013fc:	f3 0f 1e fa          	endbr64
+  401400:	55                   	push   %rbp
+  401401:	48 89 e5             	mov    %rsp,%rbp
+  401404:	48 83 ec 70          	sub    $0x70,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:68
+    char * data;
+    char dataBuffer[100] = "";
+  401408:	48 c7 45 90 00 00 00 	movq   $0x0,-0x70(%rbp)
+  40140f:	00 
+  401410:	48 c7 45 98 00 00 00 	movq   $0x0,-0x68(%rbp)
+  401417:	00 
+  401418:	48 c7 45 a0 00 00 00 	movq   $0x0,-0x60(%rbp)
+  40141f:	00 
+  401420:	48 c7 45 a8 00 00 00 	movq   $0x0,-0x58(%rbp)
+  401427:	00 
+  401428:	48 c7 45 b0 00 00 00 	movq   $0x0,-0x50(%rbp)
+  40142f:	00 
+  401430:	48 c7 45 b8 00 00 00 	movq   $0x0,-0x48(%rbp)
+  401437:	00 
+  401438:	48 c7 45 c0 00 00 00 	movq   $0x0,-0x40(%rbp)
+  40143f:	00 
+  401440:	48 c7 45 c8 00 00 00 	movq   $0x0,-0x38(%rbp)
+  401447:	00 
+  401448:	48 c7 45 d0 00 00 00 	movq   $0x0,-0x30(%rbp)
+  40144f:	00 
+  401450:	48 c7 45 d8 00 00 00 	movq   $0x0,-0x28(%rbp)
+  401457:	00 
+  401458:	48 c7 45 e0 00 00 00 	movq   $0x0,-0x20(%rbp)
+  40145f:	00 
+  401460:	48 c7 45 e8 00 00 00 	movq   $0x0,-0x18(%rbp)
+  401467:	00 
+  401468:	c7 45 f0 00 00 00 00 	movl   $0x0,-0x10(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:69
+    data = dataBuffer;
+  40146f:	48 8d 45 90          	lea    -0x70(%rbp),%rax
+  401473:	48 89 45 f8          	mov    %rax,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:71
+    /* FIX: Use a fixed string that does not contain a format specifier */
+    strcpy(data, "fixedstringtest");
+  401477:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  40147b:	48 be 66 69 78 65 64 	movabs $0x7274736465786966,%rsi
+  401482:	73 74 72 
+  401485:	48 bf 69 6e 67 74 65 	movabs $0x74736574676e69,%rdi
+  40148c:	73 74 00 
+  40148f:	48 89 30             	mov    %rsi,(%rax)
+  401492:	48 89 78 08          	mov    %rdi,0x8(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:73
+    /* POTENTIAL FLAW: Do not specify the format allowing a possible format string vulnerability */
+    fprintf(stdout, data);
+  401496:	48 8b 05 e3 2b 00 00 	mov    0x2be3(%rip),%rax        # 404080 <stdout@GLIBC_2.2.5>
+  40149d:	48 8b 55 f8          	mov    -0x8(%rbp),%rdx
+  4014a1:	48 89 d6             	mov    %rdx,%rsi
+  4014a4:	48 89 c7             	mov    %rax,%rdi
+  4014a7:	b8 00 00 00 00       	mov    $0x0,%eax
+  4014ac:	e8 bf fc ff ff       	call   401170 <fprintf@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:74
+}
+  4014b1:	90                   	nop
+  4014b2:	c9                   	leave
+  4014b3:	c3                   	ret
+
+00000000004014b4 <goodB2G>:
+goodB2G():
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:78
+
+/* goodB2G uses the BadSource with the GoodSink */
+static void goodB2G()
+{
+  4014b4:	f3 0f 1e fa          	endbr64
+  4014b8:	55                   	push   %rbp
+  4014b9:	48 89 e5             	mov    %rsp,%rbp
+  4014bc:	48 83 c4 80          	add    $0xffffffffffffff80,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:80
+    char * data;
+    char dataBuffer[100] = "";
+  4014c0:	48 c7 45 80 00 00 00 	movq   $0x0,-0x80(%rbp)
+  4014c7:	00 
+  4014c8:	48 c7 45 88 00 00 00 	movq   $0x0,-0x78(%rbp)
+  4014cf:	00 
+  4014d0:	48 c7 45 90 00 00 00 	movq   $0x0,-0x70(%rbp)
+  4014d7:	00 
+  4014d8:	48 c7 45 98 00 00 00 	movq   $0x0,-0x68(%rbp)
+  4014df:	00 
+  4014e0:	48 c7 45 a0 00 00 00 	movq   $0x0,-0x60(%rbp)
+  4014e7:	00 
+  4014e8:	48 c7 45 a8 00 00 00 	movq   $0x0,-0x58(%rbp)
+  4014ef:	00 
+  4014f0:	48 c7 45 b0 00 00 00 	movq   $0x0,-0x50(%rbp)
+  4014f7:	00 
+  4014f8:	48 c7 45 b8 00 00 00 	movq   $0x0,-0x48(%rbp)
+  4014ff:	00 
+  401500:	48 c7 45 c0 00 00 00 	movq   $0x0,-0x40(%rbp)
+  401507:	00 
+  401508:	48 c7 45 c8 00 00 00 	movq   $0x0,-0x38(%rbp)
+  40150f:	00 
+  401510:	48 c7 45 d0 00 00 00 	movq   $0x0,-0x30(%rbp)
+  401517:	00 
+  401518:	48 c7 45 d8 00 00 00 	movq   $0x0,-0x28(%rbp)
+  40151f:	00 
+  401520:	c7 45 e0 00 00 00 00 	movl   $0x0,-0x20(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:81
+    data = dataBuffer;
+  401527:	48 8d 45 80          	lea    -0x80(%rbp),%rax
+  40152b:	48 89 45 f8          	mov    %rax,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:84
+    {
+        /* Read input from the console */
+        size_t dataLen = strlen(data);
+  40152f:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  401533:	48 89 c7             	mov    %rax,%rdi
+  401536:	e8 e5 fb ff ff       	call   401120 <strlen@plt>
+  40153b:	48 89 45 f0          	mov    %rax,-0x10(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:86
+        /* if there is room in data, read into it from the console */
+        if (100-dataLen > 1)
+  40153f:	b8 64 00 00 00       	mov    $0x64,%eax
+  401544:	48 2b 45 f0          	sub    -0x10(%rbp),%rax
+  401548:	48 83 f8 01          	cmp    $0x1,%rax
+  40154c:	0f 86 8a 00 00 00    	jbe    4015dc <goodB2G+0x128>
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:89
+        {
+            /* POTENTIAL FLAW: Read data from the console */
+            if (fgets(data+dataLen, (int)(100-dataLen), stdin) != NULL)
+  401552:	48 8b 05 37 2b 00 00 	mov    0x2b37(%rip),%rax        # 404090 <stdin@GLIBC_2.2.5>
+  401559:	48 8b 55 f0          	mov    -0x10(%rbp),%rdx
+  40155d:	89 d1                	mov    %edx,%ecx
+  40155f:	ba 64 00 00 00       	mov    $0x64,%edx
+  401564:	29 ca                	sub    %ecx,%edx
+  401566:	89 d6                	mov    %edx,%esi
+  401568:	48 8b 4d f8          	mov    -0x8(%rbp),%rcx
+  40156c:	48 8b 55 f0          	mov    -0x10(%rbp),%rdx
+  401570:	48 01 d1             	add    %rdx,%rcx
+  401573:	48 89 c2             	mov    %rax,%rdx
+  401576:	48 89 cf             	mov    %rcx,%rdi
+  401579:	e8 d2 fb ff ff       	call   401150 <fgets@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:89 (discriminator 1)
+  40157e:	48 85 c0             	test   %rax,%rax
+  401581:	74 41                	je     4015c4 <goodB2G+0x110>
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:93
+            {
+                /* The next few lines remove the carriage return from the string that is
+                 * inserted by fgets() */
+                dataLen = strlen(data);
+  401583:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  401587:	48 89 c7             	mov    %rax,%rdi
+  40158a:	e8 91 fb ff ff       	call   401120 <strlen@plt>
+  40158f:	48 89 45 f0          	mov    %rax,-0x10(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:94
+                if (dataLen > 0 && data[dataLen-1] == '\n')
+  401593:	48 83 7d f0 00       	cmpq   $0x0,-0x10(%rbp)
+  401598:	74 42                	je     4015dc <goodB2G+0x128>
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:94 (discriminator 1)
+  40159a:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  40159e:	48 8d 50 ff          	lea    -0x1(%rax),%rdx
+  4015a2:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  4015a6:	48 01 d0             	add    %rdx,%rax
+  4015a9:	0f b6 00             	movzbl (%rax),%eax
+  4015ac:	3c 0a                	cmp    $0xa,%al
+  4015ae:	75 2c                	jne    4015dc <goodB2G+0x128>
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:96
+                {
+                    data[dataLen-1] = '\0';
+  4015b0:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  4015b4:	48 8d 50 ff          	lea    -0x1(%rax),%rdx
+  4015b8:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  4015bc:	48 01 d0             	add    %rdx,%rax
+  4015bf:	c6 00 00             	movb   $0x0,(%rax)
+  4015c2:	eb 18                	jmp    4015dc <goodB2G+0x128>
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:101
+                }
+            }
+            else
+            {
+                printLine("fgets() failed");
+  4015c4:	bf 04 20 40 00       	mov    $0x402004,%edi
+  4015c9:	e8 b4 00 00 00       	call   401682 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c:103
+                /* Restore NUL terminator if fgets fails */
+                data[dataLen] = '\0';
+  4015ce:	48 8b 55 f8          	mov    -0x8(%rbp),%rdx
+  4015d2:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  4015d6:	48 01 d0             	add    %rdx,%rax
+  4015d9:	c6 00 00             	movb   $0x0,(%rax)

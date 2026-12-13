@@ -1,0 +1,33 @@
+{
+  "action": "site_guard",
+  "case_dir": "/private/tmp/bline-wt/benchmark/b-line/cases/juliet-cwe134-char_environment_vfprintf-01",
+  "case_id": "juliet-cwe134-char-environment-vfprintf-01",
+  "cwe": "CWE-134",
+  "defect_class": "uncontrolled-format-string",
+  "error": "plan action 'site_guard' does not match the routed primitive 'format_literalize' (expected 'literalize_format')",
+  "executed_on_host": false,
+  "fixture_mode": false,
+  "model": "deepseek-flash",
+  "original_sha256": "96a1f7964ac7b6e9ba45a1c242f241128c4e56934d21cdd758856e70bf2d3b97",
+  "plan_id": "cwe134-guard-0x401509",
+  "primitive": "format_literalize",
+  "primitive_mismatch": true,
+  "prompt_builder": "build_prompt_v3_derived",
+  "prompt_sha256": "c26b6121202b4c0a81a2a7dcf6dce05048e3dd2c5a90cda6df3c20a92f0eecb9",
+  "response_sha256": "88fcab7d31f21830ff0c01b55a86a29a60dd306b61d5d6fc906b2e3e71979d57",
+  "roles": {
+    "destination": "rdi",
+    "source": "rsi"
+  },
+  "schema_valid": true,
+  "schema_version": 1,
+  "site": "0x401509",
+  "status": "rejected_primitive_mismatch",
+  "target": "0x4011c0",
+  "target_symbol": "vfprintf@plt",
+  "tokens": {
+    "completion": 17789,
+    "prompt": 45563,
+    "total": 63352
+  }
+}

@@ -1,0 +1,202 @@
+
+/tmp/bline-all/binaries/cwe-121/juliet-cwe121-CWE129_large-01.elf:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000401256 <CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01_bad>:
+CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01_bad():
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:23
+#include "std_testcase.h"
+
+#ifndef OMITBAD
+
+void CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01_bad()
+{
+  401256:	f3 0f 1e fa          	endbr64
+  40125a:	55                   	push   %rbp
+  40125b:	48 89 e5             	mov    %rsp,%rbp
+  40125e:	48 83 ec 30          	sub    $0x30,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:26
+    int data;
+    /* Initialize data */
+    data = -1;
+  401262:	c7 45 f8 ff ff ff ff 	movl   $0xffffffff,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:28
+    /* POTENTIAL FLAW: Use an invalid index */
+    data = 10;
+  401269:	c7 45 f8 0a 00 00 00 	movl   $0xa,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:31
+    {
+        int i;
+        int buffer[10] = { 0 };
+  401270:	66 0f ef c0          	pxor   %xmm0,%xmm0
+  401274:	0f 29 45 d0          	movaps %xmm0,-0x30(%rbp)
+  401278:	0f 29 45 e0          	movaps %xmm0,-0x20(%rbp)
+  40127c:	66 0f d6 45 f0       	movq   %xmm0,-0x10(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:34
+        /* POTENTIAL FLAW: Attempt to write to an index of the array that is above the upper bound
+        * This code does check to see if the array index is negative */
+        if (data >= 0)
+  401281:	83 7d f8 00          	cmpl   $0x0,-0x8(%rbp)
+  401285:	78 32                	js     4012b9 <CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01_bad+0x63>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:36
+        {
+            buffer[data] = 1;
+  401287:	8b 45 f8             	mov    -0x8(%rbp),%eax
+  40128a:	48 98                	cltq
+  40128c:	c7 44 85 d0 01 00 00 	movl   $0x1,-0x30(%rbp,%rax,4)
+  401293:	00 
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:38
+            /* Print the array values */
+            for(i = 0; i < 10; i++)
+  401294:	c7 45 fc 00 00 00 00 	movl   $0x0,-0x4(%rbp)
+  40129b:	eb 14                	jmp    4012b1 <CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01_bad+0x5b>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:40
+            {
+                printIntLine(buffer[i]);
+  40129d:	8b 45 fc             	mov    -0x4(%rbp),%eax
+  4012a0:	48 98                	cltq
+  4012a2:	8b 44 85 d0          	mov    -0x30(%rbp,%rax,4),%eax
+  4012a6:	89 c7                	mov    %eax,%edi
+  4012a8:	e8 dc 01 00 00       	call   401489 <printIntLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:38 (discriminator 3)
+            for(i = 0; i < 10; i++)
+  4012ad:	83 45 fc 01          	addl   $0x1,-0x4(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:38 (discriminator 1)
+  4012b1:	83 7d fc 09          	cmpl   $0x9,-0x4(%rbp)
+  4012b5:	7e e6                	jle    40129d <CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01_bad+0x47>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:48
+        else
+        {
+            printLine("ERROR: Array index is negative.");
+        }
+    }
+}
+  4012b7:	eb 0a                	jmp    4012c3 <CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01_bad+0x6d>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:45
+            printLine("ERROR: Array index is negative.");
+  4012b9:	bf 08 20 40 00       	mov    $0x402008,%edi
+  4012be:	e8 70 01 00 00       	call   401433 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:48
+}
+  4012c3:	90                   	nop
+  4012c4:	c9                   	leave
+  4012c5:	c3                   	ret
+
+00000000004012c6 <goodG2B>:
+goodG2B():
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:56
+
+#ifndef OMITGOOD
+
+/* goodG2B uses the GoodSource with the BadSink */
+static void goodG2B()
+{
+  4012c6:	f3 0f 1e fa          	endbr64
+  4012ca:	55                   	push   %rbp
+  4012cb:	48 89 e5             	mov    %rsp,%rbp
+  4012ce:	48 83 ec 30          	sub    $0x30,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:59
+    int data;
+    /* Initialize data */
+    data = -1;
+  4012d2:	c7 45 f8 ff ff ff ff 	movl   $0xffffffff,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:62
+    /* FIX: Use a value greater than 0, but less than 10 to avoid attempting to
+     * access an index of the array in the sink that is out-of-bounds */
+    data = 7;
+  4012d9:	c7 45 f8 07 00 00 00 	movl   $0x7,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:65
+    {
+        int i;
+        int buffer[10] = { 0 };
+  4012e0:	66 0f ef c0          	pxor   %xmm0,%xmm0
+  4012e4:	0f 29 45 d0          	movaps %xmm0,-0x30(%rbp)
+  4012e8:	0f 29 45 e0          	movaps %xmm0,-0x20(%rbp)
+  4012ec:	66 0f d6 45 f0       	movq   %xmm0,-0x10(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:68
+        /* POTENTIAL FLAW: Attempt to write to an index of the array that is above the upper bound
+        * This code does check to see if the array index is negative */
+        if (data >= 0)
+  4012f1:	83 7d f8 00          	cmpl   $0x0,-0x8(%rbp)
+  4012f5:	78 32                	js     401329 <goodG2B+0x63>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:70
+        {
+            buffer[data] = 1;
+  4012f7:	8b 45 f8             	mov    -0x8(%rbp),%eax
+  4012fa:	48 98                	cltq
+  4012fc:	c7 44 85 d0 01 00 00 	movl   $0x1,-0x30(%rbp,%rax,4)
+  401303:	00 
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:72
+            /* Print the array values */
+            for(i = 0; i < 10; i++)
+  401304:	c7 45 fc 00 00 00 00 	movl   $0x0,-0x4(%rbp)
+  40130b:	eb 14                	jmp    401321 <goodG2B+0x5b>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:74
+            {
+                printIntLine(buffer[i]);
+  40130d:	8b 45 fc             	mov    -0x4(%rbp),%eax
+  401310:	48 98                	cltq
+  401312:	8b 44 85 d0          	mov    -0x30(%rbp,%rax,4),%eax
+  401316:	89 c7                	mov    %eax,%edi
+  401318:	e8 6c 01 00 00       	call   401489 <printIntLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:72 (discriminator 3)
+            for(i = 0; i < 10; i++)
+  40131d:	83 45 fc 01          	addl   $0x1,-0x4(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:72 (discriminator 1)
+  401321:	83 7d fc 09          	cmpl   $0x9,-0x4(%rbp)
+  401325:	7e e6                	jle    40130d <goodG2B+0x47>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:82
+        else
+        {
+            printLine("ERROR: Array index is negative.");
+        }
+    }
+}
+  401327:	eb 0a                	jmp    401333 <goodG2B+0x6d>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:79
+            printLine("ERROR: Array index is negative.");
+  401329:	bf 08 20 40 00       	mov    $0x402008,%edi
+  40132e:	e8 00 01 00 00       	call   401433 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:82
+}
+  401333:	90                   	nop
+  401334:	c9                   	leave
+  401335:	c3                   	ret
+
+0000000000401336 <goodB2G>:
+goodB2G():
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:86
+
+/* goodB2G uses the BadSource with the GoodSink */
+static void goodB2G()
+{
+  401336:	f3 0f 1e fa          	endbr64
+  40133a:	55                   	push   %rbp
+  40133b:	48 89 e5             	mov    %rsp,%rbp
+  40133e:	48 83 ec 30          	sub    $0x30,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:89
+    int data;
+    /* Initialize data */
+    data = -1;
+  401342:	c7 45 f8 ff ff ff ff 	movl   $0xffffffff,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:91
+    /* POTENTIAL FLAW: Use an invalid index */
+    data = 10;
+  401349:	c7 45 f8 0a 00 00 00 	movl   $0xa,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:94
+    {
+        int i;
+        int buffer[10] = { 0 };
+  401350:	66 0f ef c0          	pxor   %xmm0,%xmm0
+  401354:	0f 29 45 d0          	movaps %xmm0,-0x30(%rbp)
+  401358:	0f 29 45 e0          	movaps %xmm0,-0x20(%rbp)
+  40135c:	66 0f d6 45 f0       	movq   %xmm0,-0x10(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:96
+        /* FIX: Properly validate the array index and prevent a buffer overflow */
+        if (data >= 0 && data < (10))
+  401361:	83 7d f8 00          	cmpl   $0x0,-0x8(%rbp)
+  401365:	78 38                	js     40139f <goodB2G+0x69>
+/tmp/bline-juliet-compile/sources/testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_large_01.c:96 (discriminator 1)
+  401367:	83                   	.byte 0x83

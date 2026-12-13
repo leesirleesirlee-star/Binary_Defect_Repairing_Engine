@@ -1,0 +1,272 @@
+{
+  "cases": [
+    {
+      "candidate_sha256": "ff405f6b373009e4a8fd44329e6c3e5849a2a7505484f412ac869cd92a669ac5",
+      "case_id": "heap-overflow-01",
+      "cost": {
+        "guest_exec_seconds": 3.355,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "dir": "../../../fixtures/heap-overflow-01",
+      "edit_manifest_sha256": "94bf8e9623e06fdb09a619f09d37ca31ad8d70749950d07f155e604e034bee95",
+      "errors": [],
+      "evidence_dir": "benchmark/protocol/smoke/manifest/cases/heap-overflow-01",
+      "fixture_id": "heap-overflow-01",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "7f3b01c1ac6b110c3ad839e05301062676b1266d6e0f056db700c7f9060cedaa",
+        "contract.json": "abdf0144f112cf91b3e6827cc4e26e3a337d9baab76a1a185634b1d936ac8084",
+        "fixture-manifest.json": "a8eb1cc6a28d2241faefd21afe8e6f308b0124e2495680ca33b4bbd7707f7e55",
+        "vuln.elf": "811b8b1f4a48fc50d8741d3dea667246346a1b848c6188a2f183d7af4ca23807"
+      },
+      "observations": {
+        "candidate_duration_ms": 117,
+        "candidate_sha256": "58cd96f31a9145fe8501545634d8ef32830200561c2e5b6752cf42f9b7dce57a",
+        "guest_original_sha256": "811b8b1f4a48fc50d8741d3dea667246346a1b848c6188a2f183d7af4ca23807",
+        "guest_wall_seconds": 3.535,
+        "original_duration_ms": 3238,
+        "original_sha256": "70cdbb6fd9449e49ecadd32fea44c7c4a9aaf544ad11b4c5c7cdb1ae82c19c14"
+      },
+      "outcome": "verified",
+      "plan_format": 2,
+      "plan_model": {
+        "name": "demo-template-v1",
+        "prompt_sha256": "a9bfc85307d4fe863b8ffe0b98ccdd50542fede81c112b91607e22745ab06020",
+        "provider": "deterministic-template"
+      },
+      "primitive": "length_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "ed23d151336f606f10dde2bb1dd5760c12ee4ff1d9840459cc9cae2439adcc06"
+    },
+    {
+      "candidate_sha256": "fe8ca73a91ad9117f6462c84d9331cf59e48f33e37594f74361c954d9a0ed816",
+      "case_id": "over-read-01",
+      "cost": {
+        "guest_exec_seconds": 3.556,
+        "round_trips": 1,
+        "tokens": 0,
+        "verification_calls": 1
+      },
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "dir": "../../../fixtures/over-read-01",
+      "edit_manifest_sha256": "8d6e108a387db61766969f835575b2c3e024892b3f92e7a4945e05b8a27b9ee5",
+      "errors": [],
+      "evidence_dir": "benchmark/protocol/smoke/manifest/cases/over-read-01",
+      "fixture_id": "over-read-01",
+      "ground_truth": {
+        "cases_total": 7,
+        "conforms": true,
+        "measurable": true,
+        "problems": [],
+        "source": "frozen_case_set"
+      },
+      "hash_binding": "manifest",
+      "input_sha256": {
+        "cases/cases.json": "c9cae3670a68c5bf1414435d611c2747f6897ee8e609c80803443ba2baee8b93",
+        "contract.json": "b989e67c20571f8faf5e4a50b3a710a7eb4fd0cc5380f10595a7eb027ce96d3c",
+        "fixture-manifest.json": "157d7d421ec96d744f11168f765125e36d5f1f1bd883347b8bfebc3876f17afe",
+        "vuln.elf": "5e1429b2fbb894e458802a929a78857006ffc35cb3c1891149d35bb72e5edf1a"
+      },
+      "observations": {
+        "candidate_duration_ms": 109,
+        "candidate_sha256": "7b7b790b5ac7c635b63d968626bf374276ceff06f9cfa27b957402df75f782c6",
+        "guest_original_sha256": "5e1429b2fbb894e458802a929a78857006ffc35cb3c1891149d35bb72e5edf1a",
+        "guest_wall_seconds": 3.734,
+        "original_duration_ms": 3447,
+        "original_sha256": "0ee745b22c833967f5fc4628e8949b453fd7590e89a0f4ce9ad218df81da1a71"
+      },
+      "outcome": "verified",
+      "plan_format": 3,
+      "plan_model": {
+        "name": "over-read-guard-template-v1",
+        "prompt_sha256": "bc163401f493f12a801127a8420ac2c2d356a5b52676e903d3b462ae812769ac",
+        "provider": "human-authored-template"
+      },
+      "primitive": "dsl_site_guard",
+      "rejected_reason": null,
+      "stage": "verified",
+      "verdict": "verified_against_stated_criteria",
+      "verdict_sha256": "7181bd50037f7bbe6d9bc8e1d52743dca937448f391d3a9e671a4b833eff42ba"
+    }
+  ],
+  "corpus_errors": [],
+  "disagreements": {
+    "not_verified_but_ground_truth_conforms": [],
+    "verified_but_ground_truth_rejects": []
+  },
+  "limitations": [
+    "Scope: the controlled A-line corpus only. No conclusion about B-line (Juliet / real CVE) or real-world binaries follows from these numbers.",
+    "Repair candidates are deterministic offline templates (FixPlanV2 / human-authored FixPlanV3 guard), not LLM output: provider_calls = 0, tokens = 0. A live-LLM path is not part of protocol v1.",
+    "verified_against_stated_criteria is scoped to each fixture's frozen contract and case set; it is not a proof of whole-program correctness or security.",
+    "V4 is a static per-primitive certificate over declared stub bytes; a static pass alone is never a dynamic repair proof.",
+    "unsupported cases are single-listed and are never counted as failures; they do remain in the strict repair-rate denominator.",
+    "precision is measurable only where the frozen case expectations validate the original; otherwise it is reported as null, never estimated.",
+    "Guest observations are environment-bound (started_at, duration_ms); only behavioral fields enter the verdict, so verdict_sha256 is reproducible while measured durations are not.",
+    "No ELF is executed on the macOS host; execution happens only inside the Lima guest."
+  ],
+  "metrics": {
+    "cost": {
+      "cost_per_case": 4.455,
+      "guest_exec_seconds_mean_per_case": 3.455,
+      "guest_exec_seconds_total": 6.911,
+      "mean_over": "eligible cases",
+      "per_case": "tokens + guest_exec_seconds + round_trips",
+      "provider_calls": 0,
+      "round_trips_mean_per_case": 1.0,
+      "round_trips_total": 2,
+      "tokens_total": 0,
+      "verification_calls_total": 2
+    },
+    "eligible": 2,
+    "outcomes": {
+      "error": 0,
+      "rejected": 0,
+      "unsupported": 0,
+      "unverified": 0,
+      "verified": 2
+    },
+    "precision": {
+      "definition": "verified AND ground_truth_conforms / verified AND ground_truth_measurable",
+      "denominator": 2,
+      "measurable": true,
+      "numerator": 2,
+      "reason": null,
+      "value": 1.0
+    },
+    "rejected_classification": {
+      "cases": 0,
+      "certificate": 0,
+      "compile": 0
+    },
+    "repair_rate": {
+      "definition": "verified / total (unsupported and error stay in the denominator)",
+      "denominator": 2,
+      "numerator": 2,
+      "value": 1.0
+    },
+    "repair_rate_supported": {
+      "definition": "verified / (total - unsupported - error); diagnostic only",
+      "denominator": 2,
+      "numerator": 2,
+      "value": 1.0
+    },
+    "total": 2,
+    "unsupported_rate": {
+      "definition": "unsupported / total; single-listed, never a failure",
+      "denominator": 2,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "verdict_distribution": {
+      "error": 0,
+      "no_verdict": 0,
+      "rejected": 0,
+      "unsupported": 0,
+      "unverified": 0,
+      "verified_against_stated_criteria": 2
+    }
+  },
+  "protocol": {
+    "manifest_schema": "benchmark/protocol/corpus-manifest.schema.json",
+    "manifest_schema_sha256": "1975e391615dc4f0907592be5891f04c2ad0a7bf674ff74d2ec77a57154ff705",
+    "metrics_doc": "benchmark/protocol/metrics.md",
+    "metrics_doc_sha256": "cb5f3b2f8b51ff5f584b1d18855dea168471dcb5a01d1e0b786c96b1b149ba5c",
+    "version": 1
+  },
+  "rejected_classification": {
+    "cases": 0,
+    "certificate": 0,
+    "compile": 0
+  },
+  "run": {
+    "as_of": "2026-12-12T00:00:00Z",
+    "corpus": {
+      "cases_declared": 2,
+      "corpus_name": "fixtures-smoke",
+      "generated_at": "2026-12-12T00:00:00Z",
+      "generator": {
+        "name": "bench-harness smoke manifest",
+        "note": "Ad-hoc manifest-mode self-test for scripts/benchmark_sweep.py; the case dirs point at the repository fixtures, they are NOT new A-line cases.",
+        "version": "1"
+      },
+      "manifest": "benchmark/protocol/smoke-corpus/manifest.json",
+      "manifest_sha256": "ead0a68648d9ed0a9c5175d3ba8c8ea36b8b8845c91564e7c593b4d52ab7cdf4",
+      "mode": "manifest",
+      "root": "benchmark/protocol/smoke-corpus"
+    },
+    "filters": {
+      "cases": null,
+      "limit": null
+    },
+    "git_commit": "e4292b1d961ae954a57cbdc8eebb5fb7efa45fe5",
+    "guest": {
+      "info": {
+        "kernel": "6.8.0-149-generic",
+        "limactl": "limactl",
+        "machine": "aarch64",
+        "python": "3.12.3",
+        "run_cases_readable": true,
+        "uname_s": "Linux",
+        "vm": "binaryrepair"
+      },
+      "limactl": "limactl",
+      "per_case_timeout_s": 10.0,
+      "required": true,
+      "vm": "binaryrepair"
+    },
+    "harness": {
+      "path": "scripts/benchmark_sweep.py",
+      "python": "3.11.8",
+      "sha256": "fd4da9ab0c351e622ebfbd248e73803bb469680a7c7fa8ca54e0c47d7e499121"
+    },
+    "host_wall_seconds": 8.231,
+    "offline_template": {
+      "plan_sources": [
+        "deterministic-template",
+        "human-authored-template"
+      ],
+      "provider_calls": 0,
+      "tokens": 0
+    },
+    "requested_cases": 2
+  },
+  "schema_version": 1,
+  "verdict_distribution": {
+    "error": 0,
+    "no_verdict": 0,
+    "rejected": 0,
+    "unsupported": 0,
+    "unverified": 0,
+    "verified_against_stated_criteria": 2
+  }
+}

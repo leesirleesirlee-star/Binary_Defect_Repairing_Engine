@@ -1,0 +1,79 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "site_guard",
+  "assumptions": [
+    "The role {destination} is rdi and points to a readable, NUL-terminated buffer used as printf's format string.",
+    "The engine's accept path tail-jumps to the original call target at 0x401388, and the reject path exits 1 as specified.",
+    "The guard may read from {destination} but does not modify it; this plan does not modify argument registers.",
+    "No safe '%s' literal is available in the disassembly view, so a site_guard cannot rewrite printf to printf(\"%s\", ...); the guard is a conservative rejector.",
+    "Rejecting any '%' is an acceptable conservative security guard even though it may reject benign strings containing '%'."
+  ],
+  "contract_sha256": "3ade8b23d6ea19ee4855c4fd7bdee0eb745f2f302912e18c2bc1f3835fdd0ef9",
+  "cwe": "CWE-134",
+  "defect_class": "uncontrolled-format-string",
+  "diagnosis": {
+    "address": "0x401388",
+    "confidence": 0.99,
+    "cwe": "CWE-134",
+    "evidence": [
+      "finding.address is 0x401388 and finding.instruction is call printf@plt",
+      "disassembly at 0x40137c-0x401388 loads the stack buffer into rdi and calls printf, passing the user-controlled buffer as the format string",
+      "the buffer is populated from environment variable ADD via getenv and strncat before the call",
+      "the invalid-format case records SIGSEGV for the original binary"
+    ],
+    "function": "CWE134_Uncontrolled_Format_String__char_environment_printf_01_bad",
+    "instruction": "call printf@plt"
+  },
+  "fixture_id": "juliet-cwe134-char-environment-printf-01",
+  "guard": {
+    "estimated_size_bytes": 20,
+    "language": "asm",
+    "source": "xor eax, eax\n.scan:\n  cmp byte ptr [{destination}+rax], 0\n  je .valid\n  cmp byte ptr [{destination}+rax], 0x25\n  je .reject\n  inc eax\n  jmp .scan\n"
+  },
+  "invalid_path": "If a '%' character is encountered, falls through to .reject, so the engine writes the contract error message to fd2 and exits with status 1 before the vulnerable printf call at 0x401388 is reached.",
+  "model": {
+    "name": "deepseek-flash",
+    "prompt_sha256": "16d679add6d0cc86df47706bbbcc6e62c6f0a10ff341ff5920bb2cbe0b0a49c4",
+    "provider": "deepseek"
+  },
+  "plan_id": "cwe134-format-string-guard-01",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "Format string at {destination} contains a '%' character, so the uncontrolled format string is refused before the call at 0x401388."
+  },
+  "roles_used": [
+    "destination"
+  ],
+  "root_cause": "At 0x401388, the bad function calls printf with rdi pointing to a stack buffer that contains the environment variable ADD. The buffer is user-controlled and passed directly as the format string, so format specifiers such as %n are interpreted, causing CWE-134 and SIGSEGV. A site_guard can only accept or reject the call; it cannot rewrite the format string to a literal %s. This plan uses a conservative guard that rejects any format string containing a '%' character before the vulnerable printf call.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "valid-benign: ADD=benignstring must produce the original benign stdout and exit 0.",
+      "how": "The guard scans {destination} for '%'; 'benignstring' contains none, so it accepts and the original printf prints the string. Exit 0 is preserved."
+    },
+    {
+      "criterion": "invalid-format: ADD=%s%n%p must not cause a crash.",
+      "how": "The guard detects the first '%' in {destination} and rejects before printf, preventing the SIGSEGV. Note: this exits 1 and does not reproduce the expected_candidate's literal stdout; a site_guard cannot literalize the format string."
+    },
+    {
+      "criterion": "Edit budget: one five-byte redirect, no new segment/import/PLT/GOT, no W+X, no change to entry point or valid-path output.",
+      "how": "The guard is a pure instruction sequence over the existing {destination} role; it introduces no memory stores, calls, new imports, new segments, or changes to the valid-path output."
+    }
+  ],
+  "uncertainties": [
+    "A site_guard cannot produce the expected_candidate's exit 0 literal stdout for ADD=%s%n%p; it can only reject with exit 1. If the verifier requires exit 0 and literal output, the repair must use literalize_format or a source-level change outside this site_guard plan.",
+    "The exact compiled size and encoding of the guard are engine-dependent; estimated_size_bytes is approximate.",
+    "The guard rejects all '%' characters, including non-dangerous uses such as '100%'; this is conservative and may be stricter than necessary.",
+    "The provided localisation object lacks a crash_pc field; I cite finding.address 0x401388 as the defect site and the invalid-format case's SIGSEGV as the crash evidence.",
+    "We do not know the verifier's acceptance policy for a guard that rejects rather than literalizes."
+  ],
+  "valid_path": "Scans the NUL-terminated format string at {destination}. If no '%' character is found, branches to .valid and the original printf call at 0x401388 proceeds for benign input.",
+  "verification_proposal": [
+    "Compile the guard and confirm it branches to .valid for {destination}='benignstring'.",
+    "Confirm it takes .reject for {destination}='%s%n%p' before reaching 0x401388.",
+    "Inspect the compiled guard for absence of call, ret, syscall, memory stores, and writes to role registers.",
+    "Run the valid-benign case and confirm stdout matches the original and exit code is 0.",
+    "Run the invalid-format case and confirm no SIGSEGV occurs; expect exit 1 with the contract error message, acknowledging this differs from expected_candidate's literal output.",
+    "Human review should decide whether a conservative reject guard is acceptable or whether a literalize_format action is required."
+  ]
+}

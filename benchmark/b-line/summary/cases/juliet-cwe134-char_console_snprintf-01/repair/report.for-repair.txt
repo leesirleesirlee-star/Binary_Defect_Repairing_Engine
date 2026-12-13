@@ -1,0 +1,30 @@
+==86633== Memcheck, a memory error detector
+==86633== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.
+==86633== Using Valgrind-3.22.0 and LibVEX; rerun with -h for copyright info
+==86633== Command: /tmp/bp-bline-native/juliet-cwe134-char_console_snprintf-01/native.elf
+==86633== Parent PID: 86632
+==86633== 
+==86633== Invalid read of size 1
+==86633==    at 0xREDACTED: __GI_strlen (in /usr/libexec/valgrind/vgpreload_memcheck-arm64-linux.so)
+==86633==    by 0xREDACTED: __printf_buffer (vfprintf-process-arg.c:435)
+==86633==    by 0xREDACTED: __vsnprintf_internal (vsnprintf.c:96)
+==86633==    by 0xREDACTED: snprintf (snprintf.c:31)
+==86633==    by 0xREDACTED: CWE134_Uncontrolled_Format_String__char_console_snprintf_01_bad (CWE134_Uncontrolled_Format_String__char_console_snprintf_01.c:65)
+==86633==    by 0xREDACTED: main (CWE134_Uncontrolled_Format_String__char_console_snprintf_01.c:155)
+==86633==  Address 0xREDACTED is not stack'd, malloc'd or (recently) free'd
+==86633== 
+==86633== 
+==86633== Process terminating with default action of signal 11 (SIGSEGV)
+==86633==  Access not within mapped region at address 0xREDACTED
+==86633==    at 0xREDACTED: __GI_strlen (in /usr/libexec/valgrind/vgpreload_memcheck-arm64-linux.so)
+==86633==    by 0xREDACTED: __printf_buffer (vfprintf-process-arg.c:435)
+==86633==    by 0xREDACTED: __vsnprintf_internal (vsnprintf.c:96)
+==86633==    by 0xREDACTED: snprintf (snprintf.c:31)
+==86633==    by 0xREDACTED: CWE134_Uncontrolled_Format_String__char_console_snprintf_01_bad (CWE134_Uncontrolled_Format_String__char_console_snprintf_01.c:65)
+==86633==    by 0xREDACTED: main (CWE134_Uncontrolled_Format_String__char_console_snprintf_01.c:155)
+==86633==  If you believe this happened as a result of a stack
+==86633==  overflow in your program's main thread (unlikely but
+==86633==  possible), you can try to increase the size of the
+==86633==  main thread stack using the --main-stacksize= flag.
+==86633==  The main thread stack size used in this run was 8388608.
+==86633== 
