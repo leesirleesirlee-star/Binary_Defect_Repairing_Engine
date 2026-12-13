@@ -20,6 +20,15 @@ Frozen B-line manifest: 41 Juliet cases; live-summary store-kind cases: 1 (7 req
 |---:|---:|---:|---:|
 | 0 | 0 | 1 | 8 |
 
+## M1 decisions applied (2026-12-13)
+
+- ET_DYN/PIE is in P3 scope, gated and default-off.
+- Acceptance: static compile + schema-valid manifest + repair-side
+  certificate; V4/guest stays not_run/unverified.
+- Gating flips only after M3 accepts P1 frame and P2 ET_DYN on synthetic
+  AND real prepared cases.
+- sudo source/licence/exact site is M1/M4-owned; stays unsupported.
+
 The one recorded site decodes as the store case's local load and is not
 NOP-padded; the executable segment has no zero cave >= 300 bytes.  A
 5-byte E9 redirect cannot be inserted without changing the fixture, so
