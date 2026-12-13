@@ -350,10 +350,17 @@ def _instruction_guard_inputs(
     stub_size = stub_edit["size"]
     blob = inputs.candidate_bytes[stub_offset : stub_offset + stub_size]
     message = manifest["guard"]["message"].encode("utf-8")
-    data_size = len(message)
-    if data_size >= stub_size:
-        raise ValueError("instruction guard cave is too small for its guard message")
-    code_size = stub_size - data_size
+    # #223: a continue reject stores no message bytes; the whole stub edit is
+    # guard code. The frozen terminate shape keeps its message tail unchanged.
+    continue_mode = _manifest_reject_mode(manifest) == "continue"
+    if continue_mode:
+        data_size = 0
+        code_size = stub_size
+    else:
+        data_size = len(message)
+        if data_size >= stub_size:
+            raise ValueError("instruction guard cave is too small for its guard message")
+        code_size = stub_size - data_size
     data_vaddr = f"0x{cave_vaddr + code_size:x}"
     view: dict[str, Any] = {
         "schema_version": 2,
@@ -1556,7 +1563,7 @@ def _check_static_certificate(
         elif primitive == "bypass_call":
             checks, evidence = _bypass_certificate(inputs, original, candidate, primitive)
         elif primitive == "dsl_site_guard":
-            checks, evidence = _dsl_certificate(inputs, candidate)
+            checks, evidence = _dsl_certificate(inputs, original, candidate)
         elif primitive in INSTRUCTION_GUARD_PRIMITIVES:
             checks, evidence = _instruction_guard_certificate(inputs, original, candidate)
         elif primitive in REDIRECT_PRIMITIVES:
@@ -1644,6 +1651,229 @@ def _et_dyn_relative_instruction(code: bytes) -> bool:
     return True
 
 
+def _manifest_reject_mode(manifest: dict[str, Any]) -> str:
+    """Return the declared guard reject mode (terminate by default, #223).
+
+    The frozen terminate shape declares nothing and stays byte-identical. A
+    continue guard is declared by one of the repair-side carriers: a manifest
+    reject field (future schema), the guard object, the first EditManifestV2
+    warning prefix, or the instruction-guard reject-mode certificate.
+    """
+    guard = manifest.get("guard")
+    if isinstance(guard, dict):
+        for key in ("reject", "reject_mode"):
+            value = guard.get(key)
+            if value in ("terminate", "continue"):
+                return str(value)
+    for key in ("reject", "reject_mode"):
+        value = manifest.get(key)
+        if value in ("terminate", "continue"):
+            return str(value)
+    warnings = manifest.get("warnings")
+    if isinstance(warnings, list):
+        for item in warnings:
+            if isinstance(item, str) and item.startswith("reject_mode=continue"):
+                return "continue"
+    certificate = manifest.get("certificate")
+    if isinstance(certificate, dict):
+        value = certificate.get("reject_mode")
+        if value in ("terminate", "continue"):
+            return str(value)
+        if certificate.get("kind") == "reject-mode-certificate":
+            return "continue"
+        for check in certificate.get("checks") or []:
+            if not isinstance(check, dict):
+                continue
+            if check.get("id") in (
+                "reject_mode_continue",
+                "reject_branches_over_site",
+            ) and check.get("passed") is True:
+                return "continue"
+    return "terminate"
+
+
+def _jmp_rel32_target(instruction: Any) -> int | None:
+    """Return the absolute target of a 5-byte E9 rel32 jump, else None."""
+    if instruction is None or instruction.mnemonic != "jmp":
+        return None
+    if not instruction.bytes or instruction.bytes[0] != 0xE9:
+        return None
+    return _immediate_target(instruction)
+
+
+def _decoded_rel32_targets(decoded: list[Any] | None) -> list[int]:
+    """Return the rel32 targets of every E9 jump in a decoded instruction list."""
+    targets: list[int] = []
+    for instruction in decoded or []:
+        target = _jmp_rel32_target(instruction)
+        if target is not None:
+            targets.append(target)
+    return targets
+
+
+def _continue_site_guard_certificate(
+    inputs: MulticlassInputs, original: ELF64, candidate: ELF64
+) -> tuple[dict[str, bool | None], dict[str, Any]]:
+    """V4 for a continue-mode dsl site guard (#223).
+
+    Every fact is re-derived from the original/candidate bytes: the site is an
+    E8 redirect to the stub entry, the candidate stub bytes equal the declared
+    blob, the stub decodes completely, exactly one E9 rejects over the guarded
+    call to site+5, the valid path tail-jumps to the original target, and the
+    stub carries no syscall/ud2 or message bytes.
+    """
+    manifest = inputs.manifest
+    stub = manifest.get("stub")
+    patch_site = manifest.get("patch_site")
+    if not isinstance(stub, dict) or not isinstance(patch_site, dict):
+        raise ValueError("continue site guard needs stub and patch_site")
+    entry_vaddr = hex_int(stub["entry_vaddr"], "stub.entry_vaddr")
+    code_size = stub["code_size"]
+    data_size = stub["data_size"]
+    blob = hex_bytes(stub["blob"], "stub.blob")
+    site_vaddr = hex_int(patch_site["vaddr"], "patch_site.vaddr")
+    target_vaddr = hex_int(patch_site["target_vaddr"], "patch_site.target_vaddr")
+    declared_original = hex_bytes(patch_site["original_bytes"], "patch_site.original_bytes")
+    declared_patch = hex_bytes(patch_site["patch_bytes"], "patch_site.patch_bytes")
+    candidate_stub = _read_vaddr(candidate, entry_vaddr, code_size)
+    candidate_site = _read_vaddr(candidate, site_vaddr, 5)
+    original_site = _read_vaddr(original, site_vaddr, 5)
+    decoded = (
+        None
+        if candidate_stub is None
+        else _decode(candidate_stub, entry_vaddr)
+    )
+    decoded_complete = (
+        _decode_complete(decoded, entry_vaddr, code_size)
+        if candidate_stub is not None
+        and isinstance(code_size, int)
+        and code_size > 0
+        else False
+    )
+    targets = _decoded_rel32_targets(decoded)
+    skip_target = site_vaddr + 5
+    site_target = None
+    if candidate_site is not None and len(candidate_site) == 5 and candidate_site[0] == 0xE8:
+        site_target = site_vaddr + 5 + int.from_bytes(candidate_site[1:5], "little", signed=True)
+    checks: dict[str, bool | None] = {
+        "reject_mode_continue_declared": True,
+        "candidate_stub_matches_manifest_view": (
+            candidate_stub is not None and candidate_stub == blob
+        ),
+        "continue_stub_decodes_completely": decoded_complete,
+        "reject_branch_targets_site_plus_patch": targets.count(skip_target) == 1,
+        "valid_tail_jump_targets_declared_target": target_vaddr in targets,
+        "continue_stub_has_no_syscall_or_ud2": (
+            candidate_stub is not None
+            and b"\x0f\x05" not in candidate_stub
+            and b"\x0f\x0b" not in candidate_stub
+        ),
+        "continue_stub_has_no_message_data": (
+            data_size == 0 and isinstance(code_size, int) and len(blob) == code_size
+        ),
+        "site_redirect_is_e8_to_stub_entry": (
+            candidate_site is not None
+            and len(candidate_site) == 5
+            and candidate_site[0] == 0xE8
+            and site_target == entry_vaddr
+        ),
+        "site_preimage_matches_original_bytes": (
+            original_site is not None
+            and original_site == declared_original
+            and candidate_site is not None
+            and candidate_site == declared_patch
+        ),
+    }
+    evidence = {
+        "primitive": "dsl_site_guard",
+        "reject_mode": "continue",
+        "site_vaddr": f"0x{site_vaddr:x}",
+        "stub_entry_vaddr": f"0x{entry_vaddr:x}",
+        "skip_target": f"0x{skip_target:x}",
+        "candidate_stub": None if candidate_stub is None else candidate_stub.hex(),
+        "decoded_jump_targets": [f"0x{target:x}" for target in targets],
+        "checks": dict(checks),
+    }
+    return checks, evidence
+
+
+def _continue_instruction_guard_certificate(
+    inputs: MulticlassInputs, original: ELF64, candidate: ELF64
+) -> tuple[dict[str, bool | None], dict[str, Any]]:
+    """V4 for a continue-mode instruction guard (#223).
+
+    The site is an E9 redirect to the cave; the candidate cave bytes replay the
+    displaced instruction, contain a rel32 reject branch to the skip target, and
+    carry no syscall/ud2 or message data. Terminate certificates stay untouched.
+    """
+    manifest = inputs.manifest
+    stub = manifest.get("stub")
+    if not isinstance(stub, dict):
+        raise ValueError("instruction guard manifest view has no stub declaration")
+    site_vaddr = hex_int(manifest["site_vaddr"], "site_vaddr")
+    cave_vaddr = hex_int(manifest["cave_vaddr"], "cave_vaddr")
+    blob = hex_bytes(stub["blob"], "stub.blob")
+    code_size = stub["code_size"]
+    data_size = stub["data_size"]
+    instruction_hex = manifest.get("instruction_hex")
+    try:
+        instruction_length = (
+            len(bytes.fromhex(instruction_hex))
+            if isinstance(instruction_hex, str)
+            else 5
+        )
+    except ValueError:
+        instruction_length = 5
+    patch_size = instruction_length if instruction_length > 5 else 5
+    skip_target = site_vaddr + patch_size
+    site_candidate = _read_vaddr(candidate, site_vaddr, 5)
+    site_original = _read_vaddr(original, site_vaddr, 5)
+    redirect_target = None
+    if site_candidate is not None and len(site_candidate) == 5 and site_candidate[0] == 0xE9:
+        redirect_target = site_vaddr + 5 + int.from_bytes(
+            site_candidate[1:5], "little", signed=True
+        )
+    decoded = _decode(blob, cave_vaddr)
+    decoded_complete = _decode_complete(decoded, cave_vaddr, code_size)
+    targets = _decoded_rel32_targets(decoded)
+    replay_ok = (
+        site_original is not None and len(site_original) == 5 and blob.startswith(site_original)
+    )
+    checks: dict[str, bool | None] = {
+        "reject_mode_continue_declared": True,
+        "site_redirect_is_e9_jmp_to_cave": (
+            site_candidate is not None
+            and len(site_candidate) == 5
+            and site_candidate[0] == 0xE9
+            and redirect_target == cave_vaddr
+        ),
+        "displaced_instruction_replayed": replay_ok,
+        "continue_stub_decodes_completely": decoded_complete,
+        # The compiled continue layout has exactly two E9 jumps to the skip
+        # target: the reject branch (before .valid) and the valid path's
+        # explicit return jump. Requiring exactly two makes a retargeted reject
+        # branch observable even though the valid path shares the same target.
+        "reject_branch_targets_skip_target": targets.count(skip_target) == 2,
+        "continue_stub_has_no_syscall_or_ud2": (
+            b"\x0f\x05" not in blob and b"\x0f\x0b" not in blob
+        ),
+        "continue_stub_has_no_message_data": (
+            data_size == 0 and isinstance(code_size, int) and len(blob) == code_size
+        ),
+    }
+    evidence = {
+        "primitive": "dsl_instruction_guard",
+        "reject_mode": "continue",
+        "site_vaddr": f"0x{site_vaddr:x}",
+        "cave_vaddr": f"0x{cave_vaddr:x}",
+        "skip_target": f"0x{skip_target:x}",
+        "cave_code_size": code_size,
+        "decoded_jump_targets": [f"0x{target:x}" for target in targets],
+        "checks": dict(checks),
+    }
+    return checks, evidence
+
+
 def _instruction_guard_certificate(
     inputs: MulticlassInputs,
     original: ELF64,
@@ -1658,6 +1888,8 @@ def _instruction_guard_certificate(
     failure, never a not_run.
     """
     manifest = inputs.manifest
+    if _manifest_reject_mode(manifest) == "continue":
+        return _continue_instruction_guard_certificate(inputs, original, candidate)
     certificate = manifest.get("certificate")
     if not isinstance(certificate, dict):
         raise ValueError("instruction guard manifest has no certificate object")
@@ -2254,12 +2486,14 @@ def _redirect_certificate(
 
 
 def _dsl_certificate(
-    inputs: MulticlassInputs, candidate: ELF64
+    inputs: MulticlassInputs, original: ELF64, candidate: ELF64
 ) -> tuple[dict[str, bool | None], dict[str, Any]]:
     """Generic certificate for a model-authored guard (dsl-v1)."""
     from pipeline.verify import dsl_cert
 
     manifest = inputs.manifest
+    if _manifest_reject_mode(manifest) == "continue":
+        return _continue_site_guard_certificate(inputs, original, candidate)
     stub = manifest.get("stub")
     if not isinstance(stub, dict):
         raise ValueError("stub is null")
