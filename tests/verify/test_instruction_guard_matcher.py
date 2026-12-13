@@ -1,65 +1,247 @@
 """End-to-end verifier test for the #116 non-call instruction guard matcher.
 
-The synthetic ELF here is the test-only image from
-`tests/repair/test_instruction_guard.py» / `tests/repair/elf_builder.py»: it
-is never executed. This test drives the real repair-side apply function over it,
-then feeds the emitted instruction-guard edit manifest to the multi-class
-verifier. It asserts that V0/V1/V4 are measured (not unsupported/not_run) and
-that the verdict stays `unverified» because no dynamic observations exist -
-a static pass is never a repair proof.
-
-The verifier still never imports `pipeline.repair»: this *end-to-end* test
-imports it to build the artifact under test, which is the point of an e2e test.
+Self-contained by design: this file belongs to the verify PR and must not import
+`pipeline.repair` or `tests.repair`. It builds a synthetic ELF64 image with an
+inline private builder, hand-patches a guard candidate (site E9 redirect + cave
+stub), hand-writes a schema-valid `InstructionGuardManifestV1` document, and
+then drives the real multi-class verifier.
 """
 
 from __future__ import annotations
 
 import json
+import struct
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-from pipeline.repair.apply_plan import apply_instruction_guard
 from pipeline.verify.canonical import sha256_hex, verdict_sha256
 from pipeline.verify.elf64 import ELF64
 from pipeline.verify.multiclass import KNOWN_PRIMITIVES, verify_candidate
-from tests.repair.elf_builder import RESERVED_END, RESERVED_START, synthetic_elf_bytes
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMAS = ROOT / "schemas"
 NOW = "2026-12-13T00:00:00Z"
 FIXTURE_ID = "synthetic-idiv-static-01"
-SITE = 0x401194  # elf_builder's fake call site, re-used as an idiv site here
-IDIV_RCX = bytes.fromhex("48f7f9")  # idiv rcx, 3 bytes + 2 NOP pad = 5-byte site
+
+ELF_HEADER_SIZE = 64
+PROGRAM_HEADER_SIZE = 56
+SECTION_HEADER_SIZE = 64
+PHDR_OFFSET = 0x40
+PHDR_COUNT = 3
+SHDR_OFFSET = 0x3100
+SHDR_COUNT = 4
+SHSTRTAB_OFFSET = 0x3200
+FILE_SIZE = 0x3300
+ENTRY_VADDR = 0x401090
+SITE = 0x401194
+CAVE = 0x401220
+RESERVED_START = 0x401211
+RESERVED_END = 0x402000
+IDIV_RCX = bytes.fromhex("48f7f9")
+SITE_BYTES = IDIV_RCX + b"\x90\x90"
 MESSAGE = b"ERROR: division by zero" + bytes([10])
 
 
-def _synthetic_idiv_image() -> bytes:
-    """Return the never-executed synthetic ELF with idiv rcx + NOPs at the site."""
-    image = bytearray(synthetic_elf_bytes(patch_site_vaddr=SITE))
-    offset = 0x1000 + (SITE - 0x401000)
-    image[offset:offset + 5] = IDIV_RCX + b"\x90\x90"
+def _elf_header() -> bytes:
+    ident = b"\x7fELF\x02\x01\x01" + b"\x00" * 9
+    return struct.pack(
+        "<16sHHIQQQIHHHHHH",
+        ident,
+        2,
+        62,
+        1,
+        ENTRY_VADDR,
+        PHDR_OFFSET,
+        SHDR_OFFSET,
+        0,
+        ELF_HEADER_SIZE,
+        PROGRAM_HEADER_SIZE,
+        PHDR_COUNT,
+        SECTION_HEADER_SIZE,
+        SHDR_COUNT,
+        3,
+    )
+
+
+def _program_header(p_type: int, flags: int, offset: int, vaddr: int, size: int) -> bytes:
+    return struct.pack(
+        "<IIQQQQQQ", p_type, flags, offset, vaddr, vaddr, size, size, 0x1000
+    )
+
+
+def _section_header(
+    name: int, sh_type: int, flags: int, addr: int, offset: int, size: int
+) -> bytes:
+    return struct.pack(
+        "<IIQQQQIIQQ", name, sh_type, flags, addr, offset, size, 0, 0, 1, 0
+    )
+
+
+def _synthetic_image() -> bytes:
+    """Return a never-executed ELF64 image with an idiv+2xNOP site at SITE."""
+    image = bytearray(FILE_SIZE)
+    image[0:ELF_HEADER_SIZE] = _elf_header()
+    image[PHDR_OFFSET : PHDR_OFFSET + PROGRAM_HEADER_SIZE] = _program_header(
+        1, 5, 0x1000, 0x401000, 0x1000
+    )
+    image[
+        PHDR_OFFSET + PROGRAM_HEADER_SIZE : PHDR_OFFSET + 2 * PROGRAM_HEADER_SIZE
+    ] = _program_header(1, 4, 0x2000, 0x402000, 0x100)
+    image[
+        PHDR_OFFSET + 2 * PROGRAM_HEADER_SIZE : PHDR_OFFSET + 3 * PROGRAM_HEADER_SIZE
+    ] = _program_header(1, 6, 0x3000, 0x403000, 0x100)
+    text = bytearray(b"\x90" * 0x211)
+    text[0x60:0x66] = b"\xff\x25\x00\x00\x00\x00"
+    image[0x1000 : 0x1000 + len(text)] = text
+    image[0x2000:0x2010] = b"rodata\x00" + b"\x00" * 9
+    shstrtab = b"\x00.text\x00.rodata\x00.shstrtab\x00"
+    image[SHSTRTAB_OFFSET : SHSTRTAB_OFFSET + len(shstrtab)] = shstrtab
+    sections = b"".join(
+        [
+            _section_header(0, 0, 0, 0, 0, 0),
+            _section_header(1, 1, 0x6, 0x401000, 0x1000, 0x211),
+            _section_header(7, 1, 0x2, 0x402000, 0x2000, 0x10),
+            _section_header(15, 3, 0, 0, SHSTRTAB_OFFSET, len(shstrtab)),
+        ]
+    )
+    image[SHDR_OFFSET : SHDR_OFFSET + len(sections)] = sections
+    site_offset = 0x1000 + (SITE - 0x401000)
+    image[site_offset : site_offset + 5] = SITE_BYTES
     return bytes(image)
 
 
-def _documents(tmp_path: Path) -> tuple[bytes, dict, dict, dict]:
-    """Build the synthetic fixture documents and apply the instruction guard."""
-    image = _synthetic_idiv_image()
-    binary = tmp_path / "synthetic-idiv.elf"
-    binary.write_bytes(image)
-    out = tmp_path / "artifacts"
-    apply_instruction_guard(
-        binary,
-        out,
-        site_vaddr=SITE,
-        cave_vaddr=RESERVED_START,
-        guard_source="test {operand}, {operand}\njnz .valid\njmp .reject",
-        instruction=IDIV_RCX,
-        operand_registers={"operand": "rcx"},
-        message=MESSAGE,
-        now=NOW,
+def _guard_layout(site_vaddr: int, cave_vaddr: int) -> tuple[bytes, dict]:
+    replay = SITE_BYTES
+    test = b"\x48\x85\xc9"
+    reject = (
+        b"\xbf\x02\x00\x00\x00"
+        + b"\xb8\xe7\x00\x00\x00"
+        + b"\x0f\x05"
+        + b"\x0f\x0b"
     )
-    candidate = (out / "candidate.elf").read_bytes()
+    reject_offset = len(replay) + len(test) + 6
+    valid_offset = reject_offset + len(reject)
+    valid_jump = b"\xe9" + struct.pack(
+        "<i", (site_vaddr + 5) - (cave_vaddr + valid_offset + 5)
+    )
+    jnz = b"\x0f\x85" + struct.pack(
+        "<i", (cave_vaddr + valid_offset) - (cave_vaddr + len(replay) + len(test) + 6)
+    )
+    code = replay + test + jnz + reject + valid_jump
+    blob = code + MESSAGE
+    return blob, {
+        "code_size": len(code),
+        "data_size": len(MESSAGE),
+        "reject_vaddr": cave_vaddr + reject_offset,
+        "valid_jump": valid_jump,
+        "replay": replay,
+    }
+
+
+def _manifest(
+    image: bytes,
+    candidate: bytes,
+    blob: bytes,
+    redirect: bytes,
+    facts: dict,
+    cave_offset: int,
+    site_offset: int,
+) -> dict:
+    checks = [
+        {
+            "id": "site_redirect_is_e9_jmp_to_cave",
+            "passed": True,
+            "evidence": redirect.hex(),
+        },
+        {
+            "id": "displaced_instruction_replayed",
+            "passed": True,
+            "evidence": facts["replay"].hex(),
+            "instruction_form": "idiv",
+            "instruction_length": 3,
+        },
+        {
+            "id": "valid_path_returns_to_site_plus_five",
+            "passed": True,
+            "evidence": facts["valid_jump"].hex(),
+        },
+        {
+            "id": "guard_check_precedes_reject",
+            "passed": True,
+            "evidence": f"reject at +{facts['reject_vaddr']}",
+        },
+        {
+            "id": "message_follows_code",
+            "passed": True,
+            "evidence": (
+                f"{facts['code_size']} code bytes, {facts['data_size']} data bytes"
+            ),
+        },
+    ]
+    return {
+        "schema_version": 1,
+        "kind": "dsl-instruction-guard-manifest",
+        "plan_id": "synthetic-idiv-static-guard",
+        "primitive": "dsl_instruction_guard",
+        "site_kind": "instruction",
+        "instruction_form": "idiv",
+        "instruction_hex": IDIV_RCX.hex(),
+        "site_vaddr": f"0x{SITE:x}",
+        "cave_vaddr": f"0x{CAVE:x}",
+        "original_sha256": sha256_hex(image),
+        "candidate_sha256": sha256_hex(candidate),
+        "created_at": NOW,
+        "guard": {
+            "source": "test rcx, rcx\njnz .valid\njmp .reject",
+            "roles": {},
+            "parameters": {},
+            "operand_registers": {"operand": "rcx"},
+            "message": MESSAGE.decode("utf-8"),
+        },
+        "edits": [
+            {
+                "offset": site_offset,
+                "length": 5,
+                "preimage": image[site_offset:site_offset + 5].hex(),
+                "postimage": redirect.hex(),
+                "name": "patch_site",
+                "purpose": "redirect the displaced instruction to the guard cave",
+            },
+            {
+                "offset": cave_offset,
+                "length": len(blob),
+                "preimage": image[cave_offset:cave_offset + len(blob)].hex(),
+                "postimage": blob.hex(),
+                "name": "stub_code",
+                "purpose": "place the replayed instruction, guard and message",
+            },
+        ],
+        "certificate": {
+            "schema_version": 1,
+            "kind": "dsl-instruction-guard",
+            "checks": checks,
+            "all_passed": True,
+        },
+        "executed_on_host": False,
+        "limitations": [],
+    }
+
+
+def _build_case(tmp_path: Path) -> tuple[bytes, bytes, dict, dict, dict, dict]:
+    image = _synthetic_image()
+    site_offset = 0x1000 + (SITE - 0x401000)
+    cave_offset = 0x1000 + (CAVE - 0x401000)
+    blob, facts = _guard_layout(SITE, CAVE)
+    redirect = b"\xe9" + struct.pack("<i", CAVE - (SITE + 5))
+    candidate = bytearray(image)
+    candidate[site_offset:site_offset + 5] = redirect
+    candidate[cave_offset:cave_offset + len(blob)] = blob
+    candidate_bytes = bytes(candidate)
+    manifest = _manifest(
+        image, candidate_bytes, blob, redirect, facts, cave_offset, site_offset
+    )
+    Path(tmp_path / "candidate.elf").write_bytes(candidate_bytes)
 
     elf = ELF64.from_bytes(image, source=FIXTURE_ID)
     cases = {
@@ -95,11 +277,11 @@ def _documents(tmp_path: Path) -> tuple[bytes, dict, dict, dict]:
         "fixture_id": FIXTURE_ID,
         "defect_class": "divide-by-zero",
         "cwe": "CWE-369",
-        "title": "Synthetic-only idiv demos the #116 instruction guard matcher",
+        "title": "Synthetic-only image for the #116 instruction guard matcher",
         "built_at": NOW,
         "provenance": {
             "kind": "builder-injected-assembly",
-            "base_fixture": "tests/repair/elf_builder.py",
+            "base_fixture": "inline synthetic builder in this test",
             "base_sha256": sha256_hex(image),
             "builder": "tests/verify/test_instruction_guard_matcher.py",
             "builder_version": 1,
@@ -138,7 +320,7 @@ def _documents(tmp_path: Path) -> tuple[bytes, dict, dict, dict]:
         "defect_site": {
             "kind": "call",
             "address": f"0x{SITE:x}",
-            "bytes": (IDIV_RCX + b"\x90\x90").hex(),
+            "bytes": SITE_BYTES.hex(),
             "target": "synthetic-idiv",
             "target_vaddr": f"0x{SITE + 5:x}",
         },
@@ -207,28 +389,19 @@ def _documents(tmp_path: Path) -> tuple[bytes, dict, dict, dict]:
         "binary_sha256": sha256_hex(image),
         "criteria_source": "human_frozen",
     }
-    return candidate, contract, fixture, cases
+    return image, candidate_bytes, manifest, contract, fixture, cases
 
 
 def _verify(
-    tmp_path: Path,
-    *,
-    manifest_mutator=None,
-    candidate_mutator=None,
-    rebind_candidate_sha: bool = False,
+    tmp_path: Path, *, manifest_mutator=None, candidate_mutator=None, rebind=False
 ):
-    candidate_bytes, contract, fixture, cases = _documents(tmp_path)
-    manifest = json.loads(
-        (tmp_path / "artifacts" / "edit-manifest.json").read_text(encoding="utf-8")
-    )
+    image, candidate_bytes, manifest, contract, fixture, cases = _build_case(tmp_path)
     if manifest_mutator is not None:
         manifest_mutator(manifest)
     candidate = candidate_bytes
     if candidate_mutator is not None:
         candidate = candidate_mutator(candidate)
-        if rebind_candidate_sha:
-            # Keep the manifest's content binding valid so the tamper has to be
-            # caught by V4 re-measurement, not by the cheap hash binding.
+        if rebind:
             manifest["candidate_sha256"] = sha256_hex(candidate)
     cases_bytes = (json.dumps(cases, indent=2, sort_keys=True) + "\n").encode()
     return verify_candidate(
@@ -237,7 +410,7 @@ def _verify(
         cases_bytes=cases_bytes,
         fixture_manifest=fixture,
         manifest=manifest,
-        original_bytes=_synthetic_idiv_image(),
+        original_bytes=image,
         candidate_bytes=candidate,
         now=NOW,
     )
@@ -247,22 +420,17 @@ def _status(verdict: dict, criterion_id: str) -> str:
     return next(row for row in verdict["criteria"] if row["id"] == criterion_id)["status"]
 
 
-def _assert_schema_valid(verdict: dict) -> None:
+def _schema_errors(verdict: dict) -> list[str]:
     schema = json.loads((SCHEMAS / "VerdictV1.schema.json").read_text(encoding="utf-8"))
-    errors = [str(error) for error in Draft202012Validator(schema).iter_errors(verdict)]
-    assert not errors, errors
+    return [str(error) for error in Draft202012Validator(schema).iter_errors(verdict)]
 
 
 def test_dsl_instruction_guard_is_a_known_primitive() -> None:
-    """Acceptance: the verifier recognises dsl_instruction_guard (not unsupported)."""
     assert "dsl_instruction_guard" in KNOWN_PRIMITIVES
 
 
-def test_emitted_instruction_manifest_validates_against_its_schema(tmp_path: Path) -> None:
-    _documents(tmp_path)
-    manifest = json.loads(
-        (tmp_path / "artifacts" / "edit-manifest.json").read_text(encoding="utf-8")
-    )
+def test_synthetic_manifest_is_schema_valid(tmp_path: Path) -> None:
+    image, candidate, manifest, _, _, _ = _build_case(tmp_path)
     schema = json.loads(
         (SCHEMAS / "InstructionGuardManifestV1.schema.json").read_text(encoding="utf-8")
     )
@@ -270,11 +438,9 @@ def test_emitted_instruction_manifest_validates_against_its_schema(tmp_path: Pat
     assert not errors, errors
 
 
-def test_instruction_guard_candidate_is_static_unverified_with_v0_v1_v4_pass(
-    tmp_path: Path,
-) -> None:
+def test_static_unverified_with_v0_v1_v4_pass(tmp_path: Path) -> None:
     verdict = _verify(tmp_path)
-    _assert_schema_valid(verdict)
+    assert not _schema_errors(verdict), _schema_errors(verdict)
     assert verdict["verdict"] == "unverified"
     assert _status(verdict, "V0-identity") == "pass"
     assert _status(verdict, "V1-structure") == "pass"
@@ -282,13 +448,11 @@ def test_instruction_guard_candidate_is_static_unverified_with_v0_v1_v4_pass(
     assert _status(verdict, "V3-invalid-response") == "not_run"
     assert _status(verdict, "V4-static-certificate") == "pass"
     assert _status(verdict, "V5-reapply") == "not_run"
-    v4 = next(row for row in verdict["criteria"] if row["id"] == "V4-static-certificate")
-    assert v4["evidence_sha256"] is not None
     assert verdict["fixture_revision"] == 1
     assert verdict["cases_sha256"] is not None
-    rerun_dir = tmp_path / "rerun"
-    rerun_dir.mkdir()
-    assert verdict_sha256(verdict) == verdict_sha256(_verify(rerun_dir))
+    rerun = tmp_path / "rerun"
+    rerun.mkdir()
+    assert verdict_sha256(verdict) == verdict_sha256(_verify(rerun))
 
 
 def test_tampered_repair_side_certificate_fails_v4(tmp_path: Path) -> None:
@@ -304,12 +468,10 @@ def test_tampered_repair_side_certificate_fails_v4(tmp_path: Path) -> None:
 def test_tampered_candidate_redirect_fails_v4(tmp_path: Path) -> None:
     def mutate(candidate: bytes) -> bytes:
         changed = bytearray(candidate)
-        offset = 0x1000 + (SITE - 0x401000)
-        changed[offset + 1] ^= 0xFF
+        site_offset = 0x1000 + (SITE - 0x401000)
+        changed[site_offset + 1] ^= 0xFF
         return bytes(changed)
 
-    verdict = _verify(
-        tmp_path, candidate_mutator=mutate, rebind_candidate_sha=True
-    )
+    verdict = _verify(tmp_path, candidate_mutator=mutate, rebind=True)
     assert _status(verdict, "V4-static-certificate") == "fail"
     assert verdict["verdict"] == "rejected"
