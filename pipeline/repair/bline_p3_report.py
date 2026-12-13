@@ -139,6 +139,18 @@ def main() -> int:
             "M5 does not extend or modify benchmark/b-line/**.",
             "P2's gated ET_DYN path is tested on synthetic ELF only.",
         ],
+        "m1_decisions": {
+            "et_dyn_in_p3_scope": "yes, gated and default-off",
+            "acceptance": (
+                "static compile + schema-valid manifest + repair-side "
+                "certificate; V4/guest not_run/unverified"
+            ),
+            "gating_flip": (
+                "after M3 V4 accepts P1 frame and P2 ET_DYN on synthetic AND "
+                "real prepared cases"
+            ),
+            "sudo": "M1/M4 provide source/licence/exact site; stays unsupported",
+        },
     }
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "report.json").write_text(
@@ -175,6 +187,15 @@ def main() -> int:
         "| verified | rejected | unsupported | unmeasured |",
         "|---:|---:|---:|---:|",
         f"| 0 | 0 | {unsupported} | {missing_store + 1} |",
+        "",
+        "## M1 decisions applied (2026-12-13)",
+        "",
+        "- ET_DYN/PIE is in P3 scope, gated and default-off.",
+        "- Acceptance: static compile + schema-valid manifest + repair-side",
+        "  certificate; V4/guest stays not_run/unverified.",
+        "- Gating flips only after M3 accepts P1 frame and P2 ET_DYN on synthetic",
+        "  AND real prepared cases.",
+        "- sudo source/licence/exact site is M1/M4-owned; stays unsupported.",
         "",
         "The one recorded site decodes as the store case's local load and is not",
         "NOP-padded; the executable segment has no zero cave >= 300 bytes.  A",

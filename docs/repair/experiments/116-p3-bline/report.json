@@ -6,8 +6,14 @@
     "verified": 0
   },
   "evidence_level": "static-only",
-  "generated_at": "2026-12-13T09:09:25+00:00Z",
+  "generated_at": "2026-12-13T09:20:39+00:00Z",
   "juliet_cases": 41,
+  "m1_decisions": {
+    "acceptance": "static compile + schema-valid manifest + repair-side certificate; V4/guest not_run/unverified",
+    "et_dyn_in_p3_scope": "yes, gated and default-off",
+    "gating_flip": "after M3 V4 accepts P1 frame and P2 ET_DYN on synthetic AND real prepared cases",
+    "sudo": "M1/M4 provide source/licence/exact site; stays unsupported"
+  },
   "missing_store_kind_cases": 7,
   "notes": [
     "No corpus case was downloaded, built or executed by this report.",
