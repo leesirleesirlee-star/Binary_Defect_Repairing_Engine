@@ -154,9 +154,10 @@
         "reject": {
           "enum": [
             "terminate",
-            "continue"
+            "continue",
+            "continue_stdout"
           ],
-          "description": "terminate (default, frozen): the reject block writes the contract message and exits. continue: the guarded operation is skipped and execution continues at the next instruction (branch-over-site). The model must set continue only when the contract expects the program to keep running after a rejection."
+          "description": "terminate (default, frozen): the reject block writes the contract message and exits. continue: the guarded operation is skipped and execution continues at the next instruction (branch-over-site, no message). continue_stdout: the contract message is written to stdout (fd 1) and the guarded operation is skipped and execution continues - for contracts whose good path prints the error to stdout and keeps running."
         }
       }
     },
