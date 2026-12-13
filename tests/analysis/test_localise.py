@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from pipeline.analyze.localise import LocaliseError, localise_crash, localise_store_site
+from pipeline.analyze.localise import LocaliseError, localise_crash, localise_format_string, localise_store_site
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "fixtures"
@@ -559,3 +559,41 @@ def test_store_site_outside_executable_segment_is_not_localised() -> None:
     result = localise_store_site(_SYNTHETIC_EXEC, _crash([], rip="0x402000"))
     assert result["localized"] is False
     assert result["reason"] == "rip is outside an executable segment"
+
+
+# -- format-string (L4) static signal ---------------------------------------
+
+_FPRINTF_PLT = _PLT_SEC_BASE + 2 * 16  # fprintf@plt is the 3rd PLT stub (0x401080)
+
+
+def _elf_with_code_at_site(code: bytes) -> bytes:
+    """Return the synthetic ET_EXEC with ``code`` placed at 0x401160."""
+    out = bytearray(_SYNTHETIC_EXEC)
+    out[0x1160 : 0x1160 + len(code)] = code
+    return bytes(out)
+
+
+def test_controlled_format_call_is_detected() -> None:
+    # mov rsi, rax ; call fprintf@plt  -> format argument is user-controlled.
+    code = b"\x48\x89\xc6" + _call(0x401163, _FPRINTF_PLT)
+    result = localise_format_string(_elf_with_code_at_site(code))
+    assert result["localized"] is True
+    sites = [candidate["site_vaddr"] for candidate in result["candidates"]]
+    assert "0x401163" in sites
+    candidate = next(c for c in result["candidates"] if c["site_vaddr"] == "0x401163")
+    assert candidate["function"] == "fprintf"
+    assert candidate["format_register"] == "rsi"
+    assert candidate["controlled"] is True
+
+
+def test_constant_format_call_is_not_detected() -> None:
+    # lea rsi, [rip + disp] ; call fprintf@plt  -> format is a constant string.
+    code = b"\x48\x8d\x35\x34\x12\x00\x00" + _call(0x401167, _FPRINTF_PLT)
+    result = localise_format_string(_elf_with_code_at_site(code))
+    assert all(candidate["site_vaddr"] != "0x401167" for candidate in result["candidates"])
+
+
+def test_no_controlled_format_call_is_not_localised() -> None:
+    result = localise_format_string(_SYNTHETIC_EXEC)
+    assert result["localized"] is False
+    assert result["reason"] == "no controlled-format printf-family call"

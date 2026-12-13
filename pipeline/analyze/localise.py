@@ -35,7 +35,7 @@ from elftools.elf.elffile import ELFFile
 from elftools.elf.relocation import RelocationSection
 from elftools.elf.sections import SymbolTableSection
 
-__all__ = ["LocaliseError", "localise_crash", "localise_store_site"]
+__all__ = ["LocaliseError", "localise_crash", "localise_store_site", "localise_format_string"]
 
 _SCHEMA_VERSION = 1
 
@@ -413,4 +413,113 @@ def localise_store_site(elf_bytes: bytes, crash: dict) -> dict:
         "bytes": insn.bytes.hex(" "),
         "operands": {"destination": _operand_name(md, mem), "source": source},
         "reason": None,
+    }
+
+
+#: Format-argument register for each printf-family callee (System V AMD64 ABI).
+_FORMAT_REGISTER: dict[str, str] = {
+    "printf": "rdi",
+    "vprintf": "rdi",
+    "fprintf": "rsi",
+    "sprintf": "rsi",
+    "vfprintf": "rsi",
+    "vsprintf": "rsi",
+    "snprintf": "rdx",
+    "vsnprintf": "rdx",
+    "syslog": "rsi",
+}
+
+
+def _bare_symbol(symbol: str | None) -> str | None:
+    """Strip a PLT / version suffix from a resolved symbol name."""
+    if not symbol:
+        return None
+    return symbol.split("@", 1)[0]
+
+
+#: ``lea <reg>, [rip+disp32]`` modrm byte per format register (mod=00, rm=101).
+_LEA_RIP_MODRM: dict[str, int] = {"rdi": 0x3D, "rsi": 0x35, "rdx": 0x15}
+
+#: Bytes scanned backwards from a call site for the constant-format ``lea``.
+_BACKSCAN_BYTES = 8
+
+
+def _scan_calls(image: _ElfImage) -> list[tuple[int, int]]:
+    """Return ``(call_site, target)`` for every ``E8 rel32`` call in the
+    executable ``PT_LOAD`` segments, in address order."""
+    calls: list[tuple[int, int]] = []
+    for segment in image._loads:
+        if not segment.executable:
+            continue
+        data = image._data[segment.offset : segment.offset + segment.filesz]
+        index = 0
+        while index + _CALL_SIZE <= len(data):
+            if data[index] != _CALL_OPCODE:
+                index += 1
+                continue
+            relative = struct.unpack_from("<i", data, index + 1)[0]
+            site = segment.vaddr + index
+            calls.append((site, site + _CALL_SIZE + relative))
+            index += _CALL_SIZE
+    return calls
+
+
+def _format_is_constant(image: _ElfImage, site: int, fmt_reg: str) -> bool:
+    """Return True when the format argument is a constant ``lea`` string.
+
+    A constant format string is loaded with ``lea <fmt_reg>, [rip+disp32]``;
+    the byte pattern ``0x8D <modrm>`` (modrm = 00:fmt_reg:101) identifies it
+    without full disassembly. Any other setup is treated as user-controlled.
+    """
+    modrm = _LEA_RIP_MODRM.get(fmt_reg)
+    if modrm is None:
+        return False
+    window = image.vaddr_to_file_bytes(site - _BACKSCAN_BYTES, _BACKSCAN_BYTES)
+    if window is None:
+        return False
+    for index in range(len(window) - 1):
+        if window[index] == 0x8D and window[index + 1] == modrm:
+            return True
+    return False
+
+
+def localise_format_string(elf_bytes: bytes) -> dict:
+    """Localise format-string (CWE-134) sites statically (L4 signal, #196).
+
+    Byte-scans the executable ``PT_LOAD`` segments for calls to printf-family
+    functions and returns, for each call whose format argument is not a constant
+    ``lea`` string, a candidate site. This is the static/taint/pattern signal
+    for no-signal defects: the crash-driven localiser is not the only path. It
+    is a heuristic signal, not a proof — the verdict still belongs to the
+    verifier.
+    """
+    if not isinstance(elf_bytes, (bytes, bytearray, memoryview)):
+        raise LocaliseError("elf_bytes must be bytes-like")
+    if not elf_bytes:
+        raise LocaliseError("elf_bytes is empty")
+    image = _ElfImage(bytes(elf_bytes))
+
+    candidates: list[dict] = []
+    for site, target in _scan_calls(image):
+        symbol, _source = image.resolve_target(target)
+        name = _bare_symbol(symbol)
+        fmt_reg = _FORMAT_REGISTER.get(name) if name else None
+        if fmt_reg is None:
+            continue
+        if _format_is_constant(image, site, fmt_reg):
+            continue
+        candidates.append(
+            {
+                "site_vaddr": _hex(site),
+                "function": name,
+                "format_register": fmt_reg,
+                "controlled": True,
+            }
+        )
+
+    return {
+        "schema_version": _SCHEMA_VERSION,
+        "localized": bool(candidates),
+        "candidates": candidates,
+        "reason": None if candidates else "no controlled-format printf-family call",
     }
