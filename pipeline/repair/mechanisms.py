@@ -20,6 +20,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from pipeline.repair import prepared_apply
 from pipeline.repair.apply_plan import (
     ApplyPlanError,
     apply_guard,
@@ -30,8 +31,10 @@ from pipeline.repair.apply_plan import (
 
 __all__ = [
     "MechanismApplyError",
+    "PREPARED_MECHANISM_IDS",
     "apply_mechanism",
     "list_mechanisms",
+    "list_prepared_mechanisms",
     "MECHANISM_IDS",
 ]
 
@@ -184,11 +187,22 @@ def list_mechanisms() -> dict[str, dict[str, Any]]:
     return {name: dict(_METADATA[name]) for name in MECHANISM_IDS}
 
 
+def list_prepared_mechanisms() -> dict[str, dict[str, Any]]:
+    """Return the prepared-mode mechanism table (B-line corpus, #215)."""
+    return prepared_apply.list_prepared_mechanisms()
+
+
+PREPARED_MECHANISM_IDS: tuple[str, ...] = tuple(
+    sorted(list_prepared_mechanisms())
+)
+
+
 def apply_mechanism(
     fixture_dir: str | Path,
     out_dir: str | Path,
     *,
     mechanism: str,
+    mode: str = "fixture",
     **params: Any,
 ) -> dict[str, Any]:
     """Apply one repair mechanism and return a uniform result envelope.
@@ -200,6 +214,20 @@ def apply_mechanism(
     the original message in ``reason``. Success returns the envelope with
     the honest null verdict. The candidate is never executed on the host.
     """
+    if mode not in ("fixture", "prepared"):
+        raise MechanismApplyError(
+            "unknown-mode", "mode must be 'fixture' or 'prepared', got " + repr(mode)
+        )
+    if mode == "prepared":
+        try:
+            result = prepared_apply.apply_prepared(
+                fixture_dir, out_dir, mechanism, params
+            )
+        except prepared_apply.PreparedApplyError as exc:
+            raise MechanismApplyError(exc.code, exc.reason) from exc
+        result["mechanism"] = mechanism
+        result["mode"] = "prepared"
+        return result
     dispatcher = _DISPATCHERS.get(mechanism)
     if dispatcher is None:
         raise MechanismApplyError(
