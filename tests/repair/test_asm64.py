@@ -78,6 +78,30 @@ guard:
     assert decoded[5][0] == "jb"
 
 
+def test_cmp_register_against_register_encodes() -> None:
+    # cmp r/m64, r64 = 39 /r (REX.W). The relational predicate IR needs this for
+    # the (< (+ a b) a) overflow-check shape, which compares a computed value
+    # against a live register rather than an immediate.
+    decoded = _decode("cmp rax, rbx\ncmp rdx, rcx\n")
+    assert decoded[0] == ("cmp", "rax, rbx")
+    assert decoded[1] == ("cmp", "rdx, rcx")
+
+
+def test_overflow_check_sequence_assembles() -> None:
+    decoded = _decode(
+        """
+    lea rax, [rdi+rsi]
+    cmp rax, rdi
+    jb .Loverflow
+.Loverflow:
+    nop
+"""
+    )
+    assert decoded[0] == ("lea", "rax, [rdi + rsi]")
+    assert decoded[1] == ("cmp", "rax, rdi")
+    assert decoded[2][0] == "jb"
+
+
 def test_rip_relative_data_address_matches_the_label() -> None:
     source = """
 guard:

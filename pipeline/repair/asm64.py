@@ -460,6 +460,14 @@ class _Assembler:
             self.emit(struct.pack("<b", value))
             return
         reg, size = self._reg(left)
+        if right in _REGISTERS:
+            # cmp r/m64, r64 (39 /r): register vs register, the form the
+            # relational predicate IR needs for (< (+ a b) a) overflow checks.
+            src, src_size = _REGISTERS[right]
+            if src_size != size:
+                raise AsmError("cmp operand sizes differ")
+            self.emit(self._rex(size == 8, src, 0, reg) + b"\x39" + self._modrm(3, src, reg))
+            return
         value = self._imm(right)
         if size == 4 and -128 <= value <= 127:
             self.emit(
