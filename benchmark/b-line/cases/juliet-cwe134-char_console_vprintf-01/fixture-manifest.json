@@ -37,12 +37,14 @@
   "defect_site": {
     "kind": "call",
     "function": "CWE134_Uncontrolled_Format_String__char_console_vprintf_01_bad",
-    "confidence": "auto-call",
+    "confidence": "auto-bad-path-clone",
     "reason": null,
-    "address": "0x40153d",
-    "bytes": "e85efcffff",
+    "address": "0x401354",
+    "bytes": "e847feffff",
     "target": "vprintf@plt",
-    "instruction": "call 4011a0 <vprintf@plt>",
+    "instruction": "call 0x401354 <vprintf@plt>",
+    "resolved_in": "badVaSink",
+    "resolved_via": "bad-sink-callee",
     "roles": {
       "format_argument_register": "rdi",
       "format_data_source": "stdin line 2 (console) or ADD env var (environment)"
@@ -65,7 +67,7 @@
   },
   "cases": {
     "path": "cases/cases.json",
-    "sha256": "4361441a5f013e1ea2264816e3d949116fbcf28a2cb688861073442ca51cdb5a"
+    "sha256": "33978544708ed0765cf689d93908926c2b2e287401c89f7ca6aa90a21d214d38"
   },
   "poc": {
     "path": "cases/cases.json",

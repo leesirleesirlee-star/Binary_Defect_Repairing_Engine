@@ -113,3 +113,39 @@ V=/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验
 # live: same 12-case subset and driver, --planner live, provider key injected as
 # DEEPSEEK_API_KEY for the subprocess only (decoded in memory from the BRKEY0 file)
 ```
+
+## Incremental re-run: in-place literalize fallback + schema retry (task-29/task-30)
+
+Two numbers, two scopes - never merged:
+
+| stage | scope | result |
+|---|---|---|
+| refreeze 前（历史，2026-12-13 in-place 初跑） | 10 format-string live cases, real provider calls | **3 case-oracle-consistent / 7 rejected / 0 unsupported** (586987 tokens, 0 schema retry) |
+| refreeze 后（本 run，0 new provider calls） | 同 10 cases 的 candidates 对 refrozen CaseSetV1 期望 | **10 / 10 case-oracle-consistent / 0 rejected / 0 unsupported** |
+
+The 3/7/0 row is historical and is not rewritten: the 7 rejections were traced to the
+frozen corpus (4 console expected_candidate newline semantics, 3+1 defect-site clone
+selection), fixed upstream in the refreeze, and the same provider plans were re-applied
+with 0 new tokens. The 10/10 row is a **cases-only driver comparison**: candidate
+observations were compared against the refrozen CaseSetV1 expectations by the case oracle.
+
+**Third number (evolve closed loop, #36/#213):** the autonomous mechanism-space loop
+over the same 10 cases, with the gate as the only acceptance authority, accepted two
+mechanisms in 3 rounds and reached end-to-end verified **8/10** (the two vfprintf cases
+were honestly rejected: the provable calling convention needs a 15-byte window and the
+site has 13 bytes). Evidence: docs/plan/evidence/evolve-corpus-run-2026-12-13/.
+
+**No contract verdict was produced by this corpus.** In particular no
+verified_against_stated_criteria verdict exists for any B-line case here; this is a
+frozen-corpus consistency result, not a product-level guest-verified repair claim and not
+an A/B gate result. Evidence:
+
+| artefact | value |
+|---|---|
+| refrozen re-run | live/inplace-2026-12-13/cases-refrozen/REFROZEN.json |
+| corpus refreeze evidence | benchmark/b-line/cases/_evidence/guest-verification-2026-12-13-refreeze.json sha256 a921e9a0467b3cfa53716e05f4db5995f9c8eaca71fb407547148bc08d8ea087 |
+| per-case derivation | every CWE-134 case carries candidate_expectation_derivation (rule, guest-measured valid sink output, invalid original observation, expected bytes + sha256, frozen comparison) |
+
+The 7 earlier rejections were not claimed as fixes: they were corpus-side defects, fixed
+upstream and re-checked against the refrozen expectations. The 10/10 rows are case-oracle
+consistent, cases-only.

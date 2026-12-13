@@ -1,0 +1,31 @@
+{
+  "command": [
+    "valgrind",
+    "--tool=memcheck",
+    "--error-exitcode=99",
+    "--leak-check=no",
+    "--log-file=/tmp/valgrind-e_i76uuy.log",
+    "--"
+  ],
+  "exit_code": -11,
+  "finding": {
+    "confidence": 0.7,
+    "coverage_status": "supported",
+    "cwe": "CWE-121",
+    "defect_class": "stack-buffer-overflow",
+    "error_kind": "stack-buffer-overflow",
+    "evidence": [
+      "==99827== Invalid write of size 4"
+    ],
+    "mechanism": "guard",
+    "primitive": "guard",
+    "reason": null,
+    "report_sha256": "5618aac0c55fe5e34a1c8eea1ff1fee0aa54f3a23a5337d462c1f8ac3603dd59",
+    "sanitizer": "valgrind",
+    "schema_version": 1,
+    "status": "routed"
+  },
+  "report_excerpt": "==99827== Memcheck, a memory error detector\n==99827== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.\n==99827== Using Valgrind-3.22.0 and LibVEX; rerun with -h for copyright info\n==99827== Command: /tmp/bp-bline-native/juliet-cwe134-char_environment_vprintf-01/native.elf\n==99827== Parent PID: 99826\n==99827== \n==99827== Invalid write of size 4\n==99827==    at 0x49191A4: __printf_buffer (vfprintf-process-arg.c:348)\n==99827==    by 0x4919CE7: __vfprintf_internal (vfprintf-internal.c:1544)\n==99827==    by 0x492CE2F: vprintf (vprintf.c:30)\n==99827==    by 0x400AF7: badVaSink (CWE134_Uncontrolled_Format_String__char_environment_vprintf_01.c:41)\n==99827==    by 0x400B8B: CWE134_Uncontrolled_Format_String__char_environment_vprintf_01_bad (CWE134_Uncontrolled_Format_String__char_environment_vprintf_01.c:62)\n==99827==    by 0x400E23: main (CWE134_Uncontrolled_Format_String__char_environment_vprintf_01.c:148)\n==99827==  Address 0x63 is not stack'd, malloc'd or (recently) free'd\n==99827== \n==99827== \n==99827== Process terminating with default action of signal 11 (SIGSEGV)\n==99827==  Access not within mapped region at address 0x63\n==99827==    at 0x49191A4: __printf_buffer (vfprintf-process-arg.c:348)\n==99827==    by 0x4919CE7: __vfprintf_internal (vfprintf-internal.c:1544)\n==99827==    by 0x492CE2F: vprintf (vprintf.c:30)\n==99827==    by 0x400AF7: badVaSink (CWE134_Uncontrolled_Format_String__char_environment_vprintf_01.c:41)\n==99827==    by 0x400B8B: CWE134_Uncontrolled_Format_String__char_environment_vprintf_01_bad (CWE134_Uncontrolled_Format_String__char_environment_vprintf_01.c:62)\n==99827==    by 0x400E23: main (CWE134_Uncontrolled_Format_String__char_environment_vprintf_01.c:148)\n==99827==  If you believe this happened as a result of a stack\n==99827==  overflow in your program's main thread (unlikely but\n==99827==  possible), you can try to increase the size of the\n==99827==  main thread stack using the --main-stacksize= flag.\n==99827==  The main thread st",
+  "schema_version": 1,
+  "tool": "valgrind"
+}

@@ -1,0 +1,29 @@
+==99656== Memcheck, a memory error detector
+==99656== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.
+==99656== Using Valgrind-3.22.0 and LibVEX; rerun with -h for copyright info
+==99656== Command: /tmp/bp-bline-native/juliet-cwe134-char_environment_fprintf-01/native.elf
+==99656== Parent PID: 99655
+==99656== 
+==99656== Invalid read of size 1
+==99656==    at 0x488DCE0: __GI_strlen (in /usr/libexec/valgrind/vgpreload_memcheck-arm64-linux.so)
+==99656==    by 0x4919423: __printf_buffer (vfprintf-process-arg.c:435)
+==99656==    by 0x4919CE7: __vfprintf_internal (vfprintf-internal.c:1544)
+==99656==    by 0x490F9C3: fprintf (fprintf.c:32)
+==99656==    by 0x400B37: CWE134_Uncontrolled_Format_String__char_environment_fprintf_01_bad (CWE134_Uncontrolled_Format_String__char_environment_fprintf_01.c:51)
+==99656==    by 0x400CAF: main (CWE134_Uncontrolled_Format_String__char_environment_fprintf_01.c:117)
+==99656==  Address 0x63 is not stack'd, malloc'd or (recently) free'd
+==99656== 
+==99656== 
+==99656== Process terminating with default action of signal 11 (SIGSEGV)
+==99656==  Access not within mapped region at address 0x63
+==99656==    at 0x488DCE0: __GI_strlen (in /usr/libexec/valgrind/vgpreload_memcheck-arm64-linux.so)
+==99656==    by 0x4919423: __printf_buffer (vfprintf-process-arg.c:435)
+==99656==    by 0x4919CE7: __vfprintf_internal (vfprintf-internal.c:1544)
+==99656==    by 0x490F9C3: fprintf (fprintf.c:32)
+==99656==    by 0x400B37: CWE134_Uncontrolled_Format_String__char_environment_fprintf_01_bad (CWE134_Uncontrolled_Format_String__char_environment_fprintf_01.c:51)
+==99656==    by 0x400CAF: main (CWE134_Uncontrolled_Format_String__char_environment_fprintf_01.c:117)
+==99656==  If you believe this happened as a result of a stack
+==99656==  overflow in your program's main thread (unlikely but
+==99656==  possible), you can try to increase the size of the
+==99656==  main thread stack using the --main-stacksize= flag.
+==99656==  The main thread stack size used

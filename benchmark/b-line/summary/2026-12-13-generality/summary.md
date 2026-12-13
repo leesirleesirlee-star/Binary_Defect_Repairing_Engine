@@ -179,3 +179,15 @@ authoring path (the model now emits the closed mechanism action
 `literalize_format`) and the measured live token cost. No verified row exists in
 either path, so no repair claim is made and no guest verification applies.
 unsupported remains single-listed and is never counted as a failure.
+
+---
+
+## In-place literalize live re-run (task-29/task-30)
+
+**Refreeze 前（历史）**：10 个 format-string live case 经 in-place fallback（无 RX cave）真实 provider 重跑，case-oracle 结果 **3/7/0**（3 case-oracle 一致 / 7 rejected：4 个 frozen-newline 期望不符 + 3 个 defect-site clone 不符），586987 tokens、0 schema retry。历史数字，不改写。Detail: live/inplace-2026-12-13/INPLACE.md。
+
+---
+
+## Final re-verification after corpus refreeze (task-31)
+
+**Refreeze 后（cases-only 驱动比对）**：同一批 provider plans 在 refrozen CaseSetV1 上重放，10/10 candidates 的观测与 refrozen 期望在 case oracle 下一致（0 rejected / 0 unsupported，4 candidates rebuilt、6 reused，**0 new provider calls/tokens**）。**本语料未产出契约裁决（verified_against_stated_criteria）**：该 10/10 是 cases-only 一致性结果，不是产品级 guest-verified 修复声明，也不是 A/B gate 结论。Evidence: [live/inplace-2026-12-13/cases-refrozen/REFROZEN.json](live/inplace-2026-12-13/cases-refrozen/REFROZEN.json)；corpus refreeze evidence sha256: a921e9a0467b3cfa53716e05f4db5995f9c8eaca71fb407547148bc08d8ea087，含每例 candidate_expectation_derivation（rule / guest 实测 valid sink 输出 / invalid original 观测 / expected bytes+sha256 / 与 frozen 比对）。
