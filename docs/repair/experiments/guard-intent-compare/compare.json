@@ -1,0 +1,58 @@
+{
+  "evidence_level": "static-only",
+  "rows": [
+    {
+      "byte_parity": true,
+      "id": "null-check",
+      "new": {
+        "blob_hex": "4885ff0f8539000000bf02000000488d3532000000ba2a000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be919f4ffff4552524f523a20696e70757420657863656564732064657374696e6174696f6e2063617061636974790a",
+        "size": 71,
+        "status": "compiled"
+      },
+      "new_machine_tokens": 0,
+      "new_size": 71,
+      "old": {
+        "blob_hex": "4885ff0f8539000000bf02000000488d3532000000ba2a000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be919f4ffff4552524f523a20696e70757420657863656564732064657374696e6174696f6e2063617061636974790a",
+        "size": 71,
+        "status": "compiled"
+      },
+      "old_machine_tokens": 2,
+      "old_size": 71
+    },
+    {
+      "byte_parity": false,
+      "id": "length-check",
+      "new": {
+        "blob_hex": "4881fe200000000f8f05000000e939000000bf02000000488d3532000000ba2a000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be910f4ffff4552524f523a20696e70757420657863656564732064657374696e6174696f6e2063617061636974790a",
+        "size": 80,
+        "status": "compiled"
+      },
+      "new_machine_tokens": 0,
+      "new_size": 80,
+      "old": {
+        "blob_hex": "31c0807c0600000f8444000000ffc083f8200f82eaffffffbf02000000488d3532000000ba2a000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be90af4ffff4552524f523a20696e70757420657863656564732064657374696e6174696f6e2063617061636974790a",
+        "size": 86,
+        "status": "compiled"
+      },
+      "old_machine_tokens": 6,
+      "old_size": 86
+    },
+    {
+      "byte_parity": false,
+      "id": "overflow-style-sum",
+      "new": {
+        "blob_hex": "488d4437004881f8400000000f8d05000000e939000000bf02000000488d3532000000ba2a000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be90bf4ffff4552524f523a20696e70757420657863656564732064657374696e6174696f6e2063617061636974790a",
+        "size": 85,
+        "status": "compiled"
+      },
+      "new_machine_tokens": 0,
+      "new_size": 85,
+      "old": {
+        "reason": "no closed mnemonic form for the predicate",
+        "status": "unsupported"
+      },
+      "old_machine_tokens": null,
+      "old_size": null
+    }
+  ]
+}
