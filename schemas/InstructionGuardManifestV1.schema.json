@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InstructionGuardManifestV1",
+  "description": "Repair-side edit manifest for the non-call instruction guard (#116). Emitted by pipeline.repair.apply_plan.apply_instruction_guard. The verifier re-derives V0/V1 layout facts from the edits and matches the repair-side certificate against the actual candidate bytes in V4; it never trusts the certificate as a verdict.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "kind",
+    "plan_id",
+    "primitive",
+    "site_kind",
+    "instruction_form",
+    "instruction_hex",
+    "site_vaddr",
+    "cave_vaddr",
+    "original_sha256",
+    "candidate_sha256",
+    "created_at",
+    "guard",
+    "edits",
+    "certificate",
+    "executed_on_host",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "kind": {
+      "const": "dsl-instruction-guard-manifest"
+    },
+    "plan_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "primitive": {
+      "const": "dsl_instruction_guard"
+    },
+    "site_kind": {
+      "const": "instruction"
+    },
+    "instruction_form": {
+      "type": "string",
+      "minLength": 1
+    },
+    "instruction_hex": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{2})+$"
+    },
+    "site_vaddr": {
+      "type": "string",
+      "pattern": "^0x[0-9a-f]+$"
+    },
+    "cave_vaddr": {
+      "type": "string",
+      "pattern": "^0x[0-9a-f]+$"
+    },
+    "original_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "candidate_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "guard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "roles",
+        "parameters",
+        "operand_registers",
+        "message"
+      ],
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "roles": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "operand_registers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "edits": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "offset",
+          "length",
+          "preimage",
+          "postimage",
+          "name",
+          "purpose"
+        ],
+        "properties": {
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "length": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "preimage": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{2})*$"
+          },
+          "postimage": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{2})+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "certificate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "kind",
+        "checks",
+        "all_passed"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "kind": {
+          "const": "dsl-instruction-guard"
+        },
+        "checks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "passed",
+              "evidence"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "passed": {
+                "type": "boolean"
+              },
+              "evidence": {
+                "type": "string"
+              },
+              "instruction_form": {
+                "type": "string"
+              },
+              "instruction_length": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "all_passed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "executed_on_host": {
+      "const": false
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
