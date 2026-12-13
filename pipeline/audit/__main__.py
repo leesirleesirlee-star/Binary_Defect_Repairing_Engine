@@ -75,6 +75,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--summary-out", type=Path, default=None)
     parser.add_argument("--model", default=None)
     parser.add_argument("--base-url", default=None)
+    parser.add_argument(
+        "--plan-schema-version", type=int, choices=(1, 2, 3), default=None
+    )
     args = parser.parse_args(argv)
 
     root = args.fixture_dir
@@ -82,7 +85,11 @@ def main(argv: list[str] | None = None) -> int:
     contract = json.loads(contract_bytes.decode("utf-8"))
     contract_sha256 = hashlib.sha256(contract_bytes).hexdigest()
 
-    is_v2 = contract.get("schema_version") == 2
+    version = args.plan_schema_version
+    if version is None:
+        version = 2 if contract.get("schema_version") == 2 else 1
+    is_v2 = version >= 2
+
     manifest: dict | None = None
     poc = _POC
     if is_v2:
@@ -94,9 +101,13 @@ def main(argv: list[str] | None = None) -> int:
     view = build_disassembly_view(root / "vuln.elf")
 
     finding: dict | None = None
-    if is_v2:
+    if version == 2:
         assert manifest is not None  # narrowed by the branch above
         finding = _load_v2_finding(contract, manifest, view, args.finding)
+    elif version == 3:
+        if args.finding is None:
+            raise SystemExit("--plan-schema-version 3 requires --finding (a FindingV3)")
+        finding = json.loads(args.finding.read_text(encoding="utf-8"))
 
     audit_kwargs: dict = {
         "runs": args.runs,
@@ -105,9 +116,9 @@ def main(argv: list[str] | None = None) -> int:
         "contract_sha256": contract_sha256,
         "fixture_id": contract.get("fixture_id"),
     }
-    if is_v2:
+    if version >= 2:
         audit_kwargs["finding"] = finding
-        audit_kwargs["plan_schema_version"] = 2
+        audit_kwargs["plan_schema_version"] = version
     records = run_audit(contract, view, poc, **audit_kwargs)
 
     raw = args.raw_dir
