@@ -62,7 +62,10 @@ from pipeline.repair.guard_intent import IntentError, compile_guard_intent
 from pipeline.repair.literalize import (
     LiteralizeError,
     compile_literalize,
+    compile_literalize_inplace,
+    compile_literalize_inplace_derived,
     literalize_certificate,
+    literalize_inplace_certificate,
 )
 from pipeline.repair.plan_v2 import (
     BoundPlan,
@@ -84,6 +87,7 @@ __all__ = [
     "apply_guard",
     "apply_guard_plan",
     "apply_literalize",
+    "apply_literalize_inplace",
     "apply_replace_plan",
     "main",
 ]
@@ -1715,6 +1719,259 @@ def apply_literalize(
         "manifest_file_sha256": manifest_file_sha256,
         "certificate": str(certificate_path),
         "certificate_all_passed": certificate["all_passed"],
+        "candidate_record": str(record_path),
+        "candidate_record_sha256": _sha256(record_bytes),
+        "fixture_sha256": original_sha,
+        "fixture_unchanged": True,
+        "self_check": "checks_passed",
+        "verdict": None,
+        "executed_on_host": False,
+    }
+
+
+def apply_literalize_inplace(
+    fixture_dir: str | Path,
+    out_dir: str | Path,
+    *,
+    literal_format: str | None = None,
+    constant_vaddr: int | None = None,
+    format_register: str = "rsi",
+    input_register: str = "rdi",
+    variadic_register: str = "rdx",
+    window_size: int | None = None,
+    window_vaddr: int | None = None,
+    replacement_window: bytes | None = None,
+    call_target_vaddr: int | None = None,
+    call_target_name: str | None = None,
+    call_source_name: str | None = None,
+    derived: bool = False,
+    plan_id: str = "literalize-inplace",
+    now: str | None = None,
+) -> dict[str, Any]:
+    """Apply the in-place literalize (no redirect, no cave, #150 follow-up).
+
+    The site window is rewired in place to a constant-format load (or the
+    caller supplies replacement_window); the constant itself is written into
+    a read-only slot (explicit constant_vaddr, or discovered zero-filled
+    .rodata padding). The candidate is never executed and the verdict stays
+    null. Writes candidate.elf, edit-manifest.json (EditManifestV2,
+    primitive=format_literalize), candidate-v2.json and
+    literalize-certificate.json.
+    """
+    try:
+        fixture = load_fixture(fixture_dir)
+    except PlanV2Error as exc:
+        raise ApplyPlanError(str(exc)) from exc
+    if "format_literalize" not in fixture.repair_primitives:
+        raise ApplyPlanError("fixture does not allow the format_literalize primitive")
+    try:
+        elf = ELF64.from_path(fixture.elf_path)
+    except (OSError, ELFError) as exc:
+        raise ApplyPlanError(f"cannot read fixture ELF {fixture.elf_path}: {exc}") from exc
+    _check_binary_identity(elf, fixture)
+    original_sha = elf.sha256()
+    site_bytes = _site_bytes(elf, fixture)
+    target_vaddr = _target_vaddr(fixture, site_bytes)
+
+    try:
+        if derived:
+            # Generic derivation (#206/task-36): every per-case parameter is
+            # derived from the binary itself; failures are real refusals.
+            plan = compile_literalize_inplace_derived(
+                elf,
+                site_vaddr=fixture.site_vaddr,
+                target_name=fixture.target_name,
+                literal_format=(
+                    literal_format if literal_format is not None else fixture.literal_format
+                ),
+                constant_vaddr=constant_vaddr,
+                call_target_vaddr=call_target_vaddr,
+                call_target_name=call_target_name,
+                call_source_name=call_source_name or fixture.target_name,
+            )
+        else:
+            plan = compile_literalize_inplace(
+                elf,
+                site_vaddr=fixture.site_vaddr,
+                format_register=format_register,
+                input_register=input_register,
+                variadic_register=variadic_register,
+                literal_format=(
+                    literal_format if literal_format is not None else fixture.literal_format
+                ),
+                constant_vaddr=constant_vaddr,
+                window_size=window_size,
+                window_vaddr=window_vaddr,
+                replacement_window=replacement_window,
+                call_target_vaddr=call_target_vaddr,
+                call_target_name=call_target_name,
+                call_source_name=call_source_name or fixture.target_name,
+            )
+    except LiteralizeError as exc:
+        raise ApplyPlanError(f"cannot plan the in-place literalize: {exc}") from exc
+
+    edits = [
+        Edit(
+            offset=plan.literal_offset,
+            new_bytes=plan.literal_new,
+            old_bytes=plan.literal_old,
+            name="literal_constant",
+            purpose="write the constant format into the read-only slot (in place)",
+        )
+    ]
+    if plan.window_edit is not None:
+        edits.append(
+            Edit(
+                offset=plan.window_edit[1],
+                new_bytes=plan.window_edit[3],
+                old_bytes=plan.window_edit[2],
+                name="format_load_window",
+                purpose="rewire the format-load window to the constant (in place)",
+            )
+        )
+    if plan.call_edit is not None:
+        edits.append(
+            Edit(
+                offset=plan.call_edit[1],
+                new_bytes=plan.call_edit[3],
+                old_bytes=plan.call_edit[2],
+                name="call_target",
+                purpose="rewrite the call rel32 to the declared PLT target (in place)",
+            )
+        )
+    candidate = _apply_edits_to_image(elf, edits)
+    try:
+        candidate_elf = ELF64(candidate, source="<candidate>")
+    except ELFError as exc:
+        raise ApplyPlanError(f"candidate does not parse as ELF64: {exc}") from exc
+    replay = _apply_edits_to_image(elf, edits)
+    if replay != candidate:
+        raise ApplyPlanError("reapplying the in-place edits did not reproduce the candidate")
+
+    created_at = _now(now)
+    bound = BoundPlan(
+        plan={}, plan_id=plan_id, primitive="format_literalize", site_vaddr=fixture.site_vaddr
+    )
+    site_segment = _segment_for(elf, fixture.site_vaddr, SITE_PATCH_SIZE, what="defect site")
+    patch_site = {
+        "vaddr": _hex(fixture.site_vaddr),
+        "file_offset": _hex(elf.vaddr_to_offset(fixture.site_vaddr, SITE_PATCH_SIZE)),
+        "size": SITE_PATCH_SIZE,
+        "segment_index": site_segment.index,
+        "segment_flags": site_segment.flags_text,
+        "original_bytes": site_bytes.hex(),
+        "patch_bytes": (
+            plan.call_edit[3].hex() if plan.call_edit is not None else site_bytes.hex()
+        ),
+        "target": fixture.target_name,
+        "target_vaddr": _hex(target_vaddr),
+        "purpose": (
+            "format_literalize in-place: constant-format load, no redirect and no cave"
+        ),
+    }
+    edit_records = _edit_records(elf, edits, [edit.purpose for edit in edits])
+    changed = _changed_offsets(elf.data, candidate)
+    covered: set[int] = set()
+    for record in edit_records:
+        offset = int(record["file_offset"], 16)
+        covered.update(range(offset, offset + record["size"]))
+    invariants = {
+        "entry_unchanged": elf.e_entry == candidate_elf.e_entry,
+        "no_new_segment": len(elf.segments) == len(candidate_elf.segments),
+        "no_wx": all(
+            (segment.p_flags & (PF_W | PF_X)) != (PF_W | PF_X)
+            for segment in candidate_elf.pt_load_segments()
+        ),
+        "reserved_range_respected": True,
+        "rx_unchanged_outside_edits": not (changed - covered),
+    }
+    manifest: dict[str, Any] = {
+        "schema_version": 2,
+        "dry_run": False,
+        "fixture_id": fixture.fixture_id,
+        "defect_class": fixture.defect_class,
+        "plan_id": bound.plan_id,
+        "primitive": bound.primitive,
+        "original": {
+            "path": str(fixture.elf_path),
+            "sha256": elf.sha256(),
+            "size": len(elf.data),
+            "entry": _hex(elf.e_entry),
+            "class": "ELF64",
+            "machine": "EM_X86_64",
+            "type": "ET_EXEC",
+        },
+        "contract": {"sha256": fixture.contract_sha256},
+        "patch_site": patch_site,
+        "cave": None,
+        "stub": None,
+        "edits": edit_records,
+        "invariants": invariants,
+        "reversibility": {"reapply_matches": True},
+        "preview": {"candidate_written": True, "candidate_sha256_if_applied": _sha256(candidate)},
+        "limits": {"code_bytes": 0, "data_bytes": len(plan.literal_bytes)},
+        "warnings": [
+            "In-place literalize: no cave and no redirect were used. The constant "
+            "format was written into a read-only slot; the certificate re-derives "
+            "the replace shape. Candidate not executed on this host: dynamic "
+            "evidence is not_run and the verdict stays null."
+        ],
+        "verdict": None,
+        "verdict_note": "M5 does not write or infer verdicts; M3 owns verification.",
+        "created_at": created_at,
+    }
+    manifest["manifest_sha256"] = manifest_sha256(manifest)
+    _validate_manifest_v2(manifest)
+
+    certificate = literalize_inplace_certificate(
+        plan=plan,
+        elf=elf,
+        candidate=candidate,
+        site_vaddr=fixture.site_vaddr,
+        manifest_sha256=manifest["manifest_sha256"],
+    )
+    if not certificate["all_passed"]:
+        failed = [check["id"] for check in certificate["checks"] if not check["passed"]]
+        raise ApplyPlanError("in-place certificate failed: " + ", ".join(failed))
+
+    out = Path(out_dir)
+    candidate_path = out / "candidate.elf"
+    manifest_path = out / "edit-manifest.json"
+    record_path = out / "candidate-v2.json"
+    certificate_path = out / "literalize-certificate.json"
+    if (
+        candidate_path.exists()
+        or manifest_path.exists()
+        or record_path.exists()
+        or certificate_path.exists()
+    ):
+        raise ApplyPlanError(f"refusing to overwrite existing artifacts in {out}")
+    manifest_bytes = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    manifest_file_sha256 = _sha256(manifest_bytes)
+    record = _candidate_record(
+        fixture, bound, candidate, manifest, manifest_file_sha256, edit_records, created_at
+    )
+    record_bytes = (json.dumps(record, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    certificate_bytes = (
+        json.dumps(certificate, indent=2, sort_keys=True) + "\n"
+    ).encode("utf-8")
+    out.mkdir(parents=True, exist_ok=True)
+    candidate_path.write_bytes(candidate)
+    manifest_path.write_bytes(manifest_bytes)
+    record_path.write_bytes(record_bytes)
+    certificate_path.write_bytes(certificate_bytes)
+    if _sha256(fixture.elf_path.read_bytes()) != original_sha:
+        raise ApplyPlanError("fixture changed during apply")
+    return {
+        "candidate_written": True,
+        "candidate": str(candidate_path),
+        "candidate_sha256": _sha256(candidate),
+        "manifest": str(manifest_path),
+        "manifest_sha256": manifest["manifest_sha256"],
+        "manifest_file_sha256": manifest_file_sha256,
+        "certificate": str(certificate_path),
+        "certificate_all_passed": certificate["all_passed"],
+        "inplace_mode": plan.mode,
         "candidate_record": str(record_path),
         "candidate_record_sha256": _sha256(record_bytes),
         "fixture_sha256": original_sha,
