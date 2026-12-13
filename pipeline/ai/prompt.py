@@ -264,6 +264,8 @@ def build_prompt_from_sanitizer(
     view: dict,
     cases: list,
     localisation: dict,
+    *,
+    attention_points: list[dict] | None = None,
 ) -> dict:
     """Assemble the expert prompt directly from a parsed sanitizer report.
 
@@ -271,6 +273,13 @@ def build_prompt_from_sanitizer(
     (error kind, defect class, repair move) is embedded into the derived
     FixPlanV3 prompt together with the disassembly, cases and localisation.
     The prompt intentionally carries no human-authored contract.
+
+    ``attention_points`` is an additive, opt-in parameter for the evolve loop
+    (P0-A, #129; M4 review): a list of ledger-derived attention-point objects
+    injected under ``attention_points`` in the user payload. It defaults to
+    ``None`` and an empty list injects nothing, so callers that never opt in
+    get a prompt byte-identical to the pre-evolve builder. Injected objects
+    are covered by the final source-marker check below.
     """
     if not isinstance(finding, dict):
         raise TypeError("sanitizer finding must be a mapping")
@@ -315,11 +324,23 @@ def build_prompt_from_sanitizer(
         "This payload was assembled automatically from a sanitizer report by "
         "build_prompt_from_sanitizer; no human contract was used."
     )
+    if attention_points is not None:
+        # Additive evolve injection (P0-A, #129): an empty list injects nothing,
+        # so the opt-out prompt stays byte-identical to the pre-evolve builder.
+        if not isinstance(attention_points, list):
+            raise TypeError("attention_points must be a list of objects or None")
+        for point in attention_points:
+            if not isinstance(point, dict):
+                raise TypeError("attention_points entries must be objects")
+        if attention_points:
+            payload["attention_points"] = list(attention_points)
     user = json.dumps(payload, indent=2, sort_keys=True)
     prompt_material = prompt["system"] + chr(10) + chr(10) + user
     # The sanitizer finding is injected after build_prompt_v3_derived already ran
     # its source check, and a raw Valgrind/ASan report can carry source
     # file:line references, so the final prompt must be re-checked before use.
+    # Ledger attention points are re-checked by the same assertion: gate-approved
+    # skill text must never carry source material into the prompt.
     _assert_no_source(prompt_material)
     prompt_sha256 = hashlib.sha256(prompt_material.encode("utf-8")).hexdigest()
     return {

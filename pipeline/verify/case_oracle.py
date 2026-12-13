@@ -144,23 +144,72 @@ def _candidate_case_check(
     return problems
 
 
+def _probe_map(
+    probe_cases: list[dict[str, Any]], existing: set[str]
+) -> dict[str, dict[str, Any]]:
+    """Validate the additive fail-to-pass probe rows (evolve P0-A, #129).
+
+    A probe row must declare ``id`` (unique against the corpus cases and the
+    other probe rows), ``kind`` "poc", ``argv`` and ``fail_to_pass: true``.
+    Malformed rows raise :class:`CaseOracleError`: a probe can never be
+    skipped silently.
+    """
+    if not isinstance(probe_cases, list):
+        raise CaseOracleError("probe_cases is not a list")
+    result: dict[str, dict[str, Any]] = {}
+    for probe in probe_cases:
+        if not isinstance(probe, dict):
+            raise CaseOracleError("probe case is not an object")
+        probe_id = probe.get("id")
+        if not isinstance(probe_id, str) or not probe_id:
+            raise CaseOracleError("probe case has no id")
+        if probe_id in result or probe_id in existing:
+            raise CaseOracleError(f"duplicate probe case id {probe_id!r}")
+        if probe.get("fail_to_pass") is not True:
+            raise CaseOracleError(f"probe case {probe_id!r} is not fail-to-pass")
+        if probe.get("kind") != "poc":
+            raise CaseOracleError(f"probe case {probe_id!r} must be kind poc")
+        argv = probe.get("argv")
+        if not isinstance(argv, list) or not all(isinstance(a, str) for a in argv):
+            raise CaseOracleError(f"probe case {probe_id!r} has no string argv list")
+        if not isinstance(probe.get("expected_candidate", {}), dict):
+            raise CaseOracleError(
+                f"probe case {probe_id!r} expected_candidate is not an object"
+            )
+        if not isinstance(probe.get("expected_original", {}), dict):
+            raise CaseOracleError(f"probe case {probe_id!r} expected_original is not an object")
+        result[probe_id] = probe
+    return result
+
+
 def verify_cases_only(
     cases_doc: dict[str, Any],
     original_observations: dict[str, Any],
     candidate_observations: dict[str, Any],
     *,
     strict_invalid_messages: bool = True,
+    probe_cases: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Return a case-derived verdict without reading a prose contract.
 
     With strict_invalid_messages=False the candidate may use its own reject
     message for invalid/poc cases (an arbitrary binary's message is unknown);
     exit code/stdout/no-crash checks still apply.
+
+    ``probe_cases`` is an additive, opt-in parameter for the evolve loop
+    (P0-A, #129; M3 review): a list of fail-to-pass probe rows the verifier
+    judges in the same decision pass. The original must fail the input
+    (non-zero exit, a signal or a timeout); the candidate must not crash or
+    time out and must match the row's declared ``expected_candidate`` fields.
+    ``None`` or an empty list leaves the result byte-identical to the
+    pre-evolve oracle.
     """
     cases = _case_map(cases_doc)
+    probes = _probe_map(probe_cases, set(cases)) if probe_cases else {}
     original = _observation_map(original_observations, "original")
     candidate = _observation_map(candidate_observations, "candidate")
     case_ids = set(cases)
+    probe_ids = set(probes)
     original_ids = set(original)
     candidate_ids = set(candidate)
     problems: list[str] = []
@@ -169,10 +218,18 @@ def verify_cases_only(
         problems.append(f"original missing cases: {sorted(case_ids - original_ids)}")
     if case_ids - candidate_ids:
         problems.append(f"candidate missing cases: {sorted(case_ids - candidate_ids)}")
-    if original_ids - case_ids:
-        problems.append(f"original unknown cases: {sorted(original_ids - case_ids)}")
-    if candidate_ids - case_ids:
-        problems.append(f"candidate unknown cases: {sorted(candidate_ids - case_ids)}")
+    if probe_ids - original_ids:
+        problems.append(f"original missing probe cases: {sorted(probe_ids - original_ids)}")
+    if probe_ids - candidate_ids:
+        problems.append(f"candidate missing probe cases: {sorted(probe_ids - candidate_ids)}")
+    if original_ids - case_ids - probe_ids:
+        problems.append(
+            f"original unknown cases: {sorted(original_ids - case_ids - probe_ids)}"
+        )
+    if candidate_ids - case_ids - probe_ids:
+        problems.append(
+            f"candidate unknown cases: {sorted(candidate_ids - case_ids - probe_ids)}"
+        )
     for case_id in sorted(cases):
         case = cases[case_id]
         row: dict[str, Any] = {
@@ -214,6 +271,57 @@ def verify_cases_only(
         )
         row["status"] = "pass" if all(check["passed"] for check in row["checks"]) else "fail"
         rows.append(row)
+    for probe_id in sorted(probes):
+        probe = probes[probe_id]
+        row = {
+            "id": probe_id,
+            "kind": probe["kind"],
+            "probe": True,
+            "fail_to_pass": True,
+            "status": "not_run",
+            "checks": [],
+        }
+        original_observed = original.get(probe_id)
+        candidate_observed = candidate.get(probe_id)
+        if original_observed is None or candidate_observed is None:
+            rows.append(row)
+            continue
+        expected_argv = _argv_sha256(probe["argv"])
+        row["checks"].append(
+            {
+                "id": "argv_matches_case",
+                "passed": original_observed.get("argv_sha256") == expected_argv
+                and candidate_observed.get("argv_sha256") == expected_argv,
+            }
+        )
+        original_failed = not (
+            original_observed.get("exit_code") == 0
+            and original_observed.get("signal") is None
+            and original_observed.get("timed_out") is not True
+        )
+        row["checks"].append(
+            {
+                "id": "original_fails_for_probe",
+                "passed": original_failed,
+                "problems": (
+                    []
+                    if original_failed
+                    else ["original did not fail the fail-to-pass input"]
+                ),
+            }
+        )
+        candidate_problems = _candidate_case_check(
+            probe, candidate_observed, strict_invalid_messages=strict_invalid_messages
+        )
+        row["checks"].append(
+            {
+                "id": "candidate_matches_expected_candidate",
+                "passed": not candidate_problems,
+                "problems": candidate_problems,
+            }
+        )
+        row["status"] = "pass" if all(check["passed"] for check in row["checks"]) else "fail"
+        rows.append(row)
     integrity_problems: list[str] = []
     for row in rows:
         if len(row["checks"]) != 3:
@@ -222,7 +330,14 @@ def verify_cases_only(
         if not row["checks"][0]["passed"]:
             integrity_problems.append(f"{row['id']}: argv does not match the case")
         if not row["checks"][1]["passed"]:
-            integrity_problems.append(f"{row['id']}: original does not match expected_original")
+            if row["checks"][1].get("id") == "original_fails_for_probe":
+                integrity_problems.append(
+                    f"{row['id']}: original did not fail the fail-to-pass input"
+                )
+            else:
+                integrity_problems.append(
+                    f"{row['id']}: original does not match expected_original"
+                )
     integrity_ok = bool(rows) and not integrity_problems
     if integrity_problems:
         problems.extend(integrity_problems)
@@ -232,12 +347,44 @@ def verify_cases_only(
         verdict = VERDICT_VERIFIED
     else:
         verdict = VERDICT_REJECTED
-    coverage = {
-        "cases": len(cases),
-        "original_covered": len(original_ids & case_ids),
-        "candidate_covered": len(candidate_ids & case_ids),
-        "all_covered": len(original_ids & case_ids) == len(cases) == len(candidate_ids & case_ids),
-    }
+    if probes:
+        coverage = {
+            "cases": len(cases),
+            "probe_cases": len(probes),
+            "original_covered": len(original_ids & case_ids),
+            "candidate_covered": len(candidate_ids & case_ids),
+            "original_probe_covered": len(original_ids & probe_ids),
+            "candidate_probe_covered": len(candidate_ids & probe_ids),
+            "all_covered": (
+                len(original_ids & case_ids) == len(cases) == len(candidate_ids & case_ids)
+                and len(original_ids & probe_ids)
+                == len(probes)
+                == len(candidate_ids & probe_ids)
+            ),
+        }
+    else:
+        coverage = {
+            "cases": len(cases),
+            "original_covered": len(original_ids & case_ids),
+            "candidate_covered": len(candidate_ids & case_ids),
+            "all_covered": (
+                len(original_ids & case_ids) == len(cases) == len(candidate_ids & case_ids)
+            ),
+        }
+    limitations = [
+        "The case set, not a prose contract, is the oracle; held-out cases are "
+        "not covered.",
+        "The expected_candidate field is part of the frozen CaseSetV1 and was "
+        "reviewed before the model.",
+        "This prototype does not change the V0-V5 verdict; it demonstrates the "
+        "#102 case-driven path.",
+    ]
+    if probes:
+        limitations.append(
+            "Fail-to-pass probe rows are judged by the no-crash/no-timeout rule "
+            "plus the declared expected_candidate fields; the original must fail "
+            "the input or the result is unverified."
+        )
     result = {
         "schema_version": SCHEMA_VERSION,
         "evidence_schema": EVIDENCE_SCHEMA,
@@ -247,14 +394,7 @@ def verify_cases_only(
         "problems": problems,
         "coverage": coverage,
         "cases": rows,
-        "limitations": [
-            "The case set, not a prose contract, is the oracle; held-out cases are "
-            "not covered.",
-            "The expected_candidate field is part of the frozen CaseSetV1 and was "
-            "reviewed before the model.",
-            "This prototype does not change the V0-V5 verdict; it demonstrates the "
-            "#102 case-driven path.",
-        ],
+        "limitations": limitations,
     }
     result["result_sha256"] = _sha256_bytes(
         json.dumps(result, sort_keys=True, separators=(",", ":")).encode("utf-8")
