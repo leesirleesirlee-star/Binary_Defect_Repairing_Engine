@@ -282,7 +282,8 @@
       "seat": "M1",
       "owner": "@leesirleesirlee-star",
       "paths": [
-        "pipeline/evolve/"
+        "pipeline/evolve/",
+        "tests/evolve/"
       ],
       "may_depend_on": [],
       "forbidden_paths": [],
