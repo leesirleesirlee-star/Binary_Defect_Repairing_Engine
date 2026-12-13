@@ -20,7 +20,7 @@ from capstone import CS_ARCH_X86, CS_MODE_64, Cs
 from elftools.elf.elffile import ELFFile
 
 _FUNC_SYMBOLS = {"handle", "main"}
-_PLT_SYMBOLS = {"strcpy@plt", "puts@plt"}
+_PLT_SUFFIX = "@plt"
 _PT_LOAD = "PT_LOAD"
 _PF_X = 0x1
 
@@ -162,9 +162,12 @@ def build_disassembly_view(elf_path: str | Path) -> dict:
                 is_func = sym["st_info"]["type"] == "STT_FUNC"
                 if name in _FUNC_SYMBOLS and is_func:
                     view["symbols"][name] = hex(sym["st_value"])
-                elif name in _PLT_SYMBOLS:
+                elif name.endswith(_PLT_SUFFIX):
+                    # Every named PLT stub in .symtab, not a per-fixture
+                    # allow-list: the skeleton only names the stubs that the
+                    # linker kept a symbol for.
                     view["symbols"][name] = hex(sym["st_value"])
-                    view["plt"][name[: -len("@plt")]] = hex(sym["st_value"])
+                    view["plt"][name[: -len(_PLT_SUFFIX)]] = hex(sym["st_value"])
 
                 address = sym["st_value"]
                 if is_func and name and sym["st_size"] > 0:
