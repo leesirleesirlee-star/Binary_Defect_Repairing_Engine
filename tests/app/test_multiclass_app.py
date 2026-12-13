@@ -134,15 +134,12 @@ def test_registry_module_is_validated_data() -> None:
     schema = _read(REPO / "schemas" / "FixtureRegistryV1.schema.json")
     jsonschema.validate(registry, schema)
     ids = [entry["fixture_id"] for entry in classes.entries()]
-    assert ids == [
-        "stack-overflow-01",
-        "heap-overflow-01",
-        "null-deref-01",
-        "use-after-free-01",
-        "format-string-01",
-        "double-free-01",
-        "over-read-01",
-    ]
+    # The registry grows across branches (B-line corpus rows land in #158);
+    # the console surface must mirror the registry.json ids exactly, never a
+    # hardcoded count. Juliet-specific assertions belong to #158.
+    registry_ids = [entry["fixture_id"] for entry in registry["fixtures"]]
+    assert ids == registry_ids
+    assert len(ids) >= 7
     assert classes.defect_class("stack-overflow-01") == "stack-buffer-overflow"
     assert classes.defect_class(V2_FIXTURE_ID) == "null-pointer-dereference"
     assert classes.supported_classes()["null-pointer-dereference"] == "null_guard"
@@ -179,7 +176,9 @@ def test_fixtures_endpoint_lists_classes_and_evidence(client: TestClient) -> Non
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["default_fixture_id"] == "stack-overflow-01"
-    assert len(body["fixtures"]) == 7
+    assert len(body["fixtures"]) >= 7
+    # Only rows present in this branch's registry.json are asserted; juliet
+    # rows are added by #158 and covered there, never here.
     over_read = next(item for item in body["fixtures"] if item["fixture_id"] == "over-read-01")
     assert over_read["defect_class"] == "buffer-over-read"
     assert over_read["cwe"] == "CWE-125"
