@@ -56,12 +56,6 @@ def slug() -> str:
     return (os.environ.get("BINARYREPAIR_GITHUB_REPO") or DEFAULT_REPO).strip()
 
 
-def masked(value: str | None) -> str | None:
-    if not value:
-        return None
-    return "*" * max(0, len(value) - 4) + value[-4:]
-
-
 def request(method: str, path: str, payload: dict[str, Any] | None = None) -> Any:
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "binaryrepair-console"}
     bearer = token()
@@ -135,13 +129,27 @@ def pulls(state: str) -> list[dict[str, Any]]:
 
 
 def publish_evolve(title: str, body: str, file_path: str, file_content: str,
-                   branch: str | None = None) -> dict[str, Any]:
-    """Guard the only write action: create a branch + report file + pull request."""
+                   branch: str | None = None, revision: int | None = None) -> dict[str, Any]:
+    """Guard the only write action: create a branch + report file + pull request.
+
+    Idempotent: the branch is deterministic per ledger revision, and an existing
+    open PR for that branch is returned with created=False instead of a duplicate.
+    """
+    if not branch and revision is not None:
+        branch = "evolve/report-rev" + str(revision)
+    branch = branch or ("evolve/report-" + time.strftime("%Y%m%d-%H%M%S"))
+    owner = slug().split("/")[0]
+    existing = request(
+        "GET", "/repos/" + slug() + "/pulls?state=open&head=" + owner + ":" + branch
+    )
+    if isinstance(existing, list) and existing:
+        first = existing[0]
+        return {"number": first.get("number"), "html_url": first.get("html_url"),
+                "branch": branch, "created": False}
     base_ref = request("GET", "/repos/" + slug() + "/git/ref/heads/main")
     base_sha = base_ref["object"]["sha"]
     base_commit = request("GET", "/repos/" + slug() + "/git/commits/" + base_sha)
     base_tree = base_commit["tree"]["sha"]
-    branch = branch or ("evolve/report-" + time.strftime("%Y%m%d-%H%M%S"))
     blob = request("POST", "/repos/" + slug() + "/git/blobs",
                    {"content": file_content, "encoding": "utf-8"})
     entry = {"path": file_path, "mode": "100644", "type": "blob", "sha": blob["sha"]}
@@ -153,7 +161,8 @@ def publish_evolve(title: str, body: str, file_path: str, file_content: str,
             {"ref": "refs/heads/" + branch, "sha": commit["sha"]})
     pull = request("POST", "/repos/" + slug() + "/pulls",
                    {"title": title, "head": branch, "base": "main", "body": body})
-    return {"number": pull.get("number"), "html_url": pull.get("html_url"), "branch": branch}
+    return {"number": pull.get("number"), "html_url": pull.get("html_url"),
+            "branch": branch, "created": True}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -171,6 +180,7 @@ def main(argv: list[str] | None = None) -> int:
     publish.add_argument("--file-path", required=True)
     publish.add_argument("--file-content-file", required=True)
     publish.add_argument("--branch", default="")
+    publish.add_argument("--revision", type=int, default=None)
     args = parser.parse_args(argv)
     try:
         if args.cmd == "status":
@@ -184,7 +194,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             content = Path(args.file_content_file).read_text(encoding="utf-8")
             value = publish_evolve(args.title, args.body, args.file_path, content,
-                                   args.branch or None)
+                                   args.branch or None, args.revision)
     except (GitHubError, OSError) as error:
         print(str(error), file=sys.stderr)
         return 1

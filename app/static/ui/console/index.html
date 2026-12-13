@@ -591,12 +591,19 @@
   }
 
   async function publishEvolve() {
-    if (!window.confirm('将在 GitHub 上创建分支 + 报告文件 + PR，确认？')) return;
+    let target = {};
+    try { target = (await api('/api/evolve/status')).publish_target || {}; } catch (e) { target = {}; }
+    const message = '将在 ' + (target.repo || 'GitHub') + ' 创建分支 ' + (target.branch || '')
+      + '\n文件：' + (target.file_path || '')
+      + '\n标题：' + (target.title || '')
+      + '\n确认？';
+    if (!window.confirm(message)) return;
     const button = byId('evolve-publish');
     button.disabled = true;
     try {
       const result = await api('/api/evolve/publish', 'POST', {});
-      setStatus('已创建 GitHub PR #' + result.number + ' · ' + (result.html_url || ''));
+      setStatus((result.created ? '已创建' : '已存在') + ' GitHub PR #' + result.number
+        + ' · ' + (result.html_url || ''));
     } catch (e) {
       setStatus('发布失败：' + (e && (e.code || e.message || e)));
     } finally {

@@ -52,11 +52,12 @@ def status() -> dict[str, Any]:
     """Compact evolve status for the console; never fabricates a skill count."""
     path = ledger_path()
     if not path.is_file():
-        return {"available": False, "reason": "ledger_missing", "path": str(path)}
+        # Host paths do not cross the API boundary; keep them in the server log.
+        return {"available": False, "reason": "ledger_missing"}
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as error:
-        return {"available": False, "reason": "ledger_invalid", "detail": str(error)[:120]}
+    except (OSError, ValueError):
+        return {"available": False, "reason": "ledger_invalid"}
     if not isinstance(data, dict):
         return {"available": False, "reason": "ledger_invalid"}
     history = data.get("history") if isinstance(data.get("history"), list) else []

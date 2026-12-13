@@ -107,12 +107,13 @@ def test_publish_evolve_delegates_to_the_cli(monkeypatch) -> None:
 
     def fake(args: list[str]) -> dict:
         seen["args"] = args
-        return {"number": 7, "html_url": "u", "branch": "b"}
+        return {"number": 7, "html_url": "u", "branch": "b", "created": True}
 
     monkeypatch.setattr(github, "_run", fake)
-    result = github.publish_evolve("t", "b", "docs/x.md", "# report")
-    assert result["number"] == 7
-    assert seen["args"][0] == "publish-evolve"
+    result = github.publish_evolve("t", "b", "docs/x.md", "# report", revision=3)
+    assert result["created"] is True
+    assert "--revision" in seen["args"]
+    assert "3" in seen["args"]
 
 
 def test_evolve_publish_route_creates_a_pull_request(monkeypatch) -> None:
@@ -131,3 +132,17 @@ def test_evolve_publish_route_refuses_a_missing_ledger(monkeypatch) -> None:
     monkeypatch.setattr(evolve, "status", lambda: {"available": False})
     response = _client().post("/api/evolve/publish")
     assert response.status_code == 409
+
+
+def test_publish_refusal_surfaces_a_clean_502(monkeypatch) -> None:
+    def boom(args: list[str]) -> None:
+        raise github.GitHubError("github_failed", "http_401: Bad credentials")
+
+    monkeypatch.setattr(github, "_run", boom)
+    monkeypatch.setattr(evolve, "status", lambda: {
+        "available": True, "ledger_id": "x", "revision": 1, "active_skills": 1,
+        "retired_skills": 0, "routes": 0, "wired": False, "history_rows": [],
+    })
+    response = _client().post("/api/evolve/publish")
+    assert response.status_code == 502
+    assert response.json()["detail"]["code"] == "github_failed"

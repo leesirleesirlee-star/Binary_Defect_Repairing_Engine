@@ -1088,7 +1088,14 @@ def github_pulls(state: str = "open") -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 @router.get("/evolve/status", dependencies=[Depends(require_session)])
 def evolve_status() -> dict[str, Any]:
-    return evolve.status()
+    snapshot = evolve.status()
+    snapshot["publish_target"] = {
+        "repo": github.status().get("repo"),
+        "file_path": "docs/plan/evidence/evolve-report.md",
+        "branch": "evolve/report-rev" + str(snapshot.get("revision")),
+        "title": "docs(evolve): self-evolution ledger report",
+    }
+    return snapshot
 
 
 @router.post(
@@ -1133,6 +1140,7 @@ def evolve_publish() -> dict[str, Any]:
                  "Read-only summary; the self-evolution loop is offline and not wired into repair.",
             file_path="docs/plan/evidence/evolve-report.md",
             report=report,
+            revision=status.get("revision"),
         )
     except github.GitHubError as error:
         raise _error(502, error.code, detail=error.detail) from error

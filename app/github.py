@@ -70,11 +70,13 @@ def pulls(state: str = "open") -> list[dict[str, Any]]:
 
 
 def publish_evolve(title: str, body: str, file_path: str, report: str,
-                   branch: str | None = None) -> dict[str, Any]:
+                   branch: str | None = None, revision: int | None = None) -> dict[str, Any]:
     """The single guarded write action: open a pull request with an evolve report.
 
     The report body is written to a private temporary file and passed to the
-    script; the token never crosses this boundary.
+    script; the token never crosses this boundary. Publish is idempotent per
+    ledger revision: the branch name is deterministic and an existing open PR is
+    reused with created=False.
     """
     import tempfile
 
@@ -91,6 +93,8 @@ def publish_evolve(title: str, body: str, file_path: str, report: str,
             "--file-path", file_path,
             "--file-content-file", handle.name,
         ]
+        if revision is not None:
+            args.extend(["--revision", str(revision)])
         if branch:
             args.extend(["--branch", branch])
         return _run(args)
