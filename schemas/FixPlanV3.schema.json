@@ -135,12 +135,16 @@
       ],
       "properties": {
         "language": {
-          "const": "asm"
+          "enum": [
+            "intent",
+            "asm"
+          ],
+          "description": "intent: predicate IR (semantic operands + six relations + and/or/not + reject/accept), authored by the model; asm: legacy dsl-v1 assembly (frozen v1 path only). New plans must use intent. See docs/plan/23-generality-path.md."
         },
         "source": {
           "type": "string",
           "minLength": 1,
-          "description": "The guard program over symbolic roles, in the dsl-v1 dialect. Required for site_guard; must not contain register names, raw bytes or syscalls."
+          "description": "The guard intent in the predicate IR dialect (language=intent), or legacy dsl-v1 assembly (language=asm). Required for site_guard; must not contain register names, raw bytes or syscalls."
         },
         "estimated_size_bytes": {
           "type": "integer",

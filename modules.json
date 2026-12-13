@@ -226,6 +226,7 @@
       "owner": "@lyz200807",
       "paths": [
         "pipeline/repair/",
+        "pipeline/legacy_v1/",
         "tests/repair/",
         "docs/repair/"
       ],
@@ -244,7 +245,7 @@
         "CandidateV1"
       ],
       "gate": "G3",
-      "notes": "Implements the approved plan. Must not read the verifier or the hidden corpus; must not apply a fix before G2."
+      "notes": "Implements the approved plan. Must not read the verifier or the hidden corpus; must not apply a fix before G2. Also owns pipeline/legacy_v1/, the frozen single-fixture v1 implementation isolated from the autonomous path (issue #163)."
     },
     {
       "id": "gui",
