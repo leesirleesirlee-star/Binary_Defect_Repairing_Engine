@@ -35,7 +35,7 @@ from elftools.elf.elffile import ELFFile
 from elftools.elf.relocation import RelocationSection
 from elftools.elf.sections import SymbolTableSection
 
-__all__ = ["LocaliseError", "localise_crash", "localise_store_site", "localise_format_string"]
+__all__ = ["LocaliseError", "localise_crash", "localise_store_site", "localise_format_string", "localise_index_source"]
 
 _SCHEMA_VERSION = 1
 
@@ -522,4 +522,41 @@ def localise_format_string(elf_bytes: bytes) -> dict:
         "localized": bool(candidates),
         "candidates": candidates,
         "reason": None if candidates else "no controlled-format printf-family call",
+    }
+
+
+_INDEX_SOURCE_FUNCTIONS: frozenset[str] = frozenset(
+    {"scanf", "fscanf", "sscanf", "atoi", "atol", "strtol", "strtoul"}
+)
+
+
+def localise_index_source(elf_bytes: bytes) -> dict:
+    """Localise potential CWE-129 integer-index sources statically (L4, #196).
+
+    Byte-scans the executable for calls to input/parse functions (``scanf`` /
+    ``fscanf`` / ``sscanf`` / ``atoi`` / ``atol`` / ``strtol`` / ``strtoul``)
+    and returns each call site as a candidate index source. This is a weak,
+    pattern-level signal: it does not yet prove the value reaches an array
+    access without a bounds check — that taint/bounds analysis is a follow-up.
+    The verdict still belongs to the verifier.
+    """
+    if not isinstance(elf_bytes, (bytes, bytearray, memoryview)):
+        raise LocaliseError("elf_bytes must be bytes-like")
+    if not elf_bytes:
+        raise LocaliseError("elf_bytes is empty")
+    image = _ElfImage(bytes(elf_bytes))
+
+    candidates: list[dict] = []
+    for site, target in _scan_calls(image):
+        symbol, _source = image.resolve_target(target)
+        name = _bare_symbol(symbol)
+        if name not in _INDEX_SOURCE_FUNCTIONS:
+            continue
+        candidates.append({"site_vaddr": _hex(site), "function": name})
+
+    return {
+        "schema_version": _SCHEMA_VERSION,
+        "localized": bool(candidates),
+        "candidates": candidates,
+        "reason": None if candidates else "no integer-index source call",
     }

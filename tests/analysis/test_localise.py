@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from pipeline.analyze.localise import LocaliseError, localise_crash, localise_format_string, localise_store_site
+from pipeline.analyze.localise import LocaliseError, localise_crash, localise_format_string, localise_index_source, localise_store_site
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "fixtures"
@@ -597,3 +597,22 @@ def test_no_controlled_format_call_is_not_localised() -> None:
     result = localise_format_string(_SYNTHETIC_EXEC)
     assert result["localized"] is False
     assert result["reason"] == "no controlled-format printf-family call"
+
+
+# -- CWE-129 integer-index source (L4) signal ---------------------------------
+
+_CWE129_FSCANF = ROOT / "benchmark" / "b-line" / "cases" / "juliet-cwe121-CWE129_fscanf-01"
+
+
+def test_index_source_call_is_detected() -> None:
+    elf = (_CWE129_FSCANF / "vuln.elf").read_bytes()
+    result = localise_index_source(elf)
+    assert result["localized"] is True
+    functions = {candidate["function"] for candidate in result["candidates"]}
+    assert functions & {"fscanf", "scanf", "atoi", "strtol"}
+
+
+def test_no_index_source_call_is_not_localised() -> None:
+    result = localise_index_source(_SYNTHETIC_EXEC)
+    assert result["localized"] is False
+    assert result["reason"] == "no integer-index source call"
