@@ -227,3 +227,32 @@ def test_plan_card_endpoint_template_plan_has_no_success_label(
         assert payload["facts"]["action"] == MISSING
     finally:
         client.delete(f"/api/tasks/{task_id}")
+
+
+def test_guard_card_renders_predicate_ir_intent_source() -> None:
+    """A FixPlanV3 intent plan (guard.source as a JSON predicate) renders on the card (#169)."""
+    plan = {
+        "schema_version": 3,
+        "plan_id": "p",
+        "action": "site_guard",
+        "guard": {
+            "language": "intent",
+            "source": {
+                "op": "not",
+                "child": {
+                    "op": "eq",
+                    "lhs": {"kind": "operand", "name": "destination"},
+                    "rhs": {"kind": "constant", "value": 0},
+                },
+            },
+            "estimated_size_bytes": 24,
+        },
+        "roles_used": ["destination"],
+    }
+    facts = guard_card.guard_card_facts(plan)
+    assert facts["guard_source"] != "missing"
+    assert '"op"' in facts["guard_source"]
+    assert "destination" in facts["guard_source"]
+    card = guard_card.render_guard_card(plan)
+    assert "predicate" in card or '"op"' in card
+    assert "<script" not in card
