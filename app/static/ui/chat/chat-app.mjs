@@ -9,7 +9,7 @@ import {getTheme, setTheme} from '../shared/theme.mjs?v=20261120au';
 import {label} from './chat-copy.mjs?v=20261213a-mc3';
 import {chatPreview} from './chat-stream.mjs?v=20261213a-mc3';
 import {chatTask} from './chat-task.mjs?v=20261213a-mc3';
-import {openGitHub, openLanguage, openModel, openSearch, openSettings} from './chat-dialogs.mjs?v=20261213a-mc3';
+import {openLanguage, openModel, openSearch, openSettings} from './chat-dialogs.mjs?v=20261213a-mc3';
 import {appMark, paintSidebar, sidebar} from './chat-nav.mjs?v=20261213a-mc3';
 import {bindSidebarSpring} from './chat-spring.mjs?v=20261213a-mc3';
 import {refreshStepCard} from './chat-steps.mjs?v=20261213a-mc3';
@@ -449,10 +449,9 @@ function mount() {
   const openExecution = control(t('execution'), () => changePane(true), {glyph: 'terminal', tone: 'compact-only',
     'aria-controls': 'execution-pane'});
   const execution = createExecution(t, () => changePane(false), Boolean(engine.taskMode));
-  const openGitHubButton = control('GitHub', () => openGitHub({t}), {glyph: 'branch', compact: true});
   const header = el('header', {class: 'chat-header'}, openNav, title,
     el('span', {class: 'preview-label'}, el('span', {'aria-hidden': 'true'}),
-      t(engine.live ? 'liveLabel' : 'preview')), modeBadge, openExecution, openGitHubButton, language);
+      t(engine.live ? 'liveLabel' : 'preview')), modeBadge, openExecution, language);
   const heroAttach = control(t('attachBinary'), () => file.click(),
     {glyph: 'file', tone: 'primary hero-attach'});
   const heroCases = control(t('attachCases'), () => casesInput.click(),
