@@ -826,7 +826,6 @@ def apply_plan(
     plan_path: str | Path,
     out_dir: str | Path,
     *,
-    reject_mode: str = "terminate",
     now: str | None = None,
 ) -> dict[str, Any]:
     """Apply ``plan_path`` to the fixture in ``fixture_dir`` and write artifacts."""
@@ -1098,18 +1097,11 @@ def apply_guard(
         created_at=created_at,
         guard={"source": guard_source, "roles": roles},
     )
-    if reject_mode in ("continue", "continue_stdout"):
-        if reject_mode == "continue":
-            manifest["warnings"].append(
-                "reject_mode=continue: the guard branches over the guarded call "
-                "(site+5) and execution continues; no contract message is written"
-            )
-        else:
-            manifest["warnings"].append(
-                "reject_mode=continue_stdout: the guard writes the contract "
-                "message to stdout (fd 1) and branches over the guarded call "
-                "(site+5); execution continues"
-            )
+    if reject_mode == "continue":
+        manifest["warnings"].append(
+            "reject_mode=continue: the guard branches over the guarded call "
+            "(site+5) and execution continues; no contract message is written"
+        )
         manifest["manifest_sha256"] = manifest_sha256(manifest)
     _validate_manifest_v2(manifest)
 
@@ -1392,8 +1384,11 @@ def apply_instruction_guard(
         if not reject_cert["all_passed"]:
             failed = [c["id"] for c in reject_cert["checks"] if not c["passed"]]
             raise ApplyPlanError("reject-mode certificate failed: " + ", ".join(failed))
+        # Schema pins certificate.additionalProperties=false: signal the mode
+        # only through the check ids (V4 keys on
+        # reject_writes_message_to_stdout / reject_branches_over_site).
         certificate["checks"].extend(reject_cert["checks"])
-        certificate["reject_mode"] = reject_mode
+
     edit_records = [
         {
             "offset": edit.offset,

@@ -343,7 +343,9 @@ def compile_guard(
 
     data_vaddr = entry_vaddr + assembled.size
     data = b"" if reject_mode == "continue" else message
-    if reject_mode == "terminate" and assembled.labels.get(_MESSAGE_LABEL) != data_vaddr:
+    if reject_mode in ("terminate", "continue_stdout") and assembled.labels.get(
+        _MESSAGE_LABEL
+    ) != data_vaddr:
         raise DslError("message label is not immediately after the guard code")
 
     return StubPlan(
@@ -602,7 +604,6 @@ def compile_instruction_guard(
         reject = _reject_source(len(message)).rstrip(chr(10))
     else:
         raise DslError(f"unknown reject_mode {reject_mode!r}")
-
     if trampoline:
         prologue = instruction_guard_prologue()
         epilogue = instruction_guard_epilogue()
@@ -737,9 +738,6 @@ def reject_mode_certificate(
         if reject_offset is not None:
             offset = reject_offset - stub.entry_vaddr
             window = blob[offset : stub.code_size]
-            # The reject block's branch-over-site jump is one of possibly two
-            # E9s (the valid path's tail jump to the callee is the other):
-            # accept the one whose rel32 lands exactly on the skip target.
             pos = 0
             while pos < len(window) - 4:
                 candidate = window.find(b"\xe9", pos)

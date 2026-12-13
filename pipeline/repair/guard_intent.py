@@ -335,7 +335,9 @@ def compile_guard_intent(
     if len(message) > DATA_LIMIT:
         raise IntentError(f"guard data {len(message)} bytes exceeds {DATA_LIMIT}")
     data_vaddr = entry_vaddr + assembled.size
-    if reject_mode == "terminate" and assembled.labels.get(_MESSAGE_LABEL) != data_vaddr:
+    if reject_mode in ("terminate", "continue_stdout") and assembled.labels.get(
+        _MESSAGE_LABEL
+    ) != data_vaddr:
         raise IntentError("message label is not immediately after the guard code")
     return StubPlan(
         blob=assembled.blob + message,
