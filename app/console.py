@@ -31,11 +31,11 @@ SIX_WORD_VERDICTS: tuple[str, ...] = (
 #: deliberately not mapped to a stage.
 FIVE_STAGES: tuple[dict[str, Any], ...] = (
     {
-        "id": "crash_capture",
-        "label_zh": "崩溃采集",
-        "label_en": "crash capture",
+        "id": "input_freeze",
+        "label_zh": "输入与契约冻结",
+        "label_en": "input + contract freeze",
         "steps": ("collect", "freeze"),
-        "where": "guest",
+        "where": "host",
     },
     {
         "id": "router",

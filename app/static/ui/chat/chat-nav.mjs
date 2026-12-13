@@ -30,6 +30,7 @@ export function sidebar({t, list, mobile, conversation, newChat, search, setting
       mobile ? control(t('close'), close, {glyph: 'x', compact: true}) : toggle),
     el('div', {class: 'source-actions'},
       navButton('conversation', 'chat', conversation),
+      navButton('console', 'terminal', () => { location.href = '/console'; }),
       navButton('archive', 'tasks', archive),
       navButton('new', 'plus', newChat, 'new-chat'),
       navButton('search', 'search', search, 'search-button')),

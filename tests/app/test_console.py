@@ -60,14 +60,14 @@ def test_console_meta_returns_the_frozen_six_word_vocabulary() -> None:
 def test_console_meta_returns_five_stages_in_order() -> None:
     meta = _client().get("/api/console/meta").json()
     assert [stage["id"] for stage in meta["stages"]] == [
-        "crash_capture",
+        "input_freeze",
         "router",
         "ai_author",
         "patch",
         "verify",
     ]
     assert [stage["id"] for stage in FIVE_STAGES] == [
-        "crash_capture",
+        "input_freeze",
         "router",
         "ai_author",
         "patch",
@@ -88,7 +88,7 @@ def test_stage_status_projects_completed_steps() -> None:
         {"step_id": "analyze", "status": "completed"},
     ]
     result = stage_status(steps)
-    assert result["crash_capture"] == "completed"
+    assert result["input_freeze"] == "completed"
     assert result["router"] == "completed"
 
 
@@ -102,7 +102,7 @@ def test_stage_status_failed_wins_over_completed() -> None:
         {"step_id": "collect", "status": "completed"},
         {"step_id": "freeze", "status": "failed"},
     ]
-    assert stage_status(steps)["crash_capture"] == "failed"
+    assert stage_status(steps)["input_freeze"] == "failed"
 
 
 def test_stage_status_skipped_is_not_completed() -> None:
@@ -123,3 +123,35 @@ def test_stage_status_ignores_unmapped_steps() -> None:
         {"step_id": "export", "status": "completed"},
     ])
     assert all(status == "pending" for status in result.values())
+
+
+def test_console_module_parses_with_node() -> None:
+    """A dead inline module must not pass HTTP + substring checks again."""
+    import re
+    import shutil
+    import subprocess
+    import tempfile
+    from pathlib import Path
+
+    html = _client().get("/console").text
+    match = re.search(r'<script type="module">(.*?)</script>', html, re.S)
+    assert match, "console page has no inline module"
+    node = shutil.which("node")
+    assert node, "node is required to parse the console module"
+    handle = tempfile.NamedTemporaryFile("w", suffix=".mjs", delete=False, encoding="utf-8")
+    try:
+        handle.write(match.group(1))
+        handle.close()
+        proc = subprocess.run(
+            [node, "--check", handle.name], capture_output=True, text=True, timeout=30
+        )
+    finally:
+        Path(handle.name).unlink(missing_ok=True)
+    assert proc.returncode == 0, proc.stderr
+
+
+def test_console_never_writes_a_verdict_word_on_timeout() -> None:
+    """The verifier is the only writer; a poll timeout is 'no verdict', not a word."""
+    html = _client().get("/console").text
+    assert "textContent = 'unverified'" not in html
+    assert "尚无裁决（verdict=null" in html

@@ -142,7 +142,7 @@ def update(task: dict[str, Any]) -> dict[str, Any]:
 
 def approve(
     task_id: str, expected_binding_digest: str, reviewer_label: str = "M2",
-    plan_sha256: str | None = None,
+    plan_sha256: str | None = None, approval_mode: str | None = None,
 ) -> dict[str, Any]:
     task = _read(task_id)
     if expected_binding_digest != task["review_binding_digest"]:
@@ -157,6 +157,8 @@ def approve(
     }
     if plan_sha256:
         task["approval"]["plan_sha256"] = plan_sha256
+    if approval_mode:
+        task["approval"]["approval_mode"] = approval_mode
     _write(task)
     return task["approval"]
 

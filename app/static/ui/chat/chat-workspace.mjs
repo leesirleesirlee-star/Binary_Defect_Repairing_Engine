@@ -17,7 +17,7 @@ const fmtTime = seconds => Math.floor(seconds / 60) + ':' + String(seconds % 60)
 
 //: The five-stage presentation over the eight frozen runner step ids.
 const FIVE_STAGES = [
-  {id: 'crash_capture', label: ['crash capture', '崩溃采集'], steps: ['collect', 'freeze'], where: ['guest', '云端/guest']},
+  {id: 'input_freeze', label: ['input + contract freeze', '输入与契约冻结'], steps: ['collect', 'freeze'], where: ['host', '本机 host']},
   {id: 'router', label: ['router', '分类路由'], steps: ['analyze'], where: ['host', '本机 host']},
   {id: 'ai_author', label: ['AI author', 'AI 生成守卫'], steps: ['audit'], where: ['host', '本机 host']},
   {id: 'patch', label: ['patch', '补丁'], steps: ['repair'], where: ['host', '本机 host']},
@@ -181,12 +181,14 @@ export function createExecution(t, showConversation, taskMode = false) {
 
   function update(chat, items) {
     const steps = chat.plan?.steps;
-    const activeStep = steps?.find(step => step.status === 'in_progress');
+    const states = stageStatus(steps);
+    const locale = chat.locale === 'zh-Hans' ? 1 : 0;
+    const activeStage = FIVE_STAGES.find(stage => states[stage.id] === 'in_progress');
     const runEnd = chat.runEnd;
     phase.textContent = runEnd?.execution ? t(runEnd.execution) + ' · ' + runEnd.execution
-      : activeStep ? activeStep.label_code : (chat.phase === 'idle' ? t('noRun') : chat.phase);
-    const completed = steps ? steps.filter(step => step.status === 'completed').length : 0;
-    count.textContent = steps ? completed + ' / ' + FIVE_STAGES.length : '—';
+      : activeStage ? activeStage.label[locale] : (chat.phase === 'idle' ? t('noRun') : chat.phase);
+    const completedStages = FIVE_STAGES.filter(stage => states[stage.id] === 'completed').length;
+    count.textContent = steps ? completedStages + ' / ' + FIVE_STAGES.length : '—';
     clock.dataset.runStarted = chat.started ?? '';
     clock.dataset.runEnded = chat.ended ?? '';
     clock.textContent = elapsed(clock);

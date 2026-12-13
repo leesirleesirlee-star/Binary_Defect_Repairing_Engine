@@ -153,7 +153,6 @@
       <div class="verdict-word" id="verdict-word" data-outcome="">—</div>
       <div class="metrics" id="metrics"></div>
       <div class="scope" id="scope"></div>
-      <div class="risk" id="risk"><span class="tag">未受信参考</span>：<span id="risk-text">未提供</span></div>
       <p class="provenance" id="provenance"></p>
       <p class="hint" id="explainability"></p>
     </section>
@@ -195,6 +194,8 @@
       <summary>专家 / 审计抽屉（契约、人工复核、注册表、门控证据、原始日志）</summary>
       <h3 style="font-size:13px;color:var(--muted)">契约</h3>
       <pre id="expert-contract">（运行后显示）</pre>
+      <h3 style="font-size:13px;color:var(--muted)">批准记录（自动模式）</h3>
+      <pre id="expert-approval">（运行后显示）</pre>
       <h3 style="font-size:13px;color:var(--muted)">注册表（可用缺陷类别）</h3>
       <pre id="expert-registry">（加载中）</pre>
       <h3 style="font-size:13px;color:var(--muted)">门控证据 / 原始日志（journal）</h3>
@@ -344,19 +345,17 @@
       .map(function (c) { return c.id + ':' + c.status; }).join(' · ') || '—';
     addMetric(metrics, '用例覆盖', covText);
     addMetric(metrics, '必需检查', reqChecks);
+    addMetric(metrics, '变更字节', '—', 'metric-changed');
     addMetric(metrics, '候选哈希', short(v && v.candidate_sha256));
-    addMetric(metrics, '原始哈希', short(v && v.original_sha256));
     const prov = byId('provenance');
     prov.textContent = '来源：' + ((v && v.produced_by) || '—') + ' · ' + ((v && v.produced_at) || '—');
-    const riskText = byId('risk-text');
-    const risk = (v && (v.risk_note || v.riskNote)) || null;
-    riskText.textContent = risk || '未提供';
     // evidence chain
     renderEvidence(v);
   }
 
-  function addMetric(parent, key, value) {
+  function addMetric(parent, key, value, id) {
     const m = document.createElement('div'); m.className = 'metric';
+    if (id) m.id = id;
     const k = document.createElement('div'); k.className = 'k'; k.textContent = key;
     const val = document.createElement('div'); val.className = 'v'; val.textContent = value;
     m.appendChild(k); m.appendChild(val);
@@ -406,6 +405,11 @@
         edits.map(function (e) {
           return '  ' + (e.vaddr || '') + ' size=' + (e.size || 0) + ' ' + (e.purpose || '');
         }).join('\n');
+      const changedMetric = byId('metric-changed');
+      if (changedMetric) {
+        const value = changedMetric.querySelector('.v');
+        if (value) value.textContent = edits.length + ' 处 / ' + total + ' B';
+      }
       guard.textContent = (manifest.guard_source || manifest.dsl_source) || '未提供';
     } else {
       changed.textContent = '未提供';
@@ -458,10 +462,12 @@
     }
     if (v) renderVerdict(v);
     else {
+      // The verifier is the only writer of the verdict; a poll timeout means
+      // there is no persisted VerdictV1 yet, never a verdict word.
       byId('verdict-card').hidden = false;
-      byId('verdict-word').textContent = 'unverified';
-      byId('verdict-word').dataset.outcome = 'unverified';
-      byId('scope').textContent = '裁决未在超时内生成（保持 unverified，不伪造成功）。';
+      byId('verdict-word').textContent = '—';
+      byId('verdict-word').dataset.outcome = '';
+      byId('scope').textContent = '尚无裁决（verdict=null，轮询超时）；裁决只由验证器写入，客户端不代写。';
     }
     try { byId('expert-contract').textContent = JSON.stringify((await api('/api/tasks/' + state.taskId)).contract || {}, null, 2); }
     catch (e) { byId('expert-contract').textContent = '契约读取失败'; }
@@ -513,11 +519,13 @@
       await api('/api/tasks/' + state.taskId + '/g4/select', 'POST', { option_id: option.id });
       const task = await api('/api/tasks/' + state.taskId);
       const plan = task.selected_plan || {};
-      await api('/api/tasks/' + state.taskId + '/approve', 'POST', {
+      const approval = await api('/api/tasks/' + state.taskId + '/approve', 'POST', {
         expected_review_binding_digest: task.review_binding_digest,
         expected_plan_sha256: plan.canonical_sha256 || '',
-        reviewer_label: 'autonomous-console',
+        reviewer_label: 'system:console',
+        approval_mode: 'automatic',
       });
+      byId('expert-approval').textContent = JSON.stringify(approval, null, 2);
       await api('/api/tasks/' + state.taskId + '/decision', 'POST', { decision: 'proceed' });
       const idem = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : ('idem-' + Date.now());
       const started = await api('/api/tasks/' + state.taskId + '/start', 'POST',

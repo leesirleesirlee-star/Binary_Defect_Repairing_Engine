@@ -561,6 +561,7 @@ def approve_task(task_id: str, body: Annotated[dict[str, Any], Body()]) -> dict[
             str(body.get("expected_review_binding_digest") or ""),
             str(body.get("reviewer_label") or "M2"),
             plan_sha256=selected.get("canonical_sha256"),
+            approval_mode=str(body.get("approval_mode") or "") or None,
         )
     except ValueError as error:
         raise _error(
