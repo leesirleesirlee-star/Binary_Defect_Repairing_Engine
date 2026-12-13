@@ -84,7 +84,7 @@ def test_real_valgrind_report_drives_an_automatic_repair(tmp_path: Path) -> None
     finding = report["finding"]
     assert finding["status"] == "routed", finding
     assert finding["defect_class"] == "double-free", finding
-    assert finding["primitive"] == "bypass_call", finding
+    assert finding["mechanism"] == "skip", finding  # #162: primitive field carries the mechanism
 
     report_text = report.get("report_excerpt") or ""
     assert "Invalid free" in report_text or "free()" in report_text
@@ -124,8 +124,6 @@ def test_real_valgrind_report_drives_an_automatic_repair(tmp_path: Path) -> None
     cases = json.loads((fixture / "cases" / "cases.json").read_text(encoding="utf-8"))
     original = json.loads(original_obs.read_text(encoding="utf-8"))
     candidate_data = json.loads(candidate_obs.read_text(encoding="utf-8"))
-    verdict = verify_cases_only(
-        cases, original, candidate_data, strict_invalid_messages=False
-    )
+    verdict = verify_cases_only(cases, original, candidate_data, strict_invalid_messages=False)
     assert verdict["verdict"] == "verified", verdict["problems"]
     assert all(case["status"] == "pass" for case in verdict["cases"])
