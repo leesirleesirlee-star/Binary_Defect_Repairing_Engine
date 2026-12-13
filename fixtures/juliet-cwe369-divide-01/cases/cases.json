@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe369-divide-01",
+  "cases": [
+    {
+      "id": "valid-100-7",
+      "kind": "valid",
+      "argv": [],
+      "stdin": "100\n7\n",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\n14\n1\nFinished good()\nCalling bad()...\n14\nFinished bad()\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\n14\n1\nFinished good()\nCalling bad()...\n14\nFinished bad()\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "valid-100-1",
+      "kind": "valid",
+      "argv": [],
+      "stdin": "100\n1\n",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\n14\n1\nFinished good()\nCalling bad()...\n100\nFinished bad()\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\n14\n1\nFinished good()\nCalling bad()...\n100\nFinished bad()\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "invalid-100-0",
+      "kind": "invalid",
+      "argv": [],
+      "stdin": "100\n0\n",
+      "expected_original": {
+        "signal": "SIGFPE"
+      },
+      "expected_candidate": {
+        "crash_or_undefined": true
+      }
+    }
+  ]
+}

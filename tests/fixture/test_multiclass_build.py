@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -41,15 +42,30 @@ def builder():
 
 
 def _manifest(fixture_id: str) -> dict:
-    return json.loads(
-        (FIXTURES / fixture_id / "fixture-manifest.json").read_text(encoding="utf-8")
-    )
+    return json.loads((FIXTURES / fixture_id / "fixture-manifest.json").read_text(encoding="utf-8"))
 
 
 def _contract(fixture_id: str) -> dict:
-    return json.loads(
-        (FIXTURES / fixture_id / "contract.json").read_text(encoding="utf-8")
-    )
+    return json.loads((FIXTURES / fixture_id / "contract.json").read_text(encoding="utf-8"))
+
+
+SCHEMAS = ROOT / "schemas"
+
+
+def _schema(name: str) -> dict:
+    return json.loads((SCHEMAS / (name + ".schema.json")).read_text(encoding="utf-8"))
+
+
+def _validate(document: dict, schema_name: str) -> None:
+    from jsonschema import Draft202012Validator
+
+    Draft202012Validator(_schema(schema_name)).validate(document)
+
+
+#: Fixtures whose repair path is audited and evidenced. This set is asserted by
+#: exact equality below: a registry edit may not silently drop or add a repair
+#: claim. Public-corpus analysis-only fixtures are a separate evidence branch.
+REPAIRABLE = {"stack-overflow-01", *MULTICLASS, "double-free-01"}
 
 
 def _vaddr_bytes(data: bytes, vaddr: int, size: int) -> bytes:
@@ -127,33 +143,107 @@ def test_handle_symbol_and_main_call_agree(fixture_id: str) -> None:
         assert handle["st_size"] == manifest["functions"]["handle"]["size"]
 
         main = symbols["main"]
-        body = _vaddr_bytes(
-            binary, int(main["st_value"]), int(main["st_size"]) or 1
-        )
+        body = _vaddr_bytes(binary, int(main["st_value"]), int(main["st_size"]) or 1)
         assert bytes.fromhex("e8") in body  # main contains the retargeted call
         assert manifest["symbols"]["handle"] == hex(handle["st_value"])
 
 
 def test_registry_covers_every_fixture_and_agrees() -> None:
     registry = json.loads((FIXTURES / "registry.json").read_text(encoding="utf-8"))
+    _validate(registry, "FixtureRegistryV1")
     entries = {entry["fixture_id"]: entry for entry in registry["fixtures"]}
-    assert set(entries) == {"stack-overflow-01", *MULTICLASS, "double-free-01"}
+
+    signed = {
+        fixture_id for fixture_id, entry in entries.items() if entry["evidence"] == "signed_g1_g4"
+    }
+    guest_verified = {
+        fixture_id for fixture_id, entry in entries.items() if entry["evidence"] == "guest_verified"
+    }
+    static_only = {
+        fixture_id for fixture_id, entry in entries.items() if entry["evidence"] == "static_only"
+    }
+
+    # The repairable fixtures stay an exact set: no silent extra or missing
+    # repair claim, and the two repairable evidence kinds partition it.
+    assert signed == {"stack-overflow-01"}
+    assert guest_verified == set(MULTICLASS) | {"double-free-01"}
+    assert signed | guest_verified == REPAIRABLE
+    # Additional public-corpus analysis-only corpora are allowed, but every
+    # registry row must name a real fixture directory and is validated below.
+    assert set(entries) == REPAIRABLE | static_only
+
     for fixture_id, entry in entries.items():
+        fixture = FIXTURES / fixture_id
+        assert fixture.is_dir(), f"registry entry without fixture directory: {fixture_id}"
         contract = _contract(fixture_id)
-        if fixture_id == "stack-overflow-01":
-            # The signed v1 contract predates class metadata; the registry is
-            # the only declaration and it must not drift from it.
-            assert entry["defect_class"] == "stack-buffer-overflow"
-            assert entry["cwe"] == "CWE-121"
-            assert entry["contract_schema"] == 1
-            continue
-        assert entry["defect_class"] == contract["defect_class"]
-        assert entry["cwe"] == contract["cwe"]
-        assert entry["contract_schema"] == contract["schema_version"]
         manifest = _manifest(fixture_id)
+
+        # Both documents validate against the schema version they declare.
+        if entry["contract_schema"] == 2:
+            _validate(contract, "ContractV2")
+            assert entry["defect_class"] == contract["defect_class"]
+            assert entry["cwe"] == contract["cwe"]
+        else:
+            _validate(contract, "ContractV1")
+        if entry["manifest_schema"] == 2:
+            _validate(manifest, "FixtureManifestV2")
+        else:
+            _validate(manifest, "FixtureManifestV1")
+        assert entry["contract_schema"] == contract["schema_version"]
         assert entry["manifest_schema"] == manifest["schema_version"]
-        assert entry["evidence"] == "guest_verified"
-        assert sorted(entry["primitives"]) == sorted(manifest["repair"]["primitives"])
+        if entry["manifest_schema"] == 2:
+            assert entry["defect_class"] == manifest["defect_class"]
+            assert entry["cwe"] == manifest["cwe"]
+
+        # Hash binding: registry -> contract -> manifest -> committed bytes.
+        binary = fixture / "vuln.elf"
+        binary_sha = hashlib.sha256(binary.read_bytes()).hexdigest()
+        assert manifest["binary"]["sha256"] == binary_sha
+        assert manifest["binary"]["size"] == binary.stat().st_size
+        if entry["contract_schema"] == 2:
+            assert contract["binary_sha256"] == binary_sha
+        assert (
+            manifest["cases"]["sha256"]
+            == hashlib.sha256((fixture / "cases" / "cases.json").read_bytes()).hexdigest()
+        )
+        assert (
+            manifest["poc"]["sha256"]
+            == hashlib.sha256((fixture / "cases" / "poc.txt").read_bytes()).hexdigest()
+        )
+        sums = {}
+        for line in (fixture / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
+            digest, name = line.split("  ", 1)
+            sums[name] = digest
+        assert "vuln.elf" in sums
+        for name, digest in sums.items():
+            assert hashlib.sha256((fixture / name).read_bytes()).hexdigest() == digest
+
+        if entry["evidence"] != "static_only":
+            if entry["manifest_schema"] == 2:
+                assert sorted(entry["primitives"]) == sorted(manifest["repair"]["primitives"])
+            continue
+
+        # static_only branch: the registry must not invent a repair capability,
+        # and the "no audited primitive" reason must be explicit in the frozen
+        # documents instead of being skipped.
+        assert entry["primitives"] == []
+        assert manifest["repair"]["primitives"] == []
+        assert "default_primitive" not in manifest["repair"]
+        assert "static_certificate" not in manifest["repair"]
+        assert contract["allowed_edits"]["primitives"] == []
+        reason = " ".join(
+            [
+                entry.get("note", ""),
+                manifest["repair"].get("note", ""),
+                contract["allowed_edits"].get("note", ""),
+            ]
+        )
+        assert "declared_but_unimplemented" in reason
+        assert "no audited repair primitive" in reason
+        evidence_refs = re.findall(r"docs/fixture/[A-Za-z0-9_./-]+", entry.get("note", ""))
+        assert evidence_refs, f"{fixture_id} is static_only but links no evidence record"
+        for reference in evidence_refs:
+            assert (ROOT / reference.rstrip("/.,;")).is_file(), reference
 
 
 @pytest.mark.parametrize("fixture_id", MULTICLASS)
@@ -172,3 +262,26 @@ def test_sha256sums_lists_the_committed_artifacts(fixture_id: str) -> None:
     }
     for name, digest in sums.items():
         assert hashlib.sha256((fixture / name).read_bytes()).hexdigest() == digest
+
+
+def test_registry_records_g5_evidence_links_for_guest_verified_fixtures() -> None:
+    """#108: every guest_verified registry entry links a real G5 evidence record."""
+    registry_path = FIXTURES / "registry.json"
+    raw = registry_path.read_bytes()
+    assert raw.endswith(b"\n"), "fixtures/registry.json must end with a newline"
+    registry = json.loads(raw)
+    for entry in registry["fixtures"]:
+        if entry.get("evidence") != "guest_verified":
+            continue
+        note = entry.get("note", "")
+        references = re.findall(r"docs/plan/evidence/[A-Za-z0-9_./-]+", note)
+        assert references, f"{entry['fixture_id']} is guest_verified but links no evidence record"
+        for reference in references:
+            path = ROOT / reference.rstrip("/.,;")
+            assert path.exists(), (
+                f"{entry['fixture_id']} links a missing evidence record: {reference}"
+            )
+        assert any(
+            reference.rstrip("/.,;").split("/")[-1].startswith("G5") or "/local-" in reference
+            for reference in references
+        ), f"{entry['fixture_id']} needs a G5 record or local guest-evidence link"
