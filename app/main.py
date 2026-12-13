@@ -77,10 +77,16 @@ async def no_cache_ui_html(request, call_next):
     response = await call_next(request)
     path = request.url.path
     if path.startswith("/ui"):
+        content_type = response.headers.get("content-type", "")
+        never_cache = (
+            content_type.startswith("text/html")
+            or content_type.startswith("text/css")
+            or content_type.startswith("application/javascript")
+            or content_type.startswith("text/javascript")
+            or path.endswith((".mjs", ".js", ".css"))
+        )
         response.headers["Cache-Control"] = (
-            "no-store, max-age=0"
-            if response.headers.get("content-type", "").startswith("text/html")
-            else "no-cache, max-age=0, must-revalidate"
+            "no-store, max-age=0" if never_cache else "no-cache, max-age=0, must-revalidate"
         )
     return response
 

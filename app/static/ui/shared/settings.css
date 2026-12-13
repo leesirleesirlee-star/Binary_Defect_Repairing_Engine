@@ -531,3 +531,6 @@ html[data-density="compact"] .transcript { row-gap: .48rem; }
 
 .settings-chart { margin: 6px 0 10px; border: 1px solid var(--line); border-radius: 10px; padding: 6px; background: var(--panel, rgba(127,127,127,.05)); }
 
+
+.settings-chart { min-height: 140px; }
+
