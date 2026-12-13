@@ -6,7 +6,7 @@ evidence-level: static-only; no ELF executed; no verdict claimed.
 
 | experiment | baseline | candidate | recommendation |
 |---|---|---|---|
-| jump encoding | fixed rel32 | adaptive rel8/rel32 | saves 59 bytes; long parity 7/7 |
+| jump encoding | fixed rel32 | adaptive rel8/rel32 | saves 59 bytes; long-only parity 5/5; nested 5/5 |
 | relocation | single pass | two pass | two-pass 20/20; single-pass 10/20 |
 | role binding | shallow | deep validation | 10/10 accepted; 4/4 malformed rejected |
 

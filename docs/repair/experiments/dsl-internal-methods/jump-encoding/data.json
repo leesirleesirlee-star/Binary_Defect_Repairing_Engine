@@ -4,8 +4,10 @@
   "certificate": "unsupported: fragment has no generic V4 certificate",
   "correct": 20,
   "experiment": "jump-encoding",
-  "long_c0_parity": 7,
-  "long_count": 7,
+  "long_c0_parity": 5,
+  "long_count": 5,
+  "nested_count": 5,
+  "nested_long_parity": 5,
   "rows": [
     {
       "adaptive_size": 2,
@@ -208,5 +210,6 @@
       "nested": true
     }
   ],
+  "short_count": 10,
   "total": 20
 }

@@ -1,9 +1,9 @@
 {
-  "code_commit": "f3be8c60bf239539859e921df9af76ad4c5e139b",
+  "code_commit": "10a526e42033b3d55175125503059cc665f45fec",
   "corpus": "benchmark/a-line (10 overread role fixtures for experiment 3)",
   "evidence_level": "static-only",
   "experiment": "role-binding",
-  "generated_at": "2026-12-13T07:46:11Z",
+  "generated_at": "2026-12-13T08:25:32Z",
   "heldout_sha256": "3b6416c0b065d9de4544c831be19ddbb0511a72db0b679eaa190a1f1283c8e2b",
   "sample_size": 10,
   "schema_version": 1,
