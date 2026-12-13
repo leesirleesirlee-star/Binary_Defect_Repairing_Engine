@@ -91,7 +91,7 @@
     table.evidence th { color: var(--muted); font-weight: 620; }
     .status-pass { color: var(--ok); } .status-failed { color: var(--bad); }
     .status-not_run { color: var(--warn); } .status-missing { color: var(--skip); }
-    .mono { font-family: ui-monospace, Menlo, monospace; word-break: break-all; }
+    .mono { font-family: ui-monospace, Menlo, monospace; word-break: break-all; white-space: pre-wrap; }
     details.expert { margin-top: 18px; }
     details.expert summary { cursor: pointer; font-size: 14px; color: var(--muted); padding: 8px 0; }
     details.expert pre {
@@ -175,6 +175,19 @@
       <div id="raw-observations" class="mono" style="font-size:12px;color:var(--muted)">未提供</div>
       <h3 style="font-size:13px;color:var(--muted);margin:16px 0 8px">修复包下载</h3>
       <div id="downloads"></div>
+    </section>
+
+    <section class="card" id="github-card">
+      <h2>5 · GitHub 连接</h2>
+      <p class="hint" id="github-status">（读取中…）</p>
+      <div id="github-repo" class="mono" style="font-size:12px"></div>
+      <h3 style="font-size:13px;color:var(--muted);margin:14px 0 6px">最近提交</h3>
+      <div id="github-commits" class="mono" style="font-size:12px;color:var(--muted)">（读取中…）</div>
+      <h3 style="font-size:13px;color:var(--muted);margin:14px 0 6px">未合并 PR</h3>
+      <div id="github-pulls" class="mono" style="font-size:12px;color:var(--muted)">（读取中…）</div>
+      <h3 style="font-size:13px;color:var(--muted);margin:14px 0 6px">自进化 (evolve)</h3>
+      <div id="evolve-status" class="mono" style="font-size:12px;color:var(--muted)">（读取中…）</div>
+      <button class="ghost" id="github-refresh" type="button" style="margin-top:12px">刷新 GitHub / evolve</button>
     </section>
 
     <details class="expert" id="expert-drawer">
@@ -372,10 +385,8 @@
       rows.appendChild(tr);
     });
     const chain = byId('hash-chain');
-    chain.textContent = 'original  ' + ((v && v.original_sha256) || '—') + '
-' +
-      'candidate ' + ((v && v.candidate_sha256) || '—') + '
-' +
+    chain.textContent = 'original  ' + ((v && v.original_sha256) || '—') + '\n' +
+      'candidate ' + ((v && v.candidate_sha256) || '—') + '\n' +
       'contract  ' + ((v && v.contract_sha256) || '—');
     loadManifestAndDownloads();
   }
@@ -390,12 +401,10 @@
     if (manifest && manifest.edits) {
       const edits = manifest.edits || [];
       const total = edits.reduce(function (a, e) { return a + (e.size || 0); }, 0);
-      changed.textContent = '编辑数 ' + edits.length + ' · 总字节 ' + total + '
-' +
+      changed.textContent = '编辑数 ' + edits.length + ' · 总字节 ' + total + '\n' +
         edits.map(function (e) {
           return '  ' + (e.vaddr || '') + ' size=' + (e.size || 0) + ' ' + (e.purpose || '');
-        }).join('
-');
+        }).join('\n');
       guard.textContent = (manifest.guard_source || manifest.dsl_source) || '未提供';
     } else {
       changed.textContent = '未提供';
@@ -523,12 +532,64 @@
     }
   }
 
+  async function loadGitHub() {
+    const statusEl = byId('github-status');
+    const repoEl = byId('github-repo');
+    const commitsEl = byId('github-commits');
+    const pullsEl = byId('github-pulls');
+    try {
+      const st = await api('/api/github/status');
+      statusEl.textContent = st.configured
+        ? '已连接 · ' + st.repo + ' · token ' + (st.token || '已配置')
+        : '未配置 GitHub token（设置 BINARYREPAIR_GITHUB_TOKEN 或 var/github.token）';
+      if (!st.configured) {
+        repoEl.textContent = ''; commitsEl.textContent = '未配置'; pullsEl.textContent = '未配置';
+        return;
+      }
+      const repo = await api('/api/github/repo');
+      repoEl.textContent = repo.full_name + ' · ' + (repo.default_branch || '') + ' · ★' + (repo.stars ?? 0)
+        + ' · open issues ' + (repo.open_issues ?? 0) + ' · ' + (repo.updated_at || '');
+      const commits = await api('/api/github/commits?limit=5');
+      commitsEl.textContent = (commits.commits || []).map(c =>
+        c.sha + '  ' + c.message + '  (' + (c.author || '') + ', ' + (c.date || '') + ')').join('\n') || '无';
+      const pulls = await api('/api/github/pulls?state=open');
+      pullsEl.textContent = (pulls.pulls || []).map(p =>
+        '#' + p.number + '  ' + p.title + '  [' + (p.user || '') + ']').join('\n') || '无';
+    } catch (e) {
+      statusEl.textContent = 'GitHub 读取失败：' + (e && (e.code || e.message || e));
+    }
+  }
+
+  async function loadEvolve() {
+    try {
+      const ev = await api('/api/evolve/status');
+      const head = ev.available
+        ? 'ledger ' + (ev.ledger_id || '') + ' · rev ' + (ev.revision ?? '—')
+          + ' · active_skills ' + ev.active_skills + ' · retired ' + ev.retired_skills
+          + ' · routes ' + ev.routes + ' · history ' + ev.history + ' · '
+          + (ev.wired ? '已接线' : '未接入修复流水线（离线 held-out gate）')
+        : '不可用：' + (ev.reason || 'unknown');
+      const rows = (ev.history_rows || []).map(h =>
+        'rev ' + h.revision + ' · ' + (h.accepted ? 'accepted' : 'rejected')
+        + ' · ' + (h.baseline_rate ?? '—') + ' → ' + (h.candidate_rate ?? '—')
+        + (h.added_skills && h.added_skills.length ? ' · +' + h.added_skills.join(',') : '')
+        + (h.retired && h.retired.length ? ' · -' + h.retired.join(',') : '')
+        + (h.reasons && h.reasons.length ? ' · ' + h.reasons[0] : ''));
+      byId('evolve-status').textContent = head + (rows.length ? '\n' + rows.join('\n') : '');
+    } catch (e) {
+      byId('evolve-status').textContent = 'evolve 读取失败：' + (e && (e.code || e.message || e));
+    }
+  }
+
   async function init() {
     try { const sess = await api('/api/session'); state.csrf = sess.csrf_token; } catch (e) { showError('无法建立会话'); return; }
     try { state.meta = await api('/api/console/meta'); } catch (e) { state.meta = null; }
     try { renderClassSelect(await api('/api/fixtures')); } catch (e) { byId('expert-registry').textContent = '注册表加载失败'; }
     buildStages();
     byId('run').addEventListener('click', run);
+    byId('github-refresh').addEventListener('click', () => { loadGitHub(); loadEvolve(); });
+    loadGitHub();
+    loadEvolve();
   }
 
   init();

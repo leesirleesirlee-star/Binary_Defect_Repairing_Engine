@@ -26,7 +26,18 @@ from urllib.parse import quote, unquote
 from fastapi import APIRouter, Body, Depends, Header, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
-from app import assistant, assistant_client, assistant_key, classes, g4, journal, live_audit, tasks
+from app import (
+    assistant,
+    assistant_client,
+    assistant_key,
+    classes,
+    evolve,
+    g4,
+    github,
+    journal,
+    live_audit,
+    tasks,
+)
 from app.journal import JournalError, read_records, wait_for_records
 from app.preview_events import ensure_preview_journal
 
@@ -1034,3 +1045,46 @@ def assistant_turn(task_id: str, body: Annotated[dict[str, Any], Body()]) -> dic
     )
     response["requested_model"] = requested_model
     return response
+
+
+# ---------------------------------------------------------------------------
+# GitHub integration (issue #144 follow-up): a read-only repository interface.
+# The token stays in one host process (env or var/github.token); the browser
+# only ever sees a masked status and read-only repo/commit/PR rows.
+# ---------------------------------------------------------------------------
+@router.get("/github/status", dependencies=[Depends(require_session)])
+def github_status() -> dict[str, Any]:
+    return github.status()
+
+
+@router.get("/github/repo", dependencies=[Depends(require_session)])
+def github_repo() -> dict[str, Any]:
+    try:
+        return github.repo_info()
+    except github.GitHubError as error:
+        raise _error(502, error.code, detail=error.detail) from error
+
+
+@router.get("/github/commits", dependencies=[Depends(require_session)])
+def github_commits(limit: int = 10) -> dict[str, Any]:
+    try:
+        return {"commits": github.commits(limit)}
+    except github.GitHubError as error:
+        raise _error(502, error.code, detail=error.detail) from error
+
+
+@router.get("/github/pulls", dependencies=[Depends(require_session)])
+def github_pulls(state: str = "open") -> dict[str, Any]:
+    try:
+        return {"pulls": github.pulls(state)}
+    except github.GitHubError as error:
+        raise _error(502, error.code, detail=error.detail) from error
+
+
+# ---------------------------------------------------------------------------
+# Self-evolution (evolve): read-only ledger status. The loop itself is offline
+# (pipeline/evolve + scripts/self_improve.py) and is not wired into repair.
+# ---------------------------------------------------------------------------
+@router.get("/evolve/status", dependencies=[Depends(require_session)])
+def evolve_status() -> dict[str, Any]:
+    return evolve.status()
