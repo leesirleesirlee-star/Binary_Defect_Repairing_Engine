@@ -1,0 +1,187 @@
+
+/tmp/bline-all/binaries/cwe-125/juliet-cwe125-char_declare_memcpy-01.elf:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+00000000004012b6 <CWE126_Buffer_Overread__char_declare_memcpy_01_bad>:
+CWE126_Buffer_Overread__char_declare_memcpy_01_bad():
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:24
+#include <wchar.h>
+
+#ifndef OMITBAD
+
+void CWE126_Buffer_Overread__char_declare_memcpy_01_bad()
+{
+  4012b6:	f3 0f 1e fa          	endbr64
+  4012ba:	55                   	push   %rbp
+  4012bb:	48 89 e5             	mov    %rsp,%rbp
+  4012be:	48 81 ec 20 01 00 00 	sub    $0x120,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:28
+    char * data;
+    char dataBadBuffer[50];
+    char dataGoodBuffer[100];
+    memset(dataBadBuffer, 'A', 50-1); /* fill with 'A's */
+  4012c5:	48 8d 45 c0          	lea    -0x40(%rbp),%rax
+  4012c9:	ba 31 00 00 00       	mov    $0x31,%edx
+  4012ce:	be 41 00 00 00       	mov    $0x41,%esi
+  4012d3:	48 89 c7             	mov    %rax,%rdi
+  4012d6:	e8 65 fe ff ff       	call   401140 <memset@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:29
+    dataBadBuffer[50-1] = '\0'; /* null terminate */
+  4012db:	c6 45 f1 00          	movb   $0x0,-0xf(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:30
+    memset(dataGoodBuffer, 'A', 100-1); /* fill with 'A's */
+  4012df:	48 8d 85 50 ff ff ff 	lea    -0xb0(%rbp),%rax
+  4012e6:	ba 63 00 00 00       	mov    $0x63,%edx
+  4012eb:	be 41 00 00 00       	mov    $0x41,%esi
+  4012f0:	48 89 c7             	mov    %rax,%rdi
+  4012f3:	e8 48 fe ff ff       	call   401140 <memset@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:31
+    dataGoodBuffer[100-1] = '\0'; /* null terminate */
+  4012f8:	c6 45 b3 00          	movb   $0x0,-0x4d(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:33
+    /* FLAW: Set data pointer to a small buffer */
+    data = dataBadBuffer;
+  4012fc:	48 8d 45 c0          	lea    -0x40(%rbp),%rax
+  401300:	48 89 45 f8          	mov    %rax,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:36
+    {
+        char dest[100];
+        memset(dest, 'C', 100-1);
+  401304:	48 8d 85 e0 fe ff ff 	lea    -0x120(%rbp),%rax
+  40130b:	ba 63 00 00 00       	mov    $0x63,%edx
+  401310:	be 43 00 00 00       	mov    $0x43,%esi
+  401315:	48 89 c7             	mov    %rax,%rdi
+  401318:	e8 23 fe ff ff       	call   401140 <memset@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:37
+        dest[100-1] = '\0'; /* null terminate */
+  40131d:	c6 85 43 ff ff ff 00 	movb   $0x0,-0xbd(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:40
+        /* POTENTIAL FLAW: using memcpy with the length of the dest where data
+         * could be smaller than dest causing buffer overread */
+        memcpy(dest, data, strlen(dest)*sizeof(char));
+  401324:	48 8d 85 e0 fe ff ff 	lea    -0x120(%rbp),%rax
+  40132b:	48 89 c7             	mov    %rax,%rdi
+  40132e:	e8 ed fd ff ff       	call   401120 <strlen@plt>
+  401333:	48 89 c2             	mov    %rax,%rdx
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:40 (discriminator 1)
+  401336:	48 8b 4d f8          	mov    -0x8(%rbp),%rcx
+  40133a:	48 8d 85 e0 fe ff ff 	lea    -0x120(%rbp),%rax
+  401341:	48 89 ce             	mov    %rcx,%rsi
+  401344:	48 89 c7             	mov    %rax,%rdi
+  401347:	e8 24 fe ff ff       	call   401170 <memcpy@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:41
+        dest[100-1] = '\0';
+  40134c:	c6 85 43 ff ff ff 00 	movb   $0x0,-0xbd(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:42
+        printLine(dest);
+  401353:	48 8d 85 e0 fe ff ff 	lea    -0x120(%rbp),%rax
+  40135a:	48 89 c7             	mov    %rax,%rdi
+  40135d:	e8 31 01 00 00       	call   401493 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:44
+    }
+}
+  401362:	90                   	nop
+  401363:	c9                   	leave
+  401364:	c3                   	ret
+
+0000000000401365 <goodG2B>:
+goodG2B():
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:52
+
+#ifndef OMITGOOD
+
+/* goodG2B uses the GoodSource with the BadSink */
+static void goodG2B()
+{
+  401365:	f3 0f 1e fa          	endbr64
+  401369:	55                   	push   %rbp
+  40136a:	48 89 e5             	mov    %rsp,%rbp
+  40136d:	48 81 ec 20 01 00 00 	sub    $0x120,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:56
+    char * data;
+    char dataBadBuffer[50];
+    char dataGoodBuffer[100];
+    memset(dataBadBuffer, 'A', 50-1); /* fill with 'A's */
+  401374:	48 8d 45 c0          	lea    -0x40(%rbp),%rax
+  401378:	ba 31 00 00 00       	mov    $0x31,%edx
+  40137d:	be 41 00 00 00       	mov    $0x41,%esi
+  401382:	48 89 c7             	mov    %rax,%rdi
+  401385:	e8 b6 fd ff ff       	call   401140 <memset@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:57
+    dataBadBuffer[50-1] = '\0'; /* null terminate */
+  40138a:	c6 45 f1 00          	movb   $0x0,-0xf(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:58
+    memset(dataGoodBuffer, 'A', 100-1); /* fill with 'A's */
+  40138e:	48 8d 85 50 ff ff ff 	lea    -0xb0(%rbp),%rax
+  401395:	ba 63 00 00 00       	mov    $0x63,%edx
+  40139a:	be 41 00 00 00       	mov    $0x41,%esi
+  40139f:	48 89 c7             	mov    %rax,%rdi
+  4013a2:	e8 99 fd ff ff       	call   401140 <memset@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:59
+    dataGoodBuffer[100-1] = '\0'; /* null terminate */
+  4013a7:	c6 45 b3 00          	movb   $0x0,-0x4d(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:61
+    /* FIX: Set data pointer to a large buffer */
+    data = dataGoodBuffer;
+  4013ab:	48 8d 85 50 ff ff ff 	lea    -0xb0(%rbp),%rax
+  4013b2:	48 89 45 f8          	mov    %rax,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:64
+    {
+        char dest[100];
+        memset(dest, 'C', 100-1);
+  4013b6:	48 8d 85 e0 fe ff ff 	lea    -0x120(%rbp),%rax
+  4013bd:	ba 63 00 00 00       	mov    $0x63,%edx
+  4013c2:	be 43 00 00 00       	mov    $0x43,%esi
+  4013c7:	48 89 c7             	mov    %rax,%rdi
+  4013ca:	e8 71 fd ff ff       	call   401140 <memset@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:65
+        dest[100-1] = '\0'; /* null terminate */
+  4013cf:	c6 85 43 ff ff ff 00 	movb   $0x0,-0xbd(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:68
+        /* POTENTIAL FLAW: using memcpy with the length of the dest where data
+         * could be smaller than dest causing buffer overread */
+        memcpy(dest, data, strlen(dest)*sizeof(char));
+  4013d6:	48 8d 85 e0 fe ff ff 	lea    -0x120(%rbp),%rax
+  4013dd:	48 89 c7             	mov    %rax,%rdi
+  4013e0:	e8 3b fd ff ff       	call   401120 <strlen@plt>
+  4013e5:	48 89 c2             	mov    %rax,%rdx
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:68 (discriminator 1)
+  4013e8:	48 8b 4d f8          	mov    -0x8(%rbp),%rcx
+  4013ec:	48 8d 85 e0 fe ff ff 	lea    -0x120(%rbp),%rax
+  4013f3:	48 89 ce             	mov    %rcx,%rsi
+  4013f6:	48 89 c7             	mov    %rax,%rdi
+  4013f9:	e8 72 fd ff ff       	call   401170 <memcpy@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:69
+        dest[100-1] = '\0';
+  4013fe:	c6 85 43 ff ff ff 00 	movb   $0x0,-0xbd(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:70
+        printLine(dest);
+  401405:	48 8d 85 e0 fe ff ff 	lea    -0x120(%rbp),%rax
+  40140c:	48 89 c7             	mov    %rax,%rdi
+  40140f:	e8 7f 00 00 00       	call   401493 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:72
+    }
+}
+  401414:	90                   	nop
+  401415:	c9                   	leave
+  401416:	c3                   	ret
+
+0000000000401417 <CWE126_Buffer_Overread__char_declare_memcpy_01_good>:
+CWE126_Buffer_Overread__char_declare_memcpy_01_good():
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:75
+
+void CWE126_Buffer_Overread__char_declare_memcpy_01_good()
+{
+  401417:	f3 0f 1e fa          	endbr64
+  40141b:	55                   	push   %rbp
+  40141c:	48 89 e5             	mov    %rsp,%rbp
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:76
+    goodG2B();
+  40141f:	b8 00 00 00 00       	mov    $0x0,%eax
+  401424:	e8 3c ff ff ff       	call   401365 <goodG2B>
+/tmp/bline-juliet-compile/sources/testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__char_declare_memcpy_01.c:77
+}
+  401429:	90                   	nop
+  40142a:	5d                   	pop    %rbp

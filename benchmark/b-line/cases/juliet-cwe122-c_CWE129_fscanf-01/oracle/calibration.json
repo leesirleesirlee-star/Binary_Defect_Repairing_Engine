@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe122-c_CWE129_fscanf-01",
+  "runs_per_case": 2,
+  "all_deterministic": true,
+  "runs": [
+    {
+      "case": {
+        "id": "valid-7",
+        "kind": "valid",
+        "argv": [],
+        "stdin_b64": "Nwo3Cg==",
+        "env": {}
+      },
+      "run_a": {
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KMAowCjAKMAowCjAKMAoxCjAKMAowCjAKMAowCjAKMAowCjEKMAowCkZpbmlzaGVkIGdvb2QoKQpDYWxsaW5nIGJhZCgpLi4uCjAKMAowCjAKMAowCjAKMQowCjAKRmluaXNoZWQgYmFkKCkK",
+        "stderr_b64": "",
+        "stdout_len": 126,
+        "stderr_len": 0
+      },
+      "run_b": {
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KMAowCjAKMAowCjAKMAoxCjAKMAowCjAKMAowCjAKMAowCjEKMAowCkZpbmlzaGVkIGdvb2QoKQpDYWxsaW5nIGJhZCgpLi4uCjAKMAowCjAKMAowCjAKMQowCjAKRmluaXNoZWQgYmFkKCkK",
+        "stderr_b64": "",
+        "stdout_len": 126,
+        "stderr_len": 0
+      },
+      "deterministic": true
+    },
+    {
+      "case": {
+        "id": "valid-9-boundary",
+        "kind": "valid",
+        "argv": [],
+        "stdin_b64": "Nwo5Cg==",
+        "env": {}
+      },
+      "run_a": {
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KMAowCjAKMAowCjAKMAoxCjAKMAowCjAKMAowCjAKMAowCjEKMAowCkZpbmlzaGVkIGdvb2QoKQpDYWxsaW5nIGJhZCgpLi4uCjAKMAowCjAKMAowCjAKMAowCjEKRmluaXNoZWQgYmFkKCkK",
+        "stderr_b64": "",
+        "stdout_len": 126,
+        "stderr_len": 0
+      },
+      "run_b": {
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KMAowCjAKMAowCjAKMAoxCjAKMAowCjAKMAowCjAKMAowCjEKMAowCkZpbmlzaGVkIGdvb2QoKQpDYWxsaW5nIGJhZCgpLi4uCjAKMAowCjAKMAowCjAKMAowCjEKRmluaXNoZWQgYmFkKCkK",
+        "stderr_b64": "",
+        "stdout_len": 126,
+        "stderr_len": 0
+      },
+      "deterministic": true
+    },
+    {
+      "case": {
+        "id": "invalid-100",
+        "kind": "invalid",
+        "argv": [],
+        "stdin_b64": "NwoxMDAK",
+        "env": {}
+      },
+      "run_a": {
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KMAowCjAKMAowCjAKMAoxCjAKMAowCjAKMAowCjAKMAowCjEKMAowCkZpbmlzaGVkIGdvb2QoKQpDYWxsaW5nIGJhZCgpLi4uCjAKMAowCjAKMAowCjAKMAowCjAKRmluaXNoZWQgYmFkKCkK",
+        "stderr_b64": "",
+        "stdout_len": 126,
+        "stderr_len": 0
+      },
+      "run_b": {
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KMAowCjAKMAowCjAKMAoxCjAKMAowCjAKMAowCjAKMAowCjEKMAowCkZpbmlzaGVkIGdvb2QoKQpDYWxsaW5nIGJhZCgpLi4uCjAKMAowCjAKMAowCjAKMAowCjAKRmluaXNoZWQgYmFkKCkK",
+        "stderr_b64": "",
+        "stdout_len": 126,
+        "stderr_len": 0
+      },
+      "deterministic": true
+    }
+  ]
+}

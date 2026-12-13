@@ -1,0 +1,97 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "site_guard",
+  "assumptions": [
+    "At 0x4013b2 the registers are as set by 0x40139c-0x4013ad: rdi is the stderr stream, rsi is the buffer, rdx is the same buffer pointer, and eax is zero.",
+    "The address 0x402008 holds the narrow string %s; this is inferred from goodB2G using mov esi, 0x402008 at 0x401543 together with the expected goodB2G output.",
+    "The engine redirects the five-byte call at 0x4013b2 to the guard and preserves registers not written by the guard, so rdx remains the buffer pointer and eax remains zero.",
+    "The provided invalid-format expected_candidate expects literal printing and exit 0, so this plan neutralizes the format rather than rejecting.",
+    "contract_sha256 is a placeholder set to the supplied ELF sha256 because no human contract hash was supplied.",
+    "prompt_sha256 and model metadata are placeholders because they were not supplied."
+  ],
+  "contract_sha256": "1266f1161286ebe9db24479db9528eed0884c9d67d50cb29dbfd19d508f59bf8",
+  "cwe": "CWE-134",
+  "defect_class": "uncontrolled-format-string",
+  "diagnosis": {
+    "address": "0x4013b2",
+    "confidence": 0.99,
+    "cwe": "CWE-134",
+    "evidence": [
+      "finding.address is 0x4013b2, the five-byte call site at the defect.",
+      "The disassembly at 0x40139c-0x4013b2 loads the stderr stream, copies the environment-filled buffer into rsi, sets eax=0, and calls fprintf@plt at 0x401190.",
+      "The local buffer is populated from the ADD environment path before this call, so environment-controlled bytes reach fprintf as the format argument.",
+      "The expected invalid candidate prints %s%n%p literally and exits 0, which indicates the intended behavior is to treat the buffer as data rather than as a format string."
+    ],
+    "function": "CWE134_Uncontrolled_Format_String__char_environment_fprintf_01_bad",
+    "instruction": "call fprintf@plt"
+  },
+  "fixture_id": "juliet-cwe134-char-environment-fprintf-01",
+  "guard": {
+    "estimated_size_bytes": 16,
+    "language": "asm",
+    "source": "mov {source}, 0x402008\njmp .valid"
+  },
+  "invalid_path": "For ADD=%s%n%p, the same substitution makes fprintf treat the buffer as the variadic string argument rather than as a format string. The percent sequences are printed literally and the process exits normally instead of interpreting them and crashing.",
+  "model": {
+    "name": "deepseek-flash",
+    "prompt_sha256": "b6a7c074459c8a25aecee380bba4f95becd263e83de1e17197e368c7b7e6c2be",
+    "provider": "deepseek"
+  },
+  "plan_id": "cwe134-format-literalize-0x4013b2",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "Unused for this plan: the guard always accepts after replacing the format pointer with the fixed %s literal at 0x402008."
+  },
+  "roles_used": [
+    "source"
+  ],
+  "root_cause": "The bad path copies the ADD environment string into a local buffer and then passes that buffer as the second argument (rsi) to fprintf at 0x4013b2. Since that argument is the format string, user-controlled percent sequences are interpreted by printf, allowing format-string crashes or corruption. The benign case works only because it contains no percent specifier.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "valid-benign case: ADD=benignstring must exit 0 with unchanged stdout and empty stderr.",
+      "how": "The guard changes the format pointer to the fixed %s at 0x402008 while leaving rdx as the benign buffer, so fprintf prints the same benign bytes and returns normally."
+    },
+    {
+      "criterion": "invalid-format case: ADD=%s%n%p must not SIGSEGV; expected candidate exits 0 and prints the value literally.",
+      "how": "The fixed %s format makes fprintf treat the environment buffer as data, so percent sequences are printed literally rather than interpreted."
+    },
+    {
+      "criterion": "Preserve the original call target and valid-path output; do not change the entry point.",
+      "how": "The plan uses accept=tail_jump_site_target to jump to the existing fprintf@plt at 0x401190 and does not modify main, the entry point, or the good path."
+    },
+    {
+      "criterion": "Stay within the edit budget: one five-byte redirect, no new segment, import, PLT/GOT entry, text relocation, or W+X.",
+      "how": "The plan only proposes a call-site guard redirect at 0x4013b2 and writes no memory, adds no imports, and creates no new segment."
+    },
+    {
+      "criterion": "Use only derived roles and allowed dsl-v1 mnemonics; no call/ret/syscall/push/pop/memory store.",
+      "how": "The guard source contains only a mov from an immediate into {source} and a jump to .valid; no forbidden instruction or register-name argument is used."
+    },
+    {
+      "criterion": "Cite the defect site from finding.address.",
+      "how": "diagnosis.address and the plan's defect site are 0x4013b2, exactly the finding.address."
+    },
+    {
+      "criterion": "Handle the absence of localisation.crash_pc honestly.",
+      "how": "The uncertainties note that localisation.crash_pc is not present in the supplied localisation record, so no crash PC is invented."
+    }
+  ],
+  "uncertainties": [
+    "No human contract was supplied; contract_sha256 and prompt_sha256 are placeholders.",
+    "The site_guard action is normally check-only; this plan writes {source} to implement literalization. If the engine forbids writes to role registers, the plan is unsupported.",
+    "The exact bytes at 0x402008 are not shown in the disassembly view; the %s interpretation is inferred from goodB2G behavior and the expected outputs.",
+    "The plan relies on rdx already holding the buffer pointer at the call site; if the redirect mechanism does not preserve registers exactly, the literalized call would be misconfigured.",
+    "The plan does not fix possible lack of null termination in the buffer copy; the supplied cases use short strings.",
+    "The supplied localisation record contains no crash_pc field, so the crash PC is not cited."
+  ],
+  "valid_path": "At 0x4013b2 the guard replaces {source} with the known %s literal at 0x402008, leaves rdi as the stderr destination, leaves rdx pointing at the buffer, and accepts by tail-jumping to fprintf@plt. For ADD=benignstring, fprintf(stderr, \"%s\", buffer) produces the same benign bytes as the original unformatted string.",
+  "verification_proposal": [
+    "Statically disassemble the patched binary at 0x4013b2 and confirm a single redirect to the guard and that the guard ends with a tail-jump to 0x401190 (fprintf@plt).",
+    "Confirm the guard writes the format pointer to 0x402008 and does not alter rdi or rdx.",
+    "Run the valid-benign case and compare exit code, stdout, and stderr to the expected candidate.",
+    "Run the invalid-format case and confirm no SIGSEGV, exit code 0, empty stderr, and literal stdout matching the expected candidate.",
+    "Confirm no new segments, imports, PLT/GOT entries, text relocations, W+X mappings, or entry-point changes were introduced.",
+    "Review that only the bad-path fprintf format is neutralized and that good() is unaffected."
+  ]
+}

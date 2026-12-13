@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe134-char_environment_fprintf-01",
+  "defect_site": {
+    "kind": "call",
+    "function": "CWE134_Uncontrolled_Format_String__char_environment_fprintf_01_bad",
+    "confidence": "auto-call",
+    "reason": null,
+    "address": "0x4013b2",
+    "bytes": "e8d9fdffff",
+    "target": "fprintf@plt",
+    "instruction": "call 401190 <fprintf@plt>",
+    "roles": {
+      "format_argument_register": "rsi",
+      "format_data_source": "stdin line 2 (console) or ADD env var (environment)"
+    }
+  },
+  "objdump_evidence": {
+    "tool": "x86_64-linux-gnu-objdump -dSl",
+    "where": "Lima guest",
+    "excerpt": [
+      "  4013b2:\te8 d9 fd ff ff       \tcall   401190 <fprintf@plt>"
+    ],
+    "raw_disassembly_file": "site/_bad.disassembly.txt"
+  }
+}

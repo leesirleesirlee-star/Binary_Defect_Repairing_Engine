@@ -1,0 +1,12 @@
+{
+  "case_dir": "/private/tmp/bline-wt/benchmark/b-line/cases/juliet-cwe121-CWE129_fscanf-01",
+  "case_id": "juliet-cwe121-cwe129-fscanf-01",
+  "cwe": "CWE-121",
+  "defect_class": "stack-buffer-overflow",
+  "error": "defect site kind is 'store'; the guard/bypass mechanics only patch direct CALL sites",
+  "executed_on_host": false,
+  "schema_version": 1,
+  "site": "0x4012be",
+  "site_kind": "store",
+  "status": "unsupported_site_kind"
+}

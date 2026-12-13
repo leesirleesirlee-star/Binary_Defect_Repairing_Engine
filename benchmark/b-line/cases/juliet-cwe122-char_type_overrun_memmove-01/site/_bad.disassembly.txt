@@ -1,0 +1,193 @@
+
+/tmp/bline-all/binaries/cwe-122/juliet-cwe122-char_type_overrun_memmove-01.elf:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000401296 <CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01_bad>:
+CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01_bad():
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:34
+} charVoid;
+
+#ifndef OMITBAD
+
+void CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01_bad()
+{
+  401296:	f3 0f 1e fa          	endbr64
+  40129a:	55                   	push   %rbp
+  40129b:	48 89 e5             	mov    %rsp,%rbp
+  40129e:	48 83 ec 10          	sub    $0x10,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:36
+    {
+        charVoid * structCharVoid = (charVoid *)malloc(sizeof(charVoid));
+  4012a2:	bf 20 00 00 00       	mov    $0x20,%edi
+  4012a7:	e8 a4 fe ff ff       	call   401150 <malloc@plt>
+  4012ac:	48 89 45 f8          	mov    %rax,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:37
+        if (structCharVoid == NULL) {exit(-1);}
+  4012b0:	48 83 7d f8 00       	cmpq   $0x0,-0x8(%rbp)
+  4012b5:	75 0a                	jne    4012c1 <CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01_bad+0x2b>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:37 (discriminator 1)
+  4012b7:	bf ff ff ff ff       	mov    $0xffffffff,%edi
+  4012bc:	e8 bf fe ff ff       	call   401180 <exit@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:38
+        structCharVoid->voidSecond = (void *)SRC_STR;
+  4012c1:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  4012c5:	48 c7 40 10 08 20 40 	movq   $0x402008,0x10(%rax)
+  4012cc:	00 
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:40
+        /* Print the initial block pointed to by structCharVoid->voidSecond */
+        printLine((char *)structCharVoid->voidSecond);
+  4012cd:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  4012d1:	48 8b 40 10          	mov    0x10(%rax),%rax
+  4012d5:	48 89 c7             	mov    %rax,%rdi
+  4012d8:	e8 6b 01 00 00       	call   401448 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:42
+        /* FLAW: Use the sizeof(*structCharVoid) which will overwrite the pointer y */
+        memmove(structCharVoid->charFirst, SRC_STR, sizeof(*structCharVoid));
+  4012dd:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  4012e1:	48 ba 30 31 32 33 34 	movabs $0x3736353433323130,%rdx
+  4012e8:	35 36 37 
+  4012eb:	48 b9 38 39 61 62 63 	movabs $0x6665646362613938,%rcx
+  4012f2:	64 65 66 
+  4012f5:	48 89 10             	mov    %rdx,(%rax)
+  4012f8:	48 89 48 08          	mov    %rcx,0x8(%rax)
+  4012fc:	48 be 30 31 32 33 34 	movabs $0x3736353433323130,%rsi
+  401303:	35 36 37 
+  401306:	48 bf 38 39 61 62 63 	movabs $0x65646362613938,%rdi
+  40130d:	64 65 00 
+  401310:	48 89 70 10          	mov    %rsi,0x10(%rax)
+  401314:	48 89 78 18          	mov    %rdi,0x18(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:43
+        structCharVoid->charFirst[(sizeof(structCharVoid->charFirst)/sizeof(char))-1] = '\0'; /* null terminate the string */
+  401318:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  40131c:	c6 40 0f 00          	movb   $0x0,0xf(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:44
+        printLine((char *)structCharVoid->charFirst);
+  401320:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  401324:	48 89 c7             	mov    %rax,%rdi
+  401327:	e8 1c 01 00 00       	call   401448 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:45
+        printLine((char *)structCharVoid->voidSecond);
+  40132c:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  401330:	48 8b 40 10          	mov    0x10(%rax),%rax
+  401334:	48 89 c7             	mov    %rax,%rdi
+  401337:	e8 0c 01 00 00       	call   401448 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:47
+    }
+}
+  40133c:	90                   	nop
+  40133d:	c9                   	leave
+  40133e:	c3                   	ret
+
+000000000040133f <good1>:
+good1():
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:54
+#endif /* OMITBAD */
+
+#ifndef OMITGOOD
+
+static void good1()
+{
+  40133f:	f3 0f 1e fa          	endbr64
+  401343:	55                   	push   %rbp
+  401344:	48 89 e5             	mov    %rsp,%rbp
+  401347:	48 83 ec 10          	sub    $0x10,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:56
+    {
+        charVoid * structCharVoid = (charVoid *)malloc(sizeof(charVoid));
+  40134b:	bf 20 00 00 00       	mov    $0x20,%edi
+  401350:	e8 fb fd ff ff       	call   401150 <malloc@plt>
+  401355:	48 89 45 f8          	mov    %rax,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:57
+        if (structCharVoid == NULL) {exit(-1);}
+  401359:	48 83 7d f8 00       	cmpq   $0x0,-0x8(%rbp)
+  40135e:	75 0a                	jne    40136a <good1+0x2b>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:57 (discriminator 1)
+  401360:	bf ff ff ff ff       	mov    $0xffffffff,%edi
+  401365:	e8 16 fe ff ff       	call   401180 <exit@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:58
+        structCharVoid->voidSecond = (void *)SRC_STR;
+  40136a:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  40136e:	48 c7 40 10 08 20 40 	movq   $0x402008,0x10(%rax)
+  401375:	00 
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:60
+        /* Print the initial block pointed to by structCharVoid->voidSecond */
+        printLine((char *)structCharVoid->voidSecond);
+  401376:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  40137a:	48 8b 40 10          	mov    0x10(%rax),%rax
+  40137e:	48 89 c7             	mov    %rax,%rdi
+  401381:	e8 c2 00 00 00       	call   401448 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:62
+        /* FIX: Use the sizeof(structCharVoid->charFirst) to avoid overwriting the pointer y */
+        memmove(structCharVoid->charFirst, SRC_STR, sizeof(structCharVoid->charFirst));
+  401386:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  40138a:	48 ba 30 31 32 33 34 	movabs $0x3736353433323130,%rdx
+  401391:	35 36 37 
+  401394:	48 b9 38 39 61 62 63 	movabs $0x6665646362613938,%rcx
+  40139b:	64 65 66 
+  40139e:	48 89 10             	mov    %rdx,(%rax)
+  4013a1:	48 89 48 08          	mov    %rcx,0x8(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:63
+        structCharVoid->charFirst[(sizeof(structCharVoid->charFirst)/sizeof(char))-1] = '\0'; /* null terminate the string */
+  4013a5:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  4013a9:	c6 40 0f 00          	movb   $0x0,0xf(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:64
+        printLine((char *)structCharVoid->charFirst);
+  4013ad:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  4013b1:	48 89 c7             	mov    %rax,%rdi
+  4013b4:	e8 8f 00 00 00       	call   401448 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:65
+        printLine((char *)structCharVoid->voidSecond);
+  4013b9:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  4013bd:	48 8b 40 10          	mov    0x10(%rax),%rax
+  4013c1:	48 89 c7             	mov    %rax,%rdi
+  4013c4:	e8 7f 00 00 00       	call   401448 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:67
+    }
+}
+  4013c9:	90                   	nop
+  4013ca:	c9                   	leave
+  4013cb:	c3                   	ret
+
+00000000004013cc <CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01_good>:
+CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01_good():
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:70
+
+void CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01_good()
+{
+  4013cc:	f3 0f 1e fa          	endbr64
+  4013d0:	55                   	push   %rbp
+  4013d1:	48 89 e5             	mov    %rsp,%rbp
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:71
+    good1();
+  4013d4:	b8 00 00 00 00       	mov    $0x0,%eax
+  4013d9:	e8 61 ff ff ff       	call   40133f <good1>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:72
+}
+  4013de:	90                   	nop
+  4013df:	5d                   	pop    %rbp
+  4013e0:	c3                   	ret
+
+00000000004013e1 <main>:
+main():
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:84
+   application, which is how source code analysis tools are tested. */
+
+#ifdef INCLUDEMAIN
+
+int main(int argc, char * argv[])
+{
+  4013e1:	f3 0f 1e fa          	endbr64
+  4013e5:	55                   	push   %rbp
+  4013e6:	48 89 e5             	mov    %rsp,%rbp
+  4013e9:	48 83 ec 10          	sub    $0x10,%rsp
+  4013ed:	89 7d fc             	mov    %edi,-0x4(%rbp)
+  4013f0:	48 89 75 f0          	mov    %rsi,-0x10(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:86
+    /* seed randomness */
+    srand( (unsigned)time(NULL) );
+  4013f4:	bf 00 00 00 00       	mov    $0x0,%edi
+  4013f9:	e8 42 fd ff ff       	call   401140 <time@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s01/CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memmove_01.c:86 (discriminator 1)
+  4013fe:	89                   	.byte 0x89

@@ -1,0 +1,85 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "site_guard",
+  "assumptions": [
+    "The engine substitutes {destination} with the first-argument register at 0x4014fb, which the finding maps to rdi.",
+    "The destination pointer is either NULL or points to a readable NUL-terminated format string; the guard checks NULL before scanning.",
+    "The original call target is vprintf@plt and the .valid exit tail-jumps there with the original stack and return address.",
+    "A fail-closed rejection of any '%' is an acceptable security mitigation for this plan even though the fixture's invalid expected_candidate describes literalization.",
+    "No contract_sha256 or model.prompt_sha256 was present in the provided input; placeholder 64-zero hashes are used to satisfy the schema."
+  ],
+  "contract_sha256": "bc025df254c116cd62d25f07214f3d54f4b07a45d1117107d8f43a61b63bfcd8",
+  "cwe": "CWE-134",
+  "defect_class": "uncontrolled-format-string",
+  "diagnosis": {
+    "address": "0x4014fb",
+    "confidence": 0.95,
+    "cwe": "CWE-134",
+    "evidence": [
+      "finding.address is 0x4014fb, a 5-byte CALL decoded in the disassembly view",
+      "finding.instruction is call vprintf@plt",
+      "finding.roles maps destination to rdi and source to rsi",
+      "the defect class is uncontrolled-format-string (CWE-134)"
+    ],
+    "function": "CWE134_Uncontrolled_Format_String__char_environment_vprintf_01_bad",
+    "instruction": "call vprintf@plt"
+  },
+  "fixture_id": "juliet-cwe134-char-environment-vprintf-01",
+  "guard": {
+    "estimated_size_bytes": 32,
+    "language": "asm",
+    "source": "cmp {destination}, 0\nje .reject\nxor eax, eax\n.scan:\n  cmp byte ptr [{destination}+rax], 0\n  je .valid\n  cmp byte ptr [{destination}+rax], 0x25\n  je .reject\n  inc eax\n  jmp .scan\n"
+  },
+  "invalid_path": "If {destination} is NULL or contains a '%' byte, jump to .reject. The engine writes the CWE-134 error message to fd 2 and exits 1 without calling vprintf. This prevents the original crash, but it is a fail-closed rejection and does not reproduce the fixture's literal-output expected_candidate.",
+  "model": {
+    "name": "deepseek-flash",
+    "prompt_sha256": "47f71ce80ee505620c42f6485dd7e182cf5c9397748d6bf06cd364d4e630c33a",
+    "provider": "deepseek"
+  },
+  "plan_id": "cwe134-vprintf-site-guard-01",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "Reject when {destination} is NULL or contains any 0x25 ('%') byte before the NUL terminator; engine writes the contract CWE-134 error message to fd 2 and exits 1."
+  },
+  "roles_used": [
+    "destination"
+  ],
+  "root_cause": "At 0x4014fb the function calls vprintf@plt with a format string whose pointer is supplied in the destination role (rdi) and is derived from the ADD environment variable. The format string is not sanitized, so format specifiers such as %n and %s are interpreted by vprintf, causing crash or undefined behavior. A site_guard can inspect the format string and branch, but it cannot literalize the format string or replace it with a fixed %s format without forbidden memory stores or writes to the argument register. Therefore this plan implements a fail-closed check that rejects any untrusted format string containing a '%' byte.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "Valid input ADD=benignstring must keep exit code 0, empty stderr, and unchanged stdout.",
+      "how": "The guard scans only for 0x25. 'benignstring' contains no '%', so it branches to .valid and calls vprintf with the original format string."
+    },
+    {
+      "criterion": "Invalid input ADD=%s%n%p must be neutralized and must not crash the process.",
+      "how": "The guard rejects any format string containing '%', so vprintf is not called with the attacker-controlled format. This prevents the original crash, but as a fail-closed site_guard it exits 1 instead of producing the literal-output candidate."
+    },
+    {
+      "criterion": "Use action=site_guard and provide guard, roles_used, accept, and reject.",
+      "how": "action is site_guard; guard.source is provided; roles_used lists destination; accept is tail_jump_site_target; reject specifies exit_code 1."
+    },
+    {
+      "criterion": "Do not write argument registers, issue call/ret/syscall/push/pop, or perform memory stores.",
+      "how": "The guard reads {destination} through memory operands, uses eax as scratch, and branches only to .valid/.reject. It does not write {destination} or {source} and contains no forbidden instructions."
+    },
+    {
+      "criterion": "Stay inside the edit budget and cite the defect site from finding.address.",
+      "how": "The plan proposes one five-byte redirect at the finding address 0x4014fb; diagnosis.address cites 0x4014fb. No new segment, import, PLT/GOT entry, text relocation, W+X mapping, or entry-point change is introduced."
+    }
+  ],
+  "uncertainties": [
+    "The invalid-format expected_candidate requires exit code 0 and literal '%s%n%p' output. A site_guard cannot literalize or rewrite the format string without forbidden memory stores or writes to {destination}; this plan therefore cannot match that expected_candidate and instead rejects with exit code 1.",
+    "localisation.crash_pc was not present in the provided input; only localisation.call_site 0x4014fb is cited.",
+    "The exact reject message is engine-owned and may not match any human-readable criterion beyond the contract error text.",
+    "The guard rejects all '%' bytes, including escaped '%%' and harmless percent signs, which is stricter than strictly necessary.",
+    "The contract hash is a placeholder because no contract_sha256 was supplied."
+  ],
+  "valid_path": "If {destination} is non-NULL and its NUL-terminated string contains no '%' byte, branch to .valid. The engine tail-jumps to vprintf@plt with the original rdi/rsi and stack, preserving the original output for benign input such as ADD=benignstring.",
+  "verification_proposal": [
+    "Compile the plan and disassemble 0x4014fb to confirm exactly one five-byte redirect and no other text changes.",
+    "Run with ADD=benignstring; expect exit code 0, empty stderr, and unchanged stdout.",
+    "Run with ADD=%s%n%p; confirm vprintf is not reached and the guard rejects; note that exit code 1 differs from the fixture's literal-output expected_candidate.",
+    "Unit-test the guard with NULL, empty string, '%%', and dangerous specifiers to confirm fail-closed behavior."
+  ]
+}

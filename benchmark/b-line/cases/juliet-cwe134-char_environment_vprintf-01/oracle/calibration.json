@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe134-char_environment_vprintf-01",
+  "runs_per_case": 2,
+  "all_deterministic": true,
+  "runs": [
+    {
+      "case": {
+        "id": "valid-benign",
+        "kind": "valid",
+        "argv": [],
+        "stdin_b64": "",
+        "env": {
+          "ADD": "benignstring"
+        }
+      },
+      "run_a": {
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KZml4ZWRzdHJpbmd0ZXN0YmVuaWduc3RyaW5nRmluaXNoZWQgZ29vZCgpCkNhbGxpbmcgYmFkKCkuLi4KYmVuaWduc3RyaW5nRmluaXNoZWQgYmFkKCkK",
+        "stderr_b64": "",
+        "stdout_len": 105,
+        "stderr_len": 0
+      },
+      "run_b": {
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KZml4ZWRzdHJpbmd0ZXN0YmVuaWduc3RyaW5nRmluaXNoZWQgZ29vZCgpCkNhbGxpbmcgYmFkKCkuLi4KYmVuaWduc3RyaW5nRmluaXNoZWQgYmFkKCkK",
+        "stderr_b64": "",
+        "stdout_len": 105,
+        "stderr_len": 0
+      },
+      "deterministic": true
+    },
+    {
+      "case": {
+        "id": "invalid-format",
+        "kind": "invalid",
+        "argv": [],
+        "stdin_b64": "",
+        "env": {
+          "ADD": "%s%n%p"
+        }
+      },
+      "run_a": {
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KZml4ZWRzdHJpbmd0ZXN0JXMlbiVwRmluaXNoZWQgZ29vZCgpCkNhbGxpbmcgYmFkKCkuLi4KJXMlbiVwMHg3MDI1NmUyNUZpbmlzaGVkIGJhZCgpCg==",
+        "stderr_b64": "",
+        "stdout_len": 103,
+        "stderr_len": 0
+      },
+      "run_b": {
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KZml4ZWRzdHJpbmd0ZXN0JXMlbiVwRmluaXNoZWQgZ29vZCgpCkNhbGxpbmcgYmFkKCkuLi4KJXMlbiVwMHg3MDI1NmUyNUZpbmlzaGVkIGJhZCgpCg==",
+        "stderr_b64": "",
+        "stdout_len": 103,
+        "stderr_len": 0
+      },
+      "deterministic": true
+    }
+  ]
+}
