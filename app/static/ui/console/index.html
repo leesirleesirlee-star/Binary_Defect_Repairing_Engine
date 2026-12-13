@@ -113,6 +113,14 @@
       <a href="/ui/">档案库</a>
       <a href="/ui/chat/">对话</a>
     </nav>
+    <div class="lessons" id="lessons" title="自进化 · 共享台账">
+      <span id="lessons-line" style="font-size:12px;color:var(--muted)">（读取中…）</span>
+      <details id="lessons-growth" hidden>
+        <summary style="font-size:11px;color:var(--muted);cursor:pointer">增长曲线</summary>
+        <div id="lessons-curve" class="mono" style="font-size:14px;letter-spacing:2px"></div>
+        <div id="lessons-rows" class="mono" style="font-size:11px;color:var(--muted)"></div>
+      </details>
+    </div>
   </header>
 
   <div class="wrap">
@@ -136,6 +144,14 @@
       <div class="field">
         <label for="class">声明缺陷类别（可选，默认自动识别）</label>
         <select id="class"></select>
+      </div>
+      <div class="field">
+        <label for="backend">执行后端</label>
+        <select id="backend"></select>
+      </div>
+      <div class="field" style="flex-direction:row;align-items:center;gap:8px">
+        <input type="checkbox" id="self-learning">
+        <label for="self-learning">允许本任务进入自学习（默认关闭；当前仅记录，自学习循环离线，不会改变本次运行）</label>
       </div>
       <button class="primary" id="run" type="button">运行修复</button>
       <p id="error" role="alert" hidden></p>
@@ -174,6 +190,20 @@
       <div id="raw-observations" class="mono" style="font-size:12px;color:var(--muted)">未提供</div>
       <h3 style="font-size:13px;color:var(--muted);margin:16px 0 8px">修复包下载</h3>
       <div id="downloads"></div>
+    </section>
+
+    <section class="card" id="github-card">
+      <h2>5 · GitHub 连接</h2>
+      <p class="hint" id="github-status">（读取中…）</p>
+      <div id="github-repo" class="mono" style="font-size:12px"></div>
+      <h3 style="font-size:13px;color:var(--muted);margin:14px 0 6px">最近提交</h3>
+      <div id="github-commits" class="mono" style="font-size:12px;color:var(--muted)">（读取中…）</div>
+      <h3 style="font-size:13px;color:var(--muted);margin:14px 0 6px">未合并 PR</h3>
+      <div id="github-pulls" class="mono" style="font-size:12px;color:var(--muted)">（读取中…）</div>
+      <h3 style="font-size:13px;color:var(--muted);margin:14px 0 6px">自进化台账</h3>
+      <p class="hint" style="margin:0 0 8px">全局经验数与增长曲线在页头；此处只提供发布动作。</p>
+      <button class="ghost" id="evolve-publish" type="button" style="margin-top:8px">发布 evolve 台账 → GitHub PR</button>
+      <button class="ghost" id="github-refresh" type="button" style="margin-top:12px">刷新 GitHub / evolve</button>
     </section>
 
     <details class="expert" id="expert-drawer">
@@ -434,27 +464,25 @@
     setStatus('运行结束：' + (payload && payload.execution));
     byId('round-hint').hidden = true;
     if (state.es) { state.es.close(); state.es = null; }
-    pollVerdict();
+    fetchVerdict();
   }
 
-  async function pollVerdict() {
-    let v = null;
-    for (let i = 0; i < 90; i++) {
+  async function fetchVerdict() {
+    // Async progress is SSE-driven; run_end above is the signal to read the
+    // verdict. A bounded long-poll (2s backoff) is the fallback, never a tight
+    // fixed-interval poll.
+    for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const r = await api('/api/tasks/' + state.taskId + '/verdict');
-        if (r.available && r.finalized) { v = r; break; }
-      } catch (e) { /* keep polling */ }
-      await sleep(500);
+        if (r.available && r.finalized) { renderVerdict(r); return; }
+      } catch (e) { /* long-poll retry */ }
+      if (attempt < 2) await sleep(2000);
     }
-    if (v) renderVerdict(v);
-    else {
-      // The verifier is the only writer of the verdict; a poll timeout means
-      // there is no persisted VerdictV1 yet, never a verdict word.
-      byId('verdict-card').hidden = false;
-      byId('verdict-word').textContent = '—';
-      byId('verdict-word').dataset.outcome = '';
-      byId('scope').textContent = '尚无裁决（verdict=null，轮询超时）；裁决只由验证器写入，客户端不代写。';
-    }
+    // The verifier is the only writer of the verdict; no verdict yet is not a word.
+    byId('verdict-card').hidden = false;
+    byId('verdict-word').textContent = '—';
+    byId('verdict-word').dataset.outcome = '';
+    byId('scope').textContent = '尚无裁决（verdict=null）；裁决只由验证器写入，客户端不代写。';
     try { byId('expert-contract').textContent = JSON.stringify((await api('/api/tasks/' + state.taskId)).contract || {}, null, 2); }
     catch (e) { byId('expert-contract').textContent = '契约读取失败'; }
   }
@@ -494,6 +522,7 @@
       const upload = await api('/api/tasks/upload', 'POST', {
         binary_name: binFile.name, binary_base64: binB64, case_files: caseFiles,
         defect: '', declared_class: declared,
+        self_learning: byId('self-learning').checked,
       });
       state.taskId = upload.task.id;
       renderExplainability(upload);
@@ -515,7 +544,7 @@
       await api('/api/tasks/' + state.taskId + '/decision', 'POST', { decision: 'proceed' });
       const idem = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : ('idem-' + Date.now());
       const started = await api('/api/tasks/' + state.taskId + '/start', 'POST',
-        { expected_review_binding_digest: task.review_binding_digest },
+        { expected_review_binding_digest: task.review_binding_digest, backend: byId('backend').value },
         { 'Idempotency-Key': idem });
       setStatus('运行已排队（' + started.run_id + '）');
       byId('pipeline-card').hidden = false;
@@ -527,12 +556,121 @@
     }
   }
 
+  async function loadGitHub() {
+    const statusEl = byId('github-status');
+    const repoEl = byId('github-repo');
+    const commitsEl = byId('github-commits');
+    const pullsEl = byId('github-pulls');
+    try {
+      const st = await api('/api/github/status');
+      statusEl.textContent = st.configured
+        ? '已连接 · ' + st.repo
+        : '未配置 GitHub token（设置 BINARYREPAIR_GITHUB_TOKEN 或 var/github.token）';
+      if (!st.configured) {
+        repoEl.textContent = ''; commitsEl.textContent = '未配置'; pullsEl.textContent = '未配置';
+        return;
+      }
+      const repo = await api('/api/github/repo');
+      repoEl.textContent = repo.full_name + ' · ' + (repo.default_branch || '') + ' · ★' + (repo.stars ?? 0)
+        + ' · open issues ' + (repo.open_issues ?? 0) + ' · ' + (repo.updated_at || '');
+      const commits = await api('/api/github/commits?limit=5');
+      commitsEl.textContent = (commits.commits || []).map(c =>
+        c.sha + '  ' + c.message + '  (' + (c.author || '') + ', ' + (c.date || '') + ')').join('\n') || '无';
+      const pulls = await api('/api/github/pulls?state=open');
+      pullsEl.textContent = (pulls.pulls || []).map(p =>
+        '#' + p.number + '  ' + p.title + '  [' + (p.user || '') + ']').join('\n') || '无';
+    } catch (e) {
+      statusEl.textContent = 'GitHub 读取失败：' + (e && (e.code || e.message || e));
+    }
+  }
+
+  async function loadLessons() {
+    try {
+      const ev = await api('/api/evolve/status');
+      if (!ev.available) {
+        byId('lessons-line').textContent = '自进化不可用';
+        byId('lessons-growth').hidden = true;
+        return;
+      }
+      // Integration design section 6 (PR #166): a global "N lessons" line + an
+      // expandable growth curve, read from the shared ledger (never
+      // customer-specific learning).
+      byId('lessons-line').textContent = '已积累 ' + (ev.active_skills ?? 0) + ' 条修复经验'
+        + (ev.wired ? '' : ' · 离线 held-out gate，未接入修复流水线');
+      const rows = (ev.history_rows || []).map(h =>
+        'rev ' + h.revision + ' · ' + (h.accepted ? 'accepted' : 'rejected')
+        + ' · ' + (h.baseline_rate ?? '—') + ' → ' + (h.candidate_rate ?? '—')
+        + (h.added_skills && h.added_skills.length ? ' · +' + h.added_skills.join(',') : '')
+        + (h.retired && h.retired.length ? ' · -' + h.retired.join(',') : ''));
+      const blocks = '▁▂▃▄▅▆▇█';
+      const curve = (ev.history_rows || []).map(h => {
+        const rate = typeof h.candidate_rate === 'number' ? h.candidate_rate : null;
+        return rate === null ? '·' : blocks[Math.max(0, Math.min(7, Math.round(rate * 7)))];
+      }).join('');
+      byId('lessons-curve').textContent = curve || '暂无历史门控记录';
+      byId('lessons-rows').textContent = rows.join('\n') || '';
+      byId('lessons-growth').hidden = rows.length === 0;
+    } catch (e) {
+      byId('lessons-line').textContent = '自进化读取失败';
+    }
+  }
+
+  async function publishEvolve() {
+    let target = {};
+    try { target = (await api('/api/evolve/status')).publish_target || {}; } catch (e) { target = {}; }
+    const message = '将在 ' + (target.repo || 'GitHub') + ' 创建分支 ' + (target.branch || '')
+      + '\n文件：' + (target.file_path || '')
+      + '\n标题：' + (target.title || '')
+      + '\n确认？';
+    if (!window.confirm(message)) return;
+    const button = byId('evolve-publish');
+    button.disabled = true;
+    try {
+      const result = await api('/api/evolve/publish', 'POST', {});
+      setStatus((result.created ? '已创建' : '已存在') + ' GitHub PR #' + result.number
+        + ' · ' + (result.html_url || ''));
+    } catch (e) {
+      setStatus('发布失败：' + (e && (e.code || e.message || e)));
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function renderBackends() {
+    // Execution-backend registry (integration design section 1): GitHub Linux is
+    // the only real backend; the SaaS/private rows are placeholder interfaces.
+    const sel = byId('backend');
+    try {
+      const b = await api('/api/backend/list');
+      sel.innerHTML = '';
+      (b.backends || []).forEach(function (be) {
+        const opt = document.createElement('option');
+        opt.value = be.id;
+        opt.textContent = (be.label_zh || be.id) + (be.implemented ? '' : '（占位接口，未实现）');
+        opt.disabled = !be.implemented;
+        sel.appendChild(opt);
+      });
+      sel.value = b.default || 'github-linux';
+    } catch (e) {
+      const opt = document.createElement('option');
+      opt.value = 'github-linux';
+      opt.textContent = 'GitHub Linux（唯一真实执行后端）';
+      sel.appendChild(opt);
+      sel.value = 'github-linux';
+    }
+  }
+
   async function init() {
     try { const sess = await api('/api/session'); state.csrf = sess.csrf_token; } catch (e) { showError('无法建立会话'); return; }
     try { state.meta = await api('/api/console/meta'); } catch (e) { state.meta = null; }
     try { renderClassSelect(await api('/api/fixtures')); } catch (e) { byId('expert-registry').textContent = '注册表加载失败'; }
+    renderBackends();
     buildStages();
     byId('run').addEventListener('click', run);
+    byId('github-refresh').addEventListener('click', () => { loadGitHub(); loadLessons(); });
+    byId('evolve-publish').addEventListener('click', publishEvolve);
+    loadGitHub();
+    loadLessons();
   }
 
   init();
