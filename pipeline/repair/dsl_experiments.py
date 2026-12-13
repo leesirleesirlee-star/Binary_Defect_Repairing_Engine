@@ -466,9 +466,9 @@ def experiment_c(records: list[dict[str, Any]], heldout_ids: set[str]) -> dict[s
 
 def _summary(experiment: str, data: dict[str, Any], out: Path, tag: str) -> None:
     lines = [
+        "evidence-level: static-only",
         f"# Experiment {experiment} — static-only",
         "",
-        "evidence-level: static-only",
         f"tag: `{tag}`",
         "",
         "No ELF was executed. No `verdict` is claimed; every row is `unmeasured`.",
