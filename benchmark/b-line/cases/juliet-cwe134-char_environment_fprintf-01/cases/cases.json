@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe134-char_environment_fprintf-01",
+  "cases": [
+    {
+      "id": "valid-benign",
+      "kind": "valid",
+      "argv": [],
+      "stdin": "",
+      "env": {
+        "ADD": "benignstring"
+      },
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\nfixedstringtestbenignstring\nFinished good()\nCalling bad()...\nbenignstringFinished bad()\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\nfixedstringtestbenignstring\nFinished good()\nCalling bad()...\nbenignstringFinished bad()\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "invalid-format",
+      "kind": "invalid",
+      "argv": [],
+      "stdin": "",
+      "env": {
+        "ADD": "%s%n%p"
+      },
+      "expected_original": {
+        "signal": "SIGSEGV"
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\nfixedstringtest%s%n%p\nFinished good()\nCalling bad()...\n%s%n%pFinished bad()\n",
+        "stderr": ""
+      }
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe121-CWE129_fscanf-01",
+  "defect_site": {
+    "kind": "store",
+    "function": "CWE121_Stack_Based_Buffer_Overflow__CWE129_fscanf_01_bad",
+    "confidence": "auto-source-line",
+    "reason": null,
+    "address": "0x4012be",
+    "bytes": "8b45f8",
+    "instruction": "mov -0x8(%rbp),%eax",
+    "roles": {
+      "base": "buffer",
+      "index": "data",
+      "bound": 10,
+      "element": "int",
+      "array_bytes": 40
+    },
+    "source_line": 36
+  },
+  "objdump_evidence": {
+    "tool": "x86_64-linux-gnu-objdump -dSl",
+    "where": "Lima guest",
+    "excerpt": [
+      "  4012be:\t8b 45 f8             \tmov    -0x8(%rbp),%eax"
+    ],
+    "raw_disassembly_file": "site/_bad.disassembly.txt"
+  }
+}

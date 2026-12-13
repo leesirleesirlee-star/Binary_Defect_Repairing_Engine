@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe122-char_type_overrun_memcpy-01",
+  "status": "unsupported",
+  "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+  "evidence": {
+    "host_executed_elf": false,
+    "where": "Lima guest",
+    "runs": {
+      "empty_a": {
+        "argv": [],
+        "stdin_b64": "",
+        "env_extra": {},
+        "exit_code": -11,
+        "signal": "SIGSEGV",
+        "timed_out": false,
+        "stdout_b64": "",
+        "stderr_b64": "cWVtdTogdW5jYXVnaHQgdGFyZ2V0IHNpZ25hbCAxMSAoU2VnbWVudGF0aW9uIGZhdWx0KSAtIGNvcmUgZHVtcGVkCg==",
+        "stdout_len": 0,
+        "stderr_len": 67
+      },
+      "empty_b": {
+        "argv": [],
+        "stdin_b64": "",
+        "env_extra": {},
+        "exit_code": -11,
+        "signal": "SIGSEGV",
+        "timed_out": false,
+        "stdout_b64": "",
+        "stderr_b64": "cWVtdTogdW5jYXVnaHQgdGFyZ2V0IHNpZ25hbCAxMSAoU2VnbWVudGF0aW9uIGZhdWx0KSAtIGNvcmUgZHVtcGVkCg==",
+        "stdout_len": 0,
+        "stderr_len": 67
+      },
+      "argv_stdin": {
+        "argv": [
+          "arg-one",
+          "arg-two"
+        ],
+        "stdin_b64": "QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQQ==",
+        "env_extra": {},
+        "exit_code": -11,
+        "signal": "SIGSEGV",
+        "timed_out": false,
+        "stdout_b64": "",
+        "stderr_b64": "cWVtdTogdW5jYXVnaHQgdGFyZ2V0IHNpZ25hbCAxMSAoU2VnbWVudGF0aW9uIGZhdWx0KSAtIGNvcmUgZHVtcGVkCg==",
+        "stdout_len": 0,
+        "stderr_len": 67
+      },
+      "env_add_pct": {
+        "argv": [],
+        "stdin_b64": "",
+        "env_extra": {
+          "ADD": "%s%n%p"
+        },
+        "exit_code": -11,
+        "signal": "SIGSEGV",
+        "timed_out": false,
+        "stdout_b64": "",
+        "stderr_b64": "cWVtdTogdW5jYXVnaHQgdGFyZ2V0IHNpZ25hbCAxMSAoU2VnbWVudGF0aW9uIGZhdWx0KSAtIGNvcmUgZHVtcGVkCg==",
+        "stdout_len": 0,
+        "stderr_len": 67
+      }
+    },
+    "determinism": {
+      "exit_equal": true,
+      "signal_equal": true,
+      "stdout_equal": true,
+      "stderr_equal": true,
+      "stable": true
+    },
+    "parameterization": {
+      "argv_stdin_same_behavior": true,
+      "env_add_changes_behavior": false
+    }
+  },
+  "defect_site_analysis": {
+    "kind": "call",
+    "function": "CWE122_Heap_Based_Buffer_Overflow__char_type_overrun_memcpy_01_bad",
+    "address": "0x401318",
+    "bytes": "e855010000",
+    "target": "printLine",
+    "confidence": "auto-call-analysis-only",
+    "roles": {
+      "inferred": "analysis-only; fixture is unsupported for the case model"
+    }
+  },
+  "objdump_evidence": {
+    "tool": "x86_64-linux-gnu-objdump -dSl",
+    "where": "Lima guest",
+    "raw_disassembly_file": "site/_bad.disassembly.txt"
+  }
+}

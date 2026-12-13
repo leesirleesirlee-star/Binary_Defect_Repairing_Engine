@@ -1,0 +1,75 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "site_guard",
+  "assumptions": [
+    "{source} is bound by the engine to the pointer to the NUL-terminated console input string that is passed as snprintf's format argument (rdx / [rbp-8] at 0x401487), consistent with the dialect's string-pointer semantics.",
+    "eax/rax is free scratch at the guard entry and the variadic call requires al=0, so eax is zeroed on the accept path before tail-jumping to snprintf.",
+    "The input buffer is NUL-terminated and at least 100 bytes long, so bounding the scan at index 100 prevents overrunning the stack frame while still covering all realistic inputs.",
+    "The guard is installed via a single five-byte redirect over the CALL at 0x401487, with no new segment, import, or relocation."
+  ],
+  "contract_sha256": "d20ab9d3d0fefb41cc25c6461ce81533000719e0fcba58d7a27d34f1d332b739",
+  "cwe": "CWE-134",
+  "defect_class": "uncontrolled-format-string",
+  "diagnosis": {
+    "address": "0x401487",
+    "confidence": 0.9,
+    "cwe": "CWE-134",
+    "evidence": [
+      "the defect site is a 5-byte CALL at 0x401487 decoded from the disassembly view",
+      "0x40146f mov rdx, qword ptr [rbp - 8] loads the pointer to the console input buffer into rdx",
+      "0x40147a mov esi, 0x63 and 0x40147f mov rdi, <dest buffer [rbp-0xf0]> shape the call as snprintf(dest, 99, input), so the attacker-controlled buffer is used as the format string",
+      "the invalid-format case records the original process terminating with SIGSEGV on input %s%n%p, consistent with the input being interpreted as a format string"
+    ],
+    "function": "CWE134_Uncontrolled_Format_String__char_console_snprintf_01_bad",
+    "instruction": "call snprintf@plt"
+  },
+  "fixture_id": "juliet-cwe134-char-console-snprintf-01",
+  "guard": {
+    "estimated_size_bytes": 32,
+    "language": "asm",
+    "source": "xor eax, eax\n.scan:\ncmp byte ptr [{source}+rax], 0\nje .accept\ncmp byte ptr [{source}+rax], 0x25\nje .reject\ninc eax\ncmp eax, 100\njb .scan\njmp .reject\n.accept:\nxor eax, eax\njmp .valid"
+  },
+  "invalid_path": "If a '%' byte is found, or no NUL terminator appears within 100 bytes, control reaches .reject (explicitly or by fall-through); the engine writes the contract error message to fd 2 and exits 1. The %s%n%p input is refused instead of being interpreted as a format string, so the SIGSEGV is avoided. This is fail-closed and does NOT reproduce the reference candidate's literal echo, which would require literalize_format.",
+  "model": {
+    "name": "deepseek-flash",
+    "prompt_sha256": "aed520b8f3a2f6141b4518c9761da8e766ae9b295c9991d5f99bec64446f3c13",
+    "provider": "deepseek"
+  },
+  "plan_id": "cwe134-snprintf-guard-01",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "Engine-owned diagnostic to file descriptor 2 indicating an uncontrolled format string was refused; process exits with status 1 and never reaches snprintf at 0x401487."
+  },
+  "roles_used": [
+    "source"
+  ],
+  "root_cause": "At 0x401487 the bad function calls snprintf with the console-derived string in rdx ([rbp-8]) as the format argument. Any '%' conversion in attacker input is interpreted by printf-family logic (dereferences for %s, writes for %n), which is why %s%n%p crashes. The correct remediation is a constant format with the input passed as data (literalize_format, e.g. snprintf(dest,99,\"%s\",input)). Within the site_guard actions and the roles exposed here (destination, source) the only expressible defensive behaviour is fail-closed: scan the input string and reject any value containing a '%' byte before the call is taken.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "valid-hello: stdin 'hello\\nhello\\n' produces unchanged stdout",
+      "how": "'hello' has no '%' and terminates, so the guard accepts, resets eax and tail-jumps to snprintf; output is identical to expected_original."
+    },
+    {
+      "criterion": "valid-empty: stdin '\\n\\n' produces unchanged stdout",
+      "how": "The empty string begins with NUL, so the guard jumps immediately to .accept with eax=0, snprintf(dest,99,\"\") prints an empty line exactly as before."
+    },
+    {
+      "criterion": "invalid-format: stdin 'hello\\n%s%n%p\\n' must not crash",
+      "how": "The guard detects the leading '%' byte and rejects, exiting 1 without ever invoking snprintf with a format string, so the process does not receive SIGSEGV."
+    }
+  ],
+  "uncertainties": [
+    "finding.roles maps source->rsi, but the disassembly shows rsi=0x63 (the snprintf size) while the tainted string pointer is rdx=[rbp-8]. If the engine literally binds {source} to rsi the scan would dereference 0x63 and fault; I rely on the dialect's string-pointer role semantics instead.",
+    "The invalid-format expected_candidate (exit 0 with a literal '%s%n%p' echo) matches a literalize_format repair, not a reject guard. A site_guard cannot produce that stdout; it fails closed with exit 1. If the verifier requires an exact match to the reference candidate output, this plan will not satisfy it and the action should be reconsidered.",
+    "contract_sha256 and model.prompt_sha256 are populated with the provided ELF SHA-256 because no separate contract or prompt hash was supplied.",
+    "The 100-byte scan bound is derived from esi=0x63 and the [rbp-0xf0] destination buffer; the exact input buffer extent cannot be confirmed from the provided view."
+  ],
+  "valid_path": "If the console string contains no '%' (0x25) byte and terminates within the 100-byte bound, control reaches .accept, eax is reset so al=0 preserves the variadic SSE-argument count expected at the snprintf call, and control tail-jumps to .valid, the engine's jump to snprintf. The valid cases (hello, empty line) therefore produce byte-identical output to the original.",
+  "verification_proposal": [
+    "Compile the guard and confirm it emits only allowlisted mnemonics (no call/ret/syscall/store) and fits the redirect/trampoline budget.",
+    "Execute the compiled candidate on valid-hello and valid-empty and diff stdout/exit against expected_original (must be identical, exit 0).",
+    "Execute on invalid-format and confirm the process does not receive SIGSEGV (fail-closed exit 1).",
+    "Human review: confirm the engine binds {source} to the input-string pointer; if literal-echo behaviour is required by the verifier, escalate to a literalize_format repair instead of a guard."
+  ]
+}

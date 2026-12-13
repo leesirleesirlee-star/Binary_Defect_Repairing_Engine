@@ -1,0 +1,195 @@
+
+/tmp/bline-all/binaries/cwe-122/juliet-cwe122-c_src_char_cpy-01.elf:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+00000000004012f6 <CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01_bad>:
+CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01_bad():
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:24
+#include <wchar.h>
+
+#ifndef OMITBAD
+
+void CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01_bad()
+{
+  4012f6:	f3 0f 1e fa          	endbr64
+  4012fa:	55                   	push   %rbp
+  4012fb:	48 89 e5             	mov    %rsp,%rbp
+  4012fe:	48 83 ec 40          	sub    $0x40,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:26
+    char * data;
+    data = (char *)malloc(100*sizeof(char));
+  401302:	bf 64 00 00 00       	mov    $0x64,%edi
+  401307:	e8 a4 fe ff ff       	call   4011b0 <malloc@plt>
+  40130c:	48 89 45 f8          	mov    %rax,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:27
+    if (data == NULL) {exit(-1);}
+  401310:	48 83 7d f8 00       	cmpq   $0x0,-0x8(%rbp)
+  401315:	75 0a                	jne    401321 <CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01_bad+0x2b>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:27 (discriminator 1)
+  401317:	bf ff ff ff ff       	mov    $0xffffffff,%edi
+  40131c:	e8 bf fe ff ff       	call   4011e0 <exit@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:29
+    /* FLAW: Initialize data as a large buffer that is larger than the small buffer used in the sink */
+    memset(data, 'A', 100-1); /* fill with 'A's */
+  401321:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  401325:	ba 63 00 00 00       	mov    $0x63,%edx
+  40132a:	be 41 00 00 00       	mov    $0x41,%esi
+  40132f:	48 89 c7             	mov    %rax,%rdi
+  401332:	e8 39 fe ff ff       	call   401170 <memset@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:30
+    data[100-1] = '\0'; /* null terminate */
+  401337:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  40133b:	48 83 c0 63          	add    $0x63,%rax
+  40133f:	c6 00 00             	movb   $0x0,(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:32
+    {
+        char dest[50] = "";
+  401342:	48 c7 45 c0 00 00 00 	movq   $0x0,-0x40(%rbp)
+  401349:	00 
+  40134a:	48 c7 45 c8 00 00 00 	movq   $0x0,-0x38(%rbp)
+  401351:	00 
+  401352:	48 c7 45 d0 00 00 00 	movq   $0x0,-0x30(%rbp)
+  401359:	00 
+  40135a:	48 c7 45 d8 00 00 00 	movq   $0x0,-0x28(%rbp)
+  401361:	00 
+  401362:	48 c7 45 e0 00 00 00 	movq   $0x0,-0x20(%rbp)
+  401369:	00 
+  40136a:	48 c7 45 e8 00 00 00 	movq   $0x0,-0x18(%rbp)
+  401371:	00 
+  401372:	66 c7 45 f0 00 00    	movw   $0x0,-0x10(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:34
+        /* POTENTIAL FLAW: Possible buffer overflow if data is larger than dest */
+        strcpy(dest, data);
+  401378:	48 8b 55 f8          	mov    -0x8(%rbp),%rdx
+  40137c:	48 8d 45 c0          	lea    -0x40(%rbp),%rax
+  401380:	48 89 d6             	mov    %rdx,%rsi
+  401383:	48 89 c7             	mov    %rax,%rdi
+  401386:	e8 a5 fd ff ff       	call   401130 <strcpy@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:35
+        printLine(data);
+  40138b:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  40138f:	48 89 c7             	mov    %rax,%rdi
+  401392:	e8 3b 01 00 00       	call   4014d2 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:36
+        free(data);
+  401397:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  40139b:	48 89 c7             	mov    %rax,%rdi
+  40139e:	e8 7d fd ff ff       	call   401120 <free@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:38
+    }
+}
+  4013a3:	90                   	nop
+  4013a4:	c9                   	leave
+  4013a5:	c3                   	ret
+
+00000000004013a6 <goodG2B>:
+goodG2B():
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:46
+
+#ifndef OMITGOOD
+
+/* goodG2B uses the GoodSource with the BadSink */
+static void goodG2B()
+{
+  4013a6:	f3 0f 1e fa          	endbr64
+  4013aa:	55                   	push   %rbp
+  4013ab:	48 89 e5             	mov    %rsp,%rbp
+  4013ae:	48 83 ec 40          	sub    $0x40,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:48
+    char * data;
+    data = (char *)malloc(100*sizeof(char));
+  4013b2:	bf 64 00 00 00       	mov    $0x64,%edi
+  4013b7:	e8 f4 fd ff ff       	call   4011b0 <malloc@plt>
+  4013bc:	48 89 45 f8          	mov    %rax,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:49
+    if (data == NULL) {exit(-1);}
+  4013c0:	48 83 7d f8 00       	cmpq   $0x0,-0x8(%rbp)
+  4013c5:	75 0a                	jne    4013d1 <goodG2B+0x2b>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:49 (discriminator 1)
+  4013c7:	bf ff ff ff ff       	mov    $0xffffffff,%edi
+  4013cc:	e8 0f fe ff ff       	call   4011e0 <exit@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:51
+    /* FIX: Initialize data as a small buffer that as small or smaller than the small buffer used in the sink */
+    memset(data, 'A', 50-1); /* fill with 'A's */
+  4013d1:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  4013d5:	ba 31 00 00 00       	mov    $0x31,%edx
+  4013da:	be 41 00 00 00       	mov    $0x41,%esi
+  4013df:	48 89 c7             	mov    %rax,%rdi
+  4013e2:	e8 89 fd ff ff       	call   401170 <memset@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:52
+    data[50-1] = '\0'; /* null terminate */
+  4013e7:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  4013eb:	48 83 c0 31          	add    $0x31,%rax
+  4013ef:	c6 00 00             	movb   $0x0,(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:54
+    {
+        char dest[50] = "";
+  4013f2:	48 c7 45 c0 00 00 00 	movq   $0x0,-0x40(%rbp)
+  4013f9:	00 
+  4013fa:	48 c7 45 c8 00 00 00 	movq   $0x0,-0x38(%rbp)
+  401401:	00 
+  401402:	48 c7 45 d0 00 00 00 	movq   $0x0,-0x30(%rbp)
+  401409:	00 
+  40140a:	48 c7 45 d8 00 00 00 	movq   $0x0,-0x28(%rbp)
+  401411:	00 
+  401412:	48 c7 45 e0 00 00 00 	movq   $0x0,-0x20(%rbp)
+  401419:	00 
+  40141a:	48 c7 45 e8 00 00 00 	movq   $0x0,-0x18(%rbp)
+  401421:	00 
+  401422:	66 c7 45 f0 00 00    	movw   $0x0,-0x10(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:56
+        /* POTENTIAL FLAW: Possible buffer overflow if data is larger than dest */
+        strcpy(dest, data);
+  401428:	48 8b 55 f8          	mov    -0x8(%rbp),%rdx
+  40142c:	48 8d 45 c0          	lea    -0x40(%rbp),%rax
+  401430:	48 89 d6             	mov    %rdx,%rsi
+  401433:	48 89 c7             	mov    %rax,%rdi
+  401436:	e8 f5 fc ff ff       	call   401130 <strcpy@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:57
+        printLine(data);
+  40143b:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  40143f:	48 89 c7             	mov    %rax,%rdi
+  401442:	e8 8b 00 00 00       	call   4014d2 <printLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:58
+        free(data);
+  401447:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  40144b:	48 89 c7             	mov    %rax,%rdi
+  40144e:	e8 cd fc ff ff       	call   401120 <free@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:60
+    }
+}
+  401453:	90                   	nop
+  401454:	c9                   	leave
+  401455:	c3                   	ret
+
+0000000000401456 <CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01_good>:
+CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01_good():
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:63
+
+void CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01_good()
+{
+  401456:	f3 0f 1e fa          	endbr64
+  40145a:	55                   	push   %rbp
+  40145b:	48 89 e5             	mov    %rsp,%rbp
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:64
+    goodG2B();
+  40145e:	b8 00 00 00 00       	mov    $0x0,%eax
+  401463:	e8 3e ff ff ff       	call   4013a6 <goodG2B>
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:65
+}
+  401468:	90                   	nop
+  401469:	5d                   	pop    %rbp
+  40146a:	c3                   	ret
+
+000000000040146b <main>:
+main():
+/tmp/bline-juliet-compile/sources/testcases/CWE122_Heap_Based_Buffer_Overflow/s10/CWE122_Heap_Based_Buffer_Overflow__c_src_char_cpy_01.c:78
+ */
+
+#ifdef INCLUDEMAIN
+
+int main(int argc, char * argv[])
+{
+  40146b:	f3                   	repz

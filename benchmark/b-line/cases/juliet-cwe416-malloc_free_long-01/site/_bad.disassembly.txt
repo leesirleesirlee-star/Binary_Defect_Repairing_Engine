@@ -1,0 +1,180 @@
+
+/tmp/bline-all/binaries/cwe-416/juliet-cwe416-malloc_free_long-01.elf:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+00000000004012b6 <CWE416_Use_After_Free__malloc_free_long_01_bad>:
+CWE416_Use_After_Free__malloc_free_long_01_bad():
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:25
+#include <wchar.h>
+
+#ifndef OMITBAD
+
+void CWE416_Use_After_Free__malloc_free_long_01_bad()
+{
+  4012b6:	f3 0f 1e fa          	endbr64
+  4012ba:	55                   	push   %rbp
+  4012bb:	48 89 e5             	mov    %rsp,%rbp
+  4012be:	48 83 ec 10          	sub    $0x10,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:28
+    long * data;
+    /* Initialize data */
+    data = NULL;
+  4012c2:	48 c7 45 f0 00 00 00 	movq   $0x0,-0x10(%rbp)
+  4012c9:	00 
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:29
+    data = (long *)malloc(100*sizeof(long));
+  4012ca:	bf 20 03 00 00       	mov    $0x320,%edi
+  4012cf:	e8 9c fe ff ff       	call   401170 <malloc@plt>
+  4012d4:	48 89 45 f0          	mov    %rax,-0x10(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:30
+    if (data == NULL) {exit(-1);}
+  4012d8:	48 83 7d f0 00       	cmpq   $0x0,-0x10(%rbp)
+  4012dd:	75 0a                	jne    4012e9 <CWE416_Use_After_Free__malloc_free_long_01_bad+0x33>
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:30 (discriminator 1)
+  4012df:	bf ff ff ff ff       	mov    $0xffffffff,%edi
+  4012e4:	e8 b7 fe ff ff       	call   4011a0 <exit@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:33
+    {
+        size_t i;
+        for(i = 0; i < 100; i++)
+  4012e9:	48 c7 45 f8 00 00 00 	movq   $0x0,-0x8(%rbp)
+  4012f0:	00 
+  4012f1:	eb 1f                	jmp    401312 <CWE416_Use_After_Free__malloc_free_long_01_bad+0x5c>
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:35
+        {
+            data[i] = 5L;
+  4012f3:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  4012f7:	48 8d 14 c5 00 00 00 	lea    0x0(,%rax,8),%rdx
+  4012fe:	00 
+  4012ff:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  401303:	48 01 d0             	add    %rdx,%rax
+  401306:	48 c7 00 05 00 00 00 	movq   $0x5,(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:33 (discriminator 3)
+        for(i = 0; i < 100; i++)
+  40130d:	48 83 45 f8 01       	addq   $0x1,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:33 (discriminator 1)
+  401312:	48 83 7d f8 63       	cmpq   $0x63,-0x8(%rbp)
+  401317:	76 da                	jbe    4012f3 <CWE416_Use_After_Free__malloc_free_long_01_bad+0x3d>
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:39
+        }
+    }
+    /* POTENTIAL FLAW: Free data in the source - the bad sink attempts to use data */
+    free(data);
+  401319:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  40131d:	48 89 c7             	mov    %rax,%rdi
+  401320:	e8 db fd ff ff       	call   401100 <free@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:41
+    /* POTENTIAL FLAW: Use of data that may have been freed */
+    printLongLine(data[0]);
+  401325:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  401329:	48 8b 00             	mov    (%rax),%rax
+  40132c:	48 89 c7             	mov    %rax,%rdi
+  40132f:	e8 4c 02 00 00       	call   401580 <printLongLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:43
+    /* POTENTIAL INCIDENTAL - Possible memory leak here if data was not freed */
+}
+  401334:	90                   	nop
+  401335:	c9                   	leave
+  401336:	c3                   	ret
+
+0000000000401337 <goodG2B>:
+goodG2B():
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:51
+
+#ifndef OMITGOOD
+
+/* goodG2B uses the GoodSource with the BadSink */
+static void goodG2B()
+{
+  401337:	f3 0f 1e fa          	endbr64
+  40133b:	55                   	push   %rbp
+  40133c:	48 89 e5             	mov    %rsp,%rbp
+  40133f:	48 83 ec 10          	sub    $0x10,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:54
+    long * data;
+    /* Initialize data */
+    data = NULL;
+  401343:	48 c7 45 f0 00 00 00 	movq   $0x0,-0x10(%rbp)
+  40134a:	00 
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:55
+    data = (long *)malloc(100*sizeof(long));
+  40134b:	bf 20 03 00 00       	mov    $0x320,%edi
+  401350:	e8 1b fe ff ff       	call   401170 <malloc@plt>
+  401355:	48 89 45 f0          	mov    %rax,-0x10(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:56
+    if (data == NULL) {exit(-1);}
+  401359:	48 83 7d f0 00       	cmpq   $0x0,-0x10(%rbp)
+  40135e:	75 0a                	jne    40136a <goodG2B+0x33>
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:56 (discriminator 1)
+  401360:	bf ff ff ff ff       	mov    $0xffffffff,%edi
+  401365:	e8 36 fe ff ff       	call   4011a0 <exit@plt>
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:59
+    {
+        size_t i;
+        for(i = 0; i < 100; i++)
+  40136a:	48 c7 45 f8 00 00 00 	movq   $0x0,-0x8(%rbp)
+  401371:	00 
+  401372:	eb 1f                	jmp    401393 <goodG2B+0x5c>
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:61
+        {
+            data[i] = 5L;
+  401374:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  401378:	48 8d 14 c5 00 00 00 	lea    0x0(,%rax,8),%rdx
+  40137f:	00 
+  401380:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  401384:	48 01 d0             	add    %rdx,%rax
+  401387:	48 c7 00 05 00 00 00 	movq   $0x5,(%rax)
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:59 (discriminator 3)
+        for(i = 0; i < 100; i++)
+  40138e:	48 83 45 f8 01       	addq   $0x1,-0x8(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:59 (discriminator 1)
+  401393:	48 83 7d f8 63       	cmpq   $0x63,-0x8(%rbp)
+  401398:	76 da                	jbe    401374 <goodG2B+0x3d>
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:66
+        }
+    }
+    /* FIX: Do not free data in the source */
+    /* POTENTIAL FLAW: Use of data that may have been freed */
+    printLongLine(data[0]);
+  40139a:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  40139e:	48 8b 00             	mov    (%rax),%rax
+  4013a1:	48 89 c7             	mov    %rax,%rdi
+  4013a4:	e8 d7 01 00 00       	call   401580 <printLongLine>
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:68
+    /* POTENTIAL INCIDENTAL - Possible memory leak here if data was not freed */
+}
+  4013a9:	90                   	nop
+  4013aa:	c9                   	leave
+  4013ab:	c3                   	ret
+
+00000000004013ac <goodB2G>:
+goodB2G():
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:72
+
+/* goodB2G uses the BadSource with the GoodSink */
+static void goodB2G()
+{
+  4013ac:	f3 0f 1e fa          	endbr64
+  4013b0:	55                   	push   %rbp
+  4013b1:	48 89 e5             	mov    %rsp,%rbp
+  4013b4:	48 83 ec 10          	sub    $0x10,%rsp
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:75
+    long * data;
+    /* Initialize data */
+    data = NULL;
+  4013b8:	48 c7 45 f0 00 00 00 	movq   $0x0,-0x10(%rbp)
+  4013bf:	00 
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:76
+    data = (long *)malloc(100*sizeof(long));
+  4013c0:	bf 20 03 00 00       	mov    $0x320,%edi
+  4013c5:	e8 a6 fd ff ff       	call   401170 <malloc@plt>
+  4013ca:	48 89 45 f0          	mov    %rax,-0x10(%rbp)
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:77
+    if (data == NULL) {exit(-1);}
+  4013ce:	48 83 7d f0 00       	cmpq   $0x0,-0x10(%rbp)
+  4013d3:	75 0a                	jne    4013df <goodB2G+0x33>
+/tmp/bline-juliet-compile/sources/testcases/CWE416_Use_After_Free/CWE416_Use_After_Free__malloc_free_long_01.c:77 (discriminator 1)
+  4013d5:	bf ff ff ff ff       	mov    $0xffffffff,%edi
+  4013da:	e8 c1 fd ff ff       	call   4011a0 <exit@plt>

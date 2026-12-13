@@ -1,0 +1,15 @@
+==84975== Memcheck, a memory error detector
+==84975== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.
+==84975== Using Valgrind-3.22.0 and LibVEX; rerun with -h for copyright info
+==84975== Command: /tmp/bp-bline-native/juliet-cwe134-char_console_vprintf-01/native.elf
+==84975== Parent PID: 84974
+==84975== 
+==84975== 
+==84975== HEAP SUMMARY:
+==84975==     in use at exit: 0 bytes in 0 blocks
+==84975==   total heap usage: 2 allocs, 2 frees, 8,192 bytes allocated
+==84975== 
+==84975== For a detailed leak analysis, rerun with: --leak-check=full
+==84975== 
+==84975== For lists of detected and suppressed errors, rerun with: -s
+==84975== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)

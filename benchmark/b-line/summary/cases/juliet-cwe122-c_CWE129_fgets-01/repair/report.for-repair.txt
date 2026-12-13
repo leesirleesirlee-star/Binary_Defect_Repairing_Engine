@@ -1,0 +1,20 @@
+==86227== Memcheck, a memory error detector
+==86227== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.
+==86227== Using Valgrind-3.22.0 and LibVEX; rerun with -h for copyright info
+==86227== Command: /tmp/bp-bline-native/juliet-cwe122-c_CWE129_fgets-01/native.elf
+==86227== Parent PID: 86226
+==86227== 
+==86227== Invalid write of size 4
+==86227==    at 0xREDACTED: CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fgets_01_bad (CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fgets_01.c:55)
+==86227==    by 0xREDACTED: main (CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fgets_01.c:183)
+==86227==  Address 0xREDACTED is 288 bytes inside an unallocated block of size 4,185,552 in arena "client"
+==86227== 
+==86227== 
+==86227== HEAP SUMMARY:
+==86227==     in use at exit: 0 bytes in 0 blocks
+==86227==   total heap usage: 5 allocs, 5 frees, 8,312 bytes allocated
+==86227== 
+==86227== For a detailed leak analysis, rerun with: --leak-check=full
+==86227== 
+==86227== For lists of detected and suppressed errors, rerun with: -s
+==86227== ERROR SUMMARY: 1 errors from 1 contexts (suppressed: 0 from 0)

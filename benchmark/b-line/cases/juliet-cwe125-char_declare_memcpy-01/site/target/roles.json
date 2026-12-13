@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "fixture_id": "juliet-cwe125-char_declare_memcpy-01",
+  "defect_site": {
+    "kind": "call",
+    "function": "CWE126_Buffer_Overread__char_declare_memcpy_01_bad",
+    "address": "0x401347",
+    "bytes": "e824feffff",
+    "target": "memcpy",
+    "confidence": "auto-call-analysis-only",
+    "roles": {
+      "inferred": "analysis-only; fixture is unsupported for the case model"
+    }
+  },
+  "status": "analysis-only (fixture unsupported for the case model)"
+}

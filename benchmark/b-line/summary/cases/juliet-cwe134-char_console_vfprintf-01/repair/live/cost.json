@@ -1,0 +1,15 @@
+{
+  "guest_seconds": null,
+  "model": "deepseek-flash",
+  "model_id": "deepseek-flash",
+  "model_requested": "deepseek-flash",
+  "prompt_builder": "build_prompt_v3_derived",
+  "prompt_sha256": "44bb15883b0a1e2ee7b64ad64437280b568c9242de0053fd90aee462e65cbe6a",
+  "response_sha256": "97d071f202115a9a5928b713dede329b99c5d9cbf2dbf6999a506bbc55aff9ec",
+  "rounds": 1,
+  "tokens": {
+    "completion": 25121,
+    "prompt": 48413,
+    "total": 73534
+  }
+}
