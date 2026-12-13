@@ -72,3 +72,35 @@ def pulls(state: str = "open") -> list[dict[str, Any]]:
 def masked_token() -> str | None:
     """Backward-compatible masked token helper (reads through status)."""
     return status().get("token")
+
+
+def publish_evolve(title: str, body: str, file_path: str, report: str,
+                   branch: str | None = None) -> dict[str, Any]:
+    """The single guarded write action: open a pull request with an evolve report.
+
+    The report body is written to a private temporary file and passed to the
+    script; the token never crosses this boundary.
+    """
+    import tempfile
+
+    handle = tempfile.NamedTemporaryFile(
+        "w", suffix=".md", delete=False, encoding="utf-8"
+    )
+    try:
+        handle.write(report)
+        handle.close()
+        args = [
+            "publish-evolve",
+            "--title", title,
+            "--body", body,
+            "--file-path", file_path,
+            "--file-content-file", handle.name,
+        ]
+        if branch:
+            args.extend(["--branch", branch])
+        return _run(args)
+    finally:
+        try:
+            Path(handle.name).unlink()
+        except OSError:
+            pass

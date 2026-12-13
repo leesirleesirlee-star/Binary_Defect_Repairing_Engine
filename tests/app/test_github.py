@@ -8,13 +8,14 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from app import github
+from app import evolve, github
 from app.main import app
 
 
 def _client() -> TestClient:
     client = TestClient(app)
-    client.get("/api/session")
+    csrf = client.get("/api/session").json()["csrf_token"]
+    client.headers.update({"x-csrf-token": csrf})
     return client
 
 
@@ -99,3 +100,34 @@ def test_route_reports_errors(monkeypatch) -> None:
 
 def test_routes_require_a_session() -> None:
     assert TestClient(app).get("/api/github/status").status_code == 401
+
+
+def test_publish_evolve_delegates_to_the_cli(monkeypatch) -> None:
+    seen: dict[str, list[str]] = {}
+
+    def fake(args: list[str]) -> dict:
+        seen["args"] = args
+        return {"number": 7, "html_url": "u", "branch": "b"}
+
+    monkeypatch.setattr(github, "_run", fake)
+    result = github.publish_evolve("t", "b", "docs/x.md", "# report")
+    assert result["number"] == 7
+    assert seen["args"][0] == "publish-evolve"
+
+
+def test_evolve_publish_route_creates_a_pull_request(monkeypatch) -> None:
+    monkeypatch.setattr(evolve, "status", lambda: {
+        "available": True, "ledger_id": "x", "revision": 1, "active_skills": 1,
+        "retired_skills": 0, "routes": 0, "wired": False, "history_rows": [],
+    })
+    monkeypatch.setattr(github, "publish_evolve", lambda **kwargs: {
+        "number": 9, "html_url": "https://example.invalid/pull/9"})
+    response = _client().post("/api/evolve/publish")
+    assert response.status_code == 200
+    assert response.json()["number"] == 9
+
+
+def test_evolve_publish_route_refuses_a_missing_ledger(monkeypatch) -> None:
+    monkeypatch.setattr(evolve, "status", lambda: {"available": False})
+    response = _client().post("/api/evolve/publish")
+    assert response.status_code == 409

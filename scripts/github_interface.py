@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
-"""Read-only GitHub interface CLI for the console.
+"""Read-only GitHub interface CLI + one guarded self-evolution publish action.
 
-The network call lives in this script, not in app/, so the GUI data layer stays
+The network calls live in this script, not in app/, so the GUI data layer stays
 network-free (tests/app/test_read_only_boundary.py). The token is read from the
 BINARYREPAIR_GITHUB_TOKEN environment variable or the gitignored var/github.token
-file and is never printed. Every call is a read-only GET against api.github.com.
+file and is never printed. Read commands are GET only; the single write action is
+publish evolve, which creates a branch + report file + pull request.
 
 Usage:
     python scripts/github_interface.py status
     python scripts/github_interface.py repo
     python scripts/github_interface.py commits --limit 10
     python scripts/github_interface.py pulls --state open
+    python scripts/github_interface.py publish-evolve --title T --body B \
+        --file-path docs/plan/evidence/evolve-report.md --file-content-file R \
+        --branch evolve/report-<ts>
 
 Prints one JSON value to stdout; errors go to stderr with exit code 1.
 """
@@ -21,6 +25,7 @@ import argparse
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -57,15 +62,18 @@ def masked(value: str | None) -> str | None:
     return "*" * max(0, len(value) - 4) + value[-4:]
 
 
-def get(path: str) -> Any:
+def request(method: str, path: str, payload: dict[str, Any] | None = None) -> Any:
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "binaryrepair-console"}
     bearer = token()
     if bearer:
         headers["Authorization"] = "Bearer " + bearer
-    request = urllib.request.Request(API + path, headers=headers)
+    data = json.dumps(payload).encode() if payload is not None else None
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(API + path, data=data, method=method, headers=headers)
     try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT_S) as response:
-            return json.loads(response.read().decode())
+        with urllib.request.urlopen(req, timeout=TIMEOUT_S) as response:
+            return json.loads(response.read().decode() or "{}")
     except urllib.error.HTTPError as error:
         raise GitHubError("http_" + str(error.code) + ": " + error.read().decode()[:200]) from error
     except (urllib.error.URLError, OSError, ValueError) as error:
@@ -77,7 +85,7 @@ def status() -> dict[str, Any]:
 
 
 def repo() -> dict[str, Any]:
-    data = get("/repos/" + slug())
+    data = request("GET", "/repos/" + slug())
     return {
         "full_name": data.get("full_name"),
         "default_branch": data.get("default_branch"),
@@ -92,7 +100,7 @@ def repo() -> dict[str, Any]:
 
 def commits(limit: int) -> list[dict[str, Any]]:
     count = max(1, min(int(limit), 30))
-    data = get("/repos/" + slug() + "/commits?per_page=" + str(count))
+    data = request("GET", "/repos/" + slug() + "/commits?per_page=" + str(count))
     rows = []
     for item in data if isinstance(data, list) else []:
         commit = item.get("commit") if isinstance(item, dict) else {}
@@ -110,7 +118,7 @@ def commits(limit: int) -> list[dict[str, Any]]:
 
 def pulls(state: str) -> list[dict[str, Any]]:
     state = state if state in ("open", "closed", "all") else "open"
-    data = get("/repos/" + slug() + "/pulls?state=" + state + "&per_page=20")
+    data = request("GET", "/repos/" + slug() + "/pulls?state=" + state + "&per_page=20")
     rows = []
     for item in data if isinstance(data, list) else []:
         user = item.get("user") if isinstance(item.get("user"), dict) else {}
@@ -125,6 +133,28 @@ def pulls(state: str) -> list[dict[str, Any]]:
     return rows
 
 
+def publish_evolve(title: str, body: str, file_path: str, file_content: str,
+                   branch: str | None = None) -> dict[str, Any]:
+    """Guard the only write action: create a branch + report file + pull request."""
+    base_ref = request("GET", "/repos/" + slug() + "/git/ref/heads/main")
+    base_sha = base_ref["object"]["sha"]
+    base_commit = request("GET", "/repos/" + slug() + "/git/commits/" + base_sha)
+    base_tree = base_commit["tree"]["sha"]
+    branch = branch or ("evolve/report-" + time.strftime("%Y%m%d-%H%M%S"))
+    blob = request("POST", "/repos/" + slug() + "/git/blobs",
+                   {"content": file_content, "encoding": "utf-8"})
+    entry = {"path": file_path, "mode": "100644", "type": "blob", "sha": blob["sha"]}
+    tree = request("POST", "/repos/" + slug() + "/git/trees",
+                   {"base_tree": base_tree, "tree": [entry]})
+    commit = request("POST", "/repos/" + slug() + "/git/commits",
+                     {"message": title, "tree": tree["sha"], "parents": [base_sha]})
+    request("POST", "/repos/" + slug() + "/git/refs",
+            {"ref": "refs/heads/" + branch, "sha": commit["sha"]})
+    pull = request("POST", "/repos/" + slug() + "/pulls",
+                   {"title": title, "head": branch, "base": "main", "body": body})
+    return {"number": pull.get("number"), "html_url": pull.get("html_url"), "branch": branch}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Read-only GitHub interface")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -134,17 +164,27 @@ def main(argv: list[str] | None = None) -> int:
     commits_parser.add_argument("--limit", type=int, default=10)
     pulls_parser = sub.add_parser("pulls")
     pulls_parser.add_argument("--state", default="open")
+    publish = sub.add_parser("publish-evolve")
+    publish.add_argument("--title", required=True)
+    publish.add_argument("--body", required=True)
+    publish.add_argument("--file-path", required=True)
+    publish.add_argument("--file-content-file", required=True)
+    publish.add_argument("--branch", default="")
     args = parser.parse_args(argv)
     try:
         if args.cmd == "status":
-            value = status()
+            value: Any = status()
         elif args.cmd == "repo":
             value = repo()
         elif args.cmd == "commits":
             value = commits(args.limit)
-        else:
+        elif args.cmd == "pulls":
             value = pulls(args.state)
-    except GitHubError as error:
+        else:
+            content = Path(args.file_content_file).read_text(encoding="utf-8")
+            value = publish_evolve(args.title, args.body, args.file_path, content,
+                                   args.branch or None)
+    except (GitHubError, OSError) as error:
         print(str(error), file=sys.stderr)
         return 1
     print(json.dumps(value, ensure_ascii=False))
