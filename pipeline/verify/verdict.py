@@ -234,8 +234,8 @@ def _case_count(cases: Any) -> int:
     return len(items) if isinstance(items, list) else 0
 
 
-def validate_verdict(verdict: dict[str, Any]) -> None:
-    """Enforce the success rule and the frozen VerdictV1 schema before writing."""
+def _assert_verdict_valid(verdict: dict[str, Any]) -> None:
+    """Enforce the success rule and the frozen VerdictV1 schema; raises if invalid."""
     if verdict.get("verdict") not in VERDICT_VOCABULARY:
         raise VerifierError(f"verdict {verdict.get('verdict')!r} is outside the vocabulary")
     if verdict.get("verdict") == VERIFIED:
@@ -248,6 +248,16 @@ def validate_verdict(verdict: dict[str, Any]) -> None:
     errors = sorted(Draft202012Validator(schema).iter_errors(verdict), key=str)
     if errors:
         raise VerifierError(f"VerdictV1 schema validation failed: {errors[0].message}")
+
+
+def validate_verdict(verdict: dict[str, Any]) -> None:
+    """Enforce the success rule and the frozen VerdictV1 schema; raises if invalid.
+
+    #108 review: a malformed verdict is a verifier bug, not a document to hand
+    out. Validation raises; the CLI write boundary converts the raise into a
+    separate {status:error,error:...} document (ADR-0010).
+    """
+    _assert_verdict_valid(verdict)
 
 
 def verify_candidate(
@@ -468,7 +478,25 @@ def main(argv: list[str] | None = None) -> int:
                 contract_sha256=sha256_hex(contract_raw),
                 now=args.now,
             )
+        try:
+            validate_verdict(verdict)
+        except VerifierError as exc:
+            # Write boundary (#108 review / ADR-0010): a malformed verdict is
+            # never written as a VerdictV1. Emit the separate error document.
+            payload = {"status": "error", "error": str(exc)}
+            _write_json(payload, args.out)
+            print(json.dumps(payload, sort_keys=True), file=sys.stderr)
+            return 2
         _write_json(verdict, args.out)
+    except VerifierError as exc:
+        # A verifier-side failure before a verdict exists is also a boundary error.
+        payload = {"status": "error", "error": str(exc)}
+        try:
+            _write_json(payload, args.out)
+        except OSError:
+            pass
+        print(json.dumps(payload, sort_keys=True), file=sys.stderr)
+        return 2
     except _CliError as exc:
         print(json.dumps({"status": "error", "error": str(exc)}), file=sys.stderr)
         return 2
