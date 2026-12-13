@@ -55,3 +55,18 @@ def test_mock_guard_source_compiles_via_dsl() -> None:
     )
     assert isinstance(plan.blob, bytes) and plan.blob
     assert plan.code_size > 0
+
+
+def test_static_signals_embedded_when_provided() -> None:
+    signals = {"format_string": {"localized": True, "candidates": []}}
+    prompt = build_prompt_v3_derived(
+        FINDING, VIEW, CASES, LOCALISATION, static_signals=signals
+    )
+    payload = json.loads(prompt["user"])
+    assert payload["static_signals"] == signals
+
+
+def test_static_signals_absent_by_default() -> None:
+    prompt = build_prompt_v3_derived(FINDING, VIEW, CASES, LOCALISATION)
+    payload = json.loads(prompt["user"])
+    assert "static_signals" not in payload
