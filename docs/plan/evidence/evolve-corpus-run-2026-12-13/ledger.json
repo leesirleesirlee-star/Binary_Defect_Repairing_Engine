@@ -1,0 +1,508 @@
+{
+  "active_skills": [
+    {
+      "added_revision": 2,
+      "behavior_change": "rewrite the format-load window in place to a constant format and write the constant into an existing read-only slot (no cave)",
+      "defect_class": "uncontrolled-format-string",
+      "id": "mechanism-literalize-inplace-window",
+      "precondition": "a unique decodable format-load window precedes the call and a read-only constant slot is available",
+      "status": "active"
+    }
+  ],
+  "autonomous_mechanisms": [
+    {
+      "accepted_at_round": 1,
+      "apply_entry": "pipeline.repair.apply_plan:literalize_inplace:w",
+      "hypothesis_id": "mechanism-literalize-inplace-window",
+      "ledger_revision": 2,
+      "mechanism": "literalize-inplace-window",
+      "verified_cases": [
+        "juliet-cwe134-char_console_fprintf-01",
+        "juliet-cwe134-char_console_printf-01",
+        "juliet-cwe134-char_console_snprintf-01",
+        "juliet-cwe134-char_environment_fprintf-01",
+        "juliet-cwe134-char_environment_printf-01",
+        "juliet-cwe134-char_environment_snprintf-01"
+      ]
+    },
+    {
+      "accepted_at_round": 2,
+      "apply_entry": "pipeline.repair.apply_plan:literalize_inplace:call",
+      "hypothesis_id": "mechanism-literalize-inplace-call-rewrite",
+      "ledger_revision": 4,
+      "mechanism": "literalize-inplace-call-rewrite",
+      "verified_cases": [
+        "juliet-cwe134-char_console_vprintf-01",
+        "juliet-cwe134-char_environment_vprintf-01"
+      ]
+    }
+  ],
+  "history": [
+    {
+      "accepted": false,
+      "baseline_rate": 0.0,
+      "candidate_rate": 0.0,
+      "gate": {
+        "accepted": false,
+        "baseline_rate": 0.0,
+        "candidate_rate": 0.0,
+        "contaminated": [],
+        "evidence": {
+          "alpha": 0.05,
+          "bootstrap_replicates": 2000,
+          "bootstrap_seed": 139,
+          "classes": {
+            "uncontrolled-format-string": {
+              "ci_lower": 0.0,
+              "ci_upper": 0.0,
+              "delta": 0.0,
+              "eps": 0.2,
+              "min_sample": 4,
+              "n": 4,
+              "negative_diffs": 0,
+              "positive_diffs": 0
+            }
+          },
+          "eps": 0.2,
+          "min_sample_class": {
+            "uncontrolled-format-string": 4
+          },
+          "min_sample_per_class": 4,
+          "mode": "paired-effect-size",
+          "not_applicable_classes": [],
+          "verdict": "pass"
+        },
+        "mandatory_failed": [],
+        "min_improvement": {
+          "gained_cases": 0,
+          "rate_delta": 0.0,
+          "required_cases": 1,
+          "required_rate": 0.1,
+          "satisfied": false
+        },
+        "missing_candidate": [],
+        "per_class_deltas": {
+          "uncontrolled-format-string": {
+            "ci_lower": 0.0,
+            "ci_upper": 0.0,
+            "delta": 0.0,
+            "eps": 0.2,
+            "min_sample": 4,
+            "n": 4,
+            "negative_diffs": 0,
+            "positive_diffs": 0,
+            "verdict": "pass"
+          }
+        },
+        "reasons": [
+          "no measurable improvement"
+        ],
+        "regressions": [],
+        "schema_version": 1
+      },
+      "heldout_id": "corpus-cwe134-holdout-2026-12-13",
+      "proposal_sha256": "0bb4682dd5d8d41b22dba649172180d2f039e52dd9ca6ed7f46605bf628d2247",
+      "reasons": [
+        "no measurable improvement"
+      ],
+      "retired": [],
+      "revision": 1
+    },
+    {
+      "accepted": true,
+      "accepted_changes": {
+        "hypotheses": [
+          "mechanism-literalize-inplace-window"
+        ],
+        "routes": []
+      },
+      "baseline_rate": 0.0,
+      "candidate_rate": 0.5,
+      "gate": {
+        "accepted": true,
+        "baseline_rate": 0.0,
+        "candidate_rate": 0.5,
+        "contaminated": [],
+        "evidence": {
+          "alpha": 0.05,
+          "bootstrap_replicates": 2000,
+          "bootstrap_seed": 139,
+          "classes": {
+            "uncontrolled-format-string": {
+              "ci_lower": 0.0,
+              "ci_upper": 1.0,
+              "delta": 0.5,
+              "eps": 0.2,
+              "min_sample": 4,
+              "n": 4,
+              "negative_diffs": 0,
+              "positive_diffs": 2
+            }
+          },
+          "eps": 0.2,
+          "min_sample_class": {
+            "uncontrolled-format-string": 4
+          },
+          "min_sample_per_class": 4,
+          "mode": "paired-effect-size",
+          "not_applicable_classes": [],
+          "verdict": "pass"
+        },
+        "mandatory_failed": [],
+        "min_improvement": {
+          "gained_cases": 2,
+          "rate_delta": 0.5,
+          "required_cases": 1,
+          "required_rate": 0.1,
+          "satisfied": true
+        },
+        "missing_candidate": [],
+        "per_class_deltas": {
+          "uncontrolled-format-string": {
+            "ci_lower": 0.0,
+            "ci_upper": 1.0,
+            "delta": 0.5,
+            "eps": 0.2,
+            "min_sample": 4,
+            "n": 4,
+            "negative_diffs": 0,
+            "positive_diffs": 2,
+            "verdict": "pass"
+          }
+        },
+        "reasons": [],
+        "regressions": [],
+        "schema_version": 1
+      },
+      "heldout_id": "corpus-cwe134-holdout-2026-12-13",
+      "proposal_sha256": "3e0c768e774beda7cbba9cf2b4c0b1faa379b01cd87c5c72b23b462270c0c9ba",
+      "reasons": [],
+      "revision": 2
+    },
+    {
+      "accepted": false,
+      "baseline_rate": 0.5,
+      "candidate_rate": 0.5,
+      "gate": {
+        "accepted": false,
+        "baseline_rate": 0.5,
+        "candidate_rate": 0.5,
+        "contaminated": [],
+        "evidence": {
+          "alpha": 0.05,
+          "bootstrap_replicates": 2000,
+          "bootstrap_seed": 139,
+          "classes": {
+            "uncontrolled-format-string": {
+              "ci_lower": 0.0,
+              "ci_upper": 0.0,
+              "delta": 0.0,
+              "eps": 0.2,
+              "min_sample": 4,
+              "n": 4,
+              "negative_diffs": 0,
+              "positive_diffs": 0
+            }
+          },
+          "eps": 0.2,
+          "min_sample_class": {
+            "uncontrolled-format-string": 4
+          },
+          "min_sample_per_class": 4,
+          "mode": "paired-effect-size",
+          "not_applicable_classes": [],
+          "verdict": "pass"
+        },
+        "mandatory_failed": [],
+        "min_improvement": {
+          "gained_cases": 0,
+          "rate_delta": 0.0,
+          "required_cases": 1,
+          "required_rate": 0.1,
+          "satisfied": false
+        },
+        "missing_candidate": [],
+        "per_class_deltas": {
+          "uncontrolled-format-string": {
+            "ci_lower": 0.0,
+            "ci_upper": 0.0,
+            "delta": 0.0,
+            "eps": 0.2,
+            "min_sample": 4,
+            "n": 4,
+            "negative_diffs": 0,
+            "positive_diffs": 0,
+            "verdict": "pass"
+          }
+        },
+        "reasons": [
+          "no measurable improvement"
+        ],
+        "regressions": [],
+        "schema_version": 1
+      },
+      "heldout_id": "corpus-cwe134-holdout-2026-12-13",
+      "proposal_sha256": "0b5bde3af91c84d15d6e3accc70bc8fca8be5cf74b6762154e7733c8f426cbeb",
+      "reasons": [
+        "no measurable improvement"
+      ],
+      "retired": [],
+      "revision": 3
+    },
+    {
+      "accepted": true,
+      "accepted_changes": {
+        "hypotheses": [
+          "mechanism-literalize-inplace-call-rewrite"
+        ],
+        "routes": []
+      },
+      "baseline_rate": 0.5,
+      "candidate_rate": 0.75,
+      "gate": {
+        "accepted": true,
+        "baseline_rate": 0.5,
+        "candidate_rate": 0.75,
+        "contaminated": [],
+        "evidence": {
+          "alpha": 0.05,
+          "bootstrap_replicates": 2000,
+          "bootstrap_seed": 139,
+          "classes": {
+            "uncontrolled-format-string": {
+              "ci_lower": 0.0,
+              "ci_upper": 0.75,
+              "delta": 0.25,
+              "eps": 0.2,
+              "min_sample": 4,
+              "n": 4,
+              "negative_diffs": 0,
+              "positive_diffs": 1
+            }
+          },
+          "eps": 0.2,
+          "min_sample_class": {
+            "uncontrolled-format-string": 4
+          },
+          "min_sample_per_class": 4,
+          "mode": "paired-effect-size",
+          "not_applicable_classes": [],
+          "verdict": "pass"
+        },
+        "mandatory_failed": [],
+        "min_improvement": {
+          "gained_cases": 1,
+          "rate_delta": 0.25,
+          "required_cases": 1,
+          "required_rate": 0.1,
+          "satisfied": true
+        },
+        "missing_candidate": [],
+        "per_class_deltas": {
+          "uncontrolled-format-string": {
+            "ci_lower": 0.0,
+            "ci_upper": 0.75,
+            "delta": 0.25,
+            "eps": 0.2,
+            "min_sample": 4,
+            "n": 4,
+            "negative_diffs": 0,
+            "positive_diffs": 1,
+            "verdict": "pass"
+          }
+        },
+        "reasons": [],
+        "regressions": [],
+        "schema_version": 1
+      },
+      "heldout_id": "corpus-cwe134-holdout-2026-12-13",
+      "proposal_sha256": "1aff211e6a24293c68cd48c9b0900ff169863d410a5b28fc47514a58e0e9932b",
+      "reasons": [],
+      "revision": 4
+    },
+    {
+      "accepted": false,
+      "baseline_rate": 0.75,
+      "candidate_rate": 0.75,
+      "gate": {
+        "accepted": false,
+        "baseline_rate": 0.75,
+        "candidate_rate": 0.75,
+        "contaminated": [],
+        "evidence": {
+          "alpha": 0.05,
+          "bootstrap_replicates": 2000,
+          "bootstrap_seed": 139,
+          "classes": {
+            "uncontrolled-format-string": {
+              "ci_lower": 0.0,
+              "ci_upper": 0.0,
+              "delta": 0.0,
+              "eps": 0.2,
+              "min_sample": 4,
+              "n": 4,
+              "negative_diffs": 0,
+              "positive_diffs": 0
+            }
+          },
+          "eps": 0.2,
+          "min_sample_class": {
+            "uncontrolled-format-string": 4
+          },
+          "min_sample_per_class": 4,
+          "mode": "paired-effect-size",
+          "not_applicable_classes": [],
+          "verdict": "pass"
+        },
+        "mandatory_failed": [],
+        "min_improvement": {
+          "gained_cases": 0,
+          "rate_delta": 0.0,
+          "required_cases": 1,
+          "required_rate": 0.1,
+          "satisfied": false
+        },
+        "missing_candidate": [],
+        "per_class_deltas": {
+          "uncontrolled-format-string": {
+            "ci_lower": 0.0,
+            "ci_upper": 0.0,
+            "delta": 0.0,
+            "eps": 0.2,
+            "min_sample": 4,
+            "n": 4,
+            "negative_diffs": 0,
+            "positive_diffs": 0,
+            "verdict": "pass"
+          }
+        },
+        "reasons": [
+          "no measurable improvement"
+        ],
+        "regressions": [],
+        "schema_version": 1
+      },
+      "heldout_id": "corpus-cwe134-holdout-2026-12-13",
+      "proposal_sha256": "9c3350322f52965b7a0dd47fe539b4e37d78921c3f02ad7d91c52baa4400bd31",
+      "reasons": [
+        "no measurable improvement"
+      ],
+      "retired": [],
+      "revision": 5
+    },
+    {
+      "accepted": false,
+      "baseline_rate": 0.75,
+      "candidate_rate": 0.75,
+      "gate": {
+        "accepted": false,
+        "baseline_rate": 0.75,
+        "candidate_rate": 0.75,
+        "contaminated": [],
+        "evidence": {
+          "alpha": 0.05,
+          "bootstrap_replicates": 2000,
+          "bootstrap_seed": 139,
+          "classes": {
+            "uncontrolled-format-string": {
+              "ci_lower": 0.0,
+              "ci_upper": 0.0,
+              "delta": 0.0,
+              "eps": 0.2,
+              "min_sample": 4,
+              "n": 4,
+              "negative_diffs": 0,
+              "positive_diffs": 0
+            }
+          },
+          "eps": 0.2,
+          "min_sample_class": {
+            "uncontrolled-format-string": 4
+          },
+          "min_sample_per_class": 4,
+          "mode": "paired-effect-size",
+          "not_applicable_classes": [],
+          "verdict": "pass"
+        },
+        "mandatory_failed": [],
+        "min_improvement": {
+          "gained_cases": 0,
+          "rate_delta": 0.0,
+          "required_cases": 1,
+          "required_rate": 0.1,
+          "satisfied": false
+        },
+        "missing_candidate": [],
+        "per_class_deltas": {
+          "uncontrolled-format-string": {
+            "ci_lower": 0.0,
+            "ci_upper": 0.0,
+            "delta": 0.0,
+            "eps": 0.2,
+            "min_sample": 4,
+            "n": 4,
+            "negative_diffs": 0,
+            "positive_diffs": 0,
+            "verdict": "pass"
+          }
+        },
+        "reasons": [
+          "no measurable improvement"
+        ],
+        "regressions": [],
+        "schema_version": 1
+      },
+      "heldout_id": "corpus-cwe134-holdout-2026-12-13",
+      "proposal_sha256": "24523fbebfadc6fd332e08e166c1ac89eae90ae582997c1fe543eb9ee72ae52e",
+      "reasons": [
+        "no measurable improvement"
+      ],
+      "retired": [
+        "mechanism-literalize-inplace-call-rewrite"
+      ],
+      "revision": 6
+    }
+  ],
+  "injection": {
+    "accepted_mechanisms": [
+      "literalize-inplace-window",
+      "literalize-inplace-call-rewrite"
+    ],
+    "apply_entries": {
+      "literalize-inplace-call-rewrite": "pipeline.repair.apply_plan:literalize_inplace:call",
+      "literalize-inplace-window": "pipeline.repair.apply_plan:literalize_inplace:w"
+    },
+    "ledger_revision": 6,
+    "mode": "autonomous-corpus-loop",
+    "note": "Accepted mechanisms become available to the autonomous repair path via pipeline.repair.mechanisms.apply_mechanism; the ledger binds the mechanism ids, the gate revision and the frozen corpus input hashes.",
+    "rejected_mechanisms": [
+      "literalize-inplace-call-rewrite",
+      "skip-nop5"
+    ]
+  },
+  "ledger_id": "evolve-corpus-autonomy-2026-12-13",
+  "retired_skills": [
+    {
+      "added_revision": 4,
+      "behavior_change": "rewrite the v*printf call target in place to its same-family non-v counterpart with a constant format (no cave)",
+      "defect_class": "uncontrolled-format-string",
+      "id": "mechanism-literalize-inplace-call-rewrite",
+      "precondition": "the defect call target is a v*printf PLT entry and the same-family non-v PLT target exists",
+      "retired_revision": 6,
+      "status": "retired"
+    }
+  ],
+  "revision": 6,
+  "routes": [],
+  "schema_version": 1,
+  "system_prior": {
+    "closed_vocabulary": [
+      "guard-redirect-stub",
+      "skip-nop5",
+      "literalize-stub",
+      "literalize-inplace-window",
+      "literalize-inplace-call-rewrite"
+    ],
+    "note": "The mechanism vocabulary is the fixed mutation-operator set of this search (system prior). The loop autonomously ranks/applies them and the gate autonomously accepts/rejects; no human edits outcomes."
+  }
+}
