@@ -41,7 +41,7 @@ class SegmentView:
         )
 
     @classmethod
-    def from_doc(cls, doc: dict[str, Any] | None) -> "SegmentView | None":
+    def from_doc(cls, doc: dict[str, Any] | None) -> SegmentView | None:
         if doc is None:
             return None
         return cls(
@@ -53,7 +53,7 @@ class SegmentView:
             p_memsz=int(doc["p_memsz"]),
         )
 
-    def same_mapping(self, other: "SegmentView") -> bool:
+    def same_mapping(self, other: SegmentView) -> bool:
         return (
             self.p_type == other.p_type
             and self.p_flags == other.p_flags
@@ -85,7 +85,7 @@ class InjectionDecl:
     stub_length: int
 
     @classmethod
-    def from_manifest(cls, manifest: dict[str, Any]) -> "InjectionDecl | None":
+    def from_manifest(cls, manifest: dict[str, Any]) -> InjectionDecl | None:
         raw = manifest.get("injection")
         if raw is None:
             return None
@@ -142,7 +142,9 @@ def _same_except_index(original: ELF64, candidate: ELF64, index: int) -> bool:
     candidate_headers = candidate.program_headers
     if len(original_headers) != len(candidate_headers):
         return False
-    for current, (before, after) in enumerate(zip(original_headers, candidate_headers)):
+    for current, (before, after) in enumerate(
+        zip(original_headers, candidate_headers, strict=False)
+    ):
         if current == index:
             continue
         if SegmentView.from_segment(before) != SegmentView.from_segment(after):

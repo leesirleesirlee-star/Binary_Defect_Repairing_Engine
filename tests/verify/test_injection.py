@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import struct
 
 from pipeline.repair.elf64 import _ELF_HEADER, _PROGRAM_HEADER, PF_R, PF_X, PT_LOAD
 from pipeline.repair.segment_inject import PT_NOTE, inject_executable_space
