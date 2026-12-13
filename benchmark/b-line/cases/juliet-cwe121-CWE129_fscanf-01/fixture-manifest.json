@@ -39,9 +39,9 @@
     "function": "CWE121_Stack_Based_Buffer_Overflow__CWE129_fscanf_01_bad",
     "confidence": "auto-source-line",
     "reason": null,
-    "address": "0x4012be",
-    "bytes": "8b45f8",
-    "instruction": "mov -0x8(%rbp),%eax",
+    "address": "0x4012c3",
+    "bytes": "c74485d001000000",
+    "instruction": "movl $0x1,-0x30(%rbp,%rax,4)",
     "roles": {
       "base": "buffer",
       "index": "data",

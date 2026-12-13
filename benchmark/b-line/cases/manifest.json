@@ -25,9 +25,9 @@
       "vuln_elf_sha256": "eae48ab37a636aeaf658358fa0da66ab2220bea8393c35a8e84a3562472e51e2",
       "contract_sha256": "400f8d3cdf7da8a05623750bc14fef95e29fc222876eda9e372d23cc53183fd0",
       "cases_sha256": "dc66c3d98a04fa34ca9823a925e4d1df4ac089a9fe60628741e4578cec74772b",
-      "fixture_manifest_sha256": "0f3578cf7f704cce50876c9a12bb00b59cb0e0f81aedbef45925e10bf5b2a1cb",
+      "fixture_manifest_sha256": "f7fd7f3b57c4b2e2315a93ad33103a1d6c722f46b7daa01cbca0f105fc3e51b0",
       "defect_site_kind": "store",
-      "defect_site_address": "0x401308",
+      "defect_site_address": "0x40130d",
       "defect_site_confidence": "auto-source-line"
     },
     {
@@ -41,9 +41,9 @@
       "vuln_elf_sha256": "9f0e42ec710d62b4268df477749b247dce5438798e8a15f48ac4c26fcd71359e",
       "contract_sha256": "fc001e344d925ba2cf18c040afa6283d2f57c8fbc78b660fc9809c4a7a1e3fa8",
       "cases_sha256": "053f3f6e0d8412210021a87d6a71c0fb7ce2583ca8a11ac375f87623b3afd9db",
-      "fixture_manifest_sha256": "70902abed3a6644cf54747104bd18feb34e3fed00d948258daf38070cbbeac08",
+      "fixture_manifest_sha256": "e1462cea1ee00c32894a7939979236e703dd031a5828cb3da3987ff81971d9c4",
       "defect_site_kind": "store",
-      "defect_site_address": "0x4012be",
+      "defect_site_address": "0x4012c3",
       "defect_site_confidence": "auto-source-line"
     },
     {
@@ -57,9 +57,9 @@
       "vuln_elf_sha256": "798b8f28160deb83c2fa8d17ba5b96edefce96caae1583d60fbe0f2b24e04563",
       "contract_sha256": "e459767d59503e47e3ffd43639442681cd35be2091101df14264f7f6404207ec",
       "cases_sha256": "2533b7488680f296c08685f91ea7e17a4d3d445739ba72a3f624e000be36a492",
-      "fixture_manifest_sha256": "44cf5f638ef56ccb500fed47d6cffef5078f0af958164e3ef0ea887969316915",
+      "fixture_manifest_sha256": "f4a3b74c0bcb261cdaf4c8c3bb187d7aaeb37d8ab85e800ced09cd95e2fd915e",
       "defect_site_kind": "store",
-      "defect_site_address": "0x4013a3",
+      "defect_site_address": "0x4013b7",
       "defect_site_confidence": "auto-source-line"
     },
     {
@@ -73,9 +73,9 @@
       "vuln_elf_sha256": "eadde4a177927604a404ec84e0b15a12d87f276d37a092ebb4ae4350fd78b0b6",
       "contract_sha256": "53602a17bbe5b9d65a4635b53f54ee0b6e7aeb865f20c16d2b8e175ce95e0aab",
       "cases_sha256": "47869a630907440b60acfd9c7e3c13754ff46d624d3030b2338164f05e70d3ec",
-      "fixture_manifest_sha256": "1affbdc372ab4faa88d40fc10ff25c7c1da554844a4b5b5bb3d37681a56ffc62",
+      "fixture_manifest_sha256": "c61ce1b00c5f20d2facd1c053012cc1c6c6d7bc34ab4ad5aedc628ed5c92e772",
       "defect_site_kind": "store",
-      "defect_site_address": "0x401359",
+      "defect_site_address": "0x40136d",
       "defect_site_confidence": "auto-source-line"
     },
     {

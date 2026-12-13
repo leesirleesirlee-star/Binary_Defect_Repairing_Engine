@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "frozen_at": "2026-12-13",
+  "source": "benchmark/b-line/cases/manifest.json + M4 localise_store_site at the actual faulting store",
+  "status": "site_frozen_fixture_registration_next",
+  "not_executed_on_host": true,
+  "sites": [
+    {
+      "case_id": "juliet-cwe121-CWE129_fgets-01",
+      "defect_class": "stack-buffer-overflow",
+      "site_vaddr": "0x40130d",
+      "instruction": "mov dword ptr [rbp + rax*4 - 0x40], 1",
+      "bytes": "c7 44 85 c0 01 00 00 00",
+      "length": 8,
+      "operands": {"destination": "rbp", "source": "1"}
+    },
+    {
+      "case_id": "juliet-cwe121-CWE129_fscanf-01",
+      "defect_class": "stack-buffer-overflow",
+      "site_vaddr": "0x4012c3",
+      "instruction": "mov dword ptr [rbp + rax*4 - 0x30], 1",
+      "bytes": "c7 44 85 d0 01 00 00 00",
+      "length": 8,
+      "operands": {"destination": "rbp", "source": "1"}
+    },
+    {
+      "case_id": "juliet-cwe122-c_CWE129_fgets-01",
+      "defect_class": "heap-buffer-overflow",
+      "site_vaddr": "0x4013b7",
+      "instruction": "mov dword ptr [rax], 1",
+      "bytes": "c7 00 01 00 00 00",
+      "length": 6,
+      "operands": {"destination": "rax", "source": "1"}
+    },
+    {
+      "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
+      "defect_class": "heap-buffer-overflow",
+      "site_vaddr": "0x40136d",
+      "instruction": "mov dword ptr [rax], 1",
+      "bytes": "c7 00 01 00 00 00",
+      "length": 6,
+      "operands": {"destination": "rax", "source": "1"}
+    }
+  ],
+  "excluded": [
+    {"case_id": "juliet-cwe121-CWE129_large-01", "reason": "manifest status=unsupported; synthetic only"},
+    {"count": 3, "reason": "requested template instances have no case_id in the frozen corpus"}
+  ],
+  "corrections_required_in_benchmark": [
+    {"case_id": "juliet-cwe121-CWE129_fgets-01", "old": ["0x401308", "8b45fc"], "correct": ["0x40130d", "c74485c001000000"]},
+    {"case_id": "juliet-cwe121-CWE129_fscanf-01", "old": ["0x4012be", "8b45f8"], "correct": ["0x4012c3", "c74485d001000000"]},
+    {"case_id": "juliet-cwe122-c_CWE129_fgets-01", "old": ["0x4013a3", "8b45fc"], "correct": ["0x4013b7", "c70001000000"]},
+    {"case_id": "juliet-cwe122-c_CWE129_fscanf-01", "old": ["0x401359", "8b45ec"], "correct": ["0x40136d", "c70001000000"]}
+  ],
+  "next_steps": [
+    "M1 corrects benchmark/b-line fixture manifests (infra scope)",
+    "M3 generates four lowercase fixture directories",
+    "M3 registers them as static_only and runs cave-free V0-V5"
+  ]
+}

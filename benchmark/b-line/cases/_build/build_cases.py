@@ -162,6 +162,28 @@ def line_instruction(instructions, line_number):
     return None
 
 
+def store_instruction(instructions, line_number):
+    """Return the memory store marked with ``line_number`` (not the index load).
+
+    A source line such as ``buffer[data] = 1`` is attributed by the compiler to
+    several instructions: the index load, the sign extend and the store itself.
+    ``line_instruction`` returns the first of them, which is the load, so a
+    store-kind site must select the instruction whose destination is memory and
+    whose source is the immediate (issue #211).  The last such mark is the
+    actual store; falling back to ``None`` keeps the caller's "unresolved"
+    path rather than recording a load as a store.
+    """
+    stores = [
+        instruction
+        for instruction in instructions
+        if line_number in instruction["marks"]
+        and instruction["mnemonic"].startswith("mov")
+        and instruction["operands"].startswith("$")
+        and "(" in instruction["operands"]
+    ]
+    return stores[-1] if stores else None
+
+
 def source_lines(source_path, keyword):
     lines = Path(source_path).read_text(encoding="utf-8", errors="replace").splitlines()
     return [(number, line.strip()) for number, line in enumerate(lines, 1) if keyword in line]
@@ -320,13 +342,16 @@ def build_site(case, entry, static_case):
             site["reason"] = "no printf-family call found in _bad disassembly"
         return site
     keys = ["buffer[data] = 1", "printIntLine(buffer[data])"]
+    store_kind = case["engine_cwe"] in ("CWE-121", "CWE-122")
     for key in keys:
         for number, _text in source_lines(source_path, key):
-            instruction = line_instruction(instructions, number)
+            instruction = store_instruction(instructions, number) if store_kind else None
+            if instruction is None:
+                instruction = line_instruction(instructions, number)
             if instruction is not None:
                 site.update(
                     {
-                        "kind": "store" if case["engine_cwe"] in ("CWE-121", "CWE-122") else "load",
+                        "kind": "store" if store_kind else "load",
                         "address": "0x" + instruction["address"],
                         "bytes": instruction["bytes"],
                         "instruction": instruction["mnemonic"] + " " + instruction["operands"],
