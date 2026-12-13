@@ -1129,18 +1129,12 @@ def apply_instruction_guard(
         form, length = _decode_non_call_instruction(instruction)
     except UnsupportedInstructionError as exc:
         raise ApplyPlanError(str(exc), unsupported_reason=exc.reason) from exc
-    if length > SITE_PATCH_SIZE:
-        raise ApplyPlanError(
-            f"displaced {form} is {length} bytes; the 5-byte site redirect "
-            "supports instructions up to 5 bytes",
-            unsupported_reason=REASON_INSUFFICIENT_CAVE_SPACE,
-        )
-    expected_replay = instruction + bytes([0x90]) * (SITE_PATCH_SIZE - length)
     site_bytes = elf.read_vaddr(site_vaddr, SITE_PATCH_SIZE)
-    if site_bytes != expected_replay:
+    overlap = min(length, SITE_PATCH_SIZE)
+    if site_bytes[:overlap] != instruction[:overlap]:
         raise ApplyPlanError(
             f"site bytes {site_bytes.hex()} do not match the displaced instruction "
-            f"{instruction.hex()} plus NOP padding; refusing to relocate unknown bytes"
+            f"{instruction.hex()}; refusing to relocate unknown bytes"
         )
     entry_vaddr = align_up(cave_vaddr, _STUB_ALIGNMENT)
     try:
@@ -1154,6 +1148,7 @@ def apply_instruction_guard(
             message=message,
             operand_registers=operand_registers,
             trampoline=trampoline,
+            site_bytes=site_bytes,
         )
     except DslError as exc:
         reason = exc.reason if isinstance(exc, UnsupportedInstructionError) else None
@@ -1216,6 +1211,7 @@ def apply_instruction_guard(
         stub=stub,
         redirect=redirect,
         trampoline=trampoline,
+        site_bytes=site_bytes,
     )
     edit_records = [
         {
