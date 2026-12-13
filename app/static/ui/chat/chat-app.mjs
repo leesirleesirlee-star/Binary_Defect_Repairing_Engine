@@ -1,21 +1,21 @@
 import {el, isAscii} from '../shared/dom.mjs?v=20261120au';
 import {saveLanguage, takeDraft} from '../shared/handoff.mjs?v=20261120au';
-import {icon} from '../shared/icons.mjs?v=20261213a-mc8';
+import {icon} from '../shared/icons.mjs?v=20261213a-mc9';
 import {LANGUAGE_CODES, languageName} from '../shared/languages.mjs?v=20261120au';
 import {slideTo} from '../shared/page-slide.mjs?v=20261120au';
 import {getSetting} from '../shared/settings-preferences.mjs?v=20261120au';
-import {bindSettingsFlyout} from '../shared/settings-flyout.mjs?v=20261213a-mc8';
+import {bindSettingsFlyout} from '../shared/settings-flyout.mjs?v=20261213a-mc9';
 import {getTheme, setTheme} from '../shared/theme.mjs?v=20261120au';
-import {label} from './chat-copy.mjs?v=20261213a-mc8';
-import {chatPreview} from './chat-stream.mjs?v=20261213a-mc8';
-import {chatTask} from './chat-task.mjs?v=20261213a-mc8';
-import {openGitHub, openLanguage, openModel, openSearch, openSettings} from './chat-dialogs.mjs?v=20261213a-mc8';
-import {appMark, paintSidebar, sidebar} from './chat-nav.mjs?v=20261213a-mc8';
-import {bindSidebarSpring} from './chat-spring.mjs?v=20261213a-mc8';
-import {refreshStepCard} from './chat-steps.mjs?v=20261213a-mc8';
-import {control, displayTitle, fileDropZone, renderItem, renderMarkdown, transcript} from './chat-view.mjs?v=20261213a-mc8';
-import {activityTypes, createExecution, elapsed} from './chat-workspace.mjs?v=20261213a-mc8';
-import {mountPet} from '../shared/pet.mjs?v=20261213a-mc8';
+import {label} from './chat-copy.mjs?v=20261213a-mc9';
+import {chatPreview} from './chat-stream.mjs?v=20261213a-mc9';
+import {chatTask} from './chat-task.mjs?v=20261213a-mc9';
+import {openGitHub, openLanguage, openModel, openSearch, openSettings} from './chat-dialogs.mjs?v=20261213a-mc9';
+import {appMark, paintSidebar, sidebar} from './chat-nav.mjs?v=20261213a-mc9';
+import {bindSidebarSpring} from './chat-spring.mjs?v=20261213a-mc9';
+import {refreshStepCard} from './chat-steps.mjs?v=20261213a-mc9';
+import {control, displayTitle, fileDropZone, renderItem, renderMarkdown, transcript} from './chat-view.mjs?v=20261213a-mc9';
+import {activityTypes, createExecution, elapsed} from './chat-workspace.mjs?v=20261213a-mc9';
+import {mountPet} from '../shared/pet.mjs?v=20261213a-mc9';
 
 const root = document.documentElement;
 const app = document.querySelector('#app');
@@ -115,6 +115,7 @@ let frame = 0;
 let nodes;
 let selectionChanged = false;
 let navStamp;
+let binaryPassed = false;
 let fixtureChoice = 'stack-overflow-01';
 
 const HISTORY_KEY = 'binaryrepair.chat.sessions.v1';
@@ -485,14 +486,29 @@ function mount() {
         input.form.requestSubmit();
       }
     }});
-  const file = el('input', {type: 'file', hidden: true, onchange: () => {
+  const file = el('input', {type: 'file', hidden: true, onchange: async () => {
     const picked = file.files[0] ?? null;
-    setDraft({attachment: picked?.name ?? '', file: picked});
     file.value = '';
-    composerFeedback.textContent = picked && !currentDraft().cases?.length ? t('needCases') : '';
-    maybeAutoSend();
+    if (!picked) return;
+    setDraft({attachment: picked.name, file: picked});
+    binaryPassed = false;
+    composerFeedback.textContent = '正在检测二进制…';
     paintComposer();
-    if (picked) input.focus({preventScroll: true});
+    try {
+      if (engine.probeBinary) await engine.probeBinary(selected, picked, locale);
+    } catch (error) {
+      binaryPassed = false;
+      composerFeedback.textContent = '二进制检测未通过：' + (error?.detail?.code || error?.message || error);
+      paintComposer();
+      input.focus({preventScroll: true});
+      return;
+    }
+    binaryPassed = Boolean(selected.pendingBinary);
+    composerFeedback.textContent = binaryPassed
+      ? '二进制已通过检测，请添加用例文件'
+      : '二进制不符合修复要求，请重新选择';
+    paintComposer();
+    input.focus({preventScroll: true});
   }});
   const casesInput = el('input', {type: 'file', hidden: true, multiple: true,
     accept: '.json', onchange: () => {
@@ -576,15 +592,17 @@ function paintComposer() {
   if (heroCases) heroCases.hidden = !showHeroAttach;
   // Guided intake: step 1 binary, step 2 cases (only after a binary is attached).
   attach.hidden = showHeroAttach || Boolean(file) || (live && Boolean(selected.jobId));
-  casesControl.hidden = showHeroAttach || !file || cases.length > 0 || (live && Boolean(selected.jobId));
+  casesControl.hidden = showHeroAttach || !file || !binaryPassed || cases.length > 0 || (live && Boolean(selected.jobId));
   if (!active && !live) {
     composerFeedback.textContent = !file && !cases.length
       ? '第 1 步：先添加二进制文件（.elf）'
-      : (file && !cases.length
-        ? '第 2 步：二进制已添加，请添加用例文件（合法 + 失败）'
-        : (file && cases.length
-          ? '第 3 步：已就绪 · 缺陷类别自动识别 · 执行后端 GitHub Linux'
-          : ''));
+      : (file && !binaryPassed
+        ? '第 1 步：二进制检测未通过，请重新选择'
+        : (file && !cases.length
+          ? '第 2 步：二进制已通过检测，请添加用例文件（合法 + 失败）'
+          : (file && cases.length
+            ? '第 3 步：已就绪 · 缺陷类别自动识别 · 执行后端 GitHub Linux'
+            : '')));
   }
   const casesKey = cases.map(item => item.name).join('|');
   if (attached.dataset.filename !== attachment + '#' + casesKey) {
@@ -594,6 +612,7 @@ function paintComposer() {
       cases.length ? el('span', {}, icon('file', 15), t('casesAttached', cases.length)) : null,
       (attachment || cases.length) ? control(t('remove'), () => {
         setDraft({attachment: '', file: null, cases: []});
+        binaryPassed = false;
         paintComposer();
         (heroAttach && !heroAttach.hidden ? heroAttach : input).focus();
       }, {glyph: 'x', compact: true}) : null,
