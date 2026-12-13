@@ -33,7 +33,8 @@ def prompt() -> dict:
 def test_system_prompt_has_no_source(prompt: dict) -> None:
     for marker in ("vuln.c", "#include", "__attribute__", "build/", "fixtures/"):
         assert marker not in prompt["system"]
-    assert "32-byte stack buffer" in DEFECT_DESCRIPTION
+    assert "forbidden state" in DEFECT_DESCRIPTION
+    assert "32-byte stack buffer" not in DEFECT_DESCRIPTION  # #163: no first-fixture specifics
 
 
 def test_prompt_has_no_source(prompt: dict) -> None:

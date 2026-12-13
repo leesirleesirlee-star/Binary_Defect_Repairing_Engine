@@ -1,0 +1,20 @@
+==95310== Memcheck, a memory error detector
+==95310== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.
+==95310== Using Valgrind-3.22.0 and LibVEX; rerun with -h for copyright info
+==95310== Command: /tmp/bp-bline-native/juliet-cwe122-c_CWE129_fscanf-01/native.elf
+==95310== Parent PID: 95309
+==95310== 
+==95310== Invalid write of size 4
+==95310==    at 0x400B54: CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01_bad (CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:42)
+==95310==    by 0x400E1B: main (CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c:159)
+==95310==  Address 0x4a80330 is 288 bytes inside an unallocated block of size 4,185,552 in arena "client"
+==95310== 
+==95310== 
+==95310== HEAP SUMMARY:
+==95310==     in use at exit: 0 bytes in 0 blocks
+==95310==   total heap usage: 5 allocs, 5 frees, 8,312 bytes allocated
+==95310== 
+==95310== For a detailed leak analysis, rerun with: --leak-check=full
+==95310== 
+==95310== For lists of detected and suppressed errors, rerun with: -s
+==95310== ERROR SUMMARY: 1 errors from 1 contexts (suppressed: 0 from 0)

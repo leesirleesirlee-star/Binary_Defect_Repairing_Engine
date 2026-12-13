@@ -16,6 +16,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 import platform
 import re
 import shutil
@@ -31,7 +32,7 @@ from jsonschema import Draft202012Validator
 
 from pipeline.verify.canonical import argv_sha256
 from pipeline.verify.elf64 import ELF64
-from pipeline.verify.multiclass import verify_candidate
+from pipeline.verify.multiclass import digest, verify_candidate
 
 pytestmark = pytest.mark.guest
 
@@ -42,7 +43,7 @@ FIXTURE_ID = "cloud-idiv-instruction-guard-01"
 MESSAGE = b"ERROR: instruction guard rejected the input" + bytes([10])
 SITE_OPCODE = bytes.fromhex("8b4d")  # movl mem, %ecx (3 bytes) + NOP NOP
 
-SOURCE = r'''
+SOURCE = r"""
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -68,7 +69,7 @@ int main(void) {
     printf("%d\n", quotient);
     return 0;
 }
-'''
+"""
 
 
 def _linux_x86_64_only() -> None:
@@ -103,11 +104,11 @@ def _site(image: bytes, elf: ELF64) -> tuple[int, bytes]:
     for segment in elf.load_segments():
         if not segment.executable:
             continue
-        data = image[segment.p_offset:segment.p_offset + segment.p_filesz]
+        data = image[segment.p_offset : segment.p_offset + segment.p_filesz]
         match = pattern.search(data)
         if match is not None:
             offset = segment.p_offset + match.start()
-            return segment.p_vaddr + match.start(), image[offset:offset + 5]
+            return segment.p_vaddr + match.start(), image[offset : offset + 5]
     raise AssertionError("compiled demo lost its mov+nop+nop guard site")
 
 
@@ -116,7 +117,7 @@ def _reserved_range(image: bytes, elf: ELF64) -> tuple[int, int]:
     for segment in elf.load_segments():
         if not segment.executable:
             continue
-        data = image[segment.p_offset:segment.p_offset + segment.p_filesz]
+        data = image[segment.p_offset : segment.p_offset + segment.p_filesz]
         run_start = None
         for index, byte in enumerate(data):
             if byte == 0:
@@ -162,17 +163,15 @@ def _build_candidate(
     lea_next = cave_vaddr + reject_start + 5 + 7
     struct.pack_into("<i", reject, 8, message_vaddr - lea_next)
     struct.pack_into("<I", reject, 13, len(MESSAGE))
-    valid_jump = b"\xe9" + struct.pack(
-        "<i", (site_vaddr + 5) - (cave_vaddr + valid_offset + 5)
-    )
+    valid_jump = b"\xe9" + struct.pack("<i", (site_vaddr + 5) - (cave_vaddr + valid_offset + 5))
     jnz = b"\x0f\x85" + struct.pack(
         "<i", (cave_vaddr + valid_offset) - (cave_vaddr + len(site_instruction) + len(test) + 6)
     )
     blob = site_instruction + test + jnz + bytes(reject) + valid_jump + MESSAGE
     redirect = b"\xe9" + struct.pack("<i", cave_vaddr - (site_vaddr + 5))
     candidate = bytearray(image)
-    candidate[site_offset:site_offset + 5] = redirect
-    candidate[cave_offset:cave_offset + len(blob)] = blob
+    candidate[site_offset : site_offset + 5] = redirect
+    candidate[cave_offset : cave_offset + len(blob)] = blob
     candidate_bytes = bytes(candidate)
 
     checks = [
@@ -224,7 +223,7 @@ def _build_candidate(
             {
                 "offset": site_offset,
                 "length": 5,
-                "preimage": image[site_offset:site_offset + 5].hex(),
+                "preimage": image[site_offset : site_offset + 5].hex(),
                 "postimage": redirect.hex(),
                 "name": "patch_site",
                 "purpose": "redirect the load instruction to the guard cave",
@@ -232,7 +231,7 @@ def _build_candidate(
             {
                 "offset": cave_offset,
                 "length": len(blob),
-                "preimage": image[cave_offset:cave_offset + len(blob)].hex(),
+                "preimage": image[cave_offset : cave_offset + len(blob)].hex(),
                 "postimage": blob.hex(),
                 "name": "stub_code",
                 "purpose": "place the replayed load, guard and message",
@@ -378,9 +377,7 @@ def _fixture(
             "valid_domain": "stdin line parses to a nonzero signed int",
             "valid_behavior": "prints 100 / divisor and exits 0",
             "forbidden_behavior": "execute an integer division whose divisor is zero",
-            "invalid_response": (
-                "the guard writes the frozen message to fd 2 and exits 1"
-            ),
+            "invalid_response": ("the guard writes the frozen message to fd 2 and exits 1"),
             "invalid_stderr": MESSAGE.decode("utf-8"),
         },
         "allowed_edits": {
@@ -407,6 +404,7 @@ def _fixture(
 
 
 def _run(binary: Path, case: dict) -> dict:
+    os.chmod(binary, 0o755)
     started = time.monotonic()
     proc = subprocess.run(
         [str(binary), *case["argv"]],
@@ -439,15 +437,12 @@ def test_instruction_guard_full_v0_v4_on_cloud_runner(tmp_path: Path) -> None:
     site_vaddr, site_instruction = _site(image, elf)
     reserved = _reserved_range(image, elf)
     cases, cases_bytes = _make_cases()
-    contract, fixture = _fixture(
-        image, site_vaddr, site_instruction, reserved, cases_bytes
-    )
+    contract, fixture = _fixture(image, site_vaddr, site_instruction, reserved, cases_bytes)
     manifest, candidate_bytes, _cave = _build_candidate(
         image, site_vaddr, site_instruction, reserved
     )
     candidate = tmp_path / "candidate.elf"
     candidate.write_bytes(candidate_bytes)
-    candidate.chmod(0o755)
 
     original_observations = {"cases": [_run(binary, case) for case in cases["cases"]]}
     original_invalid = next(
@@ -469,6 +464,7 @@ def test_instruction_guard_full_v0_v4_on_cloud_runner(tmp_path: Path) -> None:
 
     verdict = verify_candidate(
         contract=contract,
+        contract_sha256=digest(contract),
         cases=cases,
         cases_bytes=cases_bytes,
         fixture_manifest=fixture,

@@ -1,0 +1,29 @@
+==96072== Memcheck, a memory error detector
+==96072== Copyright (C) 2002-2022, and GNU GPL'd, by Julian Seward et al.
+==96072== Using Valgrind-3.22.0 and LibVEX; rerun with -h for copyright info
+==96072== Command: /tmp/bp-bline-native/juliet-cwe134-char_environment_vfprintf-01/native.elf
+==96072== Parent PID: 96071
+==96072== 
+==96072== Invalid write of size 4
+==96072==    at 0xREDACTED: __printf_buffer (vfprintf-process-arg.c:348)
+==96072==    by 0xREDACTED: __vfprintf_internal (vfprintf-internal.c:1544)
+==96072==    by 0xREDACTED: vfprintf (vfprintf.c:23)
+==96072==    by 0xREDACTED: badVaSink (CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01.c:41)
+==96072==    by 0xREDACTED: CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01_bad (CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01.c:62)
+==96072==    by 0xREDACTED: main (CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01.c:148)
+==96072==  Address 0xREDACTED is not stack'd, malloc'd or (recently) free'd
+==96072== 
+==96072== 
+==96072== Process terminating with default action of signal 11 (SIGSEGV)
+==96072==  Access not within mapped region at address 0xREDACTED
+==96072==    at 0xREDACTED: __printf_buffer (vfprintf-process-arg.c:348)
+==96072==    by 0xREDACTED: __vfprintf_internal (vfprintf-internal.c:1544)
+==96072==    by 0xREDACTED: vfprintf (vfprintf.c:23)
+==96072==    by 0xREDACTED: badVaSink (CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01.c:41)
+==96072==    by 0xREDACTED: CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01_bad (CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01.c:62)
+==96072==    by 0xREDACTED: main (CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01.c:148)
+==96072==  If you believe this happened as a result of a stack
+==96072==  overflow in your program's main thread (unlikely but
+==96072==  possible), you can try to increase the size of the
+==96072==  main thread stack using the --main-stacksize= flag.
+==96072==  The m

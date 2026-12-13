@@ -1,0 +1,37 @@
+{
+  "case_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe134-char_console_vfprintf-01",
+  "case_id": "juliet-cwe134-char-console-vfprintf-01",
+  "cwe": "CWE-134",
+  "declared_literal_format": null,
+  "declared_primitives": [
+    "format_literalize",
+    "format_literalize"
+  ],
+  "defect_class": "uncontrolled-format-string",
+  "error": "provider response is not a FixPlanV3",
+  "executed_on_host": false,
+  "expected_action": "literalize_format",
+  "fixture_mode": false,
+  "mechanism": "replace",
+  "model": "deepseek-flash",
+  "original_sha256": "9333476c3ab63c282c660abda404182fb0ba71fcd980bff89b6028844b99e4bb",
+  "prompt_builder": "build_prompt_v3_derived",
+  "prompt_sha256": "e95e3450c15d191033283d22790c90c2c184c924809299ad08d74eb2552ed5ed",
+  "response_sha256": "79b5ed4ac6e99871d6d148c98e4114575c00b42a4171ae9a3d00bedb99fca2c9",
+  "roles": {
+    "destination": "rdi",
+    "source": "rsi"
+  },
+  "schema_valid": false,
+  "schema_version": 1,
+  "site": "0x40154b",
+  "site_kind": "call",
+  "status": "rejected_plan_invalid",
+  "target": "0x4011a0",
+  "target_symbol": "vfprintf@plt",
+  "tokens": {
+    "completion": 11662,
+    "prompt": 48444,
+    "total": 60106
+  }
+}

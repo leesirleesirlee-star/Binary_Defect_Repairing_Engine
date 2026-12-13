@@ -38,11 +38,9 @@ from pipeline.verify.canonical import (
 )
 from pipeline.verify.elf64 import ELF64, EM_X86_64, ET_EXEC, ELFError
 
-FIXTURE_ID = "stack-overflow-01"
-
-#: ADR 0001 reserved zero-filled tail inside the single R-X PT_LOAD.  It is a
-#: fixture-versioned constant: a new fixture needs a new verifier version.
-RESERVED_TAIL = (0x401211, 0x402000)
+#: ELF section flag SHF_EXECINSTR.  The v1 verifier derives the reserved
+#: zero-filled tail from the original image instead of a fixture constant.
+SHF_EXECINSTR = 0x4
 
 _SCHEMA_DIR = Path(__file__).resolve().parents[2] / "schemas"
 
@@ -88,21 +86,19 @@ def validate_document(document: Any, schema_name: str, label: str) -> None:
 
 
 def validate_inputs(inputs: Inputs) -> None:
-    """Validate every input document and bind it to the in-scope fixture."""
+    """Validate every input document and bind it to one agreed fixture id."""
     validate_document(inputs.contract, "ContractV1", "contract")
     validate_document(inputs.cases, "CaseSetV1", "cases")
     validate_document(inputs.observations, "ObservationV1", "observations")
     validate_document(inputs.manifest, "EditManifestV1", "manifest")
-    for label, document in (
-        ("contract", inputs.contract),
-        ("cases", inputs.cases),
-        ("manifest", inputs.manifest),
-    ):
-        if document["fixture_id"] != FIXTURE_ID:
-            raise UnsupportedInput(
-                f"{label} fixture_id is outside the MVP2 verifier scope "
-                f"(expected {FIXTURE_ID})"
-            )
+    ids = {
+        document.get("fixture_id")
+        for document in (inputs.contract, inputs.cases, inputs.manifest)
+    }
+    if len(ids) != 1 or None in ids:
+        raise UnsupportedInput(
+            "contract, cases and manifest do not agree on one fixture_id"
+        )
 
 
 def parse_original(original_bytes: bytes) -> ELF64:
@@ -239,7 +235,7 @@ def check_identity(
         "unknown_observation_ids": unknown_ids,
         "duplicate_observation_ids": duplicate_ids,
         "argv_mismatch_case_ids": argv_mismatch,
-        "reserved_tail": [f"0x{RESERVED_TAIL[0]:x}", f"0x{RESERVED_TAIL[1]:x}"],
+        "reserved_tail": _reserved_tail_evidence(original),
     }
     return evidence_row("V0-identity", True, status, evidence), _check_notes(
         "V0-identity", checks
@@ -337,9 +333,9 @@ def check_structure(
     cave_size = cave["total_size"]
     blob = hex_bytes(trampoline["blob"], "trampoline.blob")
     entry_vaddr = hex_int(trampoline["entry_vaddr"], "trampoline.entry_vaddr")
-    declared_copy_target = trampoline.get("strcpy_plt_vaddr")
+    declared_copy_target = _declared_copy_target(trampoline)
     copy_target = (
-        hex_int(declared_copy_target, "trampoline.strcpy_plt_vaddr")
+        hex_int(declared_copy_target, "trampoline.copy_target")
         if declared_copy_target is not None
         else None
     )
@@ -364,9 +360,11 @@ def check_structure(
         and cave_vaddr_segment is not None
         and cave_segment.index == cave_vaddr_segment.index
     )
+    reserved_tail = _reserved_tail(original)
     checks["cave_inside_reserved_tail"] = (
-        RESERVED_TAIL[0] <= cave_vaddr
-        and cave_vaddr + cave_size <= RESERVED_TAIL[1]
+        reserved_tail is not None
+        and reserved_tail[0] <= cave_vaddr
+        and cave_vaddr + cave_size <= reserved_tail[1]
     )
     checks["cave_original_bytes_zero"] = all(
         byte == 0 for byte in inputs.original_bytes[cave_offset:cave_offset + cave_size]
@@ -534,7 +532,7 @@ def check_boundary(
     candidate_error: str | None,
     observed: dict[str, dict[str, Any]],
 ) -> tuple[dict[str, Any], list[str]]:
-    """V4: 31 accepted / 32 rejected plus a static compare-before-copy check."""
+    """V4: contract max-valid accepted / max-valid+1 rejected plus a static compare."""
     stated = inputs.contract["stated_criteria"]
     max_valid = stated["max_valid_input_bytes"]
     capacity = stated["capacity_bytes"]
@@ -703,7 +701,7 @@ def _static_guard_check(
         return (
             NOT_RUN,
             evidence,
-            "no comparison against the 31/32-byte boundary found in the cave code",
+            "no comparison against the contract boundary found in the cave code",
         )
     if not jumps:
         return (
@@ -739,23 +737,26 @@ def _static_guard_check(
     return PASS, evidence, None
 
 
-def _boundary_compare(code: bytes, boundary: tuple[int, int]) -> tuple[int, int, str] | None:
-    """Find a ``cmp reg, imm`` against 31/32; pattern match, not full decode.
+def _boundary_compare(
+    code: bytes, boundaries: tuple[int, int]
+) -> tuple[int, int, str] | None:
+    """Find a cmp reg, imm against the contract boundary; pattern match.
 
-    Two G3-approved guard layouts must be recognised:
+    Two audited guard layouts must be recognised:
 
-    * the legacy ``pipeline.repair.guard`` layout, which compares the scanned
-      length with ``cmp eax, 32`` (``83 f8 20``);
-    * the G2-selected plan's guard, which compares ``rdx`` with 31
-      (``48 83 fa 1f``) after ``inc rdx``.
+    * the frozen v1 guard layout, which compares the scanned length with the
+      contract capacity immediate;
+    * the G2-selected plan's guard, which compares the incremented length with
+      the contract maximum-valid immediate.
 
     The caller only accepts the compare when it precedes the tail jump to the
-    original copy target, so the encoding set can stay generic: any register
-    compare-immediate form with 31/32 as the immediate is a candidate.
+    original copy target, so the encoding set stays generic: any register
+    compare-immediate form whose immediate equals one of the contract-derived
+    boundary values is a candidate.
     """
     for offset in range(len(code)):
         found = _compare_immediate(code, offset)
-        if found is not None and found[0] in boundary:
+        if found is not None and found[0] in boundaries:
             return offset, found[0], found[1]
     return None
 
@@ -976,9 +977,69 @@ def _rel32_target(instruction_vaddr: int, instruction: bytes) -> int | None:
     return instruction_vaddr + 5 + int.from_bytes(instruction[1:5], "little", signed=True)
 
 
+def _reserved_tail(original: ELF64) -> tuple[int, int] | None:
+    """Derive the zero-filled tail after the last executable section of the R-X load.
+
+    The frozen v1 fixture reserves its cave in that tail.  Deriving the range
+    from the original image keeps the verifier data-driven instead of hardcoding
+    one fixture address range; an image whose executable sections do not share a
+    single executable PT_LOAD is outside scope and yields None.
+    """
+    candidates: list[tuple[int, int]] = []
+    for segment in original.program_headers:
+        if segment.p_type != 1 or not segment.executable or segment.p_filesz == 0:
+            continue
+        segment_end = segment.p_vaddr + segment.p_filesz
+        matched = False
+        tail_start = segment.p_vaddr
+        for section in original.sections:
+            if section.sh_type == 8 or not section.sh_flags & SHF_EXECINSTR:
+                continue
+            if section.sh_size == 0:
+                continue
+            section_end = section.sh_addr + section.sh_size
+            if segment.p_vaddr <= section.sh_addr and section_end <= segment_end:
+                matched = True
+                tail_start = max(tail_start, section_end)
+        if matched:
+            candidates.append((tail_start, segment_end))
+    if len(candidates) != 1:
+        return None
+    return candidates[0]
+
+
+def _reserved_tail_evidence(original: ELF64) -> list[str] | None:
+    """Render the derived reserved tail for the V0 evidence row."""
+    tail = _reserved_tail(original)
+    if tail is None:
+        return None
+    return [f"0x{tail[0]:x}", f"0x{tail[1]:x}"]
+
+
+def _declared_copy_target(trampoline: dict[str, Any]) -> str | None:
+    """Read the declared copy-target virtual address from a v1 trampoline record.
+
+    EditManifestV1 stored the target under a callee-specific field.  The
+    verifier accepts a generic copy_target_vaddr field or any field whose name
+    ends with _plt_vaddr, so it never hardcodes one callee.
+    """
+    keys = [
+        key
+        for key in trampoline
+        if key == "copy_target_vaddr" or key.endswith("_plt_vaddr")
+    ]
+    if len(keys) != 1:
+        return None
+    value = trampoline[keys[0]]
+    return value if isinstance(value, str) else None
+
+
 def _reserved_tail_offsets(original: ELF64) -> tuple[int | None, int | None]:
-    """Map the ADR 0001 reserved tail vaddr range to file offsets."""
-    start_vaddr, end_vaddr = RESERVED_TAIL
+    """Map the derived reserved tail vaddr range to file offsets."""
+    tail = _reserved_tail(original)
+    if tail is None:
+        return None, None
+    start_vaddr, end_vaddr = tail
     try:
         start = original.vaddr_to_offset(start_vaddr, 1)
         last = original.vaddr_to_offset(end_vaddr - 1, 1)
