@@ -447,6 +447,7 @@ def test_instruction_guard_full_v0_v4_on_cloud_runner(tmp_path: Path) -> None:
     )
     candidate = tmp_path / "candidate.elf"
     candidate.write_bytes(candidate_bytes)
+    candidate.chmod(0o755)
 
     original_observations = {"cases": [_run(binary, case) for case in cases["cases"]]}
     original_invalid = next(
