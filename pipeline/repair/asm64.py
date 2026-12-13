@@ -445,6 +445,24 @@ class _Assembler:
 
     def _cmp(self, ops: list[str]) -> None:
         left, right = ops
+        if not _is_memory(left):
+            # Register-vs-register compare (39 /r dword, 3B /r qword): the
+            # dependency for the predicate-IR encoder (#152/#169).  Deterministic
+            # and size-checked; the register/immediate forms below are unchanged.
+            try:
+                left_reg, left_size = self._reg(left)
+                right_reg, right_size = self._reg(right)
+            except AsmError:
+                left_reg = None
+            if left_reg is not None:
+                if left_size != right_size:
+                    raise AsmError("operand sizes differ")
+                if left_size not in (4, 8):
+                    raise AsmError("compare supports only 32-bit and 64-bit registers")
+                self.emit(self._rex(left_size == 8, right_reg, 0, left_reg))
+                self.emit(b"\x39" if left_size == 4 else b"\x3b")
+                self.emit(self._modrm(3, right_reg, left_reg))
+                return
         if _is_memory(left):
             mem = self._mem_operand(left)
             value = self._imm(right)

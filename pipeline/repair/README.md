@@ -2,11 +2,27 @@
 
 Owner: M5 (`repair` module). Gate: G3.
 
+## Active path vs frozen legacy v1 (issue #163)
+
+The **active** repair path is the FixPlanV2/V3 one: `apply_plan.py`,
+`guard_intent.py` (predicate-IR compiler), `dsl.py`, `stubs.py`, `asm64.py`,
+`elf64.py`, `cave_finder.py`, `fixplan_reader.py` and `plan_v2.py` (which only
+reads the frozen v1 manifest shape through data-driven lookup).
+
+The **frozen single-fixture v1** implementation lives in `pipeline/legacy_v1/`
+(`repair_guard.py`, `repair_patch_writer.py`, `repair_apply_fixplan.py`,
+`repair_validate_fixture.py`). It is reachable only through the thin
+compatibility shims at the old module paths, exists for the frozen
+`stack-overflow-01` schema-1 fixture, and must not be imported by the
+autonomous path. `tests/repair/test_legacy_isolation.py` enforces both the
+import isolation and the absence of first-fixture residue outside the legacy
+package.
+
 ## Input
 
 - The original ELF.
-- The approved `FixPlanV1` from G2.
-- `ContractV1` (allowed edits).
+- The approved `FixPlanV1`/`FixPlanV2`/`FixPlanV3` from G2.
+- `ContractV1`/`ContractV2` (allowed edits).
 
 ## Output
 
@@ -20,8 +36,8 @@ Owner: M5 (`repair` module). Gate: G3.
   editing primitives and dry-run manifests are allowed during G1/G2.
 - Only the edits in the approved plan and the contract: one 5-byte redirect, a
   cave in the existing R-X segment, no new segment, no new import, no W+X.
-- The valid path must keep `strcpy` semantics and the return value; the invalid
-  path writes the exact stderr line and exits 1.
+- The valid path must keep the original callee semantics and the return value;
+  the invalid path writes the exact contract stderr line and exits 1.
 - Never read `pipeline/verify/` or `fixtures/**/cases/`.
 - The candidate is handed to M3; M5 does not sign the verdict.
 
@@ -31,12 +47,14 @@ These are pure-Python, standard-library-only tools. They do not execute an ELF
 and do not write a candidate.
 
 ```text
-pipeline/repair/elf64.py        ELF64 header/segment/section/vaddr parser and
-                                in-memory edit preview
-pipeline/repair/guard.py        hand-encoded x86-64 guard + frozen 42-byte error
-pipeline/repair/cave_finder.py  conservative zero-tail finder and overlap checks
-pipeline/repair/patch_writer.py dry-run manifest writer (no candidate)
-pipeline/repair/self_check.py   structural self-check (not a verdict)
+pipeline/repair/elf64.py            ELF64 header/segment/section/vaddr parser and
+                                    in-memory edit preview
+pipeline/repair/cave_finder.py      conservative zero-tail finder and overlap
+                                    checks
+pipeline/repair/self_check.py       structural self-check (not a verdict)
+pipeline/legacy_v1/repair_guard.py  frozen v1 hand-encoded guard (legacy only)
+pipeline/legacy_v1/repair_patch_writer.py
+                                    frozen v1 dry-run manifest writer (legacy only)
 ```
 
 Example on a synthetic image (never the frozen fixture):

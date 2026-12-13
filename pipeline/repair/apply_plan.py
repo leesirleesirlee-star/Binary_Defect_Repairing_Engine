@@ -51,6 +51,12 @@ from pipeline.repair.elf64 import (
     align_up,
     encode_rel32_branch,
 )
+from pipeline.repair.guard_intent import IntentError, compile_guard_intent
+from pipeline.repair.literalize import (
+    LiteralizeError,
+    compile_literalize,
+    literalize_certificate,
+)
 from pipeline.repair.plan_v2 import (
     BoundPlan,
     FixtureMeta,
@@ -66,6 +72,8 @@ __all__ = [
     "apply_plan",
     "apply_guard",
     "apply_guard_plan",
+    "apply_literalize",
+    "apply_replace_plan",
     "main",
 ]
 
@@ -834,7 +842,6 @@ def apply_plan(
 
     out.mkdir(parents=True, exist_ok=True)
     candidate_path.write_bytes(candidate)
-    candidate_path.chmod(0o755)
     manifest_path.write_bytes(manifest_bytes)
     record_path.write_bytes(record_bytes)
 
@@ -867,6 +874,7 @@ def apply_guard(
     *,
     parameters: dict[str, int] | None = None,
     plan_id: str = "guard-dsl",
+    guard_language: str = "asm",
     now: str | None = None,
 ) -> dict[str, Any]:
     """Compile a model-authored guard and apply it to a fixture (candidate + manifest).
@@ -898,15 +906,29 @@ def apply_guard(
 
     entry_vaddr = align_up(fixture.reserved_start, _STUB_ALIGNMENT)
     try:
-        stub = compile_guard(
-            guard_source,
-            roles=roles,
-            parameters=parameters,
-            entry_vaddr=entry_vaddr,
-            target_vaddr=target_vaddr,
-            message=fixture.error_message,
-        )
-    except DslError as exc:
+        if guard_language == "intent":
+            # Predicate-IR guard (#152/#169): the roles are the operand map; the
+            # encoding is byte-identical to the audited stub for canonical forms.
+            stub = compile_guard_intent(
+                guard_source,
+                operand_map=dict(roles),
+                parameters=parameters,
+                entry_vaddr=entry_vaddr,
+                target_vaddr=target_vaddr,
+                message=fixture.error_message,
+            )
+        elif guard_language == "asm":
+            stub = compile_guard(
+                guard_source,
+                roles=roles,
+                parameters=parameters,
+                entry_vaddr=entry_vaddr,
+                target_vaddr=target_vaddr,
+                message=fixture.error_message,
+            )
+        else:
+            raise ApplyPlanError(f"unknown guard language {guard_language!r}")
+    except (DslError, IntentError) as exc:
         raise ApplyPlanError(f"cannot compile the guard: {exc}") from exc
 
     if stub.total_size <= 0:
@@ -1000,7 +1022,6 @@ def apply_guard(
 
     out.mkdir(parents=True, exist_ok=True)
     candidate_path.write_bytes(candidate)
-    candidate_path.chmod(0o755)
     manifest_path.write_bytes(manifest_bytes)
     record_path.write_bytes(record_bytes)
 
@@ -1218,7 +1239,6 @@ def apply_instruction_guard(
     )
     out.mkdir(parents=True, exist_ok=True)
     candidate_path.write_bytes(candidate)
-    candidate_path.chmod(0o755)
     manifest_path.write_bytes(manifest_bytes)
     if _sha256(Path(binary).read_bytes()) != original_sha:
         raise ApplyPlanError("binary changed during apply")
@@ -1316,9 +1336,253 @@ def apply_guard_plan(
         out_dir,
         parameters=parameters,
         plan_id=plan["plan_id"],
+        guard_language=guard.get("language", "asm"),
         now=now,
     )
 
+
+def apply_literalize(
+    fixture_dir: str | Path,
+    literal_format: str | None,
+    out_dir: str | Path,
+    *,
+    plan_id: str = "literalize-format",
+    now: str | None = None,
+) -> dict[str, Any]:
+    """Replace the user-controlled format argument with a constant (#150).
+
+    The replace counterpart of :func:`apply_guard`: it compiles the
+    literalize stub with :func:`pipeline.repair.literalize.compile_literalize`
+    (byte-identical to the audited frozen ``format_literalize`` primitive),
+    redirects the defect call into the reserved cave, and writes an
+    ``EditManifestV2`` whose primitive is ``format_literalize`` plus a
+    repair-side V4-shape certificate (``literalize-certificate.json``) bound
+    to the manifest by its sha256. The candidate is never executed and the
+    verdict stays null.
+    """
+    try:
+        fixture = load_fixture(fixture_dir)
+    except PlanV2Error as exc:
+        raise ApplyPlanError(str(exc)) from exc
+    if "format_literalize" not in fixture.repair_primitives:
+        raise ApplyPlanError(
+            "fixture does not allow the format_literalize primitive"
+        )
+    try:
+        elf = ELF64.from_path(fixture.elf_path)
+    except (OSError, ELFError) as exc:
+        raise ApplyPlanError(f"cannot read fixture ELF {fixture.elf_path}: {exc}") from exc
+    _check_binary_identity(elf, fixture)
+    original_sha = elf.sha256()
+    site_bytes = _site_bytes(elf, fixture)
+    target_vaddr = _target_vaddr(fixture, site_bytes)
+
+    entry_vaddr = align_up(fixture.reserved_start, _STUB_ALIGNMENT)
+    try:
+        stub = compile_literalize(
+            literal_format, entry_vaddr=entry_vaddr, target_vaddr=target_vaddr
+        )
+    except LiteralizeError as exc:
+        raise ApplyPlanError(f"cannot compile the literalize stub: {exc}") from exc
+
+    if stub.total_size <= 0:
+        raise ApplyPlanError("literalize produced an empty stub")
+    if entry_vaddr + stub.total_size > fixture.reserved_end:
+        raise ApplyPlanError(
+            f"literalize stub of {stub.total_size} bytes at {_hex(entry_vaddr)} "
+            f"does not fit the reserved range"
+        )
+    cave_segment = _segment_for(elf, entry_vaddr, stub.total_size, what="stub cave")
+    cave_offset = elf.vaddr_to_offset(entry_vaddr, stub.total_size)
+    cave_original = elf.read_vaddr(entry_vaddr, stub.total_size)
+    if any(cave_original):
+        raise ApplyPlanError(
+            f"reserved range at {_hex(entry_vaddr)} is not zero-filled; "
+            "refusing to place a literalize stub over used bytes"
+        )
+    try:
+        redirect = encode_rel32_branch(_CALL_OPCODE, fixture.site_vaddr, entry_vaddr)
+    except ELFError as exc:
+        raise ApplyPlanError(f"cannot encode the site redirect: {exc}") from exc
+    site_offset = elf.vaddr_to_offset(fixture.site_vaddr, SITE_PATCH_SIZE)
+
+    edits = [
+        Edit(
+            offset=site_offset,
+            new_bytes=redirect,
+            old_bytes=site_bytes,
+            name="patch_site",
+            purpose=(
+                "format_literalize: redirect the defect call to the cave at "
+                f"{_hex(entry_vaddr)}"
+            ),
+        ),
+        Edit(
+            offset=cave_offset,
+            new_bytes=stub.blob,
+            old_bytes=cave_original,
+            name="stub_code",
+            purpose="write the literalize stub into the reserved range",
+        ),
+    ]
+    candidate = _apply_edits_to_image(elf, edits)
+    try:
+        candidate_elf = ELF64(candidate, source="<candidate>")
+    except ELFError as exc:
+        raise ApplyPlanError(f"candidate does not parse as ELF64: {exc}") from exc
+    replay = _apply_edits_to_image(elf, edits)
+    if replay != candidate:
+        raise ApplyPlanError(
+            "reapplying the literalize edits did not reproduce the candidate"
+        )
+
+    created_at = _now(now)
+    bound = BoundPlan(
+        plan={},
+        plan_id=plan_id,
+        primitive="format_literalize",
+        site_vaddr=fixture.site_vaddr,
+    )
+    manifest, edit_records = _build_manifest(
+        elf,
+        candidate_elf,
+        candidate,
+        fixture,
+        bound,
+        site_bytes=site_bytes,
+        site_patch=redirect,
+        target_vaddr=target_vaddr,
+        cave_segment=cave_segment,
+        stub=stub,
+        entry_vaddr=entry_vaddr,
+        edits=edits,
+        created_at=created_at,
+    )
+    _validate_manifest_v2(manifest)
+
+    certificate = literalize_certificate(
+        literal_format=literal_format,
+        site_vaddr=fixture.site_vaddr,
+        target_vaddr=target_vaddr,
+        stub=stub,
+        redirect=redirect,
+        manifest_sha256=manifest["manifest_sha256"],
+    )
+    if not certificate["all_passed"]:
+        failed = [
+            check["id"] for check in certificate["checks"] if not check["passed"]
+        ]
+        raise ApplyPlanError(
+            "literalize certificate failed: " + ", ".join(failed)
+        )
+
+    out = Path(out_dir)
+    candidate_path = out / "candidate.elf"
+    manifest_path = out / "edit-manifest.json"
+    record_path = out / "candidate-v2.json"
+    certificate_path = out / "literalize-certificate.json"
+    if (
+        candidate_path.exists()
+        or manifest_path.exists()
+        or record_path.exists()
+        or certificate_path.exists()
+    ):
+        raise ApplyPlanError(f"refusing to overwrite existing artifacts in {out}")
+
+    manifest_bytes = (
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n"
+    ).encode("utf-8")
+    manifest_file_sha256 = _sha256(manifest_bytes)
+    record = _candidate_record(
+        fixture, bound, candidate, manifest, manifest_file_sha256, edit_records, created_at
+    )
+    record_bytes = (
+        json.dumps(record, indent=2, sort_keys=True) + "\n"
+    ).encode("utf-8")
+    certificate_bytes = (
+        json.dumps(certificate, indent=2, sort_keys=True) + "\n"
+    ).encode("utf-8")
+
+    out.mkdir(parents=True, exist_ok=True)
+    candidate_path.write_bytes(candidate)
+    manifest_path.write_bytes(manifest_bytes)
+    record_path.write_bytes(record_bytes)
+    certificate_path.write_bytes(certificate_bytes)
+
+    if _sha256(fixture.elf_path.read_bytes()) != original_sha:
+        raise ApplyPlanError("fixture changed during apply")
+
+    return {
+        "candidate_written": True,
+        "candidate": str(candidate_path),
+        "candidate_sha256": _sha256(candidate),
+        "manifest": str(manifest_path),
+        "manifest_sha256": manifest["manifest_sha256"],
+        "manifest_file_sha256": manifest_file_sha256,
+        "certificate": str(certificate_path),
+        "certificate_all_passed": certificate["all_passed"],
+        "candidate_record": str(record_path),
+        "candidate_record_sha256": _sha256(record_bytes),
+        "fixture_sha256": original_sha,
+        "fixture_unchanged": True,
+        "self_check": "checks_passed",
+        "verdict": None,
+        "executed_on_host": False,
+    }
+
+
+def apply_replace_plan(
+    fixture_dir: str | Path,
+    plan_path: str | Path,
+    finding_path: str | Path,
+    out_dir: str | Path,
+    *,
+    now: str | None = None,
+) -> dict[str, Any]:
+    """Apply a ``FixPlanV3`` replace (action ``literalize_format``).
+
+    The literal is frozen in the fixture (``repair.literal_format``), never
+    model-authored; the plan and the finding only locate the defect site and
+    bind the fixture. The error kind stays context, not a dispatch key.
+    """
+    fixture = load_fixture(fixture_dir)
+    plan = _load_validated_json(plan_path, FIX_PLAN_V3_SCHEMA, "FixPlanV3")
+    finding = _load_validated_json(finding_path, FINDING_V3_SCHEMA, "FindingV3")
+
+    for label, document in (("plan", plan), ("finding", finding)):
+        if document["fixture_id"] != fixture.fixture_id:
+            raise ApplyPlanError(
+                f"{label} fixture_id {document['fixture_id']!r} != {fixture.fixture_id!r}"
+            )
+        if document["defect_class"] != fixture.defect_class:
+            raise ApplyPlanError(f"{label} defect_class does not match the fixture")
+        if document["cwe"] != fixture.cwe:
+            raise ApplyPlanError(f"{label} cwe does not match the fixture")
+    if plan["contract_sha256"] != fixture.contract_sha256:
+        raise ApplyPlanError("plan contract_sha256 does not match the fixture contract")
+    if plan["action"] != "literalize_format":
+        raise ApplyPlanError(
+            f"FixPlanV3 action {plan['action']!r} is not literalize_format"
+        )
+    if int(plan["diagnosis"]["address"], 16) != fixture.site_vaddr:
+        raise ApplyPlanError("plan diagnosis address does not match the defect site")
+    if int(finding["address"], 16) != fixture.site_vaddr:
+        raise ApplyPlanError("finding address does not match the defect site")
+
+    roles_used = plan["roles_used"]
+    finding_roles = finding["roles"]
+    missing = [role for role in roles_used if role not in finding_roles]
+    if missing:
+        raise ApplyPlanError(
+            "plan uses roles absent from the finding: " + ", ".join(missing)
+        )
+    return apply_literalize(
+        fixture_dir,
+        fixture.literal_format,
+        out_dir,
+        plan_id=plan["plan_id"],
+        now=now,
+    )
 
 def main(argv: list[str] | None = None) -> int:
     """CLI entry point; prints JSON and never executes the candidate."""
@@ -1333,13 +1597,23 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         if args.finding is not None:
-            result = apply_guard_plan(
-                args.fixture_dir,
-                args.plan,
-                args.finding,
-                args.out_dir,
-                now=args.now,
-            )
+            plan_doc = _load_validated_json(args.plan, FIX_PLAN_V3_SCHEMA, "FixPlanV3")
+            if plan_doc["action"] == "literalize_format":
+                result = apply_replace_plan(
+                    args.fixture_dir,
+                    args.plan,
+                    args.finding,
+                    args.out_dir,
+                    now=args.now,
+                )
+            else:
+                result = apply_guard_plan(
+                    args.fixture_dir,
+                    args.plan,
+                    args.finding,
+                    args.out_dir,
+                    now=args.now,
+                )
         else:
             result = apply_plan(
                 args.fixture_dir,
