@@ -357,6 +357,7 @@ def upload_task(body: Annotated[dict[str, Any] | None, Body()] = None) -> dict[s
             case_files=payload.get("case_files"),
             defect=payload.get("defect"),
             declared_class=payload.get("declared_class"),
+            self_learning=bool(payload.get("self_learning")),
         )
     except g4.G4Error as error:
         raise _error(error.status, error.code, **error.extra) from error

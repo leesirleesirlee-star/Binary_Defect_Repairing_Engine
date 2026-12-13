@@ -113,6 +113,14 @@
       <a href="/ui/">档案库</a>
       <a href="/ui/chat/">对话</a>
     </nav>
+    <div class="lessons" id="lessons" title="自进化 · 共享台账">
+      <span id="lessons-line" style="font-size:12px;color:var(--muted)">（读取中…）</span>
+      <details id="lessons-growth" hidden>
+        <summary style="font-size:11px;color:var(--muted);cursor:pointer">增长曲线</summary>
+        <div id="lessons-curve" class="mono" style="font-size:14px;letter-spacing:2px"></div>
+        <div id="lessons-rows" class="mono" style="font-size:11px;color:var(--muted)"></div>
+      </details>
+    </div>
   </header>
 
   <div class="wrap">
@@ -136,6 +144,10 @@
       <div class="field">
         <label for="class">声明缺陷类别（可选，默认自动识别）</label>
         <select id="class"></select>
+      </div>
+      <div class="field" style="flex-direction:row;align-items:center;gap:8px">
+        <input type="checkbox" id="self-learning">
+        <label for="self-learning">允许本任务进入自学习（默认关闭）</label>
       </div>
       <button class="primary" id="run" type="button">运行修复</button>
       <p id="error" role="alert" hidden></p>
@@ -184,13 +196,8 @@
       <div id="github-commits" class="mono" style="font-size:12px;color:var(--muted)">（读取中…）</div>
       <h3 style="font-size:13px;color:var(--muted);margin:14px 0 6px">未合并 PR</h3>
       <div id="github-pulls" class="mono" style="font-size:12px;color:var(--muted)">（读取中…）</div>
-      <h3 style="font-size:13px;color:var(--muted);margin:14px 0 6px">自进化 (evolve)</h3>
-      <p id="evolve-line" style="font-size:13px">（读取中…）</p>
-      <details id="evolve-growth" hidden>
-        <summary style="font-size:12px;color:var(--muted);cursor:pointer">增长曲线（历史门控）</summary>
-        <div id="evolve-curve" class="mono" style="font-size:14px;letter-spacing:2px;color:var(--muted)"></div>
-        <div id="evolve-status" class="mono" style="font-size:12px;color:var(--muted)"></div>
-      </details>
+      <h3 style="font-size:13px;color:var(--muted);margin:14px 0 6px">自进化台账</h3>
+      <p class="hint" style="margin:0 0 8px">全局经验数与增长曲线在页头；此处只提供发布动作。</p>
       <button class="ghost" id="evolve-publish" type="button" style="margin-top:8px">发布 evolve 台账 → GitHub PR</button>
       <button class="ghost" id="github-refresh" type="button" style="margin-top:12px">刷新 GitHub / evolve</button>
     </section>
@@ -453,27 +460,25 @@
     setStatus('运行结束：' + (payload && payload.execution));
     byId('round-hint').hidden = true;
     if (state.es) { state.es.close(); state.es = null; }
-    pollVerdict();
+    fetchVerdict();
   }
 
-  async function pollVerdict() {
-    let v = null;
-    for (let i = 0; i < 90; i++) {
+  async function fetchVerdict() {
+    // Async progress is SSE-driven; run_end above is the signal to read the
+    // verdict. A bounded long-poll (2s backoff) is the fallback, never a tight
+    // fixed-interval poll.
+    for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const r = await api('/api/tasks/' + state.taskId + '/verdict');
-        if (r.available && r.finalized) { v = r; break; }
-      } catch (e) { /* keep polling */ }
-      await sleep(500);
+        if (r.available && r.finalized) { renderVerdict(r); return; }
+      } catch (e) { /* long-poll retry */ }
+      if (attempt < 2) await sleep(2000);
     }
-    if (v) renderVerdict(v);
-    else {
-      // The verifier is the only writer of the verdict; a poll timeout means
-      // there is no persisted VerdictV1 yet, never a verdict word.
-      byId('verdict-card').hidden = false;
-      byId('verdict-word').textContent = '—';
-      byId('verdict-word').dataset.outcome = '';
-      byId('scope').textContent = '尚无裁决（verdict=null，轮询超时）；裁决只由验证器写入，客户端不代写。';
-    }
+    // The verifier is the only writer of the verdict; no verdict yet is not a word.
+    byId('verdict-card').hidden = false;
+    byId('verdict-word').textContent = '—';
+    byId('verdict-word').dataset.outcome = '';
+    byId('scope').textContent = '尚无裁决（verdict=null）；裁决只由验证器写入，客户端不代写。';
     try { byId('expert-contract').textContent = JSON.stringify((await api('/api/tasks/' + state.taskId)).contract || {}, null, 2); }
     catch (e) { byId('expert-contract').textContent = '契约读取失败'; }
   }
@@ -513,6 +518,7 @@
       const upload = await api('/api/tasks/upload', 'POST', {
         binary_name: binFile.name, binary_base64: binB64, case_files: caseFiles,
         defect: '', declared_class: declared,
+        self_learning: byId('self-learning').checked,
       });
       state.taskId = upload.task.id;
       renderExplainability(upload);
@@ -574,19 +580,18 @@
     }
   }
 
-  async function loadEvolve() {
+  async function loadLessons() {
     try {
       const ev = await api('/api/evolve/status');
-      const line = byId('evolve-line');
       if (!ev.available) {
-        line.textContent = '自进化：不可用（' + (ev.reason || 'unknown') + '）';
-        byId('evolve-growth').hidden = true;
+        byId('lessons-line').textContent = '自进化不可用';
+        byId('lessons-growth').hidden = true;
         return;
       }
-      // Design direction (docs/plan/21-gui-upgrade.md section 3): one line
-      // "N repair lessons accumulated" + an expandable growth curve.
-      line.textContent = '已积累 ' + (ev.active_skills ?? 0) + ' 条修复经验'
-        + (ev.wired ? '' : ' · 离线 held-out gate，未接入修复流水线');
+      // docs/plan/25-integration-design.md section 6: a global "N lessons" line
+      // + an expandable growth curve, read from the shared ledger (never
+      // customer-specific learning).
+      byId('lessons-line').textContent = '已积累 ' + (ev.active_skills ?? 0) + ' 条修复经验';
       const rows = (ev.history_rows || []).map(h =>
         'rev ' + h.revision + ' · ' + (h.accepted ? 'accepted' : 'rejected')
         + ' · ' + (h.baseline_rate ?? '—') + ' → ' + (h.candidate_rate ?? '—')
@@ -597,11 +602,11 @@
         const rate = typeof h.candidate_rate === 'number' ? h.candidate_rate : null;
         return rate === null ? '·' : blocks[Math.max(0, Math.min(7, Math.round(rate * 7)))];
       }).join('');
-      byId('evolve-curve').textContent = curve || '暂无历史门控记录';
-      byId('evolve-status').textContent = rows.join('\n') || '';
-      byId('evolve-growth').hidden = rows.length === 0;
+      byId('lessons-curve').textContent = curve || '暂无历史门控记录';
+      byId('lessons-rows').textContent = rows.join('\n') || '';
+      byId('lessons-growth').hidden = rows.length === 0;
     } catch (e) {
-      byId('evolve-line').textContent = '自进化 读取失败：' + (e && (e.code || e.message || e));
+      byId('lessons-line').textContent = '自进化读取失败';
     }
   }
 
@@ -632,10 +637,10 @@
     try { renderClassSelect(await api('/api/fixtures')); } catch (e) { byId('expert-registry').textContent = '注册表加载失败'; }
     buildStages();
     byId('run').addEventListener('click', run);
-    byId('github-refresh').addEventListener('click', () => { loadGitHub(); loadEvolve(); });
+    byId('github-refresh').addEventListener('click', () => { loadGitHub(); loadLessons(); });
     byId('evolve-publish').addEventListener('click', publishEvolve);
     loadGitHub();
-    loadEvolve();
+    loadLessons();
   }
 
   init();
