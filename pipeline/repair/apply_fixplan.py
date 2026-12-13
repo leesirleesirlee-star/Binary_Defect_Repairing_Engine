@@ -435,6 +435,7 @@ def apply_fix_plan(
     _validate_candidate_record(record)
 
     candidate_path.write_bytes(candidate)
+    candidate_path.chmod(0o755)
     manifest_path.write_bytes(manifest_bytes)
     record_path.write_text(
         json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8"
