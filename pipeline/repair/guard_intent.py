@@ -258,6 +258,7 @@ def compile_guard_intent(
     reject_mode: str = "terminate",
     site_vaddr: int | None = None,
     patch_size: int = 5,
+    error_block_vaddr: int | None = None,
 ) -> StubPlan:
     """Compile a predicate-IR intent into the audited site-guard stub bytes.
 
@@ -308,6 +309,21 @@ def compile_guard_intent(
                 "",
             ]
         )
+    elif reject_mode == "error_branch":
+        if error_block_vaddr is None:
+            raise IntentError("reject_mode=error_branch requires error_block_vaddr")
+        skip_externals = {_TARGET: target_vaddr, _SKIP: error_block_vaddr}
+        full = chr(10).join(
+            [
+                chr(10).join(checks).rstrip(chr(10)),
+                ".reject:",
+                f"jmp {_SKIP}",
+                ".valid:",
+                f"jmp {_TARGET}",
+                "",
+            ]
+        )
+        message = b""
     elif reject_mode == "terminate":
         reject = _reject_source(len(message)).rstrip(chr(10))
         skip_externals = {_TARGET: target_vaddr}
