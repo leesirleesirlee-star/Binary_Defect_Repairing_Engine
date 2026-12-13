@@ -63,7 +63,8 @@ def test_store_site_bytes_match_the_frozen_elf(case_dir: Path) -> None:
     assert offset is not None, f"{case_dir.name}: {site['address']} is not in a file-backed segment"
     image = elf_path.read_bytes()
     assert image[offset : offset + len(expected)] == expected, (
-        f"{case_dir.name}: recorded bytes {site['bytes']} do not match the file at {site['address']}"
+        f"{case_dir.name}: recorded bytes {site['bytes']} do not match "
+        f"the file at {site['address']}"
     )
 
 
@@ -81,8 +82,10 @@ def test_store_site_instruction_is_a_store(case_dir: Path) -> None:
         f"{case_dir.name}: site is {instruction.mnemonic} {instruction.op_str}, not a mov store"
     )
     assert "[" in instruction.op_str, (
-        f"{case_dir.name}: site {instruction.mnemonic} {instruction.op_str} has no memory destination"
+        f"{case_dir.name}: site {instruction.mnemonic} {instruction.op_str} "
+        "has no memory destination"
     )
     assert instruction.op_str.rstrip().endswith((", 1", ", 0x1")), (
-        f"{case_dir.name}: site does not store the immediate 1: {instruction.mnemonic} {instruction.op_str}"
+        f"{case_dir.name}: site does not store the immediate 1: "
+        f"{instruction.mnemonic} {instruction.op_str}"
     )
