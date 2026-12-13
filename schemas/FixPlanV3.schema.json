@@ -155,9 +155,10 @@
           "enum": [
             "terminate",
             "continue",
-            "continue_stdout"
+            "continue_stdout",
+            "error_branch"
           ],
-          "description": "terminate (default, frozen): the reject block writes the contract message and exits. continue: the guarded operation is skipped and execution continues at the next instruction (branch-over-site, no message). continue_stdout: the contract message is written to stdout (fd 1) and the guarded operation is skipped and execution continues - for contracts whose good path prints the error to stdout and keeps running."
+          "description": "terminate (default, frozen): the reject block writes the contract message and exits. continue: the guarded operation is skipped and execution continues at the next instruction (branch-over-site, no message). continue_stdout: the contract message is written to stdout (fd 1) and the guarded operation is skipped and execution continues - for contracts whose good path prints the error to stdout and keeps running. error_branch: the reject block is a single rel32 jump into the program's own error path (the block that prints the error and continues), recovered from the binary by the engine; no message is emitted by the guard."
         }
       }
     },
