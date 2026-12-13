@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "id": "short-jmp-0",
+      "repaired": false
+    },
+    {
+      "id": "short-jcc-0",
+      "repaired": false
+    },
+    {
+      "id": "short-jmp-1",
+      "repaired": false
+    },
+    {
+      "id": "short-jcc-1",
+      "repaired": false
+    },
+    {
+      "id": "short-jmp-2",
+      "repaired": false
+    },
+    {
+      "id": "short-jcc-2",
+      "repaired": false
+    },
+    {
+      "id": "short-jmp-3",
+      "repaired": false
+    },
+    {
+      "id": "short-jcc-3",
+      "repaired": false
+    }
+  ]
+}

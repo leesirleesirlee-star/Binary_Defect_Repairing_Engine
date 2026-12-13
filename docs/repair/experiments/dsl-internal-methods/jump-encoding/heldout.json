@@ -1,0 +1,37 @@
+{
+  "cases": [
+    {
+      "defect_class": "jump-encoding",
+      "id": "short-jmp-0"
+    },
+    {
+      "defect_class": "jump-encoding",
+      "id": "short-jcc-0"
+    },
+    {
+      "defect_class": "jump-encoding",
+      "id": "short-jmp-1"
+    },
+    {
+      "defect_class": "jump-encoding",
+      "id": "short-jcc-1"
+    },
+    {
+      "defect_class": "jump-encoding",
+      "id": "short-jmp-2"
+    },
+    {
+      "defect_class": "jump-encoding",
+      "id": "short-jcc-2"
+    },
+    {
+      "defect_class": "jump-encoding",
+      "id": "short-jmp-3"
+    },
+    {
+      "defect_class": "jump-encoding",
+      "id": "short-jcc-3"
+    }
+  ],
+  "heldout_id": "dsl-jump-encoding-heldout"
+}

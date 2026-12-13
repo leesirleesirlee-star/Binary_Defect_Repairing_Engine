@@ -1,0 +1,199 @@
+{
+  "bucket": "unmeasured",
+  "certificate": "unsupported: relocation is a compiler-internal algorithm, not a V4 artifact",
+  "experiment": "relocation",
+  "passes": {
+    "single": 1,
+    "two": 2
+  },
+  "rows": [
+    {
+      "expected_labels": {
+        ".target": 0
+      },
+      "id": "back-0",
+      "single_error": null,
+      "single_ok": true,
+      "two_ok": true
+    },
+    {
+      "expected_labels": {
+        ".target": 0
+      },
+      "id": "back-1",
+      "single_error": null,
+      "single_ok": true,
+      "two_ok": true
+    },
+    {
+      "expected_labels": {
+        ".target": 0
+      },
+      "id": "back-2",
+      "single_error": null,
+      "single_ok": true,
+      "two_ok": true
+    },
+    {
+      "expected_labels": {
+        ".target": 0
+      },
+      "id": "back-3",
+      "single_error": null,
+      "single_ok": true,
+      "two_ok": true
+    },
+    {
+      "expected_labels": {
+        ".target": 0
+      },
+      "id": "back-4",
+      "single_error": null,
+      "single_ok": true,
+      "two_ok": true
+    },
+    {
+      "expected_labels": {
+        ".target": 0
+      },
+      "id": "back-5",
+      "single_error": null,
+      "single_ok": true,
+      "two_ok": true
+    },
+    {
+      "expected_labels": {
+        ".target": 0
+      },
+      "id": "back-6",
+      "single_error": null,
+      "single_ok": true,
+      "two_ok": true
+    },
+    {
+      "expected_labels": {
+        ".target": 0
+      },
+      "id": "back-7",
+      "single_error": null,
+      "single_ok": true,
+      "two_ok": true
+    },
+    {
+      "expected_labels": {
+        ".target": 0
+      },
+      "id": "back-8",
+      "single_error": null,
+      "single_ok": true,
+      "two_ok": true
+    },
+    {
+      "expected_labels": {
+        ".target": 0
+      },
+      "id": "back-9",
+      "single_error": null,
+      "single_ok": true,
+      "two_ok": true
+    },
+    {
+      "expected_labels": {
+        ".target": 7
+      },
+      "id": "forward-0",
+      "single_error": "forward reference .target",
+      "single_ok": false,
+      "two_ok": true
+    },
+    {
+      "expected_labels": {
+        ".target": 8
+      },
+      "id": "forward-1",
+      "single_error": "forward reference .target",
+      "single_ok": false,
+      "two_ok": true
+    },
+    {
+      "expected_labels": {
+        ".target": 9
+      },
+      "id": "forward-2",
+      "single_error": "forward reference .target",
+      "single_ok": false,
+      "two_ok": true
+    },
+    {
+      "expected_labels": {
+        ".target": 10
+      },
+      "id": "forward-3",
+      "single_error": "forward reference .target",
+      "single_ok": false,
+      "two_ok": true
+    },
+    {
+      "expected_labels": {
+        ".target": 11
+      },
+      "id": "forward-4",
+      "single_error": "forward reference .target",
+      "single_ok": false,
+      "two_ok": true
+    },
+    {
+      "expected_labels": {
+        ".forward": 8,
+        ".loop": 0
+      },
+      "id": "nested-0",
+      "single_error": "forward reference .forward",
+      "single_ok": false,
+      "two_ok": true
+    },
+    {
+      "expected_labels": {
+        ".forward": 8,
+        ".loop": 0
+      },
+      "id": "nested-1",
+      "single_error": "forward reference .forward",
+      "single_ok": false,
+      "two_ok": true
+    },
+    {
+      "expected_labels": {
+        ".forward": 8,
+        ".loop": 0
+      },
+      "id": "nested-2",
+      "single_error": "forward reference .forward",
+      "single_ok": false,
+      "two_ok": true
+    },
+    {
+      "expected_labels": {
+        ".forward": 8,
+        ".loop": 0
+      },
+      "id": "nested-3",
+      "single_error": "forward reference .forward",
+      "single_ok": false,
+      "two_ok": true
+    },
+    {
+      "expected_labels": {
+        ".forward": 8,
+        ".loop": 0
+      },
+      "id": "nested-4",
+      "single_error": "forward reference .forward",
+      "single_ok": false,
+      "two_ok": true
+    }
+  ],
+  "single_correct": 10,
+  "total": 20,
+  "two_correct": 20
+}

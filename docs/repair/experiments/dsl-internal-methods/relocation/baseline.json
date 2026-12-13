@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "id": "back-0",
+      "repaired": false
+    },
+    {
+      "id": "back-1",
+      "repaired": false
+    },
+    {
+      "id": "back-2",
+      "repaired": false
+    },
+    {
+      "id": "back-3",
+      "repaired": false
+    },
+    {
+      "id": "back-4",
+      "repaired": false
+    },
+    {
+      "id": "back-5",
+      "repaired": false
+    },
+    {
+      "id": "back-6",
+      "repaired": false
+    },
+    {
+      "id": "back-7",
+      "repaired": false
+    }
+  ]
+}

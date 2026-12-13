@@ -1,0 +1,212 @@
+{
+  "bucket": "unmeasured",
+  "byte_savings": 45,
+  "certificate": "unsupported: fragment has no generic V4 certificate",
+  "correct": 20,
+  "experiment": "jump-encoding",
+  "long_c0_parity": 7,
+  "long_count": 7,
+  "rows": [
+    {
+      "adaptive_size": 2,
+      "adaptive_target_ok": true,
+      "c0_parity": true,
+      "encoding": "rel8",
+      "fixed_size": 5,
+      "fixed_target_ok": true,
+      "id": "short-jmp-0",
+      "nested": false
+    },
+    {
+      "adaptive_size": 2,
+      "adaptive_target_ok": true,
+      "c0_parity": true,
+      "encoding": "rel8",
+      "fixed_size": 6,
+      "fixed_target_ok": true,
+      "id": "short-jcc-0",
+      "nested": false
+    },
+    {
+      "adaptive_size": 2,
+      "adaptive_target_ok": true,
+      "c0_parity": true,
+      "encoding": "rel8",
+      "fixed_size": 5,
+      "fixed_target_ok": true,
+      "id": "short-jmp-1",
+      "nested": false
+    },
+    {
+      "adaptive_size": 2,
+      "adaptive_target_ok": true,
+      "c0_parity": true,
+      "encoding": "rel8",
+      "fixed_size": 6,
+      "fixed_target_ok": true,
+      "id": "short-jcc-1",
+      "nested": false
+    },
+    {
+      "adaptive_size": 2,
+      "adaptive_target_ok": true,
+      "c0_parity": true,
+      "encoding": "rel8",
+      "fixed_size": 5,
+      "fixed_target_ok": true,
+      "id": "short-jmp-2",
+      "nested": false
+    },
+    {
+      "adaptive_size": 2,
+      "adaptive_target_ok": true,
+      "c0_parity": true,
+      "encoding": "rel8",
+      "fixed_size": 6,
+      "fixed_target_ok": true,
+      "id": "short-jcc-2",
+      "nested": false
+    },
+    {
+      "adaptive_size": 2,
+      "adaptive_target_ok": true,
+      "c0_parity": true,
+      "encoding": "rel8",
+      "fixed_size": 5,
+      "fixed_target_ok": true,
+      "id": "short-jmp-3",
+      "nested": false
+    },
+    {
+      "adaptive_size": 2,
+      "adaptive_target_ok": true,
+      "c0_parity": true,
+      "encoding": "rel8",
+      "fixed_size": 6,
+      "fixed_target_ok": true,
+      "id": "short-jcc-3",
+      "nested": false
+    },
+    {
+      "adaptive_size": 2,
+      "adaptive_target_ok": true,
+      "c0_parity": true,
+      "encoding": "rel8",
+      "fixed_size": 5,
+      "fixed_target_ok": true,
+      "id": "short-jmp-4",
+      "nested": false
+    },
+    {
+      "adaptive_size": 2,
+      "adaptive_target_ok": true,
+      "c0_parity": true,
+      "encoding": "rel8",
+      "fixed_size": 6,
+      "fixed_target_ok": true,
+      "id": "short-jcc-4",
+      "nested": false
+    },
+    {
+      "adaptive_size": 5,
+      "adaptive_target_ok": true,
+      "c0_parity": true,
+      "encoding": "rel32",
+      "fixed_size": 5,
+      "fixed_target_ok": true,
+      "id": "long-0",
+      "nested": false
+    },
+    {
+      "adaptive_size": 6,
+      "adaptive_target_ok": true,
+      "c0_parity": true,
+      "encoding": "rel32",
+      "fixed_size": 6,
+      "fixed_target_ok": true,
+      "id": "long-1",
+      "nested": false
+    },
+    {
+      "adaptive_size": 5,
+      "adaptive_target_ok": true,
+      "c0_parity": true,
+      "encoding": "rel32",
+      "fixed_size": 5,
+      "fixed_target_ok": true,
+      "id": "long-2",
+      "nested": false
+    },
+    {
+      "adaptive_size": 6,
+      "adaptive_target_ok": true,
+      "c0_parity": true,
+      "encoding": "rel32",
+      "fixed_size": 6,
+      "fixed_target_ok": true,
+      "id": "long-3",
+      "nested": false
+    },
+    {
+      "adaptive_size": 5,
+      "adaptive_target_ok": true,
+      "c0_parity": true,
+      "encoding": "rel32",
+      "fixed_size": 5,
+      "fixed_target_ok": true,
+      "id": "long-4",
+      "nested": false
+    },
+    {
+      "adaptive_size": 2,
+      "adaptive_target_ok": true,
+      "c0_parity": true,
+      "encoding": "rel8",
+      "fixed_size": 5,
+      "fixed_target_ok": true,
+      "id": "nested-0",
+      "nested": true
+    },
+    {
+      "adaptive_size": 2,
+      "adaptive_target_ok": true,
+      "c0_parity": true,
+      "encoding": "rel8",
+      "fixed_size": 6,
+      "fixed_target_ok": true,
+      "id": "nested-1",
+      "nested": true
+    },
+    {
+      "adaptive_size": 2,
+      "adaptive_target_ok": true,
+      "c0_parity": true,
+      "encoding": "rel8",
+      "fixed_size": 5,
+      "fixed_target_ok": true,
+      "id": "nested-2",
+      "nested": true
+    },
+    {
+      "adaptive_size": 6,
+      "adaptive_target_ok": true,
+      "c0_parity": true,
+      "encoding": "rel32",
+      "fixed_size": 6,
+      "fixed_target_ok": true,
+      "id": "nested-3",
+      "nested": true
+    },
+    {
+      "adaptive_size": 5,
+      "adaptive_target_ok": true,
+      "c0_parity": true,
+      "encoding": "rel32",
+      "fixed_size": 5,
+      "fixed_target_ok": true,
+      "id": "nested-4",
+      "nested": true
+    }
+  ],
+  "total": 20
+}

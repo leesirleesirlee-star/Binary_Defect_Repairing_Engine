@@ -1,0 +1,34 @@
+{
+  "active_skills": [],
+  "history": [
+    {
+      "accepted": true,
+      "accepted_changes": {
+        "hypotheses": [],
+        "routes": []
+      },
+      "baseline_rate": 0.0,
+      "candidate_rate": 0.0,
+      "gate": {
+        "accepted": true,
+        "baseline_rate": 0.0,
+        "candidate_rate": 0.0,
+        "contaminated": [],
+        "mandatory_failed": [],
+        "missing_candidate": [],
+        "reasons": [],
+        "regressions": [],
+        "schema_version": 1
+      },
+      "heldout_id": "dsl-role-binding-heldout",
+      "proposal_sha256": "51d903c0e296f0eeee2af542d06d388a9e037b2028857d049d2bc99b9a43e996",
+      "reasons": [],
+      "revision": 1
+    }
+  ],
+  "ledger_id": "dsl-role-binding",
+  "retired_skills": [],
+  "revision": 1,
+  "routes": [],
+  "schema_version": 1
+}

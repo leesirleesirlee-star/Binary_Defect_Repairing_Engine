@@ -1,0 +1,133 @@
+{
+  "binding_correct": 10,
+  "bucket": "unmeasured",
+  "certificate": "not_applicable: role binding is compiler input validation",
+  "deep_accepts": 10,
+  "experiment": "role-binding",
+  "negative_rows": [
+    {
+      "deep_rejected": true,
+      "id": "neg-missing",
+      "reason": "empty roles"
+    },
+    {
+      "deep_rejected": true,
+      "id": "neg-unknown",
+      "reason": "unknown role"
+    },
+    {
+      "deep_rejected": true,
+      "id": "neg-duplicate",
+      "reason": "duplicate register binding"
+    },
+    {
+      "deep_rejected": true,
+      "id": "neg-empty",
+      "reason": "unknown register"
+    }
+  ],
+  "negatives_detected": 4,
+  "rows": [
+    {
+      "binding_accurate": true,
+      "deep_ok": true,
+      "deep_reason": null,
+      "id": "a-line-overread-c128-v03",
+      "roles": {
+        "destination": "rdi"
+      },
+      "shallow_ok": true
+    },
+    {
+      "binding_accurate": true,
+      "deep_ok": true,
+      "deep_reason": null,
+      "id": "a-line-overread-c128-v09",
+      "roles": {
+        "destination": "rdi"
+      },
+      "shallow_ok": true
+    },
+    {
+      "binding_accurate": true,
+      "deep_ok": true,
+      "deep_reason": null,
+      "id": "a-line-overread-c16-v00",
+      "roles": {
+        "destination": "rdi"
+      },
+      "shallow_ok": true
+    },
+    {
+      "binding_accurate": true,
+      "deep_ok": true,
+      "deep_reason": null,
+      "id": "a-line-overread-c192-v07",
+      "roles": {
+        "destination": "rdi"
+      },
+      "shallow_ok": true
+    },
+    {
+      "binding_accurate": true,
+      "deep_ok": true,
+      "deep_reason": null,
+      "id": "a-line-overread-c24-v04",
+      "roles": {
+        "destination": "rdi"
+      },
+      "shallow_ok": true
+    },
+    {
+      "binding_accurate": true,
+      "deep_ok": true,
+      "deep_reason": null,
+      "id": "a-line-overread-c32-v01",
+      "roles": {
+        "destination": "rdi"
+      },
+      "shallow_ok": true
+    },
+    {
+      "binding_accurate": true,
+      "deep_ok": true,
+      "deep_reason": null,
+      "id": "a-line-overread-c32-v08",
+      "roles": {
+        "destination": "rdi"
+      },
+      "shallow_ok": true
+    },
+    {
+      "binding_accurate": true,
+      "deep_ok": true,
+      "deep_reason": null,
+      "id": "a-line-overread-c48-v05",
+      "roles": {
+        "destination": "rdi"
+      },
+      "shallow_ok": true
+    },
+    {
+      "binding_accurate": true,
+      "deep_ok": true,
+      "deep_reason": null,
+      "id": "a-line-overread-c64-v02",
+      "roles": {
+        "destination": "rdi"
+      },
+      "shallow_ok": true
+    },
+    {
+      "binding_accurate": true,
+      "deep_ok": true,
+      "deep_reason": null,
+      "id": "a-line-overread-c96-v06",
+      "roles": {
+        "destination": "rdi"
+      },
+      "shallow_ok": true
+    }
+  ],
+  "sample_size": 10
+}

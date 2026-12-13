@@ -1,0 +1,37 @@
+{
+  "cases": [
+    {
+      "defect_class": "relocation",
+      "id": "back-0"
+    },
+    {
+      "defect_class": "relocation",
+      "id": "back-1"
+    },
+    {
+      "defect_class": "relocation",
+      "id": "back-2"
+    },
+    {
+      "defect_class": "relocation",
+      "id": "back-3"
+    },
+    {
+      "defect_class": "relocation",
+      "id": "back-4"
+    },
+    {
+      "defect_class": "relocation",
+      "id": "back-5"
+    },
+    {
+      "defect_class": "relocation",
+      "id": "back-6"
+    },
+    {
+      "defect_class": "relocation",
+      "id": "back-7"
+    }
+  ],
+  "heldout_id": "dsl-relocation-heldout"
+}

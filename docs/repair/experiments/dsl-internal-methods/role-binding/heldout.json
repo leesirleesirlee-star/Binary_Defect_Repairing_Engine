@@ -1,0 +1,37 @@
+{
+  "cases": [
+    {
+      "defect_class": "role-binding",
+      "id": "a-line-overread-c128-v03"
+    },
+    {
+      "defect_class": "role-binding",
+      "id": "a-line-overread-c128-v09"
+    },
+    {
+      "defect_class": "role-binding",
+      "id": "a-line-overread-c16-v00"
+    },
+    {
+      "defect_class": "role-binding",
+      "id": "a-line-overread-c192-v07"
+    },
+    {
+      "defect_class": "role-binding",
+      "id": "a-line-overread-c24-v04"
+    },
+    {
+      "defect_class": "role-binding",
+      "id": "a-line-overread-c32-v01"
+    },
+    {
+      "defect_class": "role-binding",
+      "id": "a-line-overread-c32-v08"
+    },
+    {
+      "defect_class": "role-binding",
+      "id": "a-line-overread-c48-v05"
+    }
+  ],
+  "heldout_id": "dsl-role-binding-heldout"
+}

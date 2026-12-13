@@ -1,0 +1,11 @@
+{
+  "code_commit": "9e082856a404081a4ec633144529728f0f2f8dde",
+  "corpus": "benchmark/a-line (10 overread role fixtures for experiment 3)",
+  "evidence_level": "static-only",
+  "experiment": "relocation",
+  "generated_at": "2026-12-13T07:45:34Z",
+  "heldout_sha256": "3998315d62afa66020460bc0e76d0c4f40ca4a56dbc8fe598a109b88b5e1eb72",
+  "sample_size": 20,
+  "schema_version": 1,
+  "tag": "exp/dsl-relocation-2026-12-13"
+}

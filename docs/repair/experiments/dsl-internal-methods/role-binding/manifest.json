@@ -1,0 +1,11 @@
+{
+  "code_commit": "9e082856a404081a4ec633144529728f0f2f8dde",
+  "corpus": "benchmark/a-line (10 overread role fixtures for experiment 3)",
+  "evidence_level": "static-only",
+  "experiment": "role-binding",
+  "generated_at": "2026-12-13T07:45:34Z",
+  "heldout_sha256": "3b6416c0b065d9de4544c831be19ddbb0511a72db0b679eaa190a1f1283c8e2b",
+  "sample_size": 10,
+  "schema_version": 1,
+  "tag": "exp/dsl-role-2026-12-13"
+}
