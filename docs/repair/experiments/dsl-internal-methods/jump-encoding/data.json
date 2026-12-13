@@ -1,6 +1,6 @@
 {
   "bucket": "unmeasured",
-  "byte_savings": 45,
+  "byte_savings": 59,
   "certificate": "unsupported: fragment has no generic V4 certificate",
   "correct": 20,
   "experiment": "jump-encoding",
@@ -158,51 +158,51 @@
       "nested": false
     },
     {
-      "adaptive_size": 2,
+      "adaptive_size": 4,
       "adaptive_target_ok": true,
       "c0_parity": true,
       "encoding": "rel8",
-      "fixed_size": 5,
+      "fixed_size": 10,
       "fixed_target_ok": true,
       "id": "nested-0",
       "nested": true
     },
     {
-      "adaptive_size": 2,
+      "adaptive_size": 4,
       "adaptive_target_ok": true,
       "c0_parity": true,
       "encoding": "rel8",
-      "fixed_size": 6,
+      "fixed_size": 12,
       "fixed_target_ok": true,
       "id": "nested-1",
       "nested": true
     },
     {
-      "adaptive_size": 2,
+      "adaptive_size": 4,
       "adaptive_target_ok": true,
       "c0_parity": true,
       "encoding": "rel8",
-      "fixed_size": 5,
+      "fixed_size": 10,
       "fixed_target_ok": true,
       "id": "nested-2",
       "nested": true
     },
     {
-      "adaptive_size": 6,
+      "adaptive_size": 8,
       "adaptive_target_ok": true,
       "c0_parity": true,
-      "encoding": "rel32",
-      "fixed_size": 6,
+      "encoding": "mixed",
+      "fixed_size": 12,
       "fixed_target_ok": true,
       "id": "nested-3",
       "nested": true
     },
     {
-      "adaptive_size": 5,
+      "adaptive_size": 10,
       "adaptive_target_ok": true,
       "c0_parity": true,
       "encoding": "rel32",
-      "fixed_size": 5,
+      "fixed_size": 10,
       "fixed_target_ok": true,
       "id": "nested-4",
       "nested": true

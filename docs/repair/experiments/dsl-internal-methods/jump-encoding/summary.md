@@ -4,7 +4,7 @@ evidence-level: static-only
 tag: `exp/dsl-jump-2026-12-13`
 
 - adaptive target correctness: 20/20
-- byte savings (all cases): 45
+- byte savings (all cases): 59
 - long-jump C0 parity: 7/7
 - certificate: unsupported: fragment has no generic V4 certificate
 
