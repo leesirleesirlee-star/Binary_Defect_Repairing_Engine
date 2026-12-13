@@ -147,7 +147,7 @@
       </div>
       <div class="field" style="flex-direction:row;align-items:center;gap:8px">
         <input type="checkbox" id="self-learning">
-        <label for="self-learning">允许本任务进入自学习（默认关闭）</label>
+        <label for="self-learning">允许本任务进入自学习（默认关闭；当前仅记录，自学习循环离线，不会改变本次运行）</label>
       </div>
       <button class="primary" id="run" type="button">运行修复</button>
       <p id="error" role="alert" hidden></p>
@@ -588,10 +588,11 @@
         byId('lessons-growth').hidden = true;
         return;
       }
-      // docs/plan/25-integration-design.md section 6: a global "N lessons" line
-      // + an expandable growth curve, read from the shared ledger (never
+      // Integration design section 6 (PR #166): a global "N lessons" line + an
+      // expandable growth curve, read from the shared ledger (never
       // customer-specific learning).
-      byId('lessons-line').textContent = '已积累 ' + (ev.active_skills ?? 0) + ' 条修复经验';
+      byId('lessons-line').textContent = '已积累 ' + (ev.active_skills ?? 0) + ' 条修复经验'
+        + (ev.wired ? '' : ' · 离线 held-out gate，未接入修复流水线');
       const rows = (ev.history_rows || []).map(h =>
         'rev ' + h.revision + ' · ' + (h.accepted ? 'accepted' : 'rejected')
         + ' · ' + (h.baseline_rate ?? '—') + ' → ' + (h.candidate_rate ?? '—')
