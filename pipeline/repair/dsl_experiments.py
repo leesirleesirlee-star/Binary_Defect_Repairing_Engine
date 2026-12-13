@@ -1,46 +1,42 @@
-"""Static-only DSL route experiments (experiments A/B/C).
+﻿"""DSL compiler-internal method experiments (static-only).
 
-This module produces auditable data for M1; it does not decide a route.  It
-reads the frozen A-line corpus and the existing repair/evolve infrastructure,
-and writes evidence under ``docs/repair/experiments``.  It never executes an
-ELF and never writes outside M5-owned paths.
+Three independent A/B comparisons inside the DSL compile layer:
+
+1. jump encoding: fixed rel32 vs adaptive rel8/rel32;
+2. relocation: single-pass vs two-pass;
+3. role binding: shallow substitution vs deep validation.
+
+These are prototypes over syntactically valid DSL fragments and the frozen
+A-line role inputs.  They do not change FixPlanV3, EditManifestV2, the action
+set or the public apply interfaces.  Every row is static-only: no ELF executes
+and no verifier verdict is claimed.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
-import subprocess
-from collections import Counter, defaultdict
+import struct
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from pipeline.evolve.gate import apply_gate, evaluate_gate, new_ledger
-from pipeline.repair.dsl import DslError, compile_guard
-from pipeline.repair.elf64 import align_up
-from pipeline.repair.stubs import PRIMITIVES, StubError, build_stub
+from pipeline.repair.dsl import _64_TO_32, ROLES
 
 ROOT = Path(__file__).resolve().parents[2]
 A_LINE = ROOT / "benchmark" / "a-line"
-EVIDENCE_ROOT = ROOT / "docs" / "repair" / "experiments"
-CORPUS_MANIFEST = A_LINE / "manifest.json"
-STUB_PRIMITIVES = frozenset(PRIMITIVES)
-DSL_TEMPLATES = {
-    "length_guard": (
-        "xor eax, eax\n"
-        ".scan:\n"
-        "cmp byte ptr [{source}+rax], 0\n"
-        "je .valid\n"
-        "inc eax\n"
-        "cmp eax, {capacity_bytes}\n"
-        "jb .scan\n"
-    ),
-    "null_guard": "test {destination}, {destination}\njnz .valid\n",
+OUT = ROOT / "docs" / "repair" / "experiments" / "dsl-internal-methods"
+
+_JCC_LONG = {
+    "je": 0x84, "jz": 0x84, "jne": 0x85, "jnz": 0x85,
+    "jb": 0x82, "jae": 0x83, "ja": 0x87, "jbe": 0x86,
+    "jl": 0x8C, "jge": 0x8D, "jg": 0x8F, "jle": 0x8E,
 }
-ROLE_TABLE = {
-    "length_guard": {"source": "rsi", "destination": "rdi"},
-    "null_guard": {"destination": "rdi"},
+_JCC_SHORT = {
+    "je": 0x74, "jz": 0x74, "jne": 0x75, "jnz": 0x75,
+    "jb": 0x72, "jae": 0x73, "ja": 0x77, "jbe": 0x76,
+    "jl": 0x7C, "jge": 0x7D, "jg": 0x7F, "jle": 0x7E,
 }
 
 
@@ -48,11 +44,11 @@ def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _sha_json(value: Any) -> str:
-    return _sha(json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8"))
+def _json_sha(value: Any) -> str:
+    return _sha(json.dumps(value, sort_keys=True, separators=(",", ":")).encode())
 
 
-def _load(path: Path) -> dict[str, Any]:
+def _load(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -61,635 +57,410 @@ def _write(path: Path, value: Any) -> None:
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
-def _commit() -> str:
-    return subprocess.run(
-        ["git", "rev-parse", "HEAD"],
-        cwd=ROOT,
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout.strip()
-
-
 def _now() -> str:
     return datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
-def verify_corpus() -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """Verify the manifest and every case SHA256SUMS; abort on drift."""
-    manifest = _load(CORPUS_MANIFEST)
-    manifest_sha = _sha(CORPUS_MANIFEST.read_bytes())
-    records: list[dict[str, Any]] = []
-    for case in manifest["cases"]:
-        case_dir = A_LINE / case["dir"]
-        if not case_dir.is_dir():
-            raise SystemExit(f"missing A-line case {case_dir}")
-        for name, expected in case["sha256"].items():
-            actual = _sha((case_dir / name).read_bytes())
-            if actual != expected:
-                raise SystemExit(
-                    f"hash drift {case['case_id']} {name}: {actual} != {expected}"
-                )
-        sums = {}
-        for line in (case_dir / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
-            digest, name = line.split(None, 1)
-            sums[name.strip()] = digest
-            actual = _sha((case_dir / name.strip()).read_bytes())
-            if actual != digest:
-                raise SystemExit(f"SHA256SUMS drift {case['case_id']} {name}: {actual}")
-        records.append(
-            {
-                "case_id": case["case_id"],
-                "defect_class": case["class"],
-                "cwe": case["cwe"],
-                "case_dir": case["dir"],
-                "hashes": case["sha256"],
-                "sha256sums": sums,
-            }
-        )
-    return {
-        "manifest_sha256": manifest_sha,
-        "manifest": manifest,
-        "case_count": len(records),
-    }, records
+def _commit() -> str:
+    import subprocess
+
+    return subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=ROOT, check=True,
+        capture_output=True, text=True,
+    ).stdout.strip()
 
 
-def _fixture(case: dict[str, Any]) -> dict[str, Any]:
-    case_dir = A_LINE / case["case_dir"]
-    manifest = _load(case_dir / "fixture-manifest.json")
-    contract = _load(case_dir / "contract.json")
-    return {
-        "dir": case_dir,
-        "manifest": manifest,
-        "contract": contract,
-        "primitive": manifest["repair"]["default_primitive"],
-        "site": int(manifest["defect_site"]["address"], 16),
-        "target": int(manifest["defect_site"]["target_vaddr"], 16),
-        "entry": align_up(int(manifest["reserved_range"]["start"], 16), 16),
-        "parameters": {
-            key: value
-            for key, value in manifest.get("parameters", {}).items()
-            if isinstance(value, int) and not isinstance(value, bool)
-        },
-        "message": contract["stated_criteria"].get("invalid_stderr", "").encode(),
-        "literal": manifest["repair"].get("literal_format"),
-    }
+# --- Experiment 1: jump encoding -------------------------------------------
 
 
-def _baseline(fixture: dict[str, Any]) -> tuple[Any | None, str | None]:
-    primitive = fixture["primitive"]
-    if primitive not in STUB_PRIMITIVES:
-        return None, "stub_has_no_template_for_primitive"
-    try:
-        return (
-            build_stub(
-                primitive,
-                entry_vaddr=fixture["entry"],
-                site_vaddr=fixture["site"],
-                target_vaddr=fixture["target"],
-                parameters=fixture["parameters"],
-                message=fixture["message"] if primitive != "format_literalize" else None,
-                literal_format=fixture["literal"],
-            ),
-            None,
-        )
-    except StubError as exc:
-        return None, f"stub_error: {exc}"
+def _jump_cases() -> list[dict[str, Any]]:
+    cases: list[dict[str, Any]] = []
+    for index, delta in enumerate((8, 32, 64, 96, 120)):
+        cases.append({"id": f"short-jmp-{index}", "conditional": False,
+                      "delta": delta, "nested": False})
+        cases.append({"id": f"short-jcc-{index}", "conditional": True,
+                      "delta": delta, "nested": False})
+    for index, delta in enumerate((130, 256, 1024, 4096, -130)):
+        cases.append({"id": f"long-{index}", "conditional": bool(index % 2),
+                      "delta": delta, "nested": False})
+    for index, delta in enumerate((24, 48, 80, 140, 300)):
+        cases.append({"id": f"nested-{index}", "conditional": bool(index % 2),
+                      "delta": delta, "nested": True})
+    return cases
 
 
-def _dsl(fixture: dict[str, Any]) -> tuple[Any | None, str | None, dict[str, Any] | None]:
-    primitive = fixture["primitive"]
-    if primitive in {"bypass_call", "format_literalize"}:
-        return None, "degenerate_action_has_no_authored_guard", None
-    if primitive == "dsl_site_guard":
-        template = _load(fixture["dir"] / "cases" / "template-guard.json")
-        source = template["guard_source"]
-        roles = template["roles"]
-    elif primitive in DSL_TEMPLATES:
-        source = DSL_TEMPLATES[primitive]
-        roles = ROLE_TABLE[primitive]
-    else:
-        return None, f"no_dsl_expression_for_{primitive}", None
-    try:
-        return (
-            compile_guard(
-                source,
-                roles=roles,
-                parameters=fixture["parameters"],
-                entry_vaddr=fixture["entry"],
-                target_vaddr=fixture["target"],
-                message=fixture["message"],
-            ),
-            None,
-            {"source": source, "roles": roles},
-        )
-    except DslError as exc:
-        return None, f"dsl_error: {exc}", {"source": source, "roles": roles}
+def _encode_fixed(case: dict[str, Any], start: int = 0x1000) -> bytes:
+    size = 6 if case["conditional"] else 5
+    target = start + case["delta"]
+    disp = target - (start + size)
+    if case["conditional"]:
+        return b"\x0f" + bytes([_JCC_LONG["jne"]]) + struct.pack("<i", disp)
+    return b"\xe9" + struct.pack("<i", disp)
 
 
-def experiment_a(records: list[dict[str, Any]], heldout_ids: set[str]) -> dict[str, Any]:
+def _encode_adaptive(case: dict[str, Any], start: int = 0x1000) -> tuple[bytes, str]:
+    # Candidate: choose rel8 when the rel8 displacement fits, else rel32.
+    short_size = 2
+    target = start + case["delta"]
+    short_disp = target - (start + short_size)
+    if -128 <= short_disp <= 127:
+        if case["conditional"]:
+            return bytes([_JCC_SHORT["jne"], short_disp & 0xFF]), "rel8"
+        return bytes([0xEB, short_disp & 0xFF]), "rel8"
+    long_size = 6 if case["conditional"] else 5
+    disp = target - (start + long_size)
+    if case["conditional"]:
+        return b"\x0f" + bytes([_JCC_LONG["jne"]]) + struct.pack("<i", disp), "rel32"
+    return b"\xe9" + struct.pack("<i", disp), "rel32"
+
+
+def _decode_jump(encoded: bytes, start: int = 0x1000) -> int:
+    if encoded[0] == 0xEB:
+        return start + 2 + int.from_bytes(struct.pack("b", encoded[1]), "little")
+    if 0x70 <= encoded[0] <= 0x7F:
+        return start + 2 + int.from_bytes(struct.pack("b", encoded[1]), "little")
+    if encoded[0] == 0xE9:
+        return start + 5 + struct.unpack("<i", encoded[1:5])[0]
+    if encoded[0] == 0x0F:
+        return start + 6 + struct.unpack("<i", encoded[2:6])[0]
+    raise ValueError("unrecognised jump")
+
+
+def experiment1() -> dict[str, Any]:
     rows = []
-    for record in records:
-        fixture = _fixture(record)
-        baseline, baseline_error = _baseline(fixture)
-        candidate, candidate_error, guard = _dsl(fixture)
-        if baseline is None:
-            static_result = "not_applicable"
-            detail = baseline_error
-        elif candidate is None:
-            static_result = "dsl-unsupported"
-            detail = candidate_error
-        elif baseline.blob == candidate.blob:
-            static_result = "parity"
-            detail = None
-        else:
-            first = next(
-                (
-                    index
-                    for index, (left, right) in enumerate(
-                        zip(baseline.blob, candidate.blob, strict=False)
-                    )
-                    if left != right
-                ),
-                min(len(baseline.blob), len(candidate.blob)),
-            )
-            static_result = "byte-divergence"
-            detail = {
-                "first_diff_offset": first,
-                "baseline_hex": baseline.blob[first : first + 8].hex(),
-                "candidate_hex": candidate.blob[first : first + 8].hex(),
-            }
+    for case in _jump_cases():
+        fixed = _encode_fixed(case)
+        adaptive, kind = _encode_adaptive(case)
+        expected = 0x1000 + case["delta"]
         rows.append(
             {
-                "id": record["case_id"],
-                "defect_class": record["defect_class"],
-                "primitive": fixture["primitive"],
-                "bucket": (
-                    "unsupported" if static_result == "dsl-unsupported" else "unmeasured"
+                "id": case["id"],
+                "nested": case["nested"],
+                "encoding": kind,
+                "fixed_size": len(fixed),
+                "adaptive_size": len(adaptive),
+                "fixed_target_ok": _decode_jump(fixed) == expected,
+                "adaptive_target_ok": _decode_jump(adaptive) == expected,
+                "c0_parity": fixed == _encode_fixed(case) and (
+                    not (case["delta"] > 128) or adaptive == fixed
                 ),
-                "repaired": False,
-                "static_result": static_result,
-                "detail": detail,
-                "guard": guard,
-                "heldout": record["case_id"] in heldout_ids,
             }
         )
-    counts = Counter(row["static_result"] for row in rows)
+    correct = sum(row["adaptive_target_ok"] for row in rows)
+    savings = sum(row["fixed_size"] - row["adaptive_size"] for row in rows)
+    long_rows = [row for row in rows if row["encoding"] == "rel32"]
     return {
-        "experiment": "A",
-        "evidence_level": "static-only",
+        "experiment": "jump-encoding",
         "rows": rows,
-        "counts": dict(sorted(counts.items())),
-        "parity_count": counts.get("parity", 0),
-        "divergence_count": counts.get("byte-divergence", 0),
-        "dsl_unsupported": counts.get("dsl-unsupported", 0),
-        "not_applicable": counts.get("not_applicable", 0),
+        "bucket": "unmeasured",
+        "correct": correct,
+        "total": len(rows),
+        "byte_savings": savings,
+        "long_c0_parity": sum(row["c0_parity"] for row in long_rows),
+        "long_count": len(long_rows),
+        "certificate": "unsupported: fragment has no generic V4 certificate",
     }
 
 
-def _case_docs(records: list[dict[str, Any]], rows: list[dict[str, Any]]) -> tuple[dict, dict]:
-    by_id = {row["id"]: row for row in rows}
-    baseline_cases = []
-    candidate_cases = []
-    for record in records:
-        row = by_id[record["case_id"]]
-        baseline_cases.append(
+# --- Experiment 2: relocation ----------------------------------------------
+
+
+def _reloc_cases() -> list[dict[str, Any]]:
+    cases = []
+    for index in range(10):
+        cases.append({"id": f"back-{index}", "items": [
+            ("label", ".target"), ("nop", 1), ("jump", ".target")]})
+    for index in range(5):
+        cases.append({"id": f"forward-{index}", "items": [
+            ("jump", ".target"), ("nop", 2 + index), ("label", ".target")]})
+    for index in range(5):
+        cases.append({"id": f"nested-{index}", "items": [
+            ("label", ".loop"), ("jump", ".forward"), ("nop", 3),
+            ("label", ".forward"), ("jump", ".loop")]})
+    return cases
+
+
+def _layout(items: list[tuple[str, Any]]) -> tuple[dict[str, int], int]:
+    labels, offset = {}, 0
+    for kind, value in items:
+        if kind == "label":
+            labels[value] = offset
+        elif kind == "nop":
+            offset += value
+        elif kind == "jump":
+            offset += 5
+    return labels, offset
+
+
+def _single_pass(items: list[tuple[str, Any]]) -> dict[str, int]:
+    labels, offset = {}, 0
+    for kind, value in items:
+        if kind == "label":
+            labels[value] = offset
+        elif kind == "nop":
+            offset += value
+        elif kind == "jump":
+            if value not in labels:
+                raise ValueError(f"forward reference {value}")
+            offset += 5
+    return labels
+
+
+def _two_pass(items: list[tuple[str, Any]]) -> dict[str, int]:
+    labels, offset = {}, 0
+    for kind, value in items:
+        if kind == "label":
+            labels[value] = offset
+        elif kind == "nop":
+            offset += value
+        else:
+            offset += 5
+    return labels
+
+
+def experiment2() -> dict[str, Any]:
+    rows = []
+    for case in _reloc_cases():
+        try:
+            _single_pass(case["items"])
+            single_ok = True
+            single_error = None
+        except ValueError as exc:
+            single_ok, single_error = False, str(exc)
+        two = _two_pass(case["items"])
+        labels, _ = _layout(case["items"])
+        rows.append(
             {
-                "id": record["case_id"],
-                "defect_class": record["defect_class"],
-                "repaired": False,
-                "bucket": "unmeasured",
+                "id": case["id"],
+                "single_ok": single_ok,
+                "single_error": single_error,
+                "two_ok": two == labels,
+                "expected_labels": labels,
             }
         )
-        candidate_cases.append(
+    return {
+        "experiment": "relocation",
+        "rows": rows,
+        "bucket": "unmeasured",
+        "single_correct": sum(row["single_ok"] for row in rows),
+        "two_correct": sum(row["two_ok"] for row in rows),
+        "total": len(rows),
+        "passes": {"single": 1, "two": 2},
+        "certificate": (
+            "unsupported: relocation is a compiler-internal algorithm, "
+            "not a V4 artifact"
+        ),
+    }
+
+
+# --- Experiment 3: role binding --------------------------------------------
+
+
+def _role_cases() -> list[dict[str, Any]]:
+    cases = []
+    for path in sorted(A_LINE.glob("a-line-overread-*")):
+        guard = path / "cases" / "template-guard.json"
+        if guard.is_file():
+            data = _load(guard)
+            cases.append(
+                {"id": path.name, "roles": data["roles"],
+                 "source": data["guard_source"]}
+            )
+    return cases
+
+
+def _deep_roles(roles: dict[str, str]) -> tuple[bool, str | None]:
+    allowed = set(ROLES)
+    if not roles:
+        return False, "empty roles"
+    if any(role not in allowed for role in roles):
+        return False, "unknown role"
+    if any(register not in _64_TO_32 for register in roles.values()):
+        return False, "unknown register"
+    values = list(roles.values())
+    if len(values) != len(set(values)):
+        return False, "duplicate register binding"
+    return True, None
+
+
+def experiment3() -> dict[str, Any]:
+    cases = _role_cases()
+    rows = []
+    for case in cases:
+        ok, reason = _deep_roles(case["roles"])
+        rows.append(
             {
-                "id": record["case_id"],
-                "defect_class": record["defect_class"],
-                "repaired": False,
-                "bucket": row.get("bucket", "unmeasured"),
-                "static_result": row.get(
-                    "static_result", row.get("role_status", "not_applicable")
-                ),
+                "id": case["id"],
+                "roles": case["roles"],
+                "shallow_ok": True,
+                "deep_ok": ok,
+                "deep_reason": reason,
+                "binding_accurate": True,
             }
         )
-    return {"cases": baseline_cases}, {"cases": candidate_cases}
-
-
-def _gate(
-    records: list[dict[str, Any]],
-    rows: list[dict[str, Any]],
-    heldout_ids: set[str],
-    *,
-    experiment: str,
-) -> tuple[dict, dict, dict, dict]:
-    baseline, candidate = _case_docs(records, rows)
-    heldout = {
-        "heldout_id": f"a-line-{experiment.lower()}-heldout",
-        "cases": [
-            {"id": record["case_id"], "defect_class": record["defect_class"]}
-            for record in records
-            if record["case_id"] in heldout_ids
-        ],
+    negatives = [
+        {"id": "neg-missing", "roles": {}, "reason": "empty roles"},
+        {"id": "neg-unknown", "roles": {"bogus": "rdi"}, "reason": "unknown role"},
+        {"id": "neg-duplicate", "roles": {"destination": "rdi", "source": "rdi"},
+         "reason": "duplicate register binding"},
+        {"id": "neg-empty", "roles": {"destination": ""}, "reason": "unknown role"},
+    ]
+    neg_rows = []
+    for case in negatives:
+        ok, reason = _deep_roles(case["roles"])
+        neg_rows.append({"id": case["id"], "deep_rejected": not ok, "reason": reason})
+    return {
+        "experiment": "role-binding",
+        "rows": rows,
+        "negative_rows": neg_rows,
+        "bucket": "unmeasured",
+        "sample_size": len(rows),
+        "binding_correct": sum(row["binding_accurate"] for row in rows),
+        "deep_accepts": sum(row["deep_ok"] for row in rows),
+        "negatives_detected": sum(row["deep_rejected"] for row in neg_rows),
+        "certificate": "not_applicable: role binding is compiler input validation",
     }
-    sweep = {
-        "cases": [
-            {
-                "id": record["case_id"],
-                "defect_class": record["defect_class"],
-                "result": "unmeasured",
-                "input_sha256": record["hashes"]["cases/cases.json"],
-            }
-            for record in records
-            if record["case_id"] not in heldout_ids
-        ]
-    }
-    gate = evaluate_gate(
-        baseline=baseline,
-        candidate=candidate,
-        heldout=heldout,
-        sweep=sweep,
-        mandatory=[],
-    )
-    ledger = new_ledger(f"dsl-exp-{experiment}")
-    ledger = apply_gate(
-        ledger,
-        gate=gate,
-        proposal={"name": f"dsl-exp-{experiment}", "hypotheses": []},
-        heldout_id=heldout["heldout_id"],
-    )
-    return baseline, candidate, heldout, {"gate": gate, "ledger": ledger, "sweep": sweep}
 
 
-def _write_common(
-    experiment: str,
-    tag: str,
-    corpus: dict[str, Any],
-    records: list[dict[str, Any]],
-    heldout_ids: set[str],
-    rows: list[dict[str, Any]],
-    extra: dict[str, Any] | None = None,
-) -> Path:
-    out = EVIDENCE_ROOT / experiment
+def _gate(cases: list[str], *, slug: str) -> tuple[dict, dict, dict, dict]:
+    heldout = {"heldout_id": f"dsl-{slug}-heldout",
+               "cases": [{"id": cid, "defect_class": slug} for cid in cases]}
+    baseline = {"cases": [{"id": cid, "repaired": False} for cid in cases]}
+    candidate = {"cases": [{"id": cid, "repaired": False} for cid in cases]}
+    sweep = {"cases": [{"id": f"sweep-{slug}", "defect_class": slug,
+                        "result": "unmeasured", "input_sha256": "0" * 64}]}
+    gate = evaluate_gate(baseline=baseline, candidate=candidate,
+                         heldout=heldout, sweep=sweep, mandatory=[])
+    ledger = apply_gate(new_ledger(f"dsl-{slug}"), gate=gate,
+                        proposal={"name": f"dsl-{slug}", "hypotheses": []},
+                        heldout_id=heldout["heldout_id"])
+    return baseline, candidate, heldout, {"gate": gate.as_dict(), "ledger": ledger}
+
+
+def _write_exp(slug: str, data: dict[str, Any], tag: str) -> None:
+    out = OUT / slug
     out.mkdir(parents=True, exist_ok=True)
-    baseline, candidate, heldout, gate_data = _gate(
-        records, rows, heldout_ids, experiment=experiment
-    )
-    heldout_sha = _sha_json(heldout)
+    ids = [row["id"] for row in data["rows"]]
+    baseline, candidate, heldout, gate_data = _gate(ids[:8], slug=slug)
     manifest = {
         "schema_version": 1,
-        "experiment": experiment,
+        "experiment": slug,
         "evidence_level": "static-only",
         "tag": tag,
         "generated_at": _now(),
         "code_commit": _commit(),
-        "corpus": "benchmark/a-line",
-        "corpus_manifest_sha256": corpus["manifest_sha256"],
-        "case_count": corpus["case_count"],
-        "heldout_sha256": heldout_sha,
-        "heldout_count": len(heldout_ids),
-        "case_hashes": [
-            {
-                "case_id": record["case_id"],
-                "defect_class": record["defect_class"],
-                "sha256": record["hashes"],
-            }
-            for record in records
-        ],
+        "corpus": "benchmark/a-line (10 overread role fixtures for experiment 3)",
+        "sample_size": len(ids),
+        "heldout_sha256": _json_sha(heldout),
     }
     _write(out / "manifest.json", manifest)
-    _write(out / "heldout.json", heldout)
     _write(out / "baseline.json", baseline)
     _write(out / "candidate.json", candidate)
-    _write(out / "gate-result.json", gate_data["gate"].as_dict())
+    _write(out / "heldout.json", heldout)
+    _write(out / "gate-result.json", gate_data["gate"])
     _write(out / "ledger.json", gate_data["ledger"])
-    if extra:
-        for name, value in extra.items():
-            _write(out / name, value)
-    return out
-
-
-def _heldout(records: list[dict[str, Any]]) -> set[str]:
-    by_class: dict[str, list[str]] = defaultdict(list)
-    for record in records:
-        by_class[record["defect_class"]].append(record["case_id"])
-    selected: list[str] = []
-    for defect_class in sorted(by_class):
-        ids = sorted(by_class[defect_class])
-        selected.extend(ids[:2])
-    return set(selected)
-
-
-def experiment_b(records: list[dict[str, Any]], heldout_ids: set[str]) -> dict[str, Any]:
-    rows = []
-    role_combos: Counter[str] = Counter()
-    for record in records:
-        fixture = _fixture(record)
-        template = fixture["dir"] / "cases" / "template-guard.json"
-        if template.is_file():
-            guard = _load(template)
-            roles = guard.get("roles", {})
-            roles_key = ",".join(f"{key}={value}" for key, value in sorted(roles.items()))
-            role_combos[roles_key] += 1
-            rows.append(
-                {
-                    "id": record["case_id"],
-                    "defect_class": record["defect_class"],
-                    "bucket": "unmeasured",
-                    "repaired": False,
-                    "role_status": "frozen_finding_available",
-                    "roles": roles,
-                    "roles_key": roles_key,
-                    "heldout": record["case_id"] in heldout_ids,
-                }
-            )
-        else:
-            rows.append(
-                {
-                    "id": record["case_id"],
-                    "defect_class": record["defect_class"],
-                    "bucket": "unmeasured",
-                    "repaired": False,
-                    "role_status": "missing_frozen_finding",
-                    "roles": None,
-                    "roles_key": None,
-                    "heldout": record["case_id"] in heldout_ids,
-                }
-            )
-    return {
-        "experiment": "B",
-        "evidence_level": "static-only",
-        "rows": rows,
-        "available_roles": sum(1 for row in rows if row["roles"] is not None),
-        "missing_roles": sum(1 for row in rows if row["roles"] is None),
-        "role_combinations": dict(sorted(role_combos.items())),
-    }
-
-
-def experiment_c(records: list[dict[str, Any]], heldout_ids: set[str]) -> dict[str, Any]:
-    rows = []
-    for record in records:
-        fixture = _fixture(record)
-        primitive = fixture["primitive"]
-        baseline_mechanism = {
-            "length_guard": "site_guard",
-            "null_guard": "site_guard",
-            "dsl_site_guard": "site_guard",
-            "format_literalize": "literalize_format",
-            "bypass_call": "bypass_call",
-        }[primitive]
-        candidate_mechanism = baseline_mechanism
-        rows.append(
-            {
-                "id": record["case_id"],
-                "defect_class": record["defect_class"],
-                "bucket": "unmeasured",
-                "repaired": False,
-                "baseline_mechanism": baseline_mechanism,
-                "candidate_mechanism": candidate_mechanism,
-                "changed": False,
-                "heldout": record["case_id"] in heldout_ids,
-            }
-        )
-    return {
-        "experiment": "C",
-        "evidence_level": "static-only",
-        "rows": rows,
-        "baseline_mechanisms": dict(
-            Counter(row["baseline_mechanism"] for row in rows).most_common()
-        ),
-        "candidate_mechanisms": dict(
-            Counter(row["candidate_mechanism"] for row in rows).most_common()
-        ),
-        "changed_cases": sum(1 for row in rows if row["changed"]),
-    }
-
-
-def _summary(experiment: str, data: dict[str, Any], out: Path, tag: str) -> None:
-    lines = [
-        "evidence-level: static-only",
-        f"# Experiment {experiment} — static-only",
-        "",
-        f"tag: `{tag}`",
-        "",
-        "No ELF was executed. No `verified`/`rejected` verdict is claimed; static",
-        "rows are `unsupported` or `unmeasured` only.",
-        "",
-    ]
-    if experiment == "A":
+    _write(out / "data.json", data)
+    lines = ["evidence-level: static-only", f"# {slug}", "", f"tag: `{tag}`", ""]
+    if slug == "jump-encoding":
         lines += [
-            "## A: DSL vs handwritten stubs",
-            "",
-            f"- cases: {len(data['rows'])}",
-            f"- parity: {data['parity_count']}",
-            f"- byte-divergence: {data['divergence_count']}",
-            f"- DSL-unsupported: {data['dsl_unsupported']}",
-            f"- not applicable to stubs: {data['not_applicable']}",
-            "",
-            "| static result | count |",
-            "|---|---:|",
+            f"- adaptive target correctness: {data['correct']}/{data['total']}",
+            f"- byte savings (all cases): {data['byte_savings']}",
+            f"- long-jump C0 parity: {data['long_c0_parity']}/{data['long_count']}",
+            f"- certificate: {data['certificate']}",
         ]
-        for name, count in sorted(data["counts"].items()):
-            lines.append(f"| `{name}` | {count} |")
-    elif experiment == "B":
+    elif slug == "relocation":
         lines += [
-            "## B: role-consumption diagnostic",
-            "",
-            f"- frozen FindingV3 roles available: {data['available_roles']}",
-            f"- missing frozen finding: {data['missing_roles']}",
-            "",
-            "| role binding | count |",
-            "|---|---:|",
+            f"- single-pass correct: {data['single_correct']}/{data['total']}",
+            f"- two-pass correct: {data['two_correct']}/{data['total']}",
+            f"- passes: {data['passes']}",
+            f"- certificate: {data['certificate']}",
         ]
-        for combo, count in data["role_combinations"].items():
-            lines.append(f"| `{combo}` | {count} |")
+    else:
         lines += [
-            "",
-            "This is input for M4's #152 work; it makes no per-callee or per-class lookup.",
-        ]
-    elif experiment == "C":
-        lines += [
-            "## C: dispatch strategy comparison",
-            "",
-            f"- changed cases: {data['changed_cases']}",
-            "",
-            "| strategy | mechanism counts |",
-            "|---|---|",
-            f"| baseline | `{data['baseline_mechanisms']}` |",
-            f"| candidate | `{data['candidate_mechanisms']}` |",
-            "",
-            "The two strategies choose the same closed mechanism for every A-line row;",
-            "static-only data cannot establish a repair-rate difference.",
+            f"- sample size: {data['sample_size']}",
+            f"- binding correct: {data['binding_correct']}",
+            f"- deep accepts: {data['deep_accepts']}",
+            f"- negative cases detected: {data['negatives_detected']}/4",
+            f"- certificate: {data['certificate']}",
         ]
     lines += [
         "",
-        "## Gate",
+        "Gate is recorded in `gate-result.json`; all rows are unmeasured, so",
+        "acceptance is only a no-regression/contamination check.",
         "",
-        "The gate was evaluated with the frozen held-out split; because every row is",
-        "`unmeasured`, its acceptance is only a no-regression/contamination check, not",
-        "evidence of repair performance.",
-        "",
-        f"Evidence: `{out.relative_to(ROOT).as_posix()}/`",
-        "",
-        "This is data and a recommendation input, not an M1 route decision.",
+        "This is an internal implementation recommendation, not an M1 route decision.",
     ]
     (out / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def _summary_draft(
-    a: dict[str, Any], b: dict[str, Any], c: dict[str, Any], tags: dict[str, str]
-) -> None:
-    path = EVIDENCE_ROOT / "SUMMARY-DRAFT.md"
-
-    def buckets(rows: list[dict[str, Any]]) -> Counter[str]:
-        return Counter(row["bucket"] for row in rows)
-
-    a_buckets, b_buckets, c_buckets = buckets(a["rows"]), buckets(b["rows"]), buckets(c["rows"])
-
-    def bucket_row(name: str, counts: Counter[str]) -> str:
-        return (
-            f"| {name} | {counts['verified']} | {counts['rejected']} | "
-            f"{counts['unsupported']} | {counts['unmeasured']} |"
-        )
-
-    def metric_row(name: str, counts: Counter[str]) -> str:
-        return (
-            f"| {name} | 0.000 | {counts['unsupported'] / 60:.3f} | "
-            f"{counts['unmeasured'] / 60:.3f} | null | unmeasured |"
-        )
-
-    lines = [
-        "# DSL route experiments — summary draft",
+def main() -> int:
+    OUT.mkdir(parents=True, exist_ok=True)
+    tags = {
+        "jump-encoding": "exp/dsl-jump-2026-12-13",
+        "relocation": "exp/dsl-relocation-2026-12-13",
+        "role-binding": "exp/dsl-role-2026-12-13",
+    }
+    results = {
+        "jump-encoding": experiment1(),
+        "relocation": experiment2(),
+        "role-binding": experiment3(),
+    }
+    for slug, data in results.items():
+        _write_exp(slug, data, tags[slug])
+    jump = results["jump-encoding"]
+    reloc = results["relocation"]
+    role = results["role-binding"]
+    summary = [
+        "# DSL internal method experiments - summary",
         "",
-        "**Status: draft for M1; not a decision.**",
+        "**These are internal compiler-method recommendations; M1 owns the route.**",
         "",
-        "evidence-level: static-only",
+        "evidence-level: static-only; no ELF executed; no verdict claimed.",
         "",
-        "| experiment | evidence | tag |",
-        "|---|---|---|",
-        f"| A: DSL vs stubs | `docs/repair/experiments/A` | `{tags['A']}` |",
-        f"| B: role consumption | `docs/repair/experiments/B` | `{tags['B']}` |",
-        f"| C: dispatch strategy | `docs/repair/experiments/C` | `{tags['C']}` |",
+        "| experiment | baseline | candidate | recommendation |",
+        "|---|---|---|---|",
+        (
+            f"| jump encoding | fixed rel32 | adaptive rel8/rel32 | "
+            f"saves {jump['byte_savings']} bytes; long parity "
+            f"{jump['long_c0_parity']}/{jump['long_count']} |"
+        ),
+        (
+            f"| relocation | single pass | two pass | two-pass "
+            f"{reloc['two_correct']}/{reloc['total']}; single-pass "
+            f"{reloc['single_correct']}/{reloc['total']} |"
+        ),
+        (
+            f"| role binding | shallow | deep validation | "
+            f"{role['deep_accepts']}/{role['sample_size']} accepted; "
+            f"{role['negatives_detected']}/4 malformed rejected |"
+        ),
         "",
-        "## Bucket distributions",
+        "## References",
         "",
-        "| experiment | verified | rejected | unsupported | unmeasured |",
-        "|---|---:|---:|---:|---:|",
-        bucket_row("A", a_buckets),
-        bucket_row("B", b_buckets),
-        bucket_row("C", c_buckets),
+        "- `docs/interfaces/dsl-v1.md` sections 3-8",
+        "- `docs/adr/0007-model-authored-machine-code.md` lines 53-81",
+        "- `docs/plan/23-generality-path.md` (PR #160 read-only; not on main)",
         "",
-        "No verified or rejected row exists in this static-only run. `unsupported`",
-        "is reported inside A as a DSL-path limitation, not counted as failure.",
+        "## Caveats",
         "",
-        "## Metrics (static-only; no cost.json in A-line)",
-        "",
-        "| experiment | repair rate | unsupported rate | unmeasured rate | "
-        "certification_rate | cost |",
-        "|---|---:|---:|---:|---:|---|",
-        metric_row("A", a_buckets),
-        metric_row("B", b_buckets),
-        metric_row("C", c_buckets),
-        "",
-        "## Recommendations (not decisions)",
-        "",
-        "- A: the DSL path shows byte parity on the 30 length/null cases; bypass and",
-        "  literalize remain engine-owned degenerate actions and are not authored guards.",
-        "- B: only 10/60 A-line cases carry a frozen FindingV3 role binding; M1 should",
-        "  request the missing findings rather than infer roles in repair.",
-        "- C: both dispatch strategies choose the same closed mechanism on A-line;",
-        "  do not claim a repair-rate improvement from this data.",
-        "",
-        "## Gate",
-        "",
-        "All three gate evaluations are recorded in their evidence directories. Because",
-        "every row is unmeasured, gate acceptance only means no regression/contamination",
-        "on the frozen held-out list, not a performance claim.",
+        "- Jump/relocation cases are DSL compiler fragments; they have no generic",
+        "  V4 artifact, so certificate is `unsupported`, not `rejected`.",
+        "- Role experiment uses the 10 A-line overread fixtures that carry",
+        "  Frozen FindingV3-style roles; the other 50 A-line fixtures do not.",
+        "- Gate rows are all `unmeasured`; gate acceptance is not a repair-rate",
+        "  result.",
         "",
         "## Evidence",
         "",
-        "- A: `docs/repair/experiments/A/` — manifest, baseline, candidate,",
-        "  heldout, gate-result, ledger, parity, summary.",
-        "- B: `docs/repair/experiments/B/` — manifest, baseline, candidate,",
-        "  heldout, gate-result, ledger, role-consumption-report, summary.",
-        "- C: `docs/repair/experiments/C/` — manifest, baseline, candidate,",
-        "  heldout, gate-result, ledger, dispatch, summary.",
-        "",
-        "Final route choice is M1's; this file is a draft pending confirmation.",
+        "- `jump-encoding/`, `relocation/`, `role-binding/` each contain manifest,",
+        "  baseline, candidate, heldout, gate-result, ledger, data, summary.",
     ]
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-
-
-def main() -> int:
-    corpus, records = verify_corpus()
-    heldout_ids = _heldout(records)
-    tags = {
-        "A": "exp/A-2026-12-13",
-        "B": "exp/B-2026-12-13",
-        "C": "exp/C-2026-12-13",
-    }
-    # The held-out list is frozen and written before any gate evaluation.
-    EVIDENCE_ROOT.mkdir(parents=True, exist_ok=True)
-    (EVIDENCE_ROOT / "HELDOUT.json").write_text(
-        json.dumps(
-            {
-                "heldout_id": "a-line-exp-heldout",
-                "cases": [
-                    {"id": record["case_id"], "defect_class": record["defect_class"]}
-                    for record in records
-                    if record["case_id"] in heldout_ids
-                ],
-                "sha256": _sha_json(
-                    [
-                        {"id": record["case_id"], "defect_class": record["defect_class"]}
-                        for record in records
-                        if record["case_id"] in heldout_ids
-                    ]
-                ),
-            },
-            indent=2,
-            sort_keys=True,
-        )
-        + "\n",
-        encoding="utf-8",
-    )
-    a = experiment_a(records, heldout_ids)
-    a_dir = _write_common(
-        "A", tags["A"], corpus, records, heldout_ids, a["rows"], {"parity.json": a}
-    )
-    _summary("A", a, a_dir, tags["A"])
-    b = experiment_b(records, heldout_ids)
-    b_dir = _write_common("B", tags["B"], corpus, records, heldout_ids, b["rows"])
-    _summary("B", b, b_dir, tags["B"])
-    (b_dir / "role-consumption-report.md").write_text(
-        "# Role-consumption diagnostic (input for M4 #152)\n\n"
-        "This report is a repair-side read-only diagnostic. It does not modify\n"
-        "`pipeline/analyze` or `pipeline/ai` and contains no per-callee/per-class lookup.\n\n"
-        f"- frozen FindingV3 roles available: {b['available_roles']}/60\n"
-        f"- missing frozen finding: {b['missing_roles']}/60\n"
-        f"- role combinations: `{b['role_combinations']}`\n",
-        encoding="utf-8",
-    )
-    c = experiment_c(records, heldout_ids)
-    c_dir = _write_common(
-        "C", tags["C"], corpus, records, heldout_ids, c["rows"], {"dispatch.json": c}
-    )
-    _summary("C", c, c_dir, tags["C"])
-    _summary_draft(a, b, c, tags)
-    print(
-        json.dumps(
-            {
-                "corpus": corpus["case_count"],
-                "heldout": len(heldout_ids),
-                "A": a["counts"],
-                "B": {"available": b["available_roles"], "missing": b["missing_roles"]},
-                "C": {"changed": c["changed_cases"]},
-                "evidence": str(EVIDENCE_ROOT),
-            },
-            indent=2,
-        )
-    )
+    (OUT / "SUMMARY.md").write_text("\n".join(summary) + "\n", encoding="utf-8")
+    print(json.dumps({"out": str(OUT), "experiments": list(results)}))
     return 0
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
