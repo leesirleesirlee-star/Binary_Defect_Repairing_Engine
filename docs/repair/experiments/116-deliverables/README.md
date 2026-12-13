@@ -1,4 +1,4 @@
-# #116 M5 sample deliverables (synthetic-only)
+﻿# #116 M5 sample deliverables (synthetic-only)
 
 generated_at: 2026-12-13T09:29:14+00:00Z
 
@@ -12,6 +12,7 @@ the real fixture still needs a contract, cases and provenance from M1/M4.
   edit-manifest.json and SPEC.json.
 - `p1-trampoline/sample.json`: full save/restore stub + certificate.
 - `p2-sudo-pie-sample/`: synthetic ET_DYN store patch + relocation rules.
+- `CASE-MAPPING-PROPOSAL.md`: M3 freeze response for the five recorded store cases and the three absent instances.
 
 ## M1 decisions (2026-12-13)
 
@@ -22,3 +23,4 @@ the real fixture still needs a contract, cases and provenance from M1/M4.
 4. sudo source/licence/exact site is M1/M4-owned; stays unsupported.
 
 See `M1-DECISIONS.md` and `DECISIONS-APPLIED.md`.
+
