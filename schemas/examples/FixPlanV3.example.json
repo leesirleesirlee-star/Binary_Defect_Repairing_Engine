@@ -23,8 +23,21 @@
   "root_cause": "a NULL destination reaches the copy call",
   "action": "site_guard",
   "guard": {
-    "language": "asm",
-    "source": "test {destination}, {destination}\njnz .valid\n",
+    "language": "intent",
+    "source": {
+      "op": "not",
+      "child": {
+        "op": "eq",
+        "lhs": {
+          "kind": "operand",
+          "name": "destination"
+        },
+        "rhs": {
+          "kind": "constant",
+          "value": 0
+        }
+      }
+    },
     "estimated_size_bytes": 24
   },
   "roles_used": [

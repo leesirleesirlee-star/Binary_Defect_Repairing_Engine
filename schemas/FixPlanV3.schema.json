@@ -135,19 +135,62 @@
       ],
       "properties": {
         "language": {
-          "const": "asm"
+          "enum": [
+            "intent",
+            "asm"
+          ],
+          "description": "intent: predicate IR (semantic operands + six relations + and/or/not + reject/accept), authored by the model; asm: legacy dsl-v1 assembly (frozen v1 path only). New plans must use intent. See docs/plan/23-generality-path.md."
         },
         "source": {
-          "type": "string",
-          "minLength": 1,
-          "description": "The guard program over symbolic roles, in the dsl-v1 dialect. Required for site_guard; must not contain register names, raw bytes or syscalls."
+          "description": "language=intent: predicate-IR node (op in and/or/not/lt/le/eq/ne/ge/gt; lhs/rhs/child per op; operand leaves use kind=operand|constant|parameter|memory). language=asm: legacy dsl-v1 assembly text."
         },
         "estimated_size_bytes": {
           "type": "integer",
           "minimum": 0,
           "maximum": 256
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "language": {
+                "const": "intent"
+              }
+            },
+            "required": [
+              "language"
+            ]
+          },
+          "then": {
+            "properties": {
+              "source": {
+                "$ref": "#/$defs/intent_node"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "language": {
+                "const": "asm"
+              }
+            },
+            "required": [
+              "language"
+            ]
+          },
+          "then": {
+            "properties": {
+              "source": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
     },
     "roles_used": {
       "type": "array",
@@ -242,5 +285,146 @@
     "required": [
       "guard"
     ]
+  },
+  "$defs": {
+    "intent_node": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "enum": [
+                "and",
+                "or"
+              ]
+            },
+            "lhs": {
+              "$ref": "#/$defs/intent_node"
+            },
+            "rhs": {
+              "$ref": "#/$defs/intent_node"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "const": "not"
+            },
+            "child": {
+              "$ref": "#/$defs/intent_node"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "enum": [
+                "lt",
+                "le",
+                "eq",
+                "ne",
+                "ge",
+                "gt"
+              ]
+            },
+            "lhs": {
+              "$ref": "#/$defs/intent_operand"
+            },
+            "rhs": {
+              "$ref": "#/$defs/intent_operand"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "intent_operand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "name"
+          ],
+          "properties": {
+            "kind": {
+              "const": "operand"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "constant"
+            },
+            "value": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "name"
+          ],
+          "properties": {
+            "kind": {
+              "const": "parameter"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "base"
+          ],
+          "properties": {
+            "kind": {
+              "const": "memory"
+            },
+            "base": {
+              "type": "string",
+              "minLength": 1
+            },
+            "offset": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    }
   }
 }
