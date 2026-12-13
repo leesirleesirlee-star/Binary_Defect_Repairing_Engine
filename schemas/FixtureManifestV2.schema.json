@@ -31,6 +31,11 @@
     "schema_version": {
       "const": 2
     },
+    "revision": {
+      "$comment": "Explicit, machine-readable fixture revision (#108). Monotonic per fixture; a verdict records the revision it judged. Optional only for backwards compatibility with manifests built before this field was introduced (absent means unknown/legacy, never 1).",
+      "type": "integer",
+      "minimum": 1
+    },
     "fixture_id": {
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]*$"
@@ -65,7 +70,11 @@
       ],
       "properties": {
         "kind": {
-          "const": "builder-injected-assembly"
+          "enum": [
+            "builder-injected-assembly",
+            "independent-c-build"
+          ],
+          "$comment": "independent-c-build: a fixture compiled from verbatim public-corpus C sources (e.g. NIST Juliet, CC0) by an independent gcc toolchain in the Lima guest; not a checked-in assembly injected into a frozen skeleton. See ADR-0010."
         },
         "base_fixture": {
           "type": "string",
@@ -274,14 +283,11 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "primitives",
-        "default_primitive",
-        "static_certificate"
+        "primitives"
       ],
       "properties": {
         "primitives": {
           "type": "array",
-          "minItems": 1,
           "items": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9_]*$"
@@ -302,7 +308,9 @@
           "type": "string"
         },
         "note": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional note; analysis-only fixtures record declared_but_unimplemented primitives here."
         }
       }
     },
