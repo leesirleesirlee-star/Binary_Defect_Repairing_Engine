@@ -1,0 +1,87 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "site_guard",
+  "assumptions": [
+    "The guard is installed at 0x401308 after the existing signed-negative check at 0x401306, so lower-bound behavior remains original.",
+    "Using only [source-4] < bound is intentional: a negative value would evaluate true and would still be diverted by the original js at 0x401306 rather than being rejected by the new guard.",
+    "bound=10 is the number of int elements and is consistent with array_bytes=40 and element_bytes=4.",
+    "The memory operand [source-4] denotes the local input-derived index loaded by the defective instruction at 0x401308.",
+    "No separate contract hash was supplied in the prompt; the ELF sha256 from disassembly_view.elf.sha256 is used as contract_sha256. Model and prompt metadata were not provided, so placeholders are used."
+  ],
+  "contract_sha256": "2bd1612e23b577fa5a262ca2d7e0804c9bbbd8703b2ecf427e3fcd7538713535",
+  "cwe": "CWE-125",
+  "defect_class": "buffer-over-read",
+  "diagnosis": {
+    "address": "0x401308",
+    "confidence": 0.95,
+    "cwe": "CWE-125",
+    "evidence": [
+      "finding.address is 0x401308, the load of the input-derived array index into eax",
+      "disassembly shows a lower-bound check at 0x401302-0x401306 via cmp [rbp-4],0 and js 0x40131a, but no upper-bound check before the indexed load at 0x40130d",
+      "finding.parameters gives bound=10, array_bytes=40, element_bytes=4, so valid int indices are 0 through 9; index 100 reaches the indexed load out of bounds"
+    ],
+    "function": "CWE126_Buffer_Overread__CWE129_fgets_01_bad",
+    "instruction": "mov -0x4(%rbp),%eax"
+  },
+  "fixture_id": "juliet-cwe125-cwe129-fgets-01",
+  "guard": {
+    "estimated_size_bytes": 16,
+    "language": "intent",
+    "source": "{\"op\":\"lt\",\"lhs\":{\"kind\":\"memory\",\"base\":\"source\",\"offset\":-4},\"rhs\":{\"kind\":\"parameter\",\"name\":\"bound\"}}"
+  },
+  "invalid_path": "If the index stored at [source-4] is greater than or equal to bound, reject: write the contract error message to fd 2 and exit with status 1.",
+  "model": {
+    "name": "deepseek-flash",
+    "prompt_sha256": "a38c3983d75ab006babb7e07377610a61d66bc01ff5599281598329900190470",
+    "provider": "deepseek"
+  },
+  "plan_id": "cwe126-overread-fgets-01-site-guard",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "engine writes the contract out-of-bounds error message to fd 2 and exits with status 1"
+  },
+  "roles_used": [
+    "source"
+  ],
+  "root_cause": "The bad function loads the input-derived index from [rbp-4] at 0x401308 after checking only that it is non-negative. It never checks the missing upper bound before using the index at 0x40130d to read a 10-element int stack array. An index such as 100 therefore causes a CWE-125 out-of-bounds read past the 40-byte array.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "valid indices 7 and 9 must be accepted",
+      "how": "The predicate is [source-4] < bound; with bound=10 both 7 and 9 evaluate true, so the original site proceeds."
+    },
+    {
+      "criterion": "invalid index 100 must be rejected before the out-of-bounds read",
+      "how": "The predicate is false for 100 because 100 < 10 is false; the guard rejects before reaching the indexed load at 0x40130d."
+    },
+    {
+      "criterion": "use the defect site at finding.address without inventing addresses",
+      "how": "The diagnosis and plan cite only 0x401308 from finding.address and disassembly-visible addresses 0x401306 and 0x40130d."
+    },
+    {
+      "criterion": "use only derived roles and declared parameters",
+      "how": "The predicate uses the memory operand based on the source role at offset -4 and the declared parameter bound; no register names, raw bytes, calls, or syscalls are written."
+    },
+    {
+      "criterion": "preserve the valid-path output",
+      "how": "Accept is the engine tail-jump to the original site target, so the original successful path and its stdout are unchanged by the guard."
+    },
+    {
+      "criterion": "stay inside the edit budget",
+      "how": "The plan adds no segment, import, PLT/GOT entry, text relocation, W+X mapping, or entry-point change; the engine applies the single five-byte redirect needed for the site guard."
+    }
+  ],
+  "uncertainties": [
+    "The provided expected_candidate for invalid-100 shows an exit-0 in-program stdout message, while the site_guard reject contract is fd 2 and exit 1. The plan implements the stated guard contract; it is uncertain whether the verifier expects the guard contract or the candidate source-level behavior.",
+    "The engine semantics for installing a site_guard at a non-call load instruction (0x401308) and how accept resumes the original load are not fully specified in the provided material.",
+    "The exact contract hash was not provided; the ELF sha256 is the only 64-hex hash available and may not be the intended contract hash.",
+    "The plan does not attempt to reproduce the candidate's in-program error path; it only prevents the out-of-bounds index from reaching the indexed load under the stated reject contract."
+  ],
+  "valid_path": "If the index stored at [source-4] is less than bound, accept and tail-jump to the original site target, preserving the original valid-path output.",
+  "verification_proposal": [
+    "Statically evaluate the intent predicate for index values 7, 9, and 100: require true, true, and false respectively.",
+    "Confirm the engine installs a single five-byte redirect at 0x401308 and adds no segment, import, PLT/GOT entry, text relocation, W+X mapping, or entry-point change.",
+    "Run the provided valid cases and compare stdout to the expected valid outputs without claiming this plan has been executed.",
+    "For invalid index 100, verify control does not reach the indexed load at 0x40130d; under the stated guard contract, observe reject on fd 2 with exit 1. If the verifier instead requires the candidate's exit-0 in-program error, this plan does not implement that and needs a different repair action."
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "apply": {
+    "code": "intent-lower",
+    "reason": "memory byte compare supports only eq/ne against an imm8, got lt",
+    "status": "rejected"
+  },
+  "authoring": {
+    "error": null,
+    "plan_path": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-universality/cases/juliet-cwe122-c_CWE129_fscanf-01/authoring/fix-plan.json",
+    "plan_valid": true
+  },
+  "authoring_reused": true,
+  "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
+  "cwe": "CWE-122",
+  "defect_class": "heap-buffer-overflow",
+  "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-universality/cases/juliet-cwe122-c_CWE129_fscanf-01",
+  "llm_tokens": {
+    "completion": 17072,
+    "prompt": 9232,
+    "total": 26304
+  },
+  "mechanism": "guard-instruction",
+  "new_provider_calls": 0,
+  "outcome": "rejected",
+  "prompt_sha256": "06767e8a44982785c99cae70f663fd96e26089d11d7982da579f955d4315647d",
+  "provider_plan_reused": false,
+  "reject_reason": "intent-lower: memory byte compare supports only eq/ne against an imm8, got lt",
+  "roles": {
+    "array_bytes": 40,
+    "base": "buffer",
+    "bound": 10,
+    "element": "int",
+    "index": "data"
+  },
+  "site_address": "0x401359",
+  "site_kind": "store"
+}

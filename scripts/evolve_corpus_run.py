@@ -188,18 +188,29 @@ def _case_ids() -> list[str]:
     ids = sorted(
         path.name
         for path in CORPUS.iterdir()
-        if path.is_dir() and "cwe134" in path.name and (path / "vuln.elf").is_file()
+        if path.is_dir()
+        and (path / "vuln.elf").is_file()
+        and (path / "cases" / "cases.json").is_file()
+        and (path / "fixture-manifest.json").is_file()
     )
-    if len(ids) != 10:
-        raise SystemExit("expected the 10 frozen CWE-134 corpus cases, found " + str(len(ids)))
+    if len(ids) < 10:
+        raise SystemExit("expected at least 10 runnable corpus cases, found " + str(len(ids)))
     return ids
 
 
 def _split(case_ids: list[str]) -> dict[str, Any]:
-    fit, holdout = case_ids[:6], case_ids[6:]
-    if len(fit) != 6 or len(holdout) != 4:
-        raise SystemExit("expected a 6/4 fit/holdout split")
-    return {"rule": "sorted case ids; first 6 fit, last 4 held-out", "fit": fit, "holdout": holdout}
+    ids = sorted(case_ids)
+    holdout_count = 4 if len(ids) >= 10 else max(1, len(ids) // 3)
+    holdout = ids[-holdout_count:]
+    fit = [case_id for case_id in ids if case_id not in set(holdout)]
+    return {
+        "rule": (
+            "sorted case ids; the last " + str(holdout_count)
+            + " are held out, the rest form the fit set"
+        ),
+        "fit": fit,
+        "holdout": holdout,
+    }
 
 
 def _inputs(case_ids: list[str]) -> list[dict[str, Any]]:
@@ -262,6 +273,27 @@ def _mechanism_params(mechanism: str, facts: dict[str, Any]) -> dict[str, Any]:
 def _apply(mechanism: str, case_dir: Path, out_dir: Path, facts: dict[str, Any]) -> dict[str, Any]:
     from pipeline.repair.mechanisms import MechanismApplyError, apply_mechanism
 
+    if facts.get("prepared"):
+        mapped = {
+            "literalize-inplace-window": "replace-inplace",
+            "literalize-inplace-call-rewrite": "replace-inplace",
+            "skip-nop5": "skip-nop5",
+            "guard-redirect-stub": "guard-redirect-stub",
+        }.get(mechanism)
+        if mapped is None:
+            raise MechanismApplyError(
+                "precondition-unsupported",
+                "prepared mode has no adapter for " + mechanism,
+            )
+        params: dict[str, Any] = {}
+        return apply_mechanism(
+            case_dir,
+            out_dir,
+            mechanism=mapped,
+            mode="prepared",
+            now="2026-12-13T00:00:00Z",
+            **params,
+        )
     config_key = {
         "literalize-inplace-window": "inplace_configs",
         "literalize-inplace-call-rewrite": "call_rewrite_configs",
@@ -363,24 +395,28 @@ def _gate_docs(
     attempt_outcomes: dict[str, bool],
     split: dict[str, Any],
     inputs_by_case: dict[str, dict[str, Any]],
+    case_classes: dict[str, str],
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any]]:
+    def case_class(case_id: str) -> str:
+        return str(case_classes.get(case_id) or DEFECT_CLASS)
+
     base_cases = []
     cand_cases = []
     for case_id in case_ids:
         base = bool(accepted_outcomes.get(case_id, False))
         cand = bool(attempt_outcomes.get(case_id, base))
-        row = {"id": case_id, "defect_class": DEFECT_CLASS}
+        row = {"id": case_id, "defect_class": case_class(case_id)}
         base_cases.append({**row, "repaired": base, "end_to_end_verified": 1 if base else 0})
         cand_cases.append({**row, "repaired": cand, "end_to_end_verified": 1 if cand else 0})
     baseline = {
         "schema_version": 1,
-        "corpus_id": "b-line-cwe134-before-round",
+        "corpus_id": "b-line-corpus-before-round",
         "metric": "end_to_end_verified",
         "cases": base_cases,
     }
     candidate = {
         "schema_version": 1,
-        "corpus_id": "b-line-cwe134-after-attempt",
+        "corpus_id": "b-line-corpus-after-attempt",
         "metric": "end_to_end_verified",
         "cases": cand_cases,
     }
@@ -388,7 +424,10 @@ def _gate_docs(
         "schema_version": 1,
         "heldout_id": HELDOUT_ID,
         "cases": [
-            {"id": case_id, "defect_class": DEFECT_CLASS, "cwe": "CWE-134"}
+            {
+                "id": case_id,
+                "defect_class": case_class(case_id),
+            }
             for case_id in split["holdout"]
         ],
     }
@@ -399,7 +438,7 @@ def _gate_docs(
         sweep["cases"].append(
             {
                 "id": case_id,
-                "defect_class": DEFECT_CLASS,
+                "defect_class": case_class(case_id),
                 "input_sha256": inputs_by_case[case_id]["vuln_elf_sha256"],
                 "result": "rejected",
                 "reject_reason": "not verified by the current mechanism set",
@@ -427,17 +466,46 @@ def run(out_dir: Path, ledger_out: Path) -> dict[str, Any]:
 
     if (VAR / "corpus-run").exists():
         shutil.rmtree(VAR / "corpus-run")
-    staged_corpus, normalizations = _stage_corpus(case_ids)
+    raw_manifests = {
+        case_id: json.loads(
+            (CORPUS / case_id / "fixture-manifest.json").read_text(encoding="utf-8")
+        )
+        for case_id in case_ids
+    }
+    prepared_corpus = all(
+        not (
+            isinstance(manifest.get("reserved_range"), dict)
+            and "start_vaddr" in manifest["reserved_range"]
+        )
+        for manifest in raw_manifests.values()
+    )
+    if prepared_corpus:
+        staged_corpus = CORPUS
+        normalizations = [
+            {
+                "field": "corpus.mode",
+                "staged_value": "prepared",
+                "reason": (
+                    "B-line prepared cases have no engine reserved RX range; "
+                    "the loop applies them through the prepared-mode adapter"
+                ),
+            }
+        ]
+    else:
+        staged_corpus, normalizations = _stage_corpus(case_ids)
     facts_by_id = {}
     for case_id in case_ids:
         facts = evaluate_case_facts(staged_corpus / case_id)
         facts["case_id"] = case_id
-        facts["defect_class"] = DEFECT_CLASS
-        raw_manifest = json.loads(
-            (CORPUS / case_id / "fixture-manifest.json").read_text(encoding="utf-8")
+        facts["defect_class"] = (
+            raw_manifests[case_id].get("defect_class") or DEFECT_CLASS
         )
-        reserved = raw_manifest.get("reserved_range")
-        if isinstance(reserved, dict) and reserved.get("available") is False:
+        reserved = raw_manifests[case_id].get("reserved_range")
+        if (
+            not prepared_corpus
+            and isinstance(reserved, dict)
+            and reserved.get("available") is False
+        ):
             # The frozen corpus states there is no reserved RX tail: no cave
             # mechanism may claim one. In-place mechanisms do not need it.
             for mechanism in ("guard-redirect-stub", "literalize-stub"):
@@ -449,6 +517,10 @@ def run(out_dir: Path, ledger_out: Path) -> dict[str, Any]:
             facts["apply_supported"]["literalize-stub"] = False
         facts_by_id[case_id] = facts
 
+    case_classes = {
+        case_id: str(facts_by_id[case_id].get("defect_class") or DEFECT_CLASS)
+        for case_id in case_ids
+    }
     ledger = new_ledger(LEDGER_NAME)
     accepted_mechanisms: list[dict[str, Any]] = []
     accepted_outcomes: dict[str, bool] = {case_id: False for case_id in case_ids}
@@ -488,7 +560,12 @@ def run(out_dir: Path, ledger_out: Path) -> dict[str, Any]:
             for row in attempt["cases"]:
                 attempt_outcomes[row["case_id"]] = bool(row["verified"])
             baseline_doc, candidate_doc, heldout_doc, sweep_doc = _gate_docs(
-                case_ids, accepted_outcomes, attempt_outcomes, split, inputs_by_case
+                case_ids,
+                accepted_outcomes,
+                attempt_outcomes,
+                split,
+                inputs_by_case,
+                case_classes,
             )
             gate = evaluate_gate(
                 baseline=baseline_doc,
@@ -504,7 +581,9 @@ def run(out_dir: Path, ledger_out: Path) -> dict[str, Any]:
                 mandatory_results=None,
                 evidence_mode=True,
                 min_sample_per_class=4,
-                per_class_min_sample={DEFECT_CLASS: 4},
+                per_class_min_sample={
+                    value: 4 for value in sorted(set(case_classes.values()))
+                },
                 min_improvement_cases=1,
                 min_improvement_rate=0.1,
             )

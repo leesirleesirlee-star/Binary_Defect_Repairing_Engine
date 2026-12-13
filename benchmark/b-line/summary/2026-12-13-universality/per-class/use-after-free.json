@@ -1,0 +1,92 @@
+{
+  "cases": [
+    {
+      "case_id": "juliet-cwe416-malloc_free_char-01",
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe416-malloc_free_char-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe416-malloc_free_int-01",
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe416-malloc_free_int-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe416-malloc_free_long-01",
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe416-malloc_free_long-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe416-malloc_free_struct-01",
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe416-malloc_free_struct-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe416-return_freed_ptr-01",
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe416-return_freed_ptr-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    }
+  ],
+  "cwe": "CWE-416",
+  "defect_class": "use-after-free",
+  "table": {
+    "cwe": "CWE-416",
+    "defect_class": "use-after-free",
+    "error": 0,
+    "rejected": 0,
+    "rejected_reasons": [],
+    "runnable": 0,
+    "unsupported_corpus": 5,
+    "unsupported_corpus_reasons": [
+      "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()"
+    ],
+    "unsupported_reasons": [],
+    "unsupported_runnable": 0,
+    "verified": 0,
+    "verified_cases": []
+  }
+}
