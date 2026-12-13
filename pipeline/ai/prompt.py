@@ -237,10 +237,10 @@ def build_prompt_v3(contract: dict, finding: dict, view: dict, poc: dict) -> dic
             "{\"kind\": \"memory\", \"base\": \"source\", \"offset\": N}. A true "
             "predicate accepts (the original call proceeds); a false predicate rejects "
             "(the engine writes the contract message to fd 2 and exits 1). Fill in "
-            "Set guard.reject to 'continue' when the contract expects the program to keep running "
-            "after rejecting the guarded operation, otherwise 'terminate'. Fill in guard, "
-            "roles_used, "
-            "accept and reject. Cite the defect site address from "
+            "Set guard.reject to 'continue_stdout' when the contract expects the error line "
+            "on stdout and the program to keep running after rejecting the guarded operation; "
+            "set 'continue' when it must keep running with no error line; otherwise 'terminate'. "
+            "Fill in guard, roles_used, accept and reject. Cite the defect site address from "
             "finding.address. Do not claim the binary was executed, tested or fixed."
         ),
     }
@@ -296,6 +296,8 @@ def build_prompt_v3_derived(
     view: dict,
     cases: list,
     localisation: dict,
+    *,
+    static_signals: dict | None = None,
 ) -> dict:
     """Return the A-phase guard-authoring prompt (no human contract).
 
@@ -303,6 +305,13 @@ def build_prompt_v3_derived(
     (defect site + roles), the crash localisation, the corpus cases and the
     disassembly view. Unlike :func:`build_prompt_v3`, this carries no
     human-authored ``stated_criteria`` / ``allowed_edits``.
+
+    ``static_signals`` is an opt-in additive input for no-signal (L4) defects:
+    the caller pre-computes the static localisation signals (format-string and
+    integer-index candidates) and passes them here; they are embedded under
+    ``static_signals`` so the model can use them to localise semantically where
+    no crash was captured. ``None`` (default) injects nothing and the prompt is
+    byte-identical to the pre-L4 behaviour.
     """
     if not isinstance(finding, dict):
         raise TypeError("finding must be a mapping")
@@ -330,6 +339,8 @@ def build_prompt_v3_derived(
         "output_schema": fixplan_schema,
         "instruction": _derived_instruction(action),
     }
+    if static_signals is not None:
+        user_payload["static_signals"] = static_signals
     user = json.dumps(user_payload, indent=2, sort_keys=True)
 
     _assert_no_source(system + user)

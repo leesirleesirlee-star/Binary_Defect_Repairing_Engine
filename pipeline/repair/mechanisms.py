@@ -269,6 +269,7 @@ def apply_mechanism(
         "candidate_record": result.get("candidate_record"),
         "inplace_mode": result.get("inplace_mode"),
         "fixture_unchanged": result.get("fixture_unchanged", True),
+        "reject_mode": result.get("reject_mode"),
         "verdict": result.get("verdict"),
         "executed_on_host": result.get("executed_on_host", False),
     }
