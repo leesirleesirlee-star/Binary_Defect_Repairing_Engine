@@ -39,9 +39,9 @@
     "function": "CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fgets_01_bad",
     "confidence": "auto-source-line",
     "reason": null,
-    "address": "0x4013a3",
-    "bytes": "8b45fc",
-    "instruction": "mov -0x4(%rbp),%eax",
+    "address": "0x4013b7",
+    "bytes": "c70001000000",
+    "instruction": "movl $0x1,(%rax)",
     "roles": {
       "base": "buffer",
       "index": "data",
