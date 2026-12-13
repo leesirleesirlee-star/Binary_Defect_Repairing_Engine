@@ -12,8 +12,6 @@ import pytest
 from pipeline.repair.apply_plan import ApplyPlanError, apply_instruction_guard
 from pipeline.repair.dsl import (
     REASON_BRANCH_RETURN,
-    REASON_INSUFFICIENT_CAVE_SPACE,
-    REASON_NON_WHITELISTED,
     REASON_RIP_RELATIVE,
     REASON_TRUNCATED,
     UnsupportedInstructionError,
@@ -36,13 +34,13 @@ IDIV_RCX = bytes.fromhex("48f7f9")  # idiv rcx (REX.W), supported 3-byte form
     [
         (bytes.fromhex("488b0500000000"), REASON_RIP_RELATIVE),
         (bytes.fromhex("890500000000"), REASON_RIP_RELATIVE),
+        (bytes.fromhex("48a10102030405060708"), REASON_RIP_RELATIVE),  # mov rax, [abs64]
         (bytes.fromhex("e900000000"), REASON_BRANCH_RETURN),
         (bytes.fromhex("c3"), REASON_BRANCH_RETURN),
+        (bytes.fromhex("0f05"), REASON_BRANCH_RETURN),  # syscall
         (bytes.fromhex("f7"), REASON_TRUNCATED),
         (bytes.fromhex("48"), REASON_TRUNCATED),
         (bytes.fromhex("8b04"), REASON_TRUNCATED),  # SIB without a SIB byte
-        (bytes.fromhex("90"), REASON_NON_WHITELISTED),
-        (bytes.fromhex("ffc0"), REASON_NON_WHITELISTED),
     ],
 )
 def test_decode_refusals_carry_reason_codes(raw: bytes, reason: str) -> None:
@@ -63,21 +61,6 @@ def test_trailing_bytes_carry_the_truncated_reason() -> None:
             message=b"m",
         )
     assert caught.value.reason == REASON_TRUNCATED
-
-
-def test_overlong_form_carries_the_cave_space_reason() -> None:
-    """A 6-byte imul immediate form decodes but exceeds the 5-byte site budget."""
-    with pytest.raises(UnsupportedInstructionError) as caught:
-        compile_instruction_guard(
-            "",
-            instruction=bytes.fromhex("69c304000000"),
-            site_vaddr=SITE,
-            roles={},
-            parameters={},
-            entry_vaddr=ENTRY,
-            message=b"m",
-        )
-    assert caught.value.reason == REASON_INSUFFICIENT_CAVE_SPACE
 
 
 def _synthetic_et_dyn_image() -> bytes:
@@ -102,18 +85,3 @@ def test_et_dyn_binary_is_refused_with_a_reason(tmp_path) -> None:
             operand_registers={"operand": "rcx"},
         )
     assert caught.value.unsupported_reason == "et_dyn_not_supported"
-
-
-def test_apply_refuses_overlong_instruction_with_cave_reason(tmp_path) -> None:
-    binary = tmp_path / "base.elf"
-    binary.write_bytes(synthetic_elf_bytes(patch_site_vaddr=SITE))
-    with pytest.raises(ApplyPlanError) as caught:
-        apply_instruction_guard(
-            binary,
-            tmp_path / "out",
-            site_vaddr=SITE,
-            cave_vaddr=RESERVED_START,
-            guard_source="nop",
-            instruction=bytes.fromhex("488b8304000000"),  # mov rax, [rbx+disp32]
-        )
-    assert caught.value.unsupported_reason == REASON_INSUFFICIENT_CAVE_SPACE

@@ -383,6 +383,36 @@ def _decode_non_call_instruction(instruction: bytes) -> tuple[str, int]:
     return insn.mnemonic, insn.size
 
 
+def _validate_successor_prefix(prefix: bytes) -> None:
+    """Verify the clobbered successor prefix is safe to replay verbatim.
+
+    Successor eviction replays the bytes after the displaced instruction, so
+    those bytes must form complete instructions (no partial instruction) and
+    must not be control-flow / OS-transfer / RIP-relative / absolute — otherwise
+    the replay would execute a truncated or wrong instruction.
+    """
+    if not prefix:
+        return
+    insns = list(_capstone().disasm(bytes(prefix), 0))
+    if not insns or sum(insn.size for insn in insns) != len(prefix):
+        raise _unsupported(REASON_TRUNCATED, "successor prefix is not instruction-aligned")
+    for insn in insns:
+        if insn.groups and (set(insn.groups) & _CONTROL_FLOW_GROUPS):
+            raise _unsupported(REASON_BRANCH_RETURN, "successor prefix contains control-flow")
+        if insn.mnemonic in _OS_TRANSFER_MNEMONICS:
+            raise _unsupported(REASON_BRANCH_RETURN, "successor prefix contains OS transfer")
+        for op in insn.operands:
+            if op.type == X86_OP_MEM:
+                if op.mem.base == X86_REG_RIP:
+                    raise _unsupported(
+                        REASON_RIP_RELATIVE, "successor prefix contains rip-relative"
+                    )
+                if op.mem.base == X86_REG_INVALID and op.mem.disp != 0:
+                    raise _unsupported(
+                        REASON_RIP_RELATIVE, "successor prefix contains absolute address"
+                    )
+
+
 def _modrm_form_length(instruction: bytes, modrm_pos: int, modrm: int) -> int:
     """Return the total instruction length for one ModRM form (no immediate).
 
@@ -427,6 +457,7 @@ def compile_instruction_guard(
     message: bytes,
     operand_registers: dict[str, str] | None = None,
     trampoline: bool = False,
+    site_bytes: bytes | None = None,
 ) -> StubPlan:
     """Compile a non-call redirect-to-cave guard (P2 #116, P1 trampoline).
 
@@ -465,12 +496,24 @@ def compile_instruction_guard(
             f"instruction has {len(instruction)} bytes but decodes as a "
             f"{length}-byte {form} form; trailing bytes are refused",
         )
-    if length > _SITE_PATCH_SIZE:
-        raise _unsupported(
-            REASON_INSUFFICIENT_CAVE_SPACE,
-            f"displaced {form} is {length} bytes; the 5-byte site redirect "
-            "only supports instructions up to 5 bytes",
-        )
+    if length <= _SITE_PATCH_SIZE:
+        # Replay the 5 raw site bytes verbatim when available: for a shorter
+        # instruction the site redirect clobbers the successor's first bytes, so
+        # they must be replayed too (successor eviction).  Without site_bytes
+        # (unit tests) fall back to the legacy NOP-pad layout.
+        if isinstance(site_bytes, bytes) and len(site_bytes) == _SITE_PATCH_SIZE:
+            if site_bytes[:length] != instruction:
+                raise DslError("site_bytes prefix does not match the displaced instruction")
+            _validate_successor_prefix(site_bytes[length:])
+            replay = site_bytes
+        else:
+            replay = instruction + bytes([0x90]) * (_SITE_PATCH_SIZE - length)
+        return_target = site_vaddr + _SITE_PATCH_SIZE
+    else:
+        # Overwrite the first 5 bytes; replay the whole instruction; the orphaned
+        # tail is dead.  Jump back after the full instruction.
+        replay = instruction
+        return_target = site_vaddr + length
     operand_registers = operand_registers or {}
     if not isinstance(operand_registers, dict):
         raise DslError("operand_registers must be a mapping of placeholder -> register")
@@ -491,7 +534,6 @@ def compile_instruction_guard(
     bindings.update(operand_registers)
     substituted = _substitute(source, bindings, parameters)
 
-    replay = instruction + bytes([0x90]) * (_SITE_PATCH_SIZE - length)
     reject = _reject_source(len(message)).rstrip(chr(10))
     if trampoline:
         prologue = instruction_guard_prologue()
@@ -525,7 +567,7 @@ def compile_instruction_guard(
         assembled = assemble(
             full,
             base_vaddr=entry_vaddr,
-            externals={_RETURN_TARGET: site_vaddr + _SITE_PATCH_SIZE},
+            externals={_RETURN_TARGET: return_target},
         )
     except AsmError as exc:
         raise DslError(f"instruction guard does not assemble: {exc}") from exc
@@ -562,6 +604,7 @@ def instruction_guard_certificate(
     stub: StubPlan,
     redirect: bytes,
     trampoline: bool = False,
+    site_bytes: bytes | None = None,
 ) -> dict:
     """Return deterministic shape/effect evidence for a non-call guard.
 
@@ -576,7 +619,15 @@ def instruction_guard_certificate(
     the candidate stays unsupported until M3 catches up (correction 3).
     """
     form, length = _decode_non_call_instruction(instruction)
-    replay = instruction + bytes([0x90]) * (_SITE_PATCH_SIZE - length)
+    if length <= _SITE_PATCH_SIZE:
+        if isinstance(site_bytes, bytes) and len(site_bytes) == _SITE_PATCH_SIZE:
+            replay = site_bytes
+        else:
+            replay = instruction + bytes([0x90]) * (_SITE_PATCH_SIZE - length)
+        return_target = site_vaddr + _SITE_PATCH_SIZE
+    else:
+        replay = instruction
+        return_target = site_vaddr + length
     checks = []
     site_ok = bool(len(redirect) == _SITE_PATCH_SIZE and redirect[0] == 0xE9)
     site_target = (
@@ -632,7 +683,7 @@ def instruction_guard_certificate(
                 return_ok = bool(
                     return_bytes[0] == 0xE9
                     and struct.unpack("<i", return_bytes[1:5])[0]
-                    == (site_vaddr + _SITE_PATCH_SIZE)
+                    == return_target
                     - (valid_offset + len(epilogue) + len(replay) + 5)
                 )
         checks.append(
@@ -683,8 +734,8 @@ def instruction_guard_certificate(
         checks.append(
             {
                 "id": "displaced_instruction_replayed",
-                "passed": stub.blob[:5] == replay,
-                "evidence": stub.blob[:5].hex(),
+                "passed": stub.blob[: len(replay)] == replay,
+                "evidence": stub.blob[: len(replay)].hex(),
                 "instruction_form": form,
                 "instruction_length": length,
             }
@@ -698,7 +749,7 @@ def instruction_guard_certificate(
                 return_ok = bool(
                     return_bytes[0] == 0xE9
                     and struct.unpack("<i", return_bytes[1:5])[0]
-                    == (site_vaddr + _SITE_PATCH_SIZE) - (valid_offset + 5)
+                    == return_target - (valid_offset + 5)
                 )
         checks.append(
             {
