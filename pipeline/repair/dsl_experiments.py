@@ -543,6 +543,19 @@ def _summary_draft(
         return Counter(row["bucket"] for row in rows)
 
     a_buckets, b_buckets, c_buckets = buckets(a["rows"]), buckets(b["rows"]), buckets(c["rows"])
+
+    def bucket_row(name: str, counts: Counter[str]) -> str:
+        return (
+            f"| {name} | {counts['verified']} | {counts['rejected']} | "
+            f"{counts['unsupported']} | {counts['unmeasured']} |"
+        )
+
+    def metric_row(name: str, counts: Counter[str]) -> str:
+        return (
+            f"| {name} | 0.000 | {counts['unsupported'] / 60:.3f} | "
+            f"{counts['unmeasured'] / 60:.3f} | null | unmeasured |"
+        )
+
     lines = [
         "# DSL route experiments — summary draft",
         "",
@@ -560,20 +573,21 @@ def _summary_draft(
         "",
         "| experiment | verified | rejected | unsupported | unmeasured |",
         "|---|---:|---:|---:|---:|",
-        f"| A | {a_buckets['verified']} | {a_buckets['rejected']} | {a_buckets['unsupported']} | {a_buckets['unmeasured']} |",
-        f"| B | {b_buckets['verified']} | {b_buckets['rejected']} | {b_buckets['unsupported']} | {b_buckets['unmeasured']} |",
-        f"| C | {c_buckets['verified']} | {c_buckets['rejected']} | {c_buckets['unsupported']} | {c_buckets['unmeasured']} |",
+        bucket_row("A", a_buckets),
+        bucket_row("B", b_buckets),
+        bucket_row("C", c_buckets),
         "",
         "No verified or rejected row exists in this static-only run. `unsupported`",
         "is reported inside A as a DSL-path limitation, not counted as failure.",
         "",
         "## Metrics (static-only; no cost.json in A-line)",
         "",
-        "| experiment | repair rate | unsupported rate | unmeasured rate | certification_rate | cost |",
+        "| experiment | repair rate | unsupported rate | unmeasured rate | "
+        "certification_rate | cost |",
         "|---|---:|---:|---:|---:|---|",
-        f"| A | 0.000 | {a_buckets['unsupported'] / 60:.3f} | {a_buckets['unmeasured'] / 60:.3f} | null | unmeasured |",
-        f"| B | 0.000 | {b_buckets['unsupported'] / 60:.3f} | {b_buckets['unmeasured'] / 60:.3f} | null | unmeasured |",
-        f"| C | 0.000 | {c_buckets['unsupported'] / 60:.3f} | {c_buckets['unmeasured'] / 60:.3f} | null | unmeasured |",
+        metric_row("A", a_buckets),
+        metric_row("B", b_buckets),
+        metric_row("C", c_buckets),
         "",
         "## Recommendations (not decisions)",
         "",
