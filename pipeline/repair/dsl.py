@@ -19,6 +19,7 @@ guest, never to this module.
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from pipeline.repair.asm64 import (
     AsmError,
@@ -238,6 +239,9 @@ def _require_inputs(
             raise DslError(f"{name} must be an integer virtual address")
 
 
+_SKIP_TARGET = "skip_target"
+
+
 def compile_guard(
     source: str,
     *,
@@ -246,6 +250,8 @@ def compile_guard(
     entry_vaddr: int,
     target_vaddr: int,
     message: bytes,
+    reject_mode: str = "terminate",
+    site_vaddr: int | None = None,
 ) -> StubPlan:
     """Compile a model-authored guard into the stub bytes the verifier certifies.
 
@@ -260,19 +266,38 @@ def compile_guard(
     _validate(source, protected)
     substituted = _substitute(source, roles, parameters)
 
-    reject = _reject_source(len(message)).rstrip("\n")
-    full = "\n".join([
-        substituted.rstrip("\n"),
-        ".reject:",
-        reject,
-        ".valid:",
-        f"jmp {_TARGET}",
-        f"{_MESSAGE_LABEL}:",
-        "",
-    ])
+    skip_externals: dict[str, int] = {}
+    if reject_mode == "continue":
+        if site_vaddr is None:
+            raise DslError("reject_mode=continue requires site_vaddr")
+        reject = "jmp " + _SKIP_TARGET
+        skip_externals[_SKIP_TARGET] = site_vaddr + 5
+        full = "\n".join([
+            substituted.rstrip("\n"),
+            ".reject:",
+            reject,
+            ".valid:",
+            f"jmp {_TARGET}",
+            "",
+        ])
+    elif reject_mode == "terminate":
+        reject = _reject_source(len(message)).rstrip("\n")
+        full = "\n".join([
+            substituted.rstrip("\n"),
+            ".reject:",
+            reject,
+            ".valid:",
+            f"jmp {_TARGET}",
+            f"{_MESSAGE_LABEL}:",
+            "",
+        ])
+    else:
+        raise DslError(f"unknown reject_mode {reject_mode!r}")
 
     try:
-        assembled = assemble(full, base_vaddr=entry_vaddr, externals={_TARGET: target_vaddr})
+        assembled = assemble(
+            full, base_vaddr=entry_vaddr, externals={**skip_externals, _TARGET: target_vaddr}
+        )
     except AsmError as exc:
         raise DslError(f"guard does not assemble: {exc}") from exc
 
@@ -284,13 +309,14 @@ def compile_guard(
         raise DslError(f"guard data {len(message)} bytes exceeds {DATA_LIMIT}")
 
     data_vaddr = entry_vaddr + assembled.size
-    if assembled.labels.get(_MESSAGE_LABEL) != data_vaddr:
+    data = b"" if reject_mode == "continue" else message
+    if reject_mode == "terminate" and assembled.labels.get(_MESSAGE_LABEL) != data_vaddr:
         raise DslError("message label is not immediately after the guard code")
 
     return StubPlan(
-        blob=assembled.blob + message,
+        blob=assembled.blob + data,
         code_size=assembled.size,
-        data_size=len(message),
+        data_size=len(data),
         data_vaddr=data_vaddr,
         entry_vaddr=entry_vaddr,
         labels=dict(assembled.labels),
@@ -457,6 +483,7 @@ def compile_instruction_guard(
     message: bytes,
     operand_registers: dict[str, str] | None = None,
     trampoline: bool = False,
+    reject_mode: str = "terminate",
     site_bytes: bytes | None = None,
 ) -> StubPlan:
     """Compile a non-call redirect-to-cave guard (P2 #116, P1 trampoline).
@@ -534,7 +561,13 @@ def compile_instruction_guard(
     bindings.update(operand_registers)
     substituted = _substitute(source, bindings, parameters)
 
-    reject = _reject_source(len(message)).rstrip(chr(10))
+    if reject_mode not in ("terminate", "continue"):
+        raise DslError(f"unknown reject_mode {reject_mode!r}")
+    reject = (
+        "jmp " + _RETURN_TARGET
+        if reject_mode == "continue"
+        else _reject_source(len(message)).rstrip(chr(10))
+    )
     if trampoline:
         prologue = instruction_guard_prologue()
         epilogue = instruction_guard_epilogue()
@@ -583,17 +616,91 @@ def compile_instruction_guard(
         raise DslError(f"guard data {len(message)} bytes exceeds {DATA_LIMIT}")
 
     data_vaddr = entry_vaddr + assembled.size
-    if assembled.labels.get(_MESSAGE_LABEL) != data_vaddr:
+    if reject_mode == "terminate" and assembled.labels.get(_MESSAGE_LABEL) != data_vaddr:
         raise DslError("message label is not immediately after the guard code")
+    data = b"" if reject_mode == "continue" else message
 
     return StubPlan(
-        blob=assembled.blob + message,
+        blob=assembled.blob + data,
         code_size=assembled.size,
-        data_size=len(message),
+        data_size=len(data),
         data_vaddr=data_vaddr,
         entry_vaddr=entry_vaddr,
         labels=dict(assembled.labels),
     )
+
+
+def reject_mode_certificate(
+    *, 
+    stub: StubPlan,
+    reject_mode: str,
+    site_vaddr: int,
+    patch_size: int = 5,
+) -> dict[str, Any]:
+    """Repair-side re-derivation of the reject-mode shape (#223, #218 discipline).
+
+    terminate (frozen): the reject block must contain the write+exit_group
+    syscalls and a ud2, and the stub must carry the contract message bytes.
+    continue: the reject block must decode to a single rel32 jump to
+    site_vaddr + patch_size (branch-over-site) and the whole stub must contain
+    no syscall/ud2 bytes and no message data. Every check re-derives from the
+    emitted bytes, so tampering flips at least one check.
+    """
+    checks: list[dict[str, Any]] = []
+    blob = stub.blob
+    reject_offset = stub.labels.get(".reject")
+    if reject_mode == "terminate":
+        window = blob[reject_offset - stub.entry_vaddr : stub.code_size] if reject_offset else b""
+        checks.append({
+            "id": "reject_terminates_with_syscall_write",
+            "passed": b"\x0f\x05" in window and b"\x0f\x0b" in window,
+            "evidence": window.hex(),
+        })
+        checks.append({
+            "id": "contract_message_present",
+            "passed": stub.data_size >= 1 and blob[stub.code_size :] != b"",
+            "evidence": str(stub.data_size),
+        })
+    elif reject_mode == "continue":
+        import struct
+
+        skip_target = site_vaddr + patch_size
+        jmp_ok = False
+        jmp_bytes = b""
+        if reject_offset is not None:
+            offset = reject_offset - stub.entry_vaddr
+            jmp_bytes = blob[offset : offset + 5]
+            jmp_ok = bool(
+                len(jmp_bytes) == 5
+                and jmp_bytes[0] == 0xE9
+                and struct.unpack("<i", jmp_bytes[1:5])[0]
+                == skip_target - (reject_offset + 5)
+            )
+        checks.append({
+            "id": "reject_branches_over_site",
+            "passed": jmp_ok,
+            "evidence": jmp_bytes.hex(),
+        })
+        checks.append({
+            "id": "no_syscall_no_ud2",
+            "passed": b"\x0f\x05" not in blob and b"\x0f\x0b" not in blob,
+            "evidence": "",
+        })
+        checks.append({
+            "id": "no_message_data",
+            "passed": stub.data_size == 0,
+            "evidence": str(stub.data_size),
+        })
+    else:
+        raise DslError(f"unknown reject_mode {reject_mode!r}")
+    return {
+        "kind": "reject-mode-certificate",
+        "reject_mode": reject_mode,
+        "site_vaddr": hex(site_vaddr),
+        "patch_size": patch_size,
+        "checks": checks,
+        "all_passed": all(check["passed"] for check in checks),
+    }
 
 
 def instruction_guard_certificate(

@@ -43,6 +43,7 @@ from pipeline.repair.dsl import (
     compile_guard,
     compile_instruction_guard,
     instruction_guard_certificate,
+    reject_mode_certificate,
 )
 from pipeline.repair.elf64 import (
     ELF64,
@@ -958,6 +959,7 @@ def apply_guard(
     parameters: dict[str, int] | None = None,
     plan_id: str = "guard-dsl",
     guard_language: str = "asm",
+    reject_mode: str = "terminate",
     now: str | None = None,
 ) -> dict[str, Any]:
     """Compile a model-authored guard and apply it to a fixture (candidate + manifest).
@@ -999,6 +1001,8 @@ def apply_guard(
                 entry_vaddr=entry_vaddr,
                 target_vaddr=target_vaddr,
                 message=fixture.error_message,
+                reject_mode=reject_mode,
+                site_vaddr=fixture.site_vaddr,
             )
         elif guard_language == "asm":
             stub = compile_guard(
@@ -1008,6 +1012,8 @@ def apply_guard(
                 entry_vaddr=entry_vaddr,
                 target_vaddr=target_vaddr,
                 message=fixture.error_message,
+                reject_mode=reject_mode,
+                site_vaddr=fixture.site_vaddr,
             )
         else:
             raise ApplyPlanError(f"unknown guard language {guard_language!r}")
@@ -1063,6 +1069,14 @@ def apply_guard(
     if replay != candidate:
         raise ApplyPlanError("reapplying the guard edits did not reproduce the candidate")
 
+    if reject_mode != "terminate":
+        reject_cert = reject_mode_certificate(
+            stub=stub, reject_mode=reject_mode, site_vaddr=fixture.site_vaddr
+        )
+        if not reject_cert["all_passed"]:
+            failed = [c["id"] for c in reject_cert["checks"] if not c["passed"]]
+            raise ApplyPlanError("reject-mode certificate failed: " + ", ".join(failed))
+
     created_at = _now(now)
     bound = BoundPlan(
         plan={}, plan_id=plan_id, primitive="dsl_site_guard", site_vaddr=fixture.site_vaddr
@@ -1083,6 +1097,12 @@ def apply_guard(
         created_at=created_at,
         guard={"source": guard_source, "roles": roles},
     )
+    if reject_mode == "continue":
+        manifest["warnings"].append(
+            "reject_mode=continue: the guard branches over the guarded call "
+            "(site+5) and execution continues; no contract message is written"
+        )
+        manifest["manifest_sha256"] = manifest_sha256(manifest)
     _validate_manifest_v2(manifest)
 
     out = Path(out_dir)
@@ -1123,6 +1143,7 @@ def apply_guard(
         "fixture_sha256": original_sha,
         "fixture_unchanged": True,
         "self_check": "checks_passed",
+        "reject_mode": reject_mode,
         "verdict": None,
         "executed_on_host": False,
     }
