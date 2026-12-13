@@ -1,6 +1,6 @@
 # ADR 0010: VerdictV1 fixture revision, and honest FixtureManifestV2 provenance
 
-- Status: Proposed (pending M1 signature)
+- Status: Accepted
 - Date: 2026-12-13
 - Author: M2 (huajinyao), changes originated in #108 / #117 work (PR #148 review)
 - Supersedes: none; extends ADR 0005 / 0007 vocabulary
@@ -51,4 +51,4 @@ Two machine-readable gaps surfaced in the 2026-12-13 close-out batch:
 
 ## Signature
 
-- M1 (leesirleesirlee-star): pending
+- M1 (leesirleesirlee-star): 2026-12-13, review 2026-12-13T06:27:01Z on PR #153, head 86be36c7
