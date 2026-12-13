@@ -43,13 +43,22 @@ from pipeline.repair.stubs import (
 __all__ = ["IntentError", "compile_guard_intent", "parse_intent"]
 
 RELATIONS = frozenset({"lt", "le", "eq", "ne", "ge", "gt"})
+#: Unsigned relational forms (#224): the same six comparisons over unsigned
+#: operands.  The cmp encodings are identical; only the branch differs.
+UNSIGNED_RELATIONS = frozenset({"ult", "ule", "ugt", "uge"})
 COMBINATORS = frozenset({"and", "or", "not"})
 OPERAND_KINDS = frozenset({"operand", "constant", "parameter", "memory"})
 
 #: relation -> jcc when the relation is true
-_JCC_TRUE = {"lt": "jl", "le": "jle", "eq": "je", "ne": "jne", "ge": "jge", "gt": "jg"}
+_JCC_TRUE = {
+    "lt": "jl", "le": "jle", "eq": "je", "ne": "jne", "ge": "jge", "gt": "jg",
+    "ult": "jb", "ule": "jbe", "ugt": "ja", "uge": "jae",
+}
 #: relation -> jcc when the relation is false
-_JCC_FALSE = {"lt": "jge", "le": "jg", "eq": "jne", "ne": "je", "ge": "jl", "gt": "jle"}
+_JCC_FALSE = {
+    "lt": "jge", "le": "jg", "eq": "jne", "ne": "je", "ge": "jl", "gt": "jle",
+    "ult": "jae", "ule": "ja", "ugt": "jbe", "uge": "jb",
+}
 
 _MAX_DEPTH = 16
 _MAX_NODES = 32
@@ -91,7 +100,7 @@ def _validate_node(node: object, *, depth: int, budget: list[int]) -> None:
     if op == "not":
         _validate_node(node.get("child"), depth=depth + 1, budget=budget)
         return
-    if op not in RELATIONS:
+    if op not in RELATIONS and op not in UNSIGNED_RELATIONS:
         raise IntentError(f"unknown intent op {op!r}")
     for side in ("lhs", "rhs"):
         operand = node.get(side)
@@ -116,6 +125,9 @@ def _validate_node(node: object, *, depth: int, budget: list[int]) -> None:
                 raise IntentError("memory offset must be an integer")
             if not -128 <= offset <= 127:
                 raise IntentError("memory offset must fit a disp8")
+            size = operand.get("size", 1)
+            if isinstance(size, bool) or not isinstance(size, int) or size not in (1, 4, 8):
+                raise IntentError("memory size must be 1, 4 or 8")
         else:
             raise IntentError(f"unknown operand kind {kind!r}")
 
@@ -151,7 +163,8 @@ def _resolve_operand(
         if base_name not in operand_map:
             raise IntentError(f"memory base {base_name!r} is not bound by the operand_map")
         offset = operand.get("offset", 0)
-        token = "byte ptr [" + operand_map[base_name] + "+" + str(offset) + "]"
+        hint = {1: "byte ptr ", 4: "dword ptr ", 8: "qword ptr "}[operand.get("size", 1)]
+        token = hint + "[" + operand_map[base_name] + "+" + str(offset) + "]"
         return token, None
     raise IntentError(f"unknown operand kind {kind!r}")
 
@@ -193,12 +206,12 @@ def lower_intent_to_lines(
         rhs_token, rhs_imm = _resolve_operand(
             current["rhs"], operand_map=operand_map, parameters=parameters
         )
-        if lhs_token.startswith("byte ptr"):
-            if op not in ("eq", "ne") or rhs_imm is None or not -128 <= rhs_imm <= 127:
-                raise IntentError(
-                    f"memory byte compare supports only eq/ne against an imm8, got {op}"
-                )
-            lines.append(f"cmp {lhs_token}, {rhs_imm}")
+        if lhs_token.startswith(("byte ptr", "dword ptr", "qword ptr")):
+            # Memory relations (#224): the encoder supports mem-vs-imm and
+            # mem-vs-reg for 1/4/8-byte operands; range errors surface at
+            # assembly time as explicit AsmError, never a silent truncation.
+            right = str(rhs_imm) if rhs_imm is not None else rhs_token
+            lines.append(f"cmp {lhs_token}, {right}")
         elif op in ("eq", "ne") and rhs_imm == 0 and lhs_imm is None:
             lines.append(f"test {lhs_token}, {lhs_token}")
         else:
@@ -215,6 +228,8 @@ def lower_intent_to_lines(
     return lines
 
 
+_SKIP = ".skip_site"
+
 def compile_guard_intent(
     source: str | dict[str, Any],
     *,
@@ -223,6 +238,9 @@ def compile_guard_intent(
     entry_vaddr: int,
     target_vaddr: int,
     message: bytes,
+    reject_mode: str = "terminate",
+    site_vaddr: int | None = None,
+    patch_size: int = 5,
 ) -> StubPlan:
     """Compile a predicate-IR intent into the audited site-guard stub bytes.
 
@@ -243,20 +261,39 @@ def compile_guard_intent(
     checks = lower_intent_to_lines(source, operand_map=operand_map, parameters=parameters)
     if not checks:
         raise IntentError("intent lowered to an empty check sequence")
-    reject = _reject_source(len(message)).rstrip(chr(10))
-    full = chr(10).join(
-        [
-            chr(10).join(checks).rstrip(chr(10)),
-            ".reject:",
-            reject,
-            ".valid:",
-            f"jmp {_TARGET}",
-            f"{_MESSAGE_LABEL}:",
-            "",
-        ]
-    )
+    if reject_mode == "continue":
+        if site_vaddr is None:
+            raise IntentError("reject_mode=continue requires site_vaddr")
+        skip_externals = {_TARGET: target_vaddr, _SKIP: site_vaddr + patch_size}
+        full = chr(10).join(
+            [
+                chr(10).join(checks).rstrip(chr(10)),
+                ".reject:",
+                f"jmp {_SKIP}",
+                ".valid:",
+                f"jmp {_TARGET}",
+                "",
+            ]
+        )
+        message = b""
+    elif reject_mode == "terminate":
+        reject = _reject_source(len(message)).rstrip(chr(10))
+        skip_externals = {_TARGET: target_vaddr}
+        full = chr(10).join(
+            [
+                chr(10).join(checks).rstrip(chr(10)),
+                ".reject:",
+                reject,
+                ".valid:",
+                f"jmp {_TARGET}",
+                f"{_MESSAGE_LABEL}:",
+                "",
+            ]
+        )
+    else:
+        raise IntentError(f"unknown reject_mode {reject_mode!r}")
     try:
-        assembled = assemble(full, base_vaddr=entry_vaddr, externals={_TARGET: target_vaddr})
+        assembled = assemble(full, base_vaddr=entry_vaddr, externals=skip_externals)
     except AsmError as exc:
         raise IntentError(f"intent does not assemble: {exc}") from exc
     if assembled.size <= 0:
@@ -266,7 +303,7 @@ def compile_guard_intent(
     if len(message) > DATA_LIMIT:
         raise IntentError(f"guard data {len(message)} bytes exceeds {DATA_LIMIT}")
     data_vaddr = entry_vaddr + assembled.size
-    if assembled.labels.get(_MESSAGE_LABEL) != data_vaddr:
+    if reject_mode == "terminate" and assembled.labels.get(_MESSAGE_LABEL) != data_vaddr:
         raise IntentError("message label is not immediately after the guard code")
     return StubPlan(
         blob=assembled.blob + message,

@@ -19,6 +19,7 @@ guest, never to this module.
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from pipeline.repair.asm64 import (
     AsmError,
@@ -238,6 +239,9 @@ def _require_inputs(
             raise DslError(f"{name} must be an integer virtual address")
 
 
+_SKIP_TARGET = "skip_target"
+
+
 def compile_guard(
     source: str,
     *,
@@ -246,6 +250,8 @@ def compile_guard(
     entry_vaddr: int,
     target_vaddr: int,
     message: bytes,
+    reject_mode: str = "terminate",
+    site_vaddr: int | None = None,
 ) -> StubPlan:
     """Compile a model-authored guard into the stub bytes the verifier certifies.
 
@@ -260,19 +266,38 @@ def compile_guard(
     _validate(source, protected)
     substituted = _substitute(source, roles, parameters)
 
-    reject = _reject_source(len(message)).rstrip("\n")
-    full = "\n".join([
-        substituted.rstrip("\n"),
-        ".reject:",
-        reject,
-        ".valid:",
-        f"jmp {_TARGET}",
-        f"{_MESSAGE_LABEL}:",
-        "",
-    ])
+    skip_externals: dict[str, int] = {}
+    if reject_mode == "continue":
+        if site_vaddr is None:
+            raise DslError("reject_mode=continue requires site_vaddr")
+        reject = "jmp " + _SKIP_TARGET
+        skip_externals[_SKIP_TARGET] = site_vaddr + 5
+        full = "\n".join([
+            substituted.rstrip("\n"),
+            ".reject:",
+            reject,
+            ".valid:",
+            f"jmp {_TARGET}",
+            "",
+        ])
+    elif reject_mode == "terminate":
+        reject = _reject_source(len(message)).rstrip("\n")
+        full = "\n".join([
+            substituted.rstrip("\n"),
+            ".reject:",
+            reject,
+            ".valid:",
+            f"jmp {_TARGET}",
+            f"{_MESSAGE_LABEL}:",
+            "",
+        ])
+    else:
+        raise DslError(f"unknown reject_mode {reject_mode!r}")
 
     try:
-        assembled = assemble(full, base_vaddr=entry_vaddr, externals={_TARGET: target_vaddr})
+        assembled = assemble(
+            full, base_vaddr=entry_vaddr, externals={**skip_externals, _TARGET: target_vaddr}
+        )
     except AsmError as exc:
         raise DslError(f"guard does not assemble: {exc}") from exc
 
@@ -284,13 +309,14 @@ def compile_guard(
         raise DslError(f"guard data {len(message)} bytes exceeds {DATA_LIMIT}")
 
     data_vaddr = entry_vaddr + assembled.size
-    if assembled.labels.get(_MESSAGE_LABEL) != data_vaddr:
+    data = b"" if reject_mode == "continue" else message
+    if reject_mode == "terminate" and assembled.labels.get(_MESSAGE_LABEL) != data_vaddr:
         raise DslError("message label is not immediately after the guard code")
 
     return StubPlan(
-        blob=assembled.blob + message,
+        blob=assembled.blob + data,
         code_size=assembled.size,
-        data_size=len(message),
+        data_size=len(data),
         data_vaddr=data_vaddr,
         entry_vaddr=entry_vaddr,
         labels=dict(assembled.labels),
@@ -312,8 +338,34 @@ def compile_guard(
 
 import struct  # noqa: E402
 
+from capstone import (  # noqa: E402
+    CS_ARCH_X86,
+    CS_GRP_CALL,
+    CS_GRP_INT,
+    CS_GRP_IRET,
+    CS_GRP_JUMP,
+    CS_GRP_RET,
+    CS_MODE_64,
+    Cs,
+)
+from capstone.x86 import X86_OP_MEM, X86_REG_INVALID, X86_REG_RIP  # noqa: E402
+
 #: External name for the return jump back to the instruction after the site.
 _RETURN_TARGET = "return_target"
+
+#: Closed blacklist categories for relocation (not a whitelist of opcodes):
+#: control-flow groups and OS-transfer mnemonics.
+_CONTROL_FLOW_GROUPS = frozenset(
+    {CS_GRP_JUMP, CS_GRP_CALL, CS_GRP_RET, CS_GRP_INT, CS_GRP_IRET}
+)
+_OS_TRANSFER_MNEMONICS = frozenset({"syscall", "sysenter", "sysexit", "sysret"})
+
+
+def _capstone() -> Cs:
+    """Return a fresh detail-enabled x86-64 decoder (deterministic per call)."""
+    md = Cs(CS_ARCH_X86, CS_MODE_64)
+    md.detail = True
+    return md
 
 #: 5-byte site redirect; the displaced instruction is padded with NOPs.
 _SITE_PATCH_SIZE = 5
@@ -324,65 +376,67 @@ _BRANCH_FIRST_BYTES = frozenset(
 
 
 def _decode_non_call_instruction(instruction: bytes) -> tuple[str, int]:
-    """Decode one supported non-call form; return (form, length).
+    """Decode any x86-64 instruction with capstone; refuse only the closed set
+    of non-relocatable forms.
 
-    Supported forms (P2 #116, documented whitelist):
-      div/idiv  F6 /6, F7 /7
-      imul      0F AF /r, 69 /r id, 6B /r ib
-      mov       88 /r, 89 /r, 8A /r, 8B /r  (load/store)
-    An optional single REX prefix (0x40-0x4F) is accepted.  RIP-relative
-    addressing (mod=00 rm=101) is refused because the relocated copy would
-    read the original absolute address.  Anything else raises DslError; the
-    whitelist is the honesty boundary, not a decoder.
+    This is a blacklist, not a whitelist: any load/store/arithmetic/logic
+    instruction decodes and is accepted, so the relocation never grows one
+    opcode at a time.  The refused categories are closed:
+
+      * control-flow (jump/call/return) and OS transfer (int/syscall/iret);
+      * RIP-relative operands (the relocated copy would read the wrong address);
+      * absolute-address operands (moffs), which are base-independent only in
+        the non-PIE case and are refused conservatively.
     """
     if not instruction:
         raise _unsupported(REASON_TRUNCATED, "displaced instruction is empty")
-    pos = 0
-    if instruction[0] & 0xF0 == 0x40:  # optional REX prefix
-        pos = 1
-    if pos >= len(instruction):
-        raise _unsupported(REASON_TRUNCATED, "REX prefix alone is not an instruction")
-    op = instruction[pos]
-    if op in _BRANCH_FIRST_BYTES:
-        raise _unsupported(
-            REASON_BRANCH_RETURN, "branch/return opcodes cannot be relocated to a cave"
-        )
-    if op in (0xF6, 0xF7):
-        if pos + 1 >= len(instruction):
-            raise _unsupported(REASON_TRUNCATED, "div/idiv form is truncated")
-        modrm = instruction[pos + 1]
-        if (modrm >> 3) & 7 not in (6, 7):
-            raise _unsupported(
-                REASON_NON_WHITELISTED,
-                "F6/F7 with a reg field other than 6/7 is not div/idiv",
-            )
-        length = (pos + 1) + _modrm_form_length(instruction, pos + 1, modrm)
-        # reg field 7 is idiv (F6 /7 = idiv r/m8, F7 /7 = idiv r/m64);
-        # reg field 6 is the unsigned div.  The form label must match.
-        return ("idiv" if (modrm >> 3) & 7 == 7 else "div"), length
-    if op == 0x0F:
-        if pos + 2 >= len(instruction) or instruction[pos + 1] != 0xAF:
-            raise _unsupported(
-                REASON_NON_WHITELISTED,
-                "0F-prefixed opcode is not the supported imul form",
-            )
-        length = (pos + 2) + _modrm_form_length(instruction, pos + 2, instruction[pos + 2])
-        return "imul", length
-    if op in (0x69, 0x6B):
-        if pos + 1 >= len(instruction):
-            raise _unsupported(REASON_TRUNCATED, "imul immediate form is truncated")
-        length = (pos + 1) + _modrm_form_length(instruction, pos + 1, instruction[pos + 1])
-        return "imul", length + (4 if op == 0x69 else 1)
-    if op in (0x88, 0x89, 0x8A, 0x8B):
-        if pos + 1 >= len(instruction):
-            raise _unsupported(REASON_TRUNCATED, "mov form is truncated")
-        length = (pos + 1) + _modrm_form_length(instruction, pos + 1, instruction[pos + 1])
-        return ("mov-store" if op in (0x88, 0x89) else "mov-load"), length
-    raise _unsupported(
-        REASON_NON_WHITELISTED,
-        "displaced instruction is not a supported non-call form "
-        "(div/idiv/imul/mov only, P2 #116)",
-    )
+    insns = list(_capstone().disasm(bytes(instruction), 0))
+    if not insns:
+        raise _unsupported(REASON_TRUNCATED, "instruction does not decode")
+    insn = insns[0]
+    if insn.size != len(instruction):
+        raise _unsupported(REASON_TRUNCATED, "instruction has trailing bytes")
+    if insn.groups and (set(insn.groups) & _CONTROL_FLOW_GROUPS):
+        raise _unsupported(REASON_BRANCH_RETURN, "control-flow cannot be relocated")
+    if insn.mnemonic in _OS_TRANSFER_MNEMONICS:
+        raise _unsupported(REASON_BRANCH_RETURN, "OS-transfer instruction cannot be relocated")
+    for op in insn.operands:
+        if op.type == X86_OP_MEM:
+            if op.mem.base == X86_REG_RIP:
+                raise _unsupported(REASON_RIP_RELATIVE, "rip-relative cannot be relocated")
+            if op.mem.base == X86_REG_INVALID and op.mem.disp != 0:
+                raise _unsupported(REASON_RIP_RELATIVE, "absolute address cannot be relocated")
+    return insn.mnemonic, insn.size
+
+
+def _validate_successor_prefix(prefix: bytes) -> None:
+    """Verify the clobbered successor prefix is safe to replay verbatim.
+
+    Successor eviction replays the bytes after the displaced instruction, so
+    those bytes must form complete instructions (no partial instruction) and
+    must not be control-flow / OS-transfer / RIP-relative / absolute — otherwise
+    the replay would execute a truncated or wrong instruction.
+    """
+    if not prefix:
+        return
+    insns = list(_capstone().disasm(bytes(prefix), 0))
+    if not insns or sum(insn.size for insn in insns) != len(prefix):
+        raise _unsupported(REASON_TRUNCATED, "successor prefix is not instruction-aligned")
+    for insn in insns:
+        if insn.groups and (set(insn.groups) & _CONTROL_FLOW_GROUPS):
+            raise _unsupported(REASON_BRANCH_RETURN, "successor prefix contains control-flow")
+        if insn.mnemonic in _OS_TRANSFER_MNEMONICS:
+            raise _unsupported(REASON_BRANCH_RETURN, "successor prefix contains OS transfer")
+        for op in insn.operands:
+            if op.type == X86_OP_MEM:
+                if op.mem.base == X86_REG_RIP:
+                    raise _unsupported(
+                        REASON_RIP_RELATIVE, "successor prefix contains rip-relative"
+                    )
+                if op.mem.base == X86_REG_INVALID and op.mem.disp != 0:
+                    raise _unsupported(
+                        REASON_RIP_RELATIVE, "successor prefix contains absolute address"
+                    )
 
 
 def _modrm_form_length(instruction: bytes, modrm_pos: int, modrm: int) -> int:
@@ -429,6 +483,8 @@ def compile_instruction_guard(
     message: bytes,
     operand_registers: dict[str, str] | None = None,
     trampoline: bool = False,
+    reject_mode: str = "terminate",
+    site_bytes: bytes | None = None,
 ) -> StubPlan:
     """Compile a non-call redirect-to-cave guard (P2 #116, P1 trampoline).
 
@@ -467,12 +523,24 @@ def compile_instruction_guard(
             f"instruction has {len(instruction)} bytes but decodes as a "
             f"{length}-byte {form} form; trailing bytes are refused",
         )
-    if length > _SITE_PATCH_SIZE:
-        raise _unsupported(
-            REASON_INSUFFICIENT_CAVE_SPACE,
-            f"displaced {form} is {length} bytes; the 5-byte site redirect "
-            "only supports instructions up to 5 bytes",
-        )
+    if length <= _SITE_PATCH_SIZE:
+        # Replay the 5 raw site bytes verbatim when available: for a shorter
+        # instruction the site redirect clobbers the successor's first bytes, so
+        # they must be replayed too (successor eviction).  Without site_bytes
+        # (unit tests) fall back to the legacy NOP-pad layout.
+        if isinstance(site_bytes, bytes) and len(site_bytes) == _SITE_PATCH_SIZE:
+            if site_bytes[:length] != instruction:
+                raise DslError("site_bytes prefix does not match the displaced instruction")
+            _validate_successor_prefix(site_bytes[length:])
+            replay = site_bytes
+        else:
+            replay = instruction + bytes([0x90]) * (_SITE_PATCH_SIZE - length)
+        return_target = site_vaddr + _SITE_PATCH_SIZE
+    else:
+        # Overwrite the first 5 bytes; replay the whole instruction; the orphaned
+        # tail is dead.  Jump back after the full instruction.
+        replay = instruction
+        return_target = site_vaddr + length
     operand_registers = operand_registers or {}
     if not isinstance(operand_registers, dict):
         raise DslError("operand_registers must be a mapping of placeholder -> register")
@@ -493,8 +561,13 @@ def compile_instruction_guard(
     bindings.update(operand_registers)
     substituted = _substitute(source, bindings, parameters)
 
-    replay = instruction + bytes([0x90]) * (_SITE_PATCH_SIZE - length)
-    reject = _reject_source(len(message)).rstrip(chr(10))
+    if reject_mode not in ("terminate", "continue"):
+        raise DslError(f"unknown reject_mode {reject_mode!r}")
+    reject = (
+        "jmp " + _RETURN_TARGET
+        if reject_mode == "continue"
+        else _reject_source(len(message)).rstrip(chr(10))
+    )
     if trampoline:
         prologue = instruction_guard_prologue()
         epilogue = instruction_guard_epilogue()
@@ -527,7 +600,7 @@ def compile_instruction_guard(
         assembled = assemble(
             full,
             base_vaddr=entry_vaddr,
-            externals={_RETURN_TARGET: site_vaddr + _SITE_PATCH_SIZE},
+            externals={_RETURN_TARGET: return_target},
         )
     except AsmError as exc:
         raise DslError(f"instruction guard does not assemble: {exc}") from exc
@@ -543,17 +616,91 @@ def compile_instruction_guard(
         raise DslError(f"guard data {len(message)} bytes exceeds {DATA_LIMIT}")
 
     data_vaddr = entry_vaddr + assembled.size
-    if assembled.labels.get(_MESSAGE_LABEL) != data_vaddr:
+    if reject_mode == "terminate" and assembled.labels.get(_MESSAGE_LABEL) != data_vaddr:
         raise DslError("message label is not immediately after the guard code")
+    data = b"" if reject_mode == "continue" else message
 
     return StubPlan(
-        blob=assembled.blob + message,
+        blob=assembled.blob + data,
         code_size=assembled.size,
-        data_size=len(message),
+        data_size=len(data),
         data_vaddr=data_vaddr,
         entry_vaddr=entry_vaddr,
         labels=dict(assembled.labels),
     )
+
+
+def reject_mode_certificate(
+    *, 
+    stub: StubPlan,
+    reject_mode: str,
+    site_vaddr: int,
+    patch_size: int = 5,
+) -> dict[str, Any]:
+    """Repair-side re-derivation of the reject-mode shape (#223, #218 discipline).
+
+    terminate (frozen): the reject block must contain the write+exit_group
+    syscalls and a ud2, and the stub must carry the contract message bytes.
+    continue: the reject block must decode to a single rel32 jump to
+    site_vaddr + patch_size (branch-over-site) and the whole stub must contain
+    no syscall/ud2 bytes and no message data. Every check re-derives from the
+    emitted bytes, so tampering flips at least one check.
+    """
+    checks: list[dict[str, Any]] = []
+    blob = stub.blob
+    reject_offset = stub.labels.get(".reject")
+    if reject_mode == "terminate":
+        window = blob[reject_offset - stub.entry_vaddr : stub.code_size] if reject_offset else b""
+        checks.append({
+            "id": "reject_terminates_with_syscall_write",
+            "passed": b"\x0f\x05" in window and b"\x0f\x0b" in window,
+            "evidence": window.hex(),
+        })
+        checks.append({
+            "id": "contract_message_present",
+            "passed": stub.data_size >= 1 and blob[stub.code_size :] != b"",
+            "evidence": str(stub.data_size),
+        })
+    elif reject_mode == "continue":
+        import struct
+
+        skip_target = site_vaddr + patch_size
+        jmp_ok = False
+        jmp_bytes = b""
+        if reject_offset is not None:
+            offset = reject_offset - stub.entry_vaddr
+            jmp_bytes = blob[offset : offset + 5]
+            jmp_ok = bool(
+                len(jmp_bytes) == 5
+                and jmp_bytes[0] == 0xE9
+                and struct.unpack("<i", jmp_bytes[1:5])[0]
+                == skip_target - (reject_offset + 5)
+            )
+        checks.append({
+            "id": "reject_branches_over_site",
+            "passed": jmp_ok,
+            "evidence": jmp_bytes.hex(),
+        })
+        checks.append({
+            "id": "no_syscall_no_ud2",
+            "passed": b"\x0f\x05" not in blob and b"\x0f\x0b" not in blob,
+            "evidence": "",
+        })
+        checks.append({
+            "id": "no_message_data",
+            "passed": stub.data_size == 0,
+            "evidence": str(stub.data_size),
+        })
+    else:
+        raise DslError(f"unknown reject_mode {reject_mode!r}")
+    return {
+        "kind": "reject-mode-certificate",
+        "reject_mode": reject_mode,
+        "site_vaddr": hex(site_vaddr),
+        "patch_size": patch_size,
+        "checks": checks,
+        "all_passed": all(check["passed"] for check in checks),
+    }
 
 
 def instruction_guard_certificate(
@@ -564,6 +711,7 @@ def instruction_guard_certificate(
     stub: StubPlan,
     redirect: bytes,
     trampoline: bool = False,
+    site_bytes: bytes | None = None,
 ) -> dict:
     """Return deterministic shape/effect evidence for a non-call guard.
 
@@ -578,7 +726,15 @@ def instruction_guard_certificate(
     the candidate stays unsupported until M3 catches up (correction 3).
     """
     form, length = _decode_non_call_instruction(instruction)
-    replay = instruction + bytes([0x90]) * (_SITE_PATCH_SIZE - length)
+    if length <= _SITE_PATCH_SIZE:
+        if isinstance(site_bytes, bytes) and len(site_bytes) == _SITE_PATCH_SIZE:
+            replay = site_bytes
+        else:
+            replay = instruction + bytes([0x90]) * (_SITE_PATCH_SIZE - length)
+        return_target = site_vaddr + _SITE_PATCH_SIZE
+    else:
+        replay = instruction
+        return_target = site_vaddr + length
     checks = []
     site_ok = bool(len(redirect) == _SITE_PATCH_SIZE and redirect[0] == 0xE9)
     site_target = (
@@ -634,7 +790,7 @@ def instruction_guard_certificate(
                 return_ok = bool(
                     return_bytes[0] == 0xE9
                     and struct.unpack("<i", return_bytes[1:5])[0]
-                    == (site_vaddr + _SITE_PATCH_SIZE)
+                    == return_target
                     - (valid_offset + len(epilogue) + len(replay) + 5)
                 )
         checks.append(
@@ -685,8 +841,8 @@ def instruction_guard_certificate(
         checks.append(
             {
                 "id": "displaced_instruction_replayed",
-                "passed": stub.blob[:5] == replay,
-                "evidence": stub.blob[:5].hex(),
+                "passed": stub.blob[: len(replay)] == replay,
+                "evidence": stub.blob[: len(replay)].hex(),
                 "instruction_form": form,
                 "instruction_length": length,
             }
@@ -700,7 +856,7 @@ def instruction_guard_certificate(
                 return_ok = bool(
                     return_bytes[0] == 0xE9
                     and struct.unpack("<i", return_bytes[1:5])[0]
-                    == (site_vaddr + _SITE_PATCH_SIZE) - (valid_offset + 5)
+                    == return_target - (valid_offset + 5)
                 )
         checks.append(
             {

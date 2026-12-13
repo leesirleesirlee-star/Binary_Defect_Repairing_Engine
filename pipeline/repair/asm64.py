@@ -471,18 +471,59 @@ class _Assembler:
                 return
         if _is_memory(left):
             mem = self._mem_operand(left)
-            value = self._imm(right)
-            if not -128 <= value <= 127:
-                raise AsmError("byte compare immediate must fit imm8")
-            if mem.base is None:
-                raise AsmError("byte compare needs a base register")
             if mem.rip:
-                raise AsmError("rip-relative byte compare is not supported")
-            base, _ = _REGISTERS[mem.base]
-            self.emit(self._rex(False, 0, 0, base) + b"\x80")
-            self.emit(self._mem_tail(mem, 7))
-            self.emit(struct.pack("<b", value))
-            return
+                raise AsmError("rip-relative compare is not supported")
+            if mem.base is None:
+                raise AsmError("memory compare needs a base register")
+            size = mem.size or 1
+            try:
+                right_reg, right_size = self._reg(right)
+                is_register = True
+            except AsmError:
+                is_register = False
+            if is_register:
+                # mem-vs-reg (39 /r dword, 3B /r qword): closes the memory
+                # compare set for relational guards (#224).  Sizes must match
+                # exactly; anything else is an explicit error, never a guess.
+                if size not in (4, 8):
+                    raise AsmError(
+                        "memory-vs-register compare needs a dword/qword size hint"
+                    )
+                if right_size != size:
+                    raise AsmError("memory-vs-register compare sizes differ")
+                self._mem(mem, right_reg, opcode=[[0x39], [0x3B]][size == 8], w=size == 8)
+                return
+            value = self._imm(right)
+            if size == 1:
+                if not -128 <= value <= 127:
+                    raise AsmError("byte compare immediate must fit imm8")
+                base, _ = _REGISTERS[mem.base]
+                self.emit(self._rex(False, 0, 0, base) + b"\x80")
+                self.emit(self._mem_tail(mem, 7))
+                self.emit(struct.pack("<b", value))
+                return
+            if size == 2:
+                raise AsmError("word compare is unsupported; use dword/qword")
+            if size == 4:
+                # cmp dword ptr [mem], imm32 -> 81 /7 id.  The constant may be
+                # signed or unsigned 32-bit; both encode as the same four bytes.
+                if not -(2**31) <= value <= 0xFFFFFFFF:
+                    raise AsmError("dword compare immediate must fit 32 bits")
+                self._mem(mem, 7, opcode=[0x81], w=False)
+                self.emit(struct.pack("<I", value & 0xFFFFFFFF))
+                return
+            if size == 8:
+                # cmp qword ptr [mem], imm32 sign-extended -> REX.W 81 /7 id.
+                # x86-64 ground truth: a 64-bit constant must fit imm32
+                # sign-extended; larger constants need a register.
+                if not -(2**31) <= value < 2**31:
+                    raise AsmError(
+                        "qword compare immediate must fit sign-extended imm32"
+                    )
+                self._mem(mem, 7, opcode=[0x81], w=True)
+                self.emit(struct.pack("<i", value))
+                return
+            raise AsmError(f"unsupported memory compare size {size}")
         reg, size = self._reg(left)
         value = self._imm(right)
         if size == 4 and -128 <= value <= 127:

@@ -1,0 +1,92 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "site_guard",
+  "assumptions": [
+    "bound=10 is the number of valid int elements, so valid indices are 0 through 9.",
+    "At 0x4012be, destination (eax) already contains the non-negative index because the preceding js at 0x4012bc filters negative values.",
+    "The engine will place the guard at the cited defect site and handle the five-byte redirect and tail-jump continuation without additional plan bytes.",
+    "contract_sha256 is taken from disassembly_view.elf.sha256 because no separate contract hash was supplied."
+  ],
+  "contract_sha256": "c02c8e100f83627b3cc6b0863e33bfbf17eb2d445848b83f622cb3bf6179b5b6",
+  "cwe": "CWE-125",
+  "defect_class": "buffer-over-read",
+  "diagnosis": {
+    "address": "0x4012be",
+    "confidence": 0.95,
+    "cwe": "CWE-125",
+    "evidence": [
+      "Finding identifies the load at 0x4012be as the defect site.",
+      "Disassembly shows the index is reloaded at 0x4012be and then used at 0x4012c3 to index the int array at rbp-0x30.",
+      "The only preceding guard at 0x4012bc is a negative-index check; no upper-bound check is present.",
+      "Finding parameters declare bound=10 and element_bytes=4 for the int array."
+    ],
+    "function": "CWE126_Buffer_Overread__CWE129_fscanf_01_bad",
+    "instruction": "mov -0x4(%rbp),%eax"
+  },
+  "fixture_id": "juliet-cwe125-cwe129-fscanf-01",
+  "guard": {
+    "estimated_size_bytes": 16,
+    "language": "intent",
+    "source": "{\"op\":\"lt\",\"lhs\":{\"kind\":\"operand\",\"name\":\"destination\"},\"rhs\":{\"kind\":\"parameter\",\"name\":\"bound\"}}"
+  },
+  "invalid_path": "For an index greater than or equal to bound (for example 100), the predicate is false; the engine-owned reject path writes the contract error message and exits with status 1, preventing the out-of-bounds array read at 0x4012c3.",
+  "model": {
+    "name": "deepseek-flash",
+    "prompt_sha256": "b9444ccac99318f8089c75dcd2a081bd54df3934d304551d2ea8aa467adc6262",
+    "provider": "deepseek"
+  },
+  "plan_id": "cwe126-buffer-overread-fscanf-01-site-guard-1",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "ERROR: Array index is out-of-bounds"
+  },
+  "roles_used": [
+    "destination"
+  ],
+  "root_cause": "The bad function reads a signed integer index, checks only for a negative value at 0x4012bc, reloads the index at 0x4012be, and then uses it at 0x4012c3 to index a 10-element int array at rbp-0x30 without checking the upper bound. An index such as 100 therefore reads past the array.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "valid-7 and valid-9-boundary must follow the valid path",
+      "how": "The predicate accepts destination < bound, so indices 7 and 9 are accepted when bound=10 and the original path proceeds."
+    },
+    {
+      "criterion": "invalid-100 must not perform the out-of-bounds array read",
+      "how": "The predicate rejects 100 because 100 < 10 is false, preventing execution of the array-indexing read at 0x4012c3."
+    },
+    {
+      "criterion": "CWE-125 buffer over-read",
+      "how": "The defect is the missing upper-bound check on an index used to read a fixed 10-element int array; the guard adds that upper-bound predicate."
+    },
+    {
+      "criterion": "Cite the defect site from finding.address",
+      "how": "The diagnosis cites 0x4012be and the instruction mov -0x4(%rbp),%eax from the finding."
+    },
+    {
+      "criterion": "Use only semantic roles and declared parameter names",
+      "how": "The guard source references only destination and the declared parameter bound; it contains no register names, raw bytes, syscall, call, or ret."
+    },
+    {
+      "criterion": "Stay within the edit budget",
+      "how": "The plan proposes one site_guard at the cited site and does not propose new segments, imports, PLT/GOT entries, text relocations, W+X mappings, entry-point changes, or valid-path output changes."
+    },
+    {
+      "criterion": "Do not claim execution, testing, fixing, or verification",
+      "how": "This is a proposal; no execution, testing, fixing, or verification is claimed."
+    }
+  ],
+  "uncertainties": [
+    "No localisation.crash_pc field is present in the provided data, so no crash_pc is cited.",
+    "The provided invalid-100 expected_candidate reports exit code 0 and the error on stdout via the function's existing error path, while the schema and guard instructions define reject as an engine-owned fd-2 message with exit code 1; a human must reconcile this semantic mismatch.",
+    "The exact engine handling of a redirect at a load site, including relocation of the load/cdqe sequence, is not visible; the predicate assumes destination remains the semantic index at 0x4012be.",
+    "No prompt SHA was provided; model.prompt_sha256 is a placeholder."
+  ],
+  "valid_path": "For a non-negative index less than bound (for example 7 or the boundary value 9), the predicate is true; the guard accepts and the engine tail-jumps to the site target, preserving the original valid-path output.",
+  "verification_proposal": [
+    "Run valid-7 and valid-9-boundary against the candidate and confirm the guard accepts and the original output is preserved.",
+    "Run invalid-100 and confirm no out-of-bounds read occurs; verify the engine reject behavior against the human contract, noting the supplied case's different exit/stdout expectation.",
+    "Inspect the patched binary to confirm only one redirect at the cited site and no new segment, import, PLT/GOT entry, text relocation, W+X mapping, entry-point change, or valid-path output change.",
+    "Confirm the compiled guard performs a signed comparison of the index against bound=10 and does not disturb state needed by the accepted continuation.",
+    "Check negative-index behavior separately to confirm the existing 0x4012bc error path is not unintentionally bypassed."
+  ]
+}

@@ -28,12 +28,14 @@ import struct
 from bisect import bisect_right
 from dataclasses import dataclass
 
+from capstone import CS_AC_WRITE, CS_ARCH_X86, CS_MODE_64, Cs
+from capstone.x86 import X86_OP_IMM, X86_OP_MEM, X86_OP_REG
 from elftools.common.exceptions import ELFError
 from elftools.elf.elffile import ELFFile
 from elftools.elf.relocation import RelocationSection
 from elftools.elf.sections import SymbolTableSection
 
-__all__ = ["LocaliseError", "localise_crash"]
+__all__ = ["LocaliseError", "localise_crash", "localise_store_site"]
 
 _SCHEMA_VERSION = 1
 
@@ -317,4 +319,98 @@ def localise_crash(elf_bytes: bytes, crash: dict) -> dict:
         "primary_target_symbol": primary["target_symbol"] if primary else None,
         "localized": localized,
         "reason": None if localized else _NO_CALL_SITE_REASON,
+    }
+
+
+#: Maximum x86-64 instruction length capstone is asked to decode at the site.
+_MAX_INSN_BYTES = 15
+
+
+def _written_memory_operand(insn: object) -> object | None:
+    """Return the memory operand the instruction writes, or None."""
+    for operand in insn.operands:
+        if operand.type == X86_OP_MEM and (operand.access & CS_AC_WRITE):
+            return operand
+    return None
+
+
+def _operand_name(md: object, operand: object) -> str | None:
+    """Return a short name for an operand: register, immediate or memory base."""
+    if operand.type == X86_OP_REG:
+        return md.reg_name(operand.reg)
+    if operand.type == X86_OP_IMM:
+        return str(operand.imm)
+    if operand.type == X86_OP_MEM:
+        return md.reg_name(operand.mem.base) if operand.mem.base else None
+    return None
+
+
+def localise_store_site(elf_bytes: bytes, crash: dict) -> dict:
+    """Localise a store-kind (non-call) defect site from the faulting PC.
+
+    For a store-kind SIGSEGV the faulting instruction at ``registers.rip`` is
+    the store itself. This decodes exactly one instruction at ``rip`` and
+    returns it as the site only when it writes to memory; otherwise the result
+    is not localised (never guessed). ``elf_bytes`` are read-only; the ELF is
+    never executed.
+    """
+    if not isinstance(elf_bytes, (bytes, bytearray, memoryview)):
+        raise LocaliseError("elf_bytes must be bytes-like")
+    if not elf_bytes:
+        raise LocaliseError("elf_bytes is empty")
+    _validate_crash(crash)
+    image = _ElfImage(bytes(elf_bytes))
+
+    rip = _parse_hex(crash["registers"]["rip"], "registers.rip")
+
+    def _not_localised(reason: str) -> dict:
+        return {
+            "schema_version": _SCHEMA_VERSION,
+            "signal": crash["signal"],
+            "crash_pc": _hex(rip),
+            "localized": False,
+            "site_vaddr": None,
+            "instruction": None,
+            "length": None,
+            "bytes": None,
+            "operands": None,
+            "reason": reason,
+        }
+
+    if not _is_canonical(rip) or not image.is_executable(rip):
+        return _not_localised("rip is outside an executable segment")
+
+    code = image.vaddr_to_file_bytes(rip, _MAX_INSN_BYTES)
+    if code is None:
+        return _not_localised("rip is not file-backed")
+
+    md = Cs(CS_ARCH_X86, CS_MODE_64)
+    md.detail = True
+    decoded = list(md.disasm(code, rip))
+    if not decoded:
+        return _not_localised("cannot decode instruction at rip")
+    insn = decoded[0]
+
+    mem = _written_memory_operand(insn)
+    if mem is None:
+        return _not_localised("rip is not a store instruction")
+
+    source = None
+    for operand in insn.operands:
+        if operand.type == X86_OP_MEM and (operand.access & CS_AC_WRITE):
+            continue
+        source = _operand_name(md, operand)
+        break
+
+    return {
+        "schema_version": _SCHEMA_VERSION,
+        "signal": crash["signal"],
+        "crash_pc": _hex(rip),
+        "localized": True,
+        "site_vaddr": _hex(rip),
+        "instruction": f"{insn.mnemonic} {insn.op_str}".strip(),
+        "length": insn.size,
+        "bytes": insn.bytes.hex(" "),
+        "operands": {"destination": _operand_name(md, mem), "source": source},
+        "reason": None,
     }

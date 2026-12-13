@@ -17,6 +17,7 @@ Pure rendering only: no pipeline imports, no filesystem access, no network.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from html import escape
 from typing import Any
@@ -78,9 +79,25 @@ def guard_card_facts(plan: Any) -> dict[str, Any]:
     roles_text = MISSING
     if isinstance(roles, list) and roles and all(isinstance(role, str) for role in roles):
         roles_text = ", ".join(roles)
+    if isinstance(source, str) and source:
+        if guard.get("language") == "intent":
+            # Intent sources are JSON strings (FixPlanV3 schema, #174): pretty-
+            # print the predicate so the card is readable; a malformed string
+            # is shown verbatim, never hidden.
+            try:
+                source_text = json.dumps(json.loads(source), indent=2, sort_keys=True)
+            except (TypeError, ValueError):
+                source_text = source
+        else:
+            source_text = source
+    elif isinstance(source, Mapping):
+        # Defensive only: the schema forbids a structured source.
+        source_text = json.dumps(source, indent=2, sort_keys=True)
+    else:
+        source_text = MISSING
     return {
         "action": _text(plan.get("action")),
-        "guard_source": source if isinstance(source, str) and source else MISSING,
+        "guard_source": source_text,
         "roles_used": roles_text,
         "estimated_size_bytes": _text(guard.get("estimated_size_bytes")),
     }

@@ -1,0 +1,20 @@
+{
+  "hypotheses": [
+    {
+      "behavior_change": "when no RX cave exists, rewrite the format window in place and rewrite the call target to a literalized call (window rewrite + call-target rewrite, with the 8-check in-place certificate) instead of placing a redirect stub in a cave; this is an engineering-proposed mechanism and the falsification gate is the only acceptance authority",
+      "defect_class": "uncontrolled-format-string",
+      "evidence": [
+        "juliet-cwe134-char_console_fprintf-01",
+        "juliet-cwe134-char_console_printf-01",
+        "juliet-cwe134-char_console_snprintf-01",
+        "juliet-cwe134-char_console_vfprintf-01",
+        "juliet-cwe134-char_console_vprintf-01",
+        "juliet-cwe134-char_environment_fprintf-01"
+      ],
+      "id": "skill-inplace-literalize-no-cave-replace",
+      "precondition": "the replace mechanism needs a site redirect for literalize_format but the Juliet .text has no RX zero cave; every such case is apply_failed even when the authored action is correct"
+    }
+  ],
+  "proposal_id": "propose-4e5ed2fa470fb687",
+  "schema_version": 1
+}

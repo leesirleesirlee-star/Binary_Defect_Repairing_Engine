@@ -1,0 +1,98 @@
+{
+  "candidate_sha256": "2ca9f60025aaeebe1851ef9da36076b092b29a70a08a2197fe36810f3f9fcf3d",
+  "cases": [
+    {
+      "checks": [
+        {
+          "id": "argv_matches_case",
+          "passed": true
+        },
+        {
+          "id": "original_matches_case_oracle",
+          "passed": true,
+          "problems": []
+        },
+        {
+          "id": "candidate_matches_expected_candidate",
+          "passed": true,
+          "problems": []
+        }
+      ],
+      "id": "invalid-format",
+      "kind": "invalid",
+      "status": "pass"
+    },
+    {
+      "checks": [
+        {
+          "id": "argv_matches_case",
+          "passed": true
+        },
+        {
+          "id": "original_matches_case_oracle",
+          "passed": true,
+          "problems": []
+        },
+        {
+          "id": "candidate_matches_expected_candidate",
+          "passed": true,
+          "problems": []
+        }
+      ],
+      "id": "valid-empty",
+      "kind": "valid",
+      "status": "pass"
+    },
+    {
+      "checks": [
+        {
+          "id": "argv_matches_case",
+          "passed": true
+        },
+        {
+          "id": "original_matches_case_oracle",
+          "passed": true,
+          "problems": []
+        },
+        {
+          "id": "candidate_matches_expected_candidate",
+          "passed": true,
+          "problems": []
+        }
+      ],
+      "id": "valid-hello",
+      "kind": "valid",
+      "status": "pass"
+    }
+  ],
+  "coverage": {
+    "all_covered": true,
+    "candidate_covered": 3,
+    "cases": 3,
+    "original_covered": 3
+  },
+  "criteria_source": "cases-only",
+  "evidence_schema": "case-evidence-v1",
+  "fixture_id": "juliet-cwe134-char_console_snprintf-01",
+  "input_sha256": {
+    "cases/cases.json": "c86f8efb236770dea00f7aabc7b1d6b9f6da51da450871e7736f8d8bbf1b4b77",
+    "contract.json": "d20ab9d3d0fefb41cc25c6461ce81533000719e0fcba58d7a27d34f1d332b739",
+    "fixture-manifest.json": "f8096e8d410e477feb59e78b5c16184ff826e6ce43e0ffc534419a300941e7de",
+    "vuln.elf": "623dec4943c7469de119f402893c6d3800d048335d7adae2be0b196fdb636760"
+  },
+  "limitations": [
+    "The case set, not a prose contract, is the oracle; held-out cases are not covered.",
+    "The expected_candidate field is part of the frozen CaseSetV1 and was reviewed before the model.",
+    "This prototype does not change the V0-V5 verdict; it demonstrates the #102 case-driven path."
+  ],
+  "observation_sha256": {
+    "candidate": "d7718a447dd66bfae664fd102c36a6ebd29f2e2153cfacaeee496b9f4d156347",
+    "original": "7dfcadbad4243eb3c75be6e62bf6fabfe30a5bd95e57465f700b1476d24f74da"
+  },
+  "problems": [],
+  "produced_at": "2026-12-13T00:00:00Z",
+  "produced_by": "benchmark/b-line/tools/run_bline_case.py (case_oracle)",
+  "result_sha256": "e52ca42eb86dbd5545ab6e29803c90097f28c06f73835afe327db77f719e6cbd",
+  "schema_version": 1,
+  "verdict": "verified"
+}

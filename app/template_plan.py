@@ -166,6 +166,8 @@ def build_template_plan(
             "site_address": defect_site["address"],
             "parameters": _primitive_parameters(primitive, parameters, manifest),
         },
+        # Frozen template path: deterministic dsl-v1 "asm" stub keeps the
+        # calibration byte-identical; the autonomous path authors "intent".
         "stub_sketch": {
             "language": "asm",
             "source": (

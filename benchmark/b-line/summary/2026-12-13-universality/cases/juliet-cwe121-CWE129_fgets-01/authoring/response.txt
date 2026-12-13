@@ -1,0 +1,86 @@
+{
+  "schema_version": 3,
+  "plan_id": "fix-cwe121-fgets-01",
+  "fixture_id": "cwe121-cwe129-fgets-01",
+  "defect_class": "stack-buffer-overflow",
+  "cwe": "CWE-121",
+  "contract_sha256": "eae48ab37a636aeaf658358fa0da66ab2220bea8393c35a8e84a3562472e51e2",
+  "model": {
+    "provider": "unknown",
+    "name": "unknown",
+    "prompt_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "diagnosis": {
+    "function": "CWE121_Stack_Based_Buffer_Overflow__CWE129_fgets_01_bad",
+    "address": "0x401308",
+    "instruction": "mov -0x4(%rbp),%eax",
+    "cwe": "CWE-121",
+    "confidence": 0.95,
+    "evidence": [
+      "finding.address=0x401308 locates the index load in CWE121_Stack_Based_Buffer_Overflow__CWE129_fgets_01_bad.",
+      "disassembly 0x401302-0x401306 checks only dword [rbp-4] < 0 via js 0x40133a; there is no upper-bound check before the indexed write at 0x40130d.",
+      "finding.parameters give array_bytes=40, element_bytes=4, bound=10, so the valid index range is 0..9.",
+      "The proof-of-concept cases include valid indices 7 and 9 and invalid index 100, matching an out-of-bounds index defect."
+    ]
+  },
+  "root_cause": "The parsed integer at [rbp-4] is used as an index into a 10-element int array at [rbp-0x40]. The original code has only a negative-index guard at 0x401306; values greater than or equal to the bound 10 pass through to the indexed write at 0x40130d and corrupt the stack. The repair must accept only indices in [0, bound) before the site proceeds.",
+  "action": "site_guard",
+  "roles_used": [
+    "source"
+  ],
+  "accept": "tail_jump_site_target",
+  "reject": {
+    "message_criterion": "Engine writes the contract out-of-bounds error message to file descriptor 2.",
+    "exit_code": 1
+  },
+  "guard": {
+    "language": "intent",
+    "source": "{\"op\":\"and\",\"lhs\":{\"op\":\"ge\",\"lhs\":{\"kind\":\"memory\",\"base\":\"source\",\"offset\":-4},\"rhs\":{\"kind\":\"constant\",\"value\":0}},\"rhs\":{\"op\":\"lt\",\"lhs\":{\"kind\":\"memory\",\"base\":\"source\",\"offset\":-4},\"rhs\":{\"kind\":\"parameter\",\"name\":\"bound\"}}}",
+    "estimated_size_bytes": 48
+  },
+  "valid_path": "Accept when the index stored at [source-4] is greater than or equal to 0 and less than bound (10). The engine tail-jumps to the original site target, preserving the original valid-path output and exit code.",
+  "invalid_path": "Reject when the index stored at [source-4] is negative or greater than or equal to bound (10). Per the guard contract, the engine writes the out-of-bounds error message to file descriptor 2 and exits with status 1.",
+  "stated_criteria_coverage": [
+    {
+      "criterion": "valid-7: stdin 7,7 must match the original output and exit code.",
+      "how": "The predicate accepts index 7 because 0 <= 7 < 10; the original good and bad paths proceed unchanged."
+    },
+    {
+      "criterion": "valid-9-boundary: stdin 7,9 must match the original output and exit code.",
+      "how": "The predicate accepts index 9 because 0 <= 9 < 10; the upper bound is exclusive, so the last valid element is allowed."
+    },
+    {
+      "criterion": "invalid-100: out-of-bounds index must not reach the indexed write at the defect site.",
+      "how": "The predicate rejects index 100 because 100 >= 10, so the guard does not fall through to the store sequence at 0x401308/0x40130d."
+    },
+    {
+      "criterion": "Preserve the valid-path output and exit code for accepted indices.",
+      "how": "A true predicate uses the engine-owned accept tail-jump to the original site target and does not alter memory or control flow beyond the guard."
+    },
+    {
+      "criterion": "Enforce both lower and upper index bounds at the defect site.",
+      "how": "The predicate combines index >= 0 and index < bound using and, covering the missing upper-bound check and retaining rejection of negative indices."
+    }
+  ],
+  "assumptions": [
+    "At the site, the semantic role source is rbp as declared by finding.roles, so memory[source-4] is the parsed integer index loaded by 0x401308.",
+    "The parameter bound is the array element count 10, consistent with array_bytes=40 and element_bytes=4.",
+    "The guard is inserted before the indexed write and reads only the stack slot holding the index; it does not need to modify memory.",
+    "The original negative-index check remains part of the original path, but the guard independently rejects negative indices for a complete range check.",
+    "The engine-owned accept path tail-jumps to the original site target and preserves the valid-path output."
+  ],
+  "uncertainties": [
+    "No human contract digest was provided; contract_sha256 is populated with the ELF sha256 from the disassembly view, not a separately supplied contract hash.",
+    "The prompt describes reject as writing to file descriptor 2 and exiting 1, while the invalid-100 expected_candidate shows an ERROR line on stdout and exit code 0. The guard plan cannot also print a custom stdout message and continue, so human review should reconcile the reject contract.",
+    "The exact insertion semantics at 0x401308 are engine-defined; the predicate assumes memory[source-4] is readable and holds the parsed index at guard evaluation time.",
+    "The parameter name bound is used because it is declared in finding.parameters; if the engine expects a different declared parameter name, the intent may need adjustment.",
+    "No execution, testing, or verification of the binary was performed for this plan."
+  ],
+  "verification_proposal": [
+    "Run valid-7 and valid-9-boundary; confirm stdout and exit code match the original expected_candidate exactly.",
+    "Run invalid-100; confirm the guard rejects before the indexed write and observe the engine-owned reject behavior (message to fd 2 and exit 1) for reconciliation with the case record.",
+    "Statically check that the predicate accepts exactly indices 0 through 9 and rejects indices below 0 or at or above 10.",
+    "Confirm the guard intent contains no register names, calls, returns, syscalls, or memory stores.",
+    "Confirm the edit budget is respected: one five-byte redirect if needed, no new segment, no new import or PLT/GOT entry, no text relocation, and no W+X change."
+  ]
+}

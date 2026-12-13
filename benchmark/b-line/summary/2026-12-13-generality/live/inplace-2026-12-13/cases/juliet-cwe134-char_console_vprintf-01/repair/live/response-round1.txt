@@ -1,0 +1,85 @@
+{
+  "schema_version": 3,
+  "plan_id": "cwe134-0x40153d-literalize-format",
+  "fixture_id": "cwe134-char-console-vprintf-01-bad",
+  "defect_class": "uncontrolled-format-string",
+  "cwe": "CWE-134",
+  "contract_sha256": "af24a8bb780f8aec2438142fb2569e83d9fc0bbaee66d8f529402c7b7090afc3",
+  "model": {
+    "provider": "unknown",
+    "name": "binary-security-analyst",
+    "prompt_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "diagnosis": {
+    "function": "CWE134_Uncontrolled_Format_String__char_console_vprintf_01_bad",
+    "address": "0x40153d",
+    "instruction": "call vprintf@plt",
+    "cwe": "CWE-134",
+    "confidence": 0.9,
+    "evidence": [
+      "finding.address is 0x40153d and finding.instruction is call vprintf@plt",
+      "finding.evidence states the defect site is a 5-byte CALL at 0x40153d decoded from the disassembly view",
+      "disassembly_view shows bytes e8 5e fc ff ff at 0x40153d, a five-byte call to 0x4011a0",
+      "the setup immediately before 0x40153d loads the format argument into rdi and the va_list pointer into rsi"
+    ]
+  },
+  "root_cause": "At 0x40153d the vprintf call receives a caller-controlled pointer in the format argument (rdi). Input containing printf conversion specifiers such as %s, %n, or %p is therefore interpreted by vprintf instead of being printed as data, which can crash or produce undefined behavior. The proposed literalize_format repair removes that pointer from the format position and replaces it with a constant format string, passing the original buffer as ordinary data.",
+  "action": "literalize_format",
+  "roles_used": [
+    "destination",
+    "source"
+  ],
+  "accept": "tail_jump_site_target",
+  "reject": {
+    "message_criterion": "If the literalization cannot be applied within the edit budget, the engine-owned reject path writes the contract error message to file descriptor 2 and exits with status 1.",
+    "exit_code": 1
+  },
+  "valid_path": "The repaired call at 0x40153d proceeds to the original vprintf@plt target with a constant format string and the original input as data; valid inputs 'hello' and empty are expected to produce the contract's expected stdout and exit 0 without changing the entry point or valid-path output.",
+  "invalid_path": "The user-controlled buffer is never used as the format string. If literalization cannot be applied within the edit budget, the engine-owned reject path writes the contract error message to file descriptor 2 and exits with status 1.",
+  "stated_criteria_coverage": [
+    {
+      "criterion": "Valid input 'hello' preserves expected stdout and exit code 0.",
+      "how": "The literalized call keeps the original buffer as data and does not change the valid-path output or entry point; the verifier compares candidate and expected_candidate for case valid-hello."
+    },
+    {
+      "criterion": "Valid empty input preserves expected stdout and exit code 0.",
+      "how": "The same literalized data path handles an empty buffer without introducing format interpretation; the verifier compares candidate and expected_candidate for case valid-empty."
+    },
+    {
+      "criterion": "Invalid format-string input must not crash or invoke undefined behavior; specifiers are printed literally.",
+      "how": "The user-controlled pointer is removed from the vprintf format position and replaced by a constant format string; the original buffer is passed as data so %s, %n, and %p are treated as ordinary characters. The verifier checks invalid-format against expected_candidate."
+    },
+    {
+      "criterion": "Cite the defect site from finding.address.",
+      "how": "diagnosis.address is 0x40153d and the plan references that exact finding address; no other address is used as the defect site."
+    },
+    {
+      "criterion": "Use action literalize_format and do not author a guard program.",
+      "how": "action is literalize_format and no guard object is supplied."
+    },
+    {
+      "criterion": "Stay within the edit budget and do not add segments, imports, PLT/GOT entries, text relocations, W+X mappings, or change the entry point or valid-path output.",
+      "how": "The plan relies on the existing five-byte call site at 0x40153d and the engine's literalize_format mechanism; verification_proposal requires confirming no new segment, import, PLT/GOT entry, text relocation, W+X mapping, entry-point change, or valid-path output change."
+    }
+  ],
+  "assumptions": [
+    "The finding's roles map destination to rdi (the format argument at the call) and source to rsi (the va_list pointer at the call).",
+    "The literalize_format action is available in the frozen contract and permits replacing the format pointer with a constant while preserving the original buffer as ordinary data.",
+    "The five-byte call at 0x40153d is the intended edit site and fits the one-redirect edit budget.",
+    "The engine can select a constant format string that reproduces the contract's expected stdout for both valid and invalid cases.",
+    "No new import, PLT/GOT entry, segment, text relocation, or W+X mapping is needed."
+  ],
+  "uncertainties": [
+    "The provided finding.address 0x40153d is in goodG2BVaSink per the disassembly view (0x40149f-0x401544), while the bad path's vprintf call appears at 0x401354; this plan follows the explicit instruction to cite finding.address and should be human-reviewed for this discrepancy.",
+    "The exact constant format string is not specified in the supplied material; the engine/contract must choose it to match expected_candidate, particularly the newline after %s%n%p in the invalid-format case.",
+    "The frozen contract digest was not present in the supplied prompt; contract_sha256 is populated with the only supplied digest (the ELF sha256) and must be corrected if a distinct contract digest is required.",
+    "model.prompt_sha256 is a 64-zero placeholder because no prompt digest was supplied.",
+    "I cannot know whether the verifier expects the original buffer to be passed as the first vararg or whether the engine's literalize_format action performs that rewrite automatically."
+  ],
+  "verification_proposal": [
+    "Run the provided valid-hello, valid-empty, and invalid-format cases against the candidate and compare stdout, stderr, and exit code to expected_candidate; invalid-format must not crash.",
+    "Disassemble the patched site and confirm the call at 0x40153d uses a constant format pointer and that the edit stays within the five-byte call-site redirect budget.",
+    "Confirm no new segment, import, PLT/GOT entry, text relocation, W+X mapping, entry-point change, or valid-path output change was introduced.",
+    "Confirm any reject path writes only the contract error message to file descriptor 2 and exits with status 1."
+  ]
+}

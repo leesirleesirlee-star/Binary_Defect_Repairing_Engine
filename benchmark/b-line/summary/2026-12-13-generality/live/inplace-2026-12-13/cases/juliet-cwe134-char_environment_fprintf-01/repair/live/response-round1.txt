@@ -1,0 +1,91 @@
+{
+  "schema_version": 3,
+  "plan_id": "cwe134-0x4013b2-literalize_format",
+  "fixture_id": "cwe134-char-environment-fprintf-01-bad",
+  "defect_class": "uncontrolled-format-string",
+  "cwe": "CWE-134",
+  "contract_sha256": "235d59938e362b9f49e16d0b00c45598913f53779158bbe88527529dc2ebcafc",
+  "model": {
+    "provider": "anthropic",
+    "name": "claude",
+    "prompt_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "diagnosis": {
+    "function": "CWE134_Uncontrolled_Format_String__char_environment_fprintf_01_bad",
+    "address": "0x4013b2",
+    "instruction": "call fprintf@plt",
+    "cwe": "CWE-134",
+    "confidence": 0.9,
+    "evidence": [
+      "finding.address 0x4013b2 is a 5-byte CALL decoded from bytes e8 d9 fd ff ff with operand 0x401190; the finding labels it call fprintf@plt.",
+      "At 0x4013a3 mov rdx, qword ptr [rbp - 8] and 0x4013a7 mov rsi, rdx, the stack buffer pointer is placed into rsi, i.e. the fprintf format role (source).",
+      "The buffer at [rbp - 8] is built from the environment: 0x401361 sets edi=0x402004 and calls 0x401110, and 0x401397 calls 0x401160 with rdi=buffer+len, rsi=environment value, rdx=99-len, consistent with appending the ADD-derived string into the buffer.",
+      "The parallel good path goodB2G uses the literalized shape at 0x401543 mov esi, 0x402008 (a constant .rodata format) with rdx=buffer before the same 0x401190 call, showing the intended call shape."
+    ]
+  },
+  "root_cause": "At 0x4013b2 the bad function calls fprintf with rdi loaded from the stdout pointer (0x40139c) and with rsi pointing at the stack buffer [rbp - 8] (0x4013a3/0x4013a7). That buffer was populated from the ADD environment value via the 0x401110/0x401160 calls, so externally controlled text becomes the format-string argument (the source role) instead of a vararg. fprintf therefore interprets '%' conversions in user data, producing CWE-134 and the recorded SIGSEGV for ADD=%s%n%p. The good path avoids this at 0x401543 by binding the format to a constant .rodata string (mov esi, 0x402008) and passing the buffer as a vararg in rdx; the fix is to make the bad site match that literalized shape.",
+  "action": "literalize_format",
+  "roles_used": [
+    "destination",
+    "source"
+  ],
+  "accept": "tail_jump_site_target",
+  "reject": {
+    "message_criterion": "literalize_format introduces no data-dependent reject path; the valid path must always be taken. If the engine cannot bind a safe constant format for the source role, it must emit the contract-defined error message on fd 2 and exit with status 1 rather than fall back to user-controlled data as the format.",
+    "exit_code": 1
+  },
+  "valid_path": "At 0x4013b2 the call is made as fprintf(stdout, <constant format>, buffer): the source/format role is bound to the constant .rodata format already used by goodB2G at 0x401543 (mov esi, 0x402008), and the ADD-derived buffer is passed as the vararg in rdx. Output still goes to the same fd 1 stream (destination = stdout pointer loaded at 0x40139c), so the benign case yields the same bytes and exit code 0 as the recorded expected_candidate.",
+  "invalid_path": "Inputs such as ADD=%s%n%p reach fprintf only as data behind the constant format; no format conversion is driven by user bytes. The original format-string SIGSEGV is therefore not reproduced, and the literal text is emitted (candidate exit 0, empty stderr). No new reject path is added by this action.",
+  "stated_criteria_coverage": [
+    {
+      "criterion": "Use action=literalize_format and do not author a guard program.",
+      "how": "action is set to literalize_format and the guard object is omitted; no dsl-v1 or intent program is supplied."
+    },
+    {
+      "criterion": "Replace the user-controlled format argument at finding.address with a constant format string.",
+      "how": "The plan rebinds the source/format role (rsi, set by 0x4013a7 mov rsi, rdx) to the constant .rodata format used by the good path at 0x402008, and demotes the ADD-derived buffer currently in rsi/rdx to the vararg position for the 0x4013b2 call."
+    },
+    {
+      "criterion": "Cite the defect site from finding.address, never an invented address.",
+      "how": "diagnosis.address and the root-cause text both use 0x4013b2; every other address cited (0x401190, 0x4013a3, 0x4013a7, 0x401361, 0x401397, 0x401543, 0x402008, 0x40139c) appears in the supplied disassembly view."
+    },
+    {
+      "criterion": "Do not claim the binary was executed, tested, fixed, verified or made secure.",
+      "how": "All statements are proposals; verification_proposal lists checks for a later deterministic verifier and no execution/test/fix claim is made."
+    },
+    {
+      "criterion": "Stay within the edit budget: one five-byte redirect where needed, no new segment, import, PLT/GOT entry, text relocation, W+X, and no change to entry point or valid-path output.",
+      "how": "The repair reuses the existing constant format at 0x402008 and the existing fprintf PLT stub at 0x401190; it requires no new segment, import, PLT/GOT entry or relocation, and at most one five-byte redirect if the engine needs a stub. The entry point and fd 1 output are unchanged."
+    },
+    {
+      "criterion": "Valid case must exit 0 with the recorded benign stdout.",
+      "how": "With ADD=benignstring the literalized fprintf(stdout, fmt@0x402008, buffer) prints the buffer contents the same way the original good/bad paths did, preserving the recorded stdout and exit code 0."
+    },
+    {
+      "criterion": "Invalid case ADD=%s%n%p must not reproduce SIGSEGV and, per expected_candidate, exits 0 with the text rendered literally.",
+      "how": "Binding the format to a constant means '%' sequences in the ADD-derived buffer are no longer treated as conversions, so %s%n%p is emitted literally and no format-driven fault occurs."
+    }
+  ],
+  "assumptions": [
+    "0x402008 holds a constant .rodata format string (used by goodB2G at 0x401543) that safely renders the argument buffer, e.g. \"%s\"; its exact bytes are not included in the disassembly view.",
+    "The finding's role map is correct for fprintf: destination=rdi is the stdout FILE* stream and source=rsi is the format argument.",
+    "The engine's literalize_format action can bind the source role to an existing constant format and pass the buffer as a vararg without adding a new data segment or import.",
+    "The call at 0x401110 behaves like getenv(name@0x402004) and the call at 0x401160 behaves like a bounded append (strncat-style) into the buffer; this is inferred from the argument registers and the NULL check at 0x40136f-0x401374.",
+    "The frozen contract sha256 is not present in the supplied input; the ELF image sha256 from the disassembly view is used as the best available identifying digest."
+  ],
+  "uncertainties": [
+    "The exact bytes at 0x402008 are not shown; if that constant is not a safe literal format (e.g. contains a stray conversion), the valid-path output could differ from the recorded expectation.",
+    "The frozen contract digest was not supplied in this input, so contract_sha256 uses the ELF image sha256; a human/engine should substitute the real contract digest if it differs.",
+    "prompt_sha256 is not derivable from the supplied material; a zero placeholder is used and should be filled by the harness.",
+    "Whether literalize_format is implemented as an in-place argument-setup rewrite (reusing the constant at 0x402008) or via an engine-owned stub is an engine detail; this plan expresses intent, not machine bytes.",
+    "Identifications of 0x401110 as getenv and 0x401160 as a bounded append are inferred from call signatures and control flow, not from symbol names in the view.",
+    "The binary was not executed or tested as part of this plan; expected outputs are taken from the case records, not observed."
+  ],
+  "verification_proposal": [
+    "Run the valid-benign case (ADD=benignstring) and confirm exit code 0 and stdout byte-identical to the recorded expected_candidate.",
+    "Run the invalid-format case (ADD=%s%n%p) and confirm there is no SIGSEGV, exit code 0, empty stderr, and that %s%n%p appears literally in stdout.",
+    "Diff valid-path stdout before and after the change to confirm the benign output envelope is unchanged.",
+    "Confirm no new segment, import, PLT/GOT entry, or relocation was introduced and that the text segment remains non-writable (no W+X).",
+    "Confirm the edit stays within the one five-byte redirect budget and that the entry point and the file-descriptor-1 output destination are unchanged."
+  ]
+}

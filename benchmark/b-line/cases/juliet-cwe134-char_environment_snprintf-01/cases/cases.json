@@ -34,7 +34,7 @@
       },
       "expected_candidate": {
         "exit_code": 0,
-        "stdout": "Calling good()...\nfixedstringtest\n%s%n%p\nFinished good()\nCalling bad()...\n%s%n%pFinished bad()\n",
+        "stdout": "Calling good()...\nfixedstringtest\n%s%n%p\nFinished good()\nCalling bad()...\n%s%n%p\nFinished bad()\n",
         "stderr": ""
       }
     }

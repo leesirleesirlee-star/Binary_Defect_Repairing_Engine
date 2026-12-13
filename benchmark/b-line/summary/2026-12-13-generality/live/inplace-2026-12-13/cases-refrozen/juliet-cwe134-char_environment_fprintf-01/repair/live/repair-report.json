@@ -1,0 +1,62 @@
+{
+  "action": "literalize_format",
+  "attempts": [
+    {
+      "prompt_sha256": "4012b772e6691e5e0e8707642471a42bdf0860ab102fdc1ac64a11ae80609b0d",
+      "response_sha256": "104fb84ae5cfd5f94e75acfc13069291fb43d71c6bb38df755485973ad2c32eb",
+      "round": 1,
+      "tokens": {
+        "completion": 13022,
+        "prompt": 39621,
+        "total": 52643
+      }
+    }
+  ],
+  "candidate_sha256": "7d4171acf6d8246dd2ae161088d191e417f9e874e35407f0b2df9a9a5ef7f2de",
+  "case_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe134-char_environment_fprintf-01",
+  "case_id": "juliet-cwe134-char-environment-fprintf-01",
+  "certificate_all_passed": true,
+  "certificate_sha256": "b5a72495043069f6a0fa6a175357d9e44f847a650c414fc61ad14897db5fba73",
+  "constant_vaddr": "0x4020c0",
+  "cwe": "CWE-134",
+  "declared_literal_format": null,
+  "declared_primitives": [
+    "format_literalize",
+    "format_literalize"
+  ],
+  "defect_class": "uncontrolled-format-string",
+  "executed_on_host": false,
+  "expected_action": "literalize_format",
+  "fixture_mode": false,
+  "inplace_mode": "window",
+  "manifest_sha256": "25fe8772de16bfb654d01f7305f176c96d42db8a290582fb0805fbca1b13529c",
+  "mechanism": "replace",
+  "mechanism_mismatch": false,
+  "model": "deepseek-flash",
+  "original_sha256": "235d59938e362b9f49e16d0b00c45598913f53779158bbe88527529dc2ebcafc",
+  "plan_id": "cwe134-0x4013b2-literalize_format",
+  "prompt_builder": "build_prompt_v3_derived",
+  "prompt_sha256": "4012b772e6691e5e0e8707642471a42bdf0860ab102fdc1ac64a11ae80609b0d",
+  "provider_plan_reused": true,
+  "refrozen_corpus": true,
+  "replace_apply": "inplace",
+  "response_sha256": "104fb84ae5cfd5f94e75acfc13069291fb43d71c6bb38df755485973ad2c32eb",
+  "retries": 0,
+  "roles": {
+    "destination": "rdi",
+    "source": "rsi"
+  },
+  "rounds": 1,
+  "schema_valid": true,
+  "schema_version": 1,
+  "site": "0x4013b2",
+  "site_kind": "call",
+  "status": "candidate_written",
+  "target": "0x401190",
+  "target_symbol": "fprintf@plt",
+  "tokens": {
+    "completion": 13022,
+    "prompt": 39621,
+    "total": 52643
+  }
+}

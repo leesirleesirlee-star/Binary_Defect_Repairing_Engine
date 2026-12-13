@@ -1,0 +1,78 @@
+{
+  "schema_version": 3,
+  "plan_id": "plan_cwe122_heap_overflow_001",
+  "fixture_id": "cwe122-heap-overflow-fgets-01",
+  "defect_class": "heap-buffer-overflow",
+  "cwe": "CWE-122",
+  "contract_sha256": "798b8f28160deb83c2fa8d17ba5b96edefce96caae1583d60fbe0f2b24e04563",
+  "model": {
+    "provider": "openai",
+    "name": "assistant",
+    "prompt_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "diagnosis": {
+    "function": "CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fgets_01_bad",
+    "address": "0x4013a3",
+    "instruction": "mov -0x4(%rbp),%eax",
+    "cwe": "CWE-122",
+    "confidence": 0.95,
+    "evidence": [
+      "finding.address is 0x4013a3 and finding.instruction is 'mov -0x4(%rbp),%eax'.",
+      "localisation.primary_call_site is 0x4013a3; localisation.parameters record bound=10, array_bytes=40, element_bytes=4.",
+      "The disassembly around 0x4013a3 shows only a signed-negative check at 0x4013a1 (js 0x4013ef) before loading the index; the array write at 0x4013b7 stores 1 through buffer + index*4 with no upper-bound check."
+    ]
+  },
+  "root_cause": "The bad function parses an int index, checks only whether it is negative, then loads that index at 0x4013a3 and stores 1 into a 40-byte heap int[10] array via buffer + index*4 at 0x4013b7. No check enforces index < 10, so an index such as 100 performs an out-of-bounds heap write. A site guard can reject indices outside [0, bound) before the store. The exact invalid-100 in-program stdout error and continuation shown in expected_candidate is not expressible through the fixed v3 site_guard reject contract, which is engine-owned fd2 output with exit status 1; see uncertainties.",
+  "action": "site_guard",
+  "roles_used": [
+    "destination"
+  ],
+  "guard": {
+    "language": "intent",
+    "source": "{\"op\":\"and\",\"lhs\":{\"op\":\"ge\",\"lhs\":{\"kind\":\"operand\",\"name\":\"destination\"},\"rhs\":{\"kind\":\"constant\",\"value\":0}},\"rhs\":{\"op\":\"lt\",\"lhs\":{\"kind\":\"operand\",\"name\":\"destination\"},\"rhs\":{\"kind\":\"parameter\",\"name\":\"bound\"}}}",
+    "estimated_size_bytes": 32
+  },
+  "accept": "tail_jump_site_target",
+  "reject": {
+    "message_criterion": "ERROR: Array index is out-of-bounds",
+    "exit_code": 1
+  },
+  "valid_path": "When the predicate is true, meaning the index is at least 0 and less than bound=10, the engine tail-jumps to the original site target and the original load/store path proceeds unchanged.",
+  "invalid_path": "When the predicate is false, meaning the index is negative or at least bound=10, the engine rejects before the original out-of-bounds heap store; under the v3 contract it writes the contract error message to file descriptor 2 and exits with status 1.",
+  "stated_criteria_coverage": [
+    {
+      "criterion": "valid-7: stdin '7\\n7\\n' must remain accepted and preserve the original good()/bad() output with exit code 0.",
+      "how": "The predicate is true for index 7 because 7 >= 0 and 7 < bound=10, so the guard accepts and the original path executes without changing the valid output."
+    },
+    {
+      "criterion": "valid-9-boundary: stdin '7\\n9\\n' must remain accepted at the upper boundary.",
+      "how": "The predicate is true for index 9 because 9 >= 0 and 9 < bound=10, so the guard accepts and the original boundary-element store proceeds."
+    },
+    {
+      "criterion": "invalid-100: stdin '7\\n100\\n' must not perform the out-of-bounds heap write.",
+      "how": "The predicate is false for index 100 because 100 < bound=10 is false, so the guard rejects before the store. The provided expected_candidate shows an in-program stdout error and exit 0, which the fixed v3 reject contract cannot reproduce; this is recorded in uncertainties."
+    },
+    {
+      "criterion": "The defect site must be cited from finding.address.",
+      "how": "diagnosis.address is 0x4013a3, exactly finding.address; the actual OOB store at 0x4013b7 is cited only from the disassembly view."
+    }
+  ],
+  "assumptions": [
+    "At site 0x4013a3, role {destination} carries the signed int index loaded from [rbp-4], and bound=10 is the declared finding parameter for the int[10] heap array.",
+    "The existing negative-index branch at 0x4013a1 (js 0x4013ef) remains before the redirected site, so negative indices do not normally reach the guard; the guard checks ge 0 as well for defense.",
+    "The redirect is placed at or around 0x4013a3 and the original site target remains the original instruction sequence, so the valid path is unchanged.",
+    "No separate repair-contract digest was supplied; contract_sha256 is set to the provided ELF SHA-256 from disassembly_view.elf.sha256 as the only available 64-hex digest."
+  ],
+  "uncertainties": [
+    "The v3 site_guard reject is specified as an engine-owned message to fd 2 and exit status 1. The provided invalid-100 expected_candidate instead shows stdout 'ERROR: Array index is out-of-bounds' and exit code 0 continuing to 'Finished bad()'. That continuation path would require branching to the existing error handler at 0x4013ef, which is outside the allowed accept/reject dialect; the plan cannot express it exactly.",
+    "No separate contract SHA-256 or prompt SHA-256 was provided; contract_sha256 uses the ELF digest and model.prompt_sha256 is zero-filled as a placeholder.",
+    "The guard size estimate is approximate; the engine compiles the predicate IR and determines final bytes.",
+    "The engine's exact redirect placement and role binding around 0x4013a3 are engine-owned; this plan assumes {destination} is bound to the index value at that site."
+  ],
+  "verification_proposal": [
+    "Compile the intent guard and confirm it accepts destination values 0 through 9 and rejects destination values less than 0 or greater than or equal to 10.",
+    "Run valid-7 and valid-9-boundary and compare stdout, stderr, and exit status against the expected_candidate records.",
+    "Run invalid-100 and confirm the store at 0x4013b7 is not reached; if exact expected_candidate continuation is required, escalate because the v3 reject contract exits 1 on fd 2.",
+    "Statically check guard.source contains no register names, raw bytes, syscalls, calls, returns, or memory stores, and that it uses only role destination and parameter bound."
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "apply": {
+    "candidate_sha256": "fa52e18d7ff94782a7ed1f7adb0ac26b4e1efc7c79e46187f36792aaa5d556b6",
+    "injection": {
+      "appended_range": {
+        "file_offset": "0x6a68",
+        "length": 5528,
+        "sha256": "28ad9b25c841079451642480215ab1dabfc0a013e5a1caf0a81c34b0a634d0f0"
+      },
+      "injected": {
+        "p_filesz": 4096,
+        "p_flags": "RX",
+        "p_memsz": 4096,
+        "p_offset": "0x7000",
+        "p_vaddr": "0x405000"
+      },
+      "kind": "new_pt_load",
+      "original": {
+        "p_filesz": 48,
+        "p_flags": "R",
+        "p_memsz": 48,
+        "p_offset": "0x338",
+        "p_vaddr": "0x400338"
+      },
+      "phdr_index": 7,
+      "stub_range": {
+        "file_offset": "0x7000",
+        "length": 121
+      }
+    },
+    "mechanism": "guard-cave-free-injection",
+    "site_vaddr": "0x4013a3",
+    "status": "applied"
+  },
+  "authoring": {
+    "error": null,
+    "plan_path": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-universality/cases/juliet-cwe122-c_CWE129_fgets-01/authoring/fix-plan.json",
+    "plan_valid": true
+  },
+  "authoring_reused": true,
+  "candidate_sha256": "fa52e18d7ff94782a7ed1f7adb0ac26b4e1efc7c79e46187f36792aaa5d556b6",
+  "case_id": "juliet-cwe122-c_CWE129_fgets-01",
+  "cwe": "CWE-122",
+  "defect_class": "heap-buffer-overflow",
+  "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-universality/cases/juliet-cwe122-c_CWE129_fgets-01",
+  "guest": {
+    "candidate_sha256": "fa52e18d7ff94782a7ed1f7adb0ac26b4e1efc7c79e46187f36792aaa5d556b6",
+    "failed_cases": [
+      "invalid-100"
+    ],
+    "observation_candidate_sha256": "6537046de3469707251c0d08de44b9deeaadcafe745f3b5515016a2551580863",
+    "observation_original_sha256": "61e19b3ec4b713d8f659d6a46b262909f620d47fef1d70c005ed51cb0a1abfa2",
+    "problems": [
+      "exit_code expected 0 got 1",
+      "stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b''",
+      "stderr expected b'' got b'ERROR: Array index is out-of-bounds\\n'"
+    ],
+    "status": "ok",
+    "verdict": "rejected",
+    "verdict_sha256": "a9bc81a470619a225f5dc8e16fc3c21b2dc8db220c657d5d98e197fba2ae0316"
+  },
+  "llm_tokens": {
+    "completion": 10291,
+    "prompt": 9313,
+    "total": 19604
+  },
+  "mechanism": "guard-instruction",
+  "new_provider_calls": 0,
+  "outcome": "rejected",
+  "prompt_sha256": "da1d271ad092d55680753695ee070688cdf72665db773bc54b3e80da5f31d7ad",
+  "provider_plan_reused": false,
+  "reject_reason": "case-oracle: exit_code expected 0 got 1; stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b''; stderr expected b'' got b'ERROR: Array index is out-of-bounds\\n'",
+  "roles": {
+    "array_bytes": 40,
+    "base": "buffer",
+    "bound": 10,
+    "element": "int",
+    "index": "data"
+  },
+  "site_address": "0x4013a3",
+  "site_kind": "store",
+  "verdict_sha256": "a9bc81a470619a225f5dc8e16fc3c21b2dc8db220c657d5d98e197fba2ae0316"
+}

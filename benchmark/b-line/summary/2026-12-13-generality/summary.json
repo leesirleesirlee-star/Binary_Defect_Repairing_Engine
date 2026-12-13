@@ -1,6 +1,19 @@
 {
   "before_after": {
     "baseline": "committed benchmark/b-line/summary/ (0/46 template unsupported; live 0/10/2, 653738 tokens)",
+    "inplace_rerun": {
+      "after_corpus_refreeze_verified": 10,
+      "from": "0 candidates in the intermediate rerun (apply_failed: no RX zero cave)",
+      "llm_tokens_total": 586987,
+      "measured_provider_calls": 10,
+      "to": "10/10 candidates case-oracle-consistent with the refrozen CaseSetV1 expectations (cases-only driver comparison; 0 new provider tokens; no contract verdict)",
+      "contract_verdicts": 0,
+      "before_refreeze_historical": {
+        "verified": 3,
+        "rejected": 7,
+        "unsupported": 0
+      }
+    },
     "live_buckets_after": {
       "rejected": 10,
       "total": 12,
@@ -30,7 +43,7 @@
       "verified": 0
     },
     "this_run": "benchmark/b-line/summary/2026-12-13-generality/",
-    "verified_guest_rule": "no verified row exists in either path, so no repair claim is made and no guest verification applies"
+    "verified_guest_rule": "No contract verdict was produced by this corpus. The refrozen 10/10 is a cases-only comparison against refrozen CaseSetV1 expectations, not a product-level guest-verified repair claim; no verified_against_stated_criteria verdict exists."
   },
   "cases": [
     {
@@ -3164,6 +3177,61 @@
       "verified": 0
     },
     "coverage": "12/17 runnable cases (10 printf-family juliet + 1 fscanf index + CVE-2021-3156); the other 5 index cases are shape-homologous and were not re-run (Lead ruling)",
+    "inplace_rerun": {
+      "blockers": {},
+      "cases": 10,
+      "corpus_fix": {
+        "cases_refrozen": "benchmark/b-line/cases/*/cases/cases.json + fixture-manifest.json",
+        "evidence": "benchmark/b-line/cases/_evidence/guest-verification-2026-12-13-refreeze.json",
+        "evidence_sha256": "a921e9a0467b3cfa53716e05f4db5995f9c8eaca71fb407547148bc08d8ea087"
+      },
+      "guest_seconds_total": 19.169,
+      "llm_tokens_measured_cases": 10,
+      "llm_tokens_total": 586987,
+      "new_provider_calls_after_corpus_fix": 0,
+      "previous_rerun": {
+        "llm_tokens_total": 586987,
+        "rejected": 7,
+        "verified": 3
+      },
+      "refrozen_evidence": "live/inplace-2026-12-13/cases-refrozen/REFROZEN.json",
+      "rejected": 0,
+      "report": "live/inplace-2026-12-13/INPLACE.md",
+      "schema_retries_total": 0,
+      "status": "complete (cases-only driver comparison; no contract verdict)",
+      "unsupported": 0,
+      "verified": 10,
+      "verified_cases": [
+        "juliet-cwe134-char_console_printf-01",
+        "juliet-cwe134-char_console_fprintf-01",
+        "juliet-cwe134-char_console_snprintf-01",
+        "juliet-cwe134-char_console_vprintf-01",
+        "juliet-cwe134-char_console_vfprintf-01",
+        "juliet-cwe134-char_environment_printf-01",
+        "juliet-cwe134-char_environment_fprintf-01",
+        "juliet-cwe134-char_environment_snprintf-01",
+        "juliet-cwe134-char_environment_vprintf-01",
+        "juliet-cwe134-char_environment_vfprintf-01"
+      ],
+      "contract_verdicts": 0,
+      "before_refreeze_historical": {
+        "verified": 3,
+        "rejected": 7,
+        "unsupported": 0
+      },
+      "case_oracle_matched_cases": [
+        "juliet-cwe134-char_console_printf-01",
+        "juliet-cwe134-char_console_fprintf-01",
+        "juliet-cwe134-char_console_snprintf-01",
+        "juliet-cwe134-char_console_vprintf-01",
+        "juliet-cwe134-char_console_vfprintf-01",
+        "juliet-cwe134-char_environment_printf-01",
+        "juliet-cwe134-char_environment_fprintf-01",
+        "juliet-cwe134-char_environment_snprintf-01",
+        "juliet-cwe134-char_environment_vprintf-01",
+        "juliet-cwe134-char_environment_vfprintf-01"
+      ]
+    },
     "live_outcome_note": "no candidate/verdict exists in this rerun; 10 rejected = candidate construction failed at apply (no RX zero cave in the Juliet targets, compile diagnostic), 2 unsupported = fscanf store site + CVE-2021-3156. Recorded, never inflated.",
     "live_summary": "live/summary.json",
     "llm_tokens_total": 547332,
@@ -3365,5 +3433,26 @@
     },
     "sanitizer_mode": "native-rebuild"
   },
-  "schema_version": 1
+  "schema_version": 1,
+  "reconciliation_207": {
+    "scope": "B-line CWE-134 format-string cases (10)",
+    "before_refreeze_historical": {
+      "verified": 3,
+      "rejected": 7,
+      "unsupported": 0,
+      "semantics": "case oracle on the pre-refreeze corpus (historical), 586987 provider tokens, 0 new tokens in the refreeze rerun"
+    },
+    "after_refreeze": {
+      "case_oracle_consistent": 10,
+      "rejected": 0,
+      "unsupported": 0,
+      "contract_verdicts": 0,
+      "semantics": "cases-only driver comparison of candidate observations against the refrozen CaseSetV1 expectations; no verified_against_stated_criteria verdict exists for this corpus"
+    },
+    "refreeze_evidence": {
+      "path": "benchmark/b-line/cases/_evidence/guest-verification-2026-12-13-refreeze.json",
+      "sha256": "a921e9a0467b3cfa53716e05f4db5995f9c8eaca71fb407547148bc08d8ea087",
+      "derivation": "per-case candidate_expectation_derivation (rule, guest-measured valid sink output, invalid original observation, expected bytes + sha256, frozen comparison)"
+    }
+  }
 }

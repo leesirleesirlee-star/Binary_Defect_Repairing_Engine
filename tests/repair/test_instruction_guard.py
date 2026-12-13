@@ -100,8 +100,7 @@ def test_valid_path_jumps_back_to_site_plus_five() -> None:
         (bytes.fromhex("ebfe"), "branch opcode"),
         (bytes.fromhex("e900000000"), "jmp opcode"),
         (bytes.fromhex("ffd0"), "indirect call"),
-        (bytes.fromhex("90"), "unsupported opcode"),
-        (bytes.fromhex("f7"), "truncated div form"),
+        (bytes.fromhex("f7"), "undecodable div form"),
         (bytes.fromhex("48"), "REX prefix alone"),
         (bytes.fromhex("69050000000078563412"), "imul rip-relative immediate form"),
         (bytes.fromhex("488bf99090"), "trailing bytes after the decoded form"),
@@ -111,7 +110,7 @@ def test_relocation_refusals_are_honest(raw: bytes, why: str) -> None:
     """Anything outside the closed whitelist is refused, never guessed."""
     with pytest.raises(
         DslError,
-        match="cannot be relocated|not a supported|truncated|REX prefix|5-byte|trailing bytes",
+        match="cannot be relocated|does not decode|trailing bytes",
     ):
         compile_instruction_guard(
             "",
@@ -142,6 +141,62 @@ def test_mov_load_store_forms_are_accepted() -> None:
             message=b"m",
         )
         assert stub.blob[: len(raw)] == raw
+
+
+def test_any_arithmetic_store_is_relocatable() -> None:
+    """The capstone decoder accepts any load/store/arithmetic form (a blacklist,
+    not a whitelist) — previously these all raised 'not a supported form'."""
+    for raw in (
+        bytes.fromhex("480118"),  # add [rax], rbx
+        bytes.fromhex("482918"),  # sub [rax], rbx
+        bytes.fromhex("2108"),    # and [rax], ecx
+        bytes.fromhex("480918"),  # or  [rax], rbx
+        bytes.fromhex("488718"),  # xchg [rax], rbx
+    ):
+        stub = compile_instruction_guard(
+            "",
+            instruction=raw,
+            site_vaddr=SITE,
+            roles={},
+            parameters={},
+            entry_vaddr=ENTRY,
+            message=b"m",
+        )
+        assert stub.blob[: len(raw)] == raw
+
+
+def test_over_five_byte_instruction_replays_full_and_returns_after_it() -> None:
+    """A >5-byte store overwrites 5 bytes and replays the whole instruction."""
+    raw = bytes.fromhex("48899800100000")  # mov [rax+0x1000], rbx (7 bytes)
+    stub = compile_instruction_guard(
+        "test {operand}, {operand}\njz .reject",
+        instruction=raw,
+        site_vaddr=SITE,
+        roles={},
+        parameters={},
+        entry_vaddr=ENTRY,
+        message=b"m",
+        operand_registers={"operand": "rcx"},
+    )
+    assert stub.blob[: len(raw)] == raw
+
+
+def test_short_instruction_replays_the_clobbered_successor_bytes() -> None:
+    """For a <5-byte instruction the site redirect clobbers the successor's
+    first bytes, so the replay is the 5 raw site bytes, not a NOP pad."""
+    raw = bytes.fromhex("890c87")  # mov [rdi+rax*4], ecx (3 bytes)
+    site = bytes.fromhex("890c879090")  # instruction + 2-byte successor (nop nop)
+    stub = compile_instruction_guard(
+        "",
+        instruction=raw,
+        site_vaddr=SITE,
+        roles={},
+        parameters={},
+        entry_vaddr=ENTRY,
+        message=b"m",
+        site_bytes=site,
+    )
+    assert stub.blob[:5] == site  # replay = the 5 raw site bytes, not NOPs
 
 
 def test_apply_synthetic_idiv_guard_writes_candidate_and_manifest(tmp_path) -> None:
@@ -243,7 +298,9 @@ def test_memory_operand_idiv_form_used_by_the_117_fixture() -> None:
         message=MESSAGE,
     )
     assert stub.blob[:5] == memory_idiv + b"\x90\x90"
-    assert bytes.fromhex("807dfc00") in stub.blob[5:]  # cmp dword ptr [rbp-4], 0 (80 /7 ib)
+    # #224: a dword-hinted memory compare now encodes as 81 /7 id, the
+    # correct 32-bit form (the old pin was the byte encoding).
+    assert bytes.fromhex("817dfc00000000") in stub.blob[5:]
 
 def test_instruction_guard_manifest_is_unsupported_until_the_verify_matcher_lands(
     tmp_path,

@@ -1,0 +1,91 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "literalize_format",
+  "assumptions": [
+    "The contract fixes 0x4014fb as the defect site, so it is cited as diagnosis.address even though the disassembly function table places it in goodG2BVaSink (0x40145d, size 166, range ends at 0x401502) and the environment-controlled data path instead reaches the same vprintf .plt.sec entry at 0x401374 in badVaSink (0x4012d6, size 166, range ends at 0x40137b).",
+    "0x402008 holds the two-character literal \"%s\": it is the format operand of the already-hardened goodB2GVaSink (0x40164c) and sits immediately after the 4-byte string \"ADD\\0\" at 0x402004, with the next literal used by main starting at 0x40200b, so the string at 0x402008 is exactly 3 bytes including its terminator.",
+    "The vprintf entry is the .plt.sec stub at 0x4011c0 (GOT slot 0x404058); both 5-byte calls at 0x401374 and 0x4014fb target it.",
+    "Callers pass the data pointer both as the named parameter and as the first variadic argument (0x40144a/0x40144d in bad(), 0x4015a5/0x4015a8 in goodG2B()), so the va_list in rsi already carries the string that '%s' will print; no va_list rebuilding is required.",
+    "[rbp-0xd8] is read only once per sink body (0x4014ee / 0x401367), so overwriting rax instead of reloading the slot does not disturb any other use.",
+    "No separate contract digest was supplied in the input, so contract_sha256 carries the only 64-hex digest present (the ELF sha256 from disassembly_view.elf), and prompt_sha256 is a zero placeholder; both are metadata and carry no evidential weight."
+  ],
+  "contract_sha256": "bc025df254c116cd62d25f07214f3d54f4b07a45d1117107d8f43a61b63bfcd8",
+  "cwe": "CWE-134",
+  "defect_class": "uncontrolled-format-string",
+  "diagnosis": {
+    "address": "0x4014fb",
+    "confidence": 0.72,
+    "cwe": "CWE-134",
+    "evidence": [
+      "finding.address 0x4014fb is the 5-byte CALL at 0x4014fb in the disassembly view, matching finding.evidence (\"the defect site is a 5-byte CALL at 0x4014fb\").",
+      "At the site the format register is not a literal: 0x4014ee loads a data pointer (`mov rax, qword ptr [rbp - 0xd8]`), 0x4014f5 copies the va_list into rsi, 0x4014f8 moves the data pointer into rdi (`mov rdi, rax`), and 0x4014fb then calls the vprintf .plt.sec entry at 0x4011c0.",
+      "The same sink shape exists in badVaSink (function at 0x4012d6): 0x401367 `mov rax, qword ptr [rbp - 0xd8]`, 0x40136e `mov rsi, rdx`, 0x401371 `mov rdi, rax`, 0x401374 `call 0x4011c0` (vprintf). That instance is the one reached by environment data, built in bad() (0x40137c) by strncat (0x401160) from getenv(\"ADD\") into a 100-byte stack buffer.",
+      "The already-hardened sibling goodB2GVaSink (0x4015b8) shows the intended shape at 0x401642-0x401651: `lea rax,[rbp-0xc8]; mov rsi,rax; mov edi,0x402008; call 0x4011c0` - i.e. a constant format in rdi with the va_list left in rsi.",
+      ".rodata placement supports the constant: 0x402004 holds the 4-byte string \"ADD\\0\" used with getenv, so the next string begins at 0x402008 and is 3 bytes long (0x40200b is the next literal used by main), matching a 2-character format literal such as \"%s\".",
+      "Callers pass the data pointer twice (rdi and rsi), e.g. 0x40144a/0x40144d in bad() and 0x4015a5/0x4015a8 in goodG2B(), so a va_list whose first variadic argument is the data pointer is available at the sink."
+    ],
+    "function": "CWE134_Uncontrolled_Format_String__char_environment_vprintf_01_bad",
+    "instruction": "call vprintf@plt"
+  },
+  "fixture_id": "juliet-cwe134-char-environment-vprintf-01",
+  "invalid_path": "No guard program is authored, so there is no engine-owned reject branch at this site: data containing '%', '%n' or '%p' is no longer interpreted as conversion specifications, it is emitted literally by the '%s' conversion, and the run continues on the valid path instead of aborting. If the engine nonetheless requires the contract's reject criterion for this plan, it is the standard message on file descriptor 2 with exit status 1.",
+  "model": {
+    "name": "deepseek-flash",
+    "prompt_sha256": "383557b2f1b75df3c6b14e257d249961ae9b0747c992d3322cb044a7b9e7da3f",
+    "provider": "deepseek"
+  },
+  "plan_id": "cwe134-env-vprintf-literalize-0x4014fb",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "Contract standard message on file descriptor 2 with exit status 1. This action inserts no guard, so the engine-owned reject path is never taken at this site; the field is recorded only because the plan schema requires it."
+  },
+  "roles_used": [
+    "destination",
+    "source"
+  ],
+  "root_cause": "The sinks use a data pointer as the printf format. At the finding site the sequence 0x4014ee (`mov rax,[rbp-0xd8]`) -> 0x4014f8 (`mov rdi,rax`) -> 0x4014fb (`call vprintf@plt`) places the caller's string in rdi, which vprintf interprets as a format, while rsi holds the va_list. The disassembly's function table places 0x4014fb in goodG2BVaSink (0x40145d..0x401502), where the string is the compile-time literal written by goodG2B at 0x401596/0x401599 (\"fixedstringtest\"), so that particular caller happens to be safe; the environment-controlled variant of the identical sink is badVaSink (0x4012d6), whose `call vprintf@plt` at 0x401374 is fed the same way from 0x401367/0x401371, with data produced in bad() (0x40137c) by getenv(\"ADD\") (0x401110/0x402004) and strncat (0x401160) into a 100-byte stack buffer. Because that string becomes the format, any '%' directive in ADD is interpreted: %n performs an arbitrary write through a pointer taken from the (caller-supplied) va_list, which is why the original binary is recorded as crash_or_undefined for ADD=\"%s%n%p\". The repair is to literalize the format: load the existing .rodata literal at 0x402008 (the 3-byte string immediately after \"ADD\\0\", the same literal goodB2GVaSink already uses) into the format register instead of the data pointer, leaving rsi (the va_list, whose first argument is that same data pointer) untouched so vprintf emits the data as text. Both edits are size-preserving in-place substitutions: the 7-byte `mov rax,[rbp-0xd8]` at 0x4014ee and the identical 7-byte load at 0x401367 become a 5-byte load of the constant 0x402008 into eax plus two padding bytes, after which the unchanged `mov rdi,rax` places 0x402008 in the format register.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "Produce exactly one repair plan with action=literalize_format.",
+      "how": "action is set to literalize_format; the optional `guard` object is omitted entirely because no guard program is authored."
+    },
+    {
+      "criterion": "Replace the user-controlled format argument at finding.address with a constant format string.",
+      "how": "At the call cited by the finding, the format register is supplied by the 7-byte `mov rax, qword ptr [rbp - 0xd8]` at 0x4014ee followed by `mov rdi, rax` at 0x4014f8. A same-length substitution loads the constant 0x402008 into eax (the existing \"%s\"-shaped .rodata literal that goodB2GVaSink already uses) plus two padding bytes, so {destination} (rdi) becomes a pointer to a constant format while rsi is untouched. No new data, no new section."
+    },
+    {
+      "criterion": "Cover the environment-controlled instance of the same sink so the invalid-format case is contained.",
+      "how": "The identical 7-byte load at 0x401367 in badVaSink (0x4012d6) receives the same in-place substitution, so its `call vprintf@plt` at 0x401374 also receives the constant 0x402008 in rdi and the data pointer only through the va_list in rsi. Both edits are size-preserving; total text growth is zero and no redirect is needed."
+    },
+    {
+      "criterion": "Cite the defect site from finding.address, never an invented address.",
+      "how": "diagnosis.address is 0x4014fb, exactly finding.address, with instruction \"call vprintf@plt\". Every other address used in this plan (0x4014ee, 0x4014f5, 0x4014f8, 0x401367, 0x40136e, 0x401371, 0x401374, 0x401160, 0x40137c, 0x4015b8, 0x401596, 0x401599, 0x402004, 0x402008, 0x4011c0) appears in the supplied disassembly view."
+    },
+    {
+      "criterion": "Stay inside the edit budget: no new segment, no new import or PLT/GOT entry, no text relocation, no W+X, no entry-point or valid-path output change.",
+      "how": "Both edits are in-place, same-length substitutions inside the existing .text (0x4014ee: 7 bytes -> 7 bytes; 0x401367: 7 bytes -> 7 bytes), reusing the pre-existing read-only literal at 0x402008. No instruction moves, so no five-byte redirect is consumed, no section or segment is added, and the ELF entry point 0x4011f0 and all existing PLT/GOT slots are untouched. Valid-path output is unchanged because vprintf('%s', data) prints the same bytes the safe callers previously printed."
+    },
+    {
+      "criterion": "Do not claim the binary was executed, tested, fixed, verified or made secure.",
+      "how": "The plan only proposes edits. The verification_proposal lists steps for the engine and the deterministic verifier to perform; no execution, testing or verification result is asserted anywhere in this document."
+    }
+  ],
+  "uncertainties": [
+    "Site mismatch: per the disassembly, 0x4014fb lies inside goodG2BVaSink, whose format operand is the compile-time literal \"fixedstringtest\" written by goodG2B, while the string derived from getenv(\"ADD\") reaches vprintf at 0x401374 in badVaSink. If the engine patches only the instruction pair feeding 0x4014fb, the environment-tainted path remains vulnerable and the ADD=\"%s%n%p\" case would still be undefined; containment of that case requires the same substitution at 0x401367. The reviewer should confirm which instance the engine will rewrite.",
+    "The actual contents of .rodata are not shown, only the addresses used as operands (0x402004, 0x402008, 0x40200b, 0x402050, 0x402064 ...). That 0x402008 is exactly \"%s\" is inferred from string adjacency (a 3-byte string starting at 0x402008) and from it being the format operand of goodB2GVaSink; it is not directly observed.",
+    "If the reviewer treats two substituted instructions as exceeding the stated edit budget, the single-instruction variant at 0x4014ee alone stays inside that budget and is output-neutral, but it does not contain the tainted path; that trade-off is a review decision, not something this plan can settle.",
+    "No source and no debug information are available, so the role binding destination=rdi, source=rsi is taken verbatim from finding.roles; the C-level parameter order of the variadic helpers cannot be confirmed independently.",
+    "The exact behavior of '%s' when the variadic slot is empty (for hypothetical callers that do not pass the data pointer twice) cannot be determined from the view; only the in-binary callers at 0x401450-0x401455, 0x4015ab-0x4015b0 and 0x4015b0 are analysed, and all of them pass the pointer in rsi.",
+    "The binary has not been executed, instrumented or tested here; whether the substituted bytes produce the recorded candidate outputs is for the engine and the deterministic verifier to establish."
+  ],
+  "valid_path": "The sink's call executes unchanged (`call vprintf@plt`, the .plt.sec entry at 0x4011c0, at 0x4014fb and at 0x401374), but the first argument ({destination}, rdi) is the constant literal at 0x402008 and the second argument ({source}, rsi) is still the caller's va_list, whose first variadic member is the same data pointer the caller also passed in rdi (0x40144a/0x40144d, 0x4015a5/0x4015a8). vprintf therefore performs one '%s' conversion and writes the data string verbatim. For benign data the emitted bytes are identical to the pre-repair output (\"fixedstringtest\" from goodG2B, the environment value from goodB2G/bad).",
+  "verification_proposal": [
+    "Apply the two in-place substitutions (0x4014ee and 0x401367: the 7-byte `mov rax, qword ptr [rbp - 0xd8]` becomes `mov eax, 0x402008` followed by two padding bytes) and confirm the file size, section table, segment flags, entry point 0x4011f0 and every dynamic/PLT/GOT entry are byte-identical to the original.",
+    "Disassemble 0x4014ee..0x401503 and 0x401367..0x40137b after patching and confirm that rdi receives the constant 0x402008 at both call sites, that rsi still receives the va_list, and that `call 0x4011c0` is unchanged.",
+    "Valid case (empty argv, ADD=benignstring, empty stdin): diff stdout byte-for-byte against \"Calling good()...\\nfixedstringtestbenignstringFinished good()\\nCalling bad()...\\nbenignstringFinished bad()\\n\", and require exit code 0 with empty stderr.",
+    "Invalid case (empty argv, ADD=%s%n%p, empty stdin): require exit code 0, empty stderr, and stdout containing \"fixedstringtest%s%n%p\" on the good path and \"%s%n%p\" on the bad path, i.e. the directives are emitted literally and no %n write occurs.",
+    "Confirm the already-hardened goodB2GVaSink (0x4015b8) still uses the 0x402008 literal and was not modified, so the good path remains the behavioural reference.",
+    "Record the patched-binary sha256 in the verifier's report rather than in this plan; no execution result is asserted here."
+  ]
+}
