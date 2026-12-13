@@ -834,6 +834,7 @@ def apply_plan(
 
     out.mkdir(parents=True, exist_ok=True)
     candidate_path.write_bytes(candidate)
+    candidate_path.chmod(0o755)
     manifest_path.write_bytes(manifest_bytes)
     record_path.write_bytes(record_bytes)
 
@@ -999,6 +1000,7 @@ def apply_guard(
 
     out.mkdir(parents=True, exist_ok=True)
     candidate_path.write_bytes(candidate)
+    candidate_path.chmod(0o755)
     manifest_path.write_bytes(manifest_bytes)
     record_path.write_bytes(record_bytes)
 
@@ -1216,6 +1218,7 @@ def apply_instruction_guard(
     )
     out.mkdir(parents=True, exist_ok=True)
     candidate_path.write_bytes(candidate)
+    candidate_path.chmod(0o755)
     manifest_path.write_bytes(manifest_bytes)
     if _sha256(Path(binary).read_bytes()) != original_sha:
         raise ApplyPlanError("binary changed during apply")
