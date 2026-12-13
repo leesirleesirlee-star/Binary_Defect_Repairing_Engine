@@ -2,7 +2,7 @@
   "schema_version": 1,
   "frozen_at": "2026-12-13",
   "source": "benchmark/b-line/cases/manifest.json + M4 localise_store_site at the actual faulting store",
-  "status": "site_frozen_static_only",
+  "status": "site_frozen_fixture_registration_next",
   "not_executed_on_host": true,
   "sites": [
     {
@@ -46,9 +46,15 @@
     {"case_id": "juliet-cwe121-CWE129_large-01", "reason": "manifest status=unsupported; synthetic only"},
     {"count": 3, "reason": "requested template instances have no case_id in the frozen corpus"}
   ],
-  "blockers": [
-    "6-8 byte store sites require the #189 overwrite-5/replay-full path",
-    "real Juliet binaries have no zero RX cave; #195/#201 injection is required",
-    "V0/V1 currently reject the documented PT_LOAD delta; #202 must land"
+  "corrections_required_in_benchmark": [
+    {"case_id": "juliet-cwe121-CWE129_fgets-01", "old": ["0x401308", "8b45fc"], "correct": ["0x40130d", "c74485c001000000"]},
+    {"case_id": "juliet-cwe121-CWE129_fscanf-01", "old": ["0x4012be", "8b45f8"], "correct": ["0x4012c3", "c74485d001000000"]},
+    {"case_id": "juliet-cwe122-c_CWE129_fgets-01", "old": ["0x4013a3", "8b45fc"], "correct": ["0x4013b7", "c70001000000"]},
+    {"case_id": "juliet-cwe122-c_CWE129_fscanf-01", "old": ["0x401359", "8b45ec"], "correct": ["0x40136d", "c70001000000"]}
+  ],
+  "next_steps": [
+    "M1 corrects benchmark/b-line fixture manifests (infra scope)",
+    "M3 generates four lowercase fixture directories",
+    "M3 registers them as static_only and runs cave-free V0-V5"
   ]
 }
