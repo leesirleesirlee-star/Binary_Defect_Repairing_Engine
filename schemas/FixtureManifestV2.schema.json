@@ -312,7 +312,35 @@
           "minLength": 1,
           "description": "Optional note; analysis-only fixtures record declared_but_unimplemented primitives here."
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "primitives": {
+                "minItems": 1
+              }
+            },
+            "required": [
+              "primitives"
+            ]
+          },
+          "then": {
+            "required": [
+              "primitives",
+              "default_primitive",
+              "static_certificate"
+            ]
+          },
+          "else": {
+            "required": [
+              "primitives",
+              "note"
+            ]
+          }
+        }
+      ],
+      "$comment": "Repairable fixtures must declare default_primitive and static_certificate; analysis-only fixtures (empty primitives) must carry a note (declared_but_unimplemented)."
     },
     "reserved_range": {
       "type": "object",

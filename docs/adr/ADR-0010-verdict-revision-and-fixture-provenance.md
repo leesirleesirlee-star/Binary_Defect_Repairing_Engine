@@ -18,8 +18,10 @@ Two machine-readable gaps surfaced in the 2026-12-13 close-out batch:
 ## Decision
 
 1. VerdictV1 gains an optional fixture_revision: integer >= 1 (only the
-   multi-class verifier sets it, from FixtureManifestV2.revision). Optional
-   so frozen G1-G5 verdicts remain schema-valid.
+   multi-class verifier sets it, from FixtureManifestV2.revision). Absent,
+   or null, when the fixture manifest predates the field; the schema
+   expresses exactly that (integer >= 1 or null). Frozen G1-G5 verdicts
+   remain schema-valid.
 2. FixtureManifestV2 gains an optional revision: integer >= 1 with the
    same rationale.
 3. FixtureManifestV2.provenance.kind becomes an enum with a second value
@@ -27,8 +29,18 @@ Two machine-readable gaps surfaced in the 2026-12-13 close-out batch:
    sources; provenance.note must name the corpus, licence and toolchain).
    Existing frozen fixtures keep builder-injected-assembly.
 4. VerdictV1.original_sha256 stays REQUIRED 64-hex. Error documents do not
-   reuse the verdict shape; the write boundary emits a separate error
-   document, so no nullable relaxation is introduced.
+   reuse the verdict shape: the write boundary emits
+   schemas/ErrorDocumentV1.schema.json ({status: "error", error: string}),
+   shipped in the same PR. The verifier PR (#154) converts its error path
+   to that document and drops the null-hash path before strict VerdictV1
+   meets that code.
+
+5. FixtureManifestV2.repair and ContractV2.allowed_edits use a conditional
+   requirement: non-empty primitives keep the full required set
+   (default_primitive + static_certificate; resp. redirect / added_code /
+   added_data / forbidden); empty primitives (analysis-only) require a
+   note (declared_but_unimplemented), so "nothing allowed" is
+   machine-distinct from "unknown".
 
 ## Consequences
 

@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ErrorDocumentV1",
+  "description": "A separate error document written at the CLI boundary when a verdict cannot be produced; it never reuses the VerdictV1 shape, so VerdictV1 stays strict.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "error"],
+  "properties": {
+    "status": { "const": "error" },
+    "error": { "type": "string", "minLength": 1 }
+  }
+}

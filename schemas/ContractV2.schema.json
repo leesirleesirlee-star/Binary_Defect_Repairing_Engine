@@ -75,13 +75,6 @@
     "allowed_edits": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "primitives",
-        "redirect",
-        "added_code",
-        "added_data",
-        "forbidden"
-      ],
       "properties": {
         "primitives": {
           "type": "array",
@@ -115,7 +108,37 @@
           "minLength": 1,
           "description": "Optional human-readable note about the declared repair primitives, for example that they are declared_but_unimplemented."
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "primitives": {
+                "minItems": 1
+              }
+            },
+            "required": [
+              "primitives"
+            ]
+          },
+          "then": {
+            "required": [
+              "primitives",
+              "redirect",
+              "added_code",
+              "added_data",
+              "forbidden"
+            ]
+          },
+          "else": {
+            "required": [
+              "primitives",
+              "note"
+            ]
+          }
+        }
+      ],
+      "$comment": "Repairable fixtures must declare the full edit contract; analysis-only fixtures (empty primitives) must carry a note so 'nothing allowed' cannot be confused with 'unknown'."
     },
     "environment_assumptions": {
       "type": "array",
