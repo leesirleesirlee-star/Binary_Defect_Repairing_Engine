@@ -207,3 +207,92 @@ def test_continue_stdout_instruction_tampered_message_is_v4_fail(tmp_path) -> No
     )
     assert _status(verdict, "V4-static-certificate") == "fail"
 
+
+
+
+def _error_manifest_and_candidate(base: tuple) -> tuple[dict, bytes, dict]:
+    image, _candidate, manifest, contract, fixture, cases = base
+    site_offset = 0x1000 + (SITE - 0x401000)
+    cave_offset = 0x1000 + (CAVE - 0x401000)
+    return_target = SITE + 5
+    error_block = 0x401060
+    replay = SITE_BYTES
+    test = b"\x48\x85\xc9"
+    jnz_offset = len(replay) + len(test)
+    jnz = b"\x0f\x85" + struct.pack("<i", 0)
+    reject_offset = jnz_offset + 6
+    valid_offset = reject_offset + 5
+    jnz = b"\x0f\x85" + struct.pack(
+        "<i", (CAVE + valid_offset) - (CAVE + jnz_offset + 6)
+    )
+    reject = b"\xe9" + struct.pack(
+        "<i", error_block - (CAVE + reject_offset + 5)
+    )
+    valid = b"\xe9" + struct.pack(
+        "<i", return_target - (CAVE + valid_offset + 5)
+    )
+    code = replay + test + jnz + reject + valid
+    blob = code
+    redirect = b"\xe9" + struct.pack("<i", CAVE - (SITE + 5))
+    candidate = bytearray(image)
+    candidate[site_offset:site_offset + 5] = redirect
+    candidate[cave_offset:cave_offset + len(blob)] = blob
+    candidate_bytes = bytes(candidate)
+    manifest = json.loads(json.dumps(manifest))
+    manifest["candidate_sha256"] = sha256_hex(candidate_bytes)
+    for edit in manifest["edits"]:
+        if edit["name"] == "stub_code":
+            edit["length"] = len(blob)
+            edit["postimage"] = blob.hex()
+    manifest["guard"]["message"] = ""
+    manifest["certificate"] = {
+        "schema_version": 1,
+        "kind": "dsl-instruction-guard",
+        "checks": [
+            {
+                "id": "reject_branches_to_error_block",
+                "passed": True,
+                "evidence": hex(error_block),
+            },
+            {
+                "id": "no_message_no_syscall",
+                "passed": True,
+                "evidence": blob.hex(),
+            },
+        ],
+        "all_passed": True,
+    }
+    return manifest, candidate_bytes, {
+        "contract": contract,
+        "cases": cases,
+        "cases_bytes": (json.dumps(cases, indent=2, sort_keys=True) + "\n").encode(),
+        "fixture_manifest": fixture,
+        "original_bytes": image,
+        "now": NOW,
+    }
+
+
+def test_error_branch_instruction_guard_v4_passes(tmp_path) -> None:
+    base = _build_case(tmp_path)
+    manifest, candidate, extra = _error_manifest_and_candidate(base)
+    verdict = verify_candidate(manifest=manifest, candidate_bytes=candidate, **extra)
+    assert _status(verdict, "V4-static-certificate") == "pass"
+
+
+def test_error_branch_instruction_tampered_e9_fails_v4(tmp_path) -> None:
+    base = _build_case(tmp_path)
+    manifest, candidate, extra = _error_manifest_and_candidate(base)
+    tampered = bytearray(candidate)
+    cave_offset = 0x1000 + (CAVE - 0x401000)
+    # reject E9 starts at replay+test+jnz = 14; retarget rel32 at +15..19.
+    tampered[cave_offset + 15 : cave_offset + 19] = (0).to_bytes(
+        4, "little", signed=True
+    )
+    tampered_bytes = bytes(tampered)
+    manifest["candidate_sha256"] = sha256_hex(tampered_bytes)
+    verdict = verify_candidate(
+        manifest=manifest, candidate_bytes=tampered_bytes, **extra
+    )
+    assert _status(verdict, "V4-static-certificate") == "fail"
+    assert verdict["verdict"] == "rejected"
+
