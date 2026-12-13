@@ -1,21 +1,21 @@
 import {el, isAscii} from '../shared/dom.mjs?v=20261120au';
 import {saveLanguage, takeDraft} from '../shared/handoff.mjs?v=20261120au';
-import {icon} from '../shared/icons.mjs?v=20261213a-mc7';
+import {icon} from '../shared/icons.mjs?v=20261213a-mc8';
 import {LANGUAGE_CODES, languageName} from '../shared/languages.mjs?v=20261120au';
 import {slideTo} from '../shared/page-slide.mjs?v=20261120au';
 import {getSetting} from '../shared/settings-preferences.mjs?v=20261120au';
-import {bindSettingsFlyout} from '../shared/settings-flyout.mjs?v=20261213a-mc7';
+import {bindSettingsFlyout} from '../shared/settings-flyout.mjs?v=20261213a-mc8';
 import {getTheme, setTheme} from '../shared/theme.mjs?v=20261120au';
-import {label} from './chat-copy.mjs?v=20261213a-mc7';
-import {chatPreview} from './chat-stream.mjs?v=20261213a-mc7';
-import {chatTask} from './chat-task.mjs?v=20261213a-mc7';
-import {openGitHub, openLanguage, openModel, openSearch, openSettings} from './chat-dialogs.mjs?v=20261213a-mc7';
-import {appMark, paintSidebar, sidebar} from './chat-nav.mjs?v=20261213a-mc7';
-import {bindSidebarSpring} from './chat-spring.mjs?v=20261213a-mc7';
-import {refreshStepCard} from './chat-steps.mjs?v=20261213a-mc7';
-import {control, displayTitle, fileDropZone, renderItem, renderMarkdown, transcript} from './chat-view.mjs?v=20261213a-mc7';
-import {activityTypes, createExecution, elapsed} from './chat-workspace.mjs?v=20261213a-mc7';
-import {mountPet} from '../shared/pet.mjs?v=20261213a-mc7';
+import {label} from './chat-copy.mjs?v=20261213a-mc8';
+import {chatPreview} from './chat-stream.mjs?v=20261213a-mc8';
+import {chatTask} from './chat-task.mjs?v=20261213a-mc8';
+import {openGitHub, openLanguage, openModel, openSearch, openSettings} from './chat-dialogs.mjs?v=20261213a-mc8';
+import {appMark, paintSidebar, sidebar} from './chat-nav.mjs?v=20261213a-mc8';
+import {bindSidebarSpring} from './chat-spring.mjs?v=20261213a-mc8';
+import {refreshStepCard} from './chat-steps.mjs?v=20261213a-mc8';
+import {control, displayTitle, fileDropZone, renderItem, renderMarkdown, transcript} from './chat-view.mjs?v=20261213a-mc8';
+import {activityTypes, createExecution, elapsed} from './chat-workspace.mjs?v=20261213a-mc8';
+import {mountPet} from '../shared/pet.mjs?v=20261213a-mc8';
 
 const root = document.documentElement;
 const app = document.querySelector('#app');
@@ -574,19 +574,30 @@ function paintComposer() {
   const showHeroAttach = !hero.hidden && !file && !selected.jobId;
   if (heroAttach) heroAttach.hidden = !showHeroAttach;
   if (heroCases) heroCases.hidden = !showHeroAttach;
-  attach.hidden = showHeroAttach || (live && Boolean(selected.jobId));
-  casesControl.hidden = showHeroAttach || (live && Boolean(selected.jobId));
+  // Guided intake: step 1 binary, step 2 cases (only after a binary is attached).
+  attach.hidden = showHeroAttach || Boolean(file) || (live && Boolean(selected.jobId));
+  casesControl.hidden = showHeroAttach || !file || cases.length > 0 || (live && Boolean(selected.jobId));
+  if (!active && !live) {
+    composerFeedback.textContent = !file && !cases.length
+      ? '第 1 步：先添加二进制文件（.elf）'
+      : (file && !cases.length
+        ? '第 2 步：二进制已添加，请添加用例文件（合法 + 失败）'
+        : (file && cases.length
+          ? '第 3 步：已就绪 · 缺陷类别自动识别 · 执行后端 GitHub Linux'
+          : ''));
+  }
   const casesKey = cases.map(item => item.name).join('|');
   if (attached.dataset.filename !== attachment + '#' + casesKey) {
     attached.dataset.filename = attachment + '#' + casesKey;
-    attached.replaceChildren(
+    attached.replaceChildren(...[
       attachment ? el('span', {}, icon('file', 15), attachment) : null,
       cases.length ? el('span', {}, icon('file', 15), t('casesAttached', cases.length)) : null,
       (attachment || cases.length) ? control(t('remove'), () => {
         setDraft({attachment: '', file: null, cases: []});
         paintComposer();
         (heroAttach && !heroAttach.hidden ? heroAttach : input).focus();
-      }, {glyph: 'x', compact: true}) : null);
+      }, {glyph: 'x', compact: true}) : null,
+    ].filter(Boolean));
   }
   attached.hidden = !attachment && !cases.length;
 }
