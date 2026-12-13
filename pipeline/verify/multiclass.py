@@ -820,7 +820,7 @@ def _check_identity(
                 inputs.original_bytes,
                 inputs.candidate_bytes,
             )
-        except (InjectionError, KeyError, TypeError, ValueError) as exc:
+        except (InjectionError, IndexError, KeyError, TypeError, ValueError) as exc:
             injection_error = str(exc)
     changed_count: int | None = None
     uncovered: list[int] = []
@@ -971,7 +971,7 @@ def _check_structure(
         injection_result = validate_injection(
             original, candidate, manifest, inputs.original_bytes, inputs.candidate_bytes
         )
-    except (InjectionError, KeyError, TypeError, ValueError) as exc:
+    except (InjectionError, IndexError, KeyError, TypeError, ValueError) as exc:
         return evidence_row(
             "V1-structure", True, FAIL, {"injection_error": str(exc)}
         ), [f"V1-structure fail: declared injection is unusable ({exc})"]
