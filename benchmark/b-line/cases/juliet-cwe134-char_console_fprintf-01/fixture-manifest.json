@@ -37,12 +37,14 @@
   "defect_site": {
     "kind": "call",
     "function": "CWE134_Uncontrolled_Format_String__char_console_fprintf_01_bad",
-    "confidence": "auto-call",
+    "confidence": "auto-bad-path-clone",
     "reason": null,
     "address": "0x4013f4",
     "bytes": "e877fdffff",
     "target": "fprintf@plt",
-    "instruction": "call 401170 <fprintf@plt>",
+    "instruction": "call 0x4013f4 <fprintf@plt>",
+    "resolved_in": "CWE134_Uncontrolled_Format_String__char_console_fprintf_01_bad",
+    "resolved_via": "direct",
     "roles": {
       "format_argument_register": "rsi",
       "format_data_source": "stdin line 2 (console) or ADD env var (environment)"
@@ -65,7 +67,7 @@
   },
   "cases": {
     "path": "cases/cases.json",
-    "sha256": "6618c96273fa21bba64194e29f94a64a2c27fd983d542360fd1d4ce957e9001c"
+    "sha256": "bd044e3c60981093151e9731bd349513ceea306b0d15774c98b0de5ee6d3b54e"
   },
   "poc": {
     "path": "cases/cases.json",

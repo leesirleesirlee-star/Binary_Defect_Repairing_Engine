@@ -1,0 +1,122 @@
+{
+  "active_skills": [
+    {
+      "added_revision": 1,
+      "behavior_change": "when no RX cave exists, rewrite the format window in place and rewrite the call target to a literalized call (window rewrite + call-target rewrite, with the 8-check in-place certificate) instead of placing a redirect stub in a cave; this is an engineering-proposed mechanism and the falsification gate is the only acceptance authority",
+      "defect_class": "uncontrolled-format-string",
+      "id": "skill-inplace-literalize-no-cave-replace",
+      "injected_artifact_commit": "90f334de3ab20ea74b44a868b8890a3d6847e3e0",
+      "precondition": "the replace mechanism needs a site redirect for literalize_format but the Juliet .text has no RX zero cave; every such case is apply_failed even when the authored action is correct",
+      "status": "active"
+    }
+  ],
+  "history": [
+    {
+      "accepted": true,
+      "accepted_changes": {
+        "hypotheses": [
+          "skill-inplace-literalize-no-cave-replace"
+        ],
+        "routes": []
+      },
+      "baseline_rate": 0.0,
+      "candidate_rate": 1.0,
+      "gate": {
+        "accepted": true,
+        "baseline_rate": 0.0,
+        "candidate_rate": 1.0,
+        "contaminated": [],
+        "evidence": {
+          "alpha": 0.05,
+          "bootstrap_replicates": 2000,
+          "bootstrap_seed": 139,
+          "classes": {
+            "uncontrolled-format-string": {
+              "ci_lower": 1.0,
+              "ci_upper": 1.0,
+              "delta": 1.0,
+              "eps": 0.2,
+              "min_sample": 4,
+              "n": 4,
+              "negative_diffs": 0,
+              "positive_diffs": 4
+            }
+          },
+          "eps": 0.2,
+          "min_sample_class": {
+            "uncontrolled-format-string": 4
+          },
+          "min_sample_per_class": 4,
+          "mode": "paired-effect-size",
+          "not_applicable_classes": [],
+          "verdict": "pass"
+        },
+        "mandatory_failed": [],
+        "min_improvement": {
+          "gained_cases": 4,
+          "rate_delta": 1.0,
+          "required_cases": 4,
+          "required_rate": 1.0,
+          "satisfied": true
+        },
+        "missing_candidate": [],
+        "per_class_deltas": {
+          "uncontrolled-format-string": {
+            "ci_lower": 1.0,
+            "ci_upper": 1.0,
+            "delta": 1.0,
+            "eps": 0.2,
+            "min_sample": 4,
+            "n": 4,
+            "negative_diffs": 0,
+            "positive_diffs": 4,
+            "verdict": "pass"
+          }
+        },
+        "reasons": [],
+        "regressions": [],
+        "schema_version": 1
+      },
+      "heldout_id": "bline-cwe134-inplace-holdout-2026-12-13",
+      "proposal_sha256": "59f2caa9a0b669df1f608fd6d56578c71ade7cd5d5b8b3fa22ceed6142ea94ce",
+      "reasons": [],
+      "revision": 1
+    }
+  ],
+  "injection": {
+    "active_skills": [
+      "skill-inplace-literalize-no-cave-replace"
+    ],
+    "artifacts": [
+      {
+        "blob_sha256": "666ef60d30e498fe118541d13c0a21dcadde127b786decbf3e1dd87a047680ba",
+        "commit": "90f334de3ab20ea74b44a868b8890a3d6847e3e0",
+        "path": "pipeline/repair/literalize.py"
+      },
+      {
+        "blob_sha256": "ca359365cad66d7cd06f716af04365d95c08059d6139e49e3c538916656a76de",
+        "commit": "90f334de3ab20ea74b44a868b8890a3d6847e3e0",
+        "path": "pipeline/repair/apply_plan.py"
+      },
+      {
+        "blob_sha256": "f952046045a6790e1f60eb23cbe6df341ea8993001b08aafaa6ba8a118067713",
+        "commit": "90f334de3ab20ea74b44a868b8890a3d6847e3e0",
+        "path": "tests/repair/test_literalize.py"
+      }
+    ],
+    "evidence_commit": "0ab67f19898d3cc753e7fde3b924704fce5db14a",
+    "evidence_commit_subject": "bench(b-line): in-place re-verification 10/10 verified on the refrozen CWE-134 corpus",
+    "ledger_id": "evolve-inplace-2026-12-13",
+    "ledger_revision": 1,
+    "mechanism_commit": "90f334de3ab20ea74b44a868b8890a3d6847e3e0",
+    "mechanism_commit_branch": "feat/inplace-literalize-repair (sibling branch; not yet an ancestor of this evidence branch)",
+    "mechanism_commit_subject": "feat(repair): literalize in-place (window rewrite + call-target rewrite, no RX cave) with 8-check certificate (#150 follow-up, captain e2e)",
+    "mode": "repo-artifact-on-sibling-branch",
+    "note": "The in-place literalize mechanism is implemented in commit 90f334de3ab20ea74b44a868b8890a3d6847e3e0 on the sibling branch feat/inplace-literalize-repair (sibling branch; not yet an ancestor of this evidence branch); the frozen 10/10 re-verification evidence lives in commit 0ab67f19898d3cc753e7fde3b924704fce5db14a on this evidence branch. This ledger entry binds the accepted mechanism-level skill to both. No new provider call or ELF execution is performed by this replay."
+  },
+  "ledger_id": "evolve-inplace-2026-12-13",
+  "retired_skills": [],
+  "revision": 1,
+  "routes": [],
+  "schema_version": 1
+}

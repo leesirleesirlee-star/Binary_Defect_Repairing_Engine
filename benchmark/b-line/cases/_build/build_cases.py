@@ -15,6 +15,9 @@ import json
 import shutil
 from pathlib import Path
 
+from capstone import CS_ARCH_X86, CS_MODE_64, Cs
+from elftools.elf.elffile import ELFFile
+
 BLINE = Path(__file__).resolve().parents[2]
 CASES = BLINE / "cases"
 BUILT_AT = "2026-12-13T00:00:00Z"
@@ -164,6 +167,102 @@ def source_lines(source_path, keyword):
     return [(number, line.strip()) for number, line in enumerate(lines, 1) if keyword in line]
 
 
+def _elf_static(elf_path):
+    """Static ELF facts used to resolve the call that the bad path really runs."""
+    handle = open(str(elf_path), "rb")
+    elf = ELFFile(handle)
+    symtab = elf.get_section_by_name(".symtab")
+    dynsym = elf.get_section_by_name(".dynsym")
+    funcs = {}
+    for sym in symtab.iter_symbols():
+        if sym["st_info"]["type"] == "STT_FUNC" and sym["st_value"] and sym.name:
+            funcs.setdefault(sym.name, (int(sym["st_value"]), int(sym["st_size"])))
+    plt_names = []
+    rela = elf.get_section_by_name(".rela.plt")
+    if rela is not None:
+        for rel in rela.iter_relocations():
+            plt_names.append(dynsym.get_symbol(rel["r_info_sym"]).name.split("@")[0])
+    plt_section = elf.get_section_by_name(".plt.sec") or elf.get_section_by_name(".plt")
+    return {
+        "handle": handle,
+        "elf": elf,
+        "funcs": funcs,
+        "plt_names": plt_names,
+        "plt_start": int(plt_section["sh_addr"]) if plt_section is not None else None,
+        "text": elf.get_section_by_name(".text"),
+        "md": Cs(CS_ARCH_X86, CS_MODE_64),
+    }
+
+
+def _plt_target_name(tools, target):
+    start = tools["plt_start"]
+    if start is None or target < start or (target - start) % 16:
+        return None
+    # .plt.sec has no reserved entry: entry i sits at start + 16*i and
+    # matches .rela.plt index i.
+    index = (target - start) // 16
+    if 0 <= index < len(tools["plt_names"]):
+        return tools["plt_names"][index]
+    return None
+
+
+def _local_callee(tools, target):
+    for name, (addr, size) in tools["funcs"].items():
+        if name in ("_start", "main"):
+            continue
+        if addr <= target < addr + max(size, 1):
+            return name
+    return None
+
+
+def _calls(tools, address, size):
+    text = tools["text"]
+    offset = address - int(text["sh_addr"])
+    code = text.data()[offset:offset + size]
+    calls = []
+    for insn in tools["md"].disasm(code, address):
+        if insn.mnemonic == "call" and insn.op_str.startswith("0x"):
+            calls.append((insn.address, int(insn.op_str, 16)))
+    return calls
+
+
+def resolve_bad_format_call(elf_path, bad_symbol):
+    """Resolve the printf-family call the bad path actually executes.
+
+    The environment vprintf/vfprintf variants call a local badVaSink clone:
+    the defect site is the PLT call inside that callee, never the first
+    printf-family call of any other clone. Prefer that bad sink; fall back
+    to a direct call in _bad for the inline sinks (console/environment
+    printf/fprintf/snprintf).
+    """
+    tools = _elf_static(elf_path)
+    try:
+        if bad_symbol not in tools["funcs"]:
+            return None
+        bad_addr, bad_size = tools["funcs"][bad_symbol]
+        direct = []
+        sink_callee = None
+        for _addr, target in _calls(tools, bad_addr, bad_size):
+            name = _plt_target_name(tools, target)
+            if name in FORMAT_REG:
+                direct.append((_addr, name))
+            local = _local_callee(tools, target)
+            if local is not None and "sink" in local.lower() and "bad" in local.lower():
+                sink_callee = local
+        if sink_callee is not None and sink_callee in tools["funcs"]:
+            addr, size = tools["funcs"][sink_callee]
+            for call_addr, target in _calls(tools, addr, size):
+                name = _plt_target_name(tools, target)
+                if name in FORMAT_REG:
+                    return {"address": call_addr, "target": name,
+                            "callee": sink_callee, "direct": False}
+        if direct:
+            return {"address": direct[0][0], "target": direct[0][1],
+                    "callee": bad_symbol, "direct": True}
+        return None
+    finally:
+        tools["handle"].close()
+
 def build_site(case, entry, static_case):
     fn = case["testcase_function"]
     instructions, _ = bad_disasm(static_case, fn)
@@ -175,6 +274,32 @@ def build_site(case, entry, static_case):
     }
     source_path = BLINE / "juliet" / entry["vendored_path"]
     if case["engine_cwe"] == "CWE-134":
+        resolved = resolve_bad_format_call(BLINE / entry["binary_rel"], fn + "_bad")
+        if resolved is not None:
+            text_section = _elf_static(BLINE / entry["binary_rel"])
+            try:
+                offset = resolved["address"] - int(text_section["text"]["sh_addr"])
+                raw = text_section["text"].data()[offset:offset + 5]
+            finally:
+                text_section["handle"].close()
+            name = resolved["target"]
+            site.update(
+                {
+                    "kind": "call",
+                    "address": "0x" + format(resolved["address"], "x"),
+                    "bytes": raw.hex(),
+                    "target": name + "@plt",
+                    "instruction": "call 0x" + format(resolved["address"], "x") + " <" + name + "@plt>",
+                    "resolved_in": resolved["callee"],
+                    "resolved_via": "direct" if resolved["direct"] else "bad-sink-callee",
+                    "roles": {
+                        "format_argument_register": FORMAT_REG[name],
+                        "format_data_source": "stdin line 2 (console) or ADD env var (environment)",
+                    },
+                    "confidence": "auto-bad-path-clone",
+                }
+            )
+            return site
         instruction, name = find_call(instructions, tuple(FORMAT_REG))
         if instruction is not None:
             site.update(
@@ -339,18 +464,70 @@ def candidate_prefix(unit):
     return ""
 
 
+def _valid_bad_sink_output(unit):
+    """The bytes the bad sink emits on the frozen valid run, verbatim.
+
+    The console sinks strip the fgets trailing newline and the snprintf
+    sink prints through printLine (adding one); taking the observed valid
+    bad-phase bytes keeps the frozen expectation on the real sink
+    semantics instead of assuming a newline policy.
+    """
+    marker = "Calling bad()..."
+    finished = "Finished bad()" + NL
+    for calibration_case in unit["cases"]:
+        if calibration_case["case"]["kind"] != "valid":
+            continue
+        text = dec64(calibration_case["run_a"]["stdout_b64"]).decode("utf-8", "replace")
+        index = text.find(marker)
+        if index < 0:
+            continue
+        rest = text[index + len(marker):]
+        if rest.startswith(NL):
+            rest = rest[len(NL):]
+        if rest.endswith(finished):
+            rest = rest[: -len(finished)]
+        return rest
+    return None
+
+
+def _valid_case_spec(unit):
+    for calibration_case in unit["cases"]:
+        if calibration_case["case"]["kind"] == "valid":
+            return calibration_case["case"]
+    return None
+
+
+def _invalid_data_text(spec):
+    if spec.get("env"):
+        return spec["env"].get("ADD", "")
+    raw = dec64(spec.get("stdin_b64")).decode("utf-8")
+    parts = raw.split(NL)
+    data = parts[1] if len(parts) > 1 else ""
+    return data.rstrip(chr(13))
+
+
+def _benign_data_text(unit):
+    valid = _valid_case_spec(unit)
+    if valid is None:
+        return None
+    return _invalid_data_text(valid)
+
+
 def expected_invalid_stdout(unit, spec, entry):
     prefix = candidate_prefix(unit)
     if entry["engine_cwe"] == "CWE-134":
+        # Environment variants read the same ADD value in the good phase, so
+        # the unchanged good-phase prefix also carries the invalid data.
         if spec.get("env"):
-            data = spec["env"].get("ADD", "")
-            # goodB2G prints the same env data; the frozen valid case used the
-            # benign sentinel, so substitute the invalid value into the prefix.
-            prefix = prefix.replace("benignstring", data)
-        else:
-            raw = dec64(spec.get("stdin_b64")).decode("utf-8")
-            parts = raw.split(NL)
-            data = parts[1] + NL if len(parts) > 1 else ""
+            benign_prefix = _benign_data_text(unit)
+            data_prefix = _invalid_data_text(spec)
+            if benign_prefix:
+                prefix = prefix.replace(benign_prefix, data_prefix)
+        sink_output = _valid_bad_sink_output(unit)
+        benign = _benign_data_text(unit)
+        data = _invalid_data_text(spec)
+        if sink_output is not None and benign is not None and benign in sink_output:
+            return prefix + sink_output.replace(benign, data, 1) + "Finished bad()" + NL
         return prefix + data + "Finished bad()" + NL
     return prefix + "ERROR: Array index is out-of-bounds" + NL + "Finished bad()" + NL
 

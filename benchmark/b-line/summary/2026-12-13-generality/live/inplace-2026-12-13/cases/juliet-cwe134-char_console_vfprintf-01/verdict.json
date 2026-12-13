@@ -1,0 +1,100 @@
+{
+  "candidate_sha256": "2bea4bab30cc421cab86070787526b68d3b1d433fcafd1dd769dcb21cee67c61",
+  "cases": [
+    {
+      "checks": [
+        {
+          "id": "argv_matches_case",
+          "passed": true
+        },
+        {
+          "id": "original_matches_case_oracle",
+          "passed": true,
+          "problems": []
+        },
+        {
+          "id": "candidate_matches_expected_candidate",
+          "passed": false,
+          "problems": [
+            "stdout expected b'Calling good()...\\nfixedstringtesthelloFinished good()\\nCalling bad()...\\n%s%n%p\\nFinished bad()\\n' got b'Calling good()...\\nfixedstringtesthelloFinished good()\\nCalling bad()...\\n%s%n%p0xa70256eFinished bad()\\n'"
+          ]
+        }
+      ],
+      "id": "invalid-format",
+      "kind": "invalid",
+      "status": "fail"
+    },
+    {
+      "checks": [
+        {
+          "id": "argv_matches_case",
+          "passed": true
+        },
+        {
+          "id": "original_matches_case_oracle",
+          "passed": true,
+          "problems": []
+        },
+        {
+          "id": "candidate_matches_expected_candidate",
+          "passed": true,
+          "problems": []
+        }
+      ],
+      "id": "valid-empty",
+      "kind": "valid",
+      "status": "pass"
+    },
+    {
+      "checks": [
+        {
+          "id": "argv_matches_case",
+          "passed": true
+        },
+        {
+          "id": "original_matches_case_oracle",
+          "passed": true,
+          "problems": []
+        },
+        {
+          "id": "candidate_matches_expected_candidate",
+          "passed": true,
+          "problems": []
+        }
+      ],
+      "id": "valid-hello",
+      "kind": "valid",
+      "status": "pass"
+    }
+  ],
+  "coverage": {
+    "all_covered": true,
+    "candidate_covered": 3,
+    "cases": 3,
+    "original_covered": 3
+  },
+  "criteria_source": "cases-only",
+  "evidence_schema": "case-evidence-v1",
+  "fixture_id": "juliet-cwe134-char_console_vfprintf-01",
+  "input_sha256": {
+    "cases/cases.json": "422ee185a968de6e6f111e1796680e0a380c9f528b57be0fecff04ea9a859ee2",
+    "contract.json": "0a0a5b577c7af8a6a9a966b48d4e02eaf6067e248cb2f4ca030eeafb208b4aea",
+    "fixture-manifest.json": "75f0255cb2ae0f03db275d2cafc35958546f22c799c0dbd77af4aed5d46cc8e0",
+    "vuln.elf": "9333476c3ab63c282c660abda404182fb0ba71fcd980bff89b6028844b99e4bb"
+  },
+  "limitations": [
+    "The case set, not a prose contract, is the oracle; held-out cases are not covered.",
+    "The expected_candidate field is part of the frozen CaseSetV1 and was reviewed before the model.",
+    "This prototype does not change the V0-V5 verdict; it demonstrates the #102 case-driven path."
+  ],
+  "observation_sha256": {
+    "candidate": "2e2f3109fc215dae6caa756c4652ede6f8603250614ef66c5218974ac8047e2d",
+    "original": "ef9a829d3e9d1ff267a05891eda6fa31decfbc1e9de8f7dfa9b0a011ef1bca7b"
+  },
+  "problems": [],
+  "produced_at": "2026-12-13T00:00:00Z",
+  "produced_by": "benchmark/b-line/tools/run_bline_case.py (case_oracle)",
+  "result_sha256": "de210e1822f4b5d34644608e7671598d6857e3dd2c1c9169689d511900746295",
+  "schema_version": 1,
+  "verdict": "rejected"
+}

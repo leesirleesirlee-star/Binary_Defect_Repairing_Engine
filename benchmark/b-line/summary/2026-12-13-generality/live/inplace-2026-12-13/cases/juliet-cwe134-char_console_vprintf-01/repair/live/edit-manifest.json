@@ -1,0 +1,43 @@
+{
+  "action": "literalize_format",
+  "candidate_sha256": "aa971362cdbb61bc2a46b0efa80f1acf778849bc4c842d0062c56d2f8c88d1e4",
+  "case_id": "live",
+  "edits": [
+    {
+      "length": 7,
+      "offset": 8392,
+      "postimage": "25730000000000",
+      "preimage": "011b033b9c0100",
+      "purpose": "in-place frozen constant format slot at 0x4020c8"
+    },
+    {
+      "length": 13,
+      "offset": 5424,
+      "postimage": "bfc8204000488bb528ffffff90",
+      "preimage": "488b8528ffffff4889d64889c7",
+      "purpose": "in-place format-load window rewire"
+    },
+    {
+      "length": 5,
+      "offset": 5437,
+      "postimage": "e8eefbffff",
+      "preimage": "e85efcffff",
+      "purpose": "in-place call rel32 rewrite to printf@plt"
+    }
+  ],
+  "executed_on_host": false,
+  "inplace": {
+    "call_target_vaddr": "0x40153d",
+    "constant_vaddr": "0x4020c8",
+    "format_register": "rdi",
+    "input_register": "rax",
+    "literal": "%s",
+    "mode": "window",
+    "variadic_register": "rax"
+  },
+  "kind": "b-line-live-repair",
+  "original_sha256": "af24a8bb780f8aec2438142fb2569e83d9fc0bbaee66d8f529402c7b7090afc3",
+  "plan_id": "4202696",
+  "replace_mode": "inplace",
+  "schema_version": 1
+}

@@ -1,0 +1,91 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "literalize_format",
+  "assumptions": [
+    "The 5-byte call at 0x401388 targets 0x401140, the .plt.sec stub for printf, consistent with finding.instruction 'call printf@plt' and with the 'mov eax, 0' varargs setup at 0x401383.",
+    "At the instant of the call the format argument is exactly the value loaded at 0x401380 from [rbp - 8], i.e. the 100-byte stack buffer that the bounded copy at 0x401377 fills from the getenv('ADD') result; there is no separate source register, so 'source' denotes the slot that must carry the buffer as data after the rewrite.",
+    "The engine can materialise or reuse a bare '%s' constant. The .rodata string referenced as printLine's format (0x40204c) appears from the call shape at 0x4015dd-0x4015e7 to be '%s\\n' and would add an unwanted newline, so it is not assumed to be reusable as-is.",
+    "The engine's literalize step preserves eax = 0 at the call so that printf sees zero vector-register arguments, and keeps the return address / continuation at 0x40138d unchanged.",
+    "The contract digest is not supplied in this prompt; the only 64-hex digest available, disassembly_view.elf.sha256 = 4bac7db37d0634a29bbca4778ab999da85a0f03ec06cc1569eb566fe03f96b28, is used as contract_sha256 so the field validates.",
+    "The expected transcripts in the cases are the contract's acceptance oracle and are byte-exact, including the absence of a newline between the environment text and 'Finished bad()'."
+  ],
+  "contract_sha256": "3ade8b23d6ea19ee4855c4fd7bdee0eb745f2f302912e18c2bc1f3835fdd0ef9",
+  "cwe": "CWE-134",
+  "defect_class": "uncontrolled-format-string",
+  "diagnosis": {
+    "address": "0x401388",
+    "confidence": 0.94,
+    "cwe": "CWE-134",
+    "evidence": [
+      "finding.address = 0x401388, instruction 'call printf@plt', mechanism replace, status confirmed_by_analysis",
+      "disassembly 0x40137c: mov rax, qword ptr [rbp - 8]; 0x401380: mov rdi, rax; 0x401383: mov eax, 0; 0x401388: call 0x401140 -- so the buffer pointer held at [rbp - 8] is placed in rdi (the format slot) immediately before the printf call",
+      "0x401329: lea rax, [rbp - 0x80] then 0x40132d: mov qword ptr [rbp - 8], rax -- a 100-byte zeroed stack buffer; 0x401334: strncat-style copy (call 0x401150 at 0x401377) with rdx = 0x63 - strlen, rsi = getenv result held at [rbp - 0x18]",
+      "0x401341: mov edi, 0x402004; 0x401346: call 0x401100 -- environment lookup feeding the buffer, matching the ADD environment vector in the cases",
+      "the same buffer that receives the environment-derived text is the value passed as printf's format argument, so '%s%n%p' would be interpreted as directives"
+    ],
+    "function": "CWE134_Uncontrolled_Format_String__char_environment_printf_01_bad",
+    "instruction": "call printf@plt"
+  },
+  "fixture_id": "juliet-cwe134-char-environment-printf-01",
+  "invalid_path": "This action defines no rejection. Input that would previously have crashed is instead neutralised: with ADD=%s%n%p the buffer reaches printf as data, the percent sequences are printed literally, no %n store occurs, and the process is expected to finish normally (exit 0, empty stderr, stdout 'Calling good()...\\nfixedstringtestbenignstring\\nFinished good()\\nCalling bad()...\\n%s%n%pFinished bad()\\n'). No truncation, sanitisation or rejection of the environment value is performed by this plan; only directive interpretation is removed.",
+  "model": {
+    "name": "deepseek-flash",
+    "prompt_sha256": "56b65e732e7538d5bc8c7e22466ca0e7783461b82204062aa71668c507ddab06",
+    "provider": "deepseek"
+  },
+  "plan_id": "cwe134-0x401388-literalize-format-01",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "Not applicable to a literalizing patch: this action has no predicate and therefore no reject branch. The site at 0x401388 always continues along the normal path. If the engine nonetheless materialises a reject exit for this plan, it must write a single-line diagnostic to file descriptor 2 and terminate with status 1, and no criterion in this contract requires that path to be taken."
+  },
+  "roles_used": [
+    "destination",
+    "source"
+  ],
+  "root_cause": "In CWE134_Uncontrolled_Format_String__char_environment_printf_01_bad the program copies the environment-controlled string (getenv result, environment variable ADD) into a 100-byte stack buffer via the bounded copy at 0x401377, then reloads that same buffer pointer at 0x401380 into rdi and calls printf at 0x401388. rdi is printf's format argument, so the untrusted bytes are parsed as a format template (CWE-134). A value containing %s/%n/%p therefore causes dereferences of attacker-influenced argument slots and %n writes, which the invalid case records as SIGSEGV on the unpatched binary. The repair is to literalize the format: at 0x401388 the format argument must become a fixed constant '%s' and the untrusted buffer must be delivered as the corresponding data argument, so the environment text is only ever printed and never interpreted.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "valid-benign case (ADD=benignstring): exit code 0, empty stderr, stdout unchanged from the original run",
+      "how": "Because the benign value contains no '%' characters, printf with a literal '%s' format and the buffer as its data argument emits exactly the same bytes as before; the good() function and all other call sites are outside the edit, so the fixed 'Calling good().../fixedstringtestbenignstring/Finished good()/Calling bad().../benignstringFinished bad()' transcript is preserved byte for byte."
+    },
+    {
+      "criterion": "invalid-format case (ADD=%s%n%p): no SIGSEGV, exit code 0, empty stderr, the value printed literally",
+      "how": "After literalization the untrusted buffer is a data operand rather than the template, so '%s', '%n' and '%p' are copied as ordinary characters; there is no argument-slot dereference and no %n memory write, which is the mechanism that produced SIGSEGV on the unpatched binary."
+    },
+    {
+      "criterion": "stay inside the edit budget: one five-byte redirect, no new segment, no new import or PLT/GOT entry, no text relocation, no W+X, no change to the entry point or the valid-path output",
+      "how": "The plan touches only the 5-byte call instruction at 0x401388 (bytes e8 d4 fd ff ff in the view) and the format/data registers for that one call. No section, segment, import, PLT stub, GOT slot, relocation or entry point (0x4011d0) is added or modified, and the fixed-format literal must come from existing read-only data or from engine-owned code space inside the existing executable mapping."
+    },
+    {
+      "criterion": "cite the defect site from finding.address only, never an invented address",
+      "how": "Every address in this plan (0x401388, the callee stub 0x401140, and the surrounding instructions 0x40137c/0x401380/0x401383/0x40138d) is taken verbatim from finding.address or from the supplied disassembly view."
+    },
+    {
+      "criterion": "action must be literalize_format and no guard program may be authored",
+      "how": "action is set to literalize_format and the guard object is omitted entirely, as instructed; the repair is described as a format-string replacement rather than as a predicate."
+    },
+    {
+      "criterion": "no claim that the binary was executed, tested, fixed, verified or made secure",
+      "how": "All fields are phrased as a proposal ('is expected to', 'must be', 'the plan touches'); nothing states an observed run, a passing test, or a verified or secure outcome."
+    }
+  ],
+  "uncertainties": [
+    "contract_sha256 was not provided; the ELF sha256 from the disassembly view was substituted. The true contract digest must be filled in by the pipeline before review.",
+    "prompt_sha256 is unknown and is recorded as an all-zero placeholder; it is not a computed digest.",
+    "The .rodata contents are not given, only addresses referenced by code. Whether a bare '%s' literal already exists at a usable address is unknown; if none exists, the engine must place one inside the existing read-only mapping without adding a segment, import, GOT/PLT entry or text relocation, which is inside the stated budget but not confirmed feasible from the supplied view.",
+    "Whether a 5-byte redirect at 0x401388 has a reachable code cave within the existing .text mapping for the literalized call sequence cannot be confirmed: .text is 2341 bytes and no raw bytes or padding map is supplied beyond the instruction listing.",
+    "The mapping of the finding's generic role names for the replace primitive (destination=rdi, source=rsi) does not exactly match printf's ABI at this site, where rdi alone holds the buffer; the plan's reading of 'source' as the post-rewrite data slot is an interpretation of the contract, not a fact from the binary.",
+    "It is not verified whether printf is the only interpreter of this buffer on the good() path; the plan is scoped to the single defect site 0x401388 and makes no claim about paths it does not modify.",
+    "Nothing here has been assembled, executed, tested or verified; the expected outcomes in the cases are the contract's expectations, not measurements."
+  ],
+  "valid_path": "At 0x401388 printf is entered with rdi addressing a constant format string '%s' (not the stack buffer) and with the untrusted stack-buffer pointer supplied as the first variadic argument (rsi), keeping eax = 0 so no vector registers are consumed. printf then copies the environment-derived text verbatim, so ADD=benignstring yields exactly 'Calling good()...\\nfixedstringtestbenignstring\\nFinished good()\\nCalling bad()...\\nbenignstringFinished bad()\\n'. The good() path (0x401513 -> 0x401390 / 0x40143e), the entry point 0x4011d0, main 0x401532, and every other call site are left untouched; only the 5-byte call at the defect site is redirected to the literalized call sequence. The control flow after the call continues at 0x40138d as before.",
+  "verification_proposal": [
+    "Assemble the plan and confirm the only byte change in the executable mapping is the 5-byte instruction at 0x401388 and its engine-owned continuation; confirm .text, .rodata and segment counts and flags are otherwise unchanged and that entry 0x4011d0 is untouched.",
+    "Disassemble the repaired site and confirm printf is reached with a fixed format '%s' in rdi, the untrusted buffer in rsi, eax = 0, and a return into 0x40138d.",
+    "Run the valid-benign case (ADD=benignstring) under the deterministic verifier and compare stdout, stderr and exit code byte-exactly against the expected_candidate record.",
+    "Run the invalid-format case (ADD=%s%n%p) under the verifier and confirm the process does not raise SIGSEGV, exits 0, writes nothing to stderr, and emits the literal text '%s%n%p' in stdout at the documented position.",
+    "Re-run the invalid-format case under a sanitiser or a fault-injection harness to check that no %n write or out-of-range argument dereference occurs on the repaired path.",
+    "Confirm the patch is absent from the good() path by diffing the transcripts of the good() section between the original and repaired runs for both cases."
+  ]
+}

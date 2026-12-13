@@ -1,0 +1,82 @@
+{
+  "schema_version": 3,
+  "plan_id": "fixplan-cwe134-401445-literalize-format",
+  "fixture_id": "cwe134-char-environment-snprintf-01-bad",
+  "defect_class": "uncontrolled-format-string",
+  "cwe": "CWE-134",
+  "contract_sha256": "da3a49a6325c6d1b8e42f63f7166d89d08d37bbb03f317a78ee7f9bb1ab3bef8",
+  "model": {
+    "provider": "OpenAI",
+    "name": "gpt-5",
+    "prompt_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "diagnosis": {
+    "function": "CWE134_Uncontrolled_Format_String__char_environment_snprintf_01_bad",
+    "address": "0x401445",
+    "instruction": "call snprintf@plt",
+    "cwe": "CWE-134",
+    "confidence": 0.99,
+    "evidence": [
+      "finding.address 0x401445 is the 5-byte CALL to snprintf@plt in CWE134_Uncontrolled_Format_String__char_environment_snprintf_01_bad.",
+      "In the disassembly view, the buffer at [rbp-8] is loaded into rdx at 0x40142d and reaches the snprintf call at 0x401445 unchanged.",
+      "The same function builds [rbp-8] via the earlier environment-derived buffer setup and copy sequence ending at 0x40139a.",
+      "The goodB2G sibling function at 0x401718 uses a constant format address 0x402008 and passes the environment-derived buffer as a variadic argument, indicating the intended literalized-format pattern."
+    ]
+  },
+  "root_cause": "At 0x401445 the function calls snprintf with the environment-derived buffer as the format operand: the buffer built from the ADD environment variable is loaded into rdx at 0x40142d and reaches the call unchanged. snprintf therefore interprets % directives from ADD as format syntax, causing CWE-134. The repair is to literalize the format by using an existing constant format string, specifically the one goodB2G references at 0x402008, and passing the environment-derived buffer as the variadic argument instead of as the format.",
+  "action": "literalize_format",
+  "roles_used": [
+    "destination",
+    "source"
+  ],
+  "accept": "tail_jump_site_target",
+  "reject": {
+    "message_criterion": "If a safe constant format cannot be established for the snprintf site at 0x401445, reject rather than emit a partial or incorrect literalization; the reject path must write the contract error message to stderr and exit 1.",
+    "exit_code": 1
+  },
+  "valid_path": "For a benign ADD value such as benignstring, the repaired snprintf uses the constant format and treats the environment-derived buffer as data. The expected stdout and exit code 0 remain unchanged for the valid-benign case.",
+  "invalid_path": "For an ADD value containing format directives such as %s%n%p, the repaired snprintf does not interpret those bytes as format syntax. They are emitted literally, avoiding the original %n/%p crash; the expected candidate output is exit 0, empty stderr, and literal %s%n%p text in the bad() section.",
+  "stated_criteria_coverage": [
+    {
+      "criterion": "Replace the user-controlled format argument at finding.address with a constant format string.",
+      "how": "The plan cites 0x401445 and specifies using the existing constant format at 0x402008, as referenced by the goodB2G sibling at 0x401718, instead of the ADD-derived buffer; the original buffer becomes the variadic argument."
+    },
+    {
+      "criterion": "Do not author a guard program.",
+      "how": "action is literalize_format and no guard object is emitted."
+    },
+    {
+      "criterion": "Cite the defect site from finding.address.",
+      "how": "diagnosis.address is exactly 0x401445."
+    },
+    {
+      "criterion": "Do not claim the binary was executed, tested, fixed or verified.",
+      "how": "Runtime checks are listed only as verification_proposal items; no execution, testing or repair claim is made."
+    },
+    {
+      "criterion": "Stay inside the edit budget.",
+      "how": "The proposed repair uses an existing rodata constant and a site literalization, with no new segment, no new import or PLT/GOT entry, no text relocation, no W+X, and no entry-point or valid-path output change."
+    },
+    {
+      "criterion": "Cover the valid-benign and invalid-format cases.",
+      "how": "valid_path states that benign ADD output and exit code are preserved; invalid_path states that format directives are emitted literally and do not crash."
+    }
+  ],
+  "assumptions": [
+    "The constant at 0x402008, used by goodB2G at 0x401718 with an additional variadic buffer argument, is a safe constant format string suitable for printing the environment-derived buffer.",
+    "The literalize_format engine action can route the original ADD-derived buffer to the variadic argument slot while using the constant format at 0x402008, matching the goodB2G pattern without adding imports.",
+    "The environment-derived buffer remains NUL-terminated and valid for the snprintf call as in the original control flow.",
+    "The finding's address 0x401445 identifies the snprintf call site, and the actual format operand at that site is rdx loaded at 0x40142d."
+  ],
+  "uncertainties": [
+    "The exact bytes and contents of rodata at 0x402008 are not shown in the disassembly view; the plan relies on the disassembly evidence that goodB2G uses 0x402008 as a constant format with the environment-derived buffer as a variadic argument.",
+    "The finding's role map labels {source} as rsi, but at the snprintf call rsi is the size argument 0x63 and rdx holds the format operand. Human review and the engine must resolve this role mapping before applying literalize_format.",
+    "No source code or runtime execution is available; this plan does not claim the output or crash behavior has been verified."
+  ],
+  "verification_proposal": [
+    "Run the valid-benign case with ADD=benignstring and compare stdout, stderr and exit code against expected_candidate; confirm the valid path remains unchanged.",
+    "Run the invalid-format case with ADD=%s%n%p and confirm exit code 0, empty stderr, no SIGSEGV, and literal %s%n%p text as in expected_candidate.",
+    "Inspect the repaired disassembly around 0x401445 to confirm snprintf receives a constant format operand and the original ADD-derived buffer in the variadic argument slot.",
+    "Confirm the edit introduces no new segment, import, PLT/GOT entry, text relocation, W+X mapping, or entry-point change."
+  ]
+}

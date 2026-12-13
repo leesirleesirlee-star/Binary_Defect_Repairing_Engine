@@ -275,6 +275,7 @@ def run_one_case(entry: dict, ctx: dict) -> dict:
                 "llm_tokens": None,
                 "guest_seconds": 0.0,
                 "rounds": 0,
+                "retries": 0,
                 "verification_calls": 0,
             },
             "input_sha256": {},
@@ -347,6 +348,7 @@ def run_one_case(entry: dict, ctx: dict) -> dict:
                 "llm_tokens": None,
                 "guest_seconds": 0.0,
                 "rounds": 0,
+                "retries": 0,
                 "verification_calls": 0,
             },
             "input_sha256": {},
@@ -375,6 +377,7 @@ def run_one_case(entry: dict, ctx: dict) -> dict:
                 "llm_tokens": None,
                 "guest_seconds": 0.0,
                 "rounds": 0,
+                "retries": 0,
                 "verification_calls": 0,
             },
             "input_sha256": {},
@@ -491,6 +494,12 @@ def aggregate(rows: list[dict], corpus_errors: list[dict], ctx: dict) -> dict:
         "rounds": {
             "measured_cases": len(rounds_measured),
             "mean_per_case": mean([int(value) for value in rounds_measured]),
+        },
+        "retries": {
+            "total": sum(int(row["cost"].get("retries") or 0) for row in cost_rows),
+            "cases_with_retry": sum(
+                1 for row in cost_rows if int(row["cost"].get("retries") or 0) > 0
+            ),
         },
         "verification_calls_total": sum(
             int(row["cost"].get("verification_calls") or 0) for row in cost_rows
@@ -938,6 +947,7 @@ def main(argv: list[str] | None = None) -> int:
                         "llm_tokens": None,
                         "guest_seconds": 0.0,
                         "rounds": 0,
+                        "retries": 0,
                         "verification_calls": 0,
                     },
                     "sanitizer": None,

@@ -1,0 +1,194 @@
+{
+  "binding_checks": {
+    "contract.binary_sha256": true,
+    "corpus_manifest.cases_sha256": true,
+    "corpus_manifest.contract_sha256": true,
+    "corpus_manifest.fixture_manifest_sha256": true,
+    "corpus_manifest.vuln_elf_sha256": true,
+    "fixture_manifest.binary.sha256": true,
+    "fixture_manifest.binary.size": true
+  },
+  "candidate_sha256": "2ca9f60025aaeebe1851ef9da36076b092b29a70a08a2197fe36810f3f9fcf3d",
+  "case_id": "juliet-cwe134-char_console_snprintf-01",
+  "case_kinds": [
+    "invalid",
+    "valid"
+  ],
+  "cases_format": "cases-v1",
+  "corpus": "juliet",
+  "cost": {
+    "guest_seconds": 2.911,
+    "llm_tokens": {
+      "completion": 6534,
+      "prompt": 45846,
+      "total": 52380
+    },
+    "retries": 0,
+    "rounds": 1,
+    "verification_calls": 1
+  },
+  "criteria": null,
+  "criteria_source": "cases-only",
+  "cwe": "CWE-134",
+  "defect_class": "uncontrolled-format-string",
+  "dir": "benchmark/b-line/cases/juliet-cwe134-char_console_snprintf-01",
+  "edit_manifest_sha256": "3d7a37b156595b7350f9986a46731fb986ccbef7598dc32d8e9f194d2024aad7",
+  "errors": [],
+  "evidence_dir": "benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/cases/juliet-cwe134-char_console_snprintf-01",
+  "failed_cases": [],
+  "fixture_id": "juliet-cwe134-char_console_snprintf-01",
+  "guest": {
+    "kernel": "6.8.0-149-generic",
+    "limactl": "limactl",
+    "machine": "aarch64",
+    "python": "3.12.3",
+    "uname_s": "Linux",
+    "valgrind": "valgrind-3.22.0",
+    "vm": "binaryrepair"
+  },
+  "has_valid_case": true,
+  "hash_binding": "case-files+declared",
+  "input_sha256": {
+    "cases/cases.json": "c86f8efb236770dea00f7aabc7b1d6b9f6da51da450871e7736f8d8bbf1b4b77",
+    "contract.json": "d20ab9d3d0fefb41cc25c6461ce81533000719e0fcba58d7a27d34f1d332b739",
+    "fixture-manifest.json": "f8096e8d410e477feb59e78b5c16184ff826e6ce43e0ffc534419a300941e7de",
+    "vuln.elf": "623dec4943c7469de119f402893c6d3800d048335d7adae2be0b196fdb636760"
+  },
+  "observations": {
+    "candidate_duration_ms": 44,
+    "candidate_sha256": "d7718a447dd66bfae664fd102c36a6ebd29f2e2153cfacaeee496b9f4d156347",
+    "format": "ObservationV1",
+    "guest_wall_seconds": 1.423,
+    "original_duration_ms": 1165,
+    "original_sha256": "7dfcadbad4243eb3c75be6e62bf6fabfe30a5bd95e57465f700b1476d24f74da"
+  },
+  "original_calibration": {
+    "cases_checked": 3,
+    "cases_total": 3,
+    "matched": true,
+    "problems": [],
+    "source": "frozen CaseSetV1 expected_original"
+  },
+  "outcome": "verified",
+  "parameterization": "stdin",
+  "planner": {
+    "auto": {
+      "candidate": "benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/cases/juliet-cwe134-char_console_snprintf-01/repair/live/candidate.elf",
+      "candidate_sha256": "2ca9f60025aaeebe1851ef9da36076b092b29a70a08a2197fe36810f3f9fcf3d",
+      "prompt_sha256": "5812d00cfcde89043c432ef65f397ae18a882940f85a26bcfa03a0dbff28fe80",
+      "reason": null,
+      "status": "patched"
+    },
+    "errors": [],
+    "live": {
+      "key_available": true,
+      "key_source": "external key file (host path not committed)",
+      "live_plan_application": "not_wired",
+      "model_env": null,
+      "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+    },
+    "live_run": {
+      "candidate": "benchmark/b-line/summary/2026-12-13-generality/live/inplace-2026-12-13/cases/juliet-cwe134-char_console_snprintf-01/repair/live/candidate.elf",
+      "candidate_sha256": "2ca9f60025aaeebe1851ef9da36076b092b29a70a08a2197fe36810f3f9fcf3d",
+      "cost": {
+        "attempts": [
+          {
+            "prompt_sha256": "5812d00cfcde89043c432ef65f397ae18a882940f85a26bcfa03a0dbff28fe80",
+            "response_sha256": "1447b5d78a7ebc82bc2355a4ab5d6c6b8f7b2a60bc837e81b67eb7df1b82d639",
+            "round": 1,
+            "tokens": {
+              "completion": 6534,
+              "prompt": 45846,
+              "total": 52380
+            }
+          }
+        ],
+        "guest_seconds": null,
+        "model_id": "deepseek-flash",
+        "model_requested": "deepseek-flash",
+        "prompt_sha256": "5812d00cfcde89043c432ef65f397ae18a882940f85a26bcfa03a0dbff28fe80",
+        "prompt_sha256_final": "5812d00cfcde89043c432ef65f397ae18a882940f85a26bcfa03a0dbff28fe80",
+        "response_sha256": "1447b5d78a7ebc82bc2355a4ab5d6c6b8f7b2a60bc837e81b67eb7df1b82d639",
+        "retries": 0,
+        "rounds": 1,
+        "tokens": {
+          "completion": 6534,
+          "prompt": 45846,
+          "total": 52380
+        }
+      },
+      "dry_run": false,
+      "exit_code": 0,
+      "model_requested": "deepseek-flash",
+      "reason": null,
+      "report": {
+        "action": "literalize_format",
+        "cwe": "CWE-134",
+        "declared_primitives": [
+          "format_literalize",
+          "format_literalize"
+        ],
+        "defect_class": "uncontrolled-format-string",
+        "error": null,
+        "expected_action": "literalize_format",
+        "mechanism": "replace",
+        "model": "deepseek-flash",
+        "prompt_builder": "build_prompt_v3_derived",
+        "prompt_sha256": "5812d00cfcde89043c432ef65f397ae18a882940f85a26bcfa03a0dbff28fe80",
+        "roles": {
+          "destination": "rdi",
+          "source": "rsi"
+        },
+        "site": "0x401487",
+        "site_kind": "call",
+        "status": "candidate_written",
+        "target_symbol": "snprintf@plt"
+      },
+      "status": "patched",
+      "tool": "benchmark/b-line/tools/run_live_repair.py",
+      "tool_sha256": "73c7cf2a04b3e99dde0bbb769ee92fe637255f67053d0b0235e32d7d15166e63",
+      "wall_seconds": 27.46
+    },
+    "planner": "live"
+  },
+  "planner_name": "live",
+  "rejected_reason": null,
+  "sanitizer": {
+    "finding": {
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "error_kind": "buffer-over-read",
+      "mechanism": "guard",
+      "primitive": "guard",
+      "reason": null,
+      "status": "routed"
+    },
+    "guest_seconds": 1.702,
+    "mode": "native-rebuild",
+    "provenance": "sanitizer evidence from native-aarch64 rebuild of the same C source and trigger inside the guest (real native valgrind 3.22.0); the repair target remains the x86_64 ELF",
+    "reason": null,
+    "report_sha256": "bfc2c7e5e64110e85361ba13f7ed023ea1f0d2db54ff6ae4a16b683348334890",
+    "status": "routed"
+  },
+  "sanitizer_mode": "native-rebuild",
+  "site_evidence": {
+    "function": "CWE134_Uncontrolled_Format_String__char_console_snprintf_01_bad",
+    "kind": "call",
+    "path": "benchmark/b-line/cases/juliet-cwe134-char_console_snprintf-01/site/target/roles.json",
+    "sha256": "6500f02a51f28a6b84b94a8b7a669866ddb9efd4d4959d4bfaa62603bb9840f5",
+    "site": "0x401487",
+    "target": "snprintf@plt"
+  },
+  "stage": "verified",
+  "trigger": {
+    "argv": [],
+    "env": {},
+    "stdin": "hello\n%s%n%p\n"
+  },
+  "trigger_source": "cases.json:invalid-format",
+  "unmeasured_reason": null,
+  "unsupported_reason": null,
+  "verdict": "verified",
+  "verdict_kind": "case_oracle",
+  "verdict_sha256": "e52ca42eb86dbd5545ab6e29803c90097f28c06f73835afe327db77f719e6cbd"
+}
