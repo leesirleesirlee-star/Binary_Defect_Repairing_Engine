@@ -33,7 +33,13 @@ from typing import Any
 import jsonschema
 
 from pipeline.repair.canonical import manifest_sha256
-from pipeline.repair.dsl import DslError, compile_guard
+from pipeline.repair.dsl import (
+    DslError,
+    _decode_non_call_instruction,
+    compile_guard,
+    compile_instruction_guard,
+    instruction_guard_certificate,
+)
 from pipeline.repair.elf64 import (
     ELF64,
     EM_X86_64,
@@ -67,12 +73,15 @@ SCHEMA_DIR = Path(__file__).resolve().parents[2] / "schemas"
 EDIT_MANIFEST_V2_SCHEMA = SCHEMA_DIR / "EditManifestV2.schema.json"
 FIX_PLAN_V3_SCHEMA = SCHEMA_DIR / "FixPlanV3.schema.json"
 FINDING_V3_SCHEMA = SCHEMA_DIR / "FindingV3.schema.json"
+INSTRUCTION_GUARD_MANIFEST_SCHEMA = SCHEMA_DIR / "InstructionGuardManifestV1.schema.json"
 
 #: The redirect is exactly one 5-byte relative call or five NOPs.
 SITE_PATCH_SIZE = 5
 NOP_SLED = b"\x90" * SITE_PATCH_SIZE
 _STUB_ALIGNMENT = 16
 _CALL_OPCODE = 0xE8
+_JMP_OPCODE = 0xE9
+_INSTRUCTION_GUARD_MESSAGE = b"ERROR: instruction guard rejected the input" + bytes([10])
 
 
 class ApplyPlanError(ValueError):
@@ -1012,6 +1021,217 @@ def apply_guard(
         "executed_on_host": False,
     }
 
+
+
+def _validate_instruction_guard_manifest(manifest: dict[str, Any]) -> None:
+    """Fail closed (#157): refuse to write a manifest that violates its frozen schema.
+
+    The validation runs before any file is written; a violation raises
+    :class:`ApplyPlanError` and the output directory is left untouched.  The
+    validator is the same Draft202012Validator used by tests/contract.
+    """
+    try:
+        schema = json.loads(INSTRUCTION_GUARD_MANIFEST_SCHEMA.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ApplyPlanError(
+            f"cannot read {INSTRUCTION_GUARD_MANIFEST_SCHEMA}: {exc}"
+        ) from exc
+    errors = sorted(
+        jsonschema.Draft202012Validator(schema).iter_errors(manifest),
+        key=lambda error: list(error.path),
+    )
+    if errors:
+        error = errors[0]
+        where = ".".join(str(part) for part in error.path) or "<root>"
+        raise ApplyPlanError(
+            f"instruction-guard manifest is invalid at {where}: {error.message}"
+        )
+
+def apply_instruction_guard(
+    binary: str | Path,
+    out_dir: str | Path,
+    *,
+    site_vaddr: int,
+    cave_vaddr: int,
+    guard_source: str,
+    instruction: bytes,
+    roles: dict[str, str] | None = None,
+    parameters: dict[str, int] | None = None,
+    operand_registers: dict[str, str] | None = None,
+    message: bytes | None = None,
+    plan_id: str = "instruction-guard",
+    primitive: str = "dsl_instruction_guard",
+    now: str | None = None,
+) -> dict[str, Any]:
+    """Compile and apply a non-call instruction guard (P2 #116).
+
+    M5 addition (#116): the defect site is a non-call instruction.  The
+    5-byte E9 redirect pushes no return address, so the stub replays the
+    displaced instruction verbatim, runs the model-authored check and jumps
+    back to site+5.  The emitted edit-manifest.json carries the repair-side
+    shape/effect certificate (:func:`pipeline.repair.dsl.
+    instruction_guard_certificate`).  The binary is never executed.
+    """
+    roles = roles or {}
+    parameters = parameters or {}
+    operand_registers = operand_registers or {}
+    if message is None:
+        message = _INSTRUCTION_GUARD_MESSAGE
+    try:
+        elf = ELF64(Path(binary).read_bytes(), source=str(binary))
+    except (OSError, ELFError) as exc:
+        raise ApplyPlanError(f"cannot read binary {binary}: {exc}") from exc
+    original_sha = elf.sha256()
+    form, length = _decode_non_call_instruction(instruction)
+    if length > SITE_PATCH_SIZE:
+        raise ApplyPlanError(
+            f"displaced {form} is {length} bytes; the 5-byte site redirect "
+            "supports instructions up to 5 bytes"
+        )
+    expected_replay = instruction + bytes([0x90]) * (SITE_PATCH_SIZE - length)
+    site_bytes = elf.read_vaddr(site_vaddr, SITE_PATCH_SIZE)
+    if site_bytes != expected_replay:
+        raise ApplyPlanError(
+            f"site bytes {site_bytes.hex()} do not match the displaced instruction "
+            f"{instruction.hex()} plus NOP padding; refusing to relocate unknown bytes"
+        )
+    entry_vaddr = align_up(cave_vaddr, _STUB_ALIGNMENT)
+    try:
+        stub = compile_instruction_guard(
+            guard_source,
+            instruction=instruction,
+            site_vaddr=site_vaddr,
+            roles=roles,
+            parameters=parameters,
+            entry_vaddr=entry_vaddr,
+            message=message,
+            operand_registers=operand_registers,
+        )
+    except DslError as exc:
+        raise ApplyPlanError(f"cannot compile the instruction guard: {exc}") from exc
+    _segment_for(elf, entry_vaddr, stub.total_size, what="instruction guard cave")
+    cave_offset = elf.vaddr_to_offset(entry_vaddr, stub.total_size)
+    cave_original = elf.read_vaddr(entry_vaddr, stub.total_size)
+    if any(cave_original):
+        raise ApplyPlanError(
+            f"cave at {_hex(entry_vaddr)} is not zero-filled; "
+            "refusing to place a guard over used bytes"
+        )
+    try:
+        redirect = encode_rel32_branch(_JMP_OPCODE, site_vaddr, entry_vaddr)
+    except ELFError as exc:
+        raise ApplyPlanError(f"cannot encode the site redirect: {exc}") from exc
+    site_offset = elf.vaddr_to_offset(site_vaddr, SITE_PATCH_SIZE)
+    edits = [
+        Edit(
+            offset=site_offset,
+            new_bytes=redirect,
+            old_bytes=site_bytes,
+            name="patch_site",
+            purpose=(
+                f"dsl_instruction_guard: redirect the {form} at {_hex(site_vaddr)} "
+                f"to the guard at {_hex(entry_vaddr)}"
+            ),
+        ),
+        Edit(
+            offset=cave_offset,
+            new_bytes=stub.blob,
+            old_bytes=cave_original,
+            name="stub_code",
+            purpose="write the replayed instruction and the guard into the cave",
+        ),
+    ]
+    candidate = _apply_edits_to_image(elf, edits)
+    try:
+        ELF64(candidate, source="<candidate>")
+    except ELFError as exc:
+        raise ApplyPlanError(f"candidate does not parse as ELF64: {exc}") from exc
+    replay = _apply_edits_to_image(elf, edits)
+    if replay != candidate:
+        raise ApplyPlanError(
+            "reapplying the instruction guard edits did not reproduce the candidate"
+        )
+
+    certificate = instruction_guard_certificate(
+        instruction=instruction,
+        site_vaddr=site_vaddr,
+        entry_vaddr=entry_vaddr,
+        stub=stub,
+        redirect=redirect,
+    )
+    edit_records = [
+        {
+            "offset": edit.offset,
+            "length": len(edit.new_bytes),
+            "preimage": edit.old_bytes.hex(),
+            "postimage": edit.new_bytes.hex(),
+            "name": edit.name,
+            "purpose": edit.purpose,
+        }
+        for edit in edits
+    ]
+    manifest = {
+        "schema_version": 1,
+        "kind": "dsl-instruction-guard-manifest",
+        "plan_id": plan_id,
+        "primitive": primitive,
+        "site_kind": "instruction",
+        "instruction_form": form,
+        "instruction_hex": instruction.hex(),
+        "site_vaddr": _hex(site_vaddr),
+        "cave_vaddr": _hex(entry_vaddr),
+        "original_sha256": original_sha,
+        "candidate_sha256": _sha256(candidate),
+        "created_at": _now(now),
+        "guard": {
+            "source": guard_source,
+            "roles": roles,
+            "parameters": parameters,
+            "operand_registers": operand_registers,
+            "message": message.decode("utf-8", errors="replace"),
+        },
+        "edits": edit_records,
+        "certificate": certificate,
+        "executed_on_host": False,
+        "limitations": [
+            "Synthetic/limited scope (P2 #116): the relocated instruction must be a"
+            " supported non-call form without RIP-relative addressing.",
+            "No verifier matcher exists for instruction-guard manifests yet: the"
+            " verify-side matcher for non-call sites is delivered by the verify"
+            " module in the same batch, and until it lands the verifier reports"
+            " such manifests as unsupported. This manifest carries the repair-side"
+            " certificate only and is not a verdict.",
+        ],
+    }
+    # Fail closed before any file is written: the manifest must satisfy its
+    # frozen schema or nothing is emitted (#157).
+    _validate_instruction_guard_manifest(manifest)
+    out = Path(out_dir)
+    candidate_path = out / "candidate.elf"
+    manifest_path = out / "edit-manifest.json"
+    if candidate_path.exists() or manifest_path.exists():
+        raise ApplyPlanError(f"refusing to overwrite existing artifacts in {out}")
+    manifest_bytes = (json.dumps(manifest, indent=2, sort_keys=True) + chr(10)).encode(
+        "utf-8"
+    )
+    out.mkdir(parents=True, exist_ok=True)
+    candidate_path.write_bytes(candidate)
+    manifest_path.write_bytes(manifest_bytes)
+    if _sha256(Path(binary).read_bytes()) != original_sha:
+        raise ApplyPlanError("binary changed during apply")
+    return {
+        "candidate_written": True,
+        "candidate": str(candidate_path),
+        "candidate_sha256": _sha256(candidate),
+        "manifest": str(manifest_path),
+        "manifest_file_sha256": _sha256(manifest_bytes),
+        "original_sha256": original_sha,
+        "binary_unchanged": True,
+        "certificate_all_passed": certificate["all_passed"],
+        "self_check": "checks_passed",
+        "verdict": None,
+        "executed_on_host": False,
+    }
 
 def _load_validated_json(path: str | Path, schema_path: Path, label: str) -> dict[str, Any]:
     """Load a JSON object and validate it against a checked-in schema."""
