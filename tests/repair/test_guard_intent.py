@@ -219,3 +219,72 @@ def test_apply_guard_rejects_an_unknown_language(tmp_path) -> None:
             tmp_path / "out",
             guard_language="binary",
         )
+
+
+def test_unsigned_relations_compile_over_memory_and_register_operands() -> None:
+    """The IR expresses unsigned <,<=,>,>= over 32/64-bit operands (#224)."""
+    intent = (
+        '{"op": "and", '
+        '"lhs": {"op": "ult", "lhs": {"kind": "memory", "base": "buffer", '
+        '"offset": 0, "size": 4}, "rhs": {"kind": "constant", "value": 1000}}, '
+        '"rhs": {"op": "uge", "lhs": {"kind": "memory", "base": "buffer", '
+        '"offset": 0, "size": 4}, "rhs": {"kind": "operand", "name": "min"}}}'
+    )
+    stub = compile_guard_intent(
+        intent,
+        operand_map={"buffer": "rbx", "min": "eax"},
+        parameters={},
+        entry_vaddr=ENTRY,
+        target_vaddr=TARGET,
+        message=b"ERR: range\n",
+    )
+    blob = stub.blob
+    assert bytes.fromhex("813be8030000") in blob  # cmp dword [rbx], 1000
+    assert bytes.fromhex("3903") in blob          # cmp dword [rbx], eax (39 /r)
+    assert b"\x0f\x82" in blob or b"\x72" in blob  # jb (unsigned below)
+    assert bytes.fromhex("0f83") in blob or b"\x73" in blob  # jae (unsigned above-equal)
+
+
+def test_byte_and_dword_relational_memory_relations_compile() -> None:
+    byte_intent = (
+        '{"op": "lt", "lhs": {"kind": "memory", "base": "p", "offset": 2}, '
+        '"rhs": {"kind": "constant", "value": 64}}'
+    )
+    stub = compile_guard_intent(
+        byte_intent,
+        operand_map={"p": "rsi"},
+        parameters={},
+        entry_vaddr=ENTRY,
+        target_vaddr=TARGET,
+        message=b"m\n",
+    )
+    assert bytes.fromhex("807e0240") in stub.blob  # cmp byte [rsi+2], 0x40
+    dword_intent = (
+        '{"op": "ge", "lhs": {"kind": "memory", "base": "p", "offset": 0, "size": 4}, '
+        '"rhs": {"kind": "parameter", "name": "floor"}}'
+    )
+    stub = compile_guard_intent(
+        dword_intent,
+        operand_map={"p": "rbx"},
+        parameters={"floor": -5},
+        entry_vaddr=ENTRY,
+        target_vaddr=TARGET,
+        message=b"m\n",
+    )
+    assert bytes.fromhex("813bfbffffff") in stub.blob  # cmp dword [rbx], -5
+
+
+def test_memory_size_outside_the_closed_set_is_refused() -> None:
+    intent = (
+        '{"op": "eq", "lhs": {"kind": "memory", "base": "p", "size": 2}, '
+        '"rhs": {"kind": "constant", "value": 0}}'
+    )
+    with pytest.raises(IntentError, match="memory size must be 1, 4 or 8"):
+        compile_guard_intent(
+            intent,
+            operand_map={"p": "rsi"},
+            parameters={},
+            entry_vaddr=ENTRY,
+            target_vaddr=TARGET,
+            message=b"m\n",
+        )
