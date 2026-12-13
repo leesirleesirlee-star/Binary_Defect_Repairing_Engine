@@ -220,8 +220,10 @@ def main() -> int:
     template_lines = [
         "# Eight store-kind template specifications (synthetic samples)",
         "",
-        "These are **generic shapes**, not the seven missing real template-sweep",
-        "cases.  Each row has a synthetic candidate + manifest under",
+        "These are **generic shapes**, not a mapping to the five recorded",
+        "manifest store cases or the three absent template instances.  The",
+        "frozen corpus has no authoritative case->template name table.",
+        "Each row has a synthetic candidate + manifest under",
         "`store-kind-samples/<nn>-<name>/`; M3 can freeze the manifest shape, but",
         "the real fixture still needs contract/cases/provenance from M1/M4.",
         "",
