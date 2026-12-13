@@ -471,7 +471,8 @@ def _summary(experiment: str, data: dict[str, Any], out: Path, tag: str) -> None
         "",
         f"tag: `{tag}`",
         "",
-        "No ELF was executed. No `verdict` is claimed; every row is `unmeasured`.",
+        "No ELF was executed. No `verified`/`rejected` verdict is claimed; static",
+        "rows are `unsupported` or `unmeasured` only.",
         "",
     ]
     if experiment == "A":
