@@ -4,12 +4,14 @@
   "defect_site": {
     "kind": "call",
     "function": "CWE134_Uncontrolled_Format_String__char_environment_printf_01_bad",
-    "confidence": "auto-call",
+    "confidence": "auto-bad-path-clone",
     "reason": null,
     "address": "0x401388",
     "bytes": "e8b3fdffff",
     "target": "printf@plt",
-    "instruction": "call 401140 <printf@plt>",
+    "instruction": "call 0x401388 <printf@plt>",
+    "resolved_in": "CWE134_Uncontrolled_Format_String__char_environment_printf_01_bad",
+    "resolved_via": "direct",
     "roles": {
       "format_argument_register": "rdi",
       "format_data_source": "stdin line 2 (console) or ADD env var (environment)"

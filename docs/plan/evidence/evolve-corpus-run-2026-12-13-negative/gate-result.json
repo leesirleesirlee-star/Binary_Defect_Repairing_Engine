@@ -1,0 +1,340 @@
+{
+  "attempts": [
+    {
+      "apply_supported_cases": [],
+      "attempt": {
+        "cases": [
+          {
+            "applied": false,
+            "case_id": "juliet-cwe134-char_console_fprintf-01",
+            "reason": "apply path unavailable for this frozen corpus case",
+            "verified": false
+          },
+          {
+            "applied": false,
+            "case_id": "juliet-cwe134-char_console_printf-01",
+            "reason": "apply path unavailable for this frozen corpus case",
+            "verified": false
+          },
+          {
+            "applied": false,
+            "case_id": "juliet-cwe134-char_console_snprintf-01",
+            "reason": "apply path unavailable for this frozen corpus case",
+            "verified": false
+          },
+          {
+            "applied": false,
+            "case_id": "juliet-cwe134-char_console_vfprintf-01",
+            "reason": "apply path unavailable for this frozen corpus case",
+            "verified": false
+          },
+          {
+            "applied": false,
+            "case_id": "juliet-cwe134-char_console_vprintf-01",
+            "reason": "apply path unavailable for this frozen corpus case",
+            "verified": false
+          },
+          {
+            "applied": false,
+            "case_id": "juliet-cwe134-char_environment_fprintf-01",
+            "reason": "apply path unavailable for this frozen corpus case",
+            "verified": false
+          },
+          {
+            "applied": false,
+            "case_id": "juliet-cwe134-char_environment_printf-01",
+            "reason": "apply path unavailable for this frozen corpus case",
+            "verified": false
+          },
+          {
+            "applied": false,
+            "case_id": "juliet-cwe134-char_environment_snprintf-01",
+            "reason": "apply path unavailable for this frozen corpus case",
+            "verified": false
+          },
+          {
+            "applied": false,
+            "case_id": "juliet-cwe134-char_environment_vfprintf-01",
+            "reason": "apply path unavailable for this frozen corpus case",
+            "verified": false
+          },
+          {
+            "applied": false,
+            "case_id": "juliet-cwe134-char_environment_vprintf-01",
+            "reason": "apply path unavailable for this frozen corpus case",
+            "verified": false
+          }
+        ],
+        "hypothesis_id": "mechanism-skip-nop5",
+        "mechanism": "skip-nop5",
+        "verified_cases": []
+      },
+      "decision": "rejected",
+      "gate": {
+        "accepted": false,
+        "baseline_rate": 0.0,
+        "candidate_rate": 0.0,
+        "contaminated": [],
+        "evidence": {
+          "alpha": 0.05,
+          "bootstrap_replicates": 2000,
+          "bootstrap_seed": 139,
+          "classes": {
+            "uncontrolled-format-string": {
+              "ci_lower": 0.0,
+              "ci_upper": 0.0,
+              "delta": 0.0,
+              "eps": 0.2,
+              "min_sample": 4,
+              "n": 4,
+              "negative_diffs": 0,
+              "positive_diffs": 0
+            }
+          },
+          "eps": 0.2,
+          "min_sample_class": {
+            "uncontrolled-format-string": 4
+          },
+          "min_sample_per_class": 4,
+          "mode": "paired-effect-size",
+          "not_applicable_classes": [],
+          "verdict": "pass"
+        },
+        "mandatory_failed": [],
+        "min_improvement": {
+          "gained_cases": 0,
+          "rate_delta": 0.0,
+          "required_cases": 1,
+          "required_rate": 0.1,
+          "satisfied": false
+        },
+        "missing_candidate": [],
+        "per_class_deltas": {
+          "uncontrolled-format-string": {
+            "ci_lower": 0.0,
+            "ci_upper": 0.0,
+            "delta": 0.0,
+            "eps": 0.2,
+            "min_sample": 4,
+            "n": 4,
+            "negative_diffs": 0,
+            "positive_diffs": 0,
+            "verdict": "pass"
+          }
+        },
+        "reasons": [
+          "no measurable improvement"
+        ],
+        "regressions": [],
+        "schema_version": 1
+      },
+      "hypothesis_id": "mechanism-skip-nop5",
+      "ledger_revision": 1,
+      "mechanism": "skip-nop5"
+    },
+    {
+      "apply_supported_cases": [
+        "juliet-cwe134-char_console_vfprintf-01",
+        "juliet-cwe134-char_console_vprintf-01",
+        "juliet-cwe134-char_environment_vfprintf-01",
+        "juliet-cwe134-char_environment_vprintf-01"
+      ],
+      "attempt": {
+        "cases": [
+          {
+            "applied": false,
+            "case_id": "juliet-cwe134-char_console_vfprintf-01",
+            "reason": "ValueError: no same-family non-v PLT target for vfprintf@plt",
+            "verified": false
+          },
+          {
+            "applied": false,
+            "case_id": "juliet-cwe134-char_console_vprintf-01",
+            "reason": "ValueError: no same-family non-v PLT target for vprintf@plt",
+            "verified": false
+          },
+          {
+            "applied": false,
+            "case_id": "juliet-cwe134-char_environment_vfprintf-01",
+            "reason": "ValueError: no same-family non-v PLT target for vfprintf@plt",
+            "verified": false
+          },
+          {
+            "applied": false,
+            "case_id": "juliet-cwe134-char_environment_vprintf-01",
+            "reason": "ValueError: no same-family non-v PLT target for vprintf@plt",
+            "verified": false
+          }
+        ],
+        "hypothesis_id": "mechanism-literalize-inplace-call-rewrite",
+        "mechanism": "literalize-inplace-call-rewrite",
+        "verified_cases": []
+      },
+      "decision": "rejected",
+      "gate": {
+        "accepted": false,
+        "baseline_rate": 0.0,
+        "candidate_rate": 0.0,
+        "contaminated": [],
+        "evidence": {
+          "alpha": 0.05,
+          "bootstrap_replicates": 2000,
+          "bootstrap_seed": 139,
+          "classes": {
+            "uncontrolled-format-string": {
+              "ci_lower": 0.0,
+              "ci_upper": 0.0,
+              "delta": 0.0,
+              "eps": 0.2,
+              "min_sample": 4,
+              "n": 4,
+              "negative_diffs": 0,
+              "positive_diffs": 0
+            }
+          },
+          "eps": 0.2,
+          "min_sample_class": {
+            "uncontrolled-format-string": 4
+          },
+          "min_sample_per_class": 4,
+          "mode": "paired-effect-size",
+          "not_applicable_classes": [],
+          "verdict": "pass"
+        },
+        "mandatory_failed": [],
+        "min_improvement": {
+          "gained_cases": 0,
+          "rate_delta": 0.0,
+          "required_cases": 1,
+          "required_rate": 0.1,
+          "satisfied": false
+        },
+        "missing_candidate": [],
+        "per_class_deltas": {
+          "uncontrolled-format-string": {
+            "ci_lower": 0.0,
+            "ci_upper": 0.0,
+            "delta": 0.0,
+            "eps": 0.2,
+            "min_sample": 4,
+            "n": 4,
+            "negative_diffs": 0,
+            "positive_diffs": 0,
+            "verdict": "pass"
+          }
+        },
+        "reasons": [
+          "no measurable improvement"
+        ],
+        "regressions": [],
+        "schema_version": 1
+      },
+      "hypothesis_id": "mechanism-literalize-inplace-call-rewrite",
+      "ledger_revision": 2,
+      "mechanism": "literalize-inplace-call-rewrite"
+    },
+    {
+      "apply_supported_cases": [
+        "juliet-cwe134-char_console_fprintf-01",
+        "juliet-cwe134-char_console_printf-01",
+        "juliet-cwe134-char_environment_fprintf-01"
+      ],
+      "attempt": {
+        "cases": [
+          {
+            "applied": false,
+            "case_id": "juliet-cwe134-char_console_fprintf-01",
+            "reason": "MechanismApplyError: apply-failed: in-place certificate failed: convention_stream_register_preserved",
+            "verified": false
+          },
+          {
+            "applied": true,
+            "candidate": "var/evolve/corpus-run/attempts/round1-literalize-inplace-window/juliet-cwe134-char_console_printf-01-config0/candidate.elf",
+            "candidate_sha256": "02e0cf0ad59891ca37dc605740d5824a3ca4c8e8c6f9dd9e69d844e3c0961051",
+            "case_id": "juliet-cwe134-char_console_printf-01",
+            "failed_cases": [
+              "invalid-format",
+              "valid-empty",
+              "valid-hello"
+            ],
+            "guest_status": "ok",
+            "verdict": "rejected",
+            "verified": false
+          },
+          {
+            "applied": false,
+            "case_id": "juliet-cwe134-char_environment_fprintf-01",
+            "reason": "MechanismApplyError: apply-failed: in-place certificate failed: convention_stream_register_preserved",
+            "verified": false
+          }
+        ],
+        "hypothesis_id": "mechanism-literalize-inplace-window",
+        "mechanism": "literalize-inplace-window",
+        "verified_cases": []
+      },
+      "decision": "rejected",
+      "gate": {
+        "accepted": false,
+        "baseline_rate": 0.0,
+        "candidate_rate": 0.0,
+        "contaminated": [],
+        "evidence": {
+          "alpha": 0.05,
+          "bootstrap_replicates": 2000,
+          "bootstrap_seed": 139,
+          "classes": {
+            "uncontrolled-format-string": {
+              "ci_lower": 0.0,
+              "ci_upper": 0.0,
+              "delta": 0.0,
+              "eps": 0.2,
+              "min_sample": 4,
+              "n": 4,
+              "negative_diffs": 0,
+              "positive_diffs": 0
+            }
+          },
+          "eps": 0.2,
+          "min_sample_class": {
+            "uncontrolled-format-string": 4
+          },
+          "min_sample_per_class": 4,
+          "mode": "paired-effect-size",
+          "not_applicable_classes": [],
+          "verdict": "pass"
+        },
+        "mandatory_failed": [],
+        "min_improvement": {
+          "gained_cases": 0,
+          "rate_delta": 0.0,
+          "required_cases": 1,
+          "required_rate": 0.1,
+          "satisfied": false
+        },
+        "missing_candidate": [],
+        "per_class_deltas": {
+          "uncontrolled-format-string": {
+            "ci_lower": 0.0,
+            "ci_upper": 0.0,
+            "delta": 0.0,
+            "eps": 0.2,
+            "min_sample": 4,
+            "n": 4,
+            "negative_diffs": 0,
+            "positive_diffs": 0,
+            "verdict": "pass"
+          }
+        },
+        "reasons": [
+          "no measurable improvement"
+        ],
+        "regressions": [],
+        "schema_version": 1
+      },
+      "hypothesis_id": "mechanism-literalize-inplace-window",
+      "ledger_revision": 3,
+      "mechanism": "literalize-inplace-window"
+    }
+  ],
+  "schema_version": 1
+}

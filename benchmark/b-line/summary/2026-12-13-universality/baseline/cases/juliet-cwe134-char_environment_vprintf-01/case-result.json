@@ -1,0 +1,131 @@
+{
+  "binding_checks": {
+    "contract.binary_sha256": true,
+    "corpus_manifest.cases_sha256": true,
+    "corpus_manifest.contract_sha256": true,
+    "corpus_manifest.fixture_manifest_sha256": true,
+    "corpus_manifest.vuln_elf_sha256": true,
+    "fixture_manifest.binary.sha256": true,
+    "fixture_manifest.binary.size": true
+  },
+  "candidate_sha256": null,
+  "case_id": "juliet-cwe134-char_environment_vprintf-01",
+  "case_kinds": [
+    "invalid",
+    "valid"
+  ],
+  "cases_format": "cases-v1",
+  "corpus": "juliet",
+  "cost": {
+    "guest_seconds": 2.069,
+    "llm_tokens": null,
+    "retries": 0,
+    "rounds": 0,
+    "verification_calls": 0
+  },
+  "criteria": null,
+  "criteria_source": null,
+  "cwe": "CWE-134",
+  "defect_class": "uncontrolled-format-string",
+  "dir": "benchmark/b-line/cases/juliet-cwe134-char_environment_vprintf-01",
+  "edit_manifest_sha256": null,
+  "errors": [],
+  "evidence_dir": "benchmark/b-line/summary/2026-12-13-universality/baseline/cases/juliet-cwe134-char_environment_vprintf-01",
+  "failed_cases": null,
+  "fixture_id": "juliet-cwe134-char_environment_vprintf-01",
+  "guest": {
+    "kernel": "6.8.0-149-generic",
+    "limactl": "limactl",
+    "machine": "aarch64",
+    "python": "3.12.3",
+    "uname_s": "Linux",
+    "valgrind": "valgrind-3.22.0",
+    "vm": "binaryrepair"
+  },
+  "has_valid_case": true,
+  "hash_binding": "case-files+declared",
+  "input_sha256": {
+    "cases/cases.json": "7bcbcfb4f751a741701ba4277c05e552cee35ffebe1bffe9563682be4f0d93fd",
+    "contract.json": "bc025df254c116cd62d25f07214f3d54f4b07a45d1117107d8f43a61b63bfcd8",
+    "fixture-manifest.json": "20972b4ba996efd5ec877480167e01cd47f7488cf3c137db007583abc85df7f7",
+    "vuln.elf": "d5da8edfa1e88f3d556c39d73ea169a2d33de3252cc680159432428a035e9e30"
+  },
+  "observations": {
+    "candidate_duration_ms": 0,
+    "candidate_sha256": null,
+    "format": "ObservationV1",
+    "guest_wall_seconds": 0.184,
+    "original_duration_ms": 31,
+    "original_sha256": "c8028e923fe5ab18c5210f7e9e93f49cef6571f56a21c3704e6421b24f17c0d6"
+  },
+  "original_calibration": {
+    "cases_checked": 2,
+    "cases_total": 2,
+    "matched": true,
+    "problems": [],
+    "source": "frozen CaseSetV1 expected_original"
+  },
+  "outcome": "unsupported",
+  "parameterization": "env",
+  "planner": {
+    "auto": {
+      "candidate": null,
+      "reason": "auto_repair refused: cannot derive roles for vprintf@plt: no role signature for callee 'vprintf@plt'",
+      "status": "unsupported"
+    },
+    "errors": [],
+    "live": {
+      "key_available": true,
+      "key_source": "/Users/huageorge/Desktop/\u4e8c\u8fdb\u52362/var/assistant.key",
+      "live_plan_application": "not_wired",
+      "model_env": null,
+      "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+    },
+    "planner": "auto",
+    "report_for_repair_sha256": "174328a1eafeedf33981b42f0e19d30d145b6563c79b5e94ab14a27eb5d3ef05",
+    "report_raw_sha256": "27969e13aa97677a324edb40d601a6d10ad1256ae1dc9b3083e72b036d55f46e",
+    "report_transform": "hex addresses redacted for the repair stage (native-aarch64 report vs x86_64 target; error-kind text unchanged; raw report kept as evidence)"
+  },
+  "planner_name": "auto",
+  "rejected_reason": null,
+  "sanitizer": {
+    "finding": {
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "error_kind": "stack-buffer-overflow",
+      "mechanism": "guard",
+      "primitive": "guard",
+      "reason": null,
+      "status": "routed"
+    },
+    "guest_seconds": 2.038,
+    "mode": "native-rebuild",
+    "provenance": "sanitizer evidence from native-aarch64 rebuild of the same C source and trigger inside the guest (real native valgrind 3.22.0); the repair target remains the x86_64 ELF",
+    "reason": null,
+    "report_sha256": "27969e13aa97677a324edb40d601a6d10ad1256ae1dc9b3083e72b036d55f46e",
+    "status": "routed"
+  },
+  "sanitizer_mode": "native-rebuild",
+  "site_evidence": {
+    "function": "CWE134_Uncontrolled_Format_String__char_environment_vprintf_01_bad",
+    "kind": "call",
+    "path": "benchmark/b-line/cases/juliet-cwe134-char_environment_vprintf-01/site/target/roles.json",
+    "sha256": "8412404466f7593d3dff116c2df430f3054851c305ca0e0d865391b1bbe61038",
+    "site": "0x401374",
+    "target": "vprintf@plt"
+  },
+  "stage": "repair",
+  "trigger": {
+    "argv": [],
+    "env": {
+      "ADD": "%s%n%p"
+    },
+    "stdin": ""
+  },
+  "trigger_source": "cases.json:invalid-format",
+  "unmeasured_reason": null,
+  "unsupported_reason": "auto_repair refused: cannot derive roles for vprintf@plt: no role signature for callee 'vprintf@plt'",
+  "verdict": null,
+  "verdict_kind": null,
+  "verdict_sha256": null
+}

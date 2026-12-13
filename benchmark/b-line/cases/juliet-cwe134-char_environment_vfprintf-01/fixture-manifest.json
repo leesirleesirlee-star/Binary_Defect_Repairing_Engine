@@ -37,12 +37,14 @@
   "defect_site": {
     "kind": "call",
     "function": "CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01_bad",
-    "confidence": "auto-call",
+    "confidence": "auto-bad-path-clone",
     "reason": null,
-    "address": "0x401509",
-    "bytes": "e8b2fcffff",
+    "address": "0x40137b",
+    "bytes": "e840feffff",
     "target": "vfprintf@plt",
-    "instruction": "call 4011c0 <vfprintf@plt>",
+    "instruction": "call 0x40137b <vfprintf@plt>",
+    "resolved_in": "badVaSink",
+    "resolved_via": "bad-sink-callee",
     "roles": {
       "format_argument_register": "rsi",
       "format_data_source": "stdin line 2 (console) or ADD env var (environment)"

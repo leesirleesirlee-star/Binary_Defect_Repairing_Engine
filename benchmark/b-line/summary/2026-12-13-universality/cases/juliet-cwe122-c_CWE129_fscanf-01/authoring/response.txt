@@ -1,0 +1,97 @@
+{
+  "schema_version": 3,
+  "plan_id": "cwe122-fscanf-01-site-guard",
+  "fixture_id": "cwe122-heap-buffer-overflow-fscanf-01",
+  "defect_class": "heap-buffer-overflow",
+  "cwe": "CWE-122",
+  "contract_sha256": "eadde4a177927604a404ec84e0b15a12d87f276d37a092ebb4ae4350fd78b0b6",
+  "model": {
+    "provider": "unknown",
+    "name": "unknown",
+    "prompt_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "diagnosis": {
+    "function": "CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01_bad",
+    "address": "0x401359",
+    "instruction": "mov -0x14(%rbp),%eax",
+    "cwe": "CWE-122",
+    "confidence": 0.95,
+    "evidence": [
+      "Disassembly at 0x401352 loads the input index from [rbp-0x14]; 0x401355 tests it and 0x401357 only diverts negative values with js.",
+      "The nonnegative index is reloaded at 0x401359, scaled by 4 at 0x40135e, added to the 40-byte heap pointer at 0x401366, and used at 0x40136d to store 1.",
+      "The finding parameters array_bytes=40, element_bytes=4, and bound=10 imply valid indices are 0 through 9.",
+      "There is no upper-bound check before the store at 0x40136d, so index 100 writes beyond the 40-byte heap allocation."
+    ]
+  },
+  "root_cause": "The bad function reads an int index from fscanf into [rbp-0x14], allocates a 40-byte heap buffer for 10 ints, and zero-initialises indices 0..9. After the sign test at 0x401355/0x401357, the nonnegative index is reloaded at 0x401359, scaled by 4, added to the heap pointer, and used at 0x40136d to store 1. No check rejects index >= 10, so index 100 writes past the 40-byte heap allocation, causing a heap-buffer-overflow (CWE-122). The guard at 0x401359 must reject index >= bound=10 before the out-of-bounds store.",
+  "action": "site_guard",
+  "roles_used": [
+    "source"
+  ],
+  "accept": "tail_jump_site_target",
+  "reject": {
+    "message_criterion": "Engine-owned reject must write the contract error message to fd 2 and exit with status 1; the provided invalid-100 candidate indicates expected text 'ERROR: Array index is out-of-bounds' but with different exit/stdout semantics, noted in uncertainties.",
+    "exit_code": 1
+  },
+  "valid_path": "Predicate true (index < bound=10 at the guarded site) accepts and tail-jumps to the site target, leaving the original in-bounds store and output path unchanged. The earlier js at 0x401357 already diverts negative indices, so the guard site is reached only for nonnegative indices.",
+  "invalid_path": "Predicate false (index >= bound=10) rejects via the engine-owned reject path: writes the contract error message to fd 2 and exits with status 1, so the out-of-bounds store at 0x40136d is not executed.",
+  "stated_criteria_coverage": [
+    {
+      "criterion": "valid-7: stdin 7 and 7, exit 0, stdout equal to original/candidate.",
+      "how": "Index 7 is less than bound 10, so the predicate is true and the original path is accepted; no valid-path output change is authored."
+    },
+    {
+      "criterion": "valid-9-boundary: stdin 7 and 9, exit 0, stdout equal to original/candidate.",
+      "how": "Index 9 is less than bound 10, so the predicate is true; index 9 is the last valid element of the 10-int array."
+    },
+    {
+      "criterion": "invalid-100: stdin 7 and 100, original crash_or_undefined.",
+      "how": "Index 100 is >= bound 10, so the predicate is false and the engine-owned reject prevents execution of the out-of-bounds store at 0x40136d."
+    },
+    {
+      "criterion": "invalid-100 expected_candidate as listed: exit 0, empty stderr, stdout contains ERROR line and Finished bad().",
+      "how": "This exact candidate behavior is not expressible by a site_guard whose reject path is fixed by the schema to exit 1 and write to fd 2; the guard instead rejects the overflow. The mismatch is recorded in uncertainties."
+    },
+    {
+      "criterion": "No change to the valid-path output.",
+      "how": "For accepted indices 0..9 the guard tail-jumps to the site target and does not modify the original good/bad output path."
+    },
+    {
+      "criterion": "Edit budget: one five-byte redirect, no new segment, import, PLT/GOT entry, text relocation, W+X, entry-point or valid-path output change.",
+      "how": "The plan authors only a predicate guard; the engine may emit the one redirect. The guard uses no call, ret, syscall, push/pop, memory store, or new segment/import/GOT/PLT entries."
+    },
+    {
+      "criterion": "Reject contract: contract message to fd 2 and exit 1.",
+      "how": "reject.exit_code is set to 1 and message_criterion records the engine-owned fd 2 error path."
+    }
+  ],
+  "assumptions": [
+    "At 0x401359 the earlier signed js at 0x401357 has already diverted negative indices, so only nonnegative indices reach the guarded site.",
+    "The 40-byte heap allocation holds 10 32-bit ints; finding parameter bound=10 is the exclusive upper bound for a valid index.",
+    "The memory operand [source-20] corresponds to [rbp-0x14], the input index loaded by the instruction at 0x401359.",
+    "The engine substitutes the declared parameter bound from finding.parameters with value 10 and evaluates lt as signed integer comparison.",
+    "A true predicate accepts the original store path and a false predicate uses the engine-owned reject path.",
+    "No separate contract hash was supplied; contract_sha256 uses disassembly_view.elf.sha256 as the only available 64-hex artifact digest.",
+    "Model metadata is placeholder because no provider/model/prompt hash was supplied."
+  ],
+  "uncertainties": [
+    "No frozen repair contract or contract_sha256 was present in the input; the contract_sha256 field is populated with the ELF SHA-256 from the disassembly view, not a contract digest.",
+    "localisation.crash_pc is absent from the provided localisation; only primary_call_site 0x401359 is available, so no crash PC can be cited.",
+    "The listed invalid-100 expected_candidate has exit_code 0, empty stderr, and an ERROR line on stdout, while the schema and prompt fix the engine-owned reject to exit_code 1 and fd 2. A site_guard cannot satisfy both; this plan follows the schema reject contract.",
+    "The intent relation lt is assumed signed; if the engine treats it as unsigned, negative values would reject, but such values are diverted before the guard site.",
+    "The engine's support for guarding a load site with a memory operand over {source}-20 and then accepting the original site path is assumed; if site_guard only supports call sites, this plan is unsupported.",
+    "The exact compiled guard size is unknown; estimated_size_bytes is an estimate."
+  ],
+  "verification_proposal": [
+    "Static-compile the intent predicate and confirm it references only the source role and the declared bound parameter, with no register names, stores, calls, syscalls, pushes, pops, or non-local jumps.",
+    "Proposed dynamic check: run valid-7 and valid-9-boundary and compare exit code/stdout to the expected valid cases.",
+    "Proposed dynamic check: run invalid-100 and confirm the guard rejects before the store at 0x40136d; use heap instrumentation or ASan to confirm no write beyond the 40-byte allocation.",
+    "Proposed contract check: confirm the engine-owned reject writes the contract error to fd 2 and exits 1; reconcile this with any expected_candidate that requires exit 0/stdout.",
+    "Static-check the edited binary: one five-byte redirect only, no new segments/imports/PLT/GOT/text relocations/W+X, entry point unchanged, valid-path output unchanged."
+  ],
+  "guard": {
+    "language": "intent",
+    "source": "{\"op\":\"lt\",\"lhs\":{\"kind\":\"memory\",\"base\":\"source\",\"offset\":-20},\"rhs\":{\"kind\":\"parameter\",\"name\":\"bound\"}}",
+    "estimated_size_bytes": 24
+  }
+}

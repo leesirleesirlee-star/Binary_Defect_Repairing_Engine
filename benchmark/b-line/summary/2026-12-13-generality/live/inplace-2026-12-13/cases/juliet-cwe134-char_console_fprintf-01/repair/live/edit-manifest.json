@@ -1,0 +1,36 @@
+{
+  "action": "literalize_format",
+  "candidate_sha256": "f68e623c0547b024c031c3f6540b61231a2217e27cdb1ab8ded530fd4d5e7df8",
+  "case_id": "live",
+  "edits": [
+    {
+      "length": 7,
+      "offset": 8396,
+      "postimage": "25730000000000",
+      "preimage": "011b033b800100",
+      "purpose": "in-place frozen constant format slot at 0x4020cc"
+    },
+    {
+      "length": 11,
+      "offset": 5097,
+      "postimage": "becc2040004889c731c090",
+      "preimage": "4889d64889c7b800000000",
+      "purpose": "in-place format-load window rewire"
+    }
+  ],
+  "executed_on_host": false,
+  "inplace": {
+    "call_target_vaddr": null,
+    "constant_vaddr": "0x4020cc",
+    "format_register": "rsi",
+    "input_register": "rdx",
+    "literal": "%s",
+    "mode": "window",
+    "variadic_register": "rdx"
+  },
+  "kind": "b-line-live-repair",
+  "original_sha256": "f7b23b71cb03ea9434014acd62ab20866e1acf1f1a3425293b1e202777c372a9",
+  "plan_id": "4202700",
+  "replace_mode": "inplace",
+  "schema_version": 1
+}

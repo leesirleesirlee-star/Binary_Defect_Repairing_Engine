@@ -4,12 +4,14 @@
   "defect_site": {
     "kind": "call",
     "function": "CWE134_Uncontrolled_Format_String__char_console_vprintf_01_bad",
-    "confidence": "auto-call",
+    "confidence": "auto-bad-path-clone",
     "reason": null,
-    "address": "0x40153d",
-    "bytes": "e85efcffff",
+    "address": "0x401354",
+    "bytes": "e847feffff",
     "target": "vprintf@plt",
-    "instruction": "call 4011a0 <vprintf@plt>",
+    "instruction": "call 0x401354 <vprintf@plt>",
+    "resolved_in": "badVaSink",
+    "resolved_via": "bad-sink-callee",
     "roles": {
       "format_argument_register": "rdi",
       "format_data_source": "stdin line 2 (console) or ADD env var (environment)"
@@ -18,9 +20,7 @@
   "objdump_evidence": {
     "tool": "x86_64-linux-gnu-objdump -dSl",
     "where": "Lima guest",
-    "excerpt": [
-      "  40153d:\te8 5e fc ff ff       \tcall   4011a0 <vprintf@plt>"
-    ],
+    "excerpt": [],
     "raw_disassembly_file": "site/_bad.disassembly.txt"
   }
 }

@@ -1,0 +1,98 @@
+{
+  "schema_version": 3,
+  "plan_id": "cwe134-char-console-printf-01-literalize-format",
+  "fixture_id": "cwe134-char-console-printf-01",
+  "defect_class": "uncontrolled-format-string",
+  "cwe": "CWE-134",
+  "contract_sha256": "72aba8b4f7ef61380873afc0ab6736be753f84783b535f151943acfb426b70cc",
+  "model": {
+    "provider": "OpenAI",
+    "name": "ChatGPT",
+    "prompt_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "diagnosis": {
+    "function": "CWE134_Uncontrolled_Format_String__char_console_printf_01_bad",
+    "address": "0x4013ca",
+    "instruction": "call printf@plt",
+    "cwe": "CWE-134",
+    "confidence": 0.98,
+    "evidence": [
+      "finding.address is 0x4013ca and finding.instruction is call printf@plt",
+      "the disassembly view shows a 5-byte call at 0x4013ca: e8 51 fd ff ff call 0x401120",
+      "0x401120 is the printf PLT entry used by the view's print helpers and by the defect call site",
+      "at 0x4013be through 0x4013ca the function loads the buffer pointer stored at [rbp - 8] into the first argument register and then calls printf with eax set to 0",
+      "finding declares destination=rdi, source=rsi, mechanism=replace, primitive=replace"
+    ]
+  },
+  "root_cause": "At 0x4013ca the bad function calls printf@plt with the first argument loaded from a stack buffer that was filled from stdin. No constant format is supplied, so percent sequences in the input are interpreted as printf directives. The repair action is literalize_format: replace the user-controlled format argument at 0x4013ca with a constant format string and supply the original buffer as string data, so the buffer is printed rather than parsed as a format program.",
+  "action": "literalize_format",
+  "roles_used": [
+    "destination"
+  ],
+  "accept": "tail_jump_site_target",
+  "reject": {
+    "message_criterion": "If the engine cannot safely materialize a constant format at 0x4013ca within the edit budget, it must reject rather than execute the original user-controlled format; stderr must identify the CWE-134 literalization failure.",
+    "exit_code": 1
+  },
+  "valid_path": "At 0x4013ca, printf receives a constant format string and the original buffer as data. Normal execution continues to the existing epilogue, and the valid-path output strings and other calls are unchanged.",
+  "invalid_path": "If literalization cannot be materialized safely, the engine must not fall back to the original variable-format call. It rejects with exit status 1 and the CWE-134 literalization diagnostic on stderr.",
+  "stated_criteria_coverage": [
+    {
+      "criterion": "Use action=literalize_format and replace the user-controlled format argument at finding.address with a constant format string.",
+      "how": "The plan sets action to literalize_format and targets 0x4013ca, where the user-controlled buffer is currently the printf format argument."
+    },
+    {
+      "criterion": "Do not author a guard program.",
+      "how": "No guard object is emitted; this is a literalize_format plan, not a site_guard plan."
+    },
+    {
+      "criterion": "Cite the defect site from finding.address, never an invented address.",
+      "how": "diagnosis.address and every site reference use 0x4013ca from finding.address."
+    },
+    {
+      "criterion": "Valid-hello and valid-empty cases must retain their expected stdout and exit code 0.",
+      "how": "Literalization keeps the original buffer as printf data and does not change other calls, print helpers, or output strings; the valid inputs continue to print as before."
+    },
+    {
+      "criterion": "The invalid-format case must not interpret percent sequences as directives or crash; the input should be printed literally.",
+      "how": "A constant format treats the buffer as data, so percent characters in the buffer have no directive effect and the original SIGSEGV path is avoided."
+    },
+    {
+      "criterion": "Stay within the edit budget: one five-byte redirect where needed, no new segment, no new import or PLT/GOT entry, no text relocation, no W+X, no entry-point or valid-path output change.",
+      "how": "The plan uses the existing call site and existing printf@plt; literalization is engine-owned and must fit the allowed one-redirect/constant-materialization budget without adding imports or segments."
+    },
+    {
+      "criterion": "Do not claim the binary was executed, tested, fixed, verified, or made secure.",
+      "how": "The plan uses proposal language only; verification_proposal lists checks for the deterministic verifier and makes no execution or security claim."
+    },
+    {
+      "criterion": "Reference arguments by declared roles rather than inventing register operands.",
+      "how": "roles_used contains only destination, the finding-declared role for the user-controlled format argument; no guard register program is authored."
+    }
+  ],
+  "assumptions": [
+    "The engine's literalize_format action replaces the format argument at 0x4013ca with a constant format string and passes the original buffer as the corresponding data argument.",
+    "The original buffer is a null-terminated C string at the call site after the function's newline handling; a %s-style constant format is sufficient to print it as data.",
+    "The printf@plt target at 0x401120 and the function ABI and return path remain unchanged; only the format argument handling at 0x4013ca is modified.",
+    "The constant format can be materialized within the edit budget or from existing read-only data without a new segment, new import, PLT/GOT entry, text relocation, or W+X mapping.",
+    "The finding role mapping is authoritative; only destination is referenced because it is the user-controlled format argument at this site.",
+    "The provided expected_candidate cases are the acceptance oracle for this proposal."
+  ],
+  "uncertainties": [
+    "No separate contract_sha256 was supplied in the input; the ELF SHA-256 from disassembly_view.elf.sha256 is used as the only available artifact digest.",
+    "No prompt SHA-256 was supplied; model.prompt_sha256 is a schema placeholder and is not a claim about the prompt digest.",
+    "The exact constant format string and its placement are engine-owned; if the engine cannot materialize them within the allowed edit budget, this plan is unsupported.",
+    "The disassembly shows only the first argument being set at 0x4013ca; the engine must ensure the original buffer is passed as printf data without changing the valid output. The finding lists source=rsi, but the call-site view does not show rsi being set, so the literalization mechanics remain engine-dependent.",
+    "The expected invalid-format candidate string appears to include a newline after %s%n%p while the disassembly's newline-stripping path would remove the input newline; I cannot resolve that discrepancy from the frozen view and do not encode it as a different patch.",
+    "I cannot know runtime loader layout, writable locations for a new constant, or whether the verifier accepts an existing read-only constant; these are engine and verifier decisions.",
+    "I have not executed, tested, fixed, or verified the binary."
+  ],
+  "verification_proposal": [
+    "Statically compile the plan and disassemble 0x4013ca to confirm printf receives a constant format operand rather than the user-controlled buffer, and that the original buffer is supplied as data.",
+    "Check the edit budget: confirm at most one five-byte redirect or equivalent at 0x4013ca, no new segment, no new import or PLT/GOT entry, no text relocation, no W+X, and no entry-point change.",
+    "Run valid-hello, valid-empty, and invalid-format cases from cases[] in an isolated harness and compare exit_code, stderr, and stdout to expected_candidate.",
+    "Run negative format tests such as %n, %s, and %p inputs and confirm they are printed literally with no write primitive and no crash.",
+    "Regression-check the other print helpers and valid-path output strings to confirm they are unchanged.",
+    "Review the final plan object to confirm action is literalize_format and no guard program is present."
+  ]
+}

@@ -1,0 +1,166 @@
+{
+  "active_skills": [
+    {
+      "added_revision": 1,
+      "behavior_change": null,
+      "defect_class": null,
+      "id": "generality-mechanisms",
+      "precondition": null,
+      "status": "active"
+    }
+  ],
+  "history": [
+    {
+      "accepted": true,
+      "accepted_changes": {
+        "hypotheses": [
+          "generality-mechanisms"
+        ],
+        "routes": []
+      },
+      "baseline_rate": 0.0,
+      "candidate_rate": 0.5,
+      "gate": {
+        "accepted": true,
+        "baseline_rate": 0.0,
+        "candidate_rate": 0.5,
+        "contaminated": [],
+        "evidence": {
+          "alpha": 0.05,
+          "bootstrap_replicates": 2000,
+          "bootstrap_seed": 139,
+          "classes": {
+            "buffer-over-read": {
+              "ci_lower": 0.0,
+              "ci_upper": 0.0,
+              "delta": 0.0,
+              "eps": 0.2,
+              "min_sample": 1,
+              "n": 1,
+              "negative_diffs": 0,
+              "positive_diffs": 0
+            },
+            "heap-buffer-overflow": {
+              "ci_lower": 0.0,
+              "ci_upper": 0.0,
+              "delta": 0.0,
+              "eps": 0.2,
+              "min_sample": 1,
+              "n": 1,
+              "negative_diffs": 0,
+              "positive_diffs": 0
+            },
+            "stack-buffer-overflow": {
+              "ci_lower": 0.0,
+              "ci_upper": 0.0,
+              "delta": 0.0,
+              "eps": 0.2,
+              "min_sample": 1,
+              "n": 1,
+              "negative_diffs": 0,
+              "positive_diffs": 0
+            },
+            "uncontrolled-format-string": {
+              "ci_lower": 1.0,
+              "ci_upper": 1.0,
+              "delta": 1.0,
+              "eps": 0.2,
+              "min_sample": 1,
+              "n": 3,
+              "negative_diffs": 0,
+              "positive_diffs": 3
+            }
+          },
+          "eps": 0.2,
+          "eps_class": {
+            "buffer-over-read": 0.2,
+            "heap-buffer-overflow": 0.2,
+            "null-pointer-dereference": 0.2,
+            "stack-buffer-overflow": 0.2,
+            "uncontrolled-format-string": 0.2,
+            "use-after-free": 0.2
+          },
+          "min_sample_class": {
+            "buffer-over-read": 1,
+            "heap-buffer-overflow": 1,
+            "null-pointer-dereference": 1,
+            "stack-buffer-overflow": 1,
+            "uncontrolled-format-string": 1,
+            "use-after-free": 1
+          },
+          "min_sample_per_class": 4,
+          "mode": "paired-effect-size",
+          "not_applicable_classes": [],
+          "verdict": "pass"
+        },
+        "mandatory_failed": [],
+        "min_improvement": {
+          "gained_cases": 3,
+          "rate_delta": 0.5,
+          "required_cases": 1,
+          "required_rate": null,
+          "satisfied": true
+        },
+        "missing_candidate": [],
+        "per_class_deltas": {
+          "buffer-over-read": {
+            "ci_lower": 0.0,
+            "ci_upper": 0.0,
+            "delta": 0.0,
+            "eps": 0.2,
+            "min_sample": 1,
+            "n": 1,
+            "negative_diffs": 0,
+            "positive_diffs": 0,
+            "verdict": "pass"
+          },
+          "heap-buffer-overflow": {
+            "ci_lower": 0.0,
+            "ci_upper": 0.0,
+            "delta": 0.0,
+            "eps": 0.2,
+            "min_sample": 1,
+            "n": 1,
+            "negative_diffs": 0,
+            "positive_diffs": 0,
+            "verdict": "pass"
+          },
+          "stack-buffer-overflow": {
+            "ci_lower": 0.0,
+            "ci_upper": 0.0,
+            "delta": 0.0,
+            "eps": 0.2,
+            "min_sample": 1,
+            "n": 1,
+            "negative_diffs": 0,
+            "positive_diffs": 0,
+            "verdict": "pass"
+          },
+          "uncontrolled-format-string": {
+            "ci_lower": 1.0,
+            "ci_upper": 1.0,
+            "delta": 1.0,
+            "eps": 0.2,
+            "min_sample": 1,
+            "n": 3,
+            "negative_diffs": 0,
+            "positive_diffs": 3,
+            "verdict": "pass"
+          }
+        },
+        "reasons": [],
+        "regressions": [],
+        "schema_version": 1
+      },
+      "heldout_id": "b-line-universality-stratified-2026-12-13",
+      "proposal_sha256": "f86ad87af8c14f310f02daacb04549732932ada8dfdeb029d7b4b099d4947f02",
+      "reasons": [],
+      "revision": 1
+    }
+  ],
+  "ledger_id": "b-line-universality-2026-12-13",
+  "retired_skills": [],
+  "revision": 1,
+  "routes": [],
+  "schema_version": 1
+}

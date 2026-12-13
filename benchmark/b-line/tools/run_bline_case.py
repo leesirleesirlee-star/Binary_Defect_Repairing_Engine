@@ -1086,6 +1086,9 @@ def run_live_repair_stage(case: dict, ctx: dict, sanitizer: dict, out_dir: Path)
                 "response_sha256",
                 "tokens",
                 "rounds",
+                "retries",
+                "attempts",
+                "prompt_sha256_final",
                 "guest_seconds",
             )
         }
@@ -1677,7 +1680,13 @@ def empty_row(case: dict) -> dict:
         "rejected_reason": None,
         "unsupported_reason": None,
         "unmeasured_reason": None,
-        "cost": {"llm_tokens": None, "guest_seconds": 0.0, "rounds": 0, "verification_calls": 0},
+        "cost": {
+            "llm_tokens": None,
+            "guest_seconds": 0.0,
+            "rounds": 0,
+            "retries": 0,
+            "verification_calls": 0,
+        },
         "evidence_dir": None,
         "errors": [],
     }
@@ -1751,6 +1760,7 @@ def run_case(case: dict, ctx: dict) -> dict:
                 "total": tokens.get("total"),
             }
             row["cost"]["rounds"] = int((live_cost or {}).get("rounds") or 1)
+            row["cost"]["retries"] = int((live_cost or {}).get("retries") or 0)
             row["cost"]["model"] = (live_cost or {}).get("model_id") or (live_cost or {}).get(
                 "model_requested"
             )
@@ -1865,6 +1875,7 @@ def run_case(case: dict, ctx: dict) -> dict:
         "llm_prompt_sha256": row["cost"].get("prompt_sha256"),
         "guest_seconds": round(float(row["cost"]["guest_seconds"]), 3),
         "rounds": int(row["cost"]["rounds"]),
+        "retries": int(row["cost"].get("retries") or 0),
         "verification_calls": int(row["cost"]["verification_calls"]),
         "sanitizer_mode": sanitizer.get("mode"),
         "planner": ctx["planner"],
@@ -1882,6 +1893,7 @@ def run_case(case: dict, ctx: dict) -> dict:
         "llm_tokens": cost["llm_tokens"],
         "guest_seconds": cost["guest_seconds"],
         "rounds": cost["rounds"],
+        "retries": cost["retries"],
         "verification_calls": cost["verification_calls"],
     }
     row["guest"] = ctx.get("guest")

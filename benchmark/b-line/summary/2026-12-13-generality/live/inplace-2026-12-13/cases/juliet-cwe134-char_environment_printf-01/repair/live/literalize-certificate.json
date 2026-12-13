@@ -1,0 +1,49 @@
+{
+  "all_passed": true,
+  "candidate_sha256": "1c2962d89530338c5f4b42af29e88f324dcd84ff2d0f3041368962e908e82fe9",
+  "checks": [
+    {
+      "evidence": "25730000000000",
+      "id": "constant_literal_bytes_match_frozen_constant",
+      "passed": true
+    },
+    {
+      "evidence": "bfbc2040004889c6",
+      "id": "window_rewritten_same_size",
+      "passed": true
+    },
+    {
+      "evidence": "bfbc2040004889c6",
+      "id": "format_load_is_constant_immediate",
+      "passed": true
+    },
+    {
+      "evidence": "4889c6",
+      "id": "variadic_rebound_to_input",
+      "passed": true
+    },
+    {
+      "evidence": "e8b3fdffff",
+      "id": "call_site_untouched",
+      "passed": true
+    },
+    {
+      "evidence": "[]",
+      "id": "no_bytes_changed_outside_declared_ranges",
+      "passed": true
+    },
+    {
+      "evidence": "bfbc2040004889c6",
+      "id": "deterministic_rebuild_reproduces_edits",
+      "passed": true
+    }
+  ],
+  "constant_vaddr": "0x4020bc",
+  "kind": "literalize-inplace-certificate",
+  "literal": "%s",
+  "literal_hex": "257300",
+  "manifest_sha256": "6e64641a0ae964986776dbd88e9a79c122c76f54c726a9e025001ce3322ce086",
+  "mode": "window",
+  "schema_version": 1,
+  "site_vaddr": "0x401388"
+}

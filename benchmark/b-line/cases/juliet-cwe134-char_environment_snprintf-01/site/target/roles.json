@@ -4,12 +4,14 @@
   "defect_site": {
     "kind": "call",
     "function": "CWE134_Uncontrolled_Format_String__char_environment_snprintf_01_bad",
-    "confidence": "auto-call",
+    "confidence": "auto-bad-path-clone",
     "reason": null,
     "address": "0x401445",
     "bytes": "e816fdffff",
     "target": "snprintf@plt",
-    "instruction": "call 401160 <snprintf@plt>",
+    "instruction": "call 0x401445 <snprintf@plt>",
+    "resolved_in": "CWE134_Uncontrolled_Format_String__char_environment_snprintf_01_bad",
+    "resolved_via": "direct",
     "roles": {
       "format_argument_register": "rdx",
       "format_data_source": "stdin line 2 (console) or ADD env var (environment)"

@@ -1,0 +1,91 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "literalize_format",
+  "assumptions": [
+    "The finding role map (destination=rdi, source=rsi) corresponds to vfprintf(FILE *stream, const char *format, va_list ap), so the format operand is source/rsi at 0x40154b.",
+    "The variadic argument list of the surrounding sink already exposes the caller buffer as the first variable argument, so a constant \"%s\" format renders the user data literally.",
+    "The engine will emit the actual constant-format bytes and any necessary instruction substitution; this plan only specifies intent and the roles involved.",
+    "All addresses and instruction text are taken from the supplied finding and disassembly view; no new bytes or address-bearing labels are invented."
+  ],
+  "contract_sha256": "0a0a5b577c7af8a6a9a966b48d4e02eaf6067e248cb2f4ca030eeafb208b4aea",
+  "cwe": "CWE-134",
+  "defect_class": "uncontrolled-format-string",
+  "diagnosis": {
+    "address": "0x40154b",
+    "confidence": 0.85,
+    "cwe": "CWE-134",
+    "evidence": [
+      "finding.address = 0x40154b with instruction 'call vfprintf@plt' (finding, status confirmed_by_analysis)",
+      "localisation.call_site = 0x40154b, primary_target_symbol = vfprintf@plt",
+      "disassembly view decodes a 5-byte call at 0x40154b: bytes 'e8 50 fc ff ff', op_str '0x4011a0'",
+      "finding.roles maps destination=rdi and source=rsi; for vfprintf this is stream and format respectively",
+      "the surrounding sink loads the format operand from the caller-supplied pointer ([rbp-0xd8]) and passes the caller va_list, so user-controlled bytes reach the format argument"
+    ],
+    "function": "CWE134_Uncontrolled_Format_String__char_console_vfprintf_01_bad",
+    "instruction": "call vfprintf@plt"
+  },
+  "fixture_id": "juliet-cwe134-char-console-vfprintf-01",
+  "invalid_path": "The user-controlled buffer is no longer used as the format. Bytes such as %s%n%p are emitted literally as data, so no %n write or pointer dereference occurs and the hostile input does not crash the process. The repair does not depend on rejecting input; the engine-owned reject remains available and, if taken, writes the contract error message to fd 2 and exits 1.",
+  "model": {
+    "name": "deepseek-flash",
+    "prompt_sha256": "e95e3450c15d191033283d22790c90c2c184c924809299ad08d74eb2552ed5ed",
+    "provider": "deepseek"
+  },
+  "plan_id": "cwe134-char-console-vfprintf-01-literalize-40154b",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "No reject path is authored for literalize_format; if the engine-owned reject is ever taken it writes the contract error message to file descriptor 2 and exits with status 1."
+  },
+  "roles_used": [
+    "source"
+  ],
+  "root_cause": "The vfprintf call cited at 0x40154b receives its format argument (source / rsi) from the caller-supplied buffer rather than a fixed conversion string. In the surrounding sink the format is loaded from the first incoming argument slot ([rbp-0xd8]) which carries the console-read data, so bytes such as %s, %n and %p are interpreted as conversion specifications. This is uncontrolled format-string behaviour (CWE-134); on the hostile input in the harness it leads to %n writes / pointer dereferences and undefined behaviour or a crash.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "Repair action must be literalize_format, not an authored guard program.",
+      "how": "action is set to literalize_format and no guard object / guard.source is provided, since the schema's guard requirement is conditional on action=site_guard."
+    },
+    {
+      "criterion": "Replace the user-controlled format argument at finding.address with a constant format string.",
+      "how": "The plan literalizes the {source} / rsi format operand of the vfprintf call at 0x40154b to a fixed constant conversion string (e.g. \"%s\"), letting the caller buffer flow through as the first variadic argument already exposed by the va_list."
+    },
+    {
+      "criterion": "Do not author a guard program.",
+      "how": "No dsl-v1 assembly is emitted; the answer is a pure literalize_format action."
+    },
+    {
+      "criterion": "Cite the defect site from finding.address, never an invented address.",
+      "how": "diagnosis.address is 0x40154b, taken verbatim from finding.address and localisation.call_site."
+    },
+    {
+      "criterion": "Valid cases valid-hello and valid-empty must keep exit code 0 and identical stdout.",
+      "how": "A constant format that renders the buffer as data preserves the printed bytes, so the valid-path output and exit status are unchanged."
+    },
+    {
+      "criterion": "Invalid case invalid-format (stdin 'hello\\n%s%n%p\\n') must not crash and must print the user text literally.",
+      "how": "With a constant format, %s / %n / %p in the buffer are printed as literal characters instead of being interpreted, so the literal text is produced without %n writes or a crash."
+    },
+    {
+      "criterion": "Edit budget: one five-byte redirect where needed; no new segment, import, PLT/GOT entry, text relocation, W+X, entry-point or valid-output change.",
+      "how": "The change is confined to literalizing the format operand at the existing call/PLT site and introduces no new segment, import, PLT/GOT entry, text relocation, W+X mapping or entry-point change."
+    },
+    {
+      "criterion": "Do not claim the binary was executed, tested, fixed or verified.",
+      "how": "The plan is a proposal only; no execution, testing, fixing or verification is claimed."
+    }
+  ],
+  "uncertainties": [
+    "contract_sha256 and model.prompt_sha256 were not supplied in the input; the values used are placeholders (contract_sha256 mirrors the ELF sha256 present in the view, prompt_sha256 is all zeros) and must be replaced by the harness.",
+    "finding.function names ..._bad, but the disassembly places 0x40154b inside goodG2BVaSink (0x4014a6, called by the good path 0x401553); the bad() function's own vfprintf call in the disassembly is at 0x40135b inside badVaSink (0x4012b6). Whether the bad path is routed through the cited address or the finding.address should be 0x40135b cannot be determined from the supplied data.",
+    "The exact constant-format bytes and their storage location (reusing an existing .rodata literal versus placing a new one) are engine decisions; this plan assumes a constant such as \"%s\" can be supplied within the edit budget.",
+    "No runtime behaviour is asserted; whether the resulting binary reproduces the harness expected stdout and exit codes is for the deterministic verifier to decide."
+  ],
+  "valid_path": "With the format argument literalized to a constant conversion string that emits the buffer as data (for example \"%s\"), vfprintf no longer interprets user bytes. Valid inputs such as 'hello' or an empty line are written through unchanged, so the valid-hello and valid-empty paths keep their stdout and exit status 0.",
+  "verification_proposal": [
+    "Confirm the compiled patch changes the format operand at 0x40154b (or the intended bad-path vfprintf site) to a constant string while leaving the rdi stream and the va_list untouched.",
+    "Confirm no new segment, import, PLT/GOT entry, text relocation or W+X mapping is introduced and that the entry point is unchanged.",
+    "Run the harness valid-hello, valid-empty and invalid-format cases and compare stdout/stderr/exit code against the expected candidate values.",
+    "Disassemble the patched site to confirm the format pointer no longer derives from the user-controlled buffer."
+  ]
+}
