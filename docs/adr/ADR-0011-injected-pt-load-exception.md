@@ -46,6 +46,14 @@ or admit one bounded, documented structural edit. #195 (merged) implements the i
 6. **Everything else fails.** The existing identity/structure checks keep their current strictness
    for every candidate that does not declare an injection; the relaxation is a whitelist of one
    delta, not a looser identity rule.
+7. **Generality is part of the exception.** The injection is derived from the candidate's own
+   program headers — page-aligned placement above every existing `PT_LOAD`, overlap-checked, and
+   refused when neither strategy applies. No fixture identifier, fixture address, class name or
+   kernel-version branch may appear in the injection or acceptance path; the same code must handle
+   any ELF64 x86-64 candidate that satisfies the shape, and refuse the rest as `unsupported`. A
+   test that greps the injection path for fixture constants is part of this ADR's acceptance,
+   because "it works on the fixture" is exactly the regression this codebase has already paid for
+   (audit finding G3, #186).
 
 ## Consequences
 
