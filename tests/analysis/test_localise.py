@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from pipeline.analyze.localise import LocaliseError, localise_crash
+from pipeline.analyze.localise import LocaliseError, localise_crash, localise_store_site
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "fixtures"
@@ -506,3 +506,56 @@ def test_use_after_free_primary_is_the_use_site_not_the_release_site() -> None:
     assert result["primary_call_site"] == "0x401469"
     assert result["primary_target_symbol"] == "puts@plt"
     assert result["primary_call_site"] != "0x401448"
+
+
+# -- store-kind site localisation -------------------------------------------
+
+#: File offset and virtual address of a spare .text slot (offset 0x60) the
+#: synthetic image leaves free; no E8 call site is placed there.
+_STORE_TEXT_OFFSET = 0x1160
+_STORE_VA = 0x401160
+
+
+def _elf_with_code_at_site(code: bytes) -> bytes:
+    """Return the synthetic ET_EXEC with ``code`` placed at 0x401160."""
+    out = bytearray(_SYNTHETIC_EXEC)
+    out[_STORE_TEXT_OFFSET : _STORE_TEXT_OFFSET + len(code)] = code
+    return bytes(out)
+
+
+def test_store_instruction_at_rip_is_localised() -> None:
+    elf = _elf_with_code_at_site(b"\x48\x89\x18")  # mov qword ptr [rax], rbx
+    result = localise_store_site(elf, _crash([], rip="0x401160"))
+    assert result["localized"] is True
+    assert result["site_vaddr"] == "0x401160"
+    assert result["instruction"] == "mov qword ptr [rax], rbx"
+    assert result["length"] == 3
+    assert result["bytes"] == "48 89 18"
+    assert result["operands"] == {"destination": "rax", "source": "rbx"}
+
+
+def test_store_immediate_at_rip_is_localised() -> None:
+    elf = _elf_with_code_at_site(b"\xc7\x00\x01\x00\x00\x00")  # mov dword ptr [rax], 1
+    result = localise_store_site(elf, _crash([], rip="0x401160"))
+    assert result["localized"] is True
+    assert result["length"] == 6
+    assert result["operands"] == {"destination": "rax", "source": "1"}
+
+
+def test_load_instruction_at_rip_is_not_a_store() -> None:
+    elf = _elf_with_code_at_site(b"\x48\x8b\x18")  # mov rbx, qword ptr [rax]
+    result = localise_store_site(elf, _crash([], rip="0x401160"))
+    assert result["localized"] is False
+    assert result["reason"] == "rip is not a store instruction"
+
+
+def test_call_instruction_at_rip_is_not_a_store() -> None:
+    result = localise_store_site(_SYNTHETIC_EXEC, _crash([], rip="0x401100"))
+    assert result["localized"] is False
+    assert result["reason"] == "rip is not a store instruction"
+
+
+def test_store_site_outside_executable_segment_is_not_localised() -> None:
+    result = localise_store_site(_SYNTHETIC_EXEC, _crash([], rip="0x402000"))
+    assert result["localized"] is False
+    assert result["reason"] == "rip is outside an executable segment"
