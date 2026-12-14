@@ -1,0 +1,159 @@
+{
+ "schema_version": 1,
+ "track": "S2-blind",
+ "model": "deepseek-flash",
+ "corpus": "frozen guard cases with hidden defect_site (same programs as the frozen track; not unseen programs; no generalisation claim)",
+ "memory": {
+  "file": null,
+  "episodes": 0,
+  "k": 2,
+  "retrievals": []
+ },
+ "localisation": {
+  "source": "this_run",
+  "total": 4,
+  "top1_hits": 2,
+  "top3_hits": 4,
+  "imported_cases": 0,
+  "imports_verified": true,
+  "cases": [
+   {
+    "case_id": "cwe476-null-deref-argv-01",
+    "status": "localised",
+    "top1_hit": false,
+    "top3_hit": true,
+    "truth_rank": 3,
+    "predicted": [
+     "0x401206",
+     "0x401202",
+     "0x4011f6"
+    ],
+    "truth_address": "0x4011f6",
+    "tokens": 12234,
+    "elapsed_ms": 16777,
+    "attempts": 1,
+    "imported": false,
+    "import_verified": false,
+    "memory_used": false
+   },
+   {
+    "case_id": "juliet-cwe121-CWE129_fscanf-01",
+    "status": "localised",
+    "top1_hit": true,
+    "top3_hit": true,
+    "truth_rank": 1,
+    "predicted": [
+     "0x4012c3",
+     "0x4012be",
+     "0x4012b7"
+    ],
+    "truth_address": "0x4012c3",
+    "tokens": 8108,
+    "elapsed_ms": 7471,
+    "attempts": 1,
+    "imported": false,
+    "import_verified": false,
+    "memory_used": false
+   },
+   {
+    "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
+    "status": "localised",
+    "top1_hit": true,
+    "top3_hit": true,
+    "truth_rank": 1,
+    "predicted": [
+     "0x40136d",
+     "0x401359",
+     "0x401352"
+    ],
+    "truth_address": "0x40136d",
+    "tokens": 10167,
+    "elapsed_ms": 6064,
+    "attempts": 1,
+    "imported": false,
+    "import_verified": false,
+    "memory_used": false
+   },
+   {
+    "case_id": "juliet-cwe125-CWE129_fscanf-01",
+    "status": "localised",
+    "top1_hit": false,
+    "top3_hit": true,
+    "truth_rank": 2,
+    "predicted": [
+     "0x4012c3",
+     "0x4012be",
+     "0x4012b7"
+    ],
+    "truth_address": "0x4012be",
+    "tokens": 5865,
+    "elapsed_ms": 5063,
+    "attempts": 1,
+    "imported": false,
+    "import_verified": false,
+    "memory_used": false
+   }
+  ]
+ },
+ "repair": {
+  "attempted": 4,
+  "accepted": 1,
+  "cases": [
+   {
+    "case_id": "cwe476-null-deref-argv-01",
+    "accepted": false,
+    "failure_class": "localisation_miss",
+    "localisation_top1_hit": false,
+    "site_address": "0x401206",
+    "strategy_id": null,
+    "tokens": 16476,
+    "elapsed_ms": 34719,
+    "attempts": 2,
+    "memory_used": false
+   },
+   {
+    "case_id": "juliet-cwe121-CWE129_fscanf-01",
+    "accepted": true,
+    "failure_class": "verified",
+    "localisation_top1_hit": true,
+    "site_address": "0x4012c3",
+    "strategy_id": "juliet.cwe121.cwe129.fscanf.index-guard",
+    "tokens": 6693,
+    "elapsed_ms": 9786,
+    "attempts": 1,
+    "memory_used": false
+   },
+   {
+    "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
+    "accepted": false,
+    "failure_class": "repair_rejected",
+    "localisation_top1_hit": true,
+    "site_address": "0x40136d",
+    "strategy_id": null,
+    "tokens": 30540,
+    "elapsed_ms": 76033,
+    "attempts": 2,
+    "memory_used": false
+   },
+   {
+    "case_id": "juliet-cwe125-CWE129_fscanf-01",
+    "accepted": false,
+    "failure_class": "localisation_miss",
+    "localisation_top1_hit": false,
+    "site_address": "0x4012c3",
+    "strategy_id": null,
+    "tokens": 12608,
+    "elapsed_ms": 25813,
+    "attempts": 2,
+    "memory_used": false
+   }
+  ]
+ },
+ "hidden_site_controls": {
+  "ground_truth_in_prompts": false,
+  "contract_hex_addresses_redacted": true,
+  "fixture_manifest_not_given_to_model": true,
+  "evaluator_reads_truth_after_model_answer": true
+ },
+ "elapsed_ms": 181765
+}

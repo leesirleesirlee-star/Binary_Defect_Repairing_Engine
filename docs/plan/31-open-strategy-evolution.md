@@ -548,3 +548,67 @@ prior-run summary in reference/).
 Evidence: benchmark/b-line/summary/2026-12-14-s3.2-memory-gating/; code:
 experience_memory.py, run_blind_track.py, run_s3_2_experiment.py; tests:
 tests/test_s3_2_gating.py.
+
+
+## 14. S3.3 - similarity-gate experiment on high-similarity different-binary pairs (2026-12-14)
+
+Question from the S3.2 review: does similarity gating have independent value
+beyond binary_only? S3.3 ran the hardened S3.2 runner with --hint-policy
+similarity --min-similarity 0.85 (fresh arm, manifest-bound, guards active) on
+the same 4 held-out cases and compared four arms: Baseline (S3.1), Always-hints
+(S3.1), Binary-only (S3.2), Similarity >= 0.85 (S3.3).
+
+The 0.857 pairs (juliet-121/122 fgets vs fscanf) are different binaries with
+the same defect class (high-similarity, different-binary pairs). The corpus
+also has CWE-134/CWE-416 supported cases with different binaries/classes, but
+their defect sites are call instructions, not memory-access candidates; they
+need a call-site candidate-universe extension before they can be held-out blind
+cases, so this experiment uses only the existing 4 held-out cases and claims no
+different-defect-class coverage.
+
+Gate decisions (similarity 0.85, k=1, per-prompt 3,000): argv 1.000 injected
+(1,762 loc / 2,635 repair chars); juliet-121 0.857 injected (1,710 / 2,480);
+juliet-122 0.857 injected (1,702 / 1,762); juliet-125 0.833 gated out (0 / 0).
+Total hint chars: baseline 0; binary_only 4,397; similarity@0.85 12,051; always
+15,051.
+
+Four-arm results:
+
+| arm | top-1 | top-3 | repair accepted | attempts | guest | tokens |
+|---|---|---|---|---|---|---|
+| Baseline (S3.1) | 2/4 | 4/4 | 1/4 | 7 | 6 | 102,691 |
+| Always-hints (S3.1) | 3/4 | 4/4 | 2/4 | 6 | 6 | 116,297 |
+| Binary-only (S3.2) | 3/4 | 4/4 | 2/4 | 6 | 6 | 120,485 |
+| Similarity >= 0.85 (S3.3) | 3/4 | 4/4 | 2/4 | 6 | 5 | 107,762 |
+
+- Baseline -> Similarity 0.85: +1 top-1, +1 repair (+25 pts), -1 attempt,
+  guest -1, tokens +5,071 (+4.9 %), negative transfer 0; changed top-1 only
+  argv (store 0x401206 -> truth load 0x4011f6; repair verified on attempt 1).
+- Binary-only -> Similarity 0.85: outcomes identical (0/0/0), guest -1,
+  tokens -12,723 (-10.6 %); cross-binary 0.857 hints for 121/122 changed
+  nothing.
+- Always -> Similarity 0.85: outcomes identical, guest -1, tokens -8,535
+  (-7.3 %).
+- Guest -1 explained: juliet-125 fscanf attempt 1 was rejected at schema/
+  engine validation (validation_plan.0.expect) and never reached the guest;
+  attempt 2 reached guest. Attempts and guest counts remain separate; this is
+  not a memory effect (125 is still a localisation_miss in every arm).
+
+Honest reading: similarity gating at 0.85 admitted the two high-similarity,
+different-binary pairs but showed no independent behavioural benefit in this
+sample (121 verified in all arms; 122 repair_rejected with the same oracle
+problem in all arms; only the same-binary argv transfer gained). The guest -1
+is a schema-rejection artefact, not a memory gain. Token cost remains
+variance-dominated across arms (102,691-120,485); no token-saving claim. The
+deterministic gating difference is the injected hint volume (binary_only 4,397
+chars vs similarity 12,051 chars, +7,654 chars for 121/122 with no observed
+outcome change). Recommendation: keep binary_only as the conservative default;
+similarity gating needs more high-similarity, different-binary pairs across
+defect classes (requires candidate-universe extension for call-site defects
+and/or training episodes for new classes) and multi-run variance estimates.
+Limits: n=4 held-out, one model, one run per arm, no sealed holdout.
+
+Evidence: benchmark/b-line/summary/2026-12-14-s3.3-similarity-gate/ (README,
+s3.3-summary.json, memory.json, similarity-gated arm with run-manifest,
+reference summaries); test: tests/test_s3_2_gating.py (S3.3 gate selection +
+evidence numbers).

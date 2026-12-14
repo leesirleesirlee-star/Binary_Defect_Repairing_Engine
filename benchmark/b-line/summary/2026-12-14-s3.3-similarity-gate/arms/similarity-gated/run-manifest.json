@@ -1,0 +1,18 @@
+{
+ "kind": "s3.2-gated-arm-manifest",
+ "eval_cases": [
+  "cwe476-null-deref-argv-01",
+  "juliet-cwe121-CWE129_fscanf-01",
+  "juliet-cwe122-c_CWE129_fscanf-01",
+  "juliet-cwe125-CWE129_fscanf-01"
+ ],
+ "model": "deepseek-flash",
+ "hint_policy": "similarity",
+ "min_similarity": 0.85,
+ "hint_budget": 3000,
+ "memory_k": 1,
+ "max_localise_attempts": 2,
+ "max_repair_attempts": 2,
+ "memory_sha256": "4330e0df4e533a39cfe03916bc086eccc084e4e7285d721b0f9c8d64385837bc",
+ "memory_episodes": 4
+}

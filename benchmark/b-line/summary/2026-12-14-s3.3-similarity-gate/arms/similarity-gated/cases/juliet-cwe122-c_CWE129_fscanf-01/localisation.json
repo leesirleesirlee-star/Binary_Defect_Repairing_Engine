@@ -1,0 +1,130 @@
+{
+ "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
+ "track": "S2-blind-localisation",
+ "status": "localised",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "candidate_id": "c014",
+   "address": "0x40136d",
+   "instruction": "mov dword ptr [rax], 1",
+   "confidence": 0.96,
+   "evidence": [
+    "This store is the direct out-of-bounds write: the buffer is allocated with size 0x28 (40 bytes = 10 x 4-byte elements) at 0x401306, and the input-derived index is scaled by 4 at 0x40135e then added to the buffer pointer at 0x40136a.",
+    "The only validation before this store is the negative-index check at 0x401355 (`test eax, eax`) and 0x401357 (`js 0x4013a5`); there is no upper-bound comparison against max_valid_index 9.",
+    "The frozen contract states valid indices are 0..9 and forbidden behavior is any write outside [0,10); invalid case stdin line 2 = 100 must print `ERROR: Array index is out-of-bounds` rather than perform the write.",
+    "With stdin `7\\n100\\n`, the index loaded at 0x401352/0x401359 is positive and passes the `js` guard, so this store at 0x40136d is reached with index 100, producing the CWE-122 heap-buffer-overflow."
+   ]
+  },
+  {
+   "rank": 2,
+   "candidate_id": "c012",
+   "address": "0x401359",
+   "instruction": "mov eax, dword ptr [rbp - 0x14]",
+   "confidence": 0.52,
+   "evidence": [
+    "This reloads the stdin-controlled index from [rbp - 0x14] immediately after the incomplete validation at 0x401355/0x401357 and feeds the unchecked address computation at 0x40135c/0x40135e.",
+    "The contract identifies stdin line 2 as the index input (fscanf/atoi) with valid domain 0..9; the load is therefore an input-dependent site on the path leading to the OOB store.",
+    "Any redirect or guard near this point must enforce both lower and upper bounds before the computed store at 0x40136d, while preserving valid-case output for indices 7 and 9."
+   ]
+  },
+  {
+   "rank": 3,
+   "candidate_id": "c011",
+   "address": "0x401352",
+   "instruction": "mov eax, dword ptr [rbp - 0x14]",
+   "confidence": 0.38,
+   "evidence": [
+    "This first reload of the input-derived index is followed only by `test eax, eax` and `js 0x4013a5`, showing that only the negative case is rejected and the upper bound 9 is missing.",
+    "The invalid case with index 100 reaches this path after the initialization loop and must instead branch to the frozen out-of-bounds error behavior required by the contract.",
+    "This site is earlier than the actual store, so it is a plausible localisation only if the defect is attributed to the missing guard around index consumption rather than to the subsequent store instruction at 0x40136d."
+   ]
+  }
+ ],
+ "notes": "The initialization loop stores at 0x401342 and the print/read loop load at 0x401390 are loop-index bounded to 0..9, so they are not input-index-controlled. The input-controlled overflow occurs on the store at 0x40136d after only a negative-index check.",
+ "provenance": {
+  "model": "deepseek-flash",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "e83fabec6d1a1fecb0d0b200531ef2eb76ff12206dd3b2cef1ef7214fe59ad2c",
+  "response_sha256": "3ab6f56d245ed75052681e9d9b132442576200f058e873ef686612f3adb10631",
+  "attempt": 1
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 9290,
+    "completion_tokens": 1659,
+    "total_tokens": 10949,
+    "prompt_tokens_details": {
+     "cached_tokens": 8704
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 828
+    },
+    "prompt_cache_hit_tokens": 8704,
+    "prompt_cache_miss_tokens": 586
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "e83fabec6d1a1fecb0d0b200531ef2eb76ff12206dd3b2cef1ef7214fe59ad2c",
+   "response_sha256": "3ab6f56d245ed75052681e9d9b132442576200f058e873ef686612f3adb10631",
+   "valid": true
+  }
+ ],
+ "tokens": 10949,
+ "elapsed_ms": 6722,
+ "evaluation": {
+  "truth_address": "0x40136d",
+  "truth_rank": 1,
+  "top1_hit": true,
+  "top3_hit": true,
+  "predicted_count": 3,
+  "truth_kind": "store",
+  "truth_instruction": "movl $0x1,(%rax)",
+  "evaluated_after_model_answer": true,
+  "ground_truth_in_prompt": false,
+  "evaluation_recomputed": true
+ },
+ "memory": {
+  "used": true,
+  "k": 1,
+  "hint_policy": "similarity",
+  "min_similarity": 0.85,
+  "hint_budget": 3000,
+  "gate": {
+   "policy": "similarity",
+   "inject": true,
+   "reason": "pattern_similarity>=0.85",
+   "min_similarity": 0.85,
+   "eligible_candidates": 1,
+   "kept_candidates": 1,
+   "pre_gate_topk": [
+    "juliet-cwe122-c_CWE129_fgets-01--localised--repair_rejected"
+   ],
+   "kept_episode_ids": [
+    "juliet-cwe122-c_CWE129_fgets-01--localised--repair_rejected"
+   ]
+  },
+  "hint_chars": {
+   "localiser": 1702,
+   "repair": 1762
+  },
+  "retrieval": [
+   {
+    "episode_id": "juliet-cwe122-c_CWE129_fgets-01--localised--repair_rejected",
+    "case_id": "juliet-cwe122-c_CWE129_fgets-01",
+    "score": 5.5713,
+    "base_score": 3,
+    "pattern_similarity": 0.8571,
+    "reasons": [
+     "same_defect_class",
+     "same_cwe",
+     "operand_similarity=0.857"
+    ]
+   }
+  ],
+  "excluded_same_case": []
+ }
+}

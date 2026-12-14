@@ -54,6 +54,11 @@ def memory(memory_mod):
         evidence_dir=S2_EVIDENCE, train_cases=TRAIN, cases_dir=CASES)
 
 
+def blind_localise_bundle(case_dir):
+    blind = _load("blind_localise_s33", TOOLS / "blind_localise.py")
+    return blind.case_bundle(case_dir)
+
+
 def _retrieve(memory_mod, blind, memory, case_id):
     bundle = blind.case_bundle(CASES / case_id)
     fingerprint = memory_mod.case_fingerprint(bundle)
@@ -345,6 +350,111 @@ def test_arm_consistency_rejects_mismatched_case_sets_and_limits():
         track.validate_arm_consistency(
             wrong_limits, eval_cases=EVAL, model="deepseek-flash",
             attempt_limits=limits)
+
+
+def test_similarity_gate_085_injects_cross_binary_pairs_only(memory_mod):
+    """S3.3 setup: similarity >= 0.85 admits the two high-similarity,
+    different-binary pairs (121/122, similarity 0.857) plus the same-binary
+    argv pair (1.0), and still excludes 125 (0.833)."""
+    import hashlib
+
+    memory = memory_mod.build_memory_from_evidence(
+        evidence_dir=S2_EVIDENCE, train_cases=TRAIN, cases_dir=CASES)
+    bindings = json.loads((TOOLS.parent / "summary" / "2026-12-14-s3-memory"
+                           / "s3-summary.json").read_text(encoding="utf-8"))
+    assert bindings["memory"]["eval_cases_held_out"] == EVAL
+    expected = {
+        "cwe476-null-deref-argv-01": (True, "pattern_similarity>=0.85"),
+        "juliet-cwe121-CWE129_fscanf-01": (True, "pattern_similarity>=0.85"),
+        "juliet-cwe122-c_CWE129_fscanf-01": (True, "pattern_similarity>=0.85"),
+        "juliet-cwe125-CWE129_fscanf-01": (
+            False, "gated_out:similarity_below_threshold"),
+    }
+    for case_id in EVAL:
+        case_dir = CASES / case_id
+        bundle = blind_localise_bundle(case_dir)
+        contract_sha = hashlib.sha256(
+            (case_dir / "contract.json").read_bytes()).hexdigest()
+        fingerprint = memory_mod.case_fingerprint(bundle)
+        retrieval = memory_mod.retrieve_for_case(
+            memory, case_id=case_id,
+            defect_class=bundle["contract"].get("defect_class"),
+            cwe=bundle["contract"].get("cwe"),
+            binary_sha256=bundle["contract"].get("binary_sha256"),
+            target_function=(bundle["target_function"] or {}).get("name"),
+            k=1, fingerprint=fingerprint, gate_policy="similarity",
+            min_similarity=0.85)
+        gate = retrieval["gate"]
+        assert gate is not None
+        assert (gate["inject"], gate["reason"]) == expected[case_id], case_id
+        if gate["inject"]:
+            top = retrieval["retrieved"][0]
+            assert top["case_id"] != case_id
+            if case_id == "cwe476-null-deref-argv-01":
+                assert "same_binary_sha256" in top["reasons"]
+            else:
+                assert "same_binary_sha256" not in top["reasons"]
+                assert top["base_score"] == 3
+                assert top["pattern_similarity"] == pytest.approx(0.8571, abs=1e-3)
+            loc_hints = memory_mod.localiser_memory_hints(
+                retrieval, current_contract_sha256=contract_sha,
+                budget_chars=3000)
+            rep_hints = memory_mod.repair_memory_hints(
+                retrieval, current_contract_sha256=contract_sha,
+                budget_chars=3000)
+            assert loc_hints and rep_hints
+            assert len(loc_hints) <= 3000 and len(rep_hints) <= 3000
+        else:
+            assert retrieval["retrieved"] == []
+            assert memory_mod.localiser_memory_hints(retrieval) is None
+
+
+def test_s3_3_similarity_gate_evidence():
+    s3 = ROOT / "benchmark" / "b-line" / "summary" / "2026-12-14-s3.3-similarity-gate"
+    summary = json.loads((s3 / "s3.3-summary.json").read_text(encoding="utf-8"))
+    manifest = summary["manifest"]
+    assert manifest["hint_policy"] == "similarity"
+    assert manifest["min_similarity"] == 0.85
+    assert manifest["memory_k"] == 1
+    arm = summary["arms"]["gated_hints"]
+    assert arm["localisation_top1_hits"] == 3
+    assert arm["localisation_top3_hits"] == 4
+    assert arm["repair_accepted"] == 2
+    assert arm["repair_attempts"] == 6
+    assert arm["guest_verifications"] == 5
+    assert arm["tokens_total"] == 107762
+    assert summary["arms"]["baseline"]["guest_verifications"] == 6
+    assert summary["arms"]["always_hints"]["guest_verifications"] == 6
+    delta = summary["comparisons"]["baseline_vs_gated_hints"]["delta"]
+    assert delta["localisation_top1_hits"] == 1
+    assert delta["repair_accepted"] == 1
+    assert delta["guest_verifications"] == -1
+    assert delta["tokens_total"] == 5071
+    assert summary["comparisons"]["always_hints_vs_gated_hints"]["delta"][
+        "tokens_total"] == -8535
+    rows = {r["case_id"]: r for r in summary["similarity_and_gating"]}
+    assert rows["cwe476-null-deref-argv-01"]["gated_arm_gate"]["inject"] is True
+    for case_id in ("juliet-cwe121-CWE129_fscanf-01",
+                    "juliet-cwe122-c_CWE129_fscanf-01"):
+        row = rows[case_id]
+        assert row["gate_similarity"]["inject"] is True
+        assert row["gate_binary_only"]["inject"] is False
+        assert row["gated_arm_hint_chars"]["localiser"] > 0
+        assert row["gated_arm_hint_chars"]["repair"] > 0
+    row125 = rows["juliet-cwe125-CWE129_fscanf-01"]
+    assert row125["gate_similarity"]["inject"] is False
+    assert row125["gate_similarity"]["reason"] == (
+        "gated_out:similarity_below_threshold")
+    assert row125["gated_arm_hint_chars"] == {"localiser": 0, "repair": 0}
+    # guest 5 vs attempts 6: 125 fscanf attempt 1 was schema-rejected pre-guest
+    repair_path = (s3 / "arms" / "similarity-gated" / "cases"
+                   / "juliet-cwe125-CWE129_fscanf-01" / "repair-result.json")
+    repair = json.loads(repair_path.read_text(encoding="utf-8"))
+    assert len(repair["attempts"]) == 2
+    assert [a.get("guest_executed") for a in repair["attempts"]] == [False, True]
+    assert repair["guest_verifications"] == 1
+    manifest_path = s3 / "arms" / "similarity-gated" / "run-manifest.json"
+    assert json.loads(manifest_path.read_text(encoding="utf-8")) == manifest
 
 
 def test_s3_evidence_guest_and_attempt_metrics_are_separated(memory_mod):

@@ -1,0 +1,287 @@
+{
+ "schema_version": 1,
+ "track": "S2-blind",
+ "model": "deepseek-flash",
+ "corpus": "frozen guard cases with hidden defect_site (same programs as the frozen track; not unseen programs; no generalisation claim)",
+ "memory": {
+  "file": "/private/tmp/s3.2-run/memory.json",
+  "episodes": 4,
+  "k": 1,
+  "hint_policy": "binary_only",
+  "min_similarity": 0.9,
+  "hint_budget": 3000,
+  "retrievals": [
+   {
+    "case_id": "cwe476-null-deref-argv-01",
+    "retrieved": [
+     {
+      "episode_id": "cwe476-null-deref-stderr-01--localised--verified",
+      "case_id": "cwe476-null-deref-stderr-01",
+      "score": 10.0,
+      "base_score": 7,
+      "pattern_similarity": 1.0,
+      "reasons": [
+       "same_binary_sha256",
+       "same_defect_class",
+       "same_cwe",
+       "same_target_function",
+       "operand_similarity=1.000"
+      ]
+     }
+    ],
+    "excluded_same_case": [],
+    "gate": {
+     "policy": "binary_only",
+     "inject": true,
+     "reason": "same_binary_sha256",
+     "episode_ids": [
+      "cwe476-null-deref-stderr-01--localised--verified"
+     ],
+     "min_similarity": 0.9
+    },
+    "hint_chars": {
+     "localiser": 1762,
+     "repair": 2635
+    }
+   },
+   {
+    "case_id": "juliet-cwe121-CWE129_fscanf-01",
+    "retrieved": [
+     {
+      "episode_id": "juliet-cwe121-CWE129_fgets-01--localised--verified",
+      "case_id": "juliet-cwe121-CWE129_fgets-01",
+      "score": 5.5713,
+      "base_score": 3,
+      "pattern_similarity": 0.8571,
+      "reasons": [
+       "same_defect_class",
+       "same_cwe",
+       "operand_similarity=0.857"
+      ]
+     }
+    ],
+    "excluded_same_case": [],
+    "gate": {
+     "policy": "binary_only",
+     "inject": false,
+     "reason": "gated_out:no_same_binary",
+     "episode_ids": [],
+     "min_similarity": 0.9
+    },
+    "hint_chars": {
+     "localiser": 0,
+     "repair": 0
+    }
+   },
+   {
+    "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
+    "retrieved": [
+     {
+      "episode_id": "juliet-cwe122-c_CWE129_fgets-01--localised--repair_rejected",
+      "case_id": "juliet-cwe122-c_CWE129_fgets-01",
+      "score": 5.5713,
+      "base_score": 3,
+      "pattern_similarity": 0.8571,
+      "reasons": [
+       "same_defect_class",
+       "same_cwe",
+       "operand_similarity=0.857"
+      ]
+     }
+    ],
+    "excluded_same_case": [],
+    "gate": {
+     "policy": "binary_only",
+     "inject": false,
+     "reason": "gated_out:no_same_binary",
+     "episode_ids": [],
+     "min_similarity": 0.9
+    },
+    "hint_chars": {
+     "localiser": 0,
+     "repair": 0
+    }
+   },
+   {
+    "case_id": "juliet-cwe125-CWE129_fscanf-01",
+    "retrieved": [
+     {
+      "episode_id": "juliet-cwe125-CWE129_fgets-01--localised--localisation_miss",
+      "case_id": "juliet-cwe125-CWE129_fgets-01",
+      "score": 5.4999,
+      "base_score": 3,
+      "pattern_similarity": 0.8333,
+      "reasons": [
+       "same_defect_class",
+       "same_cwe",
+       "operand_similarity=0.833"
+      ]
+     }
+    ],
+    "excluded_same_case": [],
+    "gate": {
+     "policy": "binary_only",
+     "inject": false,
+     "reason": "gated_out:no_same_binary",
+     "episode_ids": [],
+     "min_similarity": 0.9
+    },
+    "hint_chars": {
+     "localiser": 0,
+     "repair": 0
+    }
+   }
+  ]
+ },
+ "localisation": {
+  "source": "this_run",
+  "total": 4,
+  "top1_hits": 3,
+  "top3_hits": 4,
+  "imported_cases": 0,
+  "imports_verified": true,
+  "cases": [
+   {
+    "case_id": "cwe476-null-deref-argv-01",
+    "status": "localised",
+    "top1_hit": true,
+    "top3_hit": true,
+    "truth_rank": 1,
+    "predicted": [
+     "0x4011f6",
+     "0x401202",
+     "0x401206"
+    ],
+    "truth_address": "0x4011f6",
+    "tokens": 11556,
+    "elapsed_ms": 11279,
+    "attempts": 1,
+    "imported": false,
+    "import_verified": false,
+    "memory_used": true
+   },
+   {
+    "case_id": "juliet-cwe121-CWE129_fscanf-01",
+    "status": "localised",
+    "top1_hit": true,
+    "top3_hit": true,
+    "truth_rank": 1,
+    "predicted": [
+     "0x4012c3",
+     "0x4012be",
+     "0x4012b7"
+    ],
+    "truth_address": "0x4012c3",
+    "tokens": 8373,
+    "elapsed_ms": 8626,
+    "attempts": 1,
+    "imported": false,
+    "import_verified": false,
+    "memory_used": false
+   },
+   {
+    "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
+    "status": "localised",
+    "top1_hit": true,
+    "top3_hit": true,
+    "truth_rank": 1,
+    "predicted": [
+     "0x40136d",
+     "0x401359",
+     "0x401366"
+    ],
+    "truth_address": "0x40136d",
+    "tokens": 12487,
+    "elapsed_ms": 16472,
+    "attempts": 1,
+    "imported": false,
+    "import_verified": false,
+    "memory_used": false
+   },
+   {
+    "case_id": "juliet-cwe125-CWE129_fscanf-01",
+    "status": "localised",
+    "top1_hit": false,
+    "top3_hit": true,
+    "truth_rank": 2,
+    "predicted": [
+     "0x4012c3",
+     "0x4012be",
+     "0x4012b7"
+    ],
+    "truth_address": "0x4012be",
+    "tokens": 6106,
+    "elapsed_ms": 6451,
+    "attempts": 1,
+    "imported": false,
+    "import_verified": false,
+    "memory_used": false
+   }
+  ]
+ },
+ "repair": {
+  "attempted": 4,
+  "accepted": 2,
+  "cases": [
+   {
+    "case_id": "cwe476-null-deref-argv-01",
+    "accepted": true,
+    "failure_class": "verified",
+    "localisation_top1_hit": true,
+    "site_address": "0x4011f6",
+    "strategy_id": "cwe476.null-deref.errorblock-guard",
+    "tokens": 7417,
+    "elapsed_ms": 9931,
+    "attempts": 1,
+    "guest_verifications": 1,
+    "memory_used": true
+   },
+   {
+    "case_id": "juliet-cwe121-CWE129_fscanf-01",
+    "accepted": true,
+    "failure_class": "verified",
+    "localisation_top1_hit": true,
+    "site_address": "0x4012c3",
+    "strategy_id": "cwe121.stack.index-guard",
+    "tokens": 8961,
+    "elapsed_ms": 20241,
+    "attempts": 1,
+    "guest_verifications": 1,
+    "memory_used": false
+   },
+   {
+    "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
+    "accepted": false,
+    "failure_class": "repair_rejected",
+    "localisation_top1_hit": true,
+    "site_address": "0x40136d",
+    "strategy_id": null,
+    "tokens": 25238,
+    "elapsed_ms": 66042,
+    "attempts": 2,
+    "guest_verifications": 2,
+    "memory_used": false
+   },
+   {
+    "case_id": "juliet-cwe125-CWE129_fscanf-01",
+    "accepted": false,
+    "failure_class": "localisation_miss",
+    "localisation_top1_hit": false,
+    "site_address": "0x4012c3",
+    "strategy_id": null,
+    "tokens": 15932,
+    "elapsed_ms": 48627,
+    "attempts": 2,
+    "guest_verifications": 2,
+    "memory_used": false
+   }
+  ]
+ },
+ "hidden_site_controls": {
+  "ground_truth_in_prompts": false,
+  "contract_hex_addresses_redacted": true,
+  "fixture_manifest_not_given_to_model": true,
+  "evaluator_reads_truth_after_model_answer": true
+ },
+ "elapsed_ms": 187702
+}
