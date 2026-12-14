@@ -5,8 +5,8 @@
   "generated_by": "benchmark/b-line/cases/_build/build_cases.py",
   "note": "Frozen B-line Juliet case records; supported cases are guest-calibrated with argv/stdin/env parameterization.",
   "counts": {
-    "total": 43,
-    "supported": 18,
+    "total": 44,
+    "supported": 19,
     "unsupported": 25
   },
   "parameterization_counts": {
@@ -652,6 +652,24 @@
       "contract_sha256": "792f12304e2d42d4ec31782d6e0e434a573f6c50571083d9320b2409b92dbd2f",
       "cases_sha256": "87ece6f104224274e00f25d78807576189f05c82851fc122bd1ab717e4a7ef11",
       "fixture_manifest_sha256": "7a82ecf7da939fa719d3688306f49ebd4046c16cca07668e4e2a5d3badd1b4fe",
+      "defect_site_kind": "load",
+      "defect_site_address": "0x4011f6",
+      "defect_site_confidence": "auto-static",
+      "candidate_sha256_skip_nop5": null
+    },
+    {
+      "case_id": "cwe476-null-deref-stderr-01",
+      "status": "supported",
+      "engine_cwe": "CWE-476",
+      "juliet_cwe": null,
+      "defect_class": "null-pointer-dereference",
+      "parameterization": "argv",
+      "juliet_source_rel": null,
+      "source": "derived contract variant of cwe476-null-deref-argv-01 (same binary); S1 open-strategy experiment",
+      "vuln_elf_sha256": "7e801b43cd3517daa2176eafaa602ee78b937fb08443c49bb0d1a6011567500a",
+      "contract_sha256": "56a5453f56769ccf17cf0a94c77c00d1953481675ec6bacd915e7319e0cb15e5",
+      "cases_sha256": "280bf316a052f44d7a618072385913f39e648962cdf9767d517e1481207a3824",
+      "fixture_manifest_sha256": "370a732943a23d24a69499c188988d84d7e5a8c003196fd9f936604b4e2edfd1",
       "defect_site_kind": "load",
       "defect_site_address": "0x4011f6",
       "defect_site_confidence": "auto-static",

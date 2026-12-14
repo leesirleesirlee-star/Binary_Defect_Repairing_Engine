@@ -1,0 +1,201 @@
+{
+ "case_id": "cwe476-null-deref-stderr-01",
+ "experiment": "S1-open-strategy-v0",
+ "model": "deepseek-flash",
+ "outcome": "verified",
+ "attempts": [
+  {
+   "attempt": 1,
+   "prompt_sha256": "031734a8e976ad459500faca378771b30e0e71d991a23612f2eebe3b65e93ca3",
+   "response_sha256": "81c72f478458f668b00c475157bdb019645f0b442c6dc9c716a078482296d5c0",
+   "tokens": {
+    "prompt_tokens": 1099,
+    "completion_tokens": 988,
+    "total_tokens": 2087,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 353
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 1099
+   },
+   "valid": true,
+   "strategy_id": "null-deref-load-guard-stderr-errorblock",
+   "atoms": [
+    "write_stream",
+    "branch_error_block"
+   ],
+   "verdict": "verified",
+   "problems": []
+  }
+ ],
+ "strategy": {
+  "strategy_id": "null-deref-load-guard-stderr-errorblock",
+  "atoms": [
+   "write_stream",
+   "branch_error_block"
+  ],
+  "artifact": {
+   "schema_version": 1,
+   "strategy_id": "null-deref-load-guard-stderr-errorblock",
+   "strategy_version": "1.0.0",
+   "preconditions": {
+    "defect_class": "null-pointer-dereference",
+    "cwe": "CWE-476",
+    "site_kind": "load",
+    "site_address": "0x4011f6",
+    "site_instruction": "mov -0x220(%rbp,%rax,8),%rax",
+    "defect_meaning": "displaced load yields a null pointer value in rax that would be dereferenced downstream",
+    "reject_channel": "stderr",
+    "reject_message_ref": "contract.reject_message",
+    "error_block_target": "0x401235",
+    "notes": "Fails only when the loaded destination register is exactly zero; valid executions load a non-null pointer."
+   },
+   "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+     "op": "ne",
+     "lhs": {
+      "kind": "operand",
+      "name": "destination"
+     },
+     "rhs": {
+      "kind": "constant",
+      "value": 0
+     }
+    }
+   },
+   "reject_plan": [
+    {
+     "action": "write_stream",
+     "fd": 2,
+     "message_ref": "contract.reject_message"
+    },
+    {
+     "action": "branch_error_block"
+    }
+   ],
+   "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+   },
+   "validation_plan": [
+    {
+     "name": "empty-argv-valid-path",
+     "inputs": {
+      "argv": [],
+      "stdin": ""
+     },
+     "expect": {
+      "exit_code": 0,
+      "stdout": "VALUE=42\n",
+      "stderr": ""
+     },
+     "purpose": "confirm guard predicate is true for the default non-null load and the original success output is preserved"
+    },
+    {
+     "name": "safe-argv-valid-path",
+     "inputs": {
+      "argv": [
+       "safe"
+      ],
+      "stdin": ""
+     },
+     "expect": {
+      "exit_code": 0,
+      "stdout": "VALUE=42\n",
+      "stderr": ""
+     },
+     "purpose": "confirm guard predicate is true for the alternate non-null execution path"
+    },
+    {
+     "name": "null-argv-reject-path",
+     "inputs": {
+      "argv": [
+       "null"
+      ],
+      "stdin": ""
+     },
+     "expect": {
+      "exit_code": 0,
+      "stdout": "NULL-GUARDED\n",
+      "stderr": "NULL-CHECK: skipped\n"
+     },
+     "purpose": "confirm null destination takes reject_plan: stderr diagnostic then program error block producing NULL-GUARDED and exit 0, avoiding SIGSEGV"
+    }
+   ],
+   "expected_invariants": [
+    "valid_cases exit 0 with stdout 'VALUE=42\\n' and empty stderr",
+    "invalid_case with argv [\"null\"] emits stderr 'NULL-CHECK: skipped\\n' before branching to the frozen error block",
+    "invalid_case exits 0 with stdout 'NULL-GUARDED\\n' instead of raising SIGSEGV",
+    "reject_plan always writes the frozen contract diagnostic to stderr (fd 2) before the terminal branch_error_block",
+    "guard is true exactly when destination (rax) is nonzero",
+    "no writes to stdout occur in reject_plan; stdout output comes only from the program error block"
+   ],
+   "provenance": {
+    "author": "model",
+    "model": "claude-opus-4",
+    "prompt_sha256": "031734a8e976ad459500faca378771b30e0e71d991a23612f2eebe3b65e93ca3",
+    "response_sha256": "81c72f478458f668b00c475157bdb019645f0b442c6dc9c716a078482296d5c0"
+   }
+  }
+ },
+ "apply": {
+  "status": "applied",
+  "candidate": "/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary_Defect_Repairing_Engine/var/open-strategy/cwe476-null-deref-stderr-01-6c050bb1/apply/candidate.elf",
+  "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+  "manifest": "/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary_Defect_Repairing_Engine/var/open-strategy/cwe476-null-deref-stderr-01-6c050bb1/apply/strategy-manifest.json",
+  "atoms": [
+   "write_stream",
+   "branch_error_block"
+  ],
+  "entry_vaddr": "0x405000",
+  "stub_size": 90,
+  "reject_message_len": 20
+ },
+ "verdict": "verified",
+ "verdict_sha256": "6a75984aca7ce6c8e0f5aa9a73d77457321fb6f9393bee1d2b8590ac02ba7aa1",
+ "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+ "problems": [],
+ "legacy_closed_set": [
+  {
+   "mechanism": "error_branch",
+   "apply": "applied",
+   "verdict": "rejected",
+   "problems": [
+    "stderr expected b'NULL-CHECK: skipped\\n' got b''"
+   ]
+  },
+  {
+   "mechanism": "continue_stdout",
+   "apply": "applied",
+   "verdict": "rejected",
+   "problems": [
+    "exit_code expected 0 got -11",
+    "stdout expected b'NULL-GUARDED\\n' got b'NULL-CHECK: skipped\\n'"
+   ]
+  },
+  {
+   "mechanism": "continue",
+   "apply": "applied",
+   "verdict": "rejected",
+   "problems": [
+    "exit_code expected 0 got -11",
+    "stdout expected b'NULL-GUARDED\\n' got b''"
+   ]
+  },
+  {
+   "mechanism": "terminate",
+   "apply": "applied",
+   "verdict": "rejected",
+   "problems": [
+    "exit_code expected 0 got 1",
+    "stdout expected b'NULL-GUARDED\\n' got b''"
+   ]
+  }
+ ],
+ "elapsed_ms": 14011,
+ "out_dir": "/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary_Defect_Repairing_Engine/var/open-strategy/cwe476-null-deref-stderr-01-6c050bb1"
+}
