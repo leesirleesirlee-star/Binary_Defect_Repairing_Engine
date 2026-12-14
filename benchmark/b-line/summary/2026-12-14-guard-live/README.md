@@ -15,6 +15,7 @@ guest observations and the case-oracle verdict.
 | juliet-cwe122-c_CWE129_fscanf-01 | heap-buffer-overflow | verified | 0ff7c36e3fa4 |
 | juliet-cwe125-CWE129_fgets-01 | buffer-over-read | verified | 4ba541ca21fa |
 | juliet-cwe125-CWE129_fscanf-01 | buffer-over-read | verified | 1e6ce78ae931 |
+| cwe476-null-deref-argv-01 | null-pointer-dereference | verified | 61251ee51833 |
 
 ## GUI usage
 

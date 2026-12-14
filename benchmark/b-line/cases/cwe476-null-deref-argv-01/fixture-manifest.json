@@ -1,0 +1,50 @@
+{
+ "schema_version": 2,
+ "fixture_id": "cwe476-null-deref-argv-01",
+ "defect_class": "null-pointer-dereference",
+ "cwe": "CWE-476",
+ "title": "controllable-input null-pointer dereference: argv[1]==\"null\" stores through NULL",
+ "built_at": "2026-12-14T00:00:00Z",
+ "provenance": {
+  "kind": "independent-c-build",
+  "base_fixture": "synthetic parameterized public-corpus-style CWE-476 probe",
+  "builder": "build/build.sh on the local Lima guest with x86_64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+  "builder_version": 1,
+  "assembly": {
+   "path": "main.disassembly.txt",
+   "sha256": "97a3ed9bb9c2d3b7b546d9a48f492c5d8c79ef5389dbcceebb1d1187b695a919"
+  },
+  "note": "Synthetic parameterized variant: argv[1] selects a NULL pointer, one 6-byte store through that pointer is the defect site; the frozen repair is a model-authored guard (error_branch into the program's own NULL-GUARDED block or continue_stdout). The valid path stores into the local int and prints VALUE=42."
+ },
+ "binary": {
+  "path": "vuln.elf",
+  "sha256": "7e801b43cd3517daa2176eafaa602ee78b937fb08443c49bb0d1a6011567500a",
+  "size": 17608
+ },
+ "elf": {
+  "class": "ELF64",
+  "machine": "EM_X86_64",
+  "type": "ET_EXEC",
+  "entry": "0x4010f0",
+  "little_endian": true
+ },
+ "defect_site": {
+  "kind": "load",
+  "address": "0x4011f6",
+  "bytes": "488b84c5e0fdffff",
+  "instruction": "mov -0x220(%rbp,%rax,8),%rax",
+  "roles": {
+   "destination": "rax",
+   "operand_map": {
+    "destination": "rax"
+   }
+  },
+  "note": "8-byte non-RIP register-base load of the pointer slot; replaying it at the cave is harmless (it only reads the slot), so an instruction guard placed here tests rax before the store at 0x401206 executes."
+ },
+ "reject": {
+  "mode": "error_branch",
+  "message_literal": "NULL-GUARDED\\n",
+  "skip_target": "0x401235"
+ },
+ "cases_sha256": "87ece6f104224274e00f25d78807576189f05c82851fc122bd1ab717e4a7ef11"
+}

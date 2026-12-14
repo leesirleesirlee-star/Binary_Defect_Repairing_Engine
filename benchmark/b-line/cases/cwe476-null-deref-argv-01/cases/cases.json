@@ -1,0 +1,56 @@
+{
+ "schema_version": 1,
+ "fixture_id": "cwe476-null-deref-argv-01",
+ "cases": [
+  {
+   "id": "valid-default",
+   "kind": "valid",
+   "argv": [],
+   "stdin": "",
+   "expected_original": {
+    "exit_code": 0,
+    "stdout": "VALUE=42\n",
+    "stderr": ""
+   },
+   "expected_candidate": {
+    "exit_code": 0,
+    "stdout": "VALUE=42\n",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "valid-safe",
+   "kind": "valid",
+   "argv": [
+    "safe"
+   ],
+   "stdin": "",
+   "expected_original": {
+    "exit_code": 0,
+    "stdout": "VALUE=42\n",
+    "stderr": ""
+   },
+   "expected_candidate": {
+    "exit_code": 0,
+    "stdout": "VALUE=42\n",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "invalid-null",
+   "kind": "invalid",
+   "argv": [
+    "null"
+   ],
+   "stdin": "",
+   "expected_original": {
+    "signal": "SIGSEGV"
+   },
+   "expected_candidate": {
+    "exit_code": 0,
+    "stdout": "NULL-GUARDED\n",
+    "stderr": ""
+   }
+  }
+ ]
+}

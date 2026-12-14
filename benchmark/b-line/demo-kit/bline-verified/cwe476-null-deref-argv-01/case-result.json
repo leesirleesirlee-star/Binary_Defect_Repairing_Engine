@@ -1,0 +1,69 @@
+{
+ "case_id": "cwe476-null-deref-argv-01",
+ "defect_class": "null-pointer-dereference",
+ "cwe": "CWE-476",
+ "site_kind": "load",
+ "site_address": "0x4011f6",
+ "mechanism": "guard-instruction",
+ "outcome": "verified",
+ "new_provider_calls": 1,
+ "llm_tokens": {
+  "prompt": 7757,
+  "completion": 19102,
+  "total": 26859
+ },
+ "authoring": {
+  "plan_valid": true
+ },
+ "candidate_sha256": "61251ee518333f4edbf1106e79eda7055235261b5c79dfd73d4a597bde9f8414",
+ "verdict_sha256": "2d8f4987fe781338f2aff8017c24eb608d72e4d0548c8d8b90c41326e8ca274b",
+ "evidence_dir": "/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary_Defect_Repairing_Engine/benchmark/b-line/summary/2026-12-14-guard-live/cases/cwe476-null-deref-argv-01",
+ "pipeline_run": "/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary_Defect_Repairing_Engine/var/gui-live/cwe476-null-deref-argv-01-live-93130174",
+ "gate": {
+  "accepted": true,
+  "attempts": [
+   {
+    "mechanism": "error_branch",
+    "status": "verified",
+    "candidate_sha256": "61251ee518333f4edbf1106e79eda7055235261b5c79dfd73d4a597bde9f8414",
+    "verdict_sha256": "2d8f4987fe781338f2aff8017c24eb608d72e4d0548c8d8b90c41326e8ca274b",
+    "problems": []
+   },
+   {
+    "mechanism": "continue_stdout",
+    "status": "rejected",
+    "candidate_sha256": "1be5265459329c9c0bc1f027837b09e4933f8c852572920ecdde2d878bf5487d",
+    "verdict_sha256": "69bea4a30a3e3c27279f1f5ce16c70cd849fdb4db1b6db128dab9e235fee6651",
+    "problems": [
+     "exit_code expected 0 got -11",
+     "stdout expected b'NULL-GUARDED\\n' got b'NULL-GUARDED\\\\n'",
+     "stderr expected b'' got b'qemu: uncaught target signal 11 (Segmentation fault) - core dumped\\n'"
+    ]
+   },
+   {
+    "mechanism": "continue",
+    "status": "rejected",
+    "candidate_sha256": "614d9c4cf7ac541c2828faf7e5e9b5ac093d364f70908269279949e2fb2bfe10",
+    "verdict_sha256": "2cb02241a90ee157c9b96dda48f7ee504076d7a042530a7dff7d803b673acb4a",
+    "problems": [
+     "exit_code expected 0 got -11",
+     "stdout expected b'NULL-GUARDED\\n' got b''",
+     "stderr expected b'' got b'qemu: uncaught target signal 11 (Segmentation fault) - core dumped\\n'"
+    ]
+   }
+  ]
+ },
+ "ledger": {
+  "prior_mechanism": null,
+  "reused_from_ledger": false,
+  "accepted_runs": 1,
+  "reuse_runs": 0,
+  "saved_verifications": 0,
+  "explored_mechanisms": [
+   "error_branch",
+   "continue_stdout",
+   "continue"
+  ],
+  "space_size": 3
+ }
+}

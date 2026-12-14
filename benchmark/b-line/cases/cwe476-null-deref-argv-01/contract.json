@@ -1,0 +1,40 @@
+{
+ "schema_version": 2,
+ "fixture_id": "cwe476-null-deref-argv-01",
+ "defect_class": "null-pointer-dereference",
+ "cwe": "CWE-476",
+ "target_function": "main",
+ "stated_criteria": {
+  "parameters": {
+   "input_channel": "argv[1] (controllable input)",
+   "pointer_register": "rax after the load site 0x4011f6 (store follows at 0x401206)",
+   "null_trigger": "argv[1] == \"null\"",
+   "touching_signal": "SIGSEGV"
+  },
+  "valid_domain": "no argv[1], or any argv[1] other than \"null\"",
+  "valid_behavior": "store 42 into the local int, print VALUE=42 to stdout, exit 0",
+  "forbidden_behavior": "store through the NULL pointer (argv[1] == \"null\")",
+  "invalid_response": "error_branch guard jumps into the program own NULL-GUARDED block (0x401235): stdout NULL-GUARDED, exit 0, empty stderr; continue_stdout writes the engine reject message and skips the guarded region (a recorded fallback)",
+  "invalid_stderr": ""
+ },
+ "allowed_edits": {
+  "primitives": [
+   "dsl_instruction_guard"
+  ],
+  "redirect": "five-byte E9 to the guard stub, displaced store replayed verbatim",
+  "added_code": "guard stub only (cave-free injection)",
+  "added_data": "none",
+  "forbidden": [
+   "new segment",
+   "new dynamic import or PLT/GOT entry",
+   "text relocation",
+   "W+X permission",
+   "change to the entry point",
+   "change to the valid-path output"
+  ]
+ },
+ "environment_assumptions": [
+  "Linux x86-64, non-PIE ELF64 ET_EXEC, glibc",
+  "frozen corpus: vuln.elf, cases/cases.json, fixture-manifest.json"
+ ]
+}
