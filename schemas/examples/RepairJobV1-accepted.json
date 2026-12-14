@@ -1,0 +1,121 @@
+{
+  "schema_version": "RepairJobV1",
+  "job_id": "tsk_0123456789abcdef",
+  "intake_mode": "general_upload",
+  "binary": {
+    "artifact_ref": "uploads/original.elf",
+    "original_name": "sample.bin",
+    "size": 12345,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "elf": {
+      "recognized": true,
+      "class": "ELF64",
+      "endianness": "little",
+      "machine": "EM_X86_64",
+      "type": "ET_EXEC",
+      "os_abi": "System V",
+      "header_valid": true,
+      "program_headers_valid": true,
+      "segments_valid": true,
+      "truncated": false,
+      "section_headers_present": true
+    }
+  },
+  "cases": {
+    "records": [
+      {
+        "case_id": "case-001",
+        "kind": "valid_regression",
+        "validation_status": "valid",
+        "reason_code": null,
+        "raw_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "canonical_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "input": {
+          "argv": [
+            "sample",
+            "input"
+          ],
+          "stdin_artifact_ref": null,
+          "env": {}
+        },
+        "expectation": {
+          "exit_code": 0
+        }
+      },
+      {
+        "case_id": "case-002",
+        "kind": "invalid_poc",
+        "validation_status": "valid",
+        "reason_code": null,
+        "raw_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "canonical_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "input": {
+          "argv": [
+            "sample",
+            "crash"
+          ],
+          "stdin_artifact_ref": null,
+          "env": {}
+        },
+        "expectation": {
+          "exit_code": 0
+        }
+      }
+    ],
+    "valid_case_ids": [
+      "case-001",
+      "case-002"
+    ],
+    "invalid_case_ids": [],
+    "case_bundle_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "case_set_sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  "evidence": [
+    {
+      "evidence_id": "ev-001",
+      "kind": "sanitizer_evidence",
+      "artifact_ref": "uploads/asan.log",
+      "size": 512,
+      "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+    }
+  ],
+  "contract": {
+    "artifact_ref": "uploads/contract.json",
+    "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+    "schema": "ContractV2",
+    "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "case_set_sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  "request": {
+    "backend": "s1",
+    "backend_params": {
+      "planner": "s1"
+    }
+  },
+  "admission": {
+    "status": "accepted",
+    "reason_codes": [],
+    "policy_version": "RepairJobAdmissionV1"
+  },
+  "execution": {
+    "status": "not_started"
+  },
+  "proofs": {
+    "behaviour": {
+      "status": "not_run"
+    },
+    "compliance": {
+      "status": "not_run"
+    }
+  },
+  "provenance": {
+    "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "case_bundle_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "case_set_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+    "contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+    "analyzer_version": "elfstatic-1",
+    "admission_policy_version": "RepairJobAdmissionV1",
+    "request_fingerprint": "3333333333333333333333333333333333333333333333333333333333333333"
+  },
+  "idempotency_key": "idem-001"
+}

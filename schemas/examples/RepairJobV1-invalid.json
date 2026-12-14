@@ -1,0 +1,63 @@
+{
+  "schema_version": "RepairJobV1",
+  "job_id": "tsk_3333333333333333",
+  "intake_mode": "general_upload",
+  "binary": {
+    "artifact_ref": "uploads/original.elf",
+    "original_name": "sample.bin",
+    "size": 12345,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "elf": {
+      "recognized": false,
+      "class": null,
+      "endianness": null,
+      "machine": null,
+      "type": null,
+      "os_abi": null,
+      "header_valid": false,
+      "program_headers_valid": false,
+      "segments_valid": false,
+      "truncated": true,
+      "section_headers_present": false
+    }
+  },
+  "cases": {
+    "records": [],
+    "valid_case_ids": [],
+    "invalid_case_ids": [],
+    "case_bundle_sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+    "case_set_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "evidence": [],
+  "contract": null,
+  "request": {
+    "backend": "s1"
+  },
+  "admission": {
+    "status": "invalid",
+    "reason_codes": [
+      "elf_unparseable"
+    ],
+    "policy_version": "RepairJobAdmissionV1"
+  },
+  "execution": {
+    "status": "not_started"
+  },
+  "proofs": {
+    "behaviour": {
+      "status": "not_run"
+    },
+    "compliance": {
+      "status": "not_run"
+    }
+  },
+  "provenance": {
+    "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "case_bundle_sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+    "case_set_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "contract_sha256": null,
+    "analyzer_version": "elfstatic-1",
+    "admission_policy_version": "RepairJobAdmissionV1",
+    "request_fingerprint": "0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}

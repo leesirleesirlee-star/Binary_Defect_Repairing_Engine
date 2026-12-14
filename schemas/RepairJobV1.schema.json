@@ -1,0 +1,716 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RepairJobV1",
+  "description": "Generic repair job admission record (input + analysis facts + admission state). It is not a repair result or a verdict: admission.status=accepted never means verified; proofs are separate and remain not_run in WS2a.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "job_id",
+    "intake_mode",
+    "binary",
+    "cases",
+    "evidence",
+    "contract",
+    "request",
+    "admission",
+    "execution",
+    "proofs",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "RepairJobV1"
+    },
+    "job_id": {
+      "type": "string",
+      "pattern": "^tsk_[a-f0-9]{16}$"
+    },
+    "intake_mode": {
+      "enum": [
+        "general_upload",
+        "legacy_fixture_demo"
+      ]
+    },
+    "legacy_catalog_ref": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "description": "Only for legacy_fixture_demo: reference to the demo/legacy fixture catalog entry. General upload must not synthesize a fixture_id."
+    },
+    "binary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifact_ref",
+        "original_name",
+        "size",
+        "sha256",
+        "elf"
+      ],
+      "properties": {
+        "artifact_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "original_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "elf": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "recognized",
+            "class",
+            "endianness",
+            "machine",
+            "type",
+            "os_abi",
+            "header_valid",
+            "program_headers_valid",
+            "segments_valid",
+            "truncated",
+            "section_headers_present"
+          ],
+          "properties": {
+            "recognized": {
+              "type": "boolean"
+            },
+            "class": {
+              "enum": [
+                "ELF32",
+                "ELF64",
+                null
+              ]
+            },
+            "endianness": {
+              "enum": [
+                "little",
+                "big",
+                null
+              ]
+            },
+            "machine": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": {
+              "enum": [
+                "ET_EXEC",
+                "ET_DYN",
+                "ET_REL",
+                "ET_CORE",
+                "other",
+                null
+              ]
+            },
+            "os_abi": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "header_valid": {
+              "type": "boolean"
+            },
+            "program_headers_valid": {
+              "type": "boolean"
+            },
+            "segments_valid": {
+              "type": "boolean"
+            },
+            "truncated": {
+              "type": "boolean"
+            },
+            "section_headers_present": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Missing section headers (e.g. stripped ELF) is not by itself invalid; support is decided by the support matrix and parser capability."
+            }
+          }
+        }
+      }
+    },
+    "cases": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "records",
+        "valid_case_ids",
+        "invalid_case_ids",
+        "case_bundle_sha256",
+        "case_set_sha256"
+      ],
+      "properties": {
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/case_record"
+          }
+        },
+        "valid_case_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "invalid_case_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "case_bundle_sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "Hash of RepairCaseBundleV1: ALL submitted case records including invalid ones, deterministically sorted and canonicalized."
+        },
+        "case_set_sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "Hash of RepairCaseSetV1: only valid cases entering contract scope, canonicalized and sorted by case_id."
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "evidence_id",
+          "kind",
+          "artifact_ref",
+          "size",
+          "sha256"
+        ],
+        "properties": {
+          "evidence_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "crash_evidence",
+              "sanitizer_evidence",
+              "other"
+            ]
+          },
+          "artifact_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "$ref": "#/$defs/sha256"
+          }
+        }
+      }
+    },
+    "contract": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "artifact_ref",
+            "sha256",
+            "schema",
+            "binary_sha256",
+            "case_set_sha256"
+          ],
+          "properties": {
+            "artifact_ref": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "binary_sha256": {
+              "$ref": "#/$defs/sha256",
+              "description": "Declared contract binding; must equal binary.sha256 for accepted."
+            },
+            "case_set_sha256": {
+              "$ref": "#/$defs/sha256",
+              "description": "Declared contract binding; must equal cases.case_set_sha256 for accepted."
+            }
+          }
+        }
+      ]
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "backend"
+      ],
+      "properties": {
+        "backend": {
+          "type": "string",
+          "minLength": 1
+        },
+        "backend_params": {
+          "type": "object"
+        }
+      }
+    },
+    "admission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "reason_codes",
+        "policy_version"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "accepted",
+            "analysis_only",
+            "unsupported",
+            "invalid"
+          ]
+        },
+        "reason_codes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/reason_code"
+          }
+        },
+        "policy_version": {
+          "const": "RepairJobAdmissionV1"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "accepted"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason_codes": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "invalid"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason_codes": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "analysis_only"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason_codes": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "unsupported"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason_codes": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "not_started",
+            "queued",
+            "running",
+            "completed",
+            "failed",
+            "cancelled"
+          ]
+        }
+      }
+    },
+    "proofs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "behaviour",
+        "compliance"
+      ],
+      "properties": {
+        "behaviour": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "not_run",
+                "passed",
+                "failed"
+              ]
+            }
+          }
+        },
+        "compliance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "not_run",
+                "passed",
+                "failed"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "binary_sha256",
+        "case_bundle_sha256",
+        "case_set_sha256",
+        "contract_sha256",
+        "analyzer_version",
+        "admission_policy_version",
+        "request_fingerprint"
+      ],
+      "properties": {
+        "binary_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "case_bundle_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "case_set_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "contract_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "analyzer_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "admission_policy_version": {
+          "const": "RepairJobAdmissionV1"
+        },
+        "request_fingerprint": {
+          "$ref": "#/$defs/sha256",
+          "description": "SHA-256 of RepairJobRequestV1 canonical request: binary_sha256, case_bundle_sha256, contract_sha256, backend, backend_params, admission_policy_version."
+        }
+      }
+    },
+    "idempotency_key": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "intake_mode": {
+            "const": "legacy_fixture_demo"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "legacy_catalog_ref"
+        ],
+        "properties": {
+          "legacy_catalog_ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "intake_mode": {
+            "const": "general_upload"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "legacy_catalog_ref": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "reason_code": {
+      "enum": [
+        "elf_unparseable",
+        "elf_truncated",
+        "elf_invalid_headers",
+        "elf_invalid_segments",
+        "elf_unsupported_class",
+        "elf_unsupported_endianness",
+        "elf_unsupported_machine",
+        "elf_unsupported_type",
+        "elf_unsupported_os_abi",
+        "no_cases",
+        "no_valid_cases",
+        "case_invalid_format",
+        "duplicate_case_id",
+        "contract_missing",
+        "contract_invalid",
+        "contract_binding_mismatch",
+        "backend_not_implemented",
+        "backend_unsupported",
+        "request_invalid"
+      ]
+    },
+    "case_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case_id",
+        "kind",
+        "validation_status",
+        "reason_code",
+        "raw_sha256",
+        "canonical_sha256",
+        "input",
+        "expectation"
+      ],
+      "properties": {
+        "case_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "valid_regression",
+            "invalid_poc"
+          ],
+          "description": "Test semantics only. invalid_poc is a legitimate way to trigger the defect; it is not a malformed file."
+        },
+        "validation_status": {
+          "enum": [
+            "valid",
+            "invalid"
+          ],
+          "description": "Orthogonal to kind: whether this case object/file parsed and validated structurally."
+        },
+        "reason_code": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "enum": [
+                "case_invalid_format",
+                "duplicate_case_id",
+                "case_unsupported_semantics"
+              ]
+            }
+          ]
+        },
+        "raw_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "canonical_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "argv",
+            "stdin_artifact_ref",
+            "env"
+          ],
+          "properties": {
+            "argv": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "stdin_artifact_ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "env": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "expectation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "exit_code"
+          ],
+          "properties": {
+            "exit_code": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "validation_status": {
+                "const": "valid"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason_code": {
+                "type": "null"
+              },
+              "raw_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "canonical_sha256": {
+                "$ref": "#/$defs/sha256"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "validation_status": {
+                "const": "invalid"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason_code": {
+                "enum": [
+                  "case_invalid_format",
+                  "duplicate_case_id",
+                  "case_unsupported_semantics"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

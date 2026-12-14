@@ -1,0 +1,88 @@
+{
+  "schema_version": "RepairJobV1",
+  "job_id": "tsk_2222222222222222",
+  "intake_mode": "general_upload",
+  "binary": {
+    "artifact_ref": "uploads/original.elf",
+    "original_name": "sample.bin",
+    "size": 12345,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "elf": {
+      "recognized": true,
+      "class": "ELF64",
+      "endianness": "little",
+      "machine": "EM_X86_64",
+      "type": "ET_DYN",
+      "os_abi": "System V",
+      "header_valid": true,
+      "program_headers_valid": true,
+      "segments_valid": true,
+      "truncated": false,
+      "section_headers_present": true
+    }
+  },
+  "cases": {
+    "records": [
+      {
+        "case_id": "case-001",
+        "kind": "valid_regression",
+        "validation_status": "valid",
+        "reason_code": null,
+        "raw_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "canonical_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "input": {
+          "argv": [
+            "sample",
+            "input"
+          ],
+          "stdin_artifact_ref": null,
+          "env": {}
+        },
+        "expectation": {
+          "exit_code": 0
+        }
+      }
+    ],
+    "valid_case_ids": [
+      "case-001"
+    ],
+    "invalid_case_ids": [],
+    "case_bundle_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "case_set_sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  "evidence": [],
+  "contract": null,
+  "request": {
+    "backend": "s1",
+    "backend_params": {
+      "planner": "s1"
+    }
+  },
+  "admission": {
+    "status": "unsupported",
+    "reason_codes": [
+      "elf_unsupported_type"
+    ],
+    "policy_version": "RepairJobAdmissionV1"
+  },
+  "execution": {
+    "status": "not_started"
+  },
+  "proofs": {
+    "behaviour": {
+      "status": "not_run"
+    },
+    "compliance": {
+      "status": "not_run"
+    }
+  },
+  "provenance": {
+    "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "case_bundle_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "case_set_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+    "contract_sha256": null,
+    "analyzer_version": "elfstatic-1",
+    "admission_policy_version": "RepairJobAdmissionV1",
+    "request_fingerprint": "8888888888888888888888888888888888888888888888888888888888888888"
+  }
+}

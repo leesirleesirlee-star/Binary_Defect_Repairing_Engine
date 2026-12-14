@@ -1,0 +1,235 @@
+"""Contract tests for RepairJobV1 schema and ADR-0012 (WS2a design)."""
+
+from __future__ import annotations
+
+import copy
+import json
+from pathlib import Path
+
+import jsonschema
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+SCHEMA_PATH = ROOT / "schemas" / "RepairJobV1.schema.json"
+EXAMPLES = ROOT / "schemas" / "examples"
+ADR_PATH = ROOT / "docs" / "adr" / "ADR-0012-repair-job-v1.md"
+EXAMPLE_FILES = {
+    "accepted": "RepairJobV1-accepted.json",
+    "analysis_only": "RepairJobV1-analysis-only.json",
+    "unsupported": "RepairJobV1-unsupported.json",
+    "invalid": "RepairJobV1-invalid.json",
+}
+
+
+def _schema() -> dict:
+    return json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+
+
+def _validator():
+    schema = _schema()
+    jsonschema.Draft202012Validator.check_schema(schema)
+    return jsonschema.Draft202012Validator(schema)
+
+
+def _example(name: str) -> dict:
+    return json.loads((EXAMPLES / EXAMPLE_FILES[name]).read_text(encoding="utf-8"))
+
+
+def _errors(doc: dict) -> list[str]:
+    return [e.message for e in _validator().iter_errors(doc)]
+
+
+def test_schema_is_valid_draft_2020_12() -> None:
+    _validator()
+    schema = _schema()
+    assert schema["title"] == "RepairJobV1"
+    assert schema["properties"]["schema_version"]["const"] == "RepairJobV1"
+
+
+@pytest.mark.parametrize("name", sorted(EXAMPLE_FILES))
+def test_examples_validate(name: str) -> None:
+    doc = _example(name)
+    assert _errors(doc) == []
+    assert doc["admission"]["status"] == name
+    assert doc["execution"]["status"] == "not_started"
+    assert doc["proofs"] == {
+        "behaviour": {"status": "not_run"},
+        "compliance": {"status": "not_run"},
+    }
+
+
+def test_accepted_example_is_traceable_and_never_verified() -> None:
+    doc = _example("accepted")
+    assert doc["intake_mode"] == "general_upload"
+    assert "fixture_id" not in doc
+    assert "legacy_catalog_ref" not in doc
+    assert doc["admission"]["reason_codes"] == []
+    cont = doc["contract"]
+    assert cont["binary_sha256"] == doc["binary"]["sha256"]
+    assert cont["case_set_sha256"] == doc["cases"]["case_set_sha256"]
+    prov = doc["provenance"]
+    assert prov["binary_sha256"] == doc["binary"]["sha256"]
+    assert prov["case_bundle_sha256"] == doc["cases"]["case_bundle_sha256"]
+    assert prov["case_set_sha256"] == doc["cases"]["case_set_sha256"]
+    assert prov["contract_sha256"] == cont["sha256"]
+    # admission is not a verdict: no "verified" token is an admissible status
+    status_values = {
+        "admission": set(_schema()["properties"]["admission"]["properties"][
+            "status"]["enum"]),
+        "execution": set(_schema()["properties"]["execution"]["properties"][
+            "status"]["enum"]),
+        "proofs": set(_schema()["properties"]["proofs"]["properties"][
+            "behaviour"]["properties"]["status"]["enum"]),
+    }
+    for values in status_values.values():
+        assert "verified" not in values
+        assert "passed" not in values or values is status_values["proofs"]
+
+
+def test_kind_and_validation_status_are_orthogonal() -> None:
+    base = _example("accepted")
+    # invalid_poc + valid is a normal, parseable defect-triggering input
+    doc = copy.deepcopy(base)
+    rec = doc["cases"]["records"][1]
+    assert rec["kind"] == "invalid_poc"
+    assert rec["validation_status"] == "valid"
+    assert _errors(doc) == []
+    # invalid_poc + invalid is allowed (structurally broken trigger input)
+    doc = copy.deepcopy(base)
+    rec = doc["cases"]["records"][1]
+    rec.update({
+        "validation_status": "invalid",
+        "reason_code": "case_invalid_format",
+        "canonical_sha256": None,
+    })
+    assert _errors(doc) == []
+    # valid_regression + invalid is allowed (broken regression case)
+    doc = copy.deepcopy(base)
+    rec = doc["cases"]["records"][0]
+    rec.update({
+        "validation_status": "invalid",
+        "reason_code": "case_invalid_format",
+        "canonical_sha256": None,
+    })
+    assert _errors(doc) == []
+    # valid case cannot carry a reason code / null hashes
+    doc = copy.deepcopy(base)
+    doc["cases"]["records"][0]["reason_code"] = "case_invalid_format"
+    assert _errors(doc) != []
+    doc = copy.deepcopy(base)
+    doc["cases"]["records"][0]["canonical_sha256"] = None
+    assert _errors(doc) != []
+    # invalid case must carry a reason code
+    doc = copy.deepcopy(base)
+    doc["cases"]["records"][1].update({
+        "validation_status": "invalid", "reason_code": None})
+    assert _errors(doc) != []
+    # unknown kind / validation status rejected
+    doc = copy.deepcopy(base)
+    doc["cases"]["records"][1]["kind"] = "crash_evidence"
+    assert _errors(doc) != []
+    doc = copy.deepcopy(base)
+    doc["cases"]["records"][1]["validation_status"] = "unknown"
+    assert _errors(doc) != []
+
+
+def test_admission_status_conditional_reason_codes() -> None:
+    base = _example("accepted")
+    # accepted cannot have reason codes
+    doc = copy.deepcopy(base)
+    doc["admission"]["reason_codes"] = ["contract_missing"]
+    assert _errors(doc) != []
+    # non-accepted statuses require at least one reason
+    for status in ("analysis_only", "unsupported", "invalid"):
+        doc = copy.deepcopy(base)
+        doc["admission"] = {
+            "status": status, "reason_codes": [],
+            "policy_version": "RepairJobAdmissionV1"}
+        assert _errors(doc) != [], status
+    # unknown/verified admission or proof/execution status is rejected
+    doc = copy.deepcopy(base)
+    doc["admission"]["status"] = "verified"
+    assert _errors(doc) != []
+    doc = copy.deepcopy(base)
+    doc["execution"]["status"] = "verified"
+    assert _errors(doc) != []
+    doc = copy.deepcopy(base)
+    doc["proofs"]["behaviour"]["status"] = "verified"
+    assert _errors(doc) != []
+    # unknown reason code rejected
+    doc = copy.deepcopy(_example("analysis_only"))
+    doc["admission"]["reason_codes"] = ["made_up_reason"]
+    assert _errors(doc) != []
+
+
+def test_intake_mode_and_no_fake_fixture_id() -> None:
+    base = _example("accepted")
+    # general upload must not synthesize fixture_id or carry a catalog ref
+    doc = copy.deepcopy(base)
+    doc["fixture_id"] = "upload-aaaaaaaa"
+    assert _errors(doc) != []
+    doc = copy.deepcopy(base)
+    doc["legacy_catalog_ref"] = "fixtures/null-deref-01"
+    assert _errors(doc) != []
+    # legacy demo mode requires legacy_catalog_ref and keeps the same schema
+    doc = copy.deepcopy(base)
+    doc["intake_mode"] = "legacy_fixture_demo"
+    assert _errors(doc) != []
+    doc["legacy_catalog_ref"] = "fixtures/null-deref-01"
+    assert _errors(doc) == []
+    # legacy mode still has no fixture_id field in the schema
+    doc["fixture_id"] = "null-deref-01"
+    assert _errors(doc) != []
+
+
+def test_required_hashes_contract_binding_and_file_refs() -> None:
+    base = _example("accepted")
+    for path in (
+        ("binary", "sha256"),
+        ("cases", "case_bundle_sha256"),
+        ("cases", "case_set_sha256"),
+        ("provenance", "binary_sha256"),
+        ("provenance", "case_bundle_sha256"),
+        ("provenance", "case_set_sha256"),
+        ("provenance", "request_fingerprint"),
+    ):
+        doc = copy.deepcopy(base)
+        del doc[path[0]][path[1]]
+        assert _errors(doc) != [], path
+    # contract must carry both binding hashes
+    for key in ("binary_sha256", "case_set_sha256"):
+        doc = copy.deepcopy(base)
+        del doc["contract"][key]
+        assert _errors(doc) != [], key
+    # hashes must be lowercase hex-64
+    doc = copy.deepcopy(base)
+    doc["binary"]["sha256"] = "A" * 64
+    assert _errors(doc) != []
+    # raw bytes are never embedded: only artifact_ref + size + sha256
+    doc = copy.deepcopy(base)
+    doc["binary"]["content"] = "…raw bytes…"
+    assert _errors(doc) != []
+    # invalid ELF example keeps provenance hashes traceable
+    inv = _example("invalid")
+    assert inv["admission"]["status"] == "invalid"
+    assert inv["binary"]["elf"]["truncated"] is True
+    assert len(inv["provenance"]["binary_sha256"]) == 64
+
+
+def test_adr_records_the_owner_version_decisions() -> None:
+    text = ADR_PATH.read_text(encoding="utf-8")
+    for token in (
+        "RepairJobV1", "schemas/RepairJobV1.schema.json",
+        "accepted", "analysis_only", "unsupported", "invalid",
+        "kind", "validation_status", "invalid_poc",
+        "raw_sha256", "case_bundle_sha256", "case_set_sha256",
+        "request_fingerprint", "idempotency", "single status authority",
+        "phase", "pipeline/jobs/", "M3",
+        "ET_EXEC", "ET_DYN", "stripped",
+        "unregistered", "general_upload", "legacy_fixture_demo",
+        "contract_binding_mismatch", "no fake", "fixture_id",
+    ):
+        assert token in text, token
+    # the ADR is explicit that accepted is not verified and WS2a does not run repair
+    assert "accepted" in text and "never means" in text
+    assert "verified" in text
