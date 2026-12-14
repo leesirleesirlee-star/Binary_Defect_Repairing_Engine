@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import shutil
+import struct
 import sys
 from pathlib import Path
 
@@ -343,3 +345,137 @@ def test_zero_cave_path_uses_same_stub_limits(engine):
     assert engine.enforce_stub_bounds(bare, 10, 0)["max_stub_bytes"] > 0
     with pytest.raises(engine.StrategyError):
         engine.enforce_stub_bounds(bare, 100000, 0)
+
+
+def _build_zero_cave_case(tmp_path, *, cave_kind: str, stub_len: int, data_len: int,
+                          contract_patch=None):
+    """Build a synthetic zero-cave candidate + manifest for compliance tests."""
+    sys.path.insert(0, str(ROOT))
+    from pipeline.repair.elf64 import ELF64, PF_W, PF_X, PT_LOAD
+
+    src = CASES / "cwe476-null-deref-stderr-01"
+    case = tmp_path / "case"
+    shutil.copytree(src, case)
+    fixture = json.loads((case / "fixture-manifest.json").read_text(encoding="utf-8"))
+    contract = json.loads((case / "contract.json").read_text(encoding="utf-8"))
+    original = bytearray((case / "vuln.elf").read_bytes())
+    elf0 = ELF64(bytes(original))
+    site = fixture["defect_site"]
+    site_vaddr = int(str(site["address"]), 16)
+    site_off = elf0.vaddr_to_offset(site_vaddr, 5)
+    binary_changed = False
+    if cave_kind == "rx":
+        rx = next(s for s in elf0.segments if s.p_type == PT_LOAD and s.p_flags & PF_X)
+        phdr_off = elf0.e_phoff + rx.index * 56
+        struct.pack_into("<Q", original, phdr_off + 32, rx.p_filesz + 0x100)
+        struct.pack_into("<Q", original, phdr_off + 40, rx.p_memsz + 0x100)
+        cave_off = (rx.p_offset + rx.p_filesz + 15) // 16 * 16
+        assert all(b == 0 for b in original[cave_off:cave_off + stub_len])
+        cave_vaddr = rx.p_vaddr + (cave_off - rx.p_offset)
+        binary_changed = True
+    else:
+        rw = next(s for s in elf0.segments
+                  if s.p_type == PT_LOAD and s.p_flags & PF_W and not s.p_flags & PF_X)
+        seg = bytes(original[rw.p_offset:rw.p_offset + rw.p_filesz])
+        run_start = None
+        i = 0
+        while i <= len(seg) - stub_len:
+            if all(b == 0 for b in seg[i:i + stub_len]):
+                run_start = i
+                break
+            i += 1
+        assert run_start is not None
+        cave_off = rw.p_offset + run_start
+        cave_vaddr = rw.p_vaddr + run_start
+    if binary_changed:
+        (case / "vuln.elf").write_bytes(bytes(original))
+        fixture["binary"]["sha256"] = hashlib.sha256(bytes(original)).hexdigest()
+        (case / "fixture-manifest.json").write_text(
+            json.dumps(fixture, indent=2), encoding="utf-8")
+        contract["binary_sha256"] = hashlib.sha256(bytes(original)).hexdigest()
+    if contract_patch:
+        contract_patch(contract)
+    (case / "contract.json").write_text(json.dumps(contract, indent=2), encoding="utf-8")
+    fixture_bytes = (case / "fixture-manifest.json").read_bytes()
+    contract_bytes = (case / "contract.json").read_bytes()
+    candidate = bytearray(original)
+    redirect = b"\xe9" + (cave_vaddr - (site_vaddr + 5)).to_bytes(4, "little", signed=True)
+    candidate[site_off:site_off + 5] = redirect
+    stub = bytes([0x90]) * stub_len
+    candidate[cave_off:cave_off + stub_len] = stub
+    cand_path = tmp_path / "candidate.elf"
+    cand_path.write_bytes(bytes(candidate))
+    instruction = bytes.fromhex(str(site["bytes"]))
+    manifest = {
+        "kind": "strategy-apply-record",
+        "schema_version": 1,
+        "strategy_id": "synthetic-zero-cave",
+        "strategy_version": "1.0.0",
+        "case_id": case.name,
+        "site_vaddr": hex(site_vaddr),
+        "site_instruction": instruction.hex(),
+        "instruction_length": 8,
+        "patch_size": 5,
+        "cave_vaddr": hex(cave_vaddr),
+        "cave_path": "zero_cave",
+        "stub_code_len": stub_len - data_len,
+        "stub_data_len": data_len,
+        "edits": [
+            {"name": "patch_site", "offset": site_off, "length": 5,
+             "preimage": bytes(original[site_off:site_off + 5]).hex(),
+             "postimage": redirect.hex()},
+            {"name": "stub_code", "offset": cave_off, "length": stub_len,
+             "preimage": bytes(original[cave_off:cave_off + stub_len]).hex(),
+             "postimage": stub.hex()},
+        ],
+        "original_sha256": hashlib.sha256(bytes(original)).hexdigest(),
+        "candidate_sha256": hashlib.sha256(bytes(candidate)).hexdigest(),
+        "contract_sha256": hashlib.sha256(contract_bytes).hexdigest(),
+        "fixture_manifest_sha256": hashlib.sha256(fixture_bytes).hexdigest(),
+        "checks": {},
+    }
+    man_path = tmp_path / "manifest.json"
+    man_path.write_text(json.dumps(manifest, indent=1), encoding="utf-8")
+    return case, cand_path, man_path
+
+
+def test_compliance_zero_cave_positive(compliance, tmp_path):
+    case, cand, man = _build_zero_cave_case(
+        tmp_path, cave_kind="rx", stub_len=16, data_len=0)
+    result = compliance.check_candidate(
+        case_dir=case, candidate_path=cand, manifest_path=man)
+    assert result["compliant"] is True, result["failed"]
+
+
+def test_compliance_zero_cave_stub_over_cap_rejected(compliance, tmp_path):
+    def patch(contract):
+        contract["allowed_edits"]["injection"]["max_stub_bytes"] = 8
+    case, cand, man = _build_zero_cave_case(
+        tmp_path, cave_kind="rx", stub_len=16, data_len=0, contract_patch=patch)
+    result = compliance.check_candidate(
+        case_dir=case, candidate_path=cand, manifest_path=man)
+    assert result["compliant"] is False
+    assert "stub_within_contract_bounds" in result["failed"]
+    assert "stub_data_within_contract_bounds" not in result["failed"]
+
+
+def test_compliance_zero_cave_data_over_cap_rejected(compliance, tmp_path):
+    def patch(contract):
+        contract["allowed_edits"]["injection"]["max_data_bytes"] = 0
+    case, cand, man = _build_zero_cave_case(
+        tmp_path, cave_kind="rx", stub_len=25, data_len=5, contract_patch=patch)
+    result = compliance.check_candidate(
+        case_dir=case, candidate_path=cand, manifest_path=man)
+    assert result["compliant"] is False
+    assert "stub_data_within_contract_bounds" in result["failed"]
+    assert "stub_within_contract_bounds" not in result["failed"]
+
+
+def test_compliance_zero_cave_must_be_executable_nonwritable(compliance, tmp_path):
+    case, cand, man = _build_zero_cave_case(
+        tmp_path, cave_kind="rw", stub_len=16, data_len=0)
+    result = compliance.check_candidate(
+        case_dir=case, candidate_path=cand, manifest_path=man)
+    assert result["compliant"] is False
+    assert "zero_cave_inside_original_executable_nonwritable_pt_load" in result["failed"]
+    assert "stub_within_contract_bounds" not in result["failed"]

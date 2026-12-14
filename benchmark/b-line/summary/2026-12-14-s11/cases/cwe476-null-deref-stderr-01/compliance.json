@@ -148,19 +148,19 @@
    "evidence": "4->5"
   },
   {
+   "id": "manifest_declares_authorized_injection",
+   "passed": true,
+   "evidence": "policy"
+  },
+  {
    "id": "stub_within_contract_bounds",
    "passed": true,
-   "evidence": "90"
+   "evidence": "code=70 max=90"
   },
   {
    "id": "stub_data_within_contract_bounds",
    "passed": true,
-   "evidence": "20"
-  },
-  {
-   "id": "manifest_declares_authorized_injection",
-   "passed": true,
-   "evidence": "policy"
+   "evidence": "data=20 max=20"
   },
   {
    "id": "manifest_rebuilt_from_original_contract_artifact_and_equals",

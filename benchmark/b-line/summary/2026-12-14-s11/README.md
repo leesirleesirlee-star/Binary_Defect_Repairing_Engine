@@ -85,6 +85,21 @@ directory is the new evidence under the revised contracts.
   tests cover unlisted edit regions, missing manifest bindings, contract binary
   SHA, p_align and the zero-cave stub-cap helper; 35 unit tests pass.
 
+## Review round 3 (S1.1.2)
+
+- contract_compliance.py now enforces the per-case stub/data caps on BOTH paths
+  (shared block, not inside the injection branch; strategy manifests missing
+  stub_data_len fail closed) and, for the zero-cave path, independently proves
+  the cave lies completely inside an original executable, non-writable PT_LOAD.
+- strategy_engine zero-cave search filters caves to original executable,
+  non-writable PT_LOADs and re-checks after compilation, failing closed.
+- 4 new zero-cave tests: positive compliant case, stub over cap, data over cap,
+  cave in writable/non-executable memory; 39 unit tests pass; evidence
+  regenerated (S1 compliance 32 checks; 7 guard cases revalidated: compliant +
+  verified, 30 checks each).
+- Permanent design rule recorded in
+  docs/plan/32-independent-verification-redline.md and AGENTS.md rule 11.
+
 ## Honest boundary
 
 - The experiment shows AI can compose a previously unregistered atom

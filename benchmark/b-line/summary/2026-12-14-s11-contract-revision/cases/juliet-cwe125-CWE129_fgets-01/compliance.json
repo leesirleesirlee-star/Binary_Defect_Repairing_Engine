@@ -143,14 +143,19 @@
    "evidence": "4->5"
   },
   {
-   "id": "stub_within_contract_bounds",
-   "passed": true,
-   "evidence": "33"
-  },
-  {
    "id": "manifest_declares_authorized_injection",
    "passed": true,
    "evidence": "policy"
+  },
+  {
+   "id": "stub_within_contract_bounds",
+   "passed": true,
+   "evidence": "code=33 max=33"
+  },
+  {
+   "id": "stub_data_within_contract_bounds",
+   "passed": true,
+   "evidence": "data=0 max=0"
   }
  ],
  "failed": [],

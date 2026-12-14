@@ -104,6 +104,14 @@ way.
    observed output is not evidence.
 10. **Snapshot, don't mutate.** The original ELF is read-only; reset the guest
     between runs; a candidate must not change a later test's oracle.
+11. **Independent verification red line (permanent).** An engine may guarantee its
+    own output, but the independent verifier must derive what edits are allowed
+    from the frozen contract and the original binary itself - never from the
+    engine, the model, or manifest claims. Candidate-vs-manifest consistency is
+    never compliance. Every path (including zero-cave/injection fallbacks) must
+    pass the same caps/permission/structure checks; missing bindings fail closed;
+    every check needs a negative test. See
+    docs/plan/32-independent-verification-redline.md.
 
 ## Gotchas
 

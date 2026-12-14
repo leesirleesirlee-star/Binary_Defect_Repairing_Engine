@@ -80,3 +80,11 @@ name whitelist, patch_site at the frozen site redirecting to the stub, stub insi
 the authorized injected segment, single authorized PHDR delta, contract.binary_sha256,
 segment p_align). All remained compliant=true and verified; compliance.json files in
 cases/<case>/ were regenerated on 2026-12-14.
+
+
+## Review round 3 (S1.1.2)
+
+Compliance re-generated with the shared stub/data cap checks (30 checks per case);
+all 7 candidates remained compliant=true and verified. The zero-cave path (not used
+by these 7 cases) is covered by synthetic positive/negative tests: cave must lie in
+an original executable non-writable PT_LOAD; stub/data caps enforced on both paths.

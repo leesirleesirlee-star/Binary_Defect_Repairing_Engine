@@ -169,6 +169,17 @@ def validate_artifact(
     }
 
 
+def _zero_cave_usable(elf: ELF64, vaddr: int, size: int) -> bool:
+    """True when [vaddr, vaddr+size) lies in an original executable, non-writable PT_LOAD."""
+    for segment in elf.segments:
+        if segment.p_type != PT_LOAD:
+            continue
+        if (segment.p_vaddr <= vaddr
+                and vaddr + size <= segment.p_vaddr + segment.p_filesz):
+            return bool(segment.p_flags & PF_X) and not bool(segment.p_flags & PF_W)
+    return False
+
+
 def enforce_stub_bounds(
     contract: dict[str, Any], stub_code_len: int, stub_data_len: int
 ) -> dict[str, int]:
@@ -433,7 +444,9 @@ def apply_strategy(
         original_elf, min_size=needed, alignment=16, patch_sites=(site_vaddr,)
     )
     reachable = [
-        c for c in candidates if fits_rel32(site_vaddr + _SITE_PATCH_SIZE, c.vaddr)
+        c for c in candidates
+        if fits_rel32(site_vaddr + _SITE_PATCH_SIZE, c.vaddr)
+        and _zero_cave_usable(original_elf, align_up(c.vaddr, 16), needed)
     ]
     working_elf = original_elf
     base_image = image
@@ -493,6 +506,12 @@ def apply_strategy(
     except DslError as exc:
         raise StrategyError(f"strategy compile failed: {exc}") from exc
     limits = enforce_stub_bounds(contract, stub["code_size"], stub["data_size"])
+    if cave_path == "zero_cave" and not _zero_cave_usable(
+        original_elf, entry_vaddr, len(stub["blob"])
+    ):
+        raise StrategyError(
+            "zero cave is not fully inside an original executable, non-writable PT_LOAD"
+        )
     if injection_delta is not None:
         ok, reason = _check_injection_policy(
             contract=contract, injection=injection_delta["injection"],

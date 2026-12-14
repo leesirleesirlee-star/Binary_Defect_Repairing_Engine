@@ -220,3 +220,16 @@ Independent reviewer found four follow-up defects in 299ad2c; all fixed:
 Permanent red line adopted: the independent verifier must derive what edits are
 allowed from the frozen contract and binary itself; proving that a candidate
 matches a manifest the engine or model wrote is never sufficient.
+
+
+### Review round 3 (S1.1.2)
+
+Independent reviewer found the zero-cave path was still not fully covered by the
+independent verifier: per-case stub/data caps remained inside the injection branch,
+and the zero cave was only checked for zero bytes, not for lying in an original
+executable non-writable PT_LOAD. Fixed: shared caps on both paths (strategy
+manifests missing stub_data_len fail closed); zero-cave location check in the
+compliance checker and engine; 4 new zero-cave tests (positive, stub over cap,
+data over cap, writable/non-exec cave). 39 unit tests; evidence regenerated; CI
+green. The permanent rule is now docs/plan/32-independent-verification-redline.md
+and AGENTS.md rule 11.

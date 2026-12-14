@@ -41,6 +41,7 @@ from pipeline.repair.elf64 import (  # noqa: E402
     PROGRAM_HEADER_SIZE,
     PT_LOAD,
 )
+from pipeline.repair.stubs import CODE_LIMIT, DATA_LIMIT  # noqa: E402
 
 CONTRACT_SCHEMA_PATH = ROOT / "schemas/ContractV2.schema.json"
 PROGRAM_HEADER = struct.Struct("<IIQQQQQQ")
@@ -305,6 +306,29 @@ def check_candidate(
             _check(checks, "no_injection_keeps_binary_size_and_headers",
                    len(candidate) == len(original) and orig_segs_all == cand_segs_all,
                    "unchanged")
+            cave_ok = False
+            cave_evidence = "missing stub edit"
+            try:
+                stub_bytes = (bytes.fromhex(str(stub_edit_any["postimage"]))
+                              if stub_edit_any else b"")
+                cave_len = len(stub_bytes)
+                for seg0 in orig_elf0.segments:
+                    if seg0.p_type != PT_LOAD:
+                        continue
+                    in_vaddr = (seg0.p_vaddr <= cave_vaddr
+                                and cave_vaddr + cave_len <= seg0.p_vaddr + seg0.p_filesz)
+                    in_file = (seg0.p_offset + (cave_vaddr - seg0.p_vaddr)
+                               + cave_len <= seg0.p_offset + seg0.p_filesz)
+                    if in_vaddr and in_file:
+                        cave_ok = (bool(seg0.p_flags & PF_X)
+                                   and not bool(seg0.p_flags & PF_W))
+                        cave_evidence = (f"seg#{seg0.index} flags={_flags_text(seg0.p_flags)}"
+                                         f" vaddr={hex(cave_vaddr)}+{cave_len}")
+                        break
+            except Exception as exc:  # noqa: BLE001
+                cave_evidence = f"{type(exc).__name__}: {exc}"[:120]
+            _check(checks, "zero_cave_inside_original_executable_nonwritable_pt_load",
+                   cave_ok, cave_evidence)
     except Exception as exc:  # noqa: BLE001 - malformed candidate fails closed
         _check(checks, "program_header_delta_single_authorized_entry", False,
                f"{type(exc).__name__}: {exc}"[:160])
@@ -389,17 +413,6 @@ def check_candidate(
                        cand_loads[: len(orig_loads)] == orig_loads
                        and len(cand_loads) == len(orig_loads) + 1,
                        f"{len(orig_loads)}->{len(cand_loads)}")
-                stub_len_actual = len(bytes.fromhex(
-                    next((e["postimage"] for e in manifest["edits"]
-                          if e["name"] == "stub_code"), "")
-                ))
-                _check(checks, "stub_within_contract_bounds",
-                       stub_len_actual <= int(policy.get("max_stub_bytes", 0)),
-                       str(stub_len_actual))
-                data_len = manifest.get("stub_data_len")
-                if data_len is not None:
-                    _check(checks, "stub_data_within_contract_bounds",
-                           int(data_len) <= int(policy.get("max_data_bytes", 0)), str(data_len))
                 _check(checks, "manifest_declares_authorized_injection",
                        bool(policy.get("allowed")) and len(policy.get("kinds", [])) >= 1
                        and int(policy.get("max_injected_segment_count", 0)) >= 1,
@@ -411,6 +424,27 @@ def check_candidate(
             _check(checks, "injection_delta_checks", False, f"{type(exc).__name__}: {exc}"[:200])
     else:
         _check(checks, "no_injection_declared", True, "")
+
+    # ---- per-case stub/data caps: shared by zero-cave AND injection paths ----
+    allowed_cfg = contract.get("allowed_edits") or {}
+    policy_cfg = allowed_cfg.get("injection") or {}
+    max_code = int(policy_cfg.get("max_stub_bytes", allowed_cfg.get("max_stub_bytes", CODE_LIMIT)))
+    max_data = int(policy_cfg.get("max_data_bytes", allowed_cfg.get("max_data_bytes", DATA_LIMIT)))
+    stub_post = next((e["postimage"] for e in (manifest.get("edits") or [])
+                      if e.get("name") == "stub_code"), "")
+    data_raw = manifest.get("stub_data_len")
+    data_missing = data_raw is None and is_strategy_manifest
+    data_len = int(data_raw) if data_raw is not None else 0
+    try:
+        stub_total = len(bytes.fromhex(str(stub_post)))
+    except ValueError:
+        stub_total = -1
+    code_len = (stub_total - data_len) if data_raw is not None else stub_total
+    _check(checks, "stub_within_contract_bounds",
+           0 < code_len <= max_code, f"code={code_len} max={max_code}")
+    _check(checks, "stub_data_within_contract_bounds",
+           (not data_missing) and 0 <= data_len <= max_data,
+           f"data={data_len} max={max_data}" + (" missing stub_data_len" if data_missing else ""))
 
     rebuilt = None
     if rebuild and artifact_path is not None and manifest.get("kind") == "strategy-apply-record":

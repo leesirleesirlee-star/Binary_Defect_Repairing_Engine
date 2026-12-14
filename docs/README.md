@@ -20,6 +20,7 @@
 | [`plan/12-multiagent-localization.md`](plan/12-multiagent-localization.md) | multi-agent localisation experiment series and validated architecture (rev. 2) |
 | [`plan/13-generality-positioning.md`](plan/13-generality-positioning.md) | public landscape and accurate generality positioning (Scribe/BRAVADO/direct-bits vs this project) |
 | [`plan/20-self-improvement.md`](plan/20-self-improvement.md) | held-out-gated self-improvement design and offline historical replay |
+| [`plan/32-independent-verification-redline.md`](plan/32-independent-verification-redline.md) | permanent red line: verifier derives allowed edits from frozen contract + binary, not engine/model/manifest; applies to all modules |
 | [`interfaces/multiclass-v2.md`](interfaces/multiclass-v2.md) | class ids, V2 documents and CLI contracts |
 | [`adr/0005-multi-class-repair.md`](adr/0005-multi-class-repair.md) | why class identity is data and how fixtures are built |
 | [`MIGRATION.md`](MIGRATION.md) | what to import from the v1.2.2 archive and what not |
