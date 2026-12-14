@@ -62,11 +62,12 @@ def find_key_file(explicit: Path | None) -> Path | None:
     return None
 
 
-def lower_guard(U, intent: dict) -> str:
+def lower_guard(U, intent: dict, operand_map: dict[str, str] | None = None) -> str:
     from pipeline.repair.guard_intent import lower_intent_to_lines
 
     lines = lower_intent_to_lines(
-        intent, operand_map={"destination": "eax", "source": "rbp"},
+        intent,
+        operand_map=operand_map or {"destination": "eax", "source": "rbp"},
         parameters=U.PARAMETERS,
     )
     return chr(10).join(lines)
@@ -129,6 +130,21 @@ def main() -> int:
 
     from pipeline.repair.apply_plan import ApplyPlanError, apply_instruction_guard
 
+    fixture_doc = json.loads(
+        (U.CORPUS / args.case_id / "fixture-manifest.json").read_text(encoding="utf-8")
+    )
+    site_doc = fixture_doc.get("defect_site") or {}
+    reject_doc = fixture_doc.get("reject") or {}
+    operand_map = site_doc.get("roles", {}).get("operand_map") \
+        or {"destination": "eax", "source": "rbp"}
+    reject_message = reject_doc.get("message_literal")
+    if reject_message:
+        message = str(reject_message).encode("utf-8")
+    else:
+        message = U.REJECT_MESSAGE
+    error_block_vaddr = (int(str(reject_doc["skip_target"]), 16)
+                         if reject_doc.get("skip_target") else None)
+
     site_vaddr = int(str(row.get("site_address") or "0x0"), 16)
     site_bytes = bytes.fromhex(
         str(
@@ -158,8 +174,9 @@ def main() -> int:
                     case["case_dir"] / "vuln.elf", apply_dir,
                     site_vaddr=site_vaddr, guard_source=guard_source,
                     instruction=site_bytes, roles={}, parameters=U.PARAMETERS,
-                    message=U.REJECT_MESSAGE, plan_id="gui-live-" + tag + "-" + mechanism,
+                    message=message, plan_id="gui-live-" + tag + "-" + mechanism,
                     now=U.NOW, allow_cave_free=True, reject_mode=mechanism,
+                    error_block_vaddr=error_block_vaddr,
                 )
             except (ApplyPlanError, TypeError) as exc:
                 attempts.append({"mechanism": mechanism, "status": "rejected",
@@ -213,7 +230,7 @@ def main() -> int:
         plan = authored["plan"]
         guard = plan.get("guard") or {}
         intent = json.loads(guard["source"])
-        guard_source = lower_guard(U, intent)
+        guard_source = lower_guard(U, intent, operand_map=operand_map)
         attempts, accepted = run_gate(guard_source, "a" + str(attempt_no))
         if accepted is not None:
             break

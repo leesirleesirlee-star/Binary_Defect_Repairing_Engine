@@ -1,0 +1,90 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "site_guard",
+  "assumptions": [
+    "The intent operand destination denotes the value loaded by the defect-site load, consistent with localisation.defect_site_roles.destination=rax. The finding.roles.destination=eax is treated as a role-mapping artifact rather than the value checked by this guard.",
+    "The engine interprets guard.reject=continue as skipping the null dereference at 0x401206 and resuming at 0x40120c, allowing the original NULL-GUARDED path to run. If continue only skips the load at 0x4011f6, this plan would not produce the expected null-case output.",
+    "The default path initializes the indexed slot to a non-null pointer at 0x401188-0x40118f, so destination != 0 is true for the valid-default case.",
+    "The safe path bypasses the guarded site via the branch at 0x4011ef, so the guard does not affect the valid-safe case.",
+    "No separate contract hash was supplied; contract_sha256 uses the provided ELF sha256. prompt_sha256 is a placeholder because no prompt hash was supplied."
+  ],
+  "contract_sha256": "792f12304e2d42d4ec31782d6e0e434a573f6c50571083d9320b2409b92dbd2f",
+  "cwe": "CWE-476",
+  "defect_class": "null-pointer-dereference",
+  "diagnosis": {
+    "address": "0x4011f6",
+    "confidence": 0.78,
+    "cwe": "CWE-476",
+    "evidence": [
+      "finding locates the defect at 0x4011f6 as a load instruction: mov -0x220(%rbp,%rax,8),%rax",
+      "the disassembly at 0x4011d0 writes zero into the same indexed slot on the argv null comparison path",
+      "the disassembly at 0x401206 then dereferences the loaded value with mov dword ptr [rax],0x2a"
+    ],
+    "function": "handle",
+    "instruction": "mov -0x220(%rbp,%rax,8),%rax"
+  },
+  "fixture_id": "cwe476-null-deref-argv-01",
+  "guard": {
+    "estimated_size_bytes": 32,
+    "language": "intent",
+    "reject": "continue",
+    "source": "{\"op\":\"ne\",\"lhs\":{\"kind\":\"operand\",\"name\":\"destination\"},\"rhs\":{\"kind\":\"constant\",\"value\":0}}"
+  },
+  "invalid_path": "When the loaded destination is null, the predicate is false and guard.reject=continue skips the guarded null dereference and resumes the original post-dereference path, which emits NULL-GUARDED and exits 0. The schema-mandated terminate reject metadata is retained but is not used for this fixture because continue is selected.",
+  "model": {
+    "name": "deepseek-flash",
+    "prompt_sha256": "b9bec10b11ea663340a53bdd05c5f24632a492142ac57c9339483ef1ef27ea58",
+    "provider": "deepseek"
+  },
+  "plan_id": "fp-v3-null-deref-0x4011f6",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "If the engine uses the terminate reject path, it must write the contract error message to fd 2 and exit 1. This plan selects guard.reject=continue for the null case, so no terminate message is expected on the invalid-null fixture."
+  },
+  "roles_used": [
+    "destination"
+  ],
+  "root_cause": "The load at 0x4011f6 fetches a pointer from an indexed slot. On the argv \"null\" path, 0x4011d0 explicitly zeroes that slot, and 0x401206 later dereferences the loaded value without checking it for null. The proposed guard accepts only a non-null destination so the null-dereference path is rejected and, using reject=continue, the original code can resume after the guarded dereference and reach its existing NULL-GUARDED output path.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "valid-default: argv [] must keep exit 0, empty stderr, and stdout VALUE=42.",
+      "how": "On this path the indexed slot is initialized to a non-null pointer at 0x401188-0x40118f. The destination != 0 predicate is true, so the guard accepts and the original store/deref path executes unchanged."
+    },
+    {
+      "criterion": "valid-safe: argv [safe] must keep exit 0, empty stderr, and stdout VALUE=42.",
+      "how": "The safe path branches at 0x4011ef before the guarded load/dereference site, so the guard does not alter its existing behavior."
+    },
+    {
+      "criterion": "invalid-null: argv [null] must produce exit 0, empty stderr, and stdout NULL-GUARDED while the original is expected to SIGSEGV.",
+      "how": "The null path zeroes the indexed slot at 0x4011d0. The loaded destination is therefore 0, the predicate is false, and guard.reject=continue skips the null dereference so the original post-dereference path can emit NULL-GUARDED and exit 0."
+    },
+    {
+      "criterion": "Cite the defect site from finding.address 0x4011f6 and do not invent addresses.",
+      "how": "diagnosis.address is exactly 0x4011f6 and diagnosis.instruction is the finding instruction. Other addresses in evidence are cited only from the supplied disassembly view."
+    },
+    {
+      "criterion": "Respect the edit budget: one five-byte redirect where needed, no new segment, no new import or PLT/GOT entry, no text relocation, no W+X, no entry-point change, and no valid-path output change.",
+      "how": "The plan uses action=site_guard and a predicate-only guard; it requests no new segments, imports, PLT/GOT entries, relocations, W+X mappings, entry-point changes, or valid-path output changes."
+    },
+    {
+      "criterion": "Do not claim execution, testing, fixing, verification, or security.",
+      "how": "The plan is presented only as a proposal. It states assumptions and uncertainties and makes no claim that the binary was executed, tested, fixed, or verified."
+    }
+  ],
+  "uncertainties": [
+    "localisation.crash_pc is not present in the supplied localisation blob. The actual null dereference appears to be the store at 0x401206, but the plan cites the defect site required by finding.address, 0x4011f6.",
+    "The role mapping is inconsistent: finding.roles.destination is eax, while localisation.defect_site_roles.destination is rax. The predicate uses the semantic destination value, not a register name.",
+    "The exact engine semantics of reject=continue for a load-site guard are not proven here. Human review must confirm that continue branches over the null dereference rather than only over the load instruction.",
+    "The contract and prompt hash provenance is uncertain because only the ELF sha256 was provided; contract_sha256 is set to that value and prompt_sha256 is a placeholder."
+  ],
+  "valid_path": "When the loaded destination is non-null, the predicate is true, the guard accepts, and the original site target proceeds. This preserves the original VALUE=42 behavior for the valid default and safe paths.",
+  "verification_proposal": [
+    "Validate the submitted plan JSON against the FixPlanV3 schema.",
+    "Compile the intent predicate and confirm the resulting guard contains no forbidden call, ret, syscall, push/pop, memory store, non-local jump, or raw register-role references.",
+    "Confirm the edit uses at most one five-byte redirect and introduces no new segment, import, PLT/GOT entry, text relocation, W+X mapping, entry-point change, or valid-path output change.",
+    "Run the deterministic verifier on valid-default and valid-safe, expecting exit 0, empty stderr, and stdout VALUE=42.",
+    "Run the deterministic verifier on invalid-null, expecting exit 0, empty stderr, and stdout NULL-GUARDED, while confirming the original invalid-null case still yields the supplied SIGSEGV behavior.",
+    "Have a human review the reject=continue semantics and the destination-role mapping before accepting the plan as evidence."
+  ]
+}
