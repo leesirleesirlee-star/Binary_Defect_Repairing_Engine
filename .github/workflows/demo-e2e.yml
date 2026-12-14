@@ -48,12 +48,15 @@ jobs:
           fixture = request["fixture"]
           candidate = request["candidate"]
           manifest = request["manifest"]
-          for key, value in (("FIXTURE", fixture), ("CANDIDATE", candidate), ("MANIFEST", manifest)):
+          schema = int(request.get("schema", 2))
+          for key, value in (("FIXTURE", fixture), ("CANDIDATE", candidate),
+                             ("MANIFEST", manifest), ("SCHEMA", schema)):
               with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as handle:
                   handle.write(f"{key}={value}\n")
           print("fixture", fixture)
           print("candidate", candidate)
           print("manifest", manifest)
+          print("schema", schema)
           PY
 
       - name: Record the runner environment
@@ -95,15 +98,27 @@ jobs:
         id: verify
         continue-on-error: true
         run: |
-          python -m pipeline.verify.verdict \
-            --fixture-dir "fixtures/$FIXTURE" \
-            --contract "fixtures/$FIXTURE/contract.json" \
-            --cases "fixtures/$FIXTURE/cases/cases.json" \
-            --observations var/cloud/observations-candidate.json \
-            --manifest "$MANIFEST" \
-            --original-elf "fixtures/$FIXTURE/vuln.elf" \
-            --candidate-elf "$CANDIDATE" \
-            --out var/cloud/verdict.json
+          if [ "$SCHEMA" = "1" ]; then
+            # Legacy (schema-1) fixtures use the G1 contract/corpus verifier.
+            python -m pipeline.verify.verdict \
+              --contract "fixtures/$FIXTURE/contract.json" \
+              --cases "fixtures/$FIXTURE/cases/cases.json" \
+              --observations var/cloud/observations-candidate.json \
+              --manifest "$MANIFEST" \
+              --original-elf "fixtures/$FIXTURE/vuln.elf" \
+              --candidate-elf "$CANDIDATE" \
+              --out var/cloud/verdict.json
+          else
+            python -m pipeline.verify.verdict \
+              --fixture-dir "fixtures/$FIXTURE" \
+              --contract "fixtures/$FIXTURE/contract.json" \
+              --cases "fixtures/$FIXTURE/cases/cases.json" \
+              --observations var/cloud/observations-candidate.json \
+              --manifest "$MANIFEST" \
+              --original-elf "fixtures/$FIXTURE/vuln.elf" \
+              --candidate-elf "$CANDIDATE" \
+              --out var/cloud/verdict.json
+          fi
 
       - name: Verdict gate (non-zero unless verified)
         if: always()

@@ -20,8 +20,11 @@ from app import tasks
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "github_cloud.py"
 TIMEOUT_S = 180
-SUPPORTED_FIXTURES = {"null-deref-01"}
-BASE_BRANCH = "demo/e2e-null-live2-2026-12-14"
+SUPPORTED_FIXTURES = {
+    "stack-overflow-01", "heap-overflow-01", "null-deref-01",
+    "use-after-free-01", "format-string-01", "double-free-01", "over-read-01",
+}
+BASE_BRANCH = "demo/cloud-all-2026-12-14"
 
 
 class CloudError(ValueError):
@@ -71,6 +74,15 @@ def _public(cloud: dict[str, Any] | None) -> dict[str, Any]:
     return {"available": True, **{key: cloud.get(key) for key in keys}}
 
 
+def _schema(fixture: str) -> int:
+    path = ROOT / "fixtures" / fixture / "fixture-manifest.json"
+    try:
+        value = json.loads(path.read_text(encoding="utf-8")).get("schema_version")
+    except (OSError, ValueError):
+        return 2
+    return 1 if value == 1 else 2
+
+
 def start(task_id: str) -> dict[str, Any]:
     task = tasks.get(task_id)
     if not (task.get("g4") or {}).get("supported"):
@@ -87,6 +99,7 @@ def start(task_id: str) -> dict[str, Any]:
         "--candidate", str(candidate.relative_to(ROOT)),
         "--manifest", str(manifest.relative_to(ROOT)),
         "--base", BASE_BRANCH,
+        "--schema", str(_schema(str(fixture))),
     ])
     cloud = {
         "branch": result.get("branch"),

@@ -645,12 +645,10 @@ def start_task(
     if idempotency_key in previous:
         # Same key replays the original acknowledgement; never spawn a second runner.
         return acknowledgement
-    # A null-deref task is the AI + GitHub path: the default chat run authors a
-    # live FixPlanV3 and executes it on the cloud guest. Every other fixture keeps
-    # the local signed/template runner.
-    full_cloud = task.get("fixture_id") == "null-deref-01"
-    runner = _BASE / "scripts" / ("run_task_full.py" if full_cloud else "run_task.py")
-    module = "scripts.run_task_full" if full_cloud else "scripts.run_task"
+    # Every fixture now defaults to the cloud guest: the full worker authors the
+    # plan on the host and executes original/candidate on GitHub Actions.
+    runner = _BASE / "scripts" / "run_task_full.py"
+    module = "scripts.run_task_full"
     if not runner.is_file():
         tasks.set_execution(
             task_id,

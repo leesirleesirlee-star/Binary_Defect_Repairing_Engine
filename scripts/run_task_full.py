@@ -1,22 +1,24 @@
 #!/usr/bin/env python3
-"""Default chat run for a multi-class fixture: live AI author + GitHub verdict.
+"""Default console run: author/apply the plan on the host, execute on GitHub.
 
-The conversation console calls `/api/tasks/{id}/start` exactly as before. For
-an AI-capable fixture this worker replaces the local, template-only runner:
+Every fixture now defaults to the cloud guest:
 
-  1. audit: three real model calls (`app.ai_author`) -> FixPlanV3 + candidate
-  2. verify: push the candidate to GitHub Actions (`app.cloud`), wait, collect
-     the cloud verifier's observations/verdict
-  3. journal: the same event shapes the chat already renders (`plan_update`,
-     `command`, `audit_runs`, `verification`, `run_end`)
+  1. plan: live AI (`app.ai_author`) for null-deref, the selected live plan for a
+     stack live audit, else the frozen signed/template plan;
+  2. repair: the real patch writer on the host (`apply_fixplan` / `apply_plan`);
+  3. verify: push candidate+manifest to GitHub Actions (`app.cloud`), run the
+     original and the candidate on the runner, let the repository verifier write
+     `verdict.json`, collect it;
+  4. journal: the same event shapes the chat already renders.
 
-The host still never executes the ELF; the cloud verifier writes the verdict.
+The host never executes the ELF. There is no WSL/Lima guest in this path.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -55,14 +57,34 @@ class Plan:
                 self.update(step, status)
 
 
-def _command(task_id: str, run_id: str | None, command_id: str, label: str,
-             phase: str, **fields) -> None:
-    append_event(
-        task_id, "command",
-        {"command_id": command_id, "label_code": label, "display_cwd": "cloud",
-         "phase": phase, **fields},
-        run_id=run_id, step_id=None, source="runner",
+def _schema(fixture: str) -> int:
+    path = ROOT / "fixtures" / fixture / "fixture-manifest.json"
+    try:
+        value = json.loads(path.read_text(encoding="utf-8")).get("schema_version")
+    except (OSError, ValueError):
+        return 2
+    return 1 if value == 1 else 2
+
+
+def _run_cli(module: str, args: list[str], timeout: int = 120) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, "-m", module, *args], cwd=str(ROOT),
+        capture_output=True, text=True, encoding="utf-8", timeout=timeout,
     )
+
+
+def _resolve_plan(task: dict, fixture: str, schema: int) -> str | None:
+    plan = task.get("plan")
+    if isinstance(plan, str) and plan.strip() and (ROOT / plan).is_file():
+        return plan
+    if schema == 1:
+        return "docs/audit/fix-plan-v1.json"
+    options = (task.get("g4") or {}).get("options") or []
+    for option in options:
+        path = option.get("plan_path") if isinstance(option, dict) else None
+        if option.get("feasible") and isinstance(path, str) and (ROOT / path).is_file():
+            return path
+    return None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -74,52 +96,78 @@ def main(argv: list[str] | None = None) -> int:
 
     task_id = args.task
     task = tasks.get(task_id)
+    fixture = str(task.get("fixture_id"))
+    schema = _schema(fixture)
     run_id = (task.get("execution") or {}).get("run_id")
-    plan = Plan(task_id, run_id)
+    plan_state = Plan(task_id, run_id)
     started = time.time()
 
     try:
         for step in ("collect", "freeze", "analyze"):
-            plan.update(step, "completed")
-        plan.update("audit", "in_progress")
-        _command(task_id, run_id, "ai-author-1", "ai_author", "started")
-        if not task.get("ai_author"):
-            ai = ai_author.start(task_id)
-        else:
-            ai = task.get("ai_author") or {}
-        task = tasks.get(task_id)
-        live = task.get("live_audit") or {}
-        runs = live.get("runs") if isinstance(live.get("runs"), list) else []
+            plan_state.update(step, "completed")
+        plan_state.update("audit", "in_progress")
+
+        # 1) plan authoring
+        if fixture == "null-deref-01" and not task.get("ai_author"):
+            ai_author.start(task_id)
+            task = tasks.get(task_id)
+        runs = ((task.get("live_audit") or {}).get("runs")
+                if isinstance(task.get("live_audit"), dict) else None) or []
         append_event(
             task_id, "audit_runs",
             {"report_sha256": None,
              "runs": [{"run_index": row.get("run_index"),
                        "schema_valid": bool(row.get("schema_valid")),
-                       "score": row.get("score"), "critical_errors": row.get("critical_errors") or [],
+                       "score": row.get("score"),
+                       "critical_errors": row.get("critical_errors") or [],
                        "usable": row.get("usable"), "notes": row.get("notes") or ""}
                       for row in runs]},
             run_id=run_id, step_id="audit", source="runner",
         )
-        _command(task_id, run_id, "ai-author-1", "ai_author", "finished",
-                 exit_code=0, text=json.dumps({"model": ai.get("model"),
-                                               "candidate_sha256": ai.get("candidate_sha256")},
-                                              ensure_ascii=False))
-        plan.update("audit", "completed")
-        plan.update("decision", "completed")
+        plan_state.update("audit", "completed")
+        plan_state.update("decision", "completed")
 
-        plan.update("repair", "in_progress")
+        plan = _resolve_plan(task, fixture, schema)
+        if plan is None:
+            raise RuntimeError("no_runnable_plan")
+        plan_path = ROOT / plan
+
+        # 2) host-side patch writer
+        plan_state.update("repair", "in_progress")
+        artifacts = ROOT / "var" / "artifacts" / task_id
+        if schema == 1:
+            result = _run_cli("pipeline.repair.apply_fixplan", [
+                "--elf", str(ROOT / "fixtures" / fixture / "vuln.elf"),
+                "--plan", str(plan_path),
+                "--out-dir", str(artifacts),
+                "--fixture-id", fixture,
+            ])
+        else:
+            repair_args = [
+                "--fixture-dir", str(ROOT / "fixtures" / fixture),
+                "--plan", str(plan_path),
+                "--out-dir", str(artifacts),
+            ]
+            finding = task.get("finding")
+            if isinstance(finding, str) and (ROOT / finding).is_file():
+                repair_args += ["--finding", str(ROOT / finding)]
+            result = _run_cli("pipeline.repair.apply_plan", repair_args)
+        if result.returncode != 0:
+            raise RuntimeError("repair_failed: " + (result.stderr or result.stdout or "")[:300])
         append_event(
             task_id, "file_change",
             {"change_id": "repair-1", "stage": "applied",
-             "files": [{"path": "candidate.elf", "sha256": ai.get("candidate_sha256"),
-                        "note": "live AI FixPlanV3 compiled on the host"},
-                       {"path": "selected-plan.json", "sha256": None,
-                        "note": str(task.get("plan"))}]},
+             "files": [{"path": "candidate.elf", "sha256": None,
+                        "note": "host-side patch writer"},
+                       {"path": "edit-manifest.json", "sha256": None,
+                        "note": "replayed edits"},
+                       {"path": "selected-plan.json", "sha256": None, "note": plan}]},
             run_id=run_id, step_id="repair", source="runner",
         )
-        plan.update("repair", "completed")
+        plan_state.update("repair", "completed")
 
-        plan.update("verify", "in_progress")
+        # 3) GitHub cloud execution + verifier verdict
+        plan_state.update("verify", "in_progress")
         submitted = cloud.start(task_id)
         append_event(
             task_id, "verification",
@@ -127,7 +175,7 @@ def main(argv: list[str] | None = None) -> int:
             run_id=run_id, step_id="verify", source="runner",
         )
         final: dict = {}
-        deadline = time.time() + 420
+        deadline = time.time() + 480
         while time.time() < deadline:
             final = cloud.status(task_id)
             if final.get("status") == "completed" and final.get("collected"):
@@ -142,8 +190,8 @@ def main(argv: list[str] | None = None) -> int:
              "verdict": verdict, "run_url": final.get("html_url")},
             run_id=run_id, step_id="verify", source="runner",
         )
-        plan.update("verify", "completed")
-        plan.update("export", "completed")
+        plan_state.update("verify", "completed")
+        plan_state.update("export", "completed")
 
         elapsed = int((time.time() - started) * 1000)
         tasks.set_execution(task_id, {
@@ -154,14 +202,14 @@ def main(argv: list[str] | None = None) -> int:
         append_event(
             task_id, "run_end",
             {"execution": "completed", "duration_ms": elapsed, "steps_taken": len(STEPS),
-             "files_changed": 2,
+             "files_changed": 3,
              "ai": {"calls": len(runs), "tokens": None, "cost_usd": None},
              "evaluation_id": str(final.get("run_id"))},
             run_id=run_id, source="runner",
         )
         return 0
     except Exception as error:  # noqa: BLE001 - the journal carries the failure
-        plan.finish_remaining("skipped")
+        plan_state.finish_remaining("skipped")
         tasks.set_execution(task_id, {
             "run_id": run_id, "status": "failed", "terminal": True,
             "reason_code": "cloud_pipeline_failed", "backend": "github-linux",
@@ -169,7 +217,7 @@ def main(argv: list[str] | None = None) -> int:
         append_event(
             task_id, "error",
             {"code": "cloud_pipeline_failed", "correlation_id": "verify",
-             "retry": {"kind": "none"}, "detail": str(error)[:300]},
+             "retry": {"kind": "none"}, "detail": str(error)[:400]},
             run_id=run_id, source="runner",
         )
         append_event(

@@ -108,7 +108,8 @@ def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def submit(task_id: str, fixture: str, candidate: Path, manifest: Path, base: str) -> dict:
+def submit(task_id: str, fixture: str, candidate: Path, manifest: Path,
+           base: str, schema: int = 2) -> dict:
     candidate_bytes = candidate.read_bytes()
     manifest_bytes = manifest.read_bytes()
     base_ref = api("GET", f"/repos/{repo()}/git/ref/heads/{base}")
@@ -119,6 +120,7 @@ def submit(task_id: str, fixture: str, candidate: Path, manifest: Path, base: st
     branch = "demo/e2e-gui-" + task_id.replace("tsk_", "")[:8] + "-" + time.strftime("%H%M%S")
     request = {
         "fixture": fixture,
+        "schema": int(schema),
         "candidate": "demo-assets/candidate.elf",
         "manifest": "demo-assets/edit-manifest.json",
         "candidate_sha256": _sha256(candidate_bytes),
@@ -233,6 +235,7 @@ def main(argv: list[str] | None = None) -> int:
     submit_parser.add_argument("--candidate", required=True, type=Path)
     submit_parser.add_argument("--manifest", required=True, type=Path)
     submit_parser.add_argument("--base", default=os.environ.get("BINARYREPAIR_CLOUD_BASE", DEFAULT_BASE))
+    submit_parser.add_argument("--schema", type=int, default=2)
 
     status_parser = sub.add_parser("status")
     status_parser.add_argument("--branch", required=True)
@@ -243,7 +246,8 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     if args.cmd == "submit":
-        value = submit(args.task_id, args.fixture, args.candidate, args.manifest, args.base)
+        value = submit(args.task_id, args.fixture, args.candidate, args.manifest,
+                       args.base, args.schema)
     elif args.cmd == "status":
         value = status(args.branch)
     else:
