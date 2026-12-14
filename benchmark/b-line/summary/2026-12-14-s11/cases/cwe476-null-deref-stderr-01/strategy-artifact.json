@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "strategy_id": "cwe476-null-deref-stderr-guarded-load-01",
-  "strategy_version": "1",
+  "strategy_id": "cwe476-null-deref-stderr-guard-v1",
+  "strategy_version": "1.0.0",
   "preconditions": {
     "defect_class": "null-pointer-dereference",
     "site_kind": "load"
@@ -36,31 +36,30 @@
   },
   "validation_plan": [
     {
-      "name": "valid_no_argv",
-      "description": "Empty argv: the load at the defect site yields a non-NULL pointer, predicate is TRUE, the original path runs and exits 0 with stdout VALUE=42 and empty stderr."
+      "name": "valid_default",
+      "description": "Replay valid_cases[0]: the displaced load must yield a nonzero destination, the guard must evaluate true, and execution must retain exit 0, stdout VALUE=42, and empty stderr."
     },
     {
-      "name": "valid_argv_safe",
-      "description": "argv=[safe]: the load at the defect site yields a non-NULL pointer, predicate is TRUE, the original path runs and exits 0 with stdout VALUE=42 and empty stderr."
+      "name": "valid_safe",
+      "description": "Replay valid_cases[1] with argv safe: the displaced load must yield a nonzero destination, the guard must evaluate true, and execution must retain exit 0, stdout VALUE=42, and empty stderr."
     },
     {
-      "name": "invalid_argv_null",
-      "description": "argv=[null]: the load at the defect site yields a NULL destination, predicate is FALSE, the reject plan writes the frozen NULL-CHECK diagnostic to stderr and branches to the program error block, which prints NULL-GUARDED and exits 0 instead of SIGSEGV."
+      "name": "invalid_null",
+      "description": "Replay invalid_cases[0] with argv null: the displaced load must yield zero, the guard must evaluate false, the reject plan must write contract.reject_message to stderr and branch to the frozen error block, producing NULL-GUARDED on stdout with exit 0 instead of SIGSEGV."
     }
   ],
   "expected_invariants": [
-    "On valid inputs (argv empty or argv=[safe]) the guard predicate evaluates TRUE and the unmodified path produces exit_code 0, stdout VALUE=42 and empty stderr.",
-    "On argv=[null] the loaded destination value is 0, so the guard predicate evaluates FALSE and the reject plan executes.",
-    "The reject plan emits the frozen contract diagnostic to stderr before transferring control to the program error block, and the error block terminates with exit_code 0.",
-    "The candidate never executes the unchecked dereference of a NULL pointer, so no SIGSEGV is raised on the invalid case."
+    "For valid_cases[0] and valid_cases[1], the destination value loaded by the displaced load is nonzero, so the guard predicate evaluates true and the normal path remains unchanged.",
+    "For invalid_cases[0] with argv null, the destination value loaded by the displaced load is zero, so the guard predicate evaluates false and the reject plan is taken.",
+    "The reject plan writes the frozen contract reject message to stderr before branching to the program's frozen error block, avoiding the null-pointer SIGSEGV and producing the error block's NULL-GUARDED output."
   ],
   "provenance": {
     "author": "model",
     "model": "deepseek-flash",
-    "model_declared_by_model": "claude",
+    "model_declared_by_model": "strategy-author",
     "requested_model": "deepseek-flash",
     "provider_response_model": "deepseek-flash",
-    "prompt_sha256": "dc246cf931ac559dd6d2beea8a7aee77bd78baecbbb507fdd27d70e0768f98d2",
-    "response_sha256": "d73d6616f54346c0baf2c3dff2921c1dc7b18a56733905e6cfff26ba3a0dee90"
+    "prompt_sha256": "ba298e06abea3a8cf3ab9a6000d92ea6d1b38f9c8a9badae25e28092041eea11",
+    "response_sha256": "ab0c048a6dfe4e8c825277c990bb2885ff66483bbb8f270d88714f676fe2605d"
   }
 }

@@ -176,14 +176,21 @@ def check_candidate(
            candidate_sha == manifest.get("candidate_sha256"), candidate_sha[:16])
     _check(checks, "manifest_original_sha256_matches_binary",
            manifest.get("original_sha256") in (None, original_sha), original_sha[:16])
-    if "contract_sha256" in manifest:
-        _check(checks, "manifest_contract_sha256_matches_file",
-               manifest["contract_sha256"] == _sha256(contract_bytes),
-               _sha256(contract_bytes)[:16])
-    if "fixture_manifest_sha256" in manifest:
-        _check(checks, "manifest_fixture_sha256_matches_file",
-               manifest["fixture_manifest_sha256"] == _sha256(fixture_bytes),
-               _sha256(fixture_bytes)[:16])
+    is_strategy_manifest = manifest.get("kind") == "strategy-apply-record"
+    contract_binary = contract.get("binary_sha256")
+    _check(checks, "original_binary_sha256_matches_contract",
+           isinstance(contract_binary, str) and original_sha == contract_binary,
+           contract_binary or "missing")
+    actual_contract_sha = _sha256(contract_bytes)
+    actual_fixture_sha = _sha256(fixture_bytes)
+    _check(checks, "manifest_contract_sha256_matches_file",
+           (manifest.get("contract_sha256") == actual_contract_sha)
+           or (not is_strategy_manifest and "contract_sha256" not in manifest),
+           actual_contract_sha[:16])
+    _check(checks, "manifest_fixture_sha256_matches_file",
+           (manifest.get("fixture_manifest_sha256") == actual_fixture_sha)
+           or (not is_strategy_manifest and "fixture_manifest_sha256" not in manifest),
+           actual_fixture_sha[:16])
 
     site = fixture.get("defect_site") or {}
     site_vaddr = int(str(site.get("address")), 16)
@@ -211,6 +218,96 @@ def check_candidate(
         _check(checks, "no_model_bytes_outside_declared_edits_claims_are_true",
                bool(checks_manifest["no_model_bytes_outside_declared_edits"]),
                "manifest claim")
+
+    # ---- declared edit whitelist and region constraints (independent) ----
+    site_off = ELF64(original).vaddr_to_offset(site_vaddr, 5)
+    cave_vaddr = int(str(manifest.get("cave_vaddr", "0x0")), 16)
+    edits_all = manifest.get("edits") or []
+    names = [e.get("name") for e in edits_all]
+    _check(checks, "edit_names_whitelisted",
+           len(edits_all) == 2 and sorted(names) == ["patch_site", "stub_code"], str(names))
+    ranges = []
+    valid_ranges = True
+    for e in edits_all:
+        try:
+            off = int(e["offset"])
+            ln = int(e["length"])
+            pre = bytes.fromhex(str(e["preimage"]))
+            post = bytes.fromhex(str(e["postimage"]))
+            if ln <= 0 or off < 0 or off + ln > len(candidate) or len(pre) != ln or len(post) != ln:
+                valid_ranges = False
+            ranges.append((off, off + ln))
+        except Exception:  # noqa: BLE001
+            valid_ranges = False
+    _check(checks, "edit_ranges_valid_and_within_candidate", valid_ranges, str(ranges))
+    ranges_sorted = sorted(ranges)
+    overlap = any(
+        ranges_sorted[i][1] > ranges_sorted[i + 1][0] for i in range(len(ranges_sorted) - 1)
+    )
+    _check(checks, "edit_ranges_no_overlap",
+           len(ranges_sorted) == 2 and not overlap, str(ranges_sorted))
+    patch_edit = next((e for e in edits_all if e.get("name") == "patch_site"), None)
+    stub_edit_any = next((e for e in edits_all if e.get("name") == "stub_code"), None)
+    patch_ok = False
+    patch_evidence = "missing"
+    if patch_edit is not None:
+        try:
+            off = int(patch_edit["offset"])
+            ln = int(patch_edit["length"])
+            post = bytes.fromhex(str(patch_edit["postimage"]))
+            target = (site_vaddr + 5 + int.from_bytes(post[1:5], "little", signed=True)
+                      if ln == 5 else None)
+            patch_ok = off == site_off and ln == 5 and post[0] == 0xE9 and target == cave_vaddr
+            shown = hex(target) if target is not None else None
+            patch_evidence = f"offset={hex(off)} target={shown}"
+        except Exception as exc:  # noqa: BLE001
+            patch_evidence = str(exc)[:80]
+    _check(checks, "patch_site_is_frozen_site_redirect_to_stub", patch_ok, patch_evidence)
+    stub_ok = False
+    stub_evidence = "missing"
+    injection_pre = manifest.get("injection")
+    orig_elf0 = ELF64(original)
+    try:
+        if stub_edit_any is not None:
+            off = int(stub_edit_any["offset"])
+            ln = int(stub_edit_any["length"])
+            if injection_pre:
+                injected0 = injection_pre["injected"]
+                seg_off = int(str(injected0["p_offset"]), 16)
+                seg_vaddr = int(str(injected0["p_vaddr"]), 16)
+                want_off = seg_off + (cave_vaddr - seg_vaddr)
+                stub_ok = (off == want_off and want_off >= seg_off
+                           and off + ln <= seg_off + int(injected0["p_filesz"]))
+                stub_evidence = f"offset={hex(off)} expected={hex(want_off)}"
+            else:
+                want_off = orig_elf0.vaddr_to_offset(cave_vaddr, ln)
+                original_bytes = original[want_off:want_off + ln]
+                zeros = len(original_bytes) == ln and all(b == 0 for b in original_bytes)
+                stub_ok = off == want_off and zeros
+                stub_evidence = f"offset={hex(off)} expected={hex(want_off)} zero_cave={zeros}"
+    except Exception as exc:  # noqa: BLE001
+        stub_evidence = str(exc)[:80]
+    _check(checks, "stub_code_inside_authorized_region", stub_ok, stub_evidence)
+    try:
+        orig_segs_all = [(s.index, s.p_type, s.p_flags, s.p_offset, s.p_vaddr, s.p_filesz,
+                          s.p_memsz, s.p_align) for s in ELF64(original).segments]
+        cand_segs_all = [(s.index, s.p_type, s.p_flags, s.p_offset, s.p_vaddr, s.p_filesz,
+                          s.p_memsz, s.p_align) for s in ELF64(candidate).segments]
+        if injection_pre:
+            idx_pre = int(injection_pre.get("phdr_index", -1))
+            _check(checks, "program_header_delta_single_authorized_entry",
+                   len(orig_segs_all) == len(cand_segs_all)
+                   and all(a == b for i, (a, b) in enumerate(
+                       zip(orig_segs_all, cand_segs_all, strict=False))
+                           if i != idx_pre),
+                   f"phdr_index={idx_pre}")
+        else:
+            _check(checks, "no_injection_keeps_binary_size_and_headers",
+                   len(candidate) == len(original) and orig_segs_all == cand_segs_all,
+                   "unchanged")
+    except Exception as exc:  # noqa: BLE001 - malformed candidate fails closed
+        _check(checks, "program_header_delta_single_authorized_entry", False,
+               f"{type(exc).__name__}: {exc}"[:160])
 
     # ---- injection delta vs. candidate ELF and contract policy -----------
     injection = manifest.get("injection")
@@ -279,6 +376,9 @@ def check_candidate(
                        alignment > 0 and int(str(injected["p_offset"]), 16) % alignment == 0
                        and int(str(injected["p_vaddr"]), 16) % alignment == 0,
                        hex(alignment))
+                _check(checks, "injection_segment_p_align_matches_contract",
+                       seg is not None and int(seg.p_align) == alignment,
+                       hex(int(seg.p_align)) if seg is not None else "missing")
                 _check(checks, "entry_point_unchanged", orig_elf.e_entry == cand_elf.e_entry,
                        hex(orig_elf.e_entry))
                 orig_loads = [(s.index, s.p_offset, s.p_vaddr, s.p_filesz, s.p_memsz, s.p_flags)

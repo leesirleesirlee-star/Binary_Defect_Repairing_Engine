@@ -41,10 +41,11 @@ directory is the new evidence under the revised contracts.
 ## S1.1 experiment rerun (same case, new contract, contract-aware engine)
 
 - model: deepseek-flash (provider response model: deepseek-flash; the model
-  self-declared "claude"/"gpt-5" in its attempts, recorded only as
-  model_declared_by_model — exactly the provenance issue the review found);
-- 3 attempts: 2 rejected by the strict Artifact schema (extra fields), 3rd
-  valid; tokens: 2,036 / 1,934 / 5,477; wall 36.6 s;
+  self-declared "claude"/"gpt-5"/"strategy-author" in its attempts, recorded
+  only as model_declared_by_model — exactly the provenance issue the review found);
+- 2 attempts: attempt 1 rejected by the strict Artifact schema (extra fields in
+  validation_plan; 2,612 tokens), attempt 2 valid + verified (14,542 tokens);
+  wall 73.6 s (run after review round 2 hardening);
 - strategy: null-deref load guard, predicate destination != 0, atoms
   [write_stream(fd=2), branch_error_block], 3 declared validation experiments;
 - cave_path: authorized_injection (new_pt_load, RX, 4096 bytes at 0x405000);
@@ -63,6 +64,26 @@ directory is the new evidence under the revised contracts.
 - cases/cwe476-null-deref-stderr-01/: strategy-artifact.json,
   strategy-manifest.json, candidate.elf, prompt.json, response.txt,
   response-meta.json, guest/, result.json, compliance.json.
+
+## Review round 2 hardening (same PR, after review of 299ad2c)
+
+- contract_compliance.py independently whitelists edit regions: exactly one
+  patch_site at the frozen site redirecting to the declared stub and one
+  stub_code inside the authorized injected segment (or a zero cave of the
+  original); extra/duplicate/overlapping/out-of-bounds edits and unlisted names
+  fail closed; the program-header delta must be exactly the one authorized
+  entry; no-injection candidates must keep binary size and headers; the
+  injected segment p_align is checked; contract.binary_sha256 is verified
+  independently; strategy manifests missing contract/fixture hashes are
+  non-compliant.
+- strategy_engine: per-case stub/data caps run on BOTH zero-cave and injection
+  paths; cave search uses per-case caps (not CODE_LIMIT) and falls back to
+  injection only when no cave satisfies the per-case bound.
+- tests: the previously empty special-casing test is now a real malicious
+  Artifact rejection test (extra fields, expected output, verdict/oracle
+  override, literal payload in write_stream, expected_override in plan); new
+  tests cover unlisted edit regions, missing manifest bindings, contract binary
+  SHA, p_align and the zero-cave stub-cap helper; 35 unit tests pass.
 
 ## Honest boundary
 

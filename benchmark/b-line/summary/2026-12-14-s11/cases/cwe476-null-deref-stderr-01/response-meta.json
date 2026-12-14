@@ -1,17 +1,17 @@
 {
  "model": "deepseek-flash",
  "usage": {
-  "prompt_tokens": 1149,
-  "completion_tokens": 4328,
-  "total_tokens": 5477,
+  "prompt_tokens": 1154,
+  "completion_tokens": 13388,
+  "total_tokens": 14542,
   "prompt_tokens_details": {
    "cached_tokens": 896
   },
   "completion_tokens_details": {
-   "reasoning_tokens": 3870
+   "reasoning_tokens": 12785
   },
   "prompt_cache_hit_tokens": 896,
-  "prompt_cache_miss_tokens": 253
+  "prompt_cache_miss_tokens": 258
  },
- "id": "155e0306-700f-403f-87aa-7a58e5e1c2aa"
+ "id": "cdc84a65-226c-4036-87c4-a5f2991aa4b2"
 }

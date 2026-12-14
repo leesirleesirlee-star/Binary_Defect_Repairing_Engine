@@ -71,3 +71,12 @@ The revalidation proves contract compliance of the existing candidates under
 the revised contracts and re-confirms the oracle verdict; it does not claim
 that the old contract text was satisfied. Old evidence is retained but is not
 evidence of compliance with the old contract.
+
+
+## Review round 2
+
+All 7 candidates were re-checked with the hardened checker (29 checks each: edit
+name whitelist, patch_site at the frozen site redirecting to the stub, stub inside
+the authorized injected segment, single authorized PHDR delta, contract.binary_sha256,
+segment p_align). All remained compliant=true and verified; compliance.json files in
+cases/<case>/ were regenerated on 2026-12-14.

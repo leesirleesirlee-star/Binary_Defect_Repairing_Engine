@@ -169,6 +169,27 @@ def validate_artifact(
     }
 
 
+def enforce_stub_bounds(
+    contract: dict[str, Any], stub_code_len: int, stub_data_len: int
+) -> dict[str, int]:
+    """Per-case stub/data caps; applied on BOTH zero-cave and injection paths."""
+    allowed = contract.get("allowed_edits") or {}
+    policy = allowed.get("injection") or {}
+    max_code = int(policy.get("max_stub_bytes", allowed.get("max_stub_bytes", CODE_LIMIT)))
+    max_data = int(policy.get("max_data_bytes", allowed.get("max_data_bytes", DATA_LIMIT)))
+    if stub_code_len > max_code:
+        raise StrategyError(
+            f"strategy stub code {stub_code_len} bytes exceeds "
+            f"the contract max_stub_bytes {max_code}"
+        )
+    if stub_data_len > max_data:
+        raise StrategyError(
+            f"strategy stub data {stub_data_len} bytes exceeds "
+            f"the contract max_data_bytes {max_data}"
+        )
+    return {"max_stub_bytes": max_code, "max_data_bytes": max_data}
+
+
 def _write_lines(fd: int, msg_len: int, tag: int) -> list[str]:
     return [
         f"mov edi, {fd}",
@@ -402,7 +423,12 @@ def apply_strategy(
         raise StrategyError(f"cannot read fixture ELF: {exc}") from exc
 
     policy = (contract.get("allowed_edits") or {}).get("injection")
-    needed = CODE_LIMIT + len(message)
+    if policy:
+        needed = int(policy.get("max_stub_bytes", CODE_LIMIT)) + int(
+            policy.get("max_data_bytes", DATA_LIMIT)
+        )
+    else:
+        needed = CODE_LIMIT + len(message)
     candidates = find_caves_in_segments(
         original_elf, min_size=needed, alignment=16, patch_sites=(site_vaddr,)
     )
@@ -466,6 +492,7 @@ def apply_strategy(
         )
     except DslError as exc:
         raise StrategyError(f"strategy compile failed: {exc}") from exc
+    limits = enforce_stub_bounds(contract, stub["code_size"], stub["data_size"])
     if injection_delta is not None:
         ok, reason = _check_injection_policy(
             contract=contract, injection=injection_delta["injection"],
@@ -570,6 +597,7 @@ def apply_strategy(
         "stub_code_hex": blob[: stub["code_size"]].hex(),
         "stub_data_hex": blob[stub["code_size"] :].hex(),
         "stub_data_len": stub["data_size"],
+        "limits": limits,
         "stub_code_len": stub["code_size"],
         "stub_labels": {k: hex(v) for k, v in stub["labels"].items()},
         "reject_atoms": [a["action"] for a in artifact["reject_plan"]],

@@ -2,7 +2,7 @@
  "compliant": true,
  "case_id": "cwe476-null-deref-stderr-01",
  "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
- "manifest_sha256": "cb2c8e04bac8902d87cc5943ab7c5aea9a97816796cf59821411d6befd4a8f53",
+ "manifest_sha256": "2b6bc46a0e6cc1b8d1afcc79f6ec9fbc088d2c367e929c4f90bbe332668795bc",
  "contract_sha256": "a057e2f059b5b71db578ca9fa198212f1f5775d63be4dbdf9679cff2842799f8",
  "fixture_manifest_sha256": "370a732943a23d24a69499c188988d84d7e5a8c003196fd9f936604b4e2edfd1",
  "original_sha256": "7e801b43cd3517daa2176eafaa602ee78b937fb08443c49bb0d1a6011567500a",
@@ -26,6 +26,11 @@
    "id": "manifest_original_sha256_matches_binary",
    "passed": true,
    "evidence": "7e801b43cd3517da"
+  },
+  {
+   "id": "original_binary_sha256_matches_contract",
+   "passed": true,
+   "evidence": "7e801b43cd3517daa2176eafaa602ee78b937fb08443c49bb0d1a6011567500a"
   },
   {
    "id": "manifest_contract_sha256_matches_file",
@@ -56,6 +61,36 @@
    "id": "no_model_bytes_outside_declared_edits_claims_are_true",
    "passed": true,
    "evidence": "manifest claim"
+  },
+  {
+   "id": "edit_names_whitelisted",
+   "passed": true,
+   "evidence": "['patch_site', 'stub_code']"
+  },
+  {
+   "id": "edit_ranges_valid_and_within_candidate",
+   "passed": true,
+   "evidence": "[(4598, 4603), (20480, 20570)]"
+  },
+  {
+   "id": "edit_ranges_no_overlap",
+   "passed": true,
+   "evidence": "[(4598, 4603), (20480, 20570)]"
+  },
+  {
+   "id": "patch_site_is_frozen_site_redirect_to_stub",
+   "passed": true,
+   "evidence": "offset=0x11f6 target=0x405000"
+  },
+  {
+   "id": "stub_code_inside_authorized_region",
+   "passed": true,
+   "evidence": "offset=0x5000 expected=0x5000"
+  },
+  {
+   "id": "program_header_delta_single_authorized_entry",
+   "passed": true,
+   "evidence": "phdr_index=7"
   },
   {
    "id": "injection_phdr_entry_matches_manifest",
@@ -98,6 +133,11 @@
    "evidence": "0x1000"
   },
   {
+   "id": "injection_segment_p_align_matches_contract",
+   "passed": true,
+   "evidence": "0x1000"
+  },
+  {
    "id": "entry_point_unchanged",
    "passed": true,
    "evidence": "0x401070"
@@ -133,7 +173,7 @@
   "candidate_identical": true,
   "manifest_identical": true,
   "rebuilt_candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
-  "rebuilt_manifest_sha256": "26d9dfa2136bc70e5a217833190afefb0444099b93a78688af58b5ff477d9ec3"
+  "rebuilt_manifest_sha256": "8c0123f5de83f19b4ad942268a3cb4f8916ea728c3ad86f93f778786935bcd71"
  },
  "reconstruct_detail": {
   "original_entry": {

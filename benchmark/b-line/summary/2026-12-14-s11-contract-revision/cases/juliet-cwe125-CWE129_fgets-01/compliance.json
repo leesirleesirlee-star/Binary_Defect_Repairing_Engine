@@ -28,6 +28,21 @@
    "evidence": "bc5fb058527fc9c7"
   },
   {
+   "id": "original_binary_sha256_matches_contract",
+   "passed": true,
+   "evidence": "bc5fb058527fc9c78b6d5d782445b9e9bf92e8b8fea0ea194f8e40631ecd337b"
+  },
+  {
+   "id": "manifest_contract_sha256_matches_file",
+   "passed": true,
+   "evidence": "572e1bb19c160669"
+  },
+  {
+   "id": "manifest_fixture_sha256_matches_file",
+   "passed": true,
+   "evidence": "e6e6c6e9464d838b"
+  },
+  {
    "id": "full_displaced_instruction_matches_fixture",
    "passed": true,
    "evidence": "8b45fc"
@@ -41,6 +56,36 @@
    "id": "candidate_reconstructed_from_original_and_manifest",
    "passed": true,
    "evidence": "4ba541ca21fa71a5"
+  },
+  {
+   "id": "edit_names_whitelisted",
+   "passed": true,
+   "evidence": "['patch_site', 'stub_code']"
+  },
+  {
+   "id": "edit_ranges_valid_and_within_candidate",
+   "passed": true,
+   "evidence": "[(4872, 4877), (28672, 28705)]"
+  },
+  {
+   "id": "edit_ranges_no_overlap",
+   "passed": true,
+   "evidence": "[(4872, 4877), (28672, 28705)]"
+  },
+  {
+   "id": "patch_site_is_frozen_site_redirect_to_stub",
+   "passed": true,
+   "evidence": "offset=0x1308 target=0x405000"
+  },
+  {
+   "id": "stub_code_inside_authorized_region",
+   "passed": true,
+   "evidence": "offset=0x7000 expected=0x7000"
+  },
+  {
+   "id": "program_header_delta_single_authorized_entry",
+   "passed": true,
+   "evidence": "phdr_index=7"
   },
   {
    "id": "injection_phdr_entry_matches_manifest",
@@ -79,6 +124,11 @@
   },
   {
    "id": "injection_alignment",
+   "passed": true,
+   "evidence": "0x1000"
+  },
+  {
+   "id": "injection_segment_p_align_matches_contract",
    "passed": true,
    "evidence": "0x1000"
   },

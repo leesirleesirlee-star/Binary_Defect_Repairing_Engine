@@ -201,3 +201,22 @@ Corrected claims (do not overstate):
   runner; model self-declared names are recorded only as
   model_declared_by_model (observed: "claude"/"gpt-5" vs requested
   deepseek-flash) and are never trusted.
+
+
+### Review round 2 (S1.1.1)
+
+Independent reviewer found four follow-up defects in 299ad2c; all fixed:
+- compliance checker now derives allowed edit regions itself (patch_site at the
+  frozen site, stub_code inside the authorized injected segment or zero cave; no
+  extra/duplicate/overlapping/out-of-bounds edits; single PHDR delta; unchanged
+  headers when no injection; p_align);
+- contract.binary_sha256 checked independently and required in strategy manifests
+  (contract/fixture hashes);
+- per-case stub/data caps enforced on both zero-cave and injection paths; cave
+  search uses per-case caps;
+- the empty special-casing test is replaced by real malicious-Artifact rejection
+  tests; new tests cover edit-region whitelist, bindings, binary SHA, p_align.
+
+Permanent red line adopted: the independent verifier must derive what edits are
+allowed from the frozen contract and binary itself; proving that a candidate
+matches a manifest the engine or model wrote is never sufficient.
