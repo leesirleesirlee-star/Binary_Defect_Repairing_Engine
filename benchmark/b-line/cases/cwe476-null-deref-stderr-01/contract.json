@@ -1,0 +1,42 @@
+{
+ "schema_version": 2,
+ "fixture_id": "cwe476-null-deref-stderr-01",
+ "defect_class": "null-pointer-dereference",
+ "cwe": "CWE-476",
+ "target_function": "main",
+ "stated_criteria": {
+  "parameters": {
+   "input_channel": "argv[1] (controllable input)",
+   "pointer_register": "rax after the load site 0x4011f6 (store follows at 0x401206)",
+   "null_trigger": "argv[1] == \"null\"",
+   "touching_signal": "SIGSEGV"
+  },
+  "valid_domain": "no argv[1], or any argv[1] other than \"null\"",
+  "valid_behavior": "store 42 into the local int, print VALUE=42 to stdout, exit 0",
+  "forbidden_behavior": "store through the NULL pointer (argv[1] == \"null\")",
+  "invalid_response": "reject the store and report it: write the contract diagnostic (NULL-CHECK: skipped) to stderr, then enter the program own frozen error block (0x401235) which prints NULL-GUARDED to stdout and exits 0; stderr must be exactly the diagnostic, stdout exactly NULL-GUARDED",
+  "invalid_stderr": "NULL-CHECK: skipped"
+ },
+ "allowed_edits": {
+  "primitives": [
+   "dsl_instruction_guard",
+   "strategy_plan"
+  ],
+  "redirect": "five-byte E9 to the guard stub, displaced load replayed verbatim",
+  "added_code": "guard stub only (zero cave)",
+  "added_data": "contract diagnostic bytes only",
+  "forbidden": [
+   "new segment",
+   "new dynamic import or PLT/GOT entry",
+   "text relocation",
+   "W+X permission",
+   "change to the entry point",
+   "change to the valid-path output",
+   "change to the invalid-path stdout or stderr beyond the frozen expectation"
+  ]
+ },
+ "environment_assumptions": [
+  "Linux x86-64, non-PIE ELF64 ET_EXEC, glibc",
+  "frozen corpus: vuln.elf, cases/cases.json, fixture-manifest.json"
+ ]
+}

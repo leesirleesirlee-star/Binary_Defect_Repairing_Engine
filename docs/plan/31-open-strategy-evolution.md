@@ -1,0 +1,158 @@
+# 31 — Open Strategy Evolution (S0 RFC + S1 v0 result)
+
+Status: accepted direction (2026-12-14); S1 v0 implemented as an experiment.
+Owner: infra track (reviewed by M1–M5 seats; no core verify/repair change).
+
+## 1. Where the project is, and what this RFC changes
+
+The delivered system is **L2** in the agreed ladder:
+
+| Level | Capability | State before this RFC |
+|---|---|---|
+| L0 | deterministic automation (locate, patch, run, judge) | yes |
+| L1 | AI authors a repair plan per live run | yes (7 live cases) |
+| L2 | cross-run experience: mechanism ledger + gate | yes (4 classes) |
+| L3 | AI composes **new** strategies, not just picks from a closed set | **this RFC, v0** |
+| L4 | agent modifies its own tools/prompts/code with promotion gate | later (S4) |
+| L5 | model weight training (SFT/DPO/LoRA) | later (S6, data-gated) |
+
+The legacy dispatcher in scripts/gui_live_repair.py enumerates exactly three
+reject mechanisms (error_branch, continue_stdout, continue). AI authors only
+the predicate; the strategy choice is a menu. This RFC introduces a
+**declarative Strategy Artifact** the model authors end to end from generic
+atoms, executed by a deterministic engine; the closed-set mention stays as a
+baseline for comparison.
+
+## 2. Non-negotiable red lines
+
+1. The 8 frozen cases and the 30 historical live runs stay intact; new tracks
+   are additive and separately reported.
+2. AI may create strategies, **never** bypass deterministic execution or the
+   independent oracle; the verdict is written only by the verifier/case oracle.
+3. AI may produce candidate versions of its own capabilities (S4) but may not
+   modify the official evaluation system (verifier, oracle, hidden tests,
+   ruleset, module registry) or self-promote: promotion stays a reviewed PR.
+4. No hardcoded special-casing of known test inputs may manufacture a verified
+   result; anti-overfit checks are part of the acceptance protocol.
+
+## 3. Separation of powers
+
+- **AI (model)** authors the Strategy Artifact: predicate-IR, composed reject
+  plan, validation plan, expected invariants, provenance.
+- **Deterministic engine** (benchmark/b-line/tools/strategy_engine.py)
+  validates schema+semantics, lowers predicate-IR with the audited lowerer,
+  assembles the stub with the audited asm64 assembler, injects it into a zero
+  cave (or appends executable space when none), patches the site, writes the
+  candidate and a re-derivable manifest.
+- **Guest** (Lima aarch64 + qemu-x86_64) executes original and candidate.
+- **Frozen case oracle** compares observations with the contract and writes the
+  verdict. The model has no way to write it; forbidden keys are rejected by
+  schema validation.
+- **Humans** review promotion to main (PR + CI + code owners).
+
+## 4. Strategy Artifact v0
+
+JSON document validated by strategy_engine.validate_artifact:
+
+    schema_version, strategy_id, strategy_version,
+    preconditions {defect_class, ...},
+    guard {site: "defect_site", predicate_ir: <predicate-IR object>},
+    reject_plan [ atoms... ],
+    patch_intent {kind: "instruction_guard"},
+    validation_plan [ ... ], expected_invariants [ ... ],
+    provenance {author: "model", model, prompt_sha256, response_sha256}
+
+Atoms (generic primitives; strategies are compositions; the engine interprets
+them and the core dispatcher is unchanged):
+
+| atom | meaning |
+|---|---|
+| write_stream {fd: 1 or 2, message_ref: "contract.reject_message"} | write the frozen contract diagnostic bytes to stdout/stderr |
+| skip_site | branch to the instruction after the guarded one |
+| branch_error_block | branch to the program's frozen error block (reject.skip_target) |
+| exit {code 0..255} | exit_group with a status code |
+
+Rules: 1..8 atoms; the last atom must be terminal (skip_site,
+branch_error_block, exit); write_stream only before a terminal; unknown
+actions/fields fail closed; provenance.author must be "model"; forbidden keys
+(verdict, oracle, expected_candidate, overrides) are rejected; predicate must
+be valid predicate-IR; preconditions.defect_class must match the fixture.
+Legacy modes are exactly four special compositions:
+
+    continue        = [skip_site]
+    continue_stdout = [write_stream(fd=1), skip_site]
+    error_branch    = [branch_error_block]
+    terminate       = [write_stream(fd=2), exit(1)]
+
+New in v0 (not expressible by the legacy enum): any other composition, e.g.
+[write_stream(fd=2), branch_error_block].
+
+## 5. S1 experiment (executed 2026-12-14)
+
+Case: benchmark/b-line/cases/cwe476-null-deref-stderr-01 — same frozen CWE-476
+binary/site, contract demands on argv[1]=="null": stdout "NULL-GUARDED\n",
+stderr "NULL-CHECK: skipped\n", exit 0. No legacy mode produces stderr + error
+block, so the old closed set cannot pass.
+
+Command:
+
+    python benchmark/b-line/tools/run_open_strategy.py --case-id cwe476-null-deref-stderr-01
+
+Result (run var/open-strategy/cwe476-null-deref-stderr-01-6c050bb1; evidence in
+benchmark/b-line/summary/2026-12-14-open-strategy/):
+
+- model: deepseek-flash; 1 live authoring call (2,087 tokens), 14.0 s wall;
+- authored strategy: "null-deref-load-guard-stderr-errorblock", predicate
+  destination != 0, atoms [write_stream(fd=2), branch_error_block],
+  3-experiment validation plan, invariants, provenance bound to prompt/response
+  sha256 by the runner;
+- engine: candidate 1a2a9b74..., zero-cave stub 90 bytes at 0x405000;
+- guest + frozen oracle: **verified** (verdict sha256 6a75984a...);
+- legacy closed set on the same case (same predicate, four modes):
+  error_branch rejected (stderr empty), continue_stdout rejected (candidate
+  SIGSEGV, exit -11), continue rejected (-11), terminate rejected (exit 1).
+
+This is the first L3-type evidence: a strategy that was not registered anywhere
+was authored by AI, compiled by the unchanged deterministic engine, executed on
+the guest and independently verified. The atom vocabulary is finite; this is
+**composed strategy creation**, not invention of new low-level primitives.
+
+## 6. Evaluation protocol (for all later stages)
+
+- Two tracks: **Frozen** (fixed defect site; measures repair capability) and
+  **Blind** (no defect site given; measures localization+repair, S2).
+- Splits by program/family, never by random compile variants of the same
+  program; a **sealed holdout** never enters prompts or feedback loops.
+- Promotions require delta-P > 0 on unseen data with no regression; verified
+  rate, localization accuracy, novel-strategy success/transfer, verification and
+  token cost, reproducibility; failure classes recorded (localization /
+  hypothesis / strategy / patch / lowering / ABI / regression / oracle / hidden /
+  env / evidence-insufficient).
+- Anti-overfit: hidden inputs, mutation, input-special-case scanning, behavior
+  invariants; AI-generated tests must be frozen as new oracle versions with
+  hashes, never overwrite the old ones; differential checks compare observable
+  behavior, not necessarily machine bytes.
+
+## 7. Roadmap (agreed)
+
+| Stage | Target | Acceptance |
+|---|---|---|
+| S0 | this RFC | reviewed; red lines recorded |
+| S1 | open Strategy Artifact v0 (this document) | AI-authored composed strategy verified on a frozen case where legacy modes fail (done) |
+| S2 | blind localization track | hidden-site cases; AI multi-hypothesis + evidence; separate table |
+| S3 | experience memory v1 | episodic + failure attribution + feature retrieval + exploration budget; delta-P > 0 or lower verification cost without lower verified rate |
+| S4 | agent self-modification v0 | prompt/skill/strategy-config candidates auto-evaluated, human promotion; code-level candidates sandboxed later |
+| S5 | population evolution | small archive (1 baseline + 1–2 candidates), lineage, rollback |
+| S6 | model training | only with enough diverse trajectories, open-weight model + compute, sealed holdout, base-vs-trained comparison |
+
+Reuse: pipeline/evolve/ (mechanism_proposer, gate, critic, merge, repair_path)
+is extended, not duplicated. scripts/gui_live_repair.py keeps the legacy closed
+set as the baseline; wiring the open strategy into the GUI is a later step after
+this S1 evidence is accepted.
+
+## 8. Explicit non-goals (do not claim)
+
+- No model weights are trained (L5); the 39-row dataset is data-only.
+- No new low-level primitive is invented by the model in v0; atoms are fixed.
+- Localization/routing remain frozen in the S1 track.
+- AI does not write verdicts, edit the oracle, or promote itself.
