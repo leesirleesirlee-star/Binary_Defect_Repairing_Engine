@@ -1,0 +1,14 @@
+{
+  "manifest_fields": {
+    "error_block_vaddr": "0x40138f",
+    "recovery_status": "ok"
+  },
+  "plan": {
+    "guard_source": "{\"op\":\"and\",\"lhs\":{\"op\":\"ge\",\"lhs\":{\"kind\":\"operand\",\"name\":\"destination\"},\"rhs\":{\"kind\":\"constant\",\"value\":0}},\"rhs\":{\"op\":\"lt\",\"lhs\":{\"kind\":\"operand\",\"name\":\"destination\"},\"rhs\":{\"kind\":\"parameter\",\"name\":\"bound\"}}}",
+    "reject": "error_branch",
+    "roles_used": [
+      "destination"
+    ]
+  },
+  "reject_mode": "error_branch"
+}

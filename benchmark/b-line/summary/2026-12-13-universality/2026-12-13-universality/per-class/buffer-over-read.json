@@ -2,12 +2,12 @@
   "cases": [
     {
       "apply": {
-        "candidate_sha256": "01237ba2c8be568206d6febccb637db1ae0b3770553cbf007b336e277a6595f0",
+        "candidate_sha256": "4ba541ca21fa71a574f429355aec9acc9a0b1b5166fd9afca4594634349a3e53",
         "injection": {
           "appended_range": {
             "file_offset": "0x6868",
             "length": 6040,
-            "sha256": "9917ffd45ad9044ca7a3d3ea0600ef8975cb2a08de7927a402ef255a1d8ed55a"
+            "sha256": "faec44d40cb3f0f2f69859a2831c5997d989a561d6f5177fcfe3c91bd3d4886b"
           },
           "injected": {
             "p_filesz": 4096,
@@ -27,11 +27,15 @@
           "phdr_index": 7,
           "stub_range": {
             "file_offset": "0x7000",
-            "length": 114
+            "length": 33
           }
         },
         "mechanism": "guard-cave-free-injection",
-        "reject_mode": "continue_stdout",
+        "reject_info": {
+          "error_block_vaddr": "0x401401",
+          "recovery_status": "ok"
+        },
+        "reject_mode": "error_branch",
         "site_vaddr": "0x401308",
         "status": "applied"
       },
@@ -40,37 +44,34 @@
         "plan_path": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-universality/cases/juliet-cwe125-CWE129_fgets-01/authoring/fix-plan.json",
         "plan_valid": true
       },
-      "authoring_reused": false,
-      "candidate_sha256": "01237ba2c8be568206d6febccb637db1ae0b3770553cbf007b336e277a6595f0",
+      "authoring_reused": true,
+      "candidate_sha256": "4ba541ca21fa71a574f429355aec9acc9a0b1b5166fd9afca4594634349a3e53",
       "case_id": "juliet-cwe125-CWE129_fgets-01",
       "cwe": "CWE-125",
       "defect_class": "buffer-over-read",
       "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-universality/cases/juliet-cwe125-CWE129_fgets-01",
       "guest": {
-        "candidate_sha256": "01237ba2c8be568206d6febccb637db1ae0b3770553cbf007b336e277a6595f0",
-        "failed_cases": [
-          "invalid-100"
-        ],
-        "observation_candidate_sha256": "a4c5d10da2fdd9692b0da4a6eef291755b9789a267a6b7da18fc8245da1fc895",
-        "observation_original_sha256": "674176895bfafa2f878374532fbad34bb1ca4ef1f5c7c618c7afc95a4ed335db",
-        "problems": [
-          "stdout expected b'Calling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b'ERROR: Array index is out-of-bounds\\nCalling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\n-1423262984\\nFinished bad()\\n'"
-        ],
+        "candidate_sha256": "4ba541ca21fa71a574f429355aec9acc9a0b1b5166fd9afca4594634349a3e53",
+        "failed_cases": [],
+        "observation_candidate_sha256": "0941db49a07099e155c8298295cc238105db3adb9b2ed571f8c9ee1dafb4742a",
+        "observation_original_sha256": "2b519e7437bea61d1638240719fa80161bad0bd8d734c3dc09f3fadb67873522",
+        "problems": [],
         "status": "ok",
-        "verdict": "rejected",
-        "verdict_sha256": "7442218596d9133d170d8255ff932d12072bed659a8989ca539ec0e815abc129"
+        "valid_cases_failed": [],
+        "verdict": "verified",
+        "verdict_sha256": "51086fe662590bce768a763700136a1a6f8e0276c2a39f46669d77c36849bf8c"
       },
       "llm_tokens": {
-        "completion": 10881,
-        "prompt": 9020,
-        "total": 19901
+        "completion": 10267,
+        "prompt": 9112,
+        "total": 19379
       },
       "mechanism": "guard-instruction",
-      "new_provider_calls": 1,
-      "outcome": "rejected",
-      "prompt_sha256": "b251520cdc37e56c85ecbef4148a98ff4f25c693d1d7099ca7fd5dec3508d4aa",
+      "new_provider_calls": 0,
+      "outcome": "verified",
+      "prompt_sha256": "4fe45363e4217be50cee7b0832ba8ff854f657cf00a0d795d7915ffa0f1c965b",
       "provider_plan_reused": false,
-      "reject_reason": "case-oracle: stdout expected b'Calling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b'ERROR: Array index is out-of-bounds\\nCalling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\n-1423262984\\nFinished bad()\\n'",
+      "reject_reason": null,
       "roles": {
         "array_bytes": 40,
         "base": "buffer",
@@ -81,16 +82,16 @@
       "runnable": true,
       "site_address": "0x401308",
       "site_kind": "load",
-      "verdict_sha256": "7442218596d9133d170d8255ff932d12072bed659a8989ca539ec0e815abc129"
+      "verdict_sha256": "51086fe662590bce768a763700136a1a6f8e0276c2a39f46669d77c36849bf8c"
     },
     {
       "apply": {
-        "candidate_sha256": "be922c1efb1d90aac6cf9969bcfc821beb6fe3f467a0e4290c342f9dc6a859e8",
+        "candidate_sha256": "1e6ce78ae931ebb6526f64538df379206a7451ac5784faf6de6d4eb7126106bf",
         "injection": {
           "appended_range": {
             "file_offset": "0x67c0",
             "length": 6208,
-            "sha256": "15ce71bb8b77c167e642441f9fa0da326baada3d9e21db97e8732a6a06a5c7e3"
+            "sha256": "fa42e6032008f478fb01c36bc24df9b6211bae83b8c367b669667ee1af12886b"
           },
           "injected": {
             "p_filesz": 4096,
@@ -110,11 +111,15 @@
           "phdr_index": 7,
           "stub_range": {
             "file_offset": "0x7000",
-            "length": 112
+            "length": 33
           }
         },
         "mechanism": "guard-cave-free-injection",
-        "reject_mode": "continue_stdout",
+        "reject_info": {
+          "error_block_vaddr": "0x40138f",
+          "recovery_status": "ok"
+        },
+        "reject_mode": "error_branch",
         "site_vaddr": "0x4012be",
         "status": "applied"
       },
@@ -123,37 +128,34 @@
         "plan_path": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-universality/cases/juliet-cwe125-CWE129_fscanf-01/authoring/fix-plan.json",
         "plan_valid": true
       },
-      "authoring_reused": false,
-      "candidate_sha256": "be922c1efb1d90aac6cf9969bcfc821beb6fe3f467a0e4290c342f9dc6a859e8",
+      "authoring_reused": true,
+      "candidate_sha256": "1e6ce78ae931ebb6526f64538df379206a7451ac5784faf6de6d4eb7126106bf",
       "case_id": "juliet-cwe125-CWE129_fscanf-01",
       "cwe": "CWE-125",
       "defect_class": "buffer-over-read",
       "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-universality/cases/juliet-cwe125-CWE129_fscanf-01",
       "guest": {
-        "candidate_sha256": "be922c1efb1d90aac6cf9969bcfc821beb6fe3f467a0e4290c342f9dc6a859e8",
-        "failed_cases": [
-          "invalid-100"
-        ],
-        "observation_candidate_sha256": "f92bc90a8e004ad3d1cdca4454c64ebdf5bd345e69c1c8cab797750d9365ee09",
-        "observation_original_sha256": "5f8031b9a15cd12c79c6f85c15f85bbd4d28c50bf9769a50a4cd268fb9724a58",
-        "problems": [
-          "stdout expected b'Calling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b'ERROR: Array index is out-of-bounds\\nCalling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\n1\\nFinished bad()\\n'"
-        ],
+        "candidate_sha256": "1e6ce78ae931ebb6526f64538df379206a7451ac5784faf6de6d4eb7126106bf",
+        "failed_cases": [],
+        "observation_candidate_sha256": "a9d92143ead01165d9de9ba3075cf99225714911f282c5010558edc7e22d6bbb",
+        "observation_original_sha256": "c12795e6ac4bdcac507d094a1db9e565a42a5bd880dba611c22932b8e1d307ad",
+        "problems": [],
         "status": "ok",
-        "verdict": "rejected",
-        "verdict_sha256": "c8b046314374ea8ab8e604c8b14d261ec4aca8f99ad804a242b039a17d52b7fb"
+        "valid_cases_failed": [],
+        "verdict": "verified",
+        "verdict_sha256": "54f0b18732eca6a1da204cc5d6fb52ea646bd05408138d57ca3f6116dd0efd24"
       },
       "llm_tokens": {
-        "completion": 14056,
-        "prompt": 9009,
-        "total": 23065
+        "completion": 35653,
+        "prompt": 9101,
+        "total": 44754
       },
       "mechanism": "guard-instruction",
-      "new_provider_calls": 1,
-      "outcome": "rejected",
-      "prompt_sha256": "25d654093eabd92e5464dc57c8e5bb8524fb696c77c7097cdcf8c25e92805fdc",
+      "new_provider_calls": 0,
+      "outcome": "verified",
+      "prompt_sha256": "e62be87f7fb4b3d96b3869f9f4b290437fadd11538da990609b05606b934cdc0",
       "provider_plan_reused": false,
-      "reject_reason": "case-oracle: stdout expected b'Calling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b'ERROR: Array index is out-of-bounds\\nCalling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\n1\\nFinished bad()\\n'",
+      "reject_reason": null,
       "roles": {
         "array_bytes": 40,
         "base": "buffer",
@@ -164,7 +166,7 @@
       "runnable": true,
       "site_address": "0x4012be",
       "site_kind": "load",
-      "verdict_sha256": "c8b046314374ea8ab8e604c8b14d261ec4aca8f99ad804a242b039a17d52b7fb"
+      "verdict_sha256": "54f0b18732eca6a1da204cc5d6fb52ea646bd05408138d57ca3f6116dd0efd24"
     },
     {
       "case_id": "juliet-cwe125-CWE170_char_strncpy-01",
@@ -243,16 +245,16 @@
     "cwe": "CWE-125",
     "defect_class": "buffer-over-read",
     "error": 0,
-    "rejected": 2,
-    "rejected_reasons": [
-      "case-oracle: stdout expected b'Calling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b'ERROR: Array index is out-of-bounds\\nCalling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\n-1423262984",
-      "case-oracle: stdout expected b'Calling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b'ERROR: Array index is out-of-bounds\\nCalling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\n1\\nFinished"
-    ],
+    "rejected": 0,
+    "rejected_reasons": [],
     "runnable": 2,
     "unsupported_corpus": 5,
     "unsupported_reasons": [],
     "unsupported_runnable": 0,
-    "verified": 0,
-    "verified_cases": []
+    "verified": 2,
+    "verified_cases": [
+      "juliet-cwe125-CWE129_fgets-01",
+      "juliet-cwe125-CWE129_fscanf-01"
+    ]
   }
 }

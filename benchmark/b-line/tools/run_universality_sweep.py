@@ -181,11 +181,20 @@ def guardian_localisation(case: dict, row: dict) -> dict:
     }
 
 
-def author_guard(case: dict, row: dict, *, api_key: str, model: str, out_dir: Path, reuse: bool = False) -> dict:
+def author_guard(
+    case: dict, row: dict, *, api_key: str, model: str, out_dir: Path, reuse: bool = False
+) -> dict:
     view = build_disassembly_view(case["case_dir"] / "vuln.elf")
     instructions = list(view.get("instructions") or [])
     site_addr = int(str(row.get("site_address") or "0x0"), 16)
-    index = next((i for i, insn in enumerate(instructions) if int(str(insn.get("address")), 16) >= site_addr), len(instructions) // 2)
+    index = next(
+        (
+            i
+            for i, insn in enumerate(instructions)
+            if int(str(insn.get("address")), 16) >= site_addr
+        ),
+        len(instructions) // 2,
+    )
     lo = max(0, index - 40)
     hi = min(len(instructions), index + 12)
     trimmed = dict(view)
@@ -196,7 +205,8 @@ def author_guard(case: dict, row: dict, *, api_key: str, model: str, out_dir: Pa
     finding = {
         "defect_class": row["defect_class"],
         "cwe": row["cwe"],
-        "function": ((case.get("fixture_manifest") or {}).get("defect_site") or {}).get("function") or "handle",
+        "function": ((case.get("fixture_manifest") or {}).get("defect_site") or {}).get("function")
+        or "handle",
         "address": row["site_address"],
         "instruction": row.get("instruction") or "",
         "roles": {"destination": "eax", "source": "rbp"},
@@ -211,6 +221,20 @@ def author_guard(case: dict, row: dict, *, api_key: str, model: str, out_dir: Pa
         ],
     }
     localisation = guardian_localisation(case, row)
+    site_kind = str(row.get("site_kind") or "")
+    if site_kind == "store":
+        localisation["site_kind_guidance"] = (
+            "the defect site is a store: at the reject point the destination register holds "
+            "the computed element pointer, not the index; the guard predicate must read the "
+            "index value from its stack slot (a memory operand with base=source and the "
+            "displacement shown by the preceding load in the disassembly window) and compare "
+            "it with the bound parameter"
+        )
+    elif site_kind == "load":
+        localisation["site_kind_guidance"] = (
+            "the defect site is a load: the displaced load writes the index into the "
+            "destination register; a predicate comparing destination with 0/bound is valid"
+        )
     prompt = build_prompt_v3_derived(finding, view, cases_list, localisation)
     saved_authoring = out_dir / "authoring.json"
     saved_plan = out_dir / "fix-plan.json"
@@ -245,9 +269,30 @@ def author_guard(case: dict, row: dict, *, api_key: str, model: str, out_dir: Pa
                     )
                     jsonschema.validate(plan, load_fixplan_schema(3))
                     write_json(out_dir / "fix-plan.json", plan)
-                    write_json(out_dir / "prompt.json", {"system": prompt["system"], "user": prompt["user"]})
-                    write_json(out_dir / "authoring.json", {"case_id": case["case_id"], "prompt_sha256": prompt["prompt_sha256"], "response_sha256": sha256_file(response_path), "plan_valid": True, "error": None, "tokens": saved.get("tokens"), "rebound_from_recorded_response": True})
-                    return {"prompt": prompt, "plan": plan, "error": None, "tokens": saved.get("tokens"), "plan_path": out_dir / "fix-plan.json", "reused": True}
+                    write_json(
+                        out_dir / "prompt.json",
+                        {"system": prompt["system"], "user": prompt["user"]},
+                    )
+                    write_json(
+                        out_dir / "authoring.json",
+                        {
+                            "case_id": case["case_id"],
+                            "prompt_sha256": prompt["prompt_sha256"],
+                            "response_sha256": sha256_file(response_path),
+                            "plan_valid": True,
+                            "error": None,
+                            "tokens": saved.get("tokens"),
+                            "rebound_from_recorded_response": True,
+                        },
+                    )
+                    return {
+                        "prompt": prompt,
+                        "plan": plan,
+                        "error": None,
+                        "tokens": saved.get("tokens"),
+                        "plan_path": out_dir / "fix-plan.json",
+                        "reused": True,
+                    }
                 except jsonschema.ValidationError:
                     pass
     write_json(out_dir / "prompt.json", {"system": prompt["system"], "user": prompt["user"]})
@@ -312,6 +357,24 @@ def author_guard(case: dict, row: dict, *, api_key: str, model: str, out_dir: Pa
     }
 
 
+def _error_block_vaddr(manifest: dict, result: dict) -> str | None:
+    value = result.get("error_block_vaddr") if isinstance(result, dict) else None
+    if isinstance(value, str) and value.startswith("0x"):
+        return value
+    for warning in manifest.get("warnings") or []:
+        if isinstance(warning, str) and "error_block=0x" in warning:
+            return "0x" + warning.split("error_block=0x", 1)[1].split()[0].strip(",.;")
+    certificate = (
+        manifest.get("certificate") if isinstance(manifest.get("certificate"), dict) else {}
+    )
+    for check in certificate.get("checks") or []:
+        if isinstance(check, dict) and check.get("id") == "reject_branches_to_error_block":
+            evidence = str(check.get("evidence") or "")
+            if evidence.startswith("0x"):
+                return evidence.split()[0].strip(",.;")
+    return None
+
+
 def apply_guard_plan(case: dict, row: dict, plan: dict, out_dir: Path) -> dict:
     guard = plan.get("guard") if isinstance(plan.get("guard"), dict) else {}
     if plan.get("action") != "site_guard":
@@ -327,8 +390,12 @@ def apply_guard_plan(case: dict, row: dict, plan: dict, out_dir: Path) -> dict:
             "reason": "guard.language must be intent, got " + repr(guard.get("language")),
         }
     reject_mode = guard.get("reject") or "terminate"
-    if reject_mode not in ("terminate", "continue", "continue_stdout"):
-        return {"status": "rejected", "code": "guard-reject", "reason": "unknown guard.reject " + repr(reject_mode)}
+    if reject_mode not in ("terminate", "continue", "continue_stdout", "error_branch"):
+        return {
+            "status": "rejected",
+            "code": "guard-reject",
+            "reason": "unknown guard.reject " + repr(reject_mode),
+        }
     source = guard.get("source")
     if not isinstance(source, str) or not source.strip():
         return {"status": "rejected", "code": "guard-source", "reason": "plan has no guard.source"}
@@ -403,11 +470,32 @@ def apply_guard_plan(case: dict, row: dict, plan: dict, out_dir: Path) -> dict:
     elif isinstance(manifest_value, dict):
         manifest = manifest_value
     injection = manifest.get("injection")
+    reject_info = {}
+    for key in ("reject_mode", "error_branch", "error_block_vaddr", "skip_target_vaddr"):
+        if key in manifest:
+            reject_info[key] = manifest[key]
+    error_block = _error_block_vaddr(manifest, result)
+    if error_block is not None:
+        reject_info["error_block_vaddr"] = error_block
+    reject_info["recovery_status"] = (
+        "ok" if reject_info.get("error_block_vaddr") or reject_mode != "error_branch" else "unknown"
+    )
+    guard = plan.get("guard") if isinstance(plan.get("guard"), dict) else {}
+    predicate = {
+        "guard_source": guard.get("source"),
+        "reject": guard.get("reject"),
+        "roles_used": plan.get("roles_used"),
+    }
+    write_json(
+        out_dir / "reject-mode.json",
+        {"reject_mode": reject_mode, "manifest_fields": reject_info, "plan": predicate},
+    )
     write_json(
         out_dir / "apply-result.json",
         {
             "mechanism": "guard-cave-free-injection" if injection else "guard-trampoline",
             "reject_mode": reject_mode,
+            "reject_info": reject_info,
             "candidate_sha256": result.get("candidate_sha256"),
             "injection": injection,
             "site_vaddr": hex(site_vaddr),
@@ -420,6 +508,7 @@ def apply_guard_plan(case: dict, row: dict, plan: dict, out_dir: Path) -> dict:
         "status": "applied",
         "mechanism": "guard-cave-free-injection" if injection else "guard-trampoline",
         "reject_mode": reject_mode,
+        "reject_info": reject_info,
         "candidate": candidate,
         "candidate_sha256": result.get("candidate_sha256"),
         "injection": injection,
@@ -447,8 +536,14 @@ def guest_verify(tools: Any, case: dict, ctx: dict, candidate: Path | None, out_
             failed.append(row.get("id"))
             for check in row.get("checks", []):
                 problems.extend(check.get("problems") or [])
+    valid_failures = [
+        row.get("id")
+        for row in oracle.get("cases", [])
+        if row.get("kind") == "valid" and row.get("status") != "pass"
+    ]
     return {
         "status": "ok",
+        "valid_cases_failed": valid_failures,
         "verdict": oracle.get("verdict"),
         "verdict_sha256": oracle.get("result_sha256"),
         "failed_cases": failed,
@@ -547,7 +642,10 @@ def run_guard_class(
         result.update(
             {
                 "outcome": "unsupported",
-                "reject_reason": "authoring unavailable: " + type(exc).__name__ + ": " + str(exc)[:200],
+                "reject_reason": "authoring unavailable: "
+                + type(exc).__name__
+                + ": "
+                + str(exc)[:200],
             }
         )
         write_json(out_dir / "case-result.json", result)
@@ -580,6 +678,8 @@ def run_guard_class(
         return result
     verified = guest_verify(tools, case, ctx, applied.get("candidate"), out_dir / "guest")
     result["guest"] = verified
+    if verified.get("valid_cases_failed"):
+        result["valid_case_regression"] = verified["valid_cases_failed"]
     if verified.get("status") == "ok" and verified.get("verdict") == "verified":
         result["outcome"] = "verified"
         result["candidate_sha256"] = verified.get("candidate_sha256")
@@ -590,6 +690,208 @@ def run_guard_class(
         result["reject_reason"] = "case-oracle: " + (
             "; ".join(problems)[:300] if problems else "verdict rejected"
         )
+        result["candidate_sha256"] = verified.get("candidate_sha256")
+        result["verdict_sha256"] = verified.get("verdict_sha256")
+    else:
+        result["outcome"] = "error"
+        result["reject_reason"] = "guest: " + str(verified.get("reason"))[:260]
+    write_json(out_dir / "case-result.json", result)
+    return result
+
+
+BYPASS_CLASSES = ("use-after-free", "null-pointer-dereference")
+
+
+def is_bypass_case(row: dict) -> bool:
+    return row.get("site_kind") == "call" and row.get("defect_class") in BYPASS_CLASSES
+
+
+def author_bypass(
+    case: dict, row: dict, *, api_key: str | None, model: str, out_dir: Path, reuse: bool = False
+) -> dict:
+    view = build_disassembly_view(case["case_dir"] / "vuln.elf")
+    instructions = list(view.get("instructions") or [])
+    site_addr = int(str(row.get("site_address") or "0x0"), 16)
+    index = next((i for i, insn in enumerate(instructions) if int(str(insn.get("address")), 16) >= site_addr), len(instructions) // 2)
+    trimmed = dict(view)
+    trimmed["instructions"] = instructions[max(0, index - 40): min(len(instructions), index + 16)]
+    cases_list = list((case.get("cases_doc") or {}).get("cases") or [])
+    finding = {
+        "defect_class": row["defect_class"],
+        "cwe": row["cwe"],
+        "function": ((case.get("fixture_manifest") or {}).get("defect_site") or {}).get("function") or "handle",
+        "address": row["site_address"],
+        "instruction": row.get("instruction") or "",
+        "primitive": "skip",
+        "roles": {},
+        "parameters": {},
+        "status": "confirmed_by_analysis",
+        "evidence": ["defect site is a direct call at " + str(row["site_address"]) + " decoded from the disassembly view"],
+    }
+    localisation = {
+        "primary_call_site": row["site_address"],
+        "instruction": row.get("instruction") or "",
+        "function": finding["function"],
+        "defect_site_kind": row.get("site_kind"),
+        "defect_site_roles": row.get("roles") or {},
+    }
+    prompt = build_prompt_v3_derived(finding, trimmed, cases_list, localisation)
+    saved_authoring = out_dir / "authoring.json"
+    saved_plan = out_dir / "fix-plan.json"
+    if reuse and saved_authoring.is_file() and saved_plan.is_file():
+        saved = json.loads(saved_authoring.read_text(encoding="utf-8"))
+        if saved.get("prompt_sha256") == prompt["prompt_sha256"]:
+            plan = json.loads(saved_plan.read_text(encoding="utf-8"))
+            try:
+                jsonschema.validate(plan, load_fixplan_schema(3))
+                write_json(out_dir / "prompt.json", {"system": prompt["system"], "user": prompt["user"]})
+                return {"prompt": prompt, "plan": plan, "error": None, "tokens": saved.get("tokens"), "plan_path": saved_plan, "reused": True}
+            except jsonschema.ValidationError:
+                pass
+    write_json(out_dir / "prompt.json", {"system": prompt["system"], "user": prompt["user"]})
+    started = time.monotonic()
+    response = call_chat(prompt["system"], prompt["user"], api_key, model)
+    wall = round(time.monotonic() - started, 3)
+    try:
+        content = response["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError):
+        content = None
+    (out_dir / "response.txt").write_text(content or "", encoding="utf-8")
+    usage = response.get("usage") if isinstance(response, dict) else None
+    tokens = {
+        "prompt": (usage or {}).get("prompt_tokens"),
+        "completion": (usage or {}).get("completion_tokens"),
+        "total": (usage or {}).get("total_tokens"),
+    }
+    write_json(out_dir / "cost.json", {"model": model, "wall_seconds": wall, "llm_tokens": tokens, "rounds": 1, "retries": 0})
+    plan = None
+    error = None
+    try:
+        parsed = json.loads(content or "")
+        if isinstance(parsed, dict):
+            plan = bind_plan(
+                parsed,
+                case_id=case["case_id"],
+                defect_class=row["defect_class"],
+                cwe=row["cwe"],
+                contract_sha=sha256_file(case["case_dir"] / "contract.json"),
+                model=model,
+                prompt_sha=prompt["prompt_sha256"],
+                response_sha=sha256_bytes((content or "").encode("utf-8")),
+            )
+            jsonschema.validate(plan, load_fixplan_schema(3))
+    except (json.JSONDecodeError, jsonschema.ValidationError) as exc:
+        plan = None
+        error = str(exc)[:300]
+    write_json(
+        out_dir / "authoring.json",
+        {
+            "case_id": case["case_id"],
+            "prompt_sha256": prompt["prompt_sha256"],
+            "response_sha256": sha256_bytes((content or "").encode("utf-8")),
+            "plan_valid": plan is not None,
+            "error": error,
+            "tokens": tokens,
+        },
+    )
+    if plan is not None:
+        write_json(out_dir / "fix-plan.json", plan)
+    return {"prompt": prompt, "plan": plan, "error": error, "tokens": tokens, "plan_path": out_dir / "fix-plan.json", "reused": False}
+
+
+def apply_bypass_plan(case: dict, row: dict, plan: dict, out_dir: Path, plan_path: Path) -> dict:
+    if plan.get("action") != "bypass_call":
+        return {"status": "rejected", "code": "mechanism-mismatch", "reason": "plan action " + repr(plan.get("action")) + " is not bypass_call"}
+    diagnosis = plan.get("diagnosis") if isinstance(plan.get("diagnosis"), dict) else {}
+    declared_site = diagnosis.get("address")
+    if isinstance(declared_site, str) and declared_site.lower() != str(row["site_address"]).lower():
+        return {"status": "rejected", "code": "site-mismatch", "reason": "plan site " + declared_site + " != corpus site " + row["site_address"]}
+    from pipeline.repair.prepared_apply import PreparedApplyError, apply_prepared_skip
+
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    try:
+        result = apply_prepared_skip(
+            case["case_dir"],
+            out_dir,
+            {"plan_id": str(plan.get("plan_id") or "universality-bypass"), "plan_path": str(plan_path)},
+        )
+    except PreparedApplyError as exc:
+        code = "unsupported-with-reason" if exc.code == "precondition-unsupported" else "apply-failed"
+        return {"status": "unsupported", "code": code, "reason": (exc.code + ": " + exc.reason)[:400]}
+    write_json(
+        out_dir / "apply-result.json",
+        {
+            "mechanism": "skip-nop5",
+            "candidate_sha256": result.get("candidate_sha256"),
+            "manifest_sha256": result.get("manifest_sha256"),
+            "site_vaddr": result.get("site_vaddr") or row["site_address"],
+            "edits": (json.loads(Path(result["manifest"]).read_text(encoding="utf-8")).get("edits") if isinstance(result.get("manifest"), str) else None),
+        },
+    )
+    candidate = Path(str(result.get("candidate"))) if result.get("candidate") else out_dir / "candidate.elf"
+    return {"status": "applied", "mechanism": "skip-nop5", "action": "bypass_call", "candidate": candidate, "candidate_sha256": result.get("candidate_sha256"), "manifest": result.get("manifest"), "site_vaddr": result.get("site_vaddr") or row["site_address"]}
+
+
+def run_bypass_case(
+    tools: Any, case: dict, row: dict, ctx: dict, out_root: Path, *, api_key: str | None, model: str, reuse_authoring: bool = False
+) -> dict:
+    out_dir = out_root / "cases" / row["case_id"]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    authoring_dir = out_dir / "authoring"
+    authoring_dir.mkdir(parents=True, exist_ok=True)
+    result: dict[str, Any] = {
+        "case_id": row["case_id"],
+        "defect_class": row["defect_class"],
+        "cwe": row["cwe"],
+        "site_kind": row["site_kind"],
+        "site_address": row["site_address"],
+        "roles": row.get("roles"),
+        "mechanism": "skip-nop5",
+        "action": "bypass_call",
+        "evidence_dir": str(out_dir),
+        "new_provider_calls": 0,
+        "llm_tokens": None,
+        "outcome": "error",
+        "reject_reason": None,
+        "provider_plan_reused": False,
+    }
+    if api_key is None and not reuse_authoring:
+        result.update({"outcome": "unsupported", "reject_reason": "provider key unavailable; authoring skipped"})
+        write_json(out_dir / "case-result.json", result)
+        return result
+    try:
+        authored = author_bypass(case, row, api_key=api_key, model=model, out_dir=authoring_dir, reuse=reuse_authoring)
+    except Exception as exc:  # noqa: BLE001 - provider failure is an honest outcome
+        result.update({"outcome": "unsupported", "reject_reason": "authoring unavailable: " + type(exc).__name__ + ": " + str(exc)[:200]})
+        write_json(out_dir / "case-result.json", result)
+        return result
+    result["new_provider_calls"] = 0 if authored.get("reused") else 1
+    result["authoring_reused"] = bool(authored.get("reused"))
+    result["llm_tokens"] = authored["tokens"]
+    result["authoring"] = {"plan_valid": authored["plan"] is not None, "error": authored["error"]}
+    if authored["plan"] is None:
+        result.update({"outcome": "rejected", "reject_reason": "authoring: " + str(authored["error"])[:220]})
+        write_json(out_dir / "case-result.json", result)
+        return result
+    applied = apply_bypass_plan(case, row, authored["plan"], out_dir / "apply", authored["plan_path"])
+    result["apply"] = {k: v for k, v in applied.items() if k != "candidate"}
+    if applied["status"] != "applied":
+        result.update({"outcome": "rejected" if applied["status"] == "rejected" else "unsupported", "reject_reason": str(applied.get("code")) + ": " + str(applied.get("reason"))[:260]})
+        write_json(out_dir / "case-result.json", result)
+        return result
+    verified = guest_verify(tools, case, ctx, applied.get("candidate"), out_dir / "guest")
+    result["guest"] = verified
+    if verified.get("valid_cases_failed"):
+        result["valid_case_regression"] = verified["valid_cases_failed"]
+    if verified.get("status") == "ok" and verified.get("verdict") == "verified":
+        result["outcome"] = "verified"
+        result["candidate_sha256"] = verified.get("candidate_sha256")
+        result["verdict_sha256"] = verified.get("verdict_sha256")
+    elif verified.get("status") == "ok":
+        result["outcome"] = "rejected"
+        problems = verified.get("problems") or []
+        result["reject_reason"] = "case-oracle: " + ("; ".join(problems)[:300] if problems else "verdict rejected")
         result["candidate_sha256"] = verified.get("candidate_sha256")
         result["verdict_sha256"] = verified.get("verdict_sha256")
     else:
@@ -659,18 +961,17 @@ def gate_docs(
             for cid in split["holdout"]
         ],
     }
-    sweep = {"schema_version": 1, "corpus_id": "universality-fit-failures", "cases": []}
+    sweep = {"schema_version": 1, "corpus_id": "universality-fit-probes", "cases": []}
     for cid in split["fit"]:
-        if baseline.get(cid, False):
-            continue
         result = rows_by_id.get(cid, {})
-        if result.get("outcome") == "verified":
-            continue
+        outcome = result.get("outcome")
         sweep["cases"].append(
             {
                 "id": cid,
                 "defect_class": next(r["defect_class"] for r in runnable if r["case_id"] == cid),
-                "result": "rejected" if result.get("outcome") == "rejected" else "unsupported",
+                "result": "verified"
+                if outcome == "verified"
+                else ("rejected" if outcome == "rejected" else "unsupported"),
                 "reject_reason": str(
                     result.get("reject_reason") or "not verified by the current mechanism set"
                 )[:260],
@@ -808,7 +1109,32 @@ def main(argv: list[str] | None = None) -> int:
             continue
         case_dir = CORPUS / row["case_id"]
         case = tools.load_case(case_dir.resolve(), "juliet", row["case_id"])
-        rows.append(run_guard_class(tools, case, row, ctx, out, api_key=key, model=args.model, reuse_authoring=args.reuse_authoring and not args.author_fresh))
+        if is_bypass_case(row):
+            rows.append(
+                run_bypass_case(
+                    tools,
+                    case,
+                    row,
+                    ctx,
+                    out,
+                    api_key=key,
+                    model=args.model,
+                    reuse_authoring=args.reuse_authoring and not args.author_fresh,
+                )
+            )
+            continue
+        rows.append(
+            run_guard_class(
+                tools,
+                case,
+                row,
+                ctx,
+                out,
+                api_key=key,
+                model=args.model,
+                reuse_authoring=args.reuse_authoring and not args.author_fresh,
+            )
+        )
     row_map = {row["case_id"]: row for row in rows}
     for item in unsupported_rows:
         rows.append(
@@ -864,15 +1190,39 @@ def main(argv: list[str] | None = None) -> int:
     measured = [
         r["llm_tokens"]
         for r in rows
-        if r.get("new_provider_calls") == 1 and isinstance(r.get("llm_tokens"), dict) and r["llm_tokens"].get("total") is not None
+        if r.get("new_provider_calls") == 1
+        and isinstance(r.get("llm_tokens"), dict)
+        and r["llm_tokens"].get("total") is not None
     ]
     total_tokens = sum(int(t["total"]) for t in measured)
-    reused_tokens = sum(int(r["llm_tokens"]["total"]) for r in rows if r.get("provider_plan_reused") and isinstance(r.get("llm_tokens"), dict) and r["llm_tokens"].get("total") is not None)
-    authoring_reused_tokens = sum(int(r["llm_tokens"]["total"]) for r in rows if r.get("authoring_reused") and isinstance(r.get("llm_tokens"), dict) and r["llm_tokens"].get("total") is not None)
+    reused_tokens = sum(
+        int(r["llm_tokens"]["total"])
+        for r in rows
+        if r.get("provider_plan_reused")
+        and isinstance(r.get("llm_tokens"), dict)
+        and r["llm_tokens"].get("total") is not None
+    )
+    authoring_reused_tokens = sum(
+        int(r["llm_tokens"]["total"])
+        for r in rows
+        if r.get("authoring_reused")
+        and isinstance(r.get("llm_tokens"), dict)
+        and r["llm_tokens"].get("total") is not None
+    )
     authoring_recorded_calls = sum(1 for r in rows if r.get("authoring_reused"))
-    guard_rows = [r for r in rows if r.get("runnable") and r.get("mechanism") == "guard-instruction"]
-    guard_tokens = sum(int(r["llm_tokens"]["total"]) for r in guard_rows if isinstance(r.get("llm_tokens"), dict) and r["llm_tokens"].get("total") is not None)
-    guard_calls_recorded = sum(1 for r in guard_rows if isinstance(r.get("llm_tokens"), dict) and r["llm_tokens"].get("total") is not None)
+    guard_rows = [
+        r for r in rows if r.get("runnable") and r.get("mechanism") == "guard-instruction"
+    ]
+    guard_tokens = sum(
+        int(r["llm_tokens"]["total"])
+        for r in guard_rows
+        if isinstance(r.get("llm_tokens"), dict) and r["llm_tokens"].get("total") is not None
+    )
+    guard_calls_recorded = sum(
+        1
+        for r in guard_rows
+        if isinstance(r.get("llm_tokens"), dict) and r["llm_tokens"].get("total") is not None
+    )
     summary = {
         "schema_version": 1,
         "kind": "universality-corpus-run",
@@ -885,7 +1235,9 @@ def main(argv: list[str] | None = None) -> int:
             "llm_tokens_new_measured": total_tokens if measured else None,
             "llm_tokens_new_measured_cases": len(measured),
             "llm_tokens_reused_measured": reused_tokens if reused_tokens else None,
-            "llm_tokens_authoring_reused": authoring_reused_tokens if authoring_reused_tokens else None,
+            "llm_tokens_authoring_reused": authoring_reused_tokens
+            if authoring_reused_tokens
+            else None,
             "authoring_provider_calls_recorded": authoring_recorded_calls,
             "authoring_provider_calls_total_recorded": guard_calls_recorded,
             "llm_tokens_authoring_total_recorded": guard_tokens if guard_tokens else None,

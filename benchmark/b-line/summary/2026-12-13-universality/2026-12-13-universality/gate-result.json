@@ -2,6 +2,13 @@
   "baseline": {
     "cases": [
       {
+        "cwe": "CWE-416",
+        "defect_class": "use-after-free",
+        "end_to_end_verified": 0,
+        "id": "cwe416-uaf-argv-01",
+        "repaired": false
+      },
+      {
         "cwe": "CWE-121",
         "defect_class": "stack-buffer-overflow",
         "end_to_end_verified": 0,
@@ -121,46 +128,53 @@
   "candidate": {
     "cases": [
       {
+        "cwe": "CWE-416",
+        "defect_class": "use-after-free",
+        "end_to_end_verified": 1,
+        "id": "cwe416-uaf-argv-01",
+        "repaired": true
+      },
+      {
         "cwe": "CWE-121",
         "defect_class": "stack-buffer-overflow",
-        "end_to_end_verified": 0,
+        "end_to_end_verified": 1,
         "id": "juliet-cwe121-CWE129_fgets-01",
-        "repaired": false
+        "repaired": true
       },
       {
         "cwe": "CWE-121",
         "defect_class": "stack-buffer-overflow",
-        "end_to_end_verified": 0,
+        "end_to_end_verified": 1,
         "id": "juliet-cwe121-CWE129_fscanf-01",
-        "repaired": false
+        "repaired": true
       },
       {
         "cwe": "CWE-122",
         "defect_class": "heap-buffer-overflow",
-        "end_to_end_verified": 0,
+        "end_to_end_verified": 1,
         "id": "juliet-cwe122-c_CWE129_fgets-01",
-        "repaired": false
+        "repaired": true
       },
       {
         "cwe": "CWE-122",
         "defect_class": "heap-buffer-overflow",
-        "end_to_end_verified": 0,
+        "end_to_end_verified": 1,
         "id": "juliet-cwe122-c_CWE129_fscanf-01",
-        "repaired": false
+        "repaired": true
       },
       {
         "cwe": "CWE-125",
         "defect_class": "buffer-over-read",
-        "end_to_end_verified": 0,
+        "end_to_end_verified": 1,
         "id": "juliet-cwe125-CWE129_fgets-01",
-        "repaired": false
+        "repaired": true
       },
       {
         "cwe": "CWE-125",
         "defect_class": "buffer-over-read",
-        "end_to_end_verified": 0,
+        "end_to_end_verified": 1,
         "id": "juliet-cwe125-CWE129_fscanf-01",
-        "repaired": false
+        "repaired": true
       },
       {
         "cwe": "CWE-134",
@@ -241,7 +255,7 @@
   "gate": {
     "accepted": true,
     "baseline_rate": 0.0,
-    "candidate_rate": 0.5,
+    "candidate_rate": 1.0,
     "contaminated": [],
     "evidence": {
       "alpha": 0.05,
@@ -249,34 +263,34 @@
       "bootstrap_seed": 139,
       "classes": {
         "buffer-over-read": {
-          "ci_lower": 0.0,
-          "ci_upper": 0.0,
-          "delta": 0.0,
+          "ci_lower": 1.0,
+          "ci_upper": 1.0,
+          "delta": 1.0,
           "eps": 0.2,
           "min_sample": 1,
           "n": 1,
           "negative_diffs": 0,
-          "positive_diffs": 0
+          "positive_diffs": 1
         },
         "heap-buffer-overflow": {
-          "ci_lower": 0.0,
-          "ci_upper": 0.0,
-          "delta": 0.0,
+          "ci_lower": 1.0,
+          "ci_upper": 1.0,
+          "delta": 1.0,
           "eps": 0.2,
           "min_sample": 1,
           "n": 1,
           "negative_diffs": 0,
-          "positive_diffs": 0
+          "positive_diffs": 1
         },
         "stack-buffer-overflow": {
-          "ci_lower": 0.0,
-          "ci_upper": 0.0,
-          "delta": 0.0,
+          "ci_lower": 1.0,
+          "ci_upper": 1.0,
+          "delta": 1.0,
           "eps": 0.2,
           "min_sample": 1,
           "n": 1,
           "negative_diffs": 0,
-          "positive_diffs": 0
+          "positive_diffs": 1
         },
         "uncontrolled-format-string": {
           "ci_lower": 1.0,
@@ -287,6 +301,16 @@
           "n": 3,
           "negative_diffs": 0,
           "positive_diffs": 3
+        },
+        "use-after-free": {
+          "ci_lower": 1.0,
+          "ci_upper": 1.0,
+          "delta": 1.0,
+          "eps": 0.2,
+          "min_sample": 1,
+          "n": 1,
+          "negative_diffs": 0,
+          "positive_diffs": 1
         }
       },
       "eps": 0.2,
@@ -313,8 +337,8 @@
     },
     "mandatory_failed": [],
     "min_improvement": {
-      "gained_cases": 3,
-      "rate_delta": 0.5,
+      "gained_cases": 7,
+      "rate_delta": 1.0,
       "required_cases": 1,
       "required_rate": null,
       "satisfied": true
@@ -322,36 +346,36 @@
     "missing_candidate": [],
     "per_class_deltas": {
       "buffer-over-read": {
-        "ci_lower": 0.0,
-        "ci_upper": 0.0,
-        "delta": 0.0,
+        "ci_lower": 1.0,
+        "ci_upper": 1.0,
+        "delta": 1.0,
         "eps": 0.2,
         "min_sample": 1,
         "n": 1,
         "negative_diffs": 0,
-        "positive_diffs": 0,
+        "positive_diffs": 1,
         "verdict": "pass"
       },
       "heap-buffer-overflow": {
-        "ci_lower": 0.0,
-        "ci_upper": 0.0,
-        "delta": 0.0,
+        "ci_lower": 1.0,
+        "ci_upper": 1.0,
+        "delta": 1.0,
         "eps": 0.2,
         "min_sample": 1,
         "n": 1,
         "negative_diffs": 0,
-        "positive_diffs": 0,
+        "positive_diffs": 1,
         "verdict": "pass"
       },
       "stack-buffer-overflow": {
-        "ci_lower": 0.0,
-        "ci_upper": 0.0,
-        "delta": 0.0,
+        "ci_lower": 1.0,
+        "ci_upper": 1.0,
+        "delta": 1.0,
         "eps": 0.2,
         "min_sample": 1,
         "n": 1,
         "negative_diffs": 0,
-        "positive_diffs": 0,
+        "positive_diffs": 1,
         "verdict": "pass"
       },
       "uncontrolled-format-string": {
@@ -364,6 +388,17 @@
         "negative_diffs": 0,
         "positive_diffs": 3,
         "verdict": "pass"
+      },
+      "use-after-free": {
+        "ci_lower": 1.0,
+        "ci_upper": 1.0,
+        "delta": 1.0,
+        "eps": 0.2,
+        "min_sample": 1,
+        "n": 1,
+        "negative_diffs": 0,
+        "positive_diffs": 1,
+        "verdict": "pass"
       }
     },
     "reasons": [],
@@ -372,6 +407,11 @@
   },
   "holdout": {
     "cases": [
+      {
+        "cwe": "CWE-416",
+        "defect_class": "use-after-free",
+        "id": "cwe416-uaf-argv-01"
+      },
       {
         "cwe": "CWE-121",
         "defect_class": "stack-buffer-overflow",
@@ -422,6 +462,7 @@
       "juliet-cwe134-char_environment_vfprintf-01"
     ],
     "holdout": [
+      "cwe416-uaf-argv-01",
       "juliet-cwe121-CWE129_fgets-01",
       "juliet-cwe122-c_CWE129_fgets-01",
       "juliet-cwe125-CWE129_fgets-01",
@@ -436,23 +477,65 @@
       {
         "defect_class": "stack-buffer-overflow",
         "id": "juliet-cwe121-CWE129_fscanf-01",
-        "reject_reason": "case-oracle: stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b'ERROR: Array index is out-of-bounds\\nCalling good()...",
-        "result": "rejected"
+        "reject_reason": "not verified by the current mechanism set",
+        "result": "verified"
       },
       {
         "defect_class": "heap-buffer-overflow",
         "id": "juliet-cwe122-c_CWE129_fscanf-01",
-        "reject_reason": "case-oracle: stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b'ERROR: Array index is out-of-bounds\\nCalling good()...",
-        "result": "rejected"
+        "reject_reason": "not verified by the current mechanism set",
+        "result": "verified"
       },
       {
         "defect_class": "buffer-over-read",
         "id": "juliet-cwe125-CWE129_fscanf-01",
-        "reject_reason": "case-oracle: stdout expected b'Calling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b'ERROR: Array index is out-of-bounds\\nCalling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\n1\\nFinished",
-        "result": "rejected"
+        "reject_reason": "not verified by the current mechanism set",
+        "result": "verified"
+      },
+      {
+        "defect_class": "uncontrolled-format-string",
+        "id": "juliet-cwe134-char_console_printf-01",
+        "reject_reason": "not verified by the current mechanism set",
+        "result": "verified"
+      },
+      {
+        "defect_class": "uncontrolled-format-string",
+        "id": "juliet-cwe134-char_console_snprintf-01",
+        "reject_reason": "not verified by the current mechanism set",
+        "result": "verified"
+      },
+      {
+        "defect_class": "uncontrolled-format-string",
+        "id": "juliet-cwe134-char_console_vfprintf-01",
+        "reject_reason": "not verified by the current mechanism set",
+        "result": "verified"
+      },
+      {
+        "defect_class": "uncontrolled-format-string",
+        "id": "juliet-cwe134-char_console_vprintf-01",
+        "reject_reason": "not verified by the current mechanism set",
+        "result": "verified"
+      },
+      {
+        "defect_class": "uncontrolled-format-string",
+        "id": "juliet-cwe134-char_environment_printf-01",
+        "reject_reason": "not verified by the current mechanism set",
+        "result": "verified"
+      },
+      {
+        "defect_class": "uncontrolled-format-string",
+        "id": "juliet-cwe134-char_environment_snprintf-01",
+        "reject_reason": "not verified by the current mechanism set",
+        "result": "verified"
+      },
+      {
+        "defect_class": "uncontrolled-format-string",
+        "id": "juliet-cwe134-char_environment_vfprintf-01",
+        "reject_reason": "not verified by the current mechanism set",
+        "result": "verified"
       }
     ],
-    "corpus_id": "universality-fit-failures",
+    "corpus_id": "universality-fit-probes",
     "schema_version": 1
   }
 }

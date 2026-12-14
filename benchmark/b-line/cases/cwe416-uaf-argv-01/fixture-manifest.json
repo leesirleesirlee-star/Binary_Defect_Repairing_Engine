@@ -1,0 +1,140 @@
+{
+  "schema_version": 2,
+  "fixture_id": "cwe416-uaf-argv-01",
+  "defect_class": "use-after-free",
+  "cwe": "CWE-416",
+  "title": "controllable-input use-after-free: argv[1]==\"uaf\" reuses a freed tcache chunk",
+  "built_at": "2026-12-14T00:00:00Z",
+  "provenance": {
+    "kind": "independent-c-build",
+    "base_fixture": "synthetic parameterized public-corpus-style CWE-416 probe (#234)",
+    "base_sha256": "cae2cdea511e8e28de250e00c6f348acdd812b05f2b86c3638200248767a964e",
+    "builder": "build/build.sh on the local Lima guest with x86_64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "builder_version": 1,
+    "assembly": {
+      "path": "main.disassembly.txt",
+      "sha256": "c3501cad0fc9cc0124c92c1f89506827707b7f1982abd46f0e5903b37be9276e"
+    },
+    "note": "Synthetic parameterized variant written for task #234 (not hand-tuned to a candidate): one 5-byte direct free@plt CALL inside main, argv[1] selects reuse after release; two guest builds are byte-identical. CWE-416 is the class; the skip-nop5 bypass_call mechanism is the frozen repair."
+  },
+  "binary": {
+    "path": "vuln.elf",
+    "sha256": "17f6f2563c08f10eeefcd39f2e11f97335bcbe80bb75940756b53c74b3f71fba",
+    "size": 19256
+  },
+  "elf": {
+    "class": "ELF64",
+    "machine": "EM_X86_64",
+    "type": "ET_EXEC",
+    "entry": "0x4010f0",
+    "little_endian": true
+  },
+  "segments": [
+    {
+      "type": "PT_LOAD",
+      "vaddr": "0x400000",
+      "vaddr_end": "0x400678",
+      "filesz": 1656,
+      "memsz": 1656,
+      "flags": "R"
+    },
+    {
+      "type": "PT_LOAD",
+      "vaddr": "0x401000",
+      "vaddr_end": "0x4012fd",
+      "filesz": 765,
+      "memsz": 765,
+      "flags": "R"
+    },
+    {
+      "type": "PT_LOAD",
+      "vaddr": "0x402000",
+      "vaddr_end": "0x402144",
+      "filesz": 324,
+      "memsz": 324,
+      "flags": "R"
+    },
+    {
+      "type": "PT_LOAD",
+      "vaddr": "0x403df8",
+      "vaddr_end": "0x404050",
+      "filesz": 584,
+      "memsz": 600,
+      "flags": "RW"
+    }
+  ],
+  "functions": {
+    "benign_sink": {
+      "address": "0x4011d6",
+      "size": 86
+    },
+    "main": {
+      "address": "0x40120e",
+      "size": 547
+    }
+  },
+  "symbols": {
+    "main": "0x40120e",
+    "benign_sink": "0x4011d6",
+    "free@plt": "0x401090"
+  },
+  "defect_site": {
+    "kind": "call",
+    "function": "main",
+    "confidence": "auto-static",
+    "address": "0x401285",
+    "bytes": "e806feffff",
+    "target": "free@plt",
+    "target_vaddr": "0x401090",
+    "file_offset": 4741,
+    "instruction": "call 0x401285 <free@plt>",
+    "roles": {
+      "released_pointer": "rdi (v)",
+      "reuse_trigger": "argv[1] == \"uaf\""
+    }
+  },
+  "parameters": {
+    "input_channel": "argv[1] (controllable input)",
+    "released_object_bytes": 32,
+    "release_call": "free@plt at 0x401285",
+    "release_call_bytes": "e806feffff",
+    "reuse_trigger": "argv[1] == \"uaf\"",
+    "touching_signal": "SIGSEGV",
+    "reuse_mechanism": "freed tcache chunk first word is the (NULL) next pointer; the stale release_note call dereferences it"
+  },
+  "repair": {
+    "primitives": [
+      "bypass_call"
+    ],
+    "default_primitive": "bypass_call",
+    "static_certificate": "bypass_call",
+    "mechanism": "skip-nop5",
+    "note": "five NOP bytes over the 5-byte direct CALL; no cave required; the skipped release leaks the victim (recorded limitation)"
+  },
+  "reserved_range": {
+    "start": "0x40111b",
+    "end": "0x401120",
+    "size": 5,
+    "zero_filled": true,
+    "available": true,
+    "note": "genuine zero-filled .text padding; skip-nop5 does not need a cave"
+  },
+  "cases": {
+    "path": "cases/cases.json",
+    "sha256": "5d95051ec52aec26b0031b27d55dac71612952941e2674e9c46ae6b1f9b2bc2b"
+  },
+  "poc": {
+    "path": "cases/poc.txt",
+    "sha256": "2cb16a85d30d6331f56b414abbb334e3d521852de11bae1f8fb9e9d137085101"
+  },
+  "observations": {
+    "original": "guest_calibrated",
+    "candidate": "guest_measured_skip_nop5",
+    "path": "oracle/original.observation.json",
+    "calibration": "oracle/calibration.json",
+    "note": "two guest runs per case for both the original and the NOP5 candidate; host never executed the ELF"
+  },
+  "candidate_sha256": "2373b97a1efb65345e9c933c46a9fbb0fcd73a5bc468aad98454a2e6d1f9f6d0",
+  "reproducible": true,
+  "second_sha256": "17f6f2563c08f10eeefcd39f2e11f97335bcbe80bb75940756b53c74b3f71fba"
+}

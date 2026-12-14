@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "fixture_id": "cwe416-uaf-argv-01",
+  "defect_site": {
+    "kind": "call",
+    "function": "main",
+    "address": "0x401285",
+    "bytes": "e806feffff",
+    "target": "free@plt",
+    "target_vaddr": "0x401090",
+    "file_offset": 4741,
+    "roles": {
+      "released_pointer": "rdi (v)",
+      "reuse_trigger": "argv[1] == \"uaf\""
+    }
+  },
+  "objdump_evidence": {
+    "tool": "x86_64-linux-gnu-objdump -d --disassemble=main",
+    "where": "Lima guest",
+    "excerpt": [
+      "  401285:\te8 06 fe ff ff       \tcall   401090 <free@plt>"
+    ],
+    "raw_disassembly_file": "main.disassembly.txt"
+  },
+  "mechanism_note": "prepared skip-nop5 requires kind=call and a 5-byte E8 rel32 at this address; both are verified byte-for-byte in the frozen binary."
+}

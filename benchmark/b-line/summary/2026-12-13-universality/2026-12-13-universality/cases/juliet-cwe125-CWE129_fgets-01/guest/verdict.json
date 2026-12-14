@@ -13,15 +13,13 @@
         },
         {
           "id": "candidate_matches_expected_candidate",
-          "passed": false,
-          "problems": [
-            "stdout expected b'Calling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b'ERROR: Array index is out-of-bounds\\nCalling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\n-1423262984\\nFinished bad()\\n'"
-          ]
+          "passed": true,
+          "problems": []
         }
       ],
       "id": "invalid-100",
       "kind": "invalid",
-      "status": "fail"
+      "status": "pass"
     },
     {
       "checks": [
@@ -81,7 +79,7 @@
     "This prototype does not change the V0-V5 verdict; it demonstrates the #102 case-driven path."
   ],
   "problems": [],
-  "result_sha256": "7442218596d9133d170d8255ff932d12072bed659a8989ca539ec0e815abc129",
+  "result_sha256": "51086fe662590bce768a763700136a1a6f8e0276c2a39f46669d77c36849bf8c",
   "schema_version": 1,
-  "verdict": "rejected"
+  "verdict": "verified"
 }
