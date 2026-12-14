@@ -3,8 +3,8 @@
   "candidate": "demo-assets/candidate.elf",
   "manifest": "demo-assets/edit-manifest.json",
   "plan": "demo-assets/plan.json",
-  "candidate_sha256": "9bf7a370cb4dbc65e52d98aaad064312035f4f5613861d3d97375d1ff19529e7",
-  "produced_by": "live model-authored FixPlanV3 guard (deepseek-flash, prompt 304e9a4d...), run 2026-12-14T01:12Z",
-  "produced_at": "2026-12-14T01:12:00Z",
-  "note": "Autonomous path: captured crash -> localiser 0x401432 -> roles rdi/rsi -> one live model call -> guard compile -> candidate."
+  "candidate_sha256": "293c9b8321793873ee83ca95754784c78f61c489df6f7bcaa3f9d27ef82a8769",
+  "produced_by": "live model-authored FixPlanV3 guard (deepseek-flash, prompt a11ab656-family), run 2026-12-14T01:20Z",
+  "produced_at": "2026-12-14T01:20:00Z",
+  "note": "Live call today: guard destination != 0 (accept non-NULL, reject NULL). Host compiled it; the candidate hash reproduces the canonical null-deref candidate 293c9b83..."
 }

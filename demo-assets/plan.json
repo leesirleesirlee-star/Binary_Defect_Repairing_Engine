@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "plan_id": "plan-ae4efc37925b",
+  "plan_id": "plan-6f172684dcae",
   "fixture_id": "null-deref-01",
   "defect_class": "null-pointer-dereference",
   "cwe": "CWE-476",
@@ -8,21 +8,22 @@
   "model": {
     "provider": "deepseek",
     "name": "deepseek-chat",
-    "prompt_sha256": "304e9a4d252ce33b67403e8e7f4f38d9f27ddf6e30864546ce63a6429f468dfd"
+    "prompt_sha256": "6addf0427d00369bd09eeadac13baaa26a0de59b69293230f0410fa4f09b7478"
   },
   "diagnosis": {
     "function": "handle",
     "address": "0x401432",
     "instruction": "call strcpy@plt",
     "cwe": "CWE-476",
-    "confidence": 0.95,
+    "confidence": 1.0,
     "evidence": [
-      "the guest crash backtrace contains the return address of the call at 0x401432",
-      "the call target resolves to strcpy@plt",
-      "the role binding is derived from the SysV AMD64 calling convention"
+      "handle issues a 5-byte call at 0x401432 to strcpy@plt (0x401060)",
+      "the site bytes e829fcffff match fixture-manifest.json and decode to 0x401060",
+      "the frozen metadata declares null-pointer-dereference (CWE-476)",
+      "at 0x401421 xor edx,edx sets the destination to NULL when the scan reaches 32 bytes without a NUL, then 0x40142f moves rdx into rdi before the call"
     ]
   },
-  "root_cause": "In handle, the length scan at 0x40140a..0x40141b counts bytes until NUL or until ecx reaches 0x20. If the source has no NUL within 32 bytes, control reaches 0x401421 which sets edx=0 (xor edx,edx) and jumps to 0x40142c, so rdi (the destination) becomes NULL. The call at 0x401432 then invokes strcpy with a NULL destination, dereferencing NULL. The guard must reject when the source is not NUL-terminated within the 32-byte capacity (i.e., when the source length is >= 32), which is exactly the condition under which the original code would pass NULL.",
+  "root_cause": "In handle, the length scan at 0x40140a..0x40141b leaves edx zeroed (0x401421) when the source has no NUL within 32 bytes; that NULL is moved into the destination register (0x40142f) and passed to strcpy at 0x401432, so the copy dereferences a NULL destination. The guard rejects the call when the destination is NULL.",
   "action": "site_guard",
   "roles_used": [
     "destination",
@@ -33,48 +34,46 @@
     "message_criterion": "write exactly the bytes of invalid_stderr to fd 2; exit 1; write nothing to stdout; do not crash",
     "exit_code": 1
   },
-  "valid_path": "write the input followed by a single LF to stdout; exit 0",
-  "invalid_path": "write exactly the bytes of invalid_stderr to fd 2; exit 1; write nothing to stdout; do not crash",
   "guard": {
     "language": "intent",
-    "source": "{\"op\":\"lt\",\"lhs\":{\"kind\":\"memory\",\"base\":\"source\",\"offset\":32},\"rhs\":{\"kind\":\"constant\",\"value\":0}}",
-    "estimated_size_bytes": 32,
+    "source": "{\"op\":\"ne\",\"lhs\":{\"kind\":\"operand\",\"name\":\"destination\"},\"rhs\":{\"kind\":\"constant\",\"value\":0}}",
+    "estimated_size_bytes": 16,
     "reject": "terminate"
   },
+  "valid_path": "destination is non-NULL, so the original strcpy call at 0x401432 proceeds and the program prints the input followed by a single LF to stdout and exits 0",
+  "invalid_path": "destination is NULL, so the guard rejects: the engine writes exactly the bytes of invalid_stderr to fd 2 and exits 1, writing nothing to stdout and not crashing",
   "stated_criteria_coverage": [
     {
       "criterion": "forbidden_behavior: pass a NULL destination to the copy, or dereference NULL",
-      "how": "The guard rejects before the strcpy call whenever the source is not NUL-terminated within the 32-byte capacity (source[32] != 0), which is exactly the condition under which the original code sets the destination to NULL. On accept, the original code path is unchanged and the destination is the valid stack buffer."
+      "how": "the guard predicate requires destination != 0 before the call at 0x401432 is allowed to proceed"
     },
     {
       "criterion": "invalid_response: write exactly the bytes of invalid_stderr to fd 2; exit 1; write nothing to stdout; do not crash",
-      "how": "guard.reject is terminate; the engine writes the contract message to fd 2 and exits 1 without invoking the guarded call, so no NULL dereference occurs and nothing is written to stdout."
+      "how": "guard.reject is terminate, so the engine-owned reject block writes the contract message to fd 2 and exits 1 without executing the strcpy call"
     },
     {
       "criterion": "valid_behavior: write the input followed by a single LF to stdout; exit 0",
-      "how": "On accept the engine tail-jumps to the original call target (strcpy@plt) with the original arguments, so the valid path output is unchanged."
+      "how": "when destination is non-NULL the guard accepts via tail_jump_site_target, leaving the original call and valid-path output unchanged"
     },
     {
       "criterion": "valid_domain: printable ASCII, length 0..31, no NUL",
-      "how": "For inputs of length 0..31 the source has a NUL within the first 32 bytes, so source[32] is not the terminator check; the predicate source[32] == 0 is true for length <= 31 (the byte after the terminator is within the 32-byte buffer and is zero only if the terminator is at index 31 or earlier). Inputs of length 32 or more have no NUL in the first 32 bytes, so source[32] is not guaranteed zero and the guard rejects."
+      "how": "for inputs of length 0..31 the scan finds a NUL and sets destination to the stack buffer (non-NULL), so the guard accepts"
     }
   ],
   "assumptions": [
-    "The source pointer is valid and readable for at least 33 bytes when the input is 32 bytes or longer; the original code already reads up to 32 bytes from it in the scan loop.",
-    "The capacity_bytes parameter is 32 and capacity_includes_terminator is true, matching the scan bound cmp ecx, 0x20 at 0x401418.",
-    "The destination role is the first argument (rdi) and the source role is the second argument (rsi) at the strcpy call site, per the SysV AMD64 calling convention and the finding roles.",
-    "The engine substitutes the role placeholders and compiles the predicate to a guard that branches to .valid on true and falls through to reject on false."
+    "the destination role at the site is the register holding the first strcpy argument (rdi per the finding roles)",
+    "the engine substitutes the role placeholder with the live value at the guarded site",
+    "the engine-owned reject block emits the contract invalid_stderr bytes to fd 2 and exits 1"
   ],
   "uncertainties": [
-    "The predicate source[32] == 0 is a proxy for 'source length < 32'. It is exact for the stated valid domain (printable ASCII, no NUL, length 0..31) because the byte at offset 32 is the terminator only when the length is exactly 32; for lengths 0..31 the byte at offset 32 is beyond the terminator and may be nonzero, which would cause a false reject. A more precise predicate would scan for the first NUL within 32 bytes, but the intent IR does not expose a loop or a length operand, so the exact scan cannot be expressed directly.",
-    "The contract_sha256 and model fields are placeholders because the frozen contract hash and model identity were not provided in the input.",
-    "The engine's handling of the memory operand {kind: memory, base: source, offset: 32} for a byte comparison is assumed to load one byte; if it loads a wider width the predicate semantics differ."
+    "the exact encoding and size of the compiled guard are decided by the engine, not by this plan",
+    "whether the engine's reject block matches the contract message byte-for-byte is decided by the deterministic verifier",
+    "the binary was not executed, tested, fixed or verified; the proof-of-concept record shows status not_run"
   ],
   "verification_proposal": [
-    "Compile the guard and confirm it is at most 256 bytes and fits in the reserved R-X range.",
-    "Confirm the single 5-byte redirect at 0x401432 targets the guard entry and that the guard's accept path tail-jumps to strcpy@plt.",
-    "Run the valid-domain inputs (lengths 0..31, printable ASCII, no NUL) and confirm stdout receives the input plus LF and exit status 0.",
-    "Run inputs of length 32 and longer and confirm fd 2 receives exactly 'ERROR: null destination pointer\\n', exit status 1, and stdout is empty.",
-    "Confirm no new segment, import, PLT/GOT entry, text relocation, W+X permission, entry-point change, or valid-path output change was introduced."
+    "compile the guard and confirm it fits within the 256-byte added-code budget and the single 5-byte redirect at 0x401432",
+    "check that a 32-byte or longer input without NUL is rejected with the exact invalid_stderr bytes on fd 2, exit 1, and empty stdout",
+    "check that inputs of length 0..31 still print the input plus one LF to stdout and exit 0",
+    "confirm no new segment, import, PLT/GOT entry, text relocation, W+X permission, entry-point change or valid-path output change"
   ]
 }
