@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "strategy_id": "cwe476-null-deref-stderr-01.instruction_guard",
+  "strategy_version": "1.0.0",
+  "preconditions": {
+    "defect_class": "null-pointer-dereference",
+    "site_kind": "load",
+    "cwe": "CWE-476",
+    "site_address": "0x401235",
+    "binary_sha256": "7e801b43cd3517daa2176eafaa602ee78b937fb08443c49bb0d1a6011567500a"
+  },
+  "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+      "op": "ne",
+      "lhs": {
+        "kind": "operand",
+        "name": "destination"
+      },
+      "rhs": {
+        "kind": "constant",
+        "value": 0
+      }
+    }
+  },
+  "reject_plan": [
+    {
+      "action": "write_stream",
+      "fd": 2,
+      "message_ref": "contract.reject_message"
+    },
+    {
+      "action": "branch_error_block"
+    }
+  ],
+  "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+  },
+  "validation_plan": [
+    {
+      "name": "valid_empty_argv",
+      "inputs": {
+        "argv": [],
+        "stdin": ""
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout": "VALUE=42\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "valid_safe_argv",
+      "inputs": {
+        "argv": [
+          "safe"
+        ],
+        "stdin": ""
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout": "VALUE=42\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "invalid_null_argv",
+      "inputs": {
+        "argv": [
+          "null"
+        ],
+        "stdin": ""
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout": "NULL-GUARDED\n",
+        "stderr": "NULL-CHECK: skipped\n"
+      }
+    }
+  ],
+  "expected_invariants": [
+    "The guard uses only the replayed destination register value and a constant zero comparison.",
+    "Valid executions preserve exit_code 0 and stdout VALUE=42 with empty stderr.",
+    "The invalid NULL case writes the contract diagnostic to stderr before branching to the program error block.",
+    "The invalid NULL case produces exit_code 0 and stdout NULL-GUARDED.",
+    "No new imports, PLT/GOT entries, relocations, entry-point changes, or W+X mappings are introduced."
+  ],
+  "provenance": {
+    "author": "model",
+    "model": "strategy-author"
+  }
+}

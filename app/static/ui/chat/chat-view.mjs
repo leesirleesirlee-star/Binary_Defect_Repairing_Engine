@@ -250,34 +250,58 @@ function pipelineLiveCard(p, t, chat, engine) {
   const verdict = live.status === 'verified'
   const gate = live.gate || {}
   const attempts = gate.attempts || []
-  const tokens = live.tokens || {}
+  const strategy = live.strategy || null
+  const legacySummary = live.legacy_summary || null
   const d = live.downloads || {}
   const phases = live.phases || []
-  return el('article', {class: 'message assistant'}, el('div', {class: 'reply-body'},
-    el('h3', {}, 'AI 实时修复 · ' + (verdict ? 'verified' : 'rejected') + ' · ' + (live.case_id || '')),
-    el('p', {}, '模型现场生成方案（' + (tokens.total || 0) + ' tokens）→ 引擎打补丁 → guest 真实执行 → 用例判定；耗时 ' + Math.round((live.elapsed_ms || 0) / 1000) + ' 秒'),
-    el('ul', {}, attempts.map(a => el('li', {},
-      a.mechanism + ' · ' + a.status + (a.problems && a.problems.length
+  const pathway = live.pathway || (strategy && strategy.status === 'reused' ? 'strategy_reuse'
+    : strategy && strategy.status === 'verified' ? 'strategy_discovery' : (verdict ? 'legacy' : null))
+  const pathwayLabel = {legacy: '旧机制基线', strategy_discovery: '策略发现 STRATEGY_DISCOVERY_REQUIRED', strategy_reuse: '经验复用（零 AI 调用）'}[pathway] || String(pathway || '未接受')
+  const tokensTotal = Number.isFinite(live.total_tokens) ? live.total_tokens : ((live.tokens && live.tokens.total) || 0)
+  const children = [
+    el('h3', {}, 'AI 实时修复 · ' + (verdict ? 'verified' : 'rejected') + ' · ' + (live.case_id || '') + ' · ' + pathwayLabel),
+    el('p', {}, '路径：' + pathwayLabel + '；模型/策略 tokens 合计 ' + tokensTotal + '；耗时 ' + Math.round((live.elapsed_ms || 0) / 1000) + ' 秒 → 引擎打补丁 → 独立合规检查 → guest 真实执行 → 冻结用例判定'),
+  ]
+  if (attempts.length || !strategy) {
+    const legacyText = legacySummary
+      ? legacySummary.state + ' · 实际执行机制 [' + ((legacySummary.mechanisms_executed || []).join(', ') || '无') + ']' + (legacySummary.mechanisms_executed && legacySummary.mechanisms_executed.length < ((legacySummary.mechanisms || []).length) ? '（完整机制集 ' + (legacySummary.mechanisms || []).length + ' 个，未全部执行）' : '')
+      : (gate.accepted ? '接受 ' + (live.mechanism || '') : '全部淘汰')
+    children.push(el('p', {class: 'gen-note'}, '旧三机制基线（保留）：' + legacyText))
+    if (attempts.length) children.push(el('ul', {}, attempts.map(a => el('li', {},
+      (a.authoring_attempt ? 'authoring#' + a.authoring_attempt + ' · ' : '') + a.mechanism + ' · ' + a.status + (a.problems && a.problems.length
         ? ' · ' + String(a.problems[0]).slice(0, 140) + (String(a.problems[0]).length > 140 ? '…' : '')
-        : (a.reason ? ' · ' + String(a.reason).slice(0, 140) : ''))))),
-    el('p', {class: 'gen-note'}, '门控：' + (gate.accepted ? '接受 ' + (live.mechanism || '') : '全部淘汰') + ' · verdict ' + String(live.verdict_sha256 || '').slice(0, 12) + '…'),
-    verdict ? el('div', {class: 'inline-actions download-actions'},
-      el('a', {class: 'control download-chip', href: d.candidate, download: 'candidate.elf'},
-        '下载修复后的程序 (.elf)'),
-      el('a', {class: 'control download-chip', href: d.manifest, download: 'edit-manifest.json'},
-        '下载补丁清单'),
-      el('a', {class: 'control download-chip', href: d.verdict, download: 'verdict.json'},
-        '下载验证结论 (verdict.json)')) : null,
-    el('p', {class: 'gen-note'}, (live.ledger && live.ledger.reused_from_ledger
-      ? '进化账本：复用已接受机制 ' + live.mechanism + '（累计第 ' + live.ledger.accepted_runs
-        + ' 次接受；复用 ' + live.ledger.reuse_runs + ' 次，累计节省 '
-        + live.ledger.saved_verifications + ' 次 guest 验证）'
-      : '进化账本：本轮首次接受 ' + (live.mechanism || '') + '（accepted_runs='
-        + ((live.ledger || {}).accepted_runs || 0) + '）')),
-    el('p', {class: 'gen-note'}, '自主进化：模型方案 × 机制空间，本轮实测 ' + attempts.length
-      + '/' + ((live.ledger || {}).space_size || 3) + ' 个机制 → 门控自动裁决并写入账本，无人工步骤。'),
-    el('p', {class: 'gen-note'}, '阶段：' + phases.map(x => x.phase + ':' + x.status).join(' → ')),
-    ))
+        : (a.reason ? ' · ' + String(a.reason).slice(0, 140) : ''))))))
+  }
+  if (strategy) {
+    const statusText = {reused: '历史经验复用 verified', verified: '策略发现 verified', rejected: '策略发现 rejected'}[strategy.status] || String(strategy.status)
+    children.push(el('p', {class: 'gen-note'}, 'Strategy Artifact：' + statusText + (strategy.strategy_id ? ' · ' + strategy.strategy_id : '') + ' · 模型来源 ' + (((strategy.provenance || {}).model) || '—') + (strategy.provenance && strategy.provenance.model_declared_by_model ? '（模型自报 ' + strategy.provenance.model_declared_by_model + '，仅记录不采信）' : '')))
+    children.push(el('p', {class: 'gen-note'}, '契约绑定：contract ' + String(strategy.contract_sha256 || '').slice(0, 12) + '… · atoms [' + (strategy.atoms || []).join(', ') + '] · 合规 ' + (strategy.compliance ? (strategy.compliance.compliant ? 'compliant=true' : 'compliant=false (' + (strategy.compliance.failed || []).join(',') + ')') : '—') + (strategy.compliance && strategy.compliance.checks ? ' · ' + strategy.compliance.checks + ' checks' : '') + (strategy.compliance && strategy.compliance.rebuilt ? ' · manifest 重建一致=' + (strategy.compliance.rebuilt.candidate_identical && strategy.compliance.rebuilt.manifest_identical) : '')))
+    if (strategy.status === 'rejected' && strategy.last_error) children.push(el('p', {class: 'gen-note'}, '拒绝原因：' + String(strategy.last_error).slice(0, 200)))
+    if ((strategy.attempts || []).length) {
+      children.push(el('ul', {}, strategy.attempts.map(a => el('li', {},
+        'attempt ' + a.attempt + ' · ' + (a.valid ? 'valid' : 'invalid') + (a.verdict ? ' · ' + a.verdict : '') + (a.error ? ' · ' + String(a.error).slice(0, 140) : '') + (a.tokens ? ' · ' + (a.tokens.total || 0) + ' tokens' : '')))))
+    }
+    if ((strategy.declared_validation_plan || []).length) children.push(el('p', {class: 'gen-note'}, 'AI 声明的验证计划（仅声明，未执行）：' + strategy.declared_validation_plan.map(x => x.name || x.id || '?').join(', ')))
+    if ((strategy.executed_checks || []).length) children.push(el('p', {class: 'gen-note'}, '独立冻结 CaseSet 实际执行：' + strategy.executed_checks.map(c => c.id + ':' + c.status).join(' · ')))
+  }
+  if (verdict) {
+    const chips = [el('a', {class: 'control download-chip', href: d.candidate, download: 'candidate.elf'}, '下载修复后的程序 (.elf)'),
+      el('a', {class: 'control download-chip', href: d.manifest, download: 'edit-manifest.json'}, '下载补丁清单'),
+      el('a', {class: 'control download-chip', href: d.verdict, download: 'verdict.json'}, '下载验证结论 (verdict.json)')]
+    if (d.strategy_artifact) chips.push(el('a', {class: 'control download-chip', href: d.strategy_artifact, download: 'strategy-artifact.json'}, '下载策略产物 (strategy-artifact.json)'))
+    if (d.strategy_manifest) chips.push(el('a', {class: 'control download-chip', href: d.strategy_manifest, download: 'strategy-manifest.json'}, '下载策略清单 (strategy-manifest.json)'))
+    children.push(el('div', {class: 'inline-actions download-actions'}, chips))
+  }
+  children.push(el('p', {class: 'gen-note'}, '结论绑定：verdict ' + String(live.verdict_sha256 || '').slice(0, 12) + '… · candidate ' + String(live.candidate_sha256 || '').slice(0, 12) + '…'))
+  if (strategy && strategy.status !== 'rejected') {
+    children.push(el('p', {class: 'gen-note'}, (live.history && live.history.reused ? '经验历史：命中已保存的 Strategy Artifact，本轮 0 次 AI 调用' : '经验历史：本轮未命中历史，验证通过后已写入 var/evolve/strategy_history 供下次复用；旧三机制仍是第一基线')))
+  } else if (!strategy) {
+    children.push(el('p', {class: 'gen-note'}, (live.ledger && live.ledger.reused_from_ledger
+      ? '进化账本：复用已接受机制 ' + live.mechanism + '（累计第 ' + live.ledger.accepted_runs + ' 次接受；复用 ' + live.ledger.reuse_runs + ' 次，累计节省 ' + live.ledger.saved_verifications + ' 次 guest 验证）'
+      : '进化账本：本轮首次接受 ' + (live.mechanism || '') + '（accepted_runs=' + ((live.ledger || {}).accepted_runs || 0) + '）')))
+  }
+  children.push(el('p', {class: 'gen-note'}, '阶段：' + phases.map(x => x.phase + ':' + x.status).join(' → ')))
+  return el('article', {class: 'message assistant'}, el('div', {class: 'reply-body'}, children))
 }
 
 function pipelineReplayCard(p, t) {

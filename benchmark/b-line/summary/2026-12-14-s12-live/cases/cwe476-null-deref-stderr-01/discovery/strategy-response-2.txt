@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "strategy_id": "cwe476-null-deref-load-guard-v2",
+  "strategy_version": "2.0.0",
+  "preconditions": {
+    "defect_class": "null-pointer-dereference",
+    "site_kind": "load"
+  },
+  "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+      "op": "ne",
+      "lhs": {
+        "kind": "operand",
+        "name": "destination"
+      },
+      "rhs": {
+        "kind": "constant",
+        "value": 0
+      }
+    }
+  },
+  "reject_plan": [
+    {
+      "action": "write_stream",
+      "fd": 2,
+      "message_ref": "contract.reject_message"
+    },
+    {
+      "action": "branch_error_block"
+    }
+  ],
+  "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+  },
+  "validation_plan": [
+    {
+      "name": "valid_default_arg",
+      "inputs": {
+        "argv": [],
+        "stdin": ""
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout": "VALUE=42\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "valid_safe_arg",
+      "inputs": {
+        "argv": [
+          "safe"
+        ],
+        "stdin": ""
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout": "VALUE=42\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "invalid_null_arg_guarded",
+      "inputs": {
+        "argv": [
+          "null"
+        ],
+        "stdin": ""
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout": "NULL-GUARDED\n",
+        "stderr": "NULL-CHECK: skipped\n"
+      }
+    }
+  ],
+  "expected_invariants": [
+    "The displaced load is replayed verbatim before predicate evaluation.",
+    "A nonzero loaded destination value follows the valid path with unchanged stdout and exit code.",
+    "A zero loaded destination value follows the reject plan, emitting the frozen contract diagnostic to stderr and branching to the frozen error block.",
+    "The invalid case exits with code 0 and produces stdout NULL-GUARDED and stderr NULL-CHECK: skipped.",
+    "No unauthorized segment, import, relocation, entry-point, or permission change is introduced."
+  ],
+  "provenance": {
+    "author": "model",
+    "model": "gpt-5"
+  }
+}

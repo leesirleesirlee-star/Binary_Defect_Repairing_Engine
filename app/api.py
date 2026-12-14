@@ -1287,8 +1287,11 @@ def run_pipeline_live(body: Annotated[dict[str, Any] | None, Body()] = None) -> 
     run_id = uuid_hex()
     target = pipeline_replay.RUN_ROOT / run_id
     target.mkdir(parents=True, exist_ok=True)
-    for key, name in (("candidate", "candidate.elf"), ("manifest", "edit-manifest.json"),
-                      ("verdict", "verdict.json")):
+    for key, name in (
+        ("candidate", "candidate.elf"), ("manifest", "edit-manifest.json"),
+        ("verdict", "verdict.json"), ("strategy_artifact", "strategy-artifact.json"),
+        ("strategy_manifest", "strategy-manifest.json"),
+    ):
         source = artifacts.get(key)
         if isinstance(source, str) and Path(source).is_file():
             shutil.copy2(source, target / name)
@@ -1301,15 +1304,24 @@ def run_pipeline_live(body: Annotated[dict[str, Any] | None, Body()] = None) -> 
     task_id = "tsk_" + secrets.token_hex(12)
     task_dir = _artifact_dir(task_id)
     task_dir.mkdir(parents=True, exist_ok=True)
-    for name in ("candidate.elf", "edit-manifest.json", "verdict.json"):
+    for name in ("candidate.elf", "edit-manifest.json", "verdict.json",
+                 "strategy-artifact.json", "strategy-manifest.json"):
         source = target / name
         if source.is_file():
             shutil.copy2(source, task_dir / name)
     now_iso = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+    defect_class = "stack-buffer-overflow"
+    contract_path = pipeline_replay.CORPUS / case_id / "contract.json"
+    if contract_path.is_file():
+        try:
+            defect_class = json.loads(contract_path.read_text(encoding="utf-8")).get(
+                "defect_class") or defect_class
+        except ValueError:
+            pass
     task_doc = {
         "id": task_id,
         "fixture_id": case_id,
-        "defect_class": "stack-buffer-overflow",
+        "defect_class": defect_class,
         "phase": "completed",
         "demo": False,
         "created_at": now_iso,
@@ -1320,7 +1332,10 @@ def run_pipeline_live(body: Annotated[dict[str, Any] | None, Body()] = None) -> 
         "live_audit": {"status": "completed"},
         "g4": {"binary_name": "vuln.elf"},
         "pipeline": {"mode": mode, "tokens": result.get("tokens"),
-                     "mechanism": result.get("mechanism")},
+                     "mechanism": result.get("mechanism"),
+                     "pathway": result.get("pathway"),
+                     "strategy_id": (result.get("strategy") or {}).get("strategy_id"),
+                     "strategy_atoms": (result.get("strategy") or {}).get("atoms")},
     }
     (Path(_BASE) / "var" / "tasks" / (task_id + ".json")).write_text(
         json.dumps(task_doc, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -1331,4 +1346,8 @@ def run_pipeline_live(body: Annotated[dict[str, Any] | None, Body()] = None) -> 
         "manifest": "/api/pipeline/replay/" + run_id + "/edit-manifest.json",
         "verdict": "/api/pipeline/replay/" + run_id + "/verdict.json",
     }
+    for key_name, name in (("strategy_artifact", "strategy-artifact.json"),
+                           ("strategy_manifest", "strategy-manifest.json")):
+        if (target / name).is_file():
+            result["downloads"][key_name] = "/api/pipeline/replay/" + run_id + "/" + name
     return result

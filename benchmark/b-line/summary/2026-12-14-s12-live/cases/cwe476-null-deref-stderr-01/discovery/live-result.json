@@ -1,0 +1,869 @@
+{
+ "status": "verified",
+ "mode": "live",
+ "case_id": "cwe476-null-deref-stderr-01",
+ "pathway": "strategy_discovery",
+ "mechanism": null,
+ "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+ "verdict_sha256": "6a75984aca7ce6c8e0f5aa9a73d77457321fb6f9393bee1d2b8590ac02ba7aa1",
+ "gate": {
+  "accepted": false,
+  "attempts": [
+   {
+    "mechanism": "error_branch",
+    "status": "rejected",
+    "candidate_sha256": "61251ee518333f4edbf1106e79eda7055235261b5c79dfd73d4a597bde9f8414",
+    "verdict_sha256": "f6dff22a346544bb3d5a9bc50f8d6c20b481704ea2771c46d8b625b93af114fc",
+    "problems": [
+     "stderr expected b'NULL-CHECK: skipped\\n' got b''"
+    ],
+    "authoring_attempt": 2
+   },
+   {
+    "mechanism": "continue_stdout",
+    "status": "rejected",
+    "candidate_sha256": "bc58fb9895c16a4408d5ca52f164f8cb6c2037b6decc8a2f92baa6758752d62c",
+    "verdict_sha256": "2426f2ff693ef7590094b8bbeba40c3df547f324dc94c3fac9409e19d09a6ea6",
+    "problems": [
+     "exit_code expected 0 got -11",
+     "stdout expected b'NULL-GUARDED\\n' got b'NULL-CHECK: skipped\\n'",
+     "stderr expected b'NULL-CHECK: skipped\\n' got b'qemu: uncaught target signal 11 (Segmentation fault) - core dumped\\n'"
+    ],
+    "authoring_attempt": 2
+   },
+   {
+    "mechanism": "continue",
+    "status": "rejected",
+    "candidate_sha256": "614d9c4cf7ac541c2828faf7e5e9b5ac093d364f70908269279949e2fb2bfe10",
+    "verdict_sha256": "e07fc4b3b1d12801c5a31341ba4f6c9cf81d91588a81539211d8a1fa01121f93",
+    "problems": [
+     "exit_code expected 0 got -11",
+     "stdout expected b'NULL-GUARDED\\n' got b''",
+     "stderr expected b'NULL-CHECK: skipped\\n' got b'qemu: uncaught target signal 11 (Segmentation fault) - core dumped\\n'"
+    ],
+    "authoring_attempt": 2
+   }
+  ],
+  "rounds": [
+   {
+    "attempt": 1,
+    "tag": "authoring",
+    "authoring": "ok",
+    "tokens": {
+     "prompt": 7888,
+     "completion": 30552,
+     "total": 38440
+    },
+    "lowering": "failed",
+    "gate_status": "not_run",
+    "gate_attempts": [],
+    "error": "memory base 'source' is not bound by the operand_map"
+   },
+   {
+    "attempt": 2,
+    "tag": "authoring-retry",
+    "authoring": "ok",
+    "tokens": {
+     "prompt": 7888,
+     "completion": 24941,
+     "total": 32829
+    },
+    "lowering": "ok",
+    "gate_status": "executed",
+    "gate_attempts": [
+     {
+      "mechanism": "error_branch",
+      "status": "rejected",
+      "candidate_sha256": "61251ee518333f4edbf1106e79eda7055235261b5c79dfd73d4a597bde9f8414",
+      "verdict_sha256": "f6dff22a346544bb3d5a9bc50f8d6c20b481704ea2771c46d8b625b93af114fc",
+      "problems": [
+       "stderr expected b'NULL-CHECK: skipped\\n' got b''"
+      ]
+     },
+     {
+      "mechanism": "continue_stdout",
+      "status": "rejected",
+      "candidate_sha256": "bc58fb9895c16a4408d5ca52f164f8cb6c2037b6decc8a2f92baa6758752d62c",
+      "verdict_sha256": "2426f2ff693ef7590094b8bbeba40c3df547f324dc94c3fac9409e19d09a6ea6",
+      "problems": [
+       "exit_code expected 0 got -11",
+       "stdout expected b'NULL-GUARDED\\n' got b'NULL-CHECK: skipped\\n'",
+       "stderr expected b'NULL-CHECK: skipped\\n' got b'qemu: uncaught target signal 11 (Segmentation fault) - core dumped\\n'"
+      ]
+     },
+     {
+      "mechanism": "continue",
+      "status": "rejected",
+      "candidate_sha256": "614d9c4cf7ac541c2828faf7e5e9b5ac093d364f70908269279949e2fb2bfe10",
+      "verdict_sha256": "e07fc4b3b1d12801c5a31341ba4f6c9cf81d91588a81539211d8a1fa01121f93",
+      "problems": [
+       "exit_code expected 0 got -11",
+       "stdout expected b'NULL-GUARDED\\n' got b''",
+       "stderr expected b'NULL-CHECK: skipped\\n' got b'qemu: uncaught target signal 11 (Segmentation fault) - core dumped\\n'"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "legacy_rounds": [
+  {
+   "attempt": 1,
+   "tag": "authoring",
+   "authoring": "ok",
+   "tokens": {
+    "prompt": 7888,
+    "completion": 30552,
+    "total": 38440
+   },
+   "lowering": "failed",
+   "gate_status": "not_run",
+   "gate_attempts": [],
+   "error": "memory base 'source' is not bound by the operand_map"
+  },
+  {
+   "attempt": 2,
+   "tag": "authoring-retry",
+   "authoring": "ok",
+   "tokens": {
+    "prompt": 7888,
+    "completion": 24941,
+    "total": 32829
+   },
+   "lowering": "ok",
+   "gate_status": "executed",
+   "gate_attempts": [
+    {
+     "mechanism": "error_branch",
+     "status": "rejected",
+     "candidate_sha256": "61251ee518333f4edbf1106e79eda7055235261b5c79dfd73d4a597bde9f8414",
+     "verdict_sha256": "f6dff22a346544bb3d5a9bc50f8d6c20b481704ea2771c46d8b625b93af114fc",
+     "problems": [
+      "stderr expected b'NULL-CHECK: skipped\\n' got b''"
+     ]
+    },
+    {
+     "mechanism": "continue_stdout",
+     "status": "rejected",
+     "candidate_sha256": "bc58fb9895c16a4408d5ca52f164f8cb6c2037b6decc8a2f92baa6758752d62c",
+     "verdict_sha256": "2426f2ff693ef7590094b8bbeba40c3df547f324dc94c3fac9409e19d09a6ea6",
+     "problems": [
+      "exit_code expected 0 got -11",
+      "stdout expected b'NULL-GUARDED\\n' got b'NULL-CHECK: skipped\\n'",
+      "stderr expected b'NULL-CHECK: skipped\\n' got b'qemu: uncaught target signal 11 (Segmentation fault) - core dumped\\n'"
+     ]
+    },
+    {
+     "mechanism": "continue",
+     "status": "rejected",
+     "candidate_sha256": "614d9c4cf7ac541c2828faf7e5e9b5ac093d364f70908269279949e2fb2bfe10",
+     "verdict_sha256": "e07fc4b3b1d12801c5a31341ba4f6c9cf81d91588a81539211d8a1fa01121f93",
+     "problems": [
+      "exit_code expected 0 got -11",
+      "stdout expected b'NULL-GUARDED\\n' got b''",
+      "stderr expected b'NULL-CHECK: skipped\\n' got b'qemu: uncaught target signal 11 (Segmentation fault) - core dumped\\n'"
+     ]
+    }
+   ]
+  }
+ ],
+ "legacy_summary": {
+  "mechanisms": [
+   "error_branch",
+   "continue_stdout",
+   "continue"
+  ],
+  "mechanisms_executed": [
+   "error_branch",
+   "continue_stdout",
+   "continue"
+  ],
+  "complete_rejected_attempts": [
+   2
+  ],
+  "lowering_failed_attempts": [
+   1
+  ],
+  "authoring_failed_attempts": [],
+  "gate_failed_attempts": [],
+  "state": "all_mechanisms_rejected",
+  "note": "The legacy mechanisms ['error_branch', 'continue_stdout', 'continue'] were executed on authoring attempt(s) [2] and every result was rejected by the frozen oracle. Compose a new Strategy Artifact within the frozen contract.",
+  "rounds": [
+   {
+    "attempt": 1,
+    "authoring": "ok",
+    "lowering": "failed",
+    "gate_status": "not_run",
+    "gate_attempts": [],
+    "error": "memory base 'source' is not bound by the operand_map"
+   },
+   {
+    "attempt": 2,
+    "authoring": "ok",
+    "lowering": "ok",
+    "gate_status": "executed",
+    "gate_attempts": [
+     {
+      "mechanism": "error_branch",
+      "status": "rejected",
+      "problems": [
+       "stderr expected b'NULL-CHECK: skipped\\n' got b''"
+      ]
+     },
+     {
+      "mechanism": "continue_stdout",
+      "status": "rejected",
+      "problems": [
+       "exit_code expected 0 got -11",
+       "stdout expected b'NULL-GUARDED\\n' got b'NULL-CHECK: skipped\\n'"
+      ]
+     },
+     {
+      "mechanism": "continue",
+      "status": "rejected",
+      "problems": [
+       "exit_code expected 0 got -11",
+       "stdout expected b'NULL-GUARDED\\n' got b''"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "provider_key_available": true,
+ "strategy": {
+  "required": true,
+  "attempted": true,
+  "provider_key_error": null,
+  "status": "verified",
+  "reused_from_history": false,
+  "history_available": false,
+  "history_attempted": false,
+  "strategy_id": "cwe476-null-deref-load-guard-v2",
+  "atoms": [
+   "write_stream",
+   "branch_error_block"
+  ],
+  "provenance": {
+   "author": "model",
+   "model": "deepseek-flash",
+   "model_declared_by_model": "gpt-5",
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "65c04bb3dd4ef15de3ce382e2beaad39bea4ed8946d80e58392f95de4d055f4e",
+   "response_sha256": "a05b8c13077dc0070a9807f52c576b975e19e14440ece96fb075e10980f20fa7"
+  },
+  "contract_sha256": "a057e2f059b5b71db578ca9fa198212f1f5775d63be4dbdf9679cff2842799f8",
+  "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+  "verdict_sha256": "6a75984aca7ce6c8e0f5aa9a73d77457321fb6f9393bee1d2b8590ac02ba7aa1",
+  "compliance": {
+   "compliant": true,
+   "failed": [],
+   "checks": 32,
+   "rebuilt": {
+    "candidate_identical": true,
+    "manifest_identical": true,
+    "rebuilt_candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+    "rebuilt_manifest_sha256": "eb25313089723ebaedae25bd5d07b8afc18df572fd151c97a39de79a367e91f4"
+   }
+  },
+  "declared_validation_plan": [
+   {
+    "name": "valid_default_arg",
+    "inputs": {
+     "argv": [],
+     "stdin": ""
+    },
+    "expect": {
+     "exit_code": 0,
+     "stdout": "VALUE=42\n",
+     "stderr": ""
+    }
+   },
+   {
+    "name": "valid_safe_arg",
+    "inputs": {
+     "argv": [
+      "safe"
+     ],
+     "stdin": ""
+    },
+    "expect": {
+     "exit_code": 0,
+     "stdout": "VALUE=42\n",
+     "stderr": ""
+    }
+   },
+   {
+    "name": "invalid_null_arg_guarded",
+    "inputs": {
+     "argv": [
+      "null"
+     ],
+     "stdin": ""
+    },
+    "expect": {
+     "exit_code": 0,
+     "stdout": "NULL-GUARDED\n",
+     "stderr": "NULL-CHECK: skipped\n"
+    }
+   }
+  ],
+  "executed_checks": [
+   {
+    "id": "invalid-null",
+    "kind": "invalid",
+    "status": "pass"
+   },
+   {
+    "id": "valid-default",
+    "kind": "valid",
+    "status": "pass"
+   },
+   {
+    "id": "valid-safe",
+    "kind": "valid",
+    "status": "pass"
+   }
+  ],
+  "attempts": [
+   {
+    "attempt": 1,
+    "tokens": {
+     "prompt_tokens": 2034,
+     "completion_tokens": 2977,
+     "total_tokens": 5011,
+     "prompt_tokens_details": {
+      "cached_tokens": 1408
+     },
+     "completion_tokens_details": {
+      "reasoning_tokens": 2309
+     },
+     "prompt_cache_hit_tokens": 1408,
+     "prompt_cache_miss_tokens": 626
+    },
+    "provider_response_model": "deepseek-flash",
+    "requested_model": "deepseek-flash",
+    "model": "deepseek-flash",
+    "model_declared_by_model": "strategy-author",
+    "response_sha256": "e68ea59a38eb434dee45068149b5acb7eaa61346d25cf4a363e03619edc4e65a",
+    "valid": false,
+    "error": "artifact schema violation at preconditions: Additional properties are not allowed ('binary_sha256' was unexpected)"
+   },
+   {
+    "attempt": 2,
+    "tokens": {
+     "prompt_tokens": 2078,
+     "completion_tokens": 2581,
+     "total_tokens": 4659,
+     "prompt_tokens_details": {
+      "cached_tokens": 1920
+     },
+     "completion_tokens_details": {
+      "reasoning_tokens": 1978
+     },
+     "prompt_cache_hit_tokens": 1920,
+     "prompt_cache_miss_tokens": 158
+    },
+    "provider_response_model": "deepseek-flash",
+    "requested_model": "deepseek-flash",
+    "model": "deepseek-flash",
+    "model_declared_by_model": "gpt-5",
+    "response_sha256": "a05b8c13077dc0070a9807f52c576b975e19e14440ece96fb075e10980f20fa7",
+    "valid": true,
+    "strategy_id": "cwe476-null-deref-load-guard-v2",
+    "atoms": [
+     "write_stream",
+     "branch_error_block"
+    ],
+    "verdict": "verified",
+    "problems": [],
+    "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+    "verdict_sha256": "6a75984aca7ce6c8e0f5aa9a73d77457321fb6f9393bee1d2b8590ac02ba7aa1",
+    "compliance": {
+     "compliant": true,
+     "failed": [],
+     "checks": 32,
+     "rebuilt": {
+      "candidate_identical": true,
+      "manifest_identical": true,
+      "rebuilt_candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+      "rebuilt_manifest_sha256": "eb25313089723ebaedae25bd5d07b8afc18df572fd151c97a39de79a367e91f4"
+     }
+    },
+    "error": null
+   }
+  ],
+  "last_error": "artifact schema violation at preconditions: Additional properties are not allowed ('binary_sha256' was unexpected)",
+  "artifact": {
+   "schema_version": 1,
+   "strategy_id": "cwe476-null-deref-load-guard-v2",
+   "strategy_version": "2.0.0",
+   "preconditions": {
+    "defect_class": "null-pointer-dereference",
+    "site_kind": "load"
+   },
+   "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+     "op": "ne",
+     "lhs": {
+      "kind": "operand",
+      "name": "destination"
+     },
+     "rhs": {
+      "kind": "constant",
+      "value": 0
+     }
+    }
+   },
+   "reject_plan": [
+    {
+     "action": "write_stream",
+     "fd": 2,
+     "message_ref": "contract.reject_message"
+    },
+    {
+     "action": "branch_error_block"
+    }
+   ],
+   "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+   },
+   "validation_plan": [
+    {
+     "name": "valid_default_arg",
+     "inputs": {
+      "argv": [],
+      "stdin": ""
+     },
+     "expect": {
+      "exit_code": 0,
+      "stdout": "VALUE=42\n",
+      "stderr": ""
+     }
+    },
+    {
+     "name": "valid_safe_arg",
+     "inputs": {
+      "argv": [
+       "safe"
+      ],
+      "stdin": ""
+     },
+     "expect": {
+      "exit_code": 0,
+      "stdout": "VALUE=42\n",
+      "stderr": ""
+     }
+    },
+    {
+     "name": "invalid_null_arg_guarded",
+     "inputs": {
+      "argv": [
+       "null"
+      ],
+      "stdin": ""
+     },
+     "expect": {
+      "exit_code": 0,
+      "stdout": "NULL-GUARDED\n",
+      "stderr": "NULL-CHECK: skipped\n"
+     }
+    }
+   ],
+   "expected_invariants": [
+    "The displaced load is replayed verbatim before predicate evaluation.",
+    "A nonzero loaded destination value follows the valid path with unchanged stdout and exit code.",
+    "A zero loaded destination value follows the reject plan, emitting the frozen contract diagnostic to stderr and branching to the frozen error block.",
+    "The invalid case exits with code 0 and produces stdout NULL-GUARDED and stderr NULL-CHECK: skipped.",
+    "No unauthorized segment, import, relocation, entry-point, or permission change is introduced."
+   ],
+   "provenance": {
+    "author": "model",
+    "model": "deepseek-flash",
+    "model_declared_by_model": "gpt-5",
+    "requested_model": "deepseek-flash",
+    "provider_response_model": "deepseek-flash",
+    "prompt_sha256": "65c04bb3dd4ef15de3ce382e2beaad39bea4ed8946d80e58392f95de4d055f4e",
+    "response_sha256": "a05b8c13077dc0070a9807f52c576b975e19e14440ece96fb075e10980f20fa7"
+   }
+  }
+ },
+ "tokens": {
+  "prompt": 7888,
+  "completion": 24941,
+  "total": 32829
+ },
+ "strategy_tokens": 9670,
+ "total_tokens": 42499,
+ "authoring_calls": 2,
+ "strategy_authoring_calls": 2,
+ "history": {
+  "available": false,
+  "attempted": false,
+  "reused": false
+ },
+ "phases": [
+  {
+   "phase": "ai-authoring",
+   "status": "ok",
+   "tokens": {
+    "prompt": 7888,
+    "completion": 30552,
+    "total": 38440
+   },
+   "error": null
+  },
+  {
+   "phase": "legacy-baseline-lowering",
+   "status": "failed",
+   "attempt": 1,
+   "error": "memory base 'source' is not bound by the operand_map"
+  },
+  {
+   "phase": "ai-authoring-retry",
+   "status": "ok",
+   "tokens": {
+    "prompt": 7888,
+    "completion": 24941,
+    "total": 32829
+   },
+   "error": null
+  },
+  {
+   "phase": "legacy-baseline",
+   "status": "all_mechanisms_rejected"
+  },
+  {
+   "phase": "strategy-discovery-required",
+   "status": "required",
+   "legacy_summary": {
+    "mechanisms": [
+     "error_branch",
+     "continue_stdout",
+     "continue"
+    ],
+    "mechanisms_executed": [
+     "error_branch",
+     "continue_stdout",
+     "continue"
+    ],
+    "complete_rejected_attempts": [
+     2
+    ],
+    "lowering_failed_attempts": [
+     1
+    ],
+    "authoring_failed_attempts": [],
+    "gate_failed_attempts": [],
+    "state": "all_mechanisms_rejected",
+    "note": "The legacy mechanisms ['error_branch', 'continue_stdout', 'continue'] were executed on authoring attempt(s) [2] and every result was rejected by the frozen oracle. Compose a new Strategy Artifact within the frozen contract.",
+    "rounds": [
+     {
+      "attempt": 1,
+      "authoring": "ok",
+      "lowering": "failed",
+      "gate_status": "not_run",
+      "gate_attempts": [],
+      "error": "memory base 'source' is not bound by the operand_map"
+     },
+     {
+      "attempt": 2,
+      "authoring": "ok",
+      "lowering": "ok",
+      "gate_status": "executed",
+      "gate_attempts": [
+       {
+        "mechanism": "error_branch",
+        "status": "rejected",
+        "problems": [
+         "stderr expected b'NULL-CHECK: skipped\\n' got b''"
+        ]
+       },
+       {
+        "mechanism": "continue_stdout",
+        "status": "rejected",
+        "problems": [
+         "exit_code expected 0 got -11",
+         "stdout expected b'NULL-GUARDED\\n' got b'NULL-CHECK: skipped\\n'"
+        ]
+       },
+       {
+        "mechanism": "continue",
+        "status": "rejected",
+        "problems": [
+         "exit_code expected 0 got -11",
+         "stdout expected b'NULL-GUARDED\\n' got b''"
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "phase": "strategy-authoring",
+   "status": "verified",
+   "attempts": [
+    {
+     "attempt": 1,
+     "valid": false,
+     "verdict": null,
+     "error": "artifact schema violation at preconditions: Additional properties are not allowed ('binary_sha256' was unexpected)"
+    },
+    {
+     "attempt": 2,
+     "valid": true,
+     "verdict": "verified",
+     "error": null
+    }
+   ]
+  },
+  {
+   "phase": "evolve-gate",
+   "status": "gate",
+   "ledger": {
+    "prior_mechanism": "error_branch",
+    "reused_from_ledger": false,
+    "accepted_runs": 3,
+    "reuse_runs": 2,
+    "saved_verifications": 4,
+    "explored_mechanisms": [
+     "error_branch",
+     "continue_stdout",
+     "continue"
+    ],
+    "space_size": 3,
+    "legacy_rounds": 2,
+    "legacy_summary_state": "all_mechanisms_rejected",
+    "pathway": "strategy_discovery",
+    "strategy": {
+     "case_id": "cwe476-null-deref-stderr-01",
+     "strategy_id": "cwe476-null-deref-load-guard-v2",
+     "atoms": [
+      "write_stream",
+      "branch_error_block"
+     ],
+     "provenance_model": "deepseek-flash",
+     "contract_sha256": "a057e2f059b5b71db578ca9fa198212f1f5775d63be4dbdf9679cff2842799f8",
+     "accepted_runs": 1,
+     "reuse_runs": 0,
+     "last_candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+     "last_verdict_sha256": "6a75984aca7ce6c8e0f5aa9a73d77457321fb6f9393bee1d2b8590ac02ba7aa1",
+     "last_tokens": {
+      "prompt_tokens": 2078,
+      "completion_tokens": 2581,
+      "total_tokens": 4659,
+      "prompt_tokens_details": {
+       "cached_tokens": 1920
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 1978
+      },
+      "prompt_cache_hit_tokens": 1920,
+      "prompt_cache_miss_tokens": 158
+     }
+    }
+   },
+   "attempts": [
+    {
+     "mechanism": "error_branch",
+     "status": "rejected",
+     "candidate_sha256": "61251ee518333f4edbf1106e79eda7055235261b5c79dfd73d4a597bde9f8414",
+     "verdict_sha256": "f6dff22a346544bb3d5a9bc50f8d6c20b481704ea2771c46d8b625b93af114fc",
+     "problems": [
+      "stderr expected b'NULL-CHECK: skipped\\n' got b''"
+     ],
+     "authoring_attempt": 2
+    },
+    {
+     "mechanism": "continue_stdout",
+     "status": "rejected",
+     "candidate_sha256": "bc58fb9895c16a4408d5ca52f164f8cb6c2037b6decc8a2f92baa6758752d62c",
+     "verdict_sha256": "2426f2ff693ef7590094b8bbeba40c3df547f324dc94c3fac9409e19d09a6ea6",
+     "problems": [
+      "exit_code expected 0 got -11",
+      "stdout expected b'NULL-GUARDED\\n' got b'NULL-CHECK: skipped\\n'",
+      "stderr expected b'NULL-CHECK: skipped\\n' got b'qemu: uncaught target signal 11 (Segmentation fault) - core dumped\\n'"
+     ],
+     "authoring_attempt": 2
+    },
+    {
+     "mechanism": "continue",
+     "status": "rejected",
+     "candidate_sha256": "614d9c4cf7ac541c2828faf7e5e9b5ac093d364f70908269279949e2fb2bfe10",
+     "verdict_sha256": "e07fc4b3b1d12801c5a31341ba4f6c9cf81d91588a81539211d8a1fa01121f93",
+     "problems": [
+      "exit_code expected 0 got -11",
+      "stdout expected b'NULL-GUARDED\\n' got b''",
+      "stderr expected b'NULL-CHECK: skipped\\n' got b'qemu: uncaught target signal 11 (Segmentation fault) - core dumped\\n'"
+     ],
+     "authoring_attempt": 2
+    }
+   ]
+  },
+  {
+   "phase": "apply+guest",
+   "status": "ok",
+   "pathway": "strategy_discovery",
+   "attempts": [
+    {
+     "mechanism": "error_branch",
+     "status": "rejected",
+     "candidate_sha256": "61251ee518333f4edbf1106e79eda7055235261b5c79dfd73d4a597bde9f8414",
+     "verdict_sha256": "f6dff22a346544bb3d5a9bc50f8d6c20b481704ea2771c46d8b625b93af114fc",
+     "problems": [
+      "stderr expected b'NULL-CHECK: skipped\\n' got b''"
+     ],
+     "authoring_attempt": 2
+    },
+    {
+     "mechanism": "continue_stdout",
+     "status": "rejected",
+     "candidate_sha256": "bc58fb9895c16a4408d5ca52f164f8cb6c2037b6decc8a2f92baa6758752d62c",
+     "verdict_sha256": "2426f2ff693ef7590094b8bbeba40c3df547f324dc94c3fac9409e19d09a6ea6",
+     "problems": [
+      "exit_code expected 0 got -11",
+      "stdout expected b'NULL-GUARDED\\n' got b'NULL-CHECK: skipped\\n'",
+      "stderr expected b'NULL-CHECK: skipped\\n' got b'qemu: uncaught target signal 11 (Segmentation fault) - core dumped\\n'"
+     ],
+     "authoring_attempt": 2
+    },
+    {
+     "mechanism": "continue",
+     "status": "rejected",
+     "candidate_sha256": "614d9c4cf7ac541c2828faf7e5e9b5ac093d364f70908269279949e2fb2bfe10",
+     "verdict_sha256": "e07fc4b3b1d12801c5a31341ba4f6c9cf81d91588a81539211d8a1fa01121f93",
+     "problems": [
+      "exit_code expected 0 got -11",
+      "stdout expected b'NULL-GUARDED\\n' got b''",
+      "stderr expected b'NULL-CHECK: skipped\\n' got b'qemu: uncaught target signal 11 (Segmentation fault) - core dumped\\n'"
+     ],
+     "authoring_attempt": 2
+    }
+   ],
+   "strategy_attempts": [
+    {
+     "attempt": 1,
+     "tokens": {
+      "prompt_tokens": 2034,
+      "completion_tokens": 2977,
+      "total_tokens": 5011,
+      "prompt_tokens_details": {
+       "cached_tokens": 1408
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 2309
+      },
+      "prompt_cache_hit_tokens": 1408,
+      "prompt_cache_miss_tokens": 626
+     },
+     "provider_response_model": "deepseek-flash",
+     "requested_model": "deepseek-flash",
+     "model": "deepseek-flash",
+     "model_declared_by_model": "strategy-author",
+     "response_sha256": "e68ea59a38eb434dee45068149b5acb7eaa61346d25cf4a363e03619edc4e65a",
+     "valid": false,
+     "error": "artifact schema violation at preconditions: Additional properties are not allowed ('binary_sha256' was unexpected)"
+    },
+    {
+     "attempt": 2,
+     "tokens": {
+      "prompt_tokens": 2078,
+      "completion_tokens": 2581,
+      "total_tokens": 4659,
+      "prompt_tokens_details": {
+       "cached_tokens": 1920
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 1978
+      },
+      "prompt_cache_hit_tokens": 1920,
+      "prompt_cache_miss_tokens": 158
+     },
+     "provider_response_model": "deepseek-flash",
+     "requested_model": "deepseek-flash",
+     "model": "deepseek-flash",
+     "model_declared_by_model": "gpt-5",
+     "response_sha256": "a05b8c13077dc0070a9807f52c576b975e19e14440ece96fb075e10980f20fa7",
+     "valid": true,
+     "strategy_id": "cwe476-null-deref-load-guard-v2",
+     "atoms": [
+      "write_stream",
+      "branch_error_block"
+     ],
+     "verdict": "verified",
+     "problems": [],
+     "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+     "verdict_sha256": "6a75984aca7ce6c8e0f5aa9a73d77457321fb6f9393bee1d2b8590ac02ba7aa1",
+     "compliance": {
+      "compliant": true,
+      "failed": [],
+      "checks": 32,
+      "rebuilt": {
+       "candidate_identical": true,
+       "manifest_identical": true,
+       "rebuilt_candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+       "rebuilt_manifest_sha256": "eb25313089723ebaedae25bd5d07b8afc18df572fd151c97a39de79a367e91f4"
+      }
+     },
+     "error": null
+    }
+   ]
+  }
+ ],
+ "elapsed_ms": 243043,
+ "ledger": {
+  "prior_mechanism": "error_branch",
+  "reused_from_ledger": false,
+  "accepted_runs": 3,
+  "reuse_runs": 2,
+  "saved_verifications": 4,
+  "explored_mechanisms": [
+   "error_branch",
+   "continue_stdout",
+   "continue"
+  ],
+  "space_size": 3,
+  "legacy_rounds": 2,
+  "legacy_summary_state": "all_mechanisms_rejected",
+  "pathway": "strategy_discovery",
+  "strategy": {
+   "case_id": "cwe476-null-deref-stderr-01",
+   "strategy_id": "cwe476-null-deref-load-guard-v2",
+   "atoms": [
+    "write_stream",
+    "branch_error_block"
+   ],
+   "provenance_model": "deepseek-flash",
+   "contract_sha256": "a057e2f059b5b71db578ca9fa198212f1f5775d63be4dbdf9679cff2842799f8",
+   "accepted_runs": 1,
+   "reuse_runs": 0,
+   "last_candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+   "last_verdict_sha256": "6a75984aca7ce6c8e0f5aa9a73d77457321fb6f9393bee1d2b8590ac02ba7aa1",
+   "last_tokens": {
+    "prompt_tokens": 2078,
+    "completion_tokens": 2581,
+    "total_tokens": 4659,
+    "prompt_tokens_details": {
+     "cached_tokens": 1920
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 1978
+    },
+    "prompt_cache_hit_tokens": 1920,
+    "prompt_cache_miss_tokens": 158
+   }
+  }
+ },
+ "out_dir": "/private/tmp/s12b-discovery",
+ "artifacts": {
+  "candidate": "/private/tmp/s12b-discovery/artifacts/candidate.elf",
+  "manifest": "/private/tmp/s12b-discovery/artifacts/edit-manifest.json",
+  "verdict": "/private/tmp/s12b-discovery/artifacts/verdict.json",
+  "strategy_artifact": "/private/tmp/s12b-discovery/artifacts/strategy-artifact.json",
+  "strategy_manifest": "/private/tmp/s12b-discovery/artifacts/strategy-manifest.json"
+ }
+}

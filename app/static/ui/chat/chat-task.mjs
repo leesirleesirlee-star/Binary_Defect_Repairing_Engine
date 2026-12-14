@@ -503,6 +503,10 @@ export function chatTask({notify = () => {}} = {}) {
         method: 'POST', body: {case_id: caseId, mode: mode},
       });
       const ok = data.status === 'verified';
+      const strategy = data.strategy || null;
+      const pathway = data.pathway || (ok ? 'legacy' : null);
+      chat.pipelinePathway = pathway;
+      chat.pipelineStrategy = strategy;
       event(chat, 'thinking', {phase: 'finished', duration_ms: 0, summary_code: 'audit',
         description: 'audit'}, 'audit');
       setStages(chat, {analyze: 'completed', audit: 'completed', repair: 'completed',
@@ -523,9 +527,15 @@ export function chatTask({notify = () => {}} = {}) {
       event(chat, 'pipeline_live', {live: data}, 'verify');
       finish(chat, ok ? 'completed' : 'failed');
       say(chat, ok
-        ? t(locale, '修复完成：verdict = verified_against_stated_criteria，三个产物可下载，已写入档案库。',
-          'Repair finished: verdict = verified_against_stated_criteria; the three artifacts are ready and archived.')
-        : t(locale, '修复未通过：' + (data.gate?.attempts?.[0]?.reason || '见门控记录'),
+        ? (pathway === 'strategy_discovery'
+          ? t(locale, '修复完成：旧三机制基线全部未通过 → STRATEGY_DISCOVERY_REQUIRED → AI 生成 Strategy Artifact → 契约感知引擎编译 → guest 真实执行 → 独立 oracle 判定 verified；策略产物、清单与结论可下载。',
+            'Repair finished: the legacy mechanism baseline was rejected → STRATEGY_DISCOVERY_REQUIRED → AI authored a Strategy Artifact → contract-aware engine compiled it → real guest execution → independent oracle verified; strategy artifact, manifest and verdict are downloadable.')
+          : pathway === 'strategy_reuse'
+          ? t(locale, '修复完成：命中历史经验中的 Strategy Artifact，零次 AI 调用确定性复现 verified（引擎重放 + 独立合规检查 + guest + oracle）。',
+            'Repair finished: a saved Strategy Artifact was reused from experience with zero AI calls; engine replay, independent compliance check, guest and oracle verified it.')
+          : t(locale, '修复完成：verdict = verified_against_stated_criteria，三个产物可下载，已写入档案库。',
+            'Repair finished: verdict = verified_against_stated_criteria; the three artifacts are ready and archived.'))
+        : t(locale, '修复未通过：' + (strategy?.last_error || data.gate?.attempts?.[0]?.reason || '见门控记录'),
           'Repair rejected: review the gate record.'));
       window.dispatchEvent(new CustomEvent('binaryrepair:force-paint'));
     } catch (error) {

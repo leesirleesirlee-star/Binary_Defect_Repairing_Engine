@@ -1,0 +1,116 @@
+{
+ "case_id": "cwe476-null-deref-stderr-01",
+ "strategy_id": "cwe476-null-deref-load-guard-v2",
+ "atoms": [
+  "write_stream",
+  "branch_error_block"
+ ],
+ "artifact": {
+  "schema_version": 1,
+  "strategy_id": "cwe476-null-deref-load-guard-v2",
+  "strategy_version": "2.0.0",
+  "preconditions": {
+   "defect_class": "null-pointer-dereference",
+   "site_kind": "load"
+  },
+  "guard": {
+   "site": "defect_site",
+   "predicate_ir": {
+    "op": "ne",
+    "lhs": {
+     "kind": "operand",
+     "name": "destination"
+    },
+    "rhs": {
+     "kind": "constant",
+     "value": 0
+    }
+   }
+  },
+  "reject_plan": [
+   {
+    "action": "write_stream",
+    "fd": 2,
+    "message_ref": "contract.reject_message"
+   },
+   {
+    "action": "branch_error_block"
+   }
+  ],
+  "patch_intent": {
+   "kind": "instruction_guard",
+   "site_role": "defect_site"
+  },
+  "validation_plan": [
+   {
+    "name": "valid_default_arg",
+    "inputs": {
+     "argv": [],
+     "stdin": ""
+    },
+    "expect": {
+     "exit_code": 0,
+     "stdout": "VALUE=42\n",
+     "stderr": ""
+    }
+   },
+   {
+    "name": "valid_safe_arg",
+    "inputs": {
+     "argv": [
+      "safe"
+     ],
+     "stdin": ""
+    },
+    "expect": {
+     "exit_code": 0,
+     "stdout": "VALUE=42\n",
+     "stderr": ""
+    }
+   },
+   {
+    "name": "invalid_null_arg_guarded",
+    "inputs": {
+     "argv": [
+      "null"
+     ],
+     "stdin": ""
+    },
+    "expect": {
+     "exit_code": 0,
+     "stdout": "NULL-GUARDED\n",
+     "stderr": "NULL-CHECK: skipped\n"
+    }
+   }
+  ],
+  "expected_invariants": [
+   "The displaced load is replayed verbatim before predicate evaluation.",
+   "A nonzero loaded destination value follows the valid path with unchanged stdout and exit code.",
+   "A zero loaded destination value follows the reject plan, emitting the frozen contract diagnostic to stderr and branching to the frozen error block.",
+   "The invalid case exits with code 0 and produces stdout NULL-GUARDED and stderr NULL-CHECK: skipped.",
+   "No unauthorized segment, import, relocation, entry-point, or permission change is introduced."
+  ],
+  "provenance": {
+   "author": "model",
+   "model": "deepseek-flash",
+   "model_declared_by_model": "gpt-5",
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "65c04bb3dd4ef15de3ce382e2beaad39bea4ed8946d80e58392f95de4d055f4e",
+   "response_sha256": "a05b8c13077dc0070a9807f52c576b975e19e14440ece96fb075e10980f20fa7"
+  }
+ },
+ "contract_sha256": "a057e2f059b5b71db578ca9fa198212f1f5775d63be4dbdf9679cff2842799f8",
+ "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+ "verdict_sha256": "6a75984aca7ce6c8e0f5aa9a73d77457321fb6f9393bee1d2b8590ac02ba7aa1",
+ "provenance": {
+  "author": "model",
+  "model": "deepseek-flash",
+  "model_declared_by_model": "gpt-5",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "65c04bb3dd4ef15de3ce382e2beaad39bea4ed8946d80e58392f95de4d055f4e",
+  "response_sha256": "a05b8c13077dc0070a9807f52c576b975e19e14440ece96fb075e10980f20fa7"
+ },
+ "saved_at": "2026-12-14T13:18:18Z"
+}

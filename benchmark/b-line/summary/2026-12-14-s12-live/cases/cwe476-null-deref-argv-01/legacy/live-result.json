@@ -1,0 +1,247 @@
+{
+ "status": "verified",
+ "mode": "live",
+ "case_id": "cwe476-null-deref-argv-01",
+ "pathway": "legacy",
+ "mechanism": "error_branch",
+ "candidate_sha256": "61251ee518333f4edbf1106e79eda7055235261b5c79dfd73d4a597bde9f8414",
+ "verdict_sha256": "2d8f4987fe781338f2aff8017c24eb608d72e4d0548c8d8b90c41326e8ca274b",
+ "gate": {
+  "accepted": true,
+  "attempts": [
+   {
+    "mechanism": "error_branch",
+    "status": "verified",
+    "candidate_sha256": "61251ee518333f4edbf1106e79eda7055235261b5c79dfd73d4a597bde9f8414",
+    "verdict_sha256": "2d8f4987fe781338f2aff8017c24eb608d72e4d0548c8d8b90c41326e8ca274b",
+    "problems": [],
+    "authoring_attempt": 2
+   }
+  ],
+  "rounds": [
+   {
+    "attempt": 1,
+    "tag": "authoring",
+    "authoring": "ok",
+    "tokens": {
+     "prompt": 7881,
+     "completion": 25790,
+     "total": 33671
+    },
+    "lowering": "failed",
+    "gate_status": "not_run",
+    "gate_attempts": [],
+    "error": "memory base 'source' is not bound by the operand_map"
+   },
+   {
+    "attempt": 2,
+    "tag": "authoring-retry",
+    "authoring": "ok",
+    "tokens": {
+     "prompt": 7881,
+     "completion": 19124,
+     "total": 27005
+    },
+    "lowering": "ok",
+    "gate_status": "executed",
+    "gate_attempts": [
+     {
+      "mechanism": "error_branch",
+      "status": "verified",
+      "candidate_sha256": "61251ee518333f4edbf1106e79eda7055235261b5c79dfd73d4a597bde9f8414",
+      "verdict_sha256": "2d8f4987fe781338f2aff8017c24eb608d72e4d0548c8d8b90c41326e8ca274b",
+      "problems": []
+     }
+    ]
+   }
+  ]
+ },
+ "legacy_rounds": [
+  {
+   "attempt": 1,
+   "tag": "authoring",
+   "authoring": "ok",
+   "tokens": {
+    "prompt": 7881,
+    "completion": 25790,
+    "total": 33671
+   },
+   "lowering": "failed",
+   "gate_status": "not_run",
+   "gate_attempts": [],
+   "error": "memory base 'source' is not bound by the operand_map"
+  },
+  {
+   "attempt": 2,
+   "tag": "authoring-retry",
+   "authoring": "ok",
+   "tokens": {
+    "prompt": 7881,
+    "completion": 19124,
+    "total": 27005
+   },
+   "lowering": "ok",
+   "gate_status": "executed",
+   "gate_attempts": [
+    {
+     "mechanism": "error_branch",
+     "status": "verified",
+     "candidate_sha256": "61251ee518333f4edbf1106e79eda7055235261b5c79dfd73d4a597bde9f8414",
+     "verdict_sha256": "2d8f4987fe781338f2aff8017c24eb608d72e4d0548c8d8b90c41326e8ca274b",
+     "problems": []
+    }
+   ]
+  }
+ ],
+ "legacy_summary": {
+  "mechanisms": [
+   "error_branch",
+   "continue_stdout",
+   "continue"
+  ],
+  "mechanisms_executed": [
+   "error_branch"
+  ],
+  "complete_rejected_attempts": [],
+  "lowering_failed_attempts": [
+   1
+  ],
+  "authoring_failed_attempts": [],
+  "gate_failed_attempts": [],
+  "state": "partial",
+  "note": "Only part of the legacy mechanism set was executed (attempts [2]; mechanisms actually executed: ['error_branch']); no legacy mechanism produced an accepted repair. Compose a new Strategy Artifact within the frozen contract.",
+  "rounds": [
+   {
+    "attempt": 1,
+    "authoring": "ok",
+    "lowering": "failed",
+    "gate_status": "not_run",
+    "gate_attempts": [],
+    "error": "memory base 'source' is not bound by the operand_map"
+   },
+   {
+    "attempt": 2,
+    "authoring": "ok",
+    "lowering": "ok",
+    "gate_status": "executed",
+    "gate_attempts": [
+     {
+      "mechanism": "error_branch",
+      "status": "verified"
+     }
+    ]
+   }
+  ]
+ },
+ "provider_key_available": true,
+ "strategy": null,
+ "tokens": {
+  "prompt": 7881,
+  "completion": 19124,
+  "total": 27005
+ },
+ "strategy_tokens": 0,
+ "total_tokens": 27005,
+ "authoring_calls": 2,
+ "strategy_authoring_calls": 0,
+ "history": {
+  "available": false,
+  "attempted": false,
+  "reused": false
+ },
+ "phases": [
+  {
+   "phase": "ai-authoring",
+   "status": "ok",
+   "tokens": {
+    "prompt": 7881,
+    "completion": 25790,
+    "total": 33671
+   },
+   "error": null
+  },
+  {
+   "phase": "legacy-baseline-lowering",
+   "status": "failed",
+   "attempt": 1,
+   "error": "memory base 'source' is not bound by the operand_map"
+  },
+  {
+   "phase": "ai-authoring-retry",
+   "status": "ok",
+   "tokens": {
+    "prompt": 7881,
+    "completion": 19124,
+    "total": 27005
+   },
+   "error": null
+  },
+  {
+   "phase": "evolve-gate",
+   "status": "gate",
+   "ledger": {
+    "prior_mechanism": "error_branch",
+    "reused_from_ledger": true,
+    "accepted_runs": 4,
+    "reuse_runs": 3,
+    "saved_verifications": 6,
+    "explored_mechanisms": [
+     "error_branch"
+    ],
+    "space_size": 3,
+    "legacy_rounds": 2,
+    "legacy_summary_state": "partial",
+    "pathway": "legacy",
+    "strategy": null
+   },
+   "attempts": [
+    {
+     "mechanism": "error_branch",
+     "status": "verified",
+     "candidate_sha256": "61251ee518333f4edbf1106e79eda7055235261b5c79dfd73d4a597bde9f8414",
+     "verdict_sha256": "2d8f4987fe781338f2aff8017c24eb608d72e4d0548c8d8b90c41326e8ca274b",
+     "problems": [],
+     "authoring_attempt": 2
+    }
+   ]
+  },
+  {
+   "phase": "apply+guest",
+   "status": "ok",
+   "pathway": "legacy",
+   "attempts": [
+    {
+     "mechanism": "error_branch",
+     "status": "verified",
+     "candidate_sha256": "61251ee518333f4edbf1106e79eda7055235261b5c79dfd73d4a597bde9f8414",
+     "verdict_sha256": "2d8f4987fe781338f2aff8017c24eb608d72e4d0548c8d8b90c41326e8ca274b",
+     "problems": [],
+     "authoring_attempt": 2
+    }
+   ],
+   "strategy_attempts": []
+  }
+ ],
+ "elapsed_ms": 164319,
+ "ledger": {
+  "prior_mechanism": "error_branch",
+  "reused_from_ledger": true,
+  "accepted_runs": 4,
+  "reuse_runs": 3,
+  "saved_verifications": 6,
+  "explored_mechanisms": [
+   "error_branch"
+  ],
+  "space_size": 3,
+  "legacy_rounds": 2,
+  "legacy_summary_state": "partial",
+  "pathway": "legacy",
+  "strategy": null
+ },
+ "out_dir": "/private/tmp/s12b-legacy",
+ "artifacts": {
+  "candidate": "/private/tmp/s12b-legacy/artifacts/candidate.elf",
+  "manifest": "/private/tmp/s12b-legacy/artifacts/edit-manifest.json",
+  "verdict": "/private/tmp/s12b-legacy/artifacts/verdict.json"
+ }
+}
