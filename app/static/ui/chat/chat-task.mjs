@@ -4,7 +4,7 @@
 // uploads the binary and its case files to the console API, lets the user pick
 // one repair contract from the analyzed options, then follows the real runner
 // journal and renders the persisted VerdictV1 and the artifact download links.
-import {label} from './chat-copy.mjs?v=20261214c-chat3';
+import {label} from './chat-copy.mjs?v=20261214d-chat4';
 
 const newId = () => crypto.randomUUID();
 const autoTitle = (chat, value) => {
@@ -446,8 +446,11 @@ export function chatTask({notify = () => {}} = {}) {
         caseFiles: payload.case_files || [],
         declaredClass,
       }, demo
-        ? t(locale, `试用示例 ${payload.fixture_id}：分析并生成该类的模板修复方案`,
-          `Demo fixture ${payload.fixture_id}: analyze and offer the class template repair plan`)
+        ? (payload.fixture_id === 'null-deref-01'
+          ? t(locale, `试用示例 ${payload.fixture_id}：分析后现场生成 AI 守卫，并提交 GitHub Actions 执行`,
+            `Demo fixture ${payload.fixture_id}: analyze, author a live AI guard, and run it on GitHub Actions`)
+          : t(locale, `试用示例 ${payload.fixture_id}：分析并生成该类的模板修复方案`,
+            `Demo fixture ${payload.fixture_id}: analyze and offer the class template repair plan`))
         : t(locale, '试用冻结示例：分析并演示修复流程',
           'Demo the frozen fixture: analyze and show the repair flow'), locale);
     } catch (error) {

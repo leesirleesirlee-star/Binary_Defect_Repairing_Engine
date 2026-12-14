@@ -1,6 +1,6 @@
 import {el} from '../shared/dom.mjs?v=20261120au';
-import {icon} from '../shared/icons.mjs?v=20261214c-chat3';
-import {currentEvaluation} from '../workbench/api.mjs?v=20261214c-chat3';
+import {icon} from '../shared/icons.mjs?v=20261214d-chat4';
+import {currentEvaluation} from '../workbench/api.mjs?v=20261214d-chat4';
 
 const labels = ['milestoneReview', 'milestoneQueue', 'milestoneRun', 'milestoneVerdict'];
 

@@ -1,4 +1,4 @@
-import {label} from './chat-copy.mjs?v=20261214c-chat3';
+import {label} from './chat-copy.mjs?v=20261214d-chat4';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const stepNames = ['review', 'inspect', 'summarize'];
