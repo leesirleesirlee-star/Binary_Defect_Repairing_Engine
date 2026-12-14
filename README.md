@@ -1,6 +1,6 @@
 # Binary Defect Repairing Engine
 
-**Status reset — 2026-12-14 evening. Audit baseline: `bc03639`; main now `c3a4c08` (plan/34 and cleanup merged via PR #251, after S1.2/PR #250 at `607945f`).**
+**Status — 2026-12-15. Audit baseline: `bc03639`; plan/34 and the WS1 evidence ledger are merged. Current evidence denominators and canonical paths are in [plan/35](docs/plan/35-evidence-ledger.md).**
 
 This repository is a research prototype for repairing known memory-safety
 defects in Linux x86-64 ELF binaries without original source. The verifier,
@@ -18,6 +18,8 @@ before making or reviewing any generality claim. (The audit's blocker register i
 §2; G-01 records the broken legacy replay.)
 
 On 2026-12-14 the project owner approved [plan/34 — Generality delivery plan](docs/plan/34-generality-delivery-plan.md): one general upload/task path with the S1 engine + independent compliance as the direct-patch core, a mandatory two-proof gate (behaviour oracle **and** independent compliance), Scribe-style recompilation as a second backend to evaluate, and the frozen seven fixtures as regression/demo only.
+
+The current evidence ledger is [plan/35](docs/plan/35-evidence-ledger.md), backed by [`benchmark/b-line/summary/evidence-index.json`](benchmark/b-line/summary/evidence-index.json) and checked by `python scripts/check_evidence_index.py`. When a number conflicts, the ledger + index win over older summaries.
 
 ## Status at a glance
 
@@ -37,12 +39,13 @@ On 2026-12-14 the project owner approved [plan/34 — Generality delivery plan](
 ## Read first
 
 1. **[Generality delivery plan](docs/plan/34-generality-delivery-plan.md)** — approved architecture, two-proof gate, S1 core, Scribe second backend and workstreams.
-2. **[Generality progress reset and cleanup register](docs/plan/33-generality-progress-reset.md)** — current truth, denominators, blockers and upgrade sequence.
-3. **[Open Strategy Evolution](docs/plan/31-open-strategy-evolution.md)** — active S1/S1.1/S1.2 direction.
-4. **[Independent verification red line](docs/plan/32-independent-verification-redline.md)** — binding for every edit channel.
-5. **[AGENTS.md](AGENTS.md)** — repository rules for people and coding agents.
-6. **[Documentation map](docs/README.md)** — current authority vs historical baseline vs archive.
-7. **[FINAL-2026-12-14.md](docs/FINAL-2026-12-14.md)** — the morning local delivery record; historical snapshot, not the current generality report.
+2. **[Evidence ledger](docs/plan/35-evidence-ledger.md)** — canonical evidence paths, current denominators, allowed/forbidden claim wording and checksum status.
+3. **[Generality progress reset and cleanup register](docs/plan/33-generality-progress-reset.md)** — historical blocker register and cleanup record; its numbers are superseded by plan/35.
+4. **[Open Strategy Evolution](docs/plan/31-open-strategy-evolution.md)** — active S1/S1.1/S1.2 direction.
+5. **[Independent verification red line](docs/plan/32-independent-verification-redline.md)** — binding for every edit channel.
+6. **[AGENTS.md](AGENTS.md)** — repository rules for people and coding agents.
+7. **[Documentation map](docs/README.md)** — current authority vs historical baseline vs archive.
+8. **[FINAL-2026-12-14.md](docs/FINAL-2026-12-14.md)** — the morning local delivery record; historical snapshot, not the current generality report.
 
 ## What is proven, and what is not
 

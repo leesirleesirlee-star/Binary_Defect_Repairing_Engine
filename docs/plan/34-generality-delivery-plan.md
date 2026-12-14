@@ -86,7 +86,9 @@ Sequenced so each PR leaves main in a coherent state. Sizes are estimates for pl
 - Fix legacy acceptance selection bug (static-only entries excluded; `formal_verify` 7/7); add regression tests.
 - **Exit:** PR #251 approved/merged; plan/34 is the current roadmap; no evidence/contract/verdict rewritten.
 
-### WS1 — single evidence ledger and denominator reconciliation (P0, first after plan)
+### WS1 — single evidence ledger and denominator reconciliation (P0, first after plan) — DELIVERED 2026-12-15
+
+**Delivered:** [plan/35](35-evidence-ledger.md), `benchmark/b-line/summary/evidence-index.json`, `scripts/check_evidence_index.py` and `tests/scripts/test_evidence_index.py`. The 44/19/25 manifest, 17/17 canonical gate, 8 compliance-covered / 11 behaviour-only split, checksum reconciliation and active-run ledger are now machine-checked.
 
 - Canonicalise the updated `2026-12-13-universality/2026-12-13-universality/` 17-case gate; mark the top-level 16-case overview historical without moving hash-bound files.
 - Publish one current matrix: manifest 44/19/25; 17 gate cases; 2 post-gate CWE-476 records; 8 compliance-covered cases; 11 legacy behaviour-only.

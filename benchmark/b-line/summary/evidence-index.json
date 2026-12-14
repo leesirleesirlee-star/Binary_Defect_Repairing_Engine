@@ -1,0 +1,192 @@
+{
+  "schema_version": 1,
+  "kind": "b-line-evidence-index",
+  "generated_on": "2026-12-15",
+  "snapshot_commit": "51eeb3e0a93cc819a6e3dcfd443ea7614f9031bd",
+  "description": "Canonical machine-checked index of B-line/S1/S2/S3 evidence. Narrative: docs/plan/35-evidence-ledger.md. Never treat the historical 16-case gate snapshot or the old 46-case sweep as current.",
+  "manifest": {
+    "path": "benchmark/b-line/cases/manifest.json",
+    "sha256": "6537a6d3eaff9ca94b9457cb3e52a10e0e9a2797e3c574bd9f23480c140f0658",
+    "counts": {
+      "total": 44,
+      "supported": 19,
+      "unsupported": 25
+    },
+    "supported_cases": [
+      "cwe416-uaf-argv-01",
+      "cwe476-null-deref-argv-01",
+      "cwe476-null-deref-stderr-01",
+      "juliet-cwe121-CWE129_fgets-01",
+      "juliet-cwe121-CWE129_fscanf-01",
+      "juliet-cwe122-c_CWE129_fgets-01",
+      "juliet-cwe122-c_CWE129_fscanf-01",
+      "juliet-cwe125-CWE129_fgets-01",
+      "juliet-cwe125-CWE129_fscanf-01",
+      "juliet-cwe134-char_console_fprintf-01",
+      "juliet-cwe134-char_console_printf-01",
+      "juliet-cwe134-char_console_snprintf-01",
+      "juliet-cwe134-char_console_vfprintf-01",
+      "juliet-cwe134-char_console_vprintf-01",
+      "juliet-cwe134-char_environment_fprintf-01",
+      "juliet-cwe134-char_environment_printf-01",
+      "juliet-cwe134-char_environment_snprintf-01",
+      "juliet-cwe134-char_environment_vfprintf-01",
+      "juliet-cwe134-char_environment_vprintf-01"
+    ],
+    "supported_by_class": {
+      "buffer-over-read": 2,
+      "heap-buffer-overflow": 2,
+      "null-pointer-dereference": 2,
+      "stack-buffer-overflow": 2,
+      "uncontrolled-format-string": 10,
+      "use-after-free": 1
+    },
+    "distinct_binaries": {
+      "total": 43,
+      "supported": 18
+    }
+  },
+  "gate": {
+    "canonical_path": "benchmark/b-line/summary/2026-12-13-universality/2026-12-13-universality",
+    "status": "current",
+    "decision": "accepted",
+    "accepted": true,
+    "baseline_rate": 0.0,
+    "candidate_rate": 1.0,
+    "verified_cases": 17,
+    "run_cases": 17,
+    "supported_cases_missing_from_gate": [
+      "cwe476-null-deref-argv-01",
+      "cwe476-null-deref-stderr-01"
+    ],
+    "scope": "closed guard/skip/replace baseline on its 17-case runnable set; behaviour oracle only; not independent-compliance coverage; not the 19-case manifest gate",
+    "historical": [
+      {
+        "path": "benchmark/b-line/summary/2026-12-13-universality",
+        "status": "historical",
+        "reason": "superseded by the nested 17-case update (same directory name); cite the canonical nested path, not this top-level copy",
+        "decision": "accepted",
+        "run_cases": 16,
+        "verified_cases": 10,
+        "candidate_rate": 0.5
+      }
+    ]
+  },
+  "compliance": {
+    "standard": "independent contract-aware edit compliance (contract_compliance.py), distinct-case coverage across 2026-12-14 evidence runs",
+    "covered_cases": [
+      "cwe476-null-deref-argv-01",
+      "cwe476-null-deref-stderr-01",
+      "juliet-cwe121-CWE129_fgets-01",
+      "juliet-cwe121-CWE129_fscanf-01",
+      "juliet-cwe122-c_CWE129_fgets-01",
+      "juliet-cwe122-c_CWE129_fscanf-01",
+      "juliet-cwe125-CWE129_fgets-01",
+      "juliet-cwe125-CWE129_fscanf-01"
+    ],
+    "covered_case_count": 8,
+    "behaviour_only_cases": [
+      "cwe416-uaf-argv-01",
+      "juliet-cwe134-char_console_fprintf-01",
+      "juliet-cwe134-char_console_printf-01",
+      "juliet-cwe134-char_console_snprintf-01",
+      "juliet-cwe134-char_console_vfprintf-01",
+      "juliet-cwe134-char_console_vprintf-01",
+      "juliet-cwe134-char_environment_fprintf-01",
+      "juliet-cwe134-char_environment_printf-01",
+      "juliet-cwe134-char_environment_snprintf-01",
+      "juliet-cwe134-char_environment_vfprintf-01",
+      "juliet-cwe134-char_environment_vprintf-01"
+    ],
+    "behaviour_only_case_count": 11,
+    "active_compliance_files": 20,
+    "runs_with_compliance": [
+      "2026-12-14-s11",
+      "2026-12-14-s11-contract-revision",
+      "2026-12-14-s2-blind",
+      "2026-12-14-s3-memory",
+      "2026-12-14-s3.2-memory-gating",
+      "2026-12-14-s3.3-similarity-gate"
+    ],
+    "note": "8 distinct cases are the six Juliet guard cases plus cwe476 argv and stderr; the 10 CWE-134 in-place cases and cwe416-uaf-argv-01 have behaviour evidence only, not S1.1 independent compliance."
+  },
+  "active_evidence_dirs": [
+    {
+      "path": "benchmark/b-line/summary/2026-12-14-guard-live",
+      "track": "guard-live candidates (pre-revision contracts)",
+      "status": "historical; superseded for compliance by S1.1"
+    },
+    {
+      "path": "benchmark/b-line/summary/2026-12-14-open-strategy",
+      "track": "S1 open-strategy (pre-revision contract)",
+      "status": "historical; superseded for compliance by S1.1"
+    },
+    {
+      "path": "benchmark/b-line/summary/2026-12-14-s11",
+      "track": "S1 composed-strategy evidence under the revised contract",
+      "status": "current S1 evidence; one case"
+    },
+    {
+      "path": "benchmark/b-line/summary/2026-12-14-s11-contract-revision",
+      "track": "S1.1 contract-revision revalidation",
+      "status": "current S1.1 evidence; 8 contracts, 7 cases + prior S1 case"
+    },
+    {
+      "path": "benchmark/b-line/summary/2026-12-14-s12-live",
+      "track": "S1.2 GUI live discovery/reuse",
+      "status": "current S1.2 same-case evidence; not a gate denominator"
+    },
+    {
+      "path": "benchmark/b-line/summary/2026-12-14-s2-blind",
+      "track": "S2 blind-localisation track (hidden defect site)",
+      "status": "current separate track; n=8 guard cases, not a generalisation or sealed-holdout claim"
+    },
+    {
+      "path": "benchmark/b-line/summary/2026-12-14-s3-memory",
+      "track": "S3.1 experience-memory experiment",
+      "status": "current separate research track; n=4 held-out, not sealed holdout"
+    },
+    {
+      "path": "benchmark/b-line/summary/2026-12-14-s3.2-memory-gating",
+      "track": "S3.2 memory gating (binary_only / similarity / budget)",
+      "status": "current separate research track; n=4 held-out"
+    },
+    {
+      "path": "benchmark/b-line/summary/2026-12-14-s3.3-similarity-gate",
+      "track": "S3.3 similarity-gate experiment",
+      "status": "current separate research track; n=4 held-out; no benefit beyond binary_only in sample"
+    }
+  ],
+  "historical_evidence": [
+    {
+      "path": "benchmark/b-line/summary/2026-12-13-generality",
+      "status": "historical",
+      "what": "pre-upgrade 46-case template/live snapshot and in-place re-verification; SHA256SUMS was reconciled on 2026-12-15 for two narrative files changed after the original sums"
+    },
+    {
+      "path": "benchmark/b-line/summary/2026-12-13-universality",
+      "status": "historical top-level copy",
+      "what": "old 16-case/10-verified gate; canonical copy is the nested directory"
+    },
+    {
+      "path": "benchmark/b-line/summary/summary.json",
+      "status": "historical",
+      "what": "old 46-case sweep; still records old manifest hash c49db703..., not current 6537a6d3..."
+    },
+    {
+      "path": "benchmark/b-line/summary/cases",
+      "status": "historical",
+      "what": "old 46-case per-case evidence"
+    },
+    {
+      "path": "benchmark/b-line/summary/live",
+      "status": "historical",
+      "what": "old live sweep evidence"
+    }
+  ],
+  "checksum_policy": {
+    "every_active_2026-12-14_dir_must_have_complete_SHA256SUMS": true,
+    "all_existing_SHA256SUMS_under_summary_must_validate": true,
+    "sha256sums_generated_on": "2026-12-15"
+  }
+}

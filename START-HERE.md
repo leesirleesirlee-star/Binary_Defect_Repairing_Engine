@@ -1,17 +1,20 @@
 # START HERE — Binary Defect Repairing Engine
 
-> **CURRENT STATE — 2026-12-14 evening (read this first).** This page is the
-> onboarding/handoff guide. The repository's current truth, denominators,
-> generality blockers and cleanup sequence are in
+> **CURRENT STATE — 2026-12-15, WS1 evidence ledger (read this first).** This
+> page is the onboarding/handoff guide. Current evidence denominators, canonical
+> paths and claim wording are in
+> [`docs/plan/35-evidence-ledger.md`](docs/plan/35-evidence-ledger.md), backed by
+> `benchmark/b-line/summary/evidence-index.json` and checked by
+> `python scripts/check_evidence_index.py`. The historical blockers and cleanup
+> record are in
 > [`docs/plan/33-generality-progress-reset.md`](docs/plan/33-generality-progress-reset.md).
 > The active direction is [`docs/plan/31-open-strategy-evolution.md`](docs/plan/31-open-strategy-evolution.md)
 > (open Strategy Artifact, S1.1); the independent-verification red line is
 > [`docs/plan/32-independent-verification-redline.md`](docs/plan/32-independent-verification-redline.md).
-> Audit baseline was `bc03639`; during this cleanup PR #250 (S1.2) merged as
-> `607945f` and this branch was rebased on it. S1.2 adds GUI live
-> discovery/reuse evidence for the same CWE-476 stderr case; it does not
-> change the 44/19/25 manifest, the 17-case gate or the 8 compliance cases.
-> The reset and approved plan/34 are merged into main as `c3a4c08` (PR #251).
+> Audit baseline was `bc03639`. Plan/34 and the WS1 evidence ledger are in main;
+> S1.2, S2 and S3 evidence are recorded in the ledger. S2/S3 are separate
+> small-n research tracks; they are not sealed holdouts and do not change the
+> 44/19/25 manifest, the 17-case gate or the 8 compliance cases.
 > The approved delivery plan is
 > [`docs/plan/34-generality-delivery-plan.md`](docs/plan/34-generality-delivery-plan.md):
 > one upload/task path, S1 core, mandatory behaviour-oracle + independent-compliance

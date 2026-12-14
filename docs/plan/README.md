@@ -3,6 +3,7 @@
 > **HISTORICAL planning package, not the current index.** The authoritative
 > index is [docs/README.md](../README.md). Start with
 > [34 — approved generality delivery plan](34-generality-delivery-plan.md),
+> [35 — current evidence ledger](35-evidence-ledger.md),
 > [33 — generality progress reset](33-generality-progress-reset.md),
 > [31 — open strategy](31-open-strategy-evolution.md) and
 > [32 — independent verification red line](32-independent-verification-redline.md).
@@ -50,6 +51,7 @@ from `../../START-HERE.md`.
 | [`32-independent-verification-redline.md`](32-independent-verification-redline.md) | **Binding** independent-verification red line |
 | [`33-generality-progress-reset.md`](33-generality-progress-reset.md) | **Current state reset:** denominators, blockers, upgrade sequence |
 | [`34-generality-delivery-plan.md`](34-generality-delivery-plan.md) | **Approved delivery plan:** one upload/task path, S1 core, two-proof gate, Scribe second backend, workstreams |
+| [`35-evidence-ledger.md`](35-evidence-ledger.md) | **Current evidence ledger:** canonical paths, 17/19/8 denominators, checksum status, claim wording |
 | [`../FINAL-2026-12-14.md`](../FINAL-2026-12-14.md) | Historical morning local delivery record (frozen baseline only; not current generality state) |
 
 ## The one-paragraph version
