@@ -47,8 +47,9 @@ DEFAULT_EVAL = [
 MANIFEST_KIND = "s3.2-gated-arm-manifest"
 PROVENANCE_KIND = "s3-reference-provenance"
 PROVENANCE_ENTRY_KEYS = (
-    "file", "sha256", "source_path", "source_commit", "model",
-    "attempt_limits", "eval_cases",
+    "file", "sha256", "source_path", "source_commit", "source_verification",
+    "model", "attempt_limits", "eval_cases", "used_in_comparisons",
+    "arm_dir", "evidence_files",
 )
 MANIFEST_FIELDS = (
     "kind", "eval_cases", "model", "hint_policy", "min_similarity",
@@ -148,16 +149,58 @@ def _sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def verify_source_provenance(
+    doc: dict[str, Any], *, repo_root: Path = ROOT
+) -> list[dict[str, Any]]:
+    """Independently verify recorded source commit/path via local Git objects.
+
+    Optional (requires full git history); reads '<commit>:<source_path>' from
+    Git and compares its SHA-256 with the provenance record. Raises on missing
+    commit/path or hash mismatch.
+    """
+    records: list[dict[str, Any]] = []
+    for name, entry in (doc.get("arms") or {}).items():
+        commit = entry["source_commit"]
+        source_path = entry["source_path"]
+        proc = subprocess.run(
+            ["git", "-C", str(repo_root), "show", f"{commit}:{source_path}"],
+            capture_output=True)
+        if proc.returncode != 0 or not proc.stdout:
+            detail = proc.stderr.decode("utf-8", "replace")[:160]
+            raise ValueError(
+                f"provenance arm {name}: cannot resolve git source "
+                f"{commit}:{source_path} ({detail})")
+        actual = hashlib.sha256(proc.stdout).hexdigest()
+        if actual != entry["sha256"]:
+            raise ValueError(
+                f"provenance arm {name}: git source {commit}:{source_path} "
+                f"sha256 {actual} != recorded {entry['sha256']}")
+        records.append({
+            "arm": name, "source_commit": commit, "source_path": source_path,
+            "sha256": actual, "verified": True,
+        })
+    return records
+
+
 def validate_reference_provenance(
     provenance_path: str | Path, *, eval_cases: list[str], model: str,
     attempt_limits: dict[str, int],
-) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
-    """Bind historical reference summaries by SHA-256, source and run config.
+    arm_dirs: dict[str, str | Path] | None = None,
+    verify_source_git: bool = False, repo_root: Path = ROOT,
+) -> tuple[dict[str, Any], dict[str, dict[str, Any]], dict[str, Any]]:
+    """Bind reference summaries AND per-case evidence, plus run config.
 
-    Returns (provenance_doc, {arm_name: summary_doc}). Every entry in the
-    manifest is validated: required metadata keys, file hash, source commit
-    format, model, attempt limits, eval case set, and the summary's own case
-    sets (localisation + repair). Fails closed on any mismatch.
+    For every entry: required metadata, summary-copy SHA-256, source commit
+    format, recorded-metadata declaration, model, attempt limits and eval case
+    set. For arms used in comparisons: evidence_files must cover summary.json
+    and cases/<case>/repair-result.json for every eval case; each file's
+    SHA-256 is checked against the runtime arm directory (arm_dirs[name] or
+    <repo_root>/arm_dir). Missing/tampered evidence fails closed.
+
+    Returns (provenance_doc, {arm_name: summary_doc}, source_verification).
+    source_verification.mode is "recorded_metadata_only" unless
+    verify_source_git=True, in which case every source commit/path is verified
+    against local Git objects.
     """
     path = Path(provenance_path)
     if not path.is_file():
@@ -174,6 +217,9 @@ def validate_reference_provenance(
     eval_set = set(eval_list)
     if len(eval_set) != len(eval_list):
         raise ValueError("eval cases contain duplicates")
+    arm_dirs = dict(arm_dirs or {})
+    required_evidence = ["summary.json"] + [
+        f"cases/{case_id}/repair-result.json" for case_id in eval_list]
     summaries: dict[str, dict[str, Any]] = {}
     for name, entry in arms.items():
         if not isinstance(entry, dict):
@@ -187,6 +233,11 @@ def validate_reference_provenance(
                 or any(c not in "0123456789abcdef" for c in commit.lower())):
             raise ValueError(
                 f"provenance arm {name}: source_commit must be a 40-hex commit")
+        if entry.get("source_verification") != "recorded_metadata":
+            raise ValueError(
+                f"provenance arm {name}: source_verification must be "
+                "'recorded_metadata' in the manifest (git verification is "
+                "recorded by the runner, not asserted by the manifest)")
         summary_path = (path.parent / entry["file"]).resolve()
         if not summary_path.is_file():
             raise ValueError(
@@ -209,6 +260,60 @@ def validate_reference_provenance(
             raise ValueError(
                 f"provenance arm {name}: eval case set differs from current "
                 f"eval cases: {entry_eval!r} vs {eval_list!r}")
+        used = entry.get("used_in_comparisons")
+        if not isinstance(used, bool):
+            raise ValueError(
+                f"provenance arm {name}: used_in_comparisons must be a bool")
+        evidence_files = entry.get("evidence_files")
+        if not isinstance(evidence_files, dict):
+            raise ValueError(
+                f"provenance arm {name}: evidence_files must be an object")
+        if used:
+            if not isinstance(entry.get("arm_dir"), str) or not entry["arm_dir"]:
+                raise ValueError(
+                    f"provenance arm {name}: arm_dir required for an arm used "
+                    "in comparisons")
+            if evidence_files.get("summary.json") != entry["sha256"]:
+                raise ValueError(
+                    f"provenance arm {name}: evidence_files summary.json hash "
+                    "does not match sha256")
+            missing_evidence = [
+                rel for rel in required_evidence if rel not in evidence_files]
+            if missing_evidence:
+                raise ValueError(
+                    f"provenance arm {name}: evidence_files missing required "
+                    "files: " + ",".join(missing_evidence))
+            runtime_dir = Path(arm_dirs.get(name, repo_root / entry["arm_dir"]))
+            if not runtime_dir.is_dir():
+                raise ValueError(
+                    f"provenance arm {name}: evidence arm dir missing: "
+                    f"{runtime_dir}")
+            for rel, recorded in sorted(evidence_files.items()):
+                if (not isinstance(recorded, str) or len(recorded) != 64
+                        or any(c not in "0123456789abcdef"
+                               for c in recorded.lower())):
+                    raise ValueError(
+                        f"provenance arm {name}: evidence file {rel!r} has "
+                        "invalid sha256")
+                file_path = runtime_dir / rel
+                if not file_path.is_file():
+                    raise ValueError(
+                        f"provenance arm {name}: evidence file missing: "
+                        f"{runtime_dir / rel}")
+                file_sha = _sha256_file(file_path)
+                if file_sha != recorded:
+                    raise ValueError(
+                        f"provenance arm {name}: evidence file {rel!r} sha256 "
+                        f"mismatch (actual {file_sha}, recorded {recorded})")
+            runtime_summary = runtime_dir / "summary.json"
+            if _sha256_file(runtime_summary) != entry["sha256"]:
+                raise ValueError(
+                    f"provenance arm {name}: runtime summary.json sha256 "
+                    "differs from provenance")
+        elif evidence_files:
+            raise ValueError(
+                f"provenance arm {name}: evidence_files must be empty for an "
+                "arm not used in comparisons")
         summary = json.loads(summary_path.read_text(encoding="utf-8"))
         validate_arm_consistency(
             {name: summary}, eval_cases=eval_list, model=model,
@@ -217,7 +322,25 @@ def validate_reference_provenance(
     if "baseline" not in summaries or "always_hints" not in summaries:
         raise ValueError(
             "reference provenance must cover baseline and always_hints")
-    return doc, summaries
+    for required in ("baseline", "always_hints"):
+        if arms[required].get("used_in_comparisons") is not True:
+            raise ValueError(
+                f"provenance arm {required}: must be marked "
+                "used_in_comparisons")
+    source_verification: dict[str, Any] = {
+        "mode": "recorded_metadata_only", "records": [],
+        "note": "source_commit/source_path are recorded metadata; pass "
+                "--verify-source-commit (requires full git history) to verify "
+                "each '<commit>:<source_path>' against Git objects",
+    }
+    if verify_source_git:
+        records = verify_source_provenance(doc, repo_root=repo_root)
+        source_verification = {
+            "mode": "git_verified", "records": records,
+            "note": "each source commit/path was resolved with git show and "
+                    "its SHA-256 matched the recorded summary hash",
+        }
+    return doc, summaries, source_verification
 
 
 def main() -> int:
@@ -255,10 +378,40 @@ def main() -> int:
         "--extra-reference-dir", action="append", default=[], metavar="NAME=DIR",
         help="arm directory (summary.json + cases/) for a provenance-bound "
              "extra reference arm; enables per-case comparison metrics")
+    parser.add_argument(
+        "--verify-source-commit", action="store_true",
+        help="verify each provenance source_commit:source_path against local "
+             "Git objects (requires full git history); default: recorded "
+             "metadata only")
     parser.add_argument("--skip-run", action="store_true",
                         help="reuse <out>/arms/gated only if its run-manifest.json "
                              "matches the current config and memory SHA-256")
     args = parser.parse_args()
+    if args.extra_reference and args.reference_provenance is None:
+        raise SystemExit("--extra-reference requires --reference-provenance")
+    if args.extra_reference_dir and args.reference_provenance is None:
+        raise SystemExit(
+            "--extra-reference-dir requires --reference-provenance")
+    if args.extra_reference_dir:
+        dir_names = set()
+        for item in args.extra_reference_dir:
+            if "=" not in item:
+                raise SystemExit(
+                    f"invalid --extra-reference-dir (expected NAME=DIR): "
+                    f"{item!r}")
+            dir_names.add(item.split("=", 1)[0])
+        extra_names = set()
+        for item in args.extra_reference:
+            if "=" not in item:
+                raise SystemExit(
+                    f"invalid --extra-reference (expected NAME=FILE): "
+                    f"{item!r}")
+            extra_names.add(item.split("=", 1)[0])
+        missing_specs = sorted(dir_names - extra_names)
+        if missing_specs:
+            raise SystemExit(
+                "--extra-reference-dir requires matching "
+                "--extra-reference NAME=FILE for: " + ",".join(missing_specs))
 
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -365,21 +518,40 @@ def main() -> int:
         "gated_hints": json.loads((gated_out / "summary.json").read_text(
             encoding="utf-8")),
     }
-    # Optional hash-bound provenance for historical reference arms. When a
-    # provenance manifest is supplied, baseline/always_hints must also match its
-    # recorded SHA-256; extra reference arms (e.g. binary_only) are validated
-    # through the same path and enter arm-consistency checks and comparisons.
+    # Optional hash-bound provenance for historical reference arms: summary
+    # copy + per-case evidence files (cases/<case>/repair-result.json) + config.
     provenance_doc: dict[str, Any] | None = None
     provenance_summaries: dict[str, dict[str, Any]] = {}
+    source_verification: dict[str, Any] | None = None
     extra_arm_dirs: dict[str, Path] = {}
-    if args.extra_reference or args.reference_provenance is not None:
+    if (args.extra_reference or args.extra_reference_dir
+            or args.reference_provenance is not None):
         if args.reference_provenance is None:
             raise SystemExit(
-                "--extra-reference requires --reference-provenance")
+                "--extra-reference/--extra-reference-dir require "
+                "--reference-provenance")
+        extra_specs: dict[str, str] = {}
+        for item in args.extra_reference:
+            name, rel = item.split("=", 1)
+            extra_specs[name] = rel
+        extra_dir_specs: dict[str, str] = {}
+        for item in args.extra_reference_dir:
+            name, rel_dir = item.split("=", 1)
+            extra_dir_specs[name] = rel_dir
+        for name, rel_dir in extra_dir_specs.items():
+            arm_dir = Path(rel_dir)
+            if not arm_dir.is_absolute():
+                arm_dir = (ROOT / arm_dir).resolve()
+            extra_arm_dirs[name] = arm_dir
+        runtime_arm_dirs: dict[str, str | Path] = {
+            "baseline": baseline, "always_hints": always, **extra_arm_dirs}
         try:
-            provenance_doc, provenance_summaries = validate_reference_provenance(
+            (provenance_doc, provenance_summaries,
+             source_verification) = validate_reference_provenance(
                 args.reference_provenance, eval_cases=eval_cases,
-                model=args.model, attempt_limits=expected_limits)
+                model=args.model, attempt_limits=expected_limits,
+                arm_dirs=runtime_arm_dirs,
+                verify_source_git=args.verify_source_commit)
         except ValueError as exc:
             raise SystemExit(f"refusing comparison: {exc}") from exc
         provenance_dir = args.reference_provenance.resolve().parent
@@ -389,21 +561,25 @@ def main() -> int:
             if entry is None:
                 raise SystemExit(
                     f"refusing comparison: provenance missing {name}")
+            if entry.get("used_in_comparisons") is not True:
+                raise SystemExit(
+                    f"refusing comparison: {name} must be marked "
+                    "used_in_comparisons in provenance")
             actual = _sha256_file(expected_dir / "summary.json")
             if actual != entry["sha256"]:
                 raise SystemExit(
                     f"refusing comparison: S3 evidence {name} summary sha256 "
                     f"differs from provenance ({actual} vs {entry['sha256']})")
-        for item in args.extra_reference:
-            if "=" not in item:
-                raise SystemExit(
-                    f"invalid --extra-reference (expected NAME=FILE): {item!r}")
-            name, rel = item.split("=", 1)
+        for name, rel in extra_specs.items():
             entry = provenance_doc["arms"].get(name)
             if entry is None:
                 raise SystemExit(
                     f"refusing comparison: extra reference arm {name!r} is "
                     "not in the provenance manifest")
+            if entry.get("used_in_comparisons") is not True:
+                raise SystemExit(
+                    f"refusing comparison: extra reference arm {name!r} is "
+                    "not marked used_in_comparisons in provenance")
             summary_path = (provenance_dir / rel).resolve()
             expected_path = (provenance_dir / entry["file"]).resolve()
             if summary_path != expected_path:
@@ -415,28 +591,7 @@ def main() -> int:
                 raise SystemExit(
                     f"refusing comparison: extra reference arm {name!r} "
                     "sha256 differs from provenance")
-        for item in args.extra_reference_dir:
-            if "=" not in item:
-                raise SystemExit(
-                    f"invalid --extra-reference-dir (expected NAME=DIR): {item!r}")
-            name, rel_dir = item.split("=", 1)
-            if name not in provenance_summaries:
-                raise SystemExit(
-                    f"refusing comparison: extra reference dir {name!r} has "
-                    "no provenance-bound summary (add --extra-reference)")
-            arm_dir = Path(rel_dir)
-            if not arm_dir.is_absolute():
-                arm_dir = (ROOT / arm_dir).resolve()
-            arm_summary = arm_dir / "summary.json"
-            if not arm_summary.is_file():
-                raise SystemExit(
-                    f"refusing comparison: extra reference arm dir {arm_dir} "
-                    "has no summary.json")
-            if _sha256_file(arm_summary) != provenance_doc["arms"][name]["sha256"]:
-                raise SystemExit(
-                    f"refusing comparison: extra reference arm dir {arm_dir} "
-                    "summary sha256 differs from provenance")
-            extra_arm_dirs[name] = arm_dir
+        for name in extra_arm_dirs:
             arm_summaries[name] = provenance_summaries[name]
     try:
         validate_arm_consistency(
@@ -551,6 +706,7 @@ def main() -> int:
                 name: {key: entry[key] for key in PROVENANCE_ENTRY_KEYS}
                 for name, entry in provenance_doc["arms"].items()
             },
+            "source_verification": source_verification,
             "extra_reference_dirs": {name: str(path)
                                      for name, path in extra_arm_dirs.items()},
         } if provenance_doc is not None else None),
@@ -572,6 +728,9 @@ def main() -> int:
             "run_manifest": str(manifest_path),
             "run_manifest_enforced": True,
             "reference_provenance_enforced": provenance_doc is not None,
+            "source_commit_verified": bool(
+                source_verification
+                and source_verification.get("mode") == "git_verified"),
             "reference_arms_checked": ["baseline", "always_hints",
                                        *extra_arm_dirs.keys()],
             "held_out_cases_never_in_memory": True,

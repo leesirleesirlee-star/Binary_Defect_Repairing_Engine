@@ -136,30 +136,61 @@ s3.3-summary.json.
    binary_only_vs_gated_hints (same as README: +0 top-1, +0 repair accepted,
    guest -1, tokens -12,723). Tests assert binary_only joins the consistency
    check and comparison.
-3. **Reference provenance is hash-bound and auto-validated.**
+3. **Reference provenance is hash-bound over BOTH summaries and per-case
+   evidence, and auto-validated.**
    reference/provenance.json records for each historical reference summary:
-   SHA-256, source path, source commit, model, attempt limits and eval cases.
-   The runner validates the manifest on every run with reference/provenance.json
-   supplied (--reference-provenance): kind/schema, every entry's metadata,
-   file SHA-256, 40-hex source commit, model, limits, eval case set and the
-   summary's own localisation/repair case sets; it also checks that the S3
-   evidence baseline/always summaries and any --extra-reference-dir arm
-   directory match the bound SHA-256. Tampering, missing entries or mismatched
-   config fail closed before comparison; tests cover each failure.
+   SHA-256, source path, source commit, source_verification (recorded_metadata),
+   model, attempt limits, eval cases, used_in_comparisons, arm_dir and an
+   evidence_files map. For every arm used in comparisons (baseline,
+   always_hints, binary_only) evidence_files binds **summary.json plus all four
+   cases/<case>/repair-result.json files** (5 files each) — the exact files
+   _arm_metrics() reads for repair_attempts/guest_verifications. prior_binary_only
+   is marked used_in_comparisons=false with empty evidence_files (variance
+   reference only, not used in comparisons).
+   The runner validates the manifest fail-closed before any comparison:
+   kind/schema; every entry's metadata; summary-copy SHA-256; 40-hex source
+   commit; source_verification declared recorded_metadata; model, limits, eval
+   case set; summary localisation/repair case sets; for used arms the runtime
+   arm dir must exist and every evidence_files entry must exist with matching
+   SHA-256 (summary + per-case repair-result); baseline/always/binary_only must
+   be marked used_in_comparisons and their S3 evidence / extra arm dir hashes
+   must match. Tests tamper the summary, provenance metadata, a runtime
+   repair-result file, delete a repair-result and tamper an arm-dir summary —
+   all fail closed.
+   In addition _arm_metrics() now fails closed: a summary that declares a
+   repair case with a missing repair-result.json (or one without an attempts
+   list, a mismatched case_id, or a declared guest_verifications that differs
+   from the computed count) raises instead of silently counting 0 attempts.
    Current bindings (SHA-256 prefixes shown; full hashes in provenance.json):
 
-   | reference | sha256 (prefix) | source commit | model / limits |
-   |---|---|---|---|
-   | baseline | 33a01f58e1fb5400 | 436298a7bc (PR #254) | deepseek-flash / 2,2 |
-   | always_hints | 7478c6a5f071bceb | 436298a7bc (PR #254) | deepseek-flash / 2,2 |
-   | binary_only | 76c9f69278a76c41 | ddf568286a (PR #255) | deepseek-flash / 2,2 |
-   | prior_binary_only (variance reference only) | 86c3646929cd8b51 | ddf568286a (PR #255) | deepseek-flash / 2,2 |
+   | reference | sha256 (prefix) | source commit | used in comparisons | evidence files |
+   |---|---|---|---|---|
+   | baseline | 33a01f58e1fb5400 | 436298a7bc (PR #254) | yes | summary + 4 repair-result |
+   | always_hints | 7478c6a5f071bceb | 436298a7bc (PR #254) | yes | summary + 4 repair-result |
+   | binary_only | 76c9f69278a76c41 | ddf568286a (PR #255) | yes | summary + 4 repair-result |
+   | prior_binary_only | 86c3646929cd8b51 | ddf568286a (PR #255) | no (variance reference only) | none |
 
+   **Source provenance boundary:** source_commit/source_path are recorded
+   metadata in the manifest, not silently claimed as verified. The runner
+   default reports source_verification.mode = "recorded_metadata_only". With
+   --verify-source-commit (requires full git history), verify_source_provenance
+   resolves each '<commit>:<source_path>' with git show and requires its
+   SHA-256 to equal the recorded hash; the regenerated s3.3-summary.json was
+   produced with --verify-source-commit, records mode="git_verified" and
+   per-arm verified source records (baseline/always @ 436298a7bc, binary_only/
+   prior @ ddf568286a), and controls.source_commit_verified=true. Without that
+   flag (e.g. shallow CI checkouts) the claim stays recorded metadata only.
    Scope caveat: baseline/always/binary_only are historical reference runs (not
-   re-executed in S3.3); their summaries are hash-bound and consistency-checked,
-   but cross-run comparisons still carry run-to-run variance (which is exactly
-   why no token-saving claim is made).
-4. **Coverage / limits unchanged:** the corpus' supported CWE-134/CWE-416 cases
+   re-executed in S3.3); their summaries and per-case evidence are hash-bound
+   and consistency-checked, but cross-run comparisons still carry run-to-run
+   variance (which is exactly why no token-saving claim is made).
+4. **--extra-reference-dir is no longer a silent no-op.** CLI validation now
+   rejects --extra-reference-dir without --reference-provenance, rejects it
+   without a matching --extra-reference NAME=FILE, and rejects
+   --extra-reference without --reference-provenance; the reference block runs
+   when any of the three arguments is present. Subprocess CLI regression tests
+   cover all three refusals (non-zero exit with explicit messages).
+5. **Coverage / limits unchanged:** the corpus' supported CWE-134/CWE-416 cases
    have call-site defects and are not blind-track-compatible; that needs the
    separate S3.4 call-site candidate-universe design (candidate types
    mem_access vs call_site, truth/contract/repair/compliance and per-class
@@ -176,7 +207,11 @@ s3.3-summary.json.
 - reference/: baseline/always/binary-only/prior-binary-only arm summaries plus
   provenance.json (SHA-256/source commit/model/limits/eval-case bindings).
 - Code: run_s3_2_experiment.py extended with reference-provenance validation and
-  --extra-reference / --extra-reference-dir (hash-bound, consistency-checked,
-  per-case comparison); tests in tests/test_s3_2_gating.py verify the 0.85 gate
-  selection/budgets, guest-delta attribution, provenance/tamper rejection and
-  binary-only consistency; RFC section 14.
+  --extra-reference / --extra-reference-dir (hash-bound summary + per-case
+  repair-result evidence, consistency-checked, per-case comparison),
+  --verify-source-commit (optional local-Git source verification), CLI guards,
+  and fail-closed _arm_metrics in experience_memory.py; tests in
+  tests/test_s3_2_gating.py verify the 0.85 gate selection/budgets, guest-delta
+  attribution, provenance/tamper rejection (summary + runtime repair-result +
+  deleted evidence + git source), missing-evidence fail-closed, CLI arg guards
+  and binary-only consistency; RFC section 14.

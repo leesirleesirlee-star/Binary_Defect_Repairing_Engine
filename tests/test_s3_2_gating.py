@@ -484,23 +484,52 @@ def test_s3_3_guest_delta_attribution_per_comparison():
 def test_s3_3_provenance_and_binary_only_audit(tmp_path):
     import hashlib
     import shutil
+    import subprocess
 
     track = _load("run_s3_2_experiment_prov", TOOLS / "run_s3_2_experiment.py")
     s3 = ROOT / "benchmark" / "b-line" / "summary" / "2026-12-14-s3.3-similarity-gate"
+    s3_arm = ROOT / "benchmark" / "b-line" / "summary" / "2026-12-14-s3-memory" / "arms"
+    s32_arm = (ROOT / "benchmark" / "b-line" / "summary"
+               / "2026-12-14-s3.2-memory-gating" / "arms" / "gated")
     limits = {"max_localise_attempts": 2, "max_repair_attempts": 2}
     prov_path = s3 / "reference" / "provenance.json"
-    doc, summaries = track.validate_reference_provenance(
+    doc, summaries, source_verification = track.validate_reference_provenance(
         prov_path, eval_cases=EVAL, model="deepseek-flash",
         attempt_limits=limits)
     assert set(summaries) == {
         "baseline", "always_hints", "binary_only", "prior_binary_only"}
+    # source commit/path are recorded metadata by default, not silently verified
+    assert source_verification["mode"] == "recorded_metadata_only"
+    assert source_verification["records"] == []
     for entry in doc["arms"].values():
         full = s3 / "reference" / entry["file"]
         assert entry["sha256"] == hashlib.sha256(full.read_bytes()).hexdigest()
         assert len(entry["source_commit"]) == 40
+        assert entry["source_verification"] == "recorded_metadata"
         assert entry["model"] == "deepseek-flash"
         assert entry["attempt_limits"] == limits
         assert entry["eval_cases"] == EVAL
+        if entry["used_in_comparisons"]:
+            required = {"summary.json"} | {
+                f"cases/{c}/repair-result.json" for c in EVAL}
+            assert required <= set(entry["evidence_files"])
+            assert entry["evidence_files"]["summary.json"] == entry["sha256"]
+            arm_dir = ROOT / entry["arm_dir"]
+            for rel, sha in entry["evidence_files"].items():
+                assert hashlib.sha256(
+                    (arm_dir / rel).read_bytes()).hexdigest() == sha
+        else:
+            assert entry["evidence_files"] == {}
+    # optional git verification: every recorded source resolves and matches
+    doc_git, _, verified = track.validate_reference_provenance(
+        prov_path, eval_cases=EVAL, model="deepseek-flash",
+        attempt_limits=limits, verify_source_git=True)
+    assert verified["mode"] == "git_verified"
+    assert [r["arm"] for r in verified["records"]] == [
+        "baseline", "always_hints", "binary_only", "prior_binary_only"]
+    assert all(r["verified"] for r in verified["records"])
+    assert doc_git["arms"]["binary_only"]["source_commit"].startswith("ddf5682")
+
     # binary-only reference arm now joins the consistency check and comparisons
     summary = json.loads((s3 / "s3.3-summary.json").read_text(encoding="utf-8"))
     assert summary["arm_consistency"]["arms"] == [
@@ -515,7 +544,10 @@ def test_s3_3_provenance_and_binary_only_audit(tmp_path):
     assert summary["reference_provenance"]["validated"] is True
     assert set(summary["reference_provenance"]["entries"]) == {
         "baseline", "always_hints", "binary_only", "prior_binary_only"}
+    ref_prov = summary["reference_provenance"]
+    assert ref_prov["source_verification"]["mode"] == "git_verified"
     assert summary["controls"]["reference_provenance_enforced"] is True
+    assert summary["controls"]["source_commit_verified"] is True
     assert summary["controls"]["reference_arms_checked"] == [
         "baseline", "always_hints", "binary_only"]
     track.validate_arm_consistency(
@@ -551,6 +583,18 @@ def test_s3_3_provenance_and_binary_only_audit(tmp_path):
             {"eval_cases": EVAL[:-1]}), "eval case set"),
         (lambda d: d["arms"]["binary_only"].update({"source_commit": "abc"}),
          "source_commit"),
+        (lambda d: d["arms"]["binary_only"].update(
+            {"source_verification": "git_verified"}), "source_verification"),
+        (lambda d: d["arms"]["binary_only"].update(
+            {"used_in_comparisons": False}), "evidence_files must be empty"),
+        (lambda d: d["arms"]["baseline"].update(
+            {"used_in_comparisons": False, "evidence_files": {}}),
+         "must be marked used_in_comparisons"),
+        (lambda d: d["arms"]["binary_only"]["evidence_files"].pop(
+            f"cases/{EVAL[0]}/repair-result.json"), "missing required"),
+        (lambda d: d["arms"]["binary_only"]["evidence_files"].update(
+            {f"cases/{EVAL[0]}/repair-result.json": "0" * 64}),
+         "sha256 mismatch"),
         (lambda d: d["arms"].pop("baseline"), "must cover baseline"),
         (lambda d: d.update({"kind": "other"}), "kind"),
         (lambda d: d["arms"]["binary_only"].pop("sha256"), "missing fields"),
@@ -563,6 +607,85 @@ def test_s3_3_provenance_and_binary_only_audit(tmp_path):
             track.validate_reference_provenance(
                 td / "provenance.json", eval_cases=EVAL,
                 model="deepseek-flash", attempt_limits=limits)
+
+    # tamper: per-case evidence file in a runtime arm dir (summary hash intact)
+    td = tmp_path / "runtime_baseline"
+    if td.exists():
+        shutil.rmtree(td)
+    shutil.copytree(s3_arm / "baseline", td)
+    arm_dirs = {"baseline": td, "always_hints": s3_arm / "memory",
+                "binary_only": s32_arm}
+    repair_rel = f"cases/{EVAL[0]}/repair-result.json"
+    original = (td / repair_rel).read_text(encoding="utf-8")
+    (td / repair_rel).write_text(original + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="evidence file.*sha256 mismatch"):
+        track.validate_reference_provenance(
+            prov_path, eval_cases=EVAL, model="deepseek-flash",
+            attempt_limits=limits, arm_dirs=arm_dirs)
+    (td / repair_rel).unlink()
+    with pytest.raises(ValueError, match="evidence file missing"):
+        track.validate_reference_provenance(
+            prov_path, eval_cases=EVAL, model="deepseek-flash",
+            attempt_limits=limits, arm_dirs=arm_dirs)
+    # git verification rejects a commit that is not resolvable / not matching
+    td = fresh_ref()
+    doc2 = json.loads((td / "provenance.json").read_text(encoding="utf-8"))
+    doc2["arms"]["binary_only"]["source_commit"] = "0" * 40
+    (td / "provenance.json").write_text(json.dumps(doc2), encoding="utf-8")
+    with pytest.raises(ValueError, match="cannot resolve git source"):
+        track.validate_reference_provenance(
+            td / "provenance.json", eval_cases=EVAL,
+            model="deepseek-flash", attempt_limits=limits,
+            verify_source_git=True)
+    # CLI guards: --extra-reference-dir must not be a silent no-op
+    runner = TOOLS / "run_s3_2_experiment.py"
+    proc = subprocess.run(
+        [sys.executable, str(runner), "--out", str(tmp_path / "cli1"),
+         "--extra-reference-dir", "binary_only=x"],
+        cwd=str(ROOT), capture_output=True, text=True, timeout=60)
+    assert proc.returncode != 0
+    assert "--extra-reference-dir requires --reference-provenance" in (
+        proc.stdout + proc.stderr)
+    proc = subprocess.run(
+        [sys.executable, str(runner), "--out", str(tmp_path / "cli2"),
+         "--reference-provenance", str(prov_path),
+         "--extra-reference-dir", "binary_only=" + str(s32_arm)],
+        cwd=str(ROOT), capture_output=True, text=True, timeout=60)
+    assert proc.returncode != 0
+    assert "requires matching --extra-reference NAME=FILE" in (
+        proc.stdout + proc.stderr)
+    proc = subprocess.run(
+        [sys.executable, str(runner), "--out", str(tmp_path / "cli3"),
+         "--extra-reference", "binary_only=binary-only-summary.json"],
+        cwd=str(ROOT), capture_output=True, text=True, timeout=60)
+    assert proc.returncode != 0
+    assert "--extra-reference requires --reference-provenance" in (
+        proc.stdout + proc.stderr)
+
+
+def test_arm_metrics_fail_closed_on_missing_or_inconsistent_repair_evidence(
+    memory_mod, tmp_path):
+    import shutil
+
+    src = S3_EVIDENCE / "arms" / "baseline"
+    arm = tmp_path / "baseline"
+    shutil.copytree(src, arm)
+    repair_rel = f"cases/{EVAL[0]}/repair-result.json"
+    # missing per-case evidence must not be silently counted as 0 attempts
+    (arm / repair_rel).unlink()
+    with pytest.raises(ValueError, match="repair-result.json is missing"):
+        memory_mod._arm_metrics(arm)
+    with pytest.raises(ValueError, match="repair-result.json is missing"):
+        memory_mod.compare_arms(arm, S3_EVIDENCE / "arms" / "memory")
+    # corrupt declared guest_verifications must fail closed too
+    arm2 = tmp_path / "baseline2"
+    shutil.copytree(src, arm2)
+    repair_path = arm2 / repair_rel
+    repair = json.loads(repair_path.read_text(encoding="utf-8"))
+    repair["guest_verifications"] = 99
+    repair_path.write_text(json.dumps(repair), encoding="utf-8")
+    with pytest.raises(ValueError, match="guest_verifications mismatch"):
+        memory_mod._arm_metrics(arm2)
 
 
 def test_s3_evidence_guest_and_attempt_metrics_are_separated(memory_mod):

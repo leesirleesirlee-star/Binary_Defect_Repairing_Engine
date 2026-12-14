@@ -638,20 +638,47 @@ def _arm_metrics(arm_dir: str | Path) -> dict[str, Any]:
     repair_cases = summary["repair"]["cases"]
     guest_by_case: dict[str, int] = {}
     attempts_by_case: dict[str, int] = {}
+    loc_ids = {row["case_id"] for row in loc_cases}
     for row in repair_cases:
-        case_dir = arm_dir / "cases" / row["case_id"]
+        case_id = row["case_id"]
+        if case_id not in loc_ids:
+            raise ValueError(
+                f"arm {arm_dir}: repair case {case_id!r} is not in the "
+                "localisation case list")
+        case_dir = arm_dir / "cases" / case_id
         repair_path = case_dir / "repair-result.json"
         if not repair_path.is_file():
-            guest_by_case[row["case_id"]] = 0
-            attempts_by_case[row["case_id"]] = 0
-            continue
+            # Fail closed: a summary that declares a repair must have its
+            # per-case evidence file; never silently count it as 0 attempts.
+            raise ValueError(
+                f"arm {arm_dir}: summary declares repair case {case_id!r} "
+                "but cases/<case>/repair-result.json is missing")
         repair = json.loads(repair_path.read_text(encoding="utf-8"))
-        attempts = repair.get("attempts") or []
-        attempts_by_case[row["case_id"]] = len(attempts)
+        if not isinstance(repair, dict):
+            raise ValueError(
+                f"arm {arm_dir}: case {case_id!r} repair-result.json must "
+                "be an object")
+        if repair.get("case_id") not in (None, case_id):
+            raise ValueError(
+                f"arm {arm_dir}: case {case_id!r} repair-result.json "
+                f"case_id mismatch ({repair.get('case_id')!r})")
+        attempts = repair.get("attempts")
+        if not isinstance(attempts, list):
+            raise ValueError(
+                f"arm {arm_dir}: case {case_id!r} repair-result.json has "
+                "no attempts list")
+        attempts_by_case[case_id] = len(attempts)
         # Only attempts that actually reached U.guest_verify count as guest
         # verifications; engine/schema/compliance rejections do not.
-        guest_by_case[row["case_id"]] = sum(
+        computed_guest = sum(
             1 for attempt in attempts if attempt_guest_executed(attempt))
+        declared_guest = repair.get("guest_verifications")
+        if declared_guest is not None and int(declared_guest) != computed_guest:
+            raise ValueError(
+                f"arm {arm_dir}: case {case_id!r} guest_verifications "
+                f"mismatch (declared {declared_guest}, computed "
+                f"{computed_guest})")
+        guest_by_case[case_id] = computed_guest
     return {
         "cases": [row["case_id"] for row in loc_cases],
         "localisation_top1_hits": sum(1 for r in loc_cases if r["top1_hit"]),

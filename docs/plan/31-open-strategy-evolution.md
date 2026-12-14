@@ -606,6 +606,23 @@ Four-arm results:
   manifest and every extra reference arm before comparison and refuses
   tampering/mismatch; tests cover guest-delta attribution, binary-only
   consistency and provenance tamper cases.
+- Follow-up audit fix (S3.3.2, PR #258 review): (a) provenance now binds the
+  full per-case evidence actually read by _arm_metrics: evidence_files covers
+  summary.json + all four cases/<case>/repair-result.json for each arm used in
+  comparisons (5 files each; prior_binary_only marked used_in_comparisons=false
+  with empty evidence_files); the runner rejects missing or tampered runtime
+  repair-result files and arm-dir summaries; _arm_metrics itself fails closed
+  on missing repair-result.json, non-list attempts, case_id mismatch or
+  declared/computed guest_verifications mismatch (no silent 0 attempts).
+  (b) source_commit/source_path are explicitly recorded metadata by default
+  (source_verification.mode="recorded_metadata_only"); optional
+  --verify-source-commit resolves each '<commit>:<source_path>' via git show
+  and compares SHA-256, and the regenerated s3.3-summary.json records
+  mode="git_verified" with per-arm verified records (baseline/always @
+  436298a7bc, binary_only/prior @ ddf568286a). (c) --extra-reference-dir /
+  --extra-reference without --reference-provenance, or a dir without matching
+  NAME=FILE, now fail at CLI validation (no silent no-op); subprocess tests
+  cover all three refusals. 13 S3.2-family host tests + regressions pass.
 
 Honest reading: similarity gating at 0.85 admitted the two high-similarity,
 different-binary pairs but showed no independent behavioural benefit in this
