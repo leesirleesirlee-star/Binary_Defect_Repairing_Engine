@@ -1,0 +1,128 @@
+{
+ "case_id": "juliet-cwe121-CWE129_fscanf-01",
+ "track": "S2-blind-localisation",
+ "status": "localised",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "candidate_id": "c008",
+   "address": "0x4012c3",
+   "instruction": "mov dword ptr [rbp + rax*4 - 0x30], 1",
+   "confidence": 0.96,
+   "evidence": [
+    "The buffer is the 40-byte stack region initialized at 0x4012aa-0x4012b2 over [rbp-0x30, rbp-0x8); c008 stores through rax*4 into this buffer.",
+    "The index is loaded from [rbp-8] at 0x4012be and sign-extended at 0x4012c1, but the only preceding validation is `js 0x4012f0` at 0x4012bc, which rejects negative values only and does not enforce max_valid_index 9.",
+    "With the frozen invalid input index 100, the store at 0x4012c3 addresses rbp + 100*4 - 0x30, far beyond the 40-byte buffer, matching the contract's stack-buffer-overflow and the invalid case's original crash.",
+    "The contract requires the guard to change the index-100 path to `ERROR: Array index is out-of-bounds` with exit 0; valid index 9 must remain in bounds, and this site controls the indexed write that must be prevented."
+   ]
+  },
+  {
+   "rank": 2,
+   "candidate_id": "c007",
+   "address": "0x4012be",
+   "instruction": "mov eax, dword ptr [rbp - 8]",
+   "confidence": 0.025,
+   "evidence": [
+    "This reload immediately precedes `cdqe` at 0x4012c1 and the unchecked indexed store at 0x4012c3, so it is the last load of the user-controlled index before the out-of-bounds address is formed.",
+    "A length_guard placed around this index reload could reject values above 9, but the actual overflowing memory access is the subsequent store at 0x4012c3."
+   ]
+  },
+  {
+   "rank": 3,
+   "candidate_id": "c006",
+   "address": "0x4012b7",
+   "instruction": "mov eax, dword ptr [rbp - 8]",
+   "confidence": 0.015,
+   "evidence": [
+    "This loads the fscanf-derived index from [rbp-8] before `test eax, eax` and `js 0x4012f0` at 0x4012ba-0x4012bc, showing that only the negative side is checked.",
+    "The missing upper-bound check is adjacent to this validation sequence, but the memory instruction directly causing the CWE-121 overflow remains the indexed store at 0x4012c3."
+   ]
+  }
+ ],
+ "notes": "Candidate c008 is the indexed stack-buffer store reached after only a negative-index check; the input index 100 bypasses that check and corrupts the stack.",
+ "provenance": {
+  "model": "deepseek-flash",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "23d211cfbf482a7b49735c6a9f48885112b73c0f5b1f3bcc134a12e9ebef1f7f",
+  "response_sha256": "42da94983a9d381a18bb8ac978e9143c068caf93bc1ca4cd87244297aed2e9d4",
+  "attempt": 1
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 6839,
+    "completion_tokens": 1950,
+    "total_tokens": 8789,
+    "prompt_tokens_details": {
+     "cached_tokens": 6272
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 1232
+    },
+    "prompt_cache_hit_tokens": 6272,
+    "prompt_cache_miss_tokens": 567
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "23d211cfbf482a7b49735c6a9f48885112b73c0f5b1f3bcc134a12e9ebef1f7f",
+   "response_sha256": "42da94983a9d381a18bb8ac978e9143c068caf93bc1ca4cd87244297aed2e9d4",
+   "valid": true
+  }
+ ],
+ "tokens": 8789,
+ "elapsed_ms": 8447,
+ "evaluation": {
+  "truth_address": "0x4012c3",
+  "truth_rank": 1,
+  "top1_hit": true,
+  "top3_hit": true,
+  "predicted_count": 3,
+  "truth_kind": "store",
+  "truth_instruction": "movl $0x1,-0x30(%rbp,%rax,4)",
+  "evaluated_after_model_answer": true,
+  "ground_truth_in_prompt": false,
+  "evaluation_recomputed": true
+ },
+ "memory": {
+  "used": true,
+  "k": 1,
+  "hint_policy": "similarity",
+  "min_similarity": 0.85,
+  "hint_budget": 3000,
+  "gate": {
+   "policy": "similarity",
+   "inject": true,
+   "reason": "pattern_similarity>=0.85",
+   "min_similarity": 0.85,
+   "eligible_candidates": 1,
+   "kept_candidates": 1,
+   "pre_gate_topk": [
+    "juliet-cwe121-CWE129_fgets-01--localised--verified"
+   ],
+   "kept_episode_ids": [
+    "juliet-cwe121-CWE129_fgets-01--localised--verified"
+   ]
+  },
+  "hint_chars": {
+   "localiser": 1710,
+   "repair": 2480
+  },
+  "retrieval": [
+   {
+    "episode_id": "juliet-cwe121-CWE129_fgets-01--localised--verified",
+    "case_id": "juliet-cwe121-CWE129_fgets-01",
+    "score": 5.5713,
+    "base_score": 3,
+    "pattern_similarity": 0.8571,
+    "reasons": [
+     "same_defect_class",
+     "same_cwe",
+     "operand_similarity=0.857"
+    ]
+   }
+  ],
+  "excluded_same_case": []
+ }
+}

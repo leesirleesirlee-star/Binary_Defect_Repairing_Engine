@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "strategy_id": "cwe121-cwe129-fscanf-index-guard",
+  "strategy_version": "1",
+  "preconditions": {
+    "defect_class": "stack-buffer-overflow",
+    "cwe": "CWE-121",
+    "site_kind": "array_store",
+    "site_address": "0x4012c3",
+    "site_instruction": "mov dword ptr [rbp + rax*4 - 0x30], 1",
+    "defect_meaning": "unchecked index local [rbp-8] is used to write stack array at [rbp-0x30]",
+    "reject_channel": "program_error_block",
+    "reject_message_ref": "contract.reject_message",
+    "error_block_target": "0x4012f0",
+    "notes": "branch_error_block prints the frozen diagnostic through the program error path and returns"
+  },
+  "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+      "op": "ult",
+      "lhs": {
+        "kind": "memory",
+        "base": "source",
+        "offset": -8
+      },
+      "rhs": {
+        "kind": "parameter",
+        "name": "bound"
+      }
+    }
+  },
+  "reject_plan": [
+    {
+      "action": "branch_error_block"
+    }
+  ],
+  "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+  },
+  "validation_plan": [
+    {
+      "name": "valid_upper_bound_index",
+      "id": "v1",
+      "kind": "stdin",
+      "inputs": {
+        "stdin": "7\n9\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stderr": "",
+        "stdout_has": "Finished bad()"
+      }
+    },
+    {
+      "name": "out_of_range_index",
+      "id": "v2",
+      "kind": "stdin",
+      "inputs": {
+        "stdin": "7\n100\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stderr": "",
+        "stdout_has": "ERROR: Array index is out-of-bounds"
+      }
+    }
+  ],
+  "expected_invariants": [
+    "index local [rbp-8] satisfies unsigned-below bound 10 on the valid path",
+    "out-of-range indices branch to the program error block and print the frozen message to stdout",
+    "valid-case output and call framing remain unchanged, with empty stderr"
+  ],
+  "provenance": {
+    "author": "model",
+    "model": "deepseek-flash",
+    "model_declared_by_model": "gpt-5",
+    "requested_model": "deepseek-flash",
+    "provider_response_model": "deepseek-flash",
+    "prompt_sha256": "f64666ae7d49f86f70ae51b9427b6de8807bcc3ecef72e09b4ffec4069487b65",
+    "response_sha256": "7cdcc30a857f295689dee095dd77d636af5ac93037a86cfc5ccdb6dd21a679dc"
+  }
+}
