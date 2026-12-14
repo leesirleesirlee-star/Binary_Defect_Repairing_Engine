@@ -135,6 +135,9 @@ def main(argv: list[str] | None = None) -> int:
         # 2) host-side patch writer
         plan_state.update("repair", "in_progress")
         artifacts = ROOT / "var" / "artifacts" / task_id
+        plan_doc = json.loads(plan_path.read_text(encoding="utf-8"))
+        primitive = plan_doc.get("primitive") if isinstance(plan_doc.get("primitive"), dict) else {}
+        primitive_name = primitive.get("name")
         if schema == 1:
             result = _run_cli("pipeline.repair.apply_fixplan", [
                 "--elf", str(ROOT / "fixtures" / fixture / "vuln.elf"),
@@ -142,6 +145,32 @@ def main(argv: list[str] | None = None) -> int:
                 "--out-dir", str(artifacts),
                 "--fixture-id", fixture,
             ])
+        elif primitive_name == "dsl_site_guard":
+            # The template plan names the guard route but carries no guard body.
+            # Compile the fixture's frozen template guard through the audited
+            # DSL writer instead of the FixPlanV2 primitive dispatch.
+            from pipeline.repair.apply_plan import apply_guard
+            guard_path = ROOT / "fixtures" / fixture / "cases" / "template-guard.json"
+            if not guard_path.is_file():
+                raise RuntimeError("template guard is missing: " + str(guard_path))
+            guard_doc = json.loads(guard_path.read_text(encoding="utf-8"))
+            criteria = ((task.get("contract") or {}).get("stated_criteria") or {})
+            raw_parameters = criteria.get("parameters") if isinstance(criteria, dict) else {}
+            parameters = {
+                key: value for key, value in (raw_parameters or {}).items()
+                if isinstance(value, int) and not isinstance(value, bool)
+            }
+            result = apply_guard(
+                ROOT / "fixtures" / fixture,
+                str(guard_doc.get("guard_source") or ""),
+                dict(guard_doc.get("roles") or {}),
+                artifacts,
+                parameters=parameters or None,
+                plan_id=task_id,
+                guard_language="asm",
+            )
+            if not result.get("candidate_sha256"):
+                raise RuntimeError("guard writer produced no candidate")
         else:
             repair_args = [
                 "--fixture-dir", str(ROOT / "fixtures" / fixture),
@@ -152,7 +181,7 @@ def main(argv: list[str] | None = None) -> int:
             if isinstance(finding, str) and (ROOT / finding).is_file():
                 repair_args += ["--finding", str(ROOT / finding)]
             result = _run_cli("pipeline.repair.apply_plan", repair_args)
-        if result.returncode != 0:
+        if hasattr(result, "returncode") and result.returncode != 0:
             raise RuntimeError("repair_failed: " + (result.stderr or result.stdout or "")[:300])
         append_event(
             task_id, "file_change",
