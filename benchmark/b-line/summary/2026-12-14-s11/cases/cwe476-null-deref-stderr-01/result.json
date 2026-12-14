@@ -1,0 +1,289 @@
+{
+ "case_id": "cwe476-null-deref-stderr-01",
+ "experiment": "S1.1-open-strategy-v0.1",
+ "model": "deepseek-flash",
+ "outcome": "verified",
+ "attempts": [
+  {
+   "attempt": 1,
+   "prompt_sha256": "031734a8e976ad459500faca378771b30e0e71d991a23612f2eebe3b65e93ca3",
+   "response_sha256": "24ae1f3705d6cc5abbc9a06161c712051b5f976cacfea75abe760512a2f850a6",
+   "tokens": {
+    "prompt_tokens": 1099,
+    "completion_tokens": 937,
+    "total_tokens": 2036,
+    "prompt_tokens_details": {
+     "cached_tokens": 896
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 276
+    },
+    "prompt_cache_hit_tokens": 896,
+    "prompt_cache_miss_tokens": 203
+   },
+   "provider_response_model": "deepseek-flash",
+   "model_declared_by_model": "strategy-author",
+   "requested_model": "deepseek-flash",
+   "valid": false,
+   "error": "artifact schema violation at preconditions: Additional properties are not allowed ('error_block', 'invalid_trigger_argv', 'invalid_trigger_condition', 'valid_trigger_argv' were unexpected)"
+  },
+  {
+   "attempt": 2,
+   "prompt_sha256": "8dacac5948748677d92761e4a2abba3e8be8aba408256114fa8c23e5f617a03f",
+   "response_sha256": "1e138eacd1a7a0ad61d90e772aa4c18813a2ebf9795794b15344d92c0aaf6408",
+   "tokens": {
+    "prompt_tokens": 1160,
+    "completion_tokens": 774,
+    "total_tokens": 1934,
+    "prompt_tokens_details": {
+     "cached_tokens": 1024
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 231
+    },
+    "prompt_cache_hit_tokens": 1024,
+    "prompt_cache_miss_tokens": 136
+   },
+   "provider_response_model": "deepseek-flash",
+   "model_declared_by_model": "gpt-5",
+   "requested_model": "deepseek-flash",
+   "valid": false,
+   "error": "artifact schema violation at validation_plan.0: Additional properties are not allowed ('argv', 'experiment', 'stdin' were unexpected)"
+  },
+  {
+   "attempt": 3,
+   "prompt_sha256": "dc246cf931ac559dd6d2beea8a7aee77bd78baecbbb507fdd27d70e0768f98d2",
+   "response_sha256": "d73d6616f54346c0baf2c3dff2921c1dc7b18a56733905e6cfff26ba3a0dee90",
+   "tokens": {
+    "prompt_tokens": 1149,
+    "completion_tokens": 4328,
+    "total_tokens": 5477,
+    "prompt_tokens_details": {
+     "cached_tokens": 896
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 3870
+    },
+    "prompt_cache_hit_tokens": 896,
+    "prompt_cache_miss_tokens": 253
+   },
+   "provider_response_model": "deepseek-flash",
+   "model_declared_by_model": "claude",
+   "requested_model": "deepseek-flash",
+   "valid": true,
+   "strategy_id": "cwe476-null-deref-stderr-guarded-load-01",
+   "atoms": [
+    "write_stream",
+    "branch_error_block"
+   ],
+   "verdict": "verified",
+   "problems": []
+  }
+ ],
+ "strategy": {
+  "strategy_id": "cwe476-null-deref-stderr-guarded-load-01",
+  "atoms": [
+   "write_stream",
+   "branch_error_block"
+  ],
+  "declared_validation_plan": [
+   {
+    "name": "valid_no_argv",
+    "description": "Empty argv: the load at the defect site yields a non-NULL pointer, predicate is TRUE, the original path runs and exits 0 with stdout VALUE=42 and empty stderr."
+   },
+   {
+    "name": "valid_argv_safe",
+    "description": "argv=[safe]: the load at the defect site yields a non-NULL pointer, predicate is TRUE, the original path runs and exits 0 with stdout VALUE=42 and empty stderr."
+   },
+   {
+    "name": "invalid_argv_null",
+    "description": "argv=[null]: the load at the defect site yields a NULL destination, predicate is FALSE, the reject plan writes the frozen NULL-CHECK diagnostic to stderr and branches to the program error block, which prints NULL-GUARDED and exits 0 instead of SIGSEGV."
+   }
+  ],
+  "artifact": {
+   "schema_version": 1,
+   "strategy_id": "cwe476-null-deref-stderr-guarded-load-01",
+   "strategy_version": "1",
+   "preconditions": {
+    "defect_class": "null-pointer-dereference",
+    "site_kind": "load"
+   },
+   "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+     "op": "ne",
+     "lhs": {
+      "kind": "operand",
+      "name": "destination"
+     },
+     "rhs": {
+      "kind": "constant",
+      "value": 0
+     }
+    }
+   },
+   "reject_plan": [
+    {
+     "action": "write_stream",
+     "fd": 2,
+     "message_ref": "contract.reject_message"
+    },
+    {
+     "action": "branch_error_block"
+    }
+   ],
+   "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+   },
+   "validation_plan": [
+    {
+     "name": "valid_no_argv",
+     "description": "Empty argv: the load at the defect site yields a non-NULL pointer, predicate is TRUE, the original path runs and exits 0 with stdout VALUE=42 and empty stderr."
+    },
+    {
+     "name": "valid_argv_safe",
+     "description": "argv=[safe]: the load at the defect site yields a non-NULL pointer, predicate is TRUE, the original path runs and exits 0 with stdout VALUE=42 and empty stderr."
+    },
+    {
+     "name": "invalid_argv_null",
+     "description": "argv=[null]: the load at the defect site yields a NULL destination, predicate is FALSE, the reject plan writes the frozen NULL-CHECK diagnostic to stderr and branches to the program error block, which prints NULL-GUARDED and exits 0 instead of SIGSEGV."
+    }
+   ],
+   "expected_invariants": [
+    "On valid inputs (argv empty or argv=[safe]) the guard predicate evaluates TRUE and the unmodified path produces exit_code 0, stdout VALUE=42 and empty stderr.",
+    "On argv=[null] the loaded destination value is 0, so the guard predicate evaluates FALSE and the reject plan executes.",
+    "The reject plan emits the frozen contract diagnostic to stderr before transferring control to the program error block, and the error block terminates with exit_code 0.",
+    "The candidate never executes the unchecked dereference of a NULL pointer, so no SIGSEGV is raised on the invalid case."
+   ],
+   "provenance": {
+    "author": "model",
+    "model": "deepseek-flash",
+    "model_declared_by_model": "claude",
+    "requested_model": "deepseek-flash",
+    "provider_response_model": "deepseek-flash",
+    "prompt_sha256": "dc246cf931ac559dd6d2beea8a7aee77bd78baecbbb507fdd27d70e0768f98d2",
+    "response_sha256": "d73d6616f54346c0baf2c3dff2921c1dc7b18a56733905e6cfff26ba3a0dee90"
+   }
+  }
+ },
+ "declared_validation_plan": [
+  {
+   "name": "valid_no_argv",
+   "description": "Empty argv: the load at the defect site yields a non-NULL pointer, predicate is TRUE, the original path runs and exits 0 with stdout VALUE=42 and empty stderr."
+  },
+  {
+   "name": "valid_argv_safe",
+   "description": "argv=[safe]: the load at the defect site yields a non-NULL pointer, predicate is TRUE, the original path runs and exits 0 with stdout VALUE=42 and empty stderr."
+  },
+  {
+   "name": "invalid_argv_null",
+   "description": "argv=[null]: the load at the defect site yields a NULL destination, predicate is FALSE, the reject plan writes the frozen NULL-CHECK diagnostic to stderr and branches to the program error block, which prints NULL-GUARDED and exits 0 instead of SIGSEGV."
+  }
+ ],
+ "executed_checks": {
+  "source": "frozen CaseSet (cases/cases.json)",
+  "cases": [
+   {
+    "id": "invalid-null",
+    "kind": "invalid",
+    "status": "pass"
+   },
+   {
+    "id": "valid-default",
+    "kind": "valid",
+    "status": "pass"
+   },
+   {
+    "id": "valid-safe",
+    "kind": "valid",
+    "status": "pass"
+   }
+  ],
+  "verdict": "verified"
+ },
+ "apply": {
+  "status": "applied",
+  "candidate": "/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary_Defect_Repairing_Engine/var/open-strategy/cwe476-null-deref-stderr-01-9f9df316/apply/candidate.elf",
+  "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+  "manifest": "/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary_Defect_Repairing_Engine/var/open-strategy/cwe476-null-deref-stderr-01-9f9df316/apply/strategy-manifest.json",
+  "atoms": [
+   "write_stream",
+   "branch_error_block"
+  ],
+  "entry_vaddr": "0x405000",
+  "stub_size": 90,
+  "reject_message_len": 20,
+  "cave_path": "authorized_injection",
+  "injection": {
+   "kind": "new_pt_load",
+   "phdr_index": 7,
+   "original": {
+    "p_offset": "0x338",
+    "p_vaddr": "0x400338",
+    "p_filesz": 48,
+    "p_memsz": 48,
+    "p_flags": "R"
+   },
+   "injected": {
+    "p_offset": "0x5000",
+    "p_vaddr": "0x405000",
+    "p_filesz": 4096,
+    "p_memsz": 4096,
+    "p_flags": "RX"
+   },
+   "appended_range": {
+    "file_offset": "0x44c8",
+    "length": 6968,
+    "sha256": "e692b91321436528e824948c449ea2721dfe3dbd09342c5785dd1df53a01c34f"
+   },
+   "stub_range": {
+    "file_offset": "0x5000",
+    "length": 90
+   }
+  }
+ },
+ "verdict": "verified",
+ "verdict_sha256": "6a75984aca7ce6c8e0f5aa9a73d77457321fb6f9393bee1d2b8590ac02ba7aa1",
+ "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+ "problems": [],
+ "legacy_closed_set": [
+  {
+   "mechanism": "error_branch",
+   "apply": "applied",
+   "verdict": "rejected",
+   "problems": [
+    "stderr expected b'NULL-CHECK: skipped\\n' got b''"
+   ]
+  },
+  {
+   "mechanism": "continue_stdout",
+   "apply": "applied",
+   "verdict": "rejected",
+   "problems": [
+    "exit_code expected 0 got -11",
+    "stdout expected b'NULL-GUARDED\\n' got b'NULL-CHECK: skipped\\n'"
+   ]
+  },
+  {
+   "mechanism": "continue",
+   "apply": "applied",
+   "verdict": "rejected",
+   "problems": [
+    "exit_code expected 0 got -11",
+    "stdout expected b'NULL-GUARDED\\n' got b''"
+   ]
+  },
+  {
+   "mechanism": "terminate",
+   "apply": "applied",
+   "verdict": "rejected",
+   "problems": [
+    "exit_code expected 0 got 1",
+    "stdout expected b'NULL-GUARDED\\n' got b''"
+   ]
+  }
+ ],
+ "elapsed_ms": 36605,
+ "out_dir": "/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary_Defect_Repairing_Engine/var/open-strategy/cwe476-null-deref-stderr-01-9f9df316"
+}

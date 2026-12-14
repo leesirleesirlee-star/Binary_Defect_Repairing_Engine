@@ -1,27 +1,26 @@
-"""Declarative open-strategy engine v0 (S1, 2026-12-14).
+"""Declarative open-strategy engine v0.1 (S1.1, contract-aware, 2026-12-14).
 
-An AI-authored Strategy Artifact is a JSON document that declares:
+Changes over v0 (S1):
+  * the engine reads and enforces the frozen contract's allowed_edits,
+    including the optional, explicitly authorized "injection" policy;
+    an existing zero cave is always preferred; injection only happens when the
+    contract authorizes it and only within its audited bounds; otherwise the
+    engine fails closed;
+  * the full displaced instruction is compared against the binary and the
+    binary SHA256 / fixture SHA256 / contract SHA256 / artifact SHA256 are
+    bound into the manifest;
+  * every check in the manifest is derived from actual bytes (no constants):
+    no_model_bytes_outside_declared_edits is computed from the original,
+    candidate and declared edit/injection ranges;
+  * the manifest carries the same "edits" + "injection" shape as the audited
+    instruction-guard manifests so contract_compliance.py can rebuild and
+    re-check it independently;
+  * provenance is bound by the runner (model identity is never taken from the
+    model's self-declared string alone; requested and provider-returned model
+    are stored separately).
 
-  * the guard predicate (predicate-IR) evaluated at the frozen defect site,
-  * a reject plan composed from generic atoms:
-        write_stream {fd: 1|2, message_ref: "contract.reject_message"}
-        skip_site            (branch to the instruction after the displaced one)
-        branch_error_block   (branch to the program's frozen error block)
-        exit {code}          (exit_group with a status code),
-  * validation plan + expected invariants,
-  * provenance (model, prompt sha256, response sha256).
-
-This engine is deterministic: it validates the artifact, lowers the predicate-IR
-with the audited lowerer, assembles the stub with the audited asm64 assembler,
-injects it into a zero cave of the frozen ELF and writes the candidate plus a
-re-derivable manifest. It never calls a model, never executes the target and
-never writes a verdict. Atoms are primitives; strategies are compositions and
-are NOT hardcoded in the core dispatcher (the legacy three reject modes are
-just four special compositions).
-
-Only new behavior this enables in v0: arbitrary ordered compositions of the
-atoms above (e.g. write_stream(fd=2) + branch_error_block), which the legacy
-mode enum cannot express.
+The engine never calls a model, never executes the target, never writes a
+verdict.
 """
 
 from __future__ import annotations
@@ -29,10 +28,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import struct
+import re
 import sys
 from pathlib import Path
 from typing import Any
+
+import jsonschema
 
 ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
@@ -51,6 +52,10 @@ from pipeline.repair.dsl import (  # noqa: E402
 )
 from pipeline.repair.elf64 import (  # noqa: E402
     ELF64,
+    PF_R,
+    PF_W,
+    PF_X,
+    PROGRAM_HEADER_SIZE,
     PT_LOAD,
     ELFError,
     align_up,
@@ -65,6 +70,8 @@ from pipeline.repair.segment_inject import (  # noqa: E402
 from pipeline.repair.stubs import CODE_LIMIT, DATA_LIMIT  # noqa: E402
 
 STRATEGY_SCHEMA_VERSION = 1
+STRATEGY_SCHEMA_PATH = ROOT / "benchmark/b-line/strategies/strategy-artifact-v1.schema.json"
+CONTRACT_SCHEMA_PATH = ROOT / "schemas/ContractV2.schema.json"
 ATOMS = ("write_stream", "skip_site", "branch_error_block", "exit")
 TERMINAL_ATOMS = ("skip_site", "branch_error_block", "exit")
 MAX_ATOMS = 8
@@ -72,11 +79,7 @@ FORBIDDEN_KEYS = {
     "verdict", "oracle", "oracle_edit", "test_override", "expected_candidate",
     "expected_output_override", "skip_verification",
 }
-REQUIRED_TOP = (
-    "schema_version", "strategy_id", "strategy_version", "preconditions",
-    "guard", "reject_plan", "patch_intent", "validation_plan",
-    "expected_invariants", "provenance",
-)
+_HEX64 = re.compile(r"^[0-9a-f]{64}$")
 
 
 class StrategyError(ValueError):
@@ -87,24 +90,31 @@ def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _sha256_file(path: Path) -> str:
-    return _sha256(path.read_bytes())
+def validate_contract(contract: dict[str, Any]) -> None:
+    schema = json.loads(CONTRACT_SCHEMA_PATH.read_text(encoding="utf-8"))
+    errors = sorted(jsonschema.Draft202012Validator(schema).iter_errors(contract),
+                    key=lambda e: list(e.path))
+    if errors:
+        first = errors[0]
+        where = ".".join(str(p) for p in first.path) or "<root>"
+        raise StrategyError(
+            f"contract does not satisfy ContractV2 schema at {where}: {first.message}"
+        )
 
 
 def validate_artifact(
     artifact: Any, *, fixture_manifest: dict[str, Any], case_id: str | None = None
 ) -> dict[str, Any]:
-    """Validate one Strategy Artifact; return a summary or raise StrategyError."""
+    """Validate one Strategy Artifact strictly (recursive schema + semantics)."""
     if not isinstance(artifact, dict):
         raise StrategyError("artifact must be a JSON object")
-    for key in REQUIRED_TOP:
-        if key not in artifact:
-            raise StrategyError(f"artifact is missing required field {key!r}")
-    if artifact["schema_version"] != STRATEGY_SCHEMA_VERSION:
-        raise StrategyError("artifact schema_version must be 1")
-    for key in ("strategy_id", "strategy_version"):
-        if not isinstance(artifact[key], str) or not artifact[key].strip():
-            raise StrategyError(f"{key} must be a non-empty string")
+    schema = json.loads(STRATEGY_SCHEMA_PATH.read_text(encoding="utf-8"))
+    errors = sorted(jsonschema.Draft202012Validator(schema).iter_errors(artifact),
+                    key=lambda e: list(e.path))
+    if errors:
+        first = errors[0]
+        where = ".".join(str(p) for p in first.path) or "<root>"
+        raise StrategyError(f"artifact schema violation at {where}: {first.message}")
 
     def scan(node: Any, path: str = "") -> None:
         if isinstance(node, dict):
@@ -119,35 +129,19 @@ def validate_artifact(
     scan(artifact)
 
     pre = artifact["preconditions"]
-    if not isinstance(pre, dict) or not pre:
-        raise StrategyError("preconditions must be a non-empty object")
-    defect_class = (fixture_manifest.get("defect_class") or "")
+    defect_class = fixture_manifest.get("defect_class") or ""
     if defect_class and pre.get("defect_class") != defect_class:
-        raise StrategyError(
-            "preconditions.defect_class does not match the fixture defect_class"
-        )
-
-    guard = artifact["guard"]
-    if not isinstance(guard, dict):
-        raise StrategyError("guard must be an object")
-    if guard.get("site") != "defect_site":
+        raise StrategyError("preconditions.defect_class does not match the fixture defect_class")
+    if artifact["guard"].get("site") != "defect_site":
         raise StrategyError("guard.site must be 'defect_site'")
-    predicate = guard.get("predicate_ir")
-    if not isinstance(predicate, dict):
-        raise StrategyError("guard.predicate_ir must be a JSON object")
     try:
-        parse_intent(json.dumps(predicate))
+        parse_intent(json.dumps(artifact["guard"]["predicate_ir"]))
     except IntentError as exc:
         raise StrategyError(f"guard.predicate_ir is not valid predicate-IR: {exc}") from exc
-
     plan = artifact["reject_plan"]
-    if not isinstance(plan, list) or not plan or len(plan) > MAX_ATOMS:
-        raise StrategyError("reject_plan must be a non-empty list of at most 8 atoms")
     seen_terminal = False
     for index, atom in enumerate(plan):
-        if not isinstance(atom, dict):
-            raise StrategyError(f"reject_plan[{index}] must be an object")
-        action = atom.get("action")
+        action = atom["action"]
         if action not in ATOMS:
             raise StrategyError(f"reject_plan[{index}] unknown action {action!r}")
         if seen_terminal:
@@ -157,57 +151,16 @@ def validate_artifact(
                 raise StrategyError("write_stream.fd must be 1 or 2")
             if atom.get("message_ref") != "contract.reject_message":
                 raise StrategyError("write_stream.message_ref must be 'contract.reject_message'")
-            extra = set(atom) - {"action", "fd", "message_ref"}
-            if extra:
-                raise StrategyError(f"write_stream has unexpected fields: {sorted(extra)}")
-        elif action == "skip_site":
-            extra = set(atom) - {"action"}
-            if extra:
-                raise StrategyError(f"skip_site has unexpected fields: {sorted(extra)}")
-            seen_terminal = True
-        elif action == "branch_error_block":
-            extra = set(atom) - {"action"}
-            if extra:
-                raise StrategyError(f"branch_error_block has unexpected fields: {sorted(extra)}")
-            seen_terminal = True
-        elif action == "exit":
-            code = atom.get("code")
-            if isinstance(code, bool) or not isinstance(code, int) or not 0 <= code <= 255:
-                raise StrategyError("exit.code must be an integer 0..255")
-            extra = set(atom) - {"action", "code"}
-            if extra:
-                raise StrategyError(f"exit has unexpected fields: {sorted(extra)}")
+        elif action in TERMINAL_ATOMS:
             seen_terminal = True
     if not seen_terminal:
         raise StrategyError(
             "reject_plan must end with a terminal atom (skip_site/branch_error_block/exit)"
         )
-
-    patch = artifact["patch_intent"]
-    if not isinstance(patch, dict) or patch.get("kind") != "instruction_guard":
-        raise StrategyError("patch_intent.kind must be 'instruction_guard'")
-
-    validation = artifact["validation_plan"]
-    if not isinstance(validation, list) or not validation:
-        raise StrategyError("validation_plan must be a non-empty list")
-    invariants = artifact["expected_invariants"]
-    if not isinstance(invariants, list) or not invariants or not all(
-        isinstance(item, str) and item.strip() for item in invariants
-    ):
-        raise StrategyError("expected_invariants must be a non-empty list of strings")
-
     provenance = artifact["provenance"]
-    if not isinstance(provenance, dict):
-        raise StrategyError("provenance must be an object")
-    if provenance.get("author") != "model":
-        raise StrategyError("provenance.author must be 'model' for an AI-authored strategy")
     for key in ("prompt_sha256", "response_sha256"):
-        value = provenance.get(key)
-        if not isinstance(value, str) or len(value) != 64:
-            raise StrategyError(f"provenance.{key} must be a sha256 hex digest")
-    if not isinstance(provenance.get("model"), str) or not provenance["model"].strip():
-        raise StrategyError("provenance.model must be a non-empty string")
-
+        if not _HEX64.match(str(provenance.get(key) or "")):
+            raise StrategyError(f"provenance.{key} must be a lowercase sha256 hex digest")
     return {
         "valid": True,
         "strategy_id": artifact["strategy_id"],
@@ -245,31 +198,29 @@ def compile_strategy_stub(
     parameters: dict[str, int],
     entry_vaddr: int,
 ) -> dict[str, Any]:
-    """Compile the AI-declared predicate + reject plan into a stub."""
+    """Compile the AI-declared predicate + reject plan into a stub (never executes)."""
     try:
         form, length = _decode_non_call_instruction(instruction)
     except UnsupportedInstructionError as exc:
         raise StrategyError(str(exc)) from exc
     if len(instruction) != length:
         raise StrategyError("instruction bytes are not exactly one decoded instruction")
-    site_bytes = elf.read_vaddr(site_vaddr, _SITE_PATCH_SIZE)
-    overlap = min(length, _SITE_PATCH_SIZE)
-    if site_bytes[:overlap] != instruction[:overlap]:
-        raise StrategyError("site bytes do not match the displaced instruction")
+    site_bytes = elf.read_vaddr(site_vaddr, length)
+    if site_bytes != instruction:
+        raise StrategyError("full displaced instruction bytes do not match the fixture manifest")
     if length > _SITE_PATCH_SIZE:
         replay = instruction
         return_target = site_vaddr + length
         patch_size = length
     else:
-        replay = site_bytes
+        replay = elf.read_vaddr(site_vaddr, _SITE_PATCH_SIZE)
         return_target = site_vaddr + _SITE_PATCH_SIZE
         patch_size = _SITE_PATCH_SIZE
 
     predicate = artifact["guard"]["predicate_ir"]
     try:
-        guard_lines = lower_intent_to_lines(
-            predicate, operand_map=operand_map, parameters=parameters
-        )
+        guard_lines = lower_intent_to_lines(predicate, operand_map=operand_map,
+                                            parameters=parameters)
     except (IntentError, ValueError) as exc:
         raise StrategyError(f"predicate lower failed: {exc}") from exc
 
@@ -299,16 +250,8 @@ def compile_strategy_stub(
             error_block_used = True
             lines.append(f"jmp {_ERROR_BLOCK_TARGET}")
         elif action == "exit":
-            lines.extend(
-                ["mov eax, 231", f"mov edi, {atom['code']}", "syscall"]
-            )
-    lines.extend(
-        [
-            ".valid:",
-            f"jmp {_RETURN_TARGET}",
-            f"{_MESSAGE_LABEL}:",
-        ]
-    )
+            lines.extend(["mov eax, 231", f"mov edi, {atom['code']}", "syscall"])
+    lines.extend([".valid:", f"jmp {_RETURN_TARGET}", f"{_MESSAGE_LABEL}:"])
     try:
         assembled = assemble(chr(10).join(lines), base_vaddr=entry_vaddr, externals=externals)
     except AsmError as exc:
@@ -340,6 +283,85 @@ def compile_strategy_stub(
     }
 
 
+def _pflags(flags: int) -> str:
+    return ("R" if flags & PF_R else "") + ("W" if flags & PF_W else "") + (
+        "X" if flags & PF_X else ""
+    )
+
+
+def _injection_view(injected: Any, original_segment: Any) -> dict[str, Any]:
+    kind = (
+        "new_pt_load"
+        if original_segment is None or original_segment.p_type != PT_LOAD
+        else "extend_pt_load"
+    )
+    original_view = None
+    if original_segment is not None:
+        original_view = {
+            "p_offset": hex(original_segment.p_offset),
+            "p_vaddr": hex(original_segment.p_vaddr),
+            "p_filesz": original_segment.p_filesz,
+            "p_memsz": original_segment.p_memsz,
+            "p_flags": _pflags(original_segment.p_flags),
+        }
+    return {
+        "kind": kind,
+        "phdr_index": injected.index,
+        "original": original_view,
+        "injected": {
+            "p_offset": hex(injected.p_offset),
+            "p_vaddr": hex(injected.p_vaddr),
+            "p_filesz": injected.p_filesz,
+            "p_memsz": injected.p_memsz,
+            "p_flags": _pflags(injected.p_flags),
+        },
+    }
+
+
+def _check_injection_policy(
+    *, contract: dict[str, Any], injection: dict[str, Any], original_elf: ELF64,
+    candidate_elf: ELF64, candidate: bytes, stub: dict[str, Any],
+) -> tuple[bool, str]:
+    policy = (contract.get("allowed_edits") or {}).get("injection")
+    if not policy or not policy.get("allowed"):
+        return False, "contract does not authorize executable-space injection"
+    if injection["kind"] not in policy.get("kinds", []):
+        return False, f"injection kind {injection['kind']!r} is not authorized"
+    if policy.get("max_injected_segment_count", 0) != 1:
+        return False, "policy must allow exactly one injected executable segment"
+    injected = injection["injected"]
+    flags = injected["p_flags"]
+    if flags != policy.get("flags", "RX") or flags != "RX":
+        return False, f"injected segment flags {flags!r} must be RX"
+    if injected["p_filesz"] > policy.get("max_new_segment_bytes", 0):
+        return False, "injected segment exceeds max_new_segment_bytes"
+    if injected["p_memsz"] > policy.get("max_new_segment_bytes", 0):
+        return False, "injected segment memsz exceeds max_new_segment_bytes"
+    alignment = policy.get("alignment", 0x1000)
+    if (int(str(injected["p_offset"]), 16) % alignment
+            or int(str(injected["p_vaddr"]), 16) % alignment):
+        return False, "injected segment is not aligned to the contract alignment"
+    if original_elf.e_entry != candidate_elf.e_entry:
+        return False, "entry point changed"
+    if stub["code_size"] > policy.get("max_stub_bytes", 0):
+        return False, "stub code exceeds max_stub_bytes"
+    if stub["data_size"] > policy.get("max_data_bytes", 0):
+        return False, "stub data exceeds max_data_bytes"
+    for segment in candidate_elf.segments:
+        if segment.p_flags & PF_W and segment.p_flags & PF_X:
+            return False, "candidate contains a W+X segment"
+    orig_loads = [(s.index, s.p_offset, s.p_vaddr, s.p_filesz, s.p_memsz, s.p_flags)
+                  for s in original_elf.segments if s.p_type == PT_LOAD]
+    cand_loads = [(s.index, s.p_offset, s.p_vaddr, s.p_filesz, s.p_memsz, s.p_flags)
+                  for s in candidate_elf.segments if s.p_type == PT_LOAD]
+    if injection["kind"] == "new_pt_load":
+        if cand_loads[: len(orig_loads)] != orig_loads or len(cand_loads) != len(orig_loads) + 1:
+            return False, "new_pt_load must add exactly one PT_LOAD and keep the original loads"
+    else:
+        return False, "extend_pt_load is not used by this case"
+    return True, "ok"
+
+
 def apply_strategy(
     artifact: dict[str, Any],
     *,
@@ -350,7 +372,11 @@ def apply_strategy(
     """Validate, compile and apply one Strategy Artifact; write candidate+manifest."""
     case_dir = Path(case_dir)
     out = Path(out_dir)
-    fixture = json.loads((case_dir / "fixture-manifest.json").read_text(encoding="utf-8"))
+    fixture_bytes = (case_dir / "fixture-manifest.json").read_bytes()
+    fixture = json.loads(fixture_bytes)
+    contract_bytes = (case_dir / "contract.json").read_bytes()
+    contract = json.loads(contract_bytes)
+    validate_contract(contract)
     summary = validate_artifact(artifact, fixture_manifest=fixture, case_id=case_dir.name)
     site = fixture.get("defect_site") or {}
     reject = fixture.get("reject") or {}
@@ -365,50 +391,71 @@ def apply_strategy(
     }
     params = parameters or {}
     image = (case_dir / "vuln.elf").read_bytes()
+    image_sha = _sha256(image)
+    if (fixture.get("binary") or {}).get("sha256") != image_sha:
+        raise StrategyError("binary SHA256 does not match fixture-manifest.binary.sha256")
+    if contract.get("binary_sha256") and contract["binary_sha256"] != image_sha:
+        raise StrategyError("binary SHA256 does not match contract.binary_sha256")
     try:
-        elf = ELF64(image, source=str(case_dir / "vuln.elf"))
+        original_elf = ELF64(image, source=str(case_dir / "vuln.elf"))
     except ELFError as exc:
         raise StrategyError(f"cannot read fixture ELF: {exc}") from exc
+
+    policy = (contract.get("allowed_edits") or {}).get("injection")
     needed = CODE_LIMIT + len(message)
     candidates = find_caves_in_segments(
-        elf, min_size=needed, alignment=16, patch_sites=(site_vaddr,)
+        original_elf, min_size=needed, alignment=16, patch_sites=(site_vaddr,)
     )
-    reachable = [c for c in candidates if fits_rel32(site_vaddr + _SITE_PATCH_SIZE, c.vaddr)]
+    reachable = [
+        c for c in candidates if fits_rel32(site_vaddr + _SITE_PATCH_SIZE, c.vaddr)
+    ]
+    working_elf = original_elf
     base_image = image
-    injected = None
+    cave_path = "zero_cave"
+    injection_delta = None
     if reachable:
         entry_vaddr = align_up(reachable[0].vaddr, 16)
     else:
-        # No zero cave large enough: extend executable space exactly like the
-        # audited instruction-guard path (append-only, existing bytes untouched).
+        if not policy or not policy.get("allowed"):
+            raise StrategyError(
+                "no zero cave large enough for the stub and the frozen contract does not authorize "
+                "executable-space injection; refusing to apply"
+            )
         try:
             injected_image, injected_segment = inject_executable_space(
                 image, b"\x00" * align_up(needed, 0x1000)
             )
-            original_segment = next(
-                (seg for seg in elf.segments if seg.index == injected_segment.index),
-                None,
-            )
-            if original_segment is not None and original_segment.p_type == PT_LOAD:
-                entry_base = original_segment.p_vaddr + original_segment.p_filesz
-            else:
-                entry_base = injected_segment.p_vaddr
-            entry_vaddr = align_up(entry_base, 16)
-            base_image = injected_image
-            elf = ELF64(injected_image, source="<injected>")
-            injected = {
-                "strategy_cave_injected": True,
-                "injected_vaddr": hex(entry_vaddr),
-                "appended_start": len(image),
-                "appended_length": len(injected_image) - len(image),
-            }
         except (SegmentInjectionError, ELFError) as exc:
-            raise StrategyError(f"no cave and cannot inject executable space: {exc}") from exc
+            raise StrategyError(f"authorized injection failed: {exc}") from exc
+        original_segment = next(
+            (seg for seg in original_elf.segments if seg.index == injected_segment.index), None
+        )
+        if original_segment is not None and original_segment.p_type == PT_LOAD:
+            entry_base = original_segment.p_vaddr + original_segment.p_filesz
+        else:
+            entry_base = injected_segment.p_vaddr
+        entry_vaddr = align_up(entry_base, 16)
+        injection_view = _injection_view(injected_segment, original_segment)
+        if injection_view["kind"] not in policy.get("kinds", []):
+            raise StrategyError(
+                "engine selected an injection kind the contract does not authorize: "
+                + injection_view["kind"]
+            )
+        if injection_view["injected"]["p_filesz"] > policy.get("max_new_segment_bytes", 0):
+            raise StrategyError("injected segment would exceed the contract max_new_segment_bytes")
+        base_image = injected_image
+        working_elf = ELF64(injected_image, source="<injected>")
+        cave_path = "authorized_injection"
+        injection_delta = {
+            "injection": injection_view,
+            "appended_start": len(image),
+            "appended_length": len(injected_image) - len(image),
+        }
 
     try:
         stub = compile_strategy_stub(
             artifact,
-            elf=elf,
+            elf=original_elf,
             instruction=instruction,
             site_vaddr=site_vaddr,
             message=message,
@@ -419,14 +466,23 @@ def apply_strategy(
         )
     except DslError as exc:
         raise StrategyError(f"strategy compile failed: {exc}") from exc
+    if injection_delta is not None:
+        ok, reason = _check_injection_policy(
+            contract=contract, injection=injection_delta["injection"],
+            original_elf=original_elf, candidate_elf=working_elf,
+            candidate=base_image, stub=stub,
+        )
+        if not ok:
+            raise StrategyError("injection policy check failed: " + reason)
+
     blob = stub["blob"]
-    cave_offset = elf.vaddr_to_offset(entry_vaddr, len(blob))
-    cave_original = elf.read_vaddr(entry_vaddr, len(blob))
+    cave_offset = working_elf.vaddr_to_offset(entry_vaddr, len(blob))
+    cave_original = working_elf.read_vaddr(entry_vaddr, len(blob))
     if any(cave_original):
         raise StrategyError("cave is not zero-filled; refusing to overwrite used bytes")
     patch_size = stub["patch_size"]
     redirect = encode_rel32_branch(0xE9, site_vaddr, entry_vaddr)
-    site_offset = elf.vaddr_to_offset(site_vaddr, patch_size)
+    site_offset = working_elf.vaddr_to_offset(site_vaddr, patch_size)
     candidate = bytearray(base_image)
     candidate[site_offset : site_offset + len(redirect)] = redirect
     candidate[cave_offset : cave_offset + len(blob)] = blob
@@ -435,10 +491,67 @@ def apply_strategy(
         ELF64(candidate, source="<candidate>")
     except ELFError as exc:
         raise StrategyError(f"candidate does not parse as ELF64: {exc}") from exc
-    # Self-check forward: the redirect decodes back to the stub entry.
-    disp = struct.unpack("<i", candidate[site_offset + 1 : site_offset + 5])[0]
+    disp = int.from_bytes(candidate[site_offset + 1 : site_offset + 5], "little", signed=True)
     if site_vaddr + 5 + disp != entry_vaddr:
         raise StrategyError("site redirect self-check failed")
+
+    edits: list[dict[str, Any]] = [
+        {"name": "patch_site", "offset": site_offset, "length": len(redirect),
+         "preimage": bytes(working_elf.read_vaddr(site_vaddr, len(redirect))).hex(),
+         "postimage": redirect.hex()},
+        {"name": "stub_code", "offset": cave_offset, "length": len(blob),
+         "preimage": bytes(cave_original).hex(), "postimage": blob.hex()},
+    ]
+    allowed_ranges = [(site_offset, site_offset + len(redirect)),
+                      (cave_offset, cave_offset + len(blob))]
+    if injection_delta is not None:
+        phdr_offset = (
+            original_elf.e_phoff
+            + injection_delta["injection"]["phdr_index"] * PROGRAM_HEADER_SIZE
+        )
+        allowed_ranges.append((phdr_offset, phdr_offset + PROGRAM_HEADER_SIZE))
+        allowed_ranges.append((injection_delta["appended_start"], len(candidate)))
+    outside = 0
+    for offset, (old_byte, new_byte) in enumerate(zip(base_image, candidate, strict=False)):
+        if old_byte != new_byte and not any(lo <= offset < hi for lo, hi in allowed_ranges):
+            outside += 1
+    if outside:
+        raise StrategyError(
+            f"candidate changes {outside} bytes outside the declared edit/injection ranges"
+        )
+    original_site = original_elf.read_vaddr(site_vaddr, len(instruction))
+    if original_site != instruction:
+        raise StrategyError("full displaced instruction bytes do not match fixture manifest")
+
+    injection_manifest = None
+    if injection_delta is not None:
+        appended = candidate[injection_delta["appended_start"] :]
+        injection_manifest = dict(injection_delta["injection"])
+        injection_manifest.update({
+            "appended_range": {
+                "file_offset": hex(injection_delta["appended_start"]),
+                "length": len(appended),
+                "sha256": _sha256(appended),
+            },
+            "stub_range": {
+                "file_offset": hex(cave_offset),
+                "length": len(blob),
+            },
+        })
+
+    checks = {
+        "site_redirect_is_e9_to_cave": (
+            candidate[site_offset] == 0xE9 and site_vaddr + 5 + disp == entry_vaddr
+        ),
+        "displaced_instruction_replayed_verbatim": (
+            stub["replay"][: len(instruction)] == instruction
+        ),
+        "return_target_is_after_instruction": stub["return_target"] == site_vaddr + patch_size,
+        "message_data_present": (
+            len(blob) - stub["code_size"] == (len(message) if stub["uses_message_data"] else 0)
+        ),
+        "no_model_bytes_outside_declared_edits": outside == 0,
+    }
     manifest = {
         "schema_version": 1,
         "kind": "strategy-apply-record",
@@ -453,26 +566,24 @@ def apply_strategy(
         "instruction_length": stub["instruction_length"],
         "patch_size": patch_size,
         "cave_vaddr": hex(entry_vaddr),
+        "cave_path": cave_path,
         "stub_code_hex": blob[: stub["code_size"]].hex(),
         "stub_data_hex": blob[stub["code_size"] :].hex(),
+        "stub_data_len": stub["data_size"],
+        "stub_code_len": stub["code_size"],
         "stub_labels": {k: hex(v) for k, v in stub["labels"].items()},
         "reject_atoms": [a["action"] for a in artifact["reject_plan"]],
-        "original_sha256": _sha256(image),
+        "edits": edits,
+        "original_sha256": image_sha,
+        "contract_sha256": _sha256(contract_bytes),
+        "fixture_manifest_sha256": _sha256(fixture_bytes),
         "candidate_sha256": _sha256(candidate),
-        "checks": {
-            "site_redirect_is_e9_to_cave": True,
-            "displaced_instruction_replayed_verbatim": True,
-            "return_target_is_after_instruction": stub["return_target"]
-            == site_vaddr + patch_size,
-            "message_data_present": (len(blob) - stub["code_size"])
-            == (len(message) if stub["uses_message_data"] else 0),
-            "no_model_bytes_outside_declared_edits": True,
-        },
+        "checks": checks,
         "executed_on_host": False,
         "verdict": None,
     }
-    if injected:
-        manifest["injection"] = injected
+    if injection_manifest is not None:
+        manifest["injection"] = injection_manifest
     out.mkdir(parents=True, exist_ok=True)
     (out / "candidate.elf").write_bytes(candidate)
     (out / "strategy-manifest.json").write_text(
@@ -490,6 +601,8 @@ def apply_strategy(
         "entry_vaddr": hex(entry_vaddr),
         "stub_size": len(blob),
         "reject_message_len": len(message),
+        "cave_path": cave_path,
+        "injection": manifest.get("injection"),
     }
 
 
@@ -502,9 +615,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     artifact = json.loads(args.artifact.read_text(encoding="utf-8"))
     result = apply_strategy(
-        artifact,
-        case_dir=args.case_dir,
-        out_dir=args.out,
+        artifact, case_dir=args.case_dir, out_dir=args.out,
         parameters=json.loads(args.parameters),
     )
     print(json.dumps(result, indent=2))

@@ -22,7 +22,7 @@
     },
     "fixture_id": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9-]*$"
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
     },
     "defect_class": {
       "type": "string",
@@ -107,6 +107,68 @@
           "type": "string",
           "minLength": 1,
           "description": "Optional human-readable note about the declared repair primitives, for example that they are declared_but_unimplemented."
+        },
+        "injection": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "allowed",
+            "kinds",
+            "max_new_segment_bytes",
+            "max_injected_segment_count",
+            "flags",
+            "alignment",
+            "max_stub_bytes",
+            "max_data_bytes",
+            "conditions"
+          ],
+          "properties": {
+            "allowed": {
+              "const": true
+            },
+            "kinds": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "enum": [
+                  "new_pt_load",
+                  "extend_pt_load"
+                ]
+              }
+            },
+            "max_new_segment_bytes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "max_injected_segment_count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1
+            },
+            "max_stub_bytes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "max_data_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "flags": {
+              "const": "RX"
+            },
+            "alignment": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "conditions": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
         }
       },
       "allOf": [
