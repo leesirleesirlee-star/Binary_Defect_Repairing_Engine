@@ -1,0 +1,222 @@
+{
+ "schema_version": 1,
+ "track": "S2-blind",
+ "model": "deepseek-flash",
+ "corpus": "frozen guard cases with hidden defect_site (same programs as the frozen track; not unseen programs; no generalisation claim)",
+ "memory": {
+  "file": "/private/tmp/s3-memory/memory.json",
+  "episodes": 4,
+  "k": 2,
+  "retrievals": [
+   {
+    "case_id": "cwe476-null-deref-argv-01",
+    "retrieved": [
+     {
+      "episode_id": "cwe476-null-deref-stderr-01--localised--verified",
+      "case_id": "cwe476-null-deref-stderr-01",
+      "score": 7,
+      "reasons": [
+       "same_binary_sha256",
+       "same_defect_class",
+       "same_cwe",
+       "same_target_function"
+      ]
+     }
+    ],
+    "excluded_same_case": []
+   },
+   {
+    "case_id": "juliet-cwe121-CWE129_fscanf-01",
+    "retrieved": [
+     {
+      "episode_id": "juliet-cwe121-CWE129_fgets-01--localised--verified",
+      "case_id": "juliet-cwe121-CWE129_fgets-01",
+      "score": 3,
+      "reasons": [
+       "same_defect_class",
+       "same_cwe"
+      ]
+     }
+    ],
+    "excluded_same_case": []
+   },
+   {
+    "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
+    "retrieved": [
+     {
+      "episode_id": "juliet-cwe122-c_CWE129_fgets-01--localised--repair_rejected",
+      "case_id": "juliet-cwe122-c_CWE129_fgets-01",
+      "score": 3,
+      "reasons": [
+       "same_defect_class",
+       "same_cwe"
+      ]
+     }
+    ],
+    "excluded_same_case": []
+   },
+   {
+    "case_id": "juliet-cwe125-CWE129_fscanf-01",
+    "retrieved": [
+     {
+      "episode_id": "juliet-cwe125-CWE129_fgets-01--localised--localisation_miss",
+      "case_id": "juliet-cwe125-CWE129_fgets-01",
+      "score": 3,
+      "reasons": [
+       "same_defect_class",
+       "same_cwe"
+      ]
+     }
+    ],
+    "excluded_same_case": []
+   }
+  ]
+ },
+ "localisation": {
+  "source": "this_run",
+  "total": 4,
+  "top1_hits": 3,
+  "top3_hits": 4,
+  "imported_cases": 0,
+  "imports_verified": true,
+  "cases": [
+   {
+    "case_id": "cwe476-null-deref-argv-01",
+    "status": "localised",
+    "top1_hit": true,
+    "top3_hit": true,
+    "truth_rank": 1,
+    "predicted": [
+     "0x4011f6",
+     "0x401202",
+     "0x401206"
+    ],
+    "truth_address": "0x4011f6",
+    "tokens": 11020,
+    "elapsed_ms": 8136,
+    "attempts": 1,
+    "imported": false,
+    "import_verified": false,
+    "memory_used": true
+   },
+   {
+    "case_id": "juliet-cwe121-CWE129_fscanf-01",
+    "status": "localised",
+    "top1_hit": true,
+    "top3_hit": true,
+    "truth_rank": 1,
+    "predicted": [
+     "0x4012c3",
+     "0x4012be",
+     "0x4012b7"
+    ],
+    "truth_address": "0x4012c3",
+    "tokens": 8041,
+    "elapsed_ms": 4856,
+    "attempts": 1,
+    "imported": false,
+    "import_verified": false,
+    "memory_used": true
+   },
+   {
+    "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
+    "status": "localised",
+    "top1_hit": true,
+    "top3_hit": true,
+    "truth_rank": 1,
+    "predicted": [
+     "0x40136d",
+     "0x401359",
+     "0x401352"
+    ],
+    "truth_address": "0x40136d",
+    "tokens": 13870,
+    "elapsed_ms": 18614,
+    "attempts": 1,
+    "imported": false,
+    "import_verified": false,
+    "memory_used": true
+   },
+   {
+    "case_id": "juliet-cwe125-CWE129_fscanf-01",
+    "status": "localised",
+    "top1_hit": false,
+    "top3_hit": true,
+    "truth_rank": 2,
+    "predicted": [
+     "0x4012c3",
+     "0x4012be",
+     "0x4012b7"
+    ],
+    "truth_address": "0x4012be",
+    "tokens": 9171,
+    "elapsed_ms": 15420,
+    "attempts": 1,
+    "imported": false,
+    "import_verified": false,
+    "memory_used": true
+   }
+  ]
+ },
+ "repair": {
+  "attempted": 4,
+  "accepted": 2,
+  "cases": [
+   {
+    "case_id": "cwe476-null-deref-argv-01",
+    "accepted": true,
+    "failure_class": "verified",
+    "localisation_top1_hit": true,
+    "site_address": "0x4011f6",
+    "strategy_id": "cwe476.null-deref.argv-guard",
+    "tokens": 8795,
+    "elapsed_ms": 14215,
+    "attempts": 1,
+    "memory_used": true
+   },
+   {
+    "case_id": "juliet-cwe121-CWE129_fscanf-01",
+    "accepted": true,
+    "failure_class": "verified",
+    "localisation_top1_hit": true,
+    "site_address": "0x4012c3",
+    "strategy_id": "cwe121-fscanf-index-upper-bound-guard",
+    "tokens": 7048,
+    "elapsed_ms": 8999,
+    "attempts": 1,
+    "memory_used": true
+   },
+   {
+    "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
+    "accepted": false,
+    "failure_class": "repair_rejected",
+    "localisation_top1_hit": true,
+    "site_address": "0x40136d",
+    "strategy_id": null,
+    "tokens": 33647,
+    "elapsed_ms": 88813,
+    "attempts": 2,
+    "memory_used": true
+   },
+   {
+    "case_id": "juliet-cwe125-CWE129_fscanf-01",
+    "accepted": false,
+    "failure_class": "localisation_miss",
+    "localisation_top1_hit": false,
+    "site_address": "0x4012c3",
+    "strategy_id": null,
+    "tokens": 24705,
+    "elapsed_ms": 71541,
+    "attempts": 2,
+    "memory_used": true
+   }
+  ]
+ },
+ "hidden_site_controls": {
+  "ground_truth_in_prompts": false,
+  "contract_hex_addresses_redacted": true,
+  "fixture_manifest_not_given_to_model": true,
+  "evaluator_reads_truth_after_model_answer": true
+ },
+ "elapsed_ms": 230650
+}

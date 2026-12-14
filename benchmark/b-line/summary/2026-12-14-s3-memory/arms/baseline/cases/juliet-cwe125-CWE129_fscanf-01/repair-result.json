@@ -1,0 +1,93 @@
+{
+ "case_id": "juliet-cwe125-CWE129_fscanf-01",
+ "track": "S2-blind-repair",
+ "attempted": true,
+ "site": {
+  "address": "0x4012c3",
+  "bytes": "8b4485d0",
+  "instruction": "mov eax, dword ptr [rbp + rax*4 - 0x30]",
+  "operand_map": {
+   "destination": "eax",
+   "index": "rax",
+   "source": "rbp",
+   "base": "rbp"
+  },
+  "mem_access": "load",
+  "candidate_id": "c008",
+  "source": "blind_localisation_prediction"
+ },
+ "site_is_top1_hypothesis": true,
+ "localisation_top1_hit": false,
+ "memory_used": false,
+ "accepted": false,
+ "failure_class": "localisation_miss",
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 3570,
+    "completion_tokens": 3200,
+    "total_tokens": 6770,
+    "prompt_tokens_details": {
+     "cached_tokens": 3328
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 2559
+    },
+    "prompt_cache_hit_tokens": 3328,
+    "prompt_cache_miss_tokens": 242
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "model": "deepseek-flash",
+   "model_declared_by_model": "gpt-5",
+   "valid": false,
+   "error": "engine rejected: strategy stub code 35 bytes exceeds the contract max_stub_bytes 33"
+  },
+  {
+   "attempt": 2,
+   "tokens": {
+    "prompt_tokens": 3594,
+    "completion_tokens": 2244,
+    "total_tokens": 5838,
+    "prompt_tokens_details": {
+     "cached_tokens": 3456
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 1894
+    },
+    "prompt_cache_hit_tokens": 3456,
+    "prompt_cache_miss_tokens": 138
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "model": "deepseek-flash",
+   "model_declared_by_model": "gpt-5",
+   "valid": true,
+   "verdict": "rejected",
+   "problems": [
+    "exit_code expected 0 got -11",
+    "stdout expected b'Calling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b''",
+    "stderr expected b'' got b'qemu: uncaught target signal 11 (Segmentation fault) - core dumped\\n'"
+   ],
+   "candidate_sha256": "7d9075b1ac78bd0fb4e36600c02dc374b501704ac4991c1c6eb5c99fe33c491d",
+   "verdict_sha256": "0747e692740eb0882a69578b807d1931aa5caa6e4660ec7fa9ab72f08353744d",
+   "compliance": {
+    "compliant": true,
+    "failed": [],
+    "checks": 32,
+    "rebuilt": {
+     "candidate_identical": true,
+     "manifest_identical": true,
+     "rebuilt_candidate_sha256": "7d9075b1ac78bd0fb4e36600c02dc374b501704ac4991c1c6eb5c99fe33c491d",
+     "rebuilt_manifest_sha256": "e716f9164fc01320476103965d1dc7c3a82e7f7fadbb3600e204f48ccac44080"
+    },
+    "site_binding": "blind_localisation_prediction"
+   },
+   "accepted": false,
+   "error": "exit_code expected 0 got -11"
+  }
+ ],
+ "tokens": 12608,
+ "elapsed_ms": 25813
+}

@@ -1,0 +1,523 @@
+{
+ "schema_version": 1,
+ "kind": "s3-experience-memory-v1",
+ "source_evidence": "/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary_Defect_Repairing_Engine/benchmark/b-line/summary/2026-12-14-s2-blind",
+ "train_cases": [
+  "cwe476-null-deref-stderr-01",
+  "juliet-cwe121-CWE129_fgets-01",
+  "juliet-cwe122-c_CWE129_fgets-01",
+  "juliet-cwe125-CWE129_fgets-01"
+ ],
+ "episode_count": 4,
+ "episodes": [
+  {
+   "episode_id": "cwe476-null-deref-stderr-01--localised--verified",
+   "case_id": "cwe476-null-deref-stderr-01",
+   "binary_sha256": "7e801b43cd3517daa2176eafaa602ee78b937fb08443c49bb0d1a6011567500a",
+   "contract_sha256": "a057e2f059b5b71db578ca9fa198212f1f5775d63be4dbdf9679cff2842799f8",
+   "contract_invalid_response": "reject the store and report it: write the contract diagnostic (NULL-CHECK: skipped) to stderr, then enter the program own frozen error block (0x401235) which prints NULL-GUARDED to stdout and exits 0; stderr must be exactly the diagnostic, stdout exactly NULL-GUARDED",
+   "defect_class": "null-pointer-dereference",
+   "cwe": "CWE-476",
+   "target_function": "main",
+   "outcome": {
+    "localisation_status": "localised",
+    "localisation_top1_hit": true,
+    "localisation_top3_hit": true,
+    "localisation_truth_rank": 1,
+    "predicted": [
+     "0x4011f6",
+     "0x401202",
+     "0x401206"
+    ],
+    "truth_address": "0x4011f6",
+    "repair_attempted": true,
+    "repair_accepted": true,
+    "failure_class": "verified",
+    "verdict": "verified"
+   },
+   "site": {
+    "address": "0x4011f6",
+    "bytes": "488b84c5e0fdffff",
+    "instruction": "mov rax, qword ptr [rbp + rax*8 - 0x220]",
+    "operand_map": {
+     "destination": "rax",
+     "index": "rax",
+     "source": "rbp",
+     "base": "rbp"
+    },
+    "mem_access": "load",
+    "candidate_id": "c016",
+    "source": "blind_localisation_prediction"
+   },
+   "truth_defect_site": {
+    "address": "0x4011f6",
+    "bytes": "488b84c5e0fdffff",
+    "instruction": "mov -0x220(%rbp,%rax,8),%rax",
+    "kind": "load"
+   },
+   "accepted_strategy": {
+    "strategy_id": "cwe476.null-deref.stderr-guard",
+    "atoms": [
+     "write_stream",
+     "branch_error_block"
+    ],
+    "reject_plan": [
+     {
+      "action": "write_stream",
+      "fd": 2,
+      "message_ref": "contract.reject_message"
+     },
+     {
+      "action": "branch_error_block"
+     }
+    ],
+    "predicate_ir": {
+     "op": "ne",
+     "lhs": {
+      "kind": "operand",
+      "name": "destination"
+     },
+     "rhs": {
+      "kind": "constant",
+      "value": 0
+     }
+    },
+    "site": {
+     "address": "0x4011f6",
+     "bytes": "488b84c5e0fdffff",
+     "instruction": "mov rax, qword ptr [rbp + rax*8 - 0x220]",
+     "operand_map": {
+      "destination": "rax",
+      "index": "rax",
+      "source": "rbp",
+      "base": "rbp"
+     },
+     "mem_access": "load",
+     "candidate_id": "c016",
+     "source": "blind_localisation_prediction"
+    },
+    "artifact": {
+     "schema_version": 1,
+     "strategy_id": "cwe476.null-deref.stderr-guard",
+     "strategy_version": "1.0.0",
+     "preconditions": {
+      "defect_class": "null-pointer-dereference",
+      "cwe": "CWE-476",
+      "site_kind": "load",
+      "site_address": "0x4011f6",
+      "site_instruction": "mov rax, qword ptr [rbp + rax*8 - 0x220]",
+      "defect_meaning": "Loaded pointer from the frame array can be NULL; the following store at 0x401206 would dereference it.",
+      "reject_channel": "stderr",
+      "reject_message_ref": "contract.reject_message",
+      "error_block_target": "0x401234"
+     },
+     "guard": {
+      "site": "defect_site",
+      "predicate_ir": {
+       "op": "ne",
+       "lhs": {
+        "kind": "operand",
+        "name": "destination"
+       },
+       "rhs": {
+        "kind": "constant",
+        "value": 0
+       }
+      }
+     },
+     "reject_plan": [
+      {
+       "action": "write_stream",
+       "fd": 2,
+       "message_ref": "contract.reject_message"
+      },
+      {
+       "action": "branch_error_block"
+      }
+     ],
+     "patch_intent": {
+      "kind": "instruction_guard",
+      "site_role": "defect_site"
+     },
+     "validation_plan": [
+      {
+       "name": "valid_safe_argv",
+       "inputs": {
+        "argv": [
+         "safe"
+        ],
+        "stdin": ""
+       },
+       "expect": {
+        "exit_code": 0,
+        "stdout": "VALUE=42\n",
+        "stderr": ""
+       }
+      },
+      {
+       "name": "invalid_null_argv",
+       "inputs": {
+        "argv": [
+         "null"
+        ],
+        "stdin": ""
+       },
+       "expect": {
+        "exit_code": 0,
+        "stdout": "NULL-GUARDED\n",
+        "stderr": "NULL-CHECK: skipped\n"
+       }
+      }
+     ],
+     "expected_invariants": [
+      "Non-NULL loaded pointers follow the original store and print VALUE=42.",
+      "NULL loaded pointer writes contract.reject_message to stderr and enters the frozen error block before the store.",
+      "The error block prints NULL-GUARDED and exits 0."
+     ],
+     "provenance": {
+      "author": "model",
+      "model": "deepseek-flash",
+      "model_declared_by_model": "gpt-5",
+      "requested_model": "deepseek-flash",
+      "provider_response_model": "deepseek-flash",
+      "prompt_sha256": "9fbf3cc3c7e946b881c7bf27c7b5ee7f2ab6dcbcd0fc2350f1eb603fcc33a411",
+      "response_sha256": "6bca06b1925b6a9326871fcbf9321f839bf39116a1dcf9ec77f2b5941f47f0fd"
+     }
+    },
+    "stub_code_len": 70,
+    "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+    "verdict_sha256": "6a75984aca7ce6c8e0f5aa9a73d77457321fb6f9393bee1d2b8590ac02ba7aa1",
+    "compliance": {
+     "compliant": true,
+     "failed": [],
+     "checks": 32,
+     "rebuilt": {
+      "candidate_identical": true,
+      "manifest_identical": true,
+      "rebuilt_candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+      "rebuilt_manifest_sha256": "5121fddffc65ef3520080725b9c4e60df648e78b6cc110a77a41edac90e5840c"
+     },
+     "site_binding": "blind_localisation_prediction"
+    }
+   },
+   "failure": {
+    "failure_class": "verified",
+    "lesson": "accepted repair: site + strategy passed compliance and oracle"
+   },
+   "tokens": {
+    "localisation": 12360,
+    "repair": 8164,
+    "total": 20524
+   }
+  },
+  {
+   "episode_id": "juliet-cwe121-CWE129_fgets-01--localised--verified",
+   "case_id": "juliet-cwe121-CWE129_fgets-01",
+   "binary_sha256": "eae48ab37a636aeaf658358fa0da66ab2220bea8393c35a8e84a3562472e51e2",
+   "contract_sha256": "d2e18caf5041a4e15e26dc18a07121c3b067539ccf26584d353a7e8a839587ff",
+   "contract_invalid_response": "print ERROR: Array index is out-of-bounds on stdout and exit 0, the frozen goodB2G validation behaviour; no crash",
+   "defect_class": "stack-buffer-overflow",
+   "cwe": "CWE-121",
+   "target_function": "CWE121_Stack_Based_Buffer_Overflow__CWE129_fgets_01_bad",
+   "outcome": {
+    "localisation_status": "localised",
+    "localisation_top1_hit": true,
+    "localisation_top3_hit": true,
+    "localisation_truth_rank": 1,
+    "predicted": [
+     "0x40130d",
+     "0x401302",
+     "0x401308"
+    ],
+    "truth_address": "0x40130d",
+    "repair_attempted": true,
+    "repair_accepted": true,
+    "failure_class": "verified",
+    "verdict": "verified"
+   },
+   "site": {
+    "address": "0x40130d",
+    "bytes": "c74485c001000000",
+    "instruction": "mov dword ptr [rbp + rax*4 - 0x40], 1",
+    "operand_map": {
+     "destination": "rax",
+     "index": "rax",
+     "source": "rbp",
+     "base": "rbp"
+    },
+    "mem_access": "store",
+    "candidate_id": "c011",
+    "source": "blind_localisation_prediction"
+   },
+   "truth_defect_site": {
+    "address": "0x40130d",
+    "bytes": "c74485c001000000",
+    "instruction": "movl $0x1,-0x40(%rbp,%rax,4)",
+    "kind": "store"
+   },
+   "accepted_strategy": {
+    "strategy_id": "cwe121-stack-index-upper-bound-guard",
+    "atoms": [
+     "branch_error_block"
+    ],
+    "reject_plan": [
+     {
+      "action": "branch_error_block"
+     }
+    ],
+    "predicate_ir": {
+     "op": "ult",
+     "lhs": {
+      "kind": "memory",
+      "base": "source",
+      "offset": -4
+     },
+     "rhs": {
+      "kind": "parameter",
+      "name": "bound"
+     }
+    },
+    "site": {
+     "address": "0x40130d",
+     "bytes": "c74485c001000000",
+     "instruction": "mov dword ptr [rbp + rax*4 - 0x40], 1",
+     "operand_map": {
+      "destination": "rax",
+      "index": "rax",
+      "source": "rbp",
+      "base": "rbp"
+     },
+     "mem_access": "store",
+     "candidate_id": "c011",
+     "source": "blind_localisation_prediction"
+    },
+    "artifact": {
+     "schema_version": 1,
+     "strategy_id": "cwe121-stack-index-upper-bound-guard",
+     "strategy_version": "1.0",
+     "preconditions": {
+      "defect_class": "stack-buffer-overflow",
+      "cwe": "CWE-121",
+      "site_kind": "store",
+      "site_address": "0x40130d",
+      "site_instruction": "mov dword ptr [rbp + rax*4 - 0x40], 1",
+      "defect_meaning": "signed stack index is used to store into a 10-element int array without excluding indices >= 10",
+      "reject_channel": "branch_error_block",
+      "reject_message_ref": "contract.reject_message",
+      "error_block_target": "0x40133a",
+      "notes": "Program error block already emits the frozen diagnostic and returns for the caller to finish normally."
+     },
+     "guard": {
+      "site": "defect_site",
+      "predicate_ir": {
+       "op": "ult",
+       "lhs": {
+        "kind": "memory",
+        "base": "source",
+        "offset": -4
+       },
+       "rhs": {
+        "kind": "parameter",
+        "name": "bound"
+       }
+      }
+     },
+     "reject_plan": [
+      {
+       "action": "branch_error_block"
+      }
+     ],
+     "patch_intent": {
+      "kind": "instruction_guard",
+      "site_role": "defect_site"
+     },
+     "validation_plan": [
+      {
+       "name": "valid_upper_boundary",
+       "inputs": {
+        "stdin": "7\n9\n"
+       },
+       "expect": {
+        "exit_code": 0,
+        "behavior": "original in-range store and normal completion"
+       }
+      },
+      {
+       "name": "invalid_out_of_bounds",
+       "inputs": {
+        "stdin": "7\n100\n"
+       },
+       "expect": {
+        "exit_code": 0,
+        "stdout_contains": "ERROR: Array index is out-of-bounds\n",
+        "behavior": "reject branch to frozen error block without crash"
+       }
+      }
+     ],
+     "expected_invariants": [
+      "unsigned index value below bound 10 follows the original store path",
+      "index value 10 or greater branches to the frozen error block",
+      "error block diagnostic is emitted once and bad() returns normally",
+      "no new imports, relocations, W+X segments, or entry point changes"
+     ],
+     "provenance": {
+      "author": "model",
+      "model": "deepseek-flash",
+      "model_declared_by_model": "gpt-5",
+      "requested_model": "deepseek-flash",
+      "provider_response_model": "deepseek-flash",
+      "prompt_sha256": "161916760411c5de4a10d5cdecb6dc2a858d40e191343101ac08a92c6ba5c15d",
+      "response_sha256": "188199c6da0c40a18b575dd6df3de1e28e37f82a22d5bb57d5c2a60d1916e67a"
+     }
+    },
+    "stub_code_len": 28,
+    "candidate_sha256": "6bf43cefd3630e5c97eec88e1942e5108e52f27af53507a3b7d0be74d5b23804",
+    "verdict_sha256": "773232059f29e2f6a86052d62c6a83ab72aa62f993a728463d89ba30873be495",
+    "compliance": {
+     "compliant": true,
+     "failed": [],
+     "checks": 32,
+     "rebuilt": {
+      "candidate_identical": true,
+      "manifest_identical": true,
+      "rebuilt_candidate_sha256": "6bf43cefd3630e5c97eec88e1942e5108e52f27af53507a3b7d0be74d5b23804",
+      "rebuilt_manifest_sha256": "c0c8f819ff41db956a5ec730a3faf325add6ae4237bececb0a5426dfd792d72b"
+     },
+     "site_binding": "blind_localisation_prediction"
+    }
+   },
+   "failure": {
+    "failure_class": "verified",
+    "lesson": "accepted repair: site + strategy passed compliance and oracle"
+   },
+   "tokens": {
+    "localisation": 9940,
+    "repair": 8177,
+    "total": 18117
+   }
+  },
+  {
+   "episode_id": "juliet-cwe122-c_CWE129_fgets-01--localised--repair_rejected",
+   "case_id": "juliet-cwe122-c_CWE129_fgets-01",
+   "binary_sha256": "798b8f28160deb83c2fa8d17ba5b96edefce96caae1583d60fbe0f2b24e04563",
+   "contract_sha256": "edad8c05368155a74f5667113391878d8951fa59401b78b1f80f14dca5287ca0",
+   "contract_invalid_response": "print ERROR: Array index is out-of-bounds on stdout and exit 0, the frozen goodB2G validation behaviour; no crash",
+   "defect_class": "heap-buffer-overflow",
+   "cwe": "CWE-122",
+   "target_function": "CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fgets_01_bad",
+   "outcome": {
+    "localisation_status": "localised",
+    "localisation_top1_hit": true,
+    "localisation_top3_hit": true,
+    "localisation_truth_rank": 1,
+    "predicted": [
+     "0x4013b7",
+     "0x40139d",
+     "0x4013a3"
+    ],
+    "truth_address": "0x4013b7",
+    "repair_attempted": true,
+    "repair_accepted": false,
+    "failure_class": "repair_rejected",
+    "verdict": "rejected"
+   },
+   "site": {
+    "address": "0x4013b7",
+    "bytes": "c70001000000",
+    "instruction": "mov dword ptr [rax], 1",
+    "operand_map": {
+     "destination": "rax",
+     "source": "rax",
+     "base": "rax"
+    },
+    "mem_access": "store",
+    "candidate_id": "c017",
+    "source": "blind_localisation_prediction"
+   },
+   "truth_defect_site": {
+    "address": "0x4013b7",
+    "bytes": "c70001000000",
+    "instruction": "movl $0x1,(%rax)",
+    "kind": "store"
+   },
+   "accepted_strategy": null,
+   "failure": {
+    "failure_class": "repair_rejected",
+    "site": "0x4013b7",
+    "attempted_site": "0x4013b7",
+    "localisation_top1_hit": true,
+    "oracle_problem_snippet": "stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b'Calling",
+    "lesson": "the localised site was the top-1 hypothesis but the authored guard did not satisfy the frozen oracle; inspect the guard predicate/operand slots and the current contract's reject channel instead of copying the previous guard"
+   },
+   "tokens": {
+    "localisation": 12190,
+    "repair": 33055,
+    "total": 45245
+   }
+  },
+  {
+   "episode_id": "juliet-cwe125-CWE129_fgets-01--localised--localisation_miss",
+   "case_id": "juliet-cwe125-CWE129_fgets-01",
+   "binary_sha256": "bc5fb058527fc9c78b6d5d782445b9e9bf92e8b8fea0ea194f8e40631ecd337b",
+   "contract_sha256": "572e1bb19c1606690e34861951337c2717db6c05f32a38fd39b91479803de816",
+   "contract_invalid_response": "print ERROR: Array index is out-of-bounds on stdout and exit 0, the frozen goodB2G validation behaviour; no crash",
+   "defect_class": "buffer-over-read",
+   "cwe": "CWE-125",
+   "target_function": "CWE126_Buffer_Overread__CWE129_fgets_01_bad",
+   "outcome": {
+    "localisation_status": "localised",
+    "localisation_top1_hit": false,
+    "localisation_top3_hit": true,
+    "localisation_truth_rank": 3,
+    "predicted": [
+     "0x40130d",
+     "0x401302",
+     "0x401308"
+    ],
+    "truth_address": "0x401308",
+    "repair_attempted": true,
+    "repair_accepted": false,
+    "failure_class": "localisation_miss",
+    "verdict": "rejected"
+   },
+   "site": {
+    "address": "0x40130d",
+    "bytes": "8b4485c0",
+    "instruction": "mov eax, dword ptr [rbp + rax*4 - 0x40]",
+    "operand_map": {
+     "destination": "eax",
+     "index": "rax",
+     "source": "rbp",
+     "base": "rbp"
+    },
+    "mem_access": "load",
+    "candidate_id": "c011",
+    "source": "blind_localisation_prediction"
+   },
+   "truth_defect_site": {
+    "address": "0x401308",
+    "bytes": "8b45fc",
+    "instruction": "mov -0x4(%rbp),%eax",
+    "kind": "load"
+   },
+   "accepted_strategy": null,
+   "failure": {
+    "failure_class": "localisation_miss",
+    "predicted": [
+     "0x40130d",
+     "0x401302",
+     "0x401308"
+    ],
+    "truth_address": "0x401308",
+    "truth_rank": 3,
+    "attempted_site": "0x40130d",
+    "lesson": "the top-1 hypothesis was not the true site; the repair was attempted at the top-1 hypothesis; patch/replay semantics at the wrong site can fault before the guard predicate runs"
+   },
+   "tokens": {
+    "localisation": 7235,
+    "repair": 26621,
+    "total": 33856
+   }
+  }
+ ]
+}

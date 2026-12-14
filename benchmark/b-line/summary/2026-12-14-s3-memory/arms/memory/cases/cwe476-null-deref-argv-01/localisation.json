@@ -1,0 +1,106 @@
+{
+ "case_id": "cwe476-null-deref-argv-01",
+ "track": "S2-blind-localisation",
+ "status": "localised",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "candidate_id": "c016",
+   "address": "0x4011f6",
+   "instruction": "mov rax, qword ptr [rbp + rax*8 - 0x220]",
+   "confidence": 0.96,
+   "evidence": [
+    "The contract states the null trigger is argv[1] == \"null\" and the forbidden behavior is a store through the resulting NULL pointer.",
+    "When the first comparison succeeds, the branch at 0x4011c9 sets the selected table slot to NULL at 0x4011d0; for argv[1] == \"null\", execution then falls past the second comparison at 0x4011ef to 0x4011f1.",
+    "At 0x4011f6 this unchecked indexed load retrieves that NULL table slot into rax; the pointer is then copied at 0x4011fe and finally dereferenced by the store at 0x401206.",
+    "A guard at this load site prevents the NULL pointer from reaching the later store while preserving the valid path where the table slot remains a pointer to the local int."
+   ]
+  },
+  {
+   "rank": 2,
+   "candidate_id": "c018",
+   "address": "0x401202",
+   "instruction": "mov rax, qword ptr [rbp - 0x18]",
+   "confidence": 0.34,
+   "evidence": [
+    "This load reloads the pointer previously obtained from 0x4011f6 and stored at 0x4011fe, so it receives NULL for argv[1] == \"null\".",
+    "It immediately feeds the unchecked dereference at 0x401206; it is on the same NULL-flow chain but is not the first unchecked pointer-producing load."
+   ]
+  },
+  {
+   "rank": 3,
+   "candidate_id": "c019",
+   "address": "0x401206",
+   "instruction": "mov dword ptr [rax], 0x2a",
+   "confidence": 0.25,
+   "evidence": [
+    "This is the actual store instruction through rax and therefore the instruction that raises SIGSEGV for the invalid case.",
+    "However, the NULL value originates earlier at the unchecked table load at 0x4011f6; guarding this store alone would not prevent propagation of the NULL pointer."
+   ]
+  }
+ ],
+ "notes": "Best hypothesis is the unchecked pointer load at 0x4011f6, followed by its reload and the resulting faulting store.",
+ "provenance": {
+  "model": "deepseek-flash",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "0422eae31f0cffb0fff53ba9f5c7d154300e86c9f9a1fecf596784c766d7241c",
+  "response_sha256": "e448d23cc3c5db771b8b34c12e2ca6b5ebe442114b7ae8e953e8b7b92a4b4440",
+  "attempt": 1
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 8999,
+    "completion_tokens": 2021,
+    "total_tokens": 11020,
+    "prompt_tokens_details": {
+     "cached_tokens": 8448
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 1422
+    },
+    "prompt_cache_hit_tokens": 8448,
+    "prompt_cache_miss_tokens": 551
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "0422eae31f0cffb0fff53ba9f5c7d154300e86c9f9a1fecf596784c766d7241c",
+   "response_sha256": "e448d23cc3c5db771b8b34c12e2ca6b5ebe442114b7ae8e953e8b7b92a4b4440",
+   "valid": true
+  }
+ ],
+ "tokens": 11020,
+ "elapsed_ms": 8136,
+ "evaluation": {
+  "truth_address": "0x4011f6",
+  "truth_rank": 1,
+  "top1_hit": true,
+  "top3_hit": true,
+  "predicted_count": 3,
+  "truth_kind": "load",
+  "truth_instruction": "mov -0x220(%rbp,%rax,8),%rax",
+  "evaluated_after_model_answer": true,
+  "ground_truth_in_prompt": false,
+  "evaluation_recomputed": true
+ },
+ "memory": {
+  "used": true,
+  "k": 2,
+  "retrieval": [
+   {
+    "episode_id": "cwe476-null-deref-stderr-01--localised--verified",
+    "case_id": "cwe476-null-deref-stderr-01",
+    "score": 7,
+    "reasons": [
+     "same_binary_sha256",
+     "same_defect_class",
+     "same_cwe",
+     "same_target_function"
+    ]
+   }
+  ],
+  "excluded_same_case": []
+ }
+}

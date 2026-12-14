@@ -382,3 +382,53 @@ stderr share the same binary bytes), one model, one effective answer per case,
 no sealed holdout -> case-level preliminary result, not cross-program
 generalisation. "Evidence" means model-submitted structured evidence fields;
 semantic support is reviewed qualitatively and not independently verified.
+
+## 12. S3 - experience memory v1 (2026-12-14)
+
+S3 adds an episodic experience-memory layer on the S1.2 live flow and S2 blind
+track and evaluates it in three arms on the same model, case set and runner
+limits: Baseline (no memory), Case Memory (deterministic replay of the same
+case's accepted Strategy Artifact under the same contract hash; zero AI calls),
+Defect-class Memory (episodes from OTHER training cases retrieved by feature
+match and injected as bounded hints into the localiser and repair prompts).
+
+Memory snapshot: 4 training episodes built from S2 evidence (stderr accepted,
+juliet-cwe121 fgets accepted, juliet-cwe122 fgets repair_rejected attribution,
+juliet-cwe125 fgets localisation_miss attribution). Held-out evaluation cases
+(cwe476 argv, juliet-cwe121/122/125 fscanf) never enter memory
+(train_eval_disjoint=true, held_out_cases_in_memory=false).
+
+Experiment A (4 held-out cases, Baseline vs Defect-class Memory, same runner
+limits 2/2):
+- Baseline: top-1 2/4, top-3 4/4, repair accepted 1/4, 7 guest verifications,
+  102,691 tokens.
+- Memory: top-1 3/4, top-3 4/4, repair accepted 2/4, 6 guest verifications,
+  116,297 tokens (+13,606, +13.2 %).
+- Transfer: the only changed case is cwe476 argv (same binary + class as the
+  training stderr episode, retrieval score 7): top-1 moved from store 0x401206
+  to truth load 0x4011f6 (rank 3 -> 1), repair changed from rejected (2 attempts)
+  to verified on attempt 1 with branch_error_block only (contract-specific
+  adaptation: stdout NULL-GUARDED / empty stderr), tokens 28,710 -> 19,815,
+  guest 2 -> 1. CWE-121/122/125 cross-program hints did not change top-1 or
+  repair outcome in this sample; no top-1 hit or accepted repair was lost
+  (negative transfer = 0).
+- Honest reading: n=4 held-out, single model/sample; the +1 top-1 / +1 repair
+  gain is a single-case same-binary cross-contract transfer, not a statistical
+  or cross-program generalisation claim; memory hints increased token cost on
+  the unchanged cases.
+
+Experiment B (Case Memory replay on 2 training accepted cases): deterministic
+replay of the saved Strategy Artifact under the current contract hash (engine
+site_override -> independent compliance 32 checks + rebuild -> guest -> oracle)
+verified 2/2 with 0 tokens and 0 AI calls vs baseline 38,641 tokens / 2
+authoring calls (verified rate 1.0 -> 1.0, no negative transfer).
+
+Boundary: episodic store + feature retrieval + bounded hints + deterministic
+case replay; no weights, no prompt/skill mutation (S4), no population archive
+(S5), no sealed holdout. Next candidates: richer feature retrieval (instruction/
+operand patterns), hint budgeting/thresholds, failure-driven exploration budget,
+more held-out cases and a sealed split.
+
+Evidence: benchmark/b-line/summary/2026-12-14-s3-memory/; code:
+benchmark/b-line/tools/experience_memory.py, run_s3_experiment.py; 7 host tests
+in tests/test_s3_memory.py.

@@ -1,0 +1,96 @@
+{
+ "case_id": "juliet-cwe125-CWE129_fscanf-01",
+ "track": "S2-blind-localisation",
+ "status": "localised",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "candidate_id": "c008",
+   "address": "0x4012c3",
+   "instruction": "mov eax, dword ptr [rbp + rax*4 - 0x30]",
+   "confidence": 0.98,
+   "evidence": [
+    "This is the only indexed buffer read in the target function: base rbp, index rax, scale 4, displacement -0x30, reading the 10-element int buffer.",
+    "The index is loaded from [rbp-4] at 0x4012be and sign-extended by cdqe at 0x4012c1 immediately before this load.",
+    "The only validation visible is the signed check test eax,eax / js 0x4012d0 at 0x4012ba-0x4012bc; there is no upper-bound comparison against max_valid_index 9 before this read.",
+    "Invalid case stdin line 2 = 100 reaches this indexed load with rax=100, causing a read beyond the 40-byte buffer described by capacity_bytes=40; the frozen repair must route out-of-range indices to the 0x4012d0 ERROR path."
+   ]
+  },
+  {
+   "rank": 2,
+   "candidate_id": "c007",
+   "address": "0x4012be",
+   "instruction": "mov eax, dword ptr [rbp - 4]",
+   "confidence": 0.42,
+   "evidence": [
+    "This reload of the user-controlled index from [rbp-4] feeds cdqe at 0x4012c1 and the OOB indexed read at 0x4012c3.",
+    "It occurs after the sign-only branch js 0x4012d0 at 0x4012bc, so a guard placed at or redirected from this site could enforce the missing upper bound before the unsafe read.",
+    "The input index is supplied through the fscanf call at 0x4012a1 into [rbp-4], and valid cases use 7 and 9 while the invalid case uses 100."
+   ]
+  },
+  {
+   "rank": 3,
+   "candidate_id": "c006",
+   "address": "0x4012b7",
+   "instruction": "mov eax, dword ptr [rbp - 4]",
+   "confidence": 0.28,
+   "evidence": [
+    "This earlier load of [rbp-4] supplies the index checked by test eax,eax / js 0x4012d0 at 0x4012ba-0x4012bc, where only the negative case is guarded.",
+    "A bounded-range check for index 0..9 could redirect from this validation point before the later unchecked read at 0x4012c3.",
+    "The contract requires the invalid index 100 to produce the frozen ERROR text via 0x4012d0 rather than reaching the buffer load."
+   ]
+  }
+ ],
+ "notes": "The strongest defect site is the indexed buffer read at 0x4012c3: the preceding check at 0x4012bc is sign-only and omits the required upper bound of 9.",
+ "provenance": {
+  "model": "deepseek-flash",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "1bc0790d23d6f796b0a2d4f9e7295e9405dcd38071cb718a7276ef33686fb54b",
+  "response_sha256": "aaa4623d49e10ef94adee63edf535a69688aa1a0afe0b403a7d250cd9ff4ab9f",
+  "attempt": 1
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 4672,
+    "completion_tokens": 1193,
+    "total_tokens": 5865,
+    "prompt_tokens_details": {
+     "cached_tokens": 4480
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 452
+    },
+    "prompt_cache_hit_tokens": 4480,
+    "prompt_cache_miss_tokens": 192
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "1bc0790d23d6f796b0a2d4f9e7295e9405dcd38071cb718a7276ef33686fb54b",
+   "response_sha256": "aaa4623d49e10ef94adee63edf535a69688aa1a0afe0b403a7d250cd9ff4ab9f",
+   "valid": true
+  }
+ ],
+ "tokens": 5865,
+ "elapsed_ms": 5063,
+ "evaluation": {
+  "truth_address": "0x4012be",
+  "truth_rank": 2,
+  "top1_hit": false,
+  "top3_hit": true,
+  "predicted_count": 3,
+  "truth_kind": "load",
+  "truth_instruction": "mov -0x4(%rbp),%eax",
+  "evaluated_after_model_answer": true,
+  "ground_truth_in_prompt": false,
+  "evaluation_recomputed": true
+ },
+ "memory": {
+  "used": false,
+  "k": 2,
+  "retrieval": [],
+  "excluded_same_case": []
+ }
+}

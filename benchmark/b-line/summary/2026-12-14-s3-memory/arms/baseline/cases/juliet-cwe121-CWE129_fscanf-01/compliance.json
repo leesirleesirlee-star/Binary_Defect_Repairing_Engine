@@ -1,0 +1,193 @@
+{
+ "compliant": true,
+ "case_id": "juliet-cwe121-CWE129_fscanf-01",
+ "candidate_sha256": "64abad87d7c5b277d960667ee299611755b982365df4f066c8f2fe8c1b30bc6f",
+ "manifest_sha256": "fc98a88ba1d7f1c6e204d6483737cdd3a78b446a900c31a4e1d02c73c1d44cf8",
+ "contract_sha256": "2eeec3cca687c603d185fe0a538d14bb42ff4caadb1a2aa7561b722904eb479e",
+ "fixture_manifest_sha256": "1974807dda7f3b3afcf9c6e9a6a44ed093cb785c5552d7c48a25e0df35c2489a",
+ "original_sha256": "9f0e42ec710d62b4268df477749b247dce5438798e8a15f48ac4c26fcd71359e",
+ "site_binding": "blind_localisation_prediction",
+ "site_vaddr": "0x4012c3",
+ "checks": [
+  {
+   "id": "contract_satisfies_schema",
+   "passed": true,
+   "evidence": "2eeec3cca687c603"
+  },
+  {
+   "id": "original_binary_sha256_matches_fixture",
+   "passed": true,
+   "evidence": "9f0e42ec710d62b4"
+  },
+  {
+   "id": "candidate_sha256_matches_manifest",
+   "passed": true,
+   "evidence": "64abad87d7c5b277"
+  },
+  {
+   "id": "manifest_original_sha256_matches_binary",
+   "passed": true,
+   "evidence": "9f0e42ec710d62b4"
+  },
+  {
+   "id": "original_binary_sha256_matches_contract",
+   "passed": true,
+   "evidence": "9f0e42ec710d62b4268df477749b247dce5438798e8a15f48ac4c26fcd71359e"
+  },
+  {
+   "id": "manifest_contract_sha256_matches_file",
+   "passed": true,
+   "evidence": "2eeec3cca687c603"
+  },
+  {
+   "id": "manifest_fixture_sha256_matches_file",
+   "passed": true,
+   "evidence": "1974807dda7f3b3a"
+  },
+  {
+   "id": "localised_site_matches_binary_and_manifest",
+   "passed": true,
+   "evidence": "c74485d001000000"
+  },
+  {
+   "id": "declared_edits_replay_without_error",
+   "passed": true,
+   "evidence": ""
+  },
+  {
+   "id": "candidate_reconstructed_from_original_and_manifest",
+   "passed": true,
+   "evidence": "64abad87d7c5b277"
+  },
+  {
+   "id": "no_model_bytes_outside_declared_edits_claims_are_true",
+   "passed": true,
+   "evidence": "manifest claim"
+  },
+  {
+   "id": "edit_names_whitelisted",
+   "passed": true,
+   "evidence": "['patch_site', 'stub_code']"
+  },
+  {
+   "id": "edit_ranges_valid_and_within_candidate",
+   "passed": true,
+   "evidence": "[(4803, 4808), (28672, 28710)]"
+  },
+  {
+   "id": "edit_ranges_no_overlap",
+   "passed": true,
+   "evidence": "[(4803, 4808), (28672, 28710)]"
+  },
+  {
+   "id": "patch_site_is_frozen_site_redirect_to_stub",
+   "passed": true,
+   "evidence": "offset=0x12c3 target=0x405000"
+  },
+  {
+   "id": "stub_code_inside_authorized_region",
+   "passed": true,
+   "evidence": "offset=0x7000 expected=0x7000"
+  },
+  {
+   "id": "program_header_delta_single_authorized_entry",
+   "passed": true,
+   "evidence": "phdr_index=7"
+  },
+  {
+   "id": "injection_phdr_entry_matches_manifest",
+   "passed": true,
+   "evidence": "0x405000"
+  },
+  {
+   "id": "injection_original_segment_matches_manifest",
+   "passed": true,
+   "evidence": "PT_NOTE"
+  },
+  {
+   "id": "appended_range_matches_candidate_tail",
+   "passed": true,
+   "evidence": "0x68a8+5976"
+  },
+  {
+   "id": "stub_range_matches_edits",
+   "passed": true,
+   "evidence": "0x7000+38"
+  },
+  {
+   "id": "injection_authorized_kind",
+   "passed": true,
+   "evidence": "new_pt_load"
+  },
+  {
+   "id": "injection_flags_RX_no_WX",
+   "passed": true,
+   "evidence": "RX"
+  },
+  {
+   "id": "injection_segment_size_within_contract",
+   "passed": true,
+   "evidence": "4096"
+  },
+  {
+   "id": "injection_alignment",
+   "passed": true,
+   "evidence": "0x1000"
+  },
+  {
+   "id": "injection_segment_p_align_matches_contract",
+   "passed": true,
+   "evidence": "0x1000"
+  },
+  {
+   "id": "entry_point_unchanged",
+   "passed": true,
+   "evidence": "0x401190"
+  },
+  {
+   "id": "original_loads_unchanged_single_new_pt_load",
+   "passed": true,
+   "evidence": "4->5"
+  },
+  {
+   "id": "manifest_declares_authorized_injection",
+   "passed": true,
+   "evidence": "policy"
+  },
+  {
+   "id": "stub_within_contract_bounds",
+   "passed": true,
+   "evidence": "code=38 max=38"
+  },
+  {
+   "id": "stub_data_within_contract_bounds",
+   "passed": true,
+   "evidence": "data=0 max=0"
+  },
+  {
+   "id": "manifest_rebuilt_from_original_contract_artifact_and_equals",
+   "passed": true,
+   "evidence": "64abad87d7c5b277"
+  }
+ ],
+ "failed": [],
+ "rebuilt": {
+  "candidate_identical": true,
+  "manifest_identical": true,
+  "rebuilt_candidate_sha256": "64abad87d7c5b277d960667ee299611755b982365df4f066c8f2fe8c1b30bc6f",
+  "rebuilt_manifest_sha256": "6122eb1698ed163819b51df70b02d5dee9674dd38d044b96d9663c8e5f7d8500"
+ },
+ "reconstruct_detail": {
+  "original_entry": {
+   "p_type": 4,
+   "p_flags": "R",
+   "p_offset": "0x338",
+   "p_vaddr": "0x400338",
+   "p_filesz": 48,
+   "p_memsz": 48
+  },
+  "expected_entry": "0100000005000000007000000000000000504000000000000050400000000000001000000000000000100000000000000010000000000000",
+  "phdr_index": 7,
+  "entry_offset": 456
+ }
+}

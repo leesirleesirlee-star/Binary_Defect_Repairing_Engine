@@ -1,0 +1,106 @@
+{
+ "case_id": "juliet-cwe125-CWE129_fscanf-01",
+ "track": "S2-blind-localisation",
+ "status": "localised",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "candidate_id": "c008",
+   "address": "0x4012c3",
+   "instruction": "mov eax, dword ptr [rbp + rax*4 - 0x30]",
+   "confidence": 0.98,
+   "evidence": [
+    "This is the only indexed memory access in the candidate list: base rbp, index rax, scale 4, displacement -0x30, addressing the 10-element int buffer at [rbp-0x30, rbp-0x8).",
+    "The index loaded at 0x4012b7 is checked only for negativity by test eax,eax at 0x4012ba and js 0x4012d0 at 0x4012bc; there is no comparison against max_valid_index 9 or capacity_elements 10 before this load.",
+    "The invalid case supplies stdin index 100 after the good-path line; 100 is non-negative, so it passes the only guard and reaches this instruction, whose effective address rbp + 100*4 - 0x30 is far outside the 40-byte buffer, matching the expected original out-of-bounds crash and the contract's forbidden_behavior 'any read of buffer outside [0, 10)'.",
+    "The valid cases use indices 7 and 9, both within 0..9, and this load is the read whose result is passed to printIntLine via mov edi,eax at 0x4012c7 and call 0x401479 at 0x4012c9."
+   ]
+  },
+  {
+   "rank": 2,
+   "candidate_id": "c007",
+   "address": "0x4012be",
+   "instruction": "mov eax, dword ptr [rbp - 4]",
+   "confidence": 0.62,
+   "evidence": [
+    "This reloads the attacker-controlled input index immediately before cdqe at 0x4012c1 and the indexed buffer load at 0x4012c3; it therefore controls rax used by the out-of-bounds read.",
+    "It is reached after the negative-only test at 0x4012ba/0x4012bc, with no upper-bound check performed between this load and the buffer access.",
+    "The invalid-case input 100 makes this load return 100 in rax and leads directly to the out-of-bounds access, whereas valid inputs 7 and 9 remain in range."
+   ]
+  },
+  {
+   "rank": 3,
+   "candidate_id": "c006",
+   "address": "0x4012b7",
+   "instruction": "mov eax, dword ptr [rbp - 4]",
+   "confidence": 0.35,
+   "evidence": [
+    "This is the first load of the fscanf-supplied index after the buffer zeroing stores, feeding test eax,eax at 0x4012ba and the js 0x4012d0 at 0x4012bc.",
+    "The sequence checks only index < 0; it omits the upper-bound comparison required by the contract's valid_domain 0..9 and max_valid_index 9, allowing the invalid-case value 100 to proceed to the indexed read at 0x4012c3.",
+    "Less likely than c008 because the actual forbidden out-of-bounds buffer read occurs at 0x4012c3, and less direct than c007 because the index is reloaded at 0x4012be before use."
+   ]
+  }
+ ],
+ "notes": "Ranking is based on the single indexed buffer read at 0x4012c3 and its missing upper-bound check; c007 and c006 are the preceding index-load sites that control and guard that access.",
+ "provenance": {
+  "model": "deepseek-flash",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "9756a384488ef092bf850133c21b49578028981d7a0374a2e76c2d84876b2430",
+  "response_sha256": "315ea789b2c7c9680991e4e6c1c9df5912e241b0f257ba8245ac57942c1d79c7",
+  "attempt": 1
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 5098,
+    "completion_tokens": 4073,
+    "total_tokens": 9171,
+    "prompt_tokens_details": {
+     "cached_tokens": 4608
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 3209
+    },
+    "prompt_cache_hit_tokens": 4608,
+    "prompt_cache_miss_tokens": 490
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "9756a384488ef092bf850133c21b49578028981d7a0374a2e76c2d84876b2430",
+   "response_sha256": "315ea789b2c7c9680991e4e6c1c9df5912e241b0f257ba8245ac57942c1d79c7",
+   "valid": true
+  }
+ ],
+ "tokens": 9171,
+ "elapsed_ms": 15420,
+ "evaluation": {
+  "truth_address": "0x4012be",
+  "truth_rank": 2,
+  "top1_hit": false,
+  "top3_hit": true,
+  "predicted_count": 3,
+  "truth_kind": "load",
+  "truth_instruction": "mov -0x4(%rbp),%eax",
+  "evaluated_after_model_answer": true,
+  "ground_truth_in_prompt": false,
+  "evaluation_recomputed": true
+ },
+ "memory": {
+  "used": true,
+  "k": 2,
+  "retrieval": [
+   {
+    "episode_id": "juliet-cwe125-CWE129_fgets-01--localised--localisation_miss",
+    "case_id": "juliet-cwe125-CWE129_fgets-01",
+    "score": 3,
+    "reasons": [
+     "same_defect_class",
+     "same_cwe"
+    ]
+   }
+  ],
+  "excluded_same_case": []
+ }
+}

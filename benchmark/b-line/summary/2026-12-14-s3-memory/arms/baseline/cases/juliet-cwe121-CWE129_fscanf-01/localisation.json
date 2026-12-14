@@ -1,0 +1,96 @@
+{
+ "case_id": "juliet-cwe121-CWE129_fscanf-01",
+ "track": "S2-blind-localisation",
+ "status": "localised",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "candidate_id": "c008",
+   "address": "0x4012c3",
+   "instruction": "mov dword ptr [rbp + rax*4 - 0x30], 1",
+   "confidence": 0.98,
+   "evidence": [
+    "This is the scaled indexed store into the 10-element (40-byte) stack buffer at rbp-0x30; with index 100 it writes rbp+0x160, far outside the buffer.",
+    "The only preceding validation is at 0x4012ba test eax,eax and 0x4012bc js 0x4012f0, which rejects negative indices but has no upper-bound check against max_valid_index 9.",
+    "Contract forbidden_behavior is any write of the buffer outside [0,10), and invalid_cases stdin '7\\n100\\n' expects the ERROR branch at 0x4012f0 rather than the store at 0x4012c3.",
+    "Valid cases use indices 7 and 9, both below 10, so they reach this store safely; index 100 in the invalid case reaches it without a guard."
+   ]
+  },
+  {
+   "rank": 2,
+   "candidate_id": "c007",
+   "address": "0x4012be",
+   "instruction": "mov eax, dword ptr [rbp - 8]",
+   "confidence": 0.52,
+   "evidence": [
+    "This reload of the fscanf-supplied index at rbp-8 feeds cdqe at 0x4012c1 and the indexed store at 0x4012c3 with no bound check.",
+    "The prior check at 0x4012ba/0x4012bc only tests negativity; there is no comparison of this loaded value against 9 before its use as an array index.",
+    "It is the closest candidate memory access immediately upstream of the overflowing store and controls the rax index used by candidate c008."
+   ]
+  },
+  {
+   "rank": 3,
+   "candidate_id": "c006",
+   "address": "0x4012b7",
+   "instruction": "mov eax, dword ptr [rbp - 8]",
+   "confidence": 0.3,
+   "evidence": [
+    "This load of the index from rbp-8 is immediately followed by test eax,eax and js 0x4012f0 at 0x4012ba/0x4012bc, showing the guard checks only lower bound, not upper bound 9.",
+    "For the invalid case input index 100, the signed-negative branch is not taken, allowing execution to fall through to the unchecked indexed store at 0x4012c3.",
+    "It is a plausible site for the missing upper-bound guard, but the actual forbidden out-of-bounds access is the store at c008."
+   ]
+  }
+ ],
+ "notes": "Ranking places the out-of-bounds stack store first; c007 and c006 are upstream index loads reflecting the missing upper-bound guard.",
+ "provenance": {
+  "model": "deepseek-flash",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "96ad4de0c0bac219ce306391427c2af2f01607e306ef2b0e1d5a9e14a647556d",
+  "response_sha256": "069f22d770136d966dcc2d576cb6985e21d123eea10d4284f483acdf8e4e8959",
+  "attempt": 1
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 6306,
+    "completion_tokens": 1802,
+    "total_tokens": 8108,
+    "prompt_tokens_details": {
+     "cached_tokens": 6144
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 1088
+    },
+    "prompt_cache_hit_tokens": 6144,
+    "prompt_cache_miss_tokens": 162
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "96ad4de0c0bac219ce306391427c2af2f01607e306ef2b0e1d5a9e14a647556d",
+   "response_sha256": "069f22d770136d966dcc2d576cb6985e21d123eea10d4284f483acdf8e4e8959",
+   "valid": true
+  }
+ ],
+ "tokens": 8108,
+ "elapsed_ms": 7471,
+ "evaluation": {
+  "truth_address": "0x4012c3",
+  "truth_rank": 1,
+  "top1_hit": true,
+  "top3_hit": true,
+  "predicted_count": 3,
+  "truth_kind": "store",
+  "truth_instruction": "movl $0x1,-0x30(%rbp,%rax,4)",
+  "evaluated_after_model_answer": true,
+  "ground_truth_in_prompt": false,
+  "evaluation_recomputed": true
+ },
+ "memory": {
+  "used": false,
+  "k": 2,
+  "retrieval": [],
+  "excluded_same_case": []
+ }
+}

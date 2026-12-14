@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "strategy_id": "cwe121-fscanf-index-upper-bound-guard",
+  "strategy_version": "1.0",
+  "preconditions": {
+    "defect_class": "stack-buffer-overflow",
+    "cwe": "CWE-121",
+    "site_kind": "stack_array_store",
+    "site_address": "0x4012c3",
+    "site_instruction": "mov dword ptr [rbp + rax*4 - 0x30], 1",
+    "defect_meaning": "signed int index in [rbp-8] is used unguarded for a 10-element stack array store",
+    "reject_channel": "program_error_block",
+    "reject_message_ref": "contract.reject_message",
+    "error_block_target": "0x4012f0",
+    "notes": "Existing negative-index branch is at 0x4012bc; guard upper bound before the array store."
+  },
+  "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+      "op": "ult",
+      "lhs": {
+        "kind": "memory",
+        "base": "source",
+        "offset": -8
+      },
+      "rhs": {
+        "kind": "parameter",
+        "name": "bound"
+      }
+    }
+  },
+  "reject_plan": [
+    {
+      "action": "branch_error_block"
+    }
+  ],
+  "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+  },
+  "validation_plan": [
+    {
+      "name": "valid_in_range_max",
+      "inputs": {
+        "argv": [],
+        "stdin": "7\n9\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stderr": "",
+        "stdout_has_error": false
+      }
+    },
+    {
+      "name": "invalid_upper_bound",
+      "inputs": {
+        "argv": [],
+        "stdin": "7\n100\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stderr": "",
+        "stdout_contains": "ERROR: Array index is out-of-bounds\n",
+        "error_occurrences": 1
+      }
+    }
+  ],
+  "expected_invariants": [
+    "indices 0..9 reach the normal buffer store path",
+    "indices >=10 branch to the program error block before any out-of-range store",
+    "invalid input prints the contract diagnostic once on stdout and exits 0 without crash",
+    "valid-path output and stderr remain unchanged"
+  ],
+  "provenance": {
+    "author": "model",
+    "model": "deepseek-flash",
+    "model_declared_by_model": "claude",
+    "requested_model": "deepseek-flash",
+    "provider_response_model": "deepseek-flash",
+    "prompt_sha256": "f1e443296ee3d3965573457543f36f4233578a9d13bcbd54a5c543aeb95e0c81",
+    "response_sha256": "7d3be2146a3be7b1fc80dbe314b9a2066f268d0f3cf913e224f11234f4796d3e"
+  }
+}

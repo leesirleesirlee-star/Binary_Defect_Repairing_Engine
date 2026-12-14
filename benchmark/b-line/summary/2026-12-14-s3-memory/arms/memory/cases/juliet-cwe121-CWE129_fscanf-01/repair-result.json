@@ -1,0 +1,137 @@
+{
+ "case_id": "juliet-cwe121-CWE129_fscanf-01",
+ "track": "S2-blind-repair",
+ "attempted": true,
+ "site": {
+  "address": "0x4012c3",
+  "bytes": "c74485d001000000",
+  "instruction": "mov dword ptr [rbp + rax*4 - 0x30], 1",
+  "operand_map": {
+   "destination": "rax",
+   "index": "rax",
+   "source": "rbp",
+   "base": "rbp"
+  },
+  "mem_access": "store",
+  "candidate_id": "c008",
+  "source": "blind_localisation_prediction"
+ },
+ "site_is_top1_hypothesis": true,
+ "localisation_top1_hit": true,
+ "memory_used": true,
+ "accepted": true,
+ "failure_class": "verified",
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 4842,
+    "completion_tokens": 2206,
+    "total_tokens": 7048,
+    "prompt_tokens_details": {
+     "cached_tokens": 3968
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 1585
+    },
+    "prompt_cache_hit_tokens": 3968,
+    "prompt_cache_miss_tokens": 874
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "model": "deepseek-flash",
+   "model_declared_by_model": "claude",
+   "valid": true,
+   "verdict": "verified",
+   "problems": [],
+   "candidate_sha256": "acdf29b4f8fb3f7702f3cb8da9dc0b67b7f128504a83a396bd28072308eb7983",
+   "verdict_sha256": "594249cf902cb6011466dfaae91fb84039f8c576aab2d7a2ae9e0f80fff34560",
+   "compliance": {
+    "compliant": true,
+    "failed": [],
+    "checks": 32,
+    "rebuilt": {
+     "candidate_identical": true,
+     "manifest_identical": true,
+     "rebuilt_candidate_sha256": "acdf29b4f8fb3f7702f3cb8da9dc0b67b7f128504a83a396bd28072308eb7983",
+     "rebuilt_manifest_sha256": "0d7ae753fb50889f6ec9b45b03bd995285093cf58142df46729184b1f8d68b56"
+    },
+    "site_binding": "blind_localisation_prediction"
+   },
+   "accepted": true
+  }
+ ],
+ "tokens": 7048,
+ "elapsed_ms": 8999,
+ "strategy_id": "cwe121-fscanf-index-upper-bound-guard",
+ "atoms": [
+  "branch_error_block"
+ ],
+ "provenance": {
+  "author": "model",
+  "model": "deepseek-flash",
+  "model_declared_by_model": "claude",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "f1e443296ee3d3965573457543f36f4233578a9d13bcbd54a5c543aeb95e0c81",
+  "response_sha256": "7d3be2146a3be7b1fc80dbe314b9a2066f268d0f3cf913e224f11234f4796d3e"
+ },
+ "candidate_sha256": "acdf29b4f8fb3f7702f3cb8da9dc0b67b7f128504a83a396bd28072308eb7983",
+ "verdict_sha256": "594249cf902cb6011466dfaae91fb84039f8c576aab2d7a2ae9e0f80fff34560",
+ "compliance": {
+  "compliant": true,
+  "failed": [],
+  "checks": 32,
+  "rebuilt": {
+   "candidate_identical": true,
+   "manifest_identical": true,
+   "rebuilt_candidate_sha256": "acdf29b4f8fb3f7702f3cb8da9dc0b67b7f128504a83a396bd28072308eb7983",
+   "rebuilt_manifest_sha256": "0d7ae753fb50889f6ec9b45b03bd995285093cf58142df46729184b1f8d68b56"
+  },
+  "site_binding": "blind_localisation_prediction"
+ },
+ "declared_validation_plan": [
+  {
+   "name": "valid_in_range_max",
+   "inputs": {
+    "argv": [],
+    "stdin": "7\n9\n"
+   },
+   "expect": {
+    "exit_code": 0,
+    "stderr": "",
+    "stdout_has_error": false
+   }
+  },
+  {
+   "name": "invalid_upper_bound",
+   "inputs": {
+    "argv": [],
+    "stdin": "7\n100\n"
+   },
+   "expect": {
+    "exit_code": 0,
+    "stderr": "",
+    "stdout_contains": "ERROR: Array index is out-of-bounds\n",
+    "error_occurrences": 1
+   }
+  }
+ ],
+ "executed_checks": [
+  {
+   "id": "invalid-100",
+   "kind": "invalid",
+   "status": "pass"
+  },
+  {
+   "id": "valid-7",
+   "kind": "valid",
+   "status": "pass"
+  },
+  {
+   "id": "valid-9-boundary",
+   "kind": "valid",
+   "status": "pass"
+  }
+ ]
+}

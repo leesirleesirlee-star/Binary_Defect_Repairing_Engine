@@ -303,7 +303,10 @@ def case_bundle(case_dir: str | Path) -> dict[str, Any]:
     }
 
 
-def build_localise_prompt(bundle: dict, previous_error: str | None = None) -> str:
+def build_localise_prompt(
+    bundle: dict, previous_error: str | None = None,
+    memory_hints: str | None = None,
+) -> str:
     facts = {
         "case_id": bundle["case_id"],
         "defect_class": bundle["contract"].get("defect_class"),
@@ -321,6 +324,10 @@ def build_localise_prompt(bundle: dict, previous_error: str | None = None) -> st
     user = "Localise the defect site for this frozen case.\n\n" + json.dumps(
         facts, ensure_ascii=False, indent=1
     )
+    if memory_hints:
+        user += ("\n\nExperience memory hints (from OTHER frozen training cases; hints "
+                 "only, the current binary/contract/cases are authoritative):\n"
+                 + memory_hints)
     if previous_error:
         user += ("\n\nYour previous answer was rejected by the validator with:\n"
                  + previous_error[:1200] + "\nFix it and return one complete JSON object.")
@@ -416,7 +423,8 @@ def repair_site(bundle: dict, hypothesis: dict) -> dict[str, Any]:
 
 
 def build_repair_prompt(
-    bundle: dict, site: dict, previous_error: str | None = None
+    bundle: dict, site: dict, previous_error: str | None = None,
+    memory_hints: str | None = None,
 ) -> str:
     """Prompt the Strategy Author to repair at the LOCAlised site (not hidden truth)."""
     contract = bundle["contract"]
@@ -504,6 +512,9 @@ def build_repair_prompt(
     }
     header = "Author the Strategy Artifact for the localised site of this frozen case."
     user = header + "\n\n" + json.dumps(facts, ensure_ascii=False, indent=1)
+    if memory_hints:
+        user += ("\n\nExperience memory hints (from OTHER frozen training cases; hints "
+                 "only, the current contract/cases are authoritative):\n" + memory_hints)
     if previous_error:
         user += "\n\nYour previous attempt was rejected:\n" + previous_error[:1200]
     return user
