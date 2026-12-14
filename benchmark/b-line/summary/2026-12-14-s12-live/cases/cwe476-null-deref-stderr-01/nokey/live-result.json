@@ -1,0 +1,319 @@
+{
+ "status": "verified",
+ "mode": "live",
+ "case_id": "cwe476-null-deref-stderr-01",
+ "pathway": "strategy_reuse",
+ "mechanism": null,
+ "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+ "verdict_sha256": "6a75984aca7ce6c8e0f5aa9a73d77457321fb6f9393bee1d2b8590ac02ba7aa1",
+ "gate": {
+  "accepted": false,
+  "attempts": [],
+  "rounds": []
+ },
+ "legacy_rounds": [],
+ "legacy_summary": {
+  "mechanisms": [
+   "error_branch",
+   "continue_stdout",
+   "continue"
+  ],
+  "mechanisms_executed": [],
+  "complete_rejected_attempts": [],
+  "lowering_failed_attempts": [],
+  "authoring_failed_attempts": [],
+  "gate_failed_attempts": [],
+  "state": "not_run",
+  "note": "The legacy baseline was not attempted in this run; no legacy mechanism result exists for this case yet.",
+  "rounds": []
+ },
+ "provider_key_available": false,
+ "strategy": {
+  "required": false,
+  "attempted": false,
+  "provider_key_error": null,
+  "status": "reused",
+  "reused_from_history": true,
+  "history_available": true,
+  "history_attempted": true,
+  "strategy_id": "cwe476-null-deref-load-guard-v2",
+  "atoms": [
+   "write_stream",
+   "branch_error_block"
+  ],
+  "provenance": {
+   "author": "model",
+   "model": "deepseek-flash",
+   "model_declared_by_model": "gpt-5",
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "65c04bb3dd4ef15de3ce382e2beaad39bea4ed8946d80e58392f95de4d055f4e",
+   "response_sha256": "a05b8c13077dc0070a9807f52c576b975e19e14440ece96fb075e10980f20fa7"
+  },
+  "contract_sha256": "a057e2f059b5b71db578ca9fa198212f1f5775d63be4dbdf9679cff2842799f8",
+  "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+  "verdict_sha256": "6a75984aca7ce6c8e0f5aa9a73d77457321fb6f9393bee1d2b8590ac02ba7aa1",
+  "compliance": {
+   "compliant": true,
+   "failed": [],
+   "checks": 32,
+   "rebuilt": {
+    "candidate_identical": true,
+    "manifest_identical": true,
+    "rebuilt_candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+    "rebuilt_manifest_sha256": "eb25313089723ebaedae25bd5d07b8afc18df572fd151c97a39de79a367e91f4"
+   }
+  },
+  "declared_validation_plan": [
+   {
+    "name": "valid_default_arg",
+    "inputs": {
+     "argv": [],
+     "stdin": ""
+    },
+    "expect": {
+     "exit_code": 0,
+     "stdout": "VALUE=42\n",
+     "stderr": ""
+    }
+   },
+   {
+    "name": "valid_safe_arg",
+    "inputs": {
+     "argv": [
+      "safe"
+     ],
+     "stdin": ""
+    },
+    "expect": {
+     "exit_code": 0,
+     "stdout": "VALUE=42\n",
+     "stderr": ""
+    }
+   },
+   {
+    "name": "invalid_null_arg_guarded",
+    "inputs": {
+     "argv": [
+      "null"
+     ],
+     "stdin": ""
+    },
+    "expect": {
+     "exit_code": 0,
+     "stdout": "NULL-GUARDED\n",
+     "stderr": "NULL-CHECK: skipped\n"
+    }
+   }
+  ],
+  "executed_checks": [
+   {
+    "id": "invalid-null",
+    "kind": "invalid",
+    "status": "pass"
+   },
+   {
+    "id": "valid-default",
+    "kind": "valid",
+    "status": "pass"
+   },
+   {
+    "id": "valid-safe",
+    "kind": "valid",
+    "status": "pass"
+   }
+  ],
+  "attempts": [],
+  "last_error": null,
+  "artifact": {
+   "schema_version": 1,
+   "strategy_id": "cwe476-null-deref-load-guard-v2",
+   "strategy_version": "2.0.0",
+   "preconditions": {
+    "defect_class": "null-pointer-dereference",
+    "site_kind": "load"
+   },
+   "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+     "op": "ne",
+     "lhs": {
+      "kind": "operand",
+      "name": "destination"
+     },
+     "rhs": {
+      "kind": "constant",
+      "value": 0
+     }
+    }
+   },
+   "reject_plan": [
+    {
+     "action": "write_stream",
+     "fd": 2,
+     "message_ref": "contract.reject_message"
+    },
+    {
+     "action": "branch_error_block"
+    }
+   ],
+   "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+   },
+   "validation_plan": [
+    {
+     "name": "valid_default_arg",
+     "inputs": {
+      "argv": [],
+      "stdin": ""
+     },
+     "expect": {
+      "exit_code": 0,
+      "stdout": "VALUE=42\n",
+      "stderr": ""
+     }
+    },
+    {
+     "name": "valid_safe_arg",
+     "inputs": {
+      "argv": [
+       "safe"
+      ],
+      "stdin": ""
+     },
+     "expect": {
+      "exit_code": 0,
+      "stdout": "VALUE=42\n",
+      "stderr": ""
+     }
+    },
+    {
+     "name": "invalid_null_arg_guarded",
+     "inputs": {
+      "argv": [
+       "null"
+      ],
+      "stdin": ""
+     },
+     "expect": {
+      "exit_code": 0,
+      "stdout": "NULL-GUARDED\n",
+      "stderr": "NULL-CHECK: skipped\n"
+     }
+    }
+   ],
+   "expected_invariants": [
+    "The displaced load is replayed verbatim before predicate evaluation.",
+    "A nonzero loaded destination value follows the valid path with unchanged stdout and exit code.",
+    "A zero loaded destination value follows the reject plan, emitting the frozen contract diagnostic to stderr and branching to the frozen error block.",
+    "The invalid case exits with code 0 and produces stdout NULL-GUARDED and stderr NULL-CHECK: skipped.",
+    "No unauthorized segment, import, relocation, entry-point, or permission change is introduced."
+   ],
+   "provenance": {
+    "author": "model",
+    "model": "deepseek-flash",
+    "model_declared_by_model": "gpt-5",
+    "requested_model": "deepseek-flash",
+    "provider_response_model": "deepseek-flash",
+    "prompt_sha256": "65c04bb3dd4ef15de3ce382e2beaad39bea4ed8946d80e58392f95de4d055f4e",
+    "response_sha256": "a05b8c13077dc0070a9807f52c576b975e19e14440ece96fb075e10980f20fa7"
+   }
+  }
+ },
+ "tokens": null,
+ "strategy_tokens": 0,
+ "total_tokens": 0,
+ "authoring_calls": 0,
+ "strategy_authoring_calls": 0,
+ "history": {
+  "available": true,
+  "attempted": true,
+  "reused": true
+ },
+ "phases": [
+  {
+   "phase": "strategy-history-reuse",
+   "status": "verified",
+   "strategy_id": "cwe476-null-deref-load-guard-v2",
+   "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+   "verdict_sha256": "6a75984aca7ce6c8e0f5aa9a73d77457321fb6f9393bee1d2b8590ac02ba7aa1",
+   "tokens": 0
+  },
+  {
+   "phase": "evolve-gate",
+   "status": "gate",
+   "ledger": {
+    "prior_mechanism": "error_branch",
+    "reused_from_ledger": false,
+    "accepted_runs": 3,
+    "reuse_runs": 2,
+    "saved_verifications": 4,
+    "explored_mechanisms": [],
+    "space_size": 3,
+    "legacy_rounds": 0,
+    "legacy_summary_state": "not_run",
+    "pathway": "strategy_reuse",
+    "strategy": {
+     "case_id": "cwe476-null-deref-stderr-01",
+     "strategy_id": "cwe476-null-deref-load-guard-v2",
+     "atoms": [
+      "write_stream",
+      "branch_error_block"
+     ],
+     "provenance_model": "deepseek-flash",
+     "contract_sha256": "a057e2f059b5b71db578ca9fa198212f1f5775d63be4dbdf9679cff2842799f8",
+     "accepted_runs": 3,
+     "reuse_runs": 2,
+     "last_candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+     "last_verdict_sha256": "6a75984aca7ce6c8e0f5aa9a73d77457321fb6f9393bee1d2b8590ac02ba7aa1",
+     "last_tokens": null
+    }
+   },
+   "attempts": []
+  },
+  {
+   "phase": "apply+guest",
+   "status": "ok",
+   "pathway": "strategy_reuse",
+   "attempts": [],
+   "strategy_attempts": []
+  }
+ ],
+ "elapsed_ms": 1335,
+ "ledger": {
+  "prior_mechanism": "error_branch",
+  "reused_from_ledger": false,
+  "accepted_runs": 3,
+  "reuse_runs": 2,
+  "saved_verifications": 4,
+  "explored_mechanisms": [],
+  "space_size": 3,
+  "legacy_rounds": 0,
+  "legacy_summary_state": "not_run",
+  "pathway": "strategy_reuse",
+  "strategy": {
+   "case_id": "cwe476-null-deref-stderr-01",
+   "strategy_id": "cwe476-null-deref-load-guard-v2",
+   "atoms": [
+    "write_stream",
+    "branch_error_block"
+   ],
+   "provenance_model": "deepseek-flash",
+   "contract_sha256": "a057e2f059b5b71db578ca9fa198212f1f5775d63be4dbdf9679cff2842799f8",
+   "accepted_runs": 3,
+   "reuse_runs": 2,
+   "last_candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+   "last_verdict_sha256": "6a75984aca7ce6c8e0f5aa9a73d77457321fb6f9393bee1d2b8590ac02ba7aa1",
+   "last_tokens": null
+  }
+ },
+ "out_dir": "/private/tmp/s12b-nokey",
+ "artifacts": {
+  "candidate": "/private/tmp/s12b-nokey/artifacts/candidate.elf",
+  "manifest": "/private/tmp/s12b-nokey/artifacts/edit-manifest.json",
+  "verdict": "/private/tmp/s12b-nokey/artifacts/verdict.json",
+  "strategy_artifact": "/private/tmp/s12b-nokey/artifacts/strategy-artifact.json",
+  "strategy_manifest": "/private/tmp/s12b-nokey/artifacts/strategy-manifest.json"
+ }
+}

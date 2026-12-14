@@ -84,24 +84,33 @@ def test_artifact_allowlist_includes_strategy_files(replay, tmp_path, monkeypatc
 
 def test_driver_strategy_facts_include_contract_and_legacy_evidence(driver):
     fixture, contract, cases, row = _case_docs()
-    legacy = [
-        {"mechanism": "error_branch", "status": "rejected",
-         "problems": ["stderr mismatch: expected bytes, got empty"]},
-        {"mechanism": "continue_stdout", "status": "rejected",
-         "problems": ["exit code mismatch"]},
-    ]
+    rounds = [{
+        "attempt": 1, "authoring": "ok", "lowering": "ok", "gate_status": "executed",
+        "gate_attempts": [
+            {"mechanism": m, "status": "rejected",
+             "problems": ["stderr mismatch: expected bytes, got empty"]}
+            for m in driver.MECHANISMS
+        ],
+    }]
     facts = driver.strategy_facts(
         case_id=CASE.name, fixture=fixture, contract=contract, cases_doc=cases,
-        row=row, legacy_attempts=legacy,
+        row=row, legacy_rounds=rounds,
     )
     assert facts["case_id"] == CASE.name
     assert facts["defect_class"] == contract["defect_class"]
     assert facts["contract"]["allowed_edits"]["injection"]["kinds"] == ["new_pt_load"]
     assert facts["contract"]["reject_message"] == "NULL-CHECK: skipped\n"
-    legacy_rows = facts["legacy_closed_set"]["attempts"]
-    assert [r["mechanism"] for r in legacy_rows] == ["error_branch", "continue_stdout"]
-    assert legacy_rows[0]["problems"]
-    assert "legacy closed mechanism set was tried first" in facts["legacy_closed_set"]["note"]
+    legacy = facts["legacy_closed_set"]
+    assert legacy["mechanisms"] == list(driver.MECHANISMS)
+    assert legacy["mechanisms"] == ["error_branch", "continue_stdout", "continue"]
+    assert "terminate" not in legacy["mechanisms"]
+    assert legacy["mechanisms_executed"] == list(driver.MECHANISMS)
+    assert legacy["state"] == "all_mechanisms_rejected"
+    assert "were executed" in legacy["note"] and "rejected" in legacy["note"]
+    assert len(legacy["rounds"]) == 1
+    assert [a["mechanism"] for a in legacy["rounds"][0]["gate_attempts"]] == list(
+        driver.MECHANISMS)
+    assert legacy["rounds"][0]["gate_attempts"][0]["problems"]
     assert facts["valid_cases"] and facts["invalid_cases"]
 
 
@@ -142,13 +151,20 @@ def test_strategy_prompt_is_generic_and_records_previous_error(
     driver, strategy_prompt
 ):
     fixture, contract, cases, row = _case_docs()
+    rounds = [{
+        "attempt": 2, "authoring": "ok", "lowering": "ok", "gate_status": "executed",
+        "gate_attempts": [
+            {"mechanism": m, "status": "rejected", "problems": ["oracle mismatch"]}
+            for m in driver.MECHANISMS
+        ],
+    }]
     facts = driver.strategy_facts(
         case_id=CASE.name, fixture=fixture, contract=contract, cases_doc=cases,
-        row=row, legacy_attempts=[{"mechanism": "error_branch", "status": "rejected"}],
+        row=row, legacy_rounds=rounds,
     )
     user = strategy_prompt.build_user_prompt(facts, "engine rejected: schema")
     assert CASE.name in user
-    assert "legacy closed mechanism set was tried first" in user
+    assert "were executed" in user and "rejected" in user
     assert "Your previous attempt was rejected" in user
     assert "engine rejected: schema" in user
     assert "NULL-GUARDED" not in strategy_prompt.SYSTEM
@@ -170,8 +186,13 @@ def test_live_ui_and_api_wiring():
     assert "pathway" in api
     driver_src = (ROOT / "scripts/gui_live_repair.py").read_text(encoding="utf-8")
     for marker in ("strategy-history-reuse", "strategy-discovery-required",
-                   "strategy-authoring", "strategy_history"):
+                   "strategy-authoring", "strategy_history",
+                   "legacy_rounds.append", "flatten_legacy_attempts",
+                   "provider_key_available", "legacy_summary"):
         assert marker in driver_src
+    assert "legacy_attempts=" not in driver_src
+    assert "legacy_attempts:" not in driver_src
+    assert "attempts, accepted = run_gate" not in driver_src
 
 def test_pipeline_live_api_reuses_saved_strategy():
     """Real API path: /api/pipeline/live -> driver -> history reuse -> downloads."""
@@ -217,3 +238,143 @@ def test_pipeline_live_api_reuses_saved_strategy():
         assert (task_doc.get("pipeline") or {}).get("pathway") == "strategy_reuse"
         assert (task_doc.get("pipeline") or {}).get("strategy_id") == (
             data["strategy"]["strategy_id"])
+
+
+def test_legacy_facts_never_overstate_what_was_tried(driver):
+    fixture, contract, cases, row = _case_docs()
+    base = dict(case_id=CASE.name, fixture=fixture, contract=contract,
+                cases_doc=cases, row=row)
+    # guard lowering failed on both authoring attempts -> NO mechanism executed
+    lowering_rounds = [
+        {"attempt": 1, "authoring": "ok", "lowering": "failed",
+         "gate_status": "not_run", "gate_attempts": [],
+         "error": "memory base 'source' is not bound by the operand_map"},
+        {"attempt": 2, "authoring": "ok", "lowering": "failed",
+         "gate_status": "not_run", "gate_attempts": [],
+         "error": "memory base 'source' is not bound by the operand_map"},
+    ]
+    legacy = driver.strategy_facts(**base, legacy_rounds=lowering_rounds)[
+        "legacy_closed_set"]
+    assert legacy["state"] == "guard_lowering_failed"
+    assert legacy["mechanisms_executed"] == []
+    assert legacy["mechanisms"] == list(driver.MECHANISMS)
+    assert "no legacy mechanism was executed" in legacy["note"]
+    assert "were executed" not in legacy["note"]
+    assert legacy["lowering_failed_attempts"] == [1, 2]
+    # authoring failed before any guard existed
+    legacy = driver.strategy_facts(**base, legacy_rounds=[{
+        "attempt": 1, "authoring": "failed", "lowering": None,
+        "gate_status": "not_run", "gate_attempts": [], "error": "no plan",
+    }])["legacy_closed_set"]
+    assert legacy["state"] == "authoring_failed"
+    assert legacy["mechanisms_executed"] == []
+    assert "no legacy mechanism was executed" in legacy["note"]
+    # partial gate: only one of the three mechanisms actually ran
+    legacy = driver.strategy_facts(**base, legacy_rounds=[{
+        "attempt": 1, "authoring": "ok", "lowering": "ok",
+        "gate_status": "executed",
+        "gate_attempts": [{"mechanism": "error_branch", "status": "error"}],
+    }])["legacy_closed_set"]
+    assert legacy["state"] == "partial"
+    assert legacy["mechanisms_executed"] == ["error_branch"]
+    assert "Only part of the legacy mechanism set was executed" in legacy["note"]
+    assert legacy["complete_rejected_attempts"] == []
+    # nothing ran (history reuse / provider key unavailable)
+    legacy = driver.strategy_facts(**base, legacy_rounds=[])["legacy_closed_set"]
+    assert legacy["state"] == "not_run"
+    assert legacy["mechanisms_executed"] == []
+    assert "no legacy mechanism result exists" in legacy["note"]
+    assert legacy["mechanisms"] == ["error_branch", "continue_stdout", "continue"]
+    assert "terminate" not in legacy["mechanisms"]
+
+
+def test_legacy_rounds_preserve_evidence_across_authoring_attempts(driver):
+    fixture, contract, cases, row = _case_docs()
+
+    def round_doc(n):
+        return {
+            "attempt": n, "authoring": "ok", "lowering": "ok",
+            "gate_status": "executed",
+            "gate_attempts": [
+                {"mechanism": m, "status": "rejected",
+                 "problems": [f"round{n}-{m} rejected"]}
+                for m in driver.MECHANISMS
+            ],
+        }
+
+    rounds = [round_doc(1), round_doc(2)]
+    flat = driver.flatten_legacy_attempts(rounds)
+    assert len(flat) == 6
+    assert [a["authoring_attempt"] for a in flat] == [1, 1, 1, 2, 2, 2]
+    assert [a["problems"][0] for a in flat[:3]] == [
+        "round1-error_branch rejected", "round1-continue_stdout rejected",
+        "round1-continue rejected",
+    ]
+    assert [a["problems"][0] for a in flat[3:]] == [
+        "round2-error_branch rejected", "round2-continue_stdout rejected",
+        "round2-continue rejected",
+    ]
+    summary = driver.summarize_legacy_rounds(rounds)
+    assert summary["complete_rejected_attempts"] == [1, 2]
+    assert [r["attempt"] for r in summary["rounds"]] == [1, 2]
+    assert [len(r["gate_attempts"]) for r in summary["rounds"]] == [3, 3]
+    facts = driver.strategy_facts(
+        case_id=CASE.name, fixture=fixture, contract=contract, cases_doc=cases,
+        row=row, legacy_rounds=rounds)
+    legacy = facts["legacy_closed_set"]
+    assert len(legacy["rounds"]) == 2
+    assert legacy["complete_rejected_attempts"] == [1, 2]
+    assert sum(len(r["gate_attempts"]) for r in legacy["rounds"]) == 6
+    # earlier-round lowering failure is kept next to a later gate round
+    mixed = [
+        {"attempt": 1, "authoring": "ok", "lowering": "failed",
+         "gate_status": "not_run", "gate_attempts": [],
+         "error": "unbound source"},
+        round_doc(2),
+    ]
+    ms = driver.summarize_legacy_rounds(mixed)
+    assert ms["lowering_failed_attempts"] == [1]
+    assert ms["rounds"][0]["error"] == "unbound source"
+    assert ms["rounds"][1]["gate_status"] == "executed"
+    assert ms["complete_rejected_attempts"] == [2]
+    assert [a["mechanism"] for a in driver.flatten_legacy_attempts(mixed)] == list(
+        driver.MECHANISMS)
+
+
+def test_driver_reuses_strategy_without_provider_key(tmp_path):
+    """history + guest + NO provider key must still yield strategy_reuse."""
+    import os
+    import shutil
+    import subprocess
+
+    if shutil.which("limactl") is None:
+        pytest.skip("guest not available")
+    history = ROOT / "var/evolve/strategy_history/cwe476-null-deref-stderr-01.json"
+    if not history.is_file():
+        pytest.skip("no saved strategy history on this host")
+    out = tmp_path / "nokey"
+    env = dict(os.environ)
+    env.pop("DEEPSEEK_API_KEY", None)
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/gui_live_repair.py"),
+         "--case-id", "cwe476-null-deref-stderr-01", "--mode", "live",
+         "--key-file", str(tmp_path / "no-such.key"), "--out", str(out)],
+        cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=420,
+    )
+    assert proc.returncode == 0, (proc.stdout[-500:] + proc.stderr[-800:])
+    result = json.loads((out / "live-result.json").read_text(encoding="utf-8"))
+    assert result["status"] == "verified"
+    assert result["pathway"] == "strategy_reuse"
+    assert result["authoring_calls"] == 0
+    assert result["strategy_authoring_calls"] == 0
+    assert result["provider_key_available"] is False
+    assert result["history"]["reused"] is True
+    assert result["strategy"]["reused_from_history"] is True
+    assert result["strategy"]["required"] is False
+    assert result["strategy"]["attempted"] is False
+    assert result["strategy"]["provider_key_error"] is None
+    assert result["total_tokens"] == 0
+    assert result["legacy_summary"]["state"] == "not_run"
+    assert (out / "artifacts" / "strategy-artifact.json").is_file()
+    assert (out / "artifacts" / "candidate.elf").is_file()
+    assert (out / "artifacts" / "verdict.json").is_file()

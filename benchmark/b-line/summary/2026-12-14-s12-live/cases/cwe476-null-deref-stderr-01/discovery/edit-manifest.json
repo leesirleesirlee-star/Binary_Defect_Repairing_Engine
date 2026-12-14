@@ -1,5 +1,5 @@
 {
-  "artifact_sha256": "1efc3542fa5212527046d8e324def71a7d1c95e442c34bf151e8e423e1bba1b6",
+  "artifact_sha256": "160384ccb22a7bcbc2f4a2074bdf754d03436d642c3a547353a9cc1383ca3d31",
   "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
   "case_id": "cwe476-null-deref-stderr-01",
   "cave_path": "authorized_injection",
@@ -72,8 +72,8 @@
   "schema_version": 1,
   "site_instruction": "488b84c5e0fdffff",
   "site_vaddr": "0x4011f6",
-  "strategy_id": "cwe476-null-deref-stderr-01-null-guard",
-  "strategy_version": "1.0.0",
+  "strategy_id": "cwe476-null-deref-load-guard-v2",
+  "strategy_version": "2.0.0",
   "stub_code_hex": "488b84c5e0fdffff4885c00f8530000000bf02000000488d3529000000ba14000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffe9f4c1ffffe9b8c1ffff",
   "stub_code_len": 70,
   "stub_data_hex": "4e554c4c2d434845434b3a20736b69707065640a",

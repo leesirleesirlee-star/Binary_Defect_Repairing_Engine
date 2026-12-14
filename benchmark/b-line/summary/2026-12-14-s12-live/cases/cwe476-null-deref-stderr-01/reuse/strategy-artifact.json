@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "strategy_id": "cwe476-null-deref-stderr-01-null-guard",
-  "strategy_version": "1.0.0",
+  "strategy_id": "cwe476-null-deref-load-guard-v2",
+  "strategy_version": "2.0.0",
   "preconditions": {
     "defect_class": "null-pointer-dereference",
     "site_kind": "load"
@@ -36,7 +36,7 @@
   },
   "validation_plan": [
     {
-      "name": "valid_case_no_argv",
+      "name": "valid_default_arg",
       "inputs": {
         "argv": [],
         "stdin": ""
@@ -48,7 +48,7 @@
       }
     },
     {
-      "name": "valid_case_safe_argv",
+      "name": "valid_safe_arg",
       "inputs": {
         "argv": [
           "safe"
@@ -62,7 +62,7 @@
       }
     },
     {
-      "name": "invalid_case_null_argv",
+      "name": "invalid_null_arg_guarded",
       "inputs": {
         "argv": [
           "null"
@@ -77,18 +77,19 @@
     }
   ],
   "expected_invariants": [
-    "Non-null loaded pointers continue through the original valid path with unchanged stdout VALUE=42 and exit code 0.",
-    "A null loaded pointer takes the reject path, writes the frozen contract diagnostic to stderr, and transfers to the program's frozen error block.",
-    "The invalid path emits stdout NULL-GUARDED and exits with code 0 rather than dereferencing null.",
-    "No valid-path output, entry point, dynamic import, relocation, or segment permission invariant is altered."
+    "The displaced load is replayed verbatim before predicate evaluation.",
+    "A nonzero loaded destination value follows the valid path with unchanged stdout and exit code.",
+    "A zero loaded destination value follows the reject plan, emitting the frozen contract diagnostic to stderr and branching to the frozen error block.",
+    "The invalid case exits with code 0 and produces stdout NULL-GUARDED and stderr NULL-CHECK: skipped.",
+    "No unauthorized segment, import, relocation, entry-point, or permission change is introduced."
   ],
   "provenance": {
     "author": "model",
     "model": "deepseek-flash",
-    "model_declared_by_model": "claude-sonnet-4-5",
+    "model_declared_by_model": "gpt-5",
     "requested_model": "deepseek-flash",
     "provider_response_model": "deepseek-flash",
-    "prompt_sha256": "4ce6246492b3ce4f6f482620db6efca1c465453f09c770ba02816016efa1a379",
-    "response_sha256": "8880037125343c7ac12a0b2c0a07362fd6cb8102e0dd33627c205d27c1d0454a"
+    "prompt_sha256": "65c04bb3dd4ef15de3ce382e2beaad39bea4ed8946d80e58392f95de4d055f4e",
+    "response_sha256": "a05b8c13077dc0070a9807f52c576b975e19e14440ece96fb075e10980f20fa7"
   }
 }

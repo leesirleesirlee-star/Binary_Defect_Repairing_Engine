@@ -251,6 +251,7 @@ function pipelineLiveCard(p, t, chat, engine) {
   const gate = live.gate || {}
   const attempts = gate.attempts || []
   const strategy = live.strategy || null
+  const legacySummary = live.legacy_summary || null
   const d = live.downloads || {}
   const phases = live.phases || []
   const pathway = live.pathway || (strategy && strategy.status === 'reused' ? 'strategy_reuse'
@@ -262,9 +263,12 @@ function pipelineLiveCard(p, t, chat, engine) {
     el('p', {}, '路径：' + pathwayLabel + '；模型/策略 tokens 合计 ' + tokensTotal + '；耗时 ' + Math.round((live.elapsed_ms || 0) / 1000) + ' 秒 → 引擎打补丁 → 独立合规检查 → guest 真实执行 → 冻结用例判定'),
   ]
   if (attempts.length || !strategy) {
-    children.push(el('p', {class: 'gen-note'}, '旧三机制基线（保留）：' + (gate.accepted ? '接受 ' + (live.mechanism || '') : '全部淘汰')))
+    const legacyText = legacySummary
+      ? legacySummary.state + ' · 实际执行机制 [' + ((legacySummary.mechanisms_executed || []).join(', ') || '无') + ']' + (legacySummary.mechanisms_executed && legacySummary.mechanisms_executed.length < ((legacySummary.mechanisms || []).length) ? '（完整机制集 ' + (legacySummary.mechanisms || []).length + ' 个，未全部执行）' : '')
+      : (gate.accepted ? '接受 ' + (live.mechanism || '') : '全部淘汰')
+    children.push(el('p', {class: 'gen-note'}, '旧三机制基线（保留）：' + legacyText))
     if (attempts.length) children.push(el('ul', {}, attempts.map(a => el('li', {},
-      a.mechanism + ' · ' + a.status + (a.problems && a.problems.length
+      (a.authoring_attempt ? 'authoring#' + a.authoring_attempt + ' · ' : '') + a.mechanism + ' · ' + a.status + (a.problems && a.problems.length
         ? ' · ' + String(a.problems[0]).slice(0, 140) + (String(a.problems[0]).length > 140 ? '…' : '')
         : (a.reason ? ' · ' + String(a.reason).slice(0, 140) : ''))))))
   }

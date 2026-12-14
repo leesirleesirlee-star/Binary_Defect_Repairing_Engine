@@ -110,9 +110,115 @@ def total_tokens(tokens: Any) -> int:
     )
 
 
+def flatten_legacy_attempts(rounds: list[dict]) -> list[dict]:
+    """Flatten per-authoring-attempt gate attempts, preserving EVERY round."""
+    out: list[dict] = []
+    for round_doc in rounds or []:
+        for attempt in round_doc.get("gate_attempts") or []:
+            item = dict(attempt)
+            item["authoring_attempt"] = round_doc.get("attempt")
+            out.append(item)
+    return out
+
+
+def summarize_legacy_rounds(rounds: list[dict]) -> dict[str, Any]:
+    """Summarize what the legacy baseline actually did (never overstate).
+
+    Rounds are kept per authoring attempt; a lowering failure or an authoring
+    failure is recorded as such and never reported as "all mechanisms tried".
+    """
+    mechanisms = list(MECHANISMS)
+    full = set(mechanisms)
+    rounds_out: list[dict[str, Any]] = []
+    complete_rejected: list[Any] = []
+    partial: list[Any] = []
+    lowering_failed: list[Any] = []
+    authoring_failed: list[Any] = []
+    gate_failed: list[Any] = []
+    executed: list[str] = []
+    for round_doc in rounds or []:
+        attempt_no = round_doc.get("attempt")
+        gate_attempts: list[dict[str, Any]] = []
+        for attempt in round_doc.get("gate_attempts") or []:
+            entry: dict[str, Any] = {
+                "mechanism": attempt.get("mechanism"),
+                "status": attempt.get("status") or attempt.get("reason"),
+            }
+            problems = attempt.get("problems") or []
+            if problems:
+                entry["problems"] = [str(p)[:160] for p in problems[:2]]
+            if attempt.get("reason"):
+                entry["reason"] = str(attempt["reason"])[:200]
+            gate_attempts.append(entry)
+            mechanism = attempt.get("mechanism")
+            if isinstance(mechanism, str) and mechanism not in executed:
+                executed.append(mechanism)
+        round_out: dict[str, Any] = {
+            "attempt": attempt_no,
+            "authoring": round_doc.get("authoring"),
+            "lowering": round_doc.get("lowering"),
+            "gate_status": round_doc.get("gate_status"),
+            "gate_attempts": gate_attempts,
+        }
+        if round_doc.get("error"):
+            round_out["error"] = str(round_doc["error"])[:240]
+        rounds_out.append(round_out)
+        if round_doc.get("authoring") == "failed":
+            authoring_failed.append(attempt_no)
+        if round_doc.get("lowering") == "failed":
+            lowering_failed.append(attempt_no)
+        if round_doc.get("gate_status") == "failed":
+            gate_failed.append(attempt_no)
+        tried = {a.get("mechanism") for a in gate_attempts}
+        if tried >= full and all(a.get("status") != "verified" for a in gate_attempts):
+            complete_rejected.append(attempt_no)
+        elif tried:
+            partial.append(attempt_no)
+    if not rounds:
+        state = "not_run"
+        note = ("The legacy baseline was not attempted in this run; no legacy "
+                "mechanism result exists for this case yet.")
+    elif complete_rejected:
+        state = "all_mechanisms_rejected"
+        note = (f"The legacy mechanisms {mechanisms} were executed on authoring "
+                f"attempt(s) {complete_rejected} and every result was rejected by the "
+                "frozen oracle. Compose a new Strategy Artifact within the frozen contract.")
+    elif partial:
+        state = "partial"
+        note = (f"Only part of the legacy mechanism set was executed (attempts {partial}; "
+                f"mechanisms actually executed: {executed}); no legacy mechanism produced "
+                "an accepted repair. Compose a new Strategy Artifact within the frozen contract.")
+    elif lowering_failed and not executed:
+        state = "guard_lowering_failed"
+        note = ("The legacy baseline guard could not be lowered on authoring attempt(s) "
+                f"{lowering_failed}; no legacy mechanism was executed. Compose a new "
+                "Strategy Artifact within the frozen contract.")
+    elif authoring_failed and not executed:
+        state = "authoring_failed"
+        note = ("The legacy baseline authoring failed on attempt(s) "
+                f"{authoring_failed}; no legacy mechanism was executed. Compose a new "
+                "Strategy Artifact within the frozen contract.")
+    else:
+        state = "failed"
+        note = ("The legacy baseline did not complete (gate failures on attempt(s) "
+                f"{gate_failed}); no legacy mechanism produced an accepted repair. Compose "
+                "a new Strategy Artifact within the frozen contract.")
+    return {
+        "mechanisms": mechanisms,
+        "mechanisms_executed": executed,
+        "complete_rejected_attempts": complete_rejected,
+        "lowering_failed_attempts": lowering_failed,
+        "authoring_failed_attempts": authoring_failed,
+        "gate_failed_attempts": gate_failed,
+        "state": state,
+        "note": note,
+        "rounds": rounds_out,
+    }
+
+
 def strategy_facts(
     *, case_id: str, fixture: dict, contract: dict, cases_doc: dict,
-    row: dict, legacy_attempts: list[dict],
+    row: dict, legacy_rounds: list[dict],
 ) -> dict[str, Any]:
     """Build the generic facts object the Strategy Author prompt receives."""
     site = fixture.get("defect_site") or {}
@@ -130,16 +236,6 @@ def strategy_facts(
         for c in (cases_doc.get("cases") or [])
         if c.get("kind") == "invalid"
     ]
-    legacy_compact = []
-    for attempt in legacy_attempts:
-        entry: dict[str, Any] = {
-            "mechanism": attempt.get("mechanism"),
-            "status": attempt.get("status") or attempt.get("reason"),
-        }
-        problems = attempt.get("problems") or []
-        if problems:
-            entry["problems"] = [str(p)[:160] for p in problems[:2]]
-        legacy_compact.append(entry)
     return {
         "case_id": case_id,
         "defect_class": row.get("defect_class") or contract.get("defect_class"),
@@ -164,13 +260,7 @@ def strategy_facts(
             "behavior": "the program's own frozen error block; expected invalid-case "
                         "behaviour is listed above",
         },
-        "legacy_closed_set": {
-            "mechanisms": ["error_branch", "continue_stdout", "continue", "terminate"],
-            "attempts": legacy_compact,
-            "note": "The legacy closed mechanism set was tried first on this case and "
-                    "produced no accepted repair. Compose a new Strategy Artifact "
-                    "within the frozen contract.",
-        },
+        "legacy_closed_set": summarize_legacy_rounds(legacy_rounds),
     }
 
 
@@ -246,8 +336,7 @@ def main() -> int:
     case_dir = (U.CORPUS / args.case_id).resolve()
     case = tools.load_case(case_dir, "juliet", args.case_id)
     key = load_key(find_key_file(args.key_file))
-    if not key:
-        raise SystemExit("provider key unavailable")
+    provider_key_available = bool(key)
     fixture_doc = json.loads((case_dir / "fixture-manifest.json").read_text(encoding="utf-8"))
     contract_bytes = (case_dir / "contract.json").read_bytes()
     contract = json.loads(contract_bytes)
@@ -464,59 +553,93 @@ def main() -> int:
                                or "history artifact no longer accepted")[:240],
                 })
 
-    # ---- 2. legacy baseline (closed mechanism set) -------------------------
+    # ---- 2. legacy baseline (closed mechanism set, per-attempt evidence) ----
     authored: dict = {}
-    attempts: list[dict] = []
     accepted: dict | None = None
     authoring_calls = 0
+    legacy_rounds: list[dict] = []
     if strategy_accepted is None:
-        for attempt_no in range(1, MAX_AUTHORING_CALLS + 1):
-            tag = "authoring" if attempt_no == 1 else "authoring-retry"
-            authored = U.author_guard(case, row, api_key=key, model=args.model,
-                                      out_dir=work / tag, reuse=False)
-            authoring_calls += 1
+        if not key:
             phases.append({
-                "phase": "ai-authoring" if attempt_no == 1 else "ai-authoring-retry",
-                "status": "ok" if authored.get("plan") else "failed",
-                "tokens": authored.get("tokens"), "error": authored.get("error"),
+                "phase": "legacy-baseline", "status": "skipped",
+                "reason": "provider key unavailable; legacy AI baseline not attempted",
             })
-            if authored.get("plan") is None:
-                continue
-            plan = authored["plan"]
-            guard = plan.get("guard") or {}
-            try:
-                intent = json.loads(guard["source"])
-                guard_source = lower_guard(U, intent, operand_map=operand_map)
-            except Exception as exc:  # noqa: BLE001 - baseline fails, discovery continues
+        else:
+            for attempt_no in range(1, MAX_AUTHORING_CALLS + 1):
+                tag = "authoring" if attempt_no == 1 else "authoring-retry"
+                authored = U.author_guard(case, row, api_key=key, model=args.model,
+                                          out_dir=work / tag, reuse=False)
+                authoring_calls += 1
+                round_doc: dict[str, Any] = {
+                    "attempt": attempt_no, "tag": tag,
+                    "authoring": "ok" if authored.get("plan") else "failed",
+                    "tokens": authored.get("tokens"),
+                    "lowering": None, "gate_status": "not_run", "gate_attempts": [],
+                }
                 phases.append({
-                    "phase": "legacy-baseline-lowering", "status": "failed",
-                    "error": str(exc)[:240],
+                    "phase": "ai-authoring" if attempt_no == 1 else "ai-authoring-retry",
+                    "status": round_doc["authoring"],
+                    "tokens": authored.get("tokens"), "error": authored.get("error"),
                 })
-                continue
-            try:
-                attempts, accepted = run_gate(guard_source, "a" + str(attempt_no))
-            except Exception as exc:  # noqa: BLE001 - baseline failure is negative evidence
-                phases.append({
-                    "phase": "legacy-baseline-gate", "status": "failed",
-                    "error": str(exc)[:240],
-                })
-                attempts = attempts or []
-                continue
-            if accepted is not None:
-                break
+                if authored.get("plan") is None:
+                    round_doc["error"] = authored.get("error")
+                    legacy_rounds.append(round_doc)
+                    continue
+                plan = authored["plan"]
+                guard = plan.get("guard") or {}
+                try:
+                    intent = json.loads(guard["source"])
+                    guard_source = lower_guard(U, intent, operand_map=operand_map)
+                except Exception as exc:  # noqa: BLE001 - baseline fails, discovery continues
+                    round_doc.update({"lowering": "failed", "error": str(exc)[:240]})
+                    legacy_rounds.append(round_doc)
+                    phases.append({
+                        "phase": "legacy-baseline-lowering", "status": "failed",
+                        "attempt": attempt_no, "error": str(exc)[:240],
+                    })
+                    continue
+                round_doc["lowering"] = "ok"
+                try:
+                    gate_attempts, gate_accepted = run_gate(
+                        guard_source, "a" + str(attempt_no))
+                except Exception as exc:  # noqa: BLE001 - baseline failure is negative evidence
+                    round_doc.update({"gate_status": "failed", "error": str(exc)[:240]})
+                    legacy_rounds.append(round_doc)
+                    phases.append({
+                        "phase": "legacy-baseline-gate", "status": "failed",
+                        "attempt": attempt_no, "error": str(exc)[:240],
+                    })
+                    continue
+                round_doc["gate_status"] = "executed"
+                round_doc["gate_attempts"] = gate_attempts
+                legacy_rounds.append(round_doc)
+                if gate_accepted is not None:
+                    accepted = gate_accepted
+                    break
+    attempts = flatten_legacy_attempts(legacy_rounds)
+    legacy_summary = summarize_legacy_rounds(legacy_rounds)
+    if strategy_accepted is None and accepted is None:
+        phases.append({"phase": "legacy-baseline", "status": legacy_summary["state"]})
 
     # ---- 3. strategy discovery (only when history + legacy both failed) ----
+    provider_key_error: str | None = None
     if strategy_accepted is None and accepted is None:
         discovery_attempted = True
         phases.append({
             "phase": "strategy-discovery-required", "status": "required",
-            "legacy_attempts": attempts,
+            "legacy_summary": legacy_summary,
         })
         previous_error = None
-        for attempt_no in range(1, MAX_STRATEGY_ATTEMPTS + 1):
+        if not key:
+            provider_key_error = "provider key unavailable; strategy discovery not attempted"
+            phases.append({
+                "phase": "strategy-authoring", "status": "skipped",
+                "reason": provider_key_error,
+            })
+        for attempt_no in (range(1, MAX_STRATEGY_ATTEMPTS + 1) if key else ()):
             facts = strategy_facts(
                 case_id=args.case_id, fixture=fixture_doc, contract=contract,
-                cases_doc=cases_doc, row=row, legacy_attempts=attempts,
+                cases_doc=cases_doc, row=row, legacy_rounds=legacy_rounds,
             )
             user = strategy_prompt.build_user_prompt(facts, previous_error)
             system = strategy_prompt.SYSTEM
@@ -623,15 +746,16 @@ def main() -> int:
             previous_error = "; ".join(reasons) or "candidate was rejected by the oracle"
             entry["error"] = previous_error[:240]
             strategy_attempts.append(entry)
-        phases.append({
-            "phase": "strategy-authoring",
-            "status": "verified" if strategy_accepted else "rejected",
-            "attempts": [
-                {"attempt": a.get("attempt"), "valid": a.get("valid"),
-                 "verdict": a.get("verdict"), "error": a.get("error")}
-                for a in strategy_attempts
-            ],
-        })
+        if key:
+            phases.append({
+                "phase": "strategy-authoring",
+                "status": "verified" if strategy_accepted else "rejected",
+                "attempts": [
+                    {"attempt": a.get("attempt"), "valid": a.get("valid"),
+                     "verdict": a.get("verdict"), "error": a.get("error")}
+                    for a in strategy_attempts
+                ],
+            })
 
     if strategy_accepted is not None:
         pathway = "strategy_reuse" if strategy_accepted.get("reused_from_history") \
@@ -686,6 +810,8 @@ def main() -> int:
         "saved_verifications": int(class_ledger.get("saved_verifications") or 0),
         "explored_mechanisms": [a["mechanism"] for a in attempts],
         "space_size": len(MECHANISMS),
+        "legacy_rounds": len(legacy_rounds),
+        "legacy_summary_state": legacy_summary["state"],
         "pathway": pathway,
         "strategy": class_ledger.get("strategy"),
     }
@@ -715,9 +841,12 @@ def main() -> int:
             if item.get("error"):
                 last_error = item.get("error")
                 break
+        if last_error is None:
+            last_error = provider_key_error
         strategy_payload = {
             "required": discovery_attempted,
-            "attempted": discovery_attempted,
+            "attempted": discovery_attempted and bool(key),
+            "provider_key_error": provider_key_error,
             "status": ("reused" if history_reused else
                        ("verified" if strategy_accepted else
                         ("rejected" if discovery_attempted else "not_required"))),
@@ -747,7 +876,11 @@ def main() -> int:
         "mechanism": accepted["mechanism"] if accepted else None,
         "candidate_sha256": candidate_sha,
         "verdict_sha256": verdict_sha,
-        "gate": {"accepted": bool(accepted), "attempts": attempts},
+        "gate": {"accepted": bool(accepted), "attempts": attempts,
+                 "rounds": legacy_rounds},
+        "legacy_rounds": legacy_rounds,
+        "legacy_summary": legacy_summary,
+        "provider_key_available": provider_key_available,
         "strategy": strategy_payload,
         "tokens": authored.get("tokens"),
         "strategy_tokens": strategy_tokens if discovery_attempted else 0,

@@ -276,3 +276,33 @@ compose a Strategy Artifact), not autonomous detection of insufficiency;
 declared validation_plan is not executed; reuse is per-case and contract-hash
 bound; cross-class experience memory / delta-P measurement are S3.
 
+
+
+### Review fix (S1.2.1) - PR #250 review
+
+Independent review of 0c63be7 found three boundary defects in the live driver;
+all fixed with targeted tests and regenerated live evidence:
+
+1. history reuse required the provider key *before* checking history. The key
+   is now loaded lazily and only required when the legacy AI baseline or
+   strategy discovery actually needs a model call. Evidence: nokey run with
+   --key-file /tmp/no-such-key-xyz and no env key -> strategy_reuse verified,
+   0 tokens, 0 AI calls, provider_key_available=false (1.34 s).
+2. strategy facts hard-coded four mechanisms (including terminate) and always
+   claimed the whole legacy set was tried. Facts now derive mechanisms from
+   the real MECHANISMS tuple (three) and expose the actual state:
+   all_mechanisms_rejected / partial / guard_lowering_failed / authoring_failed
+   / failed / not_run, with an accurate note and the per-round records.
+3. per-authoring-attempt legacy attempts were overwritten. legacy_rounds now
+   preserves every round (authoring, lowering, gate status, gate attempts,
+   error); gate.attempts is the flattened view with authoring_attempt, and the
+   strategy prompt facts carry the rounds. A lowering failure in round 1 is
+   kept next to round 2's gate results.
+
+Regenerated live evidence (same directory): discovery verified on attempt 2
+after a schema rejection (42,499 tokens total, 9,670 strategy; legacy rounds:
+attempt 1 lowering failed, attempt 2 all three mechanisms rejected); reuse
+1.35 s / 0 tokens; no-key reuse 1.34 s / 0 tokens; legacy regression 476 argv
+27,005 tokens with both rounds preserved (attempt 2 error_branch verified).
+13 S1.2 host tests now cover the three fixes (including a real no-key reuse
+subprocess test and two-round evidence preservation).

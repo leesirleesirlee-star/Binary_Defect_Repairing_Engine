@@ -1,10 +1,13 @@
 {
   "schema_version": 1,
-  "strategy_id": "cwe476-null-deref-stderr-01-null-guard",
+  "strategy_id": "cwe476-null-deref-stderr-01.instruction_guard",
   "strategy_version": "1.0.0",
   "preconditions": {
     "defect_class": "null-pointer-dereference",
-    "site_kind": "load"
+    "site_kind": "load",
+    "cwe": "CWE-476",
+    "site_address": "0x401235",
+    "binary_sha256": "7e801b43cd3517daa2176eafaa602ee78b937fb08443c49bb0d1a6011567500a"
   },
   "guard": {
     "site": "defect_site",
@@ -36,7 +39,7 @@
   },
   "validation_plan": [
     {
-      "name": "valid_case_no_argv",
+      "name": "valid_empty_argv",
       "inputs": {
         "argv": [],
         "stdin": ""
@@ -48,7 +51,7 @@
       }
     },
     {
-      "name": "valid_case_safe_argv",
+      "name": "valid_safe_argv",
       "inputs": {
         "argv": [
           "safe"
@@ -62,7 +65,7 @@
       }
     },
     {
-      "name": "invalid_case_null_argv",
+      "name": "invalid_null_argv",
       "inputs": {
         "argv": [
           "null"
@@ -77,13 +80,14 @@
     }
   ],
   "expected_invariants": [
-    "Non-null loaded pointers continue through the original valid path with unchanged stdout VALUE=42 and exit code 0.",
-    "A null loaded pointer takes the reject path, writes the frozen contract diagnostic to stderr, and transfers to the program's frozen error block.",
-    "The invalid path emits stdout NULL-GUARDED and exits with code 0 rather than dereferencing null.",
-    "No valid-path output, entry point, dynamic import, relocation, or segment permission invariant is altered."
+    "The guard uses only the replayed destination register value and a constant zero comparison.",
+    "Valid executions preserve exit_code 0 and stdout VALUE=42 with empty stderr.",
+    "The invalid NULL case writes the contract diagnostic to stderr before branching to the program error block.",
+    "The invalid NULL case produces exit_code 0 and stdout NULL-GUARDED.",
+    "No new imports, PLT/GOT entries, relocations, entry-point changes, or W+X mappings are introduced."
   ],
   "provenance": {
     "author": "model",
-    "model": "claude-sonnet-4-5"
+    "model": "strategy-author"
   }
 }

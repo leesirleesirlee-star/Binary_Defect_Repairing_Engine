@@ -40,15 +40,15 @@
  },
  "null-pointer-dereference": {
   "mechanism": "error_branch",
-  "accepted_runs": 3,
-  "reuse_runs": 2,
-  "saved_verifications": 4,
+  "accepted_runs": 4,
+  "reuse_runs": 3,
+  "saved_verifications": 6,
   "last_case": "cwe476-null-deref-argv-01",
   "last_verdict_sha256": "2d8f4987fe781338f2aff8017c24eb608d72e4d0548c8d8b90c41326e8ca274b",
   "last_tokens": {
    "prompt": 7881,
-   "completion": 20650,
-   "total": 28531
+   "completion": 19124,
+   "total": 27005
   }
  }
 }
