@@ -1,0 +1,12 @@
+{
+  "case_id": "cwe476-null-deref-argv-01",
+  "error": null,
+  "plan_valid": true,
+  "prompt_sha256": "b9bec10b11ea663340a53bdd05c5f24632a492142ac57c9339483ef1ef27ea58",
+  "response_sha256": "3aa0209dd672c1fd539d9a96611456d3e5715cc36207d9e8165039b445c5d721",
+  "tokens": {
+    "completion": 19102,
+    "prompt": 7757,
+    "total": 26859
+  }
+}

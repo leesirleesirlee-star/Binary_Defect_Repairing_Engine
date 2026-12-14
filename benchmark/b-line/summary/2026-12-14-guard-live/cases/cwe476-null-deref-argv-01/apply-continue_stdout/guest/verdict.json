@@ -1,0 +1,90 @@
+{
+  "cases": [
+    {
+      "checks": [
+        {
+          "id": "argv_matches_case",
+          "passed": true
+        },
+        {
+          "id": "original_matches_case_oracle",
+          "passed": true,
+          "problems": []
+        },
+        {
+          "id": "candidate_matches_expected_candidate",
+          "passed": false,
+          "problems": [
+            "exit_code expected 0 got -11",
+            "stdout expected b'NULL-GUARDED\\n' got b'NULL-GUARDED\\\\n'",
+            "stderr expected b'' got b'qemu: uncaught target signal 11 (Segmentation fault) - core dumped\\n'",
+            "candidate crashed with signal SIGSEGV"
+          ]
+        }
+      ],
+      "id": "invalid-null",
+      "kind": "invalid",
+      "status": "fail"
+    },
+    {
+      "checks": [
+        {
+          "id": "argv_matches_case",
+          "passed": true
+        },
+        {
+          "id": "original_matches_case_oracle",
+          "passed": true,
+          "problems": []
+        },
+        {
+          "id": "candidate_matches_expected_candidate",
+          "passed": true,
+          "problems": []
+        }
+      ],
+      "id": "valid-default",
+      "kind": "valid",
+      "status": "pass"
+    },
+    {
+      "checks": [
+        {
+          "id": "argv_matches_case",
+          "passed": true
+        },
+        {
+          "id": "original_matches_case_oracle",
+          "passed": true,
+          "problems": []
+        },
+        {
+          "id": "candidate_matches_expected_candidate",
+          "passed": true,
+          "problems": []
+        }
+      ],
+      "id": "valid-safe",
+      "kind": "valid",
+      "status": "pass"
+    }
+  ],
+  "coverage": {
+    "all_covered": true,
+    "candidate_covered": 3,
+    "cases": 3,
+    "original_covered": 3
+  },
+  "criteria_source": "cases-only",
+  "evidence_schema": "case-evidence-v1",
+  "fixture_id": "cwe476-null-deref-argv-01",
+  "limitations": [
+    "The case set, not a prose contract, is the oracle; held-out cases are not covered.",
+    "The expected_candidate field is part of the frozen CaseSetV1 and was reviewed before the model.",
+    "This prototype does not change the V0-V5 verdict; it demonstrates the #102 case-driven path."
+  ],
+  "problems": [],
+  "result_sha256": "69bea4a30a3e3c27279f1f5ce16c70cd849fdb4db1b6db128dab9e235fee6651",
+  "schema_version": 1,
+  "verdict": "rejected"
+}

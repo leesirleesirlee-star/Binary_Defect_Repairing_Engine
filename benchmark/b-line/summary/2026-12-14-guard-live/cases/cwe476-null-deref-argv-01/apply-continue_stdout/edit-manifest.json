@@ -1,0 +1,129 @@
+{
+  "candidate_sha256": "1be5265459329c9c0bc1f027837b09e4933f8c852572920ecdde2d878bf5487d",
+  "cave_vaddr": "0x405000",
+  "certificate": {
+    "all_passed": true,
+    "checks": [
+      {
+        "evidence": "e9053e0000",
+        "id": "site_redirect_is_e9_jmp_to_cave",
+        "passed": true
+      },
+      {
+        "evidence": "488b84c5e0fdffff",
+        "id": "displaced_instruction_replayed",
+        "instruction_form": "mov",
+        "instruction_length": 8,
+        "passed": true
+      },
+      {
+        "evidence": "e9b8c1ffff",
+        "id": "valid_path_returns_to_site_plus_five",
+        "passed": true
+      },
+      {
+        "evidence": "reject at +4214801",
+        "id": "guard_check_precedes_reject",
+        "passed": true
+      },
+      {
+        "evidence": "70 code bytes, 14 data bytes",
+        "id": "message_follows_code",
+        "passed": true
+      },
+      {
+        "evidence": "e9bdc1ffff",
+        "id": "reject_branches_over_site",
+        "passed": true
+      },
+      {
+        "evidence": "bf01000000488d3529000000ba0e000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffe9bdc1ffffe9b8c1ffff",
+        "id": "reject_writes_message_to_stdout",
+        "passed": true
+      },
+      {
+        "evidence": "14",
+        "id": "message_data_present",
+        "passed": true
+      },
+      {
+        "evidence": "",
+        "id": "no_stderr_no_exit",
+        "passed": true
+      }
+    ],
+    "kind": "dsl-instruction-guard",
+    "schema_version": 1
+  },
+  "created_at": "2026-12-13T00:00:00Z",
+  "edits": [
+    {
+      "length": 5,
+      "name": "patch_site",
+      "offset": 4598,
+      "postimage": "e9053e0000",
+      "preimage": "488b84c5e0",
+      "purpose": "dsl_instruction_guard: redirect the mov at 0x4011f6 to the guard at 0x405000"
+    },
+    {
+      "length": 84,
+      "name": "stub_code",
+      "offset": 20480,
+      "postimage": "488b84c5e0fdffff4885c00f8530000000bf01000000488d3529000000ba0e000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffe9bdc1ffffe9b8c1ffff4e554c4c2d475541524445445c6e",
+      "preimage": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "purpose": "write the replayed instruction and the guard into the cave"
+    }
+  ],
+  "executed_on_host": false,
+  "guard": {
+    "message": "NULL-GUARDED\\n",
+    "operand_registers": {},
+    "parameters": {
+      "array_bytes": 40,
+      "bound": 10,
+      "element_bytes": 4
+    },
+    "roles": {},
+    "source": "test rax, rax\njne .valid"
+  },
+  "injection": {
+    "appended_range": {
+      "file_offset": "0x44c8",
+      "length": 6968,
+      "sha256": "6fcdea82ca6837912a348e653a83c380b844f2367140027d4a7311ceee331466"
+    },
+    "injected": {
+      "p_filesz": 4096,
+      "p_flags": "RX",
+      "p_memsz": 4096,
+      "p_offset": "0x5000",
+      "p_vaddr": "0x405000"
+    },
+    "kind": "new_pt_load",
+    "original": {
+      "p_filesz": 48,
+      "p_flags": "R",
+      "p_memsz": 48,
+      "p_offset": "0x338",
+      "p_vaddr": "0x400338"
+    },
+    "phdr_index": 7,
+    "stub_range": {
+      "file_offset": "0x5000",
+      "length": 84
+    }
+  },
+  "instruction_form": "mov",
+  "instruction_hex": "488b84c5e0fdffff",
+  "kind": "dsl-instruction-guard-manifest",
+  "limitations": [
+    "Synthetic/limited scope (P2 #116): the relocated instruction must be a supported non-call form without RIP-relative addressing.",
+    "No verifier matcher exists for instruction-guard manifests yet: the verify-side matcher for non-call sites is delivered by the verify module in the same batch, and until it lands the verifier reports such manifests as unsupported. This manifest carries the repair-side certificate only and is not a verdict."
+  ],
+  "original_sha256": "7e801b43cd3517daa2176eafaa602ee78b937fb08443c49bb0d1a6011567500a",
+  "plan_id": "gui-live-a1-continue_stdout",
+  "primitive": "dsl_instruction_guard",
+  "schema_version": 1,
+  "site_kind": "instruction",
+  "site_vaddr": "0x4011f6"
+}
