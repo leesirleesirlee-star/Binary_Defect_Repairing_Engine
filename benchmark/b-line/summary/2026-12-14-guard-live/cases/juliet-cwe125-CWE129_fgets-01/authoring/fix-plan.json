@@ -1,0 +1,82 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "site_guard",
+  "assumptions": [
+    "The site at 0x401308 is the displaced load that reads the signed index into the destination register, and the engine evaluates the guard predicate with destination holding that loaded index.",
+    "The declared parameter bound=10 is the exclusive upper bound for valid indices, so the valid range is 0 through 9 inclusive.",
+    "The branch at 0x40131a is the existing error path for the same out-of-bounds condition, as indicated by the preceding js from 0x401306 and the expected invalid-100 stdout."
+  ],
+  "contract_sha256": "2bd1612e23b577fa5a262ca2d7e0804c9bbbd8703b2ecf427e3fcd7538713535",
+  "cwe": "CWE-125",
+  "defect_class": "buffer-over-read",
+  "diagnosis": {
+    "address": "0x401308",
+    "confidence": 0.97,
+    "cwe": "CWE-125",
+    "evidence": [
+      "finding.address 0x401308 decodes as mov -0x4(%rbp),%eax, the load of the fgets-derived index into the destination register.",
+      "Disassembly shows the index is sign-checked at 0x401306 but used at 0x40130d as [rbp+rax*4-0x40] against a 40-byte, 10-int array with no upper-bound check.",
+      "finding.parameters declares bound=10, element_bytes=4, array_bytes=40."
+    ],
+    "function": "CWE126_Buffer_Overread__CWE129_fgets_01_bad",
+    "instruction": "mov -0x4(%rbp),%eax"
+  },
+  "fixture_id": "juliet-cwe125-cwe129-fgets-01",
+  "guard": {
+    "estimated_size_bytes": 24,
+    "language": "intent",
+    "reject": "error_branch",
+    "source": "{\"op\":\"and\",\"lhs\":{\"op\":\"ge\",\"lhs\":{\"kind\":\"operand\",\"name\":\"destination\"},\"rhs\":{\"kind\":\"constant\",\"value\":0}},\"rhs\":{\"op\":\"lt\",\"lhs\":{\"kind\":\"operand\",\"name\":\"destination\"},\"rhs\":{\"kind\":\"parameter\",\"name\":\"bound\"}}}"
+  },
+  "invalid_path": "If destination >= 10, the predicate is false and guard.reject=error_branch redirects to the program's existing error handler at 0x40131a. That handler prints \"ERROR: Array index is out-of-bounds\" to stdout, continues at 0x401324, and bad() returns normally without performing the out-of-bounds indexed load.",
+  "model": {
+    "name": "deepseek-flash",
+    "prompt_sha256": "4fe45363e4217be50cee7b0832ba8ff854f657cf00a0d795d7915ffa0f1c965b",
+    "provider": "deepseek"
+  },
+  "plan_id": "plan-cwe126-fgets-index-bound-401308",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "On a false predicate the guard uses the program's existing error branch at 0x40131a, which prints the error line to stdout and continues to 0x401324. The guard itself emits no fd 2 message."
+  },
+  "roles_used": [
+    "destination"
+  ],
+  "root_cause": "The value read from input and stored at [rbp-4] is loaded at 0x401308 and then used as an array index at 0x40130d into the 10-element int array at [rbp-0x40]. The code only checks the sign of the index at 0x401306 before the indexed load; it never checks that the index is less than 10, so values such as 100 cause an out-of-bounds read.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "valid-7 must preserve the original valid-path stdout and exit code.",
+      "how": "destination=7 satisfies 0 <= destination < 10, so the guard accepts and the original print path emits the expected zero value."
+    },
+    {
+      "criterion": "valid-9-boundary must be accepted because index 9 is the last valid element.",
+      "how": "The predicate uses destination < bound with bound=10, so 9 is accepted and 10 is rejected."
+    },
+    {
+      "criterion": "invalid-100 must not perform the out-of-bounds array read.",
+      "how": "destination=100 fails destination < 10, so the guard rejects before the indexed load at 0x40130d."
+    },
+    {
+      "criterion": "invalid-100 must print the error line to stdout with empty stderr and continue to Finished bad().",
+      "how": "guard.reject=error_branch redirects to the existing handler at 0x40131a, which prints the error line to stdout and continues at 0x401324; the guard emits no stderr."
+    },
+    {
+      "criterion": "The repair must stay within the edit budget and not add imports, segments, or change the valid-path output.",
+      "how": "The plan is a site guard using the existing error branch and would use one five-byte redirect at the site; no new segment, import, PLT/GOT entry, or valid-path output change is proposed."
+    }
+  ],
+  "uncertainties": [
+    "The bytes at 0x402018 are not shown in the disassembly view; the expected invalid-100 stdout and the js branch at 0x401306 are the basis for treating 0x40131a as the error-message path.",
+    "A separate contract_sha256 was not present in the provided input; the 64-hex field uses disassembly_view.elf.sha256 as the only supplied image hash.",
+    "A prompt_sha256 was not provided; the model.prompt_sha256 value is a schema-valid placeholder.",
+    "The top-level schema requires reject.exit_code=1, while guard.reject=error_branch follows the existing program error path and the invalid-100 expected_candidate exits 0. If the engine applies the top-level reject.exit_code instead of the guard-level error_branch, the plan needs review."
+  ],
+  "valid_path": "If destination is in the valid range 0 <= destination < bound, where bound=10, the predicate is true and the guard accepts by tail-jumping to the original site target at 0x401308. The original load then executes, the in-bounds index at 0x40130d is used, the zero array element is printed, and bad() returns normally.",
+  "verification_proposal": [
+    "Run the candidate with stdin \"7\\n7\\n\" and compare stdout, stderr, and exit code against valid-7 and valid-9-boundary.",
+    "Run the candidate with stdin \"7\\n100\\n\" and verify it prints the ERROR line to stdout, leaves stderr empty, exits 0, and does not crash.",
+    "Statically check that the guard predicate accepts exactly 0 <= destination < 10 and rejects all other values.",
+    "Confirm the implementation uses only the proposed five-byte site redirect and does not add segments, imports, PLT/GOT entries, relocation, W+X mappings, or entry-point changes."
+  ]
+}

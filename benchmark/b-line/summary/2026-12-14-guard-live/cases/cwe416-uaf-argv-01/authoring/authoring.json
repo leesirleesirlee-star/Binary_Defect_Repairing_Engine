@@ -1,0 +1,12 @@
+{
+  "case_id": "cwe416-uaf-argv-01",
+  "error": null,
+  "plan_valid": true,
+  "prompt_sha256": "8e62023be2009f1484f0ffcf38fa3ea06a2c0dd6a3e934fadc87d3037f5fd32d",
+  "response_sha256": "4be8427c01f53cfcfc050ff15dd3d8f0bb826887dcfe78363fec74ae71a3456d",
+  "tokens": {
+    "completion": 4831,
+    "prompt": 8268,
+    "total": 13099
+  }
+}

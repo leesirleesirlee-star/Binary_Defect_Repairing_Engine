@@ -1,0 +1,85 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "site_guard",
+  "assumptions": [
+    "The parameter name 'bound' from finding.parameters is available to the intent predicate and equals 10.",
+    "The role 'destination' holds the index value after the displaced load at 0x4012be.",
+    "The existing error path at 0x4012d0 prints the error to stdout and continues, matching the provided invalid-case expected behavior.",
+    "The engine can recover the program's error path for the error_branch reject mode from the binary.",
+    "The guard is placed at 0x4012be and does not alter the valid-path output or the program's normal control flow on acceptance."
+  ],
+  "contract_sha256": "c02c8e100f83627b3cc6b0863e33bfbf17eb2d445848b83f622cb3bf6179b5b6",
+  "cwe": "CWE-125",
+  "defect_class": "buffer-over-read",
+  "diagnosis": {
+    "address": "0x4012be",
+    "confidence": 0.9,
+    "cwe": "CWE-125",
+    "evidence": [
+      "Finding address 0x4012be is the second load of the fscanf-controlled index in CWE126_Buffer_Overread__CWE129_fscanf_01_bad.",
+      "Disassembly shows only a negative-index check at 0x4012ba/0x4012bc; no upper-bound check precedes the array access at 0x4012c3.",
+      "Finding parameters declare array_bytes=40, element_bytes=4, and bound=10, so valid indices are 0 through 9."
+    ],
+    "function": "CWE126_Buffer_Overread__CWE129_fscanf_01_bad",
+    "instruction": "mov -0x4(%rbp),%eax"
+  },
+  "fixture_id": "juliet-cwe125-cwe129-fscanf-01",
+  "guard": {
+    "estimated_size_bytes": 32,
+    "language": "intent",
+    "reject": "error_branch",
+    "source": "{\"op\":\"and\",\"lhs\":{\"op\":\"ge\",\"lhs\":{\"kind\":\"operand\",\"name\":\"destination\"},\"rhs\":{\"kind\":\"constant\",\"value\":0}},\"rhs\":{\"op\":\"lt\",\"lhs\":{\"kind\":\"operand\",\"name\":\"destination\"},\"rhs\":{\"kind\":\"parameter\",\"name\":\"bound\"}}}"
+  },
+  "invalid_path": "When the predicate is false, the guard takes the error_branch reject path: it jumps to the program's existing error path at 0x4012d0, which prints 'ERROR: Array index is out-of-bounds' to stdout and continues to the normal function return.",
+  "model": {
+    "name": "deepseek-flash",
+    "prompt_sha256": "e62be87f7fb4b3d96b3869f9f4b290437fadd11538da990609b05606b934cdc0",
+    "provider": "deepseek"
+  },
+  "plan_id": "plan-cwe125-4012be-01",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "The program's own error path prints 'ERROR: Array index is out-of-bounds' to stdout and continues; the guard itself emits no message."
+  },
+  "roles_used": [
+    "destination"
+  ],
+  "root_cause": "CWE126_Buffer_Overread__CWE129_fscanf_01_bad reads an integer index from stdin and checks only for a negative value before using it as an array index. An index such as 100 passes the negative check and is used at 0x4012c3 as an unchecked offset into a 10-element int array, causing an out-of-bounds stack read.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "Valid input index 7 must remain accepted and produce the unchanged valid output.",
+      "how": "The predicate accepts 7 because 0 <= 7 < 10; bad() reads array[7] and prints 0 as before."
+    },
+    {
+      "criterion": "Valid boundary input index 9 must be accepted.",
+      "how": "The predicate uses strict less-than against bound=10, so index 9 is accepted and array[9] is read safely."
+    },
+    {
+      "criterion": "Invalid input index 100 must not perform the out-of-bounds read and must not crash.",
+      "how": "The predicate rejects 100; error_branch jumps to 0x4012d0 before the array access at 0x4012c3 can execute, so the out-of-bounds load is bypassed."
+    },
+    {
+      "criterion": "Invalid input must print the existing error message and continue to Finished bad().",
+      "how": "error_branch uses the program's own error path at 0x4012d0, which prints the error and then returns through the normal epilogue."
+    },
+    {
+      "criterion": "Exit code must remain 0 and stderr must remain empty for the invalid case.",
+      "how": "error_branch continues normal execution instead of exiting; the guard emits no fd 2 write."
+    }
+  ],
+  "uncertainties": [
+    "No contract_sha256 or localisation.crash_pc was provided in the input; the ELF SHA-256 was used as a placeholder for contract_sha256, and no crash_pc could be cited.",
+    "The expected invalid-100 stdout includes a '0' before the error message. An error_branch that bypasses the array-load/printIntLine path would not produce that leading '0'. If the verifier requires the exact provided output, the intended reject mode or guard placement may differ.",
+    "The exact compiled behavior of the engine's error_branch and its register/stack preservation into the existing error path cannot be verified here.",
+    "The binary was not executed, tested, or verified; this plan is a proposal for review and deterministic verification."
+  ],
+  "valid_path": "When the predicate is true, i.e. 0 <= destination < bound, the guard accepts via .valid, the engine tail-jumps to the site target, and the original load proceeds without changing the valid-path output.",
+  "verification_proposal": [
+    "Compile the intent guard and apply the permitted five-byte redirect at 0x4012be.",
+    "Run the three supplied cases with their exact stdin and capture stdout, stderr, and exit code.",
+    "Confirm valid-7 and valid-9-boundary retain the expected valid output and exit code 0.",
+    "For invalid-100, confirm the guard rejects and branches to 0x4012d0, that 0x4012c3 is not executed, and that the program prints the error and continues to Finished bad().",
+    "Inspect the compiled guard and the redirected site with a debugger to confirm the predicate uses the displaced index value and that no out-of-bounds read occurs."
+  ]
+}

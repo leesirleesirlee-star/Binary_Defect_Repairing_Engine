@@ -1,0 +1,15 @@
+{
+  "candidate_sha256": "2373b97a1efb65345e9c933c46a9fbb0fcd73a5bc468aad98454a2e6d1f9f6d0",
+  "edits": [
+    {
+      "length": 5,
+      "offset": 4741,
+      "postimage": "9090909090",
+      "preimage": "e806feffff",
+      "purpose": "skip: bypass the call at 0x401285"
+    }
+  ],
+  "manifest_sha256": "8d3939f8ff407170fe44baa009a1c2485e0cf8544828dfc3d71525d962f8edf4",
+  "mechanism": "skip-nop5",
+  "site_vaddr": "0x401285"
+}
