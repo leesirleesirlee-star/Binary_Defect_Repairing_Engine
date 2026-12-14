@@ -34,6 +34,9 @@ def test_registry_is_structurally_valid() -> None:
         ("docs/interfaces/README.md", "contract"),
         ("docs/adr/0001-scope.md", "contract"),
         ("tests/contract/test_schema.py", "contract"),
+        ("pipeline/jobs/admission.py", "jobs"),
+        ("tests/jobs/test_admission.py", "jobs"),
+        ("docs/jobs/admission.md", "jobs"),
         ("docs/plan/00-mvp2-roadmap.md", "infra"),
         ("README.md", "infra"),
         ("scripts/check_modules.py", "infra"),
@@ -102,3 +105,42 @@ def test_cli_allows_integration_cross_module(capsys: pytest.CaptureFixture[str])
     )
     assert code == 0
     assert "declared module: integration" in capsys.readouterr().out
+
+
+def test_project_owner_governance_baseline() -> None:
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    jobs = match_path("pipeline/jobs/admission.py", REGISTRY)
+    assert jobs is not None
+    assert jobs.id == "jobs"
+    assert jobs.owner == "@huajinyao"
+    assert set(jobs.may_depend_on) == {"contract", "analysis", "repair", "verify"}
+    # contract/infra are implemented by M2 (@huajinyao) under the owner's
+    # direction; M1 seat is temporarily absent.
+    contract = match_path("schemas/RepairJobV1.schema.json", REGISTRY)
+    assert contract is not None and contract.owner == "@huajinyao"
+    infra = match_path("AGENTS.md", REGISTRY)
+    assert infra is not None and infra.owner == "@huajinyao"
+    # M3 (@chenfanaichifan) is the sole formal approver and a code owner on
+    # every path; M1/M4/M5 are no longer listed as review gates.
+    owners = (root / ".github" / "CODEOWNERS").read_text(encoding="utf-8")
+    code_owner_lines = [
+        line.strip() for line in owners.splitlines()
+        if line.strip() and not line.strip().startswith("#")]
+    assert code_owner_lines
+    for stripped in code_owner_lines:
+        assert "@chenfanaichifan" in stripped, stripped
+        assert "@huajinyao" in stripped, stripped
+        for handle in ("@leesirleesirlee-star", "@hxw64", "@lyz200807"):
+            assert handle not in stripped, handle
+    agents = (root / "AGENTS.md").read_text(encoding="utf-8")
+    assert "sole formal PR approver" in agents
+    assert "@chenfanaichifan" in agents
+    assert "M1 seat is temporarily absent" in agents
+    assert "module:integration" in agents
+    ownership = (root / "docs" / "plan" / "01-team-ownership.md").read_text(
+        encoding="utf-8")
+    assert "Amendment 2026-12-15" in ownership
+    assert "sole formal PR approver" in ownership
+

@@ -36,10 +36,16 @@
             "input"
           ],
           "stdin_artifact_ref": null,
-          "env": {}
+          "env": {},
+          "stdin_sha256": null
         },
         "expectation": {
           "exit_code": 0
+        },
+        "raw_artifact": {
+          "artifact_ref": "uploads/cases/case-001.json",
+          "size": 96,
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
         }
       },
       {
@@ -55,10 +61,16 @@
             "crash"
           ],
           "stdin_artifact_ref": null,
-          "env": {}
+          "env": {},
+          "stdin_sha256": null
         },
         "expectation": {
           "exit_code": 0
+        },
+        "raw_artifact": {
+          "artifact_ref": "uploads/cases/case-002.json",
+          "size": 96,
+          "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
         }
       }
     ],
@@ -87,7 +99,8 @@
     "case_set_sha256": "1111111111111111111111111111111111111111111111111111111111111111"
   },
   "request": {
-    "backend": "s1",
+    "repair_backend": "s1",
+    "execution_backend": "github-linux",
     "backend_params": {
       "planner": "s1"
     }

@@ -1,0 +1,355 @@
+{
+  "schema_version": "RepairJobCanonicalVectorsV1",
+  "canonicalization_version": "RepairJobCanonicalV1",
+  "description": "Normative test vectors for ADR-0012 section 2.8. Canonical JSON v1 = UTF-8, sorted object keys, compact separators (\",\" and \":\"), arrays in semantic order, integers as JSON integers, no floats/NaN. Hashes are lowercase hex SHA-256 of <domain prefix> + LF + canonical JSON.",
+  "domain_prefixes": {
+    "case_canonical": "RepairCaseCanonicalV1",
+    "case_set": "RepairCaseSetV1",
+    "case_bundle": "RepairCaseBundleV1",
+    "request_fingerprint": "RepairJobRequestV1"
+  },
+  "case_set": {
+    "base": {
+      "cases": [
+        {
+          "case_id": "case-001",
+          "kind": "valid_regression",
+          "validation_status": "valid",
+          "reason_code": null,
+          "raw_artifact": {
+            "artifact_ref": "artifacts/sha256/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size": 96,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "raw_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "canonical_sha256": "f5139dc45db0350d33069099ad0d6d0bac8e84c6f53ba2468f2dea6ff46ff1b8",
+          "input": {
+            "argv": [
+              "sample",
+              "input"
+            ],
+            "stdin_artifact_ref": null,
+            "stdin_sha256": null,
+            "env": {}
+          },
+          "expectation": {
+            "exit_code": 0
+          }
+        },
+        {
+          "case_id": "case-002",
+          "kind": "invalid_poc",
+          "validation_status": "valid",
+          "reason_code": null,
+          "raw_artifact": {
+            "artifact_ref": "artifacts/sha256/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "size": 88,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "raw_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "canonical_sha256": "7f0fa9c4b4aea546a12b931cd1d5146e0ffba399aea11fdfd6853896ea974a34",
+          "input": {
+            "argv": [
+              "sample",
+              "crash"
+            ],
+            "stdin_artifact_ref": null,
+            "stdin_sha256": null,
+            "env": {
+              "LC_ALL": "C"
+            }
+          },
+          "expectation": {
+            "exit_code": 0
+          }
+        }
+      ],
+      "expected_sha256": "02f1dd224a1d6a8218bb91d636880edd026b9bf68048d9c2a985ff9f5513e55f"
+    },
+    "stdin_added": {
+      "cases": [
+        {
+          "case_id": "case-001",
+          "kind": "valid_regression",
+          "validation_status": "valid",
+          "reason_code": null,
+          "raw_artifact": {
+            "artifact_ref": "artifacts/sha256/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size": 96,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "raw_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "canonical_sha256": "1651e2cb22d187e008783095d826cc24396d8a496b422e37c6f7bc3362b3102a",
+          "input": {
+            "argv": [
+              "sample",
+              "input"
+            ],
+            "stdin_artifact_ref": "artifacts/sha256/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "stdin_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "env": {}
+          },
+          "expectation": {
+            "exit_code": 0
+          }
+        },
+        {
+          "case_id": "case-002",
+          "kind": "invalid_poc",
+          "validation_status": "valid",
+          "reason_code": null,
+          "raw_artifact": {
+            "artifact_ref": "artifacts/sha256/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "size": 88,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "raw_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "canonical_sha256": "7f0fa9c4b4aea546a12b931cd1d5146e0ffba399aea11fdfd6853896ea974a34",
+          "input": {
+            "argv": [
+              "sample",
+              "crash"
+            ],
+            "stdin_artifact_ref": null,
+            "stdin_sha256": null,
+            "env": {
+              "LC_ALL": "C"
+            }
+          },
+          "expectation": {
+            "exit_code": 0
+          }
+        }
+      ],
+      "expected_sha256": "69f62521dfebe56d68fed08c1b9f49e2418a94d4340de469d113111ed2585ec9"
+    },
+    "stdin_changed_same_ref": {
+      "cases": [
+        {
+          "case_id": "case-001",
+          "kind": "valid_regression",
+          "validation_status": "valid",
+          "reason_code": null,
+          "raw_artifact": {
+            "artifact_ref": "artifacts/sha256/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size": 96,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "raw_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "canonical_sha256": "1a65f5c86b4622208cc6dfeccd004ffe02aa1fba0dad08978171943aca7e825c",
+          "input": {
+            "argv": [
+              "sample",
+              "input"
+            ],
+            "stdin_artifact_ref": "artifacts/sha256/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "stdin_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "env": {}
+          },
+          "expectation": {
+            "exit_code": 0
+          }
+        },
+        {
+          "case_id": "case-002",
+          "kind": "invalid_poc",
+          "validation_status": "valid",
+          "reason_code": null,
+          "raw_artifact": {
+            "artifact_ref": "artifacts/sha256/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "size": 88,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "raw_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "canonical_sha256": "7f0fa9c4b4aea546a12b931cd1d5146e0ffba399aea11fdfd6853896ea974a34",
+          "input": {
+            "argv": [
+              "sample",
+              "crash"
+            ],
+            "stdin_artifact_ref": null,
+            "stdin_sha256": null,
+            "env": {
+              "LC_ALL": "C"
+            }
+          },
+          "expectation": {
+            "exit_code": 0
+          }
+        }
+      ],
+      "expected_sha256": "07acce8bb7d78bba676f46518ef9c847e758c239042d6d4a0752ff9eb5d03349"
+    }
+  },
+  "case_canonical": [
+    {
+      "case_id": "case-001",
+      "canonical_sha256": "f5139dc45db0350d33069099ad0d6d0bac8e84c6f53ba2468f2dea6ff46ff1b8",
+      "case": {
+        "case_id": "case-001",
+        "kind": "valid_regression",
+        "validation_status": "valid",
+        "reason_code": null,
+        "raw_artifact": {
+          "artifact_ref": "artifacts/sha256/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "size": 96,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "raw_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "canonical_sha256": "f5139dc45db0350d33069099ad0d6d0bac8e84c6f53ba2468f2dea6ff46ff1b8",
+        "input": {
+          "argv": [
+            "sample",
+            "input"
+          ],
+          "stdin_artifact_ref": null,
+          "stdin_sha256": null,
+          "env": {}
+        },
+        "expectation": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "case_id": "case-002",
+      "canonical_sha256": "7f0fa9c4b4aea546a12b931cd1d5146e0ffba399aea11fdfd6853896ea974a34",
+      "case": {
+        "case_id": "case-002",
+        "kind": "invalid_poc",
+        "validation_status": "valid",
+        "reason_code": null,
+        "raw_artifact": {
+          "artifact_ref": "artifacts/sha256/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "size": 88,
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        "raw_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "canonical_sha256": "7f0fa9c4b4aea546a12b931cd1d5146e0ffba399aea11fdfd6853896ea974a34",
+        "input": {
+          "argv": [
+            "sample",
+            "crash"
+          ],
+          "stdin_artifact_ref": null,
+          "stdin_sha256": null,
+          "env": {
+            "LC_ALL": "C"
+          }
+        },
+        "expectation": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "case_bundle": {
+    "records": [
+      {
+        "case_id": "case-001",
+        "kind": "valid_regression",
+        "validation_status": "valid",
+        "reason_code": null,
+        "raw_artifact": {
+          "artifact_ref": "artifacts/sha256/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "size": 96,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "raw_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "canonical_sha256": "f5139dc45db0350d33069099ad0d6d0bac8e84c6f53ba2468f2dea6ff46ff1b8",
+        "input": {
+          "argv": [
+            "sample",
+            "input"
+          ],
+          "stdin_artifact_ref": null,
+          "stdin_sha256": null,
+          "env": {}
+        },
+        "expectation": {
+          "exit_code": 0
+        }
+      },
+      {
+        "case_id": "case-002",
+        "kind": "invalid_poc",
+        "validation_status": "valid",
+        "reason_code": null,
+        "raw_artifact": {
+          "artifact_ref": "artifacts/sha256/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "size": 88,
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        "raw_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "canonical_sha256": "7f0fa9c4b4aea546a12b931cd1d5146e0ffba399aea11fdfd6853896ea974a34",
+        "input": {
+          "argv": [
+            "sample",
+            "crash"
+          ],
+          "stdin_artifact_ref": null,
+          "stdin_sha256": null,
+          "env": {
+            "LC_ALL": "C"
+          }
+        },
+        "expectation": {
+          "exit_code": 0
+        }
+      },
+      {
+        "case_id": "case-003",
+        "kind": "valid_regression",
+        "validation_status": "invalid",
+        "reason_code": "case_invalid_format",
+        "raw_artifact": {
+          "artifact_ref": "artifacts/sha256/ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "size": 12,
+          "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        },
+        "raw_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "canonical_sha256": null,
+        "input": {
+          "argv": [],
+          "stdin_artifact_ref": null,
+          "stdin_sha256": null,
+          "env": {}
+        },
+        "expectation": {
+          "exit_code": null
+        }
+      }
+    ],
+    "expected_sha256": "5353a22f0aa0ef78ee6a9f2f56139cf3297bba13d9bf7d0add71c79b70509b6d"
+  },
+  "request_fingerprint": {
+    "base": {
+      "request": {
+        "binary_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "case_bundle_sha256": "5353a22f0aa0ef78ee6a9f2f56139cf3297bba13d9bf7d0add71c79b70509b6d",
+        "contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "repair_backend": "s1",
+        "execution_backend": "github-linux",
+        "backend_params": {
+          "planner": "s1"
+        },
+        "admission_policy_version": "RepairJobAdmissionV1"
+      },
+      "expected_sha256": "121457955132fb1f7d04b9a3a0c6850a06da5091de9489b934958301eefbd798"
+    },
+    "different_execution_backend": {
+      "request": {
+        "binary_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "case_bundle_sha256": "5353a22f0aa0ef78ee6a9f2f56139cf3297bba13d9bf7d0add71c79b70509b6d",
+        "contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "repair_backend": "s1",
+        "execution_backend": "managed-sandbox",
+        "backend_params": {
+          "planner": "s1"
+        },
+        "admission_policy_version": "RepairJobAdmissionV1"
+      },
+      "expected_sha256": "2e4cb7885b6acc0bd3c25a08f99d53970f32becad145c544a011ea7a110a5cc6"
+    }
+  }
+}

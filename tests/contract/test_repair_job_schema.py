@@ -233,3 +233,102 @@ def test_adr_records_the_owner_version_decisions() -> None:
     # the ADR is explicit that accepted is not verified and WS2a does not run repair
     assert "accepted" in text and "never means" in text
     assert "verified" in text
+
+
+def test_case_raw_artifact_raw_hash_and_invalid_canonical_rules() -> None:
+    base = _example("accepted")
+    # every submitted case record must expose its raw artifact ref/size/sha256
+    doc = copy.deepcopy(base)
+    del doc["cases"]["records"][0]["raw_artifact"]
+    assert _errors(doc) != []
+    for key in ("artifact_ref", "size", "sha256"):
+        doc = copy.deepcopy(base)
+        del doc["cases"]["records"][0]["raw_artifact"][key]
+        assert _errors(doc) != [], key
+    # raw_sha256 is required (even for invalid records), never null
+    doc = copy.deepcopy(base)
+    rec = doc["cases"]["records"][1]
+    rec.update({"validation_status": "invalid",
+                "reason_code": "case_invalid_format",
+                "canonical_sha256": None})
+    assert _errors(doc) == []
+    doc = copy.deepcopy(base)
+    doc["cases"]["records"][1]["raw_sha256"] = None
+    assert _errors(doc) != []
+    # invalid record with a non-null canonical hash is rejected (P2 fix)
+    doc = copy.deepcopy(base)
+    rec = doc["cases"]["records"][1]
+    rec.update({"validation_status": "invalid",
+                "reason_code": "case_invalid_format",
+                "canonical_sha256": "a" * 64})
+    assert _errors(doc) != []
+    # examples keep raw_sha256 == raw_artifact.sha256 for every case
+    for name in ("accepted", "analysis_only", "unsupported"):
+        for rec in _example(name)["cases"]["records"]:
+            assert rec["raw_sha256"] == rec["raw_artifact"]["sha256"]
+
+
+def test_case_stdin_content_binding_contract() -> None:
+    base = _example("accepted")
+    # default examples have no stdin: null ref + null hash
+    for rec in base["cases"]["records"]:
+        assert rec["input"]["stdin_artifact_ref"] is None
+        assert rec["input"]["stdin_sha256"] is None
+    # a ref requires a 64-hex content hash and vice versa
+    doc = copy.deepcopy(base)
+    rec = doc["cases"]["records"][0]
+    rec["input"]["stdin_artifact_ref"] = "artifacts/sha256/" + "c" * 64
+    assert _errors(doc) != []
+    rec["input"]["stdin_sha256"] = "d" * 64
+    assert _errors(doc) == []
+    doc = copy.deepcopy(base)
+    doc["cases"]["records"][0]["input"]["stdin_sha256"] = "d" * 64
+    assert _errors(doc) != []
+    doc = copy.deepcopy(base)
+    doc["cases"]["records"][0]["input"]["stdin_artifact_ref"] = (
+        "artifacts/sha256/" + "c" * 64)
+    doc["cases"]["records"][0]["input"]["stdin_sha256"] = "D" * 64
+    assert _errors(doc) != []
+    # stdin_sha256 is part of the canonical set hash (see canonical vectors)
+    vectors = json.loads((EXAMPLES / "RepairJobV1-canonical-vectors.json")
+                         .read_text(encoding="utf-8"))
+    added = vectors["case_set"]["stdin_added"]["expected_sha256"]
+    changed = vectors["case_set"]["stdin_changed_same_ref"]["expected_sha256"]
+    assert added != changed
+
+
+def test_request_separates_repair_and_execution_backends() -> None:
+    base = _example("accepted")
+    assert base["request"]["repair_backend"] == "s1"
+    assert base["request"]["execution_backend"] == "github-linux"
+    for key in ("repair_backend", "execution_backend"):
+        doc = copy.deepcopy(base)
+        del doc["request"][key]
+        assert _errors(doc) != [], key
+    # old ambiguous single 'backend' shape is no longer accepted
+    doc = copy.deepcopy(base)
+    doc["request"] = {"backend": "s1"}
+    assert _errors(doc) != []
+    # execution backend must be an implemented backend for accepted (semantic rule)
+    adr = ADR_PATH.read_text(encoding="utf-8")
+    assert "github-linux" in adr
+    assert "managed-sandbox" in adr and "private-sandbox" in adr
+    assert "repair_backend" in adr and "execution_backend" in adr
+
+
+def test_adr_records_governance_and_canonical_vector_decisions() -> None:
+    text = ADR_PATH.read_text(encoding="utf-8")
+    for token in (
+        "sole formal PR approver", "temporarily absent",
+        "M2 (@huajinyao)", "M3", "pipeline/jobs/",
+        "repair_backend", "execution_backend", "github-linux",
+        "managed-sandbox", "private-sandbox",
+        "raw_artifact", "stdin_sha256",
+        "RepairCaseCanonicalV1", "RepairCaseSetV1", "RepairCaseBundleV1",
+        "RepairJobRequestV1", "RepairJobV1-canonical-vectors.json",
+        "test vectors", "stdin content", "required to be null",
+        "AGENTS.md", "modules.json", "CODEOWNERS",
+    ):
+        assert token in text, token
+    assert "RepairJobV1-canonical-vectors.json" in text
+

@@ -269,12 +269,19 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "backend"
+        "repair_backend",
+        "execution_backend"
       ],
       "properties": {
-        "backend": {
+        "repair_backend": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "Repair strategy engine, e.g. s1. Must be known/implemented for accepted."
+        },
+        "execution_backend": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Execution backend, e.g. github-linux. Must be implemented for accepted; managed-sandbox/private-sandbox are placeholders until implemented."
         },
         "backend_params": {
           "type": "object"
@@ -478,7 +485,7 @@
         },
         "request_fingerprint": {
           "$ref": "#/$defs/sha256",
-          "description": "SHA-256 of RepairJobRequestV1 canonical request: binary_sha256, case_bundle_sha256, contract_sha256, backend, backend_params, admission_policy_version."
+          "description": "SHA-256 of RepairJobRequestV1 canonical request: binary_sha256, case_bundle_sha256, contract_sha256, repair_backend, execution_backend, backend_params, admission_policy_version."
         }
       }
     },
@@ -564,6 +571,7 @@
         "kind",
         "validation_status",
         "reason_code",
+        "raw_artifact",
         "raw_sha256",
         "canonical_sha256",
         "input",
@@ -603,14 +611,8 @@
           ]
         },
         "raw_sha256": {
-          "oneOf": [
-            {
-              "type": "null"
-            },
-            {
-              "$ref": "#/$defs/sha256"
-            }
-          ]
+          "$ref": "#/$defs/sha256",
+          "description": "SHA-256 of the raw uploaded case file; must equal raw_artifact.sha256. Required even when validation_status is invalid."
         },
         "canonical_sha256": {
           "oneOf": [
@@ -628,6 +630,7 @@
           "required": [
             "argv",
             "stdin_artifact_ref",
+            "stdin_sha256",
             "env"
           ],
           "properties": {
@@ -638,9 +641,14 @@
               }
             },
             "stdin_artifact_ref": {
-              "type": [
-                "string",
-                "null"
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
               ]
             },
             "env": {
@@ -648,8 +656,53 @@
               "additionalProperties": {
                 "type": "string"
               }
+            },
+            "stdin_sha256": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/$defs/sha256"
+                }
+              ],
+              "description": "Content hash of stdin artifact; null iff stdin_artifact_ref is null. Included in the canonical case object so changing stdin bytes changes case_set_sha256."
             }
-          }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "stdin_artifact_ref": {
+                    "type": "null"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "stdin_sha256": {
+                    "type": "null"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "stdin_artifact_ref": {
+                    "type": "string"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "stdin_sha256": {
+                    "$ref": "#/$defs/sha256"
+                  }
+                }
+              }
+            }
+          ]
         },
         "expectation": {
           "type": "object",
@@ -665,6 +718,9 @@
               ]
             }
           }
+        },
+        "raw_artifact": {
+          "$ref": "#/$defs/raw_artifact"
         }
       },
       "allOf": [
@@ -706,11 +762,62 @@
                   "duplicate_case_id",
                   "case_unsupported_semantics"
                 ]
+              },
+              "canonical_sha256": {
+                "type": "null"
+              },
+              "raw_sha256": {
+                "$ref": "#/$defs/sha256"
               }
             }
           }
         }
       ]
+    },
+    "raw_artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifact_ref",
+        "size",
+        "sha256"
+      ],
+      "properties": {
+        "artifact_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "description": "Immutable reference to the uploaded raw case descriptor/artifact; raw_sha256 must equal raw_artifact.sha256."
+    },
+    "backend_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifact_ref",
+        "size",
+        "sha256"
+      ],
+      "properties": {
+        "artifact_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
     }
   }
 }

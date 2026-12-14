@@ -31,7 +31,8 @@
   "evidence": [],
   "contract": null,
   "request": {
-    "backend": "s1"
+    "repair_backend": "s1",
+    "execution_backend": "github-linux"
   },
   "admission": {
     "status": "invalid",

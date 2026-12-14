@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "description": "Single source of truth for module ownership, write scope and gates. Every path in the repository must match exactly one module by the longest-prefix rule.",
+  "description": "Single source of truth for module ownership, write scope and gates. Every path in the repository must match exactly one module by the longest-prefix rule. Project-owner direction (2026-12-15): M3 (@chenfanaichifan) is the sole formal PR approver; the M1 seat is temporarily absent; M2 (@huajinyao) acts as lead/implementer for contract, infra, evolve and the new jobs module, with M3 review.",
   "module_label_prefix": "module:",
   "integration_label": "module:integration",
   "seats": {
@@ -22,8 +22,8 @@
     {
       "id": "contract",
       "title": "Contracts, schemas and interfaces",
-      "seat": "M1",
-      "owner": "@leesirleesirlee-star",
+      "seat": "M2",
+      "owner": "@huajinyao",
       "paths": [
         "schemas/",
         "docs/interfaces/",
@@ -40,13 +40,13 @@
         "EditManifestV1"
       ],
       "gate": "G0",
-      "notes": "The written criteria and the result vocabulary. Only M1 edits; consumers propose changes through an ADR."
+      "notes": "Contracts, schemas and interfaces. Implementation/lead by M2 (@huajinyao) under project-owner direction (2026-12-15); M3 (@chenfanaichifan) is the sole formal PR approver. Changes to schemas/interfaces need an ADR."
     },
     {
       "id": "infra",
       "title": "Repository, CI, plans and archive",
-      "seat": "M1",
-      "owner": "@leesirleesirlee-star",
+      "seat": "M2",
+      "owner": "@huajinyao",
       "paths": [
         ".github/",
         "scripts/",
@@ -71,7 +71,7 @@
       "forbidden_paths": [],
       "interfaces": [],
       "gate": "G0",
-      "notes": "Catch-all for docs/ and tests/; specific modules declare longer prefixes and win."
+      "notes": "Catch-all for docs/ and tests/; repo, CI, governance and plans. Implementation/lead by M2 (@huajinyao); M3 (@chenfanaichifan) is the sole formal PR approver (M1 seat temporarily absent)."
     },
     {
       "id": "fixture",
@@ -262,7 +262,8 @@
         "analysis",
         "audit",
         "repair",
-        "verify"
+        "verify",
+        "jobs"
       ],
       "forbidden_paths": [
         "pipeline/verify/",
@@ -277,10 +278,33 @@
       "notes": "Renders persisted JSON. Never computes a verdict or a success label. May read verdict JSON by path, not by import."
     },
     {
+      "id": "jobs",
+      "title": "Repair job orchestration and admission",
+      "seat": "M2",
+      "owner": "@huajinyao",
+      "paths": [
+        "pipeline/jobs/",
+        "tests/jobs/",
+        "docs/jobs/"
+      ],
+      "may_depend_on": [
+        "contract",
+        "analysis",
+        "repair",
+        "verify"
+      ],
+      "forbidden_paths": [],
+      "interfaces": [
+        "RepairJobV1"
+      ],
+      "gate": "G0",
+      "notes": "WS2a one-front-door admission/orchestration per ADR-0012: job lifecycle, admission policy, canonical hashes/idempotency, artifact refs and cross-module orchestration. Must not implement ELF analysis, repair or verification algorithms. Implementation/lead by M2 (@huajinyao) under project-owner direction; M3 (@chenfanaichifan) is the sole formal PR approver."
+    },
+    {
       "id": "evolve",
       "title": "Self-improvement, held-out gate and skill-library governance",
-      "seat": "M1",
-      "owner": "@leesirleesirlee-star",
+      "seat": "M2",
+      "owner": "@huajinyao",
       "paths": [
         "pipeline/evolve/",
         "tests/evolve/"
@@ -289,7 +313,7 @@
       "forbidden_paths": [],
       "interfaces": [],
       "gate": "G3",
-      "notes": "Offline-validated library growth; the held-out suite is the only gate; no model self-training."
+      "notes": "Offline-validated library growth; the held-out suite is the only gate; no model self-training. M2 implements under project-owner direction; M3 is the sole formal approver."
     }
   ]
 }
