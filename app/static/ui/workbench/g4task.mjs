@@ -1,6 +1,6 @@
 // G1–G4 archive detail: one repair run with its verdict and downloadable evidence.
-import {el} from '../shared/dom.mjs?v=20261214b-ai1';
-import {icon} from '../shared/icons.mjs?v=20261214b-ai1';
+import {el} from '../shared/dom.mjs?v=20261214c-run1';
+import {icon} from '../shared/icons.mjs?v=20261214c-run1';
 
 const text = (locale, en, zh) => locale === 'zh-Hans' ? zh : en;
 
@@ -19,6 +19,7 @@ export function g4TaskView(ctx) {
   const cloud = job.cloud || null;
   const selectedPlan = job.selectedPlan || null;
   const aiAuthor = job.aiAuthor || null;
+  const reviewDigest = job.reviewDigest || null;
   const sha = value => value ? String(value) : '—';
   const row = (name, value) => el('div', {class: 'stat'},
     el('span', {class: 'muted'}, name), el('span', {class: 'mono'}, value));
@@ -43,6 +44,20 @@ export function g4TaskView(ctx) {
       aiLine.textContent = text(language, 'AI author failed: ', 'AI 生成失败：') +
         (error?.code || error?.message || 'unknown');
       aiButton.disabled = false;
+    }
+  };
+  let startButton = null;
+  const runStart = async () => {
+    if (!startButton || !reviewDigest) return;
+    startButton.disabled = true;
+    aiLine.textContent = text(language, 'Starting the approved repair…', '正在启动已审批的修复…');
+    try {
+      await api.approveStart(job.id, reviewDigest, selectedPlan?.canonical_sha256);
+      setTimeout(() => location.reload(), 3500);
+    } catch (error) {
+      aiLine.textContent = text(language, 'Start failed: ', '启动失败：') +
+        (error?.code || error?.message || 'unknown');
+      startButton.disabled = false;
     }
   };
   const cloudLine = el('p', {class: 'muted'}, cloud
@@ -89,6 +104,10 @@ export function g4TaskView(ctx) {
       api?.writable && api?.authorPlan && job.fixture_id === 'null-deref-01'
         ? (aiButton = el('button', {class: 'button', type: 'button', onclick: runAI},
           icon('model', 16), text(language, 'AI author', 'AI 生成守卫'))) : null,
+      api?.writable && api?.approveStart && reviewDigest &&
+        job.phase !== 'completed' && !job.execution?.run_id
+        ? (startButton = el('button', {class: 'button', type: 'button', onclick: runStart},
+          icon('arrow', 16), text(language, 'Start repair', '开始修复'))) : null,
       api?.writable && api?.cloudRun ? (cloudButton = el('button',
         {class: 'button', type: 'button', onclick: runCloud},
         icon('branch', 16), text(language, 'Cloud run', '云执行'))) : null,

@@ -135,6 +135,7 @@ const toArchiveJob = (task, verdict = null) => ({
   defect_class: task.defect_class || task.g4?.defect_class || null,
   created_at: task.created_at,
   execution: task.execution,
+  reviewDigest: task.review_binding_digest || null,
   live_audit: task.live_audit || null,
   g4: task.g4 || {},
   plan: task.plan,
@@ -157,6 +158,25 @@ export const live = {
   remove: id => request(taskPath(id), {method: 'DELETE'}),
   attempts: async () => [],
   authorPlan: id => request(taskPath(id) + '/ai-plan', {method: 'POST', body: json({})}),
+  approveStart: async (id, digest, planSha) => {
+    await request(taskPath(id) + '/approve', {
+      method: 'POST',
+      body: json({
+        expected_review_binding_digest: digest,
+        reviewer_label: 'console',
+        ...(planSha ? {expected_plan_sha256: planSha} : {}),
+      }),
+    });
+    await request(taskPath(id) + '/decision', {
+      method: 'POST',
+      body: json({request_id: 'console-plan', decision: 'proceed'}),
+    });
+    return request(taskPath(id) + '/start', {
+      method: 'POST',
+      headers: {'Idempotency-Key': 'console-' + id},
+      body: json({expected_review_binding_digest: digest}),
+    });
+  },
   cloudRun: id => request(taskPath(id) + '/cloud-run', {method: 'POST', body: json({})}),
   cloudStatus: id => request(taskPath(id) + '/cloud-run'),
   evaluation: async (id) => {

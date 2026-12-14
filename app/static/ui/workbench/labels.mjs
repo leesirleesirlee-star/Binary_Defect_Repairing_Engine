@@ -1,4 +1,4 @@
-import {extraLabels} from './labels-extra.mjs?v=20261214b-ai1';
+import {extraLabels} from './labels-extra.mjs?v=20261214c-run1';
 
 // Pair each display string with its Simplified Chinese translation.
 const labels = {
