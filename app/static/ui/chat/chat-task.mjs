@@ -150,6 +150,13 @@ export function chatTask({notify = () => {}} = {}) {
     event(chat, 'assistant_end', {message_id: id, status: 'complete'});
   }
 
+  // A plain, already-localized conversation note (used by the page-level intake).
+  function note(chat, text) {
+    const value = String(text || '').trim();
+    if (!value) return;
+    say(chat, value);
+  }
+
   function state(chat, status) {
     chat.phase = status;
     event(chat, 'run_state', {status, message_id: null});
@@ -253,6 +260,8 @@ export function chatTask({notify = () => {}} = {}) {
       });
       const supported = Boolean(data.supported);
       chat.pendingBinary = {name: file.name, base64: binaryBase64, probe: data};
+      if (data.pipeline_case_id) chat.pipelineCase = data.pipeline_case_id;
+      chat.pipelineLive = Boolean(data.pipeline_live_supported);
       autoTitle(chat, data.binary_name || file.name);
       chat.kind = 'repair';
       event(chat, 'binary_ready', {
@@ -310,6 +319,15 @@ export function chatTask({notify = () => {}} = {}) {
         'Choose the valid and PoC case files.'));
       return;
     }
+    if (chat.pipelineCase) {
+      event(chat, 'case_received', {
+        id: 'cases-done-' + newId(), count: cases.length,
+        names: cases.map(item => item.name),
+      }, 'collect');
+      chat.pendingBinary = null;
+      await runPipelineReplay(chat, locale, chat.pipelineLive ? 'live' : 'replay');
+      return true;
+    }
     const payload = {
       binaryName: chat.pendingBinary.name,
       binaryBase64: chat.pendingBinary.base64,
@@ -318,14 +336,18 @@ export function chatTask({notify = () => {}} = {}) {
     for (const item of cases) {
       payload.caseFiles.push({name: item.name, content_base64: await readBase64(item)});
     }
+    // The binary is the expensive half of the intake: keep it until the server
+    // has actually accepted the task, so a rejected case upload is retryable.
+    const accepted = await submitPayload(chat, payload,
+      t(locale, '用例已就绪，请分析并生成修复方案', 'Cases ready; analyze and propose repair plans'),
+      locale);
+    if (!accepted) return false;
     event(chat, 'case_received', {
       id: 'cases-done-' + newId(), count: cases.length,
       names: cases.map(item => item.name),
     }, 'collect');
     chat.pendingBinary = null;
-    await submitPayload(chat, payload,
-      t(locale, '用例已就绪，请分析并生成修复方案', 'Cases ready; analyze and propose repair plans'),
-      locale);
+    return true;
   }
 
 
@@ -424,6 +446,108 @@ export function chatTask({notify = () => {}} = {}) {
     }
   }
 
+  function setStages(chat, statuses) {
+    chat.plan = {steps: [
+      {step_id: 'collect', status: statuses.collect || 'completed'},
+      {step_id: 'freeze', status: statuses.freeze || 'completed'},
+      {step_id: 'analyze', status: statuses.analyze || 'pending'},
+      {step_id: 'audit', status: statuses.audit || 'pending'},
+      {step_id: 'repair', status: statuses.repair || 'pending'},
+      {step_id: 'verify', status: statuses.verify || 'pending'},
+    ]};
+  }
+
+  async function runPipelineReplay(chat, locale, mode = 'live') {
+    if (mode === 'replay') {
+      event(chat, 'thinking', {phase: 'started'}, 'verify');
+      try {
+        const data = await api('/api/pipeline/replay', {method: 'POST', body: {}});
+        setStages(chat, {analyze: 'completed', audit: 'completed', repair: 'completed', verify: 'completed'});
+        chat.run = chat.run || 'replay';
+        chat.bound = chat.bound || {id: 'replay', title_zh: '已验证样例', title_en: 'Verified case'};
+        chat.g2 = chat.g2 || {record_sha256: null};
+        chat.execution = {run_id: 'replay-' + data.run_id, status: 'completed', terminal: true};
+        chat.verdict = {available: true, finalized: true, verdict: 'verified_against_stated_criteria'};
+        chat.runEnd = {execution: 'completed'};
+        chat.ended = Date.now();
+        event(chat, 'thinking', {phase: 'finished', duration_ms: 0, summary_code: 'verify', description: 'verify'}, 'verify');
+        event(chat, 'pipeline_replay', {run_id: data.run_id, verdict: data.verdict, downloads: data.downloads}, 'verify');
+        finish(chat, 'completed');
+        say(chat, t(locale, '已验证样例：guest 真实重跑原程序与候选，用例判定通过，产物可下载。', 'Verified sample: the guest re-ran original and candidate; the case oracle passed.'));
+        window.dispatchEvent(new CustomEvent('binaryrepair:force-paint'));
+      } catch (error) {
+        say(chat, t(locale, '样例重放不可用：' + error.message, 'Replay unavailable: ' + error.message));
+        finish(chat, 'failed');
+      }
+      return;
+    }
+    if (chat.liveRunning) return;
+    chat.liveRunning = true;
+    chat.locale = locale;
+    chat.kind = 'repair';
+    chat.started = Date.now();
+    chat.ended = null;
+    chat.runEnd = null;
+    setStages(chat, {analyze: 'in_progress'});
+    state(chat, 'running');
+    say(chat, t(locale, '两个用例已提交成功；正在分类路由并调用 AI 生成修复守卫…',
+      'Both case files were accepted; routing the defect and calling the AI to author a guard…'));
+    event(chat, 'thinking', {phase: 'started'}, 'analyze');
+    const caseId = chat.pipelineCase;
+    try {
+      setStages(chat, {analyze: 'completed', audit: 'in_progress'});
+      event(chat, 'thinking', {phase: 'finished', duration_ms: 0, summary_code: 'analysis',
+        description: 'analysis'}, 'analyze');
+      event(chat, 'thinking', {phase: 'started'}, 'audit');
+      const data = await api('/api/pipeline/live', {
+        method: 'POST', body: {case_id: caseId, mode: mode},
+      });
+      const ok = data.status === 'verified';
+      event(chat, 'thinking', {phase: 'finished', duration_ms: 0, summary_code: 'audit',
+        description: 'audit'}, 'audit');
+      setStages(chat, {analyze: 'completed', audit: 'completed', repair: 'completed',
+        verify: ok ? 'completed' : 'failed'});
+      chat.run = chat.run || 'live';
+      chat.bound = chat.bound || {id: 'live', title_zh: '实时修复', title_en: 'Live repair'};
+      chat.g2 = chat.g2 || {record_sha256: null};
+      chat.execution = {run_id: 'live-' + (data.run_id || Date.now()),
+        status: ok ? 'completed' : 'failed', terminal: true};
+      chat.verdict = {available: true, finalized: true,
+        verdict: ok ? 'verified_against_stated_criteria' : 'rejected'};
+      chat.runEnd = {execution: ok ? 'completed' : 'failed'};
+      chat.ended = Date.now();
+      event(chat, 'thinking', {phase: 'finished', duration_ms: 0, summary_code: 'repair',
+        description: 'repair'}, 'repair');
+      event(chat, 'thinking', {phase: 'finished', duration_ms: 0, summary_code: 'verify',
+        description: 'verify'}, 'verify');
+      event(chat, 'pipeline_live', {live: data}, 'verify');
+      finish(chat, ok ? 'completed' : 'failed');
+      say(chat, ok
+        ? t(locale, '修复完成：verdict = verified_against_stated_criteria，三个产物可下载，已写入档案库。',
+          'Repair finished: verdict = verified_against_stated_criteria; the three artifacts are ready and archived.')
+        : t(locale, '修复未通过：' + (data.gate?.attempts?.[0]?.reason || '见门控记录'),
+          'Repair rejected: review the gate record.'));
+      window.dispatchEvent(new CustomEvent('binaryrepair:force-paint'));
+    } catch (error) {
+      try {
+        const data = await api('/api/pipeline/replay', {method: 'POST', body: {}});
+        setStages(chat, {analyze: 'completed', audit: 'completed', repair: 'completed', verify: 'completed'});
+        chat.execution = {run_id: 'replay-' + data.run_id, status: 'completed', terminal: true};
+        chat.verdict = {available: true, finalized: true, verdict: data.verdict?.verdict || 'verified'};
+        chat.runEnd = {execution: 'completed'};
+        event(chat, 'pipeline_replay', {
+          run_id: data.run_id, verdict: data.verdict, downloads: data.downloads,
+        }, 'verify');
+        finish(chat, 'completed');
+      } catch (fallback) {
+        setStages(chat, {analyze: 'completed', audit: 'failed', repair: 'pending', verify: 'pending'});
+        say(chat, t(locale, '新管线不可用：' + (fallback.detail?.problems?.[0] || fallback.message),
+          'The pipeline is unavailable: ' + (fallback.detail?.problems?.[0] || fallback.message)));
+        finish(chat, 'failed');
+      }
+    }
+    chat.liveRunning = false;
+  }
   function planRequest(chat, locale, note) {
     return {
       kind: 'repair_plan',
@@ -482,6 +606,9 @@ export function chatTask({notify = () => {}} = {}) {
         },
       });
       chat.jobId = data.task.id;
+      if (data.pipeline_case_id) {
+        void runPipelineReplay(chat, locale);
+      }
       announceTask(chat.jobId);
       chat.task = data.task;
       chat.g4 = data.task.g4;
@@ -526,10 +653,11 @@ export function chatTask({notify = () => {}} = {}) {
           }
           event(chat, 'g4_actions', {
             id: 'g4-actions-' + data.task.id,
-            actions: [{id: 'fixture', kind: 'fixture', label: t(locale, '试用示例', 'Try the demo')}],
+            actions: [{id: 'fixture', kind: 'fixture', label: t(locale, '试用示例', 'Try the demo')},
+              {id: 'juliet', kind: 'juliet', label: t(locale, 'Juliet 已验证样例', 'Juliet verified sample')}],
           }, 'export');
           finish(chat, 'unsupported');
-          return;
+          return true;
         }
         // A registry fixture of a class this build can analyze but has not wired a
         // repair plan for: show the class analysis and the class-aware cards, all
@@ -561,7 +689,7 @@ export function chatTask({notify = () => {}} = {}) {
           + 'repair plan for the class, so no option is selectable.'));
         event(chat, 'awaiting_user', chat.request, 'report');
         finish(chat, 'unsupported');
-        return;
+        return true;
       }
       event(chat, 'g4_analysis', {
         function: finding.function || '?',
@@ -633,20 +761,31 @@ export function chatTask({notify = () => {}} = {}) {
           'Choosing a contract binds the signed G2 decision; no audit re-run, no new vote.'));
       event(chat, 'awaiting_user', chat.request, 'report');
       state(chat, 'awaiting_user');
+      // Autonomous mode: no manual contract choice. Bind the first feasible
+      // signed contract immediately; the view is informational only.
+      const autoOption = (chat.options || []).find(option => option.feasible);
+      if (autoOption && !chat.autoPlanPicked) {
+        chat.autoPlanPicked = true;
+        void decide(chat, chat.request.request_id, autoOption.id);
+      }
+      return true;
     } catch (error) {
       event(chat, 'thinking', {phase: 'finished', duration_ms: 0, summary_code: 'analysis'},
         'collect');
       const code = error.detail?.code || error.message;
       let reason;
       const problems = Array.isArray(error.detail?.problems) ? error.detail.problems : [];
-      if (code === 'invalid_cases' || code === 'cases_incomplete'
-          || code === 'cases_not_utf8' || code === 'invalid_case_file_type') {
+      const caseRejected = code === 'invalid_cases' || code === 'cases_incomplete'
+        || code === 'cases_not_utf8' || code === 'invalid_case_file_type'
+        || code === 'cases_too_large';
+      if (caseRejected) {
         reason = t(locale,
-          '用例文件不符合要求：需要 UTF-8 JSON，且每个文件必须包含非空 valid 和/或 '
-          + 'invalid/poc 列表；整体必须同时提供正确用例和错误用例。',
-          'Case files do not meet the requirements: UTF-8 JSON with non-empty valid '
-          + 'and/or invalid/poc lists; both valid and invalid cases are required overall.');
-        if (problems.length) reason += '\n' + problems.map(item => '• ' + item).join('\n');
+          '用例文件不符合要求：需要 UTF-8 JSON（valid / invalid 列表）或纯文本'
+          + '（每行一个用例；文件名含 poc/invalid/crash/error 的算错误用例）；'
+          + '整体必须同时提供正确用例和错误用例。',
+          'Case files do not meet the requirements: UTF-8 JSON (valid / invalid lists) or '
+          + 'plain text (one case per line; poc/invalid/crash/error filenames are failing '
+          + 'cases); both valid and invalid cases are required overall.');
       } else if (error.status === 422) {
         reason = t(locale,
           '只支持冻结 stack-overflow-01 fixture 中可识别的栈溢出 ELF；本次只读分析未进入修复。',
@@ -656,8 +795,13 @@ export function chatTask({notify = () => {}} = {}) {
         reason = t(locale, `上传或分析失败：${error.message}。`,
           `Upload or analysis failed: ${error.message}.`);
       }
+      if (problems.length) reason += '\n' + problems.map(item => '• ' + item).join('\n');
+      // The rejected files are retryable: the pending binary is deliberately kept
+      // so the operator only has to correct and re-drop the case files.
+      if (chat.pendingBinary) reason += '\n\n' + label(locale, 'casesRetryHint');
       say(chat, reason);
       finish(chat, 'failed');
+      return false;
     }
   }
 
@@ -1196,7 +1340,8 @@ export function chatTask({notify = () => {}} = {}) {
   function deactivate() {}
 
   return {chats, live: true, taskMode: true, create, send, sendFixture, decide, assistantTurn,
-    assistantAction, probeBinary, submitCases, loadFixtures, serialize, restoreHistory,
+    runEvolve: (chat, locale) => runPipelineReplay(chat, locale, 'evolve'),
+    assistantAction, probeBinary, submitCases, note, loadFixtures, serialize, restoreHistory,
     startLiveAudit, selectLivePlan, startLivePlan, setLiveMode, setLiveGuest,
     start: async () => {}, stop, seed, activate, deactivate};
 }

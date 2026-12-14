@@ -38,6 +38,7 @@ from app import (
     guard_card,
     journal,
     live_audit,
+    pipeline_replay,
     tasks,
 )
 from app.journal import JournalError, read_records, wait_for_records
@@ -353,7 +354,7 @@ def upload_task(body: Annotated[dict[str, Any] | None, Body()] = None) -> dict[s
     """Upload an ELF plus its cases; analyze it and offer repair contracts."""
     payload = body or {}
     try:
-        return g4.create_task(
+        result = g4.create_task(
             binary_name=payload.get("binary_name"),
             binary_base64=payload.get("binary_base64"),
             case_files=payload.get("case_files"),
@@ -363,6 +364,8 @@ def upload_task(body: Annotated[dict[str, Any] | None, Body()] = None) -> dict[s
         )
     except g4.G4Error as error:
         raise _error(error.status, error.code, **error.extra) from error
+    _attach_pipeline_case(result)
+    return result
 
 
 @router.post(
@@ -1201,3 +1204,131 @@ def evolve_publish() -> dict[str, Any]:
         )
     except github.GitHubError as error:
         raise _error(502, error.code, detail=error.detail) from error
+
+def uuid_hex() -> str:
+    return secrets.token_hex(6)
+
+
+def _attach_pipeline_case(payload: dict[str, Any]) -> dict[str, Any]:
+    """Add the B-line replay case id when the uploaded binary matches a verified case."""
+    task = payload.get("task") if isinstance(payload, dict) else None
+    if not isinstance(task, dict):
+        return payload
+    g4_data = task.get("g4") if isinstance(task.get("g4"), dict) else {}
+    binary_sha = g4_data.get("binary_sha256") or task.get("binary_sha256")
+    if not isinstance(binary_sha, str):
+        return payload
+    match = pipeline_replay.case_for_binary(binary_sha)
+    if match:
+        payload["pipeline_case_id"] = match["case_id"]
+    return payload
+
+
+@router.post("/pipeline/replay", dependencies=[Depends(require_session), Depends(require_csrf)])
+def run_pipeline_replay() -> dict[str, Any]:
+    """Re-run the verified B-line case on the guest and recompute its verdict."""
+    try:
+        result = pipeline_replay.run_replay()
+    except pipeline_replay.ReplayError as error:
+        raise _error(503, "pipeline_replay_unavailable", problems=[str(error)]) from error
+    return {
+        "run_id": result["run_id"],
+        "verdict": result["verdict"],
+        "downloads": {
+            "candidate": "/api/pipeline/replay/" + result["run_id"] + "/candidate.elf",
+            "manifest": "/api/pipeline/replay/" + result["run_id"] + "/edit-manifest.json",
+            "verdict": "/api/pipeline/replay/" + result["run_id"] + "/verdict.json",
+        },
+    }
+
+
+@router.get("/pipeline/replay/{run_id}/{name}", dependencies=[Depends(require_session)])
+def get_pipeline_artifact(run_id: str, name: str) -> FileResponse:
+    path = pipeline_replay.artifact_path(run_id, name)
+    if path is None:
+        raise _error(404, "artifact_not_found")
+    return FileResponse(path, filename=name)
+
+
+@router.post("/pipeline/live", dependencies=[Depends(require_session), Depends(require_csrf)])
+def run_pipeline_live(body: Annotated[dict[str, Any] | None, Body()] = None) -> dict[str, Any]:
+    """Run the live AI repair (or the evolve mechanism search) for a matched case."""
+    payload = body or {}
+    case_id = payload.get("case_id")
+    mode = payload.get("mode") or "live"
+    if mode not in {"live", "evolve"}:
+        raise _error(422, "invalid_mode")
+    if not isinstance(case_id, str) or pipeline_replay.case_for_binary(
+            next((sha for sha, case in pipeline_replay.case_index().items()
+                  if case["case_id"] == case_id), "")) is None:
+        raise _error(404, "case_not_found")
+    root = pipeline_replay.ROOT
+    script = root / "scripts" / "gui_live_repair.py"
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(script), "--case-id", case_id, "--mode", mode],
+            cwd=str(root), capture_output=True, text=True, timeout=600, check=False,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise _error(504, "pipeline_live_timeout") from error
+    line = ""
+    for candidate in reversed((proc.stdout or "").strip().splitlines()):
+        if candidate.strip().startswith("{"):
+            line = candidate.strip()
+            break
+    if not line:
+        raise _error(500, "pipeline_live_failed",
+                     problems=[(proc.stderr or proc.stdout or "")[-400:]])
+    try:
+        result = json.loads(line)
+    except ValueError as error:
+        raise _error(500, "pipeline_live_failed") from error
+    artifacts = result.get("artifacts") or {}
+    run_id = uuid_hex()
+    target = pipeline_replay.RUN_ROOT / run_id
+    target.mkdir(parents=True, exist_ok=True)
+    for key, name in (("candidate", "candidate.elf"), ("manifest", "edit-manifest.json"),
+                      ("verdict", "verdict.json")):
+        source = artifacts.get(key)
+        if isinstance(source, str) and Path(source).is_file():
+            shutil.copy2(source, target / name)
+    if (target / "verdict.json").is_file():
+        try:
+            result["verdict_doc"] = json.loads(
+                (target / "verdict.json").read_text(encoding="utf-8"))
+        except ValueError:
+            result["verdict_doc"] = None
+    task_id = "tsk_" + secrets.token_hex(12)
+    task_dir = _artifact_dir(task_id)
+    task_dir.mkdir(parents=True, exist_ok=True)
+    for name in ("candidate.elf", "edit-manifest.json", "verdict.json"):
+        source = target / name
+        if source.is_file():
+            shutil.copy2(source, task_dir / name)
+    now_iso = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+    task_doc = {
+        "id": task_id,
+        "fixture_id": case_id,
+        "defect_class": "stack-buffer-overflow",
+        "phase": "completed",
+        "demo": False,
+        "created_at": now_iso,
+        "updated_at": now_iso,
+        "verdict": {"available": True, "finalized": result.get("status") == "verified",
+                    "verdict": result.get("status")},
+        "execution": {"run_id": run_id, "status": "completed", "terminal": True, "pid": None},
+        "live_audit": {"status": "completed"},
+        "g4": {"binary_name": "vuln.elf"},
+        "pipeline": {"mode": mode, "tokens": result.get("tokens"),
+                     "mechanism": result.get("mechanism")},
+    }
+    (Path(_BASE) / "var" / "tasks" / (task_id + ".json")).write_text(
+        json.dumps(task_doc, ensure_ascii=False, indent=2), encoding="utf-8")
+    result["task_id"] = task_id
+    result["run_id"] = run_id
+    result["downloads"] = {
+        "candidate": "/api/pipeline/replay/" + run_id + "/candidate.elf",
+        "manifest": "/api/pipeline/replay/" + run_id + "/edit-manifest.json",
+        "verdict": "/api/pipeline/replay/" + run_id + "/verdict.json",
+    }
+    return result
