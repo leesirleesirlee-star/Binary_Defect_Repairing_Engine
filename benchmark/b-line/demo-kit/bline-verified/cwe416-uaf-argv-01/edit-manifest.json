@@ -1,0 +1,21 @@
+{
+  "action": "bypass_call",
+  "candidate_sha256": "2373b97a1efb65345e9c933c46a9fbb0fcd73a5bc468aad98454a2e6d1f9f6d0",
+  "case_id": "cwe416-uaf-argv-01",
+  "edits": [
+    {
+      "length": 5,
+      "offset": 4741,
+      "postimage": "9090909090",
+      "preimage": "e806feffff",
+      "purpose": "skip: bypass the call at 0x401285"
+    }
+  ],
+  "executed_on_host": false,
+  "kind": "b-line-live-repair",
+  "mechanism": "skip-nop5",
+  "original_sha256": "17f6f2563c08f10eeefcd39f2e11f97335bcbe80bb75940756b53c74b3f71fba",
+  "plan_id": "plan-cwe416-main-0x401285-bypass-free",
+  "schema_version": 1,
+  "verdict": null
+}

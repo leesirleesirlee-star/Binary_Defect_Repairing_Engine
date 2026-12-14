@@ -1,0 +1,84 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "site_guard",
+  "assumptions": [
+    "At the defect site, role source maps to rbp, so [source-8] is the fscanf destination holding the integer index; the destination role at the reject point is not the index.",
+    "The bound parameter is 10, and the valid range for a 10-element int array (40 bytes, element_bytes=4) is half-open [0,bound).",
+    "The engine can resolve guard.reject=error_branch to the program's existing out-of-bounds/error path; its concrete target address is not authored here.",
+    "contract_sha256 is set to the provided ELF sha256 because no separate contract digest is present in the input; prompt_sha256 is a placeholder because no prompt digest was supplied."
+  ],
+  "contract_sha256": "fc001e344d925ba2cf18c040afa6283d2f57c8fbc78b660fc9809c4a7a1e3fa8",
+  "cwe": "CWE-121",
+  "defect_class": "stack-buffer-overflow",
+  "diagnosis": {
+    "address": "0x4012c3",
+    "confidence": 0.98,
+    "cwe": "CWE-121",
+    "evidence": [
+      "finding.address=0x4012c3 is the store movl $0x1,-0x30(%rbp,%rax,4) in the target function.",
+      "Disassembly shows the index loaded from [rbp-8] at 0x4012b7/0x4012be and only a sign check js at 0x4012bc before the indexed store; no upper-bound comparison is present before 0x4012c3.",
+      "Finding parameters array_bytes=40, element_bytes=4, bound=10 imply valid indices are 0..9; values >=10 overflow the 40-byte stack array."
+    ],
+    "function": "CWE121_Stack_Based_Buffer_Overflow__CWE129_fscanf_01_bad",
+    "instruction": "movl $0x1,-0x30(%rbp,%rax,4)"
+  },
+  "fixture_id": "juliet-cwe121-cwe129-fscanf-01",
+  "guard": {
+    "estimated_size_bytes": 24,
+    "language": "intent",
+    "reject": "error_branch",
+    "source": "{\"op\":\"and\",\"lhs\":{\"op\":\"ge\",\"lhs\":{\"kind\":\"memory\",\"base\":\"source\",\"offset\":-8},\"rhs\":{\"kind\":\"constant\",\"value\":0}},\"rhs\":{\"op\":\"lt\",\"lhs\":{\"kind\":\"memory\",\"base\":\"source\",\"offset\":-8},\"rhs\":{\"kind\":\"parameter\",\"name\":\"bound\"}}}"
+  },
+  "invalid_path": "Predicate false for an index <0 or >=bound; guard.reject=error_branch sends control to the program's own out-of-bounds error path, which prints 'ERROR: Array index is out-of-bounds' and continues, avoiding the store at 0x4012c3.",
+  "model": {
+    "name": "deepseek-flash",
+    "prompt_sha256": "1a6f54bcd954eed394f81073b29d95dc208323d08c0ac5a0604c67944974445c",
+    "provider": "deepseek"
+  },
+  "plan_id": "plan-cwe121-fscanf-01-site-guard",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "On predicate false, branch to the program's own error path that prints 'ERROR: Array index is out-of-bounds' and continues; the guard itself emits no message."
+  },
+  "roles_used": [
+    "source"
+  ],
+  "root_cause": "The bad function reads an integer via fscanf into [rbp-8], checks only whether it is negative at 0x4012bc, then uses it as an index for a 40-byte / 10-element int stack array store at 0x4012c3. Values >=10 pass the sign-only check and write out of bounds. The guard must test the original index at [source-8] (source=rbp), because at the store site the destination register holds the computed element pointer, not the index.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "valid-7 must accept index 7 and preserve the original bad() output",
+      "how": "Index 7 satisfies ge([source-8],0) and lt([source-8],bound), so the predicate accepts and the original site target runs."
+    },
+    {
+      "criterion": "valid-9-boundary must accept index 9 (bound-1) and preserve the original bad() output",
+      "how": "Index 9 satisfies 0 <= 9 < 10; the upper check is strict lt against bound, so 9 accepts and 10 rejects."
+    },
+    {
+      "criterion": "invalid-100 must reject index 100 to the program's own error path printing ERROR: Array index is out-of-bounds and continuing",
+      "how": "Index 100 fails lt([source-8],bound); with guard.reject=error_branch the engine routes it to the program error path instead of the store at 0x4012c3."
+    },
+    {
+      "criterion": "Edit budget: one five-byte redirect where needed, no new segment, import, PLT/GOT entry, text relocation, W+X, entry-point change, or valid-path output change",
+      "how": "The plan authors only a site_guard intent predicate; accept and reject mechanics remain engine-owned, and no bytes, segments, imports, relocations, or outputs are authored in the plan text."
+    },
+    {
+      "criterion": "Cite the defect site from finding.address and the crash from localisation.crash_pc",
+      "how": "diagnosis.address uses finding.address=0x4012c3; localisation.crash_pc is not present in the supplied localisation block, so it is recorded in uncertainties rather than invented."
+    }
+  ],
+  "uncertainties": [
+    "localisation.crash_pc is absent from the supplied localisation block, so no crash_pc value can be cited; only finding.address and localisation.primary_call_site=0x4012c3 are cited.",
+    "The exact error-branch target address and compiled guard byte layout are engine-determined and are not verified here.",
+    "Top-level reject.exit_code is schema-required as 1, but error_branch may let the program continue to the expected exit 0 for invalid-100; actual continuation is determined by the recovered program error path.",
+    "A separate contract digest and prompt digest were not present in the input, so the hash values rely on the assumptions above.",
+    "Whether the negative-index branch at 0x4012f0 and the desired out-of-bounds error path are the same recovered error branch is not proven from the provided disassembly view."
+  ],
+  "valid_path": "Predicate true for 0 <= [source-8] < bound; the engine accepts and tail-jumps to the original site target so the original indexed store executes and the valid-path output remains unchanged.",
+  "verification_proposal": [
+    "Human review should confirm that role source is rbp and that [source-8] is the integer index used by the store at 0x4012c3.",
+    "The engine should compile the intent predicate and resolve guard.reject=error_branch; the deterministic verifier should compare valid-7 and valid-9-boundary stdout exactly against the expected original output.",
+    "The verifier should exercise invalid-100 and confirm the guard routes to the program error path, emits 'ERROR: Array index is out-of-bounds', continues to 'Finished bad()', and does not perform the store at 0x4012c3.",
+    "Review should confirm the edit budget: only the engine-owned site redirect is needed, with no new segment, import, PLT/GOT entry, text relocation, W+X mapping, entry-point change, or valid-path output change."
+  ]
+}

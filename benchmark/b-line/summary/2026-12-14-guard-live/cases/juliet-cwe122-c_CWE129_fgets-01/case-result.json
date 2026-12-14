@@ -1,0 +1,83 @@
+{
+  "apply": {
+    "candidate_sha256": "7cd2ff19104a0573ba212a1b02e3a4d0d57f4ac7231f5fd1d3774f0feafcdb2f",
+    "injection": {
+      "appended_range": {
+        "file_offset": "0x6a68",
+        "length": 5528,
+        "sha256": "33b29f338ce42349860713b510dabfb19bed997b02240747ea14f00edf0ed86b"
+      },
+      "injected": {
+        "p_filesz": 4096,
+        "p_flags": "RX",
+        "p_memsz": 4096,
+        "p_offset": "0x7000",
+        "p_vaddr": "0x405000"
+      },
+      "kind": "new_pt_load",
+      "original": {
+        "p_filesz": 48,
+        "p_flags": "R",
+        "p_memsz": 48,
+        "p_offset": "0x338",
+        "p_vaddr": "0x400338"
+      },
+      "phdr_index": 7,
+      "stub_range": {
+        "file_offset": "0x7000",
+        "length": 36
+      }
+    },
+    "mechanism": "guard-cave-free-injection",
+    "reject_info": {
+      "error_block_vaddr": "0x4015d8",
+      "recovery_status": "ok"
+    },
+    "reject_mode": "error_branch",
+    "site_vaddr": "0x4013b7",
+    "status": "applied"
+  },
+  "authoring": {
+    "error": null,
+    "plan_path": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-universality/cases/juliet-cwe122-c_CWE129_fgets-01/authoring/fix-plan.json",
+    "plan_valid": true
+  },
+  "authoring_reused": true,
+  "candidate_sha256": "7cd2ff19104a0573ba212a1b02e3a4d0d57f4ac7231f5fd1d3774f0feafcdb2f",
+  "case_id": "juliet-cwe122-c_CWE129_fgets-01",
+  "cwe": "CWE-122",
+  "defect_class": "heap-buffer-overflow",
+  "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-universality/cases/juliet-cwe122-c_CWE129_fgets-01",
+  "guest": {
+    "candidate_sha256": "7cd2ff19104a0573ba212a1b02e3a4d0d57f4ac7231f5fd1d3774f0feafcdb2f",
+    "failed_cases": [],
+    "observation_candidate_sha256": "4e22a8e5bcf3d45e92c3ff180095fc1a6f6023f7727a5060d1960e99516db1fc",
+    "observation_original_sha256": "9941c65caf6912c66936790ec19d81507f0f45e63fe3f8a5852fcf9bcf26d3a0",
+    "problems": [],
+    "status": "ok",
+    "valid_cases_failed": [],
+    "verdict": "verified",
+    "verdict_sha256": "36ac1018d9f7c3d7fc6dbf94cb96f8b6d35e66586a0f41899e0f621e00ea4ae6"
+  },
+  "llm_tokens": {
+    "completion": 7207,
+    "prompt": 9538,
+    "total": 16745
+  },
+  "mechanism": "guard-instruction",
+  "new_provider_calls": 0,
+  "outcome": "verified",
+  "prompt_sha256": "ee21d3bf1055ac6004409cc85a90e3bcbdee111176be1e149ccbf4aff4d57775",
+  "provider_plan_reused": false,
+  "reject_reason": null,
+  "roles": {
+    "array_bytes": 40,
+    "base": "buffer",
+    "bound": 10,
+    "element": "int",
+    "index": "data"
+  },
+  "site_address": "0x4013b7",
+  "site_kind": "store",
+  "verdict_sha256": "36ac1018d9f7c3d7fc6dbf94cb96f8b6d35e66586a0f41899e0f621e00ea4ae6"
+}

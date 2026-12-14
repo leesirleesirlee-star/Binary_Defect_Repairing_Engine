@@ -1,0 +1,37 @@
+{
+  "candidate_sha256": "7cd2ff19104a0573ba212a1b02e3a4d0d57f4ac7231f5fd1d3774f0feafcdb2f",
+  "injection": {
+    "appended_range": {
+      "file_offset": "0x6a68",
+      "length": 5528,
+      "sha256": "33b29f338ce42349860713b510dabfb19bed997b02240747ea14f00edf0ed86b"
+    },
+    "injected": {
+      "p_filesz": 4096,
+      "p_flags": "RX",
+      "p_memsz": 4096,
+      "p_offset": "0x7000",
+      "p_vaddr": "0x405000"
+    },
+    "kind": "new_pt_load",
+    "original": {
+      "p_filesz": 48,
+      "p_flags": "R",
+      "p_memsz": 48,
+      "p_offset": "0x338",
+      "p_vaddr": "0x400338"
+    },
+    "phdr_index": 7,
+    "stub_range": {
+      "file_offset": "0x7000",
+      "length": 36
+    }
+  },
+  "mechanism": "guard-cave-free-injection",
+  "reject_info": {
+    "error_block_vaddr": "0x4015d8",
+    "recovery_status": "ok"
+  },
+  "reject_mode": "error_branch",
+  "site_vaddr": "0x4013b7"
+}
