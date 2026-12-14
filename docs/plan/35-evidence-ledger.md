@@ -9,6 +9,8 @@ This is the one place to look up "what number is current?" before writing a clai
 
 ## 1. Current numbers in one table
 
+**Canonical machine-checked claim line (derived from evidence-index.json):** manifest 44 records / 19 supported / 25 unsupported; 17-case gate 17 verified; post-gate CWE-476 2 cases; compliance-covered 8 cases; behaviour-only 11 cases.
+
 | Layer | Denominator | Result | What it proves | What it does **not** prove |
 |---|---:|---|---|---|
 | B-line manifest (`benchmark/b-line/cases/manifest.json`, SHA-256 `6537a6d3…`) | 44 records | **19 supported / 25 unsupported**; 43 distinct binaries total, **18 distinct binaries supported** | The prepared corpus and its declared support boundary | That 19 cases are verified, or that a gate covers them |
@@ -49,7 +51,68 @@ Canonical direction for claims:
    `open-strategy`, `guard-live`, `s11`, `s11-contract-revision`, `s12-live`, `s2-blind`, `s3-memory`, `s3.2-memory-gating`, `s3.3-similarity-gate`.
 3. Reconciled the historical `2026-12-13-generality/SHA256SUMS` mismatch: two narrative files (`BEFORE-AFTER.md`, `live/inplace-2026-12-13/INPLACE.md`) had been edited after the sums were produced (both in commit `7a1d435`), leaving 2/6 mismatches. The sums are regenerated from the current files; all 15 SHA256SUMS files under `summary/` now validate (top-level `SHA256SUMS` plus nine active dirs, five historical/other manifests).
 4. Added `benchmark/b-line/summary/evidence-index.json`: manifest hash/counts/sets, canonical and historical gate facts, compliance coverage and active evidence directory inventory.
-5. Added `scripts/check_evidence_index.py` and six tests. The checker fails on: manifest hash/count/set drift, wrong canonical gate, a compliance-set mismatch, an unlisted active evidence directory, missing/incomplete active SHA256SUMS, or any checksum mismatch under `summary/`.
+5. Added `scripts/check_evidence_index.py` and seven tests. The checker fails on: manifest hash/count/set drift, wrong canonical gate, a compliance-set mismatch, an unlisted active evidence directory, missing/incomplete active SHA256SUMS, any checksum mismatch under `summary/`, or stale/incomplete WS1 claim docs (FINAL section 11.5 banner + canonical nested pointer + post-gate CWE-476 correction + no 19/19 wording; summary README pointers and reconciled-checksum wording; both historical marker files).
+6. **WS1 follow-up corrections (2026-12-15, second review round):**
+   - **Checksum completeness clarification.** A local WS1 verification initially
+     saw three active `SHA256SUMS` fail completeness because the working copy
+     contained untracked, gitignored arm logs (`*.log`, .gitignore line 17):
+     `arms/baseline/baseline-arm.log`, `arms/memory/memory-arm.log` (s3-memory)
+     and `arms/gated/gated-arm.log` (s3.2/s3.3). Those logs are local run
+     artifacts, not tracked evidence; the merged `SHA256SUMS` (402 file hashes
+     across the nine active dirs) are complete over the tracked/clean tree and
+     pass in CI. Do not add untracked `*.log` files to checksum manifests; the
+     verification here was rerun after removing the untracked local copies, and
+     the merged checksums were kept unchanged.
+   - added `benchmark/b-line/summary/HISTORICAL.md` and `benchmark/b-line/summary/2026-12-13-universality/HISTORICAL.md` markers (no hash-bound evidence file moved or modified).
+   - FINAL section 11.5 now actually carries the WS1 superseded banner, canonical nested link, 44/19/25 + 17-case gate + 2 post-gate CWE-476 + 8 compliance / 11 legacy accounting, and the gate-scoped CWE-476 row correction (the merged WS1 had only updated the top-of-file banner).
+   - **marker links and commands fixed (PR #259 review).** Both HISTORICAL.md
+     files now point at existing targets only: `docs/plan/35-evidence-ledger.md`,
+     `evidence-index.json` and `python scripts/check_evidence_index.py`; the
+     non-existent `EVIDENCE-INDEX.md` / `scripts/evidence_index.py` references were
+     removed. The checker resolves every Markdown link target and every
+     `python scripts/<file>.py` command mentioned in the markers and fails on
+     missing targets or stale references.
+   - **numeric/semantic guard strengthened (PR #259 review).** The canonical
+     claim line is derived from evidence-index.json:
+     `manifest 44 records / 19 supported / 25 unsupported; 17-case gate 17 verified;
+     post-gate CWE-476 2 cases; compliance-covered 8 cases; behaviour-only 11 cases`.
+     It must appear verbatim in FINAL 11.5, the summary README and this ledger;
+     the FINAL section must also carry the label-specific Chinese phrases
+     (17-case gate, 2 个 post-gate CWE-476 probes, 独立 compliance 覆盖 **8** 个
+     cases, 其余 **11** 个 legacy behaviour-only, 19-case gate); swapped numbers
+     or labels (e.g. 8 compliance / 11 behaviour-only reversed, 44/19/25
+     relabelled, 17-case gate -> 19-case gate) and 19/19 wording fail. Tests
+     cover number swaps, label swaps, index-derived drift, broken marker links
+     and missing command targets (7 tests).
+   - **marker path assertions, root containment and dynamic labels (PR #259
+     final review).** The top-level marker's links
+     (`../../../../docs/plan/35-evidence-ledger.md` and `../evidence-index.json`)
+     resolve correctly from its one-level-deeper directory; the summary marker
+     uses `../../../docs/plan/35-evidence-ledger.md` and `evidence-index.json`.
+     Tests now assert the exact resolved repo-relative target sets for BOTH
+     markers (including the nested canonical directory for the top-level
+     marker) and reject the wrong forms in either direction. `_marker_link_errors`
+     rejects any link whose resolved target is outside the repository root
+     (e.g. an existing `/etc/hosts`) so external files cannot produce a
+     false pass. `canonical_claim_phrase` / `semantic_claim_phrases` now
+     derive the gate run/verified counts and the post-gate probe count/label
+     (from `supported_cases_missing_from_gate` case ids) from
+     evidence-index.json, so rebuilding the gate or adding a different-class
+     probe changes the required claim line and labels automatically; tests
+     cover a rebuilt 19-case gate and a CWE-121 missing probe. 8 tests.
+   - **final review fixes (PR #259 review round 3).** Removed the dead
+     `2026-12-13-generality/CHECKSUMS-REGEN.md` reference from the summary marker
+     (it now points here, section 3 Checksum reconciliation detail);
+     `_marker_link_errors` now also validates path-like inline code spans
+     (resolved from the marker directory or repo root; must exist and stay
+     inside the repo root), so dead backtick paths cannot slip through again.
+     Corrected the active SHA256SUMS total from 401 to **402** entries
+     (126+10+12+38+29+86+47+26+28). `validate_claim_docs` no longer hardcodes
+     CWE-476: the required post-gate token/label comes from the index; tests
+     cover a fully consistent CWE-476 -> CWE-121 post-gate probe update across
+     FINAL 11.5, README, plan/35 and index (9 tests). Follow-up cleanup:
+     validate_claim_docs now requires index (missing index raises TypeError
+     instead of falling back to hardcoded CWE-476/labels); 10 tests.
 
 ### Checksum reconciliation detail
 
