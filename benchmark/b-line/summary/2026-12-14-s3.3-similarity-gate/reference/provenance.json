@@ -1,0 +1,113 @@
+{
+ "schema_version": 1,
+ "kind": "s3-reference-provenance",
+ "created_by": "s3.3 audit fix (follow-up to PR #256/#258 reviews)",
+ "arms": {
+  "baseline": {
+   "file": "baseline-summary.json",
+   "source_path": "benchmark/b-line/summary/2026-12-14-s3-memory/arms/baseline/summary.json",
+   "source_commit": "436298a7bcb5a50e1cf66d5e75c6047d0b23b90d",
+   "source_verification": "recorded_metadata",
+   "model": "deepseek-flash",
+   "attempt_limits": {
+    "max_localise_attempts": 2,
+    "max_repair_attempts": 2
+   },
+   "eval_cases": [
+    "cwe476-null-deref-argv-01",
+    "juliet-cwe121-CWE129_fscanf-01",
+    "juliet-cwe122-c_CWE129_fscanf-01",
+    "juliet-cwe125-CWE129_fscanf-01"
+   ],
+   "used_in_comparisons": true,
+   "arm_dir": "benchmark/b-line/summary/2026-12-14-s3-memory/arms/baseline",
+   "note": "S3.1 baseline arm (no memory); unchanged since PR #254",
+   "sha256": "33a01f58e1fb5400c07386156e7c66c4df191abd680daacfb43028096f8920bf",
+   "evidence_files": {
+    "summary.json": "33a01f58e1fb5400c07386156e7c66c4df191abd680daacfb43028096f8920bf",
+    "cases/cwe476-null-deref-argv-01/repair-result.json": "b3c6f545598407c7cab9900b7cd6adeb2eb31920520294ef8301247824994bb4",
+    "cases/juliet-cwe121-CWE129_fscanf-01/repair-result.json": "e3e32280c9e0e17e9ff313228a7d3555c6bd689f49a2ac466ece2fb889728caa",
+    "cases/juliet-cwe122-c_CWE129_fscanf-01/repair-result.json": "01fcd223b0b5d2a0eca2ab6bf3c84e6ddaa2e3738e85857444565083883b68e6",
+    "cases/juliet-cwe125-CWE129_fscanf-01/repair-result.json": "d03e78d737c9b1a86f3963ba8bdda94771dc31f17b098b0adcdb4652796f1d26"
+   }
+  },
+  "always_hints": {
+   "file": "always-hints-summary.json",
+   "source_path": "benchmark/b-line/summary/2026-12-14-s3-memory/arms/memory/summary.json",
+   "source_commit": "436298a7bcb5a50e1cf66d5e75c6047d0b23b90d",
+   "source_verification": "recorded_metadata",
+   "model": "deepseek-flash",
+   "attempt_limits": {
+    "max_localise_attempts": 2,
+    "max_repair_attempts": 2
+   },
+   "eval_cases": [
+    "cwe476-null-deref-argv-01",
+    "juliet-cwe121-CWE129_fscanf-01",
+    "juliet-cwe122-c_CWE129_fscanf-01",
+    "juliet-cwe125-CWE129_fscanf-01"
+   ],
+   "used_in_comparisons": true,
+   "arm_dir": "benchmark/b-line/summary/2026-12-14-s3-memory/arms/memory",
+   "note": "S3.1 always-hints arm; unchanged since PR #254",
+   "sha256": "7478c6a5f071bceb584586e03dae3a6c431a52da0014b791ae9853766569357c",
+   "evidence_files": {
+    "summary.json": "7478c6a5f071bceb584586e03dae3a6c431a52da0014b791ae9853766569357c",
+    "cases/cwe476-null-deref-argv-01/repair-result.json": "bd288c1b54ef3afc16c9dbb016d429f0c8c2c7530e8672843aa39a37716c120d",
+    "cases/juliet-cwe121-CWE129_fscanf-01/repair-result.json": "ab018184dd1d0e7db9169cbc7eb935783ea5f7619549117a1c67e092e7e34625",
+    "cases/juliet-cwe122-c_CWE129_fscanf-01/repair-result.json": "375796f44d0fd7860e3e93c877d6ae2ab943e536c637cd1979776ace7acd30b5",
+    "cases/juliet-cwe125-CWE129_fscanf-01/repair-result.json": "f9d33498d97ccf2e6fc6b46c39d790f9dd0aeaf347be19d40d3c4945f478010c"
+   }
+  },
+  "binary_only": {
+   "file": "binary-only-summary.json",
+   "source_path": "benchmark/b-line/summary/2026-12-14-s3.2-memory-gating/arms/gated/summary.json",
+   "source_commit": "ddf568286a47d69cba6eb47a575d34846cdcff56",
+   "source_verification": "recorded_metadata",
+   "model": "deepseek-flash",
+   "attempt_limits": {
+    "max_localise_attempts": 2,
+    "max_repair_attempts": 2
+   },
+   "eval_cases": [
+    "cwe476-null-deref-argv-01",
+    "juliet-cwe121-CWE129_fscanf-01",
+    "juliet-cwe122-c_CWE129_fscanf-01",
+    "juliet-cwe125-CWE129_fscanf-01"
+   ],
+   "used_in_comparisons": true,
+   "arm_dir": "benchmark/b-line/summary/2026-12-14-s3.2-memory-gating/arms/gated",
+   "note": "S3.2 hardened binary_only arm; same cases/model/limits",
+   "sha256": "76c9f69278a76c41e31c3216390bdc656e0739cc0c9c4895e428ef878a0c1c46",
+   "evidence_files": {
+    "summary.json": "76c9f69278a76c41e31c3216390bdc656e0739cc0c9c4895e428ef878a0c1c46",
+    "cases/cwe476-null-deref-argv-01/repair-result.json": "270368affa0541639d737d71a800040cb0d24701ec3f39c05b76467b7fb1eb75",
+    "cases/juliet-cwe121-CWE129_fscanf-01/repair-result.json": "a1dca3e329f86587cee6e8577b9b7c40b0027691f4872708f5616597bb1e3f33",
+    "cases/juliet-cwe122-c_CWE129_fscanf-01/repair-result.json": "ea3d462e5e23c8f45eb5b119a2836d59d143af52230b01cb98b56d0a0f70d84b",
+    "cases/juliet-cwe125-CWE129_fscanf-01/repair-result.json": "09113129ddd3eae22eb13f20efecd7ac8f3c39250fe7d273f0f1bb661abf6c25"
+   }
+  },
+  "prior_binary_only": {
+   "file": "prior-binary-only-run-summary.json",
+   "source_path": "benchmark/b-line/summary/2026-12-14-s3.2-memory-gating/reference/prior-gated-run-summary.json",
+   "source_commit": "ddf568286a47d69cba6eb47a575d34846cdcff56",
+   "source_verification": "recorded_metadata",
+   "model": "deepseek-flash",
+   "attempt_limits": {
+    "max_localise_attempts": 2,
+    "max_repair_attempts": 2
+   },
+   "eval_cases": [
+    "cwe476-null-deref-argv-01",
+    "juliet-cwe121-CWE129_fscanf-01",
+    "juliet-cwe122-c_CWE129_fscanf-01",
+    "juliet-cwe125-CWE129_fscanf-01"
+   ],
+   "used_in_comparisons": false,
+   "arm_dir": null,
+   "evidence_files": {},
+   "note": "pre-hardening gated run (same config/outcomes); token-variance reference only, not used in comparisons; per-case evidence not bound",
+   "sha256": "86c3646929cd8b5141043ee49dcb586c1f856f82d017fdff26c272b4e6c560a5"
+  }
+ }
+}

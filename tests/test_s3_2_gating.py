@@ -190,7 +190,9 @@ def test_runner_exposes_policy_args_and_uses_gate(blind):
                    "validate_memory_snapshot", "baseline_vs_gated_hints",
                    "always_hints_vs_gated_hints", "validate_arm_manifest",
                    "validate_arm_consistency", "run-manifest.json",
-                   "per-prompt", "gate_policy=args.hint_policy"):
+                   "per-prompt", "gate_policy=args.hint_policy",
+                   "validate_reference_provenance", "--extra-reference",
+                   "reference_provenance_enforced"):
         assert marker in s32
     track = _load("run_s3_2_experiment_t", TOOLS / "run_s3_2_experiment.py")
     assert track.DEFAULT_EVAL == EVAL
@@ -455,6 +457,249 @@ def test_s3_3_similarity_gate_evidence():
     assert repair["guest_verifications"] == 1
     manifest_path = s3 / "arms" / "similarity-gated" / "run-manifest.json"
     assert json.loads(manifest_path.read_text(encoding="utf-8")) == manifest
+
+
+def test_s3_3_guest_delta_attribution_per_comparison():
+    """The guest -1 has different per-case sources depending on the reference arm."""
+    s3 = ROOT / "benchmark" / "b-line" / "summary" / "2026-12-14-s3.3-similarity-gate"
+    summary = json.loads((s3 / "s3.3-summary.json").read_text(encoding="utf-8"))
+    argv = "cwe476-null-deref-argv-01"
+    cwe125 = "juliet-cwe125-CWE129_fscanf-01"
+    base = summary["comparisons"]["baseline_vs_gated_hints"]
+    assert base["delta"]["guest_verifications"] == -1
+    assert base["delta"]["repair_attempts"] == -1
+    assert base["per_case"][argv]["guest_verifications_delta"] == -1
+    assert base["per_case"][argv]["repair_attempts_delta"] == -1
+    assert base["per_case"][cwe125]["guest_verifications_delta"] == 0
+    assert base["per_case"][cwe125]["repair_attempts_delta"] == 0
+    for key in ("always_hints_vs_gated_hints", "binary_only_vs_gated_hints"):
+        cmp_doc = summary["comparisons"][key]
+        assert cmp_doc["delta"]["guest_verifications"] == -1
+        assert cmp_doc["delta"]["repair_attempts"] == 0
+        assert cmp_doc["per_case"][argv]["guest_verifications_delta"] == 0
+        assert cmp_doc["per_case"][cwe125]["guest_verifications_delta"] == -1
+        assert cmp_doc["per_case"][cwe125]["repair_attempts_delta"] == 0
+
+
+def test_s3_3_provenance_and_binary_only_audit(tmp_path):
+    import hashlib
+    import shutil
+    import subprocess
+
+    track = _load("run_s3_2_experiment_prov", TOOLS / "run_s3_2_experiment.py")
+    s3 = ROOT / "benchmark" / "b-line" / "summary" / "2026-12-14-s3.3-similarity-gate"
+    s3_arm = ROOT / "benchmark" / "b-line" / "summary" / "2026-12-14-s3-memory" / "arms"
+    s32_arm = (ROOT / "benchmark" / "b-line" / "summary"
+               / "2026-12-14-s3.2-memory-gating" / "arms" / "gated")
+    limits = {"max_localise_attempts": 2, "max_repair_attempts": 2}
+    prov_path = s3 / "reference" / "provenance.json"
+    doc, summaries, source_verification = track.validate_reference_provenance(
+        prov_path, eval_cases=EVAL, model="deepseek-flash",
+        attempt_limits=limits)
+    assert set(summaries) == {
+        "baseline", "always_hints", "binary_only", "prior_binary_only"}
+    # source commit/path are recorded metadata by default, not silently verified
+    assert source_verification["mode"] == "recorded_metadata_only"
+    assert source_verification["records"] == []
+    for entry in doc["arms"].values():
+        full = s3 / "reference" / entry["file"]
+        assert entry["sha256"] == hashlib.sha256(full.read_bytes()).hexdigest()
+        assert len(entry["source_commit"]) == 40
+        assert entry["source_verification"] == "recorded_metadata"
+        assert entry["model"] == "deepseek-flash"
+        assert entry["attempt_limits"] == limits
+        assert entry["eval_cases"] == EVAL
+        if entry["used_in_comparisons"]:
+            required = {"summary.json"} | {
+                f"cases/{c}/repair-result.json" for c in EVAL}
+            assert required <= set(entry["evidence_files"])
+            assert entry["evidence_files"]["summary.json"] == entry["sha256"]
+            arm_dir = ROOT / entry["arm_dir"]
+            for rel, sha in entry["evidence_files"].items():
+                assert hashlib.sha256(
+                    (arm_dir / rel).read_bytes()).hexdigest() == sha
+        else:
+            assert entry["evidence_files"] == {}
+    # optional git verification: positive path when full git history is available;
+    # in a shallow clone it must fail closed (never claim verification).
+    git_available = all(
+        subprocess.run(
+            ["git", "-C", str(ROOT), "cat-file", "-e",
+             f"{entry['source_commit']}^{{commit}}"],
+            capture_output=True).returncode == 0
+        for entry in doc["arms"].values())
+    if git_available:
+        doc_git, _, verified = track.validate_reference_provenance(
+            prov_path, eval_cases=EVAL, model="deepseek-flash",
+            attempt_limits=limits, verify_source_git=True)
+        assert verified["mode"] == "git_verified"
+        assert [r["arm"] for r in verified["records"]] == [
+            "baseline", "always_hints", "binary_only", "prior_binary_only"]
+        assert all(r["verified"] for r in verified["records"])
+        assert doc_git["arms"]["binary_only"]["source_commit"].startswith(
+            "ddf5682")
+    else:
+        with pytest.raises(ValueError, match="cannot resolve git source"):
+            track.validate_reference_provenance(
+                prov_path, eval_cases=EVAL, model="deepseek-flash",
+                attempt_limits=limits, verify_source_git=True)
+
+    # binary-only reference arm now joins the consistency check and comparisons
+    summary = json.loads((s3 / "s3.3-summary.json").read_text(encoding="utf-8"))
+    assert summary["arm_consistency"]["arms"] == [
+        "baseline", "always_hints", "gated_hints", "binary_only"]
+    assert summary["arms"]["binary_only"]["tokens_total"] == 120485
+    assert summary["arms"]["binary_only"]["guest_verifications"] == 6
+    cmp_doc = summary["comparisons"]["binary_only_vs_gated_hints"]
+    assert cmp_doc["delta"]["tokens_total"] == -12723
+    assert cmp_doc["delta"]["localisation_top1_hits"] == 0
+    assert cmp_doc["delta"]["repair_accepted"] == 0
+    assert cmp_doc["delta"]["guest_verifications"] == -1
+    assert summary["reference_provenance"]["validated"] is True
+    assert set(summary["reference_provenance"]["entries"]) == {
+        "baseline", "always_hints", "binary_only", "prior_binary_only"}
+    ref_prov = summary["reference_provenance"]
+    assert ref_prov["source_verification"]["mode"] == "git_verified"
+    assert summary["controls"]["reference_provenance_enforced"] is True
+    assert summary["controls"]["source_commit_verified"] is True
+    assert summary["controls"]["reference_arms_checked"] == [
+        "baseline", "always_hints", "binary_only"]
+    track.validate_arm_consistency(
+        {"baseline": summaries["baseline"],
+         "always_hints": summaries["always_hints"],
+         "gated_hints": json.loads((s3 / "arms" / "similarity-gated"
+                                    / "summary.json").read_text(encoding="utf-8")),
+         "binary_only": summaries["binary_only"]},
+        eval_cases=EVAL, model="deepseek-flash", attempt_limits=limits)
+
+    def fresh_ref():
+        td = tmp_path / "ref"
+        if td.exists():
+            shutil.rmtree(td)
+        shutil.copytree(s3 / "reference", td)
+        return td
+
+    # tamper: summary bytes changed -> hash mismatch
+    td = fresh_ref()
+    p = td / "binary-only-summary.json"
+    p.write_text(p.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="sha256 mismatch"):
+        track.validate_reference_provenance(
+            td / "provenance.json", eval_cases=EVAL,
+            model="deepseek-flash", attempt_limits=limits)
+    # tamper: provenance metadata mismatches
+    for mutate, match in (
+        (lambda d: d["arms"]["binary_only"].update({"model": "other"}), "model"),
+        (lambda d: d["arms"]["binary_only"].update(
+            {"attempt_limits": {"max_localise_attempts": 2,
+                                "max_repair_attempts": 3}}), "attempt limits"),
+        (lambda d: d["arms"]["binary_only"].update(
+            {"eval_cases": EVAL[:-1]}), "eval case set"),
+        (lambda d: d["arms"]["binary_only"].update({"source_commit": "abc"}),
+         "source_commit"),
+        (lambda d: d["arms"]["binary_only"].update(
+            {"source_verification": "git_verified"}), "source_verification"),
+        (lambda d: d["arms"]["binary_only"].update(
+            {"used_in_comparisons": False}), "evidence_files must be empty"),
+        (lambda d: d["arms"]["baseline"].update(
+            {"used_in_comparisons": False, "evidence_files": {}}),
+         "must be marked used_in_comparisons"),
+        (lambda d: d["arms"]["binary_only"]["evidence_files"].pop(
+            f"cases/{EVAL[0]}/repair-result.json"), "missing required"),
+        (lambda d: d["arms"]["binary_only"]["evidence_files"].update(
+            {f"cases/{EVAL[0]}/repair-result.json": "0" * 64}),
+         "sha256 mismatch"),
+        (lambda d: d["arms"].pop("baseline"), "must cover baseline"),
+        (lambda d: d.update({"kind": "other"}), "kind"),
+        (lambda d: d["arms"]["binary_only"].pop("sha256"), "missing fields"),
+    ):
+        td = fresh_ref()
+        doc2 = json.loads((td / "provenance.json").read_text(encoding="utf-8"))
+        mutate(doc2)
+        (td / "provenance.json").write_text(json.dumps(doc2), encoding="utf-8")
+        with pytest.raises(ValueError, match=match):
+            track.validate_reference_provenance(
+                td / "provenance.json", eval_cases=EVAL,
+                model="deepseek-flash", attempt_limits=limits)
+
+    # tamper: per-case evidence file in a runtime arm dir (summary hash intact)
+    td = tmp_path / "runtime_baseline"
+    if td.exists():
+        shutil.rmtree(td)
+    shutil.copytree(s3_arm / "baseline", td)
+    arm_dirs = {"baseline": td, "always_hints": s3_arm / "memory",
+                "binary_only": s32_arm}
+    repair_rel = f"cases/{EVAL[0]}/repair-result.json"
+    original = (td / repair_rel).read_text(encoding="utf-8")
+    (td / repair_rel).write_text(original + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="evidence file.*sha256 mismatch"):
+        track.validate_reference_provenance(
+            prov_path, eval_cases=EVAL, model="deepseek-flash",
+            attempt_limits=limits, arm_dirs=arm_dirs)
+    (td / repair_rel).unlink()
+    with pytest.raises(ValueError, match="evidence file missing"):
+        track.validate_reference_provenance(
+            prov_path, eval_cases=EVAL, model="deepseek-flash",
+            attempt_limits=limits, arm_dirs=arm_dirs)
+    # git verification rejects a commit that is not resolvable / not matching
+    td = fresh_ref()
+    doc2 = json.loads((td / "provenance.json").read_text(encoding="utf-8"))
+    doc2["arms"]["binary_only"]["source_commit"] = "0" * 40
+    (td / "provenance.json").write_text(json.dumps(doc2), encoding="utf-8")
+    with pytest.raises(ValueError, match="cannot resolve git source"):
+        track.validate_reference_provenance(
+            td / "provenance.json", eval_cases=EVAL,
+            model="deepseek-flash", attempt_limits=limits,
+            verify_source_git=True)
+    # CLI guards: --extra-reference-dir must not be a silent no-op
+    runner = TOOLS / "run_s3_2_experiment.py"
+    proc = subprocess.run(
+        [sys.executable, str(runner), "--out", str(tmp_path / "cli1"),
+         "--extra-reference-dir", "binary_only=x"],
+        cwd=str(ROOT), capture_output=True, text=True, timeout=60)
+    assert proc.returncode != 0
+    assert "--extra-reference-dir requires --reference-provenance" in (
+        proc.stdout + proc.stderr)
+    proc = subprocess.run(
+        [sys.executable, str(runner), "--out", str(tmp_path / "cli2"),
+         "--reference-provenance", str(prov_path),
+         "--extra-reference-dir", "binary_only=" + str(s32_arm)],
+        cwd=str(ROOT), capture_output=True, text=True, timeout=60)
+    assert proc.returncode != 0
+    assert "requires matching --extra-reference NAME=FILE" in (
+        proc.stdout + proc.stderr)
+    proc = subprocess.run(
+        [sys.executable, str(runner), "--out", str(tmp_path / "cli3"),
+         "--extra-reference", "binary_only=binary-only-summary.json"],
+        cwd=str(ROOT), capture_output=True, text=True, timeout=60)
+    assert proc.returncode != 0
+    assert "--extra-reference requires --reference-provenance" in (
+        proc.stdout + proc.stderr)
+
+
+def test_arm_metrics_fail_closed_on_missing_or_inconsistent_repair_evidence(
+    memory_mod, tmp_path):
+    import shutil
+
+    src = S3_EVIDENCE / "arms" / "baseline"
+    arm = tmp_path / "baseline"
+    shutil.copytree(src, arm)
+    repair_rel = f"cases/{EVAL[0]}/repair-result.json"
+    # missing per-case evidence must not be silently counted as 0 attempts
+    (arm / repair_rel).unlink()
+    with pytest.raises(ValueError, match="repair-result.json is missing"):
+        memory_mod._arm_metrics(arm)
+    with pytest.raises(ValueError, match="repair-result.json is missing"):
+        memory_mod.compare_arms(arm, S3_EVIDENCE / "arms" / "memory")
+    # corrupt declared guest_verifications must fail closed too
+    arm2 = tmp_path / "baseline2"
+    shutil.copytree(src, arm2)
+    repair_path = arm2 / repair_rel
+    repair = json.loads(repair_path.read_text(encoding="utf-8"))
+    repair["guest_verifications"] = 99
+    repair_path.write_text(json.dumps(repair), encoding="utf-8")
+    with pytest.raises(ValueError, match="guest_verifications mismatch"):
+        memory_mod._arm_metrics(arm2)
 
 
 def test_s3_evidence_guest_and_attempt_metrics_are_separated(memory_mod):

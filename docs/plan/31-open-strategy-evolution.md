@@ -589,24 +589,59 @@ Four-arm results:
   nothing.
 - Always -> Similarity 0.85: outcomes identical, guest -1, tokens -8,535
   (-7.3 %).
-- Guest -1 explained: juliet-125 fscanf attempt 1 was rejected at schema/
-  engine validation (validation_plan.0.expect) and never reached the guest;
-  attempt 2 reached guest. Attempts and guest counts remain separate; this is
-  not a memory effect (125 is still a localisation_miss in every arm).
+- Guest -1 is comparison-specific (post-merge audit correction): Baseline ->
+  Gated loses one guest on cwe476 argv because attempt 1 repair succeeds
+  (attempts 2 -> 1, guest 2 -> 1; cwe125 1 -> 1); Always / Binary-only -> Gated
+  lose one guest on juliet-125 fscanf because attempt 1 was schema/engine
+  rejected (validation_plan.0.expect) before guest and attempt 2 reached guest
+  (cwe125 attempts 2 / guest 2 -> 1; argv 1 -> 1). Per-case guest and attempt
+  deltas are recorded in every comparison; attempts and guest remain separate.
+- Post-merge audit fix (S3.3.1, PR #256 review): (1) per-comparison guest
+  attribution above replaces the earlier blanket schema-rejection explanation;
+  (2) binary_only reference arm is now validated in arm_consistency and
+  included as binary_only_vs_gated_hints in s3.3-summary.json (regenerated via
+  --skip-run; gated arm/manifest unchanged); (3) reference/provenance.json
+  binds baseline/always/binary_only/prior_binary_only summaries by SHA-256,
+  source commit, model, attempt limits and eval cases; the runner validates the
+  manifest and every extra reference arm before comparison and refuses
+  tampering/mismatch; tests cover guest-delta attribution, binary-only
+  consistency and provenance tamper cases.
+- Follow-up audit fix (S3.3.2, PR #258 review): (a) provenance now binds the
+  full per-case evidence actually read by _arm_metrics: evidence_files covers
+  summary.json + all four cases/<case>/repair-result.json for each arm used in
+  comparisons (5 files each; prior_binary_only marked used_in_comparisons=false
+  with empty evidence_files); the runner rejects missing or tampered runtime
+  repair-result files and arm-dir summaries; _arm_metrics itself fails closed
+  on missing repair-result.json, non-list attempts, case_id mismatch or
+  declared/computed guest_verifications mismatch (no silent 0 attempts).
+  (b) source_commit/source_path are explicitly recorded metadata by default
+  (source_verification.mode="recorded_metadata_only"); optional
+  --verify-source-commit resolves each '<commit>:<source_path>' via git show
+  and compares SHA-256, and the regenerated s3.3-summary.json records
+  mode="git_verified" with per-arm verified records (baseline/always @
+  436298a7bc, binary_only/prior @ ddf568286a); positive git verification ran
+  locally with full history (the test CI checkout is shallow, so CI exercises
+  the recorded_metadata_only default and the fail-closed refusal; the test
+  asserts the positive path whenever recorded commits are resolvable).
+  (c) --extra-reference-dir /
+  --extra-reference without --reference-provenance, or a dir without matching
+  NAME=FILE, now fail at CLI validation (no silent no-op); subprocess tests
+  cover all three refusals. 13 S3.2-family host tests + regressions pass.
 
 Honest reading: similarity gating at 0.85 admitted the two high-similarity,
 different-binary pairs but showed no independent behavioural benefit in this
 sample (121 verified in all arms; 122 repair_rejected with the same oracle
 problem in all arms; only the same-binary argv transfer gained). The guest -1
-is a schema-rejection artefact, not a memory gain. Token cost remains
+has different sources per comparison (argv first-attempt success vs cwe125
+schema rejection), neither of which is a memory-cost saving. Token cost remains
 variance-dominated across arms (102,691-120,485); no token-saving claim. The
 deterministic gating difference is the injected hint volume (binary_only 4,397
 chars vs similarity 12,051 chars, +7,654 chars for 121/122 with no observed
 outcome change). Recommendation: keep binary_only as the conservative default;
 similarity gating needs more high-similarity, different-binary pairs across
-defect classes (requires candidate-universe extension for call-site defects
-and/or training episodes for new classes) and multi-run variance estimates.
-Limits: n=4 held-out, one model, one run per arm, no sealed holdout.
+defect classes (requires a separately designed call-site candidate universe,
+S3.4, and/or training episodes for new classes) and multi-run variance
+estimates. Limits: n=4 held-out, one model, one run per arm, no sealed holdout.
 
 Evidence: benchmark/b-line/summary/2026-12-14-s3.3-similarity-gate/ (README,
 s3.3-summary.json, memory.json, similarity-gated arm with run-manifest,
