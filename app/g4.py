@@ -12,9 +12,9 @@ import base64
 import binascii
 import hashlib
 import json
+import shutil
 import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 from typing import Any
@@ -780,11 +780,17 @@ def probe_binary(
     binary_sha = _sha256_bytes(data)
     match = registry_fixture_for_sha(binary_sha)
     declared = _validate_declared_class(declared_class, match)
-    with tempfile.TemporaryDirectory(prefix="g4-probe-") as temporary:
-        root = Path(temporary)
+    # A probe directory under var/ (not the process temp root): Windows
+    # temporary directories created with mode 0700 are not reliably writable
+    # under the harness file sandbox, and a probe must not fail on that.
+    root = UPLOAD_ROOT.parent / "tmp" / ("g4-probe-" + binary_sha[:12])
+    root.mkdir(parents=True, exist_ok=True)
+    try:
         binary_path = root / "binary.elf"
         binary_path.write_bytes(data)
         analysis = _analysis_for_upload(binary_path, root / "analysis", match)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
     finding = analysis.get("finding")
     if not isinstance(finding, dict):
         finding = _empty_finding(analysis.get("unsupported_detail"))

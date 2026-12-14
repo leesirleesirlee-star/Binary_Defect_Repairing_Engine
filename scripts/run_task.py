@@ -532,6 +532,17 @@ def _stage_repair(
         module = "pipeline.repair.apply_plan"
         args = ["--fixture-dir", str(fixture), "--plan", str(plan_path),
                 "--out-dir", str(artifacts)]
+        # A FixPlanV3 guard is written against a FindingV3 role binding; the
+        # compiler needs that document.  A FixPlanV2 plan has no finding and
+        # keeps the byte-compatible default path.
+        finding = task.get("finding")
+        if finding:
+            finding_path = (repo_root / str(finding)).resolve()
+            root = repo_root.resolve()
+            if root not in finding_path.parents or not finding_path.is_file():
+                _failed_stage(journal, plan, "repair", "repair_finding_missing")
+                return StageOutcome("repair_finding_missing")
+            args += ["--finding", str(finding_path)]
     else:
         module = "pipeline.repair.apply_fixplan"
         args = ["--elf", str(binary), "--plan", str(plan_path),
