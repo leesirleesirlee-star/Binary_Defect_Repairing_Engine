@@ -1,6 +1,6 @@
 # Binary Defect Repairing Engine
 
-**Status reset — 2026-12-14 evening. Audited main: `bc03639`; S1.2 (PR #250) is open and not merged.**
+**Status reset — 2026-12-14 evening. Audit baseline: `bc03639`; main now `607945f` (S1.2 / PR #250 merged while this cleanup was in progress).**
 
 This repository is a research prototype for repairing known memory-safety
 defects in Linux x86-64 ELF binaries without original source. The verifier,
@@ -25,7 +25,7 @@ before making or reviewing any generality claim. (The audit's blocker register i
 | Closed-mechanism B-line generality | Gate accepted at **17/17** on the recorded runnable set | The selected 17 cases cover 5 CWE families; 10 of 17 are CWE-134. The manifest now has **19 supported / 25 unsupported** records |
 | S1 open Strategy Artifact | **One** composed strategy on one case, behaviour verified + independently compliant | Proves a composition outside the closed enum can pass; does **not** prove autonomous discovery or transfer |
 | S1.1 contract-aware injection + evidence integrity | 8 contracts revised; 7 earlier guard-live + 1 S1 candidate revalidated compliant + verified | Closes the contract/injection mismatch for 8 of 19 supported cases |
-| S1.2 live discovery/reuse | Open PR #250 | Pending review; not counted on main |
+| S1.2 live discovery/reuse | Merged as `607945f` during cleanup | GUI live history-first reuse + prompted discovery; evidence is the same CWE-476 stderr case, so the 17/19/8 denominators do not change |
 | Product/GUI repair path | Still mostly fixture/class lookup and closed mechanism menus | The main blocker to generality; see plan/33 §2 |
 
 > **Do not describe the project as generally capable yet.** The verified results
@@ -35,7 +35,7 @@ before making or reviewing any generality claim. (The audit's blocker register i
 ## Read first
 
 1. **[Generality progress reset and cleanup register](docs/plan/33-generality-progress-reset.md)** — current truth, denominators, blockers and upgrade sequence.
-2. **[Open Strategy Evolution](docs/plan/31-open-strategy-evolution.md)** — active S1/S1.1 direction.
+2. **[Open Strategy Evolution](docs/plan/31-open-strategy-evolution.md)** — active S1/S1.1/S1.2 direction.
 3. **[Independent verification red line](docs/plan/32-independent-verification-redline.md)** — binding for every edit channel.
 4. **[AGENTS.md](AGENTS.md)** — repository rules for people and coding agents.
 5. **[Documentation map](docs/README.md)** — current authority vs historical baseline vs archive.
@@ -54,6 +54,10 @@ before making or reviewing any generality claim. (The audit's blocker register i
   directory).
 - Under the revised S1.1 contracts, eight candidates — seven guard-live plus the
   S1 stderr composition — are behaviour-verified and independently compliant.
+- S1.2 now wires the open path into the GUI live flow (history reuse → legacy
+  baseline → prompted strategy discovery), with evidence in
+  `benchmark/b-line/summary/2026-12-14-s12-live/`. It remains the same single
+  CWE-476 stderr case; it does not add a new gate denominator.
 - The verifier remains the only verdict writer; missing checks stay `not_run`
   or `unverified`; the independent red line is enforced in the S1 checker and
   its negative tests.

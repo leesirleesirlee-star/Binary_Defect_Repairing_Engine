@@ -7,7 +7,10 @@
 > The active direction is [`docs/plan/31-open-strategy-evolution.md`](docs/plan/31-open-strategy-evolution.md)
 > (open Strategy Artifact, S1.1); the independent-verification red line is
 > [`docs/plan/32-independent-verification-redline.md`](docs/plan/32-independent-verification-redline.md).
-> S1.2 is open PR #250 and is not on main as of this reset.
+> Audit baseline was `bc03639`; during this cleanup PR #250 (S1.2) merged as
+> `607945f` and this branch was rebased on it. S1.2 adds GUI live
+> discovery/reuse evidence for the same CWE-476 stderr case; it does not
+> change the 44/19/25 manifest, the 17-case gate or the 8 compliance cases.
 >
 > The signed G0–G4/G5 material and the 2026-12-14 morning local acceptance
 > below are **historical baseline evidence**, not the current generality

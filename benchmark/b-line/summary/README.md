@@ -13,6 +13,7 @@ for the full blockers and denominators. The short map:
 | [`2026-12-14-guard-live/`](2026-12-14-guard-live/) | Guard-class live candidates under the pre-revision contracts | Historical; superseded for contract compliance by S1.1 |
 | [`2026-12-14-s11/`](2026-12-14-s11/) | S1 stderr composition re-authored under the revised contract; behaviour verified + compliant | Current S1 evidence (one case) |
 | [`2026-12-14-s11-contract-revision/`](2026-12-14-s11-contract-revision/) | Eight revised contracts and the seven earlier guard-live candidates revalidated compliant + verified | Current S1.1 evidence |
+| [`2026-12-14-s12-live/`](2026-12-14-s12-live/) | GUI live strategy discovery/reuse (`607945f`, PR #250): history-first reuse, no-key reuse, prompted discovery, legacy regression | Current S1.2 evidence for the same CWE-476 stderr case; does not add a new gate denominator |
 | `summary.json`, `summary.md`, `LIVE.md`, `SMOKE.md` | Older 46-case template/live summaries (manifest hash `c49db703…`) | Historical; do not use as current manifest numbers |
 
 ## Current denominators

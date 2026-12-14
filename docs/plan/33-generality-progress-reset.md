@@ -1,9 +1,9 @@
 # 33 — Generality progress reset and repository cleanup register
 
-**Status:** current-state reset, 2026-12-14 evening  
-**Audited main:** `bc03639` (`fix(infra,contract): S1.1 contract-aware injection, evidence integrity and revalidation (#249)`)  
-**Open at audit time:** PR #250 (`feat/s12-gui-live`, S1.2); not merged, therefore not counted as part of main below.  
-**Companion documents:** [31 — Open Strategy Evolution](31-open-strategy-evolution.md) is the active direction; [32 — Independent verification red line](32-independent-verification-redline.md) is binding. This document records where the repository actually is and what still blocks generality.
+- **Status:** current-state reset, 2026-12-14 evening.
+- **Audited main:** `bc03639` (`fix(infra,contract): S1.1 contract-aware injection, evidence integrity and revalidation (#249)`).
+- **Post-audit update:** while this cleanup was in progress, PR #250 (`feat/s12-gui-live`, S1.2) merged as `607945f`; this branch was rebased on it. The audit line references and denominators describe `bc03639`. S1.2 adds GUI live discovery/reuse evidence for the same CWE-476 stderr case; it does not change the 44/19/25 manifest, the 17-case gate or the 8 compliance-covered cases. References below to #250 being open describe the audit moment; the status table records the merge.
+- **Companion documents:** [31 — Open Strategy Evolution](31-open-strategy-evolution.md) is the active direction; [32 — Independent verification red line](32-independent-verification-redline.md) is binding. This document records where the repository actually is and what still blocks generality.
 
 Line references are 1-based against the audited base `bc03639`. The small fixture-selection fix in this cleanup shifts a few helper lines in `accept_local.py`, `demo_multiclass.py` and `formal_verify.py`; the descriptions above remain about the audited base.
 
@@ -38,11 +38,11 @@ They are all valid records of their time, but they are not interchangeable. Use 
 | Closed-mechanism B-line generality | Gate accepted at **17/17**; manifest has since grown to **19 supported** | `benchmark/b-line/summary/2026-12-13-universality/2026-12-13-universality/summary.md` (the nested, updated copy), `.../gate-result.json` | On the 17 runnable cases of that gate, the closed `guard`/`skip`/`replace` baseline gets 17 verified; the gate records baseline 0.0 → candidate 1.0 | Generality beyond six CWE families, all 19 current supported cases, blind localisation, or the 25 unsupported records. The top-level copy of the same summary is still the older 16-runnable / 10-verified snapshot |
 | S1 open Strategy Artifact v0 | One case, one composed strategy: verified and compliant | `benchmark/b-line/summary/2026-12-14-s11/`, [plan/31](31-open-strategy-evolution.md) | AI can author a composition of fixed atoms that the closed four-mode enum cannot express; deterministic engine compiles it; guest + frozen case oracle verify it | Autonomous discovery that the strategy space is insufficient, transfer, or any class beyond the one CWE-476 stderr contract variant. Discovery is explicitly prompted; atoms are fixed |
 | S1.1 contract-aware injection and evidence integrity | 8 contracts revised; 7 guard-live candidates + the S1 case revalidated compliant + verified | `benchmark/b-line/summary/2026-12-14-s11-contract-revision/`, `benchmark/b-line/summary/2026-12-14-s11/`, [plan/32](32-independent-verification-redline.md) | The injection delta is now contract-authorized, mechanically enforced, and independently re-derivable; 8/19 supported cases have an independent compliance record | The other 11 supported cases still use the pre-S1.1 contract / verifier record; none is automatically non-compliant, but independent compliance has not been run for them |
-| S1.2 live strategy discovery and reuse | **Open PR #250**, not on main | PR #250; `feat/s12-gui-live` | — (pending review) | Must not be included in a main acceptance count until merged |
+| S1.2 live strategy discovery and reuse | **Merged during cleanup** as `607945f` (#250); was open at audit time | `benchmark/b-line/summary/2026-12-14-s12-live/`, [plan/31 §10](31-open-strategy-evolution.md) | Wires the open path into the GUI live flow: history-first reuse (including a no-key run), legacy baseline first, then prompted Strategy Artifact discovery + compliance + guest; evidence remains the same CWE-476 stderr case plus one legacy-regression run | Still one case/class; no cross-class transfer; does not change the 17-case gate or add a new compliance-covered case. Earlier audit statements about #250 being open describe the audit moment |
 
 ### 1.1 The evidence is layered; do not collapse it into one score
 
-As of this audit:
+As of this audit (`bc03639`; the post-audit #250 merge adds evidence for the same stderr case and leaves these denominators unchanged):
 
 - **Frozen baseline:** 7 classes / 7 fixtures with local or replay evidence; 9 registry entries including two `static_only` analysis fixtures.
 - **B-line manifest:** 44 records, **19 supported / 25 unsupported**.
@@ -83,6 +83,7 @@ Consequences for claims:
 | 2026-12-14 20:05 | #248 S1 open Strategy Artifact v0 merged (`0902dd2`) |
 | 2026-12-14 20:51 | #249 S1.1 contract-aware injection + compliance merged (`bc03639`, audit baseline) |
 | 2026-12-14 21:05 | PR #250 S1.2 live discovery/reuse opened; not merged at audit time |
+| 2026-12-14 21:25 | PR #250 S1.2 merged during this cleanup as `607945f`; this branch rebased on it. Denominators unchanged (44/19/25; gate 17; compliance cases 8) |
 
 ## 2. Generality and effectiveness blockers
 
@@ -112,9 +113,9 @@ Priority means: **P0 = must be fixed before another “general acceptance” cla
 
 #### G-03 — The open strategy engine and independent compliance live outside the product path
 
-- **Evidence:** `benchmark/b-line/tools/strategy_engine.py` and `benchmark/b-line/tools/contract_compliance.py` have no callers in `app/`, `pipeline/` or `scripts/`; only `benchmark/b-line/tools/run_open_strategy.py` calls them. `scripts/gui_live_repair.py:29` still enumerates `MECHANISMS = ("error_branch", "continue_stdout", "continue")` and loops over them. PR #250 is the first wiring of the open path into the GUI and is still open.
-- **Why it blocks generality:** the generality that the team is proving is not the generality the product exposes. The GUI's live path remains the closed menu + legacy verifier.
-- **Upgrade:** promote the strategy engine + independent compliance into the supported package boundary (or a clearly shared service used by both CLI and GUI), and make PR #250's route the default live path only after its evidence is on main. The old driver becomes the labelled baseline.
+- **Evidence:** `benchmark/b-line/tools/strategy_engine.py` and `benchmark/b-line/tools/contract_compliance.py` remain under benchmark tooling; no `app/` or `pipeline/` module imports them. PR #250 merged during cleanup as `607945f`: `scripts/gui_live_repair.py` now dynamically loads the engine/compliance/strategy prompt for the `/pipeline/live` flow (history reuse → legacy baseline → prompted strategy discovery), so the GUI live route is no longer closed-set-only. However the general upload/task path (`app/g4.py` → `run_task.py`) still uses the registry hash/class lookup and legacy verifier, the open path still runs from `scripts/` through benchmark modules, and `MECHANISMS = (...)` at `scripts/gui_live_repair.py:42` remains the first baseline.
+- **Why it blocks generality:** the direction is now visible in one live route, but the product's default upload/repair and acceptance paths still do not use the general engine; generality is a per-case live path, not the architecture.
+- **Upgrade:** promote the strategy engine + independent compliance into the supported package boundary (or a clearly shared service used by both CLI and GUI), make the unified job/task path use it, and keep the old driver as the labelled baseline. Do not treat #250's one-case wiring as completion.
 
 #### G-04 — Two engines and two verdict paths produce two meanings of “verified”
 
@@ -161,11 +162,11 @@ Priority means: **P0 = must be fixed before another “general acceptance” cla
 - **Why it blocks effectiveness:** pooled 100% on 17 hand-selected runnable cases with one dominant class does not support a general success-rate or “effective on arbitrary binaries” claim. The 25 unsupported cases are a real capability boundary, not noise to exclude from the narrative.
 - **Upgrade:** report per-class and macro rates with denominators, distinct-binary counts, `unsupported` alongside, and two tracks (Frozen: fixed site; Blind: no site given). Build a sealed holdout by program/family, pre-register the split, repeat runs, report cost, and never tune prompts on the holdout. Treat S1 transfer as unproven until tested on more than one case/class.
 
-#### G-10 — S1 coverage is one composition on one case; S1.2 is only proposed
+#### G-10 — S1 coverage is one composition on one case; S1.2 is merged but still same-case
 
-- **Evidence:** the only S1 strategy evidence is `cwe476-null-deref-stderr-01`; the atom vocabulary is four actions (`write_stream`, `skip_site`, `branch_error_block`, `exit`); `docs/plan/31` explicitly says discovery is prompted and transfer is future work. The runner hardcodes this case's `PARAMETERS` (`scripts/run_open_strategy.py:38`) and the authoring prompt names its register/expected output (`:145-170`), so the experiment is guided composition, not open-ended discovery. PR #250 (strategy history + discovery + reuse) is open and reported on the PR only.
+- **Evidence:** the only S1 strategy evidence is `cwe476-null-deref-stderr-01`; the atom vocabulary is four actions (`write_stream`, `skip_site`, `branch_error_block`, `exit`); `docs/plan/31` explicitly says discovery is prompted, reuse is per-case/contract-hash-bound, and cross-class memory is S3. The runner hardcodes this case's `PARAMETERS` (`scripts/run_open_strategy.py:38`) and the authoring prompt names its register/expected output (`:145-170`), so the experiment is guided composition, not open-ended discovery. PR #250 merged as `607945f` and adds `benchmark/b-line/summary/2026-12-14-s12-live/`: GUI live discovery/reuse + a no-key reuse run, all on the same stderr case and one legacy-regression run.
 - **Why it blocks generality:** one successful composed strategy proves the mechanism can express a new composition, not that the system can choose or transfer strategies across cases/classes. Counting it as L3 general capability would overstate.
-- **Upgrade:** review/merge #250 only with its evidence and failure cases; then run an evaluation across classes with a pre-registered metric. Keep “composed strategy creation on a prompted case” as the exact claim until then.
+- **Upgrade:** after the #250 merge, run an evaluation across classes with a pre-registered metric and a pre-stated denominator; keep “composed strategy creation on a prompted/reused single case” as the exact claim until then.
 
 #### G-14 — Prompt, schema and contract tell the model different constraints
 
@@ -189,10 +190,10 @@ Priority means: **P0 = must be fixed before another “general acceptance” cla
 
 #### G-12 — Branches, issues and evidence trees are cluttered
 
-- **Evidence:** 44 remote branches at audit time, including `main` (43 non-main). 18 are auto-generated `demo/e2e-gui-*`; 27 are `demo/*` in total. Of the 43 non-main branches, 31 have no linked PR and 12 have a PR (4 merged, 7 closed-unmerged, 1 open #250). Seven issues are open (excluding the PR): #133 is a relay log, #243 is active, and several look superseded by merged work (#210 / #211 in particular).
+- **Evidence:** 44 remote branches at audit time, including `main` (43 non-main). 18 are auto-generated `demo/e2e-gui-*`; 27 are `demo/*` in total. Of the 43 non-main branches, 31 have no linked PR and 12 have a PR (4 merged, 7 closed-unmerged, 1 open #250 at audit time). Seven issues are open (excluding PRs): #133 is a relay log, #243 is active, and several look superseded by merged work (#210 / #211 in particular).
 - **Evidence (artifacts):** ≈43.5 MB working tree, 4,389 tracked files; 310 binary-extension files, 65 duplicate SHA-256 groups costing ≈2.3 MB; across all files 500 duplicate-hash groups / 1,020 redundant files / ≈9.5 MB. `benchmark/b-line/summary/2026-12-13-universality` contains a same-name nested directory: top level is old (16 cases / 0.5), nested is the 17/17 update. Historical evidence is valuable and should not be deleted; the problem is duplicated / unmarked copies and generated per-run branches in the remote.
 - **Portability/secret hygiene:** several scripts still contain a developer's macOS fallback key path (`/Users/huageorge/...`), e.g. `scripts/run_open_strategy.py:109-120`, `scripts/gui_live_repair.py:52-62`; remove these and use only explicit config, env or `var/assistant.key`.
-- **Upgrade:** first fix aliases/pointers (G-05); keep frozen evidence immutable. Delete only verified-generated branches after approval (`demo/e2e-gui-*` glob and merged-PR heads), consolidate demo branches, and move future run outputs to Actions artifacts/releases with only summaries + manifests committed. Do not delete the unmerged demo branches or PR #250 branch without an explicit archive decision.
+- **Upgrade:** first fix aliases/pointers (G-05); keep frozen evidence immutable. Delete only verified-generated branches after approval (`demo/e2e-gui-*` glob and merged-PR heads), consolidate demo branches, and move future run outputs to Actions artifacts/releases with only summaries + manifests committed. Do not delete the unmerged demo branches or the open PR #251 branch without an explicit archive decision. PR #250 merged during the cleanup; its head branch was deleted on merge.
 
 #### G-13 — Acceptance surfaces and CI still only exercise the old baseline
 
@@ -203,7 +204,7 @@ Priority means: **P0 = must be fixed before another “general acceptance” cla
   - `tests/cloud/test_native_acceptance.py` hardcodes six legacy fixtures and `scripts/demo_multiclass.py`; it is the old cloud acceptance, not a generality gate.
   - `tests/analysis/test_router.py` pins the seven frozen fixtures; `tests/app/test_fixture_snapshot.py` pins `corpus.total == 9`; the S1/B-line gate is a committed artifact, not a regenerated gate.
   - Legacy `accept_local.py` semantics are unsafe even once selection is fixed: a `--skip-guest` run records a skip, not a failure, so it can still exit 0 as “PASS” with zero fresh guest verdicts; the default `--out-dir` is the committed `docs/plan/evidence/local-2026-12-12` tree, and it overwrites/merges files there rather than isolating a new run. Its reproduction text always says `--all` even when fixtures were filtered.
-  - Host tests are currently 1468 collected / 1463 passed / 5 skipped / 8 deselected (123 subtests); no test executes `accept_local.py`, the `formal_verify.py` CLI, `run_open_strategy.py` or the B-line gate. `docs/FINAL-2026-12-14.md` still quotes older counts.
+  - Host tests at the audit base were 1468 collected / 1463 passed / 5 skipped / 8 deselected (123 subtests); after rebasing onto `607945f` and adding this cleanup's four tests they are 1492 collected / 1477 passed / 7 skipped / 8 deselected. Before this cleanup no test executed the acceptance CLIs; the four new tests cover the selection and `formal_verify` report, but there is still no end-to-end CLI test for `accept_local.py`, `run_open_strategy.py` or the B-line gate. `docs/FINAL-2026-12-14.md` still quotes older counts.
 - **Why it blocks generality:** green CI cannot tell whether the current general path or the current evidence denominators are consistent. Old guest workflows give a false sense of “acceptance” while the main direction is untested end-to-end in automation.
 - **Upgrade:** separate three CI tiers explicitly — host unit/contract tests (fast), frozen guest regression (legacy), and generality gate (S1 + compliance + B-line reconciliation). Add path triggers and a machine-readable gate for the new direction. Do not delete the old frozen checks; relabel them.
 
@@ -224,7 +225,7 @@ Priority means: **P0 = must be fixed before another “general acceptance” cla
 | S1/S1.1 host tests | `tests/test_strategy_engine.py`, `tests/test_s11_contract_revision.py` | Artifact validation, deterministic apply, independent compliance, negative attacks | Runs in `ci.yml`; not an end-to-end dynamic gate |
 | B-line 17-case gate | Committed artifact under `.../2026-12-13-universality/2026-12-13-universality/` | Closed-set generality, selected 17 runnable cases | Gate accepted; old top-level copy is stale; now 2 more supported cases |
 | S1/S1.1 dynamic evidence | `benchmark/b-line/summary/2026-12-14-s11*/` | One S1 stderr case + 7 revalidated guard-live cases; compliance + guest oracle | 8 compliant/verified; one live authoring experiment |
-| S1.2 GUI live path | PR #250 | Strategy history/reuse, discovery via GUI live driver | Open; not on main |
+| S1.2 GUI live path | PR #250 → merged in `607945f`; `2026-12-14-s12-live/` | Strategy history/reuse + prompted discovery via GUI live driver; same CWE-476 stderr case | On main after the audit; evidence is same-case and does not add to the 17/19/8 denominators |
 
 **Bottom line:** there is no single command today that tells the truth about generality. That is the first thing to build after this reset.
 
@@ -272,7 +273,7 @@ Priority means: **P0 = must be fixed before another “general acceptance” cla
 
 ### Step 3 — promote the general engine and break the lookup gate (P0/P1)
 
-1. Move/alias the Strategy Artifact engine + compliance checker into the supported package boundary; call it from the GUI live driver after #250 review (keep the closed baseline labelled).
+1. Move/alias the Strategy Artifact engine + compliance checker into the supported package boundary; #250 merged as `607945f` and already calls them from the GUI live driver for one case — now wire the unified job/task path to them (keep the closed baseline labelled).
 2. Keep `fixtures/` as demo; allow an arbitrary ELF to enter analysis honestly; make the contract/review path (rather than a SHA allow-list) decide whether repair is supported.
 3. Remove per-class primitive/template coupling from the default authoring path; keep only as a legacy adapter. Make the three-mechanism enum a baseline mode, not the only mode.
 4. Review issue #243 and choose the certified-shape / semantic-verification policy before claiming open authoring at scale.
@@ -287,14 +288,14 @@ Priority means: **P0 = must be fixed before another “general acceptance” cla
 
 ### Step 5 — hygiene and governance (P2)
 
-1. **Branches:** after explicit approval, delete generated `demo/e2e-gui-*` branches and merged-PR heads that are confirmed in `pulls.json`; keep unmerged demo branches until their content is archived or intentionally discarded; keep #250 until merged. Do not use `git branch` ancestry alone to decide because squash merges make branch commits non-ancestors.
+1. **Branches:** after explicit approval, delete generated `demo/e2e-gui-*` branches and merged-PR heads that are confirmed in `pulls.json`; keep unmerged demo branches until their content is archived or intentionally discarded. PR #250 merged during the cleanup and its head branch was deleted; keep the open PR #251 branch. Do not use `git branch` ancestry alone to decide because squash merges make branch commits non-ancestors.
 2. **Issues:** verify and close superseded ones (candidates: #210, #211; check #196/#197; #198 still needs its text correction); keep #243 and #133 active. Do not close without a verification note.
 3. **Artifacts:** keep frozen evidence immutable; future run outputs go to Actions artifacts / release; commit only summary + manifest + hashes; add a size/name policy.
 4. **Docs:** avoid another numbered duplicate; keep historical banners permanent; link-check in CI. Remove or relocate old duplicate snapshots only after canonical path is confirmed.
 
 ## 6. Hygiene inventory (audit snapshot)
 
-### Branches (44 remote branches including `main`; 43 non-main)
+### Branches (audit snapshot: 44 remote branches including `main`; 43 non-main)
 
 | Group | Count | Proposed handling |
 |---|---:|---|
@@ -302,15 +303,15 @@ Priority means: **P0 = must be fixed before another “general acceptance” cla
 | other `demo/*` | 9 | Hold; several have unmerged demo changes; archive decision needed |
 | PR-linked, merged | 4 | Safe-delete candidates after confirming merged PR metadata (squash means not ancestors) |
 | PR-linked, closed unmerged | 7 | Review; superseded candidates, do not delete blindly |
-| Open PR #250 (`feat/s12-gui-live`) | 1 | Keep until review/merge |
+| Open at audit: PR #250 (`feat/s12-gui-live`) | 1 | Merged as `607945f` during cleanup; head deleted. This cleanup's `docs/generality-reset-2026-12-14` (PR #251) is now the open branch; total stays 44 |
 | Remaining no-PR branches (`acceptance/…`, `feat/ai/96-*`, `feat/repair/*`, `live/ai-*`) | 4 | Review/archive; likely old snapshots |
 
-The table totals 43 non-main branches. At audit time 31 had no linked PR and 12 had a PR; all except `origin/main` and `origin/docs/harness-evolution-design` were ahead of main because of squash-merged or unmerged work. The nine named demo branches form a linear chain; the hygiene audit suggests keeping the two base branches and reviewing the intermediate seven, but that needs owner approval, not automatic deletion.
+The table totals 43 non-main branches at the audit snapshot. At that time 31 had no linked PR and 12 had a PR; all except `origin/main` and `origin/docs/harness-evolution-design` were ahead of main because of squash-merged or unmerged work. The nine named demo branches form a linear chain; the hygiene audit suggests keeping the two base branches and reviewing the intermediate seven, but that needs owner approval, not automatic deletion. After #250 merged (branch deleted) and this cleanup branch was pushed, the count is still 44 including main.
 
 ### Issues / PRs
 
-- 7 open issues (excluding PR #250): #133 relay log; #243 active verify policy; #210 design (delivered by #214 likely closable); #211 contract union (schema is already call|store; likely closable); #196/#197 likely delivered in part by #199/#200/#234; #198 text correction still open.
-- 163 PRs in the captured history; open PR #250 is S1.2. Do not mix #250's claimed live evidence into main's denominator.
+- 7 open issues (excluding PRs): #133 relay log; #243 active verify policy; #210 design (delivered by #214 likely closable); #211 contract union (schema is already call|store; likely closable); #196/#197 likely delivered in part by #199/#200/#234; #198 text correction still open.
+- 163 PRs in the audit snapshot; #250 was open then and merged as `607945f` during cleanup. PR #251 is the cleanup PR. S1.2's added live evidence is same-case and does not change the 17/19/8 denominators.
 
 ### Artifact weight
 
@@ -332,10 +333,10 @@ The table totals 43 non-main branches. At audit time 31 had no linked PR and 12 
 
 - `git status` at audit: clean main worktree at `bc03639`; branch `docs/generality-reset-2026-12-14` contains the documentation reset plus the small legacy selection fix and its tests.
 - Host suite at the audited base: **1468 collected, 1463 passed, 5 skipped, 8 deselected, 123 subtests passed** (`pytest -q -m "not guest"`). These replace every older count quoted in FINAL.
-- Host suite after this cleanup (four new regression tests): **1467 passed, 5 skipped, 8 deselected, 123 subtests passed**; `ruff check .` passes.
+- Host suite after rebasing onto `607945f` (merged S1.2) with this cleanup's four new regression tests: **1492 collected, 1477 passed, 7 skipped, 8 deselected, 123 subtests passed**; `ruff check .` passes.
 - Reproduced legacy-acceptance failures at base: `python scripts/demo_multiclass.py --fixtures juliet-cwe369-divide-01 --out var/audit-demo` → exit 2, `unsupported defect class: 'divide-by-zero'`; `python scripts/formal_verify.py` → prints three certificates, then `TypeError` at `scripts/formal_verify.py:63`, exit 1. After the selection fix, `formal_verify.py` exits 0 with **7/7 proved** and lists the two analysis-only fixtures as not applicable; the new selection tests pass (4 passed).
 - Reproduced evidence integrity checks: current manifest SHA-256 `6537a6d3…`; old `benchmark/b-line/summary/summary.json` still references `c49db703…`; `benchmark/b-line/summary/2026-12-13-generality/SHA256SUMS` fails 2 of 6 entries (`BEFORE-AFTER.md`, `live/inplace-2026-12-13/INPLACE.md`).
 - Audit re-ran the independent compliance check over the committed S1/S1.1 candidates: 7 guard-live + the S1 stderr case are `compliant=true`, failed empty; the stderr `--rebuild` reproduces candidate and manifest byte-for-byte. This confirms the existing 8 compliance records; it does not extend them to the other 11 supported cases.
-- Relative Markdown link check over all 265 Markdown files in this worktree: 183 links checked, 0 broken after this cleanup.
+- Relative Markdown link check over all 266 Markdown files in this worktree: 185 links checked, 0 broken after this cleanup.
 - No ELF was executed, no provider call was made, no contract/verdict/evidence file was changed by this cleanup.
 - The full `accept_local.py --all --skip-guest` flow was **not** completed on the Windows audit host: it aborted in environment probing at `os.uname` (absent on Windows). The selection/formal steps were tested separately; the full baseline remains a POSIX/Lima run.

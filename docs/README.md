@@ -8,7 +8,7 @@ track. This map separates them. When documents disagree, follow the order below.
 | Order | Document | Purpose |
 |---|---|---|
 | 1 | [plan/33-generality-progress-reset.md](plan/33-generality-progress-reset.md) | **Current state reset:** denominators, generality blockers, legacy disposition, cleanup sequence |
-| 2 | [plan/31-open-strategy-evolution.md](plan/31-open-strategy-evolution.md) | Active S1 direction: open Strategy Artifact, S1.1 contract-aware engine, S1.2 proposal; read together with PR #250 |
+| 2 | [plan/31-open-strategy-evolution.md](plan/31-open-strategy-evolution.md) | Active S1 direction: open Strategy Artifact, S1.1 contract-aware engine, S1.2 GUI live integration (merged `607945f`) |
 | 3 | [plan/32-independent-verification-redline.md](plan/32-independent-verification-redline.md) | Binding permanent rule for independent verification of edits |
 | 4 | [../AGENTS.md](../AGENTS.md) | Binding rules for coding agents and reviewers |
 | 5 | [../START-HERE.md](../START-HERE.md) and [../README.md](../README.md) | Onboarding and the one-page front door |
@@ -44,7 +44,7 @@ generality scope and must not be cited as such.
 | Closed-mechanism B-line gate | `benchmark/b-line/summary/2026-12-13-universality/2026-12-13-universality/` | **Updated** 17/17 gate result; the top-level directory summary is the older 16-case snapshot |
 | S1 open-strategy experiment | `benchmark/b-line/summary/2026-12-14-s11/` | One AI-composed strategy; behaviour verified and independently compliant |
 | S1.1 contract revision / revalidation | `benchmark/b-line/summary/2026-12-14-s11-contract-revision/` | 8 revised contracts; 7 earlier guard-live candidates + the S1 candidate revalidated |
-| S1.2 live strategy discovery/reuse | PR #250 and `benchmark/b-line/summary/2026-12-14-s12-live/` on `feat/s12-gui-live` | Pending review; not on main at the time of this reset |
+| S1.2 live strategy discovery/reuse | `benchmark/b-line/summary/2026-12-14-s12-live/` | Merged during cleanup as `607945f` (PR #250); GUI live history reuse + prompted discovery on the same CWE-476 stderr case; adds evidence, not a new gate denominator |
 | G1–G5 signed chain | `docs/plan/evidence/` | Historical gate records and bound artifacts |
 
 The current denominators and the exact limits of each layer are in

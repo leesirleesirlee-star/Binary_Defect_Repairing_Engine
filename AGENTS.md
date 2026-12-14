@@ -14,14 +14,16 @@
   (active direction), and `docs/plan/32-independent-verification-redline.md`
   (binding verification rule). Where an older roadmap or `FINAL-2026-12-14.md`
   conflicts with them, the current documents win within their scope.
-- **Status (2026-12-14 evening, main `bc03639`):** S1 open strategy (one
+- **Status (2026-12-14 evening; audit baseline `bc03639`, main `607945f` after PR #250 merged during cleanup):** S1 open strategy (one
   composed strategy verified + compliant), S1.1 contract-aware injection and
   evidence integrity (8 contracts revised; 7 guard-live + 1 S1 revalidated);
   closed-mechanism B-line gate 17/17 on its recorded set. Manifest has 19
   supported / 25 unsupported records; the gate still covers 17 and independent
-  compliance covers 8. S1.2 (live discovery/reuse) is open PR #250 and not on
-  main. The product path is still fixture/class lookup and the closed menu; see
-  plan/33 §2 for the blockers.
+  compliance covers 8. S1.2 (live discovery/reuse) merged as `607945f` and now
+  wires the open path into the GUI live flow for the same CWE-476 stderr case;
+  it does not change those denominators. The upload/task product path is still
+  fixture/class lookup and the closed menu remains the baseline; see plan/33 §2
+  for the blockers.
 - **Historical scope:** signed G0–G4, the seven-class increment, the morning
   local acceptance and the 12/14 demo evidence remain valid for their recorded
   controlled scope. They do not prove general repair, arbitrary ELF support,
@@ -129,7 +131,8 @@ way.
   the allowed imports.
 - **Only plan/31–33 and docs/README are current authority.** The numbered plan
   files before them are a historical design lineage; `docs/archive/` is the
-  read-only v1.2.2 archive. Do not implement against a retired scope.
+  local read-only stub (v1.2.2 itself is the separate archive repository). Do
+  not implement against a retired scope.
 - **There are two verification paths on main.** The legacy V0–V5 path covers
   the frozen baseline; S1/S1.1 uses the case oracle plus independent
   `contract_compliance`. A legacy “verified” is not independent compliance.
