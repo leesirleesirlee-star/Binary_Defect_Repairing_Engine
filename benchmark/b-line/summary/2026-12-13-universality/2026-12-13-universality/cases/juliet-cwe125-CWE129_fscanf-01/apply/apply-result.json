@@ -1,10 +1,10 @@
 {
-  "candidate_sha256": "be922c1efb1d90aac6cf9969bcfc821beb6fe3f467a0e4290c342f9dc6a859e8",
+  "candidate_sha256": "1e6ce78ae931ebb6526f64538df379206a7451ac5784faf6de6d4eb7126106bf",
   "injection": {
     "appended_range": {
       "file_offset": "0x67c0",
       "length": 6208,
-      "sha256": "15ce71bb8b77c167e642441f9fa0da326baada3d9e21db97e8732a6a06a5c7e3"
+      "sha256": "fa42e6032008f478fb01c36bc24df9b6211bae83b8c367b669667ee1af12886b"
     },
     "injected": {
       "p_filesz": 4096,
@@ -24,10 +24,14 @@
     "phdr_index": 7,
     "stub_range": {
       "file_offset": "0x7000",
-      "length": 112
+      "length": 33
     }
   },
   "mechanism": "guard-cave-free-injection",
-  "reject_mode": "continue_stdout",
+  "reject_info": {
+    "error_block_vaddr": "0x40138f",
+    "recovery_status": "ok"
+  },
+  "reject_mode": "error_branch",
   "site_vaddr": "0x4012be"
 }

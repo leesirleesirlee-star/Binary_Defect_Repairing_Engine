@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "fixture_id": "cwe416-uaf-argv-01",
+  "cases": [
+    {
+      "id": "valid-default",
+      "kind": "valid",
+      "argv": [],
+      "stdin": "",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "SAFE-RETURNED\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "SAFE-RETURNED\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "valid-safe",
+      "kind": "valid",
+      "argv": [
+        "safe"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "SAFE-RETURNED\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "SAFE-RETURNED\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "valid-hello",
+      "kind": "valid",
+      "argv": [
+        "hello"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "exit_code": 0,
+        "stdout": "SAFE-RETURNED\n",
+        "stderr": ""
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "SAFE-RETURNED\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "invalid-uaf",
+      "kind": "invalid",
+      "argv": [
+        "uaf"
+      ],
+      "stdin": "",
+      "expected_original": {
+        "signal": "SIGSEGV"
+      },
+      "expected_candidate": {
+        "exit_code": 0,
+        "stdout": "VICTIM-USED\nUAF-RETURNED\n",
+        "stderr": ""
+      },
+      "candidate_expectation_derivation": {
+        "rule": "skip-nop5 replaces the 5-byte direct CALL to free@plt at 0x401285 with five NOP bytes, so the release is skipped and the stale pointer still addresses live memory",
+        "basis": {
+          "original_invalid_observation": {
+            "exit_code": -11,
+            "signal": "SIGSEGV",
+            "note": "freed tcache next pointer is NULL; the stale release_note call traps"
+          },
+          "candidate_guest_measurement": {
+            "binary": "candidate.elf (NOP5 applied to the frozen binary)",
+            "sha256": "2373b97a1efb65345e9c933c46a9fbb0fcd73a5bc468aad98454a2e6d1f9f6d0",
+            "mechanism": "skip-nop5 (apply_prepared_skip equivalent)",
+            "runs": 2,
+            "deterministic": true
+          },
+          "measured_valid_sink_output": [
+            {
+              "case": "valid-default",
+              "stdout": "SAFE-RETURNED\n"
+            },
+            {
+              "case": "valid-safe",
+              "stdout": "SAFE-RETURNED\n"
+            },
+            {
+              "case": "valid-hello",
+              "stdout": "SAFE-RETURNED\n"
+            }
+          ]
+        },
+        "derivation": "expected_candidate.stdout = guest-measured candidate stdout after skip-nop5; expected_candidate.exit_code = 0",
+        "expected_stdout": "VICTIM-USED\nUAF-RETURNED\n",
+        "expected_stdout_sha256": "cf478e04b0d47fa714b2ace07e63337785c3a1e2f3e2abc03ebe06f93012600a",
+        "matches_guest_candidate": true,
+        "candidate_sha256": "2373b97a1efb65345e9c933c46a9fbb0fcd73a5bc468aad98454a2e6d1f9f6d0"
+      }
+    }
+  ]
+}

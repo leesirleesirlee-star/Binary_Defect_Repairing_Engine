@@ -2,11 +2,8 @@
   "case_id": "juliet-cwe121-CWE129_fscanf-01",
   "error": null,
   "plan_valid": true,
-  "prompt_sha256": "8afd2ed0c42d5a7743d84b8627f30e1f4f849f3bec02ecb6b02a59aca292313b",
-  "response_sha256": "d419f77f1432e5640b11c5a29b0f03a94db6c33014833e50eff0b2c6c49d649a",
-  "tokens": {
-    "completion": 19872,
-    "prompt": 9378,
-    "total": 29250
-  }
+  "prompt_sha256": "1a6f54bcd954eed394f81073b29d95dc208323d08c0ac5a0604c67944974445c",
+  "rebound_from_recorded_response": true,
+  "response_sha256": "0e7bd9434e6265da96c27973a1b965fc147c8f01ec823bd18896b889916d4339",
+  "tokens": null
 }

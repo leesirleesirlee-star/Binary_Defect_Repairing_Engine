@@ -1,13 +1,13 @@
 {
   "schema_version": 3,
-  "plan_id": "cwe126-fscanf-guard-01",
-  "fixture_id": "cwe126-overread-fscanf-01",
+  "plan_id": "plan-cwe125-4012be-01",
+  "fixture_id": "cwe126-buffer-overread-fscanf-01",
   "defect_class": "buffer-over-read",
   "cwe": "CWE-125",
   "contract_sha256": "98aae70ec31adf9b5ec8bdb865b4b7aef3c73b826da9f08287e2a2a5f71e5e96",
   "model": {
-    "provider": "anthropic",
-    "name": "claude",
+    "provider": "openai",
+    "name": "assistant",
     "prompt_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
   },
   "diagnosis": {
@@ -15,70 +15,71 @@
     "address": "0x4012be",
     "instruction": "mov -0x4(%rbp),%eax",
     "cwe": "CWE-125",
-    "confidence": 0.85,
+    "confidence": 0.9,
     "evidence": [
-      "finding.address=0x4012be is the index load (`mov eax, dword ptr [rbp - 4]`); it precedes the signed array access at 0x4012c3 `mov eax, dword ptr [rbp + rax*4 - 0x30]`.",
-      "The only bounds check present is the sign test at 0x4012bc `js 0x4012d0`; there is no upper-bound comparison against the element count.",
-      "The 40-byte array region is zero-initialised at 0x4012aa..0x4012b2 (`movaps/movq` of xmm0 to [rbp-0x30], [rbp-0x20], [rbp-0x10]) so array_bytes=40 / element_bytes=4 = bound 10.",
-      "The out-of-bounds error text is loaded at 0x4012d0 (`mov edi, 0x402010`) and printed by printLine at 0x4012d5, which then continues rather than terminating."
+      "Finding address 0x4012be is the second load of the fscanf-controlled index in CWE126_Buffer_Overread__CWE129_fscanf_01_bad.",
+      "Disassembly shows only a negative-index check at 0x4012ba/0x4012bc; no upper-bound check precedes the array access at 0x4012c3.",
+      "Finding parameters declare array_bytes=40, element_bytes=4, and bound=10, so valid indices are 0 through 9."
     ]
   },
-  "root_cause": "bad() parses an integer index with fscanf into [rbp-4] and validates only that it is non-negative (the `js 0x4012d0` at 0x4012bc). It then addresses the 10-element (40-byte) int array at [rbp-0x30] with `mov eax, [rbp+rax*4-0x30]` (0x4012c3) without checking the upper bound, so any index >= 10 performs an out-of-bounds read past the array (CWE-125). The missing upper-bound check is the defect.",
+  "root_cause": "CWE126_Buffer_Overread__CWE129_fscanf_01_bad reads an integer index from stdin and checks only for a negative value before using it as an array index. An index such as 100 passes the negative check and is used at 0x4012c3 as an unchecked offset into a 10-element int array, causing an out-of-bounds stack read.",
   "action": "site_guard",
   "roles_used": [
     "destination"
   ],
   "accept": "tail_jump_site_target",
   "reject": {
-    "message_criterion": "Emit 'ERROR: Array index is out-of-bounds' to stdout (fd 1) and continue, matching the existing out-of-bounds branch at 0x4012d0/0x4012d5; the process does not exit nonzero (fixture expects exit 0).",
+    "message_criterion": "The program's own error path prints 'ERROR: Array index is out-of-bounds' to stdout and continues; the guard itself emits no message.",
     "exit_code": 1
   },
   "guard": {
     "language": "intent",
     "source": "{\"op\":\"and\",\"lhs\":{\"op\":\"ge\",\"lhs\":{\"kind\":\"operand\",\"name\":\"destination\"},\"rhs\":{\"kind\":\"constant\",\"value\":0}},\"rhs\":{\"op\":\"lt\",\"lhs\":{\"kind\":\"operand\",\"name\":\"destination\"},\"rhs\":{\"kind\":\"parameter\",\"name\":\"bound\"}}}",
-    "estimated_size_bytes": 24,
-    "reject": "continue_stdout"
+    "estimated_size_bytes": 32,
+    "reject": "error_branch"
   },
-  "valid_path": "At the site (0x4012be) the predicate 0 <= destination < bound (bound=10) evaluates true for in-range indices (7, 9), so .valid tail-jumps to the site target and the original array read at 0x4012c3 proceeds unchanged; output and exit code 0 are preserved.",
-  "invalid_path": "When the predicate is false (index < 0 or index >= 10, e.g. 100), guard.reject=continue_stdout writes 'ERROR: Array index is out-of-bounds' to stdout, skips the out-of-range array access, and execution continues so 'Finished bad()' prints with exit code 0, matching the fixture's defined out-of-bounds behavior instead of over-reading.",
+  "valid_path": "When the predicate is true, i.e. 0 <= destination < bound, the guard accepts via .valid, the engine tail-jumps to the site target, and the original load proceeds without changing the valid-path output.",
+  "invalid_path": "When the predicate is false, the guard takes the error_branch reject path: it jumps to the program's existing error path at 0x4012d0, which prints 'ERROR: Array index is out-of-bounds' to stdout and continues to the normal function return.",
   "stated_criteria_coverage": [
     {
-      "criterion": "valid-7 and valid-9-boundary produce the original stdout ('0' lines) and exit 0 with empty stderr",
-      "how": "predicate accepts for 0 <= destination < bound(10), so the original array read at 0x4012c3 executes normally."
+      "criterion": "Valid input index 7 must remain accepted and produce the unchanged valid output.",
+      "how": "The predicate accepts 7 because 0 <= 7 < 10; bad() reads array[7] and prints 0 as before."
     },
     {
-      "criterion": "invalid-100 must not over-read the array; it must print 'ERROR: Array index is out-of-bounds' and continue with exit 0",
-      "how": "predicate is false for 100; guard.reject=continue_stdout emits the out-of-bounds message and skips the out-of-range read, then execution continues to Finished bad()."
+      "criterion": "Valid boundary input index 9 must be accepted.",
+      "how": "The predicate uses strict less-than against bound=10, so index 9 is accepted and array[9] is read safely."
     },
     {
-      "criterion": "CWE-125 buffer over-read of a 10-element, 40-byte int array is prevented",
-      "how": "the upper-bound relation destination < bound routes every index >= 10 to reject before the addressing at 0x4012c3."
+      "criterion": "Invalid input index 100 must not perform the out-of-bounds read and must not crash.",
+      "how": "The predicate rejects 100; error_branch jumps to 0x4012d0 before the array access at 0x4012c3 can execute, so the out-of-bounds load is bypassed."
     },
     {
-      "criterion": "negative indices must be handled without over-read",
-      "how": "the lower-bound relation destination >= 0 rejects negatives, consistent with the existing `js` intent at 0x4012bc."
+      "criterion": "Invalid input must print the existing error message and continue to Finished bad().",
+      "how": "error_branch uses the program's own error path at 0x4012d0, which prints the error and then returns through the normal epilogue."
+    },
+    {
+      "criterion": "Exit code must remain 0 and stderr must remain empty for the invalid case.",
+      "how": "error_branch continues normal execution instead of exiting; the guard emits no fd 2 write."
     }
   ],
   "assumptions": [
-    "The five-byte redirect can be placed at 0x4012be, covering `mov eax,[rbp-4]` (3 bytes) plus `cdqe` (2 bytes), with the site target being the array access at 0x4012c3.",
-    "role destination (eax) holds the fscanf-parsed integer index `data` at the site.",
-    "parameter bound = 10 (declared in finding.parameters and localisation.parameters) equals array_bytes/element_bytes = 40/4, i.e. the valid index range is [0,10).",
-    "The int array is zero-initialised, so valid reads print 0 as shown by the expected candidate outputs.",
-    "The reject message text matches the rodata string at 0x402010 and the expected_candidate stdout.",
-    "guard.reject=continue_stdout reproduces the existing message-then-continue out-of-bounds behavior."
+    "The parameter name 'bound' from finding.parameters is available to the intent predicate and equals 10.",
+    "The role 'destination' holds the index value after the displaced load at 0x4012be.",
+    "The existing error path at 0x4012d0 prints the error to stdout and continues, matching the provided invalid-case expected behavior.",
+    "The engine can recover the program's error path for the error_branch reject mode from the binary.",
+    "The guard is placed at 0x4012be and does not alter the valid-path output or the program's normal control flow on acceptance."
   ],
   "uncertainties": [
-    "No contract text was supplied; contract_sha256 uses the frozen ELF sha256 (98aae70e...) as the only available identity and may not equal the true contract hash.",
-    "model.prompt_sha256 is a zero placeholder because no prompt hash was provided.",
-    "The schema fixes top-level reject.exit_code to const 1, whereas guard.reject=continue_stdout implies no nonzero exit (expected candidate exits 0); this field is schema-forced and documents the frozen terminate default, not the actual continue_stdout behavior.",
-    "localisation.crash_pc is absent from the provided data; the defect site was cited from finding.address=0x4012be and primary_call_site=0x4012be instead.",
-    "The exact engine mechanics of re-materialising destination after the accept tail-jump (since the redirect overwrites the index load) are not specified and are assumed handled by the engine.",
-    "Whether the engine's continue_stdout skips only the single guarded instruction or the enclosing array-access-and-print operation is not documented; the plan assumes it skips the out-of-range access as the expected output requires."
+    "No contract_sha256 or localisation.crash_pc was provided in the input; the ELF SHA-256 was used as a placeholder for contract_sha256, and no crash_pc could be cited.",
+    "The expected invalid-100 stdout includes a '0' before the error message. An error_branch that bypasses the array-load/printIntLine path would not produce that leading '0'. If the verifier requires the exact provided output, the intended reject mode or guard placement may differ.",
+    "The exact compiled behavior of the engine's error_branch and its register/stack preservation into the existing error path cannot be verified here.",
+    "The binary was not executed, tested, or verified; this plan is a proposal for review and deterministic verification."
   ],
   "verification_proposal": [
-    "Run candidate with stdin '7\\n7\\n'; expect exit 0, empty stderr, stdout exactly 'Calling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\n0\\nFinished bad()\\n'.",
-    "Run candidate with stdin '7\\n9\\n'; expect the same in-range output and exit 0.",
-    "Run candidate with stdin '7\\n100\\n'; expect exit 0, empty stderr, stdout containing 'Calling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' and no crash/undefined behavior.",
-    "Confirm the array access at 0x4012c3 is never reached for index >= 10 (only reached for accepted indices in [0,10))."
+    "Compile the intent guard and apply the permitted five-byte redirect at 0x4012be.",
+    "Run the three supplied cases with their exact stdin and capture stdout, stderr, and exit code.",
+    "Confirm valid-7 and valid-9-boundary retain the expected valid output and exit code 0.",
+    "For invalid-100, confirm the guard rejects and branches to 0x4012d0, that 0x4012c3 is not executed, and that the program prints the error and continues to Finished bad().",
+    "Inspect the compiled guard and the redirected site with a debugger to confirm the predicate uses the displaced index value and that no out-of-bounds read occurs."
   ]
 }

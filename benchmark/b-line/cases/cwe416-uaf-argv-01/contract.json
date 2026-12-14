@@ -1,0 +1,51 @@
+{
+  "schema_version": 2,
+  "fixture_id": "cwe416-uaf-argv-01",
+  "defect_class": "use-after-free",
+  "cwe": "CWE-416",
+  "target_function": "main",
+  "stated_criteria": {
+    "parameters": {
+      "input_channel": "argv[1] (controllable input)",
+      "released_object_bytes": 32,
+      "release_call": "free@plt at 0x401285",
+      "release_call_bytes": "e806feffff",
+      "reuse_trigger": "argv[1] == \"uaf\"",
+      "touching_signal": "SIGSEGV",
+      "reuse_mechanism": "freed tcache chunk first word is the (NULL) next pointer; the stale release_note call dereferences it"
+    },
+    "valid_domain": "no argv[1], or any argv[1] other than \"uaf\"",
+    "valid_behavior": "release the victim, print SAFE-RETURNED to stdout and exit 0; no use of the freed object",
+    "forbidden_behavior": "call the freed victim release_note through the stale pointer (use after free)",
+    "invalid_response": "skip-nop5 (bypass_call) suppresses the release call: the benign sink prints VICTIM-USED, then UAF-RETURNED is printed and the program exits 0; the skipped release leaks the victim (recorded limitation)",
+    "invalid_stderr": ""
+  },
+  "allowed_edits": {
+    "primitives": [
+      "bypass_call"
+    ],
+    "redirect": "five 0x90 bytes over the 5-byte direct CALL at 0x401285 (skip-nop5)",
+    "added_code": "none: skip-nop5 writes no code",
+    "added_data": "none: skip-nop5 writes no data",
+    "forbidden": [
+      "new segment",
+      "new dynamic import or PLT/GOT entry",
+      "text relocation",
+      "W+X permission",
+      "change to the entry point",
+      "change to the valid-path output"
+    ]
+  },
+  "environment_assumptions": [
+    "Linux x86-64, non-PIE ELF64 ET_EXEC, glibc",
+    "guest runs with no network and no credentials",
+    "argv exactly as frozen in cases/cases.json; stdin is empty"
+  ],
+  "binary_sha256": "17f6f2563c08f10eeefcd39f2e11f97335bcbe80bb75940756b53c74b3f71fba",
+  "criteria_source": "human_frozen",
+  "diagnostic_hypothesis": {
+    "statement": "main releases the victim unconditionally and then, for argv[1] == \"uaf\", calls the stale release_note pointer; glibc tcache leaves the freed chunk first word as the NULL next pointer, so the stale call traps with SIGSEGV.",
+    "status": "confirmed",
+    "note": "Confirmed by two guest runs per case; see oracle/original.observation.json."
+  }
+}

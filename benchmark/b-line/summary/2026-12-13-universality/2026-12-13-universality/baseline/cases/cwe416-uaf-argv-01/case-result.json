@@ -1,0 +1,120 @@
+{
+  "binding_checks": {
+    "contract.binary_sha256": true,
+    "corpus_manifest.cases_sha256": true,
+    "corpus_manifest.contract_sha256": true,
+    "corpus_manifest.fixture_manifest_sha256": true,
+    "corpus_manifest.vuln_elf_sha256": true,
+    "fixture_manifest.binary.sha256": true,
+    "fixture_manifest.binary.size": true
+  },
+  "candidate_sha256": null,
+  "case_id": "cwe416-uaf-argv-01",
+  "case_kinds": [
+    "invalid",
+    "valid"
+  ],
+  "cases_format": "cases-v1",
+  "corpus": "juliet",
+  "cost": {
+    "guest_seconds": 1.178,
+    "llm_tokens": null,
+    "retries": 0,
+    "rounds": 0,
+    "verification_calls": 0
+  },
+  "criteria": null,
+  "criteria_source": null,
+  "cwe": "CWE-416",
+  "defect_class": "use-after-free",
+  "dir": "benchmark/b-line/cases/cwe416-uaf-argv-01",
+  "edit_manifest_sha256": null,
+  "errors": [],
+  "evidence_dir": "/private/tmp/baseline-234/cases/cwe416-uaf-argv-01",
+  "failed_cases": null,
+  "fixture_id": "cwe416-uaf-argv-01",
+  "guest": {
+    "kernel": "6.8.0-149-generic",
+    "limactl": "limactl",
+    "machine": "aarch64",
+    "python": "3.12.3",
+    "uname_s": "Linux",
+    "valgrind": "valgrind-3.22.0",
+    "vm": "binaryrepair"
+  },
+  "has_valid_case": true,
+  "hash_binding": "case-files+declared",
+  "input_sha256": {
+    "cases/cases.json": "5d95051ec52aec26b0031b27d55dac71612952941e2674e9c46ae6b1f9b2bc2b",
+    "contract.json": "7226f8a8ec50019011d2d9e8378cbbbb7a31638914ae2d47c94535cc891e23b1",
+    "fixture-manifest.json": "2774dfe09de0e9839e171b3c04687925f46133de1d4838e77b6b19e962b9edf1",
+    "vuln.elf": "17f6f2563c08f10eeefcd39f2e11f97335bcbe80bb75940756b53c74b3f71fba"
+  },
+  "observations": {
+    "candidate_duration_ms": 0,
+    "candidate_sha256": null,
+    "format": "ObservationV1",
+    "guest_wall_seconds": 1.323,
+    "original_duration_ms": 1178,
+    "original_sha256": "67bdc6433c3db305b0a0d24b9012d5e739df1aca143f63b79f6df60fb443e222"
+  },
+  "original_calibration": {
+    "cases_checked": 4,
+    "cases_total": 4,
+    "matched": true,
+    "problems": [],
+    "source": "frozen CaseSetV1 expected_original"
+  },
+  "outcome": "unsupported",
+  "parameterization": "argv",
+  "planner": {
+    "auto": {
+      "candidate": null,
+      "reason": "sanitizer report did not route: native-rebuild sanitizer mode needs the case C source; none found under case/source/ or fixture-manifest provenance",
+      "status": "blocked"
+    },
+    "errors": [],
+    "live": {
+      "key_available": true,
+      "key_source": "/Users/huageorge/Desktop/\u4e8c\u8fdb\u52362/var/assistant.key",
+      "live_plan_application": "not_wired",
+      "model_env": null,
+      "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+    },
+    "planner": "auto"
+  },
+  "planner_name": "auto",
+  "rejected_reason": null,
+  "sanitizer": {
+    "finding": null,
+    "guest_seconds": 0.0,
+    "mode": "native-rebuild",
+    "provenance": null,
+    "reason": "native-rebuild sanitizer mode needs the case C source; none found under case/source/ or fixture-manifest provenance",
+    "report_sha256": null,
+    "status": "unsupported"
+  },
+  "sanitizer_mode": "native-rebuild",
+  "site_evidence": {
+    "function": "main",
+    "kind": "call",
+    "path": "benchmark/b-line/cases/cwe416-uaf-argv-01/site/target/roles.json",
+    "sha256": "02ff38a0fdfa7e2e1cb3e72d36cb27c308af16709d67c87c824f451214848c14",
+    "site": "0x401285",
+    "target": "free@plt"
+  },
+  "stage": "sanitizer",
+  "trigger": {
+    "argv": [
+      "uaf"
+    ],
+    "env": {},
+    "stdin": ""
+  },
+  "trigger_source": "cases.json:invalid-uaf",
+  "unmeasured_reason": null,
+  "unsupported_reason": "sanitizer report did not route: native-rebuild sanitizer mode needs the case C source; none found under case/source/ or fixture-manifest provenance",
+  "verdict": null,
+  "verdict_kind": null,
+  "verdict_sha256": null
+}
