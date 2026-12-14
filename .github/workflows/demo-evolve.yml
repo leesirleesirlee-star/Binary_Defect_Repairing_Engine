@@ -1,0 +1,102 @@
+name: demo-evolve
+
+# Real self-evolution round on a disposable Linux guest.
+#
+# reality checks that stay in place:
+# - the mechanism vocabulary is a fixed system prior, not learned here;
+# - no provider is called (zero-token loop) and no human picks the winner;
+# - the closed loop applies each mechanism, executes original + candidate,
+#   runs the case oracle, and lets pipeline.evolve.gate accept or reject.
+#
+# The loop is written against a Lima guest. A GitHub runner is already a
+# disposable Linux x86-64 guest, so the job installs a `limactl` shim that
+# executes `limactl shell <vm> -- ...` locally. This is recorded in the
+# artifact and is an adapter only: the ELF still runs on a fresh Ubuntu VM,
+# never on the analyst host.
+
+on:
+  push:
+    branches:
+      - "demo/evolve-**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-evolve-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evolve:
+    name: evolve loop on the runner guest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Install the native limactl shim
+        run: |
+          mkdir -p "$HOME/native-guest-bin"
+          cat > "$HOME/native-guest-bin/limactl" <<'SH'
+          #!/usr/bin/env bash
+          # Adapter: the GitHub runner is the guest. Only `shell` is needed.
+          if [ "${1:-}" = "--version" ]; then
+            echo "limactl version 1.2.0-native-github-runner"
+            exit 0
+          fi
+          if [ "${1:-}" = "shell" ]; then
+            shift 2
+            if [ "${1:-}" = "--" ]; then shift; fi
+            exec "$@"
+          fi
+          echo "native limactl shim: unsupported invocation: $*" >&2
+          exit 2
+          SH
+          chmod +x "$HOME/native-guest-bin/limactl"
+          echo "$HOME/native-guest-bin" >> "$GITHUB_PATH"
+          "$HOME/native-guest-bin/limactl" --version
+
+      - name: Record the guest
+        run: |
+          mkdir -p var/evolve-live
+          {
+            echo "guest_backend=github-actions-ubuntu-runner (native limactl shim)"
+            uname -a
+            python3 --version
+          } | tee var/evolve-live/guest-environment.txt
+
+      - name: Run the closed evolve loop
+        run: |
+          python scripts/evolve_corpus_run.py \
+            --out var/evolve-live \
+            --ledger-out var/evolve-live/ledger.json
+
+      - name: Show the gate decision
+        if: always()
+        run: |
+          cat var/evolve-live/summary.md || true
+          python - <<'PY' || true
+          import json, pathlib
+          path = pathlib.Path("var/evolve-live/ledger.json")
+          if path.is_file():
+              data = json.loads(path.read_text(encoding="utf-8"))
+              print("ledger revision", data.get("revision"))
+              print("active skills", len(data.get("active_skills") or []))
+              print("history", len(data.get("history") or []))
+          PY
+
+      - name: Upload evolve evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-evolve
+          path: var/evolve-live/
+          if-no-files-found: warn

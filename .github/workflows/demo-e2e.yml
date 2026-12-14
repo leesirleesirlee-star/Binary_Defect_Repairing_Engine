@@ -15,7 +15,7 @@ name: demo-e2e
 on:
   push:
     branches:
-      - "demo/**"
+      - "demo/e2e-**"
 
 permissions:
   contents: read
