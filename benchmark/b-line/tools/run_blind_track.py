@@ -546,6 +546,12 @@ def main() -> int:
     parser.add_argument("--memory-file", type=Path, default=None,
                         help="S3 experience-memory snapshot (training episodes only)")
     parser.add_argument("--memory-k", type=int, default=2)
+    parser.add_argument("--hint-policy", choices=("always", "binary_only", "similarity"),
+                        default="always")
+    parser.add_argument("--min-similarity", type=float, default=0.85)
+    parser.add_argument("--hint-budget", type=int, default=3000,
+                        help="per-prompt hint character budget (localiser and "
+                             "repair prompts are each limited independently)")
     parser.add_argument("--max-localise-attempts", type=int,
                         default=MAX_LOCALISE_ATTEMPTS)
     parser.add_argument("--max-repair-attempts", type=int,
@@ -594,25 +600,43 @@ def main() -> int:
         bundle = blind_localise.case_bundle(case_dir)
         contract_sha = hashlib.sha256((case_dir / "contract.json").read_bytes()).hexdigest()
         retrieval = None
+        gate = None
         loc_hints = None
         rep_hints = None
         if memory_doc is not None:
+            fingerprint = experience_memory.case_fingerprint(bundle)
+            # Gate-before-top-k: the policy filter is applied to all eligible
+            # candidates inside retrieve_for_case before truncation to k.
             retrieval = experience_memory.retrieve_for_case(
                 memory_doc, case_id=case_id,
                 defect_class=bundle["contract"].get("defect_class"),
                 cwe=bundle["contract"].get("cwe"),
                 binary_sha256=bundle["contract"].get("binary_sha256"),
                 target_function=(bundle["target_function"] or {}).get("name"),
-                k=args.memory_k,
+                k=args.memory_k, fingerprint=fingerprint,
+                gate_policy=args.hint_policy,
+                min_similarity=args.min_similarity,
             )
-            loc_hints = experience_memory.localiser_memory_hints(
-                retrieval, current_contract_sha256=contract_sha)
-            rep_hints = experience_memory.repair_memory_hints(
-                retrieval, current_contract_sha256=contract_sha)
+            gate = retrieval.get("gate")
+            if retrieval["retrieved"]:
+                loc_hints = experience_memory.localiser_memory_hints(
+                    retrieval, current_contract_sha256=contract_sha,
+                    budget_chars=args.hint_budget)
+                rep_hints = experience_memory.repair_memory_hints(
+                    retrieval, current_contract_sha256=contract_sha,
+                    budget_chars=args.hint_budget)
+            else:
+                loc_hints = None
+                rep_hints = None
             memory_rows.append({
                 "case_id": case_id,
                 "retrieved": retrieval["retrieved"],
+                "pre_gate_topk": retrieval.get("pre_gate_topk"),
+                "eligible_total": retrieval.get("eligible_total"),
                 "excluded_same_case": retrieval["excluded_same_case"],
+                "gate": gate,
+                "hint_chars": {"localiser": len(loc_hints or ""),
+                               "repair": len(rep_hints or "")},
             })
         local = None
         import_meta: dict[str, Any] | None = None
@@ -648,8 +672,14 @@ def main() -> int:
             )
         local["evaluation"] = evaluate_localisation(case_dir, local)
         local["memory"] = {
-            "used": bool(retrieval and retrieval["retrieved"]),
+            "used": bool(retrieval and retrieval["retrieved"] and loc_hints),
             "k": args.memory_k,
+            "hint_policy": args.hint_policy,
+            "min_similarity": args.min_similarity,
+            "hint_budget": args.hint_budget,
+            "gate": gate,
+            "hint_chars": {"localiser": len(loc_hints or ""),
+                           "repair": len(rep_hints or "")},
             "retrieval": (retrieval or {}).get("retrieved") or [],
             "excluded_same_case": (retrieval or {}).get("excluded_same_case") or [],
         }
@@ -717,6 +747,10 @@ def main() -> int:
     top3 = sum(1 for r in localisation_rows if r["top3_hit"])
     summary = {
         "schema_version": 1,
+        "attempt_limits": {
+            "max_localise_attempts": args.max_localise_attempts,
+            "max_repair_attempts": args.max_repair_attempts,
+        },
         "track": "S2-blind",
         "model": args.model,
         "corpus": "frozen guard cases with hidden defect_site (same programs as the "
@@ -725,6 +759,9 @@ def main() -> int:
             "file": str(args.memory_file) if args.memory_file is not None else None,
             "episodes": len(memory_doc["episodes"]) if memory_doc is not None else 0,
             "k": args.memory_k,
+            "hint_policy": args.hint_policy,
+            "min_similarity": args.min_similarity,
+            "hint_budget": args.hint_budget,
             "retrievals": memory_rows,
         },
         "localisation": {

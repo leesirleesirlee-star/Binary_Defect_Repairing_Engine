@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "strategy_id": "cwe121.fscanf.index-guard",
+  "strategy_version": "1.0",
+  "preconditions": {
+    "defect_class": "stack-buffer-overflow",
+    "cwe": "CWE-121",
+    "site_kind": "stack_array_store",
+    "site_address": "0x4012c3",
+    "site_instruction": "mov dword ptr [rbp + rax*4 - 0x30], 1",
+    "defect_meaning": "unchecked array index used to store into a 10-element stack array"
+  },
+  "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+      "op": "ule",
+      "lhs": {
+        "kind": "operand",
+        "name": "destination"
+      },
+      "rhs": {
+        "kind": "constant",
+        "value": 9
+      }
+    }
+  },
+  "reject_plan": [
+    {
+      "action": "branch_error_block"
+    }
+  ],
+  "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+  },
+  "validation_plan": [
+    {
+      "name": "valid_max_index",
+      "inputs": {
+        "argv": [],
+        "stdin": "7\n9\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout_contains": "Finished bad()\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "invalid_boundary_index",
+      "inputs": {
+        "argv": [],
+        "stdin": "7\n10\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout_contains": "ERROR: Array index is out-of-bounds\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "invalid_high_index",
+      "inputs": {
+        "argv": [],
+        "stdin": "7\n100\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout_contains": "ERROR: Array index is out-of-bounds\n",
+        "stderr": ""
+      }
+    }
+  ],
+  "expected_invariants": [
+    "valid indices 0..9 complete without out-of-bounds store",
+    "indices outside 0..9 print ERROR on stdout and exit 0",
+    "stderr remains empty"
+  ],
+  "provenance": {
+    "author": "model",
+    "model": "deepseek-flash",
+    "model_declared_by_model": "strategy-author",
+    "requested_model": "deepseek-flash",
+    "provider_response_model": "deepseek-flash",
+    "prompt_sha256": "8b2d4739d3b2d376cb18562bbc3a2b7119b78291ad596d24c27fc51c1e13a901",
+    "response_sha256": "1ff995c6703488c212f00c349dab2729a8d2c50d23aba0f1b8d6ce1a246b14c7"
+  }
+}

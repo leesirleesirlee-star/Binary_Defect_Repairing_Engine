@@ -1,0 +1,380 @@
+"""S3.2 memory-gating tests: similarity retrieval, hint gating, token budget."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+TOOLS = ROOT / "benchmark" / "b-line" / "tools"
+CASES = ROOT / "benchmark" / "b-line" / "cases"
+S2_EVIDENCE = ROOT / "benchmark" / "b-line" / "summary" / "2026-12-14-s2-blind"
+S3_EVIDENCE = ROOT / "benchmark" / "b-line" / "summary" / "2026-12-14-s3-memory"
+TRAIN = [
+    "cwe476-null-deref-stderr-01",
+    "juliet-cwe121-CWE129_fgets-01",
+    "juliet-cwe122-c_CWE129_fgets-01",
+    "juliet-cwe125-CWE129_fgets-01",
+]
+EVAL = [
+    "cwe476-null-deref-argv-01",
+    "juliet-cwe121-CWE129_fscanf-01",
+    "juliet-cwe122-c_CWE129_fscanf-01",
+    "juliet-cwe125-CWE129_fscanf-01",
+]
+if str(TOOLS) not in sys.path:
+    sys.path.insert(0, str(TOOLS))
+
+
+def _load(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture(scope="module")
+def memory_mod():
+    return _load("experience_memory_s32", TOOLS / "experience_memory.py")
+
+
+@pytest.fixture(scope="module")
+def blind():
+    return _load("blind_localise_s32", TOOLS / "blind_localise.py")
+
+
+@pytest.fixture(scope="module")
+def memory(memory_mod):
+    return memory_mod.build_memory_from_evidence(
+        evidence_dir=S2_EVIDENCE, train_cases=TRAIN, cases_dir=CASES)
+
+
+def _retrieve(memory_mod, blind, memory, case_id):
+    bundle = blind.case_bundle(CASES / case_id)
+    fingerprint = memory_mod.case_fingerprint(bundle)
+    retrieval = memory_mod.retrieve_for_case(
+        memory, case_id=case_id,
+        defect_class=bundle["contract"].get("defect_class"),
+        cwe=bundle["contract"].get("cwe"),
+        binary_sha256=bundle["contract"].get("binary_sha256"),
+        target_function=(bundle["target_function"] or {}).get("name"),
+        k=2, fingerprint=fingerprint)
+    return bundle, fingerprint, retrieval
+
+
+def test_episodes_carry_public_fingerprints(memory):
+    assert all(e.get("fingerprint") for e in memory["episodes"])
+    for episode in memory["episodes"]:
+        tokens = episode["fingerprint"]["tokens"]
+        assert tokens
+        assert all(isinstance(t, str) and t for t in tokens)
+
+
+def test_similarity_ranking_and_gate_decisions(memory_mod, blind, memory):
+    # same-binary pair: similarity 1.0, base score 7, total 10
+    _, argv_fp, argv_retrieval = _retrieve(memory_mod, blind, memory,
+                                           "cwe476-null-deref-argv-01")
+    top = argv_retrieval["retrieved"][0]
+    assert top["case_id"] == "cwe476-null-deref-stderr-01"
+    assert top["base_score"] == 7
+    assert top["pattern_similarity"] == 1.0
+    assert top["score"] == 10.0
+    assert "operand_similarity=1.000" in top["reasons"]
+    assert argv_fp["candidate_count"] == 20
+    assert len(argv_fp["tokens"]) == 11
+
+    by_case = {}
+    for case_id in EVAL:
+        _, _, retrieval = _retrieve(memory_mod, blind, memory, case_id)
+        by_case[case_id] = retrieval
+        top = retrieval["retrieved"][0]
+        assert top["pattern_similarity"] is not None
+
+    # cross-program pairs have high but not identical similarity
+    assert by_case["juliet-cwe121-CWE129_fscanf-01"]["retrieved"][0][
+        "pattern_similarity"] == pytest.approx(0.8571, abs=1e-3)
+    assert by_case["juliet-cwe122-c_CWE129_fscanf-01"]["retrieved"][0][
+        "pattern_similarity"] == pytest.approx(0.8571, abs=1e-3)
+    assert by_case["juliet-cwe125-CWE129_fscanf-01"]["retrieved"][0][
+        "pattern_similarity"] == pytest.approx(0.8333, abs=1e-3)
+
+    # binary_only gate: only the same-binary case gets hints
+    for case_id in EVAL:
+        gate = memory_mod.select_hint_episodes(
+            by_case[case_id], policy="binary_only")
+        if case_id == "cwe476-null-deref-argv-01":
+            assert gate["inject"] is True
+            assert gate["reason"] == "same_binary_sha256"
+            assert gate["episode_ids"] == [
+                "cwe476-null-deref-stderr-01--localised--verified"]
+        else:
+            assert gate["inject"] is False
+            assert gate["reason"] == "gated_out:no_same_binary"
+
+    # similarity gate at 0.90 selects only the same-binary case; at 0.85 it
+    # would also inject the two 0.857 cross-program hints (the ones S3.1 showed
+    # did not change outcomes), and still excludes 0.833
+    for case_id in EVAL:
+        gate = memory_mod.select_hint_episodes(
+            by_case[case_id], policy="similarity", min_similarity=0.90)
+        assert gate["inject"] is (case_id == "cwe476-null-deref-argv-01")
+    gated_085 = {
+        case_id: memory_mod.select_hint_episodes(
+            by_case[case_id], policy="similarity", min_similarity=0.85)["inject"]
+        for case_id in EVAL
+    }
+    assert gated_085 == {
+        "cwe476-null-deref-argv-01": True,
+        "juliet-cwe121-CWE129_fscanf-01": True,
+        "juliet-cwe122-c_CWE129_fscanf-01": True,
+        "juliet-cwe125-CWE129_fscanf-01": False,
+    }
+    # always policy injects everything (S3.1 behaviour)
+    always = memory_mod.select_hint_episodes(
+        by_case["juliet-cwe125-CWE129_fscanf-01"], policy="always")
+    assert always["inject"] is True and always["reason"] == "policy_always"
+    # no memory / no retrieval are gated out
+    assert memory_mod.select_hint_episodes(None)["inject"] is False
+    assert memory_mod.select_hint_episodes({"retrieved": [], "episodes": []})[
+        "inject"] is False
+
+
+def test_hint_budget_keeps_valid_json_and_skips_when_impossible(
+    memory_mod, blind, memory
+):
+    _, _, retrieval = _retrieve(memory_mod, blind, memory,
+                                "cwe476-null-deref-argv-01")
+    gate = memory_mod.select_hint_episodes(retrieval, policy="binary_only")
+    filtered = memory_mod.filter_retrieval(retrieval, gate["episode_ids"])
+    full_loc = memory_mod.localiser_memory_hints(filtered, budget_chars=3000)
+    full_rep = memory_mod.repair_memory_hints(filtered, budget_chars=3000)
+    assert full_loc and full_rep
+    assert json.loads(full_loc)["retrieved_episodes"]
+    assert json.loads(full_rep)["retrieved_episodes"]
+    assert "cwe476-null-deref-argv-01" not in full_loc
+    different_contract = memory_mod.repair_memory_hints(
+        filtered, current_contract_sha256="different-current-contract",
+        budget_chars=3000)
+    assert "DIFFERENT frozen contract" in different_contract
+    tight_loc = memory_mod.localiser_memory_hints(filtered, budget_chars=1500)
+    assert tight_loc is not None and len(tight_loc) <= 1500
+    assert json.loads(tight_loc)["retrieved_episodes"]
+    assert memory_mod.localiser_memory_hints(filtered, budget_chars=600) is None
+    assert memory_mod.repair_memory_hints(filtered, budget_chars=600) is None
+    # gating out means no hints at all
+    empty = memory_mod.filter_retrieval(retrieval, [])
+    assert memory_mod.localiser_memory_hints(empty) is None
+    assert memory_mod.repair_memory_hints(empty) is None
+
+
+def test_runner_exposes_policy_args_and_uses_gate(blind):
+    source = (TOOLS / "run_blind_track.py").read_text(encoding="utf-8")
+    for marker in ("--hint-policy", "--min-similarity", "--hint-budget",
+                   "gate_policy=args.hint_policy", "case_fingerprint",
+                   "per-prompt", "pre_gate_topk", "attempt_limits"):
+        assert marker in source
+    # the runner must not gate after truncation: no post-fetch gate call
+    assert "select_hint_episodes(" not in source
+    s32 = (TOOLS / "run_s3_2_experiment.py").read_text(encoding="utf-8")
+    for marker in ("binary_only", "min_similarity", "hint_budget",
+                   "validate_memory_snapshot", "baseline_vs_gated_hints",
+                   "always_hints_vs_gated_hints", "validate_arm_manifest",
+                   "validate_arm_consistency", "run-manifest.json",
+                   "per-prompt", "gate_policy=args.hint_policy"):
+        assert marker in s32
+    track = _load("run_s3_2_experiment_t", TOOLS / "run_s3_2_experiment.py")
+    assert track.DEFAULT_EVAL == EVAL
+
+
+def test_gate_runs_before_topk_truncation(memory_mod):
+    # Episode A ranks higher (same class/cwe/function + similarity 1.0) but is
+    # NOT same-binary; episode B ranks lower but IS same-binary. With k=1 the
+    # old post-truncation gate would see only A, exclude it, and inject nothing.
+    # Gate-before-top-k must keep B and select it.
+    memory = {"episodes": [
+        {
+            "episode_id": "ep-a", "case_id": "case-a",
+            "binary_sha256": "other-binary", "defect_class": "X",
+            "cwe": "C", "target_function": "f",
+            "fingerprint": {"tokens": ["op:a", "op:b"]},
+        },
+        {
+            "episode_id": "ep-b", "case_id": "case-b",
+            "binary_sha256": "B", "defect_class": "X",
+            "cwe": "other-cwe", "target_function": "other-fn",
+            "fingerprint": {"tokens": ["op:z"]},
+        },
+    ]}
+    query = dict(
+        case_id="current", defect_class="X", cwe="C", binary_sha256="B",
+        target_function="f", fingerprint={"tokens": ["op:a", "op:b"]}, k=1,
+    )
+    ungated = memory_mod.retrieve_for_case(memory, **query)
+    assert [r["episode_id"] for r in ungated["retrieved"]] == ["ep-a"]
+    assert ungated["retrieved"][0]["score"] == 7.0
+    assert ungated["retrieved"][0]["base_score"] == 4
+    assert ungated["pre_gate_topk"] == ["ep-a"]
+    assert ungated["gate"] is None
+
+    gated = memory_mod.retrieve_for_case(
+        memory, **query, gate_policy="binary_only")
+    assert gated["pre_gate_topk"] == ["ep-a"]
+    assert gated["eligible_total"] == 2
+    assert gated["gate"]["inject"] is True
+    assert gated["gate"]["reason"] == "same_binary_sha256"
+    assert gated["gate"]["kept_candidates"] == 1
+    assert gated["gate"]["kept_episode_ids"] == ["ep-b"]
+    assert [r["episode_id"] for r in gated["retrieved"]] == ["ep-b"]
+    assert gated["retrieved"][0]["score"] == 5.0
+
+    # similarity gate filters before truncation too: A (1.0) survives, B (0.0)
+    # does not; A remains the selected top-1
+    sim_gated = memory_mod.retrieve_for_case(
+        memory, **query, gate_policy="similarity", min_similarity=0.9)
+    assert [r["episode_id"] for r in sim_gated["retrieved"]] == ["ep-a"]
+    assert sim_gated["gate"]["inject"] is True
+    assert sim_gated["gate"]["kept_candidates"] == 1
+
+    # no same-binary candidate at all -> gated out, even though A is eligible
+    none_gated = memory_mod.retrieve_for_case(
+        memory, **{**query, "binary_sha256": "Z"}, gate_policy="binary_only")
+    assert none_gated["pre_gate_topk"] == ["ep-a"]
+    assert none_gated["retrieved"] == []
+    assert none_gated["gate"]["inject"] is False
+    assert none_gated["gate"]["reason"] == "gated_out:no_same_binary"
+    assert none_gated["gate"]["kept_candidates"] == 0
+
+
+def test_arm_manifest_binds_config_and_memory_sha():
+    track = _load("run_s3_2_experiment_m", TOOLS / "run_s3_2_experiment.py")
+    expected = track.build_arm_manifest(
+        eval_cases=EVAL, model="deepseek-flash", hint_policy="binary_only",
+        min_similarity=0.90, hint_budget=3000, memory_k=1,
+        max_localise_attempts=2, max_repair_attempts=2,
+        memory_sha256="a" * 64, memory_episodes=4)
+    track.validate_arm_manifest(dict(expected), expected)
+    assert expected["kind"] == track.MANIFEST_KIND
+    assert expected["memory_sha256"] == "a" * 64
+
+    def bad(**changes):
+        mutated = dict(expected)
+        mutated.update(changes)
+        return mutated
+
+    mismatch_cases = [
+        bad(model="other-model"),
+        bad(hint_policy="always"),
+        bad(min_similarity=0.85),
+        bad(hint_budget=1500),
+        bad(memory_k=2),
+        bad(max_localise_attempts=3),
+        bad(max_repair_attempts=3),
+        bad(eval_cases=list(reversed(EVAL))),
+        bad(memory_sha256="b" * 64),
+        bad(memory_episodes=5),
+        bad(kind="other"),
+    ]
+    for mutated in mismatch_cases:
+        with pytest.raises(ValueError, match="manifest mismatch"):
+            track.validate_arm_manifest(mutated, expected)
+    missing = dict(expected)
+    missing.pop("memory_sha256")
+    with pytest.raises(ValueError, match="missing fields"):
+        track.validate_arm_manifest(missing, expected)
+    with pytest.raises(ValueError, match="JSON object"):
+        track.validate_arm_manifest([], expected)
+
+
+def test_arm_consistency_rejects_mismatched_case_sets_and_limits():
+    track = _load("run_s3_2_experiment_c", TOOLS / "run_s3_2_experiment.py")
+
+    def arm(cases, *, model=None, limits=None):
+        summary = {
+            "localisation": {"cases": [{"case_id": c} for c in cases]},
+            "repair": {"cases": [{"case_id": c} for c in cases]},
+        }
+        if model is not None:
+            summary["model"] = model
+        if limits is not None:
+            summary["attempt_limits"] = limits
+        return summary
+
+    limits = {"max_localise_attempts": 2, "max_repair_attempts": 2}
+    arms = {
+        "baseline": arm(EVAL),
+        "always_hints": arm(EVAL),
+        "gated_hints": arm(EVAL, model="deepseek-flash", limits=limits),
+    }
+    track.validate_arm_consistency(
+        arms, eval_cases=EVAL, model="deepseek-flash", attempt_limits=limits)
+
+    # missing / extra / duplicate cases in any arm must fail before comparison
+    missing = {**arms, "gated_hints": arm(EVAL[:-1])}
+    with pytest.raises(ValueError, match="case set"):
+        track.validate_arm_consistency(missing, eval_cases=EVAL)
+    extra = {**arms, "baseline": arm(EVAL + ["extra-case"])}
+    with pytest.raises(ValueError, match="case set"):
+        track.validate_arm_consistency(extra, eval_cases=EVAL)
+    dup = {**arms, "always_hints": arm([EVAL[0]] * len(EVAL))}
+    with pytest.raises(ValueError, match="case set"):
+        track.validate_arm_consistency(dup, eval_cases=EVAL)
+    # repair cases missing a case while localisation matches
+    broken = {**arms, "gated_hints": {
+        "localisation": {"cases": [{"case_id": c} for c in EVAL]},
+        "repair": {"cases": [{"case_id": c} for c in EVAL[:-1]]},
+        "model": "deepseek-flash", "attempt_limits": limits,
+    }}
+    with pytest.raises(ValueError, match="repair case set"):
+        track.validate_arm_consistency(broken, eval_cases=EVAL)
+    # model / attempt limit mismatches when the arm records them
+    wrong_model = {**arms, "gated_hints": arm(EVAL, model="other-model",
+                                              limits=limits)}
+    with pytest.raises(ValueError, match="model"):
+        track.validate_arm_consistency(
+            wrong_model, eval_cases=EVAL, model="deepseek-flash",
+            attempt_limits=limits)
+    wrong_limits = {**arms, "gated_hints": arm(
+        EVAL, model="deepseek-flash",
+        limits={"max_localise_attempts": 2, "max_repair_attempts": 3})}
+    with pytest.raises(ValueError, match="attempt limits"):
+        track.validate_arm_consistency(
+            wrong_limits, eval_cases=EVAL, model="deepseek-flash",
+            attempt_limits=limits)
+
+
+def test_s3_evidence_guest_and_attempt_metrics_are_separated(memory_mod):
+    # merged S3.1 evidence must keep the corrected split (baseline 7 attempts,
+    # 6 guest; memory 6 attempts, 6 guest)
+    baseline = memory_mod._arm_metrics(S3_EVIDENCE / "arms" / "baseline")
+    memory_arm = memory_mod._arm_metrics(S3_EVIDENCE / "arms" / "memory")
+    assert baseline["repair_attempts"] == 7
+    assert baseline["guest_verifications"] == 6
+    assert memory_arm["repair_attempts"] == 6
+    assert memory_arm["guest_verifications"] == 6
+    cwe125 = "juliet-cwe125-CWE129_fscanf-01"
+    assert baseline["per_case"][cwe125]["repair_attempts"] == 2
+    assert baseline["per_case"][cwe125]["guest_verifications"] == 1
+    assert memory_arm["per_case"][cwe125]["repair_attempts"] == 2
+    assert memory_arm["per_case"][cwe125]["guest_verifications"] == 2
+    cmp = memory_mod.compare_arms(
+        S3_EVIDENCE / "arms" / "baseline", S3_EVIDENCE / "arms" / "memory")
+    assert cmp["delta"]["guest_verifications"] == 0
+    assert cmp["delta"]["repair_accepted"] == 1
+    assert cmp["transfer"]["negative_transfer_cases"] == []
+    summary = json.loads((S3_EVIDENCE / "s3-summary.json").read_text(
+        encoding="utf-8"))
+    exp = summary["experiment_a_cross_case"]
+    assert exp["baseline"]["guest_verifications"] == 6
+    assert exp["memory"]["guest_verifications"] == 6
+    assert exp["delta"]["guest_verifications"] == 0
+    assert summary["experiment_b_case_memory"]["totals"][
+        "baseline_ai_calls"] == 4
+    assert summary["experiment_b_case_memory"]["totals"][
+        "baseline_guest_verifications"] == 2
+    assert summary["experiment_b_case_memory"]["totals"][
+        "memory_guest_verifications"] == 2

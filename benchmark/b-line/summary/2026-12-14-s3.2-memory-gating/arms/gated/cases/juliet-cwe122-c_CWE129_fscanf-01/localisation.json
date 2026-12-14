@@ -1,0 +1,115 @@
+{
+ "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
+ "track": "S2-blind-localisation",
+ "status": "localised",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "candidate_id": "c014",
+   "address": "0x40136d",
+   "instruction": "mov dword ptr [rax], 1",
+   "confidence": 0.72,
+   "evidence": [
+    "This is the only data-dependent indexed store reached after input parsing: 0x401359 loads the fscanf result from [rbp-0x14], 0x40135c sign-extends it, 0x40135e computes index*4, 0x401366 loads the 40-byte malloc buffer stored at [rbp-0x10], and 0x40136a forms rax=buffer+index*4 before the store at 0x40136d.",
+    "The buffer is allocated as 0x28 bytes (40 bytes) by the malloc call at 0x401306-0x40130b, matching contract capacity_bytes=40 and max_valid_index=9.",
+    "The only pre-index validation is the negative-only check at 0x401355-0x401357: `test eax, eax` followed by `js 0x4013a5`; there is no upper-bound comparison against 9/10, so stdin line 2 value 100 reaches 0x40136d with offset 400 into a 40-byte allocation.",
+    "Contract forbidden_behavior is specifically any write outside [0,10); the invalid case stdin \"7\\n100\\n\" therefore triggers the out-of-bounds write at this store, while valid cases 7 and 9 must keep this path but in range."
+   ]
+  },
+  {
+   "rank": 2,
+   "candidate_id": "c012",
+   "address": "0x401359",
+   "instruction": "mov eax, dword ptr [rbp - 0x14]",
+   "confidence": 0.18,
+   "evidence": [
+    "This reloads the same fscanf-controlled index at [rbp-0x14] immediately after the incomplete sign-only guard at 0x401355-0x401357, and feeds the unchecked address calculation `cdqe`/`lea rdx,[rax*4]` at 0x40135c-0x40135e.",
+    "No comparison with contract max_valid_index=9 occurs between this load and the indexed store at 0x40136d, so a length guard redirected here could reject stdin value 100 before forming buffer[100].",
+    "The 5 bytes at 0x401359-0x40135d are exactly the index load plus `cdqe`, consistent with the contract's one 5-byte relative redirect primitive."
+   ]
+  },
+  {
+   "rank": 3,
+   "candidate_id": "c011",
+   "address": "0x401352",
+   "instruction": "mov eax, dword ptr [rbp - 0x14]",
+   "confidence": 0.09,
+   "evidence": [
+    "This load supplies the existing validation path at 0x401355-0x401357, which tests only negativity via `test eax, eax` and `js 0x4013a5`; the missing contract condition is an upper-bound check for the valid domain 0..9.",
+    "A 5-byte redirect at 0x401352 would cover this load plus the following 2-byte `test eax, eax`, allowing an input-bound guard to reject out-of-domain values before the address calculation at 0x401359 onward.",
+    "The value loaded here originates from the fscanf call ending at 0x401301 targeting [rbp-0x14], matching the contract input_channel stdin line 2."
+   ]
+  }
+ ],
+ "notes": "Top hypothesis is the unbounded indexed store; the other two are the unchecked index reload and the incomplete sign-only validation load that immediately precede it.",
+ "provenance": {
+  "model": "deepseek-flash",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "707e82f7f7e6106315c6454b51801ad4c27f3ef48954e502eb94b973057224ed",
+  "response_sha256": "c7bf8141702017f4425a6fd342fa748ff01a60d9cf785d64c05b3d0e8ed4d92f",
+  "attempt": 1
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 8748,
+    "completion_tokens": 9667,
+    "total_tokens": 18415,
+    "prompt_tokens_details": {
+     "cached_tokens": 8576
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 8778
+    },
+    "prompt_cache_hit_tokens": 8576,
+    "prompt_cache_miss_tokens": 172
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "707e82f7f7e6106315c6454b51801ad4c27f3ef48954e502eb94b973057224ed",
+   "response_sha256": "c7bf8141702017f4425a6fd342fa748ff01a60d9cf785d64c05b3d0e8ed4d92f",
+   "valid": true
+  }
+ ],
+ "tokens": 18415,
+ "elapsed_ms": 38766,
+ "evaluation": {
+  "truth_address": "0x40136d",
+  "truth_rank": 1,
+  "top1_hit": true,
+  "top3_hit": true,
+  "predicted_count": 3,
+  "truth_kind": "store",
+  "truth_instruction": "movl $0x1,(%rax)",
+  "evaluated_after_model_answer": true,
+  "ground_truth_in_prompt": false,
+  "evaluation_recomputed": true
+ },
+ "memory": {
+  "used": false,
+  "k": 1,
+  "hint_policy": "binary_only",
+  "min_similarity": 0.9,
+  "hint_budget": 3000,
+  "gate": {
+   "policy": "binary_only",
+   "inject": false,
+   "reason": "gated_out:no_same_binary",
+   "min_similarity": 0.9,
+   "eligible_candidates": 1,
+   "kept_candidates": 0,
+   "pre_gate_topk": [
+    "juliet-cwe122-c_CWE129_fgets-01--localised--repair_rejected"
+   ],
+   "kept_episode_ids": []
+  },
+  "hint_chars": {
+   "localiser": 0,
+   "repair": 0
+  },
+  "retrieval": [],
+  "excluded_same_case": []
+ }
+}

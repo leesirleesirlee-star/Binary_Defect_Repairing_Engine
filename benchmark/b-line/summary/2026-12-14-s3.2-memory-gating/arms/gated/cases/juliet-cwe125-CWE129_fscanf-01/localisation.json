@@ -1,0 +1,115 @@
+{
+ "case_id": "juliet-cwe125-CWE129_fscanf-01",
+ "track": "S2-blind-localisation",
+ "status": "localised",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "candidate_id": "c008",
+   "address": "0x4012c3",
+   "instruction": "mov eax, dword ptr [rbp + rax*4 - 0x30]",
+   "confidence": 0.94,
+   "evidence": [
+    "This is the only indexed load from the 10-element (40-byte) stack buffer based at [rbp-0x30]; rax is the sign-extended index loaded at 0x4012be and sign-extended by cdqe at 0x4012c1.",
+    "The only validation before this access is `test eax, eax` at 0x4012ba followed by `js 0x4012d0` at 0x4012bc, which rejects negative indices only; there is no upper-bound comparison against 9/10.",
+    "Invalid case stdin `7\\n100\\n` must produce `ERROR: Array index is out-of-bounds`, whereas index 100 reaches 0x4012c3 and computes an address rbp-0x30 + 400, outside the 40-byte buffer, matching the CWE-125 over-read.",
+    "Valid cases stdin `7\\n7\\n` and `7\\n9\\n` both remain within 0..9 and only read a zero-initialized in-bounds element, consistent with this instruction being the distinguishing access."
+   ]
+  },
+  {
+   "rank": 2,
+   "candidate_id": "c007",
+   "address": "0x4012be",
+   "instruction": "mov eax, dword ptr [rbp - 4]",
+   "confidence": 0.04,
+   "evidence": [
+    "This reloads the unchecked index from [rbp-4] immediately before cdqe at 0x4012c1 and the indexed buffer load at 0x4012c3, so it directly supplies the value used for the out-of-bounds address.",
+    "The instruction plus the following 2-byte cdqe provides an exact 5-byte region, but the load itself only accesses the in-frame index variable [rbp-4] and is safe; the missing bound check belongs before the indexed access at 0x4012c3.",
+    "Index input originates from the fscanf call at 0x4012a1 using format at 0x402008, as required by the contract's stdin line 2 channel."
+   ]
+  },
+  {
+   "rank": 3,
+   "candidate_id": "c006",
+   "address": "0x4012b7",
+   "instruction": "mov eax, dword ptr [rbp - 4]",
+   "confidence": 0.02,
+   "evidence": [
+    "This first loads the parsed index for the only existing guard; 0x4012ba tests the sign and 0x4012bc branches to the error path only when negative, leaving positive out-of-range values such as 100 unguarded.",
+    "It accesses only the local index slot [rbp-4], so it cannot itself cause the buffer over-read; it is considered only as a possible guard-redirection site for missing upper-bound validation.",
+    "Contract valid domain is index values 0..9 with capacity 10 elements, while no compare against 0x9/0xa appears in the disassembly before 0x4012c3."
+   ]
+  }
+ ],
+ "notes": "Ranking points to the indexed buffer load at 0x4012c3 as the vulnerable read; the missing upper-bound check is exposed by the negative-only guard at 0x4012bc.",
+ "provenance": {
+  "model": "deepseek-flash",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "1bc0790d23d6f796b0a2d4f9e7295e9405dcd38071cb718a7276ef33686fb54b",
+  "response_sha256": "0c60a2ef0d9206378a03f3c9b69d1bb6923b7418aa67519dba02d8dd733b5b2d",
+  "attempt": 1
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 4672,
+    "completion_tokens": 3159,
+    "total_tokens": 7831,
+    "prompt_tokens_details": {
+     "cached_tokens": 4480
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 2322
+    },
+    "prompt_cache_hit_tokens": 4480,
+    "prompt_cache_miss_tokens": 192
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "1bc0790d23d6f796b0a2d4f9e7295e9405dcd38071cb718a7276ef33686fb54b",
+   "response_sha256": "0c60a2ef0d9206378a03f3c9b69d1bb6923b7418aa67519dba02d8dd733b5b2d",
+   "valid": true
+  }
+ ],
+ "tokens": 7831,
+ "elapsed_ms": 13031,
+ "evaluation": {
+  "truth_address": "0x4012be",
+  "truth_rank": 2,
+  "top1_hit": false,
+  "top3_hit": true,
+  "predicted_count": 3,
+  "truth_kind": "load",
+  "truth_instruction": "mov -0x4(%rbp),%eax",
+  "evaluated_after_model_answer": true,
+  "ground_truth_in_prompt": false,
+  "evaluation_recomputed": true
+ },
+ "memory": {
+  "used": false,
+  "k": 1,
+  "hint_policy": "binary_only",
+  "min_similarity": 0.9,
+  "hint_budget": 3000,
+  "gate": {
+   "policy": "binary_only",
+   "inject": false,
+   "reason": "gated_out:no_same_binary",
+   "min_similarity": 0.9,
+   "eligible_candidates": 1,
+   "kept_candidates": 0,
+   "pre_gate_topk": [
+    "juliet-cwe125-CWE129_fgets-01--localised--localisation_miss"
+   ],
+   "kept_episode_ids": []
+  },
+  "hint_chars": {
+   "localiser": 0,
+   "repair": 0
+  },
+  "retrieval": [],
+  "excluded_same_case": []
+ }
+}

@@ -1,0 +1,116 @@
+{
+ "case_id": "juliet-cwe121-CWE129_fscanf-01",
+ "track": "S2-blind-localisation",
+ "status": "localised",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "candidate_id": "c008",
+   "address": "0x4012c3",
+   "instruction": "mov dword ptr [rbp + rax*4 - 0x30], 1",
+   "confidence": 0.97,
+   "evidence": [
+    "This is the indexed store into the stack buffer based at rbp-0x30 (capacity_bytes 40, max_valid_index 9).",
+    "The index in rax is derived from the unchecked stack value [rbp-8] loaded at 0x4012b7/0x4012be and sign-extended by cdqe at 0x4012c1.",
+    "The only validation before the store is a negative check at 0x4012ba test eax,eax and 0x4012bc js 0x4012f0; there is no upper-bound comparison against 9 before 0x4012c3.",
+    "The invalid case with stdin line 2 = 100 crashes originally, while the contract requires printing 'ERROR: Array index is out-of-bounds' and exiting 0; the valid cases use indices 7 and 9 and must avoid any out-of-bounds access.",
+    "The write itself is the stack-buffer-overflow site: index 100 gives address rbp + 100*4 - 0x30, far past the 40-byte buffer."
+   ]
+  },
+  {
+   "rank": 2,
+   "candidate_id": "c007",
+   "address": "0x4012be",
+   "instruction": "mov eax, dword ptr [rbp - 8]",
+   "confidence": 0.55,
+   "evidence": [
+    "This load reloads the same index from [rbp-8] immediately after the sign-only check at 0x4012bc, and immediately before cdqe and the indexed store at 0x4012c3.",
+    "No comparison against max_valid_index 9 occurs between this load and the use of rax as the buffer index; the only cmp with 9 in the function is at 0x4012e8 for the print-loop counter [rbp-4].",
+    "A bounds guard inserted before or at this index-reload site could redirect index 100 to the frozen ERROR path before the OOB store executes."
+   ]
+  },
+  {
+   "rank": 3,
+   "candidate_id": "c006",
+   "address": "0x4012b7",
+   "instruction": "mov eax, dword ptr [rbp - 8]",
+   "confidence": 0.34,
+   "evidence": [
+    "This is the first load of the externally supplied index from [rbp-8] before validation at 0x4012ba test eax,eax and 0x4012bc js 0x4012f0.",
+    "The validation performed on this loaded value checks only negativity; it does not reject positive values above 9, allowing the later OOB store at 0x4012c3.",
+    "The contract states the valid domain is 0..9 and the forbidden behavior is any write outside [0,10); an upper-bound guard on this loaded index would change the invalid 7/100 case to the required ERROR output."
+   ]
+  }
+ ],
+ "notes": "Primary defect is the unchecked upper bound on the fscanf-derived index before the indexed stack-buffer store at 0x4012c3; c007/c006 are adjacent index-handling sites where the missing range guard could alternatively be placed.",
+ "provenance": {
+  "model": "deepseek-flash",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "96ad4de0c0bac219ce306391427c2af2f01607e306ef2b0e1d5a9e14a647556d",
+  "response_sha256": "2c7bc916021c2f6b38d8304af6a855281d3f107de969f1eba08df87c023c4f81",
+  "attempt": 1
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 6306,
+    "completion_tokens": 1695,
+    "total_tokens": 8001,
+    "prompt_tokens_details": {
+     "cached_tokens": 6144
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 880
+    },
+    "prompt_cache_hit_tokens": 6144,
+    "prompt_cache_miss_tokens": 162
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "96ad4de0c0bac219ce306391427c2af2f01607e306ef2b0e1d5a9e14a647556d",
+   "response_sha256": "2c7bc916021c2f6b38d8304af6a855281d3f107de969f1eba08df87c023c4f81",
+   "valid": true
+  }
+ ],
+ "tokens": 8001,
+ "elapsed_ms": 7172,
+ "evaluation": {
+  "truth_address": "0x4012c3",
+  "truth_rank": 1,
+  "top1_hit": true,
+  "top3_hit": true,
+  "predicted_count": 3,
+  "truth_kind": "store",
+  "truth_instruction": "movl $0x1,-0x30(%rbp,%rax,4)",
+  "evaluated_after_model_answer": true,
+  "ground_truth_in_prompt": false,
+  "evaluation_recomputed": true
+ },
+ "memory": {
+  "used": false,
+  "k": 1,
+  "hint_policy": "binary_only",
+  "min_similarity": 0.9,
+  "hint_budget": 3000,
+  "gate": {
+   "policy": "binary_only",
+   "inject": false,
+   "reason": "gated_out:no_same_binary",
+   "min_similarity": 0.9,
+   "eligible_candidates": 1,
+   "kept_candidates": 0,
+   "pre_gate_topk": [
+    "juliet-cwe121-CWE129_fgets-01--localised--verified"
+   ],
+   "kept_episode_ids": []
+  },
+  "hint_chars": {
+   "localiser": 0,
+   "repair": 0
+  },
+  "retrieval": [],
+  "excluded_same_case": []
+ }
+}

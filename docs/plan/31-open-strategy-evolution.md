@@ -466,3 +466,85 @@ and regenerated reports:
    evidence regenerated (memory.json, case-memory-replay.json, s3-summary.json);
    baseline/memory arm AI outputs unchanged (fix is in reporting/validation).
 
+
+
+## 13. S3.2 - memory gating: structural similarity + hint gate + budget (2026-12-14; review fixes S3.2.1)
+
+S3.1 showed only the same-binary cross-contract transfer (cwe476 argv <-
+stderr) changed outcomes; the three cross-program hints had high structural
+similarity but did not change outcomes and only increased tokens. S3.2 adds:
+
+- public **structural** instruction/operand-pattern fingerprints per case
+  (token-set Jaccard over candidate mem_access/operand-map names/index-base
+  registers, criteria parameter names and target function; shallow structural
+  similarity, not deep instruction-sequence semantics), stored on training
+  episodes (labelled memory: historical truth/verified strategies, strictly
+  separate from held-out cases). Retrieval score = base feature score + 3 x
+  similarity;
+- hint gating applied BEFORE top-k truncation: binary_only (same binary_sha256)
+  or similarity >= threshold; S3.2 runs binary_only with min_similarity 0.90,
+  k=1 and a per-prompt hint budget of 3,000 chars (localiser and repair prompts
+  each; the one injected case used 1,762 + 2,635 = 4,397 chars total). Payloads
+  are trimmed to budget while staying valid JSON and skipped if they cannot fit;
+- run manifest + reuse guard: fresh gated runs write run-manifest.json (eval
+  cases, model, policy, min similarity, budget, k, attempt limits, memory
+  SHA-256, episode count); --skip-run refuses a missing manifest or any
+  mismatch;
+- three-arm consistency guard: baseline/always/gated summaries must each cover
+  exactly the eval case set (localisation and repair), with matching model and
+  attempt limits, and the S3 evidence controls are cross-checked before any
+  comparison.
+
+Similarity and gates: argv <- stderr similarity 1.000 (base 7, total 10.0,
+injected; hint chars 1,762 loc / 2,635 repair); juliet-121 fscanf 0.857,
+juliet-122 fscanf 0.857, juliet-125 fscanf 0.833 (all gated out, 0 hint
+chars). Both binary_only and similarity >= 0.90 select only the argv episode;
+a 0.85 threshold would inject the two 0.857 cross-program hints that S3.1
+showed did not help. Always-hints carries 15,051 hint chars for the 4 cases vs
+4,397 for gated (10,654 chars deterministically removed).
+
+Results (held-out 4 cases; Baseline/Always from S3.1 evidence, Gated fresh run
+with manifest/validation):
+
+| arm | top-1 | top-3 | repair accepted | attempts | guest | tokens |
+|---|---|---|---|---|---|---|
+| Baseline (S3.1) | 2/4 | 4/4 | 1/4 | 7 | 6 | 102,691 |
+| Always-hints (S3.1) | 3/4 | 4/4 | 2/4 | 6 | 6 | 116,297 |
+| Gated-hints (fresh run) | 3/4 | 4/4 | 2/4 | 6 | 6 | 120,485 |
+
+- Baseline -> Gated: +1 top-1, +1 repair accepted (+25 pts), -1 attempt,
+  guest unchanged (0), tokens +17,794 (+17.3 %), negative transfer 0; changed
+  top-1 only for argv (store 0x401206 -> truth load 0x4011f6; repair verified
+  on attempt 1).
+- Baseline -> Always: same behavioural gains, tokens +13,606 (+13.2 %).
+- Always -> Gated: outcomes identical (0/0/0), tokens +4,188 (+3.6 %).
+- **Run-to-run variance:** the previous gated run (same config, pre-hardening
+  code) had identical behavioural outcomes but 96,070 tokens (-6,621 vs
+  baseline, -20,227 vs always). Two runs of the same config differ by 24,415
+  tokens with identical outcomes. Honest reading: the behavioural gain
+  replicated, but the **token-saving claim does NOT replicate** (delta sign
+  flipped); output-side model variance dominates the deterministic hint-input
+  reduction (10,654 chars). No token-saving claim is made at n=4 with one run
+  per arm; multiple runs or more cases are needed to estimate token cost.
+- n=4 held-out, one model, no sealed holdout; binary_only and >= 0.90
+  similarity are not separately identifiable on this sample; no cross-program
+  generalisation claim. Next experiment (per review): expand to more
+  binary/defect-class combinations, deliberately including high-similarity
+  different-binary pairs to identify whether similarity gating has independent
+  value.
+
+Review fix (S3.2.1, PR #255 review): (1) gate-before-top-k in retrieve_for_case
+with pre_gate_topk/eligible_total/gate metadata and regression test (A
+higher-ranked non-binary vs B lower-ranked same-binary, k=1 selects B); (2)
+run-manifest + --skip-run validation (matching reuse verified; missing
+manifest/policy mismatch refused; tests for every field); (3) arm-consistency
+validation (case sets, model, attempt limits; tests for missing/extra/duplicate
+cases, repair mismatch, model/limit mismatch); (4) per-prompt budget scope
+clarified in CLI help/summary/README; (5) structural-similarity wording and
+labelled-memory boundary made explicit. 8 S3.2 host tests + S3/S2 regressions
+pass; evidence regenerated with the hardened fresh gated run (manifest, summary,
+prior-run summary in reference/).
+
+Evidence: benchmark/b-line/summary/2026-12-14-s3.2-memory-gating/; code:
+experience_memory.py, run_blind_track.py, run_s3_2_experiment.py; tests:
+tests/test_s3_2_gating.py.

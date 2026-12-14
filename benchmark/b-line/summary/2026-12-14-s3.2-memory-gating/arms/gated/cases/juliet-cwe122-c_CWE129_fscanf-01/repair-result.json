@@ -1,0 +1,112 @@
+{
+ "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
+ "track": "S2-blind-repair",
+ "attempted": true,
+ "site": {
+  "address": "0x40136d",
+  "bytes": "c70001000000",
+  "instruction": "mov dword ptr [rax], 1",
+  "operand_map": {
+   "destination": "rax",
+   "source": "rax",
+   "base": "rax"
+  },
+  "mem_access": "store",
+  "candidate_id": "c014",
+  "source": "blind_localisation_prediction"
+ },
+ "site_is_top1_hypothesis": true,
+ "localisation_top1_hit": true,
+ "memory_used": false,
+ "accepted": false,
+ "failure_class": "repair_rejected",
+ "attempts": [
+  {
+   "attempt": 1,
+   "guest_executed": true,
+   "tokens": {
+    "prompt_tokens": 4917,
+    "completion_tokens": 3624,
+    "total_tokens": 8541,
+    "prompt_tokens_details": {
+     "cached_tokens": 4736
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 3283
+    },
+    "prompt_cache_hit_tokens": 4736,
+    "prompt_cache_miss_tokens": 181
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "model": "deepseek-flash",
+   "model_declared_by_model": "strategy-author-v1",
+   "valid": true,
+   "verdict": "rejected",
+   "problems": [
+    "stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad"
+   ],
+   "candidate_sha256": "bf12625a7f34575ea30f4c810f5484c739d3cc7baa4f022ea6903463edce2eef",
+   "verdict_sha256": "3a25d2f0aa3dd129fcc7f8da7bc240745a54ef2b6dd49c4351670a19fed66399",
+   "compliance": {
+    "compliant": true,
+    "failed": [],
+    "checks": 32,
+    "rebuilt": {
+     "candidate_identical": true,
+     "manifest_identical": true,
+     "rebuilt_candidate_sha256": "bf12625a7f34575ea30f4c810f5484c739d3cc7baa4f022ea6903463edce2eef",
+     "rebuilt_manifest_sha256": "693878d1dd753d2be1ceadeacab95748ef9b2ec9c29f9ebb56ce13b00350bb6d"
+    },
+    "site_binding": "blind_localisation_prediction"
+   },
+   "accepted": false,
+   "error": "stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: A"
+  },
+  {
+   "attempt": 2,
+   "guest_executed": true,
+   "tokens": {
+    "prompt_tokens": 4990,
+    "completion_tokens": 2202,
+    "total_tokens": 7192,
+    "prompt_tokens_details": {
+     "cached_tokens": 4736
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 1816
+    },
+    "prompt_cache_hit_tokens": 4736,
+    "prompt_cache_miss_tokens": 254
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "model": "deepseek-flash",
+   "model_declared_by_model": "strategy-author",
+   "valid": true,
+   "verdict": "rejected",
+   "problems": [
+    "stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad"
+   ],
+   "candidate_sha256": "89e719c9c1066ff9bdf3d0cf0a49b8cfe21d394e5aa0d18dfce519ed47ef5c8a",
+   "verdict_sha256": "3a25d2f0aa3dd129fcc7f8da7bc240745a54ef2b6dd49c4351670a19fed66399",
+   "compliance": {
+    "compliant": true,
+    "failed": [],
+    "checks": 32,
+    "rebuilt": {
+     "candidate_identical": true,
+     "manifest_identical": true,
+     "rebuilt_candidate_sha256": "89e719c9c1066ff9bdf3d0cf0a49b8cfe21d394e5aa0d18dfce519ed47ef5c8a",
+     "rebuilt_manifest_sha256": "e2580cf056e824bae41f1330dbd8e6a66d147e8b0411993001fea7157eef80ea"
+    },
+    "site_binding": "blind_localisation_prediction"
+   },
+   "accepted": false,
+   "error": "stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: A"
+  }
+ ],
+ "guest_verifications": 2,
+ "tokens": 15733,
+ "elapsed_ms": 23790
+}

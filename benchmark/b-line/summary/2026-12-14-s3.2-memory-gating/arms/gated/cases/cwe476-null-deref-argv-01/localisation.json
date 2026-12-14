@@ -1,0 +1,155 @@
+{
+ "case_id": "cwe476-null-deref-argv-01",
+ "track": "S2-blind-localisation",
+ "status": "localised",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "candidate_id": "c016",
+   "address": "0x4011f6",
+   "instruction": "mov rax, qword ptr [rbp + rax*8 - 0x220]",
+   "confidence": 0.9,
+   "evidence": [
+    "0x4011f6 loads the table entry selected by index [rbp-4], initialized to 0x3f at 0x401172; that entry is initialized to the address of the local int at 0x40118f but can be nulled at 0x4011d0 when argv[1] matches the first tested string (call at 0x4011c2).",
+    "The loaded value in rax is propagated without any null check to the store at 0x401206 (via 0x4011fe/0x401202), matching the contract's forbidden behavior 'store through the NULL pointer (argv[1] == \"null\")'.",
+    "Invalid case argv [\"null\"] expects original SIGSEGV, and the contract states the null trigger is argv[1] == \"null\"; the faulty pointer enters rax at this load site.",
+    "The NULL-GUARDED block exists at 0x401234 (prints 0x402021 and exits 0), so a guard after this load can test rax != 0 and branch there.",
+    "Prior same-binary/same-function episode accepted a guard at 0x4011f6 testing destination rax != 0 and branching to the error block."
+   ]
+  },
+  {
+   "rank": 2,
+   "candidate_id": "c018",
+   "address": "0x401202",
+   "instruction": "mov rax, qword ptr [rbp - 0x18]",
+   "confidence": 0.55,
+   "evidence": [
+    "0x401202 reloads into rax the pointer saved at 0x4011fe from the 0x4011f6 table load; no null test occurs before this reload.",
+    "This reload directly supplies the base register for the faulting store at 0x401206 ('mov dword ptr [rax], 0x2a').",
+    "A guard here could detect rax == 0 and redirect to the NULL-GUARDED block at 0x401234 before the store."
+   ]
+  },
+  {
+   "rank": 3,
+   "candidate_id": "c019",
+   "address": "0x401206",
+   "instruction": "mov dword ptr [rax], 0x2a",
+   "confidence": 0.4,
+   "evidence": [
+    "0x401206 is the actual store through rax and is where the null-pointer dereference manifests as SIGSEGV for argv [\"null\"].",
+    "Contract forbidden_behavior is 'store through the NULL pointer (argv[1] == \"null\")' and touching_signal is SIGSEGV; the contract also references a load site followed by a store site.",
+    "rax at 0x401206 can be zero because the table slot was set to 0 at 0x4011d0 and loaded unchecked at 0x4011f6; a pre-store guard could branch to the NULL-GUARDED block at 0x401234."
+   ]
+  }
+ ],
+ "notes": "Top site 0x4011f6 is the unchecked null-pointer load feeding the store at 0x401206; the guarded fallback block is at 0x401234 (stdout NULL-GUARDED).",
+ "provenance": {
+  "model": "deepseek-flash",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "f3fedc552c342ed648d0913559975634a26e3393832932f8bdce9ea714433e66",
+  "response_sha256": "7d6e89b19574c344de2fd58846563fb85d6cd382899091996d55adbe6c98f979",
+  "attempt": 2
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 9011,
+    "completion_tokens": 7816,
+    "total_tokens": 16827,
+    "prompt_tokens_details": {
+     "cached_tokens": 8832
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 7065
+    },
+    "prompt_cache_hit_tokens": 8832,
+    "prompt_cache_miss_tokens": 179
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "1ff91279c41205b67c8992b1e608590e34c6a11faf6f8a916ab6d78d3cab00a3",
+   "response_sha256": "65242dd36374d52037ed9a703f92d2ece9a16f04c56d1854971b08e5034dee75",
+   "valid": false,
+   "error": "localisation schema violation at hypotheses.0: Additional properties are not allowed ('evidence_summary' was unexpected)"
+  },
+  {
+   "attempt": 2,
+   "tokens": {
+    "prompt_tokens": 9052,
+    "completion_tokens": 4703,
+    "total_tokens": 13755,
+    "prompt_tokens_details": {
+     "cached_tokens": 8832
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 3879
+    },
+    "prompt_cache_hit_tokens": 8832,
+    "prompt_cache_miss_tokens": 220
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "f3fedc552c342ed648d0913559975634a26e3393832932f8bdce9ea714433e66",
+   "response_sha256": "7d6e89b19574c344de2fd58846563fb85d6cd382899091996d55adbe6c98f979",
+   "valid": true
+  }
+ ],
+ "tokens": 30582,
+ "elapsed_ms": 48476,
+ "evaluation": {
+  "truth_address": "0x4011f6",
+  "truth_rank": 1,
+  "top1_hit": true,
+  "top3_hit": true,
+  "predicted_count": 3,
+  "truth_kind": "load",
+  "truth_instruction": "mov -0x220(%rbp,%rax,8),%rax",
+  "evaluated_after_model_answer": true,
+  "ground_truth_in_prompt": false,
+  "evaluation_recomputed": true
+ },
+ "memory": {
+  "used": true,
+  "k": 1,
+  "hint_policy": "binary_only",
+  "min_similarity": 0.9,
+  "hint_budget": 3000,
+  "gate": {
+   "policy": "binary_only",
+   "inject": true,
+   "reason": "same_binary_sha256",
+   "min_similarity": 0.9,
+   "eligible_candidates": 1,
+   "kept_candidates": 1,
+   "pre_gate_topk": [
+    "cwe476-null-deref-stderr-01--localised--verified"
+   ],
+   "kept_episode_ids": [
+    "cwe476-null-deref-stderr-01--localised--verified"
+   ]
+  },
+  "hint_chars": {
+   "localiser": 1762,
+   "repair": 2635
+  },
+  "retrieval": [
+   {
+    "episode_id": "cwe476-null-deref-stderr-01--localised--verified",
+    "case_id": "cwe476-null-deref-stderr-01",
+    "score": 10.0,
+    "base_score": 7,
+    "pattern_similarity": 1.0,
+    "reasons": [
+     "same_binary_sha256",
+     "same_defect_class",
+     "same_cwe",
+     "same_target_function",
+     "operand_similarity=1.000"
+    ]
+   }
+  ],
+  "excluded_same_case": []
+ }
+}
