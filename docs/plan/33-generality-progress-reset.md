@@ -3,6 +3,7 @@
 - **Status:** current-state reset, 2026-12-14 evening.
 - **Audited main:** `bc03639` (`fix(infra,contract): S1.1 contract-aware injection, evidence integrity and revalidation (#249)`).
 - **Post-audit update:** while this cleanup was in progress, PR #250 (`feat/s12-gui-live`, S1.2) merged as `607945f`; this branch was rebased on it. The audit line references and denominators describe `bc03639`. S1.2 adds GUI live discovery/reuse evidence for the same CWE-476 stderr case; it does not change the 44/19/25 manifest, the 17-case gate or the 8 compliance-covered cases. References below to #250 being open describe the audit moment; the status table records the merge.
+- **Post-merge update:** PR #251 (this reset + plan/34) was approved by `@chenfanaichifan` and squash-merged as `c3a4c08` on 2026-12-14 22:06. Its head branch was auto-deleted; the remote branch count is now 21.
 - **Companion documents:** [31 — Open Strategy Evolution](31-open-strategy-evolution.md) is the active direction; [32 — Independent verification red line](32-independent-verification-redline.md) is binding. This document records where the repository actually is and what still blocks generality.
 
 Line references are 1-based against the audited base `bc03639`. The small fixture-selection fix in this cleanup shifts a few helper lines in `accept_local.py`, `demo_multiclass.py` and `formal_verify.py`; the descriptions above remain about the audited base.
@@ -308,12 +309,12 @@ Priority means: **P0 = must be fixed before another “general acceptance” cla
 
 The table totals 43 non-main branches at the audit snapshot. At that time 31 had no linked PR and 12 had a PR; all except `origin/main` and `origin/docs/harness-evolution-design` were ahead of main because of squash-merged or unmerged work. The nine named demo branches form a linear chain; the hygiene audit suggests keeping the two base branches and reviewing the intermediate seven, but that needs owner approval, not automatic deletion. After #250 merged (branch deleted) and this cleanup branch was pushed, the count is still 44 including main.
 
-**Executed 2026-12-14 after owner approval:** the 18 generated `demo/e2e-gui-*` branches and the four merged-PR heads (`docs/harness-evolution-design`, `feat/closeout-000-schemas`, `feat/closeout-121-differential`, `feat/final-audit-polish-2026-12-13`) were deleted — 22 branches in total. The remote now has **22 branches**: `main`, the PR #251 branch, 9 named demo branches, 7 closed-unmerged old PR branches, and 4 no-PR legacy branches (`acceptance/2026-12-14`, `feat/ai/96-fixplanv3`, `feat/repair/dsl-internal-experiments`, `live/ai-2026-12-12`). The exact deleted names are recorded in the local audit workdir (`deleted-branches-2026-12-14.txt`). No evidence or unmerged demo work was deleted.
+**Executed 2026-12-14 after owner approval:** the 18 generated `demo/e2e-gui-*` branches and the four merged-PR heads (`docs/harness-evolution-design`, `feat/closeout-000-schemas`, `feat/closeout-121-differential`, `feat/final-audit-polish-2026-12-13`) were deleted — 22 branches in total. After PR #251 merged as `c3a4c08`, its head branch was auto-deleted; the remote now has **21 branches**: `main`, 9 named demo branches, 7 closed-unmerged old PR branches, and 4 no-PR legacy branches (`acceptance/2026-12-14`, `feat/ai/96-fixplanv3`, `feat/repair/dsl-internal-experiments`, `live/ai-2026-12-12`). The exact deleted names are recorded in the local audit workdir (`deleted-branches-2026-12-14.txt`). No evidence or unmerged demo work was deleted.
 
 ### Issues / PRs
 
 - 7 open issues (excluding PRs): #133 relay log; #243 active verify policy; #210 design (delivered by #214 likely closable); #211 contract union (schema is already call|store; likely closable); #196/#197 likely delivered in part by #199/#200/#234; #198 text correction still open.
-- 163 PRs in the audit snapshot; #250 was open then and merged as `607945f` during cleanup. PR #251 is the cleanup PR. S1.2's added live evidence is same-case and does not change the 17/19/8 denominators.
+- 163 PRs in the audit snapshot; #250 was open then and merged as `607945f` during cleanup. PR #251 (this cleanup) merged as `c3a4c08`. S1.2's added live evidence is same-case and does not change the 17/19/8 denominators.
 
 ### Artifact weight
 
@@ -330,7 +331,7 @@ The project owner approved the following on 2026-12-14. The delivery sequence an
 2. **Core — approved:** the S1 Strategy Artifact engine + independent `contract_compliance` become the default core for the direct-patch route; the general upload/task path must use a single unified job path and S1 core (legacy registry-hash admission and fixture-bound runner are demo/legacy).
 3. **Verification — approved:** every new general-repair claim requires both the behaviour oracle **and** independent compliance on the same frozen inputs and hashes; missing either is not a pass. Legacy records keep their original labels.
 4. **History — approved:** preserve old evidence, docs and fixtures with banners/historical labels rather than rewrite or delete them.
-5. **Remote cleanup — approved:** delete the 18 generated `demo/e2e-gui-*` branches and the 4 merged-PR head branches; merge PR #251; keep existing evidence and unmerged work untouched.
+5. **Remote cleanup — approved and done:** delete the 18 generated `demo/e2e-gui-*` branches and the 4 merged-PR head branches; PR #251 merged as `c3a4c08`; keep existing evidence and unmerged work untouched.
 6. **Effectiveness protocol — approved:** sealed holdout, blind-localisation track, per-class + macro reporting and explicit cost/false-accept accounting before another numeric “general/effective” claim.
 7. **Second backend — approved for evaluation:** Scribe-style binary-aware recompilation is a second backend to PoC and compare head-to-head; it is not production-promised before its independent validity argument is reviewed.
 

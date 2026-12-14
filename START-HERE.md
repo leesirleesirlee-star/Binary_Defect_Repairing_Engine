@@ -11,6 +11,7 @@
 > `607945f` and this branch was rebased on it. S1.2 adds GUI live
 > discovery/reuse evidence for the same CWE-476 stderr case; it does not
 > change the 44/19/25 manifest, the 17-case gate or the 8 compliance cases.
+> The reset and approved plan/34 are merged into main as `c3a4c08` (PR #251).
 > The approved delivery plan is
 > [`docs/plan/34-generality-delivery-plan.md`](docs/plan/34-generality-delivery-plan.md):
 > one upload/task path, S1 core, mandatory behaviour-oracle + independent-compliance
