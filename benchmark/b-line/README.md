@@ -1,5 +1,15 @@
 # B-line corpus preparation (GitHub issue #125)
 
+> **HISTORICAL preparation handoff (2026-12-12/13).** The full B-line runs and
+> S1/S1.1 experiments happened after this handoff was written. This README is
+> not the current result report or manifest summary. Current status and
+> denominators are in
+> [`docs/plan/33-generality-progress-reset.md`](../../docs/plan/33-generality-progress-reset.md);
+> the updated 17-case gate is under
+> `summary/2026-12-13-universality/2026-12-13-universality/`. The top-level
+> `summary/2026-12-13-universality/summary.md` beside it is the older 16-case
+> snapshot.
+
 **Status: PREPARATION ONLY.** This directory pins, licenses, selects and
 hash-binds two external-corpus sources for the B-line benchmark:
 

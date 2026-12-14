@@ -1,5 +1,9 @@
 # Forward roadmap: autonomous binary repair (no human in the loop)
 
+> **HISTORICAL roadmap.** The current direction and evidence ladder are in
+> [31 — Open Strategy Evolution](31-open-strategy-evolution.md); current state
+> and blockers are in [33](33-generality-progress-reset.md).
+
 **Status:** proposed — direction corrected 2026-12-06. Owner: M1.
 **Supersedes:** the earlier "frozen contract / frozen roles / frozen defect site"
 framing. The engine must repair autonomously; the human is not a step in the

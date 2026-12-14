@@ -1,5 +1,10 @@
 # Multi-class repair plan (G5)
 
+> **HISTORICAL BASELINE (seven-class G5 increment).** Retained as evidence for
+> the frozen controlled-fixture scope. It is not the current generality scope;
+> read [33 — progress reset](33-generality-progress-reset.md) and
+> [31 — open strategy](31-open-strategy-evolution.md) first.
+
 **Status:** proposal, 2026-12-03. Owner: M1. Supersedes the single-class scope of
 `docs/plan/00-mvp2-roadmap.md` section 4; it does not reopen G0-G4.
 **Decision record:** `docs/adr/0005-multi-class-repair.md`.

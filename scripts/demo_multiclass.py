@@ -97,6 +97,20 @@ def _registry() -> dict[str, dict]:
     return {entry["fixture_id"]: entry for entry in payload["fixtures"]}
 
 
+def default_fixture_ids(registry: dict[str, dict]) -> list[str]:
+    """The repairable non-stack fixtures used by the offline demo default.
+
+    Analysis-only entries have no ``repair`` block/primitive and must not be
+    sent through this repair demo.  Stack-overflow-01 stays a signed replay and
+    is excluded from the default list, as before.
+    """
+    return [
+        name
+        for name, entry in registry.items()
+        if name != "stack-overflow-01" and bool(entry.get("primitives"))
+    ]
+
+
 def _parameters(contract: dict) -> dict:
     """Return the frozen parameters of a multi-class (v2) contract."""
     return dict(contract["stated_criteria"]["parameters"])
@@ -491,7 +505,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.fixtures:
         selected = [name.strip() for name in args.fixtures.split(",") if name.strip()]
     else:
-        selected = [name for name in registry if name != "stack-overflow-01"]
+        selected = default_fixture_ids(registry)
     observations = {}
     for item in args.observations:
         name, _, path = item.partition("=")

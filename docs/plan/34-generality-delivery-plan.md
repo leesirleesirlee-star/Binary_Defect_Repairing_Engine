@@ -1,0 +1,243 @@
+# 34 — Generality delivery plan: one job path, S1 core, two-proof gate, Scribe second backend
+
+**Status:** approved direction, 2026-12-14 evening  
+**Owner:** Lead; review by M1–M5 as the changes land.  
+**Builds on:** [33 — progress reset and blocker register](33-generality-progress-reset.md), [31 — Open Strategy Evolution](31-open-strategy-evolution.md), [32 — independent verification red line](32-independent-verification-redline.md).  
+**Research basis:** the 2026-12-14 literature and product review (Scribe, E9Patch/RetroWrite and the 2022 broad binary-rewriter evaluation, LLM-Modulo, PCC/translation validation, APR overfitting/industrial evidence, and adjacent commercial products). A Chinese working copy is held outside the repository; §11 lists the public sources used here.
+
+This plan records the decisions approved by the project owner on 2026-12-14 and turns them into a sequenced, reviewable work programme. It is not a claim that the target architecture already exists.
+
+## 1. Decisions taken (2026-12-14)
+
+| # | Decision | Consequence |
+|---|---|---|
+| D1 | **The seven frozen fixtures are frozen regression/demo only.** | `fixtures/`, `scripts/accept_local.py`, legacy V0–V5, old cloud fixtures and template plans are retained, not deleted, and are not the generality acceptance scope. |
+| D2 | **S1 Strategy Artifact engine + independent `contract_compliance` is the default core for the direct-patch route.** | New general work goes through S1; legacy FixPlanV3/three-mechanism paths become explicit baseline/adapters. |
+| D3 | **Every new general-repair claim needs both proofs:** behaviour oracle **and** independent compliance, on the same frozen inputs and hashes. | One proof is never enough. Missing proof is `not_run`/`unverified`, not a pass. Historical legacy records keep their original labels and are not counted as satisfying the new standard. |
+| D4 | **Scribe-style binary-aware recompilation is a second backend to evaluate**, not a deleted route. | A time-boxed PoC and head-to-head evaluation on real CVEs; no production claim or automatic integration before that. |
+| D5 | **One front door:** general upload/task path must use the unified job path and S1 core. | SHA allow-list intake and `fixtures/<id>` runner bindings become demo/legacy; `/pipeline/live` is not a parallel product. |
+| D6 | **Evidence truth first:** one canonical ledger, correct denominators, no stale duplicate current summaries. | 17 gate / 19 supported / 8 compliant must be reconciled before another headline number. |
+| D7 | **Effectiveness protocol:** sealed holdout, blind-localisation track, per-class + macro reporting, distinct binaries, false-accept and cost metrics, multiple runs, baselines including Scribe. | No general/effective claim from the selected 17 or the single S1 case. |
+| D8 | **Commercial path:** narrow wedge + design-partner pilots; AI proposal + independent verification + human sign-off + signed, rollbackable delivery. | No unrestricted autonomous deployment, no pricing/SLA claim without a pilot. |
+| D9 | **Approved housekeeping:** delete the 18 generated `demo/e2e-gui-*` branches and 4 merged-PR head branches; merge PR #251. | Evidence and the approved historical baseline stay; cleanup is recorded and reversible at the git/API level. |
+
+## 2. Target architecture
+
+```text
+one front door: Web upload / CLI / API
+                │
+                ▼
+RepairJob { binary, valid cases, invalid cases, optional crash/sanitizer evidence,
+            optional contract/hints, requested backend }
+                │
+                ▼
+evidence-driven analysis / localisation
+                │
+                ▼
+contract + case set frozen from inputs, with hashes
+                │
+                ├── Backend A (default, core): S1 Strategy Artifact
+                │      AI authors predicate-IR + reject plan → deterministic compile
+                │      → candidate + edit manifest → independent compliance → guest/oracle
+                │
+                ├── Backend B (second, gated): Scribe-style recompilation
+                │      source-level patch (upstream/AI/human) → decompile target function
+                │      → binary-aware recompile + retrofit → independent validation → oracle/tests
+                │
+                └── Legacy (demo/regression only): frozen fixture templates + V0–V5
+                │
+                ▼
+one result schema: behaviour verdict | compliance verdict | backend | scope | evidence hashes
+                │
+                ▼
+render only → human sign-off / policy → signed release or rollback
+```
+
+### 2.1 Definitions that must not drift
+
+- **Backend:** the part that turns a frozen plan/patch into a candidate binary (S1 engine; Scribe-style recompiler; legacy template adapter). Backends do not write verdicts.
+- **Behaviour oracle:** the isolated run of original and candidate on the frozen case set (guest + case oracle), comparing observed outputs/exit/signals with the frozen expectations. It answers “does it behave as the contract says?”.
+- **Independent compliance:** a checker that derives allowed changes from the frozen contract + original binary and verifies the candidate without trusting the AI, engine or manifest. For S1 this is the `contract_compliance` family. It answers “was the binary changed only in the allowed way?”.
+- **For the Scribe backend**, the second proof is **not** the same guard-edit checker: a compiled function legitimately changes more bytes. Its independent validation must be defined before a Scribe claim is admitted (see §5): differential/property tests, binary invariants, and/or a validated translation proof with a declared rewrite footprint. Saying “two proofs” does not mean forcing a recompiled function through the guard-edit whitelist.
+- **`verified`:** both required proofs passed on the same hashes and in the same declared scope. **`rejected`:** a required proof ran and failed. **`unverified`/`not_run`/`unsupported`:** missing proof/out-of-scope; never a pass.
+- **Production core:** the default path used by the general upload/task workflow and therefore the path counted in product claims. It does not mean “only backend” or “commercial production-ready”.
+
+## 3. Non-negotiable claim gate (D3)
+
+From this point forward, a new **general-repair claim** is admissible only when all of the following are recorded:
+
+1. **Scope and denominator** (support matrix, case/binary count, selected vs sealed holdout, exact commit/manifest hash).
+2. **Behaviour proof** for every claimed case: original and candidate executed in the declared guest; frozen case oracle result; V0/V1-style identity/structure checks remain binding.
+3. **Independent compliance proof** for the same candidate hashes: a separately derived whitelist/caps/structure check (S1) or the approved backend-specific independent validation (Scribe, when defined).
+4. **Negative tests** for both proof paths (tampered candidate/manifest, unlisted edit, over-cap, W+X, missing hash binding, wrong oracle expectation, etc.).
+5. **Failure and cost accounting:** rejected/unsupported/unverified counts, token/wall time, human time, reproducibility command.
+
+If any required proof is absent: the result is `not_run`/`unverified`, **not** `verified`. If either runs and fails: `rejected`. A lack of a general gate cannot be compensated by a high score on a selected subset.
+
+**Current status before this plan is executed:** 8 supported cases have S1.1 independent compliance; the 17-case gate is behaviour-only; the 19-supported manifest is not yet reconciled. No new general claim may quote 17/17, 19/19 or “compliant” until §4–§6 items below close the gap. Legacy seven-fixture records are frozen baseline and are explicitly outside this claim gate.
+
+## 4. Workstreams and exit criteria
+
+Sequenced so each PR leaves main in a coherent state. Sizes are estimates for planning, not promises.
+
+### WS0 — decide and record (this cleanup)
+
+- Approve D1–D9; add this plan; update authority map and reading order.
+- Fix legacy acceptance selection bug (static-only entries excluded; `formal_verify` 7/7); add regression tests.
+- **Exit:** PR #251 approved/merged; plan/34 is the current roadmap; no evidence/contract/verdict rewritten.
+
+### WS1 — single evidence ledger and denominator reconciliation (P0, first after plan)
+
+- Canonicalise the updated `2026-12-13-universality/2026-12-13-universality/` 17-case gate; mark the top-level 16-case overview historical without moving hash-bound files.
+- Publish one current matrix: manifest 44/19/25; 17 gate cases; 2 post-gate CWE-476 records; 8 compliance-covered cases; 11 legacy behaviour-only.
+- Correct FINAL §11.5's link/row via banner or pointer; mark old 46-case summary/stale manifest hash; fix the known 2/6 SHA256SUMS mismatch with a documented re-generation; add missing SHA256SUMS for 2026-12-14 evidence.
+- Add a machine-checked evidence index and a test that fails on manifest ↔ gate ↔ compliance ↔ docs mismatch.
+- **Exit:** one command and one document give one set of numbers; no “17/17 current manifest” or “19/19” wording; evidence indices validate.
+
+### WS2 — one general upload/task path to S1 core (P0, must-fix; largest work)
+
+Split into reviewable slices:
+
+- **WS2a — job model and upload admission.** Introduce a `RepairJob` contract for arbitrary ELF + cases/evidence/optional contract. `/api/tasks/upload` no longer requires a registry SHA match; it performs honest analysis and either enters the general path or returns a precise unsupported/analysis-only status. Registry becomes demo catalog.
+- **WS2b — orchestrator and engine promotion.** Move/alias `strategy_engine.py` + `contract_compliance.py` out of `benchmark/b-line/tools/` into a supported package boundary. General task execution (`scripts/run_task.py` or successor) uses the S1 engine + compliance for new jobs, not `fixtures/<fixture_id>`.
+- **WS2c — legacy adapter and UI cleanup.** Keep frozen fixtures + signed G3 under an explicit legacy/demo route. Remove `app/pipeline_replay.py`'s hardcoded live-case/verified-candidate maps from the general path; make GUI live a thin caller of the shared service. Remove backend labels that do not dispatch.
+- **WS2d — tests.** An unregistered ELF with valid/invalid cases enters via `/tasks/upload` and reaches the S1 path; no general-path dependency on registry hash or `fixtures/<id>`; the old fixture demo still replays; a divergent engine path cannot claim `verified`.
+- **Exit:** the product front door and GUI live entry use the same job/service/verdict; “fixture hash lookup” exists only in `demo/legacy`; product evidence is S1 evidence.
+
+### WS3 — two-proof gate in code and compliance coverage (P0)
+
+- Define one result schema separating `behaviour` and `compliance` (and backend/scope/provenance). Add `kind`/`backend` to prevent case-only/replay results being presented as `verified_against_stated_criteria`.
+- Make the gate require both for new general claims; make missing proof fail closed (`not_run`/`unverified`); keep legacy records separately labelled.
+- Generalise `contract_compliance` beyond its current narrow assumptions (exactly two edits named `patch_site`/`stub_code`, 5-byte E9, PT_NOTE→PT_LOAD, hardcoded `bound=10/array=40/element=4`). Derive parameters/caps from contract/case; coverage must reach all claimed supported cases (target 19/19 or explicitly narrowed scope).
+- Audit `run_open_strategy.py` vs GUI live: the evidence-producing path must call compliance, not rely on a separate manual step; forbid overwriting committed evidence.
+- Add attack tests: unlisted edit, moved site, over-cap, W+X, missing hash, modified contract, forged compliance record, mismatched behaviour.
+- **Exit:** no new general claim can reach `verified` with only one proof; test suite attacks both; coverage table says exactly which cases have both.
+
+### WS4 — capability/support matrix, analysis and rewriting backend (P0/P1)
+
+- One capability source for classes/CWE aliases, sites, atoms/strategies, backends, certificates and budgets. Stop hand-syncing 5+ tables.
+- Wire evidence-driven localisation (crash, sanitizer, static/taint/pattern) to the runtime path; roles from instruction/ABI semantics; not `handle`/`main`/`strcpy@plt`.
+- Define first supported envelope: Linux x86-64 ELF, ET_EXEC first, then PIE/ET_DYN; stripped binaries; call/store/load/branch/format sites; declare out-of-scope honestly.
+- Evaluate a mature rewriting backend rather than growing the 5-byte/cave writer indefinitely: E9Patch for additive trampoline guards; RetroWrite/reassembly where applicable. Time-box a spike; publish success/failure on our matrix; keep existing encoder as fallback.
+- **Exit:** support matrix published and tested; at least PIE and stripped variants in the corpus; no general path silently assumes 5-byte E8 or `.elf` extension.
+
+### WS5 — Scribe-style second backend, gated (P1; time-boxed)
+
+- Build a PoC around the published Scribe approach (public code/datasets): target function decompilation → source-level patch → binary-aware recompile/retrofit.
+- Evaluate on a pre-declared real-CVE subset with available upstream patches and reproduce cases; compare head-to-head with S1 direct-patch on the same jobs (verified rate, time, cost, human effort, failure buckets).
+- Define its independent validity argument before any claim: differential/property tests, binary invariants, optional symbolic/equivalence checks, declared rewrite footprint. It cannot simply reuse the guard compliance whitelist.
+- **Go/no-go questions:** does it solve real CVEs S1 cannot? Is its verification defensible? Is toolchain/licence/ops burden acceptable? Can it share the same job/evidence/UI?
+- **Exit:** a written evaluation and a go/no-go; no production claim until accepted.
+
+### WS6 — effectiveness protocol and real benchmark (P0 for claims / P1 implementation)
+
+- Pre-register protocol: splits by program/family; sealed holdout never enters prompts/feedback; blind-localisation track (no site given) separate from frozen-site track.
+- Primary metrics: per-class and macro verified rate; distinct binaries; unsupported/not_run separate; false-accept/regression; multiple runs; cost (tokens, wall time, human review); reproducibility.
+- Baselines: legacy closed/template; S1 direct patch; Scribe-style when ready; raw-LLM/random baseline; manual where feasible.
+- Build a real-CVE subset; do not use only Juliet-style fixed-site selected cases. Maintain A-line as protocol regression only.
+- **Exit:** a sceptical reviewer can reproduce a table with denominator, class mix, failure buckets, cost and limits; overfitting controls recorded.
+
+### WS7 — product, commercial pilot, evidence package (P1/P2)
+
+- Choose the narrow wedge: source-unavailable Linux x86-64 ELF / bundled libraries with a known CVE, where upgrade/reboot is not immediately possible.
+- Deliverable package for a pilot: candidate + both proofs + human-review summary + hashes + rollback/uninstall + supported-matrix check + signed artefact.
+- Human sign-off remains required for production changes in the pilot; design partners define acceptance and audit needs. No autonomous release claim.
+- Measure: time-to-mitigation, verification rate, human review minutes, cost per verified fix, false positives/regressions; only then price/SLA.
+- **Exit:** 1–3 design-partner scenarios evaluated with honest go/no-go; or explicitly record that no commercial path is validated.
+
+### WS8 — hygiene (P2, ongoing)
+
+- Execute approved branch cleanup; update issue list only after per-issue verification; evidence policy for future runs (artifacts/releases, no new full copies in git); keep link check and module check.
+- **Exit:** branch list intentional; docs index has no orphan; no evidence deleted to satisfy cleanup.
+
+## 5. Scribe backend validity (must be specified before adoption)
+
+Scribe-style recompilation changes more than a guard. “Independent compliance” for it cannot mean the current guard-edit whitelist. Before claiming it, define and review:
+
+1. the frozen job contract and exact patch scope (which function(s)/data regions may be replaced; original-binary invariants);
+2. a reproducible build/retrofit manifest (tool versions, source patch hash, decompiler output, rewritten function boundaries, new segments/sections);
+3. independent validation: differential tests across valid/invalid cases plus additional property/mutation inputs; binary-level invariants (ABI/stack layout, relocations/imports, section/segment permissions, symbol bindings); where feasible a validated translation/equivalence argument;
+4. clear limits: no proof of whole-program equivalence from tests alone; failed/unmeasured remain `unverified`.
+
+Until §5.1–5.4 are reviewed, Scribe is research/PoC only.
+
+## 6. First PR sequence (practical order)
+
+1. **#251** — this plan + truth reset + legacy selection fix. Approved by `@chenfanaichifan`, merged as `c3a4c08` on 2026-12-14.
+2. **WS1** — evidence ledger and denominator reconciliation. Small, low-risk, enables everything else.
+3. **WS2a** — `RepairJob` contract + generic upload admission; tests with an unregistered ELF.
+4. **WS2b** — orchestrator uses S1 engine + compliance; legacy route becomes adapter. (May split by module.)
+5. **WS3** — two-proof result schema + compliance generalisation/coverage.
+6. **WS4/WS5/WS6** — backend/support matrix, Scribe PoC, real benchmark protocol in parallel where files are disjoint.
+7. **WS7/WS8** — pilot package and approved hygiene follow-ups.
+
+Every step keeps the old baseline green; no step silently weakens a gate, oracle, contract or test (AGENTS rules 7/11–13).
+
+## 7. Ownership (suggested, per `modules.json`)
+
+| Workstream | Lead | Main reviewers |
+|---|---|---|
+| WS0/WS1 evidence truth | Lead / M1 (infra) | M3, M5 |
+| WS2 unified job + engine promotion | M5 (repair), M2 (GUI) | M1 contract, M3 verify |
+| WS3 two-proof gate | M3 (verify) + M1 (contract) | M5, M4 |
+| WS4 analysis / rewriting backend | M4 (analysis) + M5 | M1, M3 |
+| WS5 Scribe PoC | M5 + M4 | M1, M3 |
+| WS6 benchmark/effectiveness | Lead / M1 | M3, M4, M5 |
+| WS7 commercial pilot | Lead + M2 | all seats |
+| WS8 hygiene | Lead | M1 |
+
+Seat names are placeholders from `modules.json`; assign in the PR/issue, one `module:` label per PR, `module:integration` for cross-module work under M1 review.
+
+## 8. Risks and mitigations
+
+| Risk | Mitigation |
+|---|---|
+| Unified path breaks the working legacy demo | Keep explicit legacy adapter; dual-read verification; migration tests; rollback by revert, not deleting old evidence |
+| “Production core” becomes a rename, not a path change | Closure test: unregistered ELF goes through upload → S1 → both proofs; old fixtures no longer on general path |
+| Compliance checker gives false confidence | Independent derivation from contract+binary; attack tests; scope/explicit limits; no semantic equivalence overclaim |
+| Scribe PoC time sink / licence/tooling | Time-box; use public artefact; evaluate on ≤ declared CVE subset; go/no-go; no production integration before |
+| Benchmark overfitting / cherry-picking | Pre-registration, sealed holdout, blind track, multiple runs, random/Scribe baselines, report all failures |
+| Commercial overclaim | No pricing/SLA/autonomy claims pre-pilot; human sign-off; evidence pack; rollback; legal/liability review |
+| Messy old branches regrow | TTL/cleanup policy, auto-delete merged heads, PR template; check branch list periodically |
+
+## 9. Definition of done for “general repair v1” (first honest claim)
+
+All of:
+
+1. General `/tasks/upload` and task execution use the same S1 + compliance path; no general-path registry-SHA admission or `fixtures/<id>` dependency.
+2. Every claimed case has both behaviour oracle and independent compliance on the same frozen hashes; missing proof is never a pass.
+3. Support matrix is explicit and tested: Linux x86-64 ELF (ET_EXEC + declared PIE/stripped coverage), declared site kinds and classes.
+4. A pre-registered real-CVE / multi-variant evaluation with sealed holdout and blind-localisation track reports per-class, macro, distinct-binary, unsupported, false-accept and cost; no reliance on the selected 17.
+5. Scribe second backend has a reviewed go/no-go; if adopted, its independent validity argument exists.
+6. Evidence ledger and docs agree; no stale “17/17 current general” claims; all tests, ruff and module checks green.
+7. Commercial claims stay conditional on a design-partner pilot; no “autonomous” or “arbitrary binary” wording.
+
+## 10. Explicit non-goals / do not do
+
+- Do not delete the seven fixtures, historical evidence, or legacy baseline to make the repo look clean.
+- Do not call 17/17, 19 supported, S1.2 same-case reuse, or the legacy formal 7/7 “general”.
+- Do not let an LLM write the verdict or self-approve; do not bypass the independent compliance red line.
+- Do not build a general binary rewriter from scratch if an existing backend can be evaluated; do not claim rewriter success without our own support-matrix validation.
+- Do not start with open-ended “any binary/any bug”; start with the declared wedge and expand only with evidence.
+- Do not auto-apply production patches in the pilot; human sign-off + rollback first.
+
+## 11. Research sources
+
+See the Chinese working review (local, 2026-12-14) for the full annotated list. Primary public sources:
+
+- E9Patch, PLDI 2020: <https://dl.acm.org/doi/10.1145/3385412.3385972>
+- RetroWrite, IEEE S&P 2020: <https://www.computer.org/csdl/proceedings-article/sp/2020/349700a128/1j2LfuBXdbG>
+- Schulte et al., *A Broad Comparative Evaluation of x86-64 Binary Rewriters*, 2022: <https://arxiv.org/abs/2203.13231>
+- SCRIBE, EuroS&P 2026: <https://arxiv.org/abs/2605.02121>
+- Direct-bit editing / decoding bottleneck, 2026: <https://arxiv.org/abs/2611.35246>
+- LLM-Modulo, 2024: <https://arxiv.org/abs/2402.01817>
+- LLM-based APR survey, 2024/2026: <https://arxiv.org/abs/2405.01466>
+- Petke et al., overfitting in APR, FSE 2024: <https://discovery.ucl.ac.uk/id/eprint/10192372/>
+- Eladawy et al., industrial APR, ICSE 2024: <https://www.computer.org/csdl/proceedings-article/icse/2024/021700b021/1XLKoYFozO8>
+- Necula, Proof-Carrying Code, 1997: <https://dl.acm.org/doi/10.1145/263699.263712>
+- Pnueli et al., Translation Validation, 1998: <https://doi.org/10.1007/BFb0054170>
+- NIST SP 800-218 SSDF: <https://csrc.nist.gov/pubs/sp/800/218/final>
+- 0patch: <https://support.0patch.com/hc/en-us/articles/202706632-Understanding-0patch>
+- TuxCare live patching: <https://docs.tuxcare.com/live-patching-services/>
+- Binarly: <https://docs.binarly.io/user-guides/about/why>
+- Aikido/Root: <https://www.aikido.dev/blog/aikido-acquires-root>

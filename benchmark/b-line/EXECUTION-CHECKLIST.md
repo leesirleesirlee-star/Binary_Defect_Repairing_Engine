@@ -1,5 +1,10 @@
 # B-line 全量执行清单（队长约定变更：验收前完成，立即开跑）
 
+> **HISTORICAL checklist (pre-run).** Kept as execution provenance. For the
+> current state and denominators, read
+> [`docs/plan/33-generality-progress-reset.md`](../../docs/plan/33-generality-progress-reset.md)
+> and [`summary/README.md`](summary/README.md).
+
 **状态：** 准备就绪待触发。语料与编译件在 benchmark/b-line/（Juliet 30 例已编好、
 41 个真实 CVE 候选已列）。**触发条件（已变更）：** 立即执行，所有任务必须在 12/14 上午验收前完成（项目验收后结束，不留待办）。PR #113 已合并，语料与清单已在 main。
 **负责人：** M3 执行、M1 口径复核、Lead 冻结 tag 与对外汇总。
