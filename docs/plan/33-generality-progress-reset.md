@@ -308,6 +308,8 @@ Priority means: **P0 = must be fixed before another “general acceptance” cla
 
 The table totals 43 non-main branches at the audit snapshot. At that time 31 had no linked PR and 12 had a PR; all except `origin/main` and `origin/docs/harness-evolution-design` were ahead of main because of squash-merged or unmerged work. The nine named demo branches form a linear chain; the hygiene audit suggests keeping the two base branches and reviewing the intermediate seven, but that needs owner approval, not automatic deletion. After #250 merged (branch deleted) and this cleanup branch was pushed, the count is still 44 including main.
 
+**Executed 2026-12-14 after owner approval:** the 18 generated `demo/e2e-gui-*` branches and the four merged-PR heads (`docs/harness-evolution-design`, `feat/closeout-000-schemas`, `feat/closeout-121-differential`, `feat/final-audit-polish-2026-12-13`) were deleted — 22 branches in total. The remote now has **22 branches**: `main`, the PR #251 branch, 9 named demo branches, 7 closed-unmerged old PR branches, and 4 no-PR legacy branches (`acceptance/2026-12-14`, `feat/ai/96-fixplanv3`, `feat/repair/dsl-internal-experiments`, `live/ai-2026-12-12`). The exact deleted names are recorded in the local audit workdir (`deleted-branches-2026-12-14.txt`). No evidence or unmerged demo work was deleted.
+
 ### Issues / PRs
 
 - 7 open issues (excluding PRs): #133 relay log; #243 active verify policy; #210 design (delivered by #214 likely closable); #211 contract union (schema is already call|store; likely closable); #196/#197 likely delivered in part by #199/#200/#234; #198 text correction still open.
