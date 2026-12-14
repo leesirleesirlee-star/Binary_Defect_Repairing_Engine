@@ -1,0 +1,104 @@
+{
+ "case_id": "juliet-cwe125-CWE129_fgets-01",
+ "track": "S2-blind-localisation",
+ "status": "localised",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "candidate_id": "c011",
+   "address": "0x40130d",
+   "instruction": "mov eax, dword ptr [rbp + rax*4 - 0x40]",
+   "confidence": 0.98,
+   "evidence": [
+    "This is the only indexed memory read from the 40-byte local buffer at [rbp-0x40..rbp-0x19], with index rax scaled by 4.",
+    "The index loaded from [rbp-4] is sign-extended at 0x40130b (cdqe) and then used directly here; no upper-bound check exists.",
+    "The only check at 0x401302/0x401306 rejects negative indices via 'js 0x40131a' but does not reject indices greater than 9.",
+    "Invalid stdin '100' therefore indexes far beyond the 10-element buffer, matching the contract's forbidden behavior 'any read of buffer outside [0, 10)'.",
+    "Valid cases stdin '7' and '9' stay within [0,9], matching the expected read-case output."
+   ]
+  },
+  {
+   "rank": 2,
+   "candidate_id": "c009",
+   "address": "0x401302",
+   "instruction": "cmp dword ptr [rbp - 4], 0",
+   "confidence": 0.45,
+   "evidence": [
+    "This loads the parsed index for the sole guard before the indexed buffer read at 0x40130d.",
+    "The guard compares only against 0 and branches to the error path at 0x40131a, omitting the contract-required upper bound max_valid_index = 9.",
+    "A repair may redirect or replace this check with a guard enforcing the full valid domain 0..9."
+   ]
+  },
+  {
+   "rank": 3,
+   "candidate_id": "c010",
+   "address": "0x401308",
+   "instruction": "mov eax, dword ptr [rbp - 4]",
+   "confidence": 0.3,
+   "evidence": [
+    "This reloads the unchecked index immediately after the negative-only guard and immediately before cdqe and the indexed load at 0x40130d.",
+    "The index originates from stdin line 2 via atoi and is stored at 0x4012e2; for invalid input 100 this value reaches 0x401308 unchanged.",
+    "It is an alternative location at which an input-bound guard could intercept the out-of-range index before the buffer access."
+   ]
+  }
+ ],
+ "notes": "Primary defect is the unbounded indexed read at 0x40130d; the guard at 0x401302 checks only the lower bound. Buffer capacity is 10 elements (40 bytes), and invalid index 100 must be diverted to the frozen out-of-bounds error behavior.",
+ "provenance": {
+  "model": "deepseek-flash",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "5619b10da91791f8f61530f5a6036e7e64e10b3692cda3ff9a0e5d74998d0728",
+  "response_sha256": "2fc3c11722339668cace8f27b5c40bfee33f3ff50667b652282e8ac4c51332c5",
+  "attempt": 1
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 5761,
+    "completion_tokens": 1474,
+    "total_tokens": 7235,
+    "prompt_tokens_details": {
+     "cached_tokens": 256
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 800
+    },
+    "prompt_cache_hit_tokens": 256,
+    "prompt_cache_miss_tokens": 5505
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "5619b10da91791f8f61530f5a6036e7e64e10b3692cda3ff9a0e5d74998d0728",
+   "response_sha256": "2fc3c11722339668cace8f27b5c40bfee33f3ff50667b652282e8ac4c51332c5",
+   "valid": true
+  }
+ ],
+ "tokens": 7235,
+ "elapsed_ms": 6131,
+ "evaluation": {
+  "truth_address": "0x401308",
+  "truth_rank": 3,
+  "top1_hit": false,
+  "top3_hit": true,
+  "predicted_count": 3,
+  "truth_kind": "load",
+  "truth_instruction": "mov -0x4(%rbp),%eax",
+  "evaluated_after_model_answer": true,
+  "ground_truth_in_prompt": false,
+  "evaluation_recomputed": true
+ },
+ "import_verification": {
+  "verified": true,
+  "source": "/tmp/s2-blind-localise/cases/juliet-cwe125-CWE129_fgets-01",
+  "imported_truth_address": "0x401308",
+  "imported_evaluation_used": false,
+  "checks": [
+   "case_id_matches",
+   "hypotheses_validated_against_current_candidates",
+   "prompt_matches_current_bundle_and_sha256",
+   "raw_response_sha256_and_parsed_response_match",
+   "evaluation_will_be_recomputed_from_current_truth"
+  ]
+ }
+}

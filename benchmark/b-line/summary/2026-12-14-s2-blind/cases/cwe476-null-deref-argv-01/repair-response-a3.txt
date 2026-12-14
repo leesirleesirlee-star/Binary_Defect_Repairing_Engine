@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "strategy_id": "cwe476.null-store-guard.c019",
+  "strategy_version": "1.0.0",
+  "preconditions": {
+    "defect_class": "null-pointer-dereference",
+    "cwe": "CWE-476",
+    "site_kind": "store",
+    "site_address": "0x401206",
+    "site_instruction": "mov dword ptr [rax], 0x2a",
+    "defect_meaning": "argv[1]==\"null\" clears the pointer slot so rax is NULL at the 4-byte store of 42",
+    "reject_channel": "error_block",
+    "error_block_target": "0x401234",
+    "description": "Guard the store address register rax; a zero pointer branches to the program's own NULL-GUARDED block"
+  },
+  "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+      "op": "ne",
+      "lhs": {
+        "kind": "operand",
+        "name": "destination"
+      },
+      "rhs": {
+        "kind": "constant",
+        "value": 0
+      }
+    }
+  },
+  "reject_plan": [
+    {
+      "action": "branch_error_block"
+    }
+  ],
+  "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+  },
+  "validation_plan": [
+    {
+      "name": "null_arg_guarded",
+      "inputs": {
+        "argv": ["null"],
+        "stdin": ""
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout": "NULL-GUARDED\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "no_arg_ok",
+      "inputs": {
+        "argv": [],
+        "stdin": ""
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout": "VALUE=42\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "safe_arg_ok",
+      "inputs": {
+        "argv": ["safe"],
+        "stdin": ""
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout": "VALUE=42\n",
+        "stderr": ""
+      }
+    }
+  ],
+  "expected_invariants": [
+    "argv[1]==\"null\" no longer stores through NULL: it prints NULL-GUARDED and exits 0 with empty stderr",
+    "argv missing or non-\"null\" still stores 42 and prints VALUE=42, exit 0",
+    "displaced store bytes are replayed verbatim on the valid path only"
+  ],
+  "provenance": {
+    "author": "model",
+    "model": "claude"
+  }
+}

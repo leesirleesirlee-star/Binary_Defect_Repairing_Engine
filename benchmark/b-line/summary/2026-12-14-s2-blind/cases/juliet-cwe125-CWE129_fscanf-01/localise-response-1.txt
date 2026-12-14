@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "juliet-cwe125-CWE129_fscanf-01",
+  "hypotheses": [
+    {
+      "rank": 1,
+      "candidate_id": "c008",
+      "address": "0x4012c3",
+      "instruction": "mov eax, dword ptr [rbp + rax*4 - 0x30]",
+      "confidence": 0.97,
+      "evidence": [
+        "The contract states a 10-element, 4-byte stack buffer with max_valid_index 9 and forbids any read outside [0, 10).",
+        "0x4012c3 is the sole indexed buffer read: it loads dword ptr [rbp + rax*4 - 0x30], where rax is the sign-extended input index from [rbp - 4] via 0x4012be and 0x4012c1 (cdqe).",
+        "The preceding validation at 0x4012bc is only 'js 0x4012d0', which rejects negative indexes but performs no upper-bound check against 9.",
+        "The invalid case stdin '7\\n100\\n' expects the guard message 'ERROR: Array index is out-of-bounds'; with index 100 this instruction would read far outside the 40-byte buffer unless redirected/guarded."
+      ]
+    },
+    {
+      "rank": 2,
+      "candidate_id": "c007",
+      "address": "0x4012be",
+      "instruction": "mov eax, dword ptr [rbp - 4]",
+      "confidence": 0.55,
+      "evidence": [
+        "0x4012be reloads the fscanf-derived index immediately before 0x4012c1 (cdqe) and the indexed load at 0x4012c3, so it directly feeds the out-of-bounds address calculation.",
+        "The control flow from 0x4012b7/0x4012ba/0x4012bc checks only the sign of this index before reaching 0x4012be; no comparison with capacity_elements-1 (9) is present.",
+        "Valid cases use indexes 7 and 9, while invalid case uses 100, matching an input-controlled upper-bound gap between this load and 0x4012c3."
+      ]
+    },
+    {
+      "rank": 3,
+      "candidate_id": "c006",
+      "address": "0x4012b7",
+      "instruction": "mov eax, dword ptr [rbp - 4]",
+      "confidence": 0.35,
+      "evidence": [
+        "0x4012b7 loads the input index for the only explicit check sequence: 0x4012ba 'test eax, eax' followed by 0x4012bc 'js 0x4012d0'.",
+        "The missing check is the upper bound: the contract permits only 0..9, yet after the negative-only test execution proceeds to 0x4012be and the indexed read at 0x4012c3.",
+        "This is a plausible guard-site hypothesis because a bounds check or redirect could be inserted around this validation sequence, but the actual over-read occurs later at 0x4012c3."
+      ]
+    }
+  ],
+  "notes": "Rank 1 is the indexed buffer read; ranks 2-3 are index-load/check-site hypotheses tied to the missing upper-bound validation."
+}

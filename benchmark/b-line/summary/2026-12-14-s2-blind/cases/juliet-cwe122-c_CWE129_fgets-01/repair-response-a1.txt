@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "strategy_id": "juliet-cwe122-cwe129-fgets-01-index-guard",
+  "strategy_version": "1.0.0",
+  "preconditions": {
+    "defect_class": "heap-buffer-overflow",
+    "cwe": "CWE-122",
+    "site_kind": "out_of_bounds_store",
+    "site_address": "0x4013b7",
+    "site_instruction": "mov dword ptr [rax], 1",
+    "error_block_target": "0x4013ef",
+    "reject_channel": "branch_error_block",
+    "defect_meaning": "Store index is not upper-bounded; only the negative-index path was checked before the heap array write."
+  },
+  "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+      "op": "ult",
+      "lhs": {
+        "kind": "memory",
+        "base": "source",
+        "offset": -4
+      },
+      "rhs": {
+        "kind": "parameter",
+        "name": "bound"
+      }
+    }
+  },
+  "reject_plan": [
+    {
+      "action": "branch_error_block"
+    }
+  ],
+  "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+  },
+  "validation_plan": [
+    {
+      "name": "valid-index-upper-bound",
+      "inputs": {
+        "argv": [],
+        "stdin": "7\n9\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stderr": ""
+      }
+    },
+    {
+      "name": "invalid-index-out-of-range",
+      "inputs": {
+        "argv": [],
+        "stdin": "7\n100\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout_contains": "ERROR: Array index is out-of-bounds\n",
+        "stderr": ""
+      }
+    }
+  ],
+  "expected_invariants": [
+    "Unsigned index values below bound 10 follow the original valid path.",
+    "Out-of-range indices take the program error block and emit its diagnostic once with exit code 0.",
+    "No extra diagnostic bytes are written to stdout or stderr."
+  ],
+  "provenance": {
+    "author": "model",
+    "model": "gpt-5"
+  }
+}

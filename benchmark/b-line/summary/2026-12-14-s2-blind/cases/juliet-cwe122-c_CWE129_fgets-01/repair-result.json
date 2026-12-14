@@ -1,0 +1,149 @@
+{
+ "case_id": "juliet-cwe122-c_CWE129_fgets-01",
+ "track": "S2-blind-repair",
+ "attempted": true,
+ "site": {
+  "address": "0x4013b7",
+  "bytes": "c70001000000",
+  "instruction": "mov dword ptr [rax], 1",
+  "operand_map": {
+   "destination": "rax",
+   "source": "rax",
+   "base": "rax"
+  },
+  "mem_access": "store",
+  "candidate_id": "c017",
+  "source": "blind_localisation_prediction"
+ },
+ "site_is_top1_hypothesis": true,
+ "localisation_top1_hit": true,
+ "accepted": false,
+ "failure_class": "repair_rejected",
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 5294,
+    "completion_tokens": 5964,
+    "total_tokens": 11258,
+    "prompt_tokens_details": {
+     "cached_tokens": 5120
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 5416
+    },
+    "prompt_cache_hit_tokens": 5120,
+    "prompt_cache_miss_tokens": 174
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "model": "deepseek-flash",
+   "model_declared_by_model": "gpt-5",
+   "valid": true,
+   "verdict": "rejected",
+   "problems": [
+    "stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad"
+   ],
+   "candidate_sha256": "6ffab6a9c70fd9f35ea4938cd1f07bb113ce6dcefbfff0bc2ca81e635f805e3e",
+   "verdict_sha256": "b22c555e8a5bb9cbb895fc988022a18d39d2bbcc5a7cf86b6f903d31aebf2d91",
+   "compliance": {
+    "compliant": true,
+    "failed": [],
+    "checks": 32,
+    "rebuilt": {
+     "candidate_identical": true,
+     "manifest_identical": true,
+     "rebuilt_candidate_sha256": "6ffab6a9c70fd9f35ea4938cd1f07bb113ce6dcefbfff0bc2ca81e635f805e3e",
+     "rebuilt_manifest_sha256": "0e80a35c20ddf643c5be2e1bdaec6d48d0362cdb60d189d5dd6a6f567dca98dd"
+    },
+    "site_binding": "blind_localisation_prediction"
+   },
+   "accepted": false,
+   "error": "stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: A"
+  },
+  {
+   "attempt": 2,
+   "tokens": {
+    "prompt_tokens": 5367,
+    "completion_tokens": 3150,
+    "total_tokens": 8517,
+    "prompt_tokens_details": {
+     "cached_tokens": 5120
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 2546
+    },
+    "prompt_cache_hit_tokens": 5120,
+    "prompt_cache_miss_tokens": 247
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "model": "deepseek-flash",
+   "model_declared_by_model": "claude-opus-4",
+   "valid": true,
+   "verdict": "rejected",
+   "problems": [
+    "stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad"
+   ],
+   "candidate_sha256": "3197fcddb6780eaef9edd50b511f556cb07ec8fc0f2a3499bce6509effa8ad93",
+   "verdict_sha256": "b22c555e8a5bb9cbb895fc988022a18d39d2bbcc5a7cf86b6f903d31aebf2d91",
+   "compliance": {
+    "compliant": true,
+    "failed": [],
+    "checks": 32,
+    "rebuilt": {
+     "candidate_identical": true,
+     "manifest_identical": true,
+     "rebuilt_candidate_sha256": "3197fcddb6780eaef9edd50b511f556cb07ec8fc0f2a3499bce6509effa8ad93",
+     "rebuilt_manifest_sha256": "5b293cf2878c736119363e82730553f99ebb13eacd9d0414077f2977fd575008"
+    },
+    "site_binding": "blind_localisation_prediction"
+   },
+   "accepted": false,
+   "error": "stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: A"
+  },
+  {
+   "attempt": 3,
+   "tokens": {
+    "prompt_tokens": 5367,
+    "completion_tokens": 7913,
+    "total_tokens": 13280,
+    "prompt_tokens_details": {
+     "cached_tokens": 5120
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 7503
+    },
+    "prompt_cache_hit_tokens": 5120,
+    "prompt_cache_miss_tokens": 247
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "model": "deepseek-flash",
+   "model_declared_by_model": "claude-sonnet-4.5",
+   "valid": true,
+   "verdict": "rejected",
+   "problems": [
+    "stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad"
+   ],
+   "candidate_sha256": "677a957dce660f7f74cba183d23c8b2f81bd14466ecd327d16b6a3636aceb878",
+   "verdict_sha256": "b22c555e8a5bb9cbb895fc988022a18d39d2bbcc5a7cf86b6f903d31aebf2d91",
+   "compliance": {
+    "compliant": true,
+    "failed": [],
+    "checks": 32,
+    "rebuilt": {
+     "candidate_identical": true,
+     "manifest_identical": true,
+     "rebuilt_candidate_sha256": "677a957dce660f7f74cba183d23c8b2f81bd14466ecd327d16b6a3636aceb878",
+     "rebuilt_manifest_sha256": "482bd214292662d196e4535bb95b1b3e29ab649e6a6cb6c4a623a83548f7c467"
+    },
+    "site_binding": "blind_localisation_prediction"
+   },
+   "accepted": false,
+   "error": "stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: A"
+  }
+ ],
+ "tokens": 33055,
+ "elapsed_ms": 71137
+}

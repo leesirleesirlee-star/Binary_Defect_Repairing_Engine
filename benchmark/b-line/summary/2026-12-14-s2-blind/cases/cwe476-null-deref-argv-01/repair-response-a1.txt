@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "strategy_id": "cwe476-null-deref-argv-01.guard",
+  "strategy_version": "1",
+  "preconditions": {
+    "defect_class": "null-pointer-dereference",
+    "cwe": "CWE-476",
+    "site_kind": "store",
+    "site_address": "0x401206",
+    "site_instruction": "mov dword ptr [rax], 0x2a",
+    "defect_meaning": "store through NULL argv-derived pointer",
+    "reject_channel": "program_error_block",
+    "error_block_target": "0x401234"
+  },
+  "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+      "op": "ne",
+      "lhs": {
+        "kind": "operand",
+        "name": "destination"
+      },
+      "rhs": {
+        "kind": "constant",
+        "value": 0
+      }
+    }
+  },
+  "reject_plan": [
+    {
+      "action": "branch_error_block"
+    }
+  ],
+  "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+  },
+  "validation_plan": [
+    {
+      "name": "no_argv",
+      "inputs": {
+        "argv": [],
+        "stdin": ""
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout": "VALUE=42\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "safe_argv",
+      "inputs": {
+        "argv": [
+          "safe"
+        ],
+        "stdin": ""
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout": "VALUE=42\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "null_argv",
+      "inputs": {
+        "argv": [
+          "null"
+        ],
+        "stdin": ""
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout": "NULL-GUARDED\n",
+        "stderr": ""
+      }
+    }
+  ],
+  "expected_invariants": [
+    "non-null destination stores 42 and prints VALUE=42",
+    "null destination branches to the program error block and prints NULL-GUARDED",
+    "no new imports, data, or valid-path output changes"
+  ],
+  "provenance": {
+    "author": "model",
+    "model": "gpt-5"
+  }
+}

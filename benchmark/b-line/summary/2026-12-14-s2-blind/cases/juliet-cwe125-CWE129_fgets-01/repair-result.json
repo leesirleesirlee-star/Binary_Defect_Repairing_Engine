@@ -1,0 +1,156 @@
+{
+ "case_id": "juliet-cwe125-CWE129_fgets-01",
+ "track": "S2-blind-repair",
+ "attempted": true,
+ "site": {
+  "address": "0x40130d",
+  "bytes": "8b4485c0",
+  "instruction": "mov eax, dword ptr [rbp + rax*4 - 0x40]",
+  "operand_map": {
+   "destination": "eax",
+   "index": "rax",
+   "source": "rbp",
+   "base": "rbp"
+  },
+  "mem_access": "load",
+  "candidate_id": "c011",
+  "source": "blind_localisation_prediction"
+ },
+ "site_is_top1_hypothesis": true,
+ "localisation_top1_hit": false,
+ "accepted": false,
+ "failure_class": "localisation_miss",
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 3947,
+    "completion_tokens": 3080,
+    "total_tokens": 7027,
+    "prompt_tokens_details": {
+     "cached_tokens": 3712
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 2445
+    },
+    "prompt_cache_hit_tokens": 3712,
+    "prompt_cache_miss_tokens": 235
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "model": "deepseek-flash",
+   "model_declared_by_model": "strategy-author",
+   "valid": true,
+   "verdict": "rejected",
+   "problems": [
+    "exit_code expected 0 got -11",
+    "stdout expected b'Calling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b''",
+    "stderr expected b'' got b'qemu: uncaught target signal 11 (Segmentation fault) - core dumped\\n'"
+   ],
+   "candidate_sha256": "5abf3229d8dece2d3f3ee8d74208ab5cfb71b3def7b84f02aa3a4f1f9a4e193c",
+   "verdict_sha256": "2a4a4452c707b3782aa1ded58e0c04cb018c7575f6ff14df2577400450e9d7fc",
+   "compliance": {
+    "compliant": true,
+    "failed": [],
+    "checks": 32,
+    "rebuilt": {
+     "candidate_identical": true,
+     "manifest_identical": true,
+     "rebuilt_candidate_sha256": "5abf3229d8dece2d3f3ee8d74208ab5cfb71b3def7b84f02aa3a4f1f9a4e193c",
+     "rebuilt_manifest_sha256": "67ebf4632c5bf5fa7e901b64eb0ca87f560f5334bdec6f364408f2894f5166d4"
+    },
+    "site_binding": "blind_localisation_prediction"
+   },
+   "accepted": false,
+   "error": "exit_code expected 0 got -11"
+  },
+  {
+   "attempt": 2,
+   "tokens": {
+    "prompt_tokens": 3961,
+    "completion_tokens": 6119,
+    "total_tokens": 10080,
+    "prompt_tokens_details": {
+     "cached_tokens": 3712
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 5676
+    },
+    "prompt_cache_hit_tokens": 3712,
+    "prompt_cache_miss_tokens": 249
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "model": "deepseek-flash",
+   "model_declared_by_model": "strategy-author",
+   "valid": true,
+   "verdict": "rejected",
+   "problems": [
+    "exit_code expected 0 got -11",
+    "stdout expected b'Calling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b''",
+    "stderr expected b'' got b'qemu: uncaught target signal 11 (Segmentation fault) - core dumped\\n'"
+   ],
+   "candidate_sha256": "7b77b4c2779068c673f4ad9328d6466fc63b4551e0af58289dd2d4991e130dfc",
+   "verdict_sha256": "2a4a4452c707b3782aa1ded58e0c04cb018c7575f6ff14df2577400450e9d7fc",
+   "compliance": {
+    "compliant": true,
+    "failed": [],
+    "checks": 32,
+    "rebuilt": {
+     "candidate_identical": true,
+     "manifest_identical": true,
+     "rebuilt_candidate_sha256": "7b77b4c2779068c673f4ad9328d6466fc63b4551e0af58289dd2d4991e130dfc",
+     "rebuilt_manifest_sha256": "265a7db6d6d07e4864b49b53cbd2f1dff2b8686578e87301373bab58df06bdc1"
+    },
+    "site_binding": "blind_localisation_prediction"
+   },
+   "accepted": false,
+   "error": "exit_code expected 0 got -11"
+  },
+  {
+   "attempt": 3,
+   "tokens": {
+    "prompt_tokens": 3961,
+    "completion_tokens": 5553,
+    "total_tokens": 9514,
+    "prompt_tokens_details": {
+     "cached_tokens": 3712
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 4952
+    },
+    "prompt_cache_hit_tokens": 3712,
+    "prompt_cache_miss_tokens": 249
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "model": "deepseek-flash",
+   "model_declared_by_model": "claude",
+   "valid": true,
+   "verdict": "rejected",
+   "problems": [
+    "exit_code expected 0 got -11",
+    "stdout expected b'Calling good()...\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b''",
+    "stderr expected b'' got b'qemu: uncaught target signal 11 (Segmentation fault) - core dumped\\n'"
+   ],
+   "candidate_sha256": "f386d1fc566812ed17748ff50981911a7235814e5be010055ebd92c14d3e642c",
+   "verdict_sha256": "2a4a4452c707b3782aa1ded58e0c04cb018c7575f6ff14df2577400450e9d7fc",
+   "compliance": {
+    "compliant": true,
+    "failed": [],
+    "checks": 32,
+    "rebuilt": {
+     "candidate_identical": true,
+     "manifest_identical": true,
+     "rebuilt_candidate_sha256": "f386d1fc566812ed17748ff50981911a7235814e5be010055ebd92c14d3e642c",
+     "rebuilt_manifest_sha256": "c424be35631b027d3bae192b334581741a38796a874661bee3fe4f34476e3fbf"
+    },
+    "site_binding": "blind_localisation_prediction"
+   },
+   "accepted": false,
+   "error": "exit_code expected 0 got -11"
+  }
+ ],
+ "tokens": 26621,
+ "elapsed_ms": 104081
+}

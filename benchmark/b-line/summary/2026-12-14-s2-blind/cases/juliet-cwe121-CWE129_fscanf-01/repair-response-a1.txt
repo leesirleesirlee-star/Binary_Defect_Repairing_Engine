@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "strategy_id": "cwe121.cwe129-fscanf.oob-index-guard",
+  "strategy_version": "1.0",
+  "preconditions": {
+    "defect_class": "stack-buffer-overflow",
+    "cwe": "CWE-121",
+    "site_kind": "oob_index_store",
+    "site_address": "0x4012c3",
+    "site_instruction": "mov dword ptr [rbp + rax*4 - 0x30], 1",
+    "defect_meaning": "Index from stdin is used to write the stack array without an upper-bound check.",
+    "reject_channel": "stdout",
+    "reject_message_ref": "contract.reject_message",
+    "error_block_target": "0x4012f0",
+    "notes": "Predicate reads the 32-bit index local at [rbp-8] and rejects indices outside [0, bound)."
+  },
+  "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+      "op": "ult",
+      "lhs": {
+        "kind": "memory",
+        "base": "source",
+        "offset": -8
+      },
+      "rhs": {
+        "kind": "parameter",
+        "name": "bound"
+      }
+    }
+  },
+  "reject_plan": [
+    {
+      "action": "branch_error_block"
+    }
+  ],
+  "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+  },
+  "validation_plan": [
+    {
+      "name": "valid_index_9",
+      "inputs": {
+        "stdin": "7\n9\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stderr": "",
+        "stdout": "unchanged valid-path output with element 9 set"
+      }
+    },
+    {
+      "name": "invalid_index_100",
+      "inputs": {
+        "stdin": "7\n100\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stderr": "",
+        "stdout": "unchanged bad() preface, then ERROR: Array index is out-of-bounds, then Finished bad()"
+      }
+    }
+  ],
+  "expected_invariants": [
+    "Valid indices 0 through 9 execute the original store and continue unchanged.",
+    "Out-of-range indices branch to the program error block and print the contract diagnostic on stdout without stderr.",
+    "No duplicate diagnostic is emitted and valid-path output remains unchanged."
+  ],
+  "provenance": {
+    "author": "model",
+    "model": "gpt-5"
+  }
+}

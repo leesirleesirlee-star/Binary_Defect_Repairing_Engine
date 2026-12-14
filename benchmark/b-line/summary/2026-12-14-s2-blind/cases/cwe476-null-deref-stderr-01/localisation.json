@@ -1,0 +1,103 @@
+{
+ "case_id": "cwe476-null-deref-stderr-01",
+ "track": "S2-blind-localisation",
+ "status": "localised",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "candidate_id": "c016",
+   "address": "0x4011f6",
+   "instruction": "mov rax, qword ptr [rbp + rax*8 - 0x220]",
+   "confidence": 0.88,
+   "evidence": [
+    "Contract states the guarded pointer is 'rax after the load site' and that the store follows; c016 loads rax from the pointer table and the crashing store follows at 0x401206.",
+    "On argv[1] == \"null\", the first strcmp call at 0x4011c2 plus test/jne at 0x4011c7/0x4011c9 falls through to 0x4011cb-0x4011d0, which writes NULL into the table slot [rbp + index*8 - 0x220]; c016 then loads that NULL value into rax.",
+    "Valid cases do not zero the slot: 0x40118f initializes the table entry with lea rdx, [rbp - 0x224], so rax remains non-NULL and 0x401206 stores 0x2a, matching VALUE=42 output.",
+    "c016 is 8 bytes long, leaving room for the authorized five-byte E9 redirect while replaying the displaced load verbatim before checking rax against NULL."
+   ]
+  },
+  {
+   "rank": 2,
+   "candidate_id": "c018",
+   "address": "0x401202",
+   "instruction": "mov rax, qword ptr [rbp - 0x18]",
+   "confidence": 0.09,
+   "evidence": [
+    "c018 immediately reloads into rax the pointer copied from c016 at 0x4011fe, and the next instruction 0x401206 stores through that rax.",
+    "It is directly on the invalid argv[1] == \"null\" path after the table slot is cleared at 0x4011d0.",
+    "However, c018 is only 4 bytes, so a five-byte E9 redirect at this address would overlap the following store instruction rather than redirecting while replaying only one displaced load."
+   ]
+  },
+  {
+   "rank": 3,
+   "candidate_id": "c019",
+   "address": "0x401206",
+   "instruction": "mov dword ptr [rax], 0x2a",
+   "confidence": 0.03,
+   "evidence": [
+    "This is the forbidden store through the NULL pointer: after argc>1 and argv[1] == \"null\", 0x4011d0 clears the table entry and c019 dereferences rax with no preceding NULL check.",
+    "The contract identifies this as the store that follows the load site, and the original invalid case expects SIGSEGV.",
+    "It is less likely to be the redirect site because the authorized E9 redirect is described as replacing a load and replaying that displaced load verbatim, whereas c019 is already the store."
+   ]
+  }
+ ],
+ "notes": "The defect is a missing NULL check on the pointer loaded from the table on the argv[1]==\"null\" path; c016 is the load site that should branch to the injected guard before the store at 0x401206.",
+ "provenance": {
+  "model": "deepseek-flash",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "d960bcc22afd97a2525f5878c4eabb68785761a6249f3e98b592db85285a0415",
+  "response_sha256": "bf915f29914a25411b3382cf3c1a0346b590d78e270a83656d8284b433c175d1",
+  "attempt": 1
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 8516,
+    "completion_tokens": 3844,
+    "total_tokens": 12360,
+    "prompt_tokens_details": {
+     "cached_tokens": 256
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 3085
+    },
+    "prompt_cache_hit_tokens": 256,
+    "prompt_cache_miss_tokens": 8260
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "d960bcc22afd97a2525f5878c4eabb68785761a6249f3e98b592db85285a0415",
+   "response_sha256": "bf915f29914a25411b3382cf3c1a0346b590d78e270a83656d8284b433c175d1",
+   "valid": true
+  }
+ ],
+ "tokens": 12360,
+ "elapsed_ms": 14292,
+ "evaluation": {
+  "truth_address": "0x4011f6",
+  "truth_rank": 1,
+  "top1_hit": true,
+  "top3_hit": true,
+  "predicted_count": 3,
+  "truth_kind": "load",
+  "truth_instruction": "mov -0x220(%rbp,%rax,8),%rax",
+  "evaluated_after_model_answer": true,
+  "ground_truth_in_prompt": false,
+  "evaluation_recomputed": true
+ },
+ "import_verification": {
+  "verified": true,
+  "source": "/tmp/s2-blind-localise/cases/cwe476-null-deref-stderr-01",
+  "imported_truth_address": "0x4011f6",
+  "imported_evaluation_used": false,
+  "checks": [
+   "case_id_matches",
+   "hypotheses_validated_against_current_candidates",
+   "prompt_matches_current_bundle_and_sha256",
+   "raw_response_sha256_and_parsed_response_match",
+   "evaluation_will_be_recomputed_from_current_truth"
+  ]
+ }
+}

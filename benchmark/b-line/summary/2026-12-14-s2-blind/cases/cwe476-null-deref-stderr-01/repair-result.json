@@ -1,0 +1,140 @@
+{
+ "case_id": "cwe476-null-deref-stderr-01",
+ "track": "S2-blind-repair",
+ "attempted": true,
+ "site": {
+  "address": "0x4011f6",
+  "bytes": "488b84c5e0fdffff",
+  "instruction": "mov rax, qword ptr [rbp + rax*8 - 0x220]",
+  "operand_map": {
+   "destination": "rax",
+   "index": "rax",
+   "source": "rbp",
+   "base": "rbp"
+  },
+  "mem_access": "load",
+  "candidate_id": "c016",
+  "source": "blind_localisation_prediction"
+ },
+ "site_is_top1_hypothesis": true,
+ "localisation_top1_hit": true,
+ "accepted": true,
+ "failure_class": "verified",
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 4655,
+    "completion_tokens": 3509,
+    "total_tokens": 8164,
+    "prompt_tokens_details": {
+     "cached_tokens": 4480
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 2958
+    },
+    "prompt_cache_hit_tokens": 4480,
+    "prompt_cache_miss_tokens": 175
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "model": "deepseek-flash",
+   "model_declared_by_model": "gpt-5",
+   "valid": true,
+   "verdict": "verified",
+   "problems": [],
+   "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+   "verdict_sha256": "6a75984aca7ce6c8e0f5aa9a73d77457321fb6f9393bee1d2b8590ac02ba7aa1",
+   "compliance": {
+    "compliant": true,
+    "failed": [],
+    "checks": 32,
+    "rebuilt": {
+     "candidate_identical": true,
+     "manifest_identical": true,
+     "rebuilt_candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+     "rebuilt_manifest_sha256": "5121fddffc65ef3520080725b9c4e60df648e78b6cc110a77a41edac90e5840c"
+    },
+    "site_binding": "blind_localisation_prediction"
+   },
+   "accepted": true
+  }
+ ],
+ "tokens": 8164,
+ "elapsed_ms": 14164,
+ "strategy_id": "cwe476.null-deref.stderr-guard",
+ "atoms": [
+  "write_stream",
+  "branch_error_block"
+ ],
+ "provenance": {
+  "author": "model",
+  "model": "deepseek-flash",
+  "model_declared_by_model": "gpt-5",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "9fbf3cc3c7e946b881c7bf27c7b5ee7f2ab6dcbcd0fc2350f1eb603fcc33a411",
+  "response_sha256": "6bca06b1925b6a9326871fcbf9321f839bf39116a1dcf9ec77f2b5941f47f0fd"
+ },
+ "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+ "verdict_sha256": "6a75984aca7ce6c8e0f5aa9a73d77457321fb6f9393bee1d2b8590ac02ba7aa1",
+ "compliance": {
+  "compliant": true,
+  "failed": [],
+  "checks": 32,
+  "rebuilt": {
+   "candidate_identical": true,
+   "manifest_identical": true,
+   "rebuilt_candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+   "rebuilt_manifest_sha256": "5121fddffc65ef3520080725b9c4e60df648e78b6cc110a77a41edac90e5840c"
+  },
+  "site_binding": "blind_localisation_prediction"
+ },
+ "declared_validation_plan": [
+  {
+   "name": "valid_safe_argv",
+   "inputs": {
+    "argv": [
+     "safe"
+    ],
+    "stdin": ""
+   },
+   "expect": {
+    "exit_code": 0,
+    "stdout": "VALUE=42\n",
+    "stderr": ""
+   }
+  },
+  {
+   "name": "invalid_null_argv",
+   "inputs": {
+    "argv": [
+     "null"
+    ],
+    "stdin": ""
+   },
+   "expect": {
+    "exit_code": 0,
+    "stdout": "NULL-GUARDED\n",
+    "stderr": "NULL-CHECK: skipped\n"
+   }
+  }
+ ],
+ "executed_checks": [
+  {
+   "id": "invalid-null",
+   "kind": "invalid",
+   "status": "pass"
+  },
+  {
+   "id": "valid-default",
+   "kind": "valid",
+   "status": "pass"
+  },
+  {
+   "id": "valid-safe",
+   "kind": "valid",
+   "status": "pass"
+  }
+ ]
+}

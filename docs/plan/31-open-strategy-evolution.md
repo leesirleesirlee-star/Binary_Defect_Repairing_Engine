@@ -306,3 +306,79 @@ attempt 1 lowering failed, attempt 2 all three mechanisms rejected); reuse
 27,005 tokens with both rounds preserved (attempt 2 error_branch verified).
 13 S1.2 host tests now cover the three fixes (including a real no-key reuse
 subprocess test and two-round evidence preservation).
+
+
+## 11. S2 - blind localisation track (2026-12-14)
+
+S2 adds an independent blind track on the same 8 frozen guard cases: the defect
+site is hidden from the model. The model receives the binary, the contract with
+all free-text hex addresses redacted, the frozen cases, the target-function
+disassembly and a deterministic candidate list of all memory-access
+instructions in the target function (derived from the ELF symbol + capstone,
+never from fixture defect_site/roles). It returns up to 3 ranked hypotheses
+with evidence; the evaluator reads the hidden truth only after the answer and
+never gives oracle or ground-truth feedback to the localiser. Optional blind
+repair patches the top-1 hypothesis via engine (site_override verified against
+binary bytes) + independent compliance (site_binding=blind_localisation_
+prediction) + guest + frozen oracle; acceptance = oracle verified AND
+compliance compliant.
+
+Separate S2 table (evidence benchmark/b-line/summary/2026-12-14-s2-blind/):
+- localisation: top-1 5/8 (62.5 %), top-3 8/8 (100 %), 80,067 tokens;
+  CWE-476 argv picked the store 0x401206 (truth load 0x4011f6 rank 3) and
+  CWE-125 picked the over-read access 0x40130d/0x4012c3 (truth index load
+  0x401308/0x4012be rank 3/2).
+- blind repair (top-1 site): attempted 8, accepted 3 (cwe476 stderr,
+  juliet-cwe121 fgets and fscanf), 178,820 tokens; failures: 3 localisation_miss
+  (476 argv, CWE-125 x2; faulting-access replay before the predicate), 2
+  repair_rejected (CWE-122 x2: top-1 site correct and compliance compliant, but
+  the guard read [rbp-4] which is not the index in the heap variant, so the
+  oracle rejected invalid-100). Total S2 tokens 258,887.
+- boundary: same 8 frozen programs (not unseen; no generalisation claim), single
+  sample/model, candidate universe = memory-access instructions in the target
+  function, repair attempts top-1 only, no sealed holdout; candidate extraction
+  falls back to all executable code when the symbol is absent (untested here).
+- engine/compliance additions: site_override (blind site binding; verified
+  against binary bytes; manifest site_source), per-case parameters in the
+  rebuild, recovery of the program's own error block from the contract
+  diagnostic string when the fixture reject is null; strategy_id schema pattern
+  widened to allow uppercase identifiers (S1 artifacts unchanged/valid).
+
+
+
+### Review fix (S2.1) - PR #253 review
+
+Independent review of 9e2dc05b found three protocol/implementation issues; all
+fixed with tests and regenerated evidence:
+
+1. --localisation-out import path was not re-validated. verify_imported_
+   localisation() now checks case_id, re-validates hypotheses against the
+   current candidate table, verifies prompt system + prompt facts against the
+   current bundle + prompt sha256, verifies raw response sha256 and re-parses
+   the response to match the stored hypotheses, ignores imported evaluation
+   (imported_evaluation_used=false), rejects mismatching imported truth
+   addresses, and the evaluator recomputes top-1/top-3/truth_rank from the
+   current frozen truth. On failure the import is rejected and a fresh
+   localisation is attempted. Tests tamper stored top-1, evaluation, prompt
+   facts, raw response, case_id and candidate addresses.
+2. Hidden truth was read before the model answer. localise_case no longer
+   accepts/reads truth; verify_imported_localisation never reads it; only
+   evaluate_localisation reads the hidden fixture, after the answer exists.
+   A test monkeypatches _truth to raise and proves localisation and import
+   verification run without it, plus a source-order assertion in main.
+3. rx_fallback returned after the first executable PT_LOAD. It now scans ALL
+   executable file-backed PT_LOADs and merges disassembly/candidates; a
+   synthetic two-RX-PT_LOAD ELF test proves both segments are extracted.
+
+Regenerated S2 evidence under the fixed code (benchmark/b-line/summary/
+2026-12-14-s2-blind/): all 8 imported localisation records verified
+(imported_cases=8, imports_verified=true), scores recomputed and unchanged
+(top-1 5/8, top-3 8/8, 80,067 tokens); blind repair re-run: attempted 8,
+accepted 3 (stderr, juliet-cwe121 fgets/fscanf; 178,731 tokens), failures:
+3 localisation_miss + 2 repair_rejected; total 258,798 tokens. 19 S2 host tests.
+
+Statistical wording (review): 8 cases / 7 distinct binaries (CWE-476 argv and
+stderr share the same binary bytes), one model, one effective answer per case,
+no sealed holdout -> case-level preliminary result, not cross-program
+generalisation. "Evidence" means model-submitted structured evidence fields;
+semantic support is reviewed qualitatively and not independently verified.

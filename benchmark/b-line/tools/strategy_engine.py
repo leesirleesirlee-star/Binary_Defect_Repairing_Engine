@@ -400,8 +400,16 @@ def apply_strategy(
     case_dir: str | Path,
     out_dir: str | Path,
     parameters: dict[str, int] | None = None,
+    site_override: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Validate, compile and apply one Strategy Artifact; write candidate+manifest."""
+    """Validate, compile and apply one Strategy Artifact; write candidate+manifest.
+
+    site_override (S2 blind track) supplies a localised site {"address": hex,
+    "bytes": hex, "operand_map": {...}} instead of the frozen fixture defect_site.
+    The override is verified against the binary bytes; the frozen contract is
+    still enforced for injection/binary identity, and the manifest records
+    site_source = blind_localisation_prediction.
+    """
     case_dir = Path(case_dir)
     out = Path(out_dir)
     fixture_bytes = (case_dir / "fixture-manifest.json").read_bytes()
@@ -412,15 +420,10 @@ def apply_strategy(
     summary = validate_artifact(artifact, fixture_manifest=fixture, case_id=case_dir.name)
     site = fixture.get("defect_site") or {}
     reject = fixture.get("reject") or {}
-    site_vaddr = int(str(site.get("address") or "0x0"), 16)
-    instruction = bytes.fromhex(str(site.get("bytes") or ""))
     message = str(reject.get("message_literal") or "").encode("utf-8")
     error_block_vaddr = (
         int(str(reject["skip_target"]), 16) if reject.get("skip_target") else None
     )
-    operand_map = (site.get("roles") or {}).get("operand_map") or {
-        "destination": "eax", "source": "rbp",
-    }
     params = parameters or {}
     image = (case_dir / "vuln.elf").read_bytes()
     image_sha = _sha256(image)
@@ -432,6 +435,47 @@ def apply_strategy(
         original_elf = ELF64(image, source=str(case_dir / "vuln.elf"))
     except ELFError as exc:
         raise StrategyError(f"cannot read fixture ELF: {exc}") from exc
+    if site_override is not None:
+        if not isinstance(site_override, dict) or not site_override.get("address"):
+            raise StrategyError("site_override must supply an address")
+        site_vaddr = int(str(site_override["address"]), 16)
+        instruction = bytes.fromhex(str(site_override.get("bytes") or ""))
+        if not instruction:
+            raise StrategyError("site_override must supply the instruction bytes")
+        raw_site = original_elf.read_vaddr(site_vaddr, len(instruction))
+        if raw_site != instruction:
+            raise StrategyError("site_override bytes do not match the binary at its address")
+        operand_map = dict(site_override.get("operand_map") or {})
+        if not operand_map:
+            raise StrategyError("site_override must supply operand_map")
+        site_source = "blind_localisation_prediction"
+    else:
+        site_vaddr = int(str(site.get("address") or "0x0"), 16)
+        instruction = bytes.fromhex(str(site.get("bytes") or ""))
+        operand_map = (site.get("roles") or {}).get("operand_map") or {
+            "destination": "eax", "source": "rbp",
+        }
+        site_source = "frozen_fixture"
+
+    # Program-owned error path recovery (for example Juliet fixtures whose
+    # fixture reject is null but whose contract names the ERROR diagnostic).
+    if not message:
+        invalid_text = str(
+            (contract.get("stated_criteria") or {}).get("invalid_response") or ""
+        )
+        found = re.search(r"ERROR:[^,\n]+", invalid_text)
+        if found:
+            cleaned = found.group(0).strip()
+            for separator in (" on ", " to ", " then "):
+                cleaned = cleaned.split(separator)[0].strip()
+            message = (cleaned + "\n").encode("utf-8")
+    if error_block_vaddr is None and message:
+        try:
+            from pipeline.repair.dsl import _recover_error_block
+
+            error_block_vaddr = _recover_error_block(original_elf, message)
+        except Exception:  # noqa: BLE001 - recovery is optional; atoms fail closed
+            error_block_vaddr = None
 
     policy = (contract.get("allowed_edits") or {}).get("injection")
     if policy:
@@ -631,6 +675,8 @@ def apply_strategy(
     }
     if injection_manifest is not None:
         manifest["injection"] = injection_manifest
+    if site_override is not None:
+        manifest["site_source"] = site_source
     out.mkdir(parents=True, exist_ok=True)
     (out / "candidate.elf").write_bytes(candidate)
     (out / "strategy-manifest.json").write_text(

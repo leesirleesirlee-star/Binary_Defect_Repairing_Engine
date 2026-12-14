@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "strategy_id": "cwe121-stack-index-upper-bound-guard",
+  "strategy_version": "1.0",
+  "preconditions": {
+    "defect_class": "stack-buffer-overflow",
+    "cwe": "CWE-121",
+    "site_kind": "store",
+    "site_address": "0x40130d",
+    "site_instruction": "mov dword ptr [rbp + rax*4 - 0x40], 1",
+    "defect_meaning": "signed stack index is used to store into a 10-element int array without excluding indices >= 10",
+    "reject_channel": "branch_error_block",
+    "reject_message_ref": "contract.reject_message",
+    "error_block_target": "0x40133a",
+    "notes": "Program error block already emits the frozen diagnostic and returns for the caller to finish normally."
+  },
+  "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+      "op": "ult",
+      "lhs": {
+        "kind": "memory",
+        "base": "source",
+        "offset": -4
+      },
+      "rhs": {
+        "kind": "parameter",
+        "name": "bound"
+      }
+    }
+  },
+  "reject_plan": [
+    {
+      "action": "branch_error_block"
+    }
+  ],
+  "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+  },
+  "validation_plan": [
+    {
+      "name": "valid_upper_boundary",
+      "inputs": {
+        "stdin": "7\n9\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "behavior": "original in-range store and normal completion"
+      }
+    },
+    {
+      "name": "invalid_out_of_bounds",
+      "inputs": {
+        "stdin": "7\n100\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout_contains": "ERROR: Array index is out-of-bounds\n",
+        "behavior": "reject branch to frozen error block without crash"
+      }
+    }
+  ],
+  "expected_invariants": [
+    "unsigned index value below bound 10 follows the original store path",
+    "index value 10 or greater branches to the frozen error block",
+    "error block diagnostic is emitted once and bad() returns normally",
+    "no new imports, relocations, W+X segments, or entry point changes"
+  ],
+  "provenance": {
+    "author": "model",
+    "model": "gpt-5"
+  }
+}
