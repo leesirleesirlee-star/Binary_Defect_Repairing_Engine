@@ -84,7 +84,11 @@ def start(task_id: str) -> dict[str, Any]:
     shutil.copyfile(ROOT / result["finding_path"], finding_path)
     candidate_path = ROOT / result["candidate_path"]
     manifest_path = ROOT / result["manifest_path"]
-    artifacts = ROOT / "var" / "artifacts" / task_id
+    # Keep the AI-authored candidate out of var/artifacts/<task>: the normal
+    # runner writes that directory itself and its apply step refuses to
+    # overwrite an existing candidate. The cloud bridge falls back to this
+    # directory when the task has not run yet.
+    artifacts = ROOT / "var" / "ai-artifacts" / task_id
     artifacts.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(candidate_path, artifacts / "candidate.elf")
     shutil.copyfile(manifest_path, artifacts / "edit-manifest.json")

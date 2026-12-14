@@ -53,13 +53,14 @@ def _run(args: list[str]) -> dict[str, Any]:
 
 
 def _artifacts(task_id: str) -> tuple[Path, Path]:
-    directory = ROOT / "var" / "artifacts" / task_id
-    candidate = directory / "candidate.elf"
-    manifest = directory / "edit-manifest.json"
-    if not candidate.is_file() or not manifest.is_file():
-        raise CloudError("cloud_artifacts_missing",
-                         "run repair first: candidate.elf / edit-manifest.json")
-    return candidate, manifest
+    for directory in (ROOT / "var" / "artifacts" / task_id,
+                      ROOT / "var" / "ai-artifacts" / task_id):
+        candidate = directory / "candidate.elf"
+        manifest = directory / "edit-manifest.json"
+        if candidate.is_file() and manifest.is_file():
+            return candidate, manifest
+    raise CloudError("cloud_artifacts_missing",
+                     "run the AI author or repair first: candidate.elf / edit-manifest.json")
 
 
 def _public(cloud: dict[str, Any] | None) -> dict[str, Any]:
