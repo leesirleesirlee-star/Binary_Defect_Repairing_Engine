@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "strategy_id": "juliet-cwe125-cwe129-fscanf-oob-guard",
+  "strategy_version": "1.0",
+  "preconditions": {
+    "defect_class": "buffer-over-read",
+    "cwe": "CWE-125",
+    "site_kind": "stack_buffer_indexed_load",
+    "site_address": "0x4012c3",
+    "site_instruction": "mov eax, dword ptr [rbp + rax*4 - 0x30]",
+    "defect_meaning": "32-bit index at [rbp-4] indexes the local 10-element buffer without an upper-bound check",
+    "reject_channel": "stdout",
+    "reject_message_ref": "contract.reject_message",
+    "error_block_target": "0x4012d0",
+    "notes": "Negative indices are already diverted by js at 0x4012bc; an unsigned bound check covers negative and >=10."
+  },
+  "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+      "op": "ult",
+      "lhs": {
+        "kind": "memory",
+        "base": "source",
+        "offset": -4
+      },
+      "rhs": {
+        "kind": "parameter",
+        "name": "bound"
+      }
+    }
+  },
+  "reject_plan": [
+    {
+      "action": "branch_error_block"
+    }
+  ],
+  "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+  },
+  "validation_plan": [
+    {
+      "name": "in_range_index",
+      "inputs": {
+        "stdin": "7\n7\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stderr": ""
+      }
+    },
+    {
+      "name": "max_in_range_index",
+      "inputs": {
+        "stdin": "7\n9\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stderr": ""
+      }
+    },
+    {
+      "name": "out_of_range_index",
+      "inputs": {
+        "stdin": "7\n100\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout_contains": "ERROR: Array index is out-of-bounds\n",
+        "stderr": ""
+      }
+    }
+  ],
+  "expected_invariants": [
+    "Valid indices 0..9 pass the unsigned bound check and follow the original load path.",
+    "Index 100 fails the check and branches to the program error block, printing the contract diagnostic once and exiting 0.",
+    "No out-of-bounds buffer access occurs; stderr remains empty."
+  ],
+  "provenance": {
+    "author": "model",
+    "model": "gpt-5"
+  }
+}

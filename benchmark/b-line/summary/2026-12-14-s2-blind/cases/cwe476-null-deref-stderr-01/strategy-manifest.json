@@ -1,0 +1,90 @@
+{
+  "artifact_sha256": "9bcba4094f21e8df6852cae13afaa0088d1546a46deb4dc44e1606eb77341599",
+  "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+  "case_id": "cwe476-null-deref-stderr-01",
+  "cave_path": "authorized_injection",
+  "cave_vaddr": "0x405000",
+  "checks": {
+    "displaced_instruction_replayed_verbatim": true,
+    "message_data_present": true,
+    "no_model_bytes_outside_declared_edits": true,
+    "return_target_is_after_instruction": true,
+    "site_redirect_is_e9_to_cave": true
+  },
+  "contract_sha256": "a057e2f059b5b71db578ca9fa198212f1f5775d63be4dbdf9679cff2842799f8",
+  "edits": [
+    {
+      "length": 5,
+      "name": "patch_site",
+      "offset": 4598,
+      "postimage": "e9053e0000",
+      "preimage": "488b84c5e0"
+    },
+    {
+      "length": 90,
+      "name": "stub_code",
+      "offset": 20480,
+      "postimage": "488b84c5e0fdffff4885c00f8530000000bf02000000488d3529000000ba14000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffe9f4c1ffffe9b8c1ffff4e554c4c2d434845434b3a20736b69707065640a",
+      "preimage": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "executed_on_host": false,
+  "fixture_manifest_sha256": "370a732943a23d24a69499c188988d84d7e5a8c003196fd9f936604b4e2edfd1",
+  "injection": {
+    "appended_range": {
+      "file_offset": "0x44c8",
+      "length": 6968,
+      "sha256": "e692b91321436528e824948c449ea2721dfe3dbd09342c5785dd1df53a01c34f"
+    },
+    "injected": {
+      "p_filesz": 4096,
+      "p_flags": "RX",
+      "p_memsz": 4096,
+      "p_offset": "0x5000",
+      "p_vaddr": "0x405000"
+    },
+    "kind": "new_pt_load",
+    "original": {
+      "p_filesz": 48,
+      "p_flags": "R",
+      "p_memsz": 48,
+      "p_offset": "0x338",
+      "p_vaddr": "0x400338"
+    },
+    "phdr_index": 7,
+    "stub_range": {
+      "file_offset": "0x5000",
+      "length": 90
+    }
+  },
+  "instruction_length": 8,
+  "kind": "strategy-apply-record",
+  "limits": {
+    "max_data_bytes": 20,
+    "max_stub_bytes": 90
+  },
+  "original_sha256": "7e801b43cd3517daa2176eafaa602ee78b937fb08443c49bb0d1a6011567500a",
+  "patch_size": 8,
+  "reject_atoms": [
+    "write_stream",
+    "branch_error_block"
+  ],
+  "schema_version": 1,
+  "site_instruction": "488b84c5e0fdffff",
+  "site_source": "blind_localisation_prediction",
+  "site_vaddr": "0x4011f6",
+  "strategy_id": "cwe476.null.load.stderr.guard",
+  "strategy_version": "1",
+  "stub_code_hex": "488b84c5e0fdffff4885c00f8530000000bf02000000488d3529000000ba14000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffe9f4c1ffffe9b8c1ffff",
+  "stub_code_len": 70,
+  "stub_data_hex": "4e554c4c2d434845434b3a20736b69707065640a",
+  "stub_data_len": 20,
+  "stub_labels": {
+    ".reject": "0x405011",
+    ".valid": "0x405041",
+    ".w0_done": "0x40503c",
+    ".w0_loop": "0x405022",
+    "message": "0x405046"
+  },
+  "verdict": null
+}

@@ -1,0 +1,89 @@
+{
+ "case_id": "juliet-cwe121-CWE129_fscanf-01",
+ "track": "S2-blind-localisation",
+ "status": "localised",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "candidate_id": "c008",
+   "address": "0x4012c3",
+   "instruction": "mov dword ptr [rbp + rax*4 - 0x30], 1",
+   "confidence": 0.99,
+   "evidence": [
+    "This is the only indexed stack write controlled by the parsed input index; the buffer is 10 32-bit elements (40 bytes) at [rbp-0x30], per contract capacity_elements=10/capacity_bytes=40/max_valid_index=9.",
+    "The preceding guard at 0x4012ba-0x4012bc only checks for negative input (`test eax, eax`; `js 0x4012f0`). There is no upper-bound comparison against 9 before the indexed store at 0x4012c3.",
+    "With invalid case stdin line 2 = 100, `rax` is 100 after `cdqe` at 0x4012c1, so 0x4012c3 writes to [rbp + 100*4 - 0x30], far outside the 40-byte stack buffer, matching the frozen CWE-121 stack-buffer-overflow and crash/undefined original behavior.",
+    "Valid cases with index 7 and 9 exercise the same instruction in range and must return normally, while the repaired invalid path must print `ERROR: Array index is out-of-bounds` instead of reaching this out-of-bounds store."
+   ]
+  },
+  {
+   "rank": 2,
+   "candidate_id": "c007",
+   "address": "0x4012be",
+   "instruction": "mov eax, dword ptr [rbp - 8]",
+   "confidence": 0.35,
+   "evidence": [
+    "This reloads the input-controlled index immediately before `cdqe` at 0x4012c1 and the indexed store at 0x4012c3; a length guard inserted before or at this site would prevent the out-of-bounds access.",
+    "The only prior check is the signed-negative branch at 0x4012bc (`js 0x4012f0`); no comparison against max_valid_index=9 exists in the disassembly.",
+    "Input controlling this value is the `%d` conversion into [rbp-8] via the fscanf call at 0x4012a1 (format at 0x402008)."
+   ]
+  },
+  {
+   "rank": 3,
+   "candidate_id": "c006",
+   "address": "0x4012b7",
+   "instruction": "mov eax, dword ptr [rbp - 8]",
+   "confidence": 0.25,
+   "evidence": [
+    "This is the first load of the parsed index before the incomplete validation sequence at 0x4012ba-0x4012bc, which tests only `eax` sign and branches to the error path on negative values.",
+    "The missing check is the upper bound: contract valid_domain is 0..9, but positive input 100 reaches the indexed store at 0x4012c3 without rejection.",
+    "The invalid case expects the frozen validation message printed via the branch target 0x4012f0 (`mov edi, 0x402010`; call 0x401483), confirming an added upper-bound guard is needed in this validation flow."
+   ]
+  }
+ ],
+ "notes": "Primary defect is the unchecked indexed stack store at 0x4012c3; the input index is loaded at 0x4012b7/0x4012be and only negative values are rejected before the store.",
+ "provenance": {
+  "model": "deepseek-flash",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "96ad4de0c0bac219ce306391427c2af2f01607e306ef2b0e1d5a9e14a647556d",
+  "response_sha256": "aa5159d2dee32eeee974cd6ca9fa559100271e331fa14883a2c77be092a98362",
+  "attempt": 1
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 6306,
+    "completion_tokens": 1894,
+    "total_tokens": 8200,
+    "prompt_tokens_details": {
+     "cached_tokens": 256
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 1052
+    },
+    "prompt_cache_hit_tokens": 256,
+    "prompt_cache_miss_tokens": 6050
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "96ad4de0c0bac219ce306391427c2af2f01607e306ef2b0e1d5a9e14a647556d",
+   "response_sha256": "aa5159d2dee32eeee974cd6ca9fa559100271e331fa14883a2c77be092a98362",
+   "valid": true
+  }
+ ],
+ "evaluation": {
+  "truth_address": "0x4012c3",
+  "truth_rank": 1,
+  "top1_hit": true,
+  "top3_hit": true,
+  "predicted_count": 3,
+  "truth_kind": "store",
+  "truth_instruction": "movl $0x1,-0x30(%rbp,%rax,4)",
+  "evaluated_after_model_answer": true,
+  "ground_truth_in_prompt": false
+ },
+ "tokens": 8200,
+ "elapsed_ms": 7535
+}

@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "strategy_id": "heap-oob-index-store-guard",
+  "strategy_version": "1.0.0",
+  "preconditions": {
+    "defect_class": "heap-buffer-overflow",
+    "cwe": "CWE-122",
+    "site_kind": "store",
+    "site_address": "0x40136d",
+    "site_instruction": "mov dword ptr [rax], 1",
+    "defect_meaning": "Unchecked index local used for heap buffer store",
+    "reject_channel": "branch_error_block",
+    "error_block_target": "0x4013a5",
+    "notes": "index at [rbp-0x14]; valid domain 0..9"
+  },
+  "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+      "op": "ult",
+      "lhs": {
+        "kind": "memory",
+        "base": "source",
+        "offset": -20
+      },
+      "rhs": {
+        "kind": "constant",
+        "value": 10
+      }
+    }
+  },
+  "reject_plan": [
+    {
+      "action": "branch_error_block"
+    }
+  ],
+  "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+  },
+  "validation_plan": [
+    {
+      "name": "valid_max_index",
+      "inputs": {
+        "argv": [],
+        "stdin": "7\n9\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stderr": ""
+      }
+    },
+    {
+      "name": "invalid_high_index",
+      "inputs": {
+        "argv": [],
+        "stdin": "7\n100\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout_contains": "ERROR: Array index is out-of-bounds",
+        "stderr": ""
+      }
+    }
+  ],
+  "expected_invariants": [
+    "Indices 0..9 perform the original store and exit 0.",
+    "Index >=10 reaches the frozen error block, prints the contract diagnostic, and exits 0.",
+    "No out-of-bounds heap write occurs."
+  ],
+  "provenance": {
+    "author": "model",
+    "model": "claude-sonnet-4.5"
+  }
+}

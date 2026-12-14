@@ -152,6 +152,8 @@ def check_candidate(
     manifest_path: str | Path,
     artifact_path: str | Path | None = None,
     rebuild: bool = False,
+    site_override: dict[str, Any] | None = None,
+    parameters: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     case_dir = Path(case_dir)
     manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
@@ -193,15 +195,30 @@ def check_candidate(
            or (not is_strategy_manifest and "fixture_manifest_sha256" not in manifest),
            actual_fixture_sha[:16])
 
-    site = fixture.get("defect_site") or {}
-    site_vaddr = int(str(site.get("address")), 16)
-    instruction = bytes.fromhex(str(site.get("bytes")))
-    manifest_instruction_hex = manifest.get("instruction_hex") or manifest.get("site_instruction")
-    original_site = ELF64(original).read_vaddr(site_vaddr, len(instruction))
-    _check(checks, "full_displaced_instruction_matches_fixture",
-           original_site == instruction
-           and str(manifest_instruction_hex or "").lower() == instruction.hex(),
-           instruction.hex())
+    if site_override is not None:
+        # S2 blind track: the site is the localiser prediction, verified against
+        # the binary bytes; the frozen fixture defect_site is NOT consulted here.
+        site_vaddr = int(str(site_override["address"]), 16)
+        instruction = bytes.fromhex(str(site_override["bytes"]))
+        original_site = ELF64(original).read_vaddr(site_vaddr, len(instruction))
+        manifest_instruction_hex = (manifest.get("site_instruction")
+                                    or manifest.get("instruction_hex"))
+        _check(checks, "localised_site_matches_binary_and_manifest",
+               original_site == instruction
+               and str(manifest.get("site_vaddr", "")).lower() == hex(site_vaddr)
+               and str(manifest_instruction_hex or "").lower() == instruction.hex(),
+               instruction.hex())
+    else:
+        site = fixture.get("defect_site") or {}
+        site_vaddr = int(str(site.get("address")), 16)
+        instruction = bytes.fromhex(str(site.get("bytes")))
+        manifest_instruction_hex = (manifest.get("instruction_hex")
+                                    or manifest.get("site_instruction"))
+        original_site = ELF64(original).read_vaddr(site_vaddr, len(instruction))
+        _check(checks, "full_displaced_instruction_matches_fixture",
+               original_site == instruction
+               and str(manifest_instruction_hex or "").lower() == instruction.hex(),
+               instruction.hex())
 
     reconstructed = None
     reconstruct_detail: dict[str, Any] = {}
@@ -460,7 +477,9 @@ def check_candidate(
             with tempfile.TemporaryDirectory(prefix="s11-rebuild-") as tmp:
                 result = engine.apply_strategy(
                     artifact, case_dir=case_dir, out_dir=Path(tmp) / "apply",
-                    parameters={"bound": 10, "array_bytes": 40, "element_bytes": 4},
+                    parameters=parameters or {"bound": 10, "array_bytes": 40,
+                                              "element_bytes": 4},
+                    site_override=site_override,
                 )
                 rebuilt_candidate = Path(result["candidate"]).read_bytes()
                 rebuilt_manifest = json.loads(
@@ -490,6 +509,9 @@ def check_candidate(
         "contract_sha256": _sha256(contract_bytes),
         "fixture_manifest_sha256": _sha256(fixture_bytes),
         "original_sha256": original_sha,
+        "site_binding": ("blind_localisation_prediction" if site_override
+                         else "frozen_fixture"),
+        "site_vaddr": hex(site_vaddr),
         "checks": checks,
         "failed": [c["id"] for c in checks if not c["passed"]],
         "rebuilt": rebuilt,

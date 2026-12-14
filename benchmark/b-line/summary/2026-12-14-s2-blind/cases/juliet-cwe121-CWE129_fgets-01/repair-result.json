@@ -1,0 +1,134 @@
+{
+ "case_id": "juliet-cwe121-CWE129_fgets-01",
+ "track": "S2-blind-repair",
+ "attempted": true,
+ "site": {
+  "address": "0x40130d",
+  "bytes": "c74485c001000000",
+  "instruction": "mov dword ptr [rbp + rax*4 - 0x40], 1",
+  "operand_map": {
+   "destination": "rax",
+   "index": "rax",
+   "source": "rbp",
+   "base": "rbp"
+  },
+  "mem_access": "store",
+  "candidate_id": "c011",
+  "source": "blind_localisation_prediction"
+ },
+ "site_is_top1_hypothesis": true,
+ "localisation_top1_hit": true,
+ "accepted": true,
+ "failure_class": "verified",
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 4431,
+    "completion_tokens": 3350,
+    "total_tokens": 7781,
+    "prompt_tokens_details": {
+     "cached_tokens": 2560
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 2733
+    },
+    "prompt_cache_hit_tokens": 2560,
+    "prompt_cache_miss_tokens": 1871
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "model": "deepseek-flash",
+   "model_declared_by_model": "gpt-5",
+   "valid": true,
+   "verdict": "verified",
+   "problems": [],
+   "candidate_sha256": "b502dde1f9f37c57e2538ff22c6cb55adba8b6c07191b9735c644cc702eb804f",
+   "verdict_sha256": "773232059f29e2f6a86052d62c6a83ab72aa62f993a728463d89ba30873be495",
+   "compliance": {
+    "compliant": true,
+    "failed": [],
+    "checks": 32,
+    "rebuilt": {
+     "candidate_identical": true,
+     "manifest_identical": true,
+     "rebuilt_candidate_sha256": "b502dde1f9f37c57e2538ff22c6cb55adba8b6c07191b9735c644cc702eb804f",
+     "rebuilt_manifest_sha256": "19ada10b4e1b39df889616c64420e304f6973ba7fbc1fe337a1d70f61b374118"
+    },
+    "site_binding": "blind_localisation_prediction"
+   },
+   "accepted": true
+  }
+ ],
+ "tokens": 7781,
+ "elapsed_ms": 13511,
+ "strategy_id": "juliet-cwe121-cwe129-fgets-01-guard",
+ "atoms": [
+  "branch_error_block"
+ ],
+ "provenance": {
+  "author": "model",
+  "model": "deepseek-flash",
+  "model_declared_by_model": "gpt-5",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "161916760411c5de4a10d5cdecb6dc2a858d40e191343101ac08a92c6ba5c15d",
+  "response_sha256": "c376137de67693ea82c72931c870a594977ca2fc912812318f56478ce749eea2"
+ },
+ "candidate_sha256": "b502dde1f9f37c57e2538ff22c6cb55adba8b6c07191b9735c644cc702eb804f",
+ "verdict_sha256": "773232059f29e2f6a86052d62c6a83ab72aa62f993a728463d89ba30873be495",
+ "compliance": {
+  "compliant": true,
+  "failed": [],
+  "checks": 32,
+  "rebuilt": {
+   "candidate_identical": true,
+   "manifest_identical": true,
+   "rebuilt_candidate_sha256": "b502dde1f9f37c57e2538ff22c6cb55adba8b6c07191b9735c644cc702eb804f",
+   "rebuilt_manifest_sha256": "19ada10b4e1b39df889616c64420e304f6973ba7fbc1fe337a1d70f61b374118"
+  },
+  "site_binding": "blind_localisation_prediction"
+ },
+ "declared_validation_plan": [
+  {
+   "name": "valid-index-9",
+   "inputs": {
+    "argv": [],
+    "stdin": "7\n9\n"
+   },
+   "expect": {
+    "exit_code": 0,
+    "stderr": ""
+   }
+  },
+  {
+   "name": "invalid-index-100",
+   "inputs": {
+    "argv": [],
+    "stdin": "7\n100\n"
+   },
+   "expect": {
+    "exit_code": 0,
+    "stdout_contains": "ERROR: Array index is out-of-bounds",
+    "stderr": ""
+   }
+  }
+ ],
+ "executed_checks": [
+  {
+   "id": "invalid-100",
+   "kind": "invalid",
+   "status": "pass"
+  },
+  {
+   "id": "valid-7",
+   "kind": "valid",
+   "status": "pass"
+  },
+  {
+   "id": "valid-9-boundary",
+   "kind": "valid",
+   "status": "pass"
+  }
+ ]
+}

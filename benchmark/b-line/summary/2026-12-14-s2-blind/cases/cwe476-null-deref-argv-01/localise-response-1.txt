@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "cwe476-null-deref-argv-01",
+  "hypotheses": [
+    {
+      "rank": 1,
+      "candidate_id": "c019",
+      "address": "0x401206",
+      "instruction": "mov dword ptr [rax], 0x2a",
+      "confidence": 0.97,
+      "evidence": [
+        "This is the store through the pointer in rax, matching the contract forbidden_behavior: 'store through the NULL pointer (argv[1] == \"null\")' and touching_signal SIGSEGV.",
+        "Contract parameters identify rax after the load site as the pointer register, with the store following at the defect site; 0x401202 loads rax and 0x401206 immediately stores 0x2a through it.",
+        "When argv[1] compares equal at 0x4011c2 and the branch at 0x4011c9 is not taken, 0x4011d0 writes zero into the stack slot later loaded into rax, so rax is NULL at 0x401206.",
+        "The allowed repair primitive redirects via a five-byte E9 and replays the displaced store verbatim; 0x401206 is a 6-byte store and is the instruction that must be guarded to produce NULL-GUARDED instead of SIGSEGV."
+      ]
+    },
+    {
+      "rank": 2,
+      "candidate_id": "c018",
+      "address": "0x401202",
+      "instruction": "mov rax, qword ptr [rbp - 0x18]",
+      "confidence": 0.72,
+      "evidence": [
+        "This load immediately precedes the 0x401206 store and places the potentially NULL pointer into rax, matching the contract description 'pointer_register: rax after the load site'.",
+        "The value loaded from [rbp - 0x18] was written at 0x4011fe from the stack-array load at 0x4011f6; that slot can be zeroed at 0x4011d0 on the argv[1] == \"null\" path.",
+        "There is no NULL check between 0x401202 and the dereference store at 0x401206."
+      ]
+    },
+    {
+      "rank": 3,
+      "candidate_id": "c016",
+      "address": "0x4011f6",
+      "instruction": "mov rax, qword ptr [rbp + rax*8 - 0x220]",
+      "confidence": 0.55,
+      "evidence": [
+        "This stack-array load retrieves the pointer value that later reaches rax and is dereferenced at 0x401206.",
+        "On the argv[1] == \"null\" path, 0x4011d0 stores zero into the same indexed array slot, so this load yields NULL.",
+        "The result is spilled at 0x4011fe and reloaded at 0x401202 without any validation."
+      ]
+    }
+  ],
+  "notes": "Primary defect is the unchecked NULL store at 0x401206; alternative hypotheses are the immediately preceding pointer load and the originating stack-array load."
+}

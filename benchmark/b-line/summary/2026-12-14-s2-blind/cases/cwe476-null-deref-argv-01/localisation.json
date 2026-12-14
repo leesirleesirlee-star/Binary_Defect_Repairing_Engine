@@ -1,0 +1,89 @@
+{
+ "case_id": "cwe476-null-deref-argv-01",
+ "track": "S2-blind-localisation",
+ "status": "localised",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "candidate_id": "c019",
+   "address": "0x401206",
+   "instruction": "mov dword ptr [rax], 0x2a",
+   "confidence": 0.97,
+   "evidence": [
+    "This is the store through the pointer in rax, matching the contract forbidden_behavior: 'store through the NULL pointer (argv[1] == \"null\")' and touching_signal SIGSEGV.",
+    "Contract parameters identify rax after the load site as the pointer register, with the store following at the defect site; 0x401202 loads rax and 0x401206 immediately stores 0x2a through it.",
+    "When argv[1] compares equal at 0x4011c2 and the branch at 0x4011c9 is not taken, 0x4011d0 writes zero into the stack slot later loaded into rax, so rax is NULL at 0x401206.",
+    "The allowed repair primitive redirects via a five-byte E9 and replays the displaced store verbatim; 0x401206 is a 6-byte store and is the instruction that must be guarded to produce NULL-GUARDED instead of SIGSEGV."
+   ]
+  },
+  {
+   "rank": 2,
+   "candidate_id": "c018",
+   "address": "0x401202",
+   "instruction": "mov rax, qword ptr [rbp - 0x18]",
+   "confidence": 0.72,
+   "evidence": [
+    "This load immediately precedes the 0x401206 store and places the potentially NULL pointer into rax, matching the contract description 'pointer_register: rax after the load site'.",
+    "The value loaded from [rbp - 0x18] was written at 0x4011fe from the stack-array load at 0x4011f6; that slot can be zeroed at 0x4011d0 on the argv[1] == \"null\" path.",
+    "There is no NULL check between 0x401202 and the dereference store at 0x401206."
+   ]
+  },
+  {
+   "rank": 3,
+   "candidate_id": "c016",
+   "address": "0x4011f6",
+   "instruction": "mov rax, qword ptr [rbp + rax*8 - 0x220]",
+   "confidence": 0.55,
+   "evidence": [
+    "This stack-array load retrieves the pointer value that later reaches rax and is dereferenced at 0x401206.",
+    "On the argv[1] == \"null\" path, 0x4011d0 stores zero into the same indexed array slot, so this load yields NULL.",
+    "The result is spilled at 0x4011fe and reloaded at 0x401202 without any validation."
+   ]
+  }
+ ],
+ "notes": "Primary defect is the unchecked NULL store at 0x401206; alternative hypotheses are the immediately preceding pointer load and the originating stack-array load.",
+ "provenance": {
+  "model": "deepseek-flash",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "f41b1889477e4154b06c57470b15b7a48d1a013a428018b3513d192c82384873",
+  "response_sha256": "f5ccf0ea925a70ca9550e20ca351176d887680593b75b575397969f1b56d001b",
+  "attempt": 1
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 8460,
+    "completion_tokens": 3076,
+    "total_tokens": 11536,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 2357
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 8460
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "f41b1889477e4154b06c57470b15b7a48d1a013a428018b3513d192c82384873",
+   "response_sha256": "f5ccf0ea925a70ca9550e20ca351176d887680593b75b575397969f1b56d001b",
+   "valid": true
+  }
+ ],
+ "evaluation": {
+  "truth_address": "0x4011f6",
+  "truth_rank": 3,
+  "top1_hit": false,
+  "top3_hit": true,
+  "predicted_count": 3,
+  "truth_kind": "load",
+  "truth_instruction": "mov -0x220(%rbp,%rax,8),%rax",
+  "evaluated_after_model_answer": true,
+  "ground_truth_in_prompt": false
+ },
+ "tokens": 11536,
+ "elapsed_ms": 11510
+}

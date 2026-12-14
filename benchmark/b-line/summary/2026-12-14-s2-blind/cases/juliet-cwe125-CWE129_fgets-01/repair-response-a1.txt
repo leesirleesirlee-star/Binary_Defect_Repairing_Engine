@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "strategy_id": "juliet-cwe125-fgets-c011-guard",
+  "strategy_version": "1.0.0",
+  "preconditions": {
+    "defect_class": "buffer-over-read",
+    "cwe": "CWE-125",
+    "site_kind": "array_index_load",
+    "site_address": "0x40130d",
+    "site_instruction": "mov eax, dword ptr [rbp + rax*4 - 0x40]",
+    "defect_meaning": "32-bit index local [rbp-4] indexes a 10-element dword array without an upper-bound check",
+    "reject_channel": "branch_error_block",
+    "reject_message_ref": "contract.reject_message",
+    "error_block_target": "0x40131a",
+    "notes": "Valid index domain is 0..bound-1; bound parameter is 10."
+  },
+  "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+      "op": "ult",
+      "lhs": {
+        "kind": "memory",
+        "base": "source",
+        "offset": -4
+      },
+      "rhs": {
+        "kind": "parameter",
+        "name": "bound"
+      }
+    }
+  },
+  "reject_plan": [
+    {
+      "action": "branch_error_block"
+    }
+  ],
+  "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+  },
+  "validation_plan": [
+    {
+      "name": "valid-upper-bound",
+      "inputs": {
+        "argv": [],
+        "stdin": "7\n9\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\n0\n0\nFinished good()\nCalling bad()...\n0\nFinished bad()\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "invalid-oob-index",
+      "inputs": {
+        "argv": [],
+        "stdin": "7\n100\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\n0\n0\nFinished good()\nCalling bad()...\nERROR: Array index is out-of-bounds\nFinished bad()\n",
+        "stderr": ""
+      }
+    }
+  ],
+  "expected_invariants": [
+    "Indices 0..9 take the valid path and preserve stdout and exit code 0.",
+    "Indices >=10 branch to the program error block, print the contract diagnostic once on stdout, and exit 0.",
+    "Invalid index produces no stderr output and no crash."
+  ],
+  "provenance": {
+    "author": "model",
+    "model": "deepseek-chat"
+  }
+}

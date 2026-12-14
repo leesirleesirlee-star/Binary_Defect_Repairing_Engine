@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "strategy_id": "juliet-cwe121-cwe129-fscanf-01.index-guard",
+  "strategy_version": "1.0",
+  "preconditions": {
+    "defect_class": "stack-buffer-overflow",
+    "cwe": "CWE-121",
+    "site_kind": "out_of_bounds_index_store",
+    "site_address": "0x4012c3",
+    "site_instruction": "mov dword ptr [rbp + rax*4 - 0x30], 1",
+    "defect_meaning": "stack array store indexed by input value without an upper-bound check against the 10-element capacity",
+    "reject_channel": "stdout",
+    "reject_message_ref": "contract.reject_message",
+    "error_block_target": "0x4012f0",
+    "notes": "The existing error block already prints the frozen diagnostic; branch to it without duplicating output."
+  },
+  "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+      "op": "and",
+      "lhs": {
+        "op": "ge",
+        "lhs": {
+          "kind": "memory",
+          "base": "source",
+          "offset": -8
+        },
+        "rhs": {
+          "kind": "constant",
+          "value": 0
+        }
+      },
+      "rhs": {
+        "op": "le",
+        "lhs": {
+          "kind": "memory",
+          "base": "source",
+          "offset": -8
+        },
+        "rhs": {
+          "kind": "constant",
+          "value": 9
+        }
+      }
+    }
+  },
+  "reject_plan": [
+    {
+      "action": "branch_error_block"
+    }
+  ],
+  "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+  },
+  "validation_plan": [
+    {
+      "name": "valid_index_9",
+      "kind": "positive",
+      "inputs": {
+        "stdin": "7\n9\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stderr": "",
+        "in_bounds_only": true
+      }
+    },
+    {
+      "name": "invalid_index_100",
+      "kind": "negative",
+      "inputs": {
+        "stdin": "7\n100\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stderr": "",
+        "stdout_contains": "ERROR: Array index is out-of-bounds"
+      }
+    }
+  ],
+  "expected_invariants": [
+    "Indices 0 through 9 reach the normal bad() path unchanged.",
+    "Indices above 9 branch to the existing error block without an out-of-bounds store.",
+    "The frozen diagnostic is emitted once on stdout and stderr remains empty."
+  ],
+  "provenance": {
+    "author": "model",
+    "model": "strategy-author"
+  }
+}

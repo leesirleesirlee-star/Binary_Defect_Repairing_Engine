@@ -1,0 +1,87 @@
+{
+  "artifact_sha256": "d71e1f1c1a24569aa3b81dc877d16755b6627eb2de6f2642fe5b80172a24e85a",
+  "candidate_sha256": "b502dde1f9f37c57e2538ff22c6cb55adba8b6c07191b9735c644cc702eb804f",
+  "case_id": "juliet-cwe121-CWE129_fgets-01",
+  "cave_path": "authorized_injection",
+  "cave_vaddr": "0x405000",
+  "checks": {
+    "displaced_instruction_replayed_verbatim": true,
+    "message_data_present": true,
+    "no_model_bytes_outside_declared_edits": true,
+    "return_target_is_after_instruction": true,
+    "site_redirect_is_e9_to_cave": true
+  },
+  "contract_sha256": "d2e18caf5041a4e15e26dc18a07121c3b067539ccf26584d353a7e8a839587ff",
+  "edits": [
+    {
+      "length": 5,
+      "name": "patch_site",
+      "offset": 4877,
+      "postimage": "e9ee3c0000",
+      "preimage": "c74485c001"
+    },
+    {
+      "length": 28,
+      "name": "stub_code",
+      "offset": 28672,
+      "postimage": "c74485c001000000807dfc090f8605000000e94ac4ffffe9f9c2ffff",
+      "preimage": "00000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "executed_on_host": false,
+  "fixture_manifest_sha256": "0d8b36f911265eade7cbe70d09b44bd65bc379ee16c1fcb716447c638c8741e0",
+  "injection": {
+    "appended_range": {
+      "file_offset": "0x6950",
+      "length": 5808,
+      "sha256": "f8bf1af55dbbef497b501c61afcf4a9b8f82076adf2cbe4f9d9b925bf749c920"
+    },
+    "injected": {
+      "p_filesz": 4096,
+      "p_flags": "RX",
+      "p_memsz": 4096,
+      "p_offset": "0x7000",
+      "p_vaddr": "0x405000"
+    },
+    "kind": "new_pt_load",
+    "original": {
+      "p_filesz": 48,
+      "p_flags": "R",
+      "p_memsz": 48,
+      "p_offset": "0x338",
+      "p_vaddr": "0x400338"
+    },
+    "phdr_index": 7,
+    "stub_range": {
+      "file_offset": "0x7000",
+      "length": 28
+    }
+  },
+  "instruction_length": 8,
+  "kind": "strategy-apply-record",
+  "limits": {
+    "max_data_bytes": 0,
+    "max_stub_bytes": 38
+  },
+  "original_sha256": "eae48ab37a636aeaf658358fa0da66ab2220bea8393c35a8e84a3562472e51e2",
+  "patch_size": 8,
+  "reject_atoms": [
+    "branch_error_block"
+  ],
+  "schema_version": 1,
+  "site_instruction": "c74485c001000000",
+  "site_source": "blind_localisation_prediction",
+  "site_vaddr": "0x40130d",
+  "strategy_id": "juliet-cwe121-cwe129-fgets-01-guard",
+  "strategy_version": "1.0.0",
+  "stub_code_hex": "c74485c001000000807dfc090f8605000000e94ac4ffffe9f9c2ffff",
+  "stub_code_len": 28,
+  "stub_data_hex": "",
+  "stub_data_len": 0,
+  "stub_labels": {
+    ".reject": "0x405012",
+    ".valid": "0x405017",
+    "message": "0x40501c"
+  },
+  "verdict": null
+}

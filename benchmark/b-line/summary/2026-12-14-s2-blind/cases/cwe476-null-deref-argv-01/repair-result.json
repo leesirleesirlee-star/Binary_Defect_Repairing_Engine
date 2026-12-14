@@ -1,0 +1,155 @@
+{
+ "case_id": "cwe476-null-deref-argv-01",
+ "track": "S2-blind-repair",
+ "attempted": true,
+ "site": {
+  "address": "0x401206",
+  "bytes": "c7002a000000",
+  "instruction": "mov dword ptr [rax], 0x2a",
+  "operand_map": {
+   "destination": "rax",
+   "source": "rax",
+   "base": "rax"
+  },
+  "mem_access": "store",
+  "candidate_id": "c019",
+  "source": "blind_localisation_prediction"
+ },
+ "site_is_top1_hypothesis": true,
+ "localisation_top1_hit": false,
+ "accepted": false,
+ "failure_class": "localisation_miss",
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 4566,
+    "completion_tokens": 3461,
+    "total_tokens": 8027,
+    "prompt_tokens_details": {
+     "cached_tokens": 2944
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 3049
+    },
+    "prompt_cache_hit_tokens": 2944,
+    "prompt_cache_miss_tokens": 1622
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "model": "deepseek-flash",
+   "model_declared_by_model": "claude-sonnet-4",
+   "valid": true,
+   "verdict": "rejected",
+   "problems": [
+    "exit_code expected 0 got -11",
+    "stdout expected b'NULL-GUARDED\\n' got b''",
+    "stderr expected b'' got b'qemu: uncaught target signal 11 (Segmentation fault) - core dumped\\n'"
+   ],
+   "candidate_sha256": "24d34ee1ef18ed7f41c6fad603b9f1df36d02db3d8da8b39d04c353d02ebeb76",
+   "verdict_sha256": "2cb02241a90ee157c9b96dda48f7ee504076d7a042530a7dff7d803b673acb4a",
+   "compliance": {
+    "compliant": true,
+    "failed": [],
+    "checks": 32,
+    "rebuilt": {
+     "candidate_identical": true,
+     "manifest_identical": true,
+     "rebuilt_candidate_sha256": "24d34ee1ef18ed7f41c6fad603b9f1df36d02db3d8da8b39d04c353d02ebeb76",
+     "rebuilt_manifest_sha256": "d88cca99a430768d7a35db3df795f66f81825aaae13ecf118b842b2d1d833a09"
+    },
+    "site_binding": "blind_localisation_prediction"
+   },
+   "accepted": false,
+   "error": "exit_code expected 0 got -11"
+  },
+  {
+   "attempt": 2,
+   "tokens": {
+    "prompt_tokens": 4580,
+    "completion_tokens": 6188,
+    "total_tokens": 10768,
+    "prompt_tokens_details": {
+     "cached_tokens": 4352
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 5703
+    },
+    "prompt_cache_hit_tokens": 4352,
+    "prompt_cache_miss_tokens": 228
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "model": "deepseek-flash",
+   "model_declared_by_model": "claude",
+   "valid": true,
+   "verdict": "rejected",
+   "problems": [
+    "exit_code expected 0 got -11",
+    "stdout expected b'NULL-GUARDED\\n' got b''",
+    "stderr expected b'' got b'qemu: uncaught target signal 11 (Segmentation fault) - core dumped\\n'"
+   ],
+   "candidate_sha256": "24d34ee1ef18ed7f41c6fad603b9f1df36d02db3d8da8b39d04c353d02ebeb76",
+   "verdict_sha256": "2cb02241a90ee157c9b96dda48f7ee504076d7a042530a7dff7d803b673acb4a",
+   "compliance": {
+    "compliant": true,
+    "failed": [],
+    "checks": 32,
+    "rebuilt": {
+     "candidate_identical": true,
+     "manifest_identical": true,
+     "rebuilt_candidate_sha256": "24d34ee1ef18ed7f41c6fad603b9f1df36d02db3d8da8b39d04c353d02ebeb76",
+     "rebuilt_manifest_sha256": "e9e5dff417462c933a774d57373dc654202e786d3a5ce28a16165b58aba5483b"
+    },
+    "site_binding": "blind_localisation_prediction"
+   },
+   "accepted": false,
+   "error": "exit_code expected 0 got -11"
+  },
+  {
+   "attempt": 3,
+   "tokens": {
+    "prompt_tokens": 4580,
+    "completion_tokens": 6515,
+    "total_tokens": 11095,
+    "prompt_tokens_details": {
+     "cached_tokens": 4352
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 6085
+    },
+    "prompt_cache_hit_tokens": 4352,
+    "prompt_cache_miss_tokens": 228
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "model": "deepseek-flash",
+   "model_declared_by_model": "claude",
+   "valid": true,
+   "verdict": "rejected",
+   "problems": [
+    "exit_code expected 0 got -11",
+    "stdout expected b'NULL-GUARDED\\n' got b''",
+    "stderr expected b'' got b'qemu: uncaught target signal 11 (Segmentation fault) - core dumped\\n'"
+   ],
+   "candidate_sha256": "24d34ee1ef18ed7f41c6fad603b9f1df36d02db3d8da8b39d04c353d02ebeb76",
+   "verdict_sha256": "2cb02241a90ee157c9b96dda48f7ee504076d7a042530a7dff7d803b673acb4a",
+   "compliance": {
+    "compliant": true,
+    "failed": [],
+    "checks": 32,
+    "rebuilt": {
+     "candidate_identical": true,
+     "manifest_identical": true,
+     "rebuilt_candidate_sha256": "24d34ee1ef18ed7f41c6fad603b9f1df36d02db3d8da8b39d04c353d02ebeb76",
+     "rebuilt_manifest_sha256": "339e8409d0bf743a5c84197607b2d748d4e228ecff43ae11101d24f21a5ed963"
+    },
+    "site_binding": "blind_localisation_prediction"
+   },
+   "accepted": false,
+   "error": "exit_code expected 0 got -11"
+  }
+ ],
+ "tokens": 29890,
+ "elapsed_ms": 68261
+}

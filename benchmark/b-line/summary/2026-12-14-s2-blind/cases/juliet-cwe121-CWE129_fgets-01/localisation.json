@@ -1,0 +1,89 @@
+{
+ "case_id": "juliet-cwe121-CWE129_fgets-01",
+ "track": "S2-blind-localisation",
+ "status": "localised",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "candidate_id": "c011",
+   "address": "0x40130d",
+   "instruction": "mov dword ptr [rbp + rax*4 - 0x40], 1",
+   "confidence": 0.97,
+   "evidence": [
+    "This is the indexed store into the 40-byte stack buffer based at [rbp-0x40], using rax from the input-derived index loaded at 0x401308 and sign-extended at 0x40130b.",
+    "The only preceding validation is cmp dword ptr [rbp - 4], 0 at 0x401302 followed by js 0x40133a at 0x401306, which rejects negative indices but has no upper bound for valid indices 0..9.",
+    "The contract fixes capacity_bytes=40 and max_valid_index=9, and forbids any write of buffer outside [0, 10); an index such as 100 reaches this store and writes out of bounds.",
+    "The frozen invalid case with stdin line 2 equal to 100 expects the ERROR: Array index is out-of-bounds path at 0x402018 and no crash, whereas the original behavior is reported as crash_or_undefined before such a check."
+   ]
+  },
+  {
+   "rank": 2,
+   "candidate_id": "c009",
+   "address": "0x401302",
+   "instruction": "cmp dword ptr [rbp - 4], 0",
+   "confidence": 0.02,
+   "evidence": [
+    "This comparison loads the parsed index from [rbp-4] and is immediately followed by the negative-index branch js 0x40133a at 0x401306, so it is the visible checking site that omits an upper-bound comparison against 9.",
+    "It is a memory-access instruction on the input-controlled index and gates whether execution reaches the indexed store at 0x40130d.",
+    "A length guard inserted around this validation would need to also reject values greater than 9 before the store, matching the contract invalid_response behavior for stdin 100."
+   ]
+  },
+  {
+   "rank": 3,
+   "candidate_id": "c010",
+   "address": "0x401308",
+   "instruction": "mov eax, dword ptr [rbp - 4]",
+   "confidence": 0.01,
+   "evidence": [
+    "This load reads the input-derived index from [rbp-4] immediately before cdqe at 0x40130b and the indexed store at 0x40130d.",
+    "The loaded value is not itself bounds-checked before being used as rax in the [rbp + rax*4 - 0x40] address computation.",
+    "Because the value feeds the overflowing store, it is on the defect dataflow path controlled by stdin line 2, although the actual forbidden out-of-bounds write occurs at 0x40130d."
+   ]
+  }
+ ],
+ "notes": "The contract and invalid case point to a missing upper-bound guard on the input-derived index before the stack-buffer indexed store; 0x40130d is the actual out-of-bounds write instruction.",
+ "provenance": {
+  "model": "deepseek-flash",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "7ede78afd9578cee8518c5560e912c8502aa7197a5569820b92a07c04049c381",
+  "response_sha256": "dc4a4ebd3ab8df47a9858dee0cacd53abc507b13477e8b17dcf84492dfd55d80",
+  "attempt": 1
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 7369,
+    "completion_tokens": 2571,
+    "total_tokens": 9940,
+    "prompt_tokens_details": {
+     "cached_tokens": 256
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 1832
+    },
+    "prompt_cache_hit_tokens": 256,
+    "prompt_cache_miss_tokens": 7113
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "7ede78afd9578cee8518c5560e912c8502aa7197a5569820b92a07c04049c381",
+   "response_sha256": "dc4a4ebd3ab8df47a9858dee0cacd53abc507b13477e8b17dcf84492dfd55d80",
+   "valid": true
+  }
+ ],
+ "evaluation": {
+  "truth_address": "0x40130d",
+  "truth_rank": 1,
+  "top1_hit": true,
+  "top3_hit": true,
+  "predicted_count": 3,
+  "truth_kind": "store",
+  "truth_instruction": "movl $0x1,-0x40(%rbp,%rax,4)",
+  "evaluated_after_model_answer": true,
+  "ground_truth_in_prompt": false
+ },
+ "tokens": 9940,
+ "elapsed_ms": 10658
+}

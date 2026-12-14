@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "strategy_id": "juliet-cwe121-cwe129-fgets-01-guard",
+  "strategy_version": "1.0.0",
+  "preconditions": {
+    "defect_class": "stack-buffer-overflow",
+    "cwe": "CWE-121",
+    "site_kind": "indexed_stack_store",
+    "site_address": "0x40130d",
+    "site_instruction": "mov dword ptr [rbp + rax*4 - 0x40], 1",
+    "defect_meaning": "The sign-extended index in rax is used to store into a 10-element stack int array; indices outside 0..9 write out of bounds.",
+    "reject_channel": "stdout",
+    "reject_message_ref": "contract.reject_message",
+    "error_block_target": "function_error_block",
+    "notes": "Guard checks the 32-bit index local at [rbp-4] with unsigned <= 9; the existing error block already prints the contract diagnostic."
+  },
+  "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+      "op": "ule",
+      "lhs": {
+        "kind": "memory",
+        "base": "source",
+        "offset": -4
+      },
+      "rhs": {
+        "kind": "constant",
+        "value": 9
+      }
+    }
+  },
+  "reject_plan": [
+    {
+      "action": "branch_error_block"
+    }
+  ],
+  "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+  },
+  "validation_plan": [
+    {
+      "name": "valid-index-9",
+      "inputs": {
+        "argv": [],
+        "stdin": "7\n9\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stderr": ""
+      }
+    },
+    {
+      "name": "invalid-index-100",
+      "inputs": {
+        "argv": [],
+        "stdin": "7\n100\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout_contains": "ERROR: Array index is out-of-bounds",
+        "stderr": ""
+      }
+    }
+  ],
+  "expected_invariants": [
+    "Indices 0..9 preserve the original store and valid-path output.",
+    "Indices outside 0..9 branch to the frozen error block and emit the contract diagnostic once.",
+    "The guard reads the 32-bit frame index and keeps the stub within 38 bytes."
+  ],
+  "provenance": {
+    "author": "model",
+    "model": "gpt-5"
+  }
+}

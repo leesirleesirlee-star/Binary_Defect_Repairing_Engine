@@ -1,0 +1,90 @@
+{
+ "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
+ "track": "S2-blind-localisation",
+ "status": "localised",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "candidate_id": "c014",
+   "address": "0x40136d",
+   "instruction": "mov dword ptr [rax], 1",
+   "confidence": 0.9,
+   "evidence": [
+    "Contract specifies capacity_elements=10, element_size=4, capacity_bytes=40, max_valid_index=9, and forbidden_behavior any write outside [0,10).",
+    "The heap buffer is allocated with malloc(0x28) at 0x401306-0x401310 and stored at [rbp-0x10], matching 10 ints / 40 bytes.",
+    "The input index is read by fscanf at 0x401301 into [rbp-0x14]; before the vulnerable write the only validation is test/js at 0x401355-0x401357, which rejects negative indices but has no upper-bound check.",
+    "The unchecked index is scaled by 4 at 0x40135e, added to the heap pointer at 0x401366-0x40136a, then written by mov dword ptr [rax], 1 at 0x40136d.",
+    "With frozen stdin '7\\n100\\n', index 100 computes buffer+400 and makes 0x40136d the out-of-bounds heap write; invalid_response requires printing ERROR: Array index is out-of-bounds and exiting 0 instead."
+   ]
+  },
+  {
+   "rank": 2,
+   "candidate_id": "c012",
+   "address": "0x401359",
+   "instruction": "mov eax, dword ptr [rbp - 0x14]",
+   "confidence": 0.55,
+   "evidence": [
+    "This is the index reload immediately after the negative-only test/check at 0x401355-0x401357 and before cdqe/lea at 0x40135c-0x40135e.",
+    "The loaded value directly controls the scaled offset used to compute the store address for c014; an input of 100 from fscanf at 0x401301 becomes offset 400.",
+    "A length_guard for the valid domain 0..9 would naturally inspect this index before the c014 store; candidate c012 is the first unchecked index load feeding the out-of-bounds address calculation."
+   ]
+  },
+  {
+   "rank": 3,
+   "candidate_id": "c013",
+   "address": "0x401366",
+   "instruction": "mov rax, qword ptr [rbp - 0x10]",
+   "confidence": 0.3,
+   "evidence": [
+    "This load fetches the heap buffer pointer immediately before the add at 0x40136a and the OOB store at 0x40136d.",
+    "Together with lea rdx,[rax*4] at 0x40135e, it forms the unchecked buffer-plus-index address computation for the invalid case stdin '7\\n100\\n'.",
+    "The pointer itself is valid (allocated by malloc(0x28)); the defect is the absent upper-bound guard on the index before this address formation."
+   ]
+  }
+ ],
+ "notes": "Primary site is the unchecked heap store at 0x40136d; c012 is the adjacent unchecked index load, and c013 is the pointer load participating in the same overflowing address calculation.",
+ "provenance": {
+  "model": "deepseek-flash",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "707e82f7f7e6106315c6454b51801ad4c27f3ef48954e502eb94b973057224ed",
+  "response_sha256": "13fcd8b1ef40e7ac61df5b7bd1ea03b4eb308ef834fe69859f2de85c2c557643",
+  "attempt": 1
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 8748,
+    "completion_tokens": 3837,
+    "total_tokens": 12585,
+    "prompt_tokens_details": {
+     "cached_tokens": 256
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 3058
+    },
+    "prompt_cache_hit_tokens": 256,
+    "prompt_cache_miss_tokens": 8492
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "707e82f7f7e6106315c6454b51801ad4c27f3ef48954e502eb94b973057224ed",
+   "response_sha256": "13fcd8b1ef40e7ac61df5b7bd1ea03b4eb308ef834fe69859f2de85c2c557643",
+   "valid": true
+  }
+ ],
+ "evaluation": {
+  "truth_address": "0x40136d",
+  "truth_rank": 1,
+  "top1_hit": true,
+  "top3_hit": true,
+  "predicted_count": 3,
+  "truth_kind": "store",
+  "truth_instruction": "movl $0x1,(%rax)",
+  "evaluated_after_model_answer": true,
+  "ground_truth_in_prompt": false
+ },
+ "tokens": 12585,
+ "elapsed_ms": 17758
+}
