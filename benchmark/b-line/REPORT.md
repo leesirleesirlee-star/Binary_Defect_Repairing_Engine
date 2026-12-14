@@ -1,5 +1,11 @@
 # B-line preparation handoff report (GitHub issue #125, task-3)
 
+> **HISTORICAL preparation report.** This was written before the full B-line
+> sweeps and the S1/S1.1 experiments. It is retained for provenance, not as the
+> current result or manifest summary. Current status and denominators:
+> [`docs/plan/33-generality-progress-reset.md`](../../docs/plan/33-generality-progress-reset.md);
+> evidence map: [`summary/README.md`](summary/README.md).
+
 **Status: COMPLETE (preparation only).** All deliverables are written under
 `benchmark/b-line/`; nothing is committed (Lead commits). No ELF was executed
 on the host at any point; the only execution was `x86_64-linux-gnu-gcc` and

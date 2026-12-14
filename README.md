@@ -1,233 +1,170 @@
 # Binary Defect Repairing Engine
 
-**One contract, one repair primitive, one evidence chain per defect class.**
+**Status reset — 2026-12-14 evening. Audit baseline: `bc03639`; main now `607945f` (S1.2 / PR #250 merged while this cleanup was in progress).**
 
-This repository is a clean redesign of the BinaryRepair project. It repairs a
-known defect in a Linux x86-64 ELF without original source, using a repair plan
-that a human reviews **before** any patch is applied. A deterministic verifier
-compares the original and the candidate against a frozen, human-reviewed
-contract and regression corpus, and reports `verified_against_stated_criteria`,
-`rejected`, `unverified` or `unsupported`.
+This repository is a research prototype for repairing known memory-safety
+defects in Linux x86-64 ELF binaries without original source. The verifier,
+not the model, writes the verdict. The active direction is **open strategy
+authoring** (S1): a model authors a declarative Strategy Artifact, a
+deterministic engine compiles it, an independent compliance checker re-derives
+the edit from the frozen contract and binary, and a guest plus frozen case
+oracle decides behaviour.
 
-The current build covers **seven defect classes**: CWE-121 stack buffer
-overflow (the signed reference fixture), CWE-122 heap buffer overflow, CWE-125
-buffer over-read, CWE-415 double free (local cross-compiled fixture), CWE-476
-NULL pointer dereference, CWE-416 use-after-free and CWE-134 format string
-(the additive multi-class increment). Class identity is
-frozen data, not a code path; see
-[`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md).
+The repository is **mid-migration**. It still contains the earlier frozen
+fixture baseline and the closed three-mechanism path; those are valid evidence
+for their scope but are not the current generality claim. Read
+[`docs/plan/33-generality-progress-reset.md`](docs/plan/33-generality-progress-reset.md)
+before making or reviewing any generality claim. (The audit's blocker register is
+§2; G-01 records the broken legacy replay.)
 
-The model never writes the contract and never decides the verdict. That
-separation is the point of the redesign.
+On 2026-12-14 the project owner approved [plan/34 — Generality delivery plan](docs/plan/34-generality-delivery-plan.md): one general upload/task path with the S1 engine + independent compliance as the direct-patch core, a mandatory two-proof gate (behaviour oracle **and** independent compliance), Scribe-style recompilation as a second backend to evaluate, and the frozen seven fixtures as regression/demo only.
 
-> **Multi-class status (2026-12-12):** the guard DSL (ADR 0007) is wired and the
-> `guest-evidence` CI workflow runs the four new classes on a disposable Linux
-> guest. The first run (2026-12-11) returned two
-> `verified_against_stated_criteria` (CWE-122 heap, CWE-134 format string) and
-> two `rejected` on V2 (CWE-476 NULL deref, CWE-416 use-after-free). The rejection
-> was traced to the fixture originals (issue #104: an unconditional `[arg+31]`
-> read, plus a missing stack-buffer allocation in null-deref), not to the repair
-> primitives; fixture revision 2 fixes the originals and **all four** now return
-> `verified_against_stated_criteria` (CI guest). Evidence:
-> [`docs/plan/evidence/G5-RECORD.md`](docs/plan/evidence/G5-RECORD.md). A first
-> **live** model-authored guard run (3/3 schema-valid `FixPlanV3`, real provider)
-> is guest-verified for `null-deref-01`: see
-> [`docs/plan/evidence/G5-LIVE-AI.md`](docs/plan/evidence/G5-LIVE-AI.md). The
-> first **autonomous** end-to-end run (captured crash → localised call site →
-> derived roles → live model-authored guard → guest verdict) is recorded in
-> [`docs/plan/evidence/G5-AUTO-LIVE.md`](docs/plan/evidence/G5-AUTO-LIVE.md), and
-> the sixth class (CWE-125 over-read) is guest-verified in
-> [`docs/plan/evidence/G5-OVER-READ.md`](docs/plan/evidence/G5-OVER-READ.md).
-> Coverage boundaries, the requirement→evidence chain, the acceptance evaluation
-> and the bounded SMT guard scheme are consolidated in the single final file
-> [`docs/FINAL-2026-12-14.md`](docs/FINAL-2026-12-14.md).
-> The signed single-class chain below is unchanged.
->
-> **2026-12-14 local acceptance (2026-12-12):** the six schema-2 fixtures were
-> re-run in the local Lima guest and verified (V0–V4 pass; V5 `not_run`), and
-> `stack-overflow-01` replays its signed G3 record. Scope is seven controlled
-> fixtures only; Huawei assets/business scenarios, real-CVE benchmark, 1900+,
-> CI/Valgrind and whole-program equivalence are removed from the 12/14 scope and
-> not claimed. Evidence: [`docs/plan/evidence/local-2026-12-12/summary.md`](docs/plan/evidence/local-2026-12-12/summary.md);
-> scope: [`docs/FINAL-2026-12-14.md`](docs/FINAL-2026-12-14.md).
+## Status at a glance
 
-> **Status (2026-11-24):** **G0-G4 are signed**; tags `g0-bootstrap`, `fixture-v1`,
-> `audit-v1`, `candidate-v1` and **`v0.1.0`**. The console delivers the frozen
-> fixture end to end and renders the persisted verdict. The verdict is scoped to the
-> frozen contract and corpus: **it is not a proof of whole-program correctness or
-> security.** The additive **G4.1 live AI chain** is merged; its demo evidence is
-> **M2's macOS full-flow run**, with the WSL2 live-guest leg `not_run` — a documented
-> limitation, not a claim. It does not change this record.
->
-> - **G1** — frozen x86-64 fixture, 9-case corpus, contract, original guest
->   observations: [`docs/plan/evidence/G1-RECORD.md`](docs/plan/evidence/G1-RECORD.md).
-> - **G2** — three `deepseek-v4-pro` runs on the fixed prompt, rubric scores
->   (M1 99 / M5 100 on the selected plan), decision **`proceed`**:
->   [`docs/plan/evidence/G2-RECORD.md`](docs/plan/evidence/G2-RECORD.md),
->   [`docs/audit/2026-11-21-audit-01.md`](docs/audit/2026-11-21-audit-01.md).
-> - **G3** — candidate `c010c006…` produced from the approved plan by the apply CLI;
->   the V0–V5 verifier returned **`verified_against_stated_criteria`** on the guest
->   observations (9/9 cases, canonical verdict hash `51f29be5…`), reproduced
->   independently: [`docs/plan/evidence/G3-RECORD.md`](docs/plan/evidence/G3-RECORD.md),
->   [evidence bundle](docs/plan/evidence/g3/). The guest runtime was a fresh-boot
->   WSL2 VM; strict disposable-guest isolation is recorded as an open limitation.
-> - **G4** — the minimal chat-first console (`#56`), the AI-hosted chat with an
->   honest mode badge (`#73`), the runner with the G2 decision gate and the export
->   bundle (`#57`/`#75`) are merged; the end-to-end demo on the frozen fixture
->   returns `verified_against_stated_criteria` with the live journal panels.
->   Signed record and evidence: [`docs/plan/evidence/G4-RECORD.md`](docs/plan/evidence/G4-RECORD.md);
->   walkthrough: [`docs/gui/g4-walkthrough.md`](docs/gui/g4-walkthrough.md). The
->   runner consumes M3's guest observations and never fabricates a verdict.
+| Track | State on main | What it means |
+|---|---|---|
+| Signed G0–G4 + frozen seven-class baseline | Evidence preserved; legacy selection repaired here | Controlled fixtures; six local guest runs + a signed G3 replay. Historical delivery baseline, not overall acceptance. Static-only Juliet entries no longer leak into the repair replay; deeper acceptance redesign is in plan/33 |
+| Closed-mechanism B-line generality | Gate accepted at **17/17** on the recorded runnable set | The selected 17 cases cover 5 CWE families; 10 of 17 are CWE-134. The manifest now has **19 supported / 25 unsupported** records |
+| S1 open Strategy Artifact | **One** composed strategy on one case, behaviour verified + independently compliant | Proves a composition outside the closed enum can pass; does **not** prove autonomous discovery or transfer |
+| S1.1 contract-aware injection + evidence integrity | 8 contracts revised; 7 earlier guard-live + 1 S1 candidate revalidated compliant + verified | Closes the contract/injection mismatch for 8 of 19 supported cases |
+| S1.2 live discovery/reuse | Merged as `607945f` during cleanup | GUI live history-first reuse + prompted discovery; evidence is the same CWE-476 stderr case, so the 17/19/8 denominators do not change |
+| Product/GUI repair path | Still mostly fixture/class lookup and closed mechanism menus; approved plan/34 unifies this path onto the S1 core | The main blocker to generality; see plan/33 §2 and plan/34 WS2 |
+
+> **Do not describe the project as generally capable yet.** The verified results
+> are scoped to fixed contracts, fixed defect sites and a small corpus. S1/S1.1
+> are the current direction, not a finished general engine.
 
 ## Read first
 
-- [`START-HERE.md`](START-HERE.md) - onboarding for a person or agent opening this folder.
-- [`AGENTS.md`](AGENTS.md) - binding rules, safety boundaries, module ownership.
-- [`docs/plan/00-mvp2-roadmap.md`](docs/plan/00-mvp2-roadmap.md) - the signed MVP2 scope and gates.
-- [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md) - the multi-class scope, class matrix and G5.
-- [`docs/interfaces/multiclass-v2.md`](docs/interfaces/multiclass-v2.md) - class ids and V2 document/CLI contracts.
-- [`docs/plan/03-fixture-and-ai-audit-spec.md`](docs/plan/03-fixture-and-ai-audit-spec.md) - fixture, PoC, audit rubric.
-- [`docs/gui/conversation-console-plan.md`](docs/gui/conversation-console-plan.md) - the G4 console design (Revision 2.2).
-- [`docs/interfaces/gui-events-v1.md`](docs/interfaces/gui-events-v1.md) - runner-to-GUI event contract.
-- [`docs/MIGRATION.md`](docs/MIGRATION.md) - what to import from the archive and what not to.
+1. **[Generality delivery plan](docs/plan/34-generality-delivery-plan.md)** — approved architecture, two-proof gate, S1 core, Scribe second backend and workstreams.
+2. **[Generality progress reset and cleanup register](docs/plan/33-generality-progress-reset.md)** — current truth, denominators, blockers and upgrade sequence.
+3. **[Open Strategy Evolution](docs/plan/31-open-strategy-evolution.md)** — active S1/S1.1/S1.2 direction.
+4. **[Independent verification red line](docs/plan/32-independent-verification-redline.md)** — binding for every edit channel.
+5. **[AGENTS.md](AGENTS.md)** — repository rules for people and coding agents.
+6. **[Documentation map](docs/README.md)** — current authority vs historical baseline vs archive.
+7. **[FINAL-2026-12-14.md](docs/FINAL-2026-12-14.md)** — the morning local delivery record; historical snapshot, not the current generality report.
 
-## GUI entry point (fixed URL)
+## What is proven, and what is not
 
-The browser console always opens at **<http://127.0.0.1:8124/welcome>** (archive
-at `/ui/`, conversation at `/ui/chat/`). The reference v1.2.2 GUI runs beside it
-on <http://127.0.0.1:8125/> and is reachable from the console's「旧版界面」entry
-(`/legacy`); the reference GUI links back to the new console.
+**Proven within its stated scope**
 
-Double-click `打开GUI.command` (or run `./scripts/open-gui.sh`). The launcher
-checks both servers, starts whichever is missing, and opens the fixed URL in the
-default browser. Set `BINARYREPAIR_NO_BROWSER=1` to skip opening the page.
+- The seven controlled fixtures have local/replay evidence and the original
+  signed G0–G4 chain is intact. The formal result is guard-level, not
+  whole-program equivalence; V5 is `not_run` for the six local guest runs.
+- On the recorded B-line runnable set, the closed `guard` / `skip` / `replace`
+  baseline has a 17/17 gate-accepted result (updated evidence is the **nested**
+  `benchmark/b-line/summary/2026-12-13-universality/2026-12-13-universality/`
+  directory).
+- Under the revised S1.1 contracts, eight candidates — seven guard-live plus the
+  S1 stderr composition — are behaviour-verified and independently compliant.
+- S1.2 now wires the open path into the GUI live flow (history reuse → legacy
+  baseline → prompted strategy discovery), with evidence in
+  `benchmark/b-line/summary/2026-12-14-s12-live/`. It remains the same single
+  CWE-476 stderr case; it does not add a new gate denominator.
+- The verifier remains the only verdict writer; missing checks stay `not_run`
+  or `unverified`; the independent red line is enforced in the S1 checker and
+  its negative tests.
 
-## Demo modes
+**Not proven**
 
-- **Signed replay (default, offline).** The console replays the signed G2 audit,
-  applies the frozen plan and verifies against M3's recorded guest observations.
-  No key, no WSL2, no network; this is the G4 acceptance path.
-- **Live AI chain (G4.1, additive).** A live three-run audit in the API host
-  (provider key only in the child environment), a human choice among the three
-  plans, then the same deterministic repair and verifier; the WSL2 live-guest
-  check is optional and runs only with the toggle on. Demo evidence: **M2's
-  macOS full-flow run** (live audit 3/3, plan selection, repair, verify/export
-  with the live guest off). The **live-guest leg is `not_run`** because macOS
-  cannot host the driver — a documented limitation, not a claim. See
-  [`docs/plan/evidence/G4.1-DEMO.md`](docs/plan/evidence/G4.1-DEMO.md) for the
-  evidence, the script and the fallbacks.
+- General repair on arbitrary ELF files, or on classes/sites outside the small
+  frozen corpus. `README`/product code still refuses arbitrary patching by
+  SHA-256 allow-list.
+- A current aggregate result for all 19 supported B-line records. The gate
+  covers 17; the two CWE-476 probes were added after it. Independent
+  compliance covers 8; the other 11 supported cases still rely on the earlier
+  contract/verifier record.
+- Autonomous discovery that the strategy space is insufficient, transfer of a
+  learned strategy across cases/classes, blind localisation, sealed-holdout
+  statistical validity, commercial cost/SLA, or whole-program security.
+- Any “19/19”, “general”, “effective on real binaries” or “self-evolving”
+  claim beyond the exact wording in plan/33.
 
-## The flow
+## What blocks generality
 
-```text
-original ELF + PoC + defect text
-        │
-        v
-[1] contract + corpus (M1/M3, frozen before the AI)          G1 signed
-        │
-        v
-[2] disassembly (M4, deterministic)
-        │
-        v
-[3] AI fix plan (M4, model) ──> [4] human review (G2 hard gate)   G2 signed: proceed
-                                      │ approved
-                                      v
-                          [5] binary patch (M5) ──> candidate ELF   in progress
-                                      │
-                                      v
-                          [6] guest runs original vs candidate (M3)
-                                      │
-                                      v
-                          [7] verdict (M3 verifier) ──> [8] conversation console (M2)
-```
+The short list; evidence and required changes are in
+[plan/33 §2](docs/plan/33-generality-progress-reset.md#2-generality-and-effectiveness-blockers):
 
-Step [8] is a minimal chat-first console: an AI assistant hosts the conversation,
-the backend runner walks the roadmap path, and the right-side panels show the
-live run monitor and event journal.
+- the front door and acceptance story are still the frozen seven-fixture baseline;
+- the product intake is a hash/class lookup plus hardcoded per-class primitives;
+- the open Strategy Artifact engine and independent compliance are benchmark
+  sidecars, not the product or acceptance path;
+- “verified” has two meanings (legacy V0–V5 vs case oracle + compliance) and only
+  8/19 cases have the latter;
+- evidence denominators have drifted (17 gate vs 19 supported; a stale top-level
+  universality summary vs the updated nested copy);
+- the closed three-mechanism/four-reject-mode menu and bounded V4 shape matchers
+  still constrain authoring/verification;
+- effectiveness is a selected, class-skewed 17-case result with no blind
+  localisation or sealed holdout.
 
 ## Repository layout
 
 ```text
-app/                  FastAPI + the conversation console (api.py, journal.py, static/ui/)
-fixtures/             seven defect fixtures + registry.json + _builder/ (toolchain-free builds)
-guest/                isolated runner; the only place a binary executes
-pipeline/analyze/     ELF facts, disassembly view, class-aware finding (detect.py)
-pipeline/ai/          provider transport, prompt v1/v2/v3
-pipeline/audit/       three-run audit harness and report
-pipeline/repair/      cave finder, asm64 encoder, repair primitives (stubs.py), apply_plan.py
-pipeline/verify/      deterministic checks, class certificates (multiclass.py), verdict writer
-prompts/              versioned prompt templates (no source material)
-schemas/              ContractV1/V2, FixPlanV1/V2/V3, EditManifestV1/V2, FindingV1/V2/V3, ...
-scripts/              repository checks, the task runner and demo_multiclass.py
-docs/plan/            the current plan, ownership and GitHub rules
-docs/adr/             architecture decision records (0001-0007)
-docs/interfaces/      frozen handoff contracts between seats
-docs/archive/         curated v1.2.2 documents, read-only reference
-var/                  runtime artifacts (gitignored; never committed)
+README.md, START-HERE.md, AGENTS.md   front door, onboarding, binding rules
+docs/plan/33-generality-progress-reset.md   current state + cleanup register
+docs/plan/34-generality-delivery-plan.md    approved delivery plan (one path, S1 core, two proofs)
+docs/plan/31-open-strategy-evolution.md     active S1 direction
+docs/plan/32-independent-verification-redline.md   binding verification rule
+docs/FINAL-2026-12-14.md               morning local acceptance (historical)
+docs/README.md                         documentation authority map
+
+app/                                   FastAPI product console; still fixture/class-coupled
+pipeline/                              legacy baseline pipeline, verifier, repair primitives
+benchmark/b-line/                      B-line corpus, S1 strategy_engine.py, contract_compliance.py, evidence
+fixtures/                              frozen seven-class regression fixtures + two static-only fixtures
+guest/                                 guest execution and observation
+schemas/                               contracts, plans, manifests, verdict schemas
+scripts/                               acceptance/demo helpers and live drivers
+tests/                                 host and cloud tests (not all run in ci.yml)
+docs/plan/evidence/                    frozen G0–G5 and local evidence
+docs/archive/                          read-only stub; v1.2.2 lives in the separate archive repo
 ```
 
-Every path belongs to exactly one module in [`modules.json`](modules.json). A PR
-must carry exactly one `module:<id>` label and must not change files outside that
-module.
+## Checks and acceptance today
 
-## Checks
+Host-side checks:
 
 ```bash
 python -m pip install -r requirements.txt
 ruff check .
 python -m pytest -q -m "not guest"
-python scripts/check_modules.py --base origin/main
 ```
 
-`guest` tests are excluded here. They run only in the disposable guest with the
-frozen fixture; CI never executes an ELF.
+`ci.yml` runs ruff and the host tests on PR/main. This includes the S1/S1.1
+unit/compliance tests, but it does not execute an ELF and does not rebuild the
+B-line gate.
 
-Offline multi-class demo (no provider key, no guest, no execution):
+The frozen local replay is **legacy baseline only**, not current general
+acceptance. At the audited commit it was broken by registry drift: the two
+`static_only` Juliet entries leaked into the default fixture set, so
+`demo_multiclass.py` exited 2 and `formal_verify.py` exited 1 with a `TypeError`.
+This cleanup fixes that selection in `accept_local.py`, `demo_multiclass.py` and
+`formal_verify.py`; `formal_verify.py` now exits 0 with 7/7 guard-level
+certificates and the two analysis-only entries are listed as not applicable.
+The acceptance is still legacy: `--skip-guest` can exit 0 as PASS, the default
+output directory still targets committed evidence, and a full run needs
+POSIX/Lima. See [plan/33](docs/plan/33-generality-progress-reset.md) G-01/G-13.
+The historical commands remain documented for reproduction only:
 
 ```bash
-python scripts/demo_multiclass.py
+python scripts/accept_local.py --all
 ```
 
-It runs analysis -> template plan -> apply -> verify for the four builder
-fixtures and prints one row per class. Offline the expected verdict is
-`unverified`: V0/V1 and the V4 static certificate pass, V2/V3 are `not_run`. The
-dynamic leg runs on CI (`guest-evidence` workflow); after the issue #104 fixture
-correction (revision 2) it records `verified_against_stated_criteria` for all
-four classes (`docs/plan/evidence/G5-RECORD.md`).
+Its intended seven-class matrix covers the old controlled fixtures and writes a
+dated evidence directory; it must be demoted and its PASS/output semantics fixed
+before anyone calls it a gate again. The separate cloud/guest workflows
+(`cloud-acceptance.yml`, `guest-evidence.yml`) likewise target legacy fixtures.
+A unified general acceptance surface is the next P0 task in plan/34 WS2–WS3.
 
-## What this project does not claim
+## Historical baseline and archive
 
-- Not general exploitability, not "the program is secure".
-- Not whole-program correctness or a formal proof.
-- Not coverage of stripped, real-world or client binaries.
-- Not a production product.
-- No class outside the seven listed above is supported; an unknown class is
-  refused as `unsupported`, never patched by a guess.
-- All seven fixtures have dynamic evidence on the frozen corpus: six were
-  re-executed in the local Lima guest and `stack-overflow-01` replays the signed
-  G3 record (`verified_against_stated_criteria`); the first run was `rejected` for
-  CWE-476/416 and led to fixture revision 2 (issue #104), which is recorded
-  alongside the rejected run. A static certificate is never a repair proof.
-- The engine repairs call-site memory-safety classes (CWE-121/122/125/787/416/476/134);
-  CWE-415 has a local independent cross-compiled fixture (`double-free-01`) with
-  local guest evidence; CWE-190/908 are not repairable with the current
-  primitives, and application-layer CWE Top-25
-  categories are out of scope. See `docs/FINAL-2026-12-14.md`; no
-  unsupported class is claimed as fixed.
-- Most multi-class fixtures are builder-injected assembly over a frozen gcc-built
-  ELF skeleton; `double-free-01` is an independent cross-compiled C build whose
-  provenance is recorded in its manifest/README. The tradeoff is recorded in
-  [`docs/adr/0005-multi-class-repair.md`](docs/adr/0005-multi-class-repair.md).
-
-The full limitations live in [`docs/plan/00-mvp2-roadmap.md`](docs/plan/00-mvp2-roadmap.md)
-and [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md) and are repeated
-next to every verdict.
-
-## Archive
-
-The accepted v1.2.2 project is kept at
-<https://github.com/leesirleesirlee-star/Binary_Repair>. It is read-only
-reference: its evidence, tags and verdicts do not apply to this repository.
+- The signed G0–G4 chain, the seven-class increment and the morning local
+  acceptance are consolidated in [`docs/FINAL-2026-12-14.md`](docs/FINAL-2026-12-14.md),
+  now explicitly marked historical. It is not the current generality report.
+- The previous project, v1.2.2, is the read-only archive at
+  <https://github.com/leesirleesirlee-star/Binary_Repair>. Its evidence and
+  verdicts do not apply here.
 
 ## License
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the bounded formal-guard argument over the seven registered fixtures.
+"""Run the bounded formal-guard argument over the repairable registered fixtures.
 
 This is a host-side, deterministic check: no ELF is executed and the V0-V5
 verdict is unchanged. It writes certificates + a summary into the given output
@@ -23,6 +23,20 @@ from pipeline.verify.formal_guard import prove_pseudo_plan  # noqa: E402
 def _registry() -> dict[str, dict]:
     payload = json.loads((ROOT / "fixtures" / "registry.json").read_text(encoding="utf-8"))
     return {entry["fixture_id"]: entry for entry in payload["fixtures"]}
+
+
+def repairable_fixtures() -> list[tuple[str, dict]]:
+    """Only entries with an audited repair primitive receive a guard certificate.
+
+    The registry also carries analysis-only (``static_only``) fixtures.  They do
+    not have a repair primitive and therefore have no formal guard certificate;
+    passing them to the formatter used to crash the whole report.
+    """
+    return [
+        (fixture_id, entry)
+        for fixture_id, entry in sorted(_registry().items())
+        if entry.get("evidence") != "static_only" and bool(entry.get("primitives"))
+    ]
 
 
 def _certificate(fixture_id: str, entry: dict) -> dict:
@@ -56,7 +70,12 @@ def main(argv: list[str] | None = None) -> int:
     out = Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     certificates = []
-    for fixture_id, entry in sorted(_registry().items()):
+    skipped = [
+        fixture_id
+        for fixture_id, entry in sorted(_registry().items())
+        if entry.get("evidence") == "static_only" or not entry.get("primitives")
+    ]
+    for fixture_id, entry in repairable_fixtures():
         certificate = _certificate(fixture_id, entry)
         certificates.append(certificate)
         print(
@@ -86,6 +105,9 @@ def main(argv: list[str] | None = None) -> int:
     lines += [
         "",
         f"**{proved}/{len(certificates)} certificates proved.**",
+        "",
+        "Analysis-only fixtures (no repair primitive, no certificate): "
+        + (", ".join(f"`{name}`" for name in skipped) if skipped else "none"),
         "",
         "Limitations: guard-level semantics, not whole-binary equivalence; see",
         "`docs/FINAL-2026-12-14.md`.",

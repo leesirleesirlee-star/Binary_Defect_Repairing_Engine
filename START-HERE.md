@@ -1,6 +1,30 @@
 # START HERE — Binary Defect Repairing Engine
 
-**Status:** **G0-G4 signed**; tag `v0.1.0` on the G4 record
+> **CURRENT STATE — 2026-12-14 evening (read this first).** This page is the
+> onboarding/handoff guide. The repository's current truth, denominators,
+> generality blockers and cleanup sequence are in
+> [`docs/plan/33-generality-progress-reset.md`](docs/plan/33-generality-progress-reset.md).
+> The active direction is [`docs/plan/31-open-strategy-evolution.md`](docs/plan/31-open-strategy-evolution.md)
+> (open Strategy Artifact, S1.1); the independent-verification red line is
+> [`docs/plan/32-independent-verification-redline.md`](docs/plan/32-independent-verification-redline.md).
+> Audit baseline was `bc03639`; during this cleanup PR #250 (S1.2) merged as
+> `607945f` and this branch was rebased on it. S1.2 adds GUI live
+> discovery/reuse evidence for the same CWE-476 stderr case; it does not
+> change the 44/19/25 manifest, the 17-case gate or the 8 compliance cases.
+> The approved delivery plan is
+> [`docs/plan/34-generality-delivery-plan.md`](docs/plan/34-generality-delivery-plan.md):
+> one upload/task path, S1 core, mandatory behaviour-oracle + independent-compliance
+> proofs, Scribe second backend, frozen seven fixtures only as regression/demo.
+>
+> The signed G0–G4/G5 material and the 2026-12-14 morning local acceptance
+> below are **historical baseline evidence**, not the current generality
+> scope or overall acceptance. In particular: seven controlled fixtures are a
+> frozen regression baseline; the current B-line manifest has 19 supported /
+> 25 unsupported records; the B-line gate still covers 17; only 8 supported
+> cases have the S1.1 independent compliance record. Do not cite the old
+> “single final” local report as the current state.
+
+**Historical status (through 2026-12-14 morning, frozen baseline only):** **G0-G4 signed**; tag `v0.1.0` on the G4 record
 ([`docs/plan/evidence/G4-RECORD.md`](docs/plan/evidence/G4-RECORD.md)). The
 console runs the frozen fixture end to end and renders the persisted verdict.
 The additive **G4.1 live AI chain** (live three-run audit + live WSL2 guest) is
@@ -26,20 +50,20 @@ model-authored guard → guest verdict) is recorded in
 the sixth class (CWE-125 over-read) is guest-verified in
 [`docs/plan/evidence/G5-OVER-READ.md`](docs/plan/evidence/G5-OVER-READ.md);
 coverage boundaries, the requirement→evidence chain, the acceptance
-evaluation and the bounded SMT guard scheme are consolidated in the single final
-file [`docs/FINAL-2026-12-14.md`](docs/FINAL-2026-12-14.md). Evidence:
+evaluation and the bounded SMT guard scheme are consolidated in the historical
+morning report [`docs/FINAL-2026-12-14.md`](docs/FINAL-2026-12-14.md). Evidence:
 [`docs/plan/evidence/G5-RECORD.md`](docs/plan/evidence/G5-RECORD.md). Read
 [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md) and
 [`docs/interfaces/multiclass-v2.md`](docs/interfaces/multiclass-v2.md) before
 touching the multi-class pieces.
 
-**2026-12-14 local acceptance (2026-12-12):** the six schema-2 fixtures
+**Historical 2026-12-14 morning local acceptance (2026-12-12):** the six schema-2 fixtures
 (including the local CWE-415 double-free fixture) were re-run locally in the Lima
 guest and verified by the deterministic verifier (V0–V4 pass; V5 `not_run`);
 `stack-overflow-01` replays the signed G3 record.
 The 12/14 scope is local-only: Huawei assets/business scenarios, real-CVE
 benchmark, 1900+, CI/Valgrind and whole-program equivalence are removed and not
-claimed. Start with [`docs/FINAL-2026-12-14.md`](docs/FINAL-2026-12-14.md)
+claimed. The historical record starts with [`docs/FINAL-2026-12-14.md`](docs/FINAL-2026-12-14.md)
 and [`docs/plan/evidence/local-2026-12-12/summary.md`](docs/plan/evidence/local-2026-12-12/summary.md).
 
 **Target repository:** <https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine>
@@ -141,24 +165,29 @@ patch" and the report says so. Do not hide either outcome.
 
 | # | Document | Why read it |
 |---|---|---|
-| 1 | [`README.md`](README.md) | one-page project overview |
-| 2 | [`AGENTS.md`](AGENTS.md) | binding rules for people and agents |
-| 3 | [`docs/plan/00-mvp2-roadmap.md`](docs/plan/00-mvp2-roadmap.md) | scope, phases, gates, target tree |
-| 4 | [`docs/plan/01-team-ownership.md`](docs/plan/01-team-ownership.md) | five seats, file ownership, interfaces, conflict rules |
-| 5 | [`docs/plan/02-github-workflow.md`](docs/plan/02-github-workflow.md) | branch/PR/issue/project/CI/release rules |
-| 6 | [`docs/plan/03-fixture-and-ai-audit-spec.md`](docs/plan/03-fixture-and-ai-audit-spec.md) | fixture, PoC, corpus, prompt, rubric, G2 decision |
-| 7 | [`docs/plan/04-module-matching.md`](docs/plan/04-module-matching.md) | `modules.json`, CI scope check, exact module matching |
-| 8 | [`docs/MIGRATION.md`](docs/MIGRATION.md) | which old docs/files to import, which to leave in the archive |
-| 9 | [`modules.json`](modules.json) | the machine-readable module registry |
+| 1 | [`README.md`](README.md) | one-page current overview |
+| 2 | [`docs/plan/34-generality-delivery-plan.md`](docs/plan/34-generality-delivery-plan.md) | approved delivery plan and workstreams |
+| 3 | [`docs/plan/33-generality-progress-reset.md`](docs/plan/33-generality-progress-reset.md) | current truth, denominators, blockers, cleanup sequence |
+| 4 | [`docs/plan/31-open-strategy-evolution.md`](docs/plan/31-open-strategy-evolution.md) | active S1/S1.1 direction |
+| 5 | [`docs/plan/32-independent-verification-redline.md`](docs/plan/32-independent-verification-redline.md) | binding independent-verification rule |
+| 6 | [`AGENTS.md`](AGENTS.md) | binding rules for people and agents |
+| 7 | [`docs/README.md`](docs/README.md) | documentation authority map (current vs historical vs archive) |
+| 8 | [`docs/plan/00-mvp2-roadmap.md`](docs/plan/00-mvp2-roadmap.md), [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md), [`docs/plan/23-generality-path.md`](docs/plan/23-generality-path.md) | historical baseline design lineage |
+| 9 | [`docs/FINAL-2026-12-14.md`](docs/FINAL-2026-12-14.md) | historical morning local delivery record |
+| 10 | [`docs/plan/01-team-ownership.md`](docs/plan/01-team-ownership.md), [`docs/plan/04-module-matching.md`](docs/plan/04-module-matching.md) | ownership and registry mechanics |
+| 11 | [`modules.json`](modules.json) | the machine-readable module registry |
 
 Do not start with the old repository. It is an archive of a larger, different
 scope; copying it wholesale recreates the problem this folder exists to avoid.
 
 ---
 
-## 4. What exists in this folder today
+## 4. Historical baseline snapshot (through 2026-12-14 morning)
 
-All five seats have delivered; gates G0–G5 are signed. The current state:
+The inventory below describes the signed G0–G5 baseline and is retained as
+history. It is not the current generality state; see
+[plan/33](docs/plan/33-generality-progress-reset.md) and
+[plan/31](docs/plan/31-open-strategy-evolution.md).
 
 | Area | State |
 |---|---|

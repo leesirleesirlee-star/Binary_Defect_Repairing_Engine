@@ -2,35 +2,37 @@
 
 ## Project
 
-- **What this is:** a local analyst tool that repairs known binary defects in
-  Linux x86-64 ELF binaries without original source. Seven defect classes are
-  wired through one evidence chain; the model authors the repair directly as
-  machine code (guard DSL, ADR 0007).
-- **Scope:** seven defect classes (CWE-121/122/125/415/416/476/134), the
-  guard-DSL repair route, one deterministic verdict vocabulary. See
-  `docs/plan/07-multi-class.md` and `docs/plan/11-forward-roadmap.md`.
+- **What this is:** a research prototype for repairing known binary defects in
+  Linux x86-64 ELF binaries without original source. The active direction is
+  **open strategy authoring (S1)**: a model authors a declarative Strategy
+  Artifact, a deterministic engine compiles it, an independent compliance
+  checker re-derives the edit from the frozen contract and binary, and a guest
+  plus frozen case oracle decides behaviour. The earlier seven-class guard-DSL
+  chain is the frozen baseline and regression evidence.
+- **Current authority:** `docs/plan/34-generality-delivery-plan.md` (approved
+  delivery plan: one job path, S1 core, two-proof gate, Scribe second backend),
+  `docs/plan/33-generality-progress-reset.md` (state,
+  denominators, blockers, cleanup sequence), `docs/plan/31-open-strategy-evolution.md`
+  (active direction), and `docs/plan/32-independent-verification-redline.md`
+  (binding verification rule). Where an older roadmap or `FINAL-2026-12-14.md`
+  conflicts with them, the current documents win within their scope.
+- **Status (2026-12-14 evening; audit baseline `bc03639`, main `607945f` after PR #250 merged during cleanup):** S1 open strategy (one
+  composed strategy verified + compliant), S1.1 contract-aware injection and
+  evidence integrity (8 contracts revised; 7 guard-live + 1 S1 revalidated);
+  closed-mechanism B-line gate 17/17 on its recorded set. Manifest has 19
+  supported / 25 unsupported records; the gate still covers 17 and independent
+  compliance covers 8. S1.2 (live discovery/reuse) merged as `607945f` and now
+  wires the open path into the GUI live flow for the same CWE-476 stderr case;
+  it does not change those denominators. The upload/task product path is still
+  fixture/class lookup and the closed menu remains the baseline; see plan/33 §2
+  for the blockers.
+- **Historical scope:** signed G0–G4, the seven-class increment, the morning
+  local acceptance and the 12/14 demo evidence remain valid for their recorded
+  controlled scope. They do not prove general repair, arbitrary ELF support,
+  commercial readiness or whole-program correctness. Never claim a class,
+  corpus or capability outside the stated evidence.
 - **Team:** five seats, M1-M5. One owner per module. See `modules.json` and
   `docs/plan/01-team-ownership.md`.
-- **Status:** five classes wired through the guard DSL (ADR 0007); the
-  `guest-evidence` CI workflow produced real dynamic verdicts for the four new
-  classes. The first run found a defect in two fixture originals (issue #104);
-  fixture revision 2 fixes the originals and **all four** now return
-  `verified_against_stated_criteria` on the CI guest. A first **live**
-  model-authored `FixPlanV3` guard (real provider) is guest-verified for
-  `null-deref-01`; see `docs/plan/evidence/G5-LIVE-AI.md`. See
-  `docs/plan/evidence/G5-RECORD.md` and `docs/plan/11-forward-roadmap.md`.
-- **Autonomous + coverage (2026-12-12):** the captured-crash → call-site
-  localiser (#100), calling-convention roles (#101) and live `FixPlanV3`
-  authoring (#103) run end-to-end for `null-deref-01` (`G5-AUTO-LIVE.md`); the
-  sixth fixture covers CWE-125 (`G5-OVER-READ.md`), and the seventh
-  (`double-free-01`, CWE-415) was built locally on 2026-12-12 with an
-  independent cross-compiled base and a local guest verdict. The honest class
-  boundary is `docs/FINAL-2026-12-14.md`; never claim a class outside it.
-- **2026-12-14 acceptance scope:** local-only. The Huawei assets/business
-  scenarios, real-CVE benchmark, 1900+ scale, CI-workflow/Valgrind changes and
-  whole-program formal equivalence are removed from that acceptance and are not
-  claimed; the local evidence is `docs/plan/evidence/local-2026-12-12/` and the
-  scope ledger is `docs/FINAL-2026-12-14.md`.
 
 ## Language
 
@@ -42,13 +44,15 @@
 
 ## Read first
 
-1. `START-HERE.md` - onboarding and the current phase.
-2. `AGENTS.md` (this file).
-3. `docs/plan/00-mvp2-roadmap.md` - scope, gates, target tree.
-4. `docs/plan/01-team-ownership.md` - ownership and interfaces.
-5. `docs/plan/03-fixture-and-ai-audit-spec.md` - fixture and audit protocol.
-6. `docs/plan/04-module-matching.md` - module registry and CI scope check.
-7. `docs/MIGRATION.md` - what to import from the archive and what not to.
+1. `docs/plan/34-generality-delivery-plan.md` - approved architecture and workstreams.
+2. `docs/plan/33-generality-progress-reset.md` - current truth and blockers.
+3. `docs/plan/31-open-strategy-evolution.md` - active direction and S1 evidence.
+4. `docs/plan/32-independent-verification-redline.md` - permanent verification rule.
+5. `AGENTS.md` (this file).
+6. `docs/README.md` - authority map; current vs historical vs archive.
+7. `START-HERE.md` - onboarding. The top state block is current; the older G0–G5 material is historical.
+8. `docs/plan/01-team-ownership.md` and `docs/plan/04-module-matching.md` - ownership/registry mechanics.
+9. Historical baseline: `docs/FINAL-2026-12-14.md`, `docs/plan/07-multi-class.md`, `docs/plan/23-generality-path.md`.
 
 ## Modules and write scope
 
@@ -112,17 +116,41 @@ way.
     pass the same caps/permission/structure checks; missing bindings fail closed;
     every check needs a negative test. See
     docs/plan/32-independent-verification-redline.md.
+12. **Do not turn a legacy baseline into a generality claim.** The frozen
+    seven-fixture replay (`scripts/accept_local.py`, `fixtures/`, the old cloud
+    workflows) is regression/demo evidence only. The B-line gate, S1/S1.1
+    compliance and the current manifest have different denominators. Quote
+    the exact layer, denominator and commit; never write “7/7”, “17/17” or
+    “verified” as a general capability claim. Follow plan/33.
+13. **Keep denominators and evidence paths consistent.** Adding a supported
+    case, revising a contract or regenerating a gate requires updating the
+    canonical evidence index and plan/33's numbers in the same change. Do not
+    leave an old overview beside an updated one without a historical marker.
+14. **Two-proof standard for new general-repair claims (approved 2026-12-14).**
+    Every new general-repair claim requires **both** the behaviour oracle
+    (guest + frozen case oracle) **and** independent compliance on the same
+    frozen inputs and hashes. Missing required proof is `not_run`/`unverified`,
+    never a pass; either proof failing is `rejected`. Legacy frozen-baseline
+    records keep their historical labels and do not satisfy this gate. For a
+    non-guard backend (e.g. Scribe-style recompilation), its independent
+    validity argument must be reviewed before any claim. See plan/34 §3/§5.
 
 ## Gotchas
 
 - **The old repository is an archive, not the baseline.** Do not copy its
   application architecture or its acceptance claims. `docs/MIGRATION.md` lists
   the allowed imports.
-- **`docs/plan/` is current; `docs/archive/` is history.** If they conflict, the
-  plan wins.
-- **CI does not run the binary.** A green CI is not a repair result. Only the
-  guest run plus the verifier can produce a verdict. Cloud-native acceptance is a
-  separate `cloud-acceptance.yml` guest workflow, not `ci / test`.
+- **Only plan/31–34 and docs/README are current authority.** The numbered plan
+  files before them are a historical design lineage; `docs/archive/` is the
+  local read-only stub (v1.2.2 itself is the separate archive repository). Do
+  not implement against a retired scope.
+- **There are two verification paths on main.** The legacy V0–V5 path covers
+  the frozen baseline; S1/S1.1 uses the case oracle plus independent
+  `contract_compliance`. A legacy “verified” is not independent compliance.
+- **CI does not run the binary.** A green CI (host tests) is not a repair
+  result. Cloud-native and guest workflows are separate from `ci / test`, and
+  currently target legacy fixtures. The B-line gate is a committed artifact,
+  not a CI job.
 - **`verified_against_stated_criteria` is scoped.** It means the written
   criteria passed on matching hashes; it never means "secure" or "correct in
   general".
@@ -135,8 +163,11 @@ way.
 ## Protected areas
 
 - `fixtures/**/build/**`: source, build-only, never in a prompt.
-- `fixtures/**/contract.json`, `cases/**`: frozen at G1; changes need a new
-  fixture version and a new gate.
+- `fixtures/**/contract.json`, `cases/**`: frozen regression baseline; changes
+  need a new fixture version and a new gate.
+- `benchmark/b-line/cases/**`: versioned generality corpus. Contract revisions
+  must be explicit, retain the prior contract snapshot, record the rationale
+  and revalidate; never edit a contract to fit a candidate.
 - `schemas/**`, `modules.json`, `.github/**`: M1 only; changes need an ADR.
 - `docs/archive/**`: read-only; do not edit imported bytes.
 - `var/**`: runtime artifacts, gitignored, never committed.
