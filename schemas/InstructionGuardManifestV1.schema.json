@@ -202,7 +202,8 @@
           "enum": [
             "terminate",
             "continue",
-            "continue_stdout"
+            "continue_stdout",
+            "error_branch"
           ],
           "description": "Reject semantics compiled into the guard: terminate (frozen default, stderr+exit), continue (branch over the site, no message), continue_stdout (contract message to fd 1, then branch over the site)."
         }

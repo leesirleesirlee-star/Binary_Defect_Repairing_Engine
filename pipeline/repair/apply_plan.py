@@ -40,6 +40,7 @@ from pipeline.repair.dsl import (
     DslError,
     UnsupportedInstructionError,
     _decode_non_call_instruction,
+    _recover_error_block,
     compile_guard,
     compile_instruction_guard,
     instruction_guard_certificate,
@@ -960,6 +961,7 @@ def apply_guard(
     plan_id: str = "guard-dsl",
     guard_language: str = "asm",
     reject_mode: str = "terminate",
+    error_block_vaddr: int | None = None,
     now: str | None = None,
 ) -> dict[str, Any]:
     """Compile a model-authored guard and apply it to a fixture (candidate + manifest).
@@ -977,6 +979,14 @@ def apply_guard(
         elf = ELF64.from_path(fixture.elf_path)
     except (OSError, ELFError) as exc:
         raise ApplyPlanError(f"cannot read fixture ELF {fixture.elf_path}: {exc}") from exc
+    if reject_mode == "error_branch" and error_block_vaddr is None:
+        try:
+            error_block_vaddr = _recover_error_block(elf, fixture.error_message)
+        except DslError as exc:
+            raise ApplyPlanError(
+                f"cannot recover the error block: {exc}",
+                unsupported_reason="error-block-recovery",
+            ) from exc
     _check_binary_identity(elf, fixture)
     original_sha = elf.sha256()
     site_bytes = _site_bytes(elf, fixture)
@@ -1003,6 +1013,7 @@ def apply_guard(
                 message=fixture.error_message,
                 reject_mode=reject_mode,
                 site_vaddr=fixture.site_vaddr,
+                error_block_vaddr=error_block_vaddr,
             )
         elif guard_language == "asm":
             stub = compile_guard(
@@ -1014,6 +1025,7 @@ def apply_guard(
                 message=fixture.error_message,
                 reject_mode=reject_mode,
                 site_vaddr=fixture.site_vaddr,
+                error_block_vaddr=error_block_vaddr,
             )
         else:
             raise ApplyPlanError(f"unknown guard language {guard_language!r}")
@@ -1071,7 +1083,8 @@ def apply_guard(
 
     if reject_mode != "terminate":
         reject_cert = reject_mode_certificate(
-            stub=stub, reject_mode=reject_mode, site_vaddr=fixture.site_vaddr
+            stub=stub, reject_mode=reject_mode, site_vaddr=fixture.site_vaddr,
+            error_block_vaddr=error_block_vaddr,
         )
         if not reject_cert["all_passed"]:
             failed = [c["id"] for c in reject_cert["checks"] if not c["passed"]]
@@ -1101,6 +1114,19 @@ def apply_guard(
         manifest["warnings"].append(
             "reject_mode=continue: the guard branches over the guarded call "
             "(site+5) and execution continues; no contract message is written"
+        )
+        manifest["manifest_sha256"] = manifest_sha256(manifest)
+    elif reject_mode == "continue_stdout":
+        manifest["warnings"].append(
+            "reject_mode=continue_stdout: the guard writes the contract "
+            "message to stdout (fd 1) and branches over the guarded call "
+            "(site+5); execution continues"
+        )
+        manifest["manifest_sha256"] = manifest_sha256(manifest)
+    elif reject_mode == "error_branch":
+        manifest["warnings"].append(
+            f"reject_mode=error_branch: the guard branches into the "
+            f"program's own error block; error_block=0x{error_block_vaddr:x}"
         )
         manifest["manifest_sha256"] = manifest_sha256(manifest)
     _validate_manifest_v2(manifest)
@@ -1144,6 +1170,9 @@ def apply_guard(
         "fixture_unchanged": True,
         "self_check": "checks_passed",
         "reject_mode": reject_mode,
+        "error_block_vaddr": (
+            hex(error_block_vaddr) if error_block_vaddr is not None else None
+        ),
         "verdict": None,
         "executed_on_host": False,
     }
@@ -1193,6 +1222,7 @@ def apply_instruction_guard(
     trampoline: bool = False,
     allow_cave_free: bool = True,
     reject_mode: str = "terminate",
+    error_block_vaddr: int | None = None,
 ) -> dict[str, Any]:
     """Compile and apply a non-call instruction guard (P2 #116).
 
@@ -1214,6 +1244,14 @@ def apply_instruction_guard(
         elf = ELF64(original_image, source=str(binary))
     except (OSError, ELFError) as exc:
         raise ApplyPlanError(f"cannot read binary {binary}: {exc}") from exc
+    if reject_mode == "error_branch" and error_block_vaddr is None:
+        try:
+            error_block_vaddr = _recover_error_block(elf, message)
+        except DslError as exc:
+            raise ApplyPlanError(
+                f"cannot recover the error block: {exc}",
+                unsupported_reason="error-block-recovery",
+            ) from exc
     original_sha = elf.sha256()
     et_dyn = elf.e_type == ET_DYN
     if elf.e_type != ET_EXEC and not (allow_et_dyn and et_dyn):
@@ -1311,6 +1349,7 @@ def apply_instruction_guard(
             trampoline=trampoline,
             site_bytes=site_bytes,
             reject_mode=reject_mode,
+            error_block_vaddr=error_block_vaddr,
         )
     except DslError as exc:
         reason = exc.reason if isinstance(exc, UnsupportedInstructionError) else None
@@ -1379,7 +1418,8 @@ def apply_instruction_guard(
         _form, _length = _decode_non_call_instruction(instruction)
         patch_size = 5 if _length <= 5 else _length
         reject_cert = reject_mode_certificate(
-            stub=stub, reject_mode=reject_mode, site_vaddr=site_vaddr, patch_size=patch_size
+            stub=stub, reject_mode=reject_mode, site_vaddr=site_vaddr, patch_size=patch_size,
+            error_block_vaddr=error_block_vaddr,
         )
         if not reject_cert["all_passed"]:
             failed = [c["id"] for c in reject_cert["checks"] if not c["passed"]]
@@ -1488,6 +1528,9 @@ def apply_instruction_guard(
         "certificate_all_passed": certificate["all_passed"],
         "self_check": "checks_passed",
         "reject_mode": reject_mode,
+        "error_block_vaddr": (
+            hex(error_block_vaddr) if error_block_vaddr is not None else None
+        ),
         "verdict": None,
         "executed_on_host": False,
     }
