@@ -139,6 +139,7 @@ const toArchiveJob = (task, verdict = null) => ({
   g4: task.g4 || {},
   plan: task.plan,
   verdict,
+  cloud: task.cloud || null,
 });
 
 export const live = {
@@ -152,6 +153,8 @@ export const live = {
   job: async id => toArchiveJob(await request(taskPath(id)), await verdictFor(id)),
   remove: id => request(taskPath(id), {method: 'DELETE'}),
   attempts: async () => [],
+  cloudRun: id => request(taskPath(id) + '/cloud-run', {method: 'POST', body: json({})}),
+  cloudStatus: id => request(taskPath(id) + '/cloud-run'),
   evaluation: async (id) => {
     const verdict = await request(taskPath(id) + '/verdict');
     if (!verdict?.available) return null;

@@ -1,6 +1,6 @@
 // G1–G4 archive detail: one repair run with its verdict and downloadable evidence.
-import {el} from '../shared/dom.mjs?v=20261203a-mc1';
-import {icon} from '../shared/icons.mjs?v=20261203a-mc1';
+import {el} from '../shared/dom.mjs?v=20261214a-cloud1';
+import {icon} from '../shared/icons.mjs?v=20261214a-cloud1';
 
 const text = (locale, en, zh) => locale === 'zh-Hans' ? zh : en;
 
@@ -16,9 +16,42 @@ export function g4TaskView(ctx) {
   const artifacts = data.artifacts || [];
   const taskId = job.id;
   const conversation = '/ui/chat/';
+  const cloud = job.cloud || null;
   const sha = value => value ? String(value) : '—';
   const row = (name, value) => el('div', {class: 'stat'},
     el('span', {class: 'muted'}, name), el('span', {class: 'mono'}, value));
+  const cloudLine = el('p', {class: 'muted'}, cloud
+    ? text(language, 'Cloud run: ', '云执行：') + (cloud.status || '') +
+      (cloud.verdict ? ' · ' + cloud.verdict : '')
+    : text(language, 'Cloud run not started.', '尚未发起云执行。'));
+  let cloudButton = null;
+  const runCloud = async () => {
+    if (!cloudButton) return;
+    cloudButton.disabled = true;
+    try {
+      let info = await api.cloudRun(job.id);
+      cloudLine.textContent = text(language, 'Pushed branch ', '已推送分支 ') +
+        (info.branch || '') + text(language, '; waiting for GitHub Actions…', '，等待 GitHub Actions…');
+      for (let attempt = 0; attempt < 120; attempt += 1) {
+        await new Promise(resolve => setTimeout(resolve, 5000));
+        info = await api.cloudStatus(job.id);
+        cloudLine.textContent = text(language, 'Cloud run: ', '云执行：') +
+          (info.status || '…') + (info.conclusion ? ' · ' + info.conclusion : '');
+        if (info.status === 'completed') {
+          cloudLine.textContent = text(language, 'Cloud run finished: ', '云执行完成：') +
+            (info.verdict || info.conclusion || '');
+          setTimeout(() => location.reload(), 1500);
+          return;
+        }
+      }
+      cloudLine.textContent = text(language, 'Cloud run timed out while polling.', '云执行轮询超时。');
+    } catch (error) {
+      cloudLine.textContent = text(language, 'Cloud run failed: ', '云执行失败：') +
+        (error?.code || error?.message || 'unknown');
+    } finally {
+      cloudButton.disabled = false;
+    }
+  };
 
   const header = el('div', {class: 'section-head'},
     el('div', {class: 'heading'},
@@ -28,6 +61,9 @@ export function g4TaskView(ctx) {
         outcome ? el('span', {class: 'badge'}, outcome) : null),
       el('h1', {}, job.defect || taskId)),
     el('div', {class: 'inline'},
+      api?.writable && api?.cloudRun ? (cloudButton = el('button',
+        {class: 'button', type: 'button', onclick: runCloud},
+        icon('branch', 16), text(language, 'Cloud run', '云执行'))) : null,
       api?.writable ? el('button', {class: 'button subtle danger', type: 'button',
         onclick: async () => {
           if (!window.confirm(t('deleteConfirm'))) return;
@@ -56,6 +92,7 @@ export function g4TaskView(ctx) {
     row(text(language, 'Contract SHA-256', '契约 SHA-256'), sha(evaluation?.contract_sha256)),
     row(text(language, 'Original SHA-256', '原始程序 SHA-256'), sha(evaluation?.original_sha256)),
     row(text(language, 'Candidate SHA-256', '候选程序 SHA-256'), sha(evaluation?.candidate_sha256)),
+    cloudLine,
     el('div', {class: 'actions'},
       el('a', {class: 'button', href: '/api/tasks/' + encodeURIComponent(taskId) + '/journal', download: ''},
         icon('terminal', 16), text(language, 'Run journal', '运行日志')),

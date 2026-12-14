@@ -32,6 +32,7 @@ from app import (
     assistant_key,
     backend,
     classes,
+    cloud,
     evolve,
     g4,
     github,
@@ -833,6 +834,33 @@ def get_verdict(task_id: str) -> dict[str, Any]:
     if value is None:
         return {"available": False, "finalized": False}
     return {"available": True, "finalized": True, **value}
+
+
+@router.post(
+    "/tasks/{task_id}/cloud-run",
+    dependencies=[Depends(require_session), Depends(require_csrf)],
+)
+def start_cloud_run(task_id: str) -> dict[str, Any]:
+    """Trigger the GitHub Actions guest for this task's candidate.
+
+    The button is a real write action: it pushes a demo branch with the task's
+    candidate + manifest, which triggers `demo-e2e.yml`. The verifier in the
+    cloud writes the verdict; this route only records the run facts.
+    """
+    _task(task_id)
+    try:
+        return cloud.start(task_id)
+    except cloud.CloudError as error:
+        raise _error(409, error.code, detail=error.detail) from error
+
+
+@router.get("/tasks/{task_id}/cloud-run", dependencies=[Depends(require_session)])
+def get_cloud_run(task_id: str) -> dict[str, Any]:
+    _task(task_id)
+    try:
+        return cloud.status(task_id)
+    except cloud.CloudError as error:
+        raise _error(502, error.code, detail=error.detail) from error
 
 
 @router.get("/tasks/{task_id}/analysis", dependencies=[Depends(require_session)])
