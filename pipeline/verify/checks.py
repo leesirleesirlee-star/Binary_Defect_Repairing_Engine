@@ -619,6 +619,128 @@ def check_boundary(
     return evidence_row("V4-boundary", True, status, evidence), notes
 
 
+def _conditional_target(code: bytes, offset: int) -> int | None:
+    """Return the relative target of a short/near conditional branch at offset."""
+    if offset + 2 <= len(code) and 0x70 <= code[offset] <= 0x7F:
+        displacement = int.from_bytes(code[offset + 1:offset + 2], "little", signed=True)
+        return offset + 2 + displacement
+    if (offset + 6 <= len(code) and code[offset] == 0x0F
+            and 0x80 <= code[offset + 1] <= 0x8F):
+        displacement = int.from_bytes(code[offset + 2:offset + 6], "little", signed=True)
+        return offset + 6 + displacement
+    return None
+
+
+def _inline_copy_guard(
+    code: bytes,
+    inputs: Inputs,
+    cave_vaddr: int,
+    cave_offset: int,
+    cave_size: int,
+    comparison_offset: int,
+    comparison_immediate: int,
+    max_valid: int,
+    copy_target: int,
+) -> tuple[str, dict[str, Any], str | None] | None:
+    """Bound a guard that copies inline instead of tail-jumping to the caller.
+
+    The AI-authored guard may scan the source and then perform the bounded copy
+    itself (``rep movsb``) instead of branching back to ``strcpy@plt``.  V4
+    cannot call that a failure: it is a different, bounded shape.  This check
+    recognises only a narrow executable pattern and proves:
+
+    * the boundary compare equals ``max_valid`` and a conditional reject branch
+      follows it;
+    * the copy uses ``rep movsb`` after a ``lea ecx, [rcx + 1]`` length
+      derivation, with no earlier call to the unsafe copy target;
+    * the reject branch lands on a ``lea rsi, [rip+msg]`` whose bytes equal the
+      contract ``invalid_stderr``, followed by write(2)/exit(1) syscalls.
+
+    A shape that tries an inline copy but misses one of these facts is FAIL, not
+    not_run; an unrelated layout returns None so V4 stays not_run.
+    """
+    rep = code.find(b"\xf3\xa4", comparison_offset)
+    if rep < 0:
+        return None
+    if comparison_immediate != max_valid:
+        return (
+            FAIL,
+            {"comparison_immediate": comparison_immediate},
+            f"inline copy compares against {comparison_immediate}, not max_valid {max_valid}",
+        )
+    # The copy must derive its length from the scanned counter.
+    length_lea = code.find(b"\x8d\x49\x01", comparison_offset, rep)
+    if length_lea < 0:
+        return FAIL, {"copy_offset": rep}, "inline copy has no lea ecx, [rcx + 1]"
+    ret = code.find(b"\xc3", rep + 2)
+    if ret < 0 or ret > rep + 6:
+        return FAIL, {"copy_offset": rep}, "inline copy does not return promptly"
+    # The copy target must not be called before the boundary compare.
+    for offset in range(0, comparison_offset - 4):
+        if code[offset] != 0xE8:
+            continue
+        target = cave_vaddr + offset + 5 + int.from_bytes(
+            code[offset + 1:offset + 5], "little", signed=True
+        )
+        if target == copy_target:
+            return (
+                FAIL,
+                {"copy_call_offset": offset},
+                "inline guard calls the unsafe copy target before the boundary check",
+            )
+    # A conditional branch after the compare must land after the copy/ret block.
+    invalid = None
+    branch = None
+    for offset in range(comparison_offset, rep):
+        target = _conditional_target(code, offset)
+        if target is not None and ret < target < len(code):
+            invalid, branch = target, offset
+            break
+    if invalid is None:
+        return FAIL, {"copy_offset": rep}, "inline copy has no reject branch after the boundary check"
+    # The reject path must write the contract message to fd 2 and exit 1.
+    if code[invalid:invalid + 3] != b"\x48\x8d\x35":
+        return FAIL, {"invalid_offset": invalid}, "reject path has no lea rsi, [rip+message]"
+    displacement = int.from_bytes(code[invalid + 3:invalid + 7], "little", signed=True)
+    message_vaddr = cave_vaddr + invalid + 7 + displacement
+    message_offset = message_vaddr - cave_vaddr
+    criteria = inputs.contract.get("stated_criteria") if isinstance(inputs.contract, dict) else {}
+    expected = criteria.get("invalid_stderr") if isinstance(criteria, dict) else None
+    if not isinstance(expected, str) or not expected:
+        return FAIL, {"invalid_offset": invalid}, "contract has no invalid_stderr to bind"
+    expected_bytes = expected.encode("utf-8")
+    if not (0 <= message_offset <= cave_size - len(expected_bytes)):
+        return FAIL, {"message_offset": message_offset}, "reject message is outside the cave"
+    start = cave_offset + message_offset
+    actual = inputs.candidate_bytes[start:start + len(expected_bytes)]
+    if actual != expected_bytes:
+        return (
+            FAIL,
+            {"message_offset": message_offset,
+             "expected_sha256": sha256_hex(expected_bytes),
+             "actual_sha256": sha256_hex(actual)},
+            "reject path message differs from the contract invalid_stderr",
+        )
+    tail = code[invalid:invalid + 48]
+    if b"\xbf\x02\x00\x00\x00" not in tail or b"\xb8\x01\x00\x00\x00" not in tail \
+            or b"\x0f\x05" not in tail:
+        return FAIL, {"invalid_offset": invalid}, "reject path is missing write(2)"
+    if b"\xbf\x01\x00\x00\x00" not in tail or b"\xb8\x3c\x00\x00\x00" not in tail:
+        return FAIL, {"invalid_offset": invalid}, "reject path is missing exit(1)"
+    return PASS, {
+        "shape": "inline_copy",
+        "comparison_offset": comparison_offset,
+        "comparison_immediate": max_valid,
+        "length_lea_offset": length_lea,
+        "copy_offset": rep,
+        "return_offset": ret,
+        "reject_branch_offset": branch,
+        "invalid_offset": invalid,
+        "message_offset": message_offset,
+        "message_sha256": sha256_hex(expected_bytes),
+    }, None
+
+
 def _static_guard_check(
     inputs: Inputs,
     candidate: ELF64 | None,
@@ -704,11 +826,19 @@ def _static_guard_check(
             "no comparison against the contract boundary found in the cave code",
         )
     if not jumps:
-        return (
-            NOT_RUN,
-            evidence,
-            "no rel32 tail jump to the copy target found in the cave code",
+        inline = _inline_copy_guard(
+            code, inputs, cave_vaddr, cave_offset, cave_size,
+            comparison[0], comparison[1], max_valid, copy_target,
         )
+        if inline is None:
+            return (
+                NOT_RUN,
+                evidence,
+                "no rel32 tail jump or recognised inline copy guard found in the cave code",
+            )
+        status, inline_evidence, reason = inline
+        evidence["inline_copy"] = inline_evidence
+        return status, evidence, reason
     comparison_offset = comparison[0]
     jump_offset = min(jumps)
     evidence["tail_jump_offset"] = jump_offset
