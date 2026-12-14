@@ -8,6 +8,8 @@
    "episode_id": "cwe476-null-deref-stderr-01--localised--verified",
    "baseline_tokens": 20524,
    "baseline_accepted": true,
+   "baseline_guest_verifications": 1,
+   "baseline_ai_calls": 2,
    "memory_tokens": 0,
    "ai_calls": 0,
    "replay_verified": true,
@@ -37,6 +39,8 @@
    "episode_id": "juliet-cwe121-CWE129_fgets-01--localised--verified",
    "baseline_tokens": 18117,
    "baseline_accepted": true,
+   "baseline_guest_verifications": 1,
+   "baseline_ai_calls": 2,
    "memory_tokens": 0,
    "ai_calls": 0,
    "replay_verified": true,
@@ -67,13 +71,13 @@
   "baseline_tokens": 38641,
   "memory_tokens": 0,
   "tokens_saved": 38641,
-  "baseline_ai_calls": 2,
+  "baseline_ai_calls": 4,
   "memory_ai_calls": 0,
-  "baseline_guest_verifications": null,
+  "baseline_guest_verifications": 2,
   "memory_guest_verifications": 2,
   "verified_rate_baseline": 1.0,
   "verified_rate_memory": 1.0,
   "negative_transfer_cases": []
  },
- "elapsed_ms": 1814
+ "elapsed_ms": 2627
 }

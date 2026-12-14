@@ -228,18 +228,18 @@ def test_case_memory_requires_same_contract(memory_mod, memory):
         contract_sha256=failed["contract_sha256"]) is None
 
 
-def _write_arm(root: Path, rows, repair_rows, repair_attempts):
+def _write_arm(root: Path, rows, repair_rows, attempts_by_case):
     root.mkdir(parents=True, exist_ok=True)
     summary = {
         "localisation": {"cases": rows},
         "repair": {"cases": repair_rows},
     }
     (root / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
-    for row, n in zip(repair_rows, repair_attempts, strict=True):
+    for row, attempts in zip(repair_rows, attempts_by_case, strict=True):
         case_dir = root / "cases" / row["case_id"]
         case_dir.mkdir(parents=True, exist_ok=True)
-        (case_dir / "repair-result.json").write_text(json.dumps(
-            {"attempts": [{"attempt": i} for i in range(n)]}), encoding="utf-8")
+        (case_dir / "repair-result.json").write_text(
+            json.dumps({"attempts": attempts}), encoding="utf-8")
 
 
 def test_compare_arms_reports_delta_p_transfer_and_negative_transfer(memory_mod, tmp_path):
@@ -274,16 +274,146 @@ def test_compare_arms_reports_delta_p_transfer_and_negative_transfer(memory_mod,
         {"case_id": "B", "accepted": False, "failure_class": "repair_rejected", "tokens": 200},
         {"case_id": "C", "accepted": False, "failure_class": "localisation_miss", "tokens": 150},
     ]
-    _write_arm(baseline, b_locs, b_rep, [2, 1, 1])
-    _write_arm(memory_arm, m_locs, m_rep, [1, 2, 1])
+    # attempts: some never reach the guest (schema/engine rejections) and must
+    # not be counted as guest verifications. Legacy records carry a verdict but
+    # no guest_executed flag; new records carry guest_executed explicitly.
+    base_attempts = [
+        # A: attempt 1 engine-rejected (no guest), attempt 2 reached guest
+        [{"attempt": 1, "valid": False, "error": "engine rejected", "guest_executed": False},
+         {"attempt": 2, "verdict": "rejected", "guest_executed": True}],
+        [{"attempt": 1, "verdict": "rejected"}],
+        [{"attempt": 1, "verdict": "rejected"}],
+    ]
+    mem_attempts = [
+        [{"attempt": 1, "verdict": "verified"}],
+        # B: schema-rejected attempt (no guest) + guest attempt
+        [{"attempt": 1, "valid": False, "error": "schema", "guest_executed": False},
+         {"attempt": 2, "verdict": "rejected", "guest_executed": True}],
+        # C: guest attempt + engine-rejected attempt (no guest)
+        [{"attempt": 1, "verdict": "rejected", "guest_executed": True},
+         {"attempt": 2, "valid": False, "error": "engine rejected", "guest_executed": False}],
+    ]
+    _write_arm(baseline, b_locs, b_rep, base_attempts)
+    _write_arm(memory_arm, m_locs, m_rep, mem_attempts)
+    # legacy vs explicit guest counting
+    assert memory_mod.attempt_guest_executed({"attempt": 1}) is False
+    assert memory_mod.attempt_guest_executed({"verdict": None}) is False
+    assert memory_mod.attempt_guest_executed({"verdict": "rejected"}) is True
+    assert memory_mod.attempt_guest_executed({"guest_executed": True}) is True
+    assert memory_mod.attempt_guest_executed(
+        {"guest_executed": False, "verdict": "verified"}) is False
     cmp = memory_mod.compare_arms(baseline, memory_arm)
     assert cmp["delta"]["localisation_top1_hits"] == 1
     assert cmp["delta"]["repair_accepted"] == 0
     assert cmp["delta"]["tokens_total"] == (80 + 90 + 70 + 200 + 200 + 150) - (
         100 + 100 + 100 + 300 + 300 + 200)
-    assert cmp["delta"]["guest_verifications"] == (1 + 2 + 1) - (2 + 1 + 1)
+    # attempts and guest verifications are separate metrics
+    assert cmp["baseline"]["repair_attempts"] == 4
+    assert cmp["baseline"]["guest_verifications"] == 3
+    assert cmp["memory"]["repair_attempts"] == 5
+    assert cmp["memory"]["guest_verifications"] == 3
+    assert cmp["delta"]["guest_verifications"] == 0
+    assert cmp["per_case"]["A"]["baseline"]["repair_attempts"] == 2
+    assert cmp["per_case"]["A"]["baseline"]["guest_verifications"] == 1
+    assert cmp["per_case"]["A"]["memory"]["guest_verifications"] == 1
+    assert cmp["per_case"]["C"]["memory"]["repair_attempts"] == 2
+    assert cmp["per_case"]["C"]["memory"]["guest_verifications"] == 1
     assert cmp["transfer"]["changed_top1_cases"] == ["A"]
     assert cmp["transfer"]["top1_gained_cases"] == ["A"]
     assert cmp["transfer"]["repair_gained_cases"] == ["A"]
     assert cmp["transfer"]["repair_lost_cases"] == ["B"]
     assert cmp["transfer"]["negative_transfer_cases"] == ["B"]
+
+def test_memory_episodes_record_guest_and_ai_counts(memory):
+    by_case = {e["case_id"]: e for e in memory["episodes"]}
+    stderr = by_case["cwe476-null-deref-stderr-01"]
+    assert stderr["guest_verifications"] == 1
+    assert stderr["ai_calls"]["total"] == 2  # 1 localisation + 1 repair authoring
+    for episode in memory["episodes"]:
+        assert episode["guest_verifications"] <= episode["ai_calls"]["repair"]
+
+
+def test_memory_snapshot_validation_rejects_holdout_and_malformed(memory_mod, memory):
+    eval_cases = list(EVAL)
+    memory_mod.validate_memory_snapshot(memory, eval_cases)  # valid snapshot passes
+
+    def clone():
+        return json.loads(json.dumps(memory))
+
+    # 1) held-out episode injected and listed as training case -> train/eval overlap
+    bad = clone()
+    argv = {
+        "episode_id": "cwe476-null-deref-argv-01--injected--verified",
+        "case_id": "cwe476-null-deref-argv-01",
+        "outcome": {"repair_accepted": True},
+    }
+    bad["episodes"].append(argv)
+    bad["train_cases"].append("cwe476-null-deref-argv-01")
+    bad["episode_count"] = len(bad["episodes"])
+    with pytest.raises(ValueError, match="overlap"):
+        memory_mod.validate_memory_snapshot(bad, eval_cases)
+
+    # 2) held-out episode without train_cases entry -> unknown case id
+    bad = clone()
+    bad["episodes"].append({
+        "episode_id": "heldout--injected--verified",
+        "case_id": "juliet-cwe121-CWE129_fscanf-01",
+        "outcome": {"repair_accepted": True},
+    })
+    bad["episode_count"] = len(bad["episodes"])
+    with pytest.raises(ValueError, match="not in train_cases|held-out"):
+        memory_mod.validate_memory_snapshot(bad, eval_cases)
+
+    # 3) train_cases overlap evaluation even without an episode for it
+    bad = clone()
+    bad["train_cases"].append("juliet-cwe125-CWE129_fscanf-01")
+    bad["episodes"].append({
+        "episode_id": "heldout--extra--verified",
+        "case_id": "juliet-cwe125-CWE129_fscanf-01",
+        "outcome": {"repair_accepted": True},
+    })
+    bad["episode_count"] = len(bad["episodes"])
+    with pytest.raises(ValueError, match="overlap"):
+        memory_mod.validate_memory_snapshot(bad, eval_cases)
+
+    # 4) duplicate episode case id
+    bad = clone()
+    bad["episodes"].append(dict(bad["episodes"][0]))
+    bad["episode_count"] = len(bad["episodes"])
+    with pytest.raises(ValueError, match="duplicate"):
+        memory_mod.validate_memory_snapshot(bad, eval_cases)
+
+    # 5) episode case id not in train_cases
+    bad = clone()
+    bad["episodes"][0]["case_id"] = "some-unknown-case"
+    with pytest.raises(ValueError, match="not in train_cases"):
+        memory_mod.validate_memory_snapshot(bad, eval_cases)
+
+    # 6) train case without an episode (inconsistent metadata)
+    bad = clone()
+    removed = bad["episodes"].pop()
+    bad["episode_count"] = len(bad["episodes"])
+    with pytest.raises(ValueError, match="without an episode"):
+        memory_mod.validate_memory_snapshot(bad, eval_cases)
+    assert removed["case_id"]
+
+    # 7) episode_count mismatch / wrong kind / empty episodes
+    bad = clone()
+    bad["episode_count"] = 99
+    with pytest.raises(ValueError, match="episode_count"):
+        memory_mod.validate_memory_snapshot(bad, eval_cases)
+    bad = clone()
+    bad["kind"] = "other"
+    with pytest.raises(ValueError, match="kind"):
+        memory_mod.validate_memory_snapshot(bad, eval_cases)
+    bad = clone()
+    bad["episodes"] = []
+    bad["episode_count"] = 0
+    with pytest.raises(ValueError, match="non-empty"):
+        memory_mod.validate_memory_snapshot(bad, eval_cases)
+
+    # 8) the runner must call the snapshot validator (fail closed at load time)
+    runner_src = (TOOLS / "run_blind_track.py").read_text(encoding="utf-8")
+    assert "validate_memory_snapshot(memory_doc, cases)" in runner_src
+    s3_src = (TOOLS / "run_s3_experiment.py").read_text(encoding="utf-8")
+    assert "validate_memory_snapshot(memory, eval_cases)" in s3_src

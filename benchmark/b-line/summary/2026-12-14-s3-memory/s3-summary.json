@@ -99,7 +99,7 @@
    }
   ],
   "held_out_cases_in_memory": false,
-  "memory_file": "/private/tmp/s3-memory/memory.json"
+  "memory_file": "/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary_Defect_Repairing_Engine/benchmark/b-line/summary/2026-12-14-s3-memory/memory.json"
  },
  "experiment_a_cross_case": {
   "baseline": {
@@ -115,7 +115,7 @@
    "repair_attempted": 4,
    "repair_accepted": 1,
    "repair_attempts": 7,
-   "guest_verifications": 7,
+   "guest_verifications": 6,
    "tokens_localisation": 36374,
    "tokens_repair": 66317,
    "tokens_total": 102691,
@@ -129,6 +129,8 @@
      "top1_hit": false,
      "top3_hit": true,
      "truth_rank": 3,
+     "repair_attempts": 2,
+     "guest_verifications": 2,
      "repair_accepted": false,
      "failure_class": "localisation_miss"
     },
@@ -141,6 +143,8 @@
      "top1_hit": true,
      "top3_hit": true,
      "truth_rank": 1,
+     "repair_attempts": 1,
+     "guest_verifications": 1,
      "repair_accepted": true,
      "failure_class": "verified"
     },
@@ -153,6 +157,8 @@
      "top1_hit": true,
      "top3_hit": true,
      "truth_rank": 1,
+     "repair_attempts": 2,
+     "guest_verifications": 2,
      "repair_accepted": false,
      "failure_class": "repair_rejected"
     },
@@ -165,6 +171,8 @@
      "top1_hit": false,
      "top3_hit": true,
      "truth_rank": 2,
+     "repair_attempts": 2,
+     "guest_verifications": 1,
      "repair_accepted": false,
      "failure_class": "localisation_miss"
     }
@@ -197,6 +205,8 @@
      "top1_hit": true,
      "top3_hit": true,
      "truth_rank": 1,
+     "repair_attempts": 1,
+     "guest_verifications": 1,
      "repair_accepted": true,
      "failure_class": "verified"
     },
@@ -209,6 +219,8 @@
      "top1_hit": true,
      "top3_hit": true,
      "truth_rank": 1,
+     "repair_attempts": 1,
+     "guest_verifications": 1,
      "repair_accepted": true,
      "failure_class": "verified"
     },
@@ -221,6 +233,8 @@
      "top1_hit": true,
      "top3_hit": true,
      "truth_rank": 1,
+     "repair_attempts": 2,
+     "guest_verifications": 2,
      "repair_accepted": false,
      "failure_class": "repair_rejected"
     },
@@ -233,6 +247,8 @@
      "top1_hit": false,
      "top3_hit": true,
      "truth_rank": 2,
+     "repair_attempts": 2,
+     "guest_verifications": 2,
      "repair_accepted": false,
      "failure_class": "localisation_miss"
     }
@@ -244,7 +260,7 @@
    "repair_accepted": 1,
    "repair_accepted_rate": 0.25,
    "tokens_total": 13606,
-   "guest_verifications": -1
+   "guest_verifications": 0
   },
   "transfer": {
    "changed_top1_cases": [
@@ -271,6 +287,8 @@
      "top1_hit": false,
      "top3_hit": true,
      "truth_rank": 3,
+     "repair_attempts": 2,
+     "guest_verifications": 2,
      "repair_accepted": false,
      "failure_class": "localisation_miss"
     },
@@ -283,9 +301,13 @@
      "top1_hit": true,
      "top3_hit": true,
      "truth_rank": 1,
+     "repair_attempts": 1,
+     "guest_verifications": 1,
      "repair_accepted": true,
      "failure_class": "verified"
     },
+    "repair_attempts_delta": -1,
+    "guest_verifications_delta": -1,
     "top1_address_changed": true,
     "top1_gained": true,
     "top1_lost": false,
@@ -302,6 +324,8 @@
      "top1_hit": true,
      "top3_hit": true,
      "truth_rank": 1,
+     "repair_attempts": 1,
+     "guest_verifications": 1,
      "repair_accepted": true,
      "failure_class": "verified"
     },
@@ -314,9 +338,13 @@
      "top1_hit": true,
      "top3_hit": true,
      "truth_rank": 1,
+     "repair_attempts": 1,
+     "guest_verifications": 1,
      "repair_accepted": true,
      "failure_class": "verified"
     },
+    "repair_attempts_delta": 0,
+    "guest_verifications_delta": 0,
     "top1_address_changed": false,
     "top1_gained": false,
     "top1_lost": false,
@@ -333,6 +361,8 @@
      "top1_hit": true,
      "top3_hit": true,
      "truth_rank": 1,
+     "repair_attempts": 2,
+     "guest_verifications": 2,
      "repair_accepted": false,
      "failure_class": "repair_rejected"
     },
@@ -345,9 +375,13 @@
      "top1_hit": true,
      "top3_hit": true,
      "truth_rank": 1,
+     "repair_attempts": 2,
+     "guest_verifications": 2,
      "repair_accepted": false,
      "failure_class": "repair_rejected"
     },
+    "repair_attempts_delta": 0,
+    "guest_verifications_delta": 0,
     "top1_address_changed": false,
     "top1_gained": false,
     "top1_lost": false,
@@ -364,6 +398,8 @@
      "top1_hit": false,
      "top3_hit": true,
      "truth_rank": 2,
+     "repair_attempts": 2,
+     "guest_verifications": 1,
      "repair_accepted": false,
      "failure_class": "localisation_miss"
     },
@@ -376,9 +412,13 @@
      "top1_hit": false,
      "top3_hit": true,
      "truth_rank": 2,
+     "repair_attempts": 2,
+     "guest_verifications": 2,
      "repair_accepted": false,
      "failure_class": "localisation_miss"
     },
+    "repair_attempts_delta": 0,
+    "guest_verifications_delta": 1,
     "top1_address_changed": false,
     "top1_gained": false,
     "top1_lost": false,
@@ -397,6 +437,8 @@
     "episode_id": "cwe476-null-deref-stderr-01--localised--verified",
     "baseline_tokens": 20524,
     "baseline_accepted": true,
+    "baseline_guest_verifications": 1,
+    "baseline_ai_calls": 2,
     "memory_tokens": 0,
     "ai_calls": 0,
     "replay_verified": true,
@@ -426,6 +468,8 @@
     "episode_id": "juliet-cwe121-CWE129_fgets-01--localised--verified",
     "baseline_tokens": 18117,
     "baseline_accepted": true,
+    "baseline_guest_verifications": 1,
+    "baseline_ai_calls": 2,
     "memory_tokens": 0,
     "ai_calls": 0,
     "replay_verified": true,
@@ -456,16 +500,18 @@
    "baseline_tokens": 38641,
    "memory_tokens": 0,
    "tokens_saved": 38641,
-   "baseline_ai_calls": 2,
+   "baseline_ai_calls": 4,
    "memory_ai_calls": 0,
-   "baseline_guest_verifications": null,
+   "baseline_guest_verifications": 2,
    "memory_guest_verifications": 2,
    "verified_rate_baseline": 1.0,
    "verified_rate_memory": 1.0,
    "negative_transfer_cases": []
   },
-  "elapsed_ms": 1814
+  "elapsed_ms": 2627
  },
+ "design": "Two experiments covering three memory modes: Experiment A is a held-out comparison (Baseline vs Defect-class Memory); Experiment B is a training-case Case Memory replay compared with the historical S2 baseline of the same training cases. This is NOT a single unified same-condition three-arm randomised trial.",
+ "scope": "Memory hooks are in the S2 blind track (run_blind_track.py / blind_localise.py); Case Memory replay is executed by run_s3_experiment.py. The S1.2 GUI/API live flow is NOT modified by this change.",
  "controls": {
   "train_eval_disjoint": true,
   "eval_cases_never_in_memory": true,
@@ -484,5 +530,5 @@
   "memory_arm_uses_retrieved_training_episodes_only": true,
   "sealed_holdout": false
  },
- "elapsed_ms": 415215
+ "elapsed_ms": 2934
 }

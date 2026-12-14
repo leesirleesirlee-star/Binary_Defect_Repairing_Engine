@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
  "kind": "s3-experience-memory-v1",
- "source_evidence": "/Users/huageorge/Desktop/AI驱动的二进制漏洞自动修复与正确性验证/Binary_Defect_Repairing_Engine/benchmark/b-line/summary/2026-12-14-s2-blind",
+ "source_evidence": "benchmark/b-line/summary/2026-12-14-s2-blind",
  "train_cases": [
   "cwe476-null-deref-stderr-01",
   "juliet-cwe121-CWE129_fgets-01",
@@ -204,6 +204,12 @@
     "failure_class": "verified",
     "lesson": "accepted repair: site + strategy passed compliance and oracle"
    },
+   "guest_verifications": 1,
+   "ai_calls": {
+    "localisation": 1,
+    "repair": 1,
+    "total": 2
+   },
    "tokens": {
     "localisation": 12360,
     "repair": 8164,
@@ -390,6 +396,12 @@
     "failure_class": "verified",
     "lesson": "accepted repair: site + strategy passed compliance and oracle"
    },
+   "guest_verifications": 1,
+   "ai_calls": {
+    "localisation": 1,
+    "repair": 1,
+    "total": 2
+   },
    "tokens": {
     "localisation": 9940,
     "repair": 8177,
@@ -448,6 +460,12 @@
     "localisation_top1_hit": true,
     "oracle_problem_snippet": "stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b'Calling",
     "lesson": "the localised site was the top-1 hypothesis but the authored guard did not satisfy the frozen oracle; inspect the guard predicate/operand slots and the current contract's reject channel instead of copying the previous guard"
+   },
+   "guest_verifications": 3,
+   "ai_calls": {
+    "localisation": 1,
+    "repair": 3,
+    "total": 4
    },
    "tokens": {
     "localisation": 12190,
@@ -512,6 +530,12 @@
     "truth_rank": 3,
     "attempted_site": "0x40130d",
     "lesson": "the top-1 hypothesis was not the true site; the repair was attempted at the top-1 hypothesis; patch/replay semantics at the wrong site can fault before the guard predicate runs"
+   },
+   "guest_verifications": 3,
+   "ai_calls": {
+    "localisation": 1,
+    "repair": 3,
+    "total": 4
    },
    "tokens": {
     "localisation": 7235,

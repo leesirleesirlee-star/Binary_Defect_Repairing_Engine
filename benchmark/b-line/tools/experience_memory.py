@@ -32,6 +32,77 @@ def _sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def attempt_guest_executed(attempt: Any) -> bool:
+    """True only when the attempt actually reached the guest verification.
+
+    Engine/schema/compliance rejections never call U.guest_verify and carry no
+    verdict. New records set guest_executed explicitly; legacy records are
+    recognised by a non-null verdict.
+    """
+    if not isinstance(attempt, dict):
+        return False
+    if "guest_executed" in attempt:
+        return bool(attempt["guest_executed"])
+    return attempt.get("verdict") is not None
+
+
+def validate_memory_snapshot(
+    memory_doc: Any, eval_cases: list[str]
+) -> None:
+    """Enforce training/eval isolation and snapshot consistency (fail closed)."""
+    if not isinstance(memory_doc, dict):
+        raise ValueError("memory snapshot must be a JSON object")
+    if memory_doc.get("kind") != "s3-experience-memory-v1":
+        raise ValueError("memory snapshot kind must be s3-experience-memory-v1")
+    if memory_doc.get("schema_version") != SCHEMA_VERSION:
+        raise ValueError("memory snapshot schema_version mismatch")
+    train = memory_doc.get("train_cases")
+    episodes = memory_doc.get("episodes")
+    if (not isinstance(train, list)
+            or any(not isinstance(c, str) or not c for c in train)):
+        raise ValueError("memory snapshot train_cases must be a list of case ids")
+    if len(set(train)) != len(train):
+        raise ValueError("memory snapshot train_cases contains duplicates")
+    if not isinstance(episodes, list) or not episodes:
+        raise ValueError("memory snapshot episodes must be a non-empty list")
+    if memory_doc.get("episode_count") is not None:
+        if memory_doc["episode_count"] != len(episodes):
+            raise ValueError("memory snapshot episode_count does not match episodes")
+    train_set = set(train)
+    eval_set = set(eval_cases or [])
+    if train_set & eval_set:
+        raise ValueError(
+            "memory snapshot train_cases overlap the current evaluation cases: "
+            + ",".join(sorted(train_set & eval_set)))
+    episode_ids: list[str] = []
+    for index, episode in enumerate(episodes):
+        if not isinstance(episode, dict):
+            raise ValueError(f"memory episode #{index} must be an object")
+        case_id = episode.get("case_id")
+        if not isinstance(case_id, str) or not case_id:
+            raise ValueError(f"memory episode #{index} is missing case_id")
+        if not isinstance(episode.get("episode_id"), str) or not episode["episode_id"]:
+            raise ValueError(f"memory episode #{index} is missing episode_id")
+        if not isinstance(episode.get("outcome"), dict):
+            raise ValueError(f"memory episode #{index} is missing outcome")
+        episode_ids.append(case_id)
+    if len(set(episode_ids)) != len(episode_ids):
+        raise ValueError("memory snapshot contains duplicate episode case ids")
+    unknown = sorted(set(episode_ids) - train_set)
+    if unknown:
+        raise ValueError(
+            "memory snapshot episodes reference case ids not in train_cases: "
+            + ",".join(unknown))
+    overlap = sorted(set(episode_ids) & eval_set)
+    if overlap:
+        raise ValueError(
+            "memory snapshot contains held-out evaluation cases: " + ",".join(overlap))
+    missing = sorted(train_set - set(episode_ids))
+    if missing:
+        raise ValueError(
+            "memory snapshot train_cases without an episode: " + ",".join(missing))
+
+
 def _failure_detail(repair: dict[str, Any], local: dict[str, Any]) -> dict[str, Any]:
     """Derive an evidence-grounded failure attribution (no speculation)."""
     failure_class = repair.get("failure_class")
@@ -166,6 +237,13 @@ def build_memory_from_evidence(
                     "failure_class": "not_attempted",
                     "lesson": "no repair attempt was recorded for this training case",
                 }),
+            "guest_verifications": sum(
+                1 for a in (repair.get("attempts") or [])
+                if attempt_guest_executed(a)),
+            "ai_calls": {
+                "localisation": len(local.get("attempts") or []),
+                "repair": len(repair.get("attempts") or []),
+            },
             "tokens": {
                 "localisation": int(local.get("tokens") or 0),
                 "repair": int(repair.get("tokens") or 0),
@@ -173,6 +251,8 @@ def build_memory_from_evidence(
         }
         episode["tokens"]["total"] = (
             episode["tokens"]["localisation"] + episode["tokens"]["repair"])
+        episode["ai_calls"]["total"] = (
+            episode["ai_calls"]["localisation"] + episode["ai_calls"]["repair"])
         episode["failure"] = (
             _failure_detail(repair, local) if repair else episode["failure"])
         episodes.append(episode)
@@ -367,16 +447,22 @@ def _arm_metrics(arm_dir: str | Path) -> dict[str, Any]:
     summary = json.loads((arm_dir / "summary.json").read_text(encoding="utf-8"))
     loc_cases = summary["localisation"]["cases"]
     repair_cases = summary["repair"]["cases"]
-    guest = 0
-    repair_attempts = 0
+    guest_by_case: dict[str, int] = {}
+    attempts_by_case: dict[str, int] = {}
     for row in repair_cases:
         case_dir = arm_dir / "cases" / row["case_id"]
         repair_path = case_dir / "repair-result.json"
-        if repair_path.is_file():
-            repair = json.loads(repair_path.read_text(encoding="utf-8"))
-            n = len(repair.get("attempts") or [])
-            repair_attempts += n
-            guest += n
+        if not repair_path.is_file():
+            guest_by_case[row["case_id"]] = 0
+            attempts_by_case[row["case_id"]] = 0
+            continue
+        repair = json.loads(repair_path.read_text(encoding="utf-8"))
+        attempts = repair.get("attempts") or []
+        attempts_by_case[row["case_id"]] = len(attempts)
+        # Only attempts that actually reached U.guest_verify count as guest
+        # verifications; engine/schema/compliance rejections do not.
+        guest_by_case[row["case_id"]] = sum(
+            1 for attempt in attempts if attempt_guest_executed(attempt))
     return {
         "cases": [row["case_id"] for row in loc_cases],
         "localisation_top1_hits": sum(1 for r in loc_cases if r["top1_hit"]),
@@ -384,8 +470,8 @@ def _arm_metrics(arm_dir: str | Path) -> dict[str, Any]:
         "localisation_total": len(loc_cases),
         "repair_attempted": len(repair_cases),
         "repair_accepted": sum(1 for r in repair_cases if r["accepted"]),
-        "repair_attempts": repair_attempts,
-        "guest_verifications": guest,
+        "repair_attempts": sum(attempts_by_case.values()),
+        "guest_verifications": sum(guest_by_case.values()),
         "tokens_localisation": sum(int(r.get("tokens") or 0) for r in loc_cases),
         "tokens_repair": sum(int(r.get("tokens") or 0) for r in repair_cases),
         "tokens_total": sum(int(r.get("tokens") or 0) for r in loc_cases)
@@ -396,6 +482,8 @@ def _arm_metrics(arm_dir: str | Path) -> dict[str, Any]:
                 "top1_hit": row.get("top1_hit"),
                 "top3_hit": row.get("top3_hit"),
                 "truth_rank": row.get("truth_rank"),
+                "repair_attempts": attempts_by_case.get(row["case_id"], 0),
+                "guest_verifications": guest_by_case.get(row["case_id"], 0),
                 "repair_accepted": next(
                     (r["accepted"] for r in repair_cases
                      if r["case_id"] == row["case_id"]), None),
@@ -441,6 +529,10 @@ def compare_arms(
             negative_transfer.append(case_id)
         per_case[case_id] = {
             "baseline": b, "memory": m,
+            "repair_attempts_delta": (m.get("repair_attempts") or 0)
+            - (b.get("repair_attempts") or 0),
+            "guest_verifications_delta": (m.get("guest_verifications") or 0)
+            - (b.get("guest_verifications") or 0),
             "top1_address_changed": b_top1 != m_top1,
             "top1_gained": (not b.get("top1_hit")) and bool(m.get("top1_hit")),
             "top1_lost": bool(b.get("top1_hit")) and not m.get("top1_hit"),

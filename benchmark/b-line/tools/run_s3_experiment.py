@@ -125,6 +125,8 @@ def replay_case_memory(*, memory: dict[str, Any], out: Path,
         site = strategy["site"]
         baseline_tokens = int(episode["tokens"]["total"])
         baseline_accepted = bool(episode["outcome"]["repair_accepted"])
+        baseline_guest = int(episode.get("guest_verifications") or 0)
+        baseline_ai_calls = int((episode.get("ai_calls") or {}).get("total") or 0)
         case_out = out / case_id
         case_out.mkdir(parents=True, exist_ok=True)
         parameters = blind_localise.repair_parameters(contract)
@@ -132,6 +134,8 @@ def replay_case_memory(*, memory: dict[str, Any], out: Path,
             "lookup": "hit", "episode_id": episode["episode_id"],
             "baseline_tokens": baseline_tokens,
             "baseline_accepted": baseline_accepted,
+            "baseline_guest_verifications": baseline_guest,
+            "baseline_ai_calls": baseline_ai_calls,
             "memory_tokens": 0, "ai_calls": 0,
         })
         try:
@@ -197,6 +201,9 @@ def replay_case_memory(*, memory: dict[str, Any], out: Path,
     total_baseline = sum(int(r.get("baseline_tokens") or 0) for r in rows)
     verified = sum(1 for r in rows if r.get("replay_verified"))
     accepted = sum(1 for r in rows if r.get("baseline_accepted"))
+    baseline_guest_total = sum(int(r.get("baseline_guest_verifications") or 0)
+                               for r in rows)
+    baseline_ai_total = sum(int(r.get("baseline_ai_calls") or 0) for r in rows)
     return {
         "experiment": "S3-B-case-memory-replay",
         "cases": rows,
@@ -207,9 +214,9 @@ def replay_case_memory(*, memory: dict[str, Any], out: Path,
             "baseline_tokens": total_baseline,
             "memory_tokens": 0,
             "tokens_saved": total_baseline,
-            "baseline_ai_calls": len(rows),
+            "baseline_ai_calls": baseline_ai_total,
             "memory_ai_calls": 0,
-            "baseline_guest_verifications": None,
+            "baseline_guest_verifications": baseline_guest_total,
             "memory_guest_verifications": sum(
                 int(r.get("guest_verifications") or 0) for r in rows),
             "verified_rate_baseline": (accepted / len(rows)) if rows else 0,
@@ -257,10 +264,10 @@ def main() -> int:
     memory_path = out / "memory.json"
     memory_path.write_text(
         json.dumps(memory, ensure_ascii=False, indent=1), encoding="utf-8")
-    memory_case_ids = [e["case_id"] for e in memory["episodes"]]
-    leak = sorted(set(memory_case_ids) & set(eval_cases))
-    if leak:
-        raise SystemExit("held-out cases leaked into memory: " + ",".join(leak))
+    try:
+        experience_memory.validate_memory_snapshot(memory, eval_cases)
+    except ValueError as exc:
+        raise SystemExit(f"invalid memory snapshot: {exc}") from exc
 
     baseline_out = out / "arms" / "baseline"
     memory_out = out / "arms" / "memory"
@@ -321,6 +328,19 @@ def main() -> int:
         },
         "experiment_a_cross_case": comparison,
         "experiment_b_case_memory": case_memory_result,
+        "design": (
+            "Two experiments covering three memory modes: Experiment A is a held-out "
+            "comparison (Baseline vs Defect-class Memory); Experiment B is a "
+            "training-case Case Memory replay compared with the historical S2 "
+            "baseline of the same training cases. This is NOT a single unified "
+            "same-condition three-arm randomised trial."
+        ),
+        "scope": (
+            "Memory hooks are in the S2 blind track (run_blind_track.py / "
+            "blind_localise.py); Case Memory replay is executed by "
+            "run_s3_experiment.py. The S1.2 GUI/API live flow is NOT modified "
+            "by this change."
+        ),
         "controls": {
             "train_eval_disjoint": True,
             "eval_cases_never_in_memory": True,

@@ -342,7 +342,7 @@ def repair_case(
                        ensure_ascii=False, indent=1),
             encoding="utf-8",
         )
-        entry: dict[str, Any] = {"attempt": attempt_no}
+        entry: dict[str, Any] = {"attempt": attempt_no, "guest_executed": False}
         try:
             response = call_chat(strategy_prompt.SYSTEM, prompt, key, model)
         except Exception as exc:  # noqa: BLE001
@@ -419,6 +419,7 @@ def repair_case(
         case_for_guest = dict(tools.load_case(case_dir, "juliet", case_id))
         case_for_guest["case_dir"] = case_copy
         case_for_guest["case_id"] = case_id + "-blind-" + tag
+        entry["guest_executed"] = True
         verified = U.guest_verify(tools, case_for_guest, ctx, candidate,
                                   apply_dir / "guest")
         verdict_doc = verified.get("verdict_doc")
@@ -486,6 +487,8 @@ def repair_case(
         "accepted": accepted is not None,
         "failure_class": failure_class,
         "attempts": attempts,
+        "guest_verifications": sum(
+            1 for a in attempts if experience_memory.attempt_guest_executed(a)),
         "tokens": sum(_tokens(a.get("tokens")) for a in attempts),
         "elapsed_ms": int((time.time() - started) * 1000),
     }
@@ -577,9 +580,10 @@ def main() -> int:
     memory_doc: dict[str, Any] | None = None
     if args.memory_file is not None:
         memory_doc = json.loads(args.memory_file.read_text(encoding="utf-8"))
-        if (memory_doc.get("kind") != "s3-experience-memory-v1"
-                or not isinstance(memory_doc.get("episodes"), list)):
-            raise SystemExit("invalid --memory-file snapshot")
+        try:
+            experience_memory.validate_memory_snapshot(memory_doc, cases)
+        except ValueError as exc:
+            raise SystemExit(f"invalid --memory-file snapshot: {exc}") from exc
     localisation_rows: list[dict[str, Any]] = []
     repair_rows: list[dict[str, Any]] = []
     memory_rows: list[dict[str, Any]] = []
@@ -702,6 +706,9 @@ def main() -> int:
                 "tokens": repair.get("tokens", 0),
                 "elapsed_ms": repair.get("elapsed_ms", 0),
                 "attempts": len(repair.get("attempts") or []),
+                "guest_verifications": sum(
+                    1 for a in (repair.get("attempts") or [])
+                    if experience_memory.attempt_guest_executed(a)),
                 "memory_used": bool(repair.get("memory_used")),
             })
             print(json.dumps({"phase": "repair", **repair_rows[-1]},
