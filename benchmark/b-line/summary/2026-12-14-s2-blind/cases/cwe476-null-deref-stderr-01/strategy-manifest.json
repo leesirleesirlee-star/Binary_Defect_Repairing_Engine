@@ -1,5 +1,5 @@
 {
-  "artifact_sha256": "9bcba4094f21e8df6852cae13afaa0088d1546a46deb4dc44e1606eb77341599",
+  "artifact_sha256": "41c3cf450cd02f13ae8624cd938c2cc645daa3a5ca84d54a1a9e63086eb580d0",
   "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
   "case_id": "cwe476-null-deref-stderr-01",
   "cave_path": "authorized_injection",
@@ -73,8 +73,8 @@
   "site_instruction": "488b84c5e0fdffff",
   "site_source": "blind_localisation_prediction",
   "site_vaddr": "0x4011f6",
-  "strategy_id": "cwe476.null.load.stderr.guard",
-  "strategy_version": "1",
+  "strategy_id": "cwe476.null-deref.stderr-guard",
+  "strategy_version": "1.0.0",
   "stub_code_hex": "488b84c5e0fdffff4885c00f8530000000bf02000000488d3529000000ba14000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffe9f4c1ffffe9b8c1ffff",
   "stub_code_len": 70,
   "stub_data_hex": "4e554c4c2d434845434b3a20736b69707065640a",

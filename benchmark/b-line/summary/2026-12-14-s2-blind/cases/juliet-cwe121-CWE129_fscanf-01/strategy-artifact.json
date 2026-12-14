@@ -1,46 +1,31 @@
 {
   "schema_version": 1,
-  "strategy_id": "juliet-cwe121-cwe129-fscanf-01.index-guard",
+  "strategy_id": "cwe121.cwe129-fscanf.oob-index-guard",
   "strategy_version": "1.0",
   "preconditions": {
     "defect_class": "stack-buffer-overflow",
     "cwe": "CWE-121",
-    "site_kind": "out_of_bounds_index_store",
+    "site_kind": "oob_index_store",
     "site_address": "0x4012c3",
     "site_instruction": "mov dword ptr [rbp + rax*4 - 0x30], 1",
-    "defect_meaning": "stack array store indexed by input value without an upper-bound check against the 10-element capacity",
+    "defect_meaning": "Index from stdin is used to write the stack array without an upper-bound check.",
     "reject_channel": "stdout",
     "reject_message_ref": "contract.reject_message",
     "error_block_target": "0x4012f0",
-    "notes": "The existing error block already prints the frozen diagnostic; branch to it without duplicating output."
+    "notes": "Predicate reads the 32-bit index local at [rbp-8] and rejects indices outside [0, bound)."
   },
   "guard": {
     "site": "defect_site",
     "predicate_ir": {
-      "op": "and",
+      "op": "ult",
       "lhs": {
-        "op": "ge",
-        "lhs": {
-          "kind": "memory",
-          "base": "source",
-          "offset": -8
-        },
-        "rhs": {
-          "kind": "constant",
-          "value": 0
-        }
+        "kind": "memory",
+        "base": "source",
+        "offset": -8
       },
       "rhs": {
-        "op": "le",
-        "lhs": {
-          "kind": "memory",
-          "base": "source",
-          "offset": -8
-        },
-        "rhs": {
-          "kind": "constant",
-          "value": 9
-        }
+        "kind": "parameter",
+        "name": "bound"
       }
     }
   },
@@ -56,41 +41,39 @@
   "validation_plan": [
     {
       "name": "valid_index_9",
-      "kind": "positive",
       "inputs": {
         "stdin": "7\n9\n"
       },
       "expect": {
         "exit_code": 0,
         "stderr": "",
-        "in_bounds_only": true
+        "stdout": "unchanged valid-path output with element 9 set"
       }
     },
     {
       "name": "invalid_index_100",
-      "kind": "negative",
       "inputs": {
         "stdin": "7\n100\n"
       },
       "expect": {
         "exit_code": 0,
         "stderr": "",
-        "stdout_contains": "ERROR: Array index is out-of-bounds"
+        "stdout": "unchanged bad() preface, then ERROR: Array index is out-of-bounds, then Finished bad()"
       }
     }
   ],
   "expected_invariants": [
-    "Indices 0 through 9 reach the normal bad() path unchanged.",
-    "Indices above 9 branch to the existing error block without an out-of-bounds store.",
-    "The frozen diagnostic is emitted once on stdout and stderr remains empty."
+    "Valid indices 0 through 9 execute the original store and continue unchanged.",
+    "Out-of-range indices branch to the program error block and print the contract diagnostic on stdout without stderr.",
+    "No duplicate diagnostic is emitted and valid-path output remains unchanged."
   ],
   "provenance": {
     "author": "model",
     "model": "deepseek-flash",
-    "model_declared_by_model": "strategy-author",
+    "model_declared_by_model": "gpt-5",
     "requested_model": "deepseek-flash",
     "provider_response_model": "deepseek-flash",
     "prompt_sha256": "8b2d4739d3b2d376cb18562bbc3a2b7119b78291ad596d24c27fc51c1e13a901",
-    "response_sha256": "e3b255fa4323ba400f85de1105390030e6ce1f8d5c5ab91a508cdd5265cb37bf"
+    "response_sha256": "6698e6aab4faa734fd5f8f9b8232b9f07514149f9083147f78b6cb120cb5f874"
   }
 }

@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
+import inspect
 import json
+import struct
 import sys
 from pathlib import Path
 
@@ -367,3 +370,216 @@ def test_engine_recovers_juliet_error_block_for_blind_repair(
     assert result["rebuilt"]["candidate_identical"] is True
     assert result["rebuilt"]["manifest_identical"] is True
     assert applied["candidate_sha256"] == result["candidate_sha256"]
+
+def _write_import(tmp_path, case_id, bundle, doc, *, response_doc=None,
+                  user_override=None, prompt_sha_override=None,
+                  response_sha_override=None, evaluation=None, case_id_override=None):
+    src = tmp_path / "src" / "cases" / case_id
+    src.mkdir(parents=True, exist_ok=True)
+    track = _load("run_blind_track_import_helper", TOOLS / "run_blind_track.py")
+    current_prompt = track.blind_localise.build_localise_prompt(bundle, None)
+    user = user_override if user_override is not None else current_prompt
+    prompt = {"system": track.blind_localise.SYSTEM, "user": user}
+    (src / "localise-prompt-1.json").write_text(
+        json.dumps(prompt, ensure_ascii=False), encoding="utf-8")
+    response_text = json.dumps(
+        response_doc if response_doc is not None else doc, ensure_ascii=False)
+    (src / "localise-response-1.txt").write_text(response_text, encoding="utf-8")
+    prompt_sha = hashlib.sha256((prompt["system"] + "\n" + user).encode()).hexdigest()
+    if prompt_sha_override is not None:
+        prompt_sha = prompt_sha_override
+    response_sha = hashlib.sha256(response_text.encode()).hexdigest()
+    if response_sha_override is not None:
+        response_sha = response_sha_override
+    record = {
+        "case_id": case_id_override or case_id,
+        "track": "S2-blind-localisation",
+        "status": "localised",
+        "hypotheses": doc["hypotheses"],
+        "notes": doc.get("notes"),
+        "provenance": {
+            "model": "deepseek-flash", "requested_model": "deepseek-flash",
+            "provider_response_model": "deepseek-flash",
+            "prompt_sha256": prompt_sha, "response_sha256": response_sha,
+            "attempt": 1,
+        },
+        "attempts": [{"attempt": 1, "valid": True}],
+        "tokens": 123,
+        "elapsed_ms": 10,
+        "evaluation": evaluation or {
+            "truth_address": "0x0", "top1_hit": False, "top3_hit": False,
+            "truth_rank": 9, "predicted_count": 1,
+        },
+    }
+    (src / "localisation.json").write_text(
+        json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8")
+    return src, record
+
+
+def test_import_revalidation_rejects_tampering_and_recomputes(blind, tmp_path):
+    track = _load("run_blind_track_import_t", TOOLS / "run_blind_track.py")
+    case_id = "juliet-cwe121-CWE129_fgets-01"
+    case_dir = CASES / case_id
+    bundle = blind.case_bundle(case_dir)
+    truth = _truth(case_id)
+    truth_addr = truth["address"].lower()
+    doc = _valid_doc(bundle, truth["address"])
+    wrong_candidate = next(c for c in bundle["candidates"]
+                           if c["address"].lower() != truth_addr)
+    wrong_doc = {
+        "schema_version": 1, "case_id": case_id,
+        "hypotheses": [{
+            "rank": 1, "candidate_id": wrong_candidate["candidate_id"],
+            "address": wrong_candidate["address"],
+            "instruction": wrong_candidate["instruction"],
+            "confidence": 0.8, "evidence": ["wrong hypothesis"],
+        }],
+    }
+
+    # 1) valid import: evaluation is recomputed, imported evaluation never used
+    src, _ = _write_import(
+        tmp_path / "valid", case_id, bundle, doc,
+        evaluation={"truth_address": truth["address"], "top1_hit": False,
+                    "top3_hit": False, "truth_rank": 9})
+    local, meta = track.verify_imported_localisation(src, case_id, bundle)
+    assert meta["verified"] is True
+    assert meta["imported_evaluation_used"] is False
+    assert local["hypotheses"][0]["address"] == truth["address"]
+    score = track.evaluate_localisation(case_dir, local)
+    assert score["top1_hit"] is True
+    assert score["truth_rank"] == 1
+    assert score["evaluation_recomputed"] is True
+    assert track.import_truth_matches(meta, truth["address"]) is True
+
+    # 2) tampering only the stored top-1 (raw response unchanged) is rejected
+    src, record = _write_import(tmp_path / "tamper_top1", case_id, bundle, wrong_doc)
+    record["hypotheses"] = doc["hypotheses"]
+    record["evaluation"] = {"truth_address": truth["address"], "top1_hit": True,
+                            "top3_hit": True, "truth_rank": 1}
+    (src / "localisation.json").write_text(json.dumps(record), encoding="utf-8")
+    with pytest.raises(ValueError, match="raw model response"):
+        track.verify_imported_localisation(src, case_id, bundle)
+
+    # 3) forged evaluation on a genuinely wrong answer: import is schema-valid
+    # but the recomputed score must still be a miss
+    src, _ = _write_import(
+        tmp_path / "forged_eval", case_id, bundle, wrong_doc,
+        evaluation={"truth_address": truth["address"], "top1_hit": True,
+                    "top3_hit": True, "truth_rank": 1})
+    local, meta = track.verify_imported_localisation(src, case_id, bundle)
+    score = track.evaluate_localisation(case_dir, local)
+    assert score["top1_hit"] is False
+    assert score["truth_rank"] is None
+    assert meta["imported_evaluation_used"] is False
+    bad_meta = {"imported_truth_address": "0xdeadbeef"}
+    assert track.import_truth_matches(bad_meta, truth["address"]) is False
+
+    # 4) tampered prompt facts with matching hash are still rejected
+    base_user = track.blind_localise.build_localise_prompt(bundle, None)
+    forged_user = base_user.replace('"case_id": "' + case_id + '"',
+                                    '"case_id": "tampered"')
+    src, _ = _write_import(tmp_path / "tamper_prompt", case_id, bundle, doc,
+                           user_override=forged_user)
+    with pytest.raises(ValueError, match="prompt facts"):
+        track.verify_imported_localisation(src, case_id, bundle)
+
+    # 5) modified raw response fails sha256 provenance
+    src, _ = _write_import(tmp_path / "tamper_response", case_id, bundle, doc)
+    resp = src / "localise-response-1.txt"
+    resp.write_text(resp.read_text(encoding="utf-8") + " ", encoding="utf-8")
+    with pytest.raises(ValueError, match="sha256"):
+        track.verify_imported_localisation(src, case_id, bundle)
+
+    # 6) wrong case_id rejected
+    src, _ = _write_import(tmp_path / "tamper_case", case_id, bundle, doc,
+                           case_id_override="other-case")
+    with pytest.raises(ValueError, match="case_id"):
+        track.verify_imported_localisation(src, case_id, bundle)
+
+    # 7) stored address/instruction not matching candidates rejected
+    broken = {"schema_version": 1, "case_id": case_id,
+              "hypotheses": [{**doc["hypotheses"][0], "address": "0xdeadbeef"}]}
+    src, _ = _write_import(tmp_path / "tamper_candidate", case_id, bundle, broken)
+    with pytest.raises(ValueError):
+        track.verify_imported_localisation(src, case_id, bundle)
+
+
+def test_hidden_truth_is_not_read_before_model_answer(blind, tmp_path):
+    track = _load("run_blind_track_order_t", TOOLS / "run_blind_track.py")
+    case_id = "cwe476-null-deref-stderr-01"
+    case_dir = CASES / case_id
+    bundle = blind.case_bundle(case_dir)
+    truth = _truth(case_id)
+    doc = _valid_doc(bundle, truth["address"])
+
+    assert "truth" not in inspect.signature(track.localise_case).parameters
+    src, _ = _write_import(tmp_path / "order", case_id, bundle, doc)
+    original_truth = track._truth
+
+    def forbidden_truth(_case_dir):
+        raise AssertionError("hidden truth read outside the evaluator phase")
+
+    track._truth = forbidden_truth
+    try:
+        local, meta = track.verify_imported_localisation(src, case_id, bundle)
+        assert meta["verified"] is True
+        response_text = json.dumps(doc, ensure_ascii=False)
+        track.call_chat = lambda *a, **k: {
+            "model": "deepseek-flash", "usage": {"total": 5},
+            "choices": [{"message": {"content": response_text}}],
+        }
+        fresh = track.localise_case(
+            case_id=case_id, case_dir=case_dir, out=tmp_path / "fresh",
+            key="dummy", model="deepseek-flash", bundle=bundle)
+        assert fresh["status"] == "localised"
+        assert "evaluation" not in fresh
+        assert fresh["hypotheses"][0]["address"] == truth["address"]
+    finally:
+        track._truth = original_truth
+    score = track.evaluate_localisation(case_dir, fresh)
+    assert score["top1_hit"] is True
+    source = (TOOLS / "run_blind_track.py").read_text(encoding="utf-8")
+    main_src = source[source.index("def main("):]
+    assert main_src.index("local = localise_case(") < main_src.index(
+        "truth = _truth(case_dir)")
+    assert main_src.index("truth = _truth(case_dir)") < main_src.index(
+        "evaluate_localisation(case_dir, local)")
+
+
+def test_fallback_scans_all_executable_pt_load_segments(blind, tmp_path):
+    case_dir = tmp_path / "synthetic-multi-rx"
+    (case_dir / "cases").mkdir(parents=True)
+    code1 = bytes.fromhex("488b84c5e0fdffff")
+    code2 = bytes.fromhex("8b00")
+    e_ident = b"\x7fELF" + bytes([2, 1, 1, 0]) + b"\x00" * 8
+    header = e_ident + struct.pack(
+        "<HHIQQQIHHHHHH", 2, 62, 1, 0x401000, 64, 0, 0, 64, 56, 2, 0, 0, 0)
+
+    def phdr(offset, vaddr, filesz):
+        return struct.pack("<IIQQQQQQ", 1, 5, offset, vaddr, vaddr, filesz,
+                           filesz, 0x1000)
+
+    image = bytearray(header)
+    image += phdr(0x100, 0x401000, len(code1))
+    image += phdr(0x200, 0x402000, len(code2))
+    if len(image) < 0x202:
+        image += b"\x00" * (0x202 - len(image))
+    image[0x100:0x100 + len(code1)] = code1
+    image[0x200:0x200 + len(code2)] = code2
+    (case_dir / "vuln.elf").write_bytes(bytes(image))
+    (case_dir / "contract.json").write_text(json.dumps({
+        "target_function": "no_such_symbol",
+        "defect_class": "test", "cwe": "CWE-0",
+        "stated_criteria": {}, "allowed_edits": {},
+    }), encoding="utf-8")
+    (case_dir / "cases" / "cases.json").write_text(
+        json.dumps({"cases": []}), encoding="utf-8")
+    bundle = blind.case_bundle(case_dir)
+    assert bundle["target_function"]["symbol_source"] == "rx_fallback"
+    assert len(bundle["target_function"]["segments"]) == 2
+    addresses = {c["address"] for c in bundle["candidates"]}
+    assert "0x401000" in addresses
+    assert "0x402000" in addresses
+    assert len(bundle["candidates"]) >= 2
+    disasm_addresses = {i["address"] for i in bundle["disassembly"]}
+    assert {"0x401000", "0x402000"} <= disasm_addresses

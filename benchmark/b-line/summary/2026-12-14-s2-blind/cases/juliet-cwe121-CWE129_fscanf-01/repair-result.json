@@ -25,25 +25,25 @@
    "attempt": 1,
    "tokens": {
     "prompt_tokens": 4069,
-    "completion_tokens": 2774,
-    "total_tokens": 6843,
+    "completion_tokens": 6100,
+    "total_tokens": 10169,
     "prompt_tokens_details": {
-     "cached_tokens": 2176
+     "cached_tokens": 3840
     },
     "completion_tokens_details": {
-     "reasoning_tokens": 2089
+     "reasoning_tokens": 5492
     },
-    "prompt_cache_hit_tokens": 2176,
-    "prompt_cache_miss_tokens": 1893
+    "prompt_cache_hit_tokens": 3840,
+    "prompt_cache_miss_tokens": 229
    },
    "requested_model": "deepseek-flash",
    "provider_response_model": "deepseek-flash",
    "model": "deepseek-flash",
-   "model_declared_by_model": "strategy-author",
+   "model_declared_by_model": "gpt-5",
    "valid": true,
    "verdict": "verified",
    "problems": [],
-   "candidate_sha256": "64abad87d7c5b277d960667ee299611755b982365df4f066c8f2fe8c1b30bc6f",
+   "candidate_sha256": "acdf29b4f8fb3f7702f3cb8da9dc0b67b7f128504a83a396bd28072308eb7983",
    "verdict_sha256": "594249cf902cb6011466dfaae91fb84039f8c576aab2d7a2ae9e0f80fff34560",
    "compliance": {
     "compliant": true,
@@ -52,30 +52,30 @@
     "rebuilt": {
      "candidate_identical": true,
      "manifest_identical": true,
-     "rebuilt_candidate_sha256": "64abad87d7c5b277d960667ee299611755b982365df4f066c8f2fe8c1b30bc6f",
-     "rebuilt_manifest_sha256": "d45689f69661dd285221d1f6ca632e2d2061d256f40ac9bfb9526fe4b5dae222"
+     "rebuilt_candidate_sha256": "acdf29b4f8fb3f7702f3cb8da9dc0b67b7f128504a83a396bd28072308eb7983",
+     "rebuilt_manifest_sha256": "709554c3b25a5f546397c459ca9564cb234b8b85517fb11824c6ab0128648c5d"
     },
     "site_binding": "blind_localisation_prediction"
    },
    "accepted": true
   }
  ],
- "tokens": 6843,
- "elapsed_ms": 10436,
- "strategy_id": "juliet-cwe121-cwe129-fscanf-01.index-guard",
+ "tokens": 10169,
+ "elapsed_ms": 27186,
+ "strategy_id": "cwe121.cwe129-fscanf.oob-index-guard",
  "atoms": [
   "branch_error_block"
  ],
  "provenance": {
   "author": "model",
   "model": "deepseek-flash",
-  "model_declared_by_model": "strategy-author",
+  "model_declared_by_model": "gpt-5",
   "requested_model": "deepseek-flash",
   "provider_response_model": "deepseek-flash",
   "prompt_sha256": "8b2d4739d3b2d376cb18562bbc3a2b7119b78291ad596d24c27fc51c1e13a901",
-  "response_sha256": "e3b255fa4323ba400f85de1105390030e6ce1f8d5c5ab91a508cdd5265cb37bf"
+  "response_sha256": "6698e6aab4faa734fd5f8f9b8232b9f07514149f9083147f78b6cb120cb5f874"
  },
- "candidate_sha256": "64abad87d7c5b277d960667ee299611755b982365df4f066c8f2fe8c1b30bc6f",
+ "candidate_sha256": "acdf29b4f8fb3f7702f3cb8da9dc0b67b7f128504a83a396bd28072308eb7983",
  "verdict_sha256": "594249cf902cb6011466dfaae91fb84039f8c576aab2d7a2ae9e0f80fff34560",
  "compliance": {
   "compliant": true,
@@ -84,34 +84,32 @@
   "rebuilt": {
    "candidate_identical": true,
    "manifest_identical": true,
-   "rebuilt_candidate_sha256": "64abad87d7c5b277d960667ee299611755b982365df4f066c8f2fe8c1b30bc6f",
-   "rebuilt_manifest_sha256": "d45689f69661dd285221d1f6ca632e2d2061d256f40ac9bfb9526fe4b5dae222"
+   "rebuilt_candidate_sha256": "acdf29b4f8fb3f7702f3cb8da9dc0b67b7f128504a83a396bd28072308eb7983",
+   "rebuilt_manifest_sha256": "709554c3b25a5f546397c459ca9564cb234b8b85517fb11824c6ab0128648c5d"
   },
   "site_binding": "blind_localisation_prediction"
  },
  "declared_validation_plan": [
   {
    "name": "valid_index_9",
-   "kind": "positive",
    "inputs": {
     "stdin": "7\n9\n"
    },
    "expect": {
     "exit_code": 0,
     "stderr": "",
-    "in_bounds_only": true
+    "stdout": "unchanged valid-path output with element 9 set"
    }
   },
   {
    "name": "invalid_index_100",
-   "kind": "negative",
    "inputs": {
     "stdin": "7\n100\n"
    },
    "expect": {
     "exit_code": 0,
     "stderr": "",
-    "stdout_contains": "ERROR: Array index is out-of-bounds"
+    "stdout": "unchanged bad() preface, then ERROR: Array index is out-of-bounds, then Finished bad()"
    }
   }
  ],

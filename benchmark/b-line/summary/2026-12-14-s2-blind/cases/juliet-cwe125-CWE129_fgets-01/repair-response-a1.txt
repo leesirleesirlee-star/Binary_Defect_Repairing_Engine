@@ -1,31 +1,31 @@
 {
   "schema_version": 1,
-  "strategy_id": "juliet-cwe125-fgets-c011-guard",
+  "strategy_id": "cwe125-fgets-oob-index-guard-c011",
   "strategy_version": "1.0.0",
   "preconditions": {
     "defect_class": "buffer-over-read",
     "cwe": "CWE-125",
-    "site_kind": "array_index_load",
+    "site_kind": "out_of_bounds_array_index_load",
     "site_address": "0x40130d",
     "site_instruction": "mov eax, dword ptr [rbp + rax*4 - 0x40]",
-    "defect_meaning": "32-bit index local [rbp-4] indexes a 10-element dword array without an upper-bound check",
-    "reject_channel": "branch_error_block",
+    "defect_meaning": "Index from [rbp-4] indexes int[10] at rbp-0x40 without upper/lower bounds check.",
+    "reject_channel": "stdout",
     "reject_message_ref": "contract.reject_message",
     "error_block_target": "0x40131a",
-    "notes": "Valid index domain is 0..bound-1; bound parameter is 10."
+    "notes": "Unsigned <=9 guard also rejects negative indices. Reject through the program's existing index-error block, which prints the diagnostic once and returns."
   },
   "guard": {
     "site": "defect_site",
     "predicate_ir": {
-      "op": "ult",
+      "op": "ule",
       "lhs": {
         "kind": "memory",
         "base": "source",
         "offset": -4
       },
       "rhs": {
-        "kind": "parameter",
-        "name": "bound"
+        "kind": "constant",
+        "value": 9
       }
     }
   },
@@ -40,37 +40,37 @@
   },
   "validation_plan": [
     {
-      "name": "valid-upper-bound",
+      "name": "valid_upper_bound",
       "inputs": {
         "argv": [],
         "stdin": "7\n9\n"
       },
       "expect": {
         "exit_code": 0,
-        "stdout": "Calling good()...\n0\n0\nFinished good()\nCalling bad()...\n0\nFinished bad()\n",
+        "stdout_contains": "Finished bad()",
         "stderr": ""
       }
     },
     {
-      "name": "invalid-oob-index",
+      "name": "invalid_oob_index",
       "inputs": {
         "argv": [],
         "stdin": "7\n100\n"
       },
       "expect": {
         "exit_code": 0,
-        "stdout": "Calling good()...\n0\n0\nFinished good()\nCalling bad()...\nERROR: Array index is out-of-bounds\nFinished bad()\n",
+        "stdout_contains": "ERROR: Array index is out-of-bounds\nFinished bad()",
         "stderr": ""
       }
     }
   ],
   "expected_invariants": [
-    "Indices 0..9 take the valid path and preserve stdout and exit code 0.",
-    "Indices >=10 branch to the program error block, print the contract diagnostic once on stdout, and exit 0.",
-    "Invalid index produces no stderr output and no crash."
+    "Indices 0..9 take the original valid path with unchanged output.",
+    "Index 100 branches to the frozen error block, prints the contracted diagnostic once on stdout, and exits 0 without crash.",
+    "Compiled guard stub remains within 33 bytes and adds no imports, relocations, or W+X memory."
   ],
   "provenance": {
     "author": "model",
-    "model": "deepseek-chat"
+    "model": "strategy-author"
   }
 }

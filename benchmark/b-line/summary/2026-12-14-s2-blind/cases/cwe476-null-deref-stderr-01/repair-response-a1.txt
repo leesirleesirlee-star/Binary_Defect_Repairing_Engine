@@ -1,16 +1,17 @@
 {
   "schema_version": 1,
-  "strategy_id": "cwe476.null.load.stderr.guard",
-  "strategy_version": "1",
+  "strategy_id": "cwe476.null-deref.stderr-guard",
+  "strategy_version": "1.0.0",
   "preconditions": {
     "defect_class": "null-pointer-dereference",
     "cwe": "CWE-476",
     "site_kind": "load",
     "site_address": "0x4011f6",
     "site_instruction": "mov rax, qword ptr [rbp + rax*8 - 0x220]",
-    "defect_meaning": "loaded pointer may be NULL before store at 0x401206",
+    "defect_meaning": "Loaded pointer from the frame array can be NULL; the following store at 0x401206 would dereference it.",
     "reject_channel": "stderr",
-    "reject_message_ref": "contract.reject_message"
+    "reject_message_ref": "contract.reject_message",
+    "error_block_target": "0x401234"
   },
   "guard": {
     "site": "defect_site",
@@ -24,34 +25,23 @@
     {"action": "write_stream", "fd": 2, "message_ref": "contract.reject_message"},
     {"action": "branch_error_block"}
   ],
-  "patch_intent": {
-    "kind": "instruction_guard",
-    "site_role": "defect_site"
-  },
+  "patch_intent": {"kind": "instruction_guard", "site_role": "defect_site"},
   "validation_plan": [
     {
-      "name": "valid_no_arg",
-      "inputs": {"argv": [], "stdin": ""},
-      "expect": {"exit_code": 0, "stdout": "VALUE=42\n", "stderr": ""}
-    },
-    {
-      "name": "valid_safe",
+      "name": "valid_safe_argv",
       "inputs": {"argv": ["safe"], "stdin": ""},
       "expect": {"exit_code": 0, "stdout": "VALUE=42\n", "stderr": ""}
     },
     {
-      "name": "invalid_null",
+      "name": "invalid_null_argv",
       "inputs": {"argv": ["null"], "stdin": ""},
       "expect": {"exit_code": 0, "stdout": "NULL-GUARDED\n", "stderr": "NULL-CHECK: skipped\n"}
     }
   ],
   "expected_invariants": [
-    "valid paths store 42, print VALUE=42, exit 0, stderr empty",
-    "argv null rejects before the store: stderr exact diagnostic, then error block prints NULL-GUARDED and exits 0",
-    "no store through a NULL pointer"
+    "Non-NULL loaded pointers follow the original store and print VALUE=42.",
+    "NULL loaded pointer writes contract.reject_message to stderr and enters the frozen error block before the store.",
+    "The error block prints NULL-GUARDED and exits 0."
   ],
-  "provenance": {
-    "author": "model",
-    "model": "claude"
-  }
+  "provenance": {"author": "model", "model": "gpt-5"}
 }

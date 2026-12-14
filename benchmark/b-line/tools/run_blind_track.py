@@ -87,9 +87,12 @@ def _extract_content(response: dict) -> str | None:
 
 def localise_case(
     *, case_id: str, case_dir: Path, out: Path, key: str, model: str,
-    bundle: dict, truth: dict[str, Any],
+    bundle: dict,
 ) -> dict[str, Any]:
-    """One AI localisation call loop + evaluation against hidden ground truth."""
+    """AI localisation call loop ONLY. It never reads the hidden truth: the
+    hidden fixture is read exclusively by evaluate_localisation() after the
+    model answer exists."""
+    out.mkdir(parents=True, exist_ok=True)
     started = time.time()
     attempts: list[dict[str, Any]] = []
     accepted: dict[str, Any] | None = None
@@ -152,24 +155,17 @@ def localise_case(
         }
         break
     if accepted is None:
-        record = {
+        return {
             "case_id": case_id,
             "track": "S2-blind-localisation",
             "status": "localisation_failed",
             "attempts": attempts,
             "hypotheses": [],
-            "evaluation": {"truth_address": truth["address"], "truth_rank": None,
-                           "top1_hit": False, "top3_hit": False,
-                           "predicted_count": 0},
             "tokens": sum(_tokens(a.get("tokens")) for a in attempts),
             "elapsed_ms": int((time.time() - started) * 1000),
         }
-        (out / "localisation.json").write_text(
-            json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8")
-        return record
     doc = accepted["doc"]
-    score = blind_localise.score_localisation(doc["hypotheses"], truth["address"])
-    record = {
+    return {
         "case_id": case_id,
         "track": "S2-blind-localisation",
         "status": "localised",
@@ -184,20 +180,125 @@ def localise_case(
             "attempt": accepted["attempt"],
         },
         "attempts": attempts,
-        "evaluation": {
-            **score,
-            "truth_address": truth["address"],
-            "truth_kind": truth["kind"],
-            "truth_instruction": truth["instruction"],
-            "evaluated_after_model_answer": True,
-            "ground_truth_in_prompt": False,
-        },
         "tokens": sum(_tokens(a.get("tokens")) for a in attempts),
         "elapsed_ms": int((time.time() - started) * 1000),
     }
-    (out / "localisation.json").write_text(
-        json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8")
-    return record
+
+
+def verify_imported_localisation(
+    src_dir: Path, case_id: str, bundle: dict
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Re-validate an imported localisation against CURRENT inputs; never trust
+    its evaluation/truth. The hidden truth is NOT read here (evaluator phase
+    reads it after the imported model answer has been verified).
+
+    Checks: case_id; hypotheses against the current candidate table/schema;
+    prompt system + prompt hash + prompt facts == current bundle; raw response
+    sha256 and re-parsed response == stored hypotheses; imported evaluation is
+    ignored and later recomputed from the current frozen truth.
+    """
+    doc = json.loads((src_dir / "localisation.json").read_text(encoding="utf-8"))
+    if doc.get("case_id") != case_id:
+        raise ValueError("imported case_id does not match the requested case")
+    payload: dict[str, Any] = {
+        "schema_version": 1,
+        "case_id": case_id,
+        "hypotheses": doc.get("hypotheses") or [],
+    }
+    if doc.get("notes") is not None:
+        payload["notes"] = doc["notes"]
+    validated = blind_localise.validate_localisation(payload, bundle, case_id=case_id)
+    prov = doc.get("provenance") or {}
+    attempt = prov.get("attempt")
+    if not isinstance(attempt, int) or attempt < 1:
+        raise ValueError("imported localisation has no provenance attempt")
+    prompt_file = src_dir / f"localise-prompt-{attempt}.json"
+    response_file = src_dir / f"localise-response-{attempt}.txt"
+    if not prompt_file.is_file() or not response_file.is_file():
+        raise ValueError("imported prompt/response files are missing")
+    prompt_doc = json.loads(prompt_file.read_text(encoding="utf-8"))
+    system_prompt = prompt_doc.get("system")
+    user_prompt = prompt_doc.get("user")
+    if system_prompt != blind_localise.SYSTEM:
+        raise ValueError("imported prompt system does not match the current localiser")
+    if not isinstance(user_prompt, str):
+        raise ValueError("imported prompt user is missing")
+    prompt_sha = _sha256_text(system_prompt + "\n" + user_prompt)
+    if prompt_sha != prov.get("prompt_sha256"):
+        raise ValueError("imported prompt sha256 does not match its provenance")
+    current_prompt = blind_localise.build_localise_prompt(bundle, None)
+    if not user_prompt.startswith(current_prompt):
+        raise ValueError("imported prompt facts do not match the current bundle/inputs")
+    rest = user_prompt[len(current_prompt):]
+    if rest and not rest.startswith("\n\nYour previous answer was rejected by the validator with:"):
+        raise ValueError("imported prompt contains unexpected extra content")
+    response_text = response_file.read_text(encoding="utf-8")
+    if _sha256_text(response_text) != prov.get("response_sha256"):
+        raise ValueError("imported raw response sha256 does not match its provenance")
+    try:
+        response_doc = json.loads(response_text)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"imported raw response is not JSON: {exc}") from exc
+    if response_doc != validated:
+        raise ValueError("imported hypotheses/notes do not match the raw model response")
+    local = {
+        "case_id": case_id,
+        "track": "S2-blind-localisation",
+        "status": "localised",
+        "hypotheses": validated["hypotheses"],
+        "notes": validated.get("notes"),
+        "provenance": {
+            "model": prov.get("model"),
+            "requested_model": prov.get("requested_model"),
+            "provider_response_model": prov.get("provider_response_model"),
+            "prompt_sha256": prov.get("prompt_sha256"),
+            "response_sha256": prov.get("response_sha256"),
+            "attempt": attempt,
+        },
+        "attempts": doc.get("attempts") or [],
+        "tokens": doc.get("tokens", 0),
+        "elapsed_ms": doc.get("elapsed_ms", 0),
+    }
+    meta = {
+        "verified": True,
+        "source": str(src_dir),
+        "imported_truth_address": (doc.get("evaluation") or {}).get("truth_address"),
+        "imported_evaluation_used": False,
+        "checks": [
+            "case_id_matches",
+            "hypotheses_validated_against_current_candidates",
+            "prompt_matches_current_bundle_and_sha256",
+            "raw_response_sha256_and_parsed_response_match",
+            "evaluation_will_be_recomputed_from_current_truth",
+        ],
+    }
+    return local, meta
+
+
+def import_truth_matches(import_meta: dict[str, Any] | None, truth_address: str) -> bool:
+    """An imported evaluation may carry a truth address only if it matches the
+    current frozen truth; otherwise the import is rejected."""
+    if import_meta is None:
+        return True
+    imported = import_meta.get("imported_truth_address")
+    return imported in (None, truth_address)
+
+
+def evaluate_localisation(case_dir: Path, local: dict[str, Any]) -> dict[str, Any]:
+    """EVALUATOR PHASE (runs only after the model answer exists): read the
+    hidden truth and recompute top-1/top-3/truth_rank from scratch."""
+    truth = _truth(case_dir)
+    score = blind_localise.score_localisation(
+        local.get("hypotheses") or [], truth["address"])
+    return {
+        **score,
+        "truth_address": truth["address"],
+        "truth_kind": truth["kind"],
+        "truth_instruction": truth["instruction"],
+        "evaluated_after_model_answer": True,
+        "ground_truth_in_prompt": False,
+        "evaluation_recomputed": True,
+    }
 
 
 def _tokens(tokens: Any) -> int:
@@ -466,23 +567,48 @@ def main() -> int:
         case_out = out / "cases" / case_id
         case_out.mkdir(parents=True, exist_ok=True)
         bundle = blind_localise.case_bundle(case_dir)
-        truth = _truth(case_dir)  # evaluator only; never put into prompts
         local = None
+        import_meta: dict[str, Any] | None = None
+        import_error: str | None = None
         if args.localisation_out is not None:
             src_dir = args.localisation_out / "cases" / case_id
-            src_doc = src_dir / "localisation.json"
-            if src_doc.is_file():
-                local = json.loads(src_doc.read_text(encoding="utf-8"))
-                for extra in list(src_dir.glob("localise-prompt-*.json")) + list(
-                        src_dir.glob("localise-response-*.txt")):
-                    shutil.copy2(extra, case_out / extra.name)
-                (case_out / "localisation.json").write_text(
-                    json.dumps(local, ensure_ascii=False, indent=1), encoding="utf-8")
+            if (src_dir / "localisation.json").is_file():
+                try:
+                    local, import_meta = verify_imported_localisation(
+                        src_dir, case_id, bundle)
+                except Exception as exc:  # noqa: BLE001 - import fails closed
+                    import_error = f"import rejected: {exc}"[:260]
+                    local = None
+                    import_meta = None
         if local is None:
             local = localise_case(
                 case_id=case_id, case_dir=case_dir, out=case_out, key=key,
-                model=args.model, bundle=bundle, truth=truth,
+                model=args.model, bundle=bundle,
             )
+        # ---- EVALUATOR PHASE -------------------------------------------
+        # The hidden truth is read only AFTER the model answer (fresh or
+        # verified import) exists; an imported evaluation is never trusted.
+        truth = _truth(case_dir)
+        if not import_truth_matches(import_meta, truth["address"]):
+            import_error = ("import rejected: imported evaluation truth address "
+                            "does not match the current frozen truth")[:260]
+            import_meta = None
+            local = localise_case(
+                case_id=case_id, case_dir=case_dir, out=case_out, key=key,
+                model=args.model, bundle=bundle,
+            )
+        local["evaluation"] = evaluate_localisation(case_dir, local)
+        if import_meta is not None:
+            local["import_verification"] = import_meta
+            src_dir = args.localisation_out / "cases" / case_id
+            for extra in list(src_dir.glob("localise-prompt-*.json")) + list(
+                    src_dir.glob("localise-response-*.txt")):
+                if not (case_out / extra.name).exists():
+                    shutil.copy2(extra, case_out / extra.name)
+        elif import_error is not None:
+            local["import_attempt"] = {"verified": False, "error": import_error}
+        (case_out / "localisation.json").write_text(
+            json.dumps(local, ensure_ascii=False, indent=1), encoding="utf-8")
         localisation_rows.append({
             "case_id": case_id,
             "status": local["status"],
@@ -494,6 +620,8 @@ def main() -> int:
             "tokens": local.get("tokens", 0),
             "elapsed_ms": local.get("elapsed_ms", 0),
             "attempts": len(local.get("attempts") or []),
+            "imported": import_meta is not None,
+            "import_verified": bool(import_meta and import_meta.get("verified")),
         })
         print(json.dumps({"phase": "localise", **localisation_rows[-1]},
                          ensure_ascii=False), flush=True)
@@ -537,6 +665,9 @@ def main() -> int:
             "total": len(localisation_rows),
             "top1_hits": top1,
             "top3_hits": top3,
+            "imported_cases": sum(1 for r in localisation_rows if r["imported"]),
+            "imports_verified": all(
+                r["import_verified"] for r in localisation_rows if r["imported"]),
             "cases": localisation_rows,
         },
         "repair": {

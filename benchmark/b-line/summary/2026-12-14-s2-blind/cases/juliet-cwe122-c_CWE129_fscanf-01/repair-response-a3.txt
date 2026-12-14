@@ -1,37 +1,27 @@
 {
   "schema_version": 1,
-  "strategy_id": "heap-oob-index-store-guard",
+  "strategy_id": "juliet-cwe122-cwe129-fscanf-01-guard",
   "strategy_version": "1.0.0",
   "preconditions": {
     "defect_class": "heap-buffer-overflow",
     "cwe": "CWE-122",
-    "site_kind": "store",
+    "site_kind": "heap_store",
     "site_address": "0x40136d",
     "site_instruction": "mov dword ptr [rax], 1",
-    "defect_meaning": "Unchecked index local used for heap buffer store",
-    "reject_channel": "branch_error_block",
-    "error_block_target": "0x4013a5",
-    "notes": "index at [rbp-0x14]; valid domain 0..9"
+    "defect_meaning": "heap element write uses unchecked signed index from [rbp-0x14]",
+    "reject_channel": "stdout",
+    "notes": "program error block already prints contract diagnostic; reject_plan uses branch_error_block only"
   },
   "guard": {
     "site": "defect_site",
     "predicate_ir": {
       "op": "ult",
-      "lhs": {
-        "kind": "memory",
-        "base": "source",
-        "offset": -20
-      },
-      "rhs": {
-        "kind": "constant",
-        "value": 10
-      }
+      "lhs": {"kind": "memory", "base": "source", "offset": -20},
+      "rhs": {"kind": "parameter", "name": "bound"}
     }
   },
   "reject_plan": [
-    {
-      "action": "branch_error_block"
-    }
+    {"action": "branch_error_block"}
   ],
   "patch_intent": {
     "kind": "instruction_guard",
@@ -39,36 +29,22 @@
   },
   "validation_plan": [
     {
-      "name": "valid_max_index",
-      "inputs": {
-        "argv": [],
-        "stdin": "7\n9\n"
-      },
-      "expect": {
-        "exit_code": 0,
-        "stderr": ""
-      }
+      "name": "valid_index_9",
+      "inputs": {"argv": [], "stdin": "7\n9\n"},
+      "expect": {"exit_code": 0}
     },
     {
-      "name": "invalid_high_index",
-      "inputs": {
-        "argv": [],
-        "stdin": "7\n100\n"
-      },
-      "expect": {
-        "exit_code": 0,
-        "stdout_contains": "ERROR: Array index is out-of-bounds",
-        "stderr": ""
-      }
+      "name": "invalid_index_100",
+      "inputs": {"argv": [], "stdin": "7\n100\n"},
+      "expect": {"exit_code": 0}
     }
   ],
   "expected_invariants": [
-    "Indices 0..9 perform the original store and exit 0.",
-    "Index >=10 reaches the frozen error block, prints the contract diagnostic, and exits 0.",
-    "No out-of-bounds heap write occurs."
+    "valid indices 0..9 perform in-bounds store and normal output",
+    "out-of-range indices branch to program error block without emitting duplicate diagnostic"
   ],
   "provenance": {
     "author": "model",
-    "model": "claude-sonnet-4.5"
+    "model": "strategy-author"
   }
 }

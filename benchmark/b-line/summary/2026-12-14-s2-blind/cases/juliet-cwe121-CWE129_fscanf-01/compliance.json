@@ -1,8 +1,8 @@
 {
  "compliant": true,
  "case_id": "juliet-cwe121-CWE129_fscanf-01",
- "candidate_sha256": "64abad87d7c5b277d960667ee299611755b982365df4f066c8f2fe8c1b30bc6f",
- "manifest_sha256": "844f301f62d98e907c33e7f8548dc1716e9c4005ba37e3482e0521c6cd2001c6",
+ "candidate_sha256": "acdf29b4f8fb3f7702f3cb8da9dc0b67b7f128504a83a396bd28072308eb7983",
+ "manifest_sha256": "a699ddcecb9db4c3de877c3b4f1261f8f636de21db52af61bc6f053f4c3468df",
  "contract_sha256": "2eeec3cca687c603d185fe0a538d14bb42ff4caadb1a2aa7561b722904eb479e",
  "fixture_manifest_sha256": "1974807dda7f3b3afcf9c6e9a6a44ed093cb785c5552d7c48a25e0df35c2489a",
  "original_sha256": "9f0e42ec710d62b4268df477749b247dce5438798e8a15f48ac4c26fcd71359e",
@@ -22,7 +22,7 @@
   {
    "id": "candidate_sha256_matches_manifest",
    "passed": true,
-   "evidence": "64abad87d7c5b277"
+   "evidence": "acdf29b4f8fb3f77"
   },
   {
    "id": "manifest_original_sha256_matches_binary",
@@ -57,7 +57,7 @@
   {
    "id": "candidate_reconstructed_from_original_and_manifest",
    "passed": true,
-   "evidence": "64abad87d7c5b277"
+   "evidence": "acdf29b4f8fb3f77"
   },
   {
    "id": "no_model_bytes_outside_declared_edits_claims_are_true",
@@ -72,12 +72,12 @@
   {
    "id": "edit_ranges_valid_and_within_candidate",
    "passed": true,
-   "evidence": "[(4803, 4808), (28672, 28710)]"
+   "evidence": "[(4803, 4808), (28672, 28700)]"
   },
   {
    "id": "edit_ranges_no_overlap",
    "passed": true,
-   "evidence": "[(4803, 4808), (28672, 28710)]"
+   "evidence": "[(4803, 4808), (28672, 28700)]"
   },
   {
    "id": "patch_site_is_frozen_site_redirect_to_stub",
@@ -112,7 +112,7 @@
   {
    "id": "stub_range_matches_edits",
    "passed": true,
-   "evidence": "0x7000+38"
+   "evidence": "0x7000+28"
   },
   {
    "id": "injection_authorized_kind",
@@ -157,7 +157,7 @@
   {
    "id": "stub_within_contract_bounds",
    "passed": true,
-   "evidence": "code=38 max=38"
+   "evidence": "code=28 max=38"
   },
   {
    "id": "stub_data_within_contract_bounds",
@@ -167,15 +167,15 @@
   {
    "id": "manifest_rebuilt_from_original_contract_artifact_and_equals",
    "passed": true,
-   "evidence": "64abad87d7c5b277"
+   "evidence": "acdf29b4f8fb3f77"
   }
  ],
  "failed": [],
  "rebuilt": {
   "candidate_identical": true,
   "manifest_identical": true,
-  "rebuilt_candidate_sha256": "64abad87d7c5b277d960667ee299611755b982365df4f066c8f2fe8c1b30bc6f",
-  "rebuilt_manifest_sha256": "d45689f69661dd285221d1f6ca632e2d2061d256f40ac9bfb9526fe4b5dae222"
+  "rebuilt_candidate_sha256": "acdf29b4f8fb3f7702f3cb8da9dc0b67b7f128504a83a396bd28072308eb7983",
+  "rebuilt_manifest_sha256": "709554c3b25a5f546397c459ca9564cb234b8b85517fb11824c6ab0128648c5d"
  },
  "reconstruct_detail": {
   "original_entry": {

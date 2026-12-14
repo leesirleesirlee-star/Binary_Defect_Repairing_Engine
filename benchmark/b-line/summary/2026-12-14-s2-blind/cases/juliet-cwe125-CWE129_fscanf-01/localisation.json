@@ -73,6 +73,8 @@
    "valid": true
   }
  ],
+ "tokens": 6021,
+ "elapsed_ms": 5220,
  "evaluation": {
   "truth_address": "0x4012be",
   "truth_rank": 2,
@@ -82,8 +84,20 @@
   "truth_kind": "load",
   "truth_instruction": "mov -0x4(%rbp),%eax",
   "evaluated_after_model_answer": true,
-  "ground_truth_in_prompt": false
+  "ground_truth_in_prompt": false,
+  "evaluation_recomputed": true
  },
- "tokens": 6021,
- "elapsed_ms": 5220
+ "import_verification": {
+  "verified": true,
+  "source": "/tmp/s2-blind-localise/cases/juliet-cwe125-CWE129_fscanf-01",
+  "imported_truth_address": "0x4012be",
+  "imported_evaluation_used": false,
+  "checks": [
+   "case_id_matches",
+   "hypotheses_validated_against_current_candidates",
+   "prompt_matches_current_bundle_and_sha256",
+   "raw_response_sha256_and_parsed_response_match",
+   "evaluation_will_be_recomputed_from_current_truth"
+  ]
+ }
 }

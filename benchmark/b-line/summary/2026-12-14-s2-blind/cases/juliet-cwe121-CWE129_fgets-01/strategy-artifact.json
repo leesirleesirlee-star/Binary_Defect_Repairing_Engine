@@ -1,31 +1,31 @@
 {
   "schema_version": 1,
-  "strategy_id": "juliet-cwe121-cwe129-fgets-01-guard",
-  "strategy_version": "1.0.0",
+  "strategy_id": "cwe121-stack-index-upper-bound-guard",
+  "strategy_version": "1.0",
   "preconditions": {
     "defect_class": "stack-buffer-overflow",
     "cwe": "CWE-121",
-    "site_kind": "indexed_stack_store",
+    "site_kind": "store",
     "site_address": "0x40130d",
     "site_instruction": "mov dword ptr [rbp + rax*4 - 0x40], 1",
-    "defect_meaning": "The sign-extended index in rax is used to store into a 10-element stack int array; indices outside 0..9 write out of bounds.",
-    "reject_channel": "stdout",
+    "defect_meaning": "signed stack index is used to store into a 10-element int array without excluding indices >= 10",
+    "reject_channel": "branch_error_block",
     "reject_message_ref": "contract.reject_message",
-    "error_block_target": "function_error_block",
-    "notes": "Guard checks the 32-bit index local at [rbp-4] with unsigned <= 9; the existing error block already prints the contract diagnostic."
+    "error_block_target": "0x40133a",
+    "notes": "Program error block already emits the frozen diagnostic and returns for the caller to finish normally."
   },
   "guard": {
     "site": "defect_site",
     "predicate_ir": {
-      "op": "ule",
+      "op": "ult",
       "lhs": {
         "kind": "memory",
         "base": "source",
         "offset": -4
       },
       "rhs": {
-        "kind": "constant",
-        "value": 9
+        "kind": "parameter",
+        "name": "bound"
       }
     }
   },
@@ -40,33 +40,32 @@
   },
   "validation_plan": [
     {
-      "name": "valid-index-9",
+      "name": "valid_upper_boundary",
       "inputs": {
-        "argv": [],
         "stdin": "7\n9\n"
       },
       "expect": {
         "exit_code": 0,
-        "stderr": ""
+        "behavior": "original in-range store and normal completion"
       }
     },
     {
-      "name": "invalid-index-100",
+      "name": "invalid_out_of_bounds",
       "inputs": {
-        "argv": [],
         "stdin": "7\n100\n"
       },
       "expect": {
         "exit_code": 0,
-        "stdout_contains": "ERROR: Array index is out-of-bounds",
-        "stderr": ""
+        "stdout_contains": "ERROR: Array index is out-of-bounds\n",
+        "behavior": "reject branch to frozen error block without crash"
       }
     }
   ],
   "expected_invariants": [
-    "Indices 0..9 preserve the original store and valid-path output.",
-    "Indices outside 0..9 branch to the frozen error block and emit the contract diagnostic once.",
-    "The guard reads the 32-bit frame index and keeps the stub within 38 bytes."
+    "unsigned index value below bound 10 follows the original store path",
+    "index value 10 or greater branches to the frozen error block",
+    "error block diagnostic is emitted once and bad() returns normally",
+    "no new imports, relocations, W+X segments, or entry point changes"
   ],
   "provenance": {
     "author": "model",
@@ -75,6 +74,6 @@
     "requested_model": "deepseek-flash",
     "provider_response_model": "deepseek-flash",
     "prompt_sha256": "161916760411c5de4a10d5cdecb6dc2a858d40e191343101ac08a92c6ba5c15d",
-    "response_sha256": "c376137de67693ea82c72931c870a594977ca2fc912812318f56478ce749eea2"
+    "response_sha256": "188199c6da0c40a18b575dd6df3de1e28e37f82a22d5bb57d5c2a60d1916e67a"
   }
 }

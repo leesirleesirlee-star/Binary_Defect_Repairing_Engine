@@ -73,6 +73,8 @@
    "valid": true
   }
  ],
+ "tokens": 11536,
+ "elapsed_ms": 11510,
  "evaluation": {
   "truth_address": "0x4011f6",
   "truth_rank": 3,
@@ -82,8 +84,20 @@
   "truth_kind": "load",
   "truth_instruction": "mov -0x220(%rbp,%rax,8),%rax",
   "evaluated_after_model_answer": true,
-  "ground_truth_in_prompt": false
+  "ground_truth_in_prompt": false,
+  "evaluation_recomputed": true
  },
- "tokens": 11536,
- "elapsed_ms": 11510
+ "import_verification": {
+  "verified": true,
+  "source": "/tmp/s2-blind-localise/cases/cwe476-null-deref-argv-01",
+  "imported_truth_address": "0x4011f6",
+  "imported_evaluation_used": false,
+  "checks": [
+   "case_id_matches",
+   "hypotheses_validated_against_current_candidates",
+   "prompt_matches_current_bundle_and_sha256",
+   "raw_response_sha256_and_parsed_response_match",
+   "evaluation_will_be_recomputed_from_current_truth"
+  ]
+ }
 }

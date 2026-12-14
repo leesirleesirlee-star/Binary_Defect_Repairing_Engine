@@ -1,8 +1,8 @@
 {
  "compliant": true,
  "case_id": "juliet-cwe121-CWE129_fgets-01",
- "candidate_sha256": "b502dde1f9f37c57e2538ff22c6cb55adba8b6c07191b9735c644cc702eb804f",
- "manifest_sha256": "238587836620029a131212a589da432ff7746c1cccbebf3c614139b35964ebc8",
+ "candidate_sha256": "6bf43cefd3630e5c97eec88e1942e5108e52f27af53507a3b7d0be74d5b23804",
+ "manifest_sha256": "863d794de0d4d28a5d61faf89cd8c61f720ad1c230ec6487a1841b7fc8a01fdf",
  "contract_sha256": "d2e18caf5041a4e15e26dc18a07121c3b067539ccf26584d353a7e8a839587ff",
  "fixture_manifest_sha256": "0d8b36f911265eade7cbe70d09b44bd65bc379ee16c1fcb716447c638c8741e0",
  "original_sha256": "eae48ab37a636aeaf658358fa0da66ab2220bea8393c35a8e84a3562472e51e2",
@@ -22,7 +22,7 @@
   {
    "id": "candidate_sha256_matches_manifest",
    "passed": true,
-   "evidence": "b502dde1f9f37c57"
+   "evidence": "6bf43cefd3630e5c"
   },
   {
    "id": "manifest_original_sha256_matches_binary",
@@ -57,7 +57,7 @@
   {
    "id": "candidate_reconstructed_from_original_and_manifest",
    "passed": true,
-   "evidence": "b502dde1f9f37c57"
+   "evidence": "6bf43cefd3630e5c"
   },
   {
    "id": "no_model_bytes_outside_declared_edits_claims_are_true",
@@ -167,15 +167,15 @@
   {
    "id": "manifest_rebuilt_from_original_contract_artifact_and_equals",
    "passed": true,
-   "evidence": "b502dde1f9f37c57"
+   "evidence": "6bf43cefd3630e5c"
   }
  ],
  "failed": [],
  "rebuilt": {
   "candidate_identical": true,
   "manifest_identical": true,
-  "rebuilt_candidate_sha256": "b502dde1f9f37c57e2538ff22c6cb55adba8b6c07191b9735c644cc702eb804f",
-  "rebuilt_manifest_sha256": "19ada10b4e1b39df889616c64420e304f6973ba7fbc1fe337a1d70f61b374118"
+  "rebuilt_candidate_sha256": "6bf43cefd3630e5c97eec88e1942e5108e52f27af53507a3b7d0be74d5b23804",
+  "rebuilt_manifest_sha256": "c0c8f819ff41db956a5ec730a3faf325add6ae4237bececb0a5426dfd792d72b"
  },
  "reconstruct_detail": {
   "original_entry": {

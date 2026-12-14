@@ -77,8 +77,11 @@ def _load_elf(data: bytes):
     return ELFFile(io.BytesIO(data))
 
 
-def _function_range(elf, data: bytes, target_function: str) -> dict[str, Any]:
-    """Locate the target function from the ELF symbol table."""
+def _function_ranges(
+    elf, data: bytes, target_function: str
+) -> tuple[list[dict[str, int]], dict[str, Any]]:
+    """Locate the target function: ELF symbol if present, else ALL executable
+    file-backed PT_LOAD segments (no silent single-segment truncation)."""
     symbols: dict[str, tuple[int, int]] = {}
     for section_name in (".symtab", ".dynsym"):
         try:
@@ -97,18 +100,45 @@ def _function_range(elf, data: bytes, target_function: str) -> dict[str, Any]:
                 continue
     match = symbols.get(target_function)
     if match and match[0] > 0 and match[1] > 0:
-        return {"name": target_function, "address": match[0], "size": match[1],
-                "symbol_source": "elf_symbol"}
-    # Fallback: all executable PT_LOAD segments (no symbol info available).
+        addr, size = match
+        for segment in elf.iter_segments():
+            if segment["p_type"] != "PT_LOAD":
+                continue
+            start = int(segment["p_vaddr"])
+            if start <= addr < start + int(segment["p_filesz"]):
+                offset = int(segment["p_offset"]) + (addr - start)
+                if offset + size > len(data):
+                    raise ValueError("target function extends past EOF")
+                return (
+                    [{"address": addr, "size": size, "file_offset": offset}],
+                    {"name": target_function, "address": addr, "size": size,
+                     "symbol_source": "elf_symbol"},
+                )
+        raise ValueError("target function symbol is not inside a file-backed PT_LOAD")
+    ranges: list[dict[str, int]] = []
     for segment in elf.iter_segments():
         if segment["p_type"] != "PT_LOAD":
             continue
         if not (int(segment["p_flags"]) & 0x1):
             continue
-        return {"name": target_function, "address": int(segment["p_vaddr"]),
-                "size": int(segment["p_filesz"]),
-                "symbol_source": "rx_fallback"}
-    raise ValueError("no executable code found for blind localisation")
+        if int(segment["p_filesz"]) <= 0:
+            continue
+        offset = int(segment["p_offset"])
+        size = int(segment["p_filesz"])
+        if offset + size > len(data):
+            raise ValueError("executable PT_LOAD extends past EOF")
+        ranges.append({"address": int(segment["p_vaddr"]), "size": size,
+                       "file_offset": offset})
+    if not ranges:
+        raise ValueError("no executable file-backed PT_LOAD found for blind localisation")
+    info = {
+        "name": target_function,
+        "symbol_source": "rx_fallback",
+        "segments": [
+            {"address": hex(r["address"]), "size": r["size"]} for r in ranges
+        ],
+    }
+    return ranges, info
 
 
 def _reg_name(insn, reg_id: int) -> str:
@@ -118,6 +148,59 @@ def _reg_name(insn, reg_id: int) -> str:
         return ""
 
 
+def _candidate_fields(insn, instructions: list[dict[str, Any]]) -> dict[str, Any] | None:
+    mem_index = None
+    mem_operand = None
+    for index, operand in enumerate(insn.operands):
+        if operand.type == X86_OP_MEM:
+            mem_index = index
+            mem_operand = operand
+            break
+    if mem_index is None or insn.mnemonic in {"lea", "nop", "endbr64"}:
+        return None
+    text = (insn.mnemonic + " " + insn.op_str).strip()
+    base_reg = _reg_name(insn, mem_operand.mem.base)
+    index_reg = _reg_name(insn, mem_operand.mem.index)
+    access = int(getattr(insn.operands[mem_index], "access", 0) or 0)
+    writes = bool(access & CS_AC_WRITE)
+    reads = bool(access & 0x1)
+    mem_access = "store" if writes and not reads else (
+        "read_write" if writes else "load")
+    first_reg = ""
+    if insn.operands and insn.operands[0].type == X86_OP_REG:
+        first_reg = _reg_name(insn, insn.operands[0].reg)
+    if mem_access == "load":
+        destination = first_reg or index_reg or base_reg
+    else:
+        destination = index_reg or first_reg or base_reg
+    operand_map: dict[str, str] = {}
+    if destination:
+        operand_map["destination"] = destination
+    if index_reg:
+        operand_map["index"] = index_reg
+    if base_reg:
+        operand_map["source"] = base_reg
+        operand_map["base"] = base_reg
+    if not operand_map:
+        return None
+    return {
+        "address": hex(insn.address),
+        "instruction": text,
+        "bytes": bytes(insn.bytes).hex(),
+        "length": int(insn.size),
+        "mem_access": mem_access,
+        "memory": {
+            "base": base_reg or None,
+            "index": index_reg or None,
+            "scale": int(mem_operand.mem.scale),
+            "displacement": int(mem_operand.mem.disp),
+        },
+        "operand_map": operand_map,
+        "size": int(insn.size),
+        "mnemonic": insn.mnemonic,
+    }
+
+
 def extract_candidates(case_dir: str | Path) -> dict[str, Any]:
     """Derive the disassembly + candidate memory-access instructions from bytes."""
     case_dir = Path(case_dir)
@@ -125,82 +208,30 @@ def extract_candidates(case_dir: str | Path) -> dict[str, Any]:
     data = (case_dir / "vuln.elf").read_bytes()
     elf = _load_elf(data)
     target_function = str(contract.get("target_function") or "")
-    function = _function_range(elf, data, target_function)
-    # Map function vaddr to file bytes through the containing PT_LOAD.
-    file_offset = None
-    for segment in elf.iter_segments():
-        if segment["p_type"] != "PT_LOAD":
-            continue
-        start = int(segment["p_vaddr"])
-        if start <= function["address"] < start + int(segment["p_filesz"]):
-            file_offset = int(segment["p_offset"]) + (function["address"] - start)
-            break
-    if file_offset is None:
-        raise ValueError("target function is not inside a file-backed PT_LOAD")
-    code = data[file_offset:file_offset + function["size"]]
+    ranges, function = _function_ranges(elf, data, target_function)
     md = Cs(CS_ARCH_X86, CS_MODE_64)
     md.detail = True
     instructions: list[dict[str, Any]] = []
     candidates: list[dict[str, Any]] = []
-    for insn in md.disasm(code, function["address"]):
-        text = (insn.mnemonic + " " + insn.op_str).strip()
-        instructions.append({
-            "address": hex(insn.address),
-            "bytes": bytes(insn.bytes).hex(),
-            "text": text,
-        })
-        mem_index = None
-        mem_operand = None
-        for index, operand in enumerate(insn.operands):
-            if operand.type == X86_OP_MEM:
-                mem_index = index
-                mem_operand = operand
-                break
-        if mem_index is None or insn.mnemonic in {"lea", "nop", "endbr64"}:
-            continue
-        base_reg = _reg_name(insn, mem_operand.mem.base)
-        index_reg = _reg_name(insn, mem_operand.mem.index)
-        access = int(getattr(insn.operands[mem_index], "access", 0) or 0)
-        writes = bool(access & CS_AC_WRITE)
-        reads = bool(access & 0x1) if not writes else bool(access & 0x1)
-        mem_access = "store" if writes and not reads else (
-            "read_write" if writes else "load")
-        first_reg = ""
-        if insn.operands and insn.operands[0].type == X86_OP_REG:
-            first_reg = _reg_name(insn, insn.operands[0].reg)
-        if mem_access == "load":
-            destination = first_reg or index_reg or base_reg
-        else:
-            destination = index_reg or first_reg or base_reg
-        operand_map: dict[str, str] = {}
-        if destination:
-            operand_map["destination"] = destination
-        if index_reg:
-            operand_map["index"] = index_reg
-        if base_reg:
-            operand_map["source"] = base_reg
-            operand_map["base"] = base_reg
-        if not operand_map:
-            continue
-        before = [i["text"] for i in instructions[-3:-1]]
-        candidate = {
-            "candidate_id": f"c{len(candidates) + 1:03d}",
-            "address": hex(insn.address),
-            "instruction": text,
-            "bytes": bytes(insn.bytes).hex(),
-            "length": int(insn.size),
-            "mem_access": mem_access,
-            "memory": {
-                "base": base_reg or None,
-                "index": index_reg or None,
-                "scale": int(mem_operand.mem.scale),
-                "displacement": int(mem_operand.mem.disp),
-            },
-            "operand_map": operand_map,
-            "context_before": before,
-        }
-        candidates.append(candidate)
-    # attach following context once addresses are known
+    for rng in ranges:
+        code = data[rng["file_offset"]:rng["file_offset"] + rng["size"]]
+        for insn in md.disasm(code, rng["address"]):
+            text = (insn.mnemonic + " " + insn.op_str).strip()
+            instructions.append({
+                "address": hex(insn.address),
+                "bytes": bytes(insn.bytes).hex(),
+                "text": text,
+            })
+            fields = _candidate_fields(insn, instructions)
+            if fields is None:
+                continue
+            fields.pop("size", None)
+            fields.pop("mnemonic", None)
+            before = [i["text"] for i in instructions[-3:-1]]
+            candidate = {"candidate_id": f"c{len(candidates) + 1:03d}"}
+            candidate.update(fields)
+            candidate["context_before"] = before
+            candidates.append(candidate)
     texts = {i["address"]: i["text"] for i in instructions}
     ordered = [i["address"] for i in instructions]
     index_of = {addr: idx for idx, addr in enumerate(ordered)}
