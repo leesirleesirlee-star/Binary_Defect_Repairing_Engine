@@ -11,6 +11,10 @@
 > `607945f` and this branch was rebased on it. S1.2 adds GUI live
 > discovery/reuse evidence for the same CWE-476 stderr case; it does not
 > change the 44/19/25 manifest, the 17-case gate or the 8 compliance cases.
+> The approved delivery plan is
+> [`docs/plan/34-generality-delivery-plan.md`](docs/plan/34-generality-delivery-plan.md):
+> one upload/task path, S1 core, mandatory behaviour-oracle + independent-compliance
+> proofs, Scribe second backend, frozen seven fixtures only as regression/demo.
 >
 > The signed G0–G4/G5 material and the 2026-12-14 morning local acceptance
 > below are **historical baseline evidence**, not the current generality
@@ -162,15 +166,16 @@ patch" and the report says so. Do not hide either outcome.
 | # | Document | Why read it |
 |---|---|---|
 | 1 | [`README.md`](README.md) | one-page current overview |
-| 2 | [`docs/plan/33-generality-progress-reset.md`](docs/plan/33-generality-progress-reset.md) | current truth, denominators, blockers, cleanup sequence |
-| 3 | [`docs/plan/31-open-strategy-evolution.md`](docs/plan/31-open-strategy-evolution.md) | active S1/S1.1 direction |
-| 4 | [`docs/plan/32-independent-verification-redline.md`](docs/plan/32-independent-verification-redline.md) | binding independent-verification rule |
-| 5 | [`AGENTS.md`](AGENTS.md) | binding rules for people and agents |
-| 6 | [`docs/README.md`](docs/README.md) | documentation authority map (current vs historical vs archive) |
-| 7 | [`docs/plan/00-mvp2-roadmap.md`](docs/plan/00-mvp2-roadmap.md), [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md), [`docs/plan/23-generality-path.md`](docs/plan/23-generality-path.md) | historical baseline design lineage |
-| 8 | [`docs/FINAL-2026-12-14.md`](docs/FINAL-2026-12-14.md) | historical morning local delivery record |
-| 9 | [`docs/plan/01-team-ownership.md`](docs/plan/01-team-ownership.md), [`docs/plan/04-module-matching.md`](docs/plan/04-module-matching.md) | ownership and registry mechanics |
-| 10 | [`modules.json`](modules.json) | the machine-readable module registry |
+| 2 | [`docs/plan/34-generality-delivery-plan.md`](docs/plan/34-generality-delivery-plan.md) | approved delivery plan and workstreams |
+| 3 | [`docs/plan/33-generality-progress-reset.md`](docs/plan/33-generality-progress-reset.md) | current truth, denominators, blockers, cleanup sequence |
+| 4 | [`docs/plan/31-open-strategy-evolution.md`](docs/plan/31-open-strategy-evolution.md) | active S1/S1.1 direction |
+| 5 | [`docs/plan/32-independent-verification-redline.md`](docs/plan/32-independent-verification-redline.md) | binding independent-verification rule |
+| 6 | [`AGENTS.md`](AGENTS.md) | binding rules for people and agents |
+| 7 | [`docs/README.md`](docs/README.md) | documentation authority map (current vs historical vs archive) |
+| 8 | [`docs/plan/00-mvp2-roadmap.md`](docs/plan/00-mvp2-roadmap.md), [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md), [`docs/plan/23-generality-path.md`](docs/plan/23-generality-path.md) | historical baseline design lineage |
+| 9 | [`docs/FINAL-2026-12-14.md`](docs/FINAL-2026-12-14.md) | historical morning local delivery record |
+| 10 | [`docs/plan/01-team-ownership.md`](docs/plan/01-team-ownership.md), [`docs/plan/04-module-matching.md`](docs/plan/04-module-matching.md) | ownership and registry mechanics |
+| 11 | [`modules.json`](modules.json) | the machine-readable module registry |
 
 Do not start with the old repository. It is an archive of a larger, different
 scope; copying it wholesale recreates the problem this folder exists to avoid.

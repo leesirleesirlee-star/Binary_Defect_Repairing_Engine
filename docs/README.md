@@ -7,11 +7,12 @@ track. This map separates them. When documents disagree, follow the order below.
 
 | Order | Document | Purpose |
 |---|---|---|
-| 1 | [plan/33-generality-progress-reset.md](plan/33-generality-progress-reset.md) | **Current state reset:** denominators, generality blockers, legacy disposition, cleanup sequence |
-| 2 | [plan/31-open-strategy-evolution.md](plan/31-open-strategy-evolution.md) | Active S1 direction: open Strategy Artifact, S1.1 contract-aware engine, S1.2 GUI live integration (merged `607945f`) |
-| 3 | [plan/32-independent-verification-redline.md](plan/32-independent-verification-redline.md) | Binding permanent rule for independent verification of edits |
-| 4 | [../AGENTS.md](../AGENTS.md) | Binding rules for coding agents and reviewers |
-| 5 | [../START-HERE.md](../START-HERE.md) and [../README.md](../README.md) | Onboarding and the one-page front door |
+| 1 | [plan/34-generality-delivery-plan.md](plan/34-generality-delivery-plan.md) | **Approved delivery plan:** one upload/task path, S1 core, two-proof gate, Scribe second backend, workstreams and exit criteria |
+| 2 | [plan/33-generality-progress-reset.md](plan/33-generality-progress-reset.md) | **Current state reset:** denominators, generality blockers, legacy disposition, cleanup sequence |
+| 3 | [plan/31-open-strategy-evolution.md](plan/31-open-strategy-evolution.md) | Active S1 direction: open Strategy Artifact, S1.1 contract-aware engine, S1.2 GUI live integration (merged `607945f`) |
+| 4 | [plan/32-independent-verification-redline.md](plan/32-independent-verification-redline.md) | Binding permanent rule for independent verification of edits |
+| 5 | [../AGENTS.md](../AGENTS.md) | Binding rules for coding agents and reviewers |
+| 6 | [../START-HERE.md](../START-HERE.md) and [../README.md](../README.md) | Onboarding and the one-page front door |
 
 ## Frozen baseline (historical, still executable)
 
@@ -75,8 +76,9 @@ current evidence and their verdicts do not apply here. See
 
 ## Maintenance rules
 
-1. **One current state.** New status belongs in [plan/33](plan/33-generality-progress-reset.md) or its successor, not in another dated “final” file.
+1. **One current state.** New status belongs in [plan/33](plan/33-generality-progress-reset.md) or its successor; approved work follows [plan/34](plan/34-generality-delivery-plan.md). Do not create another dated “final” file.
 2. **Old is not deleted, it is labelled.** Historical evidence and gate records stay immutable; add a banner and a pointer when a document is superseded.
 3. **No silent denominator changes.** Adding/removing a supported case, revising a contract, or generating a new gate requires updating the evidence index and the current-state numbers in the same change.
 4. **Link check.** Relative links in root docs and `docs/**` must resolve. Keep names stable when linking from evidence.
 5. **No duplicate snapshots.** One canonical path per evidence run; older copies are marked historical, not both presented as current.
+6. **Two-proof gate.** From 2026-12-14, every new general-repair claim requires both the behaviour oracle and independent compliance on the same hashes (plan/34 §3).

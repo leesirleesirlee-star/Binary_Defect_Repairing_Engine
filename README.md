@@ -17,6 +17,8 @@ for their scope but are not the current generality claim. Read
 before making or reviewing any generality claim. (The audit's blocker register is
 §2; G-01 records the broken legacy replay.)
 
+On 2026-12-14 the project owner approved [plan/34 — Generality delivery plan](docs/plan/34-generality-delivery-plan.md): one general upload/task path with the S1 engine + independent compliance as the direct-patch core, a mandatory two-proof gate (behaviour oracle **and** independent compliance), Scribe-style recompilation as a second backend to evaluate, and the frozen seven fixtures as regression/demo only.
+
 ## Status at a glance
 
 | Track | State on main | What it means |
@@ -26,7 +28,7 @@ before making or reviewing any generality claim. (The audit's blocker register i
 | S1 open Strategy Artifact | **One** composed strategy on one case, behaviour verified + independently compliant | Proves a composition outside the closed enum can pass; does **not** prove autonomous discovery or transfer |
 | S1.1 contract-aware injection + evidence integrity | 8 contracts revised; 7 earlier guard-live + 1 S1 candidate revalidated compliant + verified | Closes the contract/injection mismatch for 8 of 19 supported cases |
 | S1.2 live discovery/reuse | Merged as `607945f` during cleanup | GUI live history-first reuse + prompted discovery; evidence is the same CWE-476 stderr case, so the 17/19/8 denominators do not change |
-| Product/GUI repair path | Still mostly fixture/class lookup and closed mechanism menus | The main blocker to generality; see plan/33 §2 |
+| Product/GUI repair path | Still mostly fixture/class lookup and closed mechanism menus; approved plan/34 unifies this path onto the S1 core | The main blocker to generality; see plan/33 §2 and plan/34 WS2 |
 
 > **Do not describe the project as generally capable yet.** The verified results
 > are scoped to fixed contracts, fixed defect sites and a small corpus. S1/S1.1
@@ -34,12 +36,13 @@ before making or reviewing any generality claim. (The audit's blocker register i
 
 ## Read first
 
-1. **[Generality progress reset and cleanup register](docs/plan/33-generality-progress-reset.md)** — current truth, denominators, blockers and upgrade sequence.
-2. **[Open Strategy Evolution](docs/plan/31-open-strategy-evolution.md)** — active S1/S1.1/S1.2 direction.
-3. **[Independent verification red line](docs/plan/32-independent-verification-redline.md)** — binding for every edit channel.
-4. **[AGENTS.md](AGENTS.md)** — repository rules for people and coding agents.
-5. **[Documentation map](docs/README.md)** — current authority vs historical baseline vs archive.
-6. **[FINAL-2026-12-14.md](docs/FINAL-2026-12-14.md)** — the morning local delivery record; historical snapshot, not the current generality report.
+1. **[Generality delivery plan](docs/plan/34-generality-delivery-plan.md)** — approved architecture, two-proof gate, S1 core, Scribe second backend and workstreams.
+2. **[Generality progress reset and cleanup register](docs/plan/33-generality-progress-reset.md)** — current truth, denominators, blockers and upgrade sequence.
+3. **[Open Strategy Evolution](docs/plan/31-open-strategy-evolution.md)** — active S1/S1.1/S1.2 direction.
+4. **[Independent verification red line](docs/plan/32-independent-verification-redline.md)** — binding for every edit channel.
+5. **[AGENTS.md](AGENTS.md)** — repository rules for people and coding agents.
+6. **[Documentation map](docs/README.md)** — current authority vs historical baseline vs archive.
+7. **[FINAL-2026-12-14.md](docs/FINAL-2026-12-14.md)** — the morning local delivery record; historical snapshot, not the current generality report.
 
 ## What is proven, and what is not
 
@@ -100,6 +103,7 @@ The short list; evidence and required changes are in
 ```text
 README.md, START-HERE.md, AGENTS.md   front door, onboarding, binding rules
 docs/plan/33-generality-progress-reset.md   current state + cleanup register
+docs/plan/34-generality-delivery-plan.md    approved delivery plan (one path, S1 core, two proofs)
 docs/plan/31-open-strategy-evolution.md     active S1 direction
 docs/plan/32-independent-verification-redline.md   binding verification rule
 docs/FINAL-2026-12-14.md               morning local acceptance (historical)
@@ -151,7 +155,7 @@ Its intended seven-class matrix covers the old controlled fixtures and writes a
 dated evidence directory; it must be demoted and its PASS/output semantics fixed
 before anyone calls it a gate again. The separate cloud/guest workflows
 (`cloud-acceptance.yml`, `guest-evidence.yml`) likewise target legacy fixtures.
-A unified general acceptance surface is the next P0 task in plan/33 §5.
+A unified general acceptance surface is the next P0 task in plan/34 WS2–WS3.
 
 ## Historical baseline and archive
 

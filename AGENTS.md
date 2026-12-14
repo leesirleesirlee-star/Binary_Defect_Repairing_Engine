@@ -9,7 +9,9 @@
   checker re-derives the edit from the frozen contract and binary, and a guest
   plus frozen case oracle decides behaviour. The earlier seven-class guard-DSL
   chain is the frozen baseline and regression evidence.
-- **Current authority:** `docs/plan/33-generality-progress-reset.md` (state,
+- **Current authority:** `docs/plan/34-generality-delivery-plan.md` (approved
+  delivery plan: one job path, S1 core, two-proof gate, Scribe second backend),
+  `docs/plan/33-generality-progress-reset.md` (state,
   denominators, blockers, cleanup sequence), `docs/plan/31-open-strategy-evolution.md`
   (active direction), and `docs/plan/32-independent-verification-redline.md`
   (binding verification rule). Where an older roadmap or `FINAL-2026-12-14.md`
@@ -42,14 +44,15 @@
 
 ## Read first
 
-1. `docs/plan/33-generality-progress-reset.md` - current truth and blockers.
-2. `docs/plan/31-open-strategy-evolution.md` - active direction and S1 evidence.
-3. `docs/plan/32-independent-verification-redline.md` - permanent verification rule.
-4. `AGENTS.md` (this file).
-5. `docs/README.md` - authority map; current vs historical vs archive.
-6. `START-HERE.md` - onboarding. The top state block is current; the older G0–G5 material is historical.
-7. `docs/plan/01-team-ownership.md` and `docs/plan/04-module-matching.md` - ownership/registry mechanics.
-8. Historical baseline: `docs/FINAL-2026-12-14.md`, `docs/plan/07-multi-class.md`, `docs/plan/23-generality-path.md`.
+1. `docs/plan/34-generality-delivery-plan.md` - approved architecture and workstreams.
+2. `docs/plan/33-generality-progress-reset.md` - current truth and blockers.
+3. `docs/plan/31-open-strategy-evolution.md` - active direction and S1 evidence.
+4. `docs/plan/32-independent-verification-redline.md` - permanent verification rule.
+5. `AGENTS.md` (this file).
+6. `docs/README.md` - authority map; current vs historical vs archive.
+7. `START-HERE.md` - onboarding. The top state block is current; the older G0–G5 material is historical.
+8. `docs/plan/01-team-ownership.md` and `docs/plan/04-module-matching.md` - ownership/registry mechanics.
+9. Historical baseline: `docs/FINAL-2026-12-14.md`, `docs/plan/07-multi-class.md`, `docs/plan/23-generality-path.md`.
 
 ## Modules and write scope
 
@@ -123,13 +126,21 @@ way.
     case, revising a contract or regenerating a gate requires updating the
     canonical evidence index and plan/33's numbers in the same change. Do not
     leave an old overview beside an updated one without a historical marker.
+14. **Two-proof standard for new general-repair claims (approved 2026-12-14).**
+    Every new general-repair claim requires **both** the behaviour oracle
+    (guest + frozen case oracle) **and** independent compliance on the same
+    frozen inputs and hashes. Missing required proof is `not_run`/`unverified`,
+    never a pass; either proof failing is `rejected`. Legacy frozen-baseline
+    records keep their historical labels and do not satisfy this gate. For a
+    non-guard backend (e.g. Scribe-style recompilation), its independent
+    validity argument must be reviewed before any claim. See plan/34 §3/§5.
 
 ## Gotchas
 
 - **The old repository is an archive, not the baseline.** Do not copy its
   application architecture or its acceptance claims. `docs/MIGRATION.md` lists
   the allowed imports.
-- **Only plan/31–33 and docs/README are current authority.** The numbered plan
+- **Only plan/31–34 and docs/README are current authority.** The numbered plan
   files before them are a historical design lineage; `docs/archive/` is the
   local read-only stub (v1.2.2 itself is the separate archive repository). Do
   not implement against a retired scope.

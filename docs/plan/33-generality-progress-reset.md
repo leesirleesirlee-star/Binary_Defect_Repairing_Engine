@@ -320,14 +320,17 @@ The table totals 43 non-main branches at the audit snapshot. At that time 31 had
 - Largest single file: `benchmark/b-line/cases-cve/CVE-2021-3156/vuln.elf` (~1.59 MB); many screenshot PNGs and copied candidates.
 - The duplicate/nested universality summary is both a storage and a truth problem; fix by canonical pointer first, not mass deletion.
 
-## 7. Decisions required before the next cleanup wave
+## 7. Decisions approved on 2026-12-14
 
-1. **Scope:** confirm that the frozen seven fixtures remain only a regression/demo baseline, not the project acceptance scope.
-2. **Core:** confirm whether the S1 Strategy Artifact engine + `contract_compliance.py` become the production core (recommended) or remain a benchmark track.
-3. **Verification:** confirm the two-part claim standard (behaviour oracle **and** independent compliance) for every future general repair claim.
-4. **History:** confirm that old evidence, docs and fixtures are retained with banners, rather than rewritten or deleted.
-5. **Remote cleanup:** approve deletion of verified-generated `demo/e2e-gui-*` branches (and merged-PR heads); confirm policy for the remaining unmerged demo branches and stale issues.
-6. **Effectiveness protocol:** approve a sealed holdout + blind-localisation track and class-level macro reporting before another numeric “general/effective” claim.
+The project owner approved the following on 2026-12-14. The delivery sequence and exit criteria are in [plan/34](34-generality-delivery-plan.md).
+
+1. **Scope — approved:** the seven frozen fixtures are frozen regression/demo only, not the project acceptance scope.
+2. **Core — approved:** the S1 Strategy Artifact engine + independent `contract_compliance` become the default core for the direct-patch route; the general upload/task path must use a single unified job path and S1 core (legacy registry-hash admission and fixture-bound runner are demo/legacy).
+3. **Verification — approved:** every new general-repair claim requires both the behaviour oracle **and** independent compliance on the same frozen inputs and hashes; missing either is not a pass. Legacy records keep their original labels.
+4. **History — approved:** preserve old evidence, docs and fixtures with banners/historical labels rather than rewrite or delete them.
+5. **Remote cleanup — approved:** delete the 18 generated `demo/e2e-gui-*` branches and the 4 merged-PR head branches; merge PR #251; keep existing evidence and unmerged work untouched.
+6. **Effectiveness protocol — approved:** sealed holdout, blind-localisation track, per-class + macro reporting and explicit cost/false-accept accounting before another numeric “general/effective” claim.
+7. **Second backend — approved for evaluation:** Scribe-style binary-aware recompilation is a second backend to PoC and compare head-to-head; it is not production-promised before its independent validity argument is reviewed.
 
 ## 8. Verification notes
 
@@ -337,6 +340,6 @@ The table totals 43 non-main branches at the audit snapshot. At that time 31 had
 - Reproduced legacy-acceptance failures at base: `python scripts/demo_multiclass.py --fixtures juliet-cwe369-divide-01 --out var/audit-demo` → exit 2, `unsupported defect class: 'divide-by-zero'`; `python scripts/formal_verify.py` → prints three certificates, then `TypeError` at `scripts/formal_verify.py:63`, exit 1. After the selection fix, `formal_verify.py` exits 0 with **7/7 proved** and lists the two analysis-only fixtures as not applicable; the new selection tests pass (4 passed).
 - Reproduced evidence integrity checks: current manifest SHA-256 `6537a6d3…`; old `benchmark/b-line/summary/summary.json` still references `c49db703…`; `benchmark/b-line/summary/2026-12-13-generality/SHA256SUMS` fails 2 of 6 entries (`BEFORE-AFTER.md`, `live/inplace-2026-12-13/INPLACE.md`).
 - Audit re-ran the independent compliance check over the committed S1/S1.1 candidates: 7 guard-live + the S1 stderr case are `compliant=true`, failed empty; the stderr `--rebuild` reproduces candidate and manifest byte-for-byte. This confirms the existing 8 compliance records; it does not extend them to the other 11 supported cases.
-- Relative Markdown link check over all 266 Markdown files in this worktree: 185 links checked, 0 broken after this cleanup.
+- Relative Markdown link check over all 267 Markdown files in this worktree: 197 links checked, 0 broken after this cleanup.
 - No ELF was executed, no provider call was made, no contract/verdict/evidence file was changed by this cleanup.
 - The full `accept_local.py --all --skip-guest` flow was **not** completed on the Windows audit host: it aborted in environment probing at `os.uname` (absent on Windows). The selection/formal steps were tested separately; the full baseline remains a POSIX/Lima run.
