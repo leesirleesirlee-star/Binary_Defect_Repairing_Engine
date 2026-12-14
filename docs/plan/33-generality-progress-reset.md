@@ -207,6 +207,12 @@ Priority means: **P0 = must be fixed before another “general acceptance” cla
 - **Why it blocks generality:** green CI cannot tell whether the current general path or the current evidence denominators are consistent. Old guest workflows give a false sense of “acceptance” while the main direction is untested end-to-end in automation.
 - **Upgrade:** separate three CI tiers explicitly — host unit/contract tests (fast), frozen guest regression (legacy), and generality gate (S1 + compliance + B-line reconciliation). Add path triggers and a machine-readable gate for the new direction. Do not delete the old frozen checks; relabel them.
 
+#### G-16 — Process rules and inventory counts have drifted from actual practice
+
+- **Evidence:** `modules.json` has **11** modules (five seats), while `START-HERE.md` still says ten modules; `AGENTS.md` says `module:integration` is reserved for M1 gate PRs, but 16 of the 24 integration-labelled PRs were opened by M2 and recent #248/#249/#250 use `module:integration`; the recent three PRs changed +2,205 / +5,828 / +3,580 lines while `docs/plan/02-github-workflow.md` states a 400-line guideline and one-working-day SLA; the workflow still describes the November five-seat ceremony.
+- **Why it matters:** this is not an engine blocker, but it creates ambiguity about who may integrate what and makes compliance with the documented process impossible to assess honestly. It also slows the cleanup/review loop.
+- **Upgrade:** restate `module:integration` as “cross-module integration PR, any seat may open, M1 review required”; make the size guideline explicitly waivable for docs/evidence/generated artifacts; align module counts and drop obsolete ceremony (board/SLA) from the binding docs.
+
 ## 3. Acceptance surfaces: what each command actually proves
 
 | Surface | Command / workflow | What it exercises | Honest status today |
