@@ -34,6 +34,7 @@ LIVE_CASES = {
     "juliet-cwe122-c_CWE129_fgets-01",
     "juliet-cwe122-c_CWE129_fscanf-01",
     "cwe476-null-deref-argv-01",
+    "cwe476-null-deref-stderr-01",
 }
 
 _VERIFIED_ROWS = {
@@ -45,6 +46,7 @@ _VERIFIED_ROWS = {
     "juliet-cwe125-CWE129_fscanf-01": (),
     "cwe416-uaf-argv-01": (),
     "cwe476-null-deref-argv-01": (),
+    "cwe476-null-deref-stderr-01": (),
 }
 VERIFIED_CANDIDATES = {
     case_id: f"benchmark/b-line/demo-kit/bline-verified/{case_id}/candidate.elf"
@@ -238,7 +240,11 @@ def run_replay(limactl: str = "limactl", vm: str = "binaryrepair",
 def artifact_path(run_id: str, name: str) -> Path | None:
     if not run_id or not run_id.isalnum():
         return None
-    if name not in {"candidate.elf", "edit-manifest.json", "verdict.json"}:
+    allowed = {
+        "candidate.elf", "edit-manifest.json", "verdict.json",
+        "strategy-artifact.json", "strategy-manifest.json",
+    }
+    if name not in allowed:
         return None
     path = RUN_ROOT / run_id / name
     return path if path.is_file() else None

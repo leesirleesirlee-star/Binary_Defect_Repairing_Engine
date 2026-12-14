@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "strategy_id": "cwe476-null-deref-stderr-01-null-guard",
+  "strategy_version": "1.0.0",
+  "preconditions": {
+    "defect_class": "null-pointer-dereference",
+    "site_kind": "load"
+  },
+  "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+      "op": "ne",
+      "lhs": {
+        "kind": "operand",
+        "name": "destination"
+      },
+      "rhs": {
+        "kind": "constant",
+        "value": 0
+      }
+    }
+  },
+  "reject_plan": [
+    {
+      "action": "write_stream",
+      "fd": 2,
+      "message_ref": "contract.reject_message"
+    },
+    {
+      "action": "branch_error_block"
+    }
+  ],
+  "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+  },
+  "validation_plan": [
+    {
+      "name": "valid_case_no_argv",
+      "inputs": {
+        "argv": [],
+        "stdin": ""
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout": "VALUE=42\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "valid_case_safe_argv",
+      "inputs": {
+        "argv": [
+          "safe"
+        ],
+        "stdin": ""
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout": "VALUE=42\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "invalid_case_null_argv",
+      "inputs": {
+        "argv": [
+          "null"
+        ],
+        "stdin": ""
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout": "NULL-GUARDED\n",
+        "stderr": "NULL-CHECK: skipped\n"
+      }
+    }
+  ],
+  "expected_invariants": [
+    "Non-null loaded pointers continue through the original valid path with unchanged stdout VALUE=42 and exit code 0.",
+    "A null loaded pointer takes the reject path, writes the frozen contract diagnostic to stderr, and transfers to the program's frozen error block.",
+    "The invalid path emits stdout NULL-GUARDED and exits with code 0 rather than dereferencing null.",
+    "No valid-path output, entry point, dynamic import, relocation, or segment permission invariant is altered."
+  ],
+  "provenance": {
+    "author": "model",
+    "model": "claude-sonnet-4-5"
+  }
+}

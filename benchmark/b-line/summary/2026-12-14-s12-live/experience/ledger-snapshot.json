@@ -1,0 +1,54 @@
+{
+ "stack-buffer-overflow": {
+  "mechanism": "error_branch",
+  "accepted_runs": 10,
+  "reuse_runs": 7,
+  "saved_verifications": 14,
+  "last_case": "juliet-cwe121-CWE129_fgets-01",
+  "last_verdict_sha256": "773232059f29e2f6a86052d62c6a83ab72aa62f993a728463d89ba30873be495",
+  "last_tokens": {
+   "prompt": 9535,
+   "completion": 11099,
+   "total": 20634
+  }
+ },
+ "buffer-over-read": {
+  "mechanism": "error_branch",
+  "accepted_runs": 3,
+  "reuse_runs": 2,
+  "saved_verifications": 4,
+  "last_case": "juliet-cwe125-CWE129_fgets-01",
+  "last_verdict_sha256": "51086fe662590bce768a763700136a1a6f8e0276c2a39f46669d77c36849bf8c",
+  "last_tokens": {
+   "prompt": 8988,
+   "completion": 19835,
+   "total": 28823
+  }
+ },
+ "heap-buffer-overflow": {
+  "mechanism": "error_branch",
+  "accepted_runs": 2,
+  "reuse_runs": 1,
+  "saved_verifications": 2,
+  "last_case": "juliet-cwe122-c_CWE129_fscanf-01",
+  "last_verdict_sha256": "829a98ea55105825d029d8906def8b6ce6de6fc6899dda3d51f7ca96601b7ed5",
+  "last_tokens": {
+   "prompt": 9305,
+   "completion": 23840,
+   "total": 33145
+  }
+ },
+ "null-pointer-dereference": {
+  "mechanism": "error_branch",
+  "accepted_runs": 3,
+  "reuse_runs": 2,
+  "saved_verifications": 4,
+  "last_case": "cwe476-null-deref-argv-01",
+  "last_verdict_sha256": "2d8f4987fe781338f2aff8017c24eb608d72e4d0548c8d8b90c41326e8ca274b",
+  "last_tokens": {
+   "prompt": 7881,
+   "completion": 20650,
+   "total": 28531
+  }
+ }
+}

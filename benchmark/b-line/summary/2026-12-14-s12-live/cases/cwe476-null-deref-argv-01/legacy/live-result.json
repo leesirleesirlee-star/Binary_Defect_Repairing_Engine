@@ -1,0 +1,109 @@
+{
+ "status": "verified",
+ "mode": "live",
+ "case_id": "cwe476-null-deref-argv-01",
+ "pathway": "legacy",
+ "mechanism": "error_branch",
+ "candidate_sha256": "61251ee518333f4edbf1106e79eda7055235261b5c79dfd73d4a597bde9f8414",
+ "verdict_sha256": "2d8f4987fe781338f2aff8017c24eb608d72e4d0548c8d8b90c41326e8ca274b",
+ "gate": {
+  "accepted": true,
+  "attempts": [
+   {
+    "mechanism": "error_branch",
+    "status": "verified",
+    "candidate_sha256": "61251ee518333f4edbf1106e79eda7055235261b5c79dfd73d4a597bde9f8414",
+    "verdict_sha256": "2d8f4987fe781338f2aff8017c24eb608d72e4d0548c8d8b90c41326e8ca274b",
+    "problems": []
+   }
+  ]
+ },
+ "strategy": null,
+ "tokens": {
+  "prompt": 7881,
+  "completion": 20650,
+  "total": 28531
+ },
+ "strategy_tokens": 0,
+ "total_tokens": 28531,
+ "authoring_calls": 1,
+ "strategy_authoring_calls": 0,
+ "history": {
+  "available": false,
+  "attempted": false,
+  "reused": false
+ },
+ "phases": [
+  {
+   "phase": "ai-authoring",
+   "status": "ok",
+   "tokens": {
+    "prompt": 7881,
+    "completion": 20650,
+    "total": 28531
+   },
+   "error": null
+  },
+  {
+   "phase": "evolve-gate",
+   "status": "gate",
+   "ledger": {
+    "prior_mechanism": "error_branch",
+    "reused_from_ledger": true,
+    "accepted_runs": 3,
+    "reuse_runs": 2,
+    "saved_verifications": 4,
+    "explored_mechanisms": [
+     "error_branch"
+    ],
+    "space_size": 3,
+    "pathway": "legacy",
+    "strategy": null
+   },
+   "attempts": [
+    {
+     "mechanism": "error_branch",
+     "status": "verified",
+     "candidate_sha256": "61251ee518333f4edbf1106e79eda7055235261b5c79dfd73d4a597bde9f8414",
+     "verdict_sha256": "2d8f4987fe781338f2aff8017c24eb608d72e4d0548c8d8b90c41326e8ca274b",
+     "problems": []
+    }
+   ]
+  },
+  {
+   "phase": "apply+guest",
+   "status": "ok",
+   "pathway": "legacy",
+   "attempts": [
+    {
+     "mechanism": "error_branch",
+     "status": "verified",
+     "candidate_sha256": "61251ee518333f4edbf1106e79eda7055235261b5c79dfd73d4a597bde9f8414",
+     "verdict_sha256": "2d8f4987fe781338f2aff8017c24eb608d72e4d0548c8d8b90c41326e8ca274b",
+     "problems": []
+    }
+   ],
+   "strategy_attempts": []
+  }
+ ],
+ "elapsed_ms": 86326,
+ "ledger": {
+  "prior_mechanism": "error_branch",
+  "reused_from_ledger": true,
+  "accepted_runs": 3,
+  "reuse_runs": 2,
+  "saved_verifications": 4,
+  "explored_mechanisms": [
+   "error_branch"
+  ],
+  "space_size": 3,
+  "pathway": "legacy",
+  "strategy": null
+ },
+ "out_dir": "/private/tmp/s12-live-legacy2",
+ "artifacts": {
+  "candidate": "/private/tmp/s12-live-legacy2/artifacts/candidate.elf",
+  "manifest": "/private/tmp/s12-live-legacy2/artifacts/edit-manifest.json",
+  "verdict": "/private/tmp/s12-live-legacy2/artifacts/verdict.json"
+ }
+}

@@ -233,3 +233,46 @@ compliance checker and engine; 4 new zero-cave tests (positive, stub over cap,
 data over cap, writable/non-exec cave). 39 unit tests; evidence regenerated; CI
 green. The permanent rule is now docs/plan/32-independent-verification-redline.md
 and AGENTS.md rule 11.
+
+
+## 10. S1.2 - GUI live integration (2026-12-14)
+
+The open-strategy path is now wired into the GUI live repair flow; the legacy
+three-mechanism baseline is kept first.
+
+Live run order for a matched case:
+
+1. **history first**: a saved Strategy Artifact for the case whose
+   contract_sha256 matches the current frozen contract is re-applied by the
+   contract-aware engine, checked by the independent compliance checker, run in
+   the guest and judged by the frozen oracle. Verified -> pathway
+   strategy_reuse with zero AI calls.
+2. **legacy baseline**: existing AI-authored guard + closed mechanism set
+   (error_branch / continue_stdout / continue), with the mechanism ledger.
+3. **STRATEGY_DISCOVERY_REQUIRED**: only if both fail, the model authors a
+   Strategy Artifact (strict schema, runner-bound provenance), the engine
+   applies it, compliance must be compliant, guest + oracle must verify;
+   accepted artifacts are saved to var/evolve/strategy_history and the ledger.
+
+Acceptance requires oracle verdict verified AND independent compliance
+compliant. The live payload exposes pathway, legacy attempts, strategy
+attempts, provenance, compliance summary/rebuild, declared validation plan vs
+executed frozen CaseSet checks; API returns strategy-artifact.json and
+strategy-manifest.json downloads; the UI live card renders all of it.
+
+Live evidence (benchmark/b-line/summary/2026-12-14-s12-live/):
+- stderr discovery: legacy 3 mechanisms rejected -> strategy discovery verified
+  on attempt 1; 35,001 tokens total; candidate 1a2a9b74..., verdict 6a75984a...,
+  provenance model deepseek-flash (self-declared claude-sonnet-4-5 recorded
+  only), compliance 32 checks + manifest rebuild identical.
+- stderr reuse: 0 tokens, 0 AI calls, 1.77 s, strategy_reuse verified.
+- legacy regression (476 argv): error_branch verified via legacy pathway,
+  28,531 tokens, 86.3 s.
+- cwe476-null-deref-stderr-01 is in LIVE_CASES and the verified replay
+  registry with demo-kit artifacts.
+
+Boundary: discovery remains explicitly prompted (legacy baseline rejected ->
+compose a Strategy Artifact), not autonomous detection of insufficiency;
+declared validation_plan is not executed; reuse is per-case and contract-hash
+bound; cross-class experience memory / delta-P measurement are S3.
+

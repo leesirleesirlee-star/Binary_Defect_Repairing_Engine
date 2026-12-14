@@ -1,0 +1,295 @@
+{
+ "status": "verified",
+ "mode": "live",
+ "case_id": "cwe476-null-deref-stderr-01",
+ "pathway": "strategy_reuse",
+ "mechanism": null,
+ "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+ "verdict_sha256": "6a75984aca7ce6c8e0f5aa9a73d77457321fb6f9393bee1d2b8590ac02ba7aa1",
+ "gate": {
+  "accepted": false,
+  "attempts": []
+ },
+ "strategy": {
+  "required": false,
+  "attempted": false,
+  "status": "reused",
+  "reused_from_history": true,
+  "history_available": true,
+  "history_attempted": true,
+  "strategy_id": "cwe476-null-deref-stderr-01-null-guard",
+  "atoms": [
+   "write_stream",
+   "branch_error_block"
+  ],
+  "provenance": {
+   "author": "model",
+   "model": "deepseek-flash",
+   "model_declared_by_model": "claude-sonnet-4-5",
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "4ce6246492b3ce4f6f482620db6efca1c465453f09c770ba02816016efa1a379",
+   "response_sha256": "8880037125343c7ac12a0b2c0a07362fd6cb8102e0dd33627c205d27c1d0454a"
+  },
+  "contract_sha256": "a057e2f059b5b71db578ca9fa198212f1f5775d63be4dbdf9679cff2842799f8",
+  "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+  "verdict_sha256": "6a75984aca7ce6c8e0f5aa9a73d77457321fb6f9393bee1d2b8590ac02ba7aa1",
+  "compliance": {
+   "compliant": true,
+   "failed": [],
+   "checks": 32,
+   "rebuilt": {
+    "candidate_identical": true,
+    "manifest_identical": true,
+    "rebuilt_candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+    "rebuilt_manifest_sha256": "3db3ddd24d7f9c37a0982020458608b115b92c22d6824c385e7155a93be7e442"
+   }
+  },
+  "declared_validation_plan": [
+   {
+    "name": "valid_case_no_argv",
+    "inputs": {
+     "argv": [],
+     "stdin": ""
+    },
+    "expect": {
+     "exit_code": 0,
+     "stdout": "VALUE=42\n",
+     "stderr": ""
+    }
+   },
+   {
+    "name": "valid_case_safe_argv",
+    "inputs": {
+     "argv": [
+      "safe"
+     ],
+     "stdin": ""
+    },
+    "expect": {
+     "exit_code": 0,
+     "stdout": "VALUE=42\n",
+     "stderr": ""
+    }
+   },
+   {
+    "name": "invalid_case_null_argv",
+    "inputs": {
+     "argv": [
+      "null"
+     ],
+     "stdin": ""
+    },
+    "expect": {
+     "exit_code": 0,
+     "stdout": "NULL-GUARDED\n",
+     "stderr": "NULL-CHECK: skipped\n"
+    }
+   }
+  ],
+  "executed_checks": [
+   {
+    "id": "invalid-null",
+    "kind": "invalid",
+    "status": "pass"
+   },
+   {
+    "id": "valid-default",
+    "kind": "valid",
+    "status": "pass"
+   },
+   {
+    "id": "valid-safe",
+    "kind": "valid",
+    "status": "pass"
+   }
+  ],
+  "attempts": [],
+  "last_error": null,
+  "artifact": {
+   "schema_version": 1,
+   "strategy_id": "cwe476-null-deref-stderr-01-null-guard",
+   "strategy_version": "1.0.0",
+   "preconditions": {
+    "defect_class": "null-pointer-dereference",
+    "site_kind": "load"
+   },
+   "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+     "op": "ne",
+     "lhs": {
+      "kind": "operand",
+      "name": "destination"
+     },
+     "rhs": {
+      "kind": "constant",
+      "value": 0
+     }
+    }
+   },
+   "reject_plan": [
+    {
+     "action": "write_stream",
+     "fd": 2,
+     "message_ref": "contract.reject_message"
+    },
+    {
+     "action": "branch_error_block"
+    }
+   ],
+   "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+   },
+   "validation_plan": [
+    {
+     "name": "valid_case_no_argv",
+     "inputs": {
+      "argv": [],
+      "stdin": ""
+     },
+     "expect": {
+      "exit_code": 0,
+      "stdout": "VALUE=42\n",
+      "stderr": ""
+     }
+    },
+    {
+     "name": "valid_case_safe_argv",
+     "inputs": {
+      "argv": [
+       "safe"
+      ],
+      "stdin": ""
+     },
+     "expect": {
+      "exit_code": 0,
+      "stdout": "VALUE=42\n",
+      "stderr": ""
+     }
+    },
+    {
+     "name": "invalid_case_null_argv",
+     "inputs": {
+      "argv": [
+       "null"
+      ],
+      "stdin": ""
+     },
+     "expect": {
+      "exit_code": 0,
+      "stdout": "NULL-GUARDED\n",
+      "stderr": "NULL-CHECK: skipped\n"
+     }
+    }
+   ],
+   "expected_invariants": [
+    "Non-null loaded pointers continue through the original valid path with unchanged stdout VALUE=42 and exit code 0.",
+    "A null loaded pointer takes the reject path, writes the frozen contract diagnostic to stderr, and transfers to the program's frozen error block.",
+    "The invalid path emits stdout NULL-GUARDED and exits with code 0 rather than dereferencing null.",
+    "No valid-path output, entry point, dynamic import, relocation, or segment permission invariant is altered."
+   ],
+   "provenance": {
+    "author": "model",
+    "model": "deepseek-flash",
+    "model_declared_by_model": "claude-sonnet-4-5",
+    "requested_model": "deepseek-flash",
+    "provider_response_model": "deepseek-flash",
+    "prompt_sha256": "4ce6246492b3ce4f6f482620db6efca1c465453f09c770ba02816016efa1a379",
+    "response_sha256": "8880037125343c7ac12a0b2c0a07362fd6cb8102e0dd33627c205d27c1d0454a"
+   }
+  }
+ },
+ "tokens": null,
+ "strategy_tokens": 0,
+ "total_tokens": 0,
+ "authoring_calls": 0,
+ "strategy_authoring_calls": 0,
+ "history": {
+  "available": true,
+  "attempted": true,
+  "reused": true
+ },
+ "phases": [
+  {
+   "phase": "strategy-history-reuse",
+   "status": "verified",
+   "strategy_id": "cwe476-null-deref-stderr-01-null-guard",
+   "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+   "verdict_sha256": "6a75984aca7ce6c8e0f5aa9a73d77457321fb6f9393bee1d2b8590ac02ba7aa1",
+   "tokens": 0
+  },
+  {
+   "phase": "evolve-gate",
+   "status": "gate",
+   "ledger": {
+    "prior_mechanism": "error_branch",
+    "reused_from_ledger": false,
+    "accepted_runs": 1,
+    "reuse_runs": 0,
+    "saved_verifications": 0,
+    "explored_mechanisms": [],
+    "space_size": 3,
+    "pathway": "strategy_reuse",
+    "strategy": {
+     "case_id": "cwe476-null-deref-stderr-01",
+     "strategy_id": "cwe476-null-deref-stderr-01-null-guard",
+     "atoms": [
+      "write_stream",
+      "branch_error_block"
+     ],
+     "provenance_model": "deepseek-flash",
+     "contract_sha256": "a057e2f059b5b71db578ca9fa198212f1f5775d63be4dbdf9679cff2842799f8",
+     "accepted_runs": 2,
+     "reuse_runs": 1,
+     "last_candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+     "last_verdict_sha256": "6a75984aca7ce6c8e0f5aa9a73d77457321fb6f9393bee1d2b8590ac02ba7aa1",
+     "last_tokens": null
+    }
+   },
+   "attempts": []
+  },
+  {
+   "phase": "apply+guest",
+   "status": "ok",
+   "pathway": "strategy_reuse",
+   "attempts": [],
+   "strategy_attempts": []
+  }
+ ],
+ "elapsed_ms": 1769,
+ "ledger": {
+  "prior_mechanism": "error_branch",
+  "reused_from_ledger": false,
+  "accepted_runs": 1,
+  "reuse_runs": 0,
+  "saved_verifications": 0,
+  "explored_mechanisms": [],
+  "space_size": 3,
+  "pathway": "strategy_reuse",
+  "strategy": {
+   "case_id": "cwe476-null-deref-stderr-01",
+   "strategy_id": "cwe476-null-deref-stderr-01-null-guard",
+   "atoms": [
+    "write_stream",
+    "branch_error_block"
+   ],
+   "provenance_model": "deepseek-flash",
+   "contract_sha256": "a057e2f059b5b71db578ca9fa198212f1f5775d63be4dbdf9679cff2842799f8",
+   "accepted_runs": 2,
+   "reuse_runs": 1,
+   "last_candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+   "last_verdict_sha256": "6a75984aca7ce6c8e0f5aa9a73d77457321fb6f9393bee1d2b8590ac02ba7aa1",
+   "last_tokens": null
+  }
+ },
+ "out_dir": "/private/tmp/s12-live-reuse",
+ "artifacts": {
+  "candidate": "/private/tmp/s12-live-reuse/artifacts/candidate.elf",
+  "manifest": "/private/tmp/s12-live-reuse/artifacts/edit-manifest.json",
+  "verdict": "/private/tmp/s12-live-reuse/artifacts/verdict.json",
+  "strategy_artifact": "/private/tmp/s12-live-reuse/artifacts/strategy-artifact.json",
+  "strategy_manifest": "/private/tmp/s12-live-reuse/artifacts/strategy-manifest.json"
+ }
+}
