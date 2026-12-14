@@ -115,6 +115,8 @@ export function transcript() {
         case 'case_received': put(p.id, event); break;
         case 'g4_downloads': put(p.id, event); break;
         case 'g4_actions': put(p.id, event); break;
+        case 'pipeline_replay': put('pipeline:' + p.run_id, event); break;
+        case 'pipeline_live': put('live:' + (p.live?.run_id || Date.now()), event); break;
         case 'run_end': {
           if (active && items.get(active)?.run_id === run) {
             put(active, items.get(active), {decision: p.execution});
@@ -194,9 +196,19 @@ function approval(item, ctx) {
       return el('div', {class: 'inline-actions'}, icon('check', 15),
         el('span', {}, t('planChosen') + (chosen ? ' · ' + chosen.title : '')));
     }
+    // Autonomous mode: no manual contract choice. The engine binds, approves and
+    // starts the recommended feasible contract as soon as the plan arrives; the
+    // cards stay visible as read-only information.
+    const auto = options.find(option => option.feasible);
+    if (auto && !autoPlanPicks.has(p.request_id)) {
+      autoPlanPicks.add(p.request_id);
+      queueMicrotask(() => engine.decide(chat, p.request_id, auto.id));
+    }
     return el('div', {class: 'plan-choices', role: 'group', 'aria-label': t('approval')},
       el('p', {class: 'inline-note replay-note'},
         t(template ? 'templatePlanNote' : 'signedReplayPlanNote')),
+      el('p', {class: 'inline-note auto-plan-note'},
+        t('autoPlanNote') + (auto ? ' · ' + auto.title : '')),
       p.note ? el('p', {class: 'inline-note'}, p.note) : null,
       options.map(option => el('div', {class: 'plan-choice'},
         el('strong', {}, option.title),
@@ -206,8 +218,7 @@ function approval(item, ctx) {
         option.plan_path
           ? el('p', {class: 'gen-note mono'}, t('templatePlanPath') + ' ' + option.plan_path) : null,
         option.feasible
-          ? control(t('selectPlan'), () => engine.decide(chat, p.request_id, option.id),
-            {tone: 'primary'})
+          ? el('span', {class: 'auto-picked'}, icon('check', 14), ' ', t('autoPicked'))
           : el('span', {class: 'muted'}, option.reason || t('planUnavailable')))));
   }
   const complete = Boolean(chat.contract?.review_binding_digest &&
@@ -232,6 +243,81 @@ function approval(item, ctx) {
     }, {tone: 'primary', disabled: !complete}),
     control(t('deny'), () => engine.decide(chat, p.request_id, 'deny')),
     complete ? null : el('span', {class: 'muted'}, t('bindingMissing')));
+}
+
+function pipelineLiveCard(p, t, chat, engine) {
+  const live = (p && p.live) || {}
+  const verdict = live.status === 'verified'
+  const gate = live.gate || {}
+  const attempts = gate.attempts || []
+  const tokens = live.tokens || {}
+  const d = live.downloads || {}
+  const phases = live.phases || []
+  return el('article', {class: 'message assistant'}, el('div', {class: 'reply-body'},
+    el('h3', {}, 'AI 实时修复 · ' + (verdict ? 'verified' : 'rejected') + ' · ' + (live.case_id || '')),
+    el('p', {}, '模型现场生成方案（' + (tokens.total || 0) + ' tokens）→ 引擎打补丁 → guest 真实执行 → 用例判定；耗时 ' + Math.round((live.elapsed_ms || 0) / 1000) + ' 秒'),
+    el('ul', {}, attempts.map(a => el('li', {},
+      a.mechanism + ' · ' + a.status + (a.problems && a.problems.length
+        ? ' · ' + String(a.problems[0]).slice(0, 140) + (String(a.problems[0]).length > 140 ? '…' : '')
+        : (a.reason ? ' · ' + String(a.reason).slice(0, 140) : ''))))),
+    el('p', {class: 'gen-note'}, '门控：' + (gate.accepted ? '接受 ' + (live.mechanism || '') : '全部淘汰') + ' · verdict ' + String(live.verdict_sha256 || '').slice(0, 12) + '…'),
+    verdict ? el('div', {class: 'inline-actions download-actions'},
+      el('a', {class: 'control download-chip', href: d.candidate, download: 'candidate.elf'},
+        '下载修复后的程序 (.elf)'),
+      el('a', {class: 'control download-chip', href: d.manifest, download: 'edit-manifest.json'},
+        '下载补丁清单'),
+      el('a', {class: 'control download-chip', href: d.verdict, download: 'verdict.json'},
+        '下载验证结论 (verdict.json)')) : null,
+    el('p', {class: 'gen-note'}, (live.ledger && live.ledger.reused_from_ledger
+      ? '进化账本：复用已接受机制 ' + live.mechanism + '（累计第 ' + live.ledger.accepted_runs
+        + ' 次接受；复用 ' + live.ledger.reuse_runs + ' 次，累计节省 '
+        + live.ledger.saved_verifications + ' 次 guest 验证）'
+      : '进化账本：本轮首次接受 ' + (live.mechanism || '') + '（accepted_runs='
+        + ((live.ledger || {}).accepted_runs || 0) + '）')),
+    el('p', {class: 'gen-note'}, '自主进化：模型方案 × 机制空间，本轮实测 ' + attempts.length
+      + '/' + ((live.ledger || {}).space_size || 3) + ' 个机制 → 门控自动裁决并写入账本，无人工步骤。'),
+    el('p', {class: 'gen-note'}, '阶段：' + phases.map(x => x.phase + ':' + x.status).join(' → ')),
+    ))
+}
+
+function pipelineReplayCard(p, t) {
+  const v = p.verdict || {}
+  const cases = v.cases || []
+  const passed = cases.filter(c => c.status === 'pass').length
+  const d = p.downloads || {}
+  return el('article', {class: 'message assistant'}, el('div', {class: 'reply-body'},
+    el('h3', {}, '新管线验证 · ' + (v.verdict || '?') + ' · ' + (v.fixture_id || '')),
+    el('p', {}, 'guest 真实重放：原程序与候选各执行一次，用例判定 ' + passed + '/' + cases.length + ' 通过'),
+    el('ul', {}, cases.map(c => el('li', {}, c.id + ' · ' + c.kind + ' · ' + c.status))),
+    el('div', {class: 'inline-actions'},
+      el('a', {class: 'control', href: d.candidate, download: 'candidate.elf'}, '下载修复后的程序 (.elf)'),
+      el('a', {class: 'control', href: d.manifest, download: 'edit-manifest.json'}, '下载补丁清单'),
+      el('a', {class: 'control', href: d.verdict, download: 'verdict.json'}, '下载验证结论 (verdict.json)')),
+    el('p', {class: 'gen-note'}, '机制：guard error_branch（拒绝=跳入程序自身报错路径）· 结果 sha ' + String(v.result_sha256 || '').slice(0, 12) + '…')));
+}
+
+function julietReplayCard(t) {
+  const dialog = el('dialog', {class: 'assistant-dialog', style: 'max-width:760px'})
+  const body = el('div', {class: 'reply-body'})
+  dialog.append(body)
+  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close() })
+  dialog.addEventListener('close', () => dialog.remove())
+  body.append(el('p', {}, '已验证样例回放：真实管线（改字节 + guest 真实执行 + 用例判定）的裁决与产物。'))
+  fetch('/ui/demo-juliet/verdict.json').then(r => r.json()).then(v => {
+    const cases = v.cases || []
+    const passed = cases.filter(c => c.status === 'pass').length
+    body.append(
+      el('h3', {}, 'CWE-121 栈缓冲区溢出 · ' + (v.verdict || 'verified')),
+      el('p', {}, '用例 ' + passed + '/' + cases.length + ' 通过 · verdict ' + String(v.result_sha256 || '').slice(0, 12) + '…'),
+      el('div', {class: 'inline-actions download-actions'},
+        el('a', {class: 'control download-chip', href: '/ui/demo-juliet/candidate.elf', download: 'candidate.elf'}, '下载修复后的程序 (.elf)'),
+        el('a', {class: 'control download-chip', href: '/ui/demo-juliet/edit-manifest.json', download: 'edit-manifest.json'}, '下载补丁清单'),
+        el('a', {class: 'control download-chip', href: '/ui/demo-juliet/verdict.json', download: 'verdict.json'}, '下载验证结论 (verdict.json)')),
+      el('p', {class: 'gen-note'}, '案例：Juliet CWE121 CWE129_fgets_01 · 机制：guard error_branch（拒绝=跳入程序自身报错路径）'))
+  }).catch(() => body.append(el('p', {}, '无法加载样例裁决。')))
+  body.append(control(t('close') || '关闭', () => dialog.close()))
+  document.body.append(dialog)
+  dialog.showModal()
 }
 
 function summary(item, t, chat, engine) {
@@ -708,8 +794,8 @@ export function renderItem(item, ctx) {
       return el('div', {class: 'message assistant case-ready'},
         el('p', {class: 'inline-note'}, t('addCasesNow')),
         fileDropZone({label: t('caseDrop'), hint: t('caseDropHint'),
-          accept: '.json', multiple: true,
-          onFiles: files => engine.submitCases?.(chat, files, chat.locale)}));
+          accept: '.json,.txt,.text,.poc', multiple: true,
+          onFiles: files => (engine.offerCases ?? engine.submitCases)?.(chat, files, chat.locale)}));
     case 'case_received': return el('p', {class: 'inline-note'},
       t('casesReceived').replace('{count}', String(p.count || 0)));
     case 'assistant_reply': {
@@ -741,11 +827,15 @@ export function renderItem(item, ctx) {
     case 'g4_g2': return genG2(p, t);
     case 'g4_progress': return genProgress(p, t);
     case 'g4_downloads': return genOutcome(p, t, chat, engine);
+    case 'pipeline_replay': return pipelineReplayCard(p, t);
+    case 'pipeline_live': return pipelineLiveCard(p, t, chat, engine);
     case 'g4_actions': {
       const actions = p.actions ?? [];
       return el('article', {class: 'message assistant'}, el('div', {class: 'reply-body'},
         el('div', {class: 'inline-actions'}, actions.map(action =>
-          control(action.label, () => engine.sendFixture?.(chat, chat.locale),
+          control(action.label, () => action.kind === 'juliet'
+            ? julietReplayCard(t)
+            : engine.sendFixture?.(chat, chat.locale),
             {tone: 'primary', glyph: 'arrow'})))));
     }
     case 'run_end': return summary(item, t, chat, engine);

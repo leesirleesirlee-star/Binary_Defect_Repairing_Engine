@@ -464,7 +464,10 @@ function mount() {
     el('div', {class: 'hero-actions'}, heroAttach, heroCases),
     fileDropZone({label: t('binaryDrop'), hint: t('binaryDropHint'), accept: '.elf,.bin',
       multiple: false, onFiles: files => {
-        if (files[0] && engine.probeBinary) engine.probeBinary(selected, files[0], locale);
+        // The hero box is the biggest target on the page, so it routes through
+        // the same intake as a page-level drop: a binary is probed, a case file
+        // dropped here explains the required order instead of being rejected.
+        void routeDroppedFiles(files);
       }}));
   const log = el('div', {class: 'transcript', role: 'log', 'aria-live': 'off', 'aria-label': t('chats')});
   const scroll = el('div', {class: 'chat-scroll', tabindex: '0', onscroll: () => {
@@ -511,22 +514,19 @@ function mount() {
     input.focus({preventScroll: true});
   }});
   const casesInput = el('input', {type: 'file', hidden: true, multiple: true,
-    accept: '.json', onchange: () => {
+    accept: '.json,.txt,.text,.poc', onchange: () => {
       const picked = [...casesInput.files];
-      setDraft({cases: picked});
       casesInput.value = '';
-      composerFeedback.textContent = picked.length && !currentDraft().file ? t('needFile') : '';
-      maybeAutoSend();
-      paintComposer();
+      if (!picked.length) return;
+      if (!currentDraft().file) {
+        composerFeedback.textContent = t('needFile');
+        paintComposer();
+        input.focus({preventScroll: true});
+        return;
+      }
+      void offerCaseFiles(picked);
       input.focus({preventScroll: true});
     }});
-  function maybeAutoSend() {
-    const draft = currentDraft();
-    if (draft.file && draft.cases?.length && !selected.events.length &&
-        !['running', 'awaiting_user', 'cancel_requested'].includes(selected.phase)) {
-      queueMicrotask(() => send(t('autoRepairPrompt')));
-    }
-  }
   const attached = el('div', {class: 'attached', hidden: true});
   const attach = control(t('attachBinary'), () => file.click(), {glyph: 'plus'});
   const casesControl = control(t('attachCases'), () => casesInput.click(), {glyph: 'plus'});
@@ -621,6 +621,182 @@ function paintComposer() {
   attached.hidden = !attachment && !cases.length;
 }
 
+// ---------------------------------------------------------------------------
+// Page-level intake. Dropping files anywhere on the conversation must reach the
+// same probe/case flow; before this, only the hero and the transcript case card
+// were drop targets and a miss navigated the browser to the dropped file.
+let dropOverlay = null;
+let dropDepth = 0;
+let dropRouting = false;
+
+function hasDroppedFiles(event) {
+  const types = event.dataTransfer?.types;
+  return Boolean(types && Array.from(types).includes('Files'));
+}
+
+function paintDropOverlay() {
+  if (!dropOverlay) return;
+  dropOverlay.querySelector('strong').textContent = t('pageDropTitle');
+  dropOverlay.querySelector('span').textContent = t('pageDropHint');
+}
+
+function showDropOverlay() {
+  if (!dropOverlay) return;
+  paintDropOverlay();
+  dropOverlay.hidden = false;
+}
+
+function hideDropOverlay() {
+  dropDepth = 0;
+  if (dropOverlay) dropOverlay.hidden = true;
+}
+
+// ELF magic (0x7f 'ELF') or a .elf/.bin name identifies a binary; everything
+// else is offered to the case intake, which validates UTF-8/JSON server-side.
+async function isBinaryFile(file) {
+  if (/\.(elf|bin)$/i.test(file.name)) return true;
+  try {
+    const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+    return head.length === 4 && head[0] === 0x7f && head[1] === 0x45
+      && head[2] === 0x4c && head[3] === 0x46;
+  } catch { return false; }
+}
+
+function intakeNote(text) {
+  if (!text) return;
+  if (engine.note) engine.note(selected, text);
+  else nodes.composerFeedback.textContent = text;
+}
+
+async function routeDroppedFiles(files) {
+  if (!files.length || dropRouting) return;
+  if (!engine.taskMode || typeof engine.probeBinary !== 'function') {
+    intakeNote(t('pageDropUnavailable'));
+    return;
+  }
+  dropRouting = true;
+  try {
+    if (busy(selected)) {
+      intakeNote(t('pageDropWait'));
+      return;
+    }
+    const binaries = [];
+    const caseFiles = [];
+    for (const file of files) {
+      if (await isBinaryFile(file)) binaries.push(file);
+      else caseFiles.push(file);
+    }
+    if (binaries.length) {
+      if (selected.jobId) {
+        intakeNote(t('pageDropBinaryBusy'));
+      } else {
+        await engine.probeBinary(selected, binaries[0], locale);
+        if (selected.pendingBinary) intakeNote(t('pageDropBinaryReady'));
+      }
+    }
+    if (caseFiles.length) {
+      // A mixed gesture probes first, then offers the cases against it. Cases
+      // accumulate across gestures: the server needs at least one valid and one
+      // failing case, so dropping the failing file first must not be lost.
+      if (selected.pendingBinary) await offerCaseFiles(caseFiles);
+      else if (!binaries.length) intakeNote(t('pageDropNeedBinary'));
+    }
+    paint();
+  } finally {
+    dropRouting = false;
+  }
+}
+
+// Classify one dropped/selected case file the same way the server does: JSON
+// oracle objects by their keys, plain-text lists by filename (poc/invalid/
+// crash/error -> failing, everything else -> valid).  Never throws on junk; a
+// file the server rejects keeps the binary and the accumulated gesture intact.
+async function caseFileKind(file) {
+  let text = '';
+  try { text = await file.text(); } catch { return 'valid'; }
+  try {
+    const parsed = JSON.parse(text);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const validValue = parsed.valid ?? parsed.regression ?? parsed.correct;
+      const pocValue = parsed.invalid ?? parsed.poc ?? parsed.crash ?? parsed.error;
+      if (validValue != null && pocValue != null) return 'both';
+      if (validValue != null) return 'valid';
+      if (pocValue != null) return 'invalid';
+    }
+  } catch { /* plain text */ }
+  return /poc|invalid|crash|error/i.test(file.name) ? 'invalid' : 'valid';
+}
+
+async function offerCaseFiles(files) {
+  if (!selected.pendingBinary) {
+    intakeNote(t('pageDropNeedBinary'));
+    return;
+  }
+  const draft = currentDraft();
+  const merged = Array.isArray(draft.cases) ? [...draft.cases] : [];
+  const seen = new Set(merged.map(file => file.name + '|' + file.size));
+  for (const file of files) {
+    const key = file.name + '|' + file.size;
+    if (!seen.has(key)) { seen.add(key); merged.push(file); }
+  }
+  setDraft({cases: merged});
+  const kinds = {valid: 0, invalid: 0};
+  for (const file of merged) {
+    const kind = await caseFileKind(file);
+    if (kind === 'valid' || kind === 'both') kinds.valid += 1;
+    if (kind === 'invalid' || kind === 'both') kinds.invalid += 1;
+  }
+  if (kinds.valid && kinds.invalid) {
+    intakeNote('');
+    await engine.submitCases(selected, merged, locale);
+    return;
+  }
+  intakeNote(t('pageDropNeedBothCases')
+    .replace('{valid}', String(kinds.valid)).replace('{invalid}', String(kinds.invalid)));
+  paint();
+}
+
+function bindPageDrop() {
+  dropOverlay = el('div', {class: 'page-drop', 'aria-hidden': 'true', hidden: true},
+    el('div', {class: 'page-drop-card'},
+      icon('file', 28),
+      el('strong', {}, t('pageDropTitle')),
+      el('span', {}, t('pageDropHint'))));
+  document.body.append(dropOverlay);
+  document.addEventListener('dragenter', event => {
+    if (!hasDroppedFiles(event)) return;
+    event.preventDefault();
+    dropDepth += 1;
+    showDropOverlay();
+  });
+  document.addEventListener('dragover', event => {
+    if (!hasDroppedFiles(event)) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+    showDropOverlay();
+  });
+  document.addEventListener('dragleave', event => {
+    if (!hasDroppedFiles(event)) return;
+    // Leaving the window (no element entered) hides at once; moves inside the
+    // page keep the overlay until the counted dragenter/dragleave pairs balance.
+    if (!event.relatedTarget) { hideDropOverlay(); return; }
+    dropDepth = Math.max(0, dropDepth - 1);
+    if (dropDepth === 0) hideDropOverlay();
+  });
+  document.addEventListener('drop', event => {
+    if (!hasDroppedFiles(event)) return;
+    // Without this the browser opens the dropped file and leaves the console.
+    event.preventDefault();
+    hideDropOverlay();
+    // The transcript drop zones already submitted this gesture themselves.
+    if (event.target?.closest?.('.drop-zone')) return;
+    const files = [...(event.dataTransfer?.files || [])];
+    void routeDroppedFiles(files);
+  });
+  window.addEventListener('dragend', hideDropOverlay);
+  window.addEventListener('blur', hideDropOverlay);
+}
+
 function paint() {
   const stick = getSetting('autoScroll') && (selectionChanged || atEnd());
   const trace = nodes.execution.scroll;
@@ -701,6 +877,7 @@ window.addEventListener('binaryrepair:assistant-focus', event => {
 });
 
 window.addEventListener('binaryrepair:new-chat', () => newChat());
+window.addEventListener('binaryrepair:force-paint', () => requestPaint());
 
 media.addEventListener('change', () => {
   if (!media.matches && nodes.navDialog.open) nodes.navDialog.close();
@@ -722,3 +899,7 @@ setInterval(() => {
 
 mount();
 mountPet();
+bindPageDrop();
+// Case drops from the transcript card share the accumulating intake: dropping
+// the failing case first must wait for the valid one instead of being rejected.
+engine.offerCases = (chat, files) => offerCaseFiles(files);

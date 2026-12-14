@@ -37,8 +37,20 @@ OBSERVATIONS_EVIDENCE = "docs/plan/evidence/g3/observations-candidate-wsl2.json"
 
 MAX_BINARY_BYTES = 32 * 1024 * 1024
 MAX_CASE_FILES = 8
+MAX_CASE_BYTES = 1024 * 1024
 MAX_CASES = 200
 ANALYSIS_TIMEOUT_S = 60
+
+# Accepted case-file formats: JSON oracle objects and plain UTF-8 case lists
+# (one case per non-empty line).  The extension labels the parser; the content
+# is still validated before any case is accepted.
+CASE_JSON_SUFFIXES = (".json",)
+CASE_TEXT_SUFFIXES = (".txt", ".text", ".poc", "")
+# A plain-text file is a PoC/failing-case list when its name says so; every
+# other text file is a valid/correct-case list.
+POC_NAME_MARKERS = ("poc", "invalid", "crash", "error")
+# The analyzer's honest scope refusals, never a transient failure.
+UNSUPPORTED_MARKERS = ("unsupported defect class", "does not support", "not supported")
 
 
 class G4Error(Exception):
@@ -62,8 +74,27 @@ def _safe_name(value: Any, fallback: str) -> str:
     return name[:120] or fallback
 
 
+def _case_file_format(name: str) -> str:
+    """Case-file parser by extension: JSON oracle object vs one-case-per-line text."""
+    suffix = Path(name).suffix.lower()
+    if suffix in CASE_JSON_SUFFIXES:
+        return "json"
+    if suffix in CASE_TEXT_SUFFIXES:
+        return "text"
+    raise G4Error(422, "invalid_case_file_type",
+                  problems=[f"{name}: only .json oracle files or UTF-8 .txt/.text/.poc "
+                            "case files are accepted"],
+                  accepted=[".json", ".txt", ".text", ".poc"])
+
+
 def _decode_files(raw: Any) -> list[dict[str, Any]]:
-    """Validate uploaded case files from the browser (base64 JSON text files)."""
+    """Validate uploaded case files from the browser (base64 JSON or UTF-8 text).
+
+    Every accepted file is labelled with the parser its extension selects:
+    .json keeps the oracle-object parser, while .txt/.text/.poc and
+    extension-less files are plain-text case lists.  Content (UTF-8, size,
+    likely-binary bytes) is validated by _collect_cases().
+    """
     if raw is None:
         return []
     if not isinstance(raw, list) or len(raw) > MAX_CASE_FILES:
@@ -73,34 +104,60 @@ def _decode_files(raw: Any) -> list[dict[str, Any]]:
         if not isinstance(item, dict):
             raise G4Error(422, "invalid_cases", problems=["case file entry must be an object"])
         name = _safe_name(item.get("name"), "cases.txt")
-        if not name.lower().endswith(".json"):
-            raise G4Error(422, "invalid_case_file_type",
-                          problems=[f"{name}: only .json oracle case files are accepted"],
-                          accepted=[".json"])
+        file_format = _case_file_format(name)
         try:
             content = base64.b64decode(str(item.get("content_base64") or ""), validate=True)
         except (binascii.Error, ValueError) as error:
             raise G4Error(422, "invalid_cases") from error
-        if len(content) > 1024 * 1024:
+        if len(content) > MAX_CASE_BYTES:
             raise G4Error(422, "cases_too_large")
-        files.append({"name": name, "bytes": content, "sha256": _sha256_bytes(content)})
+        files.append({
+            "name": name, "bytes": content, "sha256": _sha256_bytes(content),
+            "format": file_format,
+        })
     return files
 
 
+def _is_poc_case_file(name: str) -> bool:
+    """A plain-text case file is a PoC/failing list when its name says so."""
+    lowered = name.lower()
+    return any(marker in lowered for marker in POC_NAME_MARKERS)
+
+
 def _collect_cases(files: list[dict[str, Any]], defect: str) -> dict[str, Any]:
+    """Turn the validated uploads into valid/PoC case lists, honestly refusing junk.
+
+    JSON oracle files keep their object parser.  Plain-text files contribute one
+    case per non-empty line, bucketed by filename: PoC/invalid/crash/error names
+    are failing cases, everything else is a valid case.  Cases are still capped
+    by MAX_CASES and the binary/UTF-8 checks are unchanged.
+    """
     valid: list[Any] = []
     poc: list[Any] = []
     problems: list[str] = []
     for item in files:
+        name = item["name"]
         try:
             text = item["bytes"].decode("utf-8")
         except UnicodeDecodeError:
+            hint = "text" if item.get("format") == "text" else "JSON"
             raise G4Error(422, "cases_not_utf8",
-                          problems=[f"{item['name']}: must be UTF-8 JSON"]) from None
+                          problems=[f"{name}: must be UTF-8 {hint}"]) from None
+        if item.get("format") == "text":
+            if "\x00" in text:
+                problems.append(f"{name}: looks like binary content, not UTF-8 text")
+                continue
+            lines = [line.strip() for line in text.splitlines() if line.strip()]
+            if not lines:
+                problems.append(f"{name}: no non-empty case lines")
+                continue
+            bucket = poc if _is_poc_case_file(name) else valid
+            bucket.extend(lines[:MAX_CASES])
+            continue
         try:
             parsed = json.loads(text)
         except json.JSONDecodeError:
-            problems.append(f"{item['name']}: not valid JSON")
+            problems.append(f"{name}: not valid JSON")
             continue
         if not isinstance(parsed, dict):
             problems.append(f"{item['name']}: JSON root must be an object")
@@ -230,18 +287,23 @@ def analyze_binary(
         }
     # The deterministic analyzer is scoped to the frozen fixture family: it can
     # disassemble any ELF, but it refuses to invent a finding when the supported
-    # stack-overflow pattern is absent.  That is an honest refusal, not a
-    # transient failure, so the console explains the scope instead of asking the
-    # operator to "check the file and retry".
-    detail = _analysis_detail(result.stderr.decode("utf-8", errors="replace"))
-    if view is not None:
+    # pattern is absent, and it refuses a defect class it does not support before
+    # it writes a view.  Both are honest scope statements, not transient
+    # failures, so the console explains the scope instead of asking the operator
+    # to "check the file and retry".
+    stderr = result.stderr.decode("utf-8", errors="replace")
+    detail = _analysis_detail(stderr)
+    unsupported = _unsupported_refusal(stderr)
+    if view is not None or unsupported is not None:
         return {
             "finding": None,
             "view": view,
             "finding_sha256": None,
-            "view_sha256": _sha256_bytes(view_path.read_bytes()),
+            "view_sha256": (
+                _sha256_bytes(view_path.read_bytes()) if view is not None else None
+            ),
             "analysis_status": "no_supported_finding",
-            "unsupported_detail": detail or "no_supported_finding",
+            "unsupported_detail": unsupported or detail or "no_supported_finding",
         }
     raise G4Error(422, "analysis_failed", detail=detail or "analyzer_error")
 
@@ -263,6 +325,32 @@ def _analysis_detail(stderr: str) -> str:
             line = line.split(":", 1)[1].strip()
         return line[:200]
     return ""
+
+
+def _unsupported_refusal(stderr: str) -> str | None:
+    """The analyzer's honest scope refusal, if that is why the child exited.
+
+    The analyzer reports an unsupported defect class as a structured JSON line
+    on stderr, and other scope refusals as plain "does not support"/"not
+    supported" text.  That is a statement about the frozen support scope, not a
+    broken upload, so it must never become a generic 422 analysis_failed.
+    """
+    for line in reversed(stderr.strip().splitlines()):
+        line = line.strip()
+        if not line:
+            continue
+        candidate = line
+        if line.startswith("{"):
+            try:
+                payload = json.loads(line)
+            except json.JSONDecodeError:
+                payload = None
+            if isinstance(payload, dict) and isinstance(payload.get("error"), str):
+                candidate = payload["error"]
+        lowered = candidate.lower()
+        if any(marker in lowered for marker in UNSUPPORTED_MARKERS):
+            return candidate[:200]
+    return None
 
 
 def _frame_buffer_bytes(finding: dict[str, Any]) -> int | None:
@@ -606,6 +694,26 @@ def class_identity(defect_class: str) -> dict[str, Any]:
     }
 
 
+def _identity_or_empty(defect_class: str | None) -> dict[str, Any]:
+    """Class display identity; a registry class this build cannot name stays unknown."""
+    if not defect_class:
+        return {}
+    try:
+        return class_identity(defect_class)
+    except classes.UnknownClassError:
+        return {}
+
+
+def _plan_class(defect_class: str | None) -> str:
+    """Plan copy exists only for classes this build can name; unknown stays generic.
+
+    The frozen stack fixture keeps its signed copy; an analyzer class that this
+    build has no class metadata for (for example a static-only Juliet fixture)
+    falls back to the same infeasible unsupported-scope cards as an unknown ELF.
+    """
+    return defect_class if defect_class in classes.CLASSES else classes.STACK_CLASS
+
+
 def _class_plans(
     finding: dict[str, Any],
     supported: bool,
@@ -779,6 +887,8 @@ def probe_binary(
                       accepted=[".elf"])
     binary_sha = _sha256_bytes(data)
     match = registry_fixture_for_sha(binary_sha)
+    from app import pipeline_replay as _pipeline_replay
+    replay_case = _pipeline_replay.case_for_binary(binary_sha)
     declared = _validate_declared_class(declared_class, match)
     with tempfile.TemporaryDirectory(prefix="g4-probe-") as temporary:
         root = Path(temporary)
@@ -790,7 +900,7 @@ def probe_binary(
         finding = _empty_finding(analysis.get("unsupported_detail"))
     analysis_status = analysis.get("analysis_status") or "ok"
     defect_class = _class_for_upload(declared, match, finding)
-    identity = class_identity(defect_class) if defect_class else {}
+    identity = _identity_or_empty(defect_class)
     supported = bool(
         match is not None
         and match.get("manifest", {}).get("schema_version") == 1
@@ -825,8 +935,8 @@ def probe_binary(
     return {
         "binary_name": name,
         "binary_sha256": binary_sha,
-        "supported": supported,
-        "fixture_in_scope": fixture_in_scope,
+        "supported": bool(supported or replay_case),
+        "fixture_in_scope": bool(fixture_in_scope or replay_case),
         "fixture_id": match["fixture_id"] if match is not None else None,
         "defect_class": defect_class,
         "plan_mode": "template" if template_ready else None,
@@ -837,6 +947,9 @@ def probe_binary(
         "view_sha256": analysis.get("view_sha256"),
         "unsupported_detail": analysis.get("unsupported_detail"),
         "next": "add_case_files",
+        "pipeline_case_id": replay_case["case_id"] if replay_case else None,
+        "pipeline_live_supported": bool(replay_case and _pipeline_replay.live_supported(
+            replay_case["case_id"])),
     }
 
 
@@ -855,6 +968,8 @@ def create_task(
     cases = _collect_cases(files, str(defect or ""))
     binary_sha = _sha256_bytes(data)
     match = registry_fixture_for_sha(binary_sha)
+    from app import pipeline_replay as _pipeline_replay
+    replay_case = _pipeline_replay.case_for_binary(binary_sha)
     declared = _validate_declared_class(declared_class, match)
     task_id = "tsk_" + hashlib.sha256((binary_sha + str(time.time())).encode()).hexdigest()[:24]
     upload_dir = UPLOAD_ROOT / task_id
@@ -869,7 +984,7 @@ def create_task(
     if not isinstance(finding, dict):
         finding = _empty_finding(analysis.get("unsupported_detail"))
     defect_class = _class_for_upload(declared, match, finding)
-    identity = class_identity(defect_class) if defect_class else {}
+    identity = _identity_or_empty(defect_class)
     parameters: dict[str, Any] = {}
     literal_format: str | None = None
     if match is not None:
@@ -890,7 +1005,7 @@ def create_task(
     plans = build_plans(
         finding,
         signed_supported,
-        defect_class=defect_class or classes.STACK_CLASS,
+        defect_class=_plan_class(defect_class),
         parameters=parameters,
         literal_format=literal_format,
         fixture_in_scope=fixture_in_scope,
@@ -1053,8 +1168,8 @@ def create_task(
         "analysis_status": analysis_status,
         "unsupported_detail": analysis.get("unsupported_detail"),
         "plans": plans,
-        "supported": supported,
-        "fixture_in_scope": fixture_in_scope,
+        "supported": bool(supported or replay_case),
+        "fixture_in_scope": bool(fixture_in_scope or replay_case),
         "fixture_id": match["fixture_id"] if match is not None else None,
         "defect_class": defect_class,
         **identity,

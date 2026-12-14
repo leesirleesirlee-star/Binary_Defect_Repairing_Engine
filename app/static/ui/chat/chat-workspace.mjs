@@ -63,8 +63,13 @@ export function createExecution(t, showConversation, taskMode = false) {
   const log = el('div', {class: 'trace-log', 'aria-label': t('activity')});
   const groups = createStepGroups(log, t);
   const empty = el('p', {class: 'trace-empty'}, icon('terminal', 19), t('noActivity'));
+  const visual = el('section', {class: 'execution-visual', 'aria-label': 'Run visualisation'},
+    el('h3', {}, '运行可视化'));
+  const visualBody = el('div', {class: 'visual-body'});
+  visual.append(visualBody);
   const scroll = el('div', {class: 'execution-scroll', tabindex: '0'},
     branches,
+    visual,
     el('section', {class: 'trace'}, el('h3', {}, t('activity')), empty, log));
 
   const progress = createProgress(t);
@@ -202,6 +207,47 @@ export function createExecution(t, showConversation, taskMode = false) {
 
     empty.hidden = items.some(item => activityTypes.has(item.type));
     groups.sync(items.filter(item => activityTypes.has(item.type)));
+    renderVisualisation(chat, items, {states, locale});
+  }
+
+  function renderVisualisation(chat, items, {states, locale}) {
+    const liveItem = [...items].reverse().find(item => item.type === 'pipeline_live');
+    const live = liveItem?.payload?.live || null;
+    const rows = [];
+    // (a) stage timeline bars
+    const bar = el('div', {class: 'visual-stages'},
+      ...FIVE_STAGES.map(stage => el('div', {class: 'visual-stage', 'data-state': states[stage.id]},
+        el('span', {class: 'visual-stage-name'}, stage.label[locale]),
+        el('span', {class: 'visual-stage-track'}, el('span', {class: 'visual-stage-fill'})),
+        el('span', {class: 'visual-stage-state'}, states[stage.id]))));
+    rows.push(bar);
+    if (live) {
+      const attempts = (live.gate && live.gate.attempts) || [];
+      const ledger = live.ledger || {};
+      const matrix = el('div', {class: 'visual-gate'},
+        ...attempts.map(a => el('div', {class: 'gate-row', 'data-status': a.status},
+          el('span', {class: 'gate-name'}, a.mechanism),
+          el('span', {class: 'gate-status'}, a.status),
+          el('span', {class: 'gate-bar'}, el('span', {class: 'gate-fill'})),
+          el('span', {class: 'gate-reason'},
+            String((a.problems && a.problems[0]) || a.reason || '').slice(0, 90)))));
+      rows.push(el('div', {class: 'visual-caption'}, '机制门控：' + attempts.length
+        + '/' + (ledger.space_size || 3) + ' 实测 · 接受 ' + (live.mechanism || '—')
+        + ' · 复用 ' + (ledger.reuse_runs || 0) + ' 次 · 累计节省 '
+        + (ledger.saved_verifications || 0) + ' 次 guest 验证'));
+      rows.push(matrix);
+      const numbers = el('div', {class: 'visual-numbers'},
+        el('div', {class: 'visual-number'}, el('strong', {}, String((live.tokens || {}).total || 0)),
+          el('span', {}, 'model tokens')),
+        el('div', {class: 'visual-number'}, el('strong', {}, (Math.round((live.elapsed_ms || 0) / 1000)) + ' s'),
+          el('span', {}, 'wall clock')),
+        el('div', {class: 'visual-number'}, el('strong', {}, String(ledger.accepted_runs || 0)),
+          el('span', {}, 'accepted runs')),
+        el('div', {class: 'visual-number'}, el('strong', {}, String(ledger.reuse_runs || 0)),
+          el('span', {}, 'ledger reuses')));
+      rows.push(numbers);
+    }
+    visualBody.replaceChildren(...rows);
   }
   return {panel, metrics, log, groups, scroll, update, clock, inspect};
 }

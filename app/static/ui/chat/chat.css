@@ -713,6 +713,36 @@ p.activity-row { display: flex; gap: .4rem; align-items: center; color: var(--mu
 .binary-ready .sha-line { color: var(--muted, #a8a3bd); font: 0.72rem ui-monospace, SFMono-Regular, Menlo, monospace; }
 .case-ready .drop-zone { margin-top: 4px; }
 
+/* Page-level intake: files may be dropped anywhere on the conversation. A
+   pointer-events:none overlay keeps the drop target under the cursor while
+   telling the operator that the whole page accepts the gesture. */
+.page-drop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: color-mix(in srgb, var(--page) 74%, transparent);
+  pointer-events: none;
+}
+.page-drop-card {
+  display: grid;
+  place-items: center;
+  gap: 0.45rem;
+  width: min(32rem, 86vw);
+  padding: 2.1rem 1.6rem;
+  border: 1.5px dashed var(--accent);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+  color: var(--text);
+  text-align: center;
+}
+.page-drop-card svg { color: var(--accent); }
+.page-drop-card strong { font-size: 1.02rem; }
+.page-drop-card span { color: var(--muted); font-size: 0.82rem; }
+
 /* Semantic status badges: green pass, red fail, amber running + dots. */
 .gen-badge[data-mood="success"], .step-card[data-status="completed"] .step-status {
   color: var(--pass, #7ddc9f);
@@ -891,3 +921,102 @@ p.activity-row { display: flex; gap: .4rem; align-items: center; color: var(--mu
 .intake-select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); }
 .intake-status { margin: 0; font-size: 12px; color: var(--muted); }
 
+
+/* Live AI repair + replay cards (#GUI live wiring) */
+.download-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.download-chip {
+  border: 1px solid rgba(180, 205, 255, 0.45) !important;
+  border-radius: 12px;
+  padding: 8px 14px;
+  background: rgba(255, 255, 255, 0.04);
+  text-decoration: none;
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.download-chip:hover { border-color: rgba(180, 205, 255, 0.85) !important;
+  background: rgba(255, 255, 255, 0.08); }
+
+/* Run visualisation inside the execution pane */
+.execution-visual { padding: 14px 16px 6px; }
+.execution-visual h3 { margin: 0 0 10px; font-size: 13px; letter-spacing: .08em;
+  text-transform: uppercase; opacity: .75; }
+.visual-body { display: grid; gap: 12px; }
+.visual-stages { display: grid; gap: 6px; }
+.visual-stage { display: grid; grid-template-columns: 110px 1fr 90px; gap: 10px;
+  align-items: center; font-size: 12px; opacity: .9; }
+.visual-stage-track { height: 8px; border-radius: 6px; background: rgba(255,255,255,.09);
+  overflow: hidden; }
+.visual-stage-fill { display: block; height: 100%; width: 12%; border-radius: 6px;
+  background: rgba(255,255,255,.18); transition: width .4s ease; }
+.visual-stage[data-state="completed"] .visual-stage-fill { width: 100%; background: linear-gradient(90deg,#3ddc97,#7be3c0); }
+.visual-stage[data-state="in_progress"] .visual-stage-fill { width: 55%; background: linear-gradient(90deg,#ffb15c,#ffd08a); }
+.visual-stage[data-state="failed"] .visual-stage-fill { width: 100%; background: linear-gradient(90deg,#ff6b6b,#ff9d9d); }
+.visual-stage[data-state="skipped"] .visual-stage-fill { width: 100%; background: rgba(255,255,255,.25); }
+.visual-stage-state { text-align: right; opacity: .7; font-variant-numeric: tabular-nums; }
+.visual-caption { font-size: 12px; opacity: .75; }
+.visual-gate { display: grid; gap: 6px; }
+.gate-row { display: grid; grid-template-columns: 130px 90px 1fr 1.4fr; gap: 10px;
+  align-items: center; font-size: 12px; }
+.gate-name { font-weight: 600; }
+.gate-status { text-transform: uppercase; letter-spacing: .05em; opacity: .85; }
+.gate-row[data-status="verified"] .gate-status { color: #3ddc97; }
+.gate-row[data-status="rejected"] .gate-status,
+.gate-row[data-status="error"] .gate-status { color: #ff8080; }
+.gate-bar { height: 6px; border-radius: 5px; background: rgba(255,255,255,.09); overflow: hidden; }
+.gate-fill { display: block; height: 100%; width: 100%; background: rgba(255,255,255,.25); }
+.gate-row[data-status="verified"] .gate-fill { background: linear-gradient(90deg,#3ddc97,#7be3c0); }
+.gate-row[data-status="rejected"] .gate-fill { background: linear-gradient(90deg,#ff6b6b,#ff9d9d); }
+.gate-reason { opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.visual-numbers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.visual-number { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px;
+  background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
+.visual-number strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+.visual-number span { font-size: 11px; opacity: .65; }
+
+/* Output box typography — reference style: bold headings, neutral code chips,
+   underlined links; everything derives from theme tokens so light/dark switch. */
+:root { --md-link: #2f6fed; --md-code-line: rgba(15, 20, 40, .14); }
+:root[data-theme="dark"] { --md-link: #7ab8ff; --md-code-line: rgba(255, 255, 255, .16); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) {
+    --md-link: #7ab8ff; --md-code-line: rgba(255, 255, 255, .16);
+  }
+}
+.markdown-body { color: var(--text); line-height: 1.7; font-size: .95rem; }
+.markdown-body p { margin: .5rem 0 0; }
+.markdown-body h4.md-heading {
+  color: var(--text); font-size: 1.12rem; font-weight: 750; letter-spacing: .01em;
+  margin: 1.05rem 0 .45rem; line-height: 1.35;
+}
+.markdown-body h4.md-heading + p { margin-top: 0; }
+.markdown-body strong { color: var(--text); font-weight: 750; }
+.markdown-body .md-list { margin: .45rem 0 .55rem; padding-inline-start: 1.3rem; }
+.markdown-body .md-list li { margin: .26rem 0; color: var(--text); }
+.markdown-body .md-list li::marker { color: var(--muted); }
+.markdown-body code {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 11%, transparent);
+  border: 1px solid color-mix(in srgb, var(--text) 13%, transparent);
+  border-radius: .42rem; padding: .1rem .4rem;
+  font: .82em ui-monospace, "Cascadia Code", Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+.markdown-body a {
+  color: var(--md-link); text-decoration: underline; text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+}
+.markdown-body a:hover { text-decoration-thickness: 2px; }
+
+/* Inline code chips use the pet/accent colour exactly (salmon in dark, orange
+   in light) on a neutral chip — the reference look. */
+.markdown-body code {
+  color: var(--accent) !important;
+  background: color-mix(in srgb, var(--text) 8%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent) !important;
+  border-radius: .42rem;
+  padding: .1rem .4rem;
+  font: .82em ui-monospace, "Cascadia Code", Consolas, monospace;
+}
