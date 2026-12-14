@@ -33,6 +33,7 @@ LIVE_CASES = {
     "juliet-cwe125-CWE129_fscanf-01",
     "juliet-cwe122-c_CWE129_fgets-01",
     "juliet-cwe122-c_CWE129_fscanf-01",
+    "cwe476-null-deref-argv-01",
 }
 
 _VERIFIED_ROWS = {
@@ -43,6 +44,7 @@ _VERIFIED_ROWS = {
     "juliet-cwe125-CWE129_fgets-01": (),
     "juliet-cwe125-CWE129_fscanf-01": (),
     "cwe416-uaf-argv-01": (),
+    "cwe476-null-deref-argv-01": (),
 }
 VERIFIED_CANDIDATES = {
     case_id: f"benchmark/b-line/demo-kit/bline-verified/{case_id}/candidate.elf"
