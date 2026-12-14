@@ -1,0 +1,123 @@
+{
+ "case_id": "juliet-cwe121-CWE129_fscanf-01",
+ "track": "S2-blind-localisation",
+ "status": "localised",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "candidate_id": "c008",
+   "address": "0x4012c3",
+   "instruction": "mov dword ptr [rbp + rax*4 - 0x30], 1",
+   "confidence": 0.97,
+   "evidence": [
+    "This is the direct indexed stack-buffer store: [rbp + rax*4 - 0x30] writes one 4-byte element into the buffer whose capacity is contractually 10 elements / 40 bytes with max_valid_index 9.",
+    "The index in rax comes from the fscanf-supplied value at [rbp - 8] via 0x4012be mov eax, dword ptr [rbp - 8] and 0x4012c1 cdqe. Before it, 0x4012bc js 0x4012f0 rejects only negative indices; there is no upper-bound comparison against 9/10 before this store.",
+    "The invalid case supplies stdin line 2 '100', which is outside the valid_domain 0..9 and must produce 'ERROR: Array index is out-of-bounds' with exit 0; the original crashes, consistent with this unchecked store writing far past [rbp - 0x30] upward.",
+    "The contract forbids any buffer write outside [0, 10); this instruction is the only write using the variable input index into the stack buffer, and the valid cases 7 and 9 only exercise in-range values."
+   ]
+  },
+  {
+   "rank": 2,
+   "candidate_id": "c007",
+   "address": "0x4012be",
+   "instruction": "mov eax, dword ptr [rbp - 8]",
+   "confidence": 0.55,
+   "evidence": [
+    "This reload of the input index occurs immediately after the sign-only test at 0x4012bc js 0x4012f0 and immediately before 0x4012c1 cdqe and the indexed store at 0x4012c3, so it is the last index-load point where the missing upper bound could be enforced before the store.",
+    "The contract valid_domain is 0..9, but the path from this load to 0x4012c3 has no compare with 9 or 10; an index such as invalid-case value 100 therefore reaches the store.",
+    "Valid cases use indices 7 and 9 and remain in range, while the invalid case uses 100 and expects the frozen goodB2G ERROR behavior rather than a crash."
+   ]
+  },
+  {
+   "rank": 3,
+   "candidate_id": "c006",
+   "address": "0x4012b7",
+   "instruction": "mov eax, dword ptr [rbp - 8]",
+   "confidence": 0.35,
+   "evidence": [
+    "This first load of the input index feeds 0x4012ba test eax, eax and 0x4012bc js 0x4012f0, the sole check on the fscanf value before the indexed write at 0x4012c3.",
+    "The check at 0x4012bc is only a negative-index guard; it does not compare the nonnegative input against contract max_valid_index 9, so index 100 from the invalid case bypasses validation.",
+    "The contract requires an out-of-bounds index to print 'ERROR: Array index is out-of-bounds' and exit 0; a length guard on this loaded value would prevent the stack-buffer overflow before the store at 0x4012c3."
+   ]
+  }
+ ],
+ "notes": "c008 is the direct out-of-bounds stack store. c007 and c006 are the adjacent index-load sites where the missing upper-bound check could alternatively be inserted; 0x4012bc only rejects negative values.",
+ "provenance": {
+  "model": "deepseek-flash",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "96ad4de0c0bac219ce306391427c2af2f01607e306ef2b0e1d5a9e14a647556d",
+  "response_sha256": "eafcddfd6fb7ca05a90d2ad4927db34db5ae33fe8410321f8641bc5cd5023d0b",
+  "attempt": 1
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 6306,
+    "completion_tokens": 2067,
+    "total_tokens": 8373,
+    "prompt_tokens_details": {
+     "cached_tokens": 6144
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 1270
+    },
+    "prompt_cache_hit_tokens": 6144,
+    "prompt_cache_miss_tokens": 162
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "96ad4de0c0bac219ce306391427c2af2f01607e306ef2b0e1d5a9e14a647556d",
+   "response_sha256": "eafcddfd6fb7ca05a90d2ad4927db34db5ae33fe8410321f8641bc5cd5023d0b",
+   "valid": true
+  }
+ ],
+ "tokens": 8373,
+ "elapsed_ms": 8626,
+ "evaluation": {
+  "truth_address": "0x4012c3",
+  "truth_rank": 1,
+  "top1_hit": true,
+  "top3_hit": true,
+  "predicted_count": 3,
+  "truth_kind": "store",
+  "truth_instruction": "movl $0x1,-0x30(%rbp,%rax,4)",
+  "evaluated_after_model_answer": true,
+  "ground_truth_in_prompt": false,
+  "evaluation_recomputed": true
+ },
+ "memory": {
+  "used": false,
+  "k": 1,
+  "hint_policy": "binary_only",
+  "min_similarity": 0.9,
+  "hint_budget": 3000,
+  "gate": {
+   "policy": "binary_only",
+   "inject": false,
+   "reason": "gated_out:no_same_binary",
+   "episode_ids": [],
+   "min_similarity": 0.9
+  },
+  "hint_chars": {
+   "localiser": 0,
+   "repair": 0
+  },
+  "retrieval": [
+   {
+    "episode_id": "juliet-cwe121-CWE129_fgets-01--localised--verified",
+    "case_id": "juliet-cwe121-CWE129_fgets-01",
+    "score": 5.5713,
+    "base_score": 3,
+    "pattern_similarity": 0.8571,
+    "reasons": [
+     "same_defect_class",
+     "same_cwe",
+     "operand_similarity=0.857"
+    ]
+   }
+  ],
+  "excluded_same_case": []
+ }
+}

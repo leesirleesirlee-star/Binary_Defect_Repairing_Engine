@@ -103,6 +103,118 @@ def validate_memory_snapshot(
             "memory snapshot train_cases without an episode: " + ",".join(missing))
 
 
+def case_fingerprint(bundle: dict[str, Any]) -> dict[str, Any]:
+    """Public instruction/operand-pattern fingerprint of a case (no hidden truth).
+
+    Derived only from the blind bundle: candidate memory-access shapes
+    (mem_access + operand-map names + index/base register), contract criteria
+    parameter names and the target function name.
+    """
+    tokens: set[str] = set()
+    for candidate in bundle.get("candidates") or []:
+        operand_map = candidate.get("operand_map") or {}
+        names = ",".join(sorted(operand_map.keys()))
+        tokens.add(
+            f"{candidate.get('mem_access')}:names={names}"
+            f":index={operand_map.get('index')}:base={operand_map.get('source')}"
+        )
+    contract = bundle.get("contract") or {}
+    criteria = (contract.get("stated_criteria") or {}).get("parameters") or {}
+    for key in criteria:
+        tokens.add(f"param:{key}")
+    function = bundle.get("target_function") or {}
+    if function.get("name"):
+        tokens.add(f"function:{function['name']}")
+    return {
+        "tokens": sorted(tokens),
+        "candidate_count": len(bundle.get("candidates") or []),
+        "parameter_names": sorted(str(k) for k in criteria),
+    }
+
+
+def pattern_similarity(
+    current: dict[str, Any] | None, episode: dict[str, Any] | None
+) -> float | None:
+    """Jaccard similarity of instruction/operand-pattern tokens (0..1)."""
+    current_tokens = set((current or {}).get("tokens") or [])
+    episode_tokens = set((episode or {}).get("tokens") or [])
+    if not current_tokens and not episode_tokens:
+        return None
+    if not current_tokens or not episode_tokens:
+        return 0.0
+    return round(len(current_tokens & episode_tokens) / len(current_tokens | episode_tokens), 4)
+
+
+def _fit_budget(payload: dict[str, Any], budget_chars: int | None) -> dict[str, Any] | None:
+    """Shrink a hint payload to the token budget while keeping valid JSON."""
+    if not budget_chars:
+        return payload
+    text = json.dumps(payload, ensure_ascii=False, indent=1)
+    if len(text) <= budget_chars:
+        return payload
+    trimmed = json.loads(json.dumps(payload))
+    trimmed["usage_rule"] = trimmed.get("usage_rule", "").split(".")[0] + "."
+    for item in trimmed.get("retrieved_episodes") or []:
+        item.pop("failure", None)
+        if isinstance(item.get("accepted_strategy"), dict):
+            item["accepted_strategy"].pop("reject_plan", None)
+    text = json.dumps(trimmed, ensure_ascii=False, indent=1)
+    if len(text) <= budget_chars:
+        return trimmed
+    return None
+
+
+def filter_retrieval(retrieval: dict[str, Any], episode_ids: list[str]) -> dict[str, Any]:
+    """Return a copy of retrieval restricted to the gated-in episodes."""
+    allowed = set(episode_ids)
+    return {
+        **retrieval,
+        "retrieved": [r for r in retrieval.get("retrieved") or []
+                      if r.get("episode_id") in allowed],
+        "episodes": [e for e in retrieval.get("episodes") or []
+                     if e.get("episode_id") in allowed],
+    }
+
+
+def select_hint_episodes(
+    retrieval: dict[str, Any] | None, *, policy: str = "always",
+    min_similarity: float = 0.85,
+) -> dict[str, Any]:
+    """Decide whether/how many retrieved episodes may be injected as hints.
+
+    Policies:
+      always      - inject every retrieved episode (S3.1 behaviour)
+      binary_only - inject only episodes sharing binary_sha256 (highest
+                    confidence transfer; S3.1 showed cross-program hints did
+                    not change outcomes but increased tokens)
+      similarity  - inject episodes whose instruction/operand-pattern
+                    similarity >= min_similarity
+    """
+    if retrieval is None:
+        return {"policy": policy, "inject": False, "reason": "no_memory",
+                "episode_ids": [], "min_similarity": min_similarity}
+    retrieved = retrieval.get("retrieved") or []
+    if not retrieved:
+        return {"policy": policy, "inject": False, "reason": "no_retrieval",
+                "episode_ids": [], "min_similarity": min_similarity}
+    if policy == "always":
+        chosen = [item["episode_id"] for item in retrieved]
+        reason = "policy_always"
+    elif policy == "binary_only":
+        chosen = [item["episode_id"] for item in retrieved
+                  if "same_binary_sha256" in (item.get("reasons") or [])]
+        reason = "same_binary_sha256" if chosen else "gated_out:no_same_binary"
+    elif policy == "similarity":
+        chosen = [item["episode_id"] for item in retrieved
+                  if (item.get("pattern_similarity") or 0.0) >= min_similarity]
+        reason = (f"pattern_similarity>={min_similarity}" if chosen
+                  else "gated_out:similarity_below_threshold")
+    else:
+        raise ValueError(f"unknown hint policy: {policy!r}")
+    return {"policy": policy, "inject": bool(chosen), "reason": reason,
+            "episode_ids": chosen, "min_similarity": min_similarity}
+
+
 def _failure_detail(repair: dict[str, Any], local: dict[str, Any]) -> dict[str, Any]:
     """Derive an evidence-grounded failure attribution (no speculation)."""
     failure_class = repair.get("failure_class")
@@ -198,6 +310,12 @@ def build_memory_from_evidence(
                 (case_evidence / "repair-result.json").read_text(encoding="utf-8"))
         accepted = bool(repair.get("accepted"))
         artifact_summary = _accepted_strategy(case_evidence, repair) if accepted else None
+        try:
+            import blind_localise
+
+            fingerprint = case_fingerprint(blind_localise.case_bundle(case_dir))
+        except Exception:  # noqa: BLE001 - fingerprint is optional metadata
+            fingerprint = None
         evaluation = local.get("evaluation") or {}
         truth = fixture.get("defect_site") or {}
         episode = {
@@ -211,6 +329,7 @@ def build_memory_from_evidence(
             "defect_class": contract.get("defect_class"),
             "cwe": contract.get("cwe"),
             "target_function": contract.get("target_function"),
+            "fingerprint": fingerprint,
             "outcome": {
                 "localisation_status": local.get("status"),
                 "localisation_top1_hit": evaluation.get("top1_hit"),
@@ -269,9 +388,10 @@ def build_memory_from_evidence(
 def retrieve_for_case(
     memory: dict[str, Any], *, case_id: str, defect_class: str | None,
     cwe: str | None, binary_sha256: str | None, target_function: str | None,
-    k: int = 2,
+    k: int = 2, fingerprint: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Feature retrieval from OTHER cases: same defect_class or same binary."""
+    """Feature retrieval from OTHER cases: same defect_class or same binary,
+    with instruction/operand-pattern similarity added to the score."""
     scored: list[dict[str, Any]] = []
     excluded_same_case: list[str] = []
     for episode in memory.get("episodes") or []:
@@ -279,24 +399,30 @@ def retrieve_for_case(
             excluded_same_case.append(episode["episode_id"])
             continue
         reasons: list[str] = []
-        score = 0
+        base_score = 0
         if binary_sha256 and episode.get("binary_sha256") == binary_sha256:
-            score += 3
+            base_score += 3
             reasons.append("same_binary_sha256")
         if defect_class and episode.get("defect_class") == defect_class:
-            score += 2
+            base_score += 2
             reasons.append("same_defect_class")
         if cwe and episode.get("cwe") == cwe:
-            score += 1
+            base_score += 1
             reasons.append("same_cwe")
         if target_function and episode.get("target_function") == target_function:
-            score += 1
+            base_score += 1
             reasons.append("same_target_function")
         if not ({"same_defect_class", "same_binary_sha256"} & set(reasons)):
             continue
+        similarity = pattern_similarity(fingerprint, episode.get("fingerprint"))
+        score = base_score + (round(3.0 * similarity, 4) if similarity is not None else 0.0)
+        if similarity is not None:
+            reasons.append(f"operand_similarity={similarity:.3f}")
         scored.append({
             "episode": episode,
             "score": score,
+            "base_score": base_score,
+            "pattern_similarity": similarity,
             "reasons": reasons,
         })
     scored.sort(key=lambda item: (-item["score"], item["episode"]["episode_id"]))
@@ -305,11 +431,14 @@ def retrieve_for_case(
         "query": {
             "case_id": case_id, "defect_class": defect_class, "cwe": cwe,
             "binary_sha256": binary_sha256, "target_function": target_function,
+            "fingerprint_tokens": len((fingerprint or {}).get("tokens") or []),
         },
         "retrieved": [
             {"episode_id": item["episode"]["episode_id"],
              "case_id": item["episode"]["case_id"],
-             "score": item["score"], "reasons": item["reasons"]}
+             "score": item["score"], "base_score": item["base_score"],
+             "pattern_similarity": item["pattern_similarity"],
+             "reasons": item["reasons"]}
             for item in selected
         ],
         "episodes": [item["episode"] for item in selected],
@@ -358,7 +487,8 @@ def _memory_episode_hint(episode: dict[str, Any], reasons: list[str],
 
 
 def localiser_memory_hints(
-    retrieval: dict[str, Any], *, current_contract_sha256: str | None = None
+    retrieval: dict[str, Any], *, current_contract_sha256: str | None = None,
+    budget_chars: int | None = None,
 ) -> str | None:
     """Bounded hint block for the blind localiser prompt (other cases only)."""
     items = []
@@ -395,12 +525,15 @@ def localiser_memory_hints(
                       "the CURRENT candidate list.",
         "retrieved_episodes": items,
     }
-    text = json.dumps(payload, ensure_ascii=False, indent=1)
-    return text[:MAX_HINT_CHARS]
+    fitted = _fit_budget(payload, budget_chars if budget_chars is not None else MAX_HINT_CHARS)
+    if fitted is None:
+        return None
+    return json.dumps(fitted, ensure_ascii=False, indent=1)
 
 
 def repair_memory_hints(
-    retrieval: dict[str, Any], *, current_contract_sha256: str | None = None
+    retrieval: dict[str, Any], *, current_contract_sha256: str | None = None,
+    budget_chars: int | None = None,
 ) -> str | None:
     """Bounded hint block for the blind repair prompt (other cases only)."""
     items = []
@@ -438,8 +571,10 @@ def repair_memory_hints(
                       "output from memory.",
         "retrieved_episodes": items,
     }
-    text = json.dumps(payload, ensure_ascii=False, indent=1)
-    return text[:MAX_HINT_CHARS]
+    fitted = _fit_budget(payload, budget_chars if budget_chars is not None else MAX_HINT_CHARS)
+    if fitted is None:
+        return None
+    return json.dumps(fitted, ensure_ascii=False, indent=1)
 
 
 def _arm_metrics(arm_dir: str | Path) -> dict[str, Any]:

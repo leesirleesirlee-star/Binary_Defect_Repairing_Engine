@@ -1,0 +1,87 @@
+{
+  "artifact_sha256": "b9ae83d123d75c9699d6364001105b3665f504e2651685c7c41e7a3c0ba7764a",
+  "candidate_sha256": "acdf29b4f8fb3f7702f3cb8da9dc0b67b7f128504a83a396bd28072308eb7983",
+  "case_id": "juliet-cwe121-CWE129_fscanf-01",
+  "cave_path": "authorized_injection",
+  "cave_vaddr": "0x405000",
+  "checks": {
+    "displaced_instruction_replayed_verbatim": true,
+    "message_data_present": true,
+    "no_model_bytes_outside_declared_edits": true,
+    "return_target_is_after_instruction": true,
+    "site_redirect_is_e9_to_cave": true
+  },
+  "contract_sha256": "2eeec3cca687c603d185fe0a538d14bb42ff4caadb1a2aa7561b722904eb479e",
+  "edits": [
+    {
+      "length": 5,
+      "name": "patch_site",
+      "offset": 4803,
+      "postimage": "e9383d0000",
+      "preimage": "c74485d001"
+    },
+    {
+      "length": 28,
+      "name": "stub_code",
+      "offset": 28672,
+      "postimage": "c74485d001000000807df80a0f8205000000e9d8c3ffffe9afc2ffff",
+      "preimage": "00000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "executed_on_host": false,
+  "fixture_manifest_sha256": "1974807dda7f3b3afcf9c6e9a6a44ed093cb785c5552d7c48a25e0df35c2489a",
+  "injection": {
+    "appended_range": {
+      "file_offset": "0x68a8",
+      "length": 5976,
+      "sha256": "ef4b4ec93188874be5f93aeda53f731b0bcb3014c2f2422c8add8711052075ab"
+    },
+    "injected": {
+      "p_filesz": 4096,
+      "p_flags": "RX",
+      "p_memsz": 4096,
+      "p_offset": "0x7000",
+      "p_vaddr": "0x405000"
+    },
+    "kind": "new_pt_load",
+    "original": {
+      "p_filesz": 48,
+      "p_flags": "R",
+      "p_memsz": 48,
+      "p_offset": "0x338",
+      "p_vaddr": "0x400338"
+    },
+    "phdr_index": 7,
+    "stub_range": {
+      "file_offset": "0x7000",
+      "length": 28
+    }
+  },
+  "instruction_length": 8,
+  "kind": "strategy-apply-record",
+  "limits": {
+    "max_data_bytes": 0,
+    "max_stub_bytes": 38
+  },
+  "original_sha256": "9f0e42ec710d62b4268df477749b247dce5438798e8a15f48ac4c26fcd71359e",
+  "patch_size": 8,
+  "reject_atoms": [
+    "branch_error_block"
+  ],
+  "schema_version": 1,
+  "site_instruction": "c74485d001000000",
+  "site_source": "blind_localisation_prediction",
+  "site_vaddr": "0x4012c3",
+  "strategy_id": "cwe121.stack.index-guard",
+  "strategy_version": "1.0.0",
+  "stub_code_hex": "c74485d001000000807df80a0f8205000000e9d8c3ffffe9afc2ffff",
+  "stub_code_len": 28,
+  "stub_data_hex": "",
+  "stub_data_len": 0,
+  "stub_labels": {
+    ".reject": "0x405012",
+    ".valid": "0x405017",
+    "message": "0x40501c"
+  },
+  "verdict": null
+}

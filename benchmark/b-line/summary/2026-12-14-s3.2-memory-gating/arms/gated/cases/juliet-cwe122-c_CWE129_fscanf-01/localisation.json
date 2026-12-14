@@ -1,0 +1,121 @@
+{
+ "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
+ "track": "S2-blind-localisation",
+ "status": "localised",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "candidate_id": "c014",
+   "address": "0x40136d",
+   "instruction": "mov dword ptr [rax], 1",
+   "confidence": 0.96,
+   "evidence": [
+    "Contract states capacity_elements=10, element_size=4, max_valid_index=9, and forbids any write outside [0,10). The invalid case supplies index 100 and expects 'ERROR: Array index is out-of-bounds' with no crash.",
+    "The input index is read by fscanf at 0x401301 into [rbp - 0x14]; the only validation before indexing is at 0x401352-0x401357, where test eax,eax followed by js 0x4013a5 rejects negative indices but never checks index > 9.",
+    "At 0x401359-0x40136a the unchecked index is sign-extended, scaled by 4, added to the heap pointer loaded from [rbp - 0x10], and then c014 stores 1 through that computed address. With index 100 this writes at heap_buffer + 400, outside the 40-byte allocation made by malloc(0x28) at 0x401306/0x40130b.",
+    "This instruction is the actual out-of-bounds write required to be blocked by the frozen repair contract; its length is 6 bytes, consistent with placing the authorized relative redirect at this defect site."
+   ]
+  },
+  {
+   "rank": 2,
+   "candidate_id": "c012",
+   "address": "0x401359",
+   "instruction": "mov eax, dword ptr [rbp - 0x14]",
+   "confidence": 0.03,
+   "evidence": [
+    "This reloads the attacker-controlled index from [rbp - 0x14] immediately after the negative-only check at 0x401355/0x401357 and feeds it into cdqe and lea rdx,[rax*4] at 0x40135c/0x40135e.",
+    "The upper-bound validation required by the contract is absent before this use, so it is a plausible control-flow/dataflow boundary for a guard; however the actual forbidden memory access is the subsequent store at 0x40136d (c014)."
+   ]
+  },
+  {
+   "rank": 3,
+   "candidate_id": "c013",
+   "address": "0x401366",
+   "instruction": "mov rax, qword ptr [rbp - 0x10]",
+   "confidence": 0.01,
+   "evidence": [
+    "This loads the malloc'd heap base pointer from [rbp - 0x10] immediately before add rax,rdx at 0x40136a and the indexed store at 0x40136d.",
+    "It participates in forming the out-of-bounds destination, but it is not itself the violating write; the contract's forbidden behavior is realized by c014 at 0x40136d."
+   ]
+  }
+ ],
+ "notes": "The dominant defect is the unchecked indexed heap store at 0x40136d; preceding negative-only validation is at 0x401352-0x401357 and the in-range initialization/printing loops at 0x401325-0x401350 and 0x401373-0x4013a1 are bounded to 0..9.",
+ "provenance": {
+  "model": "deepseek-flash",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "707e82f7f7e6106315c6454b51801ad4c27f3ef48954e502eb94b973057224ed",
+  "response_sha256": "630d69bd6b4202900990636c02aa5d2c5e1080bd77edcc00cc258941d06c99f6",
+  "attempt": 1
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 8748,
+    "completion_tokens": 3739,
+    "total_tokens": 12487,
+    "prompt_tokens_details": {
+     "cached_tokens": 8576
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 2950
+    },
+    "prompt_cache_hit_tokens": 8576,
+    "prompt_cache_miss_tokens": 172
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "707e82f7f7e6106315c6454b51801ad4c27f3ef48954e502eb94b973057224ed",
+   "response_sha256": "630d69bd6b4202900990636c02aa5d2c5e1080bd77edcc00cc258941d06c99f6",
+   "valid": true
+  }
+ ],
+ "tokens": 12487,
+ "elapsed_ms": 16472,
+ "evaluation": {
+  "truth_address": "0x40136d",
+  "truth_rank": 1,
+  "top1_hit": true,
+  "top3_hit": true,
+  "predicted_count": 3,
+  "truth_kind": "store",
+  "truth_instruction": "movl $0x1,(%rax)",
+  "evaluated_after_model_answer": true,
+  "ground_truth_in_prompt": false,
+  "evaluation_recomputed": true
+ },
+ "memory": {
+  "used": false,
+  "k": 1,
+  "hint_policy": "binary_only",
+  "min_similarity": 0.9,
+  "hint_budget": 3000,
+  "gate": {
+   "policy": "binary_only",
+   "inject": false,
+   "reason": "gated_out:no_same_binary",
+   "episode_ids": [],
+   "min_similarity": 0.9
+  },
+  "hint_chars": {
+   "localiser": 0,
+   "repair": 0
+  },
+  "retrieval": [
+   {
+    "episode_id": "juliet-cwe122-c_CWE129_fgets-01--localised--repair_rejected",
+    "case_id": "juliet-cwe122-c_CWE129_fgets-01",
+    "score": 5.5713,
+    "base_score": 3,
+    "pattern_similarity": 0.8571,
+    "reasons": [
+     "same_defect_class",
+     "same_cwe",
+     "operand_similarity=0.857"
+    ]
+   }
+  ],
+  "excluded_same_case": []
+ }
+}

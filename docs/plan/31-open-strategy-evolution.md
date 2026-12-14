@@ -466,3 +466,55 @@ and regenerated reports:
    evidence regenerated (memory.json, case-memory-replay.json, s3-summary.json);
    baseline/memory arm AI outputs unchanged (fix is in reporting/validation).
 
+
+
+## 13. S3.2 - memory gating: instruction/operand similarity + token budget (2026-12-14)
+
+S3.1 showed only the same-binary cross-contract transfer (cwe476 argv <-
+stderr) changed outcomes; the three cross-program hints had high operand
+similarity but did not change outcomes and only increased tokens (+13.2 %).
+S3.2 therefore adds:
+
+- public instruction/operand-pattern fingerprints per case (Jaccard over
+  candidate mem_access/operand-map names/index-base registers, criteria
+  parameter names and target function) stored on training episodes; retrieval
+  score = base feature score + 3 x similarity;
+- hint gating policy at load/retrieval time: binary_only (same binary_sha256)
+  or similarity >= threshold; S3.2 runs binary_only with min_similarity 0.90,
+  k=1 and a 3000-char hint budget (payloads trimmed while staying valid JSON;
+  skipped if they cannot fit);
+- three-arm comparison over the same 4 held-out cases: Baseline and
+  Always-hints from S3.1 evidence, Gated-hints re-run fresh with the same
+  runner/model/attempt limits (2/2).
+
+Similarity and gates: argv <- stderr similarity 1.000 (base 7, total 10.0,
+injected, hint chars 1,762 loc / 2,635 repair); juliet-121 fscanf 0.857,
+juliet-122 fscanf 0.857, juliet-125 fscanf 0.833 (all gated out, 0 hint
+chars). Both binary_only and similarity >= 0.90 select only the argv episode;
+a 0.85 threshold would inject the two 0.857 cross-program hints that S3.1
+showed did not help.
+
+Results (held-out 4 cases):
+
+| arm | top-1 | top-3 | repair accepted | attempts | guest | tokens |
+|---|---|---|---|---|---|---|
+| Baseline (S3.1) | 2/4 | 4/4 | 1/4 | 7 | 6 | 102,691 |
+| Always-hints (S3.1) | 3/4 | 4/4 | 2/4 | 6 | 6 | 116,297 |
+| Gated-hints (S3.2) | 3/4 | 4/4 | 2/4 | 6 | 6 | 96,070 |
+
+- Baseline -> Gated: +1 top-1, +1 repair accepted (+25 pts), -1 attempt,
+  guest unchanged (0), tokens -6,621 (-6.4 %), negative transfer 0; changed
+  top-1 only for argv (store 0x401206 -> truth load 0x4011f6; repair verified
+  on attempt 1).
+- Baseline -> Always: same gains, tokens +13,606 (+13.2 %).
+- Always -> Gated: outcomes identical (0/0/0), tokens -20,227 (-17.4 %).
+- Honest reading: gated memory keeps the +1/+1 behavioural gain while reducing
+  tokens in this sample; the always -> gated token delta includes run-to-run
+  model variance (separate runs; non-argv prompts contain no hints, yet their
+  token counts differ slightly across runs). n=4 held-out, one model/sample,
+  no sealed holdout; binary_only and >= 0.90 similarity are not separately
+  identifiable on this sample; no cross-program generalisation claim.
+
+Evidence: benchmark/b-line/summary/2026-12-14-s3.2-memory-gating/; code:
+experience_memory.py, run_blind_track.py, run_s3_2_experiment.py; tests:
+tests/test_s3_2_gating.py (5 host tests) + S3/S2 regressions.

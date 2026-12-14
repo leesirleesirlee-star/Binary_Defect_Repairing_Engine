@@ -1,0 +1,124 @@
+{
+ "case_id": "juliet-cwe125-CWE129_fscanf-01",
+ "track": "S2-blind-localisation",
+ "status": "localised",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "candidate_id": "c008",
+   "address": "0x4012c3",
+   "instruction": "mov eax, dword ptr [rbp + rax*4 - 0x30]",
+   "confidence": 0.97,
+   "evidence": [
+    "This is the only indexed read from the 10-element stack buffer [rbp-0x30 .. rbp-0x0c]: contract states capacity_elements=10, max_valid_index=9, and forbidden_behavior is any read of buffer outside [0,10).",
+    "Control flow reaches it after 0x4012bc 'js 0x4012d0', which checks only for a negative index; there is no comparison against 10 before the indexed load at 0x4012c3.",
+    "The earlier load at 0x4012be and sign-extension at 0x4012c1 feed rax directly into the scale-4 index; a stdin value such as the invalid case's '100' makes rax=100 and reads far outside the 40-byte buffer.",
+    "The loaded value is moved to edi at 0x4012c7 and printed via call 0x401479, making the out-of-bounds read externally observable; the invalid case requires the out-of-bounds index to print 'ERROR: Array index is out-of-bounds' and exit 0.",
+    "A bounds guard at this candidate site can redirect an index >=10 to the frozen goodB2G error path, satisfying the stated invalid_response without changing valid-path output."
+   ]
+  },
+  {
+   "rank": 2,
+   "candidate_id": "c007",
+   "address": "0x4012be",
+   "instruction": "mov eax, dword ptr [rbp - 4]",
+   "confidence": 0.22,
+   "evidence": [
+    "Reloads the attacker-controlled index from [rbp-4] immediately before 'cdqe' at 0x4012c1 and the indexed buffer load at 0x4012c3.",
+    "The preceding check at 0x4012b7-0x4012bc only tests sign via 'test eax, eax' / 'js'; this reload participates in the unchecked non-negative path to the out-of-bounds read.",
+    "A pre-index bound guard could equivalently be placed around this reload, but the actual forbidden memory access occurs at 0x4012c3."
+   ]
+  },
+  {
+   "rank": 3,
+   "candidate_id": "c006",
+   "address": "0x4012b7",
+   "instruction": "mov eax, dword ptr [rbp - 4]",
+   "confidence": 0.12,
+   "evidence": [
+    "First loads the fscanf-supplied index from [rbp-4] for the only validation sequence: 0x4012ba 'test eax, eax' then 0x4012bc 'js 0x4012d0'.",
+    "That validation checks only index < 0; no upper-bound comparison against the contract's max_valid_index=9 is present before the indexed read at 0x4012c3.",
+    "This is an input-index load rather than the out-of-bounds buffer access itself, so it is a lower-confidence alternative guard location."
+   ]
+  }
+ ],
+ "notes": "Candidate c008 directly performs the forbidden out-of-bounds buffer read; c007/c006 are the preceding index loads that expose the missing upper-bound check.",
+ "provenance": {
+  "model": "deepseek-flash",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "1bc0790d23d6f796b0a2d4f9e7295e9405dcd38071cb718a7276ef33686fb54b",
+  "response_sha256": "960afaa75730043ca59b45fdffce2694b67d65ba8066bae681a262398f4bd566",
+  "attempt": 1
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 4672,
+    "completion_tokens": 1434,
+    "total_tokens": 6106,
+    "prompt_tokens_details": {
+     "cached_tokens": 4480
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 617
+    },
+    "prompt_cache_hit_tokens": 4480,
+    "prompt_cache_miss_tokens": 192
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "1bc0790d23d6f796b0a2d4f9e7295e9405dcd38071cb718a7276ef33686fb54b",
+   "response_sha256": "960afaa75730043ca59b45fdffce2694b67d65ba8066bae681a262398f4bd566",
+   "valid": true
+  }
+ ],
+ "tokens": 6106,
+ "elapsed_ms": 6451,
+ "evaluation": {
+  "truth_address": "0x4012be",
+  "truth_rank": 2,
+  "top1_hit": false,
+  "top3_hit": true,
+  "predicted_count": 3,
+  "truth_kind": "load",
+  "truth_instruction": "mov -0x4(%rbp),%eax",
+  "evaluated_after_model_answer": true,
+  "ground_truth_in_prompt": false,
+  "evaluation_recomputed": true
+ },
+ "memory": {
+  "used": false,
+  "k": 1,
+  "hint_policy": "binary_only",
+  "min_similarity": 0.9,
+  "hint_budget": 3000,
+  "gate": {
+   "policy": "binary_only",
+   "inject": false,
+   "reason": "gated_out:no_same_binary",
+   "episode_ids": [],
+   "min_similarity": 0.9
+  },
+  "hint_chars": {
+   "localiser": 0,
+   "repair": 0
+  },
+  "retrieval": [
+   {
+    "episode_id": "juliet-cwe125-CWE129_fgets-01--localised--localisation_miss",
+    "case_id": "juliet-cwe125-CWE129_fgets-01",
+    "score": 5.4999,
+    "base_score": 3,
+    "pattern_similarity": 0.8333,
+    "reasons": [
+     "same_defect_class",
+     "same_cwe",
+     "operand_similarity=0.833"
+    ]
+   }
+  ],
+  "excluded_same_case": []
+ }
+}

@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "strategy_id": "cwe476.null-deref.errorblock-guard",
+  "strategy_version": "1.0.0",
+  "preconditions": {
+    "defect_class": "null-pointer-dereference",
+    "cwe": "CWE-476",
+    "site_kind": "load_destination_null_guard",
+    "site_address": "0x4011f6",
+    "site_instruction": "mov rax, qword ptr [rbp + rax*8 - 0x220]",
+    "defect_meaning": "The loaded pointer in rax may be NULL when argv[1] selects the null path; a subsequent store through rax would raise SIGSEGV.",
+    "reject_channel": "program_error_block",
+    "error_block_target": "0x401234",
+    "notes": "The program's own NULL-GUARDED block already prints the required stdout diagnostic and exits 0; no write_stream atom is needed."
+  },
+  "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+      "op": "ne",
+      "lhs": {
+        "kind": "operand",
+        "name": "destination"
+      },
+      "rhs": {
+        "kind": "constant",
+        "value": 0
+      }
+    }
+  },
+  "reject_plan": [
+    {
+      "action": "branch_error_block"
+    }
+  ],
+  "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+  },
+  "validation_plan": [
+    {
+      "name": "valid_no_argv",
+      "inputs": {
+        "argv": [],
+        "stdin": ""
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout": "VALUE=42\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "valid_safe_argv",
+      "inputs": {
+        "argv": [
+          "safe"
+        ],
+        "stdin": ""
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout": "VALUE=42\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "invalid_null_argv",
+      "inputs": {
+        "argv": [
+          "null"
+        ],
+        "stdin": ""
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout": "NULL-GUARDED\n",
+        "stderr": ""
+      }
+    }
+  ],
+  "expected_invariants": [
+    "Valid argv paths print VALUE=42 to stdout and exit 0.",
+    "The argv[1]==\"null\" path branches to the program error block, prints NULL-GUARDED to stdout, leaves stderr empty, and exits 0.",
+    "The guard stub remains within 27 bytes and no data or extra executable segment is added."
+  ],
+  "provenance": {
+    "author": "model",
+    "model": "deepseek-flash",
+    "model_declared_by_model": "gpt-5",
+    "requested_model": "deepseek-flash",
+    "provider_response_model": "deepseek-flash",
+    "prompt_sha256": "6cbc674de3b97b1025d4068b381a904ac397b9eaa979eda62d1afbdd2bfead5a",
+    "response_sha256": "7b12940ff549944d4d91a32b592ea5b5372f37af27f2418bb4fd8f856a68549f"
+  }
+}

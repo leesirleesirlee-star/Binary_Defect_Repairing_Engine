@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "strategy_id": "cwe121.stack.index-guard",
+  "strategy_version": "1.0.0",
+  "preconditions": {
+    "defect_class": "stack-buffer-overflow",
+    "cwe": "CWE-121",
+    "site_kind": "stack_buffer_index_store",
+    "site_address": "0x4012c3",
+    "site_instruction": "mov dword ptr [rbp + rax*4 - 0x30], 1",
+    "defect_meaning": "The 32-bit input index stored at [rbp-8] is sign-extended into rax and used to index the 10-element stack array without enforcing 0..9.",
+    "reject_channel": "program_error_block",
+    "error_block_target": "0x4012f0",
+    "reject_message_ref": "contract.reject_message",
+    "notes": "Negative indices are already redirected by the preceding js; the guard enforces the unsigned bound on the index local before the out-of-range store path."
+  },
+  "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+      "op": "ult",
+      "lhs": {
+        "kind": "memory",
+        "base": "source",
+        "offset": -8
+      },
+      "rhs": {
+        "kind": "constant",
+        "value": 10
+      }
+    }
+  },
+  "reject_plan": [
+    {
+      "action": "branch_error_block"
+    }
+  ],
+  "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+  },
+  "validation_plan": [
+    {
+      "name": "valid_boundary_index",
+      "kind": "experiment",
+      "inputs": {
+        "stdin": "7\n9\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "no_out_of_bounds_access": true
+      }
+    },
+    {
+      "name": "invalid_high_index",
+      "kind": "experiment",
+      "inputs": {
+        "stdin": "7\n100\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout_contains": "ERROR: Array index is out-of-bounds"
+      }
+    },
+    {
+      "name": "invalid_negative_index",
+      "kind": "experiment",
+      "inputs": {
+        "stdin": "7\n-1\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout_contains": "ERROR: Array index is out-of-bounds"
+      }
+    }
+  ],
+  "expected_invariants": [
+    "Indices 0..9 remain valid and write inside the 10-element stack array.",
+    "Out-of-range indices branch to the existing error block, print the contract diagnostic once, and return without crashing.",
+    "The patch adds only a single 5-byte redirect and an RX guard stub of at most 38 bytes, with no data bytes, imports, relocations, W+X segment, or entry-point change."
+  ],
+  "provenance": {
+    "author": "model",
+    "model": "deepseek-flash",
+    "model_declared_by_model": "gpt-5.1",
+    "requested_model": "deepseek-flash",
+    "provider_response_model": "deepseek-flash",
+    "prompt_sha256": "8b2d4739d3b2d376cb18562bbc3a2b7119b78291ad596d24c27fc51c1e13a901",
+    "response_sha256": "d445784897b9b4b8b0c5347fd8b50daf7faa8e357803df6c0ea61a99bb813486"
+  }
+}
