@@ -45,6 +45,11 @@ DEFAULT_EVAL = [
     "juliet-cwe125-CWE129_fscanf-01",
 ]
 MANIFEST_KIND = "s3.2-gated-arm-manifest"
+PROVENANCE_KIND = "s3-reference-provenance"
+PROVENANCE_ENTRY_KEYS = (
+    "file", "sha256", "source_path", "source_commit", "model",
+    "attempt_limits", "eval_cases",
+)
 MANIFEST_FIELDS = (
     "kind", "eval_cases", "model", "hint_policy", "min_similarity",
     "hint_budget", "memory_k", "max_localise_attempts", "max_repair_attempts",
@@ -139,6 +144,82 @@ def validate_arm_consistency(
                 f"{attempt_limits!r}")
 
 
+def _sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def validate_reference_provenance(
+    provenance_path: str | Path, *, eval_cases: list[str], model: str,
+    attempt_limits: dict[str, int],
+) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
+    """Bind historical reference summaries by SHA-256, source and run config.
+
+    Returns (provenance_doc, {arm_name: summary_doc}). Every entry in the
+    manifest is validated: required metadata keys, file hash, source commit
+    format, model, attempt limits, eval case set, and the summary's own case
+    sets (localisation + repair). Fails closed on any mismatch.
+    """
+    path = Path(provenance_path)
+    if not path.is_file():
+        raise ValueError(f"reference provenance file missing: {path}")
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(doc, dict) or doc.get("kind") != PROVENANCE_KIND:
+        raise ValueError("reference provenance kind must be " + PROVENANCE_KIND)
+    if doc.get("schema_version") != 1:
+        raise ValueError("reference provenance schema_version mismatch")
+    arms = doc.get("arms")
+    if not isinstance(arms, dict) or not arms:
+        raise ValueError("reference provenance arms must be a non-empty object")
+    eval_list = list(eval_cases)
+    eval_set = set(eval_list)
+    if len(eval_set) != len(eval_list):
+        raise ValueError("eval cases contain duplicates")
+    summaries: dict[str, dict[str, Any]] = {}
+    for name, entry in arms.items():
+        if not isinstance(entry, dict):
+            raise ValueError(f"provenance arm {name}: entry must be an object")
+        missing = [key for key in PROVENANCE_ENTRY_KEYS if key not in entry]
+        if missing:
+            raise ValueError(
+                f"provenance arm {name}: missing fields: " + ",".join(missing))
+        commit = entry.get("source_commit")
+        if (not isinstance(commit, str) or len(commit) != 40
+                or any(c not in "0123456789abcdef" for c in commit.lower())):
+            raise ValueError(
+                f"provenance arm {name}: source_commit must be a 40-hex commit")
+        summary_path = (path.parent / entry["file"]).resolve()
+        if not summary_path.is_file():
+            raise ValueError(
+                f"provenance arm {name}: summary file missing: {summary_path}")
+        actual_sha = _sha256_file(summary_path)
+        if actual_sha != entry["sha256"]:
+            raise ValueError(
+                f"provenance arm {name}: summary sha256 mismatch "
+                f"(actual {actual_sha}, recorded {entry['sha256']})")
+        if entry["model"] != model:
+            raise ValueError(
+                f"provenance arm {name}: model {entry['model']!r} != {model!r}")
+        if entry["attempt_limits"] != attempt_limits:
+            raise ValueError(
+                f"provenance arm {name}: attempt limits "
+                f"{entry['attempt_limits']!r} != {attempt_limits!r}")
+        entry_eval = entry["eval_cases"]
+        if (not isinstance(entry_eval, list) or len(entry_eval) != len(eval_list)
+                or set(entry_eval) != eval_set):
+            raise ValueError(
+                f"provenance arm {name}: eval case set differs from current "
+                f"eval cases: {entry_eval!r} vs {eval_list!r}")
+        summary = json.loads(summary_path.read_text(encoding="utf-8"))
+        validate_arm_consistency(
+            {name: summary}, eval_cases=eval_list, model=model,
+            attempt_limits=attempt_limits)
+        summaries[name] = summary
+    if "baseline" not in summaries or "always_hints" not in summaries:
+        raise ValueError(
+            "reference provenance must cover baseline and always_hints")
+    return doc, summaries
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="S3.2 memory gating experiment")
     parser.add_argument(
@@ -161,6 +242,19 @@ def main() -> int:
     parser.add_argument("--memory-k", type=int, default=1)
     parser.add_argument("--max-localise-attempts", type=int, default=2)
     parser.add_argument("--max-repair-attempts", type=int, default=2)
+    parser.add_argument(
+        "--reference-provenance", type=Path, default=None,
+        help="JSON provenance manifest binding historical reference summaries "
+             "by SHA-256, source commit, model, attempt limits and eval cases")
+    parser.add_argument(
+        "--extra-reference", action="append", default=[], metavar="NAME=FILE",
+        help="historical reference arm summary to validate against the "
+             "provenance manifest (FILE relative to the manifest directory) "
+             "and include in arm-consistency checks/comparisons")
+    parser.add_argument(
+        "--extra-reference-dir", action="append", default=[], metavar="NAME=DIR",
+        help="arm directory (summary.json + cases/) for a provenance-bound "
+             "extra reference arm; enables per-case comparison metrics")
     parser.add_argument("--skip-run", action="store_true",
                         help="reuse <out>/arms/gated only if its run-manifest.json "
                              "matches the current config and memory SHA-256")
@@ -271,6 +365,79 @@ def main() -> int:
         "gated_hints": json.loads((gated_out / "summary.json").read_text(
             encoding="utf-8")),
     }
+    # Optional hash-bound provenance for historical reference arms. When a
+    # provenance manifest is supplied, baseline/always_hints must also match its
+    # recorded SHA-256; extra reference arms (e.g. binary_only) are validated
+    # through the same path and enter arm-consistency checks and comparisons.
+    provenance_doc: dict[str, Any] | None = None
+    provenance_summaries: dict[str, dict[str, Any]] = {}
+    extra_arm_dirs: dict[str, Path] = {}
+    if args.extra_reference or args.reference_provenance is not None:
+        if args.reference_provenance is None:
+            raise SystemExit(
+                "--extra-reference requires --reference-provenance")
+        try:
+            provenance_doc, provenance_summaries = validate_reference_provenance(
+                args.reference_provenance, eval_cases=eval_cases,
+                model=args.model, attempt_limits=expected_limits)
+        except ValueError as exc:
+            raise SystemExit(f"refusing comparison: {exc}") from exc
+        provenance_dir = args.reference_provenance.resolve().parent
+        for name, expected_dir in (("baseline", baseline),
+                                   ("always_hints", always)):
+            entry = provenance_doc["arms"].get(name)
+            if entry is None:
+                raise SystemExit(
+                    f"refusing comparison: provenance missing {name}")
+            actual = _sha256_file(expected_dir / "summary.json")
+            if actual != entry["sha256"]:
+                raise SystemExit(
+                    f"refusing comparison: S3 evidence {name} summary sha256 "
+                    f"differs from provenance ({actual} vs {entry['sha256']})")
+        for item in args.extra_reference:
+            if "=" not in item:
+                raise SystemExit(
+                    f"invalid --extra-reference (expected NAME=FILE): {item!r}")
+            name, rel = item.split("=", 1)
+            entry = provenance_doc["arms"].get(name)
+            if entry is None:
+                raise SystemExit(
+                    f"refusing comparison: extra reference arm {name!r} is "
+                    "not in the provenance manifest")
+            summary_path = (provenance_dir / rel).resolve()
+            expected_path = (provenance_dir / entry["file"]).resolve()
+            if summary_path != expected_path:
+                raise SystemExit(
+                    f"refusing comparison: extra reference arm {name!r} path "
+                    f"does not match provenance ({summary_path} vs "
+                    f"{expected_path})")
+            if _sha256_file(summary_path) != entry["sha256"]:
+                raise SystemExit(
+                    f"refusing comparison: extra reference arm {name!r} "
+                    "sha256 differs from provenance")
+        for item in args.extra_reference_dir:
+            if "=" not in item:
+                raise SystemExit(
+                    f"invalid --extra-reference-dir (expected NAME=DIR): {item!r}")
+            name, rel_dir = item.split("=", 1)
+            if name not in provenance_summaries:
+                raise SystemExit(
+                    f"refusing comparison: extra reference dir {name!r} has "
+                    "no provenance-bound summary (add --extra-reference)")
+            arm_dir = Path(rel_dir)
+            if not arm_dir.is_absolute():
+                arm_dir = (ROOT / arm_dir).resolve()
+            arm_summary = arm_dir / "summary.json"
+            if not arm_summary.is_file():
+                raise SystemExit(
+                    f"refusing comparison: extra reference arm dir {arm_dir} "
+                    "has no summary.json")
+            if _sha256_file(arm_summary) != provenance_doc["arms"][name]["sha256"]:
+                raise SystemExit(
+                    f"refusing comparison: extra reference arm dir {arm_dir} "
+                    "summary sha256 differs from provenance")
+            extra_arm_dirs[name] = arm_dir
+            arm_summaries[name] = provenance_summaries[name]
     try:
         validate_arm_consistency(
             arm_summaries, eval_cases=eval_cases, model=args.model,
@@ -331,6 +498,9 @@ def main() -> int:
         "baseline_vs_gated_hints": experience_memory.compare_arms(baseline, gated_out),
         "always_hints_vs_gated_hints": experience_memory.compare_arms(always, gated_out),
     }
+    for name, arm_dir in extra_arm_dirs.items():
+        comparisons[f"{name}_vs_gated_hints"] = experience_memory.compare_arms(
+            arm_dir, gated_out)
     summary = {
         "schema_version": 1,
         "track": "S3.2-memory-gating",
@@ -369,11 +539,25 @@ def main() -> int:
             "baseline": _metrics(baseline),
             "always_hints": _metrics(always),
             "gated_hints": _metrics(gated_out),
+            **{name: _metrics(arm_dir)
+               for name, arm_dir in extra_arm_dirs.items()},
         },
         "comparisons": comparisons,
+        "reference_provenance": ({
+            "validated": True,
+            "kind": PROVENANCE_KIND,
+            "path": str(args.reference_provenance),
+            "entries": {
+                name: {key: entry[key] for key in PROVENANCE_ENTRY_KEYS}
+                for name, entry in provenance_doc["arms"].items()
+            },
+            "extra_reference_dirs": {name: str(path)
+                                     for name, path in extra_arm_dirs.items()},
+        } if provenance_doc is not None else None),
         "arm_consistency": {
             "checked": True,
-            "arms": ["baseline", "always_hints", "gated_hints"],
+            "arms": ["baseline", "always_hints", "gated_hints",
+                     *extra_arm_dirs.keys()],
             "eval_cases": eval_cases,
             "model": args.model,
             "attempt_limits": expected_limits,
@@ -387,6 +571,9 @@ def main() -> int:
             "reuse_mode": "skip-run" if args.skip_run else "fresh-run",
             "run_manifest": str(manifest_path),
             "run_manifest_enforced": True,
+            "reference_provenance_enforced": provenance_doc is not None,
+            "reference_arms_checked": ["baseline", "always_hints",
+                                       *extra_arm_dirs.keys()],
             "held_out_cases_never_in_memory": True,
             "sealed_holdout": False,
         },

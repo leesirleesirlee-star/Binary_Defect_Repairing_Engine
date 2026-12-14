@@ -57,12 +57,25 @@ on attempt 1). Per-case similarity arm tokens: argv 21,918 + 12,308 = 34,226;
 juliet-121 fscanf 8,789 + 9,080 = 17,869; juliet-122 fscanf 10,949 + 25,889 =
 36,838; juliet-125 fscanf 6,759 + 12,070 = 18,829 (no hints, gated out).
 
-Guest count -1 explained: in juliet-125 fscanf attempt 1 the authored artifact
-was rejected at schema/engine validation (validation_plan.0.expect) and never
-reached the guest; attempt 2 reached guest. So this arm has 6 attempts / 5
-guest verifications, while attempts and guest are counted separately (the
-schema rejection is not a memory effect and not a lost oracle check; the
-125 repair was already a localisation_miss in every arm).
+Guest count -1 is comparison-specific (corrected after the PR #256 review; the
+earlier blanket "schema rejection" explanation only applied to the Always /
+Binary-only comparisons):
+
+| comparison | argv guest | cwe125 guest | total guest delta | source of the -1 |
+|---|---|---|---|---|
+| Baseline -> Similarity 0.85 | 2 -> 1 | 1 -> 1 | -1 | cwe476 argv: read succeeded on repair attempt 1 (attempts 2 -> 1; second guest not needed); cwe125 unchanged |
+| Always -> Similarity 0.85 | 1 -> 1 | 2 -> 1 | -1 | cwe125: attempt 1 schema/engine-rejected (validation_plan.0.expect), never reached guest; attempt 2 reached guest; argv unchanged |
+| Binary-only -> Similarity 0.85 | 1 -> 1 | 2 -> 1 | -1 | same cwe125 schema rejection; argv unchanged |
+
+So for Baseline -> Similarity, guest -1 is the resource consequence of the
+argv first-attempt repair success (paired with attempts -1 and repair accepted
++1), not a schema rejection and not a memory-cost saving (tokens +5,071). For
+Always/Binary-only -> Similarity, guest -1 is the cwe125 schema rejection
+(attempts unchanged at 6, cwe125 attempts 2 with 1 guest), not a memory effect:
+cwe125 remains localisation_miss in every arm. Attempts and guest verifications
+are counted separately in all arms and comparisons; per-case
+guest_verifications_delta / repair_attempts_delta are recorded in
+s3.3-summary.json.
 
 ## Honest reading
 
@@ -72,9 +85,11 @@ schema rejection is not a memory effect and not a lost oracle check; the
   all arms; 122 repair_rejected in all arms with the same oracle problem). The
   only behavioural gain remains the same-binary argv transfer (+1 top-1, +1
   repair accepted, negative transfer 0, guest unaffected by memory).
-- **Guest -1 is a schema-rejection artefact, not a memory gain**; it is
-  reported explicitly and validates the attempts/guest separation on a real
-  arm.
+- **Guest -1 depends on the reference arm:** Baseline -> Similarity reflects
+  the argv first-attempt repair success (attempts -1, guest 2 -> 1); Always /
+  Binary-only -> Similarity reflect the cwe125 schema rejection before guest
+  (attempts unchanged, cwe125 guest 2 -> 1). Neither is a memory-cost saving;
+  guest/attempt counts are reported per comparison and per case.
 - **Token cost remains variance-dominated:** four arms on the same cases span
   102,691-120,485 tokens (and two earlier binary-only runs differed by 24,415
   tokens with identical outcomes). No token-saving claim is made; the
@@ -104,6 +119,52 @@ schema rejection is not a memory effect and not a lost oracle check; the
 - Reference summaries copied from S3/S3.2 evidence (baseline, always,
   binary-only, prior binary-only run); similarity arm is a fresh run.
 
+## Post-merge audit fixes (S3.3.1, PR #256 review)
+
+1. **Guest delta attribution per comparison** (see table above): the earlier
+   statement attributed every guest -1 to the cwe125 schema rejection. That is
+   true only for Always/Binary-only -> Similarity; Baseline -> Similarity loses
+   one guest because argv repair succeeds on attempt 1 (2 attempts/2 guest ->
+   1 attempt/1 guest). s3.3-summary.json now records per-case
+   guest_verifications_delta / repair_attempts_delta in every comparison, and
+   tests lock these deltas.
+2. **Binary-only reference arm is now inside arm-consistency validation and
+   comparisons.** s3.3-summary.json (regenerated with --skip-run; the gated arm
+   and its manifest are unchanged, reuse_mode=skip-run) now has
+   arm_consistency.arms = [baseline, always_hints, gated_hints, binary_only],
+   arms.binary_only metrics, and comparison
+   binary_only_vs_gated_hints (same as README: +0 top-1, +0 repair accepted,
+   guest -1, tokens -12,723). Tests assert binary_only joins the consistency
+   check and comparison.
+3. **Reference provenance is hash-bound and auto-validated.**
+   reference/provenance.json records for each historical reference summary:
+   SHA-256, source path, source commit, model, attempt limits and eval cases.
+   The runner validates the manifest on every run with reference/provenance.json
+   supplied (--reference-provenance): kind/schema, every entry's metadata,
+   file SHA-256, 40-hex source commit, model, limits, eval case set and the
+   summary's own localisation/repair case sets; it also checks that the S3
+   evidence baseline/always summaries and any --extra-reference-dir arm
+   directory match the bound SHA-256. Tampering, missing entries or mismatched
+   config fail closed before comparison; tests cover each failure.
+   Current bindings (SHA-256 prefixes shown; full hashes in provenance.json):
+
+   | reference | sha256 (prefix) | source commit | model / limits |
+   |---|---|---|---|
+   | baseline | 33a01f58e1fb5400 | 436298a7bc (PR #254) | deepseek-flash / 2,2 |
+   | always_hints | 7478c6a5f071bceb | 436298a7bc (PR #254) | deepseek-flash / 2,2 |
+   | binary_only | 76c9f69278a76c41 | ddf568286a (PR #255) | deepseek-flash / 2,2 |
+   | prior_binary_only (variance reference only) | 86c3646929cd8b51 | ddf568286a (PR #255) | deepseek-flash / 2,2 |
+
+   Scope caveat: baseline/always/binary_only are historical reference runs (not
+   re-executed in S3.3); their summaries are hash-bound and consistency-checked,
+   but cross-run comparisons still carry run-to-run variance (which is exactly
+   why no token-saving claim is made).
+4. **Coverage / limits unchanged:** the corpus' supported CWE-134/CWE-416 cases
+   have call-site defects and are not blind-track-compatible; that needs the
+   separate S3.4 call-site candidate-universe design (candidate types
+   mem_access vs call_site, truth/contract/repair/compliance and per-class
+   splits), not a filter tweak. Not claimed here.
+
 ## Files
 
 - s3.3-summary.json: generated by the hardened S3.2 runner (track field
@@ -112,7 +173,10 @@ schema rejection is not a memory effect and not a lost oracle check; the
 - memory.json: training snapshot (4 episodes with fingerprints).
 - arms/similarity-gated/: summary, run-manifest.json, log, per-case
   localisation/repair evidence, prompts/responses, accepted artifacts.
-- reference/: baseline/always/binary-only/prior-binary-only arm summaries.
-- Code: no new tool code beyond S3.2 (same runner); test addition in
-  tests/test_s3_2_gating.py verifies the 0.85 gate selection and hint budgets;
-  RFC section 14.
+- reference/: baseline/always/binary-only/prior-binary-only arm summaries plus
+  provenance.json (SHA-256/source commit/model/limits/eval-case bindings).
+- Code: run_s3_2_experiment.py extended with reference-provenance validation and
+  --extra-reference / --extra-reference-dir (hash-bound, consistency-checked,
+  per-case comparison); tests in tests/test_s3_2_gating.py verify the 0.85 gate
+  selection/budgets, guest-delta attribution, provenance/tamper rejection and
+  binary-only consistency; RFC section 14.

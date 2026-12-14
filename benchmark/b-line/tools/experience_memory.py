@@ -737,6 +737,7 @@ def compare_arms(
             "localisation_top3_hits": mem["localisation_top3_hits"]
             - base["localisation_top3_hits"],
             "repair_accepted": mem["repair_accepted"] - base["repair_accepted"],
+            "repair_attempts": mem["repair_attempts"] - base["repair_attempts"],
             "repair_accepted_rate": (
                 (mem["repair_accepted"] / mem["repair_attempted"] if mem["repair_attempted"] else 0)
                 - (base["repair_accepted"] / base["repair_attempted"]

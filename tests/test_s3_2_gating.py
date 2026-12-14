@@ -190,7 +190,9 @@ def test_runner_exposes_policy_args_and_uses_gate(blind):
                    "validate_memory_snapshot", "baseline_vs_gated_hints",
                    "always_hints_vs_gated_hints", "validate_arm_manifest",
                    "validate_arm_consistency", "run-manifest.json",
-                   "per-prompt", "gate_policy=args.hint_policy"):
+                   "per-prompt", "gate_policy=args.hint_policy",
+                   "validate_reference_provenance", "--extra-reference",
+                   "reference_provenance_enforced"):
         assert marker in s32
     track = _load("run_s3_2_experiment_t", TOOLS / "run_s3_2_experiment.py")
     assert track.DEFAULT_EVAL == EVAL
@@ -455,6 +457,112 @@ def test_s3_3_similarity_gate_evidence():
     assert repair["guest_verifications"] == 1
     manifest_path = s3 / "arms" / "similarity-gated" / "run-manifest.json"
     assert json.loads(manifest_path.read_text(encoding="utf-8")) == manifest
+
+
+def test_s3_3_guest_delta_attribution_per_comparison():
+    """The guest -1 has different per-case sources depending on the reference arm."""
+    s3 = ROOT / "benchmark" / "b-line" / "summary" / "2026-12-14-s3.3-similarity-gate"
+    summary = json.loads((s3 / "s3.3-summary.json").read_text(encoding="utf-8"))
+    argv = "cwe476-null-deref-argv-01"
+    cwe125 = "juliet-cwe125-CWE129_fscanf-01"
+    base = summary["comparisons"]["baseline_vs_gated_hints"]
+    assert base["delta"]["guest_verifications"] == -1
+    assert base["delta"]["repair_attempts"] == -1
+    assert base["per_case"][argv]["guest_verifications_delta"] == -1
+    assert base["per_case"][argv]["repair_attempts_delta"] == -1
+    assert base["per_case"][cwe125]["guest_verifications_delta"] == 0
+    assert base["per_case"][cwe125]["repair_attempts_delta"] == 0
+    for key in ("always_hints_vs_gated_hints", "binary_only_vs_gated_hints"):
+        cmp_doc = summary["comparisons"][key]
+        assert cmp_doc["delta"]["guest_verifications"] == -1
+        assert cmp_doc["delta"]["repair_attempts"] == 0
+        assert cmp_doc["per_case"][argv]["guest_verifications_delta"] == 0
+        assert cmp_doc["per_case"][cwe125]["guest_verifications_delta"] == -1
+        assert cmp_doc["per_case"][cwe125]["repair_attempts_delta"] == 0
+
+
+def test_s3_3_provenance_and_binary_only_audit(tmp_path):
+    import hashlib
+    import shutil
+
+    track = _load("run_s3_2_experiment_prov", TOOLS / "run_s3_2_experiment.py")
+    s3 = ROOT / "benchmark" / "b-line" / "summary" / "2026-12-14-s3.3-similarity-gate"
+    limits = {"max_localise_attempts": 2, "max_repair_attempts": 2}
+    prov_path = s3 / "reference" / "provenance.json"
+    doc, summaries = track.validate_reference_provenance(
+        prov_path, eval_cases=EVAL, model="deepseek-flash",
+        attempt_limits=limits)
+    assert set(summaries) == {
+        "baseline", "always_hints", "binary_only", "prior_binary_only"}
+    for entry in doc["arms"].values():
+        full = s3 / "reference" / entry["file"]
+        assert entry["sha256"] == hashlib.sha256(full.read_bytes()).hexdigest()
+        assert len(entry["source_commit"]) == 40
+        assert entry["model"] == "deepseek-flash"
+        assert entry["attempt_limits"] == limits
+        assert entry["eval_cases"] == EVAL
+    # binary-only reference arm now joins the consistency check and comparisons
+    summary = json.loads((s3 / "s3.3-summary.json").read_text(encoding="utf-8"))
+    assert summary["arm_consistency"]["arms"] == [
+        "baseline", "always_hints", "gated_hints", "binary_only"]
+    assert summary["arms"]["binary_only"]["tokens_total"] == 120485
+    assert summary["arms"]["binary_only"]["guest_verifications"] == 6
+    cmp_doc = summary["comparisons"]["binary_only_vs_gated_hints"]
+    assert cmp_doc["delta"]["tokens_total"] == -12723
+    assert cmp_doc["delta"]["localisation_top1_hits"] == 0
+    assert cmp_doc["delta"]["repair_accepted"] == 0
+    assert cmp_doc["delta"]["guest_verifications"] == -1
+    assert summary["reference_provenance"]["validated"] is True
+    assert set(summary["reference_provenance"]["entries"]) == {
+        "baseline", "always_hints", "binary_only", "prior_binary_only"}
+    assert summary["controls"]["reference_provenance_enforced"] is True
+    assert summary["controls"]["reference_arms_checked"] == [
+        "baseline", "always_hints", "binary_only"]
+    track.validate_arm_consistency(
+        {"baseline": summaries["baseline"],
+         "always_hints": summaries["always_hints"],
+         "gated_hints": json.loads((s3 / "arms" / "similarity-gated"
+                                    / "summary.json").read_text(encoding="utf-8")),
+         "binary_only": summaries["binary_only"]},
+        eval_cases=EVAL, model="deepseek-flash", attempt_limits=limits)
+
+    def fresh_ref():
+        td = tmp_path / "ref"
+        if td.exists():
+            shutil.rmtree(td)
+        shutil.copytree(s3 / "reference", td)
+        return td
+
+    # tamper: summary bytes changed -> hash mismatch
+    td = fresh_ref()
+    p = td / "binary-only-summary.json"
+    p.write_text(p.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="sha256 mismatch"):
+        track.validate_reference_provenance(
+            td / "provenance.json", eval_cases=EVAL,
+            model="deepseek-flash", attempt_limits=limits)
+    # tamper: provenance metadata mismatches
+    for mutate, match in (
+        (lambda d: d["arms"]["binary_only"].update({"model": "other"}), "model"),
+        (lambda d: d["arms"]["binary_only"].update(
+            {"attempt_limits": {"max_localise_attempts": 2,
+                                "max_repair_attempts": 3}}), "attempt limits"),
+        (lambda d: d["arms"]["binary_only"].update(
+            {"eval_cases": EVAL[:-1]}), "eval case set"),
+        (lambda d: d["arms"]["binary_only"].update({"source_commit": "abc"}),
+         "source_commit"),
+        (lambda d: d["arms"].pop("baseline"), "must cover baseline"),
+        (lambda d: d.update({"kind": "other"}), "kind"),
+        (lambda d: d["arms"]["binary_only"].pop("sha256"), "missing fields"),
+    ):
+        td = fresh_ref()
+        doc2 = json.loads((td / "provenance.json").read_text(encoding="utf-8"))
+        mutate(doc2)
+        (td / "provenance.json").write_text(json.dumps(doc2), encoding="utf-8")
+        with pytest.raises(ValueError, match=match):
+            track.validate_reference_provenance(
+                td / "provenance.json", eval_cases=EVAL,
+                model="deepseek-flash", attempt_limits=limits)
 
 
 def test_s3_evidence_guest_and_attempt_metrics_are_separated(memory_mod):
