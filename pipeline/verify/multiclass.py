@@ -354,7 +354,7 @@ def _instruction_guard_inputs(
     # reject writes the contract message to stdout and keeps the message tail.
     # The frozen terminate shape keeps its message tail unchanged as well.
     reject_mode = _manifest_reject_mode(manifest)
-    if reject_mode == "continue":
+    if reject_mode in ("continue", "error_branch"):
         data_size = 0
         code_size = stub_size
     else:
@@ -369,6 +369,8 @@ def _instruction_guard_inputs(
         "primitive": manifest["primitive"],
         "certificate": manifest["certificate"],
         "site_kind": manifest.get("site_kind"),
+        "instruction_form": manifest.get("instruction_form"),
+        "instruction_hex": manifest.get("instruction_hex"),
         "site_vaddr": manifest["site_vaddr"],
         "cave_vaddr": manifest["cave_vaddr"],
         "guard": manifest["guard"],
@@ -1660,7 +1662,7 @@ def _manifest_reject_mode(manifest: dict[str, Any]) -> str:
     reject field (future schema), the guard object, the first EditManifestV2
     warning prefix, or the instruction-guard reject-mode certificate.
     """
-    modes = ("terminate", "continue", "continue_stdout")
+    modes = ("terminate", "continue", "continue_stdout", "error_branch")
     guard = manifest.get("guard")
     if isinstance(guard, dict):
         for key in ("reject", "reject_mode"):
@@ -1678,6 +1680,8 @@ def _manifest_reject_mode(manifest: dict[str, Any]) -> str:
                 continue
             if item.startswith("reject_mode=continue_stdout"):
                 return "continue_stdout"
+            if item.startswith("reject_mode=error_branch"):
+                return "error_branch"
             if item.startswith("reject_mode=continue"):
                 return "continue"
     certificate = manifest.get("certificate")
@@ -1700,6 +1704,11 @@ def _manifest_reject_mode(manifest: dict[str, Any]) -> str:
             "reject_writes_message_to_stdout",
         }:
             return "continue_stdout"
+        if passed_ids & {
+            "reject_mode_error_branch",
+            "reject_branches_to_error_block",
+        }:
+            return "error_branch"
         if passed_ids & {"reject_mode_continue", "reject_branches_over_site"}:
             return "continue"
     return "terminate"
@@ -1828,15 +1837,7 @@ def _continue_instruction_guard_certificate(
     blob = hex_bytes(stub["blob"], "stub.blob")
     code_size = stub["code_size"]
     data_size = stub["data_size"]
-    instruction_hex = manifest.get("instruction_hex")
-    try:
-        instruction_length = (
-            len(bytes.fromhex(instruction_hex))
-            if isinstance(instruction_hex, str)
-            else 5
-        )
-    except ValueError:
-        instruction_length = 5
+    instruction_length = _guard_instruction_length(manifest)
     patch_size = instruction_length if instruction_length > 5 else 5
     skip_target = site_vaddr + patch_size
     site_candidate = _read_vaddr(candidate, site_vaddr, 5)
@@ -2059,15 +2060,7 @@ def _continue_stdout_instruction_guard_certificate(
     blob = hex_bytes(stub["blob"], "stub.blob")
     code_size = stub["code_size"]
     data_size = stub["data_size"]
-    instruction_hex = manifest.get("instruction_hex")
-    try:
-        instruction_length = (
-            len(bytes.fromhex(instruction_hex))
-            if isinstance(instruction_hex, str)
-            else 5
-        )
-    except ValueError:
-        instruction_length = 5
+    instruction_length = _guard_instruction_length(manifest)
     patch_size = instruction_length if instruction_length > 5 else 5
     skip_target = site_vaddr + patch_size
     site_candidate = _read_vaddr(candidate, site_vaddr, 5)
@@ -2129,6 +2122,341 @@ def _continue_stdout_instruction_guard_certificate(
     return checks, evidence
 
 
+def _int_from_manifest(value: Any) -> int | None:
+    """Parse an int/hex-string manifest value; None when unusable."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str):
+        try:
+            return int(value, 0)
+        except ValueError:
+            return None
+    return None
+
+
+def _manifest_error_block_vaddr(manifest: dict[str, Any]) -> int | None:
+    """Return the manifest-declared program error-block address (#223-A).
+
+    The repair side may record it as a manifest/guard field, a stub label, or
+    the evidence string of the reject-branches-to-error-block certificate check.
+    """
+    containers: list[Any] = [
+        manifest,
+        manifest.get("guard"),
+        (manifest.get("stub") or {}).get("labels")
+        if isinstance(manifest.get("stub"), dict)
+        else None,
+        manifest.get("certificate"),
+    ]
+    for container in containers:
+        if not isinstance(container, dict):
+            continue
+        for key in (
+            "error_block_vaddr",
+            "error_block",
+            "error_block_address",
+            "skip_target",
+        ):
+            value = _int_from_manifest(container.get(key))
+            if value is not None:
+                return value
+    certificate = manifest.get("certificate")
+    if isinstance(certificate, dict):
+        for check in certificate.get("checks") or []:
+            if not isinstance(check, dict):
+                continue
+            if check.get("id") != "reject_branches_to_error_block":
+                continue
+            evidence = check.get("evidence")
+            if isinstance(evidence, str):
+                import re
+
+                matches = re.findall(r"0x[0-9a-fA-F]+", evidence)
+                if matches:
+                    return _int_from_manifest(matches[-1])
+    warnings = manifest.get("warnings")
+    if isinstance(warnings, list):
+        import re
+
+        for item in warnings:
+            if not isinstance(item, str):
+                continue
+            found = re.search(r"error_block=(0x[0-9a-fA-F]+)", item)
+            if found:
+                return _int_from_manifest(found.group(1))
+    return None
+
+
+def _guard_instruction_length(manifest: dict[str, Any]) -> int:
+    """Return the displaced instruction length from manifest/certificate bytes."""
+    instruction_hex = manifest.get("instruction_hex")
+    if isinstance(instruction_hex, str):
+        try:
+            length = len(bytes.fromhex(instruction_hex))
+            if length > 0:
+                return length
+        except ValueError:
+            pass
+    certificate = manifest.get("certificate")
+    if isinstance(certificate, dict):
+        for check in certificate.get("checks") or []:
+            if not isinstance(check, dict):
+                continue
+            if check.get("id") != "displaced_instruction_replayed":
+                continue
+            value = check.get("instruction_length")
+            if isinstance(value, int) and value > 0:
+                return value
+            evidence = check.get("evidence")
+            if isinstance(evidence, str):
+                try:
+                    length = len(bytes.fromhex(evidence))
+                    if length > 0:
+                        return length
+                except ValueError:
+                    continue
+    return 5
+
+
+def _changed_bytes_coverage(
+    inputs: MulticlassInputs, manifest: dict[str, Any]
+) -> tuple[bool, dict[str, Any]]:
+    """Every changed byte must lie inside a declared manifest edit (#223-A)."""
+    original = inputs.original_bytes
+    candidate = inputs.candidate_bytes
+    common = min(len(original), len(candidate))
+    ranges: list[tuple[int, int]] = []
+    for edit in manifest.get("edits") or []:
+        if not isinstance(edit, dict):
+            continue
+        offset = _int_from_manifest(edit.get("file_offset", edit.get("offset")))
+        size = _int_from_manifest(edit.get("size", edit.get("length")))
+        if offset is None or size is None or size <= 0:
+            continue
+        ranges.append((offset, offset + size))
+    if not ranges:
+        return False, {"reason": "manifest declares no measurable edits"}
+    if len(candidate) < len(original):
+        return False, {"reason": "candidate is shorter than original"}
+    appended_range: tuple[int, int] | None = None
+    injection = manifest.get("injection")
+    # A cave-free injection rewrites one program-header entry; that documented
+    # range is part of the changed-bytes coverage even though it is not a stub
+    # edit record (#202/ADR-0011 injection manifest).
+    if isinstance(injection, dict):
+        phdr_index = injection.get("phdr_index")
+        if isinstance(phdr_index, int) and len(original) >= 64:
+            import struct
+
+            e_phoff = struct.unpack_from("<Q", original, 32)[0]
+            e_phentsize = struct.unpack_from("<H", original, 54)[0]
+            e_phnum = struct.unpack_from("<H", original, 56)[0]
+            if (
+                0 < e_phentsize <= 128
+                and 0 <= phdr_index < e_phnum
+                and e_phoff >= 0
+                and e_phoff + (phdr_index + 1) * e_phentsize <= len(original)
+            ):
+                start = e_phoff + phdr_index * e_phentsize
+                ranges.append((start, start + e_phentsize))
+    if len(candidate) > len(original):
+        appended = (
+            injection.get("appended_range") if isinstance(injection, dict) else None
+        )
+        if not isinstance(appended, dict):
+            return False, {"reason": "candidate grew without a declared injection"}
+        start = _int_from_manifest(appended.get("file_offset"))
+        length = _int_from_manifest(appended.get("length"))
+        if start != len(original) or length != len(candidate) - len(original):
+            return False, {"reason": "injected append range does not match candidate growth"}
+        appended_range = (start, start + length)
+    changed = [
+        index
+        for index, (before, after) in enumerate(
+            zip(original[:common], candidate[:common], strict=False)
+        )
+        if before != after
+    ]
+    uncovered = [
+        index
+        for index in changed
+        if not any(start <= index < end for start, end in ranges)
+    ]
+    return (bool(changed or appended_range) and not uncovered), {
+        "changed_bytes": len(changed),
+        "uncovered_bytes": len(uncovered),
+        "appended_range": list(appended_range) if appended_range else None,
+        "edit_ranges": [[start, end] for start, end in ranges],
+    }
+
+
+def _error_branch_site_guard_certificate(
+    inputs: MulticlassInputs, original: ELF64, candidate: ELF64
+) -> tuple[dict[str, bool | None], dict[str, Any]]:
+    """V4 for an error_branch dsl site guard (#223-A).
+
+    The reject block is a single rel32 jump into the program's own error block
+    (manifest-declared); no message, no write/syscall, no ud2, data_size == 0.
+    Every fact is re-derived from the original/candidate bytes.
+    """
+    manifest = inputs.manifest
+    stub = manifest.get("stub")
+    patch_site = manifest.get("patch_site")
+    if not isinstance(stub, dict) or not isinstance(patch_site, dict):
+        raise ValueError("error_branch site guard needs stub and patch_site")
+    error_block = _manifest_error_block_vaddr(manifest)
+    if error_block is None:
+        raise ValueError("error_branch manifest has no error_block vaddr")
+    entry_vaddr = hex_int(stub["entry_vaddr"], "stub.entry_vaddr")
+    code_size = stub["code_size"]
+    data_size = stub["data_size"]
+    blob = hex_bytes(stub["blob"], "stub.blob")
+    site_vaddr = hex_int(patch_site["vaddr"], "patch_site.vaddr")
+    target_vaddr = hex_int(patch_site["target_vaddr"], "patch_site.target_vaddr")
+    declared_original = hex_bytes(patch_site["original_bytes"], "patch_site.original_bytes")
+    declared_patch = hex_bytes(patch_site["patch_bytes"], "patch_site.patch_bytes")
+    candidate_stub = _read_vaddr(candidate, entry_vaddr, code_size)
+    candidate_site = _read_vaddr(candidate, site_vaddr, 5)
+    original_site = _read_vaddr(original, site_vaddr, 5)
+    decoded = (
+        None if candidate_stub is None else _decode(candidate_stub, entry_vaddr)
+    )
+    decoded_complete = (
+        _decode_complete(decoded, entry_vaddr, code_size)
+        if candidate_stub is not None and isinstance(code_size, int) and code_size > 0
+        else False
+    )
+    targets = _decoded_rel32_targets(decoded)
+    site_target = None
+    if candidate_site is not None and len(candidate_site) == 5 and candidate_site[0] == 0xE8:
+        site_target = site_vaddr + 5 + int.from_bytes(
+            candidate_site[1:5], "little", signed=True
+        )
+    code_bytes = candidate_stub or b""
+    covered, coverage = _changed_bytes_coverage(inputs, manifest)
+    checks: dict[str, bool | None] = {
+        "reject_mode_error_branch_declared": True,
+        "candidate_stub_matches_manifest_view": (
+            candidate_stub is not None
+            and isinstance(code_size, int)
+            and candidate_stub == blob[:code_size]
+        ),
+        "error_branch_stub_decodes_completely": decoded_complete,
+        "reject_branch_targets_error_block": targets.count(error_block) == 1,
+        "valid_tail_jump_targets_declared_target": target_vaddr in targets,
+        "error_branch_stub_has_no_write_syscall_or_ud2": (
+            b"\x0f\x05" not in code_bytes and b"\x0f\x0b" not in code_bytes
+        ),
+        "error_branch_stub_has_no_message_data": (
+            data_size == 0 and isinstance(code_size, int) and len(blob) == code_size
+        ),
+        "site_redirect_is_e8_to_stub_entry": (
+            candidate_site is not None
+            and len(candidate_site) == 5
+            and candidate_site[0] == 0xE8
+            and site_target == entry_vaddr
+        ),
+        "site_preimage_matches_original_bytes": (
+            original_site is not None
+            and original_site == declared_original
+            and candidate_site is not None
+            and candidate_site == declared_patch
+        ),
+        "error_branch_changed_bytes_covered": covered,
+    }
+    evidence = {
+        "primitive": "dsl_site_guard",
+        "reject_mode": "error_branch",
+        "site_vaddr": f"0x{site_vaddr:x}",
+        "stub_entry_vaddr": f"0x{entry_vaddr:x}",
+        "error_block": f"0x{error_block:x}",
+        "coverage": coverage,
+        "decoded_jump_targets": [f"0x{target:x}" for target in targets],
+        "checks": dict(checks),
+    }
+    return checks, evidence
+
+
+def _error_branch_instruction_guard_certificate(
+    inputs: MulticlassInputs, original: ELF64, candidate: ELF64
+) -> tuple[dict[str, bool | None], dict[str, Any]]:
+    """V4 for an error_branch instruction guard (#223-A).
+
+    The site E9 redirects to the cave; the cave replays the displaced
+    instruction, rejects with one rel32 jump into the manifest-declared program
+    error block, and returns to site+patch_size on the valid path. No
+    message/write/syscall/ud2; data_size == 0; changed bytes stay in the edits.
+    """
+    manifest = inputs.manifest
+    stub = manifest.get("stub")
+    if not isinstance(stub, dict):
+        raise ValueError("instruction guard manifest view has no stub declaration")
+    error_block = _manifest_error_block_vaddr(manifest)
+    if error_block is None:
+        raise ValueError("error_branch manifest has no error_block vaddr")
+    site_vaddr = hex_int(manifest["site_vaddr"], "site_vaddr")
+    cave_vaddr = hex_int(manifest["cave_vaddr"], "cave_vaddr")
+    blob = hex_bytes(stub["blob"], "stub.blob")
+    code_size = stub["code_size"]
+    data_size = stub["data_size"]
+    instruction_length = _guard_instruction_length(manifest)
+    patch_size = instruction_length if instruction_length > 5 else 5
+    return_target = site_vaddr + patch_size
+    site_candidate = _read_vaddr(candidate, site_vaddr, 5)
+    site_original = _read_vaddr(original, site_vaddr, 5)
+    redirect_target = None
+    if site_candidate is not None and len(site_candidate) == 5 and site_candidate[0] == 0xE9:
+        redirect_target = site_vaddr + 5 + int.from_bytes(
+            site_candidate[1:5], "little", signed=True
+        )
+    code = blob[:code_size] if isinstance(code_size, int) else b""
+    decoded = _decode(code, cave_vaddr)
+    decoded_complete = _decode_complete(decoded, cave_vaddr, code_size)
+    targets = _decoded_rel32_targets(decoded)
+    replay_ok = (
+        site_original is not None
+        and len(site_original) == 5
+        and blob.startswith(site_original)
+    )
+    covered, coverage = _changed_bytes_coverage(inputs, manifest)
+    checks: dict[str, bool | None] = {
+        "reject_mode_error_branch_declared": True,
+        "site_redirect_is_e9_jmp_to_cave": (
+            site_candidate is not None
+            and len(site_candidate) == 5
+            and site_candidate[0] == 0xE9
+            and redirect_target == cave_vaddr
+        ),
+        "displaced_instruction_replayed": replay_ok,
+        "error_branch_stub_decodes_completely": decoded_complete,
+        "reject_branch_targets_error_block": targets.count(error_block) == 1,
+        "valid_return_branch_targets_skip_target": (
+            return_target != error_block and targets.count(return_target) == 1
+        ),
+        "error_branch_stub_has_no_write_syscall_or_ud2": (
+            b"\x0f\x05" not in code and b"\x0f\x0b" not in code
+        ),
+        "error_branch_stub_has_no_message_data": (
+            data_size == 0 and isinstance(code_size, int) and len(blob) == code_size
+        ),
+        "error_branch_changed_bytes_covered": covered,
+    }
+    evidence = {
+        "primitive": "dsl_instruction_guard",
+        "reject_mode": "error_branch",
+        "site_vaddr": f"0x{site_vaddr:x}",
+        "cave_vaddr": f"0x{cave_vaddr:x}",
+        "error_block": f"0x{error_block:x}",
+        "return_target": f"0x{return_target:x}",
+        "coverage": coverage,
+        "decoded_jump_targets": [f"0x{target:x}" for target in targets],
+        "checks": dict(checks),
+    }
+    return checks, evidence
+
+
 def _instruction_guard_certificate(
     inputs: MulticlassInputs,
     original: ELF64,
@@ -2148,6 +2476,10 @@ def _instruction_guard_certificate(
         return _continue_instruction_guard_certificate(inputs, original, candidate)
     if reject_mode == "continue_stdout":
         return _continue_stdout_instruction_guard_certificate(
+            inputs, original, candidate
+        )
+    if reject_mode == "error_branch":
+        return _error_branch_instruction_guard_certificate(
             inputs, original, candidate
         )
     certificate = manifest.get("certificate")
@@ -2757,6 +3089,8 @@ def _dsl_certificate(
         return _continue_site_guard_certificate(inputs, original, candidate)
     if reject_mode == "continue_stdout":
         return _continue_stdout_site_guard_certificate(inputs, original, candidate)
+    if reject_mode == "error_branch":
+        return _error_branch_site_guard_certificate(inputs, original, candidate)
     stub = manifest.get("stub")
     if not isinstance(stub, dict):
         raise ValueError("stub is null")
