@@ -1,0 +1,11 @@
+{
+  "llm_tokens": {
+    "completion": 8286,
+    "prompt": 9506,
+    "total": 17792
+  },
+  "model": "deepseek-flash",
+  "retries": 0,
+  "rounds": 1,
+  "wall_seconds": 29.927
+}

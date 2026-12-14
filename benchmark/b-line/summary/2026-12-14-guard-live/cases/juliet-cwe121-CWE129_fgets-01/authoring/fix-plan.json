@@ -1,0 +1,88 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "site_guard",
+  "assumptions": [
+    "The index value is stored at [rbp-4], i.e., memory operand {base: source, offset: -4}, as shown by the load at 0x401308 and the store's use of rax at 0x40130d.",
+    "The declared parameter 'bound' equals 10, representing the number of elements in the 40-byte int array (element_bytes=4).",
+    "The guard is evaluated at the defect site 0x40130d, after the negative-index check at 0x401306, so negative indices do not reach the guard; the lower-bound check is included for semantic completeness.",
+    "The program's existing out-of-bounds error path is the branch target of the js at 0x401306 (0x40133a), and the engine's error_branch reject mode can recover and jump to it.",
+    "The top-level reject.exit_code=1 is a schema-required default; the selected guard.reject mode is error_branch, which leads to the program's own error handling and exit 0 as shown in the invalid-100 expected candidate."
+  ],
+  "contract_sha256": "400f8d3cdf7da8a05623750bc14fef95e29fc222876eda9e372d23cc53183fd0",
+  "cwe": "CWE-121",
+  "defect_class": "stack-buffer-overflow",
+  "diagnosis": {
+    "address": "0x40130d",
+    "confidence": 0.95,
+    "cwe": "CWE-121",
+    "evidence": [
+      "defect site is a store instruction at 0x40130d decoded from the disassembly view",
+      "The store writes 1 to dword [rbp + rax*4 - 0x40]; array size is 40 bytes (10 ints) per finding.parameters.",
+      "The index is loaded from [rbp - 4] at 0x401308 and sign-extended at 0x40130b; only a negative check (js at 0x401306) precedes the store, with no upper-bound check."
+    ],
+    "function": "CWE121_Stack_Based_Buffer_Overflow__CWE129_fgets_01_bad",
+    "instruction": "movl $0x1,-0x40(%rbp,%rax,4)"
+  },
+  "fixture_id": "juliet-cwe121-cwe129-fgets-01",
+  "guard": {
+    "estimated_size_bytes": 32,
+    "language": "intent",
+    "reject": "error_branch",
+    "source": "{\"op\":\"and\",\"lhs\":{\"op\":\"ge\",\"lhs\":{\"kind\":\"memory\",\"base\":\"source\",\"offset\":-4},\"rhs\":{\"kind\":\"constant\",\"value\":0}},\"rhs\":{\"op\":\"lt\",\"lhs\":{\"kind\":\"memory\",\"base\":\"source\",\"offset\":-4},\"rhs\":{\"kind\":\"parameter\",\"name\":\"bound\"}}}"
+  },
+  "invalid_path": "When the index is >= bound (e.g., 100) or negative, the predicate is false; the engine rejects via guard.reject=error_branch, transferring control to the program's existing out-of-bounds error path (the target of the js at 0x401306), which prints 'ERROR: Array index is out-of-bounds' and returns from bad(); main then prints 'Finished bad()'.",
+  "model": {
+    "name": "deepseek-flash",
+    "prompt_sha256": "073c0ecc909070c46687ce7e4a8a0884ac14b5ed3961f56b395082356600205c",
+    "provider": "deepseek"
+  },
+  "plan_id": "fixplan-cwe121-0x40130d",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "ERROR: Array index is out-of-bounds"
+  },
+  "roles_used": [
+    "source"
+  ],
+  "root_cause": "In CWE121_Stack_Based_Buffer_Overflow__CWE129_fgets_01_bad, the program reads an integer from fgets/atoi into the local at [rbp-4] and checks only that it is non-negative (js at 0x401306). It then uses the value as an index into a 10-element int array at [rbp-0x40] without an upper-bound check. For index >= 10, the store at 0x40130d writes past the 40-byte array, causing a stack buffer overflow. The repair must guard the store by rejecting indices outside [0, bound-1].",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "valid-7: index 7 is in bounds and the original output must be preserved.",
+      "how": "The predicate {memory source -4} >= 0 AND {memory source -4} < bound evaluates true for 7 with bound=10; the guard accepts, the original store executes, and the valid case output is unchanged."
+    },
+    {
+      "criterion": "valid-9-boundary: index 9 is the maximum valid index and must be accepted.",
+      "how": "For index 9, {memory source -4} < bound (9 < 10) is true and >=0 is true; the guard accepts, so the boundary write to array[9] proceeds."
+    },
+    {
+      "criterion": "invalid-100: index 100 must not overflow the stack buffer and must produce the program's out-of-bounds message.",
+      "how": "For index 100, {memory source -4} < bound (100 < 10) is false; the guard rejects via error_branch, jumping to the existing error path that prints 'ERROR: Array index is out-of-bounds' and returns from bad()."
+    },
+    {
+      "criterion": "CWE-121 stack-buffer-overflow at the store site 0x40130d must be prevented.",
+      "how": "The guard is attached at the defect site and accepts only when the index is within [0, bound-1], preventing the store from using an out-of-range index."
+    },
+    {
+      "criterion": "No new segment, import, PLT/GOT entry, text relocation, W+X, entry-point change, or valid-path output change.",
+      "how": "The plan uses only a site guard predicate and the engine's existing redirect mechanism; it requests no new sections, imports, or data changes, and the valid path proceeds with the original store."
+    }
+  ],
+  "uncertainties": [
+    "No contract_sha256 was provided in the input; the plan uses the ELF sha256 from disassembly_view.elf.sha256 as a placeholder.",
+    "Model provider/name and prompt_sha256 were not provided; placeholder values are used.",
+    "localisation.crash_pc is absent from the input, so no crash_pc can be cited.",
+    "The exact instruction sequence of the program's error path at 0x40133a is outside the provided disassembly window; the engine must recover it for error_branch.",
+    "The top-level reject object in the schema constrains exit_code to 1, while the expected candidate for invalid-100 exits 0 via the program's own error path; this plan selects guard.reject='error_branch' to match the expected behavior, and the top-level exit_code is left as the schema default.",
+    "The guard predicate includes a lower-bound check (index >= 0); because the site is after the js, this check is not exercised for negative indices, but it is semantically correct and does not affect the provided cases."
+  ],
+  "valid_path": "When the index is between 0 and bound-1 inclusive (e.g., 7 or 9), the predicate is true; the engine accepts and proceeds with the original store, so the array element is set and bad() prints the array as in the original valid cases.",
+  "verification_proposal": [
+    "Compile the intent guard with the engine and confirm the emitted guard size is <= 256 bytes and fits the edit budget.",
+    "Run case valid-7 and compare stdout, stderr, and exit code to expected_candidate (exit 0, no stderr, original valid output).",
+    "Run case valid-9-boundary and verify array[9] is set and output matches expected_candidate.",
+    "Run case invalid-100 and verify the process exits 0 with stdout containing 'ERROR: Array index is out-of-bounds' and 'Finished bad()', and no array lines are printed for bad().",
+    "Confirm the guard rejects by jumping to the program's existing error path (error_branch) and does not emit its own message to fd 2.",
+    "Human review of the predicate, the memory offset -4, and the use of parameter bound=10."
+  ]
+}

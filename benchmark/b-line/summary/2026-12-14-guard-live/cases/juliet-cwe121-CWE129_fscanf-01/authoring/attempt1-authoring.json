@@ -1,0 +1,12 @@
+{
+  "case_id": "juliet-cwe121-CWE129_fscanf-01",
+  "error": null,
+  "plan_valid": true,
+  "prompt_sha256": "1a6f54bcd954eed394f81073b29d95dc208323d08c0ac5a0604c67944974445c",
+  "response_sha256": "e752419fadd43dee6030623ebb0a21711ee1523df4cbac6da1ace3528f2c2873",
+  "tokens": {
+    "completion": 8286,
+    "prompt": 9506,
+    "total": 17792
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "action": "bypass_call",
+  "apply": {
+    "action": "bypass_call",
+    "candidate_sha256": "2373b97a1efb65345e9c933c46a9fbb0fcd73a5bc468aad98454a2e6d1f9f6d0",
+    "manifest": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-universality/cases/cwe416-uaf-argv-01/apply/edit-manifest.json",
+    "mechanism": "skip-nop5",
+    "site_vaddr": "0x401285",
+    "status": "applied"
+  },
+  "authoring": {
+    "error": null,
+    "plan_valid": true
+  },
+  "authoring_reused": false,
+  "candidate_sha256": "2373b97a1efb65345e9c933c46a9fbb0fcd73a5bc468aad98454a2e6d1f9f6d0",
+  "case_id": "cwe416-uaf-argv-01",
+  "cwe": "CWE-416",
+  "defect_class": "use-after-free",
+  "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/summary/2026-12-13-universality/cases/cwe416-uaf-argv-01",
+  "guest": {
+    "candidate_sha256": "2373b97a1efb65345e9c933c46a9fbb0fcd73a5bc468aad98454a2e6d1f9f6d0",
+    "failed_cases": [],
+    "observation_candidate_sha256": "663d0b3800de60a15e9c3dd90ea421945064b6be60b9305e20c3a147d0f68b2c",
+    "observation_original_sha256": "5c2bca43ce5cda13b8392facd78ec60e3536a3af733c08f75ae30f2c9ebc3515",
+    "problems": [],
+    "status": "ok",
+    "valid_cases_failed": [],
+    "verdict": "verified",
+    "verdict_sha256": "5dbe5d7c0dc1d6606f2748af014153e019b4c50badd279a7ce019870cbcd1430"
+  },
+  "llm_tokens": {
+    "completion": 4831,
+    "prompt": 8268,
+    "total": 13099
+  },
+  "mechanism": "skip-nop5",
+  "new_provider_calls": 1,
+  "outcome": "verified",
+  "provider_plan_reused": false,
+  "reject_reason": null,
+  "roles": {
+    "released_pointer": "rdi (v)",
+    "reuse_trigger": "argv[1] == \"uaf\""
+  },
+  "site_address": "0x401285",
+  "site_kind": "call",
+  "verdict_sha256": "5dbe5d7c0dc1d6606f2748af014153e019b4c50badd279a7ce019870cbcd1430"
+}
