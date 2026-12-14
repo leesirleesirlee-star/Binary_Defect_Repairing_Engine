@@ -1,7 +1,7 @@
 import {animateDetails} from '../shared/details-anim.mjs?v=20261120au';
 import {el} from '../shared/dom.mjs?v=20261120au';
-import {icon} from '../shared/icons.mjs?v=20261214b-chat2';
-import {stepCard} from './chat-steps.mjs?v=20261214b-chat2';
+import {icon} from '../shared/icons.mjs?v=20261214c-chat3';
+import {stepCard} from './chat-steps.mjs?v=20261214c-chat3';
 
 export function fileDropZone({label, hint, accept = '', multiple = false, onFiles}) {
   const input = el('input', {type: 'file', hidden: true, accept, multiple,
@@ -751,7 +751,7 @@ export function renderItem(item, ctx) {
       const actions = p.actions ?? [];
       return el('article', {class: 'message assistant'}, el('div', {class: 'reply-body'},
         el('div', {class: 'inline-actions'}, actions.map(action =>
-          control(action.label, () => engine.sendFixture?.(chat, chat.locale),
+          control(action.label, () => engine.sendFixture?.(chat, chat.locale, 'null-deref-01'),
             {tone: 'primary', glyph: 'arrow'})))));
     }
     case 'run_end': return summary(item, t, chat, engine);

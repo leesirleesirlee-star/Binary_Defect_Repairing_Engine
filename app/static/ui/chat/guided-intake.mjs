@@ -6,7 +6,7 @@
  * server, and Start remains disabled until a later-stage runner exists.
  */
 import {el} from '../shared/dom.mjs?v=20261120au';
-import {icon} from '../shared/icons.mjs?v=20261214b-chat2';
+import {icon} from '../shared/icons.mjs?v=20261214c-chat3';
 
 const state = {snapshot: null, promise: null, approved: false, denied: false, dialog: null};
 const wired = new WeakSet();

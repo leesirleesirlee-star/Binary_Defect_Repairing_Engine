@@ -1,4 +1,4 @@
-import {extraCopy} from './chat-copy-extra.mjs?v=20261214b-chat2';
+import {extraCopy} from './chat-copy-extra.mjs?v=20261214c-chat3';
 
 const copy = {
   skip: ['Skip to conversation', '跳转到对话'], new: ['New chat', '新建对话'],
@@ -164,7 +164,7 @@ const copy = {
   binaryClassAnalyzed: ['Read-only analysis for {class} ({cwe}); audited primitive: {primitive}.', '已按 {class}（{cwe}）完成只读分析；审计原语：{primitive}。'],
   binaryTemplateAnalyzed: ['Analysis for {class} ({cwe}) is done; audited primitive: {primitive}. A human-authored template plan can be generated for this frozen fixture (not an AI proposal, not audited by G2). Add the case files to run it.', '已按 {class}（{cwe}）完成分析；审计原语：{primitive}。该冻结 fixture 可生成人工模板方案（非 AI 提案，未做 G2 审计）；添加用例文件后即可运行。'],
   fixturePicker: ['Demo fixture', '示例 fixture'],
-  fixtureDefaultOption: ['stack-overflow-01 · signed stack fixture', 'stack-overflow-01 · 签名栈溢出示例'],
+  fixtureDefaultOption: ['null-deref-01 · live AI + GitHub cloud', 'null-deref-01 · AI 守卫 + GitHub 云跑'],
   caseScopeNote: ['Uploaded cases are task evidence only; verification uses the frozen contract/corpus and M3 guest observations. The host never executes the uploaded ELF.', '上传用例仅作为任务证据登记；验证使用冻结 contract/corpus 与 M3 guest observations，宿主机不会执行上传的 ELF。'],
   bindingNote: ['Choosing a contract binds the signed G2 decision; no audit re-run, no new vote.', '选择此契约 = 绑定已签 G2 决策；不重跑审计，不重新投票。'],
   repairRun: ['Repair run', '修复运行'],
