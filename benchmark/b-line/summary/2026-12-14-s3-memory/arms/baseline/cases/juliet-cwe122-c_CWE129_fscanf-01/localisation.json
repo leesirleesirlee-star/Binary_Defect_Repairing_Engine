@@ -1,0 +1,96 @@
+{
+ "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
+ "track": "S2-blind-localisation",
+ "status": "localised",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "candidate_id": "c014",
+   "address": "0x40136d",
+   "instruction": "mov dword ptr [rax], 1",
+   "confidence": 0.96,
+   "evidence": [
+    "This is the direct out-of-bounds heap write: rax is computed at 0x401359-0x40136a as buffer_ptr + input_index*4, then the store writes 1 at [rax].",
+    "The only preceding validation is at 0x401352-0x401357: test eax,eax followed by js 0x4013a5, which rejects negative indices but never checks index > 9.",
+    "Contract requires capacity 10 elements (40 bytes), max_valid_index 9, and forbids any write outside [0,10); invalid case index 100 must be rejected with 'ERROR: Array index is out-of-bounds' instead of overflowing.",
+    "Valid cases with stdin index 7 and 9 stay in range, so the defect manifests only when the fscanf-controlled index exceeds 9."
+   ]
+  },
+  {
+   "rank": 2,
+   "candidate_id": "c012",
+   "address": "0x401359",
+   "instruction": "mov eax, dword ptr [rbp - 0x14]",
+   "confidence": 0.66,
+   "evidence": [
+    "Loads the fscanf-derived index from [rbp - 0x14] into eax immediately before the unchecked address calculation cdqe/lea rdx,[rax*4] at 0x40135c-0x40135e.",
+    "The preceding negative-only check at 0x401352-0x401357 does not enforce the contract upper bound of 9; this load is therefore the index value that directly feeds the OOB store at 0x40136d.",
+    "Invalid case stdin line 2 value 100 exercises exactly this path and is expected to be intercepted by an added length/input-bound guard."
+   ]
+  },
+  {
+   "rank": 3,
+   "candidate_id": "c011",
+   "address": "0x401352",
+   "instruction": "mov eax, dword ptr [rbp - 0x14]",
+   "confidence": 0.48,
+   "evidence": [
+    "This load is followed only by test eax,eax and js 0x4013a5, showing the missing upper-bound comparison against max_valid_index 9.",
+    "The contract's allowed edit primitive is length_guard and invalid response requires rejecting out-of-range indices; a guard must distinguish 0..9 from values such as 100.",
+    "Because this site is the first use of the parsed index after the initialization loop, it is a plausible control point for the missing bound check, though the actual forbidden memory write occurs later at 0x40136d."
+   ]
+  }
+ ],
+ "notes": "Best site is the unchecked indexed store at 0x40136d; the input index is parsed by fscanf into [rbp-0x14] and only checked for negativity, not against the 10-element upper bound.",
+ "provenance": {
+  "model": "deepseek-flash",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "707e82f7f7e6106315c6454b51801ad4c27f3ef48954e502eb94b973057224ed",
+  "response_sha256": "eb0a8cd92123ee2d611516d9c67725030e1b2a238de571eac86a5e261500a049",
+  "attempt": 1
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 8748,
+    "completion_tokens": 1419,
+    "total_tokens": 10167,
+    "prompt_tokens_details": {
+     "cached_tokens": 8576
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 692
+    },
+    "prompt_cache_hit_tokens": 8576,
+    "prompt_cache_miss_tokens": 172
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "707e82f7f7e6106315c6454b51801ad4c27f3ef48954e502eb94b973057224ed",
+   "response_sha256": "eb0a8cd92123ee2d611516d9c67725030e1b2a238de571eac86a5e261500a049",
+   "valid": true
+  }
+ ],
+ "tokens": 10167,
+ "elapsed_ms": 6064,
+ "evaluation": {
+  "truth_address": "0x40136d",
+  "truth_rank": 1,
+  "top1_hit": true,
+  "top3_hit": true,
+  "predicted_count": 3,
+  "truth_kind": "store",
+  "truth_instruction": "movl $0x1,(%rax)",
+  "evaluated_after_model_answer": true,
+  "ground_truth_in_prompt": false,
+  "evaluation_recomputed": true
+ },
+ "memory": {
+  "used": false,
+  "k": 2,
+  "retrieval": [],
+  "excluded_same_case": []
+ }
+}

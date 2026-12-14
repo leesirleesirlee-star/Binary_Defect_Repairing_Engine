@@ -1,0 +1,97 @@
+{
+ "case_id": "cwe476-null-deref-argv-01",
+ "track": "S2-blind-localisation",
+ "status": "localised",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "candidate_id": "c019",
+   "address": "0x401206",
+   "instruction": "mov dword ptr [rax], 0x2a",
+   "confidence": 0.97,
+   "evidence": [
+    "Contract forbidden_behavior is exactly a store through the NULL pointer when argv[1] == \"null\", producing SIGSEGV; this instruction is the unchecked store of 42 through [rax].",
+    "At 0x4011c2 the first strcmp tests argv[1] against the string at 0x402005; on equality the program stores 0 into the pointer slot at 0x4011d0. The invalid case argv=[\"null\"] therefore makes that slot NULL.",
+    "After the second strcmp at 0x4011e8, the non-guarded path loads the slot at 0x4011f6, copies it through [rbp-0x18] at 0x4011fe, reloads it into rax at 0x401202, and then reaches 0x401206 `mov dword ptr [rax], 0x2a`; with the zeroed slot this is a NULL dereference matching the recorded SIGSEGV.",
+    "The contract identifies rax as the pointer register after the load site with a store following, and allowed_edits specifies an E9 redirect with the displaced store replayed; the 6-byte store at 0x401206 fits that pattern.",
+    "The existing block at 0x401234 emits NULL-GUARDED and exits 0, matching invalid_response; a null guard on this store can redirect there while valid cases [] and [\"safe\"] continue to write the local int and print VALUE=42."
+   ]
+  },
+  {
+   "rank": 2,
+   "candidate_id": "c018",
+   "address": "0x401202",
+   "instruction": "mov rax, qword ptr [rbp - 0x18]",
+   "confidence": 0.35,
+   "evidence": [
+    "This is the final pointer load into rax immediately before the faulting store at 0x401206, so it is the last place where the NULL originating from the zeroed slot could be checked before dereference.",
+    "The value at [rbp-0x18] was stored at 0x4011fe from the slot load at 0x4011f6, which becomes zero when argv[1] == \"null\" via the store at 0x4011d0.",
+    "Less likely than c019 because the contract redirect description explicitly mentions replaying a displaced store, while this candidate is a 4-byte load."
+   ]
+  },
+  {
+   "rank": 3,
+   "candidate_id": "c016",
+   "address": "0x4011f6",
+   "instruction": "mov rax, qword ptr [rbp + rax*8 - 0x220]",
+   "confidence": 0.22,
+   "evidence": [
+    "This load reads the pointer slot zeroed at 0x4011d0 when argv[1] == \"null\"; the loaded NULL then flows through [rbp-0x18] and eventually becomes the base of the store at 0x401206.",
+    "A NULL check immediately after this load could prevent the later dereference and jump to the existing NULL-GUARDED block at 0x401234.",
+    "Lower confidence because the faulting operation is the store through [rax] at 0x401206, and the allowed redirect describes a displaced store rather than this 8-byte load."
+   ]
+  }
+ ],
+ "notes": "Primary defect is the unchecked NULL-pointer store at 0x401206; the zero value is deliberately placed in the pointer slot at 0x4011d0 when argv[1] matches the first compared string.",
+ "provenance": {
+  "model": "deepseek-flash",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "f41b1889477e4154b06c57470b15b7a48d1a013a428018b3513d192c82384873",
+  "response_sha256": "810ce8dbce4230598db1567c9b5088ee023b287a39c4b4ddf99933af14d94417",
+  "attempt": 1
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 8460,
+    "completion_tokens": 3774,
+    "total_tokens": 12234,
+    "prompt_tokens_details": {
+     "cached_tokens": 8320
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 2888
+    },
+    "prompt_cache_hit_tokens": 8320,
+    "prompt_cache_miss_tokens": 140
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "f41b1889477e4154b06c57470b15b7a48d1a013a428018b3513d192c82384873",
+   "response_sha256": "810ce8dbce4230598db1567c9b5088ee023b287a39c4b4ddf99933af14d94417",
+   "valid": true
+  }
+ ],
+ "tokens": 12234,
+ "elapsed_ms": 16777,
+ "evaluation": {
+  "truth_address": "0x4011f6",
+  "truth_rank": 3,
+  "top1_hit": false,
+  "top3_hit": true,
+  "predicted_count": 3,
+  "truth_kind": "load",
+  "truth_instruction": "mov -0x220(%rbp,%rax,8),%rax",
+  "evaluated_after_model_answer": true,
+  "ground_truth_in_prompt": false,
+  "evaluation_recomputed": true
+ },
+ "memory": {
+  "used": false,
+  "k": 2,
+  "retrieval": [],
+  "excluded_same_case": []
+ }
+}

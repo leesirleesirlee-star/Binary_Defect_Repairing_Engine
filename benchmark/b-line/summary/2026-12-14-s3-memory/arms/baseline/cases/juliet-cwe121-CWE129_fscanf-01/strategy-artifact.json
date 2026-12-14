@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "strategy_id": "juliet.cwe121.cwe129.fscanf.index-guard",
+  "strategy_version": "1.0.0",
+  "preconditions": {
+    "defect_class": "stack-buffer-overflow",
+    "cwe": "CWE-121",
+    "site_kind": "indexed_store",
+    "site_address": "0x4012c3",
+    "site_instruction": "mov dword ptr [rbp + rax*4 - 0x30], 1",
+    "defect_meaning": "32-bit index at [rbp-8] is used to store into a 10-element int buffer at [rbp-0x30] without an upper-bound check",
+    "reject_channel": "stdout",
+    "reject_message_ref": "contract.reject_message",
+    "error_block_target": "0x4012f0",
+    "notes": "The program's own error block already prints the frozen contract diagnostic and returns normally; no write_stream atom is needed."
+  },
+  "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+      "op": "and",
+      "lhs": {
+        "op": "ge",
+        "lhs": {
+          "kind": "memory",
+          "base": "source",
+          "offset": -8
+        },
+        "rhs": {
+          "kind": "constant",
+          "value": 0
+        }
+      },
+      "rhs": {
+        "op": "le",
+        "lhs": {
+          "kind": "memory",
+          "base": "source",
+          "offset": -8
+        },
+        "rhs": {
+          "kind": "constant",
+          "value": 9
+        }
+      }
+    }
+  },
+  "reject_plan": [
+    {
+      "action": "branch_error_block"
+    }
+  ],
+  "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+  },
+  "validation_plan": [
+    {
+      "name": "valid_index_7",
+      "inputs": {
+        "argv": [],
+        "stdin": "7\n7\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\n0\n0\n0\n0\n0\n0\n0\n1\n0\n0\n0\n0\n0\n0\n0\n0\n0\n1\n0\n0\nFinished good()\nCalling bad()...\n0\n0\n0\n0\n0\n0\n0\n1\n0\n0\nFinished bad()\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "valid_index_9_boundary",
+      "inputs": {
+        "argv": [],
+        "stdin": "7\n9\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\n0\n0\n0\n0\n0\n0\n0\n1\n0\n0\n0\n0\n0\n0\n0\n0\n0\n1\n0\n0\nFinished good()\nCalling bad()...\n0\n0\n0\n0\n0\n0\n0\n0\n0\n1\nFinished bad()\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "invalid_index_100",
+      "inputs": {
+        "argv": [],
+        "stdin": "7\n100\n"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout": "Calling good()...\n0\n0\n0\n0\n0\n0\n0\n1\n0\n0\n0\n0\n0\n0\n0\n0\n0\n1\n0\n0\nFinished good()\nCalling bad()...\nERROR: Array index is out-of-bounds\nFinished bad()\n",
+        "stderr": ""
+      }
+    }
+  ],
+  "expected_invariants": [
+    "Indexes 0..9 take the original path and produce unchanged valid-path output.",
+    "Indexes outside 0..9 branch to the program error block, print the contract diagnostic on stdout, and return with exit code 0.",
+    "No out-of-bounds store and no stderr output occur."
+  ],
+  "provenance": {
+    "author": "model",
+    "model": "deepseek-flash",
+    "model_declared_by_model": "gpt-5",
+    "requested_model": "deepseek-flash",
+    "provider_response_model": "deepseek-flash",
+    "prompt_sha256": "8b2d4739d3b2d376cb18562bbc3a2b7119b78291ad596d24c27fc51c1e13a901",
+    "response_sha256": "69cb81165b700903c7cec640587359a89ffb729d61b136d2753b099791be752e"
+  }
+}

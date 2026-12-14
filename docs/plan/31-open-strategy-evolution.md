@@ -382,3 +382,87 @@ stderr share the same binary bytes), one model, one effective answer per case,
 no sealed holdout -> case-level preliminary result, not cross-program
 generalisation. "Evidence" means model-submitted structured evidence fields;
 semantic support is reviewed qualitatively and not independently verified.
+
+## 12. S3 - experience memory v1 (2026-12-14)
+
+S3 adds an episodic experience-memory layer on the S1.2 live flow and S2 blind
+track and evaluates it in three arms on the same model, case set and runner
+limits: Baseline (no memory), Case Memory (deterministic replay of the same
+case's accepted Strategy Artifact under the same contract hash; zero AI calls),
+Defect-class Memory (episodes from OTHER training cases retrieved by feature
+match and injected as bounded hints into the localiser and repair prompts).
+
+Memory snapshot: 4 training episodes built from S2 evidence (stderr accepted,
+juliet-cwe121 fgets accepted, juliet-cwe122 fgets repair_rejected attribution,
+juliet-cwe125 fgets localisation_miss attribution). Held-out evaluation cases
+(cwe476 argv, juliet-cwe121/122/125 fscanf) never enter memory
+(train_eval_disjoint=true, held_out_cases_in_memory=false).
+
+Experiment A (4 held-out cases, Baseline vs Defect-class Memory, same runner
+limits 2/2):
+- Baseline: top-1 2/4, top-3 4/4, repair accepted 1/4, 7 repair attempts /
+  6 guest verifications (one engine rejection never reached the guest),
+  102,691 tokens.
+- Memory: top-1 3/4, top-3 4/4, repair accepted 2/4, 6 repair attempts /
+  6 guest verifications, 116,297 tokens (+13,606, +13.2 %).
+- Guest verifications are unchanged (6 -> 6): the argv saving (2 -> 1) is offset
+  by cwe125 fscanf where both memory attempts reached the guest.
+- Transfer: the only changed case is cwe476 argv (same binary + class as the
+  training stderr episode, retrieval score 7): top-1 moved from store 0x401206
+  to truth load 0x4011f6 (rank 3 -> 1), repair changed from rejected (2 attempts)
+  to verified on attempt 1 with branch_error_block only (contract-specific
+  adaptation: stdout NULL-GUARDED / empty stderr), tokens 28,710 -> 19,815,
+  guest 2 -> 1. CWE-121/122/125 cross-program hints did not change top-1 or
+  repair outcome in this sample; no top-1 hit or accepted repair was lost
+  (negative transfer = 0).
+- Honest reading: n=4 held-out, single model/sample; the +1 top-1 / +1 repair
+  gain is a single-case same-binary cross-contract transfer, not a statistical
+  or cross-program generalisation claim; memory hints increased token cost on
+  the unchanged cases; guest cost did not decrease.
+- Design/scope: Experiment A (held-out Baseline vs Defect-class Memory) and
+  Experiment B (training-case Case Memory replay against historical S2
+  baseline) are two experiments covering three memory modes, not one unified
+  same-condition three-arm RCT. Memory hooks are in the S2 blind track
+  (run_blind_track/blind_localise); the S1.2 GUI/API live flow is not modified.
+
+Experiment B (Case Memory replay on 2 training accepted cases): deterministic
+replay of the saved Strategy Artifact under the current contract hash (engine
+site_override -> independent compliance 32 checks + rebuild -> guest -> oracle)
+verified 2/2 with 0 tokens and 0 AI calls vs baseline 38,641 tokens / 2
+authoring calls (verified rate 1.0 -> 1.0, no negative transfer).
+
+Boundary: episodic store + feature retrieval + bounded hints + deterministic
+case replay; no weights, no prompt/skill mutation (S4), no population archive
+(S5), no sealed holdout. Next candidates: richer feature retrieval (instruction/
+operand patterns), hint budgeting/thresholds, failure-driven exploration budget,
+more held-out cases and a sealed split.
+
+Evidence: benchmark/b-line/summary/2026-12-14-s3-memory/; code:
+benchmark/b-line/tools/experience_memory.py, run_s3_experiment.py; 7 host tests
+in tests/test_s3_memory.py.
+
+
+### Review fix (S3.1) - PR #254 review
+
+Independent review of 0a51ddb8 found two required fixes; both done with tests
+and regenerated reports:
+
+1. Guest verification counting: attempt count was used as guest count. Attempt
+   records now carry guest_executed (true only after U.guest_verify); legacy
+   records fall back to a non-null verdict. compare_arms reports repair attempts
+   and guest verifications separately (per case and total): baseline 7 attempts
+   / 6 guest, memory 6 attempts / 6 guest, delta guest 0 (not 7 -> 6).
+   Experiment B baseline guest 2 -> memory 2, baseline AI calls 4 -> 0.
+2. Memory-file isolation (fail closed): validate_memory_snapshot checks
+   kind/schema, unique train_cases, non-empty episodes, episode_count,
+   episode case_id in train_cases, no duplicate episode ids, every train case
+   has an episode, and disjointness of train_cases and episodes from the
+   current evaluation cases. run_blind_track validates --memory-file against
+   --cases; run_s3_experiment validates the built snapshot against held-out
+   cases. Tests cover contaminated/malformed snapshots.
+3. Documentation: "two experiments covering three memory modes (not a unified
+   three-arm RCT)" and scope ("memory hooks in S2 blind track; S1.2 GUI/API
+   live flow not modified") are now explicit in README/RFC. 9 S3 host tests;
+   evidence regenerated (memory.json, case-memory-replay.json, s3-summary.json);
+   baseline/memory arm AI outputs unchanged (fix is in reporting/validation).
+

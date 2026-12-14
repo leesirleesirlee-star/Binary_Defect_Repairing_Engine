@@ -35,6 +35,7 @@ if str(TOOLS) not in sys.path:
 
 import blind_localise  # noqa: E402
 import contract_compliance  # noqa: E402
+import experience_memory  # noqa: E402
 import strategy_engine  # noqa: E402
 import strategy_prompt  # noqa: E402
 from run_open_strategy import _load_key, bind_provenance  # noqa: E402
@@ -87,7 +88,8 @@ def _extract_content(response: dict) -> str | None:
 
 def localise_case(
     *, case_id: str, case_dir: Path, out: Path, key: str, model: str,
-    bundle: dict,
+    bundle: dict, memory_hints: str | None = None,
+    max_attempts: int = MAX_LOCALISE_ATTEMPTS,
 ) -> dict[str, Any]:
     """AI localisation call loop ONLY. It never reads the hidden truth: the
     hidden fixture is read exclusively by evaluate_localisation() after the
@@ -97,8 +99,9 @@ def localise_case(
     attempts: list[dict[str, Any]] = []
     accepted: dict[str, Any] | None = None
     previous_error: str | None = None
-    for attempt_no in range(1, MAX_LOCALISE_ATTEMPTS + 1):
-        prompt = blind_localise.build_localise_prompt(bundle, previous_error)
+    for attempt_no in range(1, max_attempts + 1):
+        prompt = blind_localise.build_localise_prompt(
+            bundle, previous_error, memory_hints=memory_hints)
         prompt_sha = _sha256_text(blind_localise.SYSTEM + "\n" + prompt)
         (out / f"localise-prompt-{attempt_no}.json").write_text(
             json.dumps({"system": blind_localise.SYSTEM, "user": prompt},
@@ -314,6 +317,8 @@ def _tokens(tokens: Any) -> int:
 def repair_case(
     *, case_id: str, case_dir: Path, out: Path, bundle: dict, hypothesis: dict,
     key: str, model: str, U, tools, ctx: dict[str, Any], localisation: dict[str, Any],
+    memory_hints: str | None = None,
+    max_attempts: int = MAX_REPAIR_ATTEMPTS,
 ) -> dict[str, Any]:
     """Blind repair at the top-1 hypothesis through engine + compliance + guest."""
     started = time.time()
@@ -324,19 +329,20 @@ def repair_case(
     attempts: list[dict[str, Any]] = []
     accepted: dict[str, Any] | None = None
     previous_error: str | None = None
-    for attempt_no in range(1, MAX_REPAIR_ATTEMPTS + 1):
+    for attempt_no in range(1, max_attempts + 1):
         tag = f"a{attempt_no}"
         apply_dir = out / ("apply-" + tag)
         if apply_dir.exists():
             shutil.rmtree(apply_dir)
-        prompt = blind_localise.build_repair_prompt(bundle, site, previous_error)
+        prompt = blind_localise.build_repair_prompt(
+            bundle, site, previous_error, memory_hints=memory_hints)
         prompt_sha = _sha256_text(strategy_prompt.SYSTEM + "\n" + prompt)
         (out / f"repair-prompt-{tag}.json").write_text(
             json.dumps({"system": strategy_prompt.SYSTEM, "user": prompt},
                        ensure_ascii=False, indent=1),
             encoding="utf-8",
         )
-        entry: dict[str, Any] = {"attempt": attempt_no}
+        entry: dict[str, Any] = {"attempt": attempt_no, "guest_executed": False}
         try:
             response = call_chat(strategy_prompt.SYSTEM, prompt, key, model)
         except Exception as exc:  # noqa: BLE001
@@ -413,6 +419,7 @@ def repair_case(
         case_for_guest = dict(tools.load_case(case_dir, "juliet", case_id))
         case_for_guest["case_dir"] = case_copy
         case_for_guest["case_id"] = case_id + "-blind-" + tag
+        entry["guest_executed"] = True
         verified = U.guest_verify(tools, case_for_guest, ctx, candidate,
                                   apply_dir / "guest")
         verdict_doc = verified.get("verdict_doc")
@@ -476,9 +483,12 @@ def repair_case(
         "site": site,
         "site_is_top1_hypothesis": True,
         "localisation_top1_hit": truth_hit,
+        "memory_used": bool(memory_hints),
         "accepted": accepted is not None,
         "failure_class": failure_class,
         "attempts": attempts,
+        "guest_verifications": sum(
+            1 for a in attempts if experience_memory.attempt_guest_executed(a)),
         "tokens": sum(_tokens(a.get("tokens")) for a in attempts),
         "elapsed_ms": int((time.time() - started) * 1000),
     }
@@ -533,6 +543,13 @@ def main() -> int:
     parser.add_argument("--max-cases", type=int, default=0)
     parser.add_argument("--localisation-out", type=Path, default=None,
                         help="reuse localisation.json from an earlier run directory")
+    parser.add_argument("--memory-file", type=Path, default=None,
+                        help="S3 experience-memory snapshot (training episodes only)")
+    parser.add_argument("--memory-k", type=int, default=2)
+    parser.add_argument("--max-localise-attempts", type=int,
+                        default=MAX_LOCALISE_ATTEMPTS)
+    parser.add_argument("--max-repair-attempts", type=int,
+                        default=MAX_REPAIR_ATTEMPTS)
     args = parser.parse_args()
 
     run_tag = uuid.uuid4().hex[:8]
@@ -560,13 +577,43 @@ def main() -> int:
     }
     ctx["guest"] = tools.guest_preflight(ctx)
     started = time.time()
+    memory_doc: dict[str, Any] | None = None
+    if args.memory_file is not None:
+        memory_doc = json.loads(args.memory_file.read_text(encoding="utf-8"))
+        try:
+            experience_memory.validate_memory_snapshot(memory_doc, cases)
+        except ValueError as exc:
+            raise SystemExit(f"invalid --memory-file snapshot: {exc}") from exc
     localisation_rows: list[dict[str, Any]] = []
     repair_rows: list[dict[str, Any]] = []
+    memory_rows: list[dict[str, Any]] = []
     for case_id in cases:
         case_dir = CASES_DIR / case_id
         case_out = out / "cases" / case_id
         case_out.mkdir(parents=True, exist_ok=True)
         bundle = blind_localise.case_bundle(case_dir)
+        contract_sha = hashlib.sha256((case_dir / "contract.json").read_bytes()).hexdigest()
+        retrieval = None
+        loc_hints = None
+        rep_hints = None
+        if memory_doc is not None:
+            retrieval = experience_memory.retrieve_for_case(
+                memory_doc, case_id=case_id,
+                defect_class=bundle["contract"].get("defect_class"),
+                cwe=bundle["contract"].get("cwe"),
+                binary_sha256=bundle["contract"].get("binary_sha256"),
+                target_function=(bundle["target_function"] or {}).get("name"),
+                k=args.memory_k,
+            )
+            loc_hints = experience_memory.localiser_memory_hints(
+                retrieval, current_contract_sha256=contract_sha)
+            rep_hints = experience_memory.repair_memory_hints(
+                retrieval, current_contract_sha256=contract_sha)
+            memory_rows.append({
+                "case_id": case_id,
+                "retrieved": retrieval["retrieved"],
+                "excluded_same_case": retrieval["excluded_same_case"],
+            })
         local = None
         import_meta: dict[str, Any] | None = None
         import_error: str | None = None
@@ -583,7 +630,8 @@ def main() -> int:
         if local is None:
             local = localise_case(
                 case_id=case_id, case_dir=case_dir, out=case_out, key=key,
-                model=args.model, bundle=bundle,
+                model=args.model, bundle=bundle, memory_hints=loc_hints,
+                max_attempts=args.max_localise_attempts,
             )
         # ---- EVALUATOR PHASE -------------------------------------------
         # The hidden truth is read only AFTER the model answer (fresh or
@@ -595,9 +643,16 @@ def main() -> int:
             import_meta = None
             local = localise_case(
                 case_id=case_id, case_dir=case_dir, out=case_out, key=key,
-                model=args.model, bundle=bundle,
+                model=args.model, bundle=bundle, memory_hints=loc_hints,
+                max_attempts=args.max_localise_attempts,
             )
         local["evaluation"] = evaluate_localisation(case_dir, local)
+        local["memory"] = {
+            "used": bool(retrieval and retrieval["retrieved"]),
+            "k": args.memory_k,
+            "retrieval": (retrieval or {}).get("retrieved") or [],
+            "excluded_same_case": (retrieval or {}).get("excluded_same_case") or [],
+        }
         if import_meta is not None:
             local["import_verification"] = import_meta
             src_dir = args.localisation_out / "cases" / case_id
@@ -622,6 +677,7 @@ def main() -> int:
             "attempts": len(local.get("attempts") or []),
             "imported": import_meta is not None,
             "import_verified": bool(import_meta and import_meta.get("verified")),
+            "memory_used": bool(local.get("memory", {}).get("used")),
         })
         print(json.dumps({"phase": "localise", **localisation_rows[-1]},
                          ensure_ascii=False), flush=True)
@@ -631,6 +687,7 @@ def main() -> int:
                     case_id=case_id, case_dir=case_dir, out=case_out,
                     bundle=bundle, hypothesis=local["hypotheses"][0], key=key,
                     model=args.model, U=U, tools=tools, ctx=ctx, localisation=local,
+                    memory_hints=rep_hints, max_attempts=args.max_repair_attempts,
                 )
             except Exception as exc:  # noqa: BLE001 - recorded, never hides failure
                 repair = {"case_id": case_id, "track": "S2-blind-repair",
@@ -648,6 +705,11 @@ def main() -> int:
                 "strategy_id": repair.get("strategy_id"),
                 "tokens": repair.get("tokens", 0),
                 "elapsed_ms": repair.get("elapsed_ms", 0),
+                "attempts": len(repair.get("attempts") or []),
+                "guest_verifications": sum(
+                    1 for a in (repair.get("attempts") or [])
+                    if experience_memory.attempt_guest_executed(a)),
+                "memory_used": bool(repair.get("memory_used")),
             })
             print(json.dumps({"phase": "repair", **repair_rows[-1]},
                              ensure_ascii=False), flush=True)
@@ -659,6 +721,12 @@ def main() -> int:
         "model": args.model,
         "corpus": "frozen guard cases with hidden defect_site (same programs as the "
                   "frozen track; not unseen programs; no generalisation claim)",
+        "memory": {
+            "file": str(args.memory_file) if args.memory_file is not None else None,
+            "episodes": len(memory_doc["episodes"]) if memory_doc is not None else 0,
+            "k": args.memory_k,
+            "retrievals": memory_rows,
+        },
         "localisation": {
             "source": ("reused:" + str(args.localisation_out)
                        if args.localisation_out is not None else "this_run"),

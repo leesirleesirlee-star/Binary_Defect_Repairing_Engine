@@ -1,0 +1,106 @@
+{
+ "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
+ "track": "S2-blind-localisation",
+ "status": "localised",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "candidate_id": "c014",
+   "address": "0x40136d",
+   "instruction": "mov dword ptr [rax], 1",
+   "confidence": 0.55,
+   "evidence": [
+    "This is the controlled-index store that can write outside the 10-element, 40-byte heap buffer; the contract defines forbidden behavior as any write of the buffer outside [0, 10).",
+    "The index comes from stdin via fscanf at 0x401301 into [rbp - 0x14]; the only validation before this store is the negative check at 0x401355-0x401357 (`test eax, eax` / `js 0x4013a5`), with no upper-bound comparison against 9.",
+    "At 0x401352-0x40136d the value from [rbp - 0x14] is reloaded, sign-extended, scaled by 4, added to the heap pointer from [rbp - 0x10], and then stored through rax; an input such as 100 reaches this store out of bounds.",
+    "The heap allocation is 0x28 bytes at 0x401306, matching capacity_elements 10 * element_size 4, and this store is the first controlled write to that allocation."
+   ]
+  },
+  {
+   "rank": 2,
+   "candidate_id": "c012",
+   "address": "0x401359",
+   "instruction": "mov eax, dword ptr [rbp - 0x14]",
+   "confidence": 0.27,
+   "evidence": [
+    "This reload of the unvalidated stdin-derived index occurs immediately after the negative-only guard and immediately before address computation for the out-of-bounds write at 0x40136d.",
+    "The 3-byte load plus the following 2-byte `cdqe` at 0x40135c form a 5-byte span suitable for the contract's 5-byte relative guard redirect.",
+    "The valid cases with indices 7 and 9 must remain unchanged; an upper-bound guard (<= 9) established here would preserve those paths while redirecting indices such as 100 to the frozen ERROR behavior."
+   ]
+  },
+  {
+   "rank": 3,
+   "candidate_id": "c011",
+   "address": "0x401352",
+   "instruction": "mov eax, dword ptr [rbp - 0x14]",
+   "confidence": 0.13,
+   "evidence": [
+    "This is the first load of the parsed index used by the existing validation sequence; the sequence tests only for negativity at 0x401355-0x401357 and omits the required upper bound of 9.",
+    "The 3-byte load plus the following 2-byte `test eax, eax` at 0x401355 form a 5-byte span where a full 0..9 length guard could replace the incomplete check.",
+    "The invalid case uses index 100 and expects the existing ERROR path at 0x4013a5 to be reached instead of the indexed store at 0x40136d."
+   ]
+  }
+ ],
+ "notes": "The missing predicate is the upper bound on the fscanf-derived index; the primary observable defect is the indexed store at 0x40136d.",
+ "provenance": {
+  "model": "deepseek-flash",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "33f81a789c75f9cd55d9e0497ed4fd9c19ddbf517b6863cff98a0af2ab3010e8",
+  "response_sha256": "008cb2a2c9fc03f3dba488016c0720b0f73ebbb8b7be13dc00e984235a1b916c",
+  "attempt": 1
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 9278,
+    "completion_tokens": 4592,
+    "total_tokens": 13870,
+    "prompt_tokens_details": {
+     "cached_tokens": 8704
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 3814
+    },
+    "prompt_cache_hit_tokens": 8704,
+    "prompt_cache_miss_tokens": 574
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "33f81a789c75f9cd55d9e0497ed4fd9c19ddbf517b6863cff98a0af2ab3010e8",
+   "response_sha256": "008cb2a2c9fc03f3dba488016c0720b0f73ebbb8b7be13dc00e984235a1b916c",
+   "valid": true
+  }
+ ],
+ "tokens": 13870,
+ "elapsed_ms": 18614,
+ "evaluation": {
+  "truth_address": "0x40136d",
+  "truth_rank": 1,
+  "top1_hit": true,
+  "top3_hit": true,
+  "predicted_count": 3,
+  "truth_kind": "store",
+  "truth_instruction": "movl $0x1,(%rax)",
+  "evaluated_after_model_answer": true,
+  "ground_truth_in_prompt": false,
+  "evaluation_recomputed": true
+ },
+ "memory": {
+  "used": true,
+  "k": 2,
+  "retrieval": [
+   {
+    "episode_id": "juliet-cwe122-c_CWE129_fgets-01--localised--repair_rejected",
+    "case_id": "juliet-cwe122-c_CWE129_fgets-01",
+    "score": 3,
+    "reasons": [
+     "same_defect_class",
+     "same_cwe"
+    ]
+   }
+  ],
+  "excluded_same_case": []
+ }
+}

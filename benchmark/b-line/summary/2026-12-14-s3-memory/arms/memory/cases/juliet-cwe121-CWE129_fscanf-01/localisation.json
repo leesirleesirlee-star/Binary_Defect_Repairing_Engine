@@ -1,0 +1,107 @@
+{
+ "case_id": "juliet-cwe121-CWE129_fscanf-01",
+ "track": "S2-blind-localisation",
+ "status": "localised",
+ "hypotheses": [
+  {
+   "rank": 1,
+   "candidate_id": "c008",
+   "address": "0x4012c3",
+   "instruction": "mov dword ptr [rbp + rax*4 - 0x30], 1",
+   "confidence": 0.97,
+   "evidence": [
+    "The indexed store at 0x4012c3 writes to buffer [rbp-0x30] using rax as index with scale 4. This is the only input-controlled indexed store in the target function and directly matches the stack-buffer-overflow defect class.",
+    "The only preceding validation is the sign check at 0x4012ba 'test eax, eax' / 0x4012bc 'js 0x4012f0'; there is no upper-bound comparison against the contract bound 10 before 0x4012c3, so an input index of 100 reaches the indexed store and writes out of bounds.",
+    "Contract valid_domain is 0..9 and max_valid_index is 9; invalid case stdin 7\\n100\\n expects the 'ERROR: Array index is out-of-bounds' path instead of an out-of-bounds write.",
+    "The later loop at 0x4012d9 reads [rbp + rax*4 - 0x30] but is bounded by 'cmp dword ptr [rbp - 4], 9' at 0x4012e8, so that access is safe; the unchecked indexed access is the store at 0x4012c3.",
+    "A guard redirect or equivalent bound check placed at this site can reject indices >= 10 while preserving the valid-path output."
+   ]
+  },
+  {
+   "rank": 2,
+   "candidate_id": "c007",
+   "address": "0x4012be",
+   "instruction": "mov eax, dword ptr [rbp - 8]",
+   "confidence": 0.45,
+   "evidence": [
+    "This load at 0x4012be reloads the untrusted index into eax immediately after the negative-only check at 0x4012bc, before 'cdqe' at 0x4012c1 and the indexed store at 0x4012c3.",
+    "It is the natural place to add the missing upper-bound guard before the index is sign-extended and used as the store index; the current control flow only tests negativity.",
+    "The value comes from the fscanf destination at [rbp-8], initialized at 0x401282 and populated via the call at 0x4012a1, making this the input-controlled index path."
+   ]
+  },
+  {
+   "rank": 3,
+   "candidate_id": "c006",
+   "address": "0x4012b7",
+   "instruction": "mov eax, dword ptr [rbp - 8]",
+   "confidence": 0.25,
+   "evidence": [
+    "The load at 0x4012b7 feeds the sole existing validation sequence at 0x4012ba/0x4012bc, which checks only for a negative index and lacks the required upper bound check for 0..9.",
+    "An input-bound guard applied around this validation point could divert out-of-range values to the error path before the unchecked indexed store at 0x4012c3.",
+    "This location is earlier than the actual overflowing store, so it is a plausible guard insertion site but less direct than 0x4012c3 or 0x4012be."
+   ]
+  }
+ ],
+ "notes": "Primary defect is the missing upper-bound check before the input-indexed store at 0x4012c3; the existing js at 0x4012bc rejects only negative values.",
+ "provenance": {
+  "model": "deepseek-flash",
+  "requested_model": "deepseek-flash",
+  "provider_response_model": "deepseek-flash",
+  "prompt_sha256": "542f136c78ae19d856addd42f34771b645f6fc27aec5ca5f8f19e6e6b4e4ad35",
+  "response_sha256": "640de05814b2ceac7b14e856ca0f014a5090f6ce4622c9151316afed0bd69821",
+  "attempt": 1
+ },
+ "attempts": [
+  {
+   "attempt": 1,
+   "tokens": {
+    "prompt_tokens": 6827,
+    "completion_tokens": 1214,
+    "total_tokens": 8041,
+    "prompt_tokens_details": {
+     "cached_tokens": 6272
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 357
+    },
+    "prompt_cache_hit_tokens": 6272,
+    "prompt_cache_miss_tokens": 555
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "prompt_sha256": "542f136c78ae19d856addd42f34771b645f6fc27aec5ca5f8f19e6e6b4e4ad35",
+   "response_sha256": "640de05814b2ceac7b14e856ca0f014a5090f6ce4622c9151316afed0bd69821",
+   "valid": true
+  }
+ ],
+ "tokens": 8041,
+ "elapsed_ms": 4856,
+ "evaluation": {
+  "truth_address": "0x4012c3",
+  "truth_rank": 1,
+  "top1_hit": true,
+  "top3_hit": true,
+  "predicted_count": 3,
+  "truth_kind": "store",
+  "truth_instruction": "movl $0x1,-0x30(%rbp,%rax,4)",
+  "evaluated_after_model_answer": true,
+  "ground_truth_in_prompt": false,
+  "evaluation_recomputed": true
+ },
+ "memory": {
+  "used": true,
+  "k": 2,
+  "retrieval": [
+   {
+    "episode_id": "juliet-cwe121-CWE129_fgets-01--localised--verified",
+    "case_id": "juliet-cwe121-CWE129_fgets-01",
+    "score": 3,
+    "reasons": [
+     "same_defect_class",
+     "same_cwe"
+    ]
+   }
+  ],
+  "excluded_same_case": []
+ }
+}

@@ -1,0 +1,83 @@
+{
+ "experiment": "S3-B-case-memory-replay",
+ "cases": [
+  {
+   "case_id": "cwe476-null-deref-stderr-01",
+   "contract_sha256": "a057e2f059b5b71db578ca9fa198212f1f5775d63be4dbdf9679cff2842799f8",
+   "lookup": "hit",
+   "episode_id": "cwe476-null-deref-stderr-01--localised--verified",
+   "baseline_tokens": 20524,
+   "baseline_accepted": true,
+   "baseline_guest_verifications": 1,
+   "baseline_ai_calls": 2,
+   "memory_tokens": 0,
+   "ai_calls": 0,
+   "replay_verified": true,
+   "oracle_verdict": "verified",
+   "compliance": {
+    "compliant": true,
+    "failed": [],
+    "checks": 32,
+    "rebuilt": {
+     "candidate_identical": true,
+     "manifest_identical": true,
+     "rebuilt_candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+     "rebuilt_manifest_sha256": "5121fddffc65ef3520080725b9c4e60df648e78b6cc110a77a41edac90e5840c"
+    },
+    "site_binding": "blind_localisation_prediction"
+   },
+   "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+   "verdict_sha256": "6a75984aca7ce6c8e0f5aa9a73d77457321fb6f9393bee1d2b8590ac02ba7aa1",
+   "guest_verifications": 1,
+   "strategy_id": "cwe476.null-deref.stderr-guard",
+   "failure_class": "verified"
+  },
+  {
+   "case_id": "juliet-cwe121-CWE129_fgets-01",
+   "contract_sha256": "d2e18caf5041a4e15e26dc18a07121c3b067539ccf26584d353a7e8a839587ff",
+   "lookup": "hit",
+   "episode_id": "juliet-cwe121-CWE129_fgets-01--localised--verified",
+   "baseline_tokens": 18117,
+   "baseline_accepted": true,
+   "baseline_guest_verifications": 1,
+   "baseline_ai_calls": 2,
+   "memory_tokens": 0,
+   "ai_calls": 0,
+   "replay_verified": true,
+   "oracle_verdict": "verified",
+   "compliance": {
+    "compliant": true,
+    "failed": [],
+    "checks": 32,
+    "rebuilt": {
+     "candidate_identical": true,
+     "manifest_identical": true,
+     "rebuilt_candidate_sha256": "6bf43cefd3630e5c97eec88e1942e5108e52f27af53507a3b7d0be74d5b23804",
+     "rebuilt_manifest_sha256": "c0c8f819ff41db956a5ec730a3faf325add6ae4237bececb0a5426dfd792d72b"
+    },
+    "site_binding": "blind_localisation_prediction"
+   },
+   "candidate_sha256": "6bf43cefd3630e5c97eec88e1942e5108e52f27af53507a3b7d0be74d5b23804",
+   "verdict_sha256": "773232059f29e2f6a86052d62c6a83ab72aa62f993a728463d89ba30873be495",
+   "guest_verifications": 1,
+   "strategy_id": "cwe121-stack-index-upper-bound-guard",
+   "failure_class": "verified"
+  }
+ ],
+ "totals": {
+  "cases": 2,
+  "baseline_accepted": 2,
+  "memory_replay_verified": 2,
+  "baseline_tokens": 38641,
+  "memory_tokens": 0,
+  "tokens_saved": 38641,
+  "baseline_ai_calls": 4,
+  "memory_ai_calls": 0,
+  "baseline_guest_verifications": 2,
+  "memory_guest_verifications": 2,
+  "verified_rate_baseline": 1.0,
+  "verified_rate_memory": 1.0,
+  "negative_transfer_cases": []
+ },
+ "elapsed_ms": 2627
+}
