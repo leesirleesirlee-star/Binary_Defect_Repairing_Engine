@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import re
 import secrets
 import tempfile
 import threading
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -19,7 +21,7 @@ from app.fixture import snapshot
 TASK_ID = re.compile(r"^tsk_(?:[a-f0-9]{16}|[a-f0-9]{24})$")
 _TASK_ROOT = Path(__file__).resolve().parent.parent / "var" / "tasks"
 _IDEMPOTENCY_PATH = _TASK_ROOT / "_idempotency.json"
-_IDEMPOTENCY_LOCK = threading.Lock()
+_IDEMPOTENCY_THREAD_LOCK = threading.RLock()
 
 
 class TaskNotFound(KeyError):
@@ -100,51 +102,84 @@ def _write_idempotency(data: dict[str, Any]) -> None:
             pass
 
 
-def idempotency_lookup(key: str) -> dict[str, Any] | None:
-    """Return the existing task for an idempotency key, or None.
+@contextmanager
+def idempotency_guard():
+    """Cross-process + cross-thread exclusive lock for idempotency check/create.
 
-    A stale entry whose task file no longer exists is removed and treated as
-    absent. The request_fingerprint comparison is done by the caller.
+    Held by app/g4.py across lookup -> task write -> index record, so two
+    concurrent uploads with the same idempotency key cannot create two jobs.
     """
+    with _IDEMPOTENCY_THREAD_LOCK:
+        _IDEMPOTENCY_PATH.parent.mkdir(parents=True, exist_ok=True)
+        lock_path = _IDEMPOTENCY_PATH.with_suffix(".lock")
+        with open(lock_path, "a+", encoding="utf-8") as handle:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
+def _lookup_locked(key: str) -> dict[str, Any] | None:
     if not isinstance(key, str) or not key:
         return None
-    with _IDEMPOTENCY_LOCK:
-        index = _read_idempotency()
-        entry = index.get(key)
-        if not isinstance(entry, dict):
-            return None
-        task_id = entry.get("job_id")
-        if not isinstance(task_id, str) or not TASK_ID.match(task_id):
-            index.pop(key, None)
-            _write_idempotency(index)
-            return None
-        try:
-            return _read(task_id)
-        except TaskNotFound:
-            index.pop(key, None)
-            _write_idempotency(index)
-            return None
+    index = _read_idempotency()
+    entry = index.get(key)
+    if not isinstance(entry, dict):
+        return None
+    task_id = entry.get("job_id")
+    if not isinstance(task_id, str) or not TASK_ID.match(task_id):
+        index.pop(key, None)
+        _write_idempotency(index)
+        return None
+    try:
+        return _read(task_id)
+    except TaskNotFound:
+        index.pop(key, None)
+        _write_idempotency(index)
+        return None
 
 
-def idempotency_record(key: str, task_id: str, request_fingerprint: str) -> None:
+def idempotency_lookup(key: str, *, locked: bool = False) -> dict[str, Any] | None:
+    """Return the existing task for an idempotency key, or None."""
+    if locked:
+        return _lookup_locked(key)
+    with idempotency_guard():
+        return _lookup_locked(key)
+
+
+def _record_locked(key: str, task_id: str, request_fingerprint: str) -> None:
     if not isinstance(key, str) or not key:
         return
-    with _IDEMPOTENCY_LOCK:
-        index = _read_idempotency()
-        index[key] = {"job_id": task_id, "request_fingerprint": request_fingerprint}
+    index = _read_idempotency()
+    index[key] = {"job_id": task_id, "request_fingerprint": request_fingerprint}
+    _write_idempotency(index)
+
+
+def idempotency_record(
+    key: str, task_id: str, request_fingerprint: str, *, locked: bool = False,
+) -> None:
+    if locked:
+        _record_locked(key, task_id, request_fingerprint)
+        return
+    with idempotency_guard():
+        _record_locked(key, task_id, request_fingerprint)
+
+
+def _forget_locked(task_id: str) -> None:
+    index = _read_idempotency()
+    changed = False
+    for key in [k for k, v in index.items()
+                if isinstance(v, dict) and v.get("job_id") == task_id]:
+        index.pop(key, None)
+        changed = True
+    if changed:
         _write_idempotency(index)
 
 
 def idempotency_forget(task_id: str) -> None:
-    with _IDEMPOTENCY_LOCK:
-        index = _read_idempotency()
-        changed = False
-        for key in [k for k, v in index.items()
-                    if isinstance(v, dict) and v.get("job_id") == task_id]:
-            index.pop(key, None)
-            changed = True
-        if changed:
-            _write_idempotency(index)
+    with idempotency_guard():
+        _forget_locked(task_id)
 
 
 def create(

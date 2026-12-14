@@ -86,7 +86,7 @@
     {
       "evidence_id": "ev-001",
       "kind": "sanitizer_evidence",
-      "artifact_ref": "uploads/asan.log",
+      "artifact_ref": "var/artifacts/sha256/4444444444444444444444444444444444444444444444444444444444444444",
       "size": 512,
       "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
     }
@@ -94,7 +94,7 @@
   "contract": {
     "artifact_ref": "uploads/contract.json",
     "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
-    "schema": "ContractV2",
+    "schema": "ContractBindingV1",
     "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "case_set_sha256": "1111111111111111111111111111111111111111111111111111111111111111"
   },
@@ -128,7 +128,8 @@
     "contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
     "analyzer_version": "elfstatic-1",
     "admission_policy_version": "RepairJobAdmissionV1",
-    "request_fingerprint": "3333333333333333333333333333333333333333333333333333333333333333"
+    "request_fingerprint": "8de8d72a825f33b602ca56796bcbcf61e808def3e51420a44b7053ac15832357",
+    "evidence_bundle_sha256": "c641aa33bd7663c0361cd5be19f9a60793681189caa015cd1e72b9917ce4d50e"
   },
   "idempotency_key": "idem-001"
 }

@@ -330,6 +330,10 @@ def test_adr_records_governance_and_canonical_vector_decisions() -> None:
         "RepairJobRequestV1", "RepairJobV1-canonical-vectors.json",
         "test vectors", "stdin content", "required to be null",
         "AGENTS.md", "modules.json", "CODEOWNERS",
+        "ContractBindingV1", "evidence_bundle_sha256",
+        "RepairEvidenceBundleV1", "e_version", "ET_REL",
+        "execution_not_wired", "pipeline/jobs/elf_facts.py",
+        "cross-process", "stdin_base64", "argv", "env",
     ):
         assert token in text, token
     assert "RepairJobV1-canonical-vectors.json" in text
@@ -393,4 +397,53 @@ def test_adr_has_single_fingerprint_formula_and_code_owner_rules() -> None:
     for line in lines:
         assert "@chenfanaichifan" in line, line
         assert "@huajinyao" not in line, line
+
+
+
+def test_contract_binding_v1_schema_is_formal_and_strict() -> None:
+    binding_path = ROOT / "schemas" / "ContractBindingV1.schema.json"
+    schema = json.loads(binding_path.read_text(encoding="utf-8"))
+    jsonschema.Draft202012Validator.check_schema(schema)
+    validator = jsonschema.Draft202012Validator(schema)
+    good = {
+        "schema_version": "ContractBindingV1",
+        "binary_sha256": "a" * 64,
+        "case_set_sha256": "b" * 64,
+    }
+    assert [e.message for e in validator.iter_errors(good)] == []
+    bad_cases = [
+        {"schema_version": "ContractV2", "binary_sha256": "a" * 64,
+         "case_set_sha256": "b" * 64},
+        {"schema_version": "ContractBindingV1", "binary_sha256": "a" * 64},
+        {"schema_version": "ContractBindingV1", "binary_sha256": "a" * 64,
+         "case_set_sha256": "b" * 64, "extra": 1},
+        {"schema_version": "ContractBindingV1", "binary_sha256": "A" * 64,
+         "case_set_sha256": "b" * 64},
+    ]
+    for bad in bad_cases:
+        assert [e.message for e in validator.iter_errors(bad)] != [], bad
+    # A two-SHA JSON is not a full ContractV2 artifact.
+    v2_schema = json.loads(
+        (ROOT / "schemas" / "ContractV2.schema.json").read_text(encoding="utf-8"))
+    v2 = jsonschema.Draft202012Validator(v2_schema)
+    fake_v2 = {"schema_version": "ContractV2", "binary_sha256": "a" * 64,
+               "case_set_sha256": "b" * 64}
+    assert [e.message for e in v2.iter_errors(fake_v2)] != []
+    fixture_contract = json.loads(
+        (ROOT / "fixtures" / "null-deref-01" / "contract.json").read_text(
+            encoding="utf-8"))
+    assert [e.message for e in v2.iter_errors(fixture_contract)] == []
+
+
+def test_provenance_requires_evidence_bundle_hash() -> None:
+    base = _example("accepted")
+    assert "evidence_bundle_sha256" in base["provenance"]
+    assert len(base["provenance"]["evidence_bundle_sha256"]) == 64
+    doc = copy.deepcopy(base)
+    del doc["provenance"]["evidence_bundle_sha256"]
+    assert _errors(doc) != []
+    doc = copy.deepcopy(base)
+    doc["provenance"]["evidence_bundle_sha256"] = "U" * 64
+    assert _errors(doc) != []
+    assert base["contract"]["schema"] == "ContractBindingV1"
 

@@ -99,6 +99,13 @@ def require_csrf(
         raise _error(403, "request_forbidden")
 
 
+def _require_execution_wired(task: dict[str, Any]) -> None:
+    """WS2a: general admissions are static only; old approve/start routes are closed."""
+    job = task.get("repair_job")
+    if isinstance(job, dict) and job.get("intake_mode") == "general_upload":
+        raise _error(409, "execution_not_wired")
+
+
 def _task(task_id: str) -> dict[str, Any]:
     try:
         task = tasks.get(task_id)
@@ -484,7 +491,7 @@ def live_audit_state(task_id: str) -> dict[str, Any]:
     dependencies=[Depends(require_session), Depends(require_csrf)],
 )
 def start_live_audit(task_id: str, body: Annotated[dict[str, Any] | None, Body()] = None) -> Any:
-    _task(task_id)
+    _require_execution_wired(_task(task_id))
     try:
         result = live_audit.start(task_id, rerun=bool((body or {}).get("rerun")))
     except live_audit.LiveAuditError as error:
@@ -497,7 +504,7 @@ def start_live_audit(task_id: str, body: Annotated[dict[str, Any] | None, Body()
     dependencies=[Depends(require_session), Depends(require_csrf)],
 )
 def reset_live_audit(task_id: str) -> dict[str, Any]:
-    _task(task_id)
+    _require_execution_wired(_task(task_id))
     try:
         return live_audit.reset_signed(task_id)
     except live_audit.LiveAuditError as error:
@@ -567,6 +574,7 @@ def update_contract(task_id: str, body: Annotated[dict[str, Any], Body()]) -> No
 )
 def approve_task(task_id: str, body: Annotated[dict[str, Any], Body()]) -> dict[str, Any]:
     task = _task(task_id)
+    _require_execution_wired(task)
     selected = task.get("selected_plan") or {}
     expected_plan = str(body.get("expected_plan_sha256") or "")
     if selected:
@@ -599,6 +607,7 @@ def decide_task(task_id: str, body: Annotated[dict[str, Any], Body()]) -> dict[s
     change (issue #53).
     """
     task = _task(task_id)
+    _require_execution_wired(task)
     if not (task.get("approval") or {}).get("approved"):
         raise _error(409, "approval_required")
     decision = str(body.get("decision") or "")
@@ -636,6 +645,7 @@ def start_task(
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> dict[str, Any]:
     task = _task(task_id)
+    _require_execution_wired(task)
     if task.get("demo"):
         raise _error(409, "preview_only")
     if not idempotency_key:

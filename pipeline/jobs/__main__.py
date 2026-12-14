@@ -66,6 +66,7 @@ def _build_general(payload: dict[str, Any], root: Path) -> dict[str, Any]:
         contract_file=contract_file,
         request=payload.get("request") or {},
         idempotency_key=payload.get("idempotency_key"),
+        root=root,
     )
 
 

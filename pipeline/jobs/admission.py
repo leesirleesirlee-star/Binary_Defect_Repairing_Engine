@@ -1,29 +1,45 @@
 """RepairJobV1 admission construction and integrity checks (WS2a, ADR-0012).
 
-Jobs owns admission policy, canonical hashes/fingerprints and artifact
-references. ELF facts come from the analysis boundary (pipeline.analyze.
-elf_facts). No repair, verification or guest execution happens here; accepted
-never means executed or verified and proofs stay not_run in WS2a.
+Jobs owns admission policy, canonical hashes/fingerprints, artifact references
+and idempotency inputs. ELF header/program-header admission facts are produced
+by pipeline.jobs.elf_facts (the M4 analysis module still owns deeper
+disassembly/findings). No repair, verification or guest execution happens
+here; accepted never means executed or verified and proofs stay not_run in
+WS2a.
 """
 
 from __future__ import annotations
 
+import base64
+import binascii
 import json
+import os
 import re
+import tempfile
 from collections import Counter
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from pipeline.analyze.elf_facts import analyze_elf_facts, classify_elf
+import jsonschema
+
 from pipeline.jobs import backends, canonical
+from pipeline.jobs.elf_facts import analyze_elf_facts, classify_elf
 
 ADMISSION_POLICY_VERSION = "RepairJobAdmissionV1"
 ANALYZER_VERSION = "elfstatic-1"
+_SCHEMA_DIR = Path(__file__).resolve().parents[2] / "schemas"
 _HEX64 = re.compile(r"^[a-f0-9]{64}$")
-_STDIN_REF = re.compile(r"^\S+$")
+_ENV_KEY = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _KINDS = ("valid_regression", "invalid_poc")
 _EVIDENCE_KINDS = ("crash_evidence", "sanitizer_evidence", "other")
 _LEGACY_POC_MARKERS = ("poc", "invalid", "crash", "error")
+_MAX_ARGV = 256
+_MAX_ARG_LEN = 4096
+_MAX_ENV = 128
+_MAX_ENV_KEY = 128
+_MAX_ENV_VALUE = 4096
+_MAX_STDIN_BYTES = 8 * 1024 * 1024
 
 
 class AdmissionInputError(ValueError):
@@ -36,6 +52,48 @@ class AdmissionInputError(ValueError):
 
 def _is_hex64(value: Any) -> bool:
     return isinstance(value, str) and bool(_HEX64.match(value))
+
+
+@lru_cache(maxsize=8)
+def _schema(name: str) -> dict[str, Any]:
+    return json.loads((_SCHEMA_DIR / name).read_text(encoding="utf-8"))
+
+
+def _schema_valid(parsed: Any, name: str) -> bool:
+    try:
+        validator = jsonschema.Draft202012Validator(_schema(name))
+        return not list(validator.iter_errors(parsed))
+    except (OSError, ValueError, jsonschema.SchemaError):
+        return False
+
+
+def _store_stdin_blob(root: Path, data: bytes) -> tuple[str, str]:
+    """Store a stdin artifact content-addressed under root and return (ref, sha)."""
+    sha = canonical.sha256_hex(data)
+    ref = f"var/artifacts/sha256/{sha}"
+    path = (root / ref).resolve()
+    try:
+        path.relative_to(root.resolve())
+    except ValueError as error:
+        raise ValueError("stdin path escapes root") from error
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not (path.is_file() and canonical.sha256_hex(path.read_bytes()) == sha):
+        fd, name = tempfile.mkstemp(
+            prefix=path.name + ".", suffix=".tmp", dir=str(path.parent))
+        temporary = Path(name)
+        try:
+            try:
+                os.write(fd, data)
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+            os.replace(temporary, path)
+        finally:
+            try:
+                temporary.unlink()
+            except OSError:
+                pass
+    return ref, sha
 
 
 def _case_id_for(index: int, parsed: Any) -> str:
@@ -72,20 +130,94 @@ def _invalid_record(
     }
 
 
+def _validate_argv_env(argv: Any, env: Any) -> tuple[list[str], dict[str, str]]:
+    if not isinstance(argv, list) or not (1 <= len(argv) <= _MAX_ARGV):
+        raise ValueError("argv")
+    if not all(isinstance(item, str) for item in argv):
+        raise ValueError("argv")
+    if not argv[0]:
+        raise ValueError("argv0")
+    for item in argv:
+        if "\x00" in item or len(item) > _MAX_ARG_LEN:
+            raise ValueError("argv")
+    if env is None:
+        env = {}
+    if not isinstance(env, dict) or len(env) > _MAX_ENV:
+        raise ValueError("env")
+    clean: dict[str, str] = {}
+    for key, value in env.items():
+        if (
+            not isinstance(key, str)
+            or not isinstance(value, str)
+            or len(key) > _MAX_ENV_KEY
+            or len(value) > _MAX_ENV_VALUE
+            or "\x00" in value
+            or not _ENV_KEY.match(key)
+        ):
+            raise ValueError("env")
+        clean[key] = value
+    return list(argv), clean
+
+
+def _resolve_stdin(
+    inp: dict[str, Any], *, root: Path | None,
+) -> tuple[str | None, str | None]:
+    """Resolve/verify stdin content: null pair, explicit ref+sha, or stdin_base64."""
+    stdin_base64 = inp.get("stdin_base64")
+    explicit_ref = inp.get("stdin_artifact_ref")
+    explicit_sha = inp.get("stdin_sha256")
+    if stdin_base64 is not None:
+        if explicit_ref is not None or explicit_sha is not None:
+            raise ValueError("stdin")
+        if not isinstance(stdin_base64, str) or root is None:
+            raise ValueError("stdin")
+        try:
+            data = base64.b64decode(stdin_base64, validate=True)
+        except (binascii.Error, ValueError) as error:
+            raise ValueError("stdin") from error
+        if len(data) > _MAX_STDIN_BYTES:
+            raise ValueError("stdin")
+        ref, sha = _store_stdin_blob(root, data)
+        # Re-read/re-hash from disk: never trust in-memory bytes alone.
+        stored = (root / ref).resolve()
+        if (not stored.is_file()
+                or canonical.sha256_hex(stored.read_bytes()) != sha):
+            raise ValueError("stdin")
+        return ref, sha
+    if explicit_ref is None and explicit_sha is None:
+        return None, None
+    if not (isinstance(explicit_ref, str) and _is_hex64(explicit_sha)):
+        raise ValueError("stdin")
+    if explicit_ref != f"var/artifacts/sha256/{explicit_sha}":
+        raise ValueError("stdin")
+    if root is None:
+        raise ValueError("stdin")
+    path = (root / explicit_ref).resolve()
+    try:
+        path.relative_to(root.resolve())
+    except ValueError as error:
+        raise ValueError("stdin") from error
+    if not path.is_file():
+        raise ValueError("stdin")
+    if canonical.sha256_hex(path.read_bytes()) != explicit_sha:
+        raise ValueError("stdin")
+    return explicit_ref, explicit_sha
+
+
 def _parse_structured_case(
     *,
     index: int,
     raw_bytes: bytes,
     raw_artifact: dict[str, Any],
     raw_sha256: str,
+    root: Path | None,
 ) -> dict[str, Any]:
     """Parse one uploaded structured case descriptor (general upload).
 
     kind and validation_status are orthogonal: a parseable invalid_poc is a
-    valid case; a broken descriptor is invalid with a reason code and preserved
-    raw artifact.
+    valid case; a broken descriptor or unverifiable stdin is invalid with a
+    reason code and preserved raw artifact.
     """
-    parsed: Any = None
     try:
         parsed = json.loads(raw_bytes.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError):
@@ -94,11 +226,11 @@ def _parse_structured_case(
             raw_artifact=raw_artifact, raw_sha256=raw_sha256,
             reason_code="case_invalid_format")
     case_id = _case_id_for(index, parsed)
-    kind = parsed.get("kind") if isinstance(parsed, dict) else None
     if not isinstance(parsed, dict):
         return _invalid_record(
             case_id=case_id, kind="valid_regression", raw_artifact=raw_artifact,
             raw_sha256=raw_sha256, reason_code="case_invalid_format")
+    kind = parsed.get("kind")
     if kind not in _KINDS:
         kind = "valid_regression"
     try:
@@ -109,25 +241,8 @@ def _parse_structured_case(
         inp = parsed.get("input")
         if not isinstance(inp, dict):
             raise ValueError("input")
-        argv = inp.get("argv")
-        if not isinstance(argv, list) or not all(isinstance(x, str) for x in argv):
-            raise ValueError("argv")
-        env = inp.get("env", {})
-        if env is None:
-            env = {}
-        if not isinstance(env, dict) or not all(
-            isinstance(k, str) and isinstance(v, str) for k, v in env.items()
-        ):
-            raise ValueError("env")
-        stdin_ref = inp.get("stdin_artifact_ref")
-        stdin_sha = inp.get("stdin_sha256")
-        if not (stdin_ref is None and stdin_sha is None):
-            if not (
-                isinstance(stdin_ref, str)
-                and bool(_STDIN_REF.match(stdin_ref))
-                and _is_hex64(stdin_sha)
-            ):
-                raise ValueError("stdin")
+        argv, env = _validate_argv_env(inp.get("argv"), inp.get("env", {}))
+        stdin_ref, stdin_sha = _resolve_stdin(inp, root=root)
         expectation = parsed.get("expectation")
         if not isinstance(expectation, dict) or "exit_code" not in expectation:
             raise ValueError("expectation")
@@ -145,16 +260,16 @@ def _parse_structured_case(
             "raw_sha256": raw_sha256,
             "canonical_sha256": None,
             "input": {
-                "argv": list(argv),
+                "argv": argv,
                 "stdin_artifact_ref": stdin_ref,
                 "stdin_sha256": stdin_sha,
-                "env": dict(env),
+                "env": env,
             },
             "expectation": {"exit_code": exit_code},
         }
         record["canonical_sha256"] = canonical.case_canonical_sha(record)
         return record
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, OSError):
         return _invalid_record(
             case_id=case_id, kind=kind if isinstance(kind, str) else "valid_regression",
             raw_artifact=raw_artifact, raw_sha256=raw_sha256,
@@ -258,7 +373,14 @@ def _legacy_case_records(
 def _parse_contract_file(
     contract_file: dict[str, Any] | None,
 ) -> tuple[dict[str, Any] | None, str | None, Any]:
-    """Return (contract_record, reason_code, parsed_json) for an upload."""
+    """Validate a general-upload contract artifact.
+
+    Only the formal lightweight ContractBindingV1 envelope binds a general
+    upload's binary + case set. A bare two-SHA JSON is never labelled
+    ContractV2; full ContractV2 artifacts must validate against
+    schemas/ContractV2.schema.json and are not accepted as general bindings
+    until a versioned case-set binding exists.
+    """
     if contract_file is None:
         return None, "contract_missing", None
     raw = contract_file.get("bytes")
@@ -275,21 +397,48 @@ def _parse_contract_file(
         return None, "contract_invalid", None
     if not isinstance(parsed, dict):
         return None, "contract_invalid", None
-    binary_sha = parsed.get("binary_sha256")
-    case_set_sha = parsed.get("case_set_sha256")
-    if not (_is_hex64(binary_sha) and _is_hex64(case_set_sha)):
+    version = parsed.get("schema_version")
+    if version == "ContractBindingV1":
+        if not _schema_valid(parsed, "ContractBindingV1.schema.json"):
+            return None, "contract_invalid", parsed
+        record = {
+            "artifact_ref": artifact_ref,
+            "sha256": sha,
+            "schema": "ContractBindingV1",
+            "binary_sha256": parsed["binary_sha256"],
+            "case_set_sha256": parsed["case_set_sha256"],
+        }
+        return record, None, parsed
+    if version in (1, 2, "ContractV1", "ContractV2"):
+        # A full contract artifact is not a ContractBindingV1; general
+        # admission rejects it as contract_invalid (never mislabels it).
         return None, "contract_invalid", parsed
-    schema = parsed.get("schema_version") or parsed.get("schema") or "ContractV2"
-    if not isinstance(schema, str) or not schema:
-        schema = "ContractV2"
-    record = {
-        "artifact_ref": artifact_ref,
-        "sha256": sha,
-        "schema": schema,
-        "binary_sha256": binary_sha,
-        "case_set_sha256": case_set_sha,
-    }
-    return record, None, parsed
+    return None, "contract_invalid", parsed
+
+
+def _parse_legacy_contract(
+    contract_bytes: bytes,
+) -> tuple[str | None, dict[str, Any] | None]:
+    """Validate a frozen fixture contract against ContractV1/V2 schemas.
+
+    Returns (schema_name, parsed); schema_name is None when invalid.
+    """
+    try:
+        parsed = json.loads(contract_bytes.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None, None
+    if not isinstance(parsed, dict):
+        return None, None
+    version = parsed.get("schema_version")
+    if version in (1, "ContractV1"):
+        name = "ContractV1"
+    elif version in (2, "ContractV2"):
+        name = "ContractV2"
+    else:
+        return None, None
+    if not _schema_valid(parsed, f"{name}.schema.json"):
+        return None, None
+    return name, parsed
 
 
 def _evidence_records(
@@ -337,6 +486,22 @@ def _resolve_request(request: dict[str, Any] | None) -> dict[str, Any]:
     return doc
 
 
+def _request_fingerprint(
+    *, binary_sha: str, case_bundle_sha: str, evidence_bundle_sha: str,
+    contract_sha: str | None, request: dict[str, Any],
+) -> str:
+    return canonical.request_fingerprint({
+        "binary_sha256": binary_sha,
+        "case_bundle_sha256": case_bundle_sha,
+        "evidence_bundle_sha256": evidence_bundle_sha,
+        "contract_sha256": contract_sha,
+        "repair_backend": request["repair_backend"],
+        "execution_backend": request["execution_backend"],
+        "backend_params": request.get("backend_params", {}),
+        "admission_policy_version": ADMISSION_POLICY_VERSION,
+    })
+
+
 def _assemble(
     *,
     job_id: str,
@@ -375,8 +540,6 @@ def _assemble(
         status = "analysis_only"
         reasons = [contract_reason]
     elif legacy_contract_binding and contract_record is not None:
-        # legacy fixture contract has no case_set_sha256 field; the adapter
-        # derives the binding only after verifying binary_sha256 equality.
         if contract_record["binary_sha256"] != binary_sha:
             status = "analysis_only"
             reasons = ["contract_binding_mismatch"]
@@ -414,15 +577,11 @@ def _assemble(
         status = "unsupported"
         reasons = ["analysis_no_supported_finding"]
     contract_sha = contract_record["sha256"] if contract_record is not None else None
-    fingerprint = canonical.request_fingerprint({
-        "binary_sha256": binary_sha,
-        "case_bundle_sha256": case_bundle_sha,
-        "contract_sha256": contract_sha,
-        "repair_backend": request["repair_backend"],
-        "execution_backend": request["execution_backend"],
-        "backend_params": request.get("backend_params", {}),
-        "admission_policy_version": ADMISSION_POLICY_VERSION,
-    })
+    evidence_bundle_sha = canonical.evidence_bundle_sha(evidence_records)
+    fingerprint = _request_fingerprint(
+        binary_sha=binary_sha, case_bundle_sha=case_bundle_sha,
+        evidence_bundle_sha=evidence_bundle_sha, contract_sha=contract_sha,
+        request=request)
     job: dict[str, Any] = {
         "schema_version": "RepairJobV1",
         "job_id": job_id,
@@ -457,6 +616,7 @@ def _assemble(
         "provenance": {
             "binary_sha256": binary_sha,
             "case_bundle_sha256": case_bundle_sha,
+            "evidence_bundle_sha256": evidence_bundle_sha,
             "case_set_sha256": case_set_sha,
             "contract_sha256": contract_sha,
             "analyzer_version": ANALYZER_VERSION,
@@ -486,9 +646,11 @@ def build_general_job(
     contract_file: dict[str, Any] | None = None,
     request: dict[str, Any] | None = None,
     idempotency_key: str | None = None,
+    root: Path | None = None,
 ) -> dict[str, Any]:
     """Build one general-upload RepairJobV1 from stored artifact references."""
     request_doc = _resolve_request(request)
+    root_path = Path(root) if root is not None else None
     raw_cases = []
     for index, item in enumerate(case_files, start=1):
         raw = bytes(item["bytes"])
@@ -499,12 +661,11 @@ def build_general_job(
         raw_artifact = {"artifact_ref": ref, "size": len(raw), "sha256": sha}
         raw_cases.append(_parse_structured_case(
             index=index, raw_bytes=raw, raw_artifact=raw_artifact,
-            raw_sha256=sha))
+            raw_sha256=sha, root=root_path))
     records, valid_ids, invalid_ids, bundle_sha, set_sha = _finalize_cases(raw_cases)
     contract_record, contract_reason, _parsed = _parse_contract_file(contract_file)
     binary_sha = canonical.sha256_hex(binary_bytes)
     if contract_record is not None:
-        # binding is evaluated in _assemble; parse_contract_file only checks shape
         if (
             contract_record["binary_sha256"] != binary_sha
             or contract_record["case_set_sha256"] != set_sha
@@ -541,36 +702,34 @@ def build_legacy_job(
     case_files: list[dict[str, Any]],
     contract_bytes: bytes | None,
     contract_ref: str | None,
-    contract_schema: str | None,
+    contract_schema: str | None = None,
     request: dict[str, Any] | None = None,
     legacy_analysis_status: str | None = None,
     idempotency_key: str | None = None,
 ) -> dict[str, Any]:
     """Build a legacy_fixture_demo RepairJobV1 (adapter around frozen fixtures)."""
+    _ = contract_schema  # schema is derived from and validated against bytes
     request_doc = _resolve_request(request)
     records = _legacy_case_records(case_files, original_name=original_name)
     records, valid_ids, invalid_ids, bundle_sha, set_sha = _finalize_cases(records)
-    binary_sha = canonical.sha256_hex(binary_bytes)
     contract_record: dict[str, Any] | None = None
     contract_reason: str | None = "contract_missing"
     legacy_binding = False
     if contract_bytes is not None and contract_ref:
-        sha = canonical.sha256_hex(contract_bytes)
-        if isinstance(contract_schema, str) and contract_schema:
-            schema_name = contract_schema
-        elif contract_schema is None:
-            schema_name = "ContractV2"
+        schema_name, parsed = _parse_legacy_contract(bytes(contract_bytes))
+        if schema_name is None or parsed is None:
+            contract_reason = "contract_invalid"
         else:
-            schema_name = f"ContractV{contract_schema}"
-        contract_record = {
-            "artifact_ref": contract_ref,
-            "sha256": sha,
-            "schema": schema_name,
-            "binary_sha256": binary_sha,
-            "case_set_sha256": set_sha,
-        }
-        legacy_binding = True
-        contract_reason = None
+            sha = canonical.sha256_hex(bytes(contract_bytes))
+            contract_record = {
+                "artifact_ref": contract_ref,
+                "sha256": sha,
+                "schema": schema_name,
+                "binary_sha256": parsed["binary_sha256"],
+                "case_set_sha256": set_sha,
+            }
+            legacy_binding = True
+            contract_reason = None
     return _assemble(
         job_id=job_id,
         intake_mode="legacy_fixture_demo",
@@ -637,22 +796,75 @@ def verify_artifact_integrity(job: dict[str, Any], root: Path) -> list[str]:
         errors.append("cases: provenance case_bundle_sha256 mismatch")
     if cases.get("case_set_sha256") != provenance.get("case_set_sha256"):
         errors.append("cases: provenance case_set_sha256 mismatch")
-    for record in cases.get("records") or []:
+    records = cases.get("records") or []
+    for record in records:
         raw = record.get("raw_artifact") or {}
         check(raw.get("artifact_ref"), raw.get("size"), raw.get("sha256"),
               f"case {record.get('case_id')}")
         if record.get("raw_sha256") != raw.get("sha256"):
             errors.append(
                 f"case {record.get('case_id')}: raw_sha256 != raw_artifact.sha256")
-    for item in job.get("evidence") or []:
+        inp = record.get("input") or {}
+        stdin_ref = inp.get("stdin_artifact_ref")
+        stdin_sha = inp.get("stdin_sha256")
+        if stdin_ref is None:
+            if stdin_sha is not None:
+                errors.append(
+                    f"case {record.get('case_id')}: stdin_sha256 without ref")
+        else:
+            if not (_is_hex64(stdin_sha)
+                    and stdin_ref == f"var/artifacts/sha256/{stdin_sha}"):
+                errors.append(
+                    f"case {record.get('case_id')}: invalid stdin artifact ref")
+            else:
+                check(stdin_ref, None, stdin_sha,
+                      f"case {record.get('case_id')} stdin")
+    # Recompute case bundle/set hashes from the stored records.
+    try:
+        recomputed_bundle = canonical.case_bundle_sha(records)
+        recomputed_set = canonical.case_set_sha(
+            [r for r in records if r.get("validation_status") == "valid"])
+        if recomputed_bundle != cases.get("case_bundle_sha256"):
+            errors.append("cases: case_bundle_sha256 does not match records")
+        if recomputed_set != cases.get("case_set_sha256"):
+            errors.append("cases: case_set_sha256 does not match valid records")
+    except (KeyError, TypeError, ValueError):
+        errors.append("cases: records cannot be canonicalized")
+    evidence = job.get("evidence") or []
+    for item in evidence:
         check(item.get("artifact_ref"), item.get("size"), item.get("sha256"),
               f"evidence {item.get('evidence_id')}")
+    try:
+        recomputed_evidence = canonical.evidence_bundle_sha(evidence)
+        if recomputed_evidence != provenance.get("evidence_bundle_sha256"):
+            errors.append(
+                "evidence: provenance evidence_bundle_sha256 mismatch")
+    except (KeyError, TypeError, ValueError):
+        errors.append("evidence: records cannot be canonicalized")
     contract = job.get("contract")
     if isinstance(contract, dict):
         check(contract.get("artifact_ref"), None, contract.get("sha256"),
               "contract")
         if contract.get("sha256") != provenance.get("contract_sha256"):
             errors.append("contract: provenance contract_sha256 mismatch")
+        if contract.get("binary_sha256") != binary.get("sha256"):
+            errors.append("contract: binary_sha256 binding mismatch")
+        if contract.get("case_set_sha256") != cases.get("case_set_sha256"):
+            errors.append("contract: case_set_sha256 binding mismatch")
     elif provenance.get("contract_sha256") is not None:
         errors.append("contract: provenance contract_sha256 set without contract")
+    # Recompute the request fingerprint from the job's own provenance/request.
+    try:
+        request = job.get("request") or {}
+        recomputed_fp = _request_fingerprint(
+            binary_sha=binary.get("sha256", ""),
+            case_bundle_sha=cases.get("case_bundle_sha256", ""),
+            evidence_bundle_sha=provenance.get("evidence_bundle_sha256", ""),
+            contract_sha=provenance.get("contract_sha256"),
+            request=request,
+        )
+        if recomputed_fp != provenance.get("request_fingerprint"):
+            errors.append("provenance: request_fingerprint mismatch")
+    except (KeyError, TypeError, ValueError):
+        errors.append("provenance: request_fingerprint cannot be recomputed")
     return errors

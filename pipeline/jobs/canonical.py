@@ -19,10 +19,12 @@ CANONICALIZATION_VERSION = "RepairJobCanonicalV1"
 CASE_CANONICAL_PREFIX = "RepairCaseCanonicalV1"
 CASE_SET_PREFIX = "RepairCaseSetV1"
 CASE_BUNDLE_PREFIX = "RepairCaseBundleV1"
+EVIDENCE_BUNDLE_PREFIX = "RepairEvidenceBundleV1"
 REQUEST_FINGERPRINT_PREFIX = "RepairJobRequestV1"
 REQUEST_FINGERPRINT_FIELDS = (
     "binary_sha256",
     "case_bundle_sha256",
+    "evidence_bundle_sha256",
     "contract_sha256",
     "repair_backend",
     "execution_backend",
@@ -119,6 +121,27 @@ def case_bundle_sha(records: list[dict[str, Any]]) -> str:
     return _sha_domain(
         CASE_BUNDLE_PREFIX,
         {"schema_version": CASE_BUNDLE_PREFIX, "cases": ordered},
+    )
+
+
+def evidence_bundle_sha(records: list[dict[str, Any]]) -> str:
+    """Hash the evidence bundle (sorted by evidence_id, sha256, artifact_ref)."""
+    items = [
+        {
+            "evidence_id": item.get("evidence_id"),
+            "kind": item.get("kind"),
+            "artifact_ref": item.get("artifact_ref"),
+            "size": item.get("size"),
+            "sha256": item.get("sha256"),
+        }
+        for item in records
+    ]
+    items.sort(key=lambda item: (
+        str(item["evidence_id"] or ""), str(item["sha256"] or ""),
+        str(item["artifact_ref"] or "")))
+    return _sha_domain(
+        EVIDENCE_BUNDLE_PREFIX,
+        {"schema_version": EVIDENCE_BUNDLE_PREFIX, "evidence": items},
     )
 
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import struct
 from pathlib import Path
 
-from pipeline.analyze.elf_facts import analyze_elf_facts, classify_elf
+from pipeline.jobs.elf_facts import analyze_elf_facts, classify_elf
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -17,7 +17,7 @@ def minimal_elf(**overrides: int) -> bytes:
         "<HHIQQQIHHHHHH",
         int(overrides.get("etype", 2)),
         int(overrides.get("machine", 62)),
-        1,
+        int(overrides.get("e_version", 1)),
         int(overrides.get("entry", 0x401000)),
         int(overrides.get("phoff", 64)),
         0,
@@ -140,3 +140,30 @@ def test_section_headers_missing_is_not_invalid() -> None:
     facts = analyze_elf_facts(stripped)
     assert facts["section_headers_present"] is False
     assert classify_elf(facts)[0] == "supported"
+
+def test_non_current_e_version_is_invalid() -> None:
+    data = minimal_elf(e_version=2)
+    facts = analyze_elf_facts(data)
+    kind, reasons = classify_elf(facts)
+    assert kind == "invalid"
+    assert "elf_invalid_headers" in reasons
+
+
+def test_normal_et_rel_without_program_headers_is_unsupported() -> None:
+    ident = b"\x7fELF" + bytes([2, 1, 1, 0]) + bytes(8)
+    ehdr = struct.pack(
+        "<HHIQQQIHHHHHH", 1, 62, 1, 0, 0, 0, 0,
+        64, 0, 0, 0, 0, 0,
+    )
+    data = ident + ehdr
+    facts = analyze_elf_facts(data)
+    assert facts["header_valid"] is True
+    assert facts["program_headers_valid"] is True
+    assert facts["segments_valid"] is True
+    assert facts["truncated"] is False
+    assert facts["type"] == "ET_REL"
+    assert facts["section_headers_present"] is False
+    kind, reasons = classify_elf(facts)
+    assert kind == "unsupported"
+    assert "elf_unsupported_type" in reasons
+

@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
@@ -503,24 +504,26 @@ def _create_general_task(
         "idempotency_key": idempotency_key,
     })
     fingerprint = job["provenance"]["request_fingerprint"]
-    if idempotency_key:
-        existing = tasks.idempotency_lookup(idempotency_key)
-        if existing is not None:
-            existing_job = existing.get("repair_job") or {}
-            existing_fp = (existing_job.get("provenance") or {}).get(
-                "request_fingerprint")
-            if existing_fp == fingerprint:
-                return _upload_response_from_task(existing)
-            raise G4Error(
-                409, "idempotency_conflict",
-                existing_job_id=existing.get("id"),
-                request_fingerprint=fingerprint,
-            )
-    task = _general_task(job, name, files)
-    tasks.update(task)
-    if idempotency_key:
-        tasks.idempotency_record(idempotency_key, job_id, fingerprint)
-    return _upload_response_from_task(task)
+    with tasks.idempotency_guard() if idempotency_key else nullcontext():
+        if idempotency_key:
+            existing = tasks.idempotency_lookup(idempotency_key, locked=True)
+            if existing is not None:
+                existing_job = existing.get("repair_job") or {}
+                existing_fp = (existing_job.get("provenance") or {}).get(
+                    "request_fingerprint")
+                if existing_fp == fingerprint:
+                    return _upload_response_from_task(existing)
+                raise G4Error(
+                    409, "idempotency_conflict",
+                    existing_job_id=existing.get("id"),
+                    request_fingerprint=fingerprint,
+                )
+        task = _general_task(job, name, files)
+        tasks.update(task)
+        if idempotency_key:
+            tasks.idempotency_record(
+                idempotency_key, job_id, fingerprint, locked=True)
+        return _upload_response_from_task(task)
 
 
 
@@ -1537,26 +1540,28 @@ def create_task(
         "idempotency_key": idempotency_key,
     })
     fingerprint = job["provenance"]["request_fingerprint"]
-    if idempotency_key:
-        existing = tasks.idempotency_lookup(idempotency_key)
-        if existing is not None:
-            existing_job = existing.get("repair_job") or {}
-            existing_fp = (existing_job.get("provenance") or {}).get(
-                "request_fingerprint")
-            if existing_fp == fingerprint:
-                return _upload_response_from_task(existing)
-            raise G4Error(
-                409, "idempotency_conflict",
-                existing_job_id=existing.get("id"),
-                request_fingerprint=fingerprint,
-            )
-    task["repair_job"] = job
-    task["intake_mode"] = "legacy_fixture_demo"
-    task["legacy_catalog_ref"] = job.get("legacy_catalog_ref")
-    task["self_learning"] = bool(self_learning)
-    tasks.update(task)
-    if idempotency_key:
-        tasks.idempotency_record(idempotency_key, task_id, fingerprint)
+    with tasks.idempotency_guard() if idempotency_key else nullcontext():
+        if idempotency_key:
+            existing = tasks.idempotency_lookup(idempotency_key, locked=True)
+            if existing is not None:
+                existing_job = existing.get("repair_job") or {}
+                existing_fp = (existing_job.get("provenance") or {}).get(
+                    "request_fingerprint")
+                if existing_fp == fingerprint:
+                    return _upload_response_from_task(existing)
+                raise G4Error(
+                    409, "idempotency_conflict",
+                    existing_job_id=existing.get("id"),
+                    request_fingerprint=fingerprint,
+                )
+        task["repair_job"] = job
+        task["intake_mode"] = "legacy_fixture_demo"
+        task["legacy_catalog_ref"] = job.get("legacy_catalog_ref")
+        task["self_learning"] = bool(self_learning)
+        tasks.update(task)
+        if idempotency_key:
+            tasks.idempotency_record(
+                idempotency_key, task_id, fingerprint, locked=True)
     return {
         "task": _public_task(task),
         "analysis": finding,

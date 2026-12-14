@@ -1,8 +1,9 @@
-"""Static ELF admission facts for RepairJobV1 (WS2a).
+"""Static ELF admission facts for RepairJobV1 (WS2a, jobs module).
 
-This module owns the ELF byte parsing used by the analysis boundary. It never
-executes the uploaded file; it only inspects header/program-header bounds and
-reports facts plus the declared initial support matrix:
+This module owns only the ELF header/program-header admission parser needed by
+the admission policy; deeper disassembly/findings remain in the analysis
+module (M4). It never executes the uploaded file; it inspects header/program-
+header bounds and reports facts plus the declared initial support matrix:
 
     Linux x86-64, ELF64, little-endian, ET_EXEC, System V/Linux GNU ABI.
 
@@ -130,7 +131,7 @@ def analyze_elf_facts(data: bytes) -> dict[str, Any]:
         (
             e_type,
             e_machine,
-            _e_version,
+            e_version,
             _e_entry,
             e_phoff,
             e_shoff,
@@ -156,24 +157,38 @@ def analyze_elf_facts(data: bytes) -> dict[str, Any]:
         facts["type"] = "ET_CORE"
     else:
         facts["type"] = "other"
-    header_ok = (
+    # e_version is the ELF header version (EV_CURRENT == 1); ei_version is
+    # the ident version. Both must be current.
+    phent_ok = (
+        e_phentsize >= phent_min
+        if (e_phnum > 0 or e_type != ET_REL)
+        else True
+    )
+    header_ok = bool(
         ei_version == 1
+        and e_version == 1
         and e_ehsize == expected_ehsize
-        and e_phentsize >= phent_min
+        and phent_ok
     )
     facts["header_valid"] = bool(header_ok)
     # Program header table bounds.
     program_ok = bool(header_ok)
     segments_ok = False
     if header_ok:
-        if e_phnum == 0:
+        if e_type == ET_REL:
+            # A normal relocatable object has no program headers (e_phnum=0,
+            # e_phentsize=0); it is well-formed and unsupported by type, not
+            # invalid.
+            program_ok = True
+            segments_ok = True
+        elif e_phnum == 0:
             program_ok = False
         else:
             ph_bytes = e_phnum * e_phentsize
             if e_phoff > len(data) or e_phoff + ph_bytes > len(data):
                 program_ok = False
                 facts["truncated"] = True
-        if program_ok:
+        if program_ok and e_type != ET_REL:
             segments_ok = True
             load_ranges: list[tuple[int, int, int]] = []
             for index in range(e_phnum):
