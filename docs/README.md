@@ -1,52 +1,82 @@
 # Documentation map
 
+The repository contains a historical delivery baseline and an active generality
+track. This map separates them. When documents disagree, follow the order below.
+
 ## Current authority
+
+| Order | Document | Purpose |
+|---|---|---|
+| 1 | [plan/33-generality-progress-reset.md](plan/33-generality-progress-reset.md) | **Current state reset:** denominators, generality blockers, legacy disposition, cleanup sequence |
+| 2 | [plan/31-open-strategy-evolution.md](plan/31-open-strategy-evolution.md) | Active S1 direction: open Strategy Artifact, S1.1 contract-aware engine, S1.2 proposal; read together with PR #250 |
+| 3 | [plan/32-independent-verification-redline.md](plan/32-independent-verification-redline.md) | Binding permanent rule for independent verification of edits |
+| 4 | [../AGENTS.md](../AGENTS.md) | Binding rules for coding agents and reviewers |
+| 5 | [../START-HERE.md](../START-HERE.md) and [../README.md](../README.md) | Onboarding and the one-page front door |
+
+## Frozen baseline (historical, still executable)
+
+These documents record the signed G0–G4 chain and the controlled seven-class
+acceptance. They remain valid evidence for that scope; they are not the current
+generality scope and must not be cited as such.
 
 | Document | Purpose |
 |---|---|
-| [`../START-HERE.md`](../START-HERE.md) | onboarding for a person or agent opening this folder |
-| [`../AGENTS.md`](../AGENTS.md) | binding rules for coding agents |
-| [`plan/00-mvp2-roadmap.md`](plan/00-mvp2-roadmap.md) | scope, phases, gates, target tree |
-| [`plan/01-team-ownership.md`](plan/01-team-ownership.md) | five seats, interfaces, conflict rules |
-| [`plan/02-github-workflow.md`](plan/02-github-workflow.md) | branch/PR/issue/project/CI/release |
-| [`plan/03-fixture-and-ai-audit-spec.md`](plan/03-fixture-and-ai-audit-spec.md) | fixture, PoC, audit protocol, G2 |
-| [`plan/04-module-matching.md`](plan/04-module-matching.md) | module registry and CI scope check |
-| [`plan/07-multi-class.md`](plan/07-multi-class.md) | multi-class scope, class matrix, primitives, G5 |
-| [`plan/08-guest-evidence-runbook.md`](plan/08-guest-evidence-runbook.md) | how to turn static-only classes into guest evidence |
-| [`plan/09-team-assignments.md`](plan/09-team-assignments.md) | closure and C-phase task ownership |
-| [`plan/10-dsl-vision.md`](plan/10-dsl-vision.md) | the audited-DSL proposal for the C phase |
-| [`plan/11-forward-roadmap.md`](plan/11-forward-roadmap.md) | L0–L4 autonomous-repair roadmap |
-| [`FINAL-2026-12-14.md`](FINAL-2026-12-14.md) | **single final delivery & acceptance report** (requirements, 7-class evidence, formal, M1 summary, local replay, deleted scope) |
-| [`plan/12-multiagent-localization.md`](plan/12-multiagent-localization.md) | multi-agent localisation experiment series and validated architecture (rev. 2) |
-| [`plan/13-generality-positioning.md`](plan/13-generality-positioning.md) | public landscape and accurate generality positioning (Scribe/BRAVADO/direct-bits vs this project) |
-| [`plan/20-self-improvement.md`](plan/20-self-improvement.md) | held-out-gated self-improvement design and offline historical replay |
-| [`plan/32-independent-verification-redline.md`](plan/32-independent-verification-redline.md) | permanent red line: verifier derives allowed edits from frozen contract + binary, not engine/model/manifest; applies to all modules |
-| [`interfaces/multiclass-v2.md`](interfaces/multiclass-v2.md) | class ids, V2 documents and CLI contracts |
-| [`adr/0005-multi-class-repair.md`](adr/0005-multi-class-repair.md) | why class identity is data and how fixtures are built |
-| [`MIGRATION.md`](MIGRATION.md) | what to import from the v1.2.2 archive and what not |
-| [`interfaces/README.md`](interfaces/README.md) | frozen handoff artifacts H1-H10 |
-| [`adr/0000-template.md`](adr/0000-template.md) | decision record template |
+| [FINAL-2026-12-14.md](FINAL-2026-12-14.md) | **Morning local delivery record only** (seven controlled fixtures). Historical; see the banner at the top |
+| [plan/00-mvp2-roadmap.md](plan/00-mvp2-roadmap.md) | Original MVP2 scope, gates, target tree |
+| [plan/07-multi-class.md](plan/07-multi-class.md) | Seven-class/G5 increment, class matrix, primitives |
+| [plan/10-dsl-vision.md](plan/10-dsl-vision.md) | Audited-DSL design rationale |
+| [plan/11-forward-roadmap.md](plan/11-forward-roadmap.md) | Earlier autonomy roadmap |
+| [plan/12-multiagent-localization.md](plan/12-multiagent-localization.md) | Multi-agent localisation experiments (rev. 2) |
+| [plan/13-generality-positioning.md](plan/13-generality-positioning.md) | Public landscape and positioning |
+| [plan/13-verification-hardening.md](plan/13-verification-hardening.md) | Earlier verification-hardening experiments (same number, distinct subject) |
+| [plan/20-self-improvement.md](plan/20-self-improvement.md) | Earlier held-out gate / skill-library prototype |
+| [plan/23-generality-path.md](plan/23-generality-path.md) | Closed three-mechanism generality baseline; **superseded as the strategy space by plan/31** |
+| [plan/28-repair-route-audit-review.md](plan/28-repair-route-audit-review.md), [plan/27-repair-route-audit.md](plan/27-repair-route-audit.md) | Generality/commercial/efficiency review record |
+| [plan/29-harness-evolution-brief.md](plan/29-harness-evolution-brief.md), [plan/30-harness-evolution-design.md](plan/30-harness-evolution-design.md) | Harness-evolution design series |
+| [plan/25-integration-design.md](plan/25-integration-design.md), [plan/26-guard-dsl-spec.md](plan/26-guard-dsl-spec.md) | Integration and guard-DSL specifications |
+| [plan/19-benchmark-metrics.md](plan/19-benchmark-metrics.md) | Benchmark metric definitions |
 
-If a current document conflicts with the archive, the current document wins.
+## Evidence by generation
 
-## Per-module documentation
+| Evidence | Location | What it establishes |
+|---|---|---|
+| Frozen local baseline | [plan/evidence/local-2026-12-12/](plan/evidence/local-2026-12-12/), [FINAL-2026-12-14.md](FINAL-2026-12-14.md) | Seven controlled fixtures; six local guest runs + signed G3 replay; formal guard certificates 7/7 |
+| Closed-mechanism B-line gate | `benchmark/b-line/summary/2026-12-13-universality/2026-12-13-universality/` | **Updated** 17/17 gate result; the top-level directory summary is the older 16-case snapshot |
+| S1 open-strategy experiment | `benchmark/b-line/summary/2026-12-14-s11/` | One AI-composed strategy; behaviour verified and independently compliant |
+| S1.1 contract revision / revalidation | `benchmark/b-line/summary/2026-12-14-s11-contract-revision/` | 8 revised contracts; 7 earlier guard-live candidates + the S1 candidate revalidated |
+| S1.2 live strategy discovery/reuse | PR #250 and `benchmark/b-line/summary/2026-12-14-s12-live/` on `feat/s12-gui-live` | Pending review; not on main at the time of this reset |
+| G1–G5 signed chain | `docs/plan/evidence/` | Historical gate records and bound artifacts |
+
+The current denominators and the exact limits of each layer are in
+[plan/33 §1](plan/33-generality-progress-reset.md#1-what-is-actually-true-on-main-bc03639).
+
+## Module documentation and specifications
 
 | Folder | Owner | Contents |
 |---|---|---|
-| `fixture/` | M3 | build recipe, provenance, corpus rationale |
-| `analysis/` | M4 | disassembly design and source-separation notes |
-| `audit/` | M4 | audit reports, raw responses, rubric decisions |
-| `repair/` | M5 | patch design, rejected alternatives, edit manifests |
-| `gui/` | M2 | flow, copy deck, screenshots, reference assets |
+| `fixture/` | M3 | Build recipe, provenance, corpus rationale |
+| `analysis/` | M4 | Disassembly design and source-separation notes |
+| `audit/` | M4 | Audit reports, raw responses, rubric decisions |
+| `repair/` | M5 | Patch design, rejected alternatives, edit manifests |
+| `gui/` | M2 | Flow, copy deck, screenshots, reference assets |
+| `adr/` | M1 | Architecture decision records |
+| `interfaces/` | M1 | Frozen handoff artifacts |
+
+See [interfaces/README.md](interfaces/README.md) for the interface index and
+[plan/32](plan/32-independent-verification-redline.md) for the red line that
+every new edit channel must satisfy.
 
 ## Archive
 
-`docs/archive/` holds curated v1.2.2 documents. They explain the previous,
-larger project and are read-only reference. They are not current evidence and
-their verdicts do not apply here. See [`archive/README.md`](archive/README.md).
+`docs/archive/` is currently only a read-only stub; the v1.2.2 documents and
+evidence live in the separate `Binary_Repair` archive repository. They are not
+current evidence and their verdicts do not apply here. See
+[archive/README.md](archive/README.md).
 
-## Gate records
+## Maintenance rules
 
-Gate records live in `docs/plan/records/` (created at G0) and follow the template
-in `plan/02-github-workflow.md` section 12. A gate record without a commit, a
-command and an observed output is not a record.
+1. **One current state.** New status belongs in [plan/33](plan/33-generality-progress-reset.md) or its successor, not in another dated “final” file.
+2. **Old is not deleted, it is labelled.** Historical evidence and gate records stay immutable; add a banner and a pointer when a document is superseded.
+3. **No silent denominator changes.** Adding/removing a supported case, revising a contract, or generating a new gate requires updating the evidence index and the current-state numbers in the same change.
+4. **Link check.** Relative links in root docs and `docs/**` must resolve. Keep names stable when linking from evidence.
+5. **No duplicate snapshots.** One canonical path per evidence run; older copies are marked historical, not both presented as current.

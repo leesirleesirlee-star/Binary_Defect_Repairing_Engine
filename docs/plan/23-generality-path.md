@@ -1,5 +1,13 @@
 # 23. Generality path: 3 mechanisms, one guard DSL, no per-class primitives
 
+> **HISTORICAL BASELINE — not the current strategy space.** This document
+> records the closed three-mechanism baseline that remains useful as a
+> comparison and as the `FixPlanV3` closed path. Plan
+> [31 — Open Strategy Evolution](31-open-strategy-evolution.md) adds the
+> declarative Strategy Artifact and composed strategies; its S1/S1.1 evidence is
+> the active direction. See [33](33-generality-progress-reset.md) for current
+> state and denominators.
+
 - Status: Proposed (authored by M2 under captain direction; M1 review = PR review)
 - Date: 2026-12-13
 - Supersedes: the rejected "one primitive per defect class" idea (see issues #150/#152/#162)

@@ -1,5 +1,9 @@
 # MVP2 roadmap: one defect, one route, one evidence chain
 
+> **HISTORICAL — original MVP2 plan.** Do not use this as the current scope or
+> acceptance definition. See [33](33-generality-progress-reset.md) and
+> [31](31-open-strategy-evolution.md).
+
 **Status:** proposal, 2026-11-20
 **Target:** `leesirleesirlee-star/Binary_Defect_Repairing_Engine` (empty repository)
 **Reference:** `leesirleesirlee-star/Binary_Repair` v1.2.2 (accepted archive, do not modify)

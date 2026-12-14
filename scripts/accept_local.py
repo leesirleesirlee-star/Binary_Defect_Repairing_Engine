@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""One-command offline replay of the local acceptance evidence.
+"""One-command offline replay of the frozen seven-class baseline evidence.
+
+LEGACY FROZEN BASELINE ONLY. This script replays the 2026-12-14 morning local
+acceptance for the seven controlled fixtures. It is not the current generality
+acceptance and does not exercise the S1 Strategy Artifact engine, the
+independent contract-compliance checker, or the B-line gate. See
+docs/plan/33-generality-progress-reset.md for the current state and blockers.
 
 The 2026-12-14 acceptance needs to re-run the host-side baseline checks, the
 offline multi-class chain, the real Lima guest executions and the signed G3
@@ -273,11 +279,18 @@ class Replay:
         return fixtures
 
     def _default_fixtures(self) -> list[str]:
-        """Return the schema-2 fixtures plus the signed stack-overflow replay."""
+        """Return the repairable schema-2 fixtures plus the signed stack replay.
+
+        Analysis-only registry entries (``evidence == "static_only"`` with no
+        repair primitive) are not part of the legacy repair acceptance.  They
+        used to leak into the default set and break demo_multiclass/formal.
+        """
         names = [
             str(entry["fixture_id"])
             for entry in self.registry
             if int(entry.get("contract_schema", 1)) == 2
+            and entry.get("evidence") != "static_only"
+            and bool(entry.get("primitives"))
         ]
         if STACK_FIXTURE not in names:
             names.append(STACK_FIXTURE)

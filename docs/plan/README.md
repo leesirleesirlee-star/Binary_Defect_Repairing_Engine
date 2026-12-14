@@ -1,5 +1,12 @@
 # MVP2 planning package
 
+> **HISTORICAL planning package, not the current index.** The authoritative
+> index is [docs/README.md](../README.md). Start with
+> [33 — generality progress reset](33-generality-progress-reset.md),
+> [31 — open strategy](31-open-strategy-evolution.md) and
+> [32 — independent verification red line](32-independent-verification-redline.md).
+> The list below predates the 2026-12-14 evening reset.
+
 **Status:** living planning package. The MVP2 scope (2026-11-20) was implemented
 and signed; the multi-class/G5 and 2026-12-12 autonomy evidence updated the current
 state. For the 2026-12-14 acceptance the scope is local-only: external-dependency
@@ -37,7 +44,11 @@ from `../../START-HERE.md`.
 | [`12-multiagent-localization.md`](12-multiagent-localization.md) | Multi-agent localisation experiment series, validated architecture, shipped-vs-experiment status (rev. 2) |
 | [`13-generality-positioning.md`](13-generality-positioning.md) | Public landscape (Scribe/BRAVADO/direct-bits), decoding-bottleneck positioning and related-work checklist |
 | [`20-self-improvement.md`](20-self-improvement.md) | Held-out falsification gate, L1–L3 autonomy, skill-library governance and offline replay |
-| [`../FINAL-2026-12-14.md`](../FINAL-2026-12-14.md) | **single final delivery & acceptance report** (supersedes 14–19; see 13/20 for positioning and evolution) |
+| [`23-generality-path.md`](23-generality-path.md) | Historical closed three-mechanism generality baseline (superseded as strategy space by 31) |
+| [`31-open-strategy-evolution.md`](31-open-strategy-evolution.md) | **Current direction:** open Strategy Artifact, S1.1 contract-aware engine |
+| [`32-independent-verification-redline.md`](32-independent-verification-redline.md) | **Binding** independent-verification red line |
+| [`33-generality-progress-reset.md`](33-generality-progress-reset.md) | **Current state reset:** denominators, blockers, upgrade sequence |
+| [`../FINAL-2026-12-14.md`](../FINAL-2026-12-14.md) | Historical morning local delivery record (frozen baseline only; not current generality state) |
 
 ## The one-paragraph version
 
