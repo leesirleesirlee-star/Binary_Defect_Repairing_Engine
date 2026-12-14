@@ -4,7 +4,7 @@
 // uploads the binary and its case files to the console API, lets the user pick
 // one repair contract from the analyzed options, then follows the real runner
 // journal and renders the persisted VerdictV1 and the artifact download links.
-import {label} from './chat-copy.mjs?v=20261213a-mc10';
+import {label} from './chat-copy.mjs?v=20261214a-chat1';
 
 const newId = () => crypto.randomUUID();
 const autoTitle = (chat, value) => {
@@ -485,7 +485,22 @@ export function chatTask({notify = () => {}} = {}) {
       announceTask(chat.jobId);
       chat.task = data.task;
       chat.g4 = data.task.g4;
-      chat.options = data.plans || [];
+      // The main conversation is the product surface: for the AI-capable
+      // fixture the only plan offered is the live AI + GitHub path, not the
+      // human template. The worker behind /start authors the plan and executes
+      // it on the cloud guest.
+      chat.options = data.task.fixture_id === 'null-deref-01'
+        ? [{
+          id: 'ai-live-full',
+          title_en: 'AI guard + GitHub run',
+          title_zh: 'AI 守卫 + GitHub 云执行',
+          summary_en: 'Live FixPlanV3 authored on the host, executed on GitHub Actions; '
+            + 'the verifier writes the verdict.',
+          summary_zh: '主机现场生成 FixPlanV3，GitHub Actions 执行 original/candidate，verifier 写裁决。',
+          feasible: true,
+          provenance: 'live_model',
+        }]
+        : (data.plans || []);
       const templateMode = data.task.audit_mode === 'template'
         || data.task.g4?.plan_mode === 'template';
       event(chat, 'thinking', {phase: 'finished', duration_ms: 0, summary_code: 'analysis',
@@ -623,7 +638,13 @@ export function chatTask({notify = () => {}} = {}) {
           emitLiveAudit(chat);
         } catch { chat.audit = null; }
       }
-      chat.request = planRequest(chat, locale, templateMode
+      chat.request = planRequest(chat, locale, data.task.fixture_id === 'null-deref-01'
+        ? t(locale,
+          'AI 现场生成 FixPlanV3 守卫，并在 GitHub Actions 上执行 original/candidate；'
+          + 'verifier 写裁决。',
+          'The host authors a live FixPlanV3 guard and executes original/candidate on GitHub '
+          + 'Actions; the verifier writes the verdict.')
+        : templateMode
         ? t(locale,
           '模板方案：由冻结契约确定性生成，非 AI 提案，且未做 G2 审计；选择后仍需人工 proceed 决策。',
           'Template plan: built deterministically from the frozen contract, not an AI proposal, '
@@ -894,6 +915,7 @@ export function chatTask({notify = () => {}} = {}) {
     if (!option || !option.feasible) return;
     const templatePlan = option.provenance === 'human_template'
       || chat.auditMode === 'template';
+    const fullCloud = chat.task?.fixture_id === 'null-deref-01';
     chat.request = null;
     chat.bound = {id: option.id, title_zh: option.title_zh, title_en: option.title_en,
       scope_zh: option.scope_zh, scope_en: option.scope_en,
@@ -902,7 +924,14 @@ export function chatTask({notify = () => {}} = {}) {
     state(chat, 'running');
     chat.ended = null;
     event(chat, 'thinking', {phase: 'started'}, 'repair');
-    say(chat, templatePlan
+    say(chat, fullCloud
+      ? t(chat.locale,
+        'AI 将现场生成 FixPlanV3 守卫，并在 GitHub Actions 上执行 original/candidate；'
+        + 'verifier 写裁决。所选卡片是启动入口，实际补丁以 AI 生成为准。',
+        'The host will author a live FixPlanV3 guard and execute original/candidate on GitHub '
+        + 'Actions; the verifier writes the verdict. The card is the entry point; the patch '
+        + 'comes from the live model.')
+      : templatePlan
       ? t(chat.locale,
         `已绑定人工模板方案：${option.title_zh || option.title_en}。`
         + '该方案由冻结契约生成、非 AI 提案、未做 G2 审计；下面按你的 proceed 决策启动修复与验证。',
@@ -915,9 +944,10 @@ export function chatTask({notify = () => {}} = {}) {
         `Bound the signed G2 decision: ${option.title_en || option.title_zh}. The audit is not `
         + 're-run and no new vote is taken; starting the repair under that decision.'));
     try {
-      const selected = await api(`/api/tasks/${chat.jobId}/g4/select`, {
-        method: 'POST', body: {option_id: action},
-      });
+      const selected = fullCloud ? {task: chat.task}
+        : await api(`/api/tasks/${chat.jobId}/g4/select`, {
+          method: 'POST', body: {option_id: action},
+        });
       chat.task = selected.task;
       announceTask(chat.jobId);
       const digest = selected.task.review_binding_digest;

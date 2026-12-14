@@ -107,7 +107,7 @@ def start(task_id: str) -> dict[str, Any]:
             "critical_errors": [] if ok else [str(row.get("status") or "error")],
             "usable": ok,
             "notes": "live model " + str(row.get("model") or "") +
-                     " · candidate " + str(row.get("candidate_sha256") or "")[:12],
+                     " - candidate " + str(row.get("candidate_sha256") or "")[:12],
         })
     if len(runs) < 3:
         runs.extend({"run_index": len(runs) + 1, "schema_valid": False,

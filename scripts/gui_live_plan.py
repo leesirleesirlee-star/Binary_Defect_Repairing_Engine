@@ -140,7 +140,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     value = author(args.task_id, args.fixture, max(1, min(args.runs, 5)),
                    args.model, args.work)
-    print(json.dumps(value, ensure_ascii=False))
+    # ASCII-escaped so a Windows cp936 pipe cannot corrupt the JSON on the way
+    # back to the console process.
+    print(json.dumps(value, ensure_ascii=True))
     return 0
 
 
