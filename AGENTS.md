@@ -38,8 +38,9 @@
 - **Team:** five seats, M1-M5. One owner per module. Per project-owner
   direction (2026-12-15), the M1 seat is temporarily absent; M2
   (@huajinyao) acts as lead/implementer for contract, infra, evolve, jobs and
-  GUI/API; M3 (@chenfanaichifan) is the sole formal PR approver; M4/M5 remain
-  analysis and repair interface owners. See `modules.json` and
+  GUI/API; M3 (@chenfanaichifan) is the sole formal PR approver and the only
+  code owner (CODEOWNERS); M2 is implementer/ordinary reviewer, not a code
+  owner; M4/M5 remain analysis and repair interface owners. See `modules.json` and
   `docs/plan/01-team-ownership.md`.
 
 ## Language
@@ -77,8 +78,10 @@ Do not edit another seat's module. Changes to `modules.json`,
 `.github/CODEOWNERS`, root files or `schemas/` need an ADR and M3 approval.
 Under the project-owner direction (2026-12-15), M2 (@huajinyao) implements
 contract, infra, evolve, jobs and GUI/API changes while M3
-(@chenfanaichifan) is the sole formal PR approver; the M1 seat is
-temporarily absent.
+(@chenfanaichifan) is the sole formal PR approver and the only code owner on
+every path; M2 is implementer/ordinary reviewer, not a code owner, so the
+branch-protection code-owner approval gate can only be satisfied by M3; the
+M1 seat is temporarily absent.
 
 ## Commands
 

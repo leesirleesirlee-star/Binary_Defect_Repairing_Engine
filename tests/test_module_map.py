@@ -131,16 +131,20 @@ def test_project_owner_governance_baseline() -> None:
     assert code_owner_lines
     for stripped in code_owner_lines:
         assert "@chenfanaichifan" in stripped, stripped
-        assert "@huajinyao" in stripped, stripped
-        for handle in ("@leesirleesirlee-star", "@hxw64", "@lyz200807"):
+        for handle in ("@huajinyao", "@leesirleesirlee-star",
+                       "@hxw64", "@lyz200807"):
             assert handle not in stripped, handle
     agents = (root / "AGENTS.md").read_text(encoding="utf-8")
     assert "sole formal PR approver" in agents
     assert "@chenfanaichifan" in agents
+    assert "only" in agents and "code owner" in agents
+    assert "not a code owner" in agents
     assert "M1 seat is temporarily absent" in agents
     assert "module:integration" in agents
     ownership = (root / "docs" / "plan" / "01-team-ownership.md").read_text(
         encoding="utf-8")
     assert "Amendment 2026-12-15" in ownership
     assert "sole formal PR approver" in ownership
+    assert "only code" in ownership and "not** a code owner" in ownership
+    assert "require_code_owner_review" in ownership
 

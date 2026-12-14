@@ -284,7 +284,8 @@
           "description": "Execution backend, e.g. github-linux. Must be implemented for accepted; managed-sandbox/private-sandbox are placeholders until implemented."
         },
         "backend_params": {
-          "type": "object"
+          "type": "object",
+          "description": "Optional backend parameters. Omitted and explicit {} are normalized to {} before request_fingerprint hashing."
         }
       }
     },
@@ -485,7 +486,7 @@
         },
         "request_fingerprint": {
           "$ref": "#/$defs/sha256",
-          "description": "SHA-256 of RepairJobRequestV1 canonical request: binary_sha256, case_bundle_sha256, contract_sha256, repair_backend, execution_backend, backend_params, admission_policy_version."
+          "description": "SHA-256 of RepairJobRequestV1 canonical request: binary_sha256, case_bundle_sha256, contract_sha256, repair_backend, execution_backend, backend_params (omitted normalized to {}), admission_policy_version."
         }
       }
     },
@@ -530,6 +531,46 @@
         "properties": {
           "legacy_catalog_ref": {
             "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "admission": {
+            "properties": {
+              "status": {
+                "const": "accepted"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "admission"
+        ]
+      },
+      "then": {
+        "properties": {
+          "contract": {
+            "type": "object",
+            "required": [
+              "artifact_ref",
+              "sha256",
+              "schema",
+              "binary_sha256",
+              "case_set_sha256"
+            ]
+          },
+          "cases": {
+            "properties": {
+              "valid_case_ids": {
+                "minItems": 1
+              }
+            }
           }
         }
       }

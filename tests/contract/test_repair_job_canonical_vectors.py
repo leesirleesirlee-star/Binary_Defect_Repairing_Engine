@@ -64,12 +64,15 @@ def _case_bundle_sha(records: list[dict]) -> str:
 
 
 def _request_sha(request: dict) -> str:
+    normalized = dict(request)
+    # omitted and explicit empty backend_params normalize to {} before hashing
+    normalized["backend_params"] = normalized.get("backend_params") or {}
     fields = [
         "binary_sha256", "case_bundle_sha256", "contract_sha256",
         "repair_backend", "execution_backend", "backend_params",
         "admission_policy_version",
     ]
-    return _sha("RepairJobRequestV1\n" + _canon({k: request[k] for k in fields}))
+    return _sha("RepairJobRequestV1\n" + _canon({k: normalized[k] for k in fields}))
 
 
 def _vectors() -> dict:
@@ -152,3 +155,12 @@ def test_request_fingerprint_binds_both_backends() -> None:
     mutated = json.loads(json.dumps(base["request"]))
     mutated["repair_backend"] = "s2"
     assert _request_sha(mutated) != base["expected_sha256"]
+    # backend_params omitted == explicit {} (normalized) and both are hashed
+    omitted = vectors["request_fingerprint"]["backend_params_omitted"]
+    empty = vectors["request_fingerprint"]["backend_params_empty"]
+    assert "backend_params" not in omitted["request"]
+    assert empty["request"]["backend_params"] == {}
+    assert _request_sha(omitted["request"]) == omitted["expected_sha256"]
+    assert _request_sha(empty["request"]) == empty["expected_sha256"]
+    assert omitted["expected_sha256"] == empty["expected_sha256"]
+    assert omitted["expected_sha256"] != base["expected_sha256"]

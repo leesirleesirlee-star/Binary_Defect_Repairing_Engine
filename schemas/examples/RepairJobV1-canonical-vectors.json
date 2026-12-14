@@ -350,6 +350,29 @@
         "admission_policy_version": "RepairJobAdmissionV1"
       },
       "expected_sha256": "2e4cb7885b6acc0bd3c25a08f99d53970f32becad145c544a011ea7a110a5cc6"
+    },
+    "backend_params_omitted": {
+      "request": {
+        "binary_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "case_bundle_sha256": "5353a22f0aa0ef78ee6a9f2f56139cf3297bba13d9bf7d0add71c79b70509b6d",
+        "contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "repair_backend": "s1",
+        "execution_backend": "github-linux",
+        "admission_policy_version": "RepairJobAdmissionV1"
+      },
+      "expected_sha256": "2254143c0135d8aeeffbe1b0470cc80240a0c7c614f3700323d65a9ede882124"
+    },
+    "backend_params_empty": {
+      "request": {
+        "binary_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "case_bundle_sha256": "5353a22f0aa0ef78ee6a9f2f56139cf3297bba13d9bf7d0add71c79b70509b6d",
+        "contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "repair_backend": "s1",
+        "execution_backend": "github-linux",
+        "backend_params": {},
+        "admission_policy_version": "RepairJobAdmissionV1"
+      },
+      "expected_sha256": "2254143c0135d8aeeffbe1b0470cc80240a0c7c614f3700323d65a9ede882124"
     }
   }
 }

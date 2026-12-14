@@ -6,7 +6,10 @@ general uploads only; the legacy fixture/demo route remains a labelled adapter.
 **Authority / review (project-owner direction, 2026-12-15):** M3
 (@chenfanaichifan) is the sole formal PR approver; the M1 seat is temporarily
 absent. M2 (@huajinyao) acts as lead/implementer for contract, infra, evolve,
-jobs and GUI/API under the project owner's direction. This PR updates
+jobs and GUI/API under the project owner's direction, and is an ordinary
+(non-code-owner) reviewer. M3 is the only code owner on every path, so
+branch protection's `require_code_owner_review` can only be satisfied by an M3
+APPROVED review. This PR updates
 `AGENTS.md`, `modules.json`, `.github/CODEOWNERS` and
 `docs/plan/01-team-ownership.md` so repository rules match this baseline.
 **Companion schema:** `schemas/RepairJobV1.schema.json` (+ examples under
@@ -130,6 +133,10 @@ Notes:
   `github-linux`). Both must be implemented for `accepted`; the current
   `app/backend.py` marks only `github-linux` implemented, while
   `managed-sandbox` and `private-sandbox` are placeholders.
+- `accepted` is structurally constrained in the schema: `contract` must be a
+  non-null object carrying both binding hashes, and `cases.valid_case_ids` has
+  at least one item. Runtime admission still verifies `contract.sha256` and
+  the binary/case-set binding equality; JSON Schema cannot enforce those.
 - A valid ELF on an unsupported architecture/type is `unsupported`, not `invalid`.
 - A valid ELF with no contract (or no usable case) is `analysis_only`, not
   `unsupported` or an upload failure.
@@ -190,6 +197,9 @@ All hashes are lowercase hex SHA-256 of UTF-8 bytes.
 - `request_fingerprint = SHA-256("RepairJobRequestV1\n" + canonical_json(req))`
   with `req = {binary_sha256, case_bundle_sha256, contract_sha256|null,
   repair_backend, execution_backend, backend_params, admission_policy_version}`.
+  `backend_params` is optional in the schema; omitted and explicit `{}` are
+  normalized to `{}` before hashing (vectors `backend_params_omitted` and
+  `backend_params_empty` must have the same fingerprint).
 - Normative test vectors live in
   `schemas/examples/RepairJobV1-canonical-vectors.json`: case canonical hashes,
   case set base / stdin-added / stdin-changed-same-ref, case bundle with a
@@ -201,9 +211,7 @@ All hashes are lowercase hex SHA-256 of UTF-8 bytes.
   `validation_status="invalid"`, `reason_code="duplicate_case_id"` (all copies retained
   in the bundle, excluded from the set). If no valid cases remain → `analysis_only`.
 - `contract_sha256`: SHA-256 of the exact contract artifact bytes.
-- `request_fingerprint = SHA-256("RepairJobRequestV1\n" + canonical_json(req))`
-  with `req = {binary_sha256, case_bundle_sha256, contract_sha256|null, backend, backend_params, admission_policy_version}`.
-  The normalization version (`RepairJobCanonicalV1`) is included in the
+- The normalization version (`RepairJobCanonicalV1`) is included in the
   admission policy version and changes require an ADR update.
 
 ### 2.9 Contract binding
@@ -234,11 +242,13 @@ is independently checked against the re-hashed binary/case set.
 Under the project-owner direction (2026-12-15), the M1 seat is temporarily
 absent. WS2a adds `pipeline/jobs/` (plus `tests/jobs/` and `docs/jobs/`) owned
 by **M2 (@huajinyao)** as lead/implementer, with **M3 (@chenfanaichifan) as the
-sole formal approver**. This PR adds the `jobs` module to `modules.json` and
-updates `.github/CODEOWNERS`, `AGENTS.md` and
-`docs/plan/01-team-ownership.md` so module ownership and the approval gate
-match the baseline; the `pipeline/jobs/` directory itself is created only in
-the WS2a implementation PR.
+sole formal approver and the only code owner**. M2 is implementer/ordinary
+reviewer, **not** a code owner; M3 is the only CODEOWNERS entry, so GitHub's
+required code-owner approval can only be satisfied by M3. This PR adds the
+`jobs` module to `modules.json` and updates `.github/CODEOWNERS`,
+`AGENTS.md` and `docs/plan/01-team-ownership.md` so module ownership and the
+approval gate match the baseline; the `pipeline/jobs/` directory itself is
+created only in the WS2a implementation PR.
 
 - `pipeline/jobs/` owns: RepairJobV1 validation, canonicalization/hashing,
   ELF static admission facts (calling the analysis boundary), admission policy,
@@ -299,7 +309,11 @@ All of the following are required (unit + API integration):
 17. canonical hash vectors in `schemas/examples/RepairJobV1-canonical-vectors.json`
     are reproduced by the implementation: changing only stdin content changes
     `case_set_sha256`; invalid records change only the bundle hash; changing
-    `repair_backend` or `execution_backend` changes `request_fingerprint`.
+    `repair_backend` or `execution_backend` changes `request_fingerprint`;
+    omitted `backend_params` and explicit `{}` produce the same fingerprint.
+18. schema-level negative checks: `accepted` + `contract: null` and
+    `accepted` + empty `cases.valid_case_ids` are rejected; the admission
+    service still verifies contract binary/case-set hash equality at runtime.
 
 The key end-to-end test must use an ELF inside the declared support matrix and
 a backend that is actually implemented; otherwise it would only prove task
@@ -314,8 +328,9 @@ creation, not a real generic admission-to-repair path.
   `pipeline/jobs/`; legacy fixture tasks must be migrated through an adapter;
   hash/canonicalization versioning must be maintained. This PR also updates the
   governance files (AGENTS.md, modules.json, CODEOWNERS, plan/01) to the
-  2026-12-15 project-owner baseline: M3 sole formal approver, M2 lead/
-  implementer for contract/infra/evolve/jobs/GUI, M1 seat temporarily absent.
+  2026-12-15 project-owner baseline: M3 sole formal approver and only code
+  owner, M2 lead/implementer for contract/infra/evolve/jobs/GUI (not a code
+  owner), M1 seat temporarily absent.
 - `schemas/RepairJobV1.schema.json` is normative for structure; the admission
   rules in section 2.6/2.8 are normative for behaviour and must be covered by
   tests in the WS2a implementation PR.

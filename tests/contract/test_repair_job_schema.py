@@ -332,3 +332,63 @@ def test_adr_records_governance_and_canonical_vector_decisions() -> None:
         assert token in text, token
     assert "RepairJobV1-canonical-vectors.json" in text
 
+
+
+def test_accepted_requires_contract_and_valid_case() -> None:
+    base = _example("accepted")
+    # accepted + null contract is structurally rejected
+    doc = copy.deepcopy(base)
+    doc["contract"] = None
+    assert _errors(doc) != []
+    # accepted + empty valid case set is structurally rejected
+    doc = copy.deepcopy(base)
+    doc["cases"]["valid_case_ids"] = []
+    assert _errors(doc) != []
+    # non-accepted statuses may have contract null / empty valid cases
+    assert _errors(_example("analysis_only")) == []
+    assert _errors(_example("unsupported")) == []
+    assert _errors(_example("invalid")) == []
+
+
+def test_backend_params_optional_normalized_and_typed() -> None:
+    base = _example("accepted")
+    doc = copy.deepcopy(base)
+    del doc["request"]["backend_params"]
+    assert _errors(doc) == []
+    doc = copy.deepcopy(base)
+    doc["request"]["backend_params"] = {}
+    assert _errors(doc) == []
+    doc = copy.deepcopy(base)
+    doc["request"]["backend_params"] = None
+    assert _errors(doc) != []
+    doc = copy.deepcopy(base)
+    doc["request"]["backend_params"] = []
+    assert _errors(doc) != []
+    vectors = json.loads((EXAMPLES / "RepairJobV1-canonical-vectors.json")
+                         .read_text(encoding="utf-8"))
+    req = vectors["request_fingerprint"]
+    assert ("backend_params_omitted" in req
+            and "backend_params_empty" in req)
+    assert (req["backend_params_omitted"]["expected_sha256"]
+            == req["backend_params_empty"]["expected_sha256"])
+
+
+def test_adr_has_single_fingerprint_formula_and_code_owner_rules() -> None:
+    text = ADR_PATH.read_text(encoding="utf-8")
+    assert text.count("request_fingerprint = SHA-256") == 1
+    assert "contract_sha256|null, backend, backend_params" not in text
+    assert "only code owner" in text
+    assert "non-code-owner" in text
+    assert "not** a code owner" in text
+    assert "require_code_owner_review" in text
+    assert "backend_params_omitted" in text
+    assert "backend_params_empty" in text
+    assert "non-null object" in text and "valid_case_ids" in text
+    owners = (ROOT / ".github" / "CODEOWNERS").read_text(encoding="utf-8")
+    lines = [line.strip() for line in owners.splitlines()
+             if line.strip() and not line.strip().startswith("#")]
+    assert lines
+    for line in lines:
+        assert "@chenfanaichifan" in line, line
+        assert "@huajinyao" not in line, line
+
