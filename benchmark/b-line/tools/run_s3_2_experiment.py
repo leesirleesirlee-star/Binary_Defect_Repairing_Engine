@@ -1,17 +1,19 @@
-"""S3.2 memory-gating experiment: instruction/operand similarity + token budget.
+"""S3.2 memory-gating experiment: structural similarity + hint gate + budget.
 
 Motivated by the S3.1 result: only the same-binary cross-contract transfer
 (cwe476 argv <- stderr) changed localisation/repair; the three cross-program
-hints had high instruction/operand similarity (0.83-0.86) but did not change
-outcomes and only increased tokens. S3.2 therefore:
+hints had high structural similarity (0.83-0.86) but did not change outcomes
+and only increased tokens. S3.2 therefore:
 
-  * ranks episodes with an instruction/operand-pattern similarity score
+  * ranks episodes with a structural instruction/operand-pattern fingerprint
     (Jaccard over candidate mem_access/operand-map/register/parameter names);
-  * gates hint injection by confidence/profit policy: binary_only (same
-    binary_sha256) or similarity >= threshold; caps hint characters;
-  * re-runs the held-out arm with gated hints and compares three arms on the
-    same held-out cases: Baseline (S3.1 evidence), Always-hints (S3.1
-    evidence), Gated-hints (new run, same model/runner/attempt limits).
+  * gates hint injection BEFORE top-k truncation by confidence/profit policy:
+    binary_only (same binary_sha256) or similarity >= threshold; caps the
+    per-prompt hint characters;
+  * writes a run manifest (config + memory SHA-256) for the gated arm and
+    refuses --skip-run reuse unless every manifest field matches;
+  * validates that all three arms (Baseline/Always from S3.1 evidence, Gated
+    fresh run) have identical case sets before comparing them.
 """
 
 from __future__ import annotations
@@ -42,10 +44,99 @@ DEFAULT_EVAL = [
     "juliet-cwe122-c_CWE129_fscanf-01",
     "juliet-cwe125-CWE129_fscanf-01",
 ]
+MANIFEST_KIND = "s3.2-gated-arm-manifest"
+MANIFEST_FIELDS = (
+    "kind", "eval_cases", "model", "hint_policy", "min_similarity",
+    "hint_budget", "memory_k", "max_localise_attempts", "max_repair_attempts",
+    "memory_sha256", "memory_episodes",
+)
 
 
 def _metrics(arm_dir: str | Path) -> dict[str, Any]:
     return experience_memory._arm_metrics(Path(arm_dir))
+
+
+def build_arm_manifest(
+    *, eval_cases: list[str], model: str, hint_policy: str,
+    min_similarity: float, hint_budget: int, memory_k: int,
+    max_localise_attempts: int, max_repair_attempts: int,
+    memory_sha256: str, memory_episodes: int,
+) -> dict[str, Any]:
+    """Configuration + memory identity bound to one gated-arm run."""
+    return {
+        "kind": MANIFEST_KIND,
+        "eval_cases": list(eval_cases),
+        "model": model,
+        "hint_policy": hint_policy,
+        "min_similarity": float(min_similarity),
+        "hint_budget": int(hint_budget),
+        "memory_k": int(memory_k),
+        "max_localise_attempts": int(max_localise_attempts),
+        "max_repair_attempts": int(max_repair_attempts),
+        "memory_sha256": memory_sha256,
+        "memory_episodes": int(memory_episodes),
+    }
+
+
+def validate_arm_manifest(
+    manifest: Any, expected: dict[str, Any]
+) -> None:
+    """Fail closed unless an existing arm's manifest matches the current run."""
+    if not isinstance(manifest, dict):
+        raise ValueError("run manifest must be a JSON object")
+    missing = [key for key in MANIFEST_FIELDS if key not in manifest]
+    if missing:
+        raise ValueError("run manifest missing fields: " + ",".join(missing))
+    mismatches: list[str] = []
+    for key in MANIFEST_FIELDS:
+        got = manifest.get(key)
+        want = expected.get(key)
+        if key == "min_similarity":
+            try:
+                same = abs(float(got) - float(want)) <= 1e-9
+            except (TypeError, ValueError):
+                same = False
+        else:
+            same = got == want
+        if not same:
+            mismatches.append(f"{key}: arm={got!r} expected={want!r}")
+    if mismatches:
+        raise ValueError("gated arm manifest mismatch: " + "; ".join(mismatches))
+
+
+def validate_arm_consistency(
+    arms: dict[str, dict[str, Any]], *, eval_cases: list[str],
+    model: str | None = None, attempt_limits: dict[str, int] | None = None,
+) -> None:
+    """Every arm must cover exactly the same eval cases before comparison."""
+    eval_set = set(eval_cases)
+    if len(eval_set) != len(eval_cases):
+        raise ValueError("eval cases contain duplicates")
+    for arm, summary in arms.items():
+        loc_cases = (summary.get("localisation") or {}).get("cases")
+        rep_cases = (summary.get("repair") or {}).get("cases")
+        if not isinstance(loc_cases, list) or not isinstance(rep_cases, list):
+            raise ValueError(f"arm {arm}: missing localisation/repair case lists")
+        loc_ids = [row.get("case_id") for row in loc_cases]
+        rep_ids = [row.get("case_id") for row in rep_cases]
+        if len(loc_ids) != len(eval_cases) or set(loc_ids) != eval_set:
+            raise ValueError(
+                f"arm {arm}: localisation case set differs from eval cases: "
+                f"{sorted(str(x) for x in loc_ids)} vs {sorted(eval_set)}")
+        if len(rep_ids) != len(eval_cases) or set(rep_ids) != eval_set:
+            raise ValueError(
+                f"arm {arm}: repair case set differs from eval cases: "
+                f"{sorted(str(x) for x in rep_ids)} vs {sorted(eval_set)}")
+        arm_model = summary.get("model")
+        if model is not None and arm_model is not None and arm_model != model:
+            raise ValueError(
+                f"arm {arm}: model {arm_model!r} != expected {model!r}")
+        arm_limits = summary.get("attempt_limits")
+        if (attempt_limits is not None and arm_limits is not None
+                and arm_limits != attempt_limits):
+            raise ValueError(
+                f"arm {arm}: attempt limits {arm_limits!r} != expected "
+                f"{attempt_limits!r}")
 
 
 def main() -> int:
@@ -64,12 +155,15 @@ def main() -> int:
     parser.add_argument("--hint-policy", choices=("binary_only", "similarity"),
                         default="binary_only")
     parser.add_argument("--min-similarity", type=float, default=0.90)
-    parser.add_argument("--hint-budget", type=int, default=3000)
+    parser.add_argument("--hint-budget", type=int, default=3000,
+                        help="per-prompt hint character budget: localiser and "
+                             "repair prompts are each limited independently")
     parser.add_argument("--memory-k", type=int, default=1)
     parser.add_argument("--max-localise-attempts", type=int, default=2)
     parser.add_argument("--max-repair-attempts", type=int, default=2)
     parser.add_argument("--skip-run", action="store_true",
-                        help="reuse an existing gated arm under <out>/arms/gated")
+                        help="reuse <out>/arms/gated only if its run-manifest.json "
+                             "matches the current config and memory SHA-256")
     args = parser.parse_args()
 
     out = args.out.resolve()
@@ -87,14 +181,38 @@ def main() -> int:
         experience_memory.validate_memory_snapshot(memory, eval_cases)
     except ValueError as exc:
         raise SystemExit(f"invalid memory snapshot: {exc}") from exc
-    memory_path = out / "memory.json"
-    memory_path.write_text(json.dumps(memory, ensure_ascii=False, indent=1),
-                           encoding="utf-8")
+    memory_text = json.dumps(memory, ensure_ascii=False, indent=1)
+    memory_sha256 = hashlib.sha256(memory_text.encode("utf-8")).hexdigest()
+    expected_manifest = build_arm_manifest(
+        eval_cases=eval_cases, model=args.model, hint_policy=args.hint_policy,
+        min_similarity=args.min_similarity, hint_budget=args.hint_budget,
+        memory_k=args.memory_k,
+        max_localise_attempts=args.max_localise_attempts,
+        max_repair_attempts=args.max_repair_attempts,
+        memory_sha256=memory_sha256, memory_episodes=len(memory["episodes"]),
+    )
     started = time.time()
-
+    memory_path = out / "memory.json"
     gated_out = out / "arms" / "gated"
-    if not args.skip_run:
+    manifest_path = gated_out / "run-manifest.json"
+    if args.skip_run:
+        if not manifest_path.is_file():
+            raise SystemExit(
+                "refusing --skip-run: missing " + str(manifest_path)
+                + " (re-run without --skip-run to create a bound manifest)")
+        existing_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        try:
+            validate_arm_manifest(existing_manifest, expected_manifest)
+        except ValueError as exc:
+            raise SystemExit(f"refusing --skip-run: {exc}") from exc
+        if not (gated_out / "summary.json").is_file():
+            raise SystemExit("refusing --skip-run: missing gated summary.json")
+        memory_path.write_text(memory_text, encoding="utf-8")
+    else:
         gated_out.mkdir(parents=True, exist_ok=True)
+        memory_path.write_text(memory_text, encoding="utf-8")
+        manifest_path.write_text(json.dumps(
+            expected_manifest, ensure_ascii=False, indent=1), encoding="utf-8")
         cmd = [
             sys.executable, str(TOOLS / "run_blind_track.py"),
             "--cases", ",".join(eval_cases),
@@ -119,26 +237,72 @@ def main() -> int:
         if proc.returncode != 0:
             raise SystemExit(f"gated arm failed with exit {proc.returncode}")
 
+    # Cross-arm controls: the S3 evidence baseline/always arms must have been run
+    # on the same eval case set, model and attempt limits as this experiment.
+    expected_limits = {
+        "max_localise_attempts": args.max_localise_attempts,
+        "max_repair_attempts": args.max_repair_attempts,
+    }
+    s3_summary = json.loads((s3 / "s3-summary.json").read_text(encoding="utf-8"))
+    s3_controls = s3_summary.get("controls") or {}
+    s3_eval = s3_controls.get("same_case_set")
+    if (not isinstance(s3_eval, list) or len(s3_eval) != len(eval_cases)
+            or set(s3_eval) != set(eval_cases)):
+        raise SystemExit(
+            "refusing comparison: eval case set does not match S3 evidence "
+            f"controls ({s3_eval!r} vs {eval_cases!r})")
+    if s3_controls.get("same_model") != args.model:
+        raise SystemExit(
+            "refusing comparison: model does not match S3 evidence controls "
+            f"({s3_controls.get('same_model')!r} vs {args.model!r})")
+    if s3_controls.get("same_runner_and_attempt_limits") != expected_limits:
+        raise SystemExit(
+            "refusing comparison: attempt limits do not match S3 evidence "
+            f"controls ({s3_controls.get('same_runner_and_attempt_limits')!r} "
+            f"vs {expected_limits!r})")
+
+    baseline = s3 / "arms" / "baseline"
+    always = s3 / "arms" / "memory"
+    arm_summaries = {
+        "baseline": json.loads((baseline / "summary.json").read_text(
+            encoding="utf-8")),
+        "always_hints": json.loads((always / "summary.json").read_text(
+            encoding="utf-8")),
+        "gated_hints": json.loads((gated_out / "summary.json").read_text(
+            encoding="utf-8")),
+    }
+    try:
+        validate_arm_consistency(
+            arm_summaries, eval_cases=eval_cases, model=args.model,
+            attempt_limits=expected_limits)
+    except ValueError as exc:
+        raise SystemExit(f"refusing comparison: {exc}") from exc
+
     # similarity + gate decisions on the held-out cases (public inputs only)
     rows: list[dict[str, Any]] = []
+    hint_chars_injected_total = 0
     for case_id in eval_cases:
         case_dir = CASES_DIR / case_id
         bundle = blind_localise.case_bundle(case_dir)
         contract_sha = hashlib.sha256(
             (case_dir / "contract.json").read_bytes()).hexdigest()
         fingerprint = experience_memory.case_fingerprint(bundle)
-        retrieval = experience_memory.retrieve_for_case(
-            memory, case_id=case_id,
+        base_query = dict(
+            case_id=case_id,
             defect_class=bundle["contract"].get("defect_class"),
             cwe=bundle["contract"].get("cwe"),
             binary_sha256=bundle["contract"].get("binary_sha256"),
             target_function=(bundle["target_function"] or {}).get("name"),
             k=args.memory_k, fingerprint=fingerprint,
         )
+        ungated = experience_memory.retrieve_for_case(memory, **base_query)
+        gated_retrieval = experience_memory.retrieve_for_case(
+            memory, **base_query, gate_policy=args.hint_policy,
+            min_similarity=args.min_similarity)
         gate_binary = experience_memory.select_hint_episodes(
-            retrieval, policy="binary_only")
+            ungated, policy="binary_only")
         gate_similarity = experience_memory.select_hint_episodes(
-            retrieval, policy="similarity", min_similarity=args.min_similarity)
+            ungated, policy="similarity", min_similarity=args.min_similarity)
         hint_chars = {"localiser": 0, "repair": 0}
         gate_used = None
         loc_path = gated_out / "cases" / case_id / "localisation.json"
@@ -147,10 +311,14 @@ def main() -> int:
             mem = loc_doc.get("memory") or {}
             gate_used = mem.get("gate")
             hint_chars = mem.get("hint_chars") or hint_chars
+        hint_chars_injected_total += int(hint_chars.get("localiser") or 0) + int(
+            hint_chars.get("repair") or 0)
         rows.append({
             "case_id": case_id,
             "fingerprint_tokens": len(fingerprint["tokens"]),
-            "retrieved": retrieval["retrieved"],
+            "retrieved": ungated["retrieved"],
+            "pre_gate_topk": ungated["pre_gate_topk"],
+            "retrieved_after_gate": gated_retrieval["retrieved"],
             "gate_binary_only": gate_binary,
             "gate_similarity": gate_similarity,
             "gated_arm_gate": gate_used,
@@ -158,8 +326,6 @@ def main() -> int:
             "contract_sha256": contract_sha,
         })
 
-    baseline = s3 / "arms" / "baseline"
-    always = s3 / "arms" / "memory"
     comparisons = {
         "baseline_vs_always_hints": experience_memory.compare_arms(baseline, always),
         "baseline_vs_gated_hints": experience_memory.compare_arms(baseline, gated_out),
@@ -169,18 +335,23 @@ def main() -> int:
         "schema_version": 1,
         "track": "S3.2-memory-gating",
         "model": args.model,
+        "manifest": expected_manifest,
         "policy": {
             "hint_policy": args.hint_policy,
             "min_similarity": args.min_similarity,
             "hint_budget_chars": args.hint_budget,
+            "hint_budget_scope": "per-prompt: the localiser prompt and the repair "
+                                 "prompt are each limited to hint_budget_chars "
+                                 "independently (not a shared per-case total)",
             "memory_k": args.memory_k,
+            "gate_before_topk": True,
             "rationale": "S3.1 showed only same-binary cross-contract transfer "
-                         "changed outcomes; cross-program pairs had high operand "
+                         "changed outcomes; cross-program pairs had high structural "
                          "similarity (0.83-0.86) yet no gain and increased tokens. "
                          "S3.2 gates hints by same_binary_sha256 (or similarity >= "
-                         "threshold) and caps hint characters; the similarity table "
-                         "shows cross-program pairs (0.833-0.857) fall below 0.90 "
-                         "while the same-binary pair scores 1.0.",
+                         "threshold) BEFORE top-k truncation and caps per-prompt "
+                         "hint characters; cross-program pairs (0.833-0.857) fall "
+                         "below 0.90 while the same-binary pair scores 1.0.",
         },
         "memory": {
             "source": "rebuilt from " + str(args.evidence_dir) + " (training cases only)",
@@ -188,25 +359,34 @@ def main() -> int:
             "episode_count": len(memory["episodes"]),
             "episodes_with_fingerprints": sum(
                 1 for e in memory["episodes"] if e.get("fingerprint")),
+            "memory_sha256": memory_sha256,
             "eval_cases_held_out": eval_cases,
             "held_out_cases_in_memory": False,
         },
         "similarity_and_gating": rows,
+        "hint_chars_injected_total": hint_chars_injected_total,
         "arms": {
             "baseline": _metrics(baseline),
             "always_hints": _metrics(always),
             "gated_hints": _metrics(gated_out),
         },
         "comparisons": comparisons,
+        "arm_consistency": {
+            "checked": True,
+            "arms": ["baseline", "always_hints", "gated_hints"],
+            "eval_cases": eval_cases,
+            "model": args.model,
+            "attempt_limits": expected_limits,
+        },
         "controls": {
             "same_eval_case_set": eval_cases,
             "same_model": args.model,
-            "same_runner_and_attempt_limits": {
-                "max_localise_attempts": args.max_localise_attempts,
-                "max_repair_attempts": args.max_repair_attempts,
-            },
+            "same_runner_and_attempt_limits": expected_limits,
             "baseline_and_always_hints_from_s3_evidence": str(s3),
             "gated_hints_arm_rerun_in_this_experiment": not args.skip_run,
+            "reuse_mode": "skip-run" if args.skip_run else "fresh-run",
+            "run_manifest": str(manifest_path),
+            "run_manifest_enforced": True,
             "held_out_cases_never_in_memory": True,
             "sealed_holdout": False,
         },

@@ -1,10 +1,14 @@
 {
  "schema_version": 1,
+ "attempt_limits": {
+  "max_localise_attempts": 2,
+  "max_repair_attempts": 2
+ },
  "track": "S2-blind",
  "model": "deepseek-flash",
  "corpus": "frozen guard cases with hidden defect_site (same programs as the frozen track; not unseen programs; no generalisation claim)",
  "memory": {
-  "file": "/private/tmp/s3.2-run/memory.json",
+  "file": "/private/tmp/s3.2-run-v2/memory.json",
   "episodes": 4,
   "k": 1,
   "hint_policy": "binary_only",
@@ -29,15 +33,24 @@
       ]
      }
     ],
+    "pre_gate_topk": [
+     "cwe476-null-deref-stderr-01--localised--verified"
+    ],
+    "eligible_total": 1,
     "excluded_same_case": [],
     "gate": {
      "policy": "binary_only",
      "inject": true,
      "reason": "same_binary_sha256",
-     "episode_ids": [
+     "min_similarity": 0.9,
+     "eligible_candidates": 1,
+     "kept_candidates": 1,
+     "pre_gate_topk": [
       "cwe476-null-deref-stderr-01--localised--verified"
      ],
-     "min_similarity": 0.9
+     "kept_episode_ids": [
+      "cwe476-null-deref-stderr-01--localised--verified"
+     ]
     },
     "hint_chars": {
      "localiser": 1762,
@@ -46,27 +59,23 @@
    },
    {
     "case_id": "juliet-cwe121-CWE129_fscanf-01",
-    "retrieved": [
-     {
-      "episode_id": "juliet-cwe121-CWE129_fgets-01--localised--verified",
-      "case_id": "juliet-cwe121-CWE129_fgets-01",
-      "score": 5.5713,
-      "base_score": 3,
-      "pattern_similarity": 0.8571,
-      "reasons": [
-       "same_defect_class",
-       "same_cwe",
-       "operand_similarity=0.857"
-      ]
-     }
+    "retrieved": [],
+    "pre_gate_topk": [
+     "juliet-cwe121-CWE129_fgets-01--localised--verified"
     ],
+    "eligible_total": 1,
     "excluded_same_case": [],
     "gate": {
      "policy": "binary_only",
      "inject": false,
      "reason": "gated_out:no_same_binary",
-     "episode_ids": [],
-     "min_similarity": 0.9
+     "min_similarity": 0.9,
+     "eligible_candidates": 1,
+     "kept_candidates": 0,
+     "pre_gate_topk": [
+      "juliet-cwe121-CWE129_fgets-01--localised--verified"
+     ],
+     "kept_episode_ids": []
     },
     "hint_chars": {
      "localiser": 0,
@@ -75,27 +84,23 @@
    },
    {
     "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
-    "retrieved": [
-     {
-      "episode_id": "juliet-cwe122-c_CWE129_fgets-01--localised--repair_rejected",
-      "case_id": "juliet-cwe122-c_CWE129_fgets-01",
-      "score": 5.5713,
-      "base_score": 3,
-      "pattern_similarity": 0.8571,
-      "reasons": [
-       "same_defect_class",
-       "same_cwe",
-       "operand_similarity=0.857"
-      ]
-     }
+    "retrieved": [],
+    "pre_gate_topk": [
+     "juliet-cwe122-c_CWE129_fgets-01--localised--repair_rejected"
     ],
+    "eligible_total": 1,
     "excluded_same_case": [],
     "gate": {
      "policy": "binary_only",
      "inject": false,
      "reason": "gated_out:no_same_binary",
-     "episode_ids": [],
-     "min_similarity": 0.9
+     "min_similarity": 0.9,
+     "eligible_candidates": 1,
+     "kept_candidates": 0,
+     "pre_gate_topk": [
+      "juliet-cwe122-c_CWE129_fgets-01--localised--repair_rejected"
+     ],
+     "kept_episode_ids": []
     },
     "hint_chars": {
      "localiser": 0,
@@ -104,27 +109,23 @@
    },
    {
     "case_id": "juliet-cwe125-CWE129_fscanf-01",
-    "retrieved": [
-     {
-      "episode_id": "juliet-cwe125-CWE129_fgets-01--localised--localisation_miss",
-      "case_id": "juliet-cwe125-CWE129_fgets-01",
-      "score": 5.4999,
-      "base_score": 3,
-      "pattern_similarity": 0.8333,
-      "reasons": [
-       "same_defect_class",
-       "same_cwe",
-       "operand_similarity=0.833"
-      ]
-     }
+    "retrieved": [],
+    "pre_gate_topk": [
+     "juliet-cwe125-CWE129_fgets-01--localised--localisation_miss"
     ],
+    "eligible_total": 1,
     "excluded_same_case": [],
     "gate": {
      "policy": "binary_only",
      "inject": false,
      "reason": "gated_out:no_same_binary",
-     "episode_ids": [],
-     "min_similarity": 0.9
+     "min_similarity": 0.9,
+     "eligible_candidates": 1,
+     "kept_candidates": 0,
+     "pre_gate_topk": [
+      "juliet-cwe125-CWE129_fgets-01--localised--localisation_miss"
+     ],
+     "kept_episode_ids": []
     },
     "hint_chars": {
      "localiser": 0,
@@ -153,9 +154,9 @@
      "0x401206"
     ],
     "truth_address": "0x4011f6",
-    "tokens": 11556,
-    "elapsed_ms": 11279,
-    "attempts": 1,
+    "tokens": 30582,
+    "elapsed_ms": 48476,
+    "attempts": 2,
     "imported": false,
     "import_verified": false,
     "memory_used": true
@@ -172,8 +173,8 @@
      "0x4012b7"
     ],
     "truth_address": "0x4012c3",
-    "tokens": 8373,
-    "elapsed_ms": 8626,
+    "tokens": 8001,
+    "elapsed_ms": 7172,
     "attempts": 1,
     "imported": false,
     "import_verified": false,
@@ -188,11 +189,11 @@
     "predicted": [
      "0x40136d",
      "0x401359",
-     "0x401366"
+     "0x401352"
     ],
     "truth_address": "0x40136d",
-    "tokens": 12487,
-    "elapsed_ms": 16472,
+    "tokens": 18415,
+    "elapsed_ms": 38766,
     "attempts": 1,
     "imported": false,
     "import_verified": false,
@@ -210,8 +211,8 @@
      "0x4012b7"
     ],
     "truth_address": "0x4012be",
-    "tokens": 6106,
-    "elapsed_ms": 6451,
+    "tokens": 7831,
+    "elapsed_ms": 13031,
     "attempts": 1,
     "imported": false,
     "import_verified": false,
@@ -229,9 +230,9 @@
     "failure_class": "verified",
     "localisation_top1_hit": true,
     "site_address": "0x4011f6",
-    "strategy_id": "cwe476.null-deref.errorblock-guard",
-    "tokens": 7417,
-    "elapsed_ms": 9931,
+    "strategy_id": "cwe476.null-deref.argv-guard",
+    "tokens": 7502,
+    "elapsed_ms": 9416,
     "attempts": 1,
     "guest_verifications": 1,
     "memory_used": true
@@ -242,9 +243,9 @@
     "failure_class": "verified",
     "localisation_top1_hit": true,
     "site_address": "0x4012c3",
-    "strategy_id": "cwe121.stack.index-guard",
-    "tokens": 8961,
-    "elapsed_ms": 20241,
+    "strategy_id": "cwe121.fscanf.index-guard",
+    "tokens": 10075,
+    "elapsed_ms": 24850,
     "attempts": 1,
     "guest_verifications": 1,
     "memory_used": false
@@ -256,8 +257,8 @@
     "localisation_top1_hit": true,
     "site_address": "0x40136d",
     "strategy_id": null,
-    "tokens": 25238,
-    "elapsed_ms": 66042,
+    "tokens": 15733,
+    "elapsed_ms": 23790,
     "attempts": 2,
     "guest_verifications": 2,
     "memory_used": false
@@ -269,8 +270,8 @@
     "localisation_top1_hit": false,
     "site_address": "0x4012c3",
     "strategy_id": null,
-    "tokens": 15932,
-    "elapsed_ms": 48627,
+    "tokens": 22346,
+    "elapsed_ms": 68283,
     "attempts": 2,
     "guest_verifications": 2,
     "memory_used": false
@@ -283,5 +284,5 @@
   "fixture_manifest_not_given_to_model": true,
   "evaluator_reads_truth_after_model_answer": true
  },
- "elapsed_ms": 187702
+ "elapsed_ms": 233824
 }

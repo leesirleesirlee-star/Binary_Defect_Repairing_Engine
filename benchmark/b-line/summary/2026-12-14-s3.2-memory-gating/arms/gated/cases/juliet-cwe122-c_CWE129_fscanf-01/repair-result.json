@@ -26,13 +26,13 @@
    "guest_executed": true,
    "tokens": {
     "prompt_tokens": 4917,
-    "completion_tokens": 10258,
-    "total_tokens": 15175,
+    "completion_tokens": 3624,
+    "total_tokens": 8541,
     "prompt_tokens_details": {
      "cached_tokens": 4736
     },
     "completion_tokens_details": {
-     "reasoning_tokens": 9749
+     "reasoning_tokens": 3283
     },
     "prompt_cache_hit_tokens": 4736,
     "prompt_cache_miss_tokens": 181
@@ -40,49 +40,7 @@
    "requested_model": "deepseek-flash",
    "provider_response_model": "deepseek-flash",
    "model": "deepseek-flash",
-   "model_declared_by_model": "gpt-5",
-   "valid": true,
-   "verdict": "rejected",
-   "problems": [
-    "stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad"
-   ],
-   "candidate_sha256": "0cbe0e6dd4ec76bcb81c824464cd874d79c9d2e7393500d1ea610bc31116f0eb",
-   "verdict_sha256": "3a25d2f0aa3dd129fcc7f8da7bc240745a54ef2b6dd49c4351670a19fed66399",
-   "compliance": {
-    "compliant": true,
-    "failed": [],
-    "checks": 32,
-    "rebuilt": {
-     "candidate_identical": true,
-     "manifest_identical": true,
-     "rebuilt_candidate_sha256": "0cbe0e6dd4ec76bcb81c824464cd874d79c9d2e7393500d1ea610bc31116f0eb",
-     "rebuilt_manifest_sha256": "5b7fc0743b060fc744e34da9e82c5019f5db90bacb400ade5654570e89bd4a02"
-    },
-    "site_binding": "blind_localisation_prediction"
-   },
-   "accepted": false,
-   "error": "stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: A"
-  },
-  {
-   "attempt": 2,
-   "guest_executed": true,
-   "tokens": {
-    "prompt_tokens": 4990,
-    "completion_tokens": 5073,
-    "total_tokens": 10063,
-    "prompt_tokens_details": {
-     "cached_tokens": 4736
-    },
-    "completion_tokens_details": {
-     "reasoning_tokens": 4729
-    },
-    "prompt_cache_hit_tokens": 4736,
-    "prompt_cache_miss_tokens": 254
-   },
-   "requested_model": "deepseek-flash",
-   "provider_response_model": "deepseek-flash",
-   "model": "deepseek-flash",
-   "model_declared_by_model": "gpt-5",
+   "model_declared_by_model": "strategy-author-v1",
    "valid": true,
    "verdict": "rejected",
    "problems": [
@@ -98,7 +56,49 @@
      "candidate_identical": true,
      "manifest_identical": true,
      "rebuilt_candidate_sha256": "bf12625a7f34575ea30f4c810f5484c739d3cc7baa4f022ea6903463edce2eef",
-     "rebuilt_manifest_sha256": "65f5d01da9b03425404b9297519116a9f04a1cd000948c0f7bd5189a37100a0a"
+     "rebuilt_manifest_sha256": "693878d1dd753d2be1ceadeacab95748ef9b2ec9c29f9ebb56ce13b00350bb6d"
+    },
+    "site_binding": "blind_localisation_prediction"
+   },
+   "accepted": false,
+   "error": "stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: A"
+  },
+  {
+   "attempt": 2,
+   "guest_executed": true,
+   "tokens": {
+    "prompt_tokens": 4990,
+    "completion_tokens": 2202,
+    "total_tokens": 7192,
+    "prompt_tokens_details": {
+     "cached_tokens": 4736
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 1816
+    },
+    "prompt_cache_hit_tokens": 4736,
+    "prompt_cache_miss_tokens": 254
+   },
+   "requested_model": "deepseek-flash",
+   "provider_response_model": "deepseek-flash",
+   "model": "deepseek-flash",
+   "model_declared_by_model": "strategy-author",
+   "valid": true,
+   "verdict": "rejected",
+   "problems": [
+    "stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad"
+   ],
+   "candidate_sha256": "89e719c9c1066ff9bdf3d0cf0a49b8cfe21d394e5aa0d18dfce519ed47ef5c8a",
+   "verdict_sha256": "3a25d2f0aa3dd129fcc7f8da7bc240745a54ef2b6dd49c4351670a19fed66399",
+   "compliance": {
+    "compliant": true,
+    "failed": [],
+    "checks": 32,
+    "rebuilt": {
+     "candidate_identical": true,
+     "manifest_identical": true,
+     "rebuilt_candidate_sha256": "89e719c9c1066ff9bdf3d0cf0a49b8cfe21d394e5aa0d18dfce519ed47ef5c8a",
+     "rebuilt_manifest_sha256": "e2580cf056e824bae41f1330dbd8e6a66d147e8b0411993001fea7157eef80ea"
     },
     "site_binding": "blind_localisation_prediction"
    },
@@ -107,6 +107,6 @@
   }
  ],
  "guest_verifications": 2,
- "tokens": 25238,
- "elapsed_ms": 66042
+ "tokens": 15733,
+ "elapsed_ms": 23790
 }

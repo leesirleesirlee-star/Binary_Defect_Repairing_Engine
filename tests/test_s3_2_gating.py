@@ -175,16 +175,176 @@ def test_hint_budget_keeps_valid_json_and_skips_when_impossible(
 def test_runner_exposes_policy_args_and_uses_gate(blind):
     source = (TOOLS / "run_blind_track.py").read_text(encoding="utf-8")
     for marker in ("--hint-policy", "--min-similarity", "--hint-budget",
-                   "select_hint_episodes", "case_fingerprint", "filter_retrieval",
-                   "hint_policy"):
+                   "gate_policy=args.hint_policy", "case_fingerprint",
+                   "per-prompt", "pre_gate_topk", "attempt_limits"):
         assert marker in source
+    # the runner must not gate after truncation: no post-fetch gate call
+    assert "select_hint_episodes(" not in source
     s32 = (TOOLS / "run_s3_2_experiment.py").read_text(encoding="utf-8")
     for marker in ("binary_only", "min_similarity", "hint_budget",
                    "validate_memory_snapshot", "baseline_vs_gated_hints",
-                   "always_hints_vs_gated_hints"):
+                   "always_hints_vs_gated_hints", "validate_arm_manifest",
+                   "validate_arm_consistency", "run-manifest.json",
+                   "per-prompt", "gate_policy=args.hint_policy"):
         assert marker in s32
     track = _load("run_s3_2_experiment_t", TOOLS / "run_s3_2_experiment.py")
     assert track.DEFAULT_EVAL == EVAL
+
+
+def test_gate_runs_before_topk_truncation(memory_mod):
+    # Episode A ranks higher (same class/cwe/function + similarity 1.0) but is
+    # NOT same-binary; episode B ranks lower but IS same-binary. With k=1 the
+    # old post-truncation gate would see only A, exclude it, and inject nothing.
+    # Gate-before-top-k must keep B and select it.
+    memory = {"episodes": [
+        {
+            "episode_id": "ep-a", "case_id": "case-a",
+            "binary_sha256": "other-binary", "defect_class": "X",
+            "cwe": "C", "target_function": "f",
+            "fingerprint": {"tokens": ["op:a", "op:b"]},
+        },
+        {
+            "episode_id": "ep-b", "case_id": "case-b",
+            "binary_sha256": "B", "defect_class": "X",
+            "cwe": "other-cwe", "target_function": "other-fn",
+            "fingerprint": {"tokens": ["op:z"]},
+        },
+    ]}
+    query = dict(
+        case_id="current", defect_class="X", cwe="C", binary_sha256="B",
+        target_function="f", fingerprint={"tokens": ["op:a", "op:b"]}, k=1,
+    )
+    ungated = memory_mod.retrieve_for_case(memory, **query)
+    assert [r["episode_id"] for r in ungated["retrieved"]] == ["ep-a"]
+    assert ungated["retrieved"][0]["score"] == 7.0
+    assert ungated["retrieved"][0]["base_score"] == 4
+    assert ungated["pre_gate_topk"] == ["ep-a"]
+    assert ungated["gate"] is None
+
+    gated = memory_mod.retrieve_for_case(
+        memory, **query, gate_policy="binary_only")
+    assert gated["pre_gate_topk"] == ["ep-a"]
+    assert gated["eligible_total"] == 2
+    assert gated["gate"]["inject"] is True
+    assert gated["gate"]["reason"] == "same_binary_sha256"
+    assert gated["gate"]["kept_candidates"] == 1
+    assert gated["gate"]["kept_episode_ids"] == ["ep-b"]
+    assert [r["episode_id"] for r in gated["retrieved"]] == ["ep-b"]
+    assert gated["retrieved"][0]["score"] == 5.0
+
+    # similarity gate filters before truncation too: A (1.0) survives, B (0.0)
+    # does not; A remains the selected top-1
+    sim_gated = memory_mod.retrieve_for_case(
+        memory, **query, gate_policy="similarity", min_similarity=0.9)
+    assert [r["episode_id"] for r in sim_gated["retrieved"]] == ["ep-a"]
+    assert sim_gated["gate"]["inject"] is True
+    assert sim_gated["gate"]["kept_candidates"] == 1
+
+    # no same-binary candidate at all -> gated out, even though A is eligible
+    none_gated = memory_mod.retrieve_for_case(
+        memory, **{**query, "binary_sha256": "Z"}, gate_policy="binary_only")
+    assert none_gated["pre_gate_topk"] == ["ep-a"]
+    assert none_gated["retrieved"] == []
+    assert none_gated["gate"]["inject"] is False
+    assert none_gated["gate"]["reason"] == "gated_out:no_same_binary"
+    assert none_gated["gate"]["kept_candidates"] == 0
+
+
+def test_arm_manifest_binds_config_and_memory_sha():
+    track = _load("run_s3_2_experiment_m", TOOLS / "run_s3_2_experiment.py")
+    expected = track.build_arm_manifest(
+        eval_cases=EVAL, model="deepseek-flash", hint_policy="binary_only",
+        min_similarity=0.90, hint_budget=3000, memory_k=1,
+        max_localise_attempts=2, max_repair_attempts=2,
+        memory_sha256="a" * 64, memory_episodes=4)
+    track.validate_arm_manifest(dict(expected), expected)
+    assert expected["kind"] == track.MANIFEST_KIND
+    assert expected["memory_sha256"] == "a" * 64
+
+    def bad(**changes):
+        mutated = dict(expected)
+        mutated.update(changes)
+        return mutated
+
+    mismatch_cases = [
+        bad(model="other-model"),
+        bad(hint_policy="always"),
+        bad(min_similarity=0.85),
+        bad(hint_budget=1500),
+        bad(memory_k=2),
+        bad(max_localise_attempts=3),
+        bad(max_repair_attempts=3),
+        bad(eval_cases=list(reversed(EVAL))),
+        bad(memory_sha256="b" * 64),
+        bad(memory_episodes=5),
+        bad(kind="other"),
+    ]
+    for mutated in mismatch_cases:
+        with pytest.raises(ValueError, match="manifest mismatch"):
+            track.validate_arm_manifest(mutated, expected)
+    missing = dict(expected)
+    missing.pop("memory_sha256")
+    with pytest.raises(ValueError, match="missing fields"):
+        track.validate_arm_manifest(missing, expected)
+    with pytest.raises(ValueError, match="JSON object"):
+        track.validate_arm_manifest([], expected)
+
+
+def test_arm_consistency_rejects_mismatched_case_sets_and_limits():
+    track = _load("run_s3_2_experiment_c", TOOLS / "run_s3_2_experiment.py")
+
+    def arm(cases, *, model=None, limits=None):
+        summary = {
+            "localisation": {"cases": [{"case_id": c} for c in cases]},
+            "repair": {"cases": [{"case_id": c} for c in cases]},
+        }
+        if model is not None:
+            summary["model"] = model
+        if limits is not None:
+            summary["attempt_limits"] = limits
+        return summary
+
+    limits = {"max_localise_attempts": 2, "max_repair_attempts": 2}
+    arms = {
+        "baseline": arm(EVAL),
+        "always_hints": arm(EVAL),
+        "gated_hints": arm(EVAL, model="deepseek-flash", limits=limits),
+    }
+    track.validate_arm_consistency(
+        arms, eval_cases=EVAL, model="deepseek-flash", attempt_limits=limits)
+
+    # missing / extra / duplicate cases in any arm must fail before comparison
+    missing = {**arms, "gated_hints": arm(EVAL[:-1])}
+    with pytest.raises(ValueError, match="case set"):
+        track.validate_arm_consistency(missing, eval_cases=EVAL)
+    extra = {**arms, "baseline": arm(EVAL + ["extra-case"])}
+    with pytest.raises(ValueError, match="case set"):
+        track.validate_arm_consistency(extra, eval_cases=EVAL)
+    dup = {**arms, "always_hints": arm([EVAL[0]] * len(EVAL))}
+    with pytest.raises(ValueError, match="case set"):
+        track.validate_arm_consistency(dup, eval_cases=EVAL)
+    # repair cases missing a case while localisation matches
+    broken = {**arms, "gated_hints": {
+        "localisation": {"cases": [{"case_id": c} for c in EVAL]},
+        "repair": {"cases": [{"case_id": c} for c in EVAL[:-1]]},
+        "model": "deepseek-flash", "attempt_limits": limits,
+    }}
+    with pytest.raises(ValueError, match="repair case set"):
+        track.validate_arm_consistency(broken, eval_cases=EVAL)
+    # model / attempt limit mismatches when the arm records them
+    wrong_model = {**arms, "gated_hints": arm(EVAL, model="other-model",
+                                              limits=limits)}
+    with pytest.raises(ValueError, match="model"):
+        track.validate_arm_consistency(
+            wrong_model, eval_cases=EVAL, model="deepseek-flash",
+            attempt_limits=limits)
+    wrong_limits = {**arms, "gated_hints": arm(
+        EVAL, model="deepseek-flash",
+        limits={"max_localise_attempts": 2, "max_repair_attempts": 3})}
+    with pytest.raises(ValueError, match="attempt limits"):
+        track.validate_arm_consistency(
+            wrong_limits, eval_cases=EVAL, model="deepseek-flash",
+            attempt_limits=limits)
 
 
 def test_s3_evidence_guest_and_attempt_metrics_are_separated(memory_mod):

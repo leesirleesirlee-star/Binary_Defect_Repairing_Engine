@@ -1,5 +1,5 @@
 {
-  "artifact_sha256": "ff5c58bc1304105f819d11fc65921f29c5874f74f8af64ebf4295998e96c99af",
+  "artifact_sha256": "f967220eb0c5eedecade469720f06731939c2f9e7e1097e16c14f0132ef395c1",
   "candidate_sha256": "61251ee518333f4edbf1106e79eda7055235261b5c79dfd73d4a597bde9f8414",
   "case_id": "cwe476-null-deref-argv-01",
   "cave_path": "authorized_injection",
@@ -72,8 +72,8 @@
   "site_instruction": "488b84c5e0fdffff",
   "site_source": "blind_localisation_prediction",
   "site_vaddr": "0x4011f6",
-  "strategy_id": "cwe476.null-deref.errorblock-guard",
-  "strategy_version": "1.0.0",
+  "strategy_id": "cwe476.null-deref.argv-guard",
+  "strategy_version": "1",
   "stub_code_hex": "488b84c5e0fdffff4885c00f8505000000e91fc2ffffe9e3c1ffff",
   "stub_code_len": 27,
   "stub_data_hex": "",

@@ -2,7 +2,7 @@
  "compliant": true,
  "case_id": "cwe476-null-deref-argv-01",
  "candidate_sha256": "61251ee518333f4edbf1106e79eda7055235261b5c79dfd73d4a597bde9f8414",
- "manifest_sha256": "cc493b4f73991ac4aa4d567807ea898d7388d7d38506de6d891751eaf1dae2af",
+ "manifest_sha256": "e46e6daa0d6f4b6b41771609448f0a114c2aa3ee94279cb825fc5fed5eb584e6",
  "contract_sha256": "1d1585ea6b7c827ef9257fbef2e572e16ed346b89b66e8de703d65e37722d2f1",
  "fixture_manifest_sha256": "7a82ecf7da939fa719d3688306f49ebd4046c16cca07668e4e2a5d3badd1b4fe",
  "original_sha256": "7e801b43cd3517daa2176eafaa602ee78b937fb08443c49bb0d1a6011567500a",
@@ -175,7 +175,7 @@
   "candidate_identical": true,
   "manifest_identical": true,
   "rebuilt_candidate_sha256": "61251ee518333f4edbf1106e79eda7055235261b5c79dfd73d4a597bde9f8414",
-  "rebuilt_manifest_sha256": "4632259aa68d591fddc74ab40fb9b62b5d40171a2791dc753f135c04c0bb4399"
+  "rebuilt_manifest_sha256": "c26bc79a087bc64f387a4f4821c0fb52fe9e55e6a3d7a03d12ce9070a6f96956"
  },
  "reconstruct_detail": {
   "original_entry": {

@@ -164,6 +164,35 @@ def _fit_budget(payload: dict[str, Any], budget_chars: int | None) -> dict[str, 
     return None
 
 
+def _gate_items(
+    items: list[dict[str, Any]], policy: str, min_similarity: float
+) -> list[dict[str, Any]]:
+    """Filter scored candidate items by hint policy (BEFORE any top-k cut)."""
+    if policy == "always":
+        return list(items)
+    if policy == "binary_only":
+        return [item for item in items
+                if "same_binary_sha256" in (item.get("reasons") or [])]
+    if policy == "similarity":
+        return [item for item in items
+                if (item.get("pattern_similarity") or 0.0) >= min_similarity]
+    raise ValueError(f"unknown hint policy: {policy!r}")
+
+
+def _gate_reason(policy: str, kept: list[dict[str, Any]], had_candidates: bool,
+                 min_similarity: float) -> str:
+    if not had_candidates:
+        return "no_retrieval"
+    if policy == "always":
+        return "policy_always"
+    if policy == "binary_only":
+        return "same_binary_sha256" if kept else "gated_out:no_same_binary"
+    if policy == "similarity":
+        return (f"pattern_similarity>={min_similarity}" if kept
+                else "gated_out:similarity_below_threshold")
+    raise ValueError(f"unknown hint policy: {policy!r}")
+
+
 def filter_retrieval(retrieval: dict[str, Any], episode_ids: list[str]) -> dict[str, Any]:
     """Return a copy of retrieval restricted to the gated-in episodes."""
     allowed = set(episode_ids)
@@ -389,9 +418,15 @@ def retrieve_for_case(
     memory: dict[str, Any], *, case_id: str, defect_class: str | None,
     cwe: str | None, binary_sha256: str | None, target_function: str | None,
     k: int = 2, fingerprint: dict[str, Any] | None = None,
+    gate_policy: str | None = None, min_similarity: float = 0.85,
 ) -> dict[str, Any]:
     """Feature retrieval from OTHER cases: same defect_class or same binary,
-    with instruction/operand-pattern similarity added to the score."""
+    with instruction/operand-pattern similarity added to the score.
+
+    Gate-before-top-k: when gate_policy is given, the policy filter is applied
+    to ALL eligible candidates BEFORE sorting/truncating to k, so a lower-ranked
+    but policy-qualified episode is not hidden by an unqualified top-1.
+    """
     scored: list[dict[str, Any]] = []
     excluded_same_case: list[str] = []
     for episode in memory.get("episodes") or []:
@@ -426,6 +461,22 @@ def retrieve_for_case(
             "reasons": reasons,
         })
     scored.sort(key=lambda item: (-item["score"], item["episode"]["episode_id"]))
+    eligible_total = len(scored)
+    pre_gate_topk = [item["episode"]["episode_id"] for item in scored[: max(0, k)]]
+    gate_info: dict[str, Any] | None = None
+    if gate_policy is not None:
+        kept = _gate_items(scored, gate_policy, min_similarity)
+        gate_info = {
+            "policy": gate_policy,
+            "inject": bool(kept),
+            "reason": _gate_reason(gate_policy, kept, bool(scored), min_similarity),
+            "min_similarity": min_similarity,
+            "eligible_candidates": eligible_total,
+            "kept_candidates": len(kept),
+            "pre_gate_topk": pre_gate_topk,
+            "kept_episode_ids": [item["episode"]["episode_id"] for item in kept],
+        }
+        scored = kept
     selected = scored[: max(0, k)]
     return {
         "query": {
@@ -444,6 +495,9 @@ def retrieve_for_case(
         "episodes": [item["episode"] for item in selected],
         "excluded_same_case": excluded_same_case,
         "k": k,
+        "eligible_total": eligible_total,
+        "pre_gate_topk": pre_gate_topk,
+        "gate": gate_info,
     }
 
 

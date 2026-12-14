@@ -1,6 +1,6 @@
 {
-  "artifact_sha256": "b9ae83d123d75c9699d6364001105b3665f504e2651685c7c41e7a3c0ba7764a",
-  "candidate_sha256": "acdf29b4f8fb3f7702f3cb8da9dc0b67b7f128504a83a396bd28072308eb7983",
+  "artifact_sha256": "99d5b1a43d35430b29be1c12351151ce5d66a17e612713ed4051cdf6348181da",
+  "candidate_sha256": "cc577328ff031ae760b0ee682c4985208e45d70d4b78d7d2642bd05c54858ecd",
   "case_id": "juliet-cwe121-CWE129_fscanf-01",
   "cave_path": "authorized_injection",
   "cave_vaddr": "0x405000",
@@ -21,11 +21,11 @@
       "preimage": "c74485d001"
     },
     {
-      "length": 28,
+      "length": 31,
       "name": "stub_code",
       "offset": 28672,
-      "postimage": "c74485d001000000807df80a0f8205000000e9d8c3ffffe9afc2ffff",
-      "preimage": "00000000000000000000000000000000000000000000000000000000"
+      "postimage": "c74485d0010000004881f8090000000f8605000000e9d5c3ffffe9acc2ffff",
+      "preimage": "00000000000000000000000000000000000000000000000000000000000000"
     }
   ],
   "executed_on_host": false,
@@ -34,7 +34,7 @@
     "appended_range": {
       "file_offset": "0x68a8",
       "length": 5976,
-      "sha256": "ef4b4ec93188874be5f93aeda53f731b0bcb3014c2f2422c8add8711052075ab"
+      "sha256": "8bbb90ba6138e7d83e2967cb744fda9158b007c328e0f161837649d9767d17b7"
     },
     "injected": {
       "p_filesz": 4096,
@@ -54,7 +54,7 @@
     "phdr_index": 7,
     "stub_range": {
       "file_offset": "0x7000",
-      "length": 28
+      "length": 31
     }
   },
   "instruction_length": 8,
@@ -72,16 +72,16 @@
   "site_instruction": "c74485d001000000",
   "site_source": "blind_localisation_prediction",
   "site_vaddr": "0x4012c3",
-  "strategy_id": "cwe121.stack.index-guard",
-  "strategy_version": "1.0.0",
-  "stub_code_hex": "c74485d001000000807df80a0f8205000000e9d8c3ffffe9afc2ffff",
-  "stub_code_len": 28,
+  "strategy_id": "cwe121.fscanf.index-guard",
+  "strategy_version": "1.0",
+  "stub_code_hex": "c74485d0010000004881f8090000000f8605000000e9d5c3ffffe9acc2ffff",
+  "stub_code_len": 31,
   "stub_data_hex": "",
   "stub_data_len": 0,
   "stub_labels": {
-    ".reject": "0x405012",
-    ".valid": "0x405017",
-    "message": "0x40501c"
+    ".reject": "0x405015",
+    ".valid": "0x40501a",
+    "message": "0x40501f"
   },
   "verdict": null
 }
