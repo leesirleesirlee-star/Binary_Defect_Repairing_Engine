@@ -11,19 +11,23 @@
   chain is the frozen baseline and regression evidence.
 - **Current authority:** `docs/plan/34-generality-delivery-plan.md` (approved
   delivery plan: one job path, S1 core, two-proof gate, Scribe second backend),
-  `docs/plan/33-generality-progress-reset.md` (state,
-  denominators, blockers, cleanup sequence), `docs/plan/31-open-strategy-evolution.md`
+  `docs/plan/35-evidence-ledger.md` and its machine index
+  `benchmark/b-line/summary/evidence-index.json` (current denominators,
+  canonical evidence paths and claim wording), `docs/plan/33-generality-progress-reset.md`
+  (historical blocker register and cleanup record), `docs/plan/31-open-strategy-evolution.md`
   (active direction), and `docs/plan/32-independent-verification-redline.md`
   (binding verification rule). Where an older roadmap or `FINAL-2026-12-14.md`
   conflicts with them, the current documents win within their scope.
-- **Status (2026-12-14 evening; audit baseline `bc03639`, main `c3a4c08` after plan/34 and cleanup merged via PR #251):** S1 open strategy (one
+- **Status (2026-12-15; audit baseline `bc03639`; plan/34 and the WS1 evidence ledger are in main):** S1 open strategy (one
   composed strategy verified + compliant), S1.1 contract-aware injection and
   evidence integrity (8 contracts revised; 7 guard-live + 1 S1 revalidated);
   closed-mechanism B-line gate 17/17 on its recorded set. Manifest has 19
   supported / 25 unsupported records; the gate still covers 17 and independent
   compliance covers 8. S1.2 (live discovery/reuse) merged as `607945f` and now
   wires the open path into the GUI live flow for the same CWE-476 stderr case;
-  it does not change those denominators. The upload/task product path is still
+  it does not change those denominators. S2 blind-localisation and S3
+  experience-memory experiments are separate small-n research tracks (not
+  sealed holdouts, not part of the gate); see plan/35. The upload/task product path is still
   fixture/class lookup and the closed menu remains the baseline; see plan/33 §2
   for the blockers.
 - **Historical scope:** signed G0–G4, the seven-class increment, the morning
@@ -45,14 +49,15 @@
 ## Read first
 
 1. `docs/plan/34-generality-delivery-plan.md` - approved architecture and workstreams.
-2. `docs/plan/33-generality-progress-reset.md` - current truth and blockers.
-3. `docs/plan/31-open-strategy-evolution.md` - active direction and S1 evidence.
-4. `docs/plan/32-independent-verification-redline.md` - permanent verification rule.
-5. `AGENTS.md` (this file).
-6. `docs/README.md` - authority map; current vs historical vs archive.
-7. `START-HERE.md` - onboarding. The top state block is current; the older G0–G5 material is historical.
-8. `docs/plan/01-team-ownership.md` and `docs/plan/04-module-matching.md` - ownership/registry mechanics.
-9. Historical baseline: `docs/FINAL-2026-12-14.md`, `docs/plan/07-multi-class.md`, `docs/plan/23-generality-path.md`.
+2. `docs/plan/35-evidence-ledger.md` - current evidence denominators, canonical paths and claim wording.
+3. `docs/plan/33-generality-progress-reset.md` - historical blockers and cleanup record.
+4. `docs/plan/31-open-strategy-evolution.md` - active direction and S1 evidence.
+5. `docs/plan/32-independent-verification-redline.md` - permanent verification rule.
+6. `AGENTS.md` (this file).
+7. `docs/README.md` - authority map; current vs historical vs archive.
+8. `START-HERE.md` - onboarding. The top state block is current; the older G0–G5 material is historical.
+9. `docs/plan/01-team-ownership.md` and `docs/plan/04-module-matching.md` - ownership/registry mechanics.
+10. Historical baseline: `docs/FINAL-2026-12-14.md`, `docs/plan/07-multi-class.md`, `docs/plan/23-generality-path.md`.
 
 ## Modules and write scope
 
@@ -124,7 +129,7 @@ way.
     “verified” as a general capability claim. Follow plan/33.
 13. **Keep denominators and evidence paths consistent.** Adding a supported
     case, revising a contract or regenerating a gate requires updating the
-    canonical evidence index and plan/33's numbers in the same change. Do not
+    canonical evidence index and plan/35's numbers in the same change. Do not
     leave an old overview beside an updated one without a historical marker.
 14. **Two-proof standard for new general-repair claims (approved 2026-12-14).**
     Every new general-repair claim requires **both** the behaviour oracle
@@ -140,7 +145,7 @@ way.
 - **The old repository is an archive, not the baseline.** Do not copy its
   application architecture or its acceptance claims. `docs/MIGRATION.md` lists
   the allowed imports.
-- **Only plan/31–34 and docs/README are current authority.** The numbered plan
+- **Only plan/31–35 and docs/README are current authority.** The numbered plan
   files before them are a historical design lineage; `docs/archive/` is the
   local read-only stub (v1.2.2 itself is the separate archive repository). Do
   not implement against a retired scope.

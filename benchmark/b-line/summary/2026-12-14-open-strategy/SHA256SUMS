@@ -1,0 +1,10 @@
+1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f  cases/cwe476-null-deref-stderr-01/candidate.elf
+2c5923ae6b205404cbdc9308374497a598357891d94c9b5f4187fa695e18c500  cases/cwe476-null-deref-stderr-01/guest/guest/candidate.json
+ff6e400558e570c882dc9eea4ce02ec4818c0b705292ec8bdbb1e8204de25167  cases/cwe476-null-deref-stderr-01/guest/guest/original.json
+b98874066be12ff23d5364ddcb44946c59fb94d9f54933084b729a327e73d849  cases/cwe476-null-deref-stderr-01/guest/verdict.json
+c071098383540977ec2f4939f069a6c5c8d419f10a408b7289adea8e4baaaa8f  cases/cwe476-null-deref-stderr-01/prompt.json
+81c72f478458f668b00c475157bdb019645f0b442c6dc9c716a078482296d5c0  cases/cwe476-null-deref-stderr-01/response.txt
+bc128046f42e563475c189aad05944dca8980a2e89cbd6c959c0483582abcc84  cases/cwe476-null-deref-stderr-01/result.json
+c50646e4722ffd5675fbf0ddc101a9dabd0e6dc74b61708edcb968ff71c8efac  cases/cwe476-null-deref-stderr-01/strategy-artifact.json
+3d72652d8eb146bda300be8c9fb8c30cfc37d59fcda7e6fe47433b188211fc3a  cases/cwe476-null-deref-stderr-01/strategy-manifest.json
+9ebb5f7bfdd3c24fc44bbf91ae307fc138daf62f2c809b1f0e48b4bccdaa4b3d  README.md
