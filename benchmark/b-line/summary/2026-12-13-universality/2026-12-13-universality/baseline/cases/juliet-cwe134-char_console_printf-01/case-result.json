@@ -1,0 +1,126 @@
+{
+  "binding_checks": {
+    "contract.binary_sha256": true,
+    "corpus_manifest.cases_sha256": true,
+    "corpus_manifest.contract_sha256": true,
+    "corpus_manifest.fixture_manifest_sha256": true,
+    "corpus_manifest.vuln_elf_sha256": true,
+    "fixture_manifest.binary.sha256": true,
+    "fixture_manifest.binary.size": true
+  },
+  "candidate_sha256": null,
+  "case_id": "juliet-cwe134-char_console_printf-01",
+  "case_kinds": [
+    "invalid",
+    "valid"
+  ],
+  "cases_format": "cases-v1",
+  "corpus": "juliet",
+  "cost": {
+    "guest_seconds": 1.568,
+    "llm_tokens": null,
+    "retries": 0,
+    "rounds": 0,
+    "verification_calls": 0
+  },
+  "criteria": null,
+  "criteria_source": null,
+  "cwe": "CWE-134",
+  "defect_class": "uncontrolled-format-string",
+  "dir": "benchmark/b-line/cases/juliet-cwe134-char_console_printf-01",
+  "edit_manifest_sha256": null,
+  "errors": [],
+  "evidence_dir": "benchmark/b-line/summary/2026-12-13-universality/baseline/cases/juliet-cwe134-char_console_printf-01",
+  "failed_cases": null,
+  "fixture_id": "juliet-cwe134-char_console_printf-01",
+  "guest": {
+    "kernel": "6.8.0-149-generic",
+    "limactl": "limactl",
+    "machine": "aarch64",
+    "python": "3.12.3",
+    "uname_s": "Linux",
+    "valgrind": "valgrind-3.22.0",
+    "vm": "binaryrepair"
+  },
+  "has_valid_case": true,
+  "hash_binding": "case-files+declared",
+  "input_sha256": {
+    "cases/cases.json": "117f989d675c5579d7655bd5bfb5d7365c24ae01a2fe9299a9fe54bddb6676b3",
+    "contract.json": "f3272a24708779d9a111445378060e78a66d64b8483eaae95504b4b11d9f2e8b",
+    "fixture-manifest.json": "8c4208d35d89ed1b887d9eec73f3a1d35a6d953932e87da760a0e17c8e13f49f",
+    "vuln.elf": "72aba8b4f7ef61380873afc0ab6736be753f84783b535f151943acfb426b70cc"
+  },
+  "observations": {
+    "candidate_duration_ms": 0,
+    "candidate_sha256": null,
+    "format": "ObservationV1",
+    "guest_wall_seconds": 1.24,
+    "original_duration_ms": 1132,
+    "original_sha256": "7109f1029cd49689484b9e8e7b850f91875e2a10204fe759ee0ecd0e86c4b21d"
+  },
+  "original_calibration": {
+    "cases_checked": 3,
+    "cases_total": 3,
+    "matched": true,
+    "problems": [],
+    "source": "frozen CaseSetV1 expected_original"
+  },
+  "outcome": "unsupported",
+  "parameterization": "stdin",
+  "planner": {
+    "auto": {
+      "candidate": null,
+      "reason": "sanitizer report did not route: sanitizer report did not match a known error kind",
+      "status": "blocked"
+    },
+    "errors": [],
+    "live": {
+      "key_available": true,
+      "key_source": "/Users/huageorge/Desktop/\u4e8c\u8fdb\u52362/var/assistant.key",
+      "live_plan_application": "not_wired",
+      "model_env": null,
+      "reason": "scripts/auto_repair.py is the deterministic template path (it records a prompt sha256 but makes no provider call); the only wired live-plan path (scripts/run_auto.py --planner live) needs a fixture CrashContextV1 and is not applicable to an arbitrary real-ELF corpus case; per-case llm_tokens therefore stays null (never estimated)"
+    },
+    "planner": "auto"
+  },
+  "planner_name": "auto",
+  "rejected_reason": null,
+  "sanitizer": {
+    "finding": {
+      "cwe": null,
+      "defect_class": null,
+      "error_kind": null,
+      "mechanism": null,
+      "primitive": null,
+      "reason": "sanitizer report did not match a known error kind",
+      "status": "unsupported"
+    },
+    "guest_seconds": 0.436,
+    "mode": "native-rebuild",
+    "provenance": "sanitizer evidence from native-aarch64 rebuild of the same C source and trigger inside the guest (real native valgrind 3.22.0); the repair target remains the x86_64 ELF",
+    "reason": "sanitizer report did not match a known error kind",
+    "report_sha256": "3f40487dcc79ca6ccb3ccd1e2bbbd5d2cabd490430e17f4ba3f4dd20115087d8",
+    "status": "unsupported"
+  },
+  "sanitizer_mode": "native-rebuild",
+  "site_evidence": {
+    "function": "CWE134_Uncontrolled_Format_String__char_console_printf_01_bad",
+    "kind": "call",
+    "path": "benchmark/b-line/cases/juliet-cwe134-char_console_printf-01/site/target/roles.json",
+    "sha256": "f0edb495895f1819d0f0f52b75697087035a0f9c8b65a6ebaef60c3b711edbfd",
+    "site": "0x4013ca",
+    "target": "printf@plt"
+  },
+  "stage": "sanitizer",
+  "trigger": {
+    "argv": [],
+    "env": {},
+    "stdin": "hello\n%s%n%p\n"
+  },
+  "trigger_source": "cases.json:invalid-format",
+  "unmeasured_reason": null,
+  "unsupported_reason": "sanitizer report did not route: sanitizer report did not match a known error kind",
+  "verdict": null,
+  "verdict_kind": null,
+  "verdict_sha256": null
+}

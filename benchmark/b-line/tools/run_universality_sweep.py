@@ -326,6 +326,9 @@ def apply_guard_plan(case: dict, row: dict, plan: dict, out_dir: Path) -> dict:
             "code": "guard-language",
             "reason": "guard.language must be intent, got " + repr(guard.get("language")),
         }
+    reject_mode = guard.get("reject") or "terminate"
+    if reject_mode not in ("terminate", "continue", "continue_stdout"):
+        return {"status": "rejected", "code": "guard-reject", "reason": "unknown guard.reject " + repr(reject_mode)}
     source = guard.get("source")
     if not isinstance(source, str) or not source.strip():
         return {"status": "rejected", "code": "guard-source", "reason": "plan has no guard.source"}
@@ -374,6 +377,7 @@ def apply_guard_plan(case: dict, row: dict, plan: dict, out_dir: Path) -> dict:
             parameters=PARAMETERS,
             message=REJECT_MESSAGE,
             plan_id=str(plan.get("plan_id") or "universality-guard"),
+            reject_mode=reject_mode,
             now=NOW,
             allow_cave_free=True,
         )
@@ -403,6 +407,7 @@ def apply_guard_plan(case: dict, row: dict, plan: dict, out_dir: Path) -> dict:
         out_dir / "apply-result.json",
         {
             "mechanism": "guard-cave-free-injection" if injection else "guard-trampoline",
+            "reject_mode": reject_mode,
             "candidate_sha256": result.get("candidate_sha256"),
             "injection": injection,
             "site_vaddr": hex(site_vaddr),
@@ -414,6 +419,7 @@ def apply_guard_plan(case: dict, row: dict, plan: dict, out_dir: Path) -> dict:
     return {
         "status": "applied",
         "mechanism": "guard-cave-free-injection" if injection else "guard-trampoline",
+        "reject_mode": reject_mode,
         "candidate": candidate,
         "candidate_sha256": result.get("candidate_sha256"),
         "injection": injection,

@@ -1,0 +1,129 @@
+{
+  "candidate_sha256": "e79e843b04038b80a77b0984a3a8be49421f919e2eab323b32c6fda6f8805cd3",
+  "cave_vaddr": "0x405000",
+  "certificate": {
+    "all_passed": true,
+    "checks": [
+      {
+        "evidence": "e9443c0000",
+        "id": "site_redirect_is_e9_jmp_to_cave",
+        "passed": true
+      },
+      {
+        "evidence": "c70001000000",
+        "id": "displaced_instruction_replayed",
+        "instruction_form": "mov",
+        "instruction_length": 6,
+        "passed": true
+      },
+      {
+        "evidence": "e978c3ffff",
+        "id": "valid_path_returns_to_site_plus_five",
+        "passed": true
+      },
+      {
+        "evidence": "reject at +4214800",
+        "id": "guard_check_precedes_reject",
+        "passed": true
+      },
+      {
+        "evidence": "69 code bytes, 36 data bytes",
+        "id": "message_follows_code",
+        "passed": true
+      },
+      {
+        "evidence": "e97dc3ffff",
+        "id": "reject_branches_over_site",
+        "passed": true
+      },
+      {
+        "evidence": "bf01000000488d3529000000ba24000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffe97dc3ffffe978c3ffff",
+        "id": "reject_writes_message_to_stdout",
+        "passed": true
+      },
+      {
+        "evidence": "36",
+        "id": "message_data_present",
+        "passed": true
+      },
+      {
+        "evidence": "",
+        "id": "no_stderr_no_exit",
+        "passed": true
+      }
+    ],
+    "kind": "dsl-instruction-guard",
+    "schema_version": 1
+  },
+  "created_at": "2026-12-13T00:00:00Z",
+  "edits": [
+    {
+      "length": 5,
+      "name": "patch_site",
+      "offset": 5047,
+      "postimage": "e9443c0000",
+      "preimage": "c700010000",
+      "purpose": "dsl_instruction_guard: redirect the mov at 0x4013b7 to the guard at 0x405000"
+    },
+    {
+      "length": 105,
+      "name": "stub_code",
+      "offset": 28672,
+      "postimage": "c70001000000807dfc0a0f8c30000000bf01000000488d3529000000ba24000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffe97dc3ffffe978c3ffff4552524f523a20417272617920696e646578206973206f75742d6f662d626f756e64730a",
+      "preimage": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "purpose": "write the replayed instruction and the guard into the cave"
+    }
+  ],
+  "executed_on_host": false,
+  "guard": {
+    "message": "ERROR: Array index is out-of-bounds\n",
+    "operand_registers": {},
+    "parameters": {
+      "array_bytes": 40,
+      "bound": 10,
+      "element_bytes": 4
+    },
+    "roles": {},
+    "source": "cmp byte ptr [rbp+-4], 10\njl .valid"
+  },
+  "injection": {
+    "appended_range": {
+      "file_offset": "0x6a68",
+      "length": 5528,
+      "sha256": "b006377031f94c09020ea097a23848f2e054cd80e7e726574f7b9c9a5a9e21f3"
+    },
+    "injected": {
+      "p_filesz": 4096,
+      "p_flags": "RX",
+      "p_memsz": 4096,
+      "p_offset": "0x7000",
+      "p_vaddr": "0x405000"
+    },
+    "kind": "new_pt_load",
+    "original": {
+      "p_filesz": 48,
+      "p_flags": "R",
+      "p_memsz": 48,
+      "p_offset": "0x338",
+      "p_vaddr": "0x400338"
+    },
+    "phdr_index": 7,
+    "stub_range": {
+      "file_offset": "0x7000",
+      "length": 105
+    }
+  },
+  "instruction_form": "mov",
+  "instruction_hex": "c70001000000",
+  "kind": "dsl-instruction-guard-manifest",
+  "limitations": [
+    "Synthetic/limited scope (P2 #116): the relocated instruction must be a supported non-call form without RIP-relative addressing.",
+    "No verifier matcher exists for instruction-guard manifests yet: the verify-side matcher for non-call sites is delivered by the verify module in the same batch, and until it lands the verifier reports such manifests as unsupported. This manifest carries the repair-side certificate only and is not a verdict."
+  ],
+  "original_sha256": "798b8f28160deb83c2fa8d17ba5b96edefce96caae1583d60fbe0f2b24e04563",
+  "plan_id": "fixplan-cwe122-heap-overflow-0x4013b7",
+  "primitive": "dsl_instruction_guard",
+  "schema_version": 1,
+  "site_kind": "instruction",
+  "site_vaddr": "0x4013b7"
+}

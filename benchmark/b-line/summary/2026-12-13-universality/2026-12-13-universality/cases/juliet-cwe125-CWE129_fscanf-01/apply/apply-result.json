@@ -1,0 +1,33 @@
+{
+  "candidate_sha256": "be922c1efb1d90aac6cf9969bcfc821beb6fe3f467a0e4290c342f9dc6a859e8",
+  "injection": {
+    "appended_range": {
+      "file_offset": "0x67c0",
+      "length": 6208,
+      "sha256": "15ce71bb8b77c167e642441f9fa0da326baada3d9e21db97e8732a6a06a5c7e3"
+    },
+    "injected": {
+      "p_filesz": 4096,
+      "p_flags": "RX",
+      "p_memsz": 4096,
+      "p_offset": "0x7000",
+      "p_vaddr": "0x405000"
+    },
+    "kind": "new_pt_load",
+    "original": {
+      "p_filesz": 48,
+      "p_flags": "R",
+      "p_memsz": 48,
+      "p_offset": "0x338",
+      "p_vaddr": "0x400338"
+    },
+    "phdr_index": 7,
+    "stub_range": {
+      "file_offset": "0x7000",
+      "length": 112
+    }
+  },
+  "mechanism": "guard-cave-free-injection",
+  "reject_mode": "continue_stdout",
+  "site_vaddr": "0x4012be"
+}

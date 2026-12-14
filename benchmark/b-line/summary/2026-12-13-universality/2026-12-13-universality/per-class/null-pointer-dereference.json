@@ -1,0 +1,89 @@
+{
+  "cases": [
+    {
+      "case_id": "juliet-cwe476-char-01",
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe476-char-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe476-deref_after_check-01",
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe476-deref_after_check-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe476-int-01",
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe476-int-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe476-null_check_after_deref-01",
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe476-null_check_after_deref-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    },
+    {
+      "case_id": "juliet-cwe476-struct-01",
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "evidence_dir": "/private/tmp/generality-wt/benchmark/b-line/cases/juliet-cwe476-struct-01/unsupported.json",
+      "llm_tokens": null,
+      "mechanism": null,
+      "new_provider_calls": 0,
+      "outcome": "unsupported",
+      "reject_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen.",
+      "runnable": false,
+      "site_kind": null,
+      "unsupported_reason": "Juliet 1.3 hardcoded variant: bad() uses compile-time constants and main() runs good() then bad() unconditionally. The binary has no argv/stdin/env channel that selects or suppresses the bad branch, so a CaseSetV1 valid case (an input that does not reach bad()) cannot be constructed honestly; the case set is not frozen."
+    }
+  ],
+  "cwe": "CWE-476",
+  "defect_class": "null-pointer-dereference",
+  "table": {
+    "cwe": "CWE-476",
+    "defect_class": "null-pointer-dereference",
+    "error": 0,
+    "rejected": 0,
+    "rejected_reasons": [],
+    "runnable": 0,
+    "unsupported_corpus": 5,
+    "unsupported_reasons": [],
+    "unsupported_runnable": 0,
+    "verified": 0,
+    "verified_cases": []
+  }
+}
