@@ -1,0 +1,100 @@
+name: demo-e2e
+
+# Disposable Linux x86-64 guest for the live demo. The host cannot execute a
+# Linux ELF, so this workflow runs the original and the host-produced candidate
+# on a fresh ubuntu-latest runner and uploads observations only. The verifier
+# stays on the host: this job never writes a verdict.
+#
+# Trigger: push to a demo/** branch that contains demo-assets/request.json:
+#   {
+#     "fixture": "format-string-01",
+#     "candidate": "demo-assets/candidate.elf",
+#     "manifest": "demo-assets/edit-manifest.json"
+#   }
+
+on:
+  push:
+    branches:
+      - "demo/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cloud-execute:
+    name: cloud execute original + candidate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Read the demo request
+        run: |
+          python - <<'PY'
+          import json, os
+          request = json.load(open("demo-assets/request.json", encoding="utf-8"))
+          fixture = request["fixture"]
+          candidate = request["candidate"]
+          manifest = request["manifest"]
+          for key, value in (("FIXTURE", fixture), ("CANDIDATE", candidate), ("MANIFEST", manifest)):
+              with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as handle:
+                  handle.write(f"{key}={value}\n")
+          print("fixture", fixture)
+          print("candidate", candidate)
+          print("manifest", manifest)
+          PY
+
+      - name: Record the runner environment
+        run: |
+          mkdir -p var/cloud
+          {
+            uname -a
+            python --version
+            sha256sum "fixtures/$FIXTURE/vuln.elf" "$CANDIDATE" "$MANIFEST"
+          } | tee var/cloud/environment.txt
+
+      - name: Observe the original
+        run: |
+          python guest/run_cases.py \
+            --fixture "fixtures/$FIXTURE" \
+            --out var/cloud/observations-original.json
+
+      - name: Observe the candidate
+        run: |
+          chmod +x "$CANDIDATE"
+          python guest/run_cases.py \
+            --fixture "fixtures/$FIXTURE" \
+            --elf "$CANDIDATE" \
+            --out var/cloud/observations-candidate.json
+
+      - name: Summarise (no verdict here)
+        run: |
+          python - <<'PY'
+          import json
+          for role in ("original", "candidate"):
+              path = f"var/cloud/observations-{role}.json"
+              data = json.load(open(path, encoding="utf-8"))
+              print(role, data["binary"]["sha256"][:16], "cases", len(data["cases"]))
+              for case in data["cases"]:
+                  print(" ", case["id"], "exit", case["exit_code"], "signal", case["signal"])
+          PY
+
+      - name: Upload observations
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-evidence
+          path: var/cloud/
+          if-no-files-found: warn

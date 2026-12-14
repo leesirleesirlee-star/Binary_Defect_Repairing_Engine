@@ -1,0 +1,72 @@
+{
+  "candidate_sha256": "a6daa409177dba6c90c020427e2f51169a2d76345228fea9f747d56684d40e80",
+  "cases_sha256": "a9dd1b244759e13457bfd8d24682735397a0fec5d3730a99da04c7efbd3cf11c",
+  "contract_sha256": "d340db4f55e2b848709e88410ed21c39fd769e9a80be7b9e5aa4d7966df363a4",
+  "coverage": {
+    "cases_run": 0,
+    "cases_total": 6,
+    "unmeasured": [
+      "valid-0",
+      "valid-5",
+      "valid-31",
+      "valid-punct",
+      "invalid-percent-s",
+      "invalid-percent-n",
+      "V2-valid-behaviour",
+      "V3-invalid-response",
+      "V5-reapply"
+    ]
+  },
+  "criteria": [
+    {
+      "evidence_sha256": "13ed14b8bac920abb33f3720faa289182adf35cabd7d019ed3c04fbcd3c295d9",
+      "id": "V0-identity",
+      "required": true,
+      "status": "pass"
+    },
+    {
+      "evidence_sha256": "7e6c80cd5c929ea61b86b51d6d110eedfbee14ef493c8d2dffbb6e2ef4f43aba",
+      "id": "V1-structure",
+      "required": true,
+      "status": "pass"
+    },
+    {
+      "evidence_sha256": null,
+      "id": "V2-valid-behaviour",
+      "required": true,
+      "status": "not_run"
+    },
+    {
+      "evidence_sha256": null,
+      "id": "V3-invalid-response",
+      "required": true,
+      "status": "not_run"
+    },
+    {
+      "evidence_sha256": "7333dae951e4cd043d5af3934bd95ea5e682d07b80681ad99dfb9d1c3bb0c2cb",
+      "id": "V4-static-certificate",
+      "required": true,
+      "status": "pass"
+    },
+    {
+      "evidence_sha256": null,
+      "id": "V5-reapply",
+      "required": false,
+      "status": "not_run"
+    }
+  ],
+  "fixture_revision": null,
+  "limitations": [
+    "verified_against_stated_criteria is scoped to the frozen ContractV2 and CaseSetV1 of the fixture named in the verdict; it is not a proof of whole-program correctness or security.",
+    "V5 re-apply reproducibility is optional and is reported next to the required V0-V4 checks; it is not part of the success rule.",
+    "V4 is a per-primitive static certificate decoded from the declared stub bytes with capstone; a required stub fact the certificate cannot evidence is fail, never a pass and never an honest not_run, and a static pass is not a dynamic repair proof.",
+    "V2-valid-behaviour not_run: no guest observations",
+    "V3-invalid-response not_run: no guest observations",
+    "V5-reapply not_run: no reapply candidate bytes were supplied (caller-supplied hashes are not accepted)"
+  ],
+  "original_sha256": "fb75489c691fcc74510890c3ba13e0946703c66de5fad09caaa39501a1424f37",
+  "produced_at": "2026-12-14T01:00:53Z",
+  "produced_by": "pipeline.verify.multiclass",
+  "schema_version": 1,
+  "verdict": "unverified"
+}

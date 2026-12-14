@@ -1,0 +1,10 @@
+{
+  "fixture": "format-string-01",
+  "candidate": "demo-assets/candidate.elf",
+  "manifest": "demo-assets/edit-manifest.json",
+  "plan": "demo-assets/plan.json",
+  "candidate_sha256": "a6daa409177dba6c90c020427e2f51169a2d76345228fea9f747d56684d40e80",
+  "produced_by": "scripts/demo_multiclass.py (deterministic template plan, no provider call)",
+  "produced_at": "2026-12-14T01:00:53Z",
+  "note": "Dry-run asset. A live AI run replaces plan.json with a provider-authored FixPlan and re-applies it."
+}
