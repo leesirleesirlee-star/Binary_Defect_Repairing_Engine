@@ -1,4 +1,4 @@
-import {extraCopy} from './chat-copy-extra.mjs?v=20261214a-chat1';
+import {extraCopy} from './chat-copy-extra.mjs?v=20261214b-chat2';
 
 const copy = {
   skip: ['Skip to conversation', '跳转到对话'], new: ['New chat', '新建对话'],

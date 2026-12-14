@@ -1,7 +1,7 @@
 import {animateDetails} from '../shared/details-anim.mjs?v=20261120au';
 import {el} from '../shared/dom.mjs?v=20261120au';
-import {icon} from '../shared/icons.mjs?v=20261214a-chat1';
-import {stepCard} from './chat-steps.mjs?v=20261214a-chat1';
+import {icon} from '../shared/icons.mjs?v=20261214b-chat2';
+import {stepCard} from './chat-steps.mjs?v=20261214b-chat2';
 
 export function fileDropZone({label, hint, accept = '', multiple = false, onFiles}) {
   const input = el('input', {type: 'file', hidden: true, accept, multiple,
@@ -688,10 +688,16 @@ export function renderItem(item, ctx) {
       const className = locale === 'zh-Hans' ? p.class_name_zh : p.class_name_en;
       const primitive = locale === 'zh-Hans' ? p.primitive_zh : p.primitive_en;
       const templateReady = p.plan_mode === 'template';
+      const aiReady = p.fixture_id === 'null-deref-01';
       const classLine = className && p.analysis_status !== 'no_supported_finding'
-        ? t(templateReady ? 'binaryTemplateAnalyzed' : 'binaryClassAnalyzed')
-          .replace('{class}', className).replace('{cwe}', p.cwe || '—')
-          .replace('{primitive}', primitive || '—')
+        ? (aiReady
+          ? (locale === 'zh-Hans'
+            ? `已按 ${className}（${p.cwe || '—'}）完成分析；点击方案卡会现场生成 AI 守卫并提交 GitHub Actions 执行。`
+            : `Analysis for ${className} (${p.cwe || '—'}) is done; the plan card authors `
+              + 'a live AI guard and runs it on GitHub Actions.')
+          : t(templateReady ? 'binaryTemplateAnalyzed' : 'binaryClassAnalyzed')
+            .replace('{class}', className).replace('{cwe}', p.cwe || '—')
+            .replace('{primitive}', primitive || '—'))
         : null;
       return el('article', {class: 'message assistant binary-ready'},
         el('div', {class: 'binary-ready-head'}, icon('check', 16),

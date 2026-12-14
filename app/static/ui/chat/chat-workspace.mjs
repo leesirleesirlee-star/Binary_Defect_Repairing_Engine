@@ -1,8 +1,8 @@
 import {el} from '../shared/dom.mjs?v=20261120au';
-import {icon} from '../shared/icons.mjs?v=20261214a-chat1';
-import {control} from './chat-view.mjs?v=20261214a-chat1';
-import {createProgress} from './chat-progress.mjs?v=20261214a-chat1';
-import {createStepGroups} from './chat-steps.mjs?v=20261214a-chat1';
+import {icon} from '../shared/icons.mjs?v=20261214b-chat2';
+import {control} from './chat-view.mjs?v=20261214b-chat2';
+import {createProgress} from './chat-progress.mjs?v=20261214b-chat2';
+import {createStepGroups} from './chat-steps.mjs?v=20261214b-chat2';
 import {motionReduced} from '../shared/motion.mjs?v=20261120au';
 
 // Autonomous repair console (issue #144): the execution pane now presents the

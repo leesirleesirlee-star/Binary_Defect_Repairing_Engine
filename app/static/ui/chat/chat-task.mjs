@@ -4,7 +4,7 @@
 // uploads the binary and its case files to the console API, lets the user pick
 // one repair contract from the analyzed options, then follows the real runner
 // journal and renders the persisted VerdictV1 and the artifact download links.
-import {label} from './chat-copy.mjs?v=20261214a-chat1';
+import {label} from './chat-copy.mjs?v=20261214b-chat2';
 
 const newId = () => crypto.randomUUID();
 const autoTitle = (chat, value) => {
@@ -31,7 +31,7 @@ export function chatTask({notify = () => {}} = {}) {
       run: null, started: null, ended: null, epoch: 0, locale: 'en',
       journal: [], journalSeq: 0, plan: null, runEnd: null, auditRuns: null, g2: null,
       live: true, taskMode: true, requireAscii: false, timer: null, assistantMode: null,
-      pendingBinary: null, attachmentFiles: new Map(),
+      pendingBinary: null, pendingCases: [], attachmentFiles: new Map(),
     };
     chats.set(chat.id, chat);
     return chat;
@@ -253,10 +253,12 @@ export function chatTask({notify = () => {}} = {}) {
       });
       const supported = Boolean(data.supported);
       chat.pendingBinary = {name: file.name, base64: binaryBase64, probe: data};
+      chat.pendingCases = [];
       autoTitle(chat, data.binary_name || file.name);
       chat.kind = 'repair';
       event(chat, 'binary_ready', {
         id: 'binary-' + newId(),
+        fixture_id: data.fixture_id || null,
         binary_name: data.binary_name || file.name,
         binary_sha256: data.binary_sha256 || '',
         supported,
@@ -276,6 +278,7 @@ export function chatTask({notify = () => {}} = {}) {
         // The repair scope is the frozen registry fixtures only. An unsupported
         // ELF is analyzed read-only and never reaches case intake or the runner.
         chat.pendingBinary = null;
+        chat.pendingCases = [];
         say(chat, t(locale,
           '当前修复范围仅覆盖注册表中已冻结的 fixture。'
           + '该文件只完成了只读分析，不会进入用例上传或修复流程。',
@@ -310,18 +313,46 @@ export function chatTask({notify = () => {}} = {}) {
         'Choose the valid and PoC case files.'));
       return;
     }
+    chat.pendingCases = Array.isArray(chat.pendingCases) ? chat.pendingCases : [];
+    let added = 0;
+    for (const item of cases) {
+      if (chat.pendingCases.some(row => row.name === item.name)) continue;
+      const content = await readBase64(item);
+      let parsed = null;
+      try { parsed = JSON.parse(await item.text()); } catch { parsed = null; }
+      chat.pendingCases.push({name: item.name, content_base64: content, parsed});
+      added += 1;
+    }
+    const names = chat.pendingCases.map(row => row.name);
+    event(chat, 'case_received', {
+      id: 'cases-add-' + newId(), count: chat.pendingCases.length, names,
+    }, 'collect');
+    const list = value => Array.isArray(value) ? value : [];
+    const hasValid = chat.pendingCases.some(row => row.parsed && (
+      list(row.parsed.valid).length || list(row.parsed.regression).length
+      || list(row.parsed.correct).length));
+    const hasInvalid = chat.pendingCases.some(row => row.parsed && (
+      list(row.parsed.invalid).length || list(row.parsed.poc).length
+      || list(row.parsed.crash).length || list(row.parsed.error).length));
+    if (!hasValid || !hasInvalid) {
+      const need = [];
+      if (!hasValid) need.push(t(locale, '正确用例（valid）', 'valid cases'));
+      if (!hasInvalid) need.push(t(locale, '错误用例/PoC（invalid）', 'invalid/PoC cases'));
+      say(chat, t(locale,
+        `已添加 ${added} 个用例文件（共 ${chat.pendingCases.length} 个）。还需要：${need.join('、')}。`
+        + '可以继续逐个添加，两类齐了会自动开始。',
+        `Added ${added} case file(s) (total ${chat.pendingCases.length}). Still need: `
+        + `${need.join(', ')}. Add them one by one; the run starts once both are present.`));
+      return;
+    }
     const payload = {
       binaryName: chat.pendingBinary.name,
       binaryBase64: chat.pendingBinary.base64,
-      caseFiles: [],
+      caseFiles: chat.pendingCases.map(row => ({
+        name: row.name, content_base64: row.content_base64,
+      })),
     };
-    for (const item of cases) {
-      payload.caseFiles.push({name: item.name, content_base64: await readBase64(item)});
-    }
-    event(chat, 'case_received', {
-      id: 'cases-done-' + newId(), count: cases.length,
-      names: cases.map(item => item.name),
-    }, 'collect');
+    chat.pendingCases = [];
     chat.pendingBinary = null;
     await submitPayload(chat, payload,
       t(locale, '用例已就绪，请分析并生成修复方案', 'Cases ready; analyze and propose repair plans'),
@@ -501,6 +532,7 @@ export function chatTask({notify = () => {}} = {}) {
           provenance: 'live_model',
         }]
         : (data.plans || []);
+      chat.planOrigin = null;
       const templateMode = data.task.audit_mode === 'template'
         || data.task.g4?.plan_mode === 'template';
       event(chat, 'thinking', {phase: 'finished', duration_ms: 0, summary_code: 'analysis',
@@ -916,6 +948,12 @@ export function chatTask({notify = () => {}} = {}) {
     const templatePlan = option.provenance === 'human_template'
       || chat.auditMode === 'template';
     const fullCloud = chat.task?.fixture_id === 'null-deref-01';
+    if (fullCloud) {
+      // The live worker authors the plan and the cloud verifier decides; the
+      // template warning must not be emitted for this path.
+      chat.auditMode = 'live';
+      chat.planOrigin = 'live_model';
+    }
     chat.request = null;
     chat.bound = {id: option.id, title_zh: option.title_zh, title_en: option.title_en,
       scope_zh: option.scope_zh, scope_en: option.scope_en,
@@ -1004,7 +1042,7 @@ export function chatTask({notify = () => {}} = {}) {
           steps: payload.steps || [],
           revision: payload.revision ?? null,
           execution: chat.runEnd?.execution ?? null,
-          plan_origin: chat.auditMode === 'template' ? 'human_template' : null,
+          plan_origin: chat.planOrigin || (chat.auditMode === 'template' ? 'human_template' : (chat.auditMode === 'live' ? 'live_model' : null)),
         }, 'report');
       }
       else if (record.type === 'audit_runs') chat.auditRuns = payload;
@@ -1039,7 +1077,7 @@ export function chatTask({notify = () => {}} = {}) {
       steps: chat.plan?.steps || [],
       revision: chat.plan?.revision ?? null,
       execution: chat.runEnd?.execution ?? null,
-      plan_origin: chat.auditMode === 'template' ? 'human_template' : null,
+      plan_origin: chat.planOrigin || (chat.auditMode === 'template' ? 'human_template' : (chat.auditMode === 'live' ? 'live_model' : null)),
     }, 'report');
     const executionStatus = chat.runEnd?.execution || chat.phase;
     sendDownloads(chat, chat.jobId, artifacts, chat.locale, word, verdict, executionStatus);
@@ -1064,7 +1102,7 @@ export function chatTask({notify = () => {}} = {}) {
       id: 'g4-downloads-' + taskId,
       execution: executionStatus,
       verdict_word: verdictWord || null,
-      plan_origin: chat.auditMode === 'template' ? 'human_template' : null,
+      plan_origin: chat.planOrigin || (chat.auditMode === 'template' ? 'human_template' : (chat.auditMode === 'live' ? 'live_model' : null)),
       verdict_reason: (verdictPayload?.limitations || []).find(line =>
         /fail|not_run|missing|unavailable/i.test(String(line))) || null,
       failed_criteria: (verdictPayload?.criteria || []).filter(item =>

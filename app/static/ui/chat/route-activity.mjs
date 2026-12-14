@@ -11,10 +11,10 @@
  * taken from the document (`lang`), then the stored chat preference, then `en`.
  */
 import {el} from '../shared/dom.mjs?v=20261120au';
-import {icon} from '../shared/icons.mjs?v=20261214a-chat1';
+import {icon} from '../shared/icons.mjs?v=20261214b-chat2';
 import {LANGUAGE_CODES} from '../shared/languages.mjs?v=20261120au';
-import {label as translate} from './chat-copy.mjs?v=20261214a-chat1';
-import {disclosure} from './chat-steps.mjs?v=20261214a-chat1';
+import {label as translate} from './chat-copy.mjs?v=20261214b-chat2';
+import {disclosure} from './chat-steps.mjs?v=20261214b-chat2';
 
 const STEPS = ['collect', 'freeze', 'analyze', 'audit', 'decision', 'repair', 'verify', 'export'];
 const PHASE_KEYS = {
