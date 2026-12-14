@@ -163,7 +163,7 @@ Until §5.1–5.4 are reviewed, Scribe is research/PoC only.
 
 ## 6. First PR sequence (practical order)
 
-1. **#251** — this plan + truth reset + legacy selection fix. (Approved; merge pending GitHub review gate at time of writing.)
+1. **#251** — this plan + truth reset + legacy selection fix. Approved by `@chenfanaichifan`, merged as `c3a4c08` on 2026-12-14.
 2. **WS1** — evidence ledger and denominator reconciliation. Small, low-risk, enables everything else.
 3. **WS2a** — `RepairJob` contract + generic upload admission; tests with an unregistered ELF.
 4. **WS2b** — orchestrator uses S1 engine + compliance; legacy route becomes adapter. (May split by module.)

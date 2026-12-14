@@ -16,7 +16,7 @@
   (active direction), and `docs/plan/32-independent-verification-redline.md`
   (binding verification rule). Where an older roadmap or `FINAL-2026-12-14.md`
   conflicts with them, the current documents win within their scope.
-- **Status (2026-12-14 evening; audit baseline `bc03639`, main `607945f` after PR #250 merged during cleanup):** S1 open strategy (one
+- **Status (2026-12-14 evening; audit baseline `bc03639`, main `c3a4c08` after plan/34 and cleanup merged via PR #251):** S1 open strategy (one
   composed strategy verified + compliant), S1.1 contract-aware injection and
   evidence integrity (8 contracts revised; 7 guard-live + 1 S1 revalidated);
   closed-mechanism B-line gate 17/17 on its recorded set. Manifest has 19

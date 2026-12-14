@@ -1,6 +1,6 @@
 # Binary Defect Repairing Engine
 
-**Status reset — 2026-12-14 evening. Audit baseline: `bc03639`; main now `607945f` (S1.2 / PR #250 merged while this cleanup was in progress).**
+**Status reset — 2026-12-14 evening. Audit baseline: `bc03639`; main now `c3a4c08` (plan/34 and cleanup merged via PR #251, after S1.2/PR #250 at `607945f`).**
 
 This repository is a research prototype for repairing known memory-safety
 defects in Linux x86-64 ELF binaries without original source. The verifier,
