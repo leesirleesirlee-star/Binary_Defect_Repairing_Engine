@@ -1,43 +1,49 @@
 {
   "cave": {
-    "code_size": 17,
-    "data_size": 3,
-    "data_vaddr": "0x401c11",
+    "code_size": 76,
+    "data_size": 32,
+    "data_vaddr": "0x401c4c",
     "file_offset": "0x1c00",
     "fill": "00",
     "reserved_end": "0x402000",
     "segment_flags": "R-X",
     "segment_index": 3,
-    "total_size": 20,
+    "total_size": 108,
     "vaddr": "0x401c00"
   },
   "contract": {
-    "sha256": "d340db4f55e2b848709e88410ed21c39fd769e9a80be7b9e5aa4d7966df363a4"
+    "sha256": "7acbfebab1c3da8e79f071f7e34dbd33e1a3c20a93b66e6c802985e1339f4948"
   },
-  "created_at": "2026-12-03T00:00:00Z",
-  "defect_class": "uncontrolled-format-string",
+  "created_at": "2026-12-12T10:13:32Z",
+  "defect_class": "null-pointer-dereference",
   "dry_run": false,
   "edits": [
     {
-      "file_offset": "0x1417",
+      "file_offset": "0x1432",
       "name": "patch_site",
-      "original_bytes": "e864fcffff",
-      "patch_bytes": "e8e4070000",
-      "purpose": "format_literalize: redirect the defect call to the stub at 0x401c00",
+      "original_bytes": "e829fcffff",
+      "patch_bytes": "e8c9070000",
+      "purpose": "dsl_site_guard: redirect the defect call to the guard at 0x401c00",
       "size": 5,
-      "vaddr": "0x401417"
+      "vaddr": "0x401432"
     },
     {
       "file_offset": "0x1c00",
       "name": "stub_code",
-      "original_bytes": "0000000000000000000000000000000000000000",
-      "patch_bytes": "4889f2488d350700000031c0e96ff4ffff257300",
-      "purpose": "write the audited format_literalize stub into the reserved range",
-      "size": 20,
+      "original_bytes": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "patch_bytes": "4885ff0f853e000000e900000000bf02000000488d3532000000ba20000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be914f4ffff4552524f523a206e756c6c2064657374696e6174696f6e20706f696e7465720a",
+      "purpose": "write the model-authored guard into the reserved range",
+      "size": 108,
       "vaddr": "0x401c00"
     }
   ],
-  "fixture_id": "format-string-01",
+  "fixture_id": "null-deref-01",
+  "guard": {
+    "roles": {
+      "destination": "rdi"
+    },
+    "source": "test {destination}, {destination}\njnz .valid\njmp .reject"
+  },
   "invariants": {
     "entry_unchanged": true,
     "no_new_segment": true,
@@ -46,50 +52,54 @@
     "rx_unchanged_outside_edits": true
   },
   "limits": {
-    "code_bytes": 17,
-    "data_bytes": 3
+    "code_bytes": 76,
+    "data_bytes": 32
   },
-  "manifest_sha256": "2bdd36bd339d83a228c54e5afaa19e35e86b515a5ee7d9b6ab492c90201db588",
+  "manifest_sha256": "4b04a99cf697341e8ae63365b46c51c94e752d9cbed71985cd1aa5666f447cdd",
   "original": {
     "class": "ELF64",
     "entry": "0x401090",
     "machine": "EM_X86_64",
-    "path": "D:\\Binary_Repair_redesign\\demo\\fixtures\\format-string-01\\vuln.elf",
-    "sha256": "fb75489c691fcc74510890c3ba13e0946703c66de5fad09caaa39501a1424f37",
+    "path": "/tmp/pr90/fixtures/null-deref-01/vuln.elf",
+    "sha256": "8a6c077da79bbcf8e72761d694ff8af5205fbc1129cb9876ebedd9d6a7b1c5c0",
     "size": 16016,
     "type": "ET_EXEC"
   },
   "patch_site": {
-    "file_offset": "0x1417",
-    "original_bytes": "e864fcffff",
-    "patch_bytes": "e8e4070000",
-    "purpose": "format_literalize: redirect the defect call to the stub",
+    "file_offset": "0x1432",
+    "original_bytes": "e829fcffff",
+    "patch_bytes": "e8c9070000",
+    "purpose": "dsl_site_guard: redirect the defect call to the stub",
     "segment_flags": "R-X",
     "segment_index": 3,
     "size": 5,
-    "target": "fprintf@plt",
-    "target_vaddr": "0x401080",
-    "vaddr": "0x401417"
+    "target": "strcpy@plt",
+    "target_vaddr": "0x401060",
+    "vaddr": "0x401432"
   },
-  "plan_id": "demo-format-string-01",
+  "plan_id": "plan-675caf0a34ed",
   "preview": {
-    "candidate_sha256_if_applied": "a6daa409177dba6c90c020427e2f51169a2d76345228fea9f747d56684d40e80",
+    "candidate_sha256_if_applied": "04115ddd8dfc8f6fbfdd13623c395d08a0263dfc6b7a70209f2726b234a65b83",
     "candidate_written": true
   },
-  "primitive": "format_literalize",
+  "primitive": "dsl_site_guard",
   "reversibility": {
     "reapply_matches": true
   },
   "schema_version": 2,
   "stub": {
-    "blob": "4889f2488d350700000031c0e96ff4ffff257300",
-    "blob_sha256": "7e458eebfda2d99883e7908df4a30ea202e0169d9d97359949b0b836e11858ab",
-    "code_size": 17,
-    "data_size": 3,
-    "data_vaddr": "0x401c11",
+    "blob": "4885ff0f853e000000e900000000bf02000000488d3532000000ba20000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be914f4ffff4552524f523a206e756c6c2064657374696e6174696f6e20706f696e7465720a",
+    "blob_sha256": "9b046907ad9f5762152c1998f41a283e69f3ac891378d87d10fe09558dbcf3ae",
+    "code_size": 76,
+    "data_size": 32,
+    "data_vaddr": "0x401c4c",
     "entry_vaddr": "0x401c00",
     "labels": {
-      "literal": "0x401c11"
+      ".exit": "0x401c39",
+      ".reject": "0x401c0e",
+      ".valid": "0x401c47",
+      ".write_loop": "0x401c1f",
+      "message": "0x401c4c"
     }
   },
   "verdict": null,
