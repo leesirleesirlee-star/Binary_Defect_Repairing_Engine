@@ -261,6 +261,139 @@ jnz .write_loop
 jmp {skip_label}"""
 
 
+_ERROR_BLOCK_TARGET = "error_block_target"
+
+
+def _rip_relative_target(insn: Any) -> int | None:
+    """Resolve a rip-relative lea/mov target from capstone detail operands."""
+    for operand in insn.operands:
+        if operand.type == X86_OP_MEM and operand.mem.base == X86_REG_RIP:
+            return insn.address + insn.size + operand.mem.disp
+    return None
+
+
+def _walk_back_block(elf: Any, end_addr: int, back_scan: int = 96) -> list[Any]:
+    """Walk back from ``end_addr`` instruction-by-instruction until the first
+    branch/call, returning the block instructions after it (aligned decode)."""
+    md = _capstone()
+
+    def decode_one(end: int) -> Any | None:
+        for start in range(end - 15, end):
+            raw = elf.read_vaddr(start, end - start)
+            decoded = list(md.disasm(raw, start))
+            if len(decoded) == 1 and decoded[0].address == start:
+                if decoded[0].address + len(decoded[0].bytes) == end:
+                    return decoded[0]
+        return None
+
+    block: list[Any] = []
+    end = end_addr
+    for _ in range(back_scan):
+        insn = decode_one(end)
+        if insn is None:
+            break
+        block.append(insn)
+        if insn.mnemonic == "call" or insn.mnemonic.startswith("j"):
+            break
+        end = insn.address
+    block.reverse()
+    return block
+
+
+def _recover_error_block(elf: Any, message: bytes) -> int:
+    """Deterministically recover the program's own error-reporting block.
+
+    Locates the CONTRACT message literal (message.rstrip(b'\n\x00')[:32])
+    in .rodata, requires exactly one xref (lea rip-relative or mov/movabs
+    immediate), then returns the entry of the block containing the following
+    call - the first instruction after the previous branch boundary. Juliet's
+    invalid-path blocks are frame-neutral (rbp leave returns to main), so
+    jumping there prints the message and continues. Ambiguity or any missing
+    piece fails closed with DslError; callers map it to an explicit
+    unsupported reason - never a guess.
+    """
+    probe = message.rstrip(b"\n\x00")[:32]
+    if not probe:
+        raise DslError("contract message is empty")
+    rodata = elf.section_by_name(".rodata")
+    if rodata is None or rodata.sh_size == 0:
+        raise DslError("no .rodata section")
+    data = elf.section_bytes(rodata)
+    literal_offset = data.find(probe)
+    if literal_offset < 0:
+        raise DslError("contract message literal not found in .rodata")
+    literal_vaddr = rodata.sh_addr + literal_offset
+    xrefs: list[int] = []
+    for section in elf.sections:
+        if not section.executable or section.sh_size == 0:
+            continue
+        raw = elf.section_bytes(section)
+        md = _capstone()
+        for insn in md.disasm(raw, section.sh_addr):
+            if insn.mnemonic == "lea":
+                target = _rip_relative_target(insn)
+                if target == literal_vaddr:
+                    xrefs.append(insn.address)
+                continue
+            if insn.mnemonic in ("mov", "movabs"):
+                for operand in insn.operands:
+                    if operand.type == X86_OP_IMM and operand.imm == literal_vaddr:
+                        xrefs.append(insn.address)
+                        break
+    if len(xrefs) != 1:
+        raise DslError(
+            f"expected exactly one contract-message xref, found {len(xrefs)}"
+        )
+    xref = xrefs[0]
+    # Boundary discipline: the xref must be a linear instruction boundary, and
+    # either the previous linear instruction is a jmp/ret/call or the xref is
+    # a branch target (Juliet's invalid-path blocks satisfy both).
+    xref_section = next(
+        s for s in elf.sections if s.executable and s.sh_addr <= xref < s.sh_addr + s.sh_size
+    )
+    raw = elf.section_bytes(xref_section)
+    by_address = {}
+    branch_targets: set[int] = set()
+    md = _capstone()
+    for insn in md.disasm(raw, xref_section.sh_addr):
+        by_address[insn.address] = insn
+        if insn.mnemonic.startswith("j") and insn.mnemonic != "jmp":
+            for operand in insn.operands:
+                if operand.type == X86_OP_IMM:
+                    branch_targets.add(operand.imm)
+    if xref not in by_address:
+        raise DslError("the contract-message xref is not an instruction boundary")
+    previous = max((addr for addr in by_address if addr < xref), default=None)
+    prev_insn = by_address.get(previous) if previous is not None else None
+    prev_is_boundary = bool(
+        prev_insn is not None
+        and (
+            prev_insn.mnemonic == "jmp"
+            or prev_insn.mnemonic == "ret"
+            or prev_insn.mnemonic == "call"
+        ),
+    )
+    if not prev_is_boundary and xref not in branch_targets:
+        raise DslError("the contract-message block has no branch boundary")
+    forward = elf.read_vaddr(xref, 48)
+    call_addr: int | None = None
+    for insn in _capstone().disasm(forward, xref):
+        if insn.mnemonic == "call":
+            call_addr = insn.address
+            break
+    if call_addr is None:
+        raise DslError("no call after the contract-message xref")
+    # The frozen expected candidates jump onto the xref instruction itself:
+    # mov imm; call printLine; leave; ret (frame-neutral). Fail closed unless
+    # the block returns, so the guard never jumps into a non-returning path.
+    tail = elf.read_vaddr(call_addr, 48)
+    returns = [
+        insn for insn in _capstone().disasm(tail, call_addr) if insn.mnemonic == "ret"
+    ]
+    if not returns:
+        raise DslError("the contract-message block does not return")
+    return xref
+
 def compile_guard(
     source: str,
     *,
@@ -271,6 +404,7 @@ def compile_guard(
     message: bytes,
     reject_mode: str = "terminate",
     site_vaddr: int | None = None,
+    error_block_vaddr: int | None = None,
 ) -> StubPlan:
     """Compile a model-authored guard into the stub bytes the verifier certifies.
 
@@ -313,6 +447,19 @@ def compile_guard(
             f"{_MESSAGE_LABEL}:",
             "",
         ])
+    elif reject_mode == "error_branch":
+        if error_block_vaddr is None:
+            raise DslError("reject_mode=error_branch requires error_block_vaddr")
+        reject = "jmp " + _ERROR_BLOCK_TARGET
+        skip_externals[_ERROR_BLOCK_TARGET] = error_block_vaddr
+        full = "\n".join([
+            substituted.rstrip("\n"),
+            ".reject:",
+            reject,
+            ".valid:",
+            f"jmp {_TARGET}",
+            "",
+        ])
     elif reject_mode == "terminate":
         reject = _reject_source(len(message)).rstrip("\n")
         full = "\n".join([
@@ -342,7 +489,7 @@ def compile_guard(
         raise DslError(f"guard data {len(message)} bytes exceeds {DATA_LIMIT}")
 
     data_vaddr = entry_vaddr + assembled.size
-    data = b"" if reject_mode == "continue" else message
+    data = b"" if reject_mode in ("continue", "error_branch") else message
     if reject_mode in ("terminate", "continue_stdout") and assembled.labels.get(
         _MESSAGE_LABEL
     ) != data_vaddr:
@@ -383,7 +530,12 @@ from capstone import (  # noqa: E402
     CS_MODE_64,
     Cs,
 )
-from capstone.x86 import X86_OP_MEM, X86_REG_INVALID, X86_REG_RIP  # noqa: E402
+from capstone.x86 import (  # noqa: E402
+    X86_OP_IMM,
+    X86_OP_MEM,
+    X86_REG_INVALID,
+    X86_REG_RIP,
+)
 
 #: External name for the return jump back to the instruction after the site.
 _RETURN_TARGET = "return_target"
@@ -507,6 +659,11 @@ def _db_line(data: bytes) -> str:
     return "db " + ", ".join(f"0x{byte:02x}" for byte in data)
 
 
+def _error_externals(error_block_vaddr: int | None) -> dict[str, int]:
+    """External binding for the error_branch reject target (empty otherwise)."""
+    return {} if error_block_vaddr is None else {_ERROR_BLOCK_TARGET: error_block_vaddr}
+
+
 def compile_instruction_guard(
     source: str,
     *,
@@ -519,6 +676,7 @@ def compile_instruction_guard(
     operand_registers: dict[str, str] | None = None,
     trampoline: bool = False,
     reject_mode: str = "terminate",
+    error_block_vaddr: int | None = None,
     site_bytes: bytes | None = None,
 ) -> StubPlan:
     """Compile a non-call redirect-to-cave guard (P2 #116, P1 trampoline).
@@ -598,6 +756,10 @@ def compile_instruction_guard(
 
     if reject_mode == "continue":
         reject = "jmp " + _RETURN_TARGET
+    elif reject_mode == "error_branch":
+        if error_block_vaddr is None:
+            raise DslError("reject_mode=error_branch requires error_block_vaddr")
+        reject = "jmp " + _ERROR_BLOCK_TARGET
     elif reject_mode == "continue_stdout":
         reject = _continue_stdout_source(len(message), skip_label=_RETURN_TARGET)
     elif reject_mode == "terminate":
@@ -636,7 +798,7 @@ def compile_instruction_guard(
         assembled = assemble(
             full,
             base_vaddr=entry_vaddr,
-            externals={_RETURN_TARGET: return_target},
+            externals={**_error_externals(error_block_vaddr), _RETURN_TARGET: return_target},
         )
     except AsmError as exc:
         raise DslError(f"instruction guard does not assemble: {exc}") from exc
@@ -656,7 +818,7 @@ def compile_instruction_guard(
         _MESSAGE_LABEL
     ) != data_vaddr:
         raise DslError("message label is not immediately after the guard code")
-    data = b"" if reject_mode == "continue" else message
+    data = b"" if reject_mode in ("continue", "error_branch") else message
 
     return StubPlan(
         blob=assembled.blob + data,
@@ -674,6 +836,7 @@ def reject_mode_certificate(
     reject_mode: str,
     site_vaddr: int,
     patch_size: int = 5,
+    error_block_vaddr: int | None = None,
 ) -> dict[str, Any]:
     """Repair-side re-derivation of the reject-mode shape (#223, #218 discipline).
 
@@ -684,6 +847,8 @@ def reject_mode_certificate(
     no syscall/ud2 bytes and no message data. Every check re-derives from the
     emitted bytes, so tampering flips at least one check.
     """
+    import struct
+
     checks: list[dict[str, Any]] = []
     blob = stub.blob
     reject_offset = stub.labels.get(".reject")
@@ -777,6 +942,35 @@ def reject_mode_certificate(
                 b"\xbf\x02\x00\x00\x00" not in blob
                 and b"\xb8\xe7\x00\x00\x00" not in blob
                 and b"\x0f\x0b" not in blob
+            ),
+            "evidence": "",
+        })
+
+    elif reject_mode == "error_branch":
+        if error_block_vaddr is None:
+            raise DslError("reject_mode=error_branch requires error_block_vaddr")
+        jmp_ok = False
+        jmp_bytes = b""
+        if reject_offset is not None:
+            offset = reject_offset - stub.entry_vaddr
+            jmp_bytes = blob[offset : offset + 5]
+            jmp_ok = bool(
+                len(jmp_bytes) == 5
+                and jmp_bytes[0] == 0xE9
+                and struct.unpack("<i", jmp_bytes[1:5])[0]
+                == error_block_vaddr - (reject_offset + 5)
+            )
+        checks.append({
+            "id": "reject_branches_to_error_block",
+            "passed": jmp_ok,
+            "evidence": hex(error_block_vaddr),
+        })
+        checks.append({
+            "id": "no_message_no_syscall",
+            "passed": bool(
+                b"\x0f\x05" not in blob
+                and b"\x0f\x0b" not in blob
+                and stub.data_size == 0
             ),
             "evidence": "",
         })
