@@ -156,3 +156,80 @@ this S1 evidence is accepted.
 - No new low-level primitive is invented by the model in v0; atoms are fixed.
 - Localization/routing remain frozen in the S1 track.
 - AI does not write verdicts, edit the oracle, or promote itself.
+
+## 9. S1.1 — contract & evidence integrity (2026-12-14)
+
+PR #248 review found that the S1 candidate used an executable-space
+injection (new_pt_load, 4096 bytes) while its frozen contract claimed
+zero-cave / forbade new segments. The same mismatch existed for the 7
+earlier guard-live cases (audited ADR-0011 new_pt_load injection vs
+contract text). Decision A: keep the documented injection mechanism,
+formally revise the 8 contracts with audited per-case bounds, enforce
+them mechanically, and revalidate everything; historical evidence is
+preserved and marked superseded for contract compliance.
+
+Mechanisms added:
+
+- ContractV2 schema: allowed_edits.injection policy (allowed, kinds,
+  max_new_segment_bytes, max_injected_segment_count, max_stub_bytes,
+  max_data_bytes, flags=RX, alignment, conditions).
+- strategy_engine v0.1: contract-aware cave/injection choice, fail-closed
+  when unauthorized, full displaced-instruction + binary SHA256 checks,
+  real diff checks (no constants), edits+injection manifest that is
+  byte-rebuildable; forbidden keys and strict recursive Artifact schema.
+- contract_compliance.py: independent re-derivation of original SHA,
+  contract SHA, fixture SHA, instruction bytes, edits, ELF segment delta,
+  injected policy checks, reconstructed candidate SHA and manifest rebuild.
+- run_open_strategy: runner-bound provenance (requested_model,
+  provider_response_model, model_declared_by_model) and separation of
+  declared_validation_plan vs executed_checks (frozen CaseSet).
+
+Results: 7 guard-live cases compliant + verified under the revised
+contracts; S1 stderr case re-authored under the new contract (1 valid
+attempt after 2 strict-schema rejections; 5,477 tokens on the valid
+attempt), candidate 1a2a9b74..., verdict 6a75984a... verified,
+compliance + manifest rebuild identical. Legacy closed set still rejects
+the same case (all four modes).
+
+Corrected claims (do not overstate):
+
+- AI generated a new atom composition under explicit guidance; it did not
+  autonomously discover that the legacy strategy space was insufficient.
+- The Artifact validation_plan is declared, not executed; only the frozen
+  CaseSet is executed by the independent oracle in S1.1.
+- Provenance model identity comes from the provider response bound by the
+  runner; model self-declared names are recorded only as
+  model_declared_by_model (observed: "claude"/"gpt-5" vs requested
+  deepseek-flash) and are never trusted.
+
+
+### Review round 2 (S1.1.1)
+
+Independent reviewer found four follow-up defects in 299ad2c; all fixed:
+- compliance checker now derives allowed edit regions itself (patch_site at the
+  frozen site, stub_code inside the authorized injected segment or zero cave; no
+  extra/duplicate/overlapping/out-of-bounds edits; single PHDR delta; unchanged
+  headers when no injection; p_align);
+- contract.binary_sha256 checked independently and required in strategy manifests
+  (contract/fixture hashes);
+- per-case stub/data caps enforced on both zero-cave and injection paths; cave
+  search uses per-case caps;
+- the empty special-casing test is replaced by real malicious-Artifact rejection
+  tests; new tests cover edit-region whitelist, bindings, binary SHA, p_align.
+
+Permanent red line adopted: the independent verifier must derive what edits are
+allowed from the frozen contract and binary itself; proving that a candidate
+matches a manifest the engine or model wrote is never sufficient.
+
+
+### Review round 3 (S1.1.2)
+
+Independent reviewer found the zero-cave path was still not fully covered by the
+independent verifier: per-case stub/data caps remained inside the injection branch,
+and the zero cave was only checked for zero bytes, not for lying in an original
+executable non-writable PT_LOAD. Fixed: shared caps on both paths (strategy
+manifests missing stub_data_len fail closed); zero-cave location check in the
+compliance checker and engine; 4 new zero-cave tests (positive, stub over cap,
+data over cap, writable/non-exec cave). 39 unit tests; evidence regenerated; CI
+green. The permanent rule is now docs/plan/32-independent-verification-redline.md
+and AGENTS.md rule 11.

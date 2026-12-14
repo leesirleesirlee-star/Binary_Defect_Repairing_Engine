@@ -1,5 +1,16 @@
 # Guard classes: live-authored error_branch run (2026-12-14)
 
+> **historical evidence — superseded for contract compliance by S1.1**
+> The contract text in force when this evidence was produced listed `new segment`
+> as forbidden / required a zero cave, while the candidates used the audited
+> ADR-0011 new_pt_load injection (4096-byte RX segment). Behaviour verdicts were
+> produced by the frozen guest oracle and remain historical facts; contract
+> compliance is now recorded under the revised contracts in
+> `benchmark/b-line/summary/2026-12-14-s11-contract-revision/` and
+> `benchmark/b-line/summary/2026-12-14-s11/`. Do not cite this file as proof of
+> compliance with the old contract.
+
+
 Round-4 guard-class reruns after the reject-mode work (#223/#224: terminate
 -> continue -> continue_stdout -> error_branch). Six runnable CWE-121/122/125
 cases plus the runnable CWE-416 case were verified by the real pipeline; each

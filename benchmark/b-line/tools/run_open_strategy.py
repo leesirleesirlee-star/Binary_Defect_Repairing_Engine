@@ -86,6 +86,26 @@ def _sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def bind_provenance(
+    artifact: dict[str, Any], *,
+    requested_model: str, provider_model: str | None,
+    prompt_sha256: str, response_sha256: str,
+) -> dict[str, Any]:
+    """Bind model provenance from the runner side; never trust the model string."""
+    raw = artifact.get("provenance") if isinstance(artifact.get("provenance"), dict) else {}
+    declared = raw.get("model") if isinstance(raw.get("model"), str) else None
+    artifact["provenance"] = {
+        "author": "model",
+        "model": provider_model or requested_model,
+        "model_declared_by_model": declared,
+        "requested_model": requested_model,
+        "provider_response_model": provider_model,
+        "prompt_sha256": prompt_sha256,
+        "response_sha256": response_sha256,
+    }
+    return artifact
+
+
 def _load_key(explicit: Path | None) -> tuple[str, Path] | tuple[None, None]:
     candidates = [explicit] if explicit else [
         ROOT / "var" / "assistant.key",
@@ -281,12 +301,23 @@ def main() -> int:
             previous_error = entry["error"]
             attempts.append(entry)
             continue
-        provenance = artifact.setdefault("provenance", {})
-        if isinstance(provenance, dict):
-            provenance.setdefault("author", "model")
-            provenance["prompt_sha256"] = prompt_sha
-            provenance["response_sha256"] = entry["response_sha256"]
-            provenance.setdefault("model", args.model)
+        provider_model = response.get("model") if isinstance(response.get("model"), str) else None
+        artifact = bind_provenance(
+            artifact,
+            requested_model=args.model,
+            provider_model=provider_model,
+            prompt_sha256=prompt_sha,
+            response_sha256=entry["response_sha256"],
+        )
+        declared_model = artifact["provenance"]["model_declared_by_model"]
+        (out / f"response-meta-{attempt_no}.json").write_text(
+            json.dumps({"model": provider_model, "usage": response.get("usage"),
+                        "id": response.get("id")}, ensure_ascii=False, indent=1),
+            encoding="utf-8",
+        )
+        entry["provider_response_model"] = provider_model
+        entry["model_declared_by_model"] = declared_model
+        entry["requested_model"] = args.model
         try:
             summary = validate_artifact(artifact, fixture_manifest=fixture, case_id=args.case_id)
         except StrategyError as exc:
@@ -309,11 +340,23 @@ def main() -> int:
             break
         previous_error = "guest/oracle verdict was not verified: " + "; ".join(entry["problems"])
 
+    executed_checks: dict[str, Any] = {"source": "frozen CaseSet (cases/cases.json)", "cases": []}
+    verdict_file = out / "guest" / "verdict.json"
+    if verdict_file.is_file():
+        try:
+            verdict_doc = json.loads(verdict_file.read_text(encoding="utf-8"))
+            executed_checks["cases"] = [
+                {"id": c.get("id"), "kind": c.get("kind"), "status": c.get("status")}
+                for c in (verdict_doc.get("cases") or [])
+            ]
+            executed_checks["verdict"] = verdict_doc.get("verdict")
+        except ValueError:
+            executed_checks["verdict"] = None
     legacy = legacy_baseline(U, tools, case, case_dir, fixture, out)
 
     result = {
         "case_id": args.case_id,
-        "experiment": "S1-open-strategy-v0",
+        "experiment": "S1.1-open-strategy-v0.1",
         "model": args.model,
         "outcome": "verified" if verified and verified.get("verdict") == "verified" else "rejected",
         "attempts": attempts,
@@ -321,8 +364,15 @@ def main() -> int:
             "strategy_id": final_artifact.get("strategy_id") if final_artifact else None,
             "atoms": ([a["action"] for a in final_artifact["reject_plan"]]
                       if final_artifact else None),
+            "declared_validation_plan": (
+                final_artifact.get("validation_plan") if final_artifact else None
+            ),
             "artifact": final_artifact,
         },
+        "declared_validation_plan": (
+            final_artifact.get("validation_plan") if final_artifact else None
+        ),
+        "executed_checks": executed_checks,
         "apply": apply_result,
         "verdict": verified.get("verdict") if verified else None,
         "verdict_sha256": verified.get("verdict_sha256") if verified else None,
@@ -337,7 +387,7 @@ def main() -> int:
     )
 
     if result["outcome"] == "verified" and final_artifact is not None:
-        evidence = ROOT / "benchmark/b-line/summary/2026-12-14-open-strategy/cases" / args.case_id
+        evidence = (ROOT / "benchmark/b-line/summary/2026-12-14-s11/cases" / args.case_id)
         if evidence.exists():
             shutil.rmtree(evidence)
         evidence.mkdir(parents=True)
@@ -346,6 +396,9 @@ def main() -> int:
         shutil.copy2(out / "apply/candidate.elf", evidence / "candidate.elf")
         shutil.copy2(out / f"prompt-{attempts[-1]['attempt']}.json", evidence / "prompt.json")
         shutil.copy2(out / f"response-{attempts[-1]['attempt']}.txt", evidence / "response.txt")
+        meta_src = out / f"response-meta-{attempts[-1]['attempt']}.json"
+        if meta_src.is_file():
+            shutil.copy2(meta_src, evidence / "response-meta.json")
         guest_dir = out / "guest"
         if guest_dir.is_dir():
             shutil.copytree(guest_dir, evidence / "guest")

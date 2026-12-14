@@ -1,0 +1,62 @@
+{
+ "cases": [
+  {
+   "case_id": "juliet-cwe121-CWE129_fgets-01",
+   "compliant": true,
+   "failed": [],
+   "verdict": "verified",
+   "candidate_sha256": "16cbb1cccf884c907bc7097eac8e00aba1b48cc46f834254a6d7165a33d2f330",
+   "contract_sha256": "d2e18caf5041a4e15e26dc18a07121c3b067539ccf26584d353a7e8a839587ff"
+  },
+  {
+   "case_id": "juliet-cwe121-CWE129_fscanf-01",
+   "compliant": true,
+   "failed": [],
+   "verdict": "verified",
+   "candidate_sha256": "5d2ae9168307edbc72ef1b08daa94bc2c8a3e867f2350c16826cbfb5ac85b310",
+   "contract_sha256": "2eeec3cca687c603d185fe0a538d14bb42ff4caadb1a2aa7561b722904eb479e"
+  },
+  {
+   "case_id": "juliet-cwe122-c_CWE129_fgets-01",
+   "compliant": true,
+   "failed": [],
+   "verdict": "verified",
+   "candidate_sha256": "7cd2ff19104a0573ba212a1b02e3a4d0d57f4ac7231f5fd1d3774f0feafcdb2f",
+   "contract_sha256": "edad8c05368155a74f5667113391878d8951fa59401b78b1f80f14dca5287ca0"
+  },
+  {
+   "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
+   "compliant": true,
+   "failed": [],
+   "verdict": "verified",
+   "candidate_sha256": "0ff7c36e3fa4a6717f2e24aa8b6d47c8312c1b837ded8c7ebdb081018f368cc6",
+   "contract_sha256": "7bbec439947b084b8675df6571a0ffac99e048a1074520430ef71cc24b4cf4c1"
+  },
+  {
+   "case_id": "juliet-cwe125-CWE129_fgets-01",
+   "compliant": true,
+   "failed": [],
+   "verdict": "verified",
+   "candidate_sha256": "4ba541ca21fa71a574f429355aec9acc9a0b1b5166fd9afca4594634349a3e53",
+   "contract_sha256": "572e1bb19c1606690e34861951337c2717db6c05f32a38fd39b91479803de816"
+  },
+  {
+   "case_id": "juliet-cwe125-CWE129_fscanf-01",
+   "compliant": true,
+   "failed": [],
+   "verdict": "verified",
+   "candidate_sha256": "1e6ce78ae931ebb6526f64538df379206a7451ac5784faf6de6d4eb7126106bf",
+   "contract_sha256": "bfcd678dca6ba46fcd2b10742f81ca484fb03def0a05a4e04c3c4d5192761bdb"
+  },
+  {
+   "case_id": "cwe476-null-deref-argv-01",
+   "compliant": true,
+   "failed": [],
+   "verdict": "verified",
+   "candidate_sha256": "61251ee518333f4edbf1106e79eda7055235261b5c79dfd73d4a597bde9f8414",
+   "contract_sha256": "1d1585ea6b7c827ef9257fbef2e572e16ed346b89b66e8de703d65e37722d2f1"
+  }
+ ],
+ "all_compliant": true,
+ "all_verified": true
+}

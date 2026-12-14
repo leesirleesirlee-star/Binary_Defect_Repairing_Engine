@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "strategy_id": "cwe476-null-deref-stderr-guard-v1",
+  "strategy_version": "1.0.0",
+  "preconditions": {
+    "defect_class": "null-pointer-dereference",
+    "site_kind": "load"
+  },
+  "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+      "op": "ne",
+      "lhs": {
+        "kind": "operand",
+        "name": "destination"
+      },
+      "rhs": {
+        "kind": "constant",
+        "value": 0
+      }
+    }
+  },
+  "reject_plan": [
+    {
+      "action": "write_stream",
+      "fd": 2,
+      "message_ref": "contract.reject_message"
+    },
+    {
+      "action": "branch_error_block"
+    }
+  ],
+  "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+  },
+  "validation_plan": [
+    {
+      "name": "valid_default",
+      "description": "Replay valid_cases[0]: the displaced load must yield a nonzero destination, the guard must evaluate true, and execution must retain exit 0, stdout VALUE=42, and empty stderr."
+    },
+    {
+      "name": "valid_safe",
+      "description": "Replay valid_cases[1] with argv safe: the displaced load must yield a nonzero destination, the guard must evaluate true, and execution must retain exit 0, stdout VALUE=42, and empty stderr."
+    },
+    {
+      "name": "invalid_null",
+      "description": "Replay invalid_cases[0] with argv null: the displaced load must yield zero, the guard must evaluate false, the reject plan must write contract.reject_message to stderr and branch to the frozen error block, producing NULL-GUARDED on stdout with exit 0 instead of SIGSEGV."
+    }
+  ],
+  "expected_invariants": [
+    "For valid_cases[0] and valid_cases[1], the destination value loaded by the displaced load is nonzero, so the guard predicate evaluates true and the normal path remains unchanged.",
+    "For invalid_cases[0] with argv null, the destination value loaded by the displaced load is zero, so the guard predicate evaluates false and the reject plan is taken.",
+    "The reject plan writes the frozen contract reject message to stderr before branching to the program's frozen error block, avoiding the null-pointer SIGSEGV and producing the error block's NULL-GUARDED output."
+  ],
+  "provenance": {
+    "author": "model",
+    "model": "strategy-author"
+  }
+}
