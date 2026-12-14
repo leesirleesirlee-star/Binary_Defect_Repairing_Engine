@@ -1,8 +1,37 @@
 # Five-seat ownership: one owner per layer, no shared edit surfaces
 
-**Status:** proposal, 2026-11-20
+**Status:** proposal, 2026-11-20; amended 2026-12-15 by project-owner direction
 **Basis:** the reference report's separation of expectations, repair and
 verification; the v1.2.2 team roles; the MVP2 scope in `00-mvp2-roadmap.md`.
+
+## 0. Amendment 2026-12-15 (project-owner direction)
+
+The project owner set a temporary execution baseline on 2026-12-15. Where this
+document and `modules.json` / `AGENTS.md` / `CODEOWNERS` previously conflicted
+with it, this amendment and the updated registry/CODEOWNERS take precedence:
+
+- **M1 seat temporarily absent.** Its former implementation paths (contract,
+  infra/plans, evolve) are carried by **M2 (@huajinyao)** as lead/implementer
+  under the project owner's direction. M1 review is not a prerequisite for
+  progress while the seat is absent.
+- **M3 (@chenfanaichifan) is the sole formal PR approver and the only code
+  owner** on every path (see `.github/CODEOWNERS`). M2 is the implementation
+  lead and an ordinary reviewer, **not** a code owner, so the branch-protection
+  required code-owner approval (`require_code_owner_review = true`) can only
+  be satisfied by M3. Technical review of code, schema, tests, CI, dependency
+  boundaries and acceptance evidence continues independently of formal approval.
+- **New `jobs` module** (`pipeline/jobs/`, `tests/jobs/`, `docs/jobs/`), owned by
+  M2, implements ADR-0012: RepairJobV1 admission, lifecycle, canonical
+  hashes/idempotency and cross-module orchestration. It must not implement ELF
+  analysis (M4), repair (M5) or verification (M3) algorithms.
+- **M4 analysis/AI** and **M5 repair** keep their module boundaries and provide
+  the interfaces Jobs consumes; **M3 verification/guest** remains independent of
+  repair and owns proofs. M2 GUI/API stays a thin caller of Jobs' public
+  interface and never imports repair/verify/ai internals.
+- The original five-seat descriptions below remain the role baseline; the
+  ownership table in section 3 is superseded for `.github/**`, `AGENTS.md`,
+  `modules.json`, `schemas/**`, `docs/adr/**`, `docs/plan/**`, `scripts/**`
+  (M2 implementer, M3 sole code owner/approver) and extended with the `jobs` module.
 
 ## 1. Principles
 

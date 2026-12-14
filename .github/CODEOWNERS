@@ -1,67 +1,36 @@
 # CODEOWNERS for Binary_Defect_Repairing_Engine.
-# GitHub uses the last matching pattern, so specific module rules come after
-# the default. A second handle on a path is a review backup, not an edit
-# permission. The module registry in modules.json is the source of truth.
 #
-# The reviewers on each path mirror the "May review" column of
-# docs/plan/01-team-ownership.md section 3. A pull request author cannot approve
-# their own PR, so a path whose only reviewer is the author would never merge;
-# every path therefore names more than one designated reviewer. Review is not
-# edit permission: editing stays with the module owner as in modules.json.
-# Seat mapping (confirmed 2026-11-20): M1 @leesirleesirlee-star (lead), M2 @huajinyao,
-# M3 @chenfanaichifan, M4 @hxw64, M5 @lyz200807.
+# Project-owner direction (2026-12-15):
+# - M3 (@chenfanaichifan) is the sole formal PR approver AND the only code owner
+#   for every path. With require_code_owner_review=true and
+#   required_approving_review_count=1, branch protection can therefore only be
+#   satisfied by an M3 APPROVED review.
+# - M2 (@huajinyao) acts as lead/implementer for contract, infra, evolve, jobs
+#   and GUI/API under the owner's direction, and is an ordinary (non-code-owner)
+#   reviewer; M1 seat is temporarily absent.
+# - M4 (@hxw64) remains analysis/AI interface owner and M5 (@lyz200807) remains
+#   repair interface owner; their code is still reviewed by M3 (sole code owner)
+#   and must not be edited outside its module boundaries.
+#
+# Module ownership lives in modules.json; CODEOWNERS only names the approval
+# gate. Do not add M2/M4/M5 here: they are not approval gates.
+*                                   @chenfanaichifan
 
-*                                   @leesirleesirlee-star @huajinyao @chenfanaichifan @hxw64 @lyz200807
-
-/.github/                           @leesirleesirlee-star @huajinyao @chenfanaichifan @hxw64 @lyz200807
-/README.md                          @leesirleesirlee-star @huajinyao @chenfanaichifan @hxw64 @lyz200807
-/START-HERE.md                      @leesirleesirlee-star @huajinyao @chenfanaichifan @hxw64 @lyz200807
-/AGENTS.md                          @leesirleesirlee-star @huajinyao @chenfanaichifan @hxw64 @lyz200807
-/CONTRIBUTING.md                    @leesirleesirlee-star @huajinyao @chenfanaichifan @hxw64 @lyz200807
-/SECURITY.md                        @leesirleesirlee-star @huajinyao @chenfanaichifan @hxw64 @lyz200807
-/LICENSE                            @leesirleesirlee-star @huajinyao @chenfanaichifan @hxw64 @lyz200807
-/requirements.txt                   @leesirleesirlee-star @huajinyao @chenfanaichifan @hxw64 @lyz200807
-/pyproject.toml                     @leesirleesirlee-star @huajinyao @chenfanaichifan @hxw64 @lyz200807
-/modules.json                       @leesirleesirlee-star @huajinyao @chenfanaichifan @hxw64 @lyz200807
-/scripts/                           @leesirleesirlee-star @huajinyao @chenfanaichifan @hxw64 @lyz200807
-/docs/plan/                         @leesirleesirlee-star @huajinyao @chenfanaichifan @hxw64 @lyz200807
-/docs/MIGRATION.md                  @leesirleesirlee-star @huajinyao @chenfanaichifan @hxw64 @lyz200807
-/docs/README.md                     @leesirleesirlee-star @huajinyao @chenfanaichifan @hxw64 @lyz200807
-/docs/archive/                      @leesirleesirlee-star @huajinyao @chenfanaichifan @hxw64 @lyz200807
-
-# contract module
-/schemas/                           @leesirleesirlee-star @huajinyao @chenfanaichifan @hxw64 @lyz200807
-/docs/interfaces/                   @leesirleesirlee-star @huajinyao @chenfanaichifan @hxw64 @lyz200807
-/docs/adr/                          @leesirleesirlee-star @huajinyao @chenfanaichifan @hxw64 @lyz200807
-/tests/contract/                    @leesirleesirlee-star @huajinyao @chenfanaichifan @hxw64 @lyz200807
-
-# fixture, guest and verify modules (M3)
-/fixtures/                          @chenfanaichifan @leesirleesirlee-star @lyz200807
-/guest/                             @chenfanaichifan @leesirleesirlee-star @lyz200807
-/tests/guest/                       @chenfanaichifan @leesirleesirlee-star @lyz200807
-/docs/guest/                        @chenfanaichifan @leesirleesirlee-star @lyz200807
-/pipeline/verify/                   @chenfanaichifan @leesirleesirlee-star @lyz200807
-/tests/fixture/                     @chenfanaichifan @leesirleesirlee-star @lyz200807
-/tests/verify/                      @chenfanaichifan @leesirleesirlee-star @lyz200807
-/docs/fixture/                      @chenfanaichifan @leesirleesirlee-star @lyz200807
-
-# analysis, ai and audit modules (M4)
-/pipeline/analyze/                  @hxw64 @leesirleesirlee-star @lyz200807
-/pipeline/ai/                       @hxw64 @leesirleesirlee-star @lyz200807
-/pipeline/audit/                    @hxw64 @leesirleesirlee-star @lyz200807
-/prompts/                           @hxw64 @leesirleesirlee-star @lyz200807
-/tests/analysis/                    @hxw64 @leesirleesirlee-star @lyz200807
-/tests/ai/                          @hxw64 @leesirleesirlee-star @lyz200807
-/tests/audit/                       @hxw64 @leesirleesirlee-star @lyz200807
-/docs/analysis/                     @hxw64 @leesirleesirlee-star @lyz200807
-/docs/audit/                        @hxw64 @leesirleesirlee-star @lyz200807
-
-# repair module (M5)
-/pipeline/repair/                   @lyz200807 @leesirleesirlee-star @chenfanaichifan
-/tests/repair/                      @lyz200807 @leesirleesirlee-star @chenfanaichifan
-/docs/repair/                       @lyz200807 @leesirleesirlee-star @chenfanaichifan
-
-# gui module (M2)
-/app/                               @huajinyao @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
-/tests/app/                         @huajinyao @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
-/docs/gui/                          @huajinyao @leesirleesirlee-star
+# Explicit paths kept for readability/audit; all resolve to M3 only.
+/.github/                           @chenfanaichifan
+/AGENTS.md                          @chenfanaichifan
+/modules.json                       @chenfanaichifan
+/schemas/                           @chenfanaichifan
+/docs/adr/                          @chenfanaichifan
+/docs/plan/                         @chenfanaichifan
+/tests/contract/                    @chenfanaichifan
+/pipeline/jobs/                     @chenfanaichifan
+/tests/jobs/                        @chenfanaichifan
+/docs/jobs/                         @chenfanaichifan
+/app/                               @chenfanaichifan
+/tests/app/                         @chenfanaichifan
+/pipeline/verify/                   @chenfanaichifan
+/guest/                             @chenfanaichifan
+/fixtures/                          @chenfanaichifan
+/pipeline/analyze/                  @chenfanaichifan
+/pipeline/repair/                   @chenfanaichifan
