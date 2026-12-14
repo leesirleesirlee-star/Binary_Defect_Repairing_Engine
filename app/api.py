@@ -27,6 +27,7 @@ from fastapi import APIRouter, Body, Depends, Header, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
 from app import (
+    ai_author,
     assistant,
     assistant_client,
     assistant_key,
@@ -861,6 +862,24 @@ def get_cloud_run(task_id: str) -> dict[str, Any]:
         return cloud.status(task_id)
     except cloud.CloudError as error:
         raise _error(502, error.code, detail=error.detail) from error
+
+
+@router.post(
+    "/tasks/{task_id}/ai-plan",
+    dependencies=[Depends(require_session), Depends(require_csrf)],
+)
+def author_ai_plan(task_id: str) -> dict[str, Any]:
+    """Run the live model author and bind its FixPlanV3 to the task.
+
+    Three real provider calls are recorded; the selected plan is compiled on the
+    host and becomes the plan the normal runner applies. No verdict is derived
+    here, and the ELF is never executed on this host.
+    """
+    _task(task_id)
+    try:
+        return ai_author.start(task_id)
+    except ai_author.AIError as error:
+        raise _error(409, error.code, detail=error.detail) from error
 
 
 @router.get("/tasks/{task_id}/analysis", dependencies=[Depends(require_session)])

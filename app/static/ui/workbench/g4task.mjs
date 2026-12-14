@@ -1,6 +1,6 @@
 // G1–G4 archive detail: one repair run with its verdict and downloadable evidence.
-import {el} from '../shared/dom.mjs?v=20261214a-cloud1';
-import {icon} from '../shared/icons.mjs?v=20261214a-cloud1';
+import {el} from '../shared/dom.mjs?v=20261214b-ai1';
+import {icon} from '../shared/icons.mjs?v=20261214b-ai1';
 
 const text = (locale, en, zh) => locale === 'zh-Hans' ? zh : en;
 
@@ -17,9 +17,34 @@ export function g4TaskView(ctx) {
   const taskId = job.id;
   const conversation = '/ui/chat/';
   const cloud = job.cloud || null;
+  const selectedPlan = job.selectedPlan || null;
+  const aiAuthor = job.aiAuthor || null;
   const sha = value => value ? String(value) : '—';
   const row = (name, value) => el('div', {class: 'stat'},
     el('span', {class: 'muted'}, name), el('span', {class: 'mono'}, value));
+  const aiLine = el('p', {class: 'muted'}, selectedPlan?.source === 'live'
+    ? text(language, 'AI plan: ', 'AI 计划：') + (aiAuthor?.model || '') +
+      ' · runs ' + (aiAuthor?.runs || 0) + ' · ' +
+      (selectedPlan.canonical_sha256 || '').slice(0, 16)
+    : text(language, 'No AI plan yet; starting now uses the template.',
+        '尚未调用 AI；直接开始会走模板。'));
+  let aiButton = null;
+  const runAI = async () => {
+    if (!aiButton) return;
+    aiButton.disabled = true;
+    aiLine.textContent = text(language, 'Calling the live model (3 runs)…',
+      '正在调用真实模型（3 次）…');
+    try {
+      const info = await api.authorPlan(job.id);
+      aiLine.textContent = text(language, 'AI plan ready: ', 'AI 计划已生成：') +
+        (info.model || '') + ' · ' + (info.candidate_sha256 || '').slice(0, 12);
+      setTimeout(() => location.reload(), 1200);
+    } catch (error) {
+      aiLine.textContent = text(language, 'AI author failed: ', 'AI 生成失败：') +
+        (error?.code || error?.message || 'unknown');
+      aiButton.disabled = false;
+    }
+  };
   const cloudLine = el('p', {class: 'muted'}, cloud
     ? text(language, 'Cloud run: ', '云执行：') + (cloud.status || '') +
       (cloud.verdict ? ' · ' + cloud.verdict : '')
@@ -61,6 +86,9 @@ export function g4TaskView(ctx) {
         outcome ? el('span', {class: 'badge'}, outcome) : null),
       el('h1', {}, job.defect || taskId)),
     el('div', {class: 'inline'},
+      api?.writable && api?.authorPlan && job.fixture_id === 'null-deref-01'
+        ? (aiButton = el('button', {class: 'button', type: 'button', onclick: runAI},
+          icon('model', 16), text(language, 'AI author', 'AI 生成守卫'))) : null,
       api?.writable && api?.cloudRun ? (cloudButton = el('button',
         {class: 'button', type: 'button', onclick: runCloud},
         icon('branch', 16), text(language, 'Cloud run', '云执行'))) : null,
@@ -92,6 +120,7 @@ export function g4TaskView(ctx) {
     row(text(language, 'Contract SHA-256', '契约 SHA-256'), sha(evaluation?.contract_sha256)),
     row(text(language, 'Original SHA-256', '原始程序 SHA-256'), sha(evaluation?.original_sha256)),
     row(text(language, 'Candidate SHA-256', '候选程序 SHA-256'), sha(evaluation?.candidate_sha256)),
+    aiLine,
     cloudLine,
     el('div', {class: 'actions'},
       el('a', {class: 'button', href: '/api/tasks/' + encodeURIComponent(taskId) + '/journal', download: ''},
@@ -109,7 +138,12 @@ export function g4TaskView(ctx) {
     row(text(language, 'CWE', 'CWE'), finding.cwe || '—'),
     row(text(language, 'Cases (valid / PoC)', '用例（正确 / 错误）'),
       `${counts.valid ?? 0} / ${counts.poc ?? 0}`),
-    selected ? el('div', {class: 'inline'}, icon('check', 15),
+    selectedPlan?.source === 'live'
+      ? el('div', {class: 'inline'}, icon('check', 15),
+        el('strong', {}, text(language, 'AI plan (live)', 'AI 计划（live）')),
+        el('span', {class: 'stat mono'}, selectedPlan.path || ''),
+        el('span', {class: 'stat'}, (selectedPlan.canonical_sha256 || '').slice(0, 16)))
+      : selected ? el('div', {class: 'inline'}, icon('check', 15),
       el('strong', {}, text(language, selected.title_en, selected.title_zh)),
       el('span', {class: 'stat'}, text(language, selected.scope_en, selected.scope_zh) || '')) :
       el('p', {class: 'muted'}, text(language, 'No contract selected.', '未选择修复契约。')));

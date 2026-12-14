@@ -35,7 +35,8 @@ def _run(args: list[str]) -> dict[str, Any]:
     try:
         process = subprocess.run(
             [sys.executable, str(SCRIPT), *args],
-            cwd=str(ROOT), capture_output=True, text=True, timeout=TIMEOUT_S,
+            cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8",
+            timeout=TIMEOUT_S,
         )
     except (OSError, subprocess.TimeoutExpired) as error:
         raise CloudError("cloud_unavailable", str(error)[:200]) from error
