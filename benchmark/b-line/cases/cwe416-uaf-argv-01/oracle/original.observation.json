@@ -1,0 +1,265 @@
+{
+  "schema_version": 1,
+  "fixture_id": "cwe416-uaf-argv-01",
+  "binary": {
+    "path": "vuln.elf",
+    "sha256": "17f6f2563c08f10eeefcd39f2e11f97335bcbe80bb75940756b53c74b3f71fba"
+  },
+  "candidate": {
+    "path": "candidate.elf (NOP5 applied at the frozen defect site)",
+    "sha256": "2373b97a1efb65345e9c933c46a9fbb0fcd73a5bc468aad98454a2e6d1f9f6d0"
+  },
+  "environment": {
+    "where": "Lima guest (limactl shell binaryrepair, qemu-x86_64)",
+    "host_executed_elf": false,
+    "gcc": "x86_64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0"
+  },
+  "original_runs": [
+    {
+      "case": {
+        "id": "valid-default",
+        "kind": "valid",
+        "argv": []
+      },
+      "run_a": {
+        "argv": [],
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout": "SAFE-RETURNED\n",
+        "stderr": "",
+        "stdout_sha256": "e641258f9d23d0442b424874defff7bf354e952e39f9baf3366b7475fdf77d1c"
+      },
+      "run_b": {
+        "argv": [],
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout": "SAFE-RETURNED\n",
+        "stderr": "",
+        "stdout_sha256": "e641258f9d23d0442b424874defff7bf354e952e39f9baf3366b7475fdf77d1c"
+      },
+      "deterministic": true
+    },
+    {
+      "case": {
+        "id": "valid-safe",
+        "kind": "valid",
+        "argv": [
+          "safe"
+        ]
+      },
+      "run_a": {
+        "argv": [
+          "safe"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout": "SAFE-RETURNED\n",
+        "stderr": "",
+        "stdout_sha256": "e641258f9d23d0442b424874defff7bf354e952e39f9baf3366b7475fdf77d1c"
+      },
+      "run_b": {
+        "argv": [
+          "safe"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout": "SAFE-RETURNED\n",
+        "stderr": "",
+        "stdout_sha256": "e641258f9d23d0442b424874defff7bf354e952e39f9baf3366b7475fdf77d1c"
+      },
+      "deterministic": true
+    },
+    {
+      "case": {
+        "id": "valid-hello",
+        "kind": "valid",
+        "argv": [
+          "hello"
+        ]
+      },
+      "run_a": {
+        "argv": [
+          "hello"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout": "SAFE-RETURNED\n",
+        "stderr": "",
+        "stdout_sha256": "e641258f9d23d0442b424874defff7bf354e952e39f9baf3366b7475fdf77d1c"
+      },
+      "run_b": {
+        "argv": [
+          "hello"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout": "SAFE-RETURNED\n",
+        "stderr": "",
+        "stdout_sha256": "e641258f9d23d0442b424874defff7bf354e952e39f9baf3366b7475fdf77d1c"
+      },
+      "deterministic": true
+    },
+    {
+      "case": {
+        "id": "invalid-uaf",
+        "kind": "invalid",
+        "argv": [
+          "uaf"
+        ]
+      },
+      "run_a": {
+        "argv": [
+          "uaf"
+        ],
+        "exit_code": -11,
+        "signal": "SIGSEGV",
+        "timed_out": false,
+        "stdout": "",
+        "stderr": "qemu: uncaught target signal 11 (Segmentation fault) - core dumped\n",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "run_b": {
+        "argv": [
+          "uaf"
+        ],
+        "exit_code": -11,
+        "signal": "SIGSEGV",
+        "timed_out": false,
+        "stdout": "",
+        "stderr": "qemu: uncaught target signal 11 (Segmentation fault) - core dumped\n",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "deterministic": true
+    }
+  ],
+  "candidate_runs": [
+    {
+      "case": {
+        "id": "valid-default",
+        "kind": "valid",
+        "argv": []
+      },
+      "run_a": {
+        "argv": [],
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout": "SAFE-RETURNED\n",
+        "stderr": "",
+        "stdout_sha256": "e641258f9d23d0442b424874defff7bf354e952e39f9baf3366b7475fdf77d1c"
+      },
+      "run_b": {
+        "argv": [],
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout": "SAFE-RETURNED\n",
+        "stderr": "",
+        "stdout_sha256": "e641258f9d23d0442b424874defff7bf354e952e39f9baf3366b7475fdf77d1c"
+      },
+      "deterministic": true
+    },
+    {
+      "case": {
+        "id": "valid-safe",
+        "kind": "valid",
+        "argv": [
+          "safe"
+        ]
+      },
+      "run_a": {
+        "argv": [
+          "safe"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout": "SAFE-RETURNED\n",
+        "stderr": "",
+        "stdout_sha256": "e641258f9d23d0442b424874defff7bf354e952e39f9baf3366b7475fdf77d1c"
+      },
+      "run_b": {
+        "argv": [
+          "safe"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout": "SAFE-RETURNED\n",
+        "stderr": "",
+        "stdout_sha256": "e641258f9d23d0442b424874defff7bf354e952e39f9baf3366b7475fdf77d1c"
+      },
+      "deterministic": true
+    },
+    {
+      "case": {
+        "id": "valid-hello",
+        "kind": "valid",
+        "argv": [
+          "hello"
+        ]
+      },
+      "run_a": {
+        "argv": [
+          "hello"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout": "SAFE-RETURNED\n",
+        "stderr": "",
+        "stdout_sha256": "e641258f9d23d0442b424874defff7bf354e952e39f9baf3366b7475fdf77d1c"
+      },
+      "run_b": {
+        "argv": [
+          "hello"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout": "SAFE-RETURNED\n",
+        "stderr": "",
+        "stdout_sha256": "e641258f9d23d0442b424874defff7bf354e952e39f9baf3366b7475fdf77d1c"
+      },
+      "deterministic": true
+    },
+    {
+      "case": {
+        "id": "invalid-uaf",
+        "kind": "invalid",
+        "argv": [
+          "uaf"
+        ]
+      },
+      "run_a": {
+        "argv": [
+          "uaf"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout": "VICTIM-USED\nUAF-RETURNED\n",
+        "stderr": "",
+        "stdout_sha256": "cf478e04b0d47fa714b2ace07e63337785c3a1e2f3e2abc03ebe06f93012600a"
+      },
+      "run_b": {
+        "argv": [
+          "uaf"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "timed_out": false,
+        "stdout": "VICTIM-USED\nUAF-RETURNED\n",
+        "stderr": "",
+        "stdout_sha256": "cf478e04b0d47fa714b2ace07e63337785c3a1e2f3e2abc03ebe06f93012600a"
+      },
+      "deterministic": true
+    }
+  ]
+}

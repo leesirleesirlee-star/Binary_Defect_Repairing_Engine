@@ -9,7 +9,7 @@
     "kernel": "6.8.0-149-generic",
     "libc": "glibc 2.39"
   },
-  "started_at": "2026-12-13T16:05:36Z",
+  "started_at": "2026-12-14T01:07:56Z",
   "cases": [
     {
       "id": "valid-7",
@@ -18,7 +18,7 @@
       "signal": null,
       "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KMAowCjAKMAowCjAKMAoxCjAKMAowCjAKMAowCjAKMAowCjEKMAowCkZpbmlzaGVkIGdvb2QoKQpDYWxsaW5nIGJhZCgpLi4uCjAKMAowCjAKMAowCjAKMQowCjAKRmluaXNoZWQgYmFkKCkK",
       "stderr_b64": "",
-      "duration_ms": 31,
+      "duration_ms": 19,
       "timed_out": false
     },
     {
@@ -28,7 +28,7 @@
       "signal": null,
       "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KMAowCjAKMAowCjAKMAoxCjAKMAowCjAKMAowCjAKMAowCjEKMAowCkZpbmlzaGVkIGdvb2QoKQpDYWxsaW5nIGJhZCgpLi4uCjAKMAowCjAKMAowCjAKMAowCjEKRmluaXNoZWQgYmFkKCkK",
       "stderr_b64": "",
-      "duration_ms": 25,
+      "duration_ms": 19,
       "timed_out": false
     },
     {
@@ -38,7 +38,7 @@
       "signal": null,
       "stdout_b64": "Q2FsbGluZyBnb29kKCkuLi4KMAowCjAKMAowCjAKMAoxCjAKMAowCjAKMAowCjAKMAowCjEKMAowCkZpbmlzaGVkIGdvb2QoKQpDYWxsaW5nIGJhZCgpLi4uCjAKMAowCjAKMAowCjAKMAowCjAKRmluaXNoZWQgYmFkKCkK",
       "stderr_b64": "",
-      "duration_ms": 23,
+      "duration_ms": 22,
       "timed_out": false
     }
   ]

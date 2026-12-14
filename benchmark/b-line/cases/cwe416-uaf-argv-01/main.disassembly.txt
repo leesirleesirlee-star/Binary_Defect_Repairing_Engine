@@ -1,0 +1,71 @@
+
+/tmp/cwe416/vuln.elf:     file format elf64-x86-64
+
+
+Disassembly of section .init:
+
+Disassembly of section .plt:
+
+Disassembly of section .plt.sec:
+
+Disassembly of section .text:
+
+000000000040120e <main>:
+  40120e:	f3 0f 1e fa          	endbr64
+  401212:	55                   	push   %rbp
+  401213:	48 89 e5             	mov    %rsp,%rbp
+  401216:	48 83 ec 20          	sub    $0x20,%rsp
+  40121a:	89 7d ec             	mov    %edi,-0x14(%rbp)
+  40121d:	48 89 75 e0          	mov    %rsi,-0x20(%rbp)
+  401221:	bf 20 00 00 00       	mov    $0x20,%edi
+  401226:	e8 95 fe ff ff       	call   4010c0 <malloc@plt>
+  40122b:	48 89 45 f8          	mov    %rax,-0x8(%rbp)
+  40122f:	48 83 7d f8 00       	cmpq   $0x0,-0x8(%rbp)
+  401234:	75 0a                	jne    401240 <main+0x32>
+  401236:	b8 02 00 00 00       	mov    $0x2,%eax
+  40123b:	e9 ab 00 00 00       	jmp    4012eb <main+0xdd>
+  401240:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  401244:	48 c7 00 d6 11 40 00 	movq   $0x4011d6,(%rax)
+  40124b:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  40124f:	48 83 c0 08          	add    $0x8,%rax
+  401253:	ba 0a 00 00 00       	mov    $0xa,%edx
+  401258:	be 11 20 40 00       	mov    $0x402011,%esi
+  40125d:	48 89 c7             	mov    %rax,%rdi
+  401260:	e8 4b fe ff ff       	call   4010b0 <memcpy@plt>
+  401265:	83 7d ec 01          	cmpl   $0x1,-0x14(%rbp)
+  401269:	7e 0a                	jle    401275 <main+0x67>
+  40126b:	48 8b 45 e0          	mov    -0x20(%rbp),%rax
+  40126f:	48 8b 40 08          	mov    0x8(%rax),%rax
+  401273:	eb 05                	jmp    40127a <main+0x6c>
+  401275:	b8 1b 20 40 00       	mov    $0x40201b,%eax
+  40127a:	48 89 45 f0          	mov    %rax,-0x10(%rbp)
+  40127e:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  401282:	48 89 c7             	mov    %rax,%rdi
+  401285:	e8 06 fe ff ff       	call   401090 <free@plt>
+  40128a:	48 8b 45 f0          	mov    -0x10(%rbp),%rax
+  40128e:	be 1c 20 40 00       	mov    $0x40201c,%esi
+  401293:	48 89 c7             	mov    %rax,%rdi
+  401296:	e8 05 fe ff ff       	call   4010a0 <strcmp@plt>
+  40129b:	85 c0                	test   %eax,%eax
+  40129d:	75 29                	jne    4012c8 <main+0xba>
+  40129f:	48 8b 45 f8          	mov    -0x8(%rbp),%rax
+  4012a3:	48 8b 00             	mov    (%rax),%rax
+  4012a6:	ff d0                	call   *%rax
+  4012a8:	48 8b 05 91 2d 00 00 	mov    0x2d91(%rip),%rax        # 404040 <stdout@GLIBC_2.2.5>
+  4012af:	48 89 c1             	mov    %rax,%rcx
+  4012b2:	ba 0d 00 00 00       	mov    $0xd,%edx
+  4012b7:	be 01 00 00 00       	mov    $0x1,%esi
+  4012bc:	bf 20 20 40 00       	mov    $0x402020,%edi
+  4012c1:	e8 1a fe ff ff       	call   4010e0 <fwrite@plt>
+  4012c6:	eb 1e                	jmp    4012e6 <main+0xd8>
+  4012c8:	48 8b 05 71 2d 00 00 	mov    0x2d71(%rip),%rax        # 404040 <stdout@GLIBC_2.2.5>
+  4012cf:	48 89 c1             	mov    %rax,%rcx
+  4012d2:	ba 0e 00 00 00       	mov    $0xe,%edx
+  4012d7:	be 01 00 00 00       	mov    $0x1,%esi
+  4012dc:	bf 2e 20 40 00       	mov    $0x40202e,%edi
+  4012e1:	e8 fa fd ff ff       	call   4010e0 <fwrite@plt>
+  4012e6:	b8 00 00 00 00       	mov    $0x0,%eax
+  4012eb:	c9                   	leave
+  4012ec:	c3                   	ret
+
+Disassembly of section .fini:

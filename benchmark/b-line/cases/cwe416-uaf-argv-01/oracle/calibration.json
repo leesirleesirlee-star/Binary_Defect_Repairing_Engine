@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "fixture_id": "cwe416-uaf-argv-01",
+  "runs_per_case": 2,
+  "all_deterministic": true,
+  "original_all_deterministic": true,
+  "candidate_all_deterministic": true,
+  "invalid_original_signal": "SIGSEGV",
+  "invalid_candidate_exit_code": 0,
+  "invalid_candidate_stdout_sha256": "cf478e04b0d47fa714b2ace07e63337785c3a1e2f3e2abc03ebe06f93012600a"
+}

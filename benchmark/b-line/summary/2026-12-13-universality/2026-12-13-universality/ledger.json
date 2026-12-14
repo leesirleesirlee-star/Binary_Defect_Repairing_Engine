@@ -19,11 +19,11 @@
         "routes": []
       },
       "baseline_rate": 0.0,
-      "candidate_rate": 0.5,
+      "candidate_rate": 1.0,
       "gate": {
         "accepted": true,
         "baseline_rate": 0.0,
-        "candidate_rate": 0.5,
+        "candidate_rate": 1.0,
         "contaminated": [],
         "evidence": {
           "alpha": 0.05,
@@ -31,34 +31,34 @@
           "bootstrap_seed": 139,
           "classes": {
             "buffer-over-read": {
-              "ci_lower": 0.0,
-              "ci_upper": 0.0,
-              "delta": 0.0,
+              "ci_lower": 1.0,
+              "ci_upper": 1.0,
+              "delta": 1.0,
               "eps": 0.2,
               "min_sample": 1,
               "n": 1,
               "negative_diffs": 0,
-              "positive_diffs": 0
+              "positive_diffs": 1
             },
             "heap-buffer-overflow": {
-              "ci_lower": 0.0,
-              "ci_upper": 0.0,
-              "delta": 0.0,
+              "ci_lower": 1.0,
+              "ci_upper": 1.0,
+              "delta": 1.0,
               "eps": 0.2,
               "min_sample": 1,
               "n": 1,
               "negative_diffs": 0,
-              "positive_diffs": 0
+              "positive_diffs": 1
             },
             "stack-buffer-overflow": {
-              "ci_lower": 0.0,
-              "ci_upper": 0.0,
-              "delta": 0.0,
+              "ci_lower": 1.0,
+              "ci_upper": 1.0,
+              "delta": 1.0,
               "eps": 0.2,
               "min_sample": 1,
               "n": 1,
               "negative_diffs": 0,
-              "positive_diffs": 0
+              "positive_diffs": 1
             },
             "uncontrolled-format-string": {
               "ci_lower": 1.0,
@@ -69,6 +69,16 @@
               "n": 3,
               "negative_diffs": 0,
               "positive_diffs": 3
+            },
+            "use-after-free": {
+              "ci_lower": 1.0,
+              "ci_upper": 1.0,
+              "delta": 1.0,
+              "eps": 0.2,
+              "min_sample": 1,
+              "n": 1,
+              "negative_diffs": 0,
+              "positive_diffs": 1
             }
           },
           "eps": 0.2,
@@ -95,8 +105,8 @@
         },
         "mandatory_failed": [],
         "min_improvement": {
-          "gained_cases": 3,
-          "rate_delta": 0.5,
+          "gained_cases": 7,
+          "rate_delta": 1.0,
           "required_cases": 1,
           "required_rate": null,
           "satisfied": true
@@ -104,36 +114,36 @@
         "missing_candidate": [],
         "per_class_deltas": {
           "buffer-over-read": {
-            "ci_lower": 0.0,
-            "ci_upper": 0.0,
-            "delta": 0.0,
+            "ci_lower": 1.0,
+            "ci_upper": 1.0,
+            "delta": 1.0,
             "eps": 0.2,
             "min_sample": 1,
             "n": 1,
             "negative_diffs": 0,
-            "positive_diffs": 0,
+            "positive_diffs": 1,
             "verdict": "pass"
           },
           "heap-buffer-overflow": {
-            "ci_lower": 0.0,
-            "ci_upper": 0.0,
-            "delta": 0.0,
+            "ci_lower": 1.0,
+            "ci_upper": 1.0,
+            "delta": 1.0,
             "eps": 0.2,
             "min_sample": 1,
             "n": 1,
             "negative_diffs": 0,
-            "positive_diffs": 0,
+            "positive_diffs": 1,
             "verdict": "pass"
           },
           "stack-buffer-overflow": {
-            "ci_lower": 0.0,
-            "ci_upper": 0.0,
-            "delta": 0.0,
+            "ci_lower": 1.0,
+            "ci_upper": 1.0,
+            "delta": 1.0,
             "eps": 0.2,
             "min_sample": 1,
             "n": 1,
             "negative_diffs": 0,
-            "positive_diffs": 0,
+            "positive_diffs": 1,
             "verdict": "pass"
           },
           "uncontrolled-format-string": {
@@ -145,6 +155,17 @@
             "n": 3,
             "negative_diffs": 0,
             "positive_diffs": 3,
+            "verdict": "pass"
+          },
+          "use-after-free": {
+            "ci_lower": 1.0,
+            "ci_upper": 1.0,
+            "delta": 1.0,
+            "eps": 0.2,
+            "min_sample": 1,
+            "n": 1,
+            "negative_diffs": 0,
+            "positive_diffs": 1,
             "verdict": "pass"
           }
         },

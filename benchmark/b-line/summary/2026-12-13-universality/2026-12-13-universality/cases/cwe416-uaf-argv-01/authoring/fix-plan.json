@@ -1,0 +1,98 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "bypass_call",
+  "assumptions": [
+    "The five-byte direct call at 0x401285 (bytes e8 06 fe ff ff, target 0x401090) is the whole of the release site, so a five-byte NOP fill fits exactly with no remainder and no instruction-boundary spill.",
+    "The block passed to the release is the same block later dereferenced at 0x40129f-0x4012a3 (both come from [rbp-8]), so neutralising the release alone removes the use-after-free window for the observed argv[1]==\"uaf\" path.",
+    "The block allocated at 0x401221 is not referenced again after the reuse path on the observed valid paths, so leaving it un-released does not change any valid-path output in the supplied cases.",
+    "The bytes at 0x401285 are only reached on the path that takes the reuse, so the redirect cannot perturb the merged default/\"safe\"/\"hello\" outputs.",
+    "No allocator bookkeeping elsewhere in main depends on this particular release having happened within the scope of the supplied cases."
+  ],
+  "contract_sha256": "7226f8a8ec50019011d2d9e8378cbbbb7a31638914ae2d47c94535cc891e23b1",
+  "cwe": "CWE-416",
+  "defect_class": "use-after-free",
+  "diagnosis": {
+    "address": "0x401285",
+    "confidence": 0.9,
+    "cwe": "CWE-416",
+    "evidence": [
+      "finding.address 0x401285 is a direct call decoded in the disassembly view as `call 0x401090` (free@plt).",
+      "main allocates 0x20 bytes at 0x401221 (call malloc@plt 0x4010c0) and stores the result at [rbp-8] (0x40122b).",
+      "main writes the function pointer 0x4011d6 (benign_sink) into the first qword of that block at 0x401244 and copies a 10-byte string into block+8 at 0x40124f-0x401260.",
+      "main passes the same block pointer (loaded from [rbp-8] at 0x40127e into rdi) to the release at 0x401285 while the block remains reachable through [rbp-8].",
+      "main later reloads [rbp-8] at 0x40129f, dereferences it at 0x4012a3, and performs an indirect `call rax` at 0x4012a6 - a reuse of the released block.",
+      "The recorded original invalid observation for argv[1]==\"uaf\" is SIGSEGV with the note that the freed tcache next pointer is NULL, matching a dispatch to a NULL first qword at the indirect call site 0x4012a6."
+    ],
+    "function": "main",
+    "instruction": "call 0x401285 <free@plt>"
+  },
+  "fixture_id": "cwe416-uaf-argv-01",
+  "invalid_path": "Without the redirect, the call at 0x401285 enters free@plt (0x401090) with the live block in rdi. The allocator stores its tcache next pointer (NULL for the first free of this size class, per the recorded original observation) into the first eight bytes of the block, overwriting the stored callback 0x4011d6. When argv[1] is \"uaf\" the comparison chain at 0x40128a-0x40129d falls through, main reloads the stale pointer at 0x40129f, dereferences it at 0x4012a3 and issues `call rax` at 0x4012a6, dispatching to NULL and raising SIGSEGV.",
+  "model": {
+    "name": "deepseek-flash",
+    "prompt_sha256": "8e62023be2009f1484f0ffcf38fa3ea06a2c0dd6a3e934fadc87d3037f5fd32d",
+    "provider": "deepseek"
+  },
+  "plan_id": "plan-cwe416-main-0x401285-bypass-free",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "Not applicable to this action: bypass_call does not install a guard and therefore never takes a reject exit. No error message is written and the process exit status is not changed by the redirect; rejection semantics are out of scope for this plan."
+  },
+  "roles_used": [
+    "destination"
+  ],
+  "root_cause": "main allocates a 0x20-byte block (0x401221), stores a callback pointer (0x4011d6) plus a string inside it, keeps the only reference in the stack slot [rbp-8], then releases that block at 0x401285 and afterwards still dispatches through the pointer read from [rbp-8] (load at 0x40129f/0x4012a3, indirect call at 0x4012a6). The release makes the stored callback slot allocator-owned: free rewrites the first qword with the tcache next pointer (NULL for a first free), so the later indirect call dispatches to NULL and the process dies with SIGSEGV. The defect site named by the finding is the release itself, so the contract's bypass_call action neutralises it by replacing the five-byte direct call at 0x401285 with five NOP bytes; the block then stays live for the subsequent reuse.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "valid-default: no argv, exit 0, stdout \"SAFE-RETURNED\\n\", empty stderr",
+      "how": "The redirect only rewrites the five bytes at 0x401285. The default branch never reaches the release site's effect; the block is allocated, populated and the benign path is preserved, so the valid-path output is unchanged. The plan does not modify any valid-path output byte."
+    },
+    {
+      "criterion": "valid-safe: argv[1]==\"safe\", exit 0, stdout \"SAFE-RETURNED\\n\", empty stderr",
+      "how": "Same reasoning as valid-default: the \"safe\" comparison path does not depend on whether the release at 0x401285 executed, and the redirect alters no other byte."
+    },
+    {
+      "criterion": "valid-hello: argv[1]==\"hello\", exit 0, stdout \"SAFE-RETURNED\\n\", empty stderr",
+      "how": "Same reasoning as valid-default; the \"hello\" comparison path is independent of the skipped release, and the valid-path output is left intact."
+    },
+    {
+      "criterion": "invalid-uaf: argv[1]==\"uaf\" must not crash; expected candidate exit 0 with stdout \"VICTIM-USED\\nUAF-RETURNED\\n\" and empty stderr",
+      "how": "Skipping the release at 0x401285 keeps the callback 0x4011d6 and the string at block+8 intact, so the reuse path at 0x40129f-0x4012a6 dispatches into benign_sink (which writes \"VICTIM-USED\\n\" via the fwrite at 0x4011f7) and main then writes \"UAF-RETURNED\\n\" (13 bytes at 0x402020 via the call at 0x4012c1). The SIGSEGV at the indirect dispatch no longer occurs."
+    },
+    {
+      "criterion": "Edit budget: exactly one five-byte redirect, no new segment, import, PLT/GOT entry, text relocation, W+X page, entry-point change or valid-path output change",
+      "how": "The plan replaces the five-byte direct call at 0x401285 with five NOP bytes in place; it allocates no bytes elsewhere, adds no symbol or relocation, touches no section flag, and leaves the entry point 0x4010f0 and the .rodata strings at 0x402004/0x402011/0x40201b/0x40201c/0x402020 as they are."
+    },
+    {
+      "criterion": "Cite the defect site from finding.address and the crash site from localisation.crash_pc",
+      "how": "The plan cites finding.address 0x401285 (the free@plt call) as the defect site in diagnosis.address. The supplied localisation object contains no crash_pc field; the crash location is therefore taken from the disassembly view, where the only indirect dispatch reachable after the release is the `call rax` at 0x4012a6. This gap is recorded in uncertainties."
+    },
+    {
+      "criterion": "One plan only, action=bypass_call, no guard program authored",
+      "how": "The response is a single plan object with action \"bypass_call\" and no guard member; no dsl-v1 program, predicate source, raw bytes or syscall is authored."
+    },
+    {
+      "criterion": "No claim of execution, testing, fixing or verification",
+      "how": "No field asserts that the binary was run, tested or repaired. The measured candidate material is referenced only as supplied fixture data, and verification_proposal lists steps for the engine and human reviewer to perform, not results."
+    }
+  ],
+  "uncertainties": [
+    "Neither the frozen contract digest nor the prompt digest is included in the supplied record; contract_sha256 carries the ELF sha256 from disassembly_view.elf as the only 64-hex binary identity available, and model.prompt_sha256 is an all-zero placeholder. Both must be replaced with the engine's real values before the plan is treated as identifying a contract.",
+    "localisation.crash_pc is absent from the supplied localisation object, so the crash site 0x4012a6 used above is inferred from the disassembly view (the single `call rax` reachable after the release) rather than quoted from the localisation record.",
+    "Skipping the release converts a use-after-free into a leak: the 0x20-byte block is never returned to the allocator on this path. Within a single short-lived invocation this does not affect the supplied cases, but it is a resource-retention change and not a memory-safety fix of the underlying lifetime bug.",
+    "Suppressing the release suppresses whatever observable effect free had in the original program. If any state outside the supplied cases depends on that release (for example allocator statistics or a later allocation reusing the chunk), this plan would differ from the original there; no such dependency is visible in the disassembly view.",
+    "The reuse path is gated by a string comparison at 0x401296 (call 0x4010a0) whose exact semantics are not shown beyond the observed outcomes; the coverage argument relies on the supplied case list, not on a proof that every argv value behaves identically.",
+    "The exact section/file offsets needed to write the five NOP bytes are not stated here; the engine is expected to derive the file offset for virtual address 0x401285 from the .text section mapping (vaddr 0x4010f0) and the program headers."
+  ],
+  "valid_path": "The five-byte direct call at 0x401285 is replaced by five NOP bytes, so control falls through to 0x40128a with the pointer argument in rdi untouched. The 0x20-byte block allocated at 0x401221 is never handed to the allocator, its first qword still holds 0x4011d6, and the indirect dispatch at 0x4012a6 therefore enters benign_sink at 0x4011d6 as intended. All pre-existing valid paths that never reach the reuse (argv empty, \"safe\", \"hello\") are untouched because the bytes at 0x401285 are not on those paths' effect stream.",
+  "verification_proposal": [
+    "Apply exactly one five-byte patch at virtual address 0x401285, replacing bytes e8 06 fe ff ff with 90 90 90 90 90, and confirm no other byte in the ELF differs.",
+    "Confirm the patched ELF keeps entry 0x4010f0, the same PT_LOAD layout, unchanged section flags (no new W+X), unchanged .dynsym/.rela.plt/.got.plt and unchanged .rodata contents.",
+    "Run the three valid cases (no argv, \"safe\", \"hello\") and compare stdout, stderr and exit code byte-for-byte against the expected_original values in the cases block (exit 0, stdout \"SAFE-RETURNED\\n\", empty stderr).",
+    "Run argv==[\"uaf\"] and confirm exit code 0, empty stderr, and stdout equal to the recorded expectation \"VICTIM-USED\\nUAF-RETURNED\\n\" (sha256 cf478e04b0d47fa714b2ace07e63337785c3a1e2f3e2abc03ebe06f93012600a).",
+    "Confirm the verifier no longer observes SIGSEGV on the \"uaf\" case and that the indirect dispatch at 0x4012a6 resolves to 0x4011d6.",
+    "Inspect the patched image at 0x401285 to confirm the five NOPs decode as five one-byte instructions and that the following instruction boundaries at 0x40128a are unchanged.",
+    "Have a human reviewer confirm that the bypass of a release is the contractually intended action for this fixture and that the resulting leak is acceptable under the contract."
+  ]
+}

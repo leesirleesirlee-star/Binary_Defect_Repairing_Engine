@@ -13,15 +13,13 @@
         },
         {
           "id": "candidate_matches_expected_candidate",
-          "passed": false,
-          "problems": [
-            "stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\nERROR: Array index is out-of-bounds\\nFinished bad()\\n' got b'ERROR: Array index is out-of-bounds\\nCalling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\nFinished bad()\\n'"
-          ]
+          "passed": true,
+          "problems": []
         }
       ],
       "id": "invalid-100",
       "kind": "invalid",
-      "status": "fail"
+      "status": "pass"
     },
     {
       "checks": [
@@ -36,15 +34,13 @@
         },
         {
           "id": "candidate_matches_expected_candidate",
-          "passed": false,
-          "problems": [
-            "stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished bad()\\n' got b'ERROR: Array index is out-of-bounds\\nCalling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished bad()\\n'"
-          ]
+          "passed": true,
+          "problems": []
         }
       ],
       "id": "valid-7",
       "kind": "valid",
-      "status": "fail"
+      "status": "pass"
     },
     {
       "checks": [
@@ -59,15 +55,13 @@
         },
         {
           "id": "candidate_matches_expected_candidate",
-          "passed": false,
-          "problems": [
-            "stdout expected b'Calling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\nFinished bad()\\n' got b'ERROR: Array index is out-of-bounds\\nCalling good()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\n0\\n0\\nFinished good()\\nCalling bad()...\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n0\\n1\\nFinished bad()\\n'"
-          ]
+          "passed": true,
+          "problems": []
         }
       ],
       "id": "valid-9-boundary",
       "kind": "valid",
-      "status": "fail"
+      "status": "pass"
     }
   ],
   "coverage": {
@@ -85,7 +79,7 @@
     "This prototype does not change the V0-V5 verdict; it demonstrates the #102 case-driven path."
   ],
   "problems": [],
-  "result_sha256": "bd6ad1467f47a74ac57f049e248b7d268b9a7e9dfb639857d39d73b6864c4898",
+  "result_sha256": "829a98ea55105825d029d8906def8b6ce6de6fc6899dda3d51f7ca96601b7ed5",
   "schema_version": 1,
-  "verdict": "rejected"
+  "verdict": "verified"
 }

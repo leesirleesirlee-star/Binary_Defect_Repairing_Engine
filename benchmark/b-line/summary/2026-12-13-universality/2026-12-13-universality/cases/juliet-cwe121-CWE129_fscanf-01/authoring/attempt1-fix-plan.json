@@ -1,0 +1,89 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "site_guard",
+  "assumptions": [
+    "The finding role source corresponds to rbp, and the preceding load at 0x4012be reads the index from [rbp-8], so the predicate reads memory base=source with offset=-8.",
+    "The declared parameter bound resolves to 10 from finding.parameters.bound; if the engine does not expose that name, constant 10 is equivalent.",
+    "guard.reject=continue_stdout is selected from the invalid-100 expected candidate, which shows the error on stdout, continues to 'Finished bad()', and exits 0.",
+    "The guard is placed at the store site 0x4012c3 and accepts by tail-jumping to the original site target.",
+    "The contract_sha256 field uses the ELF sha256 from disassembly_view.elf because no human contract hash was supplied."
+  ],
+  "contract_sha256": "fc001e344d925ba2cf18c040afa6283d2f57c8fbc78b660fc9809c4a7a1e3fa8",
+  "cwe": "CWE-121",
+  "defect_class": "stack-buffer-overflow",
+  "diagnosis": {
+    "address": "0x4012c3",
+    "confidence": 0.99,
+    "cwe": "CWE-121",
+    "evidence": [
+      "finding.address is 0x4012c3 and finding.instruction is movl $0x1,-0x30(%rbp,%rax,4), a store into a stack array.",
+      "disassembly shows the index is loaded from [rbp-8] at 0x4012b7 and 0x4012be, then scaled by 4 in the store at 0x4012c3.",
+      "finding.parameters declare array_bytes=40, bound=10, and element_bytes=4; the store has no upper-bound check before writing."
+    ],
+    "function": "CWE121_Stack_Based_Buffer_Overflow__CWE129_fscanf_01_bad",
+    "instruction": "movl $0x1,-0x30(%rbp,%rax,4)"
+  },
+  "fixture_id": "juliet-cwe121-cwe129-fscanf-01",
+  "guard": {
+    "estimated_size_bytes": 32,
+    "language": "intent",
+    "reject": "continue_stdout",
+    "source": "{\"op\":\"and\",\"lhs\":{\"op\":\"ge\",\"lhs\":{\"kind\":\"memory\",\"base\":\"source\",\"offset\":-8},\"rhs\":{\"kind\":\"constant\",\"value\":0}},\"rhs\":{\"op\":\"lt\",\"lhs\":{\"kind\":\"memory\",\"base\":\"source\",\"offset\":-8},\"rhs\":{\"kind\":\"parameter\",\"name\":\"bound\"}}}"
+  },
+  "invalid_path": "Predicate false for index >= 10, and defensively for negative indices: guard.reject=continue_stdout writes 'ERROR: Array index is out-of-bounds' to stdout, skips the out-of-bounds store, and continues after the site, allowing 'Finished bad()' and exit 0.",
+  "model": {
+    "name": "deepseek-flash",
+    "prompt_sha256": "1a6f54bcd954eed394f81073b29d95dc208323d08c0ac5a0604c67944974445c",
+    "provider": "deepseek"
+  },
+  "plan_id": "CWE121-CWE129-fscanf-01-bad-site-guard",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "Guard reject text is 'ERROR: Array index is out-of-bounds'. For this plan guard.reject=continue_stdout writes it to stdout and continues; the schema-mandated top-level exit_code=1 is the frozen terminate default, not used by this continue_stdout path."
+  },
+  "roles_used": [
+    "source"
+  ],
+  "root_cause": "CWE-121 stack-buffer-overflow: an integer read into the stack slot at [rbp-8] is used as an index into the 10-element int array based at [rbp-0x30]. The store at 0x4012c3, movl $0x1,-0x30(%rbp,%rax,4), checks no upper bound, so an index such as 100 writes past the 40-byte array.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "valid-7: stdin '7\\n7\\n' must preserve good() and bad() outputs with empty stderr and exit 0.",
+      "how": "Index 7 satisfies 0 <= index < bound=10, so the predicate accepts and the original store path proceeds."
+    },
+    {
+      "criterion": "valid-9-boundary: index 9 must be accepted as in-bounds.",
+      "how": "Index 9 satisfies 0 <= index < bound=10, so the predicate accepts at the upper boundary."
+    },
+    {
+      "criterion": "invalid-100: index 100 must not write out of bounds; candidate should print 'ERROR: Array index is out-of-bounds' to stdout, continue to 'Finished bad()', and exit 0.",
+      "how": "Index 100 violates index < bound=10, so the predicate is false; guard.reject=continue_stdout selects the stdout error-and-continue behavior."
+    },
+    {
+      "criterion": "Defect site must be cited from finding.address and guard must check the array index against the bound.",
+      "how": "Diagnosis cites 0x4012c3; the intent predicate compares the index memory operand at [source-8] against 0 and the declared bound parameter."
+    },
+    {
+      "criterion": "Repair must stay within edit budget and avoid new segment, import, PLT/GOT entry, text relocation, or W+X.",
+      "how": "The plan is a site_guard predicate only; it proposes no new segment, import, PLT/GOT entry, text relocation, or W+X mapping."
+    },
+    {
+      "criterion": "Guard source must be intent predicate IR using semantic operands and no register names, raw bytes, calls, syscalls, or returns.",
+      "how": "guard.language is intent; guard.source is a JSON predicate using role source and parameter bound only."
+    }
+  ],
+  "uncertainties": [
+    "No localisation.crash_pc was present in the provided input, so only finding.address=0x4012c3 is cited as the defect site.",
+    "The schema requires top-level reject.exit_code=1 while invalid-100 expects exit 0 under continue_stdout; I rely on guard.reject=continue_stdout to select the tested behavior.",
+    "It is unknown whether the engine exposes the parameter name 'bound' exactly; if not, substituting constant 10 would express the same predicate.",
+    "It is unknown whether negative indices can reach the site at runtime because the original code has a js branch; the predicate defensively rejects negatives as out of bounds.",
+    "No execution, testing, fixing, or verification of the binary was performed; this is a proposed plan only."
+  ],
+  "valid_path": "Predicate true for indices 0 through 9 inclusive: accept tail-jumps to the original site target at 0x4012c3, preserving the original valid output and exit 0.",
+  "verification_proposal": [
+    "Propose replaying stdin '7\\n7\\n' and checking that stdout matches the valid-7 expected output with exit 0 and empty stderr.",
+    "Propose replaying stdin '7\\n9\\n' and checking that the boundary index is accepted and outputs match valid-9-boundary.",
+    "Propose replaying stdin '7\\n100\\n' and checking that the guard skips the out-of-bounds store, emits 'ERROR: Array index is out-of-bounds' on stdout, continues to 'Finished bad()', and exits 0 under continue_stdout semantics.",
+    "Propose static inspection confirming the repair adds only the site guard and does not introduce a new segment, import, PLT/GOT entry, text relocation, or W+X mapping."
+  ]
+}

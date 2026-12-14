@@ -1,13 +1,13 @@
 {
   "schema_version": 3,
-  "plan_id": "plan-cwe122-0x40136d-01",
-  "fixture_id": "cwe122-heap-buffer-overflow-cwe129-fscanf-01",
+  "plan_id": "cwe122-fscanf-site-guard-0x40136d",
+  "fixture_id": "cwe122-heap-overflow-fscanf",
   "defect_class": "heap-buffer-overflow",
   "cwe": "CWE-122",
   "contract_sha256": "eadde4a177927604a404ec84e0b15a12d87f276d37a092ebb4ae4350fd78b0b6",
   "model": {
-    "provider": "unknown",
-    "name": "unknown",
+    "provider": "OpenAI",
+    "name": "assistant",
     "prompt_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
   },
   "diagnosis": {
@@ -15,69 +15,73 @@
     "address": "0x40136d",
     "instruction": "movl $0x1,(%rax)",
     "cwe": "CWE-122",
-    "confidence": 0.95,
+    "confidence": 0.99,
     "evidence": [
-      "finding.address = 0x40136d; defect site is a store instruction decoded from the disassembly view",
-      "localisation.primary_call_site = 0x40136d and localisation.defect_site_roles describes index=data, base=buffer, bound=10, element=int, array_bytes=40",
-      "disassembly shows data loaded at 0x401352, a negative-only test/js at 0x401355/0x401357, and the store through buffer + data*4 at 0x40136d"
+      "defect site is a store instruction at 0x40136d decoded from the disassembly view",
+      "at 0x401352/0x401359 the index is loaded from [rbp-0x14], then 0x40135e computes rax*4 and 0x40136a adds the heap buffer pointer before the store at 0x40136d",
+      "the only visible index check before the store is the sign check at 0x401357 (js 0x4013a5); no upper-bound check against bound=10 is visible",
+      "parameters given by the finding: array_bytes=40, bound=10, element_bytes=4"
     ]
   },
-  "root_cause": "The bad function reads an integer into data via fscanf and then uses data as an index into a heap array of 10 ints (40 bytes) without an upper-bound check. The store at 0x40136d writes 1 to buffer[data]; data=100 therefore writes beyond the allocated array. The existing test/js at 0x401355/0x401357 only handles negative indices, so the missing data < 10 check is the defect.",
+  "root_cause": "The bad function loads a signed integer index from the stack slot [rbp-0x14], checks only for negative values with the sign branch at 0x401357, and then stores 1 to buffer[index] at 0x40136d. It never checks index >= bound (bound=10 for a 40-byte int array). An index such as 100 computes a pointer 400 bytes into the 40-byte heap allocation and writes out of bounds. The proposed site guard reads the index from [source-20], accepts only 0 <= index < bound, and otherwise rejects to the program's existing out-of-bounds error path.",
   "action": "site_guard",
   "roles_used": [
-    "destination"
+    "source"
   ],
   "accept": "tail_jump_site_target",
   "reject": {
-    "message_criterion": "ERROR: Array index is out-of-bounds",
+    "message_criterion": "On the terminate fallback, write the contract out-of-bounds message to fd 2 and exit 1; the selected guard.reject is error_branch so the expected path instead uses the program's own 'ERROR: Array index is out-of-bounds' path.",
     "exit_code": 1
   },
-  "valid_path": "The predicate is true when 0 <= destination < bound (bound=10). The guard accepts via tail_jump_site_target, so the original store and subsequent bad() printing for in-bounds indices 7 and 9 proceed unchanged.",
-  "invalid_path": "The predicate is false when destination >= bound (or negative if ever reached). With guard.reject=continue_stdout, the guarded store at 0x40136d is skipped, the message 'ERROR: Array index is out-of-bounds' is written to stdout, and execution continues to Finished bad(). This matches the invalid-100 expected_candidate; the top-level reject metadata is schema-required exit_code 1.",
-  "guard": {
-    "language": "intent",
-    "source": "{\"op\":\"and\",\"lhs\":{\"op\":\"ge\",\"lhs\":{\"kind\":\"operand\",\"name\":\"destination\"},\"rhs\":{\"kind\":\"constant\",\"value\":0}},\"rhs\":{\"op\":\"lt\",\"lhs\":{\"kind\":\"operand\",\"name\":\"destination\"},\"rhs\":{\"kind\":\"parameter\",\"name\":\"bound\"}}}",
-    "estimated_size_bytes": 24,
-    "reject": "continue_stdout"
-  },
+  "valid_path": "When 0 <= index < bound, the predicate is true, the guard tail-jumps to the original site target, the original store at 0x40136d proceeds, and the valid-path output is unchanged.",
+  "invalid_path": "When index is negative or index >= bound, the predicate is false; with guard.reject=error_branch the engine jumps to the program's own out-of-bounds error path recovered from the existing negative-index branch target (0x4013a5 in the view), so the out-of-bounds store is not executed and the program can print its error and finish as shown by the invalid-100 candidate case.",
   "stated_criteria_coverage": [
     {
-      "criterion": "valid-7 must keep the expected_candidate output for input 7.",
-      "how": "destination=7 satisfies 0 <= destination < 10, so the guard accepts and the original store executes."
+      "criterion": "valid-7: stdin 7\\n7\\n must preserve the original good/bad output and exit code 0",
+      "how": "For the bad-function index 7, the predicate 0 <= index < bound is true, so the guard accepts and the original store and print loop proceed unchanged."
     },
     {
-      "criterion": "valid-9-boundary must keep the expected_candidate output for input 9.",
-      "how": "destination=9 satisfies 9 < 10, so the boundary value is accepted."
+      "criterion": "valid-9-boundary: stdin 7\\n9\\n must preserve the original good/bad output and exit code 0",
+      "how": "Index 9 is still < bound=10 and >=0, so the predicate is true and the guard accepts; the original boundary-valid behavior is preserved."
     },
     {
-      "criterion": "invalid-100 must not write out of bounds and must emit ERROR: Array index is out-of-bounds while continuing.",
-      "how": "destination=100 makes the predicate false; guard.reject=continue_stdout skips the store and writes the message to stdout, then continues."
+      "criterion": "invalid-100: stdin 7\\n100\\n must avoid the original crash/undefined behavior and produce the candidate error-path output with exit code 0",
+      "how": "Index 100 fails index < bound. guard.reject=error_branch routes to the program's existing out-of-bounds error path (same target used by the negative-index check), avoiding the store at 0x40136d and allowing the error message and Finished bad() output."
     },
     {
-      "criterion": "The good() path and valid-path output must not change.",
-      "how": "The guard is local to the bad() defect site at 0x40136d; good() is not redirected, and in-bounds bad indices accept via the tail jump."
+      "criterion": "CWE-122 heap-buffer-overflow at the store site",
+      "how": "The guard checks the index before the store instead of checking the computed element pointer, because the localisation states the destination register holds the pointer at the site and the index must be read from its stack slot."
     },
     {
-      "criterion": "CWE-122 heap-buffer-overflow at the store must be prevented.",
-      "how": "The upper-bound check against parameter bound=10 prevents buffer[data]=1 for data>=10 in a 10-int/40-byte array."
+      "criterion": "Stay within the edit budget and do not alter valid-path output, entry point, imports, PLT/GOT, segments, or W+X permissions",
+      "how": "The plan is a single site guard using the existing source stack slot and bound parameter; it proposes only the guard and engine-owned redirect/error branch, with no new segment, import, PLT/GOT entry, text relocation, or permission change."
     }
   ],
   "assumptions": [
-    "The predicate role {destination} denotes the fscanf-derived integer index data at the defect site; finding.roles maps destination to eax and localisation maps index to data.",
-    "The declared parameter bound is 10, element_bytes is 4, and array_bytes is 40, so the valid index range is 0 through 9.",
-    "The guard is inserted at 0x40136d, after the existing js negative-index branch, so the negative path remains handled by the original branch and the guard supplies the missing upper bound.",
-    "The engine substitutes the parameter name bound with 10 and implements guard.reject=continue_stdout as writing the contract message to stdout and skipping the guarded store."
+    "The finding's role source denotes rbp, and the index stack slot is [rbp-0x14], matching the preceding loads at 0x401352 and 0x401359; thus the intent memory operand uses base=source and offset=-20.",
+    "The declared parameter bound is 10 and is the correct upper bound for the 40-byte int array (10 elements of 4 bytes).",
+    "The existing branch target 0x4013a5 from the negative-index check is the program's out-of-bounds error path, so guard.reject=error_branch can recover and use it.",
+    "The engine will place the guard so that the original store at 0x40136d is executed only when the predicate accepts.",
+    "No human contract was supplied; contract_sha256 is taken from the disassembly view's ELF sha256."
   ],
   "uncertainties": [
-    "localisation does not provide crash_pc, so I cannot cite a crash PC; I cite the defect site and primary_call_site 0x40136d.",
-    "No separate contract hash was supplied; contract_sha256 is set to the ELF sha256 from disassembly_view (eadde4a177927604a404ec84e0b15a12d87f276d37a092ebb4ae4350fd78b0b6). If a different contract hash exists, the engine should replace it.",
-    "The role mapping is somewhat ambiguous: finding.roles says destination=eax/source=rbp, while localisation names index=data/base=buffer. The predicate assumes destination is the index. If the engine treats destination as the computed pointer, the guard would need to read the index from source memory instead.",
-    "The top-level reject schema requires exit_code 1, but the invalid-100 expected_candidate shows a stdout message and continued execution with exit 0; guard.reject is therefore set to continue_stdout to match the case."
+    "The supplied localisation does not contain a crash_pc field, so no crash_pc address is cited.",
+    "The exact compiled size and encoding of the intent predicate are engine-determined; estimated_size_bytes=24 is only an estimate.",
+    "The engine's precise placement and register/flag preservation around the site guard are not visible here.",
+    "The original error-path behavior is inferred from the disassembly branch target and the candidate cases; the binary was not executed or tested by this plan.",
+    "The top-level reject exit_code is schema-required as 1, while the selected guard.reject=error_branch is intended to follow the program's existing error path and match the invalid-100 candidate case."
   ],
   "verification_proposal": [
-    "Compile the intent guard and inspect the redirected site bytes to confirm one local five-byte redirect and no new segment, import, PLT/GOT entry, text relocation, or W+X mapping.",
-    "Run the valid-7 and valid-9-boundary cases and compare stdout, stderr, and exit code against expected_candidate.",
-    "Run the invalid-100 case and confirm the store at 0x40136d is skipped, stdout contains ERROR: Array index is out-of-bounds followed by Finished bad(), and the process exits as expected.",
-    "Confirm the good() output and the valid-path output are unchanged from expected_original."
-  ]
+    "Compile the intent guard with the engine and confirm it uses base=source offset=-20 and parameter bound=10.",
+    "Run the valid-7 and valid-9-boundary cases and compare stdout/stderr/exit code with the expected original/candidate outputs.",
+    "Run invalid-100 and confirm the store at 0x40136d is not reached for index 100 and that the output matches the candidate error path.",
+    "Inspect the redirect and guard bytes to confirm the edit budget and that no new segment, import, PLT/GOT entry, text relocation, W+X permission, or entry-point change was introduced.",
+    "Have a human review the error_branch target selection before accepting the plan."
+  ],
+  "guard": {
+    "language": "intent",
+    "source": "{\"op\":\"and\",\"lhs\":{\"op\":\"ge\",\"lhs\":{\"kind\":\"memory\",\"base\":\"source\",\"offset\":-20},\"rhs\":{\"kind\":\"constant\",\"value\":0}},\"rhs\":{\"op\":\"lt\",\"lhs\":{\"kind\":\"memory\",\"base\":\"source\",\"offset\":-20},\"rhs\":{\"kind\":\"parameter\",\"name\":\"bound\"}}}",
+    "estimated_size_bytes": 24,
+    "reject": "error_branch"
+  }
 }

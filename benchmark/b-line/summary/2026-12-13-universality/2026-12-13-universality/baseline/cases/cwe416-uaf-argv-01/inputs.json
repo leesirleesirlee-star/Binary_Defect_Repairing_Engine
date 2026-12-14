@@ -1,0 +1,34 @@
+{
+  "binding_checks": {
+    "contract.binary_sha256": true,
+    "corpus_manifest.cases_sha256": true,
+    "corpus_manifest.contract_sha256": true,
+    "corpus_manifest.fixture_manifest_sha256": true,
+    "corpus_manifest.vuln_elf_sha256": true,
+    "fixture_manifest.binary.sha256": true,
+    "fixture_manifest.binary.size": true
+  },
+  "case_id": "cwe416-uaf-argv-01",
+  "case_kinds": [
+    "invalid",
+    "valid"
+  ],
+  "corpus": "juliet",
+  "dir": "benchmark/b-line/cases/cwe416-uaf-argv-01",
+  "has_valid_case": true,
+  "hash_binding": "case-files+declared",
+  "input_sha256": {
+    "cases/cases.json": "5d95051ec52aec26b0031b27d55dac71612952941e2674e9c46ae6b1f9b2bc2b",
+    "contract.json": "7226f8a8ec50019011d2d9e8378cbbbb7a31638914ae2d47c94535cc891e23b1",
+    "fixture-manifest.json": "2774dfe09de0e9839e171b3c04687925f46133de1d4838e77b6b19e962b9edf1",
+    "vuln.elf": "17f6f2563c08f10eeefcd39f2e11f97335bcbe80bb75940756b53c74b3f71fba"
+  },
+  "trigger": {
+    "argv": [
+      "uaf"
+    ],
+    "env": {},
+    "stdin": ""
+  },
+  "trigger_source": "cases.json:invalid-uaf"
+}

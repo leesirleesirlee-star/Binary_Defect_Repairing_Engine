@@ -2,11 +2,12 @@
   "case_id": "juliet-cwe122-c_CWE129_fgets-01",
   "error": null,
   "plan_valid": true,
-  "prompt_sha256": "5c86770f9cb69ee5b0ccbc9ec735671ff1fa5834728f770bb66aed481e0b795e",
-  "response_sha256": "3d7bd9d18b359cec1225ecdf5cf50cee461a748fde64c18efa11c2c7c9aef525",
+  "prompt_sha256": "ee21d3bf1055ac6004409cc85a90e3bcbdee111176be1e149ccbf4aff4d57775",
+  "rebound_from_recorded_response": true,
+  "response_sha256": "8dbcec851274bd8b14b9a1a44921742ee64171d85725d291a8b3107176ec9b1c",
   "tokens": {
-    "completion": 21104,
-    "prompt": 9410,
-    "total": 30514
+    "completion": 7207,
+    "prompt": 9538,
+    "total": 16745
   }
 }

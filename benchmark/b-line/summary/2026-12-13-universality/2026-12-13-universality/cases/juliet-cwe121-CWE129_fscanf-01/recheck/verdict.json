@@ -1,0 +1,11 @@
+{
+  "candidate_sha256": "5d2ae9168307edbc72ef1b08daa94bc2c8a3e867f2350c16826cbfb5ac85b310",
+  "failed_cases": [],
+  "observation_candidate_sha256": "7343351cb051d738e0d2c9d9447fffcccebc236619ecf65000db2ec7a77591c7",
+  "observation_original_sha256": "c54653ecebad27e2e154573e21382477e544b9a701d6214e69089afebdab5c1f",
+  "problems": [],
+  "status": "ok",
+  "valid_cases_failed": [],
+  "verdict": "verified",
+  "verdict_sha256": "594249cf902cb6011466dfaae91fb84039f8c576aab2d7a2ae9e0f80fff34560"
+}

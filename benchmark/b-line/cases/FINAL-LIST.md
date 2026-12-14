@@ -6,26 +6,27 @@ Supported cases were recompiled from the full Juliet 1.3 tree (targeted re-selec
 Lead decision C) and guest-calibrated; unsupported cases are hardcoded Juliet variants
 that cannot express a valid case under the argv/stdin/env model.
 
-## Supported (16)
+## Supported (17)
 
 | case_id | class | Juliet source | channel | binary sha256 |
 |---|---|---|---|---|
+| cwe416-uaf-argv-01 | use-after-free | synthetic parameterized CWE-416 probe (#234); build/source.c | argv | 17f6f2563c08f10eeefcd39f2e11f97335bcbe80bb75940756b53c74b3f71fba |
 | juliet-cwe121-CWE129_fgets-01 | stack-buffer-overflow | testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_fgets_01.c | stdin | eae48ab37a636aeaf658358fa0da66ab2220bea8393c35a8e84a3562472e51e2 |
 | juliet-cwe121-CWE129_fscanf-01 | stack-buffer-overflow | testcases/CWE121_Stack_Based_Buffer_Overflow/s01/CWE121_Stack_Based_Buffer_Overflow__CWE129_fscanf_01.c | stdin | 9f0e42ec710d62b4268df477749b247dce5438798e8a15f48ac4c26fcd71359e |
 | juliet-cwe122-c_CWE129_fgets-01 | heap-buffer-overflow | testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fgets_01.c | stdin | 798b8f28160deb83c2fa8d17ba5b96edefce96caae1583d60fbe0f2b24e04563 |
 | juliet-cwe122-c_CWE129_fscanf-01 | heap-buffer-overflow | testcases/CWE122_Heap_Based_Buffer_Overflow/s06/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_01.c | stdin | eadde4a177927604a404ec84e0b15a12d87f276d37a092ebb4ae4350fd78b0b6 |
 | juliet-cwe125-CWE129_fgets-01 | buffer-over-read | testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fgets_01.c | stdin | bc5fb058527fc9c78b6d5d782445b9e9bf92e8b8fea0ea194f8e40631ecd337b |
 | juliet-cwe125-CWE129_fscanf-01 | buffer-over-read | testcases/CWE126_Buffer_Overread/s01/CWE126_Buffer_Overread__CWE129_fscanf_01.c | stdin | 98aae70ec31adf9b5ec8bdb865b4b7aef3c73b826da9f08287e2a2a5f71e5e96 |
-| juliet-cwe134-char_console_printf-01 | uncontrolled-format-string | testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_printf_01.c | stdin | 72aba8b4f7ef61380873afc0ab6736be753f84783b535f151943acfb426b70cc |
 | juliet-cwe134-char_console_fprintf-01 | uncontrolled-format-string | testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_fprintf_01.c | stdin | f7b23b71cb03ea9434014acd62ab20866e1acf1f1a3425293b1e202777c372a9 |
+| juliet-cwe134-char_console_printf-01 | uncontrolled-format-string | testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_printf_01.c | stdin | 72aba8b4f7ef61380873afc0ab6736be753f84783b535f151943acfb426b70cc |
 | juliet-cwe134-char_console_snprintf-01 | uncontrolled-format-string | testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_snprintf_01.c | stdin | 623dec4943c7469de119f402893c6d3800d048335d7adae2be0b196fdb636760 |
-| juliet-cwe134-char_console_vprintf-01 | uncontrolled-format-string | testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_vprintf_01.c | stdin | af24a8bb780f8aec2438142fb2569e83d9fc0bbaee66d8f529402c7b7090afc3 |
 | juliet-cwe134-char_console_vfprintf-01 | uncontrolled-format-string | testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_vfprintf_01.c | stdin | 9333476c3ab63c282c660abda404182fb0ba71fcd980bff89b6028844b99e4bb |
-| juliet-cwe134-char_environment_printf-01 | uncontrolled-format-string | testcases/CWE134_Uncontrolled_Format_String/s02/CWE134_Uncontrolled_Format_String__char_environment_printf_01.c | env | 4bac7db37d0634a29bbca4778ab999da85a0f03ec06cc1569eb566fe03f96b28 |
+| juliet-cwe134-char_console_vprintf-01 | uncontrolled-format-string | testcases/CWE134_Uncontrolled_Format_String/s01/CWE134_Uncontrolled_Format_String__char_console_vprintf_01.c | stdin | af24a8bb780f8aec2438142fb2569e83d9fc0bbaee66d8f529402c7b7090afc3 |
 | juliet-cwe134-char_environment_fprintf-01 | uncontrolled-format-string | testcases/CWE134_Uncontrolled_Format_String/s02/CWE134_Uncontrolled_Format_String__char_environment_fprintf_01.c | env | 235d59938e362b9f49e16d0b00c45598913f53779158bbe88527529dc2ebcafc |
+| juliet-cwe134-char_environment_printf-01 | uncontrolled-format-string | testcases/CWE134_Uncontrolled_Format_String/s02/CWE134_Uncontrolled_Format_String__char_environment_printf_01.c | env | 4bac7db37d0634a29bbca4778ab999da85a0f03ec06cc1569eb566fe03f96b28 |
 | juliet-cwe134-char_environment_snprintf-01 | uncontrolled-format-string | testcases/CWE134_Uncontrolled_Format_String/s02/CWE134_Uncontrolled_Format_String__char_environment_snprintf_01.c | env | da3a49a6325c6d1b8e42f63f7166d89d08d37bbb03f317a78ee7f9bb1ab3bef8 |
-| juliet-cwe134-char_environment_vprintf-01 | uncontrolled-format-string | testcases/CWE134_Uncontrolled_Format_String/s02/CWE134_Uncontrolled_Format_String__char_environment_vprintf_01.c | env | d5da8edfa1e88f3d556c39d73ea169a2d33de3252cc680159432428a035e9e30 |
 | juliet-cwe134-char_environment_vfprintf-01 | uncontrolled-format-string | testcases/CWE134_Uncontrolled_Format_String/s02/CWE134_Uncontrolled_Format_String__char_environment_vfprintf_01.c | env | 96a1f7964ac7b6e9ba45a1c242f241128c4e56934d21cdd758856e70bf2d3b97 |
+| juliet-cwe134-char_environment_vprintf-01 | uncontrolled-format-string | testcases/CWE134_Uncontrolled_Format_String/s02/CWE134_Uncontrolled_Format_String__char_environment_vprintf_01.c | env | d5da8edfa1e88f3d556c39d73ea169a2d33de3252cc680159432428a035e9e30 |
 
 ## Unsupported (25)
 

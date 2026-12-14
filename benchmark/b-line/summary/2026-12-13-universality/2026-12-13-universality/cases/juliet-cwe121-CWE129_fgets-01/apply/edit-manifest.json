@@ -1,5 +1,5 @@
 {
-  "candidate_sha256": "06c10d9b5358132b4a3b712310e9f47ac20a2932dc2a6f5571e27ae1ca0487f3",
+  "candidate_sha256": "16cbb1cccf884c907bc7097eac8e00aba1b48cc46f834254a6d7165a33d2f330",
   "cave_vaddr": "0x405000",
   "certificate": {
     "all_passed": true,
@@ -17,38 +17,28 @@
         "passed": true
       },
       {
-        "evidence": "e9c6c2ffff",
+        "evidence": "e9efc2ffff",
         "id": "valid_path_returns_to_site_plus_five",
         "passed": true
       },
       {
-        "evidence": "reject at +4214810",
+        "evidence": "reject at +4214812",
         "id": "guard_check_precedes_reject",
         "passed": true
       },
       {
-        "evidence": "79 code bytes, 36 data bytes",
+        "evidence": "38 code bytes, 0 data bytes",
         "id": "message_follows_code",
         "passed": true
       },
       {
-        "evidence": "e9cbc2ffff",
-        "id": "reject_branches_over_site",
-        "passed": true
-      },
-      {
-        "evidence": "bf01000000488d3529000000ba24000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffe9cbc2ffffe9c6c2ffff",
-        "id": "reject_writes_message_to_stdout",
-        "passed": true
-      },
-      {
-        "evidence": "36",
-        "id": "message_data_present",
+        "evidence": "0x401461",
+        "id": "reject_branches_to_error_block",
         "passed": true
       },
       {
         "evidence": "",
-        "id": "no_stderr_no_exit",
+        "id": "no_message_no_syscall",
         "passed": true
       }
     ],
@@ -66,11 +56,11 @@
       "purpose": "dsl_instruction_guard: redirect the mov at 0x40130d to the guard at 0x405000"
     },
     {
-      "length": 115,
+      "length": 38,
       "name": "stub_code",
       "offset": 28672,
-      "postimage": "c74485c00100000083f8000f8c0900000083f80a0f8c30000000bf01000000488d3529000000ba24000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffe9cbc2ffffe9c6c2ffff4552524f523a20417272617920696e646578206973206f75742d6f662d626f756e64730a",
-      "preimage": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "postimage": "c74485c001000000807dfc000f8c0a000000807dfc0a0f8c05000000e940c4ffffe9efc2ffff",
+      "preimage": "0000000000000000000000000000000000000000000000000000000000000000000000000000",
       "purpose": "write the replayed instruction and the guard into the cave"
     }
   ],
@@ -84,13 +74,13 @@
       "element_bytes": 4
     },
     "roles": {},
-    "source": "cmp eax, 0\njl .reject\ncmp eax, 10\njl .valid"
+    "source": "cmp byte ptr [rbp+-4], 0\njl .reject\ncmp byte ptr [rbp+-4], 10\njl .valid"
   },
   "injection": {
     "appended_range": {
       "file_offset": "0x6950",
       "length": 5808,
-      "sha256": "caa73653083c339aee384bab6e4819319de09d47518be873ebe65da5e30e680c"
+      "sha256": "970b04cb5ba43c5b62517d34eb7d7412b889b0ef9fb39f0a1d23a1841feb41bf"
     },
     "injected": {
       "p_filesz": 4096,
@@ -110,7 +100,7 @@
     "phdr_index": 7,
     "stub_range": {
       "file_offset": "0x7000",
-      "length": 115
+      "length": 38
     }
   },
   "instruction_form": "mov",
@@ -121,7 +111,7 @@
     "No verifier matcher exists for instruction-guard manifests yet: the verify-side matcher for non-call sites is delivered by the verify module in the same batch, and until it lands the verifier reports such manifests as unsupported. This manifest carries the repair-side certificate only and is not a verdict."
   ],
   "original_sha256": "eae48ab37a636aeaf658358fa0da66ab2220bea8393c35a8e84a3562472e51e2",
-  "plan_id": "cwe121-fgets-site-guard-0x40130d",
+  "plan_id": "fixplan-cwe121-0x40130d",
   "primitive": "dsl_instruction_guard",
   "schema_version": 1,
   "site_kind": "instruction",
