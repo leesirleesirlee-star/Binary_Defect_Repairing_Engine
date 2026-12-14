@@ -1,0 +1,42 @@
+{
+  "fixture_id": "null-deref-01",
+  "planner": "live",
+  "verify": "static",
+  "crash": {
+    "signal": "SIGSEGV",
+    "crash_pc": "0x2aaaab47d90f",
+    "stack_base": "0x2aaaab2ab9c8"
+  },
+  "localisation": {
+    "primary_call_site": "0x401432",
+    "primary_target_symbol": "strcpy@plt",
+    "localized": true,
+    "reason": null
+  },
+  "roles": {
+    "destination": "rdi",
+    "source": "rsi"
+  },
+  "model": {
+    "provider": "live",
+    "name": "deepseek-flash",
+    "prompt_sha256": "304e9a4d252ce33b67403e8e7f4f38d9f27ddf6e30864546ce63a6429f468dfd"
+  },
+  "plan_sha256": "0711ad9c8fccb092f562c1ee7c25b89f6701c022f5b6c73813ca200a7428cf85",
+  "formal_status": "unsupported",
+  "formal_certificate_sha256": "34128a60d7af64f59b253720279f2f1db374b74de12ef8979a97b4dc54c2d3e8",
+  "candidate_sha256": "9bf7a370cb4dbc65e52d98aaad064312035f4f5613861d3d97375d1ff19529e7",
+  "fixture_unchanged": true,
+  "reapply_sha256": "9bf7a370cb4dbc65e52d98aaad064312035f4f5613861d3d97375d1ff19529e7",
+  "reapply_matches_candidate": true,
+  "static_criteria": {
+    "V0-identity": "pass",
+    "V1-structure": "pass",
+    "V2-valid-behaviour": "not_run",
+    "V3-invalid-response": "not_run",
+    "V4-static-certificate": "pass",
+    "V5-reapply": "pass"
+  },
+  "static_verdict": "unverified",
+  "status": "ok"
+}

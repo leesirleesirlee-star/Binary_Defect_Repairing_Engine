@@ -79,7 +79,7 @@ jobs:
             --elf "$CANDIDATE" \
             --out var/cloud/observations-candidate.json
 
-      - name: Summarise (no verdict here)
+      - name: Summarise the observations
         run: |
           python - <<'PY'
           import json
@@ -91,7 +91,40 @@ jobs:
                   print(" ", case["id"], "exit", case["exit_code"], "signal", case["signal"])
           PY
 
-      - name: Upload observations
+      - name: Verify with the repository verifier (V0-V5)
+        id: verify
+        continue-on-error: true
+        run: |
+          python -m pipeline.verify.verdict \
+            --fixture-dir "fixtures/$FIXTURE" \
+            --contract "fixtures/$FIXTURE/contract.json" \
+            --cases "fixtures/$FIXTURE/cases/cases.json" \
+            --observations var/cloud/observations-candidate.json \
+            --manifest "$MANIFEST" \
+            --original-elf "fixtures/$FIXTURE/vuln.elf" \
+            --candidate-elf "$CANDIDATE" \
+            --out var/cloud/verdict.json
+
+      - name: Verdict gate (non-zero unless verified)
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, pathlib, sys
+          path = pathlib.Path("var/cloud/verdict.json")
+          if not path.is_file():
+              print("verdict.json missing: the verifier produced no verdict", file=sys.stderr)
+              sys.exit(2)
+          document = json.loads(path.read_text(encoding="utf-8"))
+          label = document.get("verdict")
+          print("verdict:", label)
+          for row in document.get("criteria", []):
+              print(" ", row["id"], row["status"])
+          if label != "verified_against_stated_criteria":
+              print("not verified; failing the cloud job", file=sys.stderr)
+              sys.exit(1)
+          PY
+
+      - name: Upload observations and verdict
         if: always()
         uses: actions/upload-artifact@v4
         with:
