@@ -822,6 +822,154 @@ def _candidate_record(
     }
 
 
+def apply_bypass_call(
+    binary: str | Path,
+    out_dir: str | Path,
+    *,
+    site_vaddr: int,
+    fixture_id: str | None = None,
+    defect_class: str | None = None,
+    plan_id: str = "bypass-call",
+    now: str | None = None,
+) -> dict[str, Any]:
+    """Apply bypass_call to a prepared (fixture-less) binary (#234).
+
+    The defect site must be a 5-byte E8 call; it is replaced with five NOPs,
+    so the release call is suppressed and the mapping leaks until process
+    exit. The emitted EditManifestV2 mirrors the fixture-based bypass
+    manifest (cave and stub are null). The candidate is never executed.
+    """
+    binary_path = Path(binary)
+    try:
+        original_image = binary_path.read_bytes()
+        elf = ELF64(original_image, source=str(binary_path))
+    except (OSError, ELFError) as exc:
+        raise ApplyPlanError(f"cannot read binary {binary_path}: {exc}") from exc
+    if elf.e_type != ET_EXEC:
+        raise ApplyPlanError(
+            "bypass_call requires an ET_EXEC binary",
+            unsupported_reason="bypass-et-exec-required",
+        )
+    site_bytes = elf.read_vaddr(site_vaddr, SITE_PATCH_SIZE)
+    if len(site_bytes) != SITE_PATCH_SIZE or site_bytes[0] != _CALL_OPCODE:
+        raise ApplyPlanError(
+            "the bypass site is not a 5-byte call instruction",
+            unsupported_reason="bypass-site-not-5-byte-call",
+        )
+    site_offset = elf.vaddr_to_offset(site_vaddr, SITE_PATCH_SIZE)
+    site_segment = _segment_for(elf, site_vaddr, SITE_PATCH_SIZE, what="defect site")
+    target_vaddr = site_vaddr + SITE_PATCH_SIZE + struct.unpack("<i", site_bytes[1:])[0]
+
+    candidate = bytearray(elf.data)
+    candidate[site_offset : site_offset + SITE_PATCH_SIZE] = NOP_SLED
+    candidate = bytes(candidate)
+    candidate_elf = ELF64(candidate, source="<candidate>")
+    created_at = _now(now)
+    fixture_id = fixture_id or binary_path.name
+    defect_class = defect_class or "use-after-free"
+
+    edit_records = _edit_records(
+        elf,
+        [
+            Edit(
+                offset=site_offset,
+                new_bytes=NOP_SLED,
+                old_bytes=site_bytes,
+                name="patch_site",
+                purpose="bypass_call: replace the release call with five NOPs",
+            )
+        ],
+        ["bypass_call: replace the release call with five NOPs"],
+    )
+    changed = _changed_offsets(elf.data, candidate)
+    covered: set[int] = set()
+    for record in edit_records:
+        offset = int(record["file_offset"], 16)
+        covered.update(range(offset, offset + record["size"]))
+    invariants = {
+        "entry_unchanged": elf.e_entry == candidate_elf.e_entry,
+        "no_new_segment": len(elf.segments) == len(candidate_elf.segments),
+        "no_wx": all(
+            (segment.p_flags & (PF_W | PF_X)) != (PF_W | PF_X)
+            for segment in candidate_elf.pt_load_segments()
+        ),
+        "reserved_range_respected": True,
+        "rx_unchanged_outside_edits": not (changed - covered),
+    }
+    warnings = [
+        "Candidate not executed on this host: dynamic evidence is not_run and "
+        "the verdict stays null.",
+        "bypass_call suppresses the release call; the mapping is leaked "
+        "until process exit. This is a recorded limitation, not a "
+        "correctness claim.",
+    ]
+    patch_site = {
+        "vaddr": _hex(site_vaddr),
+        "file_offset": _hex(site_offset),
+        "size": SITE_PATCH_SIZE,
+        "segment_index": site_segment.index,
+        "segment_flags": site_segment.flags_text,
+        "original_bytes": site_bytes.hex(),
+        "patch_bytes": NOP_SLED.hex(),
+        "target_vaddr": _hex(target_vaddr),
+        "purpose": "bypass_call: replace the release call with five NOPs",
+    }
+    manifest: dict[str, Any] = {
+        "schema_version": 2,
+        "dry_run": False,
+        "fixture_id": fixture_id,
+        "defect_class": defect_class,
+        "plan_id": plan_id,
+        "primitive": "bypass_call",
+        "original": {
+            "path": str(binary_path),
+            "sha256": elf.sha256(),
+            "size": len(elf.data),
+            "entry": _hex(elf.e_entry),
+            "class": "ELF64",
+            "machine": "EM_X86_64",
+            "type": "ET_EXEC",
+        },
+        "patch_site": patch_site,
+        "cave": None,
+        "stub": None,
+        "edits": edit_records,
+        "invariants": invariants,
+        "preview": {
+            "candidate_written": True,
+            "candidate_sha256_if_applied": _sha256(candidate),
+        },
+        "limits": {"code_bytes": 0, "data_bytes": 0},
+        "warnings": warnings,
+        "verdict": None,
+        "verdict_note": "M5 does not write or infer verdicts; M3 owns verification.",
+        "created_at": created_at,
+    }
+    manifest["manifest_sha256"] = manifest_sha256(manifest)
+    _validate_manifest_v2(manifest)
+
+    out = Path(out_dir)
+    candidate_path = out / "candidate.elf"
+    manifest_path = out / "edit-manifest.json"
+    if candidate_path.exists() or manifest_path.exists():
+        raise ApplyPlanError(f"refusing to overwrite existing artifacts in {out}")
+    out.mkdir(parents=True, exist_ok=True)
+    candidate_path.write_bytes(candidate)
+    manifest_bytes = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    manifest_path.write_bytes(manifest_bytes)
+    return {
+        "candidate": str(candidate_path),
+        "candidate_sha256": _sha256(candidate),
+        "manifest": str(manifest_path),
+        "manifest_file_sha256": _sha256(manifest_bytes),
+        "original_sha256": elf.sha256(),
+        "binary_unchanged": False,
+        "self_check": "checks_passed",
+        "verdict": None,
+        "executed_on_host": False,
+    }
+
+
 def apply_plan(
     fixture_dir: str | Path,
     plan_path: str | Path,

@@ -23,6 +23,7 @@ from typing import Any
 from pipeline.repair import prepared_apply
 from pipeline.repair.apply_plan import (
     ApplyPlanError,
+    apply_bypass_call,
     apply_guard,
     apply_literalize,
     apply_literalize_inplace,
@@ -72,7 +73,22 @@ def _apply_guard(fixture_dir, out_dir, params: dict[str, Any]) -> dict[str, Any]
 
 
 def _apply_skip(fixture_dir, out_dir, params: dict[str, Any]) -> dict[str, Any]:
-    """skip-nop5: a FixPlanV2 plan whose bound primitive is bypass_call."""
+    """skip-nop5: a FixPlanV2 bypass_call plan, or a prepared raw-binary bypass (#234).
+
+    Prepared mode: binary + site_vaddr (+ optional fixture_id/defect_class);
+    fixture mode: plan_path (FixPlanV2 bypass_call).
+    """
+    if params.get("site_vaddr") is not None:
+        _require(params, ("binary",))
+        return apply_bypass_call(
+            params["binary"],
+            out_dir,
+            site_vaddr=params["site_vaddr"],
+            fixture_id=params.get("fixture_id"),
+            defect_class=params.get("defect_class"),
+            plan_id=params.get("plan_id", "bypass-call"),
+            now=params.get("now"),
+        )
     _require(params, ("plan_path",))
     return apply_plan(fixture_dir, params["plan_path"], out_dir, now=params.get("now"))
 
