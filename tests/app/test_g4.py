@@ -187,12 +187,18 @@ def test_unknown_binary_is_analyzed_but_not_repaired(client: TestClient) -> None
 
 
 def test_upload_validation(client: TestClient) -> None:
+    # Missing/undecodable uploads stay transport errors; a decodable non-ELF
+    # becomes an honest invalid RepairJobV1 (WS2a, ADR-0012).
     assert client.post("/api/tasks/upload", json={}).status_code == 422
     bad = client.post(
         "/api/tasks/upload", json={"binary_name": "x.bin", "binary_base64": _b64(b"not-an-elf")}
     )
-    assert bad.status_code == 422
-    assert bad.json()["detail"]["code"] == "not_an_elf"
+    assert bad.status_code == 201, bad.text
+    body = bad.json()
+    assert body["admission"]["status"] == "invalid"
+    assert body["repair_job"]["admission"]["reason_codes"] == ["elf_unparseable"]
+    assert body["task"]["fixture_id"] is None
+    assert "upload-" not in json.dumps(body)
 
 
 def test_fixture_payload_is_the_signed_demo(client: TestClient) -> None:

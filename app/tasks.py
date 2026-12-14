@@ -7,6 +7,7 @@ import os
 import re
 import secrets
 import tempfile
+import threading
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -14,8 +15,11 @@ from typing import Any
 from app import classes
 from app.fixture import snapshot
 
-TASK_ID = re.compile(r"^tsk_[a-f0-9]{24}$")
+# WS2a RepairJobV1 ids are 16 hex chars; legacy draft tasks keep 24 hex ids.
+TASK_ID = re.compile(r"^tsk_(?:[a-f0-9]{16}|[a-f0-9]{24})$")
 _TASK_ROOT = Path(__file__).resolve().parent.parent / "var" / "tasks"
+_IDEMPOTENCY_PATH = _TASK_ROOT / "_idempotency.json"
+_IDEMPOTENCY_LOCK = threading.Lock()
 
 
 class TaskNotFound(KeyError):
@@ -63,6 +67,84 @@ def _write(task: dict[str, Any]) -> dict[str, Any]:
         except OSError:
             pass
     return task
+
+
+
+
+def _read_idempotency() -> dict[str, Any]:
+    try:
+        data = json.loads(_IDEMPOTENCY_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _write_idempotency(data: dict[str, Any]) -> None:
+    _IDEMPOTENCY_PATH.parent.mkdir(parents=True, exist_ok=True)
+    payload = (json.dumps(data, indent=2, ensure_ascii=True) + "\n").encode("utf-8")
+    fd, name = tempfile.mkstemp(
+        prefix=_IDEMPOTENCY_PATH.name + ".", suffix=".tmp",
+        dir=str(_IDEMPOTENCY_PATH.parent))
+    temporary = Path(name)
+    try:
+        try:
+            os.write(fd, payload)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        os.replace(temporary, _IDEMPOTENCY_PATH)
+    finally:
+        try:
+            temporary.unlink()
+        except OSError:
+            pass
+
+
+def idempotency_lookup(key: str) -> dict[str, Any] | None:
+    """Return the existing task for an idempotency key, or None.
+
+    A stale entry whose task file no longer exists is removed and treated as
+    absent. The request_fingerprint comparison is done by the caller.
+    """
+    if not isinstance(key, str) or not key:
+        return None
+    with _IDEMPOTENCY_LOCK:
+        index = _read_idempotency()
+        entry = index.get(key)
+        if not isinstance(entry, dict):
+            return None
+        task_id = entry.get("job_id")
+        if not isinstance(task_id, str) or not TASK_ID.match(task_id):
+            index.pop(key, None)
+            _write_idempotency(index)
+            return None
+        try:
+            return _read(task_id)
+        except TaskNotFound:
+            index.pop(key, None)
+            _write_idempotency(index)
+            return None
+
+
+def idempotency_record(key: str, task_id: str, request_fingerprint: str) -> None:
+    if not isinstance(key, str) or not key:
+        return
+    with _IDEMPOTENCY_LOCK:
+        index = _read_idempotency()
+        index[key] = {"job_id": task_id, "request_fingerprint": request_fingerprint}
+        _write_idempotency(index)
+
+
+def idempotency_forget(task_id: str) -> None:
+    with _IDEMPOTENCY_LOCK:
+        index = _read_idempotency()
+        changed = False
+        for key in [k for k, v in index.items()
+                    if isinstance(v, dict) and v.get("job_id") == task_id]:
+            index.pop(key, None)
+            changed = True
+        if changed:
+            _write_idempotency(index)
 
 
 def create(
@@ -130,6 +212,7 @@ def delete(task_id: str) -> None:
         path.unlink()
     except FileNotFoundError as error:
         raise TaskNotFound(task_id) from error
+    idempotency_forget(task_id)
 
 
 def get(task_id: str) -> dict[str, Any]:

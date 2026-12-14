@@ -104,6 +104,11 @@ def _task(task_id: str) -> dict[str, Any]:
         task = tasks.get(task_id)
     except tasks.TaskNotFound as error:
         raise _error(404, "not_found") from error
+    job = task.get("repair_job")
+    if isinstance(job, dict):
+        problems = g4.verify_repair_job(job, _BASE)
+        if problems:
+            raise _error(409, "artifact_integrity_mismatch", problems=problems)
     try:
         records = read_records(task_id)
     except JournalError:
@@ -361,6 +366,13 @@ def upload_task(body: Annotated[dict[str, Any] | None, Body()] = None) -> dict[s
             defect=payload.get("defect"),
             declared_class=payload.get("declared_class"),
             self_learning=bool(payload.get("self_learning")),
+            contract_name=payload.get("contract_name"),
+            contract_base64=payload.get("contract_base64"),
+            evidence_files=payload.get("evidence_files"),
+            repair_backend=payload.get("repair_backend"),
+            execution_backend=payload.get("execution_backend"),
+            backend_params=payload.get("backend_params"),
+            idempotency_key=payload.get("idempotency_key"),
         )
     except g4.G4Error as error:
         raise _error(error.status, error.code, **error.extra) from error

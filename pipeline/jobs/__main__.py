@@ -1,0 +1,139 @@
+"""Public CLI boundary for RepairJobV1 (app/ calls this via subprocess).
+
+Commands read one JSON object on stdin and write one JSON object on stdout:
+    build-general   -> RepairJobV1 (general_upload)
+    build-legacy    -> RepairJobV1 (legacy_fixture_demo adapter)
+    verify          -> {"errors": [...]} artifact integrity re-hash
+Errors write {"error": code} and exit 2 (transport/request shape errors).
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+from pipeline.jobs import admission
+
+
+def _read_ref(root: Path, ref: Any) -> tuple[bytes, str, str]:
+    if not isinstance(ref, str) or not ref:
+        raise admission.AdmissionInputError("invalid_request")
+    path = (root / ref).resolve()
+    try:
+        path.relative_to(root.resolve())
+    except ValueError as error:
+        raise admission.AdmissionInputError("invalid_request") from error
+    if not path.is_file():
+        raise admission.AdmissionInputError("invalid_request")
+    data = path.read_bytes()
+    from pipeline.jobs import canonical
+    return data, canonical.sha256_hex(data), ref
+
+
+def _build_general(payload: dict[str, Any], root: Path) -> dict[str, Any]:
+    binary_bytes, binary_sha, binary_ref = _read_ref(
+        root, payload.get("binary_ref"))
+    if payload.get("binary_sha256") not in (None, binary_sha):
+        raise admission.AdmissionInputError("invalid_request")
+    case_files = []
+    for item in payload.get("case_files") or []:
+        data, sha, ref = _read_ref(root, item.get("artifact_ref"))
+        case_files.append({
+            "name": item.get("name"), "bytes": data,
+            "artifact_ref": ref, "sha256": sha,
+        })
+    evidence_files = []
+    for item in payload.get("evidence_files") or []:
+        data, sha, ref = _read_ref(root, item.get("artifact_ref"))
+        evidence_files.append({
+            "evidence_id": item.get("evidence_id"),
+            "kind": item.get("kind"),
+            "bytes": data, "artifact_ref": ref, "sha256": sha,
+        })
+    contract_file = None
+    if payload.get("contract_ref"):
+        data, sha, ref = _read_ref(root, payload["contract_ref"])
+        contract_file = {"bytes": data, "artifact_ref": ref, "sha256": sha}
+    return admission.build_general_job(
+        job_id=str(payload.get("job_id") or ""),
+        binary_bytes=binary_bytes,
+        original_name=str(payload.get("original_name") or "uploaded.elf"),
+        binary_ref=binary_ref,
+        case_files=case_files,
+        evidence_files=evidence_files,
+        contract_file=contract_file,
+        request=payload.get("request") or {},
+        idempotency_key=payload.get("idempotency_key"),
+    )
+
+
+def _build_legacy(payload: dict[str, Any], root: Path) -> dict[str, Any]:
+    binary_bytes, binary_sha, binary_ref = _read_ref(
+        root, payload.get("binary_ref"))
+    if payload.get("binary_sha256") not in (None, binary_sha):
+        raise admission.AdmissionInputError("invalid_request")
+    case_files = []
+    for item in payload.get("case_files") or []:
+        data, sha, ref = _read_ref(root, item.get("artifact_ref"))
+        case_files.append({
+            "name": item.get("name"), "bytes": data,
+            "artifact_ref": ref, "sha256": sha,
+            "format": item.get("format"),
+        })
+    contract_bytes = None
+    contract_ref = None
+    if payload.get("contract_ref"):
+        contract_bytes, _sha, contract_ref = _read_ref(root, payload["contract_ref"])
+    return admission.build_legacy_job(
+        job_id=str(payload.get("job_id") or ""),
+        fixture_id=str(payload.get("fixture_id") or "legacy-fixture"),
+        binary_bytes=binary_bytes,
+        original_name=str(payload.get("original_name") or "uploaded.elf"),
+        binary_ref=binary_ref,
+        case_files=case_files,
+        contract_bytes=contract_bytes,
+        contract_ref=contract_ref,
+        contract_schema=payload.get("contract_schema"),
+        request=payload.get("request") or {},
+        legacy_analysis_status=payload.get("legacy_analysis_status"),
+        idempotency_key=payload.get("idempotency_key"),
+    )
+
+
+def _verify(payload: dict[str, Any], root: Path) -> dict[str, Any]:
+    job = payload.get("job")
+    if not isinstance(job, dict):
+        return {"errors": ["job: missing"]}
+    return {"errors": admission.verify_artifact_integrity(job, root)}
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    if len(args) != 1 or args[0] not in {"build-general", "build-legacy", "verify"}:
+        print(json.dumps({"error": "invalid_request"}))
+        return 2
+    try:
+        payload = json.loads(sys.stdin.read())
+        if not isinstance(payload, dict):
+            raise admission.AdmissionInputError("invalid_request")
+        root = Path(str(payload.get("root") or ".")).resolve()
+        if args[0] == "build-general":
+            result = _build_general(payload, root)
+        elif args[0] == "build-legacy":
+            result = _build_legacy(payload, root)
+        else:
+            result = _verify(payload, root)
+        print(json.dumps(result, ensure_ascii=False))
+        return 0
+    except admission.AdmissionInputError as error:
+        print(json.dumps({"error": error.code or "invalid_request"}))
+        return 2
+    except (OSError, ValueError, KeyError, TypeError):
+        print(json.dumps({"error": "invalid_request"}))
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

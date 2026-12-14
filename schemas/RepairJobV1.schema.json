@@ -601,7 +601,8 @@
         "contract_binding_mismatch",
         "backend_not_implemented",
         "backend_unsupported",
-        "request_invalid"
+        "request_invalid",
+        "analysis_no_supported_finding"
       ]
     },
     "case_record": {

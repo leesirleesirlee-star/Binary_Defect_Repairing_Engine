@@ -44,6 +44,8 @@ def test_schema_is_valid_draft_2020_12() -> None:
     schema = _schema()
     assert schema["title"] == "RepairJobV1"
     assert schema["properties"]["schema_version"]["const"] == "RepairJobV1"
+    # WS2a legacy adapter reason code (additive enum value)
+    assert "analysis_no_supported_finding" in schema["$defs"]["reason_code"]["enum"]
 
 
 @pytest.mark.parametrize("name", sorted(EXAMPLE_FILES))

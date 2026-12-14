@@ -137,6 +137,10 @@ Notes:
   non-null object carrying both binding hashes, and `cases.valid_case_ids` has
   at least one item. Runtime admission still verifies `contract.sha256` and
   the binary/case-set binding equality; JSON Schema cannot enforce those.
+- Legacy fixture/demo adapter: when the legacy analyzer reports no supported
+  finding (`analysis_status != ok`), the adapter records the job as
+  `unsupported` with reason code `analysis_no_supported_finding`; the legacy
+  task keeps its derived `phase` and labelled `legacy_fixture_demo` intake.
 - A valid ELF on an unsupported architecture/type is `unsupported`, not `invalid`.
 - A valid ELF with no contract (or no usable case) is `analysis_only`, not
   `unsupported` or an upload failure.

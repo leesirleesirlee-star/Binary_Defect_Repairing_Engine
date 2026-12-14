@@ -1,0 +1,434 @@
+"""WS2a acceptance tests for /api/tasks/upload and RepairJobV1 admission."""
+
+from __future__ import annotations
+
+import base64
+import json
+import struct
+from pathlib import Path
+
+import jsonschema
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app
+from pipeline.jobs import canonical
+
+ROOT = Path(__file__).resolve().parents[2]
+SCHEMA = json.loads((ROOT / "schemas" / "RepairJobV1.schema.json").read_text(encoding="utf-8"))
+FIXTURE = ROOT / "fixtures" / "stack-overflow-01" / "vuln.elf"
+
+
+def _b64(data: bytes) -> str:
+    return base64.b64encode(data).decode("ascii")
+
+
+def minimal_elf(*, etype: int = 2, machine: int = 62) -> bytes:
+    """A valid ELF64 little-endian x86-64 file NOT in fixtures/registry.json."""
+    ident = b"\x7fELF" + bytes([2, 1, 1, 0]) + bytes(8)
+    ehdr = struct.pack("<HHIQQQIHHHHHH", etype, machine, 1, 0x401000, 64, 0, 0,
+                       64, 56, 1, 0, 0, 0)
+    phdr = struct.pack("<IIQQQQQQ", 1, 5, 0, 0x400000, 0x400000, 120, 120, 0x1000)
+    return ident + ehdr + phdr
+
+
+def descriptor(
+    case_id: str, kind: str = "valid_regression",
+    argv: list[str] | None = None, exit_code: int | None = 0,
+) -> dict:
+    return {
+        "case_id": case_id,
+        "kind": kind,
+        "input": {"argv": argv or [case_id, "input"], "env": {}},
+        "expectation": {"exit_code": exit_code},
+    }
+
+
+def case_files(items: list[dict | bytes]) -> list[dict]:
+    result = []
+    for index, item in enumerate(items, start=1):
+        raw = item if isinstance(item, bytes) else json.dumps(item).encode("utf-8")
+        result.append({
+            "name": f"case-{index:03d}.json",
+            "content_base64": _b64(raw),
+        })
+    return result
+
+
+def valid_case_objects(items: list[dict | bytes]) -> list[dict]:
+    objects = []
+    for item in items:
+        if isinstance(item, dict) and isinstance(item.get("input"), dict) \
+                and isinstance(item["input"].get("argv"), list) \
+                and isinstance(item.get("expectation"), dict) \
+                and "exit_code" in item["expectation"]:
+            objects.append(item)
+    return objects
+
+
+def set_sha_for(items: list[dict | bytes]) -> str:
+    return canonical.case_set_sha(valid_case_objects(items))
+
+
+def contract_doc(elf: bytes, set_sha: str) -> dict:
+    return {
+        "schema_version": "ContractV2",
+        "binary_sha256": canonical.sha256_hex(elf),
+        "case_set_sha256": set_sha,
+    }
+
+
+def base_payload(
+    elf: bytes, items: list[dict | bytes], *, name: str = "sample.bin",
+    contract: dict | bytes | None | str = "bound",
+    extra: dict | None = None,
+) -> dict:
+    payload: dict = {
+        "binary_name": name,
+        "binary_base64": _b64(elf),
+        "case_files": case_files(items),
+        "repair_backend": "s1",
+        "execution_backend": "github-linux",
+    }
+    if contract == "bound":
+        raw = json.dumps(contract_doc(elf, set_sha_for(items))).encode("utf-8")
+        payload["contract_name"] = "contract.json"
+        payload["contract_base64"] = _b64(raw)
+    elif contract is not None:
+        payload["contract_name"] = "contract.json"
+        raw = contract if isinstance(contract, bytes) else json.dumps(contract).encode("utf-8")
+        payload["contract_base64"] = _b64(raw)
+    if extra:
+        payload.update(extra)
+    return payload
+
+
+@pytest.fixture()
+def client() -> TestClient:
+    with TestClient(app) as test_client:
+        session = test_client.get("/api/session")
+        assert session.status_code == 200
+        test_client.headers.update({"x-csrf-token": session.json()["csrf_token"]})
+        yield test_client
+
+
+def schema_errors(job: dict) -> list[str]:
+    return [e.message for e in jsonschema.Draft202012Validator(SCHEMA).iter_errors(job)]
+
+
+def test_unregistered_elf_accepted_end_to_end(client: TestClient) -> None:
+    """Key WS2a E2E: registry SHA is no longer a gate for general uploads."""
+    elf = minimal_elf()
+    items = [
+        descriptor("case-001", "valid_regression", ["sample", "A"]),
+        descriptor("case-002", "invalid_poc", ["sample", "A" * 64], 1),
+    ]
+    payload = base_payload(
+        elf, items,
+        extra={
+            "evidence_files": [{
+                "name": "asan.log", "kind": "sanitizer_evidence",
+                "content_base64": _b64(b"sanitizer evidence"),
+            }],
+        },
+    )
+    response = client.post("/api/tasks/upload", json=payload)
+    assert response.status_code == 201, response.text
+    body = response.json()
+    job = body["repair_job"]
+    assert schema_errors(job) == []
+    assert job["intake_mode"] == "general_upload"
+    assert job["admission"]["status"] == "accepted"
+    assert job["admission"]["reason_codes"] == []
+    assert body["admission"]["status"] == "accepted"
+    # no fake fixture id anywhere; task.fixture_id is None
+    assert "fixture_id" not in job
+    assert "legacy_catalog_ref" not in job
+    assert body["task"]["fixture_id"] is None
+    assert body["fixture_id"] is None
+    assert body["task"]["g4"]["fixture_id"] is None
+    assert "upload-" not in json.dumps(body)
+    # both backends recorded and implemented
+    assert job["request"]["repair_backend"] == "s1"
+    assert job["request"]["execution_backend"] == "github-linux"
+    # traceability: hashes and artifacts
+    prov = job["provenance"]
+    assert prov["binary_sha256"] == canonical.sha256_hex(elf)
+    assert prov["binary_sha256"] == job["binary"]["sha256"]
+    assert prov["case_bundle_sha256"] == job["cases"]["case_bundle_sha256"]
+    assert prov["case_set_sha256"] == job["cases"]["case_set_sha256"]
+    assert prov["contract_sha256"] == job["contract"]["sha256"]
+    binary_path = ROOT / job["binary"]["artifact_ref"]
+    assert binary_path.is_file()
+    assert canonical.sha256_hex(binary_path.read_bytes()) == prov["binary_sha256"]
+    for record in job["cases"]["records"]:
+        raw = record["raw_artifact"]
+        path = ROOT / raw["artifact_ref"]
+        assert path.is_file()
+        assert canonical.sha256_hex(path.read_bytes()) == raw["sha256"]
+        assert record["raw_sha256"] == raw["sha256"]
+    assert (ROOT / job["contract"]["artifact_ref"]).is_file()
+    assert (ROOT / job["evidence"][0]["artifact_ref"]).is_file()
+    # no execution/proof promotion; no verified status
+    assert job["execution"] == {"status": "not_started"}
+    assert job["proofs"] == {
+        "behaviour": {"status": "not_run"},
+        "compliance": {"status": "not_run"},
+    }
+    assert "verified" not in json.dumps(job)
+    assert body["task"]["phase"] == "accepted"
+    fetched = client.get(f"/api/tasks/{job['job_id']}")
+    assert fetched.status_code == 200, fetched.text
+    assert fetched.json()["repair_job"]["admission"]["status"] == "accepted"
+
+
+def test_registered_fixture_uses_same_entry_with_legacy_demo_label(
+    client: TestClient,
+) -> None:
+    valid = {"valid": ["", "A"]}
+    poc = {"invalid": ["A" * 64]}
+    response = client.post("/api/tasks/upload", json={
+        "binary_name": "vuln.elf",
+        "binary_base64": _b64(FIXTURE.read_bytes()),
+        "defect": "overflow",
+        "case_files": [
+            {"name": "regression.json", "content_base64": _b64(json.dumps(valid).encode())},
+            {"name": "poc.json", "content_base64": _b64(json.dumps(poc).encode())},
+        ],
+    })
+    assert response.status_code == 201, response.text
+    body = response.json()
+    job = body["repair_job"]
+    assert schema_errors(job) == []
+    assert job["intake_mode"] == "legacy_fixture_demo"
+    assert job["legacy_catalog_ref"] == "stack-overflow-01"
+    assert job["admission"]["status"] == "accepted"
+    assert body["fixture_id"] == "stack-overflow-01"
+    assert body["task"]["intake_mode"] == "legacy_fixture_demo"
+    assert job["execution"] == {"status": "not_started"}
+    assert job["proofs"]["behaviour"]["status"] == "not_run"
+
+
+def test_content_not_extension_decides_and_corrupt_is_invalid(
+    client: TestClient,
+) -> None:
+    items = [descriptor("case-001")]
+    elf = minimal_elf()
+    # valid ELF content under a non-.elf name is still parsed as ELF
+    ok = client.post("/api/tasks/upload", json=base_payload(
+        elf, items, name="payload.txt"))
+    assert ok.status_code == 201, ok.text
+    assert ok.json()["admission"]["status"] == "accepted"
+    # corrupt bytes under a .elf name become an invalid RepairJob (not 422)
+    bad = client.post("/api/tasks/upload", json=base_payload(
+        b"not an elf", items, name="broken.elf"))
+    assert bad.status_code == 201, bad.text
+    body = bad.json()
+    assert body["admission"]["status"] == "invalid"
+    assert body["repair_job"]["admission"]["reason_codes"] == ["elf_unparseable"]
+    assert body["task"]["fixture_id"] is None
+    assert "upload-" not in json.dumps(body)
+
+
+def test_well_formed_elf_outside_matrix_is_unsupported(client: TestClient) -> None:
+    items = [descriptor("case-001")]
+    for elf in (minimal_elf(etype=3), minimal_elf(machine=183)):
+        response = client.post("/api/tasks/upload", json=base_payload(elf, items))
+        assert response.status_code == 201, response.text
+        job = response.json()["repair_job"]
+        assert schema_errors(job) == []
+        assert job["admission"]["status"] == "unsupported"
+        assert job["admission"]["reason_codes"]
+        assert job["admission"]["status"] != "accepted"
+
+
+def test_valid_elf_without_contract_is_analysis_only(client: TestClient) -> None:
+    items = [descriptor("case-001")]
+    response = client.post("/api/tasks/upload", json=base_payload(
+        minimal_elf(), items, contract=None))
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["admission"]["status"] == "analysis_only"
+    assert body["repair_job"]["admission"]["reason_codes"] == ["contract_missing"]
+    assert body["task"]["phase"] == "analysis_only"
+    assert body["repair_job"]["contract"] is None
+
+
+def test_mixed_cases_are_preserved_and_valid_subset_admitted(
+    client: TestClient,
+) -> None:
+    items: list[dict | bytes] = [
+        descriptor("case-001", "valid_regression", ["sample", "A"]),
+        descriptor("case-002", "invalid_poc", ["sample", "A" * 64], 1),
+        b"{not valid json",
+    ]
+    response = client.post("/api/tasks/upload", json=base_payload(
+        minimal_elf(), items))
+    assert response.status_code == 201, response.text
+    body = response.json()
+    job = body["repair_job"]
+    assert schema_errors(job) == []
+    assert job["admission"]["status"] == "accepted"
+    records = job["cases"]["records"]
+    assert len(records) == 3
+    assert job["cases"]["valid_case_ids"] == ["case-001", "case-002"]
+    assert len(job["cases"]["invalid_case_ids"]) == 1
+    invalid = [r for r in records if r["validation_status"] == "invalid"]
+    assert invalid[0]["reason_code"] == "case_invalid_format"
+    assert invalid[0]["canonical_sha256"] is None
+    assert invalid[0]["raw_artifact"]["artifact_ref"]
+    # invalid_poc + valid is a normal case, not an invalid record
+    poc = next(r for r in records if r["case_id"] == "case-002")
+    assert poc["kind"] == "invalid_poc" and poc["validation_status"] == "valid"
+    assert canonical.case_set_sha(
+        [r for r in records if r["validation_status"] == "valid"]
+    ) == job["cases"]["case_set_sha256"]
+
+
+def test_all_invalid_or_no_cases_is_analysis_only_with_reasons(
+    client: TestClient,
+) -> None:
+    bad_cases = client.post("/api/tasks/upload", json=base_payload(
+        minimal_elf(), [b"{bad", b"[]"], contract=None))
+    assert bad_cases.status_code == 201, bad_cases.text
+    body = bad_cases.json()
+    assert body["admission"]["status"] == "analysis_only"
+    assert body["repair_job"]["admission"]["reason_codes"] == ["no_valid_cases"]
+    assert len(body["repair_job"]["cases"]["invalid_case_ids"]) == 2
+    assert all(r["reason_code"] for r in body["repair_job"]["cases"]["records"])
+    no_cases = client.post("/api/tasks/upload", json=base_payload(
+        minimal_elf(), [], contract=None))
+    assert no_cases.status_code == 201, no_cases.text
+    assert no_cases.json()["admission"]["status"] == "analysis_only"
+    assert no_cases.json()["repair_job"]["admission"]["reason_codes"] == ["no_cases"]
+
+
+def test_contract_binding_mismatch_blocks_admission(client: TestClient) -> None:
+    elf = minimal_elf()
+    items = [descriptor("case-001")]
+    wrong_binary = contract_doc(elf, set_sha_for(items))
+    wrong_binary["binary_sha256"] = "a" * 64
+    wrong_set = contract_doc(elf, "f" * 64)
+    bad_shape = {"schema_version": "ContractV2",
+                 "binary_sha256": canonical.sha256_hex(elf)}
+    for contract, reason in (
+        (wrong_binary, "contract_binding_mismatch"),
+        (wrong_set, "contract_binding_mismatch"),
+        (bad_shape, "contract_invalid"),
+    ):
+        response = client.post("/api/tasks/upload", json=base_payload(
+            elf, items, contract=contract))
+        assert response.status_code == 201, response.text
+        job = response.json()["repair_job"]
+        assert schema_errors(job) == []
+        assert job["admission"]["status"] == "analysis_only"
+        assert reason in job["admission"]["reason_codes"]
+        assert job["admission"]["status"] != "accepted"
+
+
+def test_artifact_mutation_fails_closed_on_read(client: TestClient) -> None:
+    elf = minimal_elf()
+    response = client.post("/api/tasks/upload", json=base_payload(
+        elf, [descriptor("case-001")]))
+    assert response.status_code == 201, response.text
+    job = response.json()["repair_job"]
+    path = ROOT / job["binary"]["artifact_ref"]
+    original = path.read_bytes()
+    try:
+        path.write_bytes(original + b"mutated")
+        failed = client.get(f"/api/tasks/{job['job_id']}")
+        assert failed.status_code == 409, failed.text
+        assert failed.json()["detail"]["code"] == "artifact_integrity_mismatch"
+    finally:
+        path.write_bytes(original)
+    assert client.get(f"/api/tasks/{job['job_id']}").status_code == 200
+
+
+def test_idempotency_same_job_and_conflict(client: TestClient) -> None:
+    elf = minimal_elf()
+    items = [descriptor("case-001")]
+    payload = base_payload(elf, items, extra={"idempotency_key": "idem-key-001"})
+    first = client.post("/api/tasks/upload", json=payload)
+    assert first.status_code == 201, first.text
+    job_id = first.json()["job_id"]
+    second = client.post("/api/tasks/upload", json=payload)
+    assert second.status_code == 201, second.text
+    assert second.json()["job_id"] == job_id
+    assert second.json()["idempotency_replayed"] is True
+    # same key, different input -> conflict; old job untouched
+    other_cases = [descriptor("case-001", argv=["sample", "DIFFERENT"])]
+    conflict = client.post("/api/tasks/upload", json=base_payload(
+        elf, other_cases, extra={"idempotency_key": "idem-key-001"}))
+    assert conflict.status_code == 409, conflict.text
+    assert conflict.json()["detail"]["code"] == "idempotency_conflict"
+    old = client.get(f"/api/tasks/{job_id}")
+    assert old.status_code == 200
+    assert old.json()["repair_job"]["cases"]["valid_case_ids"] == ["case-001"]
+    # a different key with the same input creates a new job
+    fresh = client.post("/api/tasks/upload", json=base_payload(
+        elf, items, extra={"idempotency_key": "idem-key-002"}))
+    assert fresh.status_code == 201, fresh.text
+    assert fresh.json()["job_id"] != job_id
+
+
+def test_placeholder_or_unknown_backend_never_accepted(client: TestClient) -> None:
+    elf = minimal_elf()
+    items = [descriptor("case-001")]
+    for backend, expected in (
+        ("managed-sandbox", "unsupported"),
+        ("private-sandbox", "unsupported"),
+        ("unknown-box", "unsupported"),
+    ):
+        payload = base_payload(elf, items)
+        payload["execution_backend"] = backend
+        response = client.post("/api/tasks/upload", json=payload)
+        assert response.status_code == 201, response.text
+        job = response.json()["repair_job"]
+        assert schema_errors(job) == []
+        assert job["admission"]["status"] == expected, backend
+        assert "backend_not_implemented" in job["admission"]["reason_codes"] \
+            or "backend_unsupported" in job["admission"]["reason_codes"]
+    payload = base_payload(elf, items)
+    payload["repair_backend"] = "s2"
+    response = client.post("/api/tasks/upload", json=payload)
+    assert response.status_code == 201
+    job = response.json()["repair_job"]
+    assert job["admission"]["status"] == "unsupported"
+    assert job["admission"]["status"] != "accepted"
+
+
+def test_backend_params_omitted_and_empty_same_fingerprint(
+    client: TestClient,
+) -> None:
+    elf = minimal_elf()
+    items = [descriptor("case-001")]
+    without = base_payload(elf, items)
+    with_empty = base_payload(elf, items, extra={"backend_params": {}})
+    with_params = base_payload(elf, items, extra={
+        "backend_params": {"planner": "s1"}})
+    r1 = client.post("/api/tasks/upload", json=without)
+    r2 = client.post("/api/tasks/upload", json=with_empty)
+    r3 = client.post("/api/tasks/upload", json=with_params)
+    assert r1.status_code == r2.status_code == r3.status_code == 201
+    fp1 = r1.json()["repair_job"]["provenance"]["request_fingerprint"]
+    fp2 = r2.json()["repair_job"]["provenance"]["request_fingerprint"]
+    fp3 = r3.json()["repair_job"]["provenance"]["request_fingerprint"]
+    assert fp1 == fp2
+    assert fp3 != fp1
+    assert r1.json()["admission"]["status"] == "accepted"
+
+
+def test_upload_request_shape_errors_stay_422(client: TestClient) -> None:
+    assert client.post("/api/tasks/upload", json={}).status_code == 422
+    bad64 = client.post("/api/tasks/upload", json={
+        "binary_name": "x.elf", "binary_base64": "not-base64!"})
+    assert bad64.status_code == 422
+    good = base_payload(minimal_elf(), [descriptor("case-001")])
+    payload = dict(good, backend_params=[])
+    assert client.post("/api/tasks/upload", json=payload).status_code == 422
+    bad_contract = dict(good, contract_name="contract.json",
+                        contract_base64="not-base64!")
+    assert client.post("/api/tasks/upload", json=bad_contract).status_code == 422
+    bad_evidence = dict(good, evidence_files=[{
+        "name": "ev.log", "content_base64": "not-base64!"}])
+    assert client.post("/api/tasks/upload", json=bad_evidence).status_code == 422

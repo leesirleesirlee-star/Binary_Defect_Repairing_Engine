@@ -489,10 +489,18 @@ def test_template_plan_builder_covers_every_v2_class(fixture_id: str) -> None:
 
 
 def _fake_popen(processes: list[Any]) -> Any:
+    import subprocess as _subprocess
+
     class FakeProcess:
         pid = 4242
 
-    def popen(command: list[str], **kwargs: Any) -> FakeProcess:
+    real_popen = _subprocess.Popen
+
+    def popen(command: list[str], **kwargs: Any) -> Any:
+        # Let the WS2a RepairJob admission CLI run for real; only the runner
+        # process under test is faked.
+        if isinstance(command, (list, tuple)) and "-m" in command and "pipeline.jobs" in command:
+            return real_popen(command, **kwargs)
         processes.append(list(command))
         return FakeProcess()
 
@@ -628,12 +636,16 @@ def test_declared_class_never_turns_an_unknown_binary_into_support(
     response = client.post("/api/tasks/upload", json=payload)
     assert response.status_code == 201, response.text
     body = response.json()
+    # WS2a general upload path: no registry match, no synthetic fixture id,
+    # honest admission status (legacy oracle JSON is not a structured case and
+    # no contract was supplied); no G4 plans are fabricated for general jobs.
     assert body["supported"] is False
     assert body["fixture_in_scope"] is False
     assert body["fixture_id"] is None
-    assert body["defect_class"] == "null-pointer-dereference"
-    assert all(not plan["feasible"] for plan in body["plans"])
-    assert body["plans"][0]["reason_code"] == "unsupported_binary_scope"
+    assert body["plans"] == []
+    assert body["admission"]["status"] == "analysis_only"
+    assert body["repair_job"]["intake_mode"] == "general_upload"
+    assert "upload-" not in json.dumps(body)
 
 
 def test_upload_refuses_an_unsupported_declared_class(client: TestClient) -> None:
