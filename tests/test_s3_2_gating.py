@@ -520,15 +520,29 @@ def test_s3_3_provenance_and_binary_only_audit(tmp_path):
                     (arm_dir / rel).read_bytes()).hexdigest() == sha
         else:
             assert entry["evidence_files"] == {}
-    # optional git verification: every recorded source resolves and matches
-    doc_git, _, verified = track.validate_reference_provenance(
-        prov_path, eval_cases=EVAL, model="deepseek-flash",
-        attempt_limits=limits, verify_source_git=True)
-    assert verified["mode"] == "git_verified"
-    assert [r["arm"] for r in verified["records"]] == [
-        "baseline", "always_hints", "binary_only", "prior_binary_only"]
-    assert all(r["verified"] for r in verified["records"])
-    assert doc_git["arms"]["binary_only"]["source_commit"].startswith("ddf5682")
+    # optional git verification: positive path when full git history is available;
+    # in a shallow clone it must fail closed (never claim verification).
+    git_available = all(
+        subprocess.run(
+            ["git", "-C", str(ROOT), "cat-file", "-e",
+             f"{entry['source_commit']}^{{commit}}"],
+            capture_output=True).returncode == 0
+        for entry in doc["arms"].values())
+    if git_available:
+        doc_git, _, verified = track.validate_reference_provenance(
+            prov_path, eval_cases=EVAL, model="deepseek-flash",
+            attempt_limits=limits, verify_source_git=True)
+        assert verified["mode"] == "git_verified"
+        assert [r["arm"] for r in verified["records"]] == [
+            "baseline", "always_hints", "binary_only", "prior_binary_only"]
+        assert all(r["verified"] for r in verified["records"])
+        assert doc_git["arms"]["binary_only"]["source_commit"].startswith(
+            "ddf5682")
+    else:
+        with pytest.raises(ValueError, match="cannot resolve git source"):
+            track.validate_reference_provenance(
+                prov_path, eval_cases=EVAL, model="deepseek-flash",
+                attempt_limits=limits, verify_source_git=True)
 
     # binary-only reference arm now joins the consistency check and comparisons
     summary = json.loads((s3 / "s3.3-summary.json").read_text(encoding="utf-8"))

@@ -179,7 +179,12 @@ s3.3-summary.json.
    produced with --verify-source-commit, records mode="git_verified" and
    per-arm verified source records (baseline/always @ 436298a7bc, binary_only/
    prior @ ddf568286a), and controls.source_commit_verified=true. Without that
-   flag (e.g. shallow CI checkouts) the claim stays recorded metadata only.
+   flag the claim stays recorded metadata only. The test CI job checks out with
+   shallow history (fetch-depth 1, and the workflow file is not modified in
+   this PR): CI therefore exercises the recorded_metadata_only default and the
+   fail-closed refusal when history is unavailable; the positive git_verified
+   path was run locally with full history and is asserted whenever the recorded
+   commits are resolvable.
    Scope caveat: baseline/always/binary_only are historical reference runs (not
    re-executed in S3.3); their summaries and per-case evidence are hash-bound
    and consistency-checked, but cross-run comparisons still carry run-to-run

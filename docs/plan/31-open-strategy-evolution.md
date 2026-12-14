@@ -619,7 +619,11 @@ Four-arm results:
   --verify-source-commit resolves each '<commit>:<source_path>' via git show
   and compares SHA-256, and the regenerated s3.3-summary.json records
   mode="git_verified" with per-arm verified records (baseline/always @
-  436298a7bc, binary_only/prior @ ddf568286a). (c) --extra-reference-dir /
+  436298a7bc, binary_only/prior @ ddf568286a); positive git verification ran
+  locally with full history (the test CI checkout is shallow, so CI exercises
+  the recorded_metadata_only default and the fail-closed refusal; the test
+  asserts the positive path whenever recorded commits are resolvable).
+  (c) --extra-reference-dir /
   --extra-reference without --reference-provenance, or a dir without matching
   NAME=FILE, now fail at CLI validation (no silent no-op); subprocess tests
   cover all three refusals. 13 S3.2-family host tests + regressions pass.
