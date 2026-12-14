@@ -32,6 +32,8 @@ Run `python scripts/check_evidence_index.py` before quoting any number.
 - **No unified 19-case gate exists.** Never write "19/19 verified" or "all supported cases compliant".
 - S2/S3 are separate research tracks with small samples, not entries in the 17/19 gate and not sealed holdouts.
 
+**Canonical machine-checked claim line (derived from evidence-index.json):** manifest 44 records / 19 supported / 25 unsupported; 17-case gate 17 verified; post-gate CWE-476 2 cases; compliance-covered 8 cases; behaviour-only 11 cases.
+
 ## Checksums and updates
 
 - Every active `2026-12-14-*` directory has a complete `SHA256SUMS`; all `SHA256SUMS` under `summary/` validate.
