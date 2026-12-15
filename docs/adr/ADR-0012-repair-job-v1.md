@@ -3,15 +3,17 @@
 **Status:** proposed, 2026-12-15 (WS2a design, project-owner version)
 **Supersedes:** the fixture/registry-SHA admission behaviour of `app/g4.py` for
 general uploads only; the legacy fixture/demo route remains a labelled adapter.
-**Authority / review (project-owner direction, 2026-12-15):** M3
-(@chenfanaichifan) is the sole formal PR approver; the M1 seat is temporarily
-absent. M2 (@huajinyao) acts as lead/implementer for contract, infra, evolve,
-jobs and GUI/API under the project owner's direction, and is an ordinary
-(non-code-owner) reviewer. M3 is the only code owner on every path, so
-branch protection's `require_code_owner_review` can only be satisfied by an M3
-APPROVED review. This PR updates
-`AGENTS.md`, `modules.json`, `.github/CODEOWNERS` and
-`docs/plan/01-team-ownership.md` so repository rules match this baseline.
+**Authority / review (project-owner direction, 2026-12-15; approval policy
+updated):** the approval pool is M1 (@leesirleesirlee-star), M3
+(@chenfanaichifan), M4 (@hxw64) and M5 (@lyz200807). **Any ONE APPROVED review
+from these four satisfies the formal approval gate for ANY content/path**;
+CODEOWNERS lists all four on every path, so branch protection's
+`require_code_owner_review` is satisfied by any one of them. M2 (@huajinyao)
+acts as lead/implementer for contract, infra, evolve, jobs and GUI/API under
+the project owner's direction, and is an ordinary (non-code-owner) reviewer
+(not a code owner). This PR updates `AGENTS.md`, `modules.json`,
+`.github/CODEOWNERS` and `docs/plan/01-team-ownership.md` so repository
+rules match this baseline.
 **Companion schema:** `schemas/RepairJobV1.schema.json` (+ examples under
 `schemas/examples/RepairJobV1-*.json` and normative canonical hash vectors in
 `schemas/examples/RepairJobV1-canonical-vectors.json`).
@@ -306,16 +308,17 @@ Two contract artifact classes are kept distinct:
 
 ### 2.11 Orchestration ownership and module boundaries
 
-Under the project-owner direction (2026-12-15), the M1 seat is temporarily
-absent. WS2a adds `pipeline/jobs/` (plus `tests/jobs/` and `docs/jobs/`) owned
-by **M2 (@huajinyao)** as lead/implementer, with **M3 (@chenfanaichifan) as the
-sole formal approver and the only code owner**. M2 is implementer/ordinary
-reviewer, **not** a code owner; M3 is the only CODEOWNERS entry, so GitHub's
-required code-owner approval can only be satisfied by M3. This PR adds the
-`jobs` module to `modules.json` and updates `.github/CODEOWNERS`,
-`AGENTS.md` and `docs/plan/01-team-ownership.md` so module ownership and the
-approval gate match the baseline; the `pipeline/jobs/` directory itself is
-created only in the WS2a implementation PR.
+Under the project-owner direction (2026-12-15), WS2a adds `pipeline/jobs/`
+(plus `tests/jobs/` and `docs/jobs/`) owned by **M2 (@huajinyao)** as
+lead/implementer. The approval pool is **M1 (@leesirleesirlee-star), M3
+(@chenfanaichifan), M4 (@hxw64) and M5 (@lyz200807): any ONE APPROVED review
+from these four satisfies the formal approval gate for any content/path**.
+M2 is implementer/ordinary reviewer, **not** a code owner; CODEOWNERS lists the
+four approval-pool members on every path. This PR adds the `jobs` module to
+`modules.json` and updates `.github/CODEOWNERS`, `AGENTS.md` and
+`docs/plan/01-team-ownership.md` so module ownership and the approval gate
+match the baseline; the `pipeline/jobs/` directory itself is created only in
+the WS2a implementation PR.
 
 - `pipeline/jobs/` owns: RepairJobV1 validation, canonicalization/hashing,
   ELF admission facts (`pipeline/jobs/elf_facts.py`: header/program-header
@@ -421,9 +424,9 @@ creation, not a real generic admission-to-repair path.
 - Costs: WS2a touches `app/g4.py`, `app/tasks.py`, `app/api.py`, adds
   `pipeline/jobs/` and `schemas/ContractBindingV1.schema.json`; legacy fixture tasks
   must be migrated through an adapter; hash/canonicalization versioning must
-  be maintained. Governance baseline (merged in #260): M3 sole formal approver
-  and only code owner, M2 lead/implementer for contract/infra/evolve/jobs/GUI
-  (not a code owner), M1 seat temporarily absent.
+  be maintained. Governance baseline (2026-12-15): approval pool M1/M3/M4/M5
+  (any ONE APPROVED review approves any content), M2 lead/implementer for
+  contract/infra/evolve/jobs/GUI (not a code owner).
 - `schemas/RepairJobV1.schema.json` is normative for structure; the admission
   rules in section 2.6/2.8 are normative for behaviour and must be covered by
   tests in the WS2a implementation PR.

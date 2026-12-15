@@ -321,8 +321,8 @@ def test_request_separates_repair_and_execution_backends() -> None:
 def test_adr_records_governance_and_canonical_vector_decisions() -> None:
     text = ADR_PATH.read_text(encoding="utf-8")
     for token in (
-        "sole formal PR approver", "temporarily absent",
-        "M2 (@huajinyao)", "M3", "pipeline/jobs/",
+        "approval pool", "any ONE APPROVED review",
+        "M4", "M5", "M2 (@huajinyao)", "M3", "pipeline/jobs/",
         "repair_backend", "execution_backend", "github-linux",
         "managed-sandbox", "private-sandbox",
         "raw_artifact", "stdin_sha256",
@@ -383,7 +383,8 @@ def test_adr_has_single_fingerprint_formula_and_code_owner_rules() -> None:
     text = ADR_PATH.read_text(encoding="utf-8")
     assert text.count("request_fingerprint = SHA-256") == 1
     assert "contract_sha256|null, backend, backend_params" not in text
-    assert "only code owner" in text
+    assert "approval pool" in text
+    assert "any ONE APPROVED review" in text
     assert "non-code-owner" in text
     assert "not** a code owner" in text
     assert "require_code_owner_review" in text
@@ -395,7 +396,9 @@ def test_adr_has_single_fingerprint_formula_and_code_owner_rules() -> None:
              if line.strip() and not line.strip().startswith("#")]
     assert lines
     for line in lines:
-        assert "@chenfanaichifan" in line, line
+        for handle in ("@leesirleesirlee-star", "@chenfanaichifan",
+                       "@hxw64", "@lyz200807"):
+            assert handle in line, (handle, line)
         assert "@huajinyao" not in line, line
 
 
