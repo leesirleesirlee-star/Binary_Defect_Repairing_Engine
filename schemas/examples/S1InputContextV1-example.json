@@ -1,0 +1,95 @@
+{
+  "schema_version": "S1InputContextV1",
+  "job_id": "tsk_0123456789abcdef",
+  "intake_mode": "general_upload",
+  "binary": {
+    "artifact_ref": "var/artifacts/sha256/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "original_name": "sample.bin",
+    "size": 120,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "cases": {
+    "case_set_sha256": "bdc44cb6af278ed703e69c6823bf9e0c235622081f999c18375fad34fc23b935",
+    "valid_case_ids": [
+      "case-001",
+      "case-002"
+    ],
+    "records": [
+      {
+        "case_id": "case-001",
+        "kind": "valid_regression",
+        "validation_status": "valid",
+        "input": {
+          "argv": [
+            "sample",
+            "A"
+          ],
+          "stdin_artifact_ref": null,
+          "stdin_sha256": null,
+          "env": {},
+          "stdin_size": null
+        },
+        "expectation": {
+          "exit_code": 0
+        },
+        "raw_artifact": {
+          "artifact_ref": "var/artifacts/sha256/1111111111111111111111111111111111111111111111111111111111111111",
+          "size": 80,
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        "canonical_sha256": "3bd1648bae90a18cd24cb917328455d08137de525e0ae4c43a4f8077b2775652"
+      },
+      {
+        "case_id": "case-002",
+        "kind": "invalid_poc",
+        "validation_status": "valid",
+        "input": {
+          "argv": [
+            "sample",
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+          ],
+          "stdin_artifact_ref": null,
+          "stdin_sha256": null,
+          "env": {},
+          "stdin_size": null
+        },
+        "expectation": {
+          "exit_code": 1
+        },
+        "raw_artifact": {
+          "artifact_ref": "var/artifacts/sha256/3333333333333333333333333333333333333333333333333333333333333333",
+          "size": 96,
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        },
+        "canonical_sha256": "addea22ac62e39bf9f3fba802451fd5b9a1b2277140dcaaa0e67d3c5788ffe3a"
+      }
+    ]
+  },
+  "contract": {
+    "artifact_ref": "var/artifacts/sha256/c31b5bdcf11f9cc71b40e06397e0265487ecd746d94519a2fd2abd1ee3e2e6c5",
+    "sha256": "c31b5bdcf11f9cc71b40e06397e0265487ecd746d94519a2fd2abd1ee3e2e6c5",
+    "schema": "RepairContractV1",
+    "contract_id": "rc_0123456789abcdef",
+    "defect_class": "null-pointer-dereference",
+    "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "case_set_sha256": "bdc44cb6af278ed703e69c6823bf9e0c235622081f999c18375fad34fc23b935",
+    "size": 1706
+  },
+  "strategy": {
+    "artifact_ref": "var/artifacts/sha256/5555555555555555555555555555555555555555555555555555555555555555",
+    "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+    "schema": "StrategyArtifactV1",
+    "size": 2048
+  },
+  "execution": {
+    "backend": "github-linux",
+    "isolation": "disposable_guest"
+  },
+  "provenance": {
+    "job_request_fingerprint": "7777777777777777777777777777777777777777777777777777777777777777",
+    "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "case_set_sha256": "bdc44cb6af278ed703e69c6823bf9e0c235622081f999c18375fad34fc23b935",
+    "contract_sha256": "c31b5bdcf11f9cc71b40e06397e0265487ecd746d94519a2fd2abd1ee3e2e6c5",
+    "strategy_sha256": "5555555555555555555555555555555555555555555555555555555555555555"
+  }
+}

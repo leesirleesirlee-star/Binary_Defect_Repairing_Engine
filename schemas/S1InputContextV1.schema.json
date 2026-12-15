@@ -1,0 +1,447 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "S1InputContextV1",
+  "description": "Explicit, fixture-free input context for WS2b S1 job execution. Every input is hash-bound to one RepairJobV1: binary, frozen valid case-set, full RepairContractV1 artifact, optional frozen StrategyArtifactV1 and declared execution backend. Reference sizes are declared for binary/contract/strategy/case raw artifacts/stdin; WS2b-3 must re-read actual files, check containment, size, SHA-256 and the loaded contract/strategy content before calling engine/compliance/guest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "job_id",
+    "intake_mode",
+    "binary",
+    "cases",
+    "contract",
+    "strategy",
+    "execution",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "S1InputContextV1"
+    },
+    "job_id": {
+      "type": "string",
+      "pattern": "^tsk_[a-f0-9]{16}$"
+    },
+    "intake_mode": {
+      "enum": [
+        "general_upload",
+        "legacy_fixture_demo"
+      ]
+    },
+    "legacy_catalog_ref": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "binary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifact_ref",
+        "original_name",
+        "size",
+        "sha256"
+      ],
+      "properties": {
+        "artifact_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "original_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "cases": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case_set_sha256",
+        "valid_case_ids",
+        "records"
+      ],
+      "properties": {
+        "case_set_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "valid_case_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "records": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/execution_case"
+          }
+        }
+      }
+    },
+    "contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifact_ref",
+        "size",
+        "sha256",
+        "schema",
+        "contract_id",
+        "defect_class",
+        "binary_sha256",
+        "case_set_sha256"
+      ],
+      "properties": {
+        "artifact_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "schema": {
+          "const": "RepairContractV1"
+        },
+        "contract_id": {
+          "type": "string",
+          "pattern": "^rc_[a-f0-9]{16}$"
+        },
+        "defect_class": {
+          "type": "string",
+          "minLength": 1
+        },
+        "binary_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "case_set_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "strategy": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "artifact_ref",
+            "size",
+            "sha256",
+            "schema"
+          ],
+          "properties": {
+            "artifact_ref": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "schema": {
+              "const": "StrategyArtifactV1"
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      ]
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "backend",
+        "isolation"
+      ],
+      "properties": {
+        "backend": {
+          "const": "github-linux"
+        },
+        "isolation": {
+          "const": "disposable_guest"
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "job_request_fingerprint",
+        "binary_sha256",
+        "case_set_sha256",
+        "contract_sha256",
+        "strategy_sha256"
+      ],
+      "properties": {
+        "job_request_fingerprint": {
+          "$ref": "#/$defs/sha256"
+        },
+        "binary_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "case_set_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "contract_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "strategy_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "intake_mode": {
+            "const": "legacy_fixture_demo"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "legacy_catalog_ref"
+        ],
+        "properties": {
+          "legacy_catalog_ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "intake_mode": {
+            "const": "general_upload"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "legacy_catalog_ref": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "execution_case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case_id",
+        "kind",
+        "validation_status",
+        "input",
+        "expectation",
+        "raw_artifact",
+        "canonical_sha256"
+      ],
+      "properties": {
+        "case_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "valid_regression",
+            "invalid_poc"
+          ]
+        },
+        "validation_status": {
+          "const": "valid"
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "argv",
+            "stdin_artifact_ref",
+            "stdin_sha256",
+            "stdin_size",
+            "env"
+          ],
+          "properties": {
+            "argv": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            },
+            "stdin_artifact_ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "stdin_sha256": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/$defs/sha256"
+                }
+              ]
+            },
+            "env": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "stdin_size": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              ]
+            }
+          }
+        },
+        "expectation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "exit_code"
+          ],
+          "properties": {
+            "exit_code": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        },
+        "raw_artifact": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "artifact_ref",
+            "size",
+            "sha256"
+          ],
+          "properties": {
+            "artifact_ref": {
+              "type": "string",
+              "minLength": 1
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        },
+        "canonical_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "input": {
+                "properties": {
+                  "stdin_artifact_ref": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "input": {
+                "properties": {
+                  "stdin_sha256": {
+                    "type": "null"
+                  },
+                  "stdin_size": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "input": {
+                "properties": {
+                  "stdin_artifact_ref": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "input": {
+                "properties": {
+                  "stdin_sha256": {
+                    "$ref": "#/$defs/sha256"
+                  },
+                  "stdin_size": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
