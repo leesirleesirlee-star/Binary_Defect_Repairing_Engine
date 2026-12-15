@@ -611,3 +611,32 @@ def test_argv_and_env_structural_constraints() -> None:
             "input": {"argv": ["sample", "A"], "env": {"LC_ALL": "C", "X_1": "y"}},
             "expectation": {"exit_code": 0}}
     assert build([good])["admission"]["status"] == "accepted"
+
+
+def test_admission_write_all_handles_short_writes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import os
+
+    payload = b"stdin-like payload " * 20
+    path = tmp_path / "artifact.bin"
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    real_write = os.write
+    calls: list[int] = []
+
+    def short_write(fd_arg: int, data: bytes | memoryview) -> int:
+        if fd_arg == fd:
+            written = real_write(fd_arg, bytes(data)[:2])
+            calls.append(written)
+            return written
+        return real_write(fd_arg, data)
+
+    try:
+        with monkeypatch.context() as patch:
+            patch.setattr(os, "write", short_write)
+            admission._write_all(fd, payload)
+    finally:
+        os.close(fd)
+    assert path.read_bytes() == payload
+    assert len(calls) > 1 and all(n <= 2 for n in calls)
+

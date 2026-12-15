@@ -242,6 +242,17 @@ def _decode_binary(raw: Any, name: Any) -> tuple[bytes, str]:
     return data, _safe_name(name, "uploaded.elf")
 
 
+def _write_all(fd: int, payload: bytes) -> None:
+    """Write every byte to fd (os.write may return short writes)."""
+    view = memoryview(payload)
+    written = 0
+    while written < len(view):
+        chunk = os.write(fd, view[written:])
+        if chunk <= 0:
+            raise OSError("short write: os.write returned 0 bytes")
+        written += chunk
+
+
 def _store_blob(data: bytes) -> tuple[str, str, int]:
     """Store bytes content-addressed under var/artifacts/sha256/<sha>."""
     sha = _sha256_bytes(data)
@@ -253,7 +264,7 @@ def _store_blob(data: bytes) -> tuple[str, str, int]:
         temporary = Path(name)
         try:
             try:
-                os.write(fd, data)
+                _write_all(fd, data)
                 os.fsync(fd)
             finally:
                 os.close(fd)

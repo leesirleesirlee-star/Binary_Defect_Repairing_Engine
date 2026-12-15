@@ -55,15 +55,21 @@ matching and filename heuristics on the general upload path.
   `schemas/ContractBindingV1.schema.json`; a two-SHA JSON labelled ContractV2 is
   `contract_invalid`. Legacy fixture uploads validate the frozen ContractV1/V2
   artifact against its formal schema before deriving the case-set binding.
+- Task/index/artifact writes use a write-all loop around `os.write` (short
+  writes are retried until the full payload is written) before `fsync` +
+  `os.replace`; tests force short writes on tasks, g4 blob storage and jobs
+  stdin storage.
 - Artifacts are content-addressed under `var/artifacts/sha256/<sha>`; job JSON
   stores refs + sizes + SHA-256. `GET /api/tasks/{id}` and idempotency replay
   re-hash every referenced artifact (binary, raw cases, stdin, evidence,
   contract), recompute case/evidence bundle hashes and `request_fingerprint`,
   and fail closed with `artifact_integrity_mismatch` (HTTP 409) on mutation or
   missing files.
-- Idempotency: `idempotency_guard()` in `app/tasks.py` holds a cross-process
-  `flock` + in-process re-entrant lock across lookup -> task write -> index
-  record, so concurrent uploads with the same key create exactly one job.
+- Idempotency: `idempotency_guard()` in `app/tasks.py` holds a platform
+  file-lock adapter (`fcntl.flock` on Unix, `msvcrt.locking` on Windows; the
+  module imports and locks cleanly when `fcntl` is unavailable) + in-process
+  re-entrant lock across lookup -> task write -> index record, so concurrent
+  uploads with the same key create exactly one job.
   Same key + same fingerprint replays the existing job; same key + different
   input (including different evidence) returns 409 `idempotency_conflict` and
   leaves the old job untouched.
@@ -90,15 +96,16 @@ JSON / plain-text case lists through the labelled adapter.
 
 - `tests/jobs/test_elf_facts.py` - 8 static ELF facts tests (support matrix,
   corrupt/truncated segments, overlap, e_version, normal ET_REL, stripped ELF).
-- `tests/jobs/test_ws2a_admission.py` - 18 tests: canonical vectors +
+- `tests/jobs/test_ws2a_admission.py` - 19 tests: canonical vectors +
   evidence bundle, admission rules, formal contract validation, mixed/duplicate
   cases, stdin content binding/tampering, argv/env bounds, backends,
   backend_params, evidence fingerprint, integrity recalculation, legacy
   ContractV1/V2 adapters.
-- `tests/app/test_ws2a_upload.py` - 22 API acceptance tests including the key
+- `tests/app/test_ws2a_upload.py` - 25 API acceptance tests including the key
   unregistered in-matrix ELF reaching `accepted` through `/api/tasks/upload`,
   no fake `fixture_id`, hash traceability, stdin/artifact mutation
   fail-closed, evidence-driven idempotency conflict, same-key replay, concurrent
-  same-key one-job guarantee, cross-process guard exclusivity, closed old
-  execution routes, ContractBindingV1 validation, argv/env bounds, ET_REL and
+  same-key one-job guarantee, cross-process guard exclusivity, Windows
+  msvcrt lock fallback + fcntl-less import test, short-write write-all tests,
+  closed old execution routes, ContractBindingV1 validation, argv/env bounds, ET_REL and
   bad ELF version, and no `verified` state.

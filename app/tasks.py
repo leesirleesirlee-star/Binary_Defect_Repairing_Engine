@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import fcntl
 import json
 import os
 import re
@@ -16,6 +15,16 @@ from typing import Any
 
 from app import classes
 from app.fixture import snapshot
+
+try:  # Unix cross-process lock
+    import fcntl
+except ImportError:  # pragma: no cover - Windows
+    fcntl = None
+
+try:  # Windows cross-process lock
+    import msvcrt
+except ImportError:  # pragma: no cover - Unix
+    msvcrt = None
 
 # WS2a RepairJobV1 ids are 16 hex chars; legacy draft tasks keep 24 hex ids.
 TASK_ID = re.compile(r"^tsk_(?:[a-f0-9]{16}|[a-f0-9]{24})$")
@@ -58,7 +67,7 @@ def _write(task: dict[str, Any]) -> dict[str, Any]:
     temporary = Path(name)
     try:
         try:
-            os.write(fd, payload)
+            _write_all(fd, payload)
             os.fsync(fd)
         finally:
             os.close(fd)
@@ -71,6 +80,48 @@ def _write(task: dict[str, Any]) -> dict[str, Any]:
     return task
 
 
+
+
+
+
+def _write_all(fd: int, payload: bytes) -> None:
+    """Write every byte to fd (os.write may legally return short writes)."""
+    view = memoryview(payload)
+    written = 0
+    while written < len(view):
+        chunk = os.write(fd, view[written:])
+        if chunk <= 0:
+            raise OSError("short write: os.write returned 0 bytes")
+        written += chunk
+
+
+@contextmanager
+def _lock_file(handle: Any):
+    """Cross-process file lock: flock on Unix, msvcrt.locking on Windows."""
+    if fcntl is not None:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        return
+    if msvcrt is not None:
+        # msvcrt.locking locks bytes from the current position; ensure one byte.
+        handle.seek(0)
+        if handle.read(1) == "":
+            handle.seek(0)
+            handle.write("0")
+            handle.flush()
+        handle.seek(0)
+        msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+        try:
+            yield
+        finally:
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        return
+    # Last-resort single-process fallback (should not happen on supported OSes).
+    yield
 
 
 def _read_idempotency() -> dict[str, Any]:
@@ -90,7 +141,7 @@ def _write_idempotency(data: dict[str, Any]) -> None:
     temporary = Path(name)
     try:
         try:
-            os.write(fd, payload)
+            _write_all(fd, payload)
             os.fsync(fd)
         finally:
             os.close(fd)
@@ -113,11 +164,8 @@ def idempotency_guard():
         _IDEMPOTENCY_PATH.parent.mkdir(parents=True, exist_ok=True)
         lock_path = _IDEMPOTENCY_PATH.with_suffix(".lock")
         with open(lock_path, "a+", encoding="utf-8") as handle:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
-            try:
+            with _lock_file(handle):
                 yield
-            finally:
-                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
 
 
 def _lookup_locked(key: str) -> dict[str, Any] | None:

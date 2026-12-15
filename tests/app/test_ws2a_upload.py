@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import secrets
 import struct
 import subprocess
@@ -739,4 +740,88 @@ def test_idempotency_guard_is_cross_process_exclusive(tmp_path: Path) -> None:
     for proc in procs:
         assert proc.wait(timeout=30) == 0
     assert counter.read_text(encoding="utf-8") == "2"
+
+
+
+def test_write_all_helpers_handle_short_writes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app import tasks as app_tasks
+
+    payload = b"0123456789abcdefghijklmnopqrstuvwxyz" * 5
+    for module, label in ((app_tasks, "tasks"), (g4, "g4")):
+        path = tmp_path / f"{label}.bin"
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        real_write = os.write
+        calls: list[int] = []
+
+        def short_write(
+            fd_arg: int, data: bytes | memoryview,
+            *, _real=real_write, _target=fd, _calls=calls,
+        ) -> int:
+            if fd_arg == _target:
+                chunk = bytes(data)[:3]
+                written = _real(fd_arg, chunk)
+                _calls.append(written)
+                return written
+            return _real(fd_arg, data)
+
+        try:
+            with monkeypatch.context() as patch:
+                patch.setattr(os, "write", short_write)
+                module._write_all(fd, payload)
+        finally:
+            os.close(fd)
+        assert path.read_bytes() == payload, label
+        assert len(calls) > 1 and all(n <= 3 for n in calls)
+
+
+def test_file_lock_falls_back_to_windows_msvcrt(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app import tasks as app_tasks
+
+    class FakeMsvcrt:
+        LK_LOCK = 1
+        LK_UNLCK = 0
+
+        def __init__(self) -> None:
+            self.calls: list[tuple[int, int]] = []
+
+        def locking(self, fd: int, mode: int, nbytes: int) -> None:
+            self.calls.append((mode, nbytes))
+
+    fake = FakeMsvcrt()
+    monkeypatch.setattr(app_tasks, "fcntl", None)
+    monkeypatch.setattr(app_tasks, "msvcrt", fake)
+    lock_path = tmp_path / "idem.lock"
+    with open(lock_path, "a+", encoding="utf-8") as handle:
+        with app_tasks._lock_file(handle):
+            assert fake.calls == [(1, 1)]
+            assert lock_path.read_text(encoding="utf-8") == "0"
+    assert fake.calls == [(1, 1), (0, 1)]
+
+
+def test_tasks_module_imports_when_fcntl_is_unavailable() -> None:
+    code = (
+        "import sys, types\n"
+        "sys.modules['fcntl'] = None\n"
+        "fake = types.ModuleType('msvcrt')\n"
+        "fake.LK_LOCK = 1\n"
+        "fake.LK_UNLCK = 0\n"
+        "calls = []\n"
+        "fake.locking = lambda fd, mode, n: calls.append((mode, n))\n"
+        "sys.modules['msvcrt'] = fake\n"
+        "import app.tasks as t\n"
+        "with t.idempotency_guard():\n"
+        "    pass\n"
+        "print('OK', calls)\n"
+    )
+    env = dict(os.environ, PYTHONPATH=str(ROOT))
+    proc = subprocess.run(
+        [sys.executable, "-c", code], cwd=ROOT, env=env,
+        capture_output=True, text=True, timeout=60, check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout.strip() == "OK [(1, 1), (0, 1)]"
 

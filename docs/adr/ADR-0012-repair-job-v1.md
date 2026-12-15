@@ -289,9 +289,12 @@ Two contract artifact classes are kept distinct:
   evidence is a different request, not an idempotent replay.
 - The task store holds a unique index on `(idempotency_key)`. The whole
   compare-and-create sequence (lookup → task write → index record) executes
-  under `app.tasks.idempotency_guard()`, a cross-process `flock` plus
-  in-process re-entrant lock; concurrent uploads with one key cannot create
-  two jobs.
+  under `app.tasks.idempotency_guard()`, a cross-process platform file-lock
+  adapter (`fcntl.flock` on Unix, `msvcrt.locking` on Windows) plus an
+  in-process re-entrant lock; concurrent uploads with one key cannot create two jobs.
+- Atomic task/artifact/index writes use a write-all loop (repeating `os.write`
+  until every byte is written, then `fsync` + `os.replace`), because `os.write`
+  may legally return short writes; partial files are never published.
   - same key + same fingerprint → return the existing job unchanged
     (idempotent replay, no new job id, no new artifact write);
   - same key + different fingerprint → conflict (HTTP 409), existing job is
