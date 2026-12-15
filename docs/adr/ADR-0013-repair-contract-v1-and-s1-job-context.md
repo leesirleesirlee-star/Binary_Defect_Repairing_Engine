@@ -157,8 +157,19 @@ disk match. Before calling engine, compliance or guest, WS2b-3 MUST:
   frozen `StrategyArtifactV1` schema, and verify its hash matches
   `strategy.sha256` / `provenance.strategy_sha256`;
 - on any failure, fail closed: do NOT call engine, compliance or guest; record
-  an `unverified` result (execution failed, proofs `not_run`, no candidate)
-  whose `verdict_reason_codes` includes `input_integrity_failed`.
+  the closed `input_integrity_failed` failure shape: `claim_status = unverified`,
+  `execution.status = failed`, `proofs.behaviour.status = not_run` and
+  `proofs.compliance.status = not_run`, `bindings.candidate_sha256`,
+  `edit_manifest_sha256`, `compliance_record_sha256` and
+  `behaviour_proof_sha256` all null (strategy hash is input identity and may
+  remain), and `verdict_reason_codes` containing `input_integrity_failed`.
+  This shape is schema-enforced in `S1ExecutionResultV1.schema.json`
+  (whenever `input_integrity_failed` is present: claim unverified, execution
+  failed, both proofs not_run, the four bindings null, and no
+  `both_proofs_passed`) and double-checked by
+  `validate_execution_result_semantics`; a contradictory record (for example
+  `input_integrity_failed` + completed execution + candidate hash + passed
+  behaviour proof) is invalid and must be rejected by schema and tests.
 
 ### 2.3 S1ExecutionResultV1 — unified evidence and fail-closed claim
 

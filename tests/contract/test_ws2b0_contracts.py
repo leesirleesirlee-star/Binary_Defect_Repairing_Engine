@@ -424,3 +424,45 @@ def test_adr_freezes_ws2b_interfaces_and_slices() -> None:
     assert "e6be0d21e1d31b3cbdebcfcd44aea6da21d84568e191e6ed8496ee23f7af66e6" in text
     # WS2b-0 explicitly does not move engine/compliance code
     assert "does not\nmove engine/compliance code" in text
+
+
+def test_input_integrity_failed_shape_is_closed() -> None:
+    context = _example("context")
+    doc = copy.deepcopy(_example("result_unverified"))
+    doc["bindings"].update({
+        "candidate_sha256": None, "edit_manifest_sha256": None,
+        "compliance_record_sha256": None, "behaviour_proof_sha256": None,
+    })
+    doc["execution"]["status"] = "failed"
+    doc["proofs"] = {
+        "behaviour": {"status": "not_run"},
+        "compliance": {"status": "not_run",
+                       "checker": "contract_compliance@ws2b-2"},
+    }
+    doc["verdict_reason_codes"] = ["input_integrity_failed"]
+    assert _errors("result", doc) == []
+    assert validate_execution_result_semantics(doc, context) == []
+
+    def all_bad(mutate) -> None:
+        candidate = copy.deepcopy(doc)
+        mutate(candidate)
+        assert _errors("result", candidate) != [], "schema must reject"
+        assert validate_execution_result_semantics(candidate, context) != [], (
+            "semantic validator must reject")
+
+    all_bad(lambda d: d["execution"].update({"status": "completed"}))
+    all_bad(lambda d: d["execution"].update({"status": "cancelled"}))
+    all_bad(lambda d: d.update({"claim_status": "verified"}))
+    all_bad(lambda d: d.update({"claim_status": "not_run"}))
+    for key in ("candidate_sha256", "edit_manifest_sha256",
+                "compliance_record_sha256", "behaviour_proof_sha256"):
+        all_bad(lambda d, _key=key: d["bindings"].update({_key: "a" * 64}))
+    all_bad(lambda d: d["proofs"]["behaviour"].update({"status": "passed"}))
+    all_bad(lambda d: d["proofs"]["behaviour"].update({"status": "failed"}))
+    all_bad(lambda d: d["proofs"]["compliance"].update({"status": "passed"}))
+    all_bad(lambda d: d["proofs"]["compliance"].update({"status": "unsupported"}))
+    all_bad(lambda d: d["proofs"]["compliance"].update({"status": "failed"}))
+    all_bad(lambda d: d["verdict_reason_codes"].append("both_proofs_passed"))
+    # strategy hash is an input identity and may remain present for the record
+    assert doc["bindings"]["strategy_sha256"] is not None
+

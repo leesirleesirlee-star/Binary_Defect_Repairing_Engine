@@ -153,6 +153,20 @@ def validate_execution_result_semantics(
                 errors.append("not_started has candidate/proof bindings")
             if b_status != "not_run" or c_status != "not_run":
                 errors.append("not_started requires both proofs not_run")
+        if "input_integrity_failed" in reasons:
+            if claim != "unverified":
+                errors.append("input_integrity_failed requires claim_status=unverified")
+            if execution["status"] != "failed":
+                errors.append("input_integrity_failed requires execution status=failed")
+            if b_status != "not_run" or c_status != "not_run":
+                errors.append("input_integrity_failed requires both proofs not_run")
+            for key in ("candidate_sha256", "edit_manifest_sha256",
+                        "compliance_record_sha256", "behaviour_proof_sha256"):
+                if bindings[key] is not None:
+                    errors.append(
+                        f"input_integrity_failed requires bindings.{key}=null")
+            if "both_proofs_passed" in reasons:
+                errors.append("input_integrity_failed cannot carry both_proofs_passed")
         if claim == "verified":
             if execution["status"] != "completed":
                 errors.append("verified requires execution completed")
