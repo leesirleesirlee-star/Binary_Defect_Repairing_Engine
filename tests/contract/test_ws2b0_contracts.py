@@ -33,6 +33,8 @@ EXAMPLES = {
     "result_verified": ROOT / "schemas" / "examples" / "S1ExecutionResultV1-verified.json",
     "result_unverified": ROOT / "schemas" / "examples" / "S1ExecutionResultV1-unverified.json",
     "result_not_run": ROOT / "schemas" / "examples" / "S1ExecutionResultV1-not-run.json",
+    "result_strategy_failed": (
+        ROOT / "schemas" / "examples" / "S1ExecutionResultV1-strategy-failed.json"),
 }
 ADR_PATH = ROOT / "docs" / "adr" / "ADR-0013-repair-contract-v1-and-s1-job-context.md"
 EXPECTED_CONTEXT_SHA = "e6be0d21e1d31b3cbdebcfcd44aea6da21d84568e191e6ed8496ee23f7af66e6"
@@ -82,7 +84,8 @@ def test_context_hash_vector_and_result_bindings() -> None:
     assert _context_sha(context) == EXPECTED_CONTEXT_SHA
     assert semantic_context_sha(context) == EXPECTED_CONTEXT_SHA
     assert validate_input_context_semantics(context) == []
-    for name in ("result_verified", "result_unverified", "result_not_run"):
+    for name in ("result_verified", "result_unverified", "result_not_run",
+                 "result_strategy_failed"):
         result = _example(name)
         assert result["input_context_sha256"] == EXPECTED_CONTEXT_SHA
         assert validate_execution_result_semantics(result, context) == []
@@ -419,6 +422,8 @@ def test_adr_freezes_ws2b_interfaces_and_slices() -> None:
         "single hash authority", "ws2b0_semantics.py",
         "input_integrity_failed", "containment", "contract_id",
         "defect_class", "file size", "re-read",
+        "strategy_failed", "strategy_unsupported", "candidate_generation_failed",
+        "engine-failure shape",
     ):
         assert token in text, token
     assert "e6be0d21e1d31b3cbdebcfcd44aea6da21d84568e191e6ed8496ee23f7af66e6" in text
@@ -463,6 +468,65 @@ def test_input_integrity_failed_shape_is_closed() -> None:
     all_bad(lambda d: d["proofs"]["compliance"].update({"status": "unsupported"}))
     all_bad(lambda d: d["proofs"]["compliance"].update({"status": "failed"}))
     all_bad(lambda d: d["verdict_reason_codes"].append("both_proofs_passed"))
+    for extra in ("candidate_generated", "behaviour_missing", "behaviour_failed",
+                  "compliance_missing", "compliance_unsupported", "compliance_failed",
+                  "not_executed", "strategy_failed", "strategy_unsupported",
+                  "candidate_generation_failed"):
+        all_bad(lambda d, _extra=extra: d["verdict_reason_codes"].append(_extra))
     # strategy hash is an input identity and may remain present for the record
     assert doc["bindings"]["strategy_sha256"] is not None
+
+
+
+def test_engine_failure_reasons_closed_shape() -> None:
+    context = _example("context")
+    base = _example("result_strategy_failed")
+    assert base["claim_status"] == "unverified"
+    assert base["execution"]["status"] == "failed"
+    assert base["bindings"]["strategy_sha256"] is not None
+    assert base["bindings"]["candidate_sha256"] is None
+    assert base["bindings"]["edit_manifest_sha256"] is None
+    assert base["bindings"]["compliance_record_sha256"] is None
+    assert base["bindings"]["behaviour_proof_sha256"] is None
+    assert base["proofs"]["behaviour"]["status"] == "not_run"
+    assert base["proofs"]["compliance"]["status"] == "not_run"
+    assert _errors("result", base) == []
+    assert validate_execution_result_semantics(base, context) == []
+    for reason in ("strategy_failed", "strategy_unsupported",
+                   "candidate_generation_failed"):
+        doc = copy.deepcopy(base)
+        doc["verdict_reason_codes"] = [reason]
+        assert _errors("result", doc) == [], reason
+        assert validate_execution_result_semantics(doc, context) == [], reason
+
+    def all_bad(mutate) -> None:
+        doc = copy.deepcopy(base)
+        mutate(doc)
+        assert _errors("result", doc) != [], "schema must reject"
+        assert validate_execution_result_semantics(doc, context) != [], (
+            "semantic validator must reject")
+
+    all_bad(lambda d: d["execution"].update({"status": "completed"}))
+    all_bad(lambda d: d.update({"claim_status": "verified"}))
+    all_bad(lambda d: d.update({"claim_status": "not_run"}))
+    for key in ("candidate_sha256", "edit_manifest_sha256",
+                "compliance_record_sha256", "behaviour_proof_sha256"):
+        all_bad(lambda d, _key=key: d["bindings"].update({_key: "a" * 64}))
+    all_bad(lambda d: d["bindings"].update({"strategy_sha256": None}))
+    all_bad(lambda d: d["proofs"]["behaviour"].update({"status": "passed"}))
+    all_bad(lambda d: d["proofs"]["compliance"].update({"status": "unsupported"}))
+    all_bad(lambda d: d["proofs"]["compliance"].update({"status": "passed"}))
+    all_bad(lambda d: d["verdict_reason_codes"].append("both_proofs_passed"))
+    all_bad(lambda d: d["verdict_reason_codes"].append("candidate_generated"))
+    all_bad(lambda d: d["verdict_reason_codes"].append("input_integrity_failed"))
+    for extra in ("behaviour_missing", "behaviour_failed", "compliance_missing",
+                  "compliance_unsupported", "compliance_failed", "not_executed",
+                  "strategy_failed", "strategy_unsupported",
+                  "candidate_generation_failed"):
+        all_bad(lambda d, _extra=extra: d["verdict_reason_codes"].append(_extra))
+    # input_integrity_failed closed shape cannot carry engine failure reasons
+    doc = copy.deepcopy(_example("result_unverified"))
+    doc["verdict_reason_codes"] = ["input_integrity_failed", "strategy_failed"]
+    assert _errors("result", doc) != []
+    assert validate_execution_result_semantics(doc, context) != []
 

@@ -219,6 +219,32 @@ Schema-enforced fail-closed rules:
   `not_started + unverified` and `not_started + verified` are rejected);
   `not_run` requires `not_started` (failed/cancelled cannot be
   `not_run`).
+- `verdict_reason_codes` containing `strategy_failed`,
+  `strategy_unsupported` or `candidate_generation_failed` is valid only for
+  the closed **engine-failure shape**: `claim_status = unverified`,
+  `execution.status = failed`, non-null `bindings.strategy_sha256`,
+  `proofs.behaviour.status = not_run` and
+  `proofs.compliance.status = not_run`, `bindings.candidate_sha256`/
+  `edit_manifest_sha256`/`compliance_record_sha256`/
+  `behaviour_proof_sha256` all null, and `verdict_reason_codes` containing
+  **exactly one** of the three engine-failure reasons and nothing else. This
+  lets WS2b-3 record an engine rejection/failure honestly without mislabelling
+  it as a missing proof or an input-integrity failure; `input_integrity_failed` and
+  engine-failure reasons are mutually exclusive.
+- `verdict_reason_codes` containing `input_integrity_failed` must contain
+  **only** `input_integrity_failed`: input integrity failed before any
+  engine/compliance/guest call, so proof/execution reasons (for example
+  `behaviour_failed`, `compliance_missing` or `not_executed`) and engine
+  failure reasons are contradictions and are rejected by schema and semantic
+  validator.
+  - `strategy_failed`: the frozen StrategyArtifactV1/RepairContractV1 could
+    not be compiled/applied by the S1 engine after valid context/contract/
+    strategy validation; no candidate was produced.
+  - `strategy_unsupported`: the strategy/contract requests a shape the
+    WS2b-1 engine explicitly does not support (for example injection/new
+    segments or an unsupported reject atom); no candidate was produced.
+  - `candidate_generation_failed`: the engine returned but no valid
+    candidate/manifest with matching hashes was produced.
 - `accepted` (WS2a admission) is not a claim status and can never be written
   as `verified`; Jobs, GUI and legacy paths cannot promote a result without
   the evidence record.
@@ -241,6 +267,10 @@ reference validator `schemas/ws2b0_semantics.py`
   reference validator for every claim status);
 - `input_integrity_failed` is an allowed `unverified` reason code when WS2b-3
   artifact verification fails closed;
+- engine-failure reason codes (see above) are allowed `unverified` gap
+  reasons with the closed shape and are mutually exclusive with
+  `input_integrity_failed`; `validate_execution_result_semantics` enforces
+  the same rules;
 - `verified` requires `both_proofs_passed` and no missing/failed proof reason
   codes; `unverified` requires at least one of `behaviour_missing`,
   `behaviour_failed`, `compliance_missing`,

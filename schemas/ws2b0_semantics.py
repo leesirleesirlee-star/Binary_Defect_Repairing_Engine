@@ -128,6 +128,10 @@ def validate_input_context_semantics(context: dict) -> list[str]:
     return errors
 
 
+ENGINE_FAILURE_REASONS = frozenset(
+    {"strategy_failed", "strategy_unsupported", "candidate_generation_failed"})
+
+
 def validate_execution_result_semantics(
     result: dict, context: dict | None = None,
 ) -> list[str]:
@@ -137,7 +141,10 @@ def validate_execution_result_semantics(
         execution = result["execution"]
         proofs = result["proofs"]
         claim = result["claim_status"]
-        reasons = set(result["verdict_reason_codes"])
+        raw_reasons = result["verdict_reason_codes"]
+        reasons = set(raw_reasons)
+        if len(raw_reasons) != len(reasons):
+            errors.append("verdict_reason_codes must not contain duplicates")
         b_status = proofs["behaviour"]["status"]
         c_status = proofs["compliance"]["status"]
         if b_status == "passed" and bindings["behaviour_proof_sha256"] is None:
@@ -165,8 +172,30 @@ def validate_execution_result_semantics(
                 if bindings[key] is not None:
                     errors.append(
                         f"input_integrity_failed requires bindings.{key}=null")
-            if "both_proofs_passed" in reasons:
-                errors.append("input_integrity_failed cannot carry both_proofs_passed")
+            if reasons != {"input_integrity_failed"}:
+                errors.append(
+                    "input_integrity_failed must be the only verdict reason code")
+        engine_reasons = reasons & ENGINE_FAILURE_REASONS
+        if engine_reasons:
+            if len(engine_reasons) != 1:
+                errors.append("engine failure must carry exactly one engine failure reason")
+            if reasons != engine_reasons:
+                extra = sorted(reasons - engine_reasons)
+                errors.append(
+                    "engine failure verdict_reason_codes must contain only its single "
+                    f"engine failure reason (extra: {extra})")
+            if claim != "unverified":
+                errors.append("engine failure requires claim_status=unverified")
+            if execution["status"] != "failed":
+                errors.append("engine failure requires execution status=failed")
+            if b_status != "not_run" or c_status != "not_run":
+                errors.append("engine failure requires both proofs not_run")
+            for key in ("candidate_sha256", "edit_manifest_sha256",
+                        "compliance_record_sha256", "behaviour_proof_sha256"):
+                if bindings[key] is not None:
+                    errors.append(f"engine failure requires bindings.{key}=null")
+            if bindings["strategy_sha256"] is None:
+                errors.append("engine failure requires bindings.strategy_sha256")
         if claim == "verified":
             if execution["status"] != "completed":
                 errors.append("verified requires execution completed")
@@ -198,7 +227,8 @@ def validate_execution_result_semantics(
                 errors.append("unverified cannot have completed + both proofs passed")
             gap_reasons = {"behaviour_missing", "behaviour_failed",
                            "compliance_missing", "compliance_unsupported",
-                           "compliance_failed", "input_integrity_failed"}
+                           "compliance_failed", "input_integrity_failed"} | set(
+                               ENGINE_FAILURE_REASONS)
             if not (reasons & gap_reasons):
                 errors.append("unverified requires at least one missing/failed proof reason")
             if "both_proofs_passed" in reasons:
