@@ -93,7 +93,14 @@ promoted S1 services may consume. It contains:
   `schema="RepairContractV1"`, `contract_id`, `defect_class` and the
   binary/case-set binding;
 - `strategy` — null or a frozen `StrategyArtifactV1` reference
-  (`artifact_ref` + `size` + `sha256`). Strategy authoring stays with M4 / the
+  (`artifact_ref` + `size` + `sha256`). The frozen
+  `StrategyArtifactV1` schema is contract-owned at
+  `schemas/StrategyArtifactV1.schema.json`; the legacy copy
+  `benchmark/b-line/strategies/strategy-artifact-v1.schema.json` stays as the
+  old path until WS2b-4 alias cleanup. M5 repair may depend on contract
+  (`modules.json` `repair.may_depend_on` = contract/analysis/audit), so the
+  promoted S1 engine must read the contract-owned schema, never the
+  M2-infra-owned legacy copy at runtime. Strategy authoring stays with M4 / the
   frozen `StrategyArtifactV1` interface; Jobs does not import `ai` or
   `audit` modules and does not implement prompt or model calls
   (`modules.json`: `jobs` may depend on contract/analysis/repair/verify only);
@@ -271,6 +278,13 @@ with one module label:
    the currently implemented checker (the two-edit / 5-byte E9 / cave checks
    stay a declared limited checker, not a general verifier; generalisation is
    WS3). It never emits `passed` for an unsupported shape.
+**Schema ownership note (WS2b-1 prerequisite):** `StrategyArtifactV1` was
+originally frozen under `benchmark/b-line/strategies/` (infra). It is promoted
+verbatim to contract-owned `schemas/StrategyArtifactV1.schema.json` so M5
+`pipeline/repair` consumes a declared contract dependency
+(`repair.may_depend_on` contains `contract`, not `infra`). The legacy path
+remains only for the old fixture tools until WS2b-4 replaces those callers.
+
 4. **WS2b-3 — unified S1 execution service (M2, `module:jobs`):** add
    `pipeline/jobs/s1_service.py` orchestration driven by RepairJobV1 + frozen
    StrategyArtifactV1: build/validate `S1InputContextV1` (require full
