@@ -4,6 +4,15 @@ JSON Schema cannot express cross-field equality. These functions are the
 machine-checked reference for the normative semantic rules in ADR-0013
 sections 2.2 and 2.3; WS2b-1/2/3 runtime services MUST enforce equivalent
 checks (and the same negative tests apply).
+
+Scope limit: this module validates structure, cross-field equality and
+content-addressed path form only. It deliberately does NOT read files. WS2b-3
+MUST re-read every referenced artifact (binary, contract, strategy, case raw
+artifacts, stdin) from disk, enforce root containment/regular-file checks,
+file size and SHA-256 equality, schema-validate the loaded contract/strategy
+and compare contract_id/defect_class/bindings before calling engine,
+compliance or guest; any failure is fail-closed (no execution,
+verdict_reason_codes includes input_integrity_failed).
 """
 
 from __future__ import annotations
@@ -96,12 +105,18 @@ def validate_input_context_semantics(context: dict) -> list[str]:
             if case_canonical_sha(record) != record["canonical_sha256"]:
                 errors.append(f"case {record['case_id']}: canonical_sha256 mismatch")
             inp = record["input"]
+            stdin_size = inp.get("stdin_size")
             if inp["stdin_artifact_ref"] is None:
-                if inp["stdin_sha256"] is not None:
-                    errors.append(f"case {record['case_id']}: stdin_sha256 without ref")
+                if inp["stdin_sha256"] is not None or stdin_size is not None:
+                    errors.append(
+                        f"case {record['case_id']}: stdin hash/size without ref")
             else:
                 _check_content_ref(inp["stdin_artifact_ref"], inp["stdin_sha256"],
                                    f"case {record['case_id']} stdin", errors)
+                if not isinstance(stdin_size, int) or isinstance(stdin_size, bool) \
+                        or stdin_size < 0:
+                    errors.append(
+                        f"case {record['case_id']}: stdin_size missing/invalid")
         if sorted(ids) != sorted(cases["valid_case_ids"]):
             errors.append("cases.valid_case_ids != record case_ids")
         if len(set(ids)) != len(ids):
@@ -125,6 +140,10 @@ def validate_execution_result_semantics(
         reasons = set(result["verdict_reason_codes"])
         b_status = proofs["behaviour"]["status"]
         c_status = proofs["compliance"]["status"]
+        if b_status == "passed" and bindings["behaviour_proof_sha256"] is None:
+            errors.append("behaviour passed requires bindings.behaviour_proof_sha256")
+        if c_status == "passed" and bindings["compliance_record_sha256"] is None:
+            errors.append("compliance passed requires bindings.compliance_record_sha256")
         if execution["status"] == "not_started":
             if claim != "not_run":
                 errors.append("execution not_started requires claim_status=not_run")
@@ -165,7 +184,7 @@ def validate_execution_result_semantics(
                 errors.append("unverified cannot have completed + both proofs passed")
             gap_reasons = {"behaviour_missing", "behaviour_failed",
                            "compliance_missing", "compliance_unsupported",
-                           "compliance_failed"}
+                           "compliance_failed", "input_integrity_failed"}
             if not (reasons & gap_reasons):
                 errors.append("unverified requires at least one missing/failed proof reason")
             if "both_proofs_passed" in reasons:

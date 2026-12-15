@@ -35,7 +35,7 @@ EXAMPLES = {
     "result_not_run": ROOT / "schemas" / "examples" / "S1ExecutionResultV1-not-run.json",
 }
 ADR_PATH = ROOT / "docs" / "adr" / "ADR-0013-repair-contract-v1-and-s1-job-context.md"
-EXPECTED_CONTEXT_SHA = "82f8c18e3b5343eac63455f1125096a995fb032411ef02c92133503d7a8cb197"
+EXPECTED_CONTEXT_SHA = "e6be0d21e1d31b3cbdebcfcd44aea6da21d84568e191e6ed8496ee23f7af66e6"
 
 
 def _schema(name: str) -> dict:
@@ -249,6 +249,32 @@ def test_input_context_semantic_binding_rules() -> None:
         doc = copy.deepcopy(base)
         mutate(doc)
         assert validate_input_context_semantics(doc), label
+    # sizes are declared for actual-file verification in WS2b-3
+    assert base["contract"]["size"] == len(
+        (ROOT / "schemas" / "examples" / "RepairContractV1-example.json").read_bytes())
+    assert isinstance(base["strategy"]["size"], int) and base["strategy"]["size"] >= 1
+    for path in (("contract", "size"), ("strategy", "size")):
+        doc = copy.deepcopy(base)
+        del doc[path[0]][path[1]]
+        assert _errors("context", doc) != [], path
+    doc = copy.deepcopy(base)
+    del doc["cases"]["records"][0]["input"]["stdin_size"]
+    assert _errors("context", doc) != []
+    doc = copy.deepcopy(base)
+    doc["cases"]["records"][0]["input"].update({
+        "stdin_artifact_ref": "var/artifacts/sha256/" + "c" * 64,
+        "stdin_sha256": "c" * 64, "stdin_size": None})
+    assert _errors("context", doc) != []
+    doc["cases"]["records"][0]["input"]["stdin_size"] = 3
+    assert _errors("context", doc) == []
+    # adding stdin changes canonical/case-set hashes; a stale hash is flagged
+    assert validate_input_context_semantics(doc) != []
+    doc = copy.deepcopy(base)
+    doc["cases"]["records"][0]["input"].update({
+        "stdin_artifact_ref": "var/artifacts/sha256/" + "c" * 64,
+        "stdin_sha256": "c" * 64, "stdin_size": 5})
+    assert _errors("context", doc) == []
+    assert validate_input_context_semantics(doc) != []
     doc = copy.deepcopy(base)
     doc["strategy"] = None
     doc["provenance"]["strategy_sha256"] = None
@@ -339,6 +365,41 @@ def test_execution_result_missing_proofs_never_verified() -> None:
     doc = copy.deepcopy(unverified)
     doc["verdict_reason_codes"] = ["candidate_generated", "both_proofs_passed"]
     assert validate_execution_result_semantics(doc, context) != []
+    # a passed single proof must always carry its binding hash (even unverified)
+    doc = copy.deepcopy(unverified)
+    doc["proofs"]["behaviour"] = {"status": "passed"}
+    doc["bindings"]["behaviour_proof_sha256"] = None
+    doc["proofs"]["compliance"] = {"status": "unsupported",
+                                   "checker": "contract_compliance@ws2b-2"}
+    doc["verdict_reason_codes"] = ["candidate_generated", "compliance_unsupported"]
+    assert _errors("result", doc) != []
+    assert validate_execution_result_semantics(doc, context) != []
+    doc["bindings"]["behaviour_proof_sha256"] = "d" * 64
+    assert _errors("result", doc) == []
+    assert validate_execution_result_semantics(doc, context) == []
+    doc = copy.deepcopy(unverified)
+    doc["proofs"]["compliance"] = {"status": "passed",
+                                   "checker": "contract_compliance@ws2b-2"}
+    doc["bindings"]["compliance_record_sha256"] = None
+    doc["verdict_reason_codes"] = ["candidate_generated", "behaviour_missing"]
+    assert _errors("result", doc) != []
+    assert validate_execution_result_semantics(doc, context) != []
+    doc["bindings"]["compliance_record_sha256"] = "c" * 64
+    assert _errors("result", doc) == []
+    assert validate_execution_result_semantics(doc, context) == []
+    # input integrity failure is an explicit unverified reason
+    doc = copy.deepcopy(unverified)
+    doc["bindings"].update({"candidate_sha256": None,
+                            "edit_manifest_sha256": None})
+    doc["execution"]["status"] = "failed"
+    doc["proofs"] = {
+        "behaviour": {"status": "not_run"},
+        "compliance": {"status": "not_run",
+                       "checker": "contract_compliance@ws2b-2"},
+    }
+    doc["verdict_reason_codes"] = ["input_integrity_failed"]
+    assert _errors("result", doc) == []
+    assert validate_execution_result_semantics(doc, context) == []
 
 
 def test_adr_freezes_ws2b_interfaces_and_slices() -> None:
@@ -356,8 +417,10 @@ def test_adr_freezes_ws2b_interfaces_and_slices() -> None:
         "unsupported", "not_run", "unverified", "verified",
         "both_proofs_passed", "Legacy replay", "semantic", "const true",
         "single hash authority", "ws2b0_semantics.py",
+        "input_integrity_failed", "containment", "contract_id",
+        "defect_class", "file size", "re-read",
     ):
         assert token in text, token
-    assert "82f8c18e3b5343eac63455f1125096a995fb032411ef02c92133503d7a8cb197" in text
+    assert "e6be0d21e1d31b3cbdebcfcd44aea6da21d84568e191e6ed8496ee23f7af66e6" in text
     # WS2b-0 explicitly does not move engine/compliance code
     assert "does not\nmove engine/compliance code" in text

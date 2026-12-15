@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "S1InputContextV1",
-  "description": "Explicit, fixture-free input context for WS2b S1 job execution. Every input is hash-bound to one RepairJobV1: binary, frozen valid case-set, full RepairContractV1 artifact, optional frozen StrategyArtifactV1 and declared execution backend. The promoted engine/compliance/guest services consume this context; they must not lookup fixtures/<id> or registry SHA.",
+  "description": "Explicit, fixture-free input context for WS2b S1 job execution. Every input is hash-bound to one RepairJobV1: binary, frozen valid case-set, full RepairContractV1 artifact, optional frozen StrategyArtifactV1 and declared execution backend. Reference sizes are declared for binary/contract/strategy/case raw artifacts/stdin; WS2b-3 must re-read actual files, check containment, size, SHA-256 and the loaded contract/strategy content before calling engine/compliance/guest.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -98,6 +98,7 @@
       "additionalProperties": false,
       "required": [
         "artifact_ref",
+        "size",
         "sha256",
         "schema",
         "contract_id",
@@ -129,6 +130,10 @@
         },
         "case_set_sha256": {
           "$ref": "#/$defs/sha256"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1
         }
       }
     },
@@ -142,6 +147,7 @@
           "additionalProperties": false,
           "required": [
             "artifact_ref",
+            "size",
             "sha256",
             "schema"
           ],
@@ -155,6 +161,10 @@
             },
             "schema": {
               "const": "StrategyArtifactV1"
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 1
             }
           }
         }
@@ -288,6 +298,7 @@
             "argv",
             "stdin_artifact_ref",
             "stdin_sha256",
+            "stdin_size",
             "env"
           ],
           "properties": {
@@ -319,6 +330,17 @@
               "additionalProperties": {
                 "type": "string"
               }
+            },
+            "stdin_size": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              ]
             }
           }
         },
@@ -362,7 +384,64 @@
         "canonical_sha256": {
           "$ref": "#/$defs/sha256"
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "input": {
+                "properties": {
+                  "stdin_artifact_ref": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "input": {
+                "properties": {
+                  "stdin_sha256": {
+                    "type": "null"
+                  },
+                  "stdin_size": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "input": {
+                "properties": {
+                  "stdin_artifact_ref": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "input": {
+                "properties": {
+                  "stdin_sha256": {
+                    "$ref": "#/$defs/sha256"
+                  },
+                  "stdin_size": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }

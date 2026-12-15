@@ -86,12 +86,14 @@ promoted S1 services may consume. It contains:
   `legacy_catalog_ref` only for `legacy_fixture_demo`;
 - `binary` (`artifact_ref`, `original_name`, `size`, `sha256`);
 - `cases` — frozen `case_set_sha256`, `valid_case_ids` and only
-  `validation_status="valid"` execution records (input argv/stdin/env +
-  expectation + raw artifact + canonical hash);
-- `contract` — `artifact_ref`, `sha256`, `schema="RepairContractV1"`,
-  `contract_id`, `defect_class` and the binary/case-set binding;
+  `validation_status="valid"` execution records (input argv/stdin ref +
+  `stdin_sha256` + `stdin_size` + env, expectation, raw artifact with
+  `artifact_ref`/`size`/`sha256`, canonical hash);
+- `contract` — `artifact_ref`, `size`, `sha256`,
+  `schema="RepairContractV1"`, `contract_id`, `defect_class` and the
+  binary/case-set binding;
 - `strategy` — null or a frozen `StrategyArtifactV1` reference
-  (`artifact_ref` + `sha256`). Strategy authoring stays with M4 / the
+  (`artifact_ref` + `size` + `sha256`). Strategy authoring stays with M4 / the
   frozen `StrategyArtifactV1` interface; Jobs does not import `ai` or
   `audit` modules and does not implement prompt or model calls
   (`modules.json`: `jobs` may depend on contract/analysis/repair/verify only);
@@ -107,7 +109,7 @@ same context from frozen fixture inputs.
 **Context hash:** `input_context_sha256 = SHA-256("S1InputContextV1\n" +
 canonical_json(context))` using the ADR-0012 `RepairJobCanonicalV1` JSON rules
 (UTF-8, sorted keys, compact separators, no floats/NaN). The example context
-hash is fixed as a vector (`82f8c18e3b5343eac63455f1125096a995fb032411ef02c92133503d7a8cb197`)
+hash is fixed as a vector (`e6be0d21e1d31b3cbdebcfcd44aea6da21d84568e191e6ed8496ee23f7af66e6`)
 and every `S1ExecutionResultV1` example must carry exactly this value.
 
 **Normative semantic validation (beyond JSON Schema).** JSON Schema cannot
@@ -127,9 +129,36 @@ WS2b-1/2/3 runtime services MUST enforce equivalent rules and fail closed:
   `RepairCaseCanonicalV1`; `cases.case_set_sha256` is recomputed with
   `RepairCaseSetV1` from the execution records; `valid_case_ids` equals the
   sorted record case ids (no duplicates; only `validation_status="valid"`);
-- WS2b-3 additionally loads `contract.artifact_ref`, validates it against
-  `RepairContractV1.schema.json`, and requires its `binary_sha256` /
-  `case_set_sha256` to equal the job/context hashes before execution.
+- `stdin_size` is null iff `stdin_artifact_ref` is null; otherwise it
+  is a non-negative integer declared for runtime size verification;
+- sizes (`binary.size`, `contract.size`, `strategy.size`, case
+  `raw_artifact.size`, `stdin_size`) are declared for the mandatory runtime
+  file verification below.
+
+**Mandatory runtime artifact integrity (WS2b-3; the reference semantic
+validator deliberately does not read files).** Path-form equality such as
+`artifact_ref == "var/artifacts/sha256/" + sha` is not proof that bytes on
+disk match. Before calling engine, compliance or guest, WS2b-3 MUST:
+
+- resolve every referenced artifact (`binary`, `contract`,
+  `strategy`, each case `raw_artifact`, each
+  `stdin_artifact_ref`, and the job's binary/case/evidence artifacts used
+  by the service) and enforce repository-root containment: no symlink escape,
+  no path traversal, target must be a regular file;
+- re-read the actual bytes and verify actual file size == declared size
+  (`binary.size`, `contract.size`, `strategy.size`,
+  `raw_artifact.size`, `stdin_size`) and actual SHA-256 == declared sha;
+  the content-addressed path must equal `var/artifacts/sha256/<actual sha>`;
+- parse the loaded contract artifact, validate it against
+  `RepairContractV1.schema.json`, and verify its `contract_id`,
+  `defect_class`, `binary_sha256` and `case_set_sha256` equal the context
+  summary/bindings;
+- parse the loaded strategy artifact (when present), validate it against the
+  frozen `StrategyArtifactV1` schema, and verify its hash matches
+  `strategy.sha256` / `provenance.strategy_sha256`;
+- on any failure, fail closed: do NOT call engine, compliance or guest; record
+  an `unverified` result (execution failed, proofs `not_run`, no candidate)
+  whose `verdict_reason_codes` includes `input_integrity_failed`.
 
 ### 2.3 S1ExecutionResultV1 — unified evidence and fail-closed claim
 
@@ -142,12 +171,13 @@ one job execution attempt:
   those artifacts exist);
 - `execution`: `backend="github-linux"` and status
   `not_started` / `completed` / `failed` / `cancelled`;
-- `proofs.behaviour`: `not_run` / `passed` / `failed` + proof SHA-256
+- `proofs.behaviour`: `not_run` / `passed` / `failed` only
   (the isolated guest run of the frozen case-set; never produced by the
-  engine);
+  engine). Its hash lives only in `bindings.behaviour_proof_sha256`;
 - `proofs.compliance`: `not_run` / `passed` / `failed` /
-  `unsupported` + independent checker identity + compliance record SHA-256
-  (never trusted from engine self-report);
+  `unsupported` + independent `checker` identity (never trusted from
+  engine self-report). Its record hash lives only in
+  `bindings.compliance_record_sha256`;
 - `claim_status`: `not_run` / `unverified` / `verified`, with
   `verdict_reason_codes`.
 
@@ -162,6 +192,15 @@ Schema-enforced fail-closed rules:
   manifest / proof hashes, and both proofs `not_run`.
 - `unverified` cannot combine `execution.status = completed` with both proofs
   `passed`.
+- A passed single proof must always be traceable: `proofs.behaviour.status =
+  passed` requires `bindings.behaviour_proof_sha256` non-null, and
+  `proofs.compliance.status = passed` requires
+  `bindings.compliance_record_sha256` non-null - even when the overall
+  `claim_status` is `unverified`.
+- `execution.status = not_started` requires `claim_status = not_run` (so
+  `not_started + unverified` and `not_started + verified` are rejected);
+  `not_run` requires `not_started` (failed/cancelled cannot be
+  `not_run`).
 - `accepted` (WS2a admission) is not a claim status and can never be written
   as `verified`; Jobs, GUI and legacy paths cannot promote a result without
   the evidence record.
@@ -176,10 +215,14 @@ reference validator `schemas/ws2b0_semantics.py`
 (`validate_execution_result_semantics`) and WS2b-3 runtime enforce:
 
 - `execution.status = not_started` => `claim_status = not_run`, both proofs
-  `not_run`, and no candidate/manifest/proof bindings (so
-  `not_started + unverified` and `not_started + verified` are rejected);
-  conversely `not_run` => `not_started` (a failed/cancelled run cannot be
+  `not_run`, and no candidate/manifest/proof bindings; conversely
+  `not_run` => `not_started` (a failed/cancelled run cannot be
   `not_run`);
+- `behaviour.passed => behaviour_proof_sha256` and
+  `compliance.passed => compliance_record_sha256` (also checked in the
+  reference validator for every claim status);
+- `input_integrity_failed` is an allowed `unverified` reason code when WS2b-3
+  artifact verification fails closed;
 - `verified` requires `both_proofs_passed` and no missing/failed proof reason
   codes; `unverified` requires at least one of `behaviour_missing`,
   `behaviour_failed`, `compliance_missing`,
@@ -220,9 +263,13 @@ with one module label:
 4. **WS2b-3 — unified S1 execution service (M2, `module:jobs`):** add
    `pipeline/jobs/s1_service.py` orchestration driven by RepairJobV1 + frozen
    StrategyArtifactV1: build/validate `S1InputContextV1` (require full
-   RepairContractV1 bound to binary + case set), call M5 engine, M3 compliance
-   and M3 guest behaviour, write `S1ExecutionResultV1` evidence
-   (`var/executions/` or job artifacts) and bind all hashes. General path
+   RepairContractV1 bound to binary + case set), **re-read and verify every
+   referenced file's containment, size and SHA-256 plus the loaded contract
+   (schema, `contract_id`, `defect_class`, bindings) and strategy content before
+   any execution**, then call M5 engine, M3 compliance and M3 guest
+   behaviour, write `S1ExecutionResultV1` evidence (`var/executions/` or job
+   artifacts) and bind all hashes; fail closed with
+   `input_integrity_failed` on integrity errors. General path
    never queries registry SHA or `fixtures/<id>`; legacy fixture tasks
    enter the same service only through `legacy_fixture_demo` adapter.
    Jobs does not import `pipeline/ai` / `pipeline/audit` or author prompts.
@@ -250,6 +297,7 @@ with one module label:
 | Legacy replay | Existing fixture demo replay still passes through the legacy adapter |
 | Missing proof | Missing behaviour or compliance proof => `unverified` / `not_run`, never `verified` |
 | Evidence | Every result binds one job's frozen binary/case-set/contract/strategy/candidate/compliance/behaviour hashes |
+| Input integrity | WS2b-3 re-reads every referenced file: root containment, regular file, declared size, SHA-256, content-addressed ref; loaded contract matches `contract_id`/`defect_class`/binary/case-set bindings; failure => no engine/compliance/guest call + `input_integrity_failed` |
 | Module boundary | `app/` never imports repair/verify/AI internals; Jobs never imports ai/audit; engine/compliance do not write each other's proof |
 
 ## 4. Consequences and non-goals

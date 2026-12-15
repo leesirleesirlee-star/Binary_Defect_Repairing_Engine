@@ -203,7 +203,8 @@
           "compliance_missing",
           "compliance_unsupported",
           "compliance_failed",
-          "both_proofs_passed"
+          "both_proofs_passed",
+          "input_integrity_failed"
         ]
       }
     }
@@ -359,6 +360,62 @@
                     }
                   }
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "proofs": {
+            "properties": {
+              "behaviour": {
+                "properties": {
+                  "status": {
+                    "const": "passed"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "bindings": {
+            "properties": {
+              "behaviour_proof_sha256": {
+                "$ref": "#/$defs/sha256"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "proofs": {
+            "properties": {
+              "compliance": {
+                "properties": {
+                  "status": {
+                    "const": "passed"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "bindings": {
+            "properties": {
+              "compliance_record_sha256": {
+                "$ref": "#/$defs/sha256"
               }
             }
           }
