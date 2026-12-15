@@ -1,0 +1,39 @@
+{
+  "schema_version": "S1ExecutionResultV1",
+  "job_id": "tsk_0123456789abcdef",
+  "intake_mode": "general_upload",
+  "input_context_sha256": "4a10e9284fac572d3aaebc77bd93b70cdb920f58eddad3bbd7323253e65ef8f6",
+  "bindings": {
+    "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "case_set_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "contract_sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+    "strategy_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+    "candidate_sha256": "8888888888888888888888888888888888888888888888888888888888888888",
+    "edit_manifest_sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+    "compliance_record_sha256": null,
+    "behaviour_proof_sha256": null
+  },
+  "execution": {
+    "backend": "github-linux",
+    "status": "completed",
+    "started_at": "2026-12-15T13:00:00Z",
+    "finished_at": "2026-12-15T13:01:00Z"
+  },
+  "proofs": {
+    "behaviour": {
+      "status": "not_run",
+      "proof_sha256": null
+    },
+    "compliance": {
+      "status": "not_run",
+      "checker": "contract_compliance@ws2b-2",
+      "record_sha256": null
+    }
+  },
+  "claim_status": "unverified",
+  "verdict_reason_codes": [
+    "candidate_generated",
+    "behaviour_missing",
+    "compliance_missing"
+  ]
+}

@@ -1,0 +1,270 @@
+"""Contract tests for WS2b-0: RepairContractV1, S1InputContextV1, S1ExecutionResultV1."""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+from pathlib import Path
+
+import jsonschema
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+SCHEMAS = {
+    "contract": ROOT / "schemas" / "RepairContractV1.schema.json",
+    "context": ROOT / "schemas" / "S1InputContextV1.schema.json",
+    "result": ROOT / "schemas" / "S1ExecutionResultV1.schema.json",
+    "binding": ROOT / "schemas" / "ContractBindingV1.schema.json",
+    "legacy_v2": ROOT / "schemas" / "ContractV2.schema.json",
+}
+EXAMPLES = {
+    "contract": ROOT / "schemas" / "examples" / "RepairContractV1-example.json",
+    "context": ROOT / "schemas" / "examples" / "S1InputContextV1-example.json",
+    "result_verified": ROOT / "schemas" / "examples" / "S1ExecutionResultV1-verified.json",
+    "result_unverified": ROOT / "schemas" / "examples" / "S1ExecutionResultV1-unverified.json",
+    "result_not_run": ROOT / "schemas" / "examples" / "S1ExecutionResultV1-not-run.json",
+}
+ADR_PATH = ROOT / "docs" / "adr" / "ADR-0013-repair-contract-v1-and-s1-job-context.md"
+EXPECTED_CONTEXT_SHA = "4a10e9284fac572d3aaebc77bd93b70cdb920f58eddad3bbd7323253e65ef8f6"
+
+
+def _schema(name: str) -> dict:
+    return json.loads(SCHEMAS[name].read_text(encoding="utf-8"))
+
+
+def _validator(name: str):
+    schema = _schema(name)
+    jsonschema.Draft202012Validator.check_schema(schema)
+    return jsonschema.Draft202012Validator(schema)
+
+
+def _example(name: str) -> dict:
+    return json.loads(EXAMPLES[name].read_text(encoding="utf-8"))
+
+
+def _errors(name: str, doc: dict) -> list[str]:
+    return [e.message for e in _validator(name).iter_errors(doc)]
+
+
+def _context_sha(context: dict) -> str:
+    canonical = json.dumps(
+        context, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(("S1InputContextV1\n" + canonical).encode("utf-8")).hexdigest()
+
+
+def test_schemas_are_valid_draft_2020_12() -> None:
+    for name in ("contract", "context", "result"):
+        _validator(name)
+    assert _schema("contract")["title"] == "RepairContractV1"
+    assert _schema("context")["title"] == "S1InputContextV1"
+    assert _schema("result")["title"] == "S1ExecutionResultV1"
+
+
+@pytest.mark.parametrize("name", sorted(EXAMPLES))
+def test_examples_validate(name: str) -> None:
+    kind = {"contract": "contract", "context": "context"}.get(
+        name, "result")
+    assert _errors(kind, _example(name)) == [], name
+
+
+def test_context_hash_vector_and_result_bindings() -> None:
+    context = _example("context")
+    assert _context_sha(context) == EXPECTED_CONTEXT_SHA
+    for name in ("result_verified", "result_unverified", "result_not_run"):
+        result = _example(name)
+        assert result["input_context_sha256"] == EXPECTED_CONTEXT_SHA
+        assert result["job_id"] == context["job_id"]
+        assert result["bindings"]["binary_sha256"] == context["binary"]["sha256"]
+        assert result["bindings"]["case_set_sha256"] == context["cases"]["case_set_sha256"]
+        assert result["bindings"]["contract_sha256"] == context["contract"]["sha256"]
+        assert result["bindings"]["strategy_sha256"] == context["strategy"]["sha256"]
+
+
+def test_repair_contract_required_fields_and_bindings() -> None:
+    base = _example("contract")
+    for field in (
+        "schema_version", "contract_id", "defect_class", "binary_sha256",
+        "case_set_sha256", "allowed_edits", "repair_policy",
+        "stated_criteria", "site_binding", "criteria_source",
+    ):
+        doc = copy.deepcopy(base)
+        del doc[field]
+        assert _errors("contract", doc) != [], field
+    # binding hashes are strict lowercase hex; old fixture binary changing
+    # invalidates the contract through the binding (checked by WS2b-3 runtime).
+    doc = copy.deepcopy(base)
+    doc["binary_sha256"] = "A" * 64
+    assert _errors("contract", doc) != []
+    doc = copy.deepcopy(base)
+    doc["case_set_sha256"] = "not-a-sha"
+    assert _errors("contract", doc) != []
+    # W+X is never allowed in a RepairContractV1
+    doc = copy.deepcopy(base)
+    doc["repair_policy"]["segment_permissions"]["forbid_wx"] = False
+    assert _errors("contract", doc) != []
+    # extra fields are rejected (no fixture_dir / fixture_id smuggling)
+    doc = copy.deepcopy(base)
+    doc["fixture_id"] = "stack-overflow-01"
+    assert _errors("contract", doc) != []
+    doc = copy.deepcopy(base)
+    doc["site_binding"]["fixture_manifest_path"] = "fixtures/x"
+    assert _errors("contract", doc) != []
+    # allowed edit names and criteria source are bounded
+    doc = copy.deepcopy(base)
+    doc["allowed_edits"]["edit_names"] = ["arbitrary_write"]
+    assert _errors("contract", doc) != []
+    doc = copy.deepcopy(base)
+    doc["criteria_source"]["kind"] = "model_guess"
+    assert _errors("contract", doc) != []
+    doc = copy.deepcopy(base)
+    doc["site_binding"]["instruction_hex"] = "E8F0"  # uppercase/not lowercase
+    assert _errors("contract", doc) != []
+    doc = copy.deepcopy(base)
+    doc["allowed_edits"]["min_edits"] = 3
+    doc["allowed_edits"]["max_edits"] = 2  # cross-field invariant is runtime
+    assert _errors("contract", doc) == []  # schema-level only; runtime checks bounds
+
+
+def test_contract_binding_is_not_a_repair_contract_and_legacy_is_separate() -> None:
+    binding = json.loads(
+        (ROOT / "schemas" / "examples" / "RepairJobV1-accepted.json").read_text(
+            encoding="utf-8"))["contract"]
+    binding_doc = {
+        "schema_version": "ContractBindingV1",
+        "binary_sha256": "a" * 64,
+        "case_set_sha256": "b" * 64,
+    }
+    assert _errors("binding", binding_doc) == []
+    assert binding["schema"] == "ContractBindingV1"
+    # ContractBindingV1 is not a RepairContractV1
+    assert _errors("contract", binding_doc) != []
+    # RepairContractV1 is not a ContractBindingV1 (extra fields)
+    assert _errors("binding", _example("contract")) != []
+    # legacy ContractV2 fixture is not a RepairContractV1 either
+    legacy = json.loads(
+        (ROOT / "fixtures" / "null-deref-01" / "contract.json").read_text(
+            encoding="utf-8"))
+    assert _errors("legacy_v2", legacy) == []
+    assert _errors("contract", legacy) != []
+
+
+def test_input_context_is_fixture_free_and_hash_bound() -> None:
+    base = _example("context")
+    # example semantic invariants (schema cannot express cross-field equality)
+    assert base["intake_mode"] == "general_upload"
+    assert "legacy_catalog_ref" not in base
+    assert "fixture_id" not in base and "case_dir" not in base
+    assert base["contract"]["binary_sha256"] == base["binary"]["sha256"]
+    assert base["contract"]["case_set_sha256"] == base["cases"]["case_set_sha256"]
+    assert base["provenance"]["binary_sha256"] == base["binary"]["sha256"]
+    assert base["provenance"]["case_set_sha256"] == base["cases"]["case_set_sha256"]
+    assert base["provenance"]["contract_sha256"] == base["contract"]["sha256"]
+    assert base["provenance"]["strategy_sha256"] == base["strategy"]["sha256"]
+    assert base["contract"]["schema"] == "RepairContractV1"
+    assert base["strategy"]["schema"] == "StrategyArtifactV1"
+    for field in ("binary", "cases", "contract", "strategy", "execution", "provenance"):
+        doc = copy.deepcopy(base)
+        del doc[field]
+        assert _errors("context", doc) != [], field
+    # fixture directory keys are not accepted anywhere
+    doc = copy.deepcopy(base)
+    doc["case_dir"] = "fixtures/stack-overflow-01"
+    assert _errors("context", doc) != []
+    # only valid case records may enter the execution set
+    doc = copy.deepcopy(base)
+    doc["cases"]["records"][0]["validation_status"] = "invalid"
+    assert _errors("context", doc) != []
+    # strategy may be null before execution (no frozen strategy yet)
+    doc = copy.deepcopy(base)
+    doc["strategy"] = None
+    doc["provenance"]["strategy_sha256"] = None
+    assert _errors("context", doc) == []
+    # legacy adapter must be labelled with legacy_catalog_ref; general forbids it
+    doc = copy.deepcopy(base)
+    doc["intake_mode"] = "legacy_fixture_demo"
+    assert _errors("context", doc) != []
+    doc["legacy_catalog_ref"] = "stack-overflow-01"
+    assert _errors("context", doc) == []
+    doc = copy.deepcopy(base)
+    doc["legacy_catalog_ref"] = "stack-overflow-01"
+    assert _errors("context", doc) != []
+    # only the implemented backend/guest isolation are valid
+    doc = copy.deepcopy(base)
+    doc["execution"]["backend"] = "managed-sandbox"
+    assert _errors("context", doc) != []
+    doc = copy.deepcopy(base)
+    doc["execution"]["isolation"] = "host_process"
+    assert _errors("context", doc) != []
+
+
+def test_execution_result_missing_proofs_never_verified() -> None:
+    verified = _example("result_verified")
+    unverified = _example("result_unverified")
+    not_run = _example("result_not_run")
+    # verified requires completed execution + both passed proofs + all hashes
+    for mutation in (
+        lambda d: d["proofs"]["compliance"].update({"status": "not_run", "record_sha256": None}),
+        lambda d: d["proofs"]["compliance"].update({"status": "unsupported"}),
+        lambda d: d["proofs"]["compliance"].update({"status": "failed"}),
+        lambda d: d["proofs"]["behaviour"].update({"status": "not_run", "proof_sha256": None}),
+        lambda d: d["proofs"]["behaviour"].update({"status": "failed"}),
+        lambda d: d["execution"].update({"status": "failed"}),
+        lambda d: d["bindings"].update({"candidate_sha256": None}),
+        lambda d: d["bindings"].update({"compliance_record_sha256": None}),
+        lambda d: d["bindings"].update({"behaviour_proof_sha256": None}),
+        lambda d: d.update({"claim_status": "accepted"}),
+        lambda d: d.update({"claim_status": "verified_against_stated_criteria"}),
+    ):
+        doc = copy.deepcopy(verified)
+        mutation(doc)
+        assert _errors("result", doc) != [], doc
+    # unverified example: candidate generated but both proofs missing
+    assert unverified["claim_status"] == "unverified"
+    assert unverified["bindings"]["candidate_sha256"] is not None
+    assert unverified["proofs"]["compliance"]["status"] == "not_run"
+    # a candidate with behaviour passed but compliance unsupported stays unverified
+    doc = copy.deepcopy(unverified)
+    doc["proofs"]["behaviour"] = {"status": "passed", "proof_sha256": "d" * 64}
+    doc["bindings"]["behaviour_proof_sha256"] = "d" * 64
+    doc["proofs"]["compliance"] = {
+        "status": "unsupported", "checker": "contract_compliance@ws2b-2",
+        "record_sha256": None}
+    assert _errors("result", doc) == []
+    # unverified cannot hide two passed proofs with completed execution
+    doc = copy.deepcopy(verified)
+    doc["claim_status"] = "unverified"
+    doc["verdict_reason_codes"] = ["candidate_generated"]
+    assert _errors("result", doc) != []
+    # not_run cannot carry a candidate/proof hash
+    doc = copy.deepcopy(not_run)
+    doc["bindings"]["candidate_sha256"] = "8" * 64
+    assert _errors("result", doc) != []
+    doc = copy.deepcopy(not_run)
+    doc["proofs"]["behaviour"] = {"status": "passed", "proof_sha256": "d" * 64}
+    assert _errors("result", doc) != []
+    # unknown reason codes are rejected
+    doc = copy.deepcopy(unverified)
+    doc["verdict_reason_codes"] = ["made_up"]
+    assert _errors("result", doc) != []
+
+
+def test_adr_freezes_ws2b_interfaces_and_slices() -> None:
+    text = ADR_PATH.read_text(encoding="utf-8")
+    for token in (
+        "RepairContractV1", "ContractBindingV1", "S1InputContextV1",
+        "S1ExecutionResultV1", "StrategyArtifactV1",
+        "allowed_edits", "repair_policy", "stated_criteria",
+        "site_binding", "criteria_source",
+        "case_dir", "fixtures/<id>", "no registry", "legacy_fixture_demo",
+        "pipeline/repair/s1_engine.py", "pipeline/verify/contract_compliance.py",
+        "pipeline/jobs/s1_service.py", "pipeline/ai", "pipeline/audit",
+        "WS2b-0", "WS2b-1", "WS2b-2", "WS2b-3", "WS2b-4", "WS2c",
+        "module:contract", "approval pool", "any ONE APPROVED review",
+        "unsupported", "not_run", "unverified", "verified",
+        "both_proofs_passed", "Legacy replay",
+    ):
+        assert token in text, token
+    assert "4a10e9284fac572d3aaebc77bd93b70cdb920f58eddad3bbd7323253e65ef8f6" in text
+    # WS2b-0 explicitly does not move engine/compliance code
+    assert "does not\nmove engine/compliance code" in text

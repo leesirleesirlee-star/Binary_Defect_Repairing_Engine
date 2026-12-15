@@ -1,0 +1,409 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "S1ExecutionResultV1",
+  "description": "Unified S1 execution evidence record. It binds one job's input context, binary, case-set, full RepairContractV1, strategy artifact, candidate, edit manifest, behaviour proof and independent compliance record by SHA-256. claim_status=verified is allowed only when execution completed and BOTH behaviour and compliance proofs passed; a candidate without both proofs is unverified, and an unexecuted job is not_run.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "job_id",
+    "intake_mode",
+    "input_context_sha256",
+    "bindings",
+    "execution",
+    "proofs",
+    "claim_status",
+    "verdict_reason_codes"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "S1ExecutionResultV1"
+    },
+    "job_id": {
+      "type": "string",
+      "pattern": "^tsk_[a-f0-9]{16}$"
+    },
+    "intake_mode": {
+      "enum": [
+        "general_upload",
+        "legacy_fixture_demo"
+      ]
+    },
+    "input_context_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "bindings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "binary_sha256",
+        "case_set_sha256",
+        "contract_sha256",
+        "strategy_sha256",
+        "candidate_sha256",
+        "edit_manifest_sha256",
+        "compliance_record_sha256",
+        "behaviour_proof_sha256"
+      ],
+      "properties": {
+        "binary_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "case_set_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "contract_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "strategy_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "candidate_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "edit_manifest_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "compliance_record_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "behaviour_proof_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "backend",
+        "status"
+      ],
+      "properties": {
+        "backend": {
+          "const": "github-linux"
+        },
+        "status": {
+          "enum": [
+            "not_started",
+            "completed",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "started_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "finished_at": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "proofs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "behaviour",
+        "compliance"
+      ],
+      "properties": {
+        "behaviour": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "proof_sha256"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "not_run",
+                "passed",
+                "failed"
+              ]
+            },
+            "proof_sha256": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/$defs/sha256"
+                }
+              ]
+            }
+          }
+        },
+        "compliance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "checker",
+            "record_sha256"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "not_run",
+                "passed",
+                "failed",
+                "unsupported"
+              ]
+            },
+            "checker": {
+              "type": "string",
+              "minLength": 1
+            },
+            "record_sha256": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/$defs/sha256"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "claim_status": {
+      "enum": [
+        "not_run",
+        "unverified",
+        "verified"
+      ]
+    },
+    "verdict_reason_codes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "not_executed",
+          "candidate_generated",
+          "behaviour_missing",
+          "behaviour_failed",
+          "compliance_missing",
+          "compliance_unsupported",
+          "compliance_failed",
+          "both_proofs_passed"
+        ]
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "claim_status": {
+            "const": "verified"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "execution": {
+            "properties": {
+              "status": {
+                "const": "completed"
+              }
+            }
+          },
+          "bindings": {
+            "properties": {
+              "strategy_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "candidate_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "edit_manifest_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "compliance_record_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "behaviour_proof_sha256": {
+                "$ref": "#/$defs/sha256"
+              }
+            }
+          },
+          "proofs": {
+            "properties": {
+              "behaviour": {
+                "properties": {
+                  "status": {
+                    "const": "passed"
+                  },
+                  "proof_sha256": {
+                    "$ref": "#/$defs/sha256"
+                  }
+                }
+              },
+              "compliance": {
+                "properties": {
+                  "status": {
+                    "const": "passed"
+                  },
+                  "record_sha256": {
+                    "$ref": "#/$defs/sha256"
+                  }
+                }
+              }
+            }
+          },
+          "verdict_reason_codes": {
+            "contains": {
+              "const": "both_proofs_passed"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "claim_status": {
+            "const": "not_run"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "execution": {
+            "properties": {
+              "status": {
+                "const": "not_started"
+              }
+            }
+          },
+          "bindings": {
+            "properties": {
+              "candidate_sha256": {
+                "type": "null"
+              },
+              "edit_manifest_sha256": {
+                "type": "null"
+              },
+              "compliance_record_sha256": {
+                "type": "null"
+              },
+              "behaviour_proof_sha256": {
+                "type": "null"
+              }
+            }
+          },
+          "proofs": {
+            "properties": {
+              "behaviour": {
+                "properties": {
+                  "status": {
+                    "const": "not_run"
+                  },
+                  "proof_sha256": {
+                    "type": "null"
+                  }
+                }
+              },
+              "compliance": {
+                "properties": {
+                  "status": {
+                    "const": "not_run"
+                  },
+                  "record_sha256": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "claim_status": {
+            "const": "unverified"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "properties": {
+            "execution": {
+              "properties": {
+                "status": {
+                  "const": "completed"
+                }
+              }
+            },
+            "proofs": {
+              "properties": {
+                "behaviour": {
+                  "properties": {
+                    "status": {
+                      "const": "passed"
+                    }
+                  }
+                },
+                "compliance": {
+                  "properties": {
+                    "status": {
+                      "const": "passed"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}
