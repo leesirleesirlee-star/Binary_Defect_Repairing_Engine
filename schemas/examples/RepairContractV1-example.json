@@ -3,7 +3,7 @@
   "contract_id": "rc_0123456789abcdef",
   "defect_class": "null-pointer-dereference",
   "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-  "case_set_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "case_set_sha256": "bdc44cb6af278ed703e69c6823bf9e0c235622081f999c18375fad34fc23b935",
   "allowed_edits": {
     "mode": "bounded_patch",
     "edit_names": [

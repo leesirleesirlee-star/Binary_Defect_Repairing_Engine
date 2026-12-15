@@ -133,15 +133,16 @@
               "const": true
             },
             "forbid_new_segments": {
-              "type": "boolean"
+              "const": true
             },
             "forbid_new_imports": {
-              "type": "boolean"
+              "const": true
             },
             "forbid_text_relocation": {
-              "type": "boolean"
+              "const": true
             }
-          }
+          },
+          "description": "All four security constraints are fixed true; a RepairContractV1 cannot relax them."
         }
       }
     },

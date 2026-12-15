@@ -64,8 +64,10 @@ schemas and are never relabelled RepairContractV1.
   `["patch_site", "stub_code"]`, `min_edits` / `max_edits` bounds;
 - `repair_policy` — `stub` (arch x86-64, max bytes, RIP-relative
   relocation), `injection` (existing executable segment tail, cap),
-  `segment_permissions` (`forbid_wx = true`, no new segments/imports,
-  no text relocation);
+  `segment_permissions`: all four constraints are **const true** in the
+  schema — `forbid_wx`, `forbid_new_segments`,
+  `forbid_new_imports`, `forbid_text_relocation` — so a valid
+  RepairContractV1 can never relax the safety boundary;
 - `stated_criteria` — valid/invalid behaviour text plus optional exit
   codes/stderr;
 - `site_binding` — `address`, `instruction_hex`, `target`,
@@ -105,8 +107,29 @@ same context from frozen fixture inputs.
 **Context hash:** `input_context_sha256 = SHA-256("S1InputContextV1\n" +
 canonical_json(context))` using the ADR-0012 `RepairJobCanonicalV1` JSON rules
 (UTF-8, sorted keys, compact separators, no floats/NaN). The example context
-hash is fixed as a vector (`4a10e9284fac572d3aaebc77bd93b70cdb920f58eddad3bbd7323253e65ef8f6`)
+hash is fixed as a vector (`82f8c18e3b5343eac63455f1125096a995fb032411ef02c92133503d7a8cb197`)
 and every `S1ExecutionResultV1` example must carry exactly this value.
+
+**Normative semantic validation (beyond JSON Schema).** JSON Schema cannot
+express cross-field equality; the reference implementation is
+`schemas/ws2b0_semantics.py` (`validate_input_context_semantics`) and
+WS2b-1/2/3 runtime services MUST enforce equivalent rules and fail closed:
+
+- `contract.binary_sha256 == binary.sha256 == provenance.binary_sha256`;
+- `contract.case_set_sha256 == cases.case_set_sha256 == provenance.case_set_sha256`;
+- `contract.sha256 == provenance.contract_sha256`;
+- `strategy` is null iff `provenance.strategy_sha256` is null; otherwise
+  `provenance.strategy_sha256 == strategy.sha256`;
+- binary, contract, strategy and each case `raw_artifact` /
+  `stdin_artifact_ref` are content-addressed
+  `var/artifacts/sha256/<sha>` with matching SHA;
+- each case `canonical_sha256` is recomputed with
+  `RepairCaseCanonicalV1`; `cases.case_set_sha256` is recomputed with
+  `RepairCaseSetV1` from the execution records; `valid_case_ids` equals the
+  sorted record case ids (no duplicates; only `validation_status="valid"`);
+- WS2b-3 additionally loads `contract.artifact_ref`, validates it against
+  `RepairContractV1.schema.json`, and requires its `binary_sha256` /
+  `case_set_sha256` to equal the job/context hashes before execution.
 
 ### 2.3 S1ExecutionResultV1 — unified evidence and fail-closed claim
 
@@ -142,6 +165,31 @@ Schema-enforced fail-closed rules:
 - `accepted` (WS2a admission) is not a claim status and can never be written
   as `verified`; Jobs, GUI and legacy paths cannot promote a result without
   the evidence record.
+
+**Hash authority and semantic validation (beyond JSON Schema).** Proof objects
+carry only status (+ `checker` for compliance); all proof/candidate/artifact
+hashes live in `bindings` — the **single hash authority**. Duplicate
+`proofs.*.proof_sha256` / `record_sha256` fields are not part of the schema and
+are rejected as extra properties, so one proof cannot be bound to two
+different hashes. JSON Schema cannot express cross-field equality; the
+reference validator `schemas/ws2b0_semantics.py`
+(`validate_execution_result_semantics`) and WS2b-3 runtime enforce:
+
+- `execution.status = not_started` => `claim_status = not_run`, both proofs
+  `not_run`, and no candidate/manifest/proof bindings (so
+  `not_started + unverified` and `not_started + verified` are rejected);
+  conversely `not_run` => `not_started` (a failed/cancelled run cannot be
+  `not_run`);
+- `verified` requires `both_proofs_passed` and no missing/failed proof reason
+  codes; `unverified` requires at least one of `behaviour_missing`,
+  `behaviour_failed`, `compliance_missing`,
+  `compliance_unsupported`, `compliance_failed` and must not carry
+  `both_proofs_passed`;
+- `input_context_sha256` equals the S1InputContextV1 hash; `bindings`
+  binary/case-set/contract/strategy hashes equal the context; `job_id` /
+  `intake_mode` equal the context;
+- `RepairContractV1` semantic validator also enforces
+  `min_edits <= max_edits` and all four security constraints true.
 
 ### 2.4 Package boundaries and WS2b slices
 

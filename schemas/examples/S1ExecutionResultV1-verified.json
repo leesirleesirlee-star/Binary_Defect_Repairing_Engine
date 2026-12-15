@@ -2,11 +2,11 @@
   "schema_version": "S1ExecutionResultV1",
   "job_id": "tsk_0123456789abcdef",
   "intake_mode": "general_upload",
-  "input_context_sha256": "4a10e9284fac572d3aaebc77bd93b70cdb920f58eddad3bbd7323253e65ef8f6",
+  "input_context_sha256": "82f8c18e3b5343eac63455f1125096a995fb032411ef02c92133503d7a8cb197",
   "bindings": {
     "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "case_set_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-    "contract_sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+    "case_set_sha256": "bdc44cb6af278ed703e69c6823bf9e0c235622081f999c18375fad34fc23b935",
+    "contract_sha256": "c31b5bdcf11f9cc71b40e06397e0265487ecd746d94519a2fd2abd1ee3e2e6c5",
     "strategy_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
     "candidate_sha256": "8888888888888888888888888888888888888888888888888888888888888888",
     "edit_manifest_sha256": "9999999999999999999999999999999999999999999999999999999999999999",
@@ -21,13 +21,11 @@
   },
   "proofs": {
     "behaviour": {
-      "status": "passed",
-      "proof_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      "status": "passed"
     },
     "compliance": {
       "status": "passed",
-      "checker": "contract_compliance@ws2b-2",
-      "record_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      "checker": "contract_compliance@ws2b-2"
     }
   },
   "claim_status": "verified",

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "S1ExecutionResultV1",
-  "description": "Unified S1 execution evidence record. It binds one job's input context, binary, case-set, full RepairContractV1, strategy artifact, candidate, edit manifest, behaviour proof and independent compliance record by SHA-256. claim_status=verified is allowed only when execution completed and BOTH behaviour and compliance proofs passed; a candidate without both proofs is unverified, and an unexecuted job is not_run.",
+  "description": "Unified S1 execution evidence record. It binds one job's input context, binary, case-set, full RepairContractV1, strategy artifact, candidate, edit manifest, behaviour proof and independent compliance record by SHA-256 in bindings (the single hash authority; proof objects carry no duplicate hashes). claim_status=verified is allowed only when execution completed and BOTH behaviour and compliance proofs passed; a candidate without both proofs is unverified; not_started can only be not_run; an unexecuted job is not_run.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -148,8 +148,7 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "status",
-            "proof_sha256"
+            "status"
           ],
           "properties": {
             "status": {
@@ -157,16 +156,6 @@
                 "not_run",
                 "passed",
                 "failed"
-              ]
-            },
-            "proof_sha256": {
-              "oneOf": [
-                {
-                  "type": "null"
-                },
-                {
-                  "$ref": "#/$defs/sha256"
-                }
               ]
             }
           }
@@ -176,8 +165,7 @@
           "additionalProperties": false,
           "required": [
             "status",
-            "checker",
-            "record_sha256"
+            "checker"
           ],
           "properties": {
             "status": {
@@ -191,16 +179,6 @@
             "checker": {
               "type": "string",
               "minLength": 1
-            },
-            "record_sha256": {
-              "oneOf": [
-                {
-                  "type": "null"
-                },
-                {
-                  "$ref": "#/$defs/sha256"
-                }
-              ]
             }
           }
         }
@@ -273,9 +251,6 @@
                 "properties": {
                   "status": {
                     "const": "passed"
-                  },
-                  "proof_sha256": {
-                    "$ref": "#/$defs/sha256"
                   }
                 }
               },
@@ -283,9 +258,6 @@
                 "properties": {
                   "status": {
                     "const": "passed"
-                  },
-                  "record_sha256": {
-                    "$ref": "#/$defs/sha256"
                   }
                 }
               }
@@ -338,9 +310,6 @@
                 "properties": {
                   "status": {
                     "const": "not_run"
-                  },
-                  "proof_sha256": {
-                    "type": "null"
                   }
                 }
               },
@@ -348,9 +317,6 @@
                 "properties": {
                   "status": {
                     "const": "not_run"
-                  },
-                  "record_sha256": {
-                    "type": "null"
                   }
                 }
               }
@@ -395,6 +361,26 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "execution": {
+            "properties": {
+              "status": {
+                "const": "not_started"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "claim_status": {
+            "const": "not_run"
           }
         }
       }

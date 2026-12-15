@@ -10,6 +10,15 @@ from pathlib import Path
 import jsonschema
 import pytest
 
+from schemas.ws2b0_semantics import (
+    context_sha as semantic_context_sha,
+)
+from schemas.ws2b0_semantics import (
+    validate_execution_result_semantics,
+    validate_input_context_semantics,
+    validate_repair_contract_semantics,
+)
+
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMAS = {
     "contract": ROOT / "schemas" / "RepairContractV1.schema.json",
@@ -26,7 +35,7 @@ EXAMPLES = {
     "result_not_run": ROOT / "schemas" / "examples" / "S1ExecutionResultV1-not-run.json",
 }
 ADR_PATH = ROOT / "docs" / "adr" / "ADR-0013-repair-contract-v1-and-s1-job-context.md"
-EXPECTED_CONTEXT_SHA = "4a10e9284fac572d3aaebc77bd93b70cdb920f58eddad3bbd7323253e65ef8f6"
+EXPECTED_CONTEXT_SHA = "82f8c18e3b5343eac63455f1125096a995fb032411ef02c92133503d7a8cb197"
 
 
 def _schema(name: str) -> dict:
@@ -71,9 +80,12 @@ def test_examples_validate(name: str) -> None:
 def test_context_hash_vector_and_result_bindings() -> None:
     context = _example("context")
     assert _context_sha(context) == EXPECTED_CONTEXT_SHA
+    assert semantic_context_sha(context) == EXPECTED_CONTEXT_SHA
+    assert validate_input_context_semantics(context) == []
     for name in ("result_verified", "result_unverified", "result_not_run"):
         result = _example(name)
         assert result["input_context_sha256"] == EXPECTED_CONTEXT_SHA
+        assert validate_execution_result_semantics(result, context) == []
         assert result["job_id"] == context["job_id"]
         assert result["bindings"]["binary_sha256"] == context["binary"]["sha256"]
         assert result["bindings"]["case_set_sha256"] == context["cases"]["case_set_sha256"]
@@ -99,10 +111,12 @@ def test_repair_contract_required_fields_and_bindings() -> None:
     doc = copy.deepcopy(base)
     doc["case_set_sha256"] = "not-a-sha"
     assert _errors("contract", doc) != []
-    # W+X is never allowed in a RepairContractV1
-    doc = copy.deepcopy(base)
-    doc["repair_policy"]["segment_permissions"]["forbid_wx"] = False
-    assert _errors("contract", doc) != []
+    # all four security constraints are fixed true; a contract cannot relax them
+    for key in ("forbid_wx", "forbid_new_segments", "forbid_new_imports",
+                "forbid_text_relocation"):
+        doc = copy.deepcopy(base)
+        doc["repair_policy"]["segment_permissions"][key] = False
+        assert _errors("contract", doc) != [], key
     # extra fields are rejected (no fixture_dir / fixture_id smuggling)
     doc = copy.deepcopy(base)
     doc["fixture_id"] = "stack-overflow-01"
@@ -122,8 +136,10 @@ def test_repair_contract_required_fields_and_bindings() -> None:
     assert _errors("contract", doc) != []
     doc = copy.deepcopy(base)
     doc["allowed_edits"]["min_edits"] = 3
-    doc["allowed_edits"]["max_edits"] = 2  # cross-field invariant is runtime
-    assert _errors("contract", doc) == []  # schema-level only; runtime checks bounds
+    doc["allowed_edits"]["max_edits"] = 2
+    assert _errors("contract", doc) == []  # cross-field rule is semantic
+    assert any("min_edits" in e for e in validate_repair_contract_semantics(doc))
+    assert validate_repair_contract_semantics(base) == []
 
 
 def test_contract_binding_is_not_a_repair_contract_and_legacy_is_separate() -> None:
@@ -198,16 +214,59 @@ def test_input_context_is_fixture_free_and_hash_bound() -> None:
     assert _errors("context", doc) != []
 
 
+def test_input_context_semantic_binding_rules() -> None:
+    base = _example("context")
+    assert validate_input_context_semantics(base) == []
+    def setter(*path: str, value: str):
+        def apply(doc: dict) -> None:
+            target = doc
+            for key in path[:-1]:
+                target = target[key]
+            target[path[-1]] = value
+        return apply
+
+    mutations = {
+        "contract binary != binary": setter("contract", "binary_sha256", value="1" * 64),
+        "contract case-set != cases": setter("contract", "case_set_sha256", value="2" * 64),
+        "provenance binary": setter("provenance", "binary_sha256", value="3" * 64),
+        "provenance case-set": setter("provenance", "case_set_sha256", value="4" * 64),
+        "provenance contract": setter("provenance", "contract_sha256", value="5" * 64),
+        "provenance strategy": setter("provenance", "strategy_sha256", value="6" * 64),
+        "binary ref not content-addressed": setter(
+            "binary", "artifact_ref", value="fixtures/x/vuln.elf"),
+        "contract ref not content-addressed": setter(
+            "contract", "artifact_ref", value="uploads/contract.json"),
+        "strategy ref mismatch": setter(
+            "strategy", "artifact_ref", value="var/artifacts/sha256/" + "9" * 64),
+        "case raw ref mismatch": lambda d: d["cases"]["records"][0][
+            "raw_artifact"].update({"artifact_ref": "uploads/x.json"}),
+        "case canonical hash": lambda d: d["cases"]["records"][0].update(
+            {"canonical_sha256": "7" * 64}),
+        "case_set hash": setter("cases", "case_set_sha256", value="8" * 64),
+        "valid_case_ids": setter("cases", "valid_case_ids", value=["case-001"]),
+    }
+    for label, mutate in mutations.items():
+        doc = copy.deepcopy(base)
+        mutate(doc)
+        assert validate_input_context_semantics(doc), label
+    doc = copy.deepcopy(base)
+    doc["strategy"] = None
+    doc["provenance"]["strategy_sha256"] = None
+    assert validate_input_context_semantics(doc) == []
+    doc["provenance"]["strategy_sha256"] = "5" * 64
+    assert any("strategy" in e for e in validate_input_context_semantics(doc))
+
+
 def test_execution_result_missing_proofs_never_verified() -> None:
     verified = _example("result_verified")
     unverified = _example("result_unverified")
     not_run = _example("result_not_run")
     # verified requires completed execution + both passed proofs + all hashes
     for mutation in (
-        lambda d: d["proofs"]["compliance"].update({"status": "not_run", "record_sha256": None}),
+        lambda d: d["proofs"]["compliance"].update({"status": "not_run"}),
         lambda d: d["proofs"]["compliance"].update({"status": "unsupported"}),
         lambda d: d["proofs"]["compliance"].update({"status": "failed"}),
-        lambda d: d["proofs"]["behaviour"].update({"status": "not_run", "proof_sha256": None}),
+        lambda d: d["proofs"]["behaviour"].update({"status": "not_run"}),
         lambda d: d["proofs"]["behaviour"].update({"status": "failed"}),
         lambda d: d["execution"].update({"status": "failed"}),
         lambda d: d["bindings"].update({"candidate_sha256": None}),
@@ -225,12 +284,13 @@ def test_execution_result_missing_proofs_never_verified() -> None:
     assert unverified["proofs"]["compliance"]["status"] == "not_run"
     # a candidate with behaviour passed but compliance unsupported stays unverified
     doc = copy.deepcopy(unverified)
-    doc["proofs"]["behaviour"] = {"status": "passed", "proof_sha256": "d" * 64}
+    doc["proofs"]["behaviour"] = {"status": "passed"}
     doc["bindings"]["behaviour_proof_sha256"] = "d" * 64
     doc["proofs"]["compliance"] = {
-        "status": "unsupported", "checker": "contract_compliance@ws2b-2",
-        "record_sha256": None}
+        "status": "unsupported", "checker": "contract_compliance@ws2b-2"}
+    doc["verdict_reason_codes"] = ["candidate_generated", "compliance_unsupported"]
     assert _errors("result", doc) == []
+    assert validate_execution_result_semantics(doc, _example("context")) == []
     # unverified cannot hide two passed proofs with completed execution
     doc = copy.deepcopy(verified)
     doc["claim_status"] = "unverified"
@@ -241,12 +301,44 @@ def test_execution_result_missing_proofs_never_verified() -> None:
     doc["bindings"]["candidate_sha256"] = "8" * 64
     assert _errors("result", doc) != []
     doc = copy.deepcopy(not_run)
-    doc["proofs"]["behaviour"] = {"status": "passed", "proof_sha256": "d" * 64}
+    doc["proofs"]["behaviour"] = {"status": "passed"}
     assert _errors("result", doc) != []
+    # not_started can never be unverified or verified (P2-2)
+    for status in ("unverified", "verified"):
+        doc = copy.deepcopy(not_run)
+        doc["claim_status"] = status
+        assert _errors("result", doc) != [], status
+    # failed execution cannot stay not_run
+    doc = copy.deepcopy(not_run)
+    doc["execution"]["status"] = "failed"
+    assert _errors("result", doc) != []
+    # proof objects must not duplicate hash fields (bindings are the sole authority)
+    for field, target in (("proof_sha256", "behaviour"), ("record_sha256", "compliance")):
+        doc = copy.deepcopy(verified)
+        doc["proofs"][target][field] = "e" * 64
+        assert _errors("result", doc) != [], field
     # unknown reason codes are rejected
     doc = copy.deepcopy(unverified)
     doc["verdict_reason_codes"] = ["made_up"]
     assert _errors("result", doc) != []
+    # semantic cross-binding: context hash / bindings / claim reasons must agree
+    context = _example("context")
+    assert validate_execution_result_semantics(verified, context) == []
+    doc = copy.deepcopy(verified)
+    doc["input_context_sha256"] = "0" * 64
+    assert validate_execution_result_semantics(doc, context) != []
+    doc = copy.deepcopy(verified)
+    doc["bindings"]["binary_sha256"] = "1" * 64
+    assert validate_execution_result_semantics(doc, context) != []
+    doc = copy.deepcopy(verified)
+    doc["bindings"]["contract_sha256"] = "2" * 64
+    assert validate_execution_result_semantics(doc, context) != []
+    doc = copy.deepcopy(verified)
+    doc["bindings"]["strategy_sha256"] = "3" * 64
+    assert validate_execution_result_semantics(doc, context) != []
+    doc = copy.deepcopy(unverified)
+    doc["verdict_reason_codes"] = ["candidate_generated", "both_proofs_passed"]
+    assert validate_execution_result_semantics(doc, context) != []
 
 
 def test_adr_freezes_ws2b_interfaces_and_slices() -> None:
@@ -262,9 +354,10 @@ def test_adr_freezes_ws2b_interfaces_and_slices() -> None:
         "WS2b-0", "WS2b-1", "WS2b-2", "WS2b-3", "WS2b-4", "WS2c",
         "module:contract", "approval pool", "any ONE APPROVED review",
         "unsupported", "not_run", "unverified", "verified",
-        "both_proofs_passed", "Legacy replay",
+        "both_proofs_passed", "Legacy replay", "semantic", "const true",
+        "single hash authority", "ws2b0_semantics.py",
     ):
         assert token in text, token
-    assert "4a10e9284fac572d3aaebc77bd93b70cdb920f58eddad3bbd7323253e65ef8f6" in text
+    assert "82f8c18e3b5343eac63455f1125096a995fb032411ef02c92133503d7a8cb197" in text
     # WS2b-0 explicitly does not move engine/compliance code
     assert "does not\nmove engine/compliance code" in text
