@@ -148,7 +148,7 @@ def site_instruction_error(instruction: bytes) -> str | None:
         if op.type == X86_OP_MEM:
             if op.mem.base == X86_REG_RIP:
                 return "site instruction has a rip-relative operand"
-            if op.mem.base == X86_REG_INVALID and op.mem.disp != 0:
+            if op.mem.base == X86_REG_INVALID:
                 return "site instruction has an absolute-address operand"
     return None
 
@@ -175,7 +175,7 @@ def successor_prefix_error(prefix: bytes) -> str | None:
             if op.type == X86_OP_MEM:
                 if op.mem.base == X86_REG_RIP:
                     return "successor prefix contains rip-relative operand"
-                if op.mem.base == X86_REG_INVALID and op.mem.disp != 0:
+                if op.mem.base == X86_REG_INVALID:
                     return "successor prefix contains absolute-address operand"
     return None
 

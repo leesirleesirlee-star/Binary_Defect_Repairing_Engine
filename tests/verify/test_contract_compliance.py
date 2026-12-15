@@ -587,3 +587,22 @@ def test_return_jump_must_be_reachable_not_merely_present(tmp_path: Path) -> Non
     assert cc.stub_return_target_error(cond_code, cave, return_target) is None
     rec2 = _run(_make_case(tmp_path / "cond", stub_code_override=cond_code))
     assert rec2["status"] == "passed"
+
+def test_absolute_zero_displacement_no_base_is_rejected() -> None:
+    # no-base SIB addressing with disp=0 ([0]) is still an absolute address;
+    # it must be rejected the same way as a non-zero absolute displacement.
+    zero_disp_abs = bytes.fromhex("8b042500000000")  # mov eax, dword ptr [0]
+    err = cc.site_instruction_error(zero_disp_abs)
+    assert err is not None and "absolute" in err
+    serr = cc.successor_prefix_error(zero_disp_abs)
+    assert serr is not None and "absolute" in serr
+    # Control: the earlier non-zero absolute displacement is also rejected, and
+    # RIP-relative remains rejected independently.
+    assert "absolute" in cc.site_instruction_error(bytes.fromhex("8b042500100000"))
+    assert "absolute" in cc.successor_prefix_error(bytes.fromhex("8b042500100000"))
+    assert "rip-relative" in cc.site_instruction_error(bytes.fromhex("488b0500000000"))
+    assert "rip-relative" in cc.successor_prefix_error(bytes.fromhex("488b0500000000"))
+    # No-base SIB with disp=0 must not be accepted as a safe instruction.
+    assert cc.site_instruction_error(bytes.fromhex("488b00")) is None
+    assert cc.successor_prefix_error(bytes.fromhex("4889c3")) is None
+
