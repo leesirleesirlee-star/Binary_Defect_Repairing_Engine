@@ -39,10 +39,15 @@ matching and filename heuristics on the general upload path.
   missing/mismatched stdin makes the case invalid. argv/env have structural
   bounds (non-empty argv, non-empty argv[0], no NUL, env key regex). Cases with
   broken argv/env/stdin stay preserved as invalid with `canonical_sha256=null`.
-- `pipeline/jobs/__main__.py` - the public CLI boundary used by `app/`:
-  `python -m pipeline.jobs build-general|build-legacy|verify` reading one JSON
-  object on stdin. `app/` has no `pipeline.*` imports (existing app boundary
-  test passes).
+- `pipeline/jobs/__main__.py` - the public CLI boundary used by `app/` and
+  process-based callers. Commands read one JSON object on stdin:
+  `build-general|build-legacy|verify|execute-s1`. The `execute-s1` command
+  accepts exactly `root`, `job` and `strategy_artifact`; it calls the fixed
+  `s1_service.execute_s1_job()` API and accepts no backend/provider override.
+  An unverified result is still a successful service invocation and is returned
+  as `S1ExecutionResultV1`; invalid request/context exits 2 with an error
+  object. `app/` and infra scripts can cross this boundary via subprocess
+  without importing Jobs internals.
 
 ## App integration
 
@@ -96,6 +101,8 @@ JSON / plain-text case lists through the labelled adapter.
 
 - `tests/jobs/test_elf_facts.py` - 8 static ELF facts tests (support matrix,
   corrupt/truncated segments, overlap, e_version, normal ET_REL, stripped ELF).
+- `tests/jobs/test_s1_cli.py` - fixed `execute-s1` process boundary, result
+  forwarding and rejection of caller-selected backend/provider fields.
 - `tests/jobs/test_ws2a_admission.py` - 19 tests: canonical vectors +
   evidence bundle, admission rules, formal contract validation, mixed/duplicate
   cases, stdin content binding/tampering, argv/env bounds, backends,
