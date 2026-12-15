@@ -108,13 +108,14 @@ def _lock_file(handle: Any):
     if msvcrt is not None:
         # msvcrt.locking locks bytes from the current position; ensure one byte.
         handle.seek(0)
-        if handle.read(1) == "":
-            handle.seek(0)
-            handle.write("0")
-            handle.flush()
-        handle.seek(0)
         msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
         try:
+            handle.seek(0)
+            if handle.read(1) == "":
+                handle.seek(0)
+                handle.write("0")
+                handle.flush()
+            handle.seek(0)
             yield
         finally:
             handle.seek(0)
