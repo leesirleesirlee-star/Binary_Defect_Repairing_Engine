@@ -18,6 +18,7 @@ import uuid
 from pathlib import Path
 
 import jsonschema
+import pytest
 
 from scripts import run_task
 from scripts.run_task import main
@@ -351,6 +352,286 @@ def test_runner_refuses_binary_digest_mismatch(tmp_path: Path) -> None:
     task["binary"]["sha256"] = "0" * 64
     assert _run(tmp_path, task, decision=None) == 2
     assert not (tmp_path / "events" / f"{TASK_ID}.jsonl").exists()
+
+
+
+# ---------------------------------------------------------------------------
+# WS2b general RepairJobV1 -> fixed Jobs S1 service dispatch
+# ---------------------------------------------------------------------------
+GENERAL_TASK_ID = "tsk_0123456789abcdef"
+_SHA_A = "a" * 64
+_SHA_B = "b" * 64
+_SHA_C = "c" * 64
+_SHA_D = "d" * 64
+_SHA_E = "e" * 64
+
+
+def _general_task(*, with_strategy: bool = True) -> dict:
+    job = {
+        "schema_version": "RepairJobV1",
+        "job_id": GENERAL_TASK_ID,
+        "intake_mode": "general_upload",
+        "admission": {"status": "accepted"},
+        "contract": {
+            "artifact_ref": f"var/artifacts/sha256/{_SHA_A}",
+            "sha256": _SHA_A,
+            "schema": "RepairContractV1",
+            "binary_sha256": _SHA_B,
+            "case_set_sha256": _SHA_C,
+        },
+        "provenance": {
+            "request_fingerprint": _SHA_D,
+        },
+        "binary": {
+            "artifact_ref": f"var/artifacts/sha256/{_SHA_B}",
+            "original_name": "uploaded.elf",
+            "size": 256,
+            "sha256": _SHA_B,
+        },
+        "cases": {
+            "valid_case_ids": ["case-001"],
+            "invalid_case_ids": [],
+            "records": [{"case_id": "case-001", "validation_status": "valid"}],
+            "case_set_sha256": _SHA_C,
+        },
+    }
+    strategy = {
+        "artifact_ref": f"var/artifacts/sha256/{_SHA_E}",
+        "size": 512,
+        "sha256": _SHA_E,
+        "schema": "StrategyArtifactV1",
+    }
+    task = {
+        "id": GENERAL_TASK_ID,
+        "fixture_id": None,
+        "intake_mode": "general_upload",
+        "repair_job": job,
+        "strategy_artifact": strategy if with_strategy else None,
+        "binary": {"path": job["binary"]["artifact_ref"], "sha256": _SHA_B},
+        "corpus": {},
+        "contract_sha256": _SHA_A,
+        "execution": {"run_id": "run_s1_test", "status": "running"},
+        "approval": {"approved": False},
+        "review_binding_digest": _SHA_D,
+    }
+    if with_strategy:
+        digest = run_task._general_s1_approval_digest(
+        job, strategy, request_fingerprint=_SHA_D,
+    )
+        task["review_binding_digest"] = digest
+        task["approval"] = {
+            "approved": True,
+            "binding_digest": digest,
+            "strategy_sha256": _SHA_E,
+            "job_request_fingerprint": _SHA_D,
+        }
+    return task
+
+
+def _s1_result(*, verified: bool) -> dict:
+    behaviour_status = "passed" if verified else "not_run"
+    result = {
+        "schema_version": "S1ExecutionResultV1",
+        "job_id": GENERAL_TASK_ID,
+        "intake_mode": "general_upload",
+        "input_context_sha256": _SHA_A,
+        "bindings": {
+            "binary_sha256": _SHA_B,
+            "case_set_sha256": _SHA_C,
+            "contract_sha256": _SHA_A,
+            "strategy_sha256": _SHA_E,
+            "candidate_sha256": _SHA_B,
+            "edit_manifest_sha256": _SHA_C,
+            "compliance_record_sha256": _SHA_D,
+            "behaviour_proof_sha256": _SHA_E if verified else None,
+        },
+        "execution": {
+            "backend": "github-linux",
+            "status": "completed",
+            "started_at": "2026-12-16T00:00:00Z",
+            "finished_at": "2026-12-16T00:00:01Z",
+        },
+        "proofs": {
+            "behaviour": {"status": behaviour_status},
+            "compliance": {
+                "status": "passed",
+                "checker": "contract_compliance@ws2b-2",
+            },
+        },
+        "claim_status": "verified" if verified else "unverified",
+        "verdict_reason_codes": (
+            ["candidate_generated", "both_proofs_passed"]
+            if verified
+            else ["candidate_generated", "behaviour_missing"]
+        ),
+    }
+    return result
+
+
+def test_general_s1_task_without_frozen_strategy_is_not_dispatched(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    task = _general_task(with_strategy=False)
+    _write_task(tmp_path, task)
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Jobs service must not be called without a strategy")
+
+    monkeypatch.setattr(run_task, "_run_cli_process", forbidden)
+    with pytest.raises(run_task.RunnerError) as error:
+        run_task.run_task(GENERAL_TASK_ID, var_root=tmp_path, repo_root=REPO)
+
+    assert error.value.code == run_task.EXIT_NOT_APPROVED
+    assert "strategy_artifact_missing" in str(error.value)
+    assert not (tmp_path / "events" / f"{GENERAL_TASK_ID}.jsonl").exists()
+
+
+def test_general_s1_task_rejects_stale_strategy_approval(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    task = _general_task()
+    task["strategy_artifact"]["size"] += 1
+    _write_task(tmp_path, task)
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("stale approval must block service invocation")
+
+    monkeypatch.setattr(run_task, "_run_cli_process", forbidden)
+    with pytest.raises(run_task.RunnerError) as error:
+        run_task.run_task(GENERAL_TASK_ID, var_root=tmp_path, repo_root=REPO)
+
+    assert error.value.code == run_task.EXIT_NOT_APPROVED
+    assert "approval is stale" in str(error.value)
+
+
+def test_general_s1_runner_rejects_malformed_nested_job_records(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    malformed_values = [
+        ("admission", []),
+        ("contract", "RepairContractV1"),
+        ("provenance", []),
+    ]
+    for field, value in malformed_values:
+        task = _general_task()
+        task["repair_job"][field] = value
+        _write_task(tmp_path, task)
+
+        def forbidden(*args, **kwargs):
+            raise AssertionError("malformed job must not reach Jobs CLI")
+
+        monkeypatch.setattr(run_task, "_run_cli_process", forbidden)
+        with pytest.raises(run_task.RunnerError) as error:
+            run_task.run_task(GENERAL_TASK_ID, var_root=tmp_path, repo_root=REPO)
+        assert error.value.code == run_task.EXIT_INVALID
+        (tmp_path / "tasks" / f"{GENERAL_TASK_ID}.json").unlink()
+
+
+def test_general_s1_runner_rejects_malformed_approval_record(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    task = _general_task()
+    task["approval"] = []
+    _write_task(tmp_path, task)
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("malformed approval must not reach Jobs CLI")
+
+    monkeypatch.setattr(run_task, "_run_cli_process", forbidden)
+    with pytest.raises(run_task.RunnerError) as error:
+        run_task.run_task(GENERAL_TASK_ID, var_root=tmp_path, repo_root=REPO)
+    assert error.value.code == run_task.EXIT_INVALID
+
+
+def test_general_s1_runner_uses_jobs_cli_and_preserves_verified_result(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    task = _general_task()
+    _write_task(tmp_path, task)
+    result_doc = _s1_result(verified=True)
+    captured = {}
+
+    def fake_cli(command, *, repo_root, timeout, should_cancel=None, input_text=None):
+        captured["command"] = command
+        captured["repo_root"] = repo_root
+        captured["timeout"] = timeout
+        captured["payload"] = json.loads(input_text)
+        return subprocess.CompletedProcess(
+            command, 0, json.dumps(result_doc, separators=(",", ":")) + "\n", ""
+        )
+
+    monkeypatch.setattr(run_task, "_run_cli_process", fake_cli)
+    summary = run_task.run_task(GENERAL_TASK_ID, var_root=tmp_path, repo_root=REPO)
+
+    assert captured["command"] == [
+        sys.executable, "-m", "pipeline.jobs", "execute-s1",
+    ]
+    assert captured["repo_root"] == REPO
+    assert captured["payload"] == {
+        "root": str(REPO.resolve()),
+        "job": task["repair_job"],
+        "strategy_artifact": task["strategy_artifact"],
+    }
+    assert summary["execution"] == "completed"
+    assert summary["claim_status"] == "verified"
+    assert summary["reason_code"] is None
+    result_path = tmp_path / "artifacts" / GENERAL_TASK_ID / "s1-execution-result.json"
+    assert json.loads(result_path.read_text(encoding="utf-8")) == result_doc
+    assert summary["result_sha256"] == _sha(result_path)
+    records = _journal_for(tmp_path, GENERAL_TASK_ID)
+    assert records[-1]["payload"]["execution"] == "completed"
+    assert _steps_for(records)["repair"] == "completed"
+    assert _steps_for(records)["verify"] == "completed"
+
+
+def test_general_s1_runner_keeps_missing_behaviour_proof_unverified(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    task = _general_task()
+    _write_task(tmp_path, task)
+    result_doc = _s1_result(verified=False)
+
+    def fake_cli(command, *, repo_root, timeout, should_cancel=None, input_text=None):
+        return subprocess.CompletedProcess(
+            command, 0, json.dumps(result_doc, separators=(",", ":")) + "\n", ""
+        )
+
+    monkeypatch.setattr(run_task, "_run_cli_process", fake_cli)
+    summary = run_task.run_task(GENERAL_TASK_ID, var_root=tmp_path, repo_root=REPO)
+
+    assert summary["execution"] == "completed"
+    assert summary["claim_status"] == "unverified"
+    assert summary["reason_code"] == "behaviour_missing"
+    result_path = tmp_path / "artifacts" / GENERAL_TASK_ID / "s1-execution-result.json"
+    persisted = json.loads(result_path.read_text(encoding="utf-8"))
+    assert persisted["claim_status"] == "unverified"
+    assert persisted["proofs"]["behaviour"]["status"] == "not_run"
+    assert "both_proofs_passed" not in persisted["verdict_reason_codes"]
+    records = _journal_for(tmp_path, GENERAL_TASK_ID)
+    assert records[-1]["payload"]["execution"] == "completed"
+    assert _steps_for(records)["verify"] == "completed"
+
+
+def _journal_for(var_root: Path, task_id: str) -> list[dict]:
+    path = var_root / "events" / f"{task_id}.jsonl"
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
+def _steps_for(records: list[dict]) -> dict[str, str]:
+    updates = [record for record in records if record["type"] == "plan_update"]
+    return {step["step_id"]: step["status"] for step in updates[-1]["payload"]["steps"]}
+
+
+def test_cli_process_can_send_json_on_stdin_without_host_binary_execution() -> None:
+    payload = '{"command":"jobs-cli-test","value":17}'
+    result = run_task._run_cli_process(
+        [sys.executable, "-c", "import sys; print(sys.stdin.read(), end='')"],
+        repo_root=REPO,
+        timeout=5,
+        input_text=payload,
+    )
+    assert result.returncode == 0
+    assert result.stdout == payload
 
 # ---------------------------------------------------------------------------
 # G4.1 live mode (audit_mode=live, live_guest)

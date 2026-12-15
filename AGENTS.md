@@ -18,18 +18,23 @@
   (active direction), and `docs/plan/32-independent-verification-redline.md`
   (binding verification rule). Where an older roadmap or `FINAL-2026-12-14.md`
   conflicts with them, the current documents win within their scope.
-- **Status (2026-12-15; audit baseline `bc03639`; plan/34 and the WS1 evidence ledger are in main):** S1 open strategy (one
+- **Status (2026-12-16; main `f68b93e46558343f27310cba512c3658ed792b41`):** S1 open strategy (one
   composed strategy verified + compliant), S1.1 contract-aware injection and
   evidence integrity (8 contracts revised; 7 guard-live + 1 S1 revalidated);
   closed-mechanism B-line gate 17/17 on its recorded set. Manifest has 19
   supported / 25 unsupported records; the gate still covers 17 and independent
-  compliance covers 8. S1.2 (live discovery/reuse) merged as `607945f` and now
-  wires the open path into the GUI live flow for the same CWE-476 stderr case;
-  it does not change those denominators. S2 blind-localisation and S3
-  experience-memory experiments are separate small-n research tracks (not
-  sealed holdouts, not part of the gate); see plan/35. The upload/task product path is still
-  fixture/class lookup and the closed menu remains the baseline; see plan/33 §2
-  for the blockers.
+  compliance covers 8. S1.2 (live discovery/reuse) merged as `607945f` and does
+  not change those denominators. WS2a now provides general-upload
+  `RepairJobV1` static admission; this is not an end-to-end general repair.
+  The S1 engine and independent compliance package are in main, while the
+  guest/behaviour/service integration is still in unmerged PRs #268–#270 and
+  the fixed Jobs `execute-s1` CLI is in draft PR #271. None of #268–#271 is
+  merged or formally approved. Production GuestBackend is not configured;
+  behaviour therefore remains `not_run` and cannot support a verified claim.
+  The legacy registry/fixture route remains a separate demo/replay path. See
+  plan/34 for the current WS2 split. S2 blind-localisation and S3
+  experience-memory experiments remain separate small-n research tracks (not
+  sealed holdouts, not part of the gate); see plan/35.
 - **Historical scope:** signed G0–G4, the seven-class increment, the morning
   local acceptance and the 12/14 demo evidence remain valid for their recorded
   controlled scope. They do not prove general repair, arbitrary ELF support,

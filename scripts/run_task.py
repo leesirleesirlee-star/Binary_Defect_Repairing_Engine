@@ -2,10 +2,13 @@
 
 Contract: `docs/interfaces/gui-events-v1.md` (H11), decision ADR 0003.
 
-The runner executes pipeline CLIs as subprocesses and writes
-`var/events/{task_id}.jsonl`. It never imports GUI code or pipeline code, never
-reads a provider key, never executes an ELF, and never fabricates a verdict,
-score or success label.
+The runner invokes all analysis/repair/verification services as subprocesses
+and writes `var/events/{task_id}.jsonl`. It never imports GUI or pipeline code,
+reads a provider key, executes an ELF on the host, or fabricates a verdict,
+score or success label. A general_upload task is dispatched only after its
+RepairJobV1, frozen StrategyArtifactV1 descriptor and human approval binding
+are present; it calls the public Jobs `execute-s1` CLI and records the
+S1ExecutionResultV1 verbatim. The fixture/demo path remains the legacy route.
 
 `repair` runs M5's apply CLI on the approved `FixPlanV1`; `verify` runs M3's
 verifier only when the guest wrote `observations-candidate.json` and records the
@@ -58,6 +61,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, NamedTuple
 
+import jsonschema
+
 STEPS = ("collect", "freeze", "analyze", "audit", "decision", "repair", "verify", "export")
 _TASK_ID_CHARS = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-")
 _MAX_EVENT_BYTES = 1_000_000
@@ -72,6 +77,7 @@ _OBSERVATIONS_FILE = "observations-candidate.json"
 _VERDICT_FILE = "verdict.json"
 _GUEST_DRIVER = "guest/live_guest.py"
 _GUEST_TIMEOUT_S = 300
+_S1_SERVICE_TIMEOUT_S = 900
 _LIVE_GUEST_DIR = "live-guest"
 _DEFAULT_PLAN = "docs/audit/fix-plan-v1.json"
 _TEMPLATE_LIMITATION = "plan origin: human template; no AI audit"
@@ -181,6 +187,95 @@ def check_approval(task: dict[str, Any]) -> None:
         raise RunnerError("task is not approved", EXIT_NOT_APPROVED)
     if approval.get("binding_digest") != task["review_binding_digest"]:
         raise RunnerError("approval is stale: binding digest changed", EXIT_NOT_APPROVED)
+
+
+def _general_s1_approval_digest(
+    job: dict[str, Any], strategy: dict[str, Any], *, request_fingerprint: str,
+) -> str:
+    """Bind explicit human approval to one admitted Job and frozen strategy descriptor."""
+    payload = {
+        "schema_version": "GeneralS1ApprovalV1",
+        "job_id": job["job_id"],
+        "job_request_fingerprint": request_fingerprint,
+        "strategy_artifact": strategy,
+    }
+    canonical = json.dumps(
+        payload, sort_keys=True, separators=(",", ":"),
+        ensure_ascii=False, allow_nan=False,
+    )
+    return hashlib.sha256(
+        ("GeneralS1ApprovalV1\n" + canonical).encode("utf-8")
+    ).hexdigest()
+
+
+def _validate_general_s1_task(task: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Require an accepted general Job, frozen StrategyArtifactV1 and bound approval."""
+    job = task.get("repair_job")
+    if not isinstance(job, dict):
+        raise RunnerError("general task is missing RepairJobV1", EXIT_INVALID)
+    if (
+        task.get("intake_mode") != "general_upload"
+        or task.get("fixture_id") is not None
+        or job.get("intake_mode") != "general_upload"
+        or job.get("job_id") != task.get("id")
+    ):
+        raise RunnerError("general task identity/intake binding is invalid", EXIT_INVALID)
+
+    admission = job.get("admission")
+    contract = job.get("contract")
+    provenance = job.get("provenance")
+    if not isinstance(admission, dict):
+        raise RunnerError("general RepairJobV1 admission is malformed", EXIT_INVALID)
+    if admission.get("status") != "accepted":
+        raise RunnerError("general RepairJobV1 is not accepted", EXIT_NOT_APPROVED)
+    if not isinstance(contract, dict):
+        raise RunnerError("general RepairJobV1 contract is malformed", EXIT_INVALID)
+    if contract.get("schema") != "RepairContractV1":
+        raise RunnerError("general S1 execution requires RepairContractV1", EXIT_NOT_APPROVED)
+    if not isinstance(provenance, dict):
+        raise RunnerError("general RepairJobV1 provenance is malformed", EXIT_INVALID)
+    request_fingerprint = provenance.get("request_fingerprint")
+    if not _is_sha256(request_fingerprint):
+        raise RunnerError("general RepairJobV1 request fingerprint is invalid", EXIT_INVALID)
+
+    strategy = task.get("strategy_artifact")
+    if not isinstance(strategy, dict):
+        raise RunnerError(
+            "strategy_artifact_missing: no frozen StrategyArtifactV1 is attached to this task",
+            EXIT_NOT_APPROVED,
+        )
+    if set(strategy) != {"artifact_ref", "size", "sha256", "schema"}:
+        raise RunnerError("strategy_artifact descriptor shape is invalid", EXIT_INVALID)
+    strategy_sha = strategy.get("sha256")
+    if (
+        strategy.get("schema") != "StrategyArtifactV1"
+        or not _is_sha256(strategy_sha)
+        or strategy.get("artifact_ref") != f"var/artifacts/sha256/{strategy_sha}"
+        or isinstance(strategy.get("size"), bool)
+        or not isinstance(strategy.get("size"), int)
+        or strategy["size"] < 1
+    ):
+        raise RunnerError("strategy_artifact descriptor is invalid", EXIT_INVALID)
+
+    expected_binding = _general_s1_approval_digest(
+        job, strategy, request_fingerprint=request_fingerprint,
+    )
+    approval = task.get("approval")
+    if not isinstance(approval, dict):
+        raise RunnerError("general S1 approval record is malformed", EXIT_INVALID)
+    if approval.get("approved") is not True:
+        raise RunnerError("general S1 task is not approved", EXIT_NOT_APPROVED)
+    if (
+        task.get("review_binding_digest") != expected_binding
+        or approval.get("binding_digest") != expected_binding
+        or approval.get("strategy_sha256") != strategy_sha
+        or approval.get("job_request_fingerprint") != request_fingerprint
+    ):
+        raise RunnerError(
+            "general S1 approval is stale or not bound to this strategy artifact",
+            EXIT_NOT_APPROVED,
+        )
+    return job, strategy
 
 
 def resolve_binary(repo_root: Path, task: dict[str, Any]) -> Path:
@@ -361,11 +456,13 @@ def _run_cli(
 def _run_cli_process(
     command: list[str], *, repo_root: Path, timeout: float,
     should_cancel: Callable[[], bool] | None = None,
+    input_text: str | None = None,
 ) -> subprocess.CompletedProcess[str]:
-    """Run one child process, polling for cancellation and enforcing the timeout."""
+    """Run one child process, optionally sending JSON on stdin, with cancellation/timeout."""
     started = time.monotonic()
     process = subprocess.Popen(
-        command, cwd=repo_root, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+        command, cwd=repo_root, stdin=subprocess.PIPE if input_text is not None else None,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
     )
     try:
         while True:
@@ -377,8 +474,12 @@ def _run_cli_process(
                 _terminate(process)
                 raise subprocess.TimeoutExpired(command, timeout)
             try:
-                stdout, stderr = process.communicate(timeout=min(_CANCEL_POLL_S, remaining))
+                stdout, stderr = process.communicate(
+                    input=input_text, timeout=min(_CANCEL_POLL_S, remaining)
+                )
+                input_text = None  # communicate retains an unfinished first write after timeout
             except subprocess.TimeoutExpired:
+                input_text = None
                 continue
             return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
     finally:
@@ -882,10 +983,234 @@ def _stage_export(
     return StageOutcome(files=1)
 
 
+def _run_general_s1_task(
+    task_id: str, task: dict[str, Any], *, var_root: Path, repo_root: Path,
+) -> dict[str, Any]:
+    """Dispatch a pre-approved general RepairJobV1 through the public Jobs CLI.
+
+    The GUI must persist a frozen strategy descriptor and an approval digest that
+    binds that exact descriptor to the admitted Job. This runner never authors
+    strategies, calls a provider, imports pipeline modules, or executes a binary.
+    """
+    job, strategy = _validate_general_s1_task(task)
+    execution = task.get("execution") or {}
+    run_id = execution.get("run_id") or f"run_{task_id[-12:]}"
+    journal = Journal(var_root, task_id, run_id)
+    plan = Plan(journal)
+    artifacts = var_root / "artifacts" / task_id
+    artifacts.mkdir(parents=True, exist_ok=True)
+    started = time.monotonic()
+    execution_state = "failed"
+    reason_code: str | None = None
+    claim_status: str | None = None
+    result_sha256: str | None = None
+    result_doc: dict[str, Any] | None = None
+
+    def should_cancel() -> bool:
+        return _cancel_requested(var_root, task_id)
+
+    journal.append("run_state", {"status": "running", "message_id": None})
+    try:
+        plan.update("collect", "in_progress")
+        plan.update("collect", "completed")
+        plan.update("freeze", "completed")
+        _skipped_stage(journal, plan, "analyze", "static_admission_completed")
+        _skipped_stage(journal, plan, "audit", "strategy_artifact_frozen_by_authoring_flow")
+        plan.update("decision", "completed")
+
+        command = [sys.executable, "-m", "pipeline.jobs", "execute-s1"]
+        payload = {
+            "root": str(repo_root.resolve()),
+            "job": job,
+            "strategy_artifact": strategy,
+        }
+        journal.append("command", {
+            "command_id": "s1-service-1", "label_code": "jobs",
+            "display_cwd": "artifacts", "phase": "started",
+        }, step_id="repair")
+        service_timed_out = False
+        try:
+            child = _run_cli_process(
+                command, repo_root=repo_root, timeout=_S1_SERVICE_TIMEOUT_S,
+                should_cancel=should_cancel,
+                input_text=json.dumps(payload, ensure_ascii=False),
+            )
+        except subprocess.TimeoutExpired:
+            service_timed_out = True
+            child = subprocess.CompletedProcess(command, 124, "", "")
+        except StageCancelled:
+            journal.append("command", {
+                "command_id": "s1-service-1", "label_code": "jobs",
+                "display_cwd": "artifacts", "phase": "output",
+                "text": "cancelled by the user\n", "truncated": False,
+            }, step_id="repair")
+            journal.append("command", {
+                "command_id": "s1-service-1", "label_code": "jobs",
+                "display_cwd": "artifacts", "phase": "finished", "exit_code": None,
+            }, step_id="repair")
+            raise
+        output_text = child.stderr or child.stdout or ""
+        journal.append("command", {
+            "command_id": "s1-service-1", "label_code": "jobs",
+            "display_cwd": "artifacts", "phase": "output",
+            "text": (
+                f"timeout after {_S1_SERVICE_TIMEOUT_S}s\n"
+                if service_timed_out else output_text[-2000:]
+            ),
+            "truncated": len(output_text) > 2000,
+        }, step_id="repair")
+        journal.append("command", {
+            "command_id": "s1-service-1", "label_code": "jobs",
+            "display_cwd": "artifacts", "phase": "finished",
+            "exit_code": None if service_timed_out else child.returncode,
+        }, step_id="repair")
+        if child.returncode != 0:
+            reason_code = "s1_service_timeout" if service_timed_out else "s1_service_rejected"
+            _failed_stage(journal, plan, "repair", reason_code)
+            for step in ("verify", "export"):
+                _skipped_stage(journal, plan, step, reason_code)
+        else:
+            result_doc = _read_json_text(child.stdout)
+            result_valid = result_doc is not None
+            if result_valid:
+                try:
+                    result_schema = _read_json(
+                        repo_root / "schemas" / "S1ExecutionResultV1.schema.json"
+                    )
+                    jsonschema.validate(instance=result_doc, schema=result_schema)
+                    result_valid = (
+                        result_doc.get("job_id") == job.get("job_id")
+                        and result_doc.get("intake_mode") == "general_upload"
+                        and result_doc.get("claim_status") in {"unverified", "verified"}
+                        and isinstance(result_doc.get("execution"), dict)
+                        and isinstance(result_doc.get("bindings"), dict)
+                        and isinstance(result_doc.get("proofs"), dict)
+                        and isinstance(result_doc.get("verdict_reason_codes"), list)
+                    )
+                except (OSError, ValueError, jsonschema.ValidationError, jsonschema.SchemaError):
+                    result_valid = False
+            if not result_valid:
+                _failed_stage(journal, plan, "repair", "s1_service_result_invalid")
+                for step in ("verify", "export"):
+                    _skipped_stage(journal, plan, step, "s1_service_result_invalid")
+                reason_code = "s1_service_result_invalid"
+            else:
+                raw_result = child.stdout.rstrip("\r\n") + "\n"
+                result_bytes = raw_result.encode("utf-8")
+                result_path = artifacts / "s1-execution-result.json"
+                result_path.write_bytes(result_bytes)
+                result_sha256 = hashlib.sha256(result_bytes).hexdigest()
+                claim_status = str(result_doc["claim_status"])
+                bindings = result_doc["bindings"]
+                candidate_present = (
+                    _is_sha256(bindings.get("candidate_sha256"))
+                    and _is_sha256(bindings.get("edit_manifest_sha256"))
+                )
+                if result_doc["execution"].get("status") == "failed":
+                    codes = result_doc["verdict_reason_codes"]
+                    reason_code = str(codes[0]) if codes else "s1_execution_failed"
+                    _failed_stage(journal, plan, "repair", reason_code)
+                    _skipped_stage(journal, plan, "verify", reason_code)
+                    plan.update("export", "in_progress")
+                elif not candidate_present:
+                    reason_code = "s1_candidate_evidence_missing"
+                    _failed_stage(journal, plan, "repair", reason_code)
+                    _skipped_stage(journal, plan, "verify", reason_code)
+                    plan.update("export", "in_progress")
+                else:
+                    _artifact = [
+                        _artifact_row("s1-execution-result.json", result_sha256,
+                                      (
+                            f"S1ExecutionResultV1 claim_status={claim_status}; "
+                            f"reason_codes={','.join(result_doc['verdict_reason_codes'])};"
+                        ))
+                    ]
+                    journal.append("file_change", {
+                        "change_id": "s1-service-1", "stage": "applied",
+                        "files": _artifact,
+                    }, step_id="repair")
+                    plan.update("repair", "completed")
+                    proofs = result_doc["proofs"]
+                    behaviour_status = (proofs.get("behaviour") or {}).get("status")
+                    compliance_status = (proofs.get("compliance") or {}).get("status")
+                    verified_pair = (
+                        behaviour_status == "passed"
+                        and compliance_status == "passed"
+                        and claim_status == "verified"
+                    )
+                    if verified_pair:
+                        plan.update("verify", "completed")
+                    else:
+                        gap = next((
+                            code for code in result_doc["verdict_reason_codes"]
+                            if code in {
+                                "input_integrity_failed", "strategy_failed",
+                                "candidate_generation_failed", "behaviour_missing",
+                                "behaviour_failed", "compliance_missing",
+                                "compliance_unsupported", "compliance_failed",
+                            }
+                        ), "claim_unverified")
+                        # The independent check ran (or honestly returned not_run);
+                        # completed means the service emitted its final evidence record,
+                        # never that the candidate passed.
+                        plan.update("verify", "completed")
+                        reason_code = gap
+                    plan.update("export", "in_progress")
+
+                journal.append("file_change", {
+                    "change_id": "s1-export-1", "stage": "exported",
+                    "files": [_artifact_row(
+                        "s1-execution-result.json", result_sha256,
+                        (
+                            f"persisted S1ExecutionResultV1 claim_status={claim_status}; "
+                            f"reason_codes={','.join(result_doc['verdict_reason_codes'])};"
+                        ),
+                    )],
+                }, step_id="export")
+                plan.update("export", "completed")
+                if result_doc["execution"].get("status") == "completed":
+                    # Pipeline execution completed; claim_status is reported separately.
+                    execution_state = "completed"
+                else:
+                    execution_state = "failed"
+                    reason_code = reason_code or "s1_execution_failed"
+    except StageCancelled:
+        execution_state, reason_code = "cancelled", "user_cancelled"
+        running = next((name for name in STEPS if plan.status[name] == "in_progress"), None)
+        if running is not None:
+            _failed_stage(journal, plan, running, "user_cancelled")
+        journal.append("run_state", {"status": "cancelled", "message_id": None})
+    except OSError as error:
+        journal.append("error", {
+            "code": "runner_io_error", "correlation_id": "runner",
+            "retry": {"kind": "manual"},
+        })
+        reason_code = f"runner_io_error: {error.__class__.__name__}"
+    finally:
+        journal.append("run_end", {
+            "execution": execution_state,
+            "duration_ms": int((time.monotonic() - started) * 1000),
+            "steps_taken": sum(1 for value in plan.status.values() if value == "completed"),
+            "files_changed": 1 if result_sha256 else 0,
+            "ai": {"calls": None, "tokens": None, "cost_usd": None},
+            "evaluation_id": result_sha256,
+        })
+
+    return {
+        "task_id": task_id, "run_id": run_id, "execution": execution_state,
+        "reason_code": reason_code, "claim_status": claim_status,
+        "result_sha256": result_sha256, "events": journal.events,
+    }
+
+
 def run_task(task_id: str, *, var_root: Path, repo_root: Path) -> dict[str, Any]:
     """Execute one approved task and return the stdout summary."""
     started = time.monotonic()
     task = load_task(var_root, task_id)
+    if task.get("intake_mode") == "general_upload":
+        return _run_general_s1_task(
+            task_id, task, var_root=var_root, repo_root=repo_root,
+        )
     check_approval(task)
     binary = resolve_binary(repo_root, task)
     schema = fixture_schema(repo_root, task)

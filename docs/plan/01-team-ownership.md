@@ -236,8 +236,17 @@ assembler and its boundary tests, without touching the fixture.
 | `fixtures/**`, `guest/**`, `pipeline/verify/**`, `tests/fixture/**`, `docs/fixture/**` | M3 | M1, M5 | M2, M4 |
 | `pipeline/analyze/**`, `pipeline/ai/**`, `pipeline/audit/**`, `prompts/**`, `tests/analysis/**`, `tests/ai/**`, `tests/audit/**`, `docs/analysis/**`, `docs/audit/**` | M4 | M1, M5 | M2, M3 |
 | `pipeline/repair/**`, `tests/repair/**`, `docs/repair/**` | M5 | M1, M3 | M2, M4 |
+| `pipeline/jobs/**`, `tests/jobs/**`, `docs/jobs/**` | M2 | M1, M3, M4, M5 | M3, M4, M5 |
 | `docs/archive/**` | M1 | all | all (read-only) |
 | `var/**` | nobody | - | committed by nobody; gitignored |
+
+**Implementation direction amendment (2026-12-15).** M2 implements infra,
+jobs, evolve and GUI/API paths under the project-owner direction recorded in
+§0 and AGENTS.md. The table's historical M1 row for `scripts/**` describes
+formal path governance/CODEOWNERS, not permission for M2 to edit other seats'
+implementation modules. Jobs is M2-owned; it may call M3/M5 public APIs but
+must not absorb their proof or repair algorithms. Any one formal APPROVED
+review from M1/M3/M4/M5 is still required.
 
 **Shared file rule.** There is no shared edit surface. If two seats need a change
 in `schemas/` or `docs/interfaces/`, M1 opens one PR and the consumers adapt in a
