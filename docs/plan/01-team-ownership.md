@@ -1,6 +1,6 @@
 # Five-seat ownership: one owner per layer, no shared edit surfaces
 
-**Status:** proposal, 2026-11-20; amended 2026-12-15 by project-owner direction
+**Status:** proposal, 2026-11-20; amended 2026-12-15 by project-owner direction (approval pool M1/M3/M4/M5; any one approves)
 **Basis:** the reference report's separation of expectations, repair and
 verification; the v1.2.2 team roles; the MVP2 scope in `00-mvp2-roadmap.md`.
 
@@ -10,16 +10,17 @@ The project owner set a temporary execution baseline on 2026-12-15. Where this
 document and `modules.json` / `AGENTS.md` / `CODEOWNERS` previously conflicted
 with it, this amendment and the updated registry/CODEOWNERS take precedence:
 
-- **M1 seat temporarily absent.** Its former implementation paths (contract,
-  infra/plans, evolve) are carried by **M2 (@huajinyao)** as lead/implementer
-  under the project owner's direction. M1 review is not a prerequisite for
-  progress while the seat is absent.
-- **M3 (@chenfanaichifan) is the sole formal PR approver and the only code
-  owner** on every path (see `.github/CODEOWNERS`). M2 is the implementation
-  lead and an ordinary reviewer, **not** a code owner, so the branch-protection
-  required code-owner approval (`require_code_owner_review = true`) can only
-  be satisfied by M3. Technical review of code, schema, tests, CI, dependency
-  boundaries and acceptance evidence continues independently of formal approval.
+- **Approval pool: M1 (@leesirleesirlee-star), M3 (@chenfanaichifan), M4
+  (@hxw64), M5 (@lyz200807). Any ONE APPROVED review from these four satisfies
+  the formal approval gate for ANY content/path** (see `.github/CODEOWNERS`,
+  which lists all four on every path). Branch protection requires one approval
+  plus code-owner review (`require_code_owner_review = true`), so any one of
+  the four can approve. No single seat has exclusive approval authority.
+- **M2 (@huajinyao)** is the implementation lead for contract, infra/plans,
+  evolve, jobs and GUI/API (M1's former implementation paths are carried by
+  M2) and is an ordinary reviewer, **not** a code owner/approval gate.
+  Technical review of code, schema, tests, CI, dependency boundaries and
+  acceptance evidence continues independently of formal approval.
 - **New `jobs` module** (`pipeline/jobs/`, `tests/jobs/`, `docs/jobs/`), owned by
   M2, implements ADR-0012: RepairJobV1 admission, lifecycle, canonical
   hashes/idempotency and cross-module orchestration. It must not implement ELF
@@ -31,7 +32,7 @@ with it, this amendment and the updated registry/CODEOWNERS take precedence:
 - The original five-seat descriptions below remain the role baseline; the
   ownership table in section 3 is superseded for `.github/**`, `AGENTS.md`,
   `modules.json`, `schemas/**`, `docs/adr/**`, `docs/plan/**`, `scripts/**`
-  (M2 implementer, M3 sole code owner/approver) and extended with the `jobs` module.
+  (M2 implementer; approval pool M1/M3/M4/M5, any one approves) and extended with the `jobs` module.
 
 ## 1. Principles
 

@@ -116,35 +116,40 @@ def test_project_owner_governance_baseline() -> None:
     assert jobs.id == "jobs"
     assert jobs.owner == "@huajinyao"
     assert set(jobs.may_depend_on) == {"contract", "analysis", "repair", "verify"}
-    # contract/infra are implemented by M2 (@huajinyao) under the owner's
-    # direction; M1 seat is temporarily absent.
+    # contract/infra/jobs are implemented by M2 (@huajinyao); approval is by
+    # the pool M1/M3/M4/M5, any ONE of whom can approve any content.
     contract = match_path("schemas/RepairJobV1.schema.json", REGISTRY)
     assert contract is not None and contract.owner == "@huajinyao"
     infra = match_path("AGENTS.md", REGISTRY)
     assert infra is not None and infra.owner == "@huajinyao"
-    # M3 (@chenfanaichifan) is the sole formal approver and a code owner on
-    # every path; M1/M4/M5 are no longer listed as review gates.
+    pool = ("@leesirleesirlee-star", "@chenfanaichifan",
+            "@hxw64", "@lyz200807")
     owners = (root / ".github" / "CODEOWNERS").read_text(encoding="utf-8")
     code_owner_lines = [
         line.strip() for line in owners.splitlines()
         if line.strip() and not line.strip().startswith("#")]
     assert code_owner_lines
     for stripped in code_owner_lines:
-        assert "@chenfanaichifan" in stripped, stripped
-        for handle in ("@huajinyao", "@leesirleesirlee-star",
-                       "@hxw64", "@lyz200807"):
-            assert handle not in stripped, handle
+        for handle in pool:
+            assert handle in stripped, (handle, stripped)
+        assert "@huajinyao" not in stripped, stripped
     agents = (root / "AGENTS.md").read_text(encoding="utf-8")
-    assert "sole formal PR approver" in agents
-    assert "@chenfanaichifan" in agents
-    assert "only" in agents and "code owner" in agents
+    assert "approval pool" in agents
+    assert "any ONE APPROVED review" in agents
+    for handle in pool:
+        assert handle in agents
     assert "not a code owner" in agents
-    assert "M1 seat is temporarily absent" in agents
+    assert "sole formal PR approver" not in agents
     assert "module:integration" in agents
     ownership = (root / "docs" / "plan" / "01-team-ownership.md").read_text(
         encoding="utf-8")
     assert "Amendment 2026-12-15" in ownership
-    assert "sole formal PR approver" in ownership
-    assert "only code" in ownership and "not** a code owner" in ownership
+    assert "Approval pool" in ownership
+    assert "Any ONE APPROVED review" in ownership
+    assert "not** a code owner" in ownership
     assert "require_code_owner_review" in ownership
-
+    assert "sole formal PR approver" not in ownership
+    modules = (root / "modules.json").read_text(encoding="utf-8")
+    assert "approval pool" in modules
+    assert "any ONE APPROVED review" in modules
+    assert "sole formal PR approver" not in modules

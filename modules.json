@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "description": "Single source of truth for module ownership, write scope and gates. Every path in the repository must match exactly one module by the longest-prefix rule. Project-owner direction (2026-12-15): M3 (@chenfanaichifan) is the sole formal PR approver; the M1 seat is temporarily absent; M2 (@huajinyao) acts as lead/implementer for contract, infra, evolve and the new jobs module, with M3 review.",
+  "description": "Single source of truth for module ownership, write scope and gates. Every path in the repository must match exactly one module by the longest-prefix rule. Project-owner direction (2026-12-15): M2 (@huajinyao) acts as lead/implementer for contract, infra, evolve, jobs and GUI/API; the approval pool is M1 (@leesirleesirlee-star), M3 (@chenfanaichifan), M4 (@hxw64) and M5 (@lyz200807) - any ONE APPROVED review from these four satisfies the formal approval gate for any content/path.",
   "module_label_prefix": "module:",
   "integration_label": "module:integration",
   "seats": {
@@ -40,7 +40,7 @@
         "EditManifestV1"
       ],
       "gate": "G0",
-      "notes": "Contracts, schemas and interfaces. Implementation/lead by M2 (@huajinyao) under project-owner direction (2026-12-15); M3 (@chenfanaichifan) is the sole formal PR approver. Changes to schemas/interfaces need an ADR."
+      "notes": "Contracts, schemas and interfaces. Implementation/lead by M2 (@huajinyao) under project-owner direction (2026-12-15); approval pool M1/M3/M4/M5 (any ONE APPROVED review satisfies the formal gate for any content). Changes to schemas/interfaces need an ADR."
     },
     {
       "id": "infra",
@@ -71,7 +71,7 @@
       "forbidden_paths": [],
       "interfaces": [],
       "gate": "G0",
-      "notes": "Catch-all for docs/ and tests/; repo, CI, governance and plans. Implementation/lead by M2 (@huajinyao); M3 (@chenfanaichifan) is the sole formal PR approver (M1 seat temporarily absent)."
+      "notes": "Catch-all for docs/ and tests/; repo, CI, governance and plans. Implementation/lead by M2 (@huajinyao); approval pool M1/M3/M4/M5 (any ONE APPROVED review suffices)."
     },
     {
       "id": "fixture",
@@ -298,7 +298,7 @@
         "RepairJobV1"
       ],
       "gate": "G0",
-      "notes": "WS2a one-front-door admission/orchestration per ADR-0012: job lifecycle, admission policy, canonical hashes/idempotency, artifact refs and cross-module orchestration. Must not implement ELF analysis, repair or verification algorithms. Implementation/lead by M2 (@huajinyao) under project-owner direction; M3 (@chenfanaichifan) is the sole formal PR approver."
+      "notes": "WS2a one-front-door admission/orchestration per ADR-0012: job lifecycle, admission policy, canonical hashes/idempotency, artifact refs and cross-module orchestration. Must not implement ELF analysis, repair or verification algorithms. Implementation/lead by M2 (@huajinyao) under project-owner direction; approval pool M1/M3/M4/M5 (any ONE APPROVED review suffices)."
     },
     {
       "id": "evolve",
@@ -313,7 +313,7 @@
       "forbidden_paths": [],
       "interfaces": [],
       "gate": "G3",
-      "notes": "Offline-validated library growth; the held-out suite is the only gate; no model self-training. M2 implements under project-owner direction; M3 is the sole formal approver."
+      "notes": "Offline-validated library growth; the held-out suite is the only gate; no model self-training. M2 implements under project-owner direction; approval pool M1/M3/M4/M5 (any ONE APPROVED review suffices)."
     }
   ]
 }

@@ -12,10 +12,13 @@ import base64
 import binascii
 import hashlib
 import json
+import os
+import secrets
 import subprocess
 import sys
 import tempfile
 import time
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +28,7 @@ from app import fixture as fixture_snapshot_module
 ROOT = Path(__file__).resolve().parent.parent
 UPLOAD_ROOT = ROOT / "var" / "uploads"
 ARTIFACT_ROOT = ROOT / "var" / "artifacts"
+BLOB_ROOT = ARTIFACT_ROOT / "sha256"
 TASK_ROOT = ROOT / "var" / "tasks"
 
 FROZEN_FIXTURE_ID = classes.DEFAULT_FIXTURE_ID
@@ -39,6 +43,9 @@ MAX_BINARY_BYTES = 32 * 1024 * 1024
 MAX_CASE_FILES = 8
 MAX_CASE_BYTES = 1024 * 1024
 MAX_CASES = 200
+MAX_CONTRACT_BYTES = 1024 * 1024
+MAX_EVIDENCE_FILES = 8
+MAX_EVIDENCE_BYTES = 4 * 1024 * 1024
 ANALYSIS_TIMEOUT_S = 60
 
 # Accepted case-file formats: JSON oracle objects and plain UTF-8 case lists
@@ -210,7 +217,13 @@ def _case_list(value: Any) -> list[Any]:
     return [str(value)]
 
 
-def _decode_binary(raw: Any, name: Any) -> tuple[bytes, str]:
+def _decode_binary_payload(raw: Any) -> bytes:
+    """Base64-decode the upload without judging its content.
+
+    WS2a general admission decides ELF validity from the actual bytes (a
+    corrupt ELF becomes an invalid RepairJob), not from the filename or an
+    HTTP 422. The probe endpoint keeps its own not-an-ELF refusal.
+    """
     try:
         data = base64.b64decode(str(raw or ""), validate=True)
     except (binascii.Error, ValueError) as error:
@@ -219,9 +232,311 @@ def _decode_binary(raw: Any, name: Any) -> tuple[bytes, str]:
         raise G4Error(422, "invalid_binary")
     if len(data) > MAX_BINARY_BYTES:
         raise G4Error(413, "binary_too_large")
+    return data
+
+
+def _decode_binary(raw: Any, name: Any) -> tuple[bytes, str]:
+    data = _decode_binary_payload(raw)
     if data[:4] != b"\x7fELF":
         raise G4Error(422, "not_an_elf")
     return data, _safe_name(name, "uploaded.elf")
+
+
+def _write_all(fd: int, payload: bytes) -> None:
+    """Write every byte to fd (os.write may return short writes)."""
+    view = memoryview(payload)
+    written = 0
+    while written < len(view):
+        chunk = os.write(fd, view[written:])
+        if chunk <= 0:
+            raise OSError("short write: os.write returned 0 bytes")
+        written += chunk
+
+
+def _store_blob(data: bytes) -> tuple[str, str, int]:
+    """Store bytes content-addressed under var/artifacts/sha256/<sha>."""
+    sha = _sha256_bytes(data)
+    path = BLOB_ROOT / sha
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not (path.is_file() and _sha256_bytes(path.read_bytes()) == sha):
+        fd, name = tempfile.mkstemp(
+            prefix=path.name + ".", suffix=".tmp", dir=str(path.parent))
+        temporary = Path(name)
+        try:
+            try:
+                _write_all(fd, data)
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+            os.replace(temporary, path)
+        finally:
+            try:
+                temporary.unlink()
+            except OSError:
+                pass
+    ref = path.relative_to(ROOT).as_posix()
+    return ref, sha, len(data)
+
+
+def _decode_optional_file(
+    name: Any, raw: Any, fallback: str, *, code: str, max_bytes: int,
+) -> tuple[bytes, str] | None:
+    if raw is None and (name is None or not str(name).strip()):
+        return None
+    try:
+        data = base64.b64decode(str(raw or ""), validate=True)
+    except (binascii.Error, ValueError) as error:
+        raise G4Error(422, code) from error
+    if len(data) > max_bytes:
+        raise G4Error(413, code + "_too_large")
+    if not data:
+        raise G4Error(422, code)
+    return data, _safe_name(name, fallback)
+
+
+def _decode_evidence_files(raw: Any) -> list[dict[str, Any]]:
+    if raw is None:
+        return []
+    if not isinstance(raw, list) or len(raw) > MAX_EVIDENCE_FILES:
+        raise G4Error(422, "invalid_evidence")
+    items: list[dict[str, Any]] = []
+    for entry in raw:
+        if not isinstance(entry, dict):
+            raise G4Error(422, "invalid_evidence")
+        try:
+            data = base64.b64decode(
+                str(entry.get("content_base64") or ""), validate=True)
+        except (binascii.Error, ValueError) as error:
+            raise G4Error(422, "invalid_evidence") from error
+        if len(data) > MAX_EVIDENCE_BYTES:
+            raise G4Error(413, "evidence_too_large")
+        items.append({
+            "name": _safe_name(entry.get("name"), "evidence.bin"),
+            "bytes": data,
+            "kind": entry.get("kind"),
+            "evidence_id": entry.get("evidence_id"),
+        })
+    return items
+
+
+def _now_iso() -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def _general_task(
+    job: dict[str, Any], name: str, files: list[dict[str, Any]],
+) -> dict[str, Any]:
+    admission = job["admission"]
+    status = admission["status"]
+    return {
+        "id": job["job_id"],
+        "fixture_id": None,
+        "defect_class": None,
+        "phase": status,
+        "demo": False,
+        "created_at": _now_iso(),
+        "contract": {},
+        "contract_revision": 0,
+        "contract_sha256": job["provenance"]["contract_sha256"],
+        "corpus": {},
+        "binary": {
+            "path": job["binary"]["artifact_ref"],
+            "sha256": job["binary"]["sha256"],
+            "size": job["binary"]["size"],
+        },
+        "review_binding_digest": job["provenance"]["request_fingerprint"],
+        "approval": {"approved": False},
+        "audit_mode": "repair_job",
+        "live_guest": False,
+        "live_audit": {
+            "status": "idle", "model": "deepseek-v4-pro",
+            "started_at": None, "finished_at": None, "error": None, "runs": [],
+        },
+        "selected_plan": None,
+        "execution": {
+            "run_id": None, "status": "idle", "terminal": False,
+            "reason_code": None,
+        },
+        "idempotency": {},
+        "plan": None,
+        "intake_mode": "general_upload",
+        "repair_job": job,
+        "g4": {
+            "supported": status == "accepted",
+            "fixture_in_scope": False,
+            "fixture_id": None,
+            "defect_class": None,
+            "binary_name": name,
+            "binary_sha256": job["binary"]["sha256"],
+            "cases": {
+                "counts": {
+                    "valid": len(job["cases"]["valid_case_ids"]),
+                    "poc": 0,
+                    "invalid": len(job["cases"]["invalid_case_ids"]),
+                    "total": len(job["cases"]["records"]),
+                },
+                "defect": "",
+                "files": [item["name"] for item in files],
+            },
+            "finding": _empty_finding(
+                "WS2a general admission: static ELF facts only; "
+                "repair execution is not wired in WS2a."
+            ),
+            "finding_sha256": None,
+            "view_sha256": None,
+            "analysis_status": "not_run",
+            "unsupported_detail": (
+                "WS2a general admission: static ELF facts only; "
+                "repair execution is not wired in WS2a."
+            ),
+            "options": [],
+            "selected_option": None,
+        },
+    }
+
+
+def _upload_response_from_task(task: dict[str, Any]) -> dict[str, Any]:
+    job = task.get("repair_job") if isinstance(task.get("repair_job"), dict) else {}
+    g4_data = task.get("g4") if isinstance(task.get("g4"), dict) else {}
+    return {
+        "task": _public_task(task),
+        "analysis": g4_data.get("finding") or {},
+        "analysis_status": g4_data.get("analysis_status"),
+        "unsupported_detail": g4_data.get("unsupported_detail"),
+        "plans": g4_data.get("options") or [],
+        "supported": bool(g4_data.get("supported")),
+        "fixture_in_scope": bool(g4_data.get("fixture_in_scope")),
+        "fixture_id": task.get("fixture_id"),
+        "defect_class": task.get("defect_class"),
+        "repair_job": job,
+        "admission": job.get("admission"),
+        "job_id": job.get("job_id"),
+        "binary_sha256": g4_data.get("binary_sha256"),
+        "idempotency_replayed": True,
+    }
+
+
+
+def _jobs_call(command: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """Call the public WS2a RepairJob CLI boundary (no pipeline imports in app/)."""
+    request = {**payload, "root": str(ROOT)}
+    try:
+        result = subprocess.run(
+            [sys.executable, "-m", "pipeline.jobs", command],
+            cwd=ROOT, input=json.dumps(request), capture_output=True,
+            text=True, timeout=ANALYSIS_TIMEOUT_S, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise G4Error(422, "invalid_request") from error
+    if result.returncode != 0:
+        code = "invalid_request"
+        try:
+            parsed = json.loads(result.stdout or "{}")
+            if isinstance(parsed, dict) and isinstance(parsed.get("error"), str):
+                code = parsed["error"]
+        except json.JSONDecodeError:
+            pass
+        raise G4Error(422, code if code in {
+            "invalid_request", "invalid_contract", "invalid_evidence",
+        } else "invalid_request")
+    try:
+        output = json.loads(result.stdout)
+    except json.JSONDecodeError as error:
+        raise G4Error(422, "invalid_request") from error
+    if not isinstance(output, dict):
+        raise G4Error(422, "invalid_request")
+    return output
+
+
+def verify_repair_job(job: dict[str, Any], root: Path) -> list[str]:
+    """Re-hash RepairJobV1 artifacts through the public CLI boundary."""
+    result = _jobs_call("verify", {"job": job, "root": str(root)})
+    errors = result.get("errors")
+    return [str(item) for item in errors] if isinstance(errors, list) else []
+
+
+def _create_general_task(
+    *,
+    data: bytes,
+    name: str,
+    files: list[dict[str, Any]],
+    binary_sha: str,
+    contract_name: Any,
+    contract_base64: Any,
+    evidence_files: Any,
+    request_doc: dict[str, Any],
+    idempotency_key: str | None,
+) -> dict[str, Any]:
+    """Create a general_upload RepairJobV1 (no registry SHA matching)."""
+    job_id = "tsk_" + secrets.token_hex(8)
+    binary_ref, _, _ = _store_blob(data)
+    case_inputs: list[dict[str, Any]] = []
+    for item in files:
+        ref, sha, _ = _store_blob(item["bytes"])
+        case_inputs.append({
+            "name": item["name"], "bytes": item["bytes"],
+            "artifact_ref": ref, "sha256": sha,
+        })
+    evidence_inputs: list[dict[str, Any]] = []
+    for item in _decode_evidence_files(evidence_files):
+        ref, sha, _ = _store_blob(item["bytes"])
+        evidence_inputs.append({
+            "evidence_id": item.get("evidence_id"),
+            "kind": item.get("kind"),
+            "bytes": item["bytes"],
+            "artifact_ref": ref,
+            "sha256": sha,
+        })
+    contract_file = None
+    decoded_contract = _decode_optional_file(
+        contract_name, contract_base64, "contract.json",
+        code="invalid_contract", max_bytes=MAX_CONTRACT_BYTES)
+    if decoded_contract is not None:
+        contract_bytes, _contract_name = decoded_contract
+        ref, sha, _ = _store_blob(contract_bytes)
+        contract_file = {
+            "bytes": contract_bytes, "artifact_ref": ref, "sha256": sha,
+        }
+    job = _jobs_call("build-general", {
+        "job_id": job_id,
+        "original_name": name,
+        "binary_ref": binary_ref,
+        "binary_sha256": binary_sha,
+        "case_files": [{
+            "name": item["name"], "artifact_ref": item["artifact_ref"],
+        } for item in case_inputs],
+        "evidence_files": [{
+            "evidence_id": item.get("evidence_id"),
+            "kind": item.get("kind"),
+            "artifact_ref": item["artifact_ref"],
+        } for item in evidence_inputs],
+        "contract_ref": contract_file["artifact_ref"] if contract_file else None,
+        "request": request_doc,
+        "idempotency_key": idempotency_key,
+    })
+    fingerprint = job["provenance"]["request_fingerprint"]
+    with tasks.idempotency_guard() if idempotency_key else nullcontext():
+        if idempotency_key:
+            existing = tasks.idempotency_lookup(idempotency_key, locked=True)
+            if existing is not None:
+                existing_job = existing.get("repair_job") or {}
+                existing_fp = (existing_job.get("provenance") or {}).get(
+                    "request_fingerprint")
+                if existing_fp == fingerprint:
+                    return _upload_response_from_task(existing)
+                raise G4Error(
+                    409, "idempotency_conflict",
+                    existing_job_id=existing.get("id"),
+                    request_fingerprint=fingerprint,
+                )
+        task = _general_task(job, name, files)
+        tasks.update(task)
+        if idempotency_key:
+            tasks.idempotency_record(
+                idempotency_key, job_id, fingerprint, locked=True)
+        return _upload_response_from_task(task)
+
+
 
 
 def analyze_binary(
@@ -961,17 +1276,48 @@ def create_task(
     defect: Any = "",
     declared_class: Any = None,
     self_learning: Any = False,
+    contract_name: Any = None,
+    contract_base64: Any = None,
+    evidence_files: Any = None,
+    repair_backend: Any = None,
+    execution_backend: Any = None,
+    backend_params: Any = None,
+    idempotency_key: Any = None,
 ) -> dict[str, Any]:
-    """Store the uploads, analyze the ELF, and persist the task with its contracts."""
-    data, name = _decode_binary(binary_base64, binary_name)
+    """Store the uploads, analyze the ELF, and persist the task with its contracts.
+
+    WS2a: uploads that do not match the demo registry use the generic
+    RepairJobV1 admission path; registry matches keep the frozen fixture/demo
+    adapter (legacy_fixture_demo) and still persist a RepairJobV1 record.
+    """
+    data = _decode_binary_payload(binary_base64)
+    name = _safe_name(binary_name, "uploaded.elf")
     files = _decode_files(case_files)
-    cases = _collect_cases(files, str(defect or ""))
     binary_sha = _sha256_bytes(data)
     match = registry_fixture_for_sha(binary_sha)
+    request_doc: dict[str, Any] = {}
+    if repair_backend is not None:
+        request_doc["repair_backend"] = repair_backend
+    if execution_backend is not None:
+        request_doc["execution_backend"] = execution_backend
+    if backend_params is not None:
+        request_doc["backend_params"] = backend_params
+    if idempotency_key is not None:
+        if not isinstance(idempotency_key, str) or not idempotency_key.strip():
+            raise G4Error(422, "invalid_request")
+        idempotency_key = idempotency_key.strip()
+    if match is None:
+        return _create_general_task(
+            data=data, name=name, files=files, binary_sha=binary_sha,
+            contract_name=contract_name, contract_base64=contract_base64,
+            evidence_files=evidence_files, request_doc=request_doc,
+            idempotency_key=idempotency_key,
+        )
+    cases = _collect_cases(files, str(defect or ""))
     from app import pipeline_replay as _pipeline_replay
     replay_case = _pipeline_replay.case_for_binary(binary_sha)
     declared = _validate_declared_class(declared_class, match)
-    task_id = "tsk_" + hashlib.sha256((binary_sha + str(time.time())).encode()).hexdigest()[:24]
+    task_id = "tsk_" + hashlib.sha256((binary_sha + str(time.time())).encode()).hexdigest()[:16]
     upload_dir = UPLOAD_ROOT / task_id
     upload_dir.mkdir(parents=True, exist_ok=True)
     binary_path = upload_dir / "binary.elf"
@@ -1116,7 +1462,7 @@ def create_task(
     else:
         task = {
             "id": task_id,
-            "fixture_id": f"upload-{binary_sha[:8]}",
+            "fixture_id": match["fixture_id"] if match is not None else None,
             "defect_class": defect_class,
             "phase": "unsupported",
             "demo": False,
@@ -1160,8 +1506,73 @@ def create_task(
                 "selected_option": None,
             },
         }
-    task["self_learning"] = bool(self_learning)
-    tasks.update(task)
+    # WS2a: persist one RepairJobV1 record through the legacy_fixture_demo
+    # adapter (frozen fixture contract/cases remain the legacy demo path).
+    binary_ref, _, _ = _store_blob(data)
+    legacy_case_inputs: list[dict[str, Any]] = []
+    for item in files:
+        ref, sha, _ = _store_blob(item["bytes"])
+        legacy_case_inputs.append({
+            "name": item["name"], "bytes": item["bytes"],
+            "artifact_ref": ref, "sha256": sha,
+            "format": item.get("format"),
+        })
+    contract_bytes = None
+    contract_ref = None
+    contract_schema = None
+    fixture_dir = _fixture_dir(match["fixture_id"]) if match is not None else None
+    if fixture_dir is not None:
+        contract_path = fixture_dir / "contract.json"
+        if contract_path.is_file():
+            contract_bytes = contract_path.read_bytes()
+            contract_ref, _, _ = _store_blob(contract_bytes)
+            try:
+                parsed_contract = json.loads(contract_bytes.decode("utf-8"))
+                if isinstance(parsed_contract, dict):
+                    contract_schema = (
+                        parsed_contract.get("schema_version")
+                        or parsed_contract.get("schema"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                contract_schema = None
+    job = _jobs_call("build-legacy", {
+        "job_id": task_id,
+        "fixture_id": match["fixture_id"] if match is not None else "legacy-fixture",
+        "original_name": name,
+        "binary_ref": binary_ref,
+        "binary_sha256": binary_sha,
+        "case_files": [{
+            "name": item["name"], "artifact_ref": item["artifact_ref"],
+            "format": item.get("format"),
+        } for item in legacy_case_inputs],
+        "contract_ref": contract_ref,
+        "contract_schema": contract_schema,
+        "request": request_doc,
+        "legacy_analysis_status": analysis_status,
+        "idempotency_key": idempotency_key,
+    })
+    fingerprint = job["provenance"]["request_fingerprint"]
+    with tasks.idempotency_guard() if idempotency_key else nullcontext():
+        if idempotency_key:
+            existing = tasks.idempotency_lookup(idempotency_key, locked=True)
+            if existing is not None:
+                existing_job = existing.get("repair_job") or {}
+                existing_fp = (existing_job.get("provenance") or {}).get(
+                    "request_fingerprint")
+                if existing_fp == fingerprint:
+                    return _upload_response_from_task(existing)
+                raise G4Error(
+                    409, "idempotency_conflict",
+                    existing_job_id=existing.get("id"),
+                    request_fingerprint=fingerprint,
+                )
+        task["repair_job"] = job
+        task["intake_mode"] = "legacy_fixture_demo"
+        task["legacy_catalog_ref"] = job.get("legacy_catalog_ref")
+        task["self_learning"] = bool(self_learning)
+        tasks.update(task)
+        if idempotency_key:
+            tasks.idempotency_record(
+                idempotency_key, task_id, fingerprint, locked=True)
     return {
         "task": _public_task(task),
         "analysis": finding,
@@ -1172,6 +1583,9 @@ def create_task(
         "fixture_in_scope": bool(fixture_in_scope or replay_case),
         "fixture_id": match["fixture_id"] if match is not None else None,
         "defect_class": defect_class,
+        "repair_job": job,
+        "admission": job["admission"],
+        "job_id": job["job_id"],
         **identity,
     }
 
@@ -1267,6 +1681,8 @@ def select_option(task_id: str, option_id: Any) -> dict[str, Any]:
     task = _task(task_id)
     g4 = task.get("g4") or {}
     options = g4.get("options") or []
+    if not options and task.get("repair_job"):
+        raise G4Error(409, "unsupported_binary_scope")
     option = next((item for item in options if item.get("id") == str(option_id or "")), None)
     if option is None:
         raise G4Error(422, "unknown_option")

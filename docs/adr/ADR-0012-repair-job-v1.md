@@ -3,15 +3,17 @@
 **Status:** proposed, 2026-12-15 (WS2a design, project-owner version)
 **Supersedes:** the fixture/registry-SHA admission behaviour of `app/g4.py` for
 general uploads only; the legacy fixture/demo route remains a labelled adapter.
-**Authority / review (project-owner direction, 2026-12-15):** M3
-(@chenfanaichifan) is the sole formal PR approver; the M1 seat is temporarily
-absent. M2 (@huajinyao) acts as lead/implementer for contract, infra, evolve,
-jobs and GUI/API under the project owner's direction, and is an ordinary
-(non-code-owner) reviewer. M3 is the only code owner on every path, so
-branch protection's `require_code_owner_review` can only be satisfied by an M3
-APPROVED review. This PR updates
-`AGENTS.md`, `modules.json`, `.github/CODEOWNERS` and
-`docs/plan/01-team-ownership.md` so repository rules match this baseline.
+**Authority / review (project-owner direction, 2026-12-15; approval policy
+updated):** the approval pool is M1 (@leesirleesirlee-star), M3
+(@chenfanaichifan), M4 (@hxw64) and M5 (@lyz200807). **Any ONE APPROVED review
+from these four satisfies the formal approval gate for ANY content/path**;
+CODEOWNERS lists all four on every path, so branch protection's
+`require_code_owner_review` is satisfied by any one of them. M2 (@huajinyao)
+acts as lead/implementer for contract, infra, evolve, jobs and GUI/API under
+the project owner's direction, and is an ordinary (non-code-owner) reviewer
+(not a code owner). This PR updates `AGENTS.md`, `modules.json`,
+`.github/CODEOWNERS` and `docs/plan/01-team-ownership.md` so repository
+rules match this baseline.
 **Companion schema:** `schemas/RepairJobV1.schema.json` (+ examples under
 `schemas/examples/RepairJobV1-*.json` and normative canonical hash vectors in
 `schemas/examples/RepairJobV1-canonical-vectors.json`).
@@ -71,15 +73,22 @@ is **derived** from these fields and is never persisted or treated as authority.
 
 ### 2.4 Immutable artifacts and references
 
-Original ELF, **raw case descriptors**, stdin/case inputs, evidence files and
-contract are stored as immutable content-addressed artifacts. The job JSON
-stores only `artifact_ref`, `size` and `sha256`; it never embeds file bytes.
-Each case record carries `raw_artifact` (`artifact_ref`, `size`, `sha256`) so the
-original uploaded case file is always recoverable; `raw_sha256` is required
-and must equal `raw_artifact.sha256` for every submitted case, including
-structurally invalid ones. `stdin_artifact_ref` plus `stdin_sha256` bind optional
-stdin content. Admission re-hashes the referenced artifacts; any mismatch or
-missing artifact fails closed.
+Original ELF, **raw case descriptors**, stdin artifacts, evidence files and
+contract are stored as immutable content-addressed artifacts
+(`var/artifacts/sha256/<sha>`). The job JSON stores only `artifact_ref`,
+`size` and `sha256`; it never embeds file bytes. Each case record carries
+`raw_artifact` (`artifact_ref`, `size`, `sha256`) so the original uploaded
+case file is always recoverable; `raw_sha256` is required and must equal
+`raw_artifact.sha256` for every submitted case, including structurally invalid
+ones. Optional stdin content is bound by `stdin_artifact_ref` +
+`stdin_sha256`: admission either stores/derives it from `input.stdin_base64`
+(content-addressed) or accepts an explicit content-addressed reference
+(`var/artifacts/sha256/<sha>`), then **reads and re-hashes the actual stdin
+artifact from disk**; missing, escaping, non-content-addressed or
+content-mismatched stdin marks that case `validation_status="invalid"` (with
+`reason_code="case_invalid_format"`), never a valid case. Admission re-hashes
+every referenced artifact (ELF, raw case, stdin, evidence, contract); any
+mismatch or missing artifact fails closed.
 
 ### 2.5 Case model: kind and validation_status are orthogonal
 
@@ -96,10 +105,18 @@ Each case record has:
   canonical case object and is **required to be null when
   `validation_status = invalid`** (schema-enforced).
 - `input.stdin_artifact_ref` / `input.stdin_sha256`: null together, or a
-  content-addressed ref + lowercase hex SHA-256 together. `stdin_sha256` is
-  part of the canonical case object and therefore of `case_set_sha256`:
-  changing stdin bytes while everything else stays identical must change the
-  case-set hash.
+  content-addressed ref (`var/artifacts/sha256/<sha>`) + lowercase hex SHA-256
+  together, verified by re-hashing the stored artifact; a descriptor may
+  supply `input.stdin_base64` (and optional `stdin_name`) instead, which admission
+  stores content-addressed and re-hashes. Either way `stdin_sha256` is part of
+  the canonical case object and of `case_set_sha256`: changing stdin bytes
+  while everything else stays identical changes the case-set hash.
+- Pre-execution structural constraints on `input.argv` / `input.env`:
+  `argv` is a non-empty list of strings (1..256, each <= 4096 bytes),
+  `argv[0]` non-empty, and no NUL in any argument; `env` is an object
+  (<= 128 entries), keys match `^[A-Za-z_][A-Za-z0-9_]*$` (<= 128 bytes),
+  values are strings (<= 4096 bytes) without NUL. Violations mark the case
+  structurally invalid (preserved with reason), never valid.
 
 `kind` and `validation_status` are independent: `invalid_poc + valid` is normal;
 `invalid_poc + invalid` is possible when the submitted input is structurally
@@ -137,6 +154,10 @@ Notes:
   non-null object carrying both binding hashes, and `cases.valid_case_ids` has
   at least one item. Runtime admission still verifies `contract.sha256` and
   the binary/case-set binding equality; JSON Schema cannot enforce those.
+- Legacy fixture/demo adapter: when the legacy analyzer reports no supported
+  finding (`analysis_status != ok`), the adapter records the job as
+  `unsupported` with reason code `analysis_no_supported_finding`; the legacy
+  task keeps its derived `phase` and labelled `legacy_fixture_demo` intake.
 - A valid ELF on an unsupported architecture/type is `unsupported`, not `invalid`.
 - A valid ELF with no contract (or no usable case) is `analysis_only`, not
   `unsupported` or an upload failure.
@@ -147,6 +168,21 @@ Notes:
   the 3-case valid set. If all cases are invalid, the job is `analysis_only` with
   all per-case reasons preserved.
 - `accepted` still never sets `execution.status` or any proof to passed/verified.
+- Contract artifacts are formally validated, not just SHA-checked. General
+  uploads require `schema_version="ContractBindingV1"` matching
+  `schemas/ContractBindingV1.schema.json` (binary + case-set binding only, never
+  labelled ContractV2); a two-SHA JSON labelled `ContractV2` fails formal
+  ContractV2 schema validation and is rejected as `contract_invalid`. The legacy
+  fixture/demo adapter validates frozen `ContractV1`/`ContractV2` artifacts
+  against `schemas/ContractV1.schema.json` / `ContractV2.schema.json` before
+  deriving the case-set binding.
+- Evidence is part of request identity: a versioned
+  `RepairEvidenceBundleV1` hash (`evidence_bundle_sha256`) is stored in
+  provenance and included in `request_fingerprint`; changing evidence changes
+  the fingerprint and an idempotency conflict, never a replay of the old job.
+- General uploads are static admission only in WS2a: the old approve / decision
+  / start / audit-live routes return `409 execution_not_wired` until WS2b's
+  shared execution service is wired.
 
 ### 2.7 ELF static analysis and initial support matrix
 
@@ -154,14 +190,18 @@ Initial supported envelope (checked statically on the host, never executed
 there):
 
 - Linux x86-64: ELF64, little-endian, `EM_X86_64`, `ET_EXEC`, System V ABI.
-- ELF magic and header bounds; program-header table bounds; every `PT_LOAD`
-  offset/filesz/memsz and alignment consistent; no truncated file; no segment
-  range outside the file or contradictory overlaps.
+- ELF magic and header bounds, including both `e_ident` version and header
+  `e_version == 1` (EV_CURRENT; non-current versions are invalid); program-header
+  table bounds; every `PT_LOAD` offset/filesz/memsz and alignment consistent;
+  no truncated file; no segment range outside the file or contradictory
+  overlaps. Normal `ET_REL` objects (no program headers: `e_phnum=0`,
+  `e_phentsize=0`) are well-formed and classified `unsupported` by type, not
+  invalid; section headers are optional (stripped ELF is not invalid).
 - Host analysis is static only; uploaded ELF execution happens only in the
   isolated guest during later verified execution (WS3).
 
 Outside the initial envelope — explicit `unsupported`, not invalid: other
-classes/machines/endianness, `ET_DYN@@/PIE, `ET_REL@@/`ET_CORE` and other OS ABIs. PIE/stripped
+classes/machines/endianness, `ET_DYN`/PIE, `ET_REL`/ET_CORE` and other OS ABIs. PIE/stripped
 and additional layouts are WS4 support-matrix work. Unparseable/truncated bytes
 are `invalid`.
 
@@ -194,19 +234,26 @@ All hashes are lowercase hex SHA-256 of UTF-8 bytes.
   `set = {"schema_version": "RepairCaseSetV1", "cases": [...]}` lists **only valid**
   cases in `case_id` order, each canonical case as defined above. Invalid cases
   never enter `case_set_sha256` and therefore never enter contract scope.
+- `evidence_bundle_sha256 = SHA-256("RepairEvidenceBundleV1\n" +
+  canonical_json(bundle))` where `bundle = {"schema_version":
+  "RepairEvidenceBundleV1", "evidence": [...] }` lists `{evidence_id, kind,
+  artifact_ref, size, sha256}` sorted by `(evidence_id, sha256, artifact_ref)`.
 - `request_fingerprint = SHA-256("RepairJobRequestV1\n" + canonical_json(req))`
-  with `req = {binary_sha256, case_bundle_sha256, contract_sha256|null,
-  repair_backend, execution_backend, backend_params, admission_policy_version}`.
+  with `req = {binary_sha256, case_bundle_sha256, evidence_bundle_sha256,
+  contract_sha256|null, repair_backend, execution_backend, backend_params,
+  admission_policy_version}`.
   `backend_params` is optional in the schema; omitted and explicit `{}` are
   normalized to `{}` before hashing (vectors `backend_params_omitted` and
   `backend_params_empty` must have the same fingerprint).
 - Normative test vectors live in
   `schemas/examples/RepairJobV1-canonical-vectors.json`: case canonical hashes,
   case set base / stdin-added / stdin-changed-same-ref, case bundle with a
-  valid + invalid record, and request fingerprints with different execution
-  backends. Tests recompute every vector from the specification; changing only
-  stdin content must change the case-set hash, and invalid records must change
-  the bundle hash without changing the set hash.
+  valid + invalid record, evidence bundle (empty + sample), and request
+  fingerprints with different execution backends and changed evidence. Tests
+  recompute every vector from the specification; changing only stdin content
+  must change the case-set hash, invalid records must change the bundle hash
+  without changing the set hash, and changing evidence must change
+  `request_fingerprint`.
 - Duplicate `case_id`: every record sharing a duplicated id is marked
   `validation_status="invalid"`, `reason_code="duplicate_case_id"` (all copies retained
   in the bundle, excluded from the set). If no valid cases remain → `analysis_only`.
@@ -220,14 +267,36 @@ All hashes are lowercase hex SHA-256 of UTF-8 bytes.
 `contract.case_set_sha256` must equal `cases.case_set_sha256`. Any mismatch means
 `analysis_only` (`contract_binding_mismatch`): static analysis may proceed, but no
 AI-authored repair strategy may start until the contract is frozen and bound
-(plan/32). ContractV2 keeps its existing fields; the uploaded contract binding
-record in RepairJobV1 carries the declared `binary_sha256`/`case_set_sha256` and
-is independently checked against the re-hashed binary/case set.
+(plan/32).
+
+Two contract artifact classes are kept distinct:
+
+- `ContractBindingV1` (`schemas/ContractBindingV1.schema.json`): the formal
+  lightweight envelope for general uploads — `schema_version` const
+  `ContractBindingV1`, `binary_sha256`, `case_set_sha256`, no extra fields.
+  It is validated with a Draft 2020-12 validator; it is never labelled
+  ContractV2.
+- `ContractV1` / `ContractV2` (`schemas/ContractV1.schema.json` /
+  `schemas/ContractV2.schema.json`): full formal repair contracts (criteria,
+  allowed edits, environment assumptions, criteria source, binary hash, ...).
+  They must pass their formal schema validator. General uploads do not accept
+  them as a binding (they carry no `case_set_sha256`); the legacy fixture/demo
+  adapter validates the frozen ContractV1/V2 artifact against its schema and
+  derives the case-set binding after binary-hash equality is checked.
 
 ### 2.10 Idempotency and immutability
 
-- Every upload computes `request_fingerprint` (2.8).
-- The task store holds a unique index on `(idempotency_key)`.
+- Every upload computes `request_fingerprint` (2.8), including the binary,
+  case bundle, **evidence bundle**, contract hash and both backends; changing
+  evidence is a different request, not an idempotent replay.
+- The task store holds a unique index on `(idempotency_key)`. The whole
+  compare-and-create sequence (lookup → task write → index record) executes
+  under `app.tasks.idempotency_guard()`, a cross-process platform file-lock
+  adapter (`fcntl.flock` on Unix, `msvcrt.locking` on Windows) plus an
+  in-process re-entrant lock; concurrent uploads with one key cannot create two jobs.
+- Atomic task/artifact/index writes use a write-all loop (repeating `os.write`
+  until every byte is written, then `fsync` + `os.replace`), because `os.write`
+  may legally return short writes; partial files are never published.
   - same key + same fingerprint → return the existing job unchanged
     (idempotent replay, no new job id, no new artifact write);
   - same key + different fingerprint → conflict (HTTP 409), existing job is
@@ -239,20 +308,24 @@ is independently checked against the re-hashed binary/case set.
 
 ### 2.11 Orchestration ownership and module boundaries
 
-Under the project-owner direction (2026-12-15), the M1 seat is temporarily
-absent. WS2a adds `pipeline/jobs/` (plus `tests/jobs/` and `docs/jobs/`) owned
-by **M2 (@huajinyao)** as lead/implementer, with **M3 (@chenfanaichifan) as the
-sole formal approver and the only code owner**. M2 is implementer/ordinary
-reviewer, **not** a code owner; M3 is the only CODEOWNERS entry, so GitHub's
-required code-owner approval can only be satisfied by M3. This PR adds the
-`jobs` module to `modules.json` and updates `.github/CODEOWNERS`,
-`AGENTS.md` and `docs/plan/01-team-ownership.md` so module ownership and the
-approval gate match the baseline; the `pipeline/jobs/` directory itself is
-created only in the WS2a implementation PR.
+Under the project-owner direction (2026-12-15), WS2a adds `pipeline/jobs/`
+(plus `tests/jobs/` and `docs/jobs/`) owned by **M2 (@huajinyao)** as
+lead/implementer. The approval pool is **M1 (@leesirleesirlee-star), M3
+(@chenfanaichifan), M4 (@hxw64) and M5 (@lyz200807): any ONE APPROVED review
+from these four satisfies the formal approval gate for any content/path**.
+M2 is implementer/ordinary reviewer, **not** a code owner; CODEOWNERS lists the
+four approval-pool members on every path. This PR adds the `jobs` module to
+`modules.json` and updates `.github/CODEOWNERS`, `AGENTS.md` and
+`docs/plan/01-team-ownership.md` so module ownership and the approval gate
+match the baseline; the `pipeline/jobs/` directory itself is created only in
+the WS2a implementation PR.
 
 - `pipeline/jobs/` owns: RepairJobV1 validation, canonicalization/hashing,
-  ELF static admission facts (calling the analysis boundary), admission policy,
-  idempotency, job lifecycle, artifact references and orchestration.
+  ELF admission facts (`pipeline/jobs/elf_facts.py`: header/program-header
+  parsing and support-matrix classification only — M4 still owns deeper
+  analysis/disassembly/findings, so M2 does not touch `pipeline/analyze/`),
+  admission policy, idempotency, job lifecycle, artifact references and
+  orchestration.
 - It must not implement analysis, repair or verification algorithms:
   - M4 analysis supplies ELF facts/findings; M5 supplies repair strategies/edits
     (`repair_backend = s1` is the S1 strategy engine); the execution backend
@@ -275,6 +348,9 @@ created only in the WS2a implementation PR.
 No repair execution, no candidate/verdict promotion, no `verified` state, no
 LLM authoring, no change to frozen evidence/gates/contracts, no PIE/ET_DYN or
 non-x86-64 support, no host execution of uploaded ELF, and no new backend.
+Old approve / decision / start / audit-live routes are explicitly closed for
+`general_upload` jobs (`409 execution_not_wired`) until WS2b's shared
+execution service is wired; legacy fixture/demo tasks keep their adapter flow.
 
 ## 3. Acceptance tests (WS2a exit)
 
@@ -314,6 +390,27 @@ All of the following are required (unit + API integration):
 18. schema-level negative checks: `accepted` + `contract: null` and
     `accepted` + empty `cases.valid_case_ids` are rejected; the admission
     service still verifies contract binary/case-set hash equality at runtime.
+19. stdin artifacts: `stdin_base64` is stored content-addressed and re-hashed;
+    an explicit ref must be `var/artifacts/sha256/<sha>` and its bytes must
+    re-hash to `stdin_sha256`; missing/mismatched stdin makes the case invalid
+    (never accepted); mutating the stored stdin file fails closed on read.
+20. evidence identity: `evidence_bundle_sha256` is stored in provenance and
+    included in `request_fingerprint`; same idempotency key with different
+    evidence → 409 `idempotency_conflict`; canonical vectors include empty and
+    sample evidence bundles plus an evidence-changed fingerprint vector.
+21. formal contract validation: `ContractBindingV1` validates against its
+    schema; a two-SHA JSON labelled `ContractV2` and extra/unknown-version JSON
+    are `contract_invalid` (analysis_only); legacy adapter validates frozen
+    ContractV1/ContractV2 against their formal schemas.
+22. ELF version/type edge cases: `e_version != 1` is invalid; a normal
+    `ET_REL` (no program headers) is `unsupported`, not invalid; stripped ELF
+    remains supported/unsupported by matrix, never automatically invalid.
+23. concurrency: same idempotency key + same input from concurrent threads /
+    processes creates exactly one job; the guard serializes check/create/index.
+    Old general-upload approve/decision/start/audit-live routes return
+    `409 execution_not_wired`.
+24. argv/env structural bounds: non-empty argv, non-empty argv[0], no NUL,
+    valid env keys/values; violations mark the case invalid and preserved.
 
 The key end-to-end test must use an ELF inside the declared support matrix and
 a backend that is actually implemented; otherwise it would only prove task
@@ -324,13 +421,12 @@ creation, not a real generic admission-to-repair path.
 - Positive: arbitrary ELF inputs receive honest, traceable admission statuses;
   unsupported denominators become measurable; general upload is decoupled from
   registry SHA allow-listing; one job model serves API, CLI and GUI.
-- Costs: WS2a touches `app/g4.py`, `app/tasks.py`, `app/api.py` and adds
-  `pipeline/jobs/`; legacy fixture tasks must be migrated through an adapter;
-  hash/canonicalization versioning must be maintained. This PR also updates the
-  governance files (AGENTS.md, modules.json, CODEOWNERS, plan/01) to the
-  2026-12-15 project-owner baseline: M3 sole formal approver and only code
-  owner, M2 lead/implementer for contract/infra/evolve/jobs/GUI (not a code
-  owner), M1 seat temporarily absent.
+- Costs: WS2a touches `app/g4.py`, `app/tasks.py`, `app/api.py`, adds
+  `pipeline/jobs/` and `schemas/ContractBindingV1.schema.json`; legacy fixture tasks
+  must be migrated through an adapter; hash/canonicalization versioning must
+  be maintained. Governance baseline (2026-12-15): approval pool M1/M3/M4/M5
+  (any ONE APPROVED review approves any content), M2 lead/implementer for
+  contract/infra/evolve/jobs/GUI (not a code owner).
 - `schemas/RepairJobV1.schema.json` is normative for structure; the admission
   rules in section 2.6/2.8 are normative for behaviour and must be covered by
   tests in the WS2a implementation PR.

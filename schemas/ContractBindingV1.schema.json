@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ContractBindingV1",
+  "description": "Lightweight formal binding envelope for WS2a general uploads: binds a binary SHA-256 and a canonical case-set SHA-256. It is NOT a full ContractV2 repair contract (ContractV1/ContractV2 remain the full fixtures' contracts and must validate against schemas/ContractV1.schema.json / ContractV2.schema.json).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "binary_sha256",
+    "case_set_sha256"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "ContractBindingV1"
+    },
+    "binary_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "case_set_sha256": {
+      "$ref": "#/$defs/sha256"
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

@@ -59,6 +59,7 @@
     "contract_sha256": null,
     "analyzer_version": "elfstatic-1",
     "admission_policy_version": "RepairJobAdmissionV1",
-    "request_fingerprint": "0000000000000000000000000000000000000000000000000000000000000000"
+    "request_fingerprint": "c5397312318fa715c1dfa43d8f9ede7625efe38ca641f2adbe84a1f0232881b3",
+    "evidence_bundle_sha256": "7b22ed9bb1dd099b236d14fee9a77c6bd1840bb51bee9870625d20d114ff80e7"
   }
 }

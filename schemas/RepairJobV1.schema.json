@@ -451,6 +451,7 @@
       "required": [
         "binary_sha256",
         "case_bundle_sha256",
+        "evidence_bundle_sha256",
         "case_set_sha256",
         "contract_sha256",
         "analyzer_version",
@@ -486,7 +487,11 @@
         },
         "request_fingerprint": {
           "$ref": "#/$defs/sha256",
-          "description": "SHA-256 of RepairJobRequestV1 canonical request: binary_sha256, case_bundle_sha256, contract_sha256, repair_backend, execution_backend, backend_params (omitted normalized to {}), admission_policy_version."
+          "description": "SHA-256 of RepairJobRequestV1 canonical request: binary_sha256, case_bundle_sha256, evidence_bundle_sha256, contract_sha256, repair_backend, execution_backend, backend_params (omitted normalized to {}), admission_policy_version."
+        },
+        "evidence_bundle_sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "SHA-256 of RepairEvidenceBundleV1 (evidence records sorted by evidence_id, sha256, artifact_ref). Included in request_fingerprint so changed evidence changes request identity."
         }
       }
     },
@@ -601,7 +606,8 @@
         "contract_binding_mismatch",
         "backend_not_implemented",
         "backend_unsupported",
-        "request_invalid"
+        "request_invalid",
+        "analysis_no_supported_finding"
       ]
     },
     "case_record": {

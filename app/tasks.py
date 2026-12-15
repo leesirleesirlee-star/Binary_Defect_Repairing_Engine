@@ -7,6 +7,8 @@ import os
 import re
 import secrets
 import tempfile
+import threading
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -14,8 +16,21 @@ from typing import Any
 from app import classes
 from app.fixture import snapshot
 
-TASK_ID = re.compile(r"^tsk_[a-f0-9]{24}$")
+try:  # Unix cross-process lock
+    import fcntl
+except ImportError:  # pragma: no cover - Windows
+    fcntl = None
+
+try:  # Windows cross-process lock
+    import msvcrt
+except ImportError:  # pragma: no cover - Unix
+    msvcrt = None
+
+# WS2a RepairJobV1 ids are 16 hex chars; legacy draft tasks keep 24 hex ids.
+TASK_ID = re.compile(r"^tsk_(?:[a-f0-9]{16}|[a-f0-9]{24})$")
 _TASK_ROOT = Path(__file__).resolve().parent.parent / "var" / "tasks"
+_IDEMPOTENCY_PATH = _TASK_ROOT / "_idempotency.json"
+_IDEMPOTENCY_THREAD_LOCK = threading.RLock()
 
 
 class TaskNotFound(KeyError):
@@ -52,7 +67,7 @@ def _write(task: dict[str, Any]) -> dict[str, Any]:
     temporary = Path(name)
     try:
         try:
-            os.write(fd, payload)
+            _write_all(fd, payload)
             os.fsync(fd)
         finally:
             os.close(fd)
@@ -63,6 +78,157 @@ def _write(task: dict[str, Any]) -> dict[str, Any]:
         except OSError:
             pass
     return task
+
+
+
+
+
+
+def _write_all(fd: int, payload: bytes) -> None:
+    """Write every byte to fd (os.write may legally return short writes)."""
+    view = memoryview(payload)
+    written = 0
+    while written < len(view):
+        chunk = os.write(fd, view[written:])
+        if chunk <= 0:
+            raise OSError("short write: os.write returned 0 bytes")
+        written += chunk
+
+
+@contextmanager
+def _lock_file(handle: Any):
+    """Cross-process file lock: flock on Unix, msvcrt.locking on Windows."""
+    if fcntl is not None:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        return
+    if msvcrt is not None:
+        # msvcrt.locking locks bytes from the current position; ensure one byte.
+        handle.seek(0)
+        msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+        try:
+            handle.seek(0)
+            if handle.read(1) == "":
+                handle.seek(0)
+                handle.write("0")
+                handle.flush()
+            handle.seek(0)
+            yield
+        finally:
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        return
+    # Last-resort single-process fallback (should not happen on supported OSes).
+    yield
+
+
+def _read_idempotency() -> dict[str, Any]:
+    try:
+        data = json.loads(_IDEMPOTENCY_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _write_idempotency(data: dict[str, Any]) -> None:
+    _IDEMPOTENCY_PATH.parent.mkdir(parents=True, exist_ok=True)
+    payload = (json.dumps(data, indent=2, ensure_ascii=True) + "\n").encode("utf-8")
+    fd, name = tempfile.mkstemp(
+        prefix=_IDEMPOTENCY_PATH.name + ".", suffix=".tmp",
+        dir=str(_IDEMPOTENCY_PATH.parent))
+    temporary = Path(name)
+    try:
+        try:
+            _write_all(fd, payload)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        os.replace(temporary, _IDEMPOTENCY_PATH)
+    finally:
+        try:
+            temporary.unlink()
+        except OSError:
+            pass
+
+
+@contextmanager
+def idempotency_guard():
+    """Cross-process + cross-thread exclusive lock for idempotency check/create.
+
+    Held by app/g4.py across lookup -> task write -> index record, so two
+    concurrent uploads with the same idempotency key cannot create two jobs.
+    """
+    with _IDEMPOTENCY_THREAD_LOCK:
+        _IDEMPOTENCY_PATH.parent.mkdir(parents=True, exist_ok=True)
+        lock_path = _IDEMPOTENCY_PATH.with_suffix(".lock")
+        with open(lock_path, "a+", encoding="utf-8") as handle:
+            with _lock_file(handle):
+                yield
+
+
+def _lookup_locked(key: str) -> dict[str, Any] | None:
+    if not isinstance(key, str) or not key:
+        return None
+    index = _read_idempotency()
+    entry = index.get(key)
+    if not isinstance(entry, dict):
+        return None
+    task_id = entry.get("job_id")
+    if not isinstance(task_id, str) or not TASK_ID.match(task_id):
+        index.pop(key, None)
+        _write_idempotency(index)
+        return None
+    try:
+        return _read(task_id)
+    except TaskNotFound:
+        index.pop(key, None)
+        _write_idempotency(index)
+        return None
+
+
+def idempotency_lookup(key: str, *, locked: bool = False) -> dict[str, Any] | None:
+    """Return the existing task for an idempotency key, or None."""
+    if locked:
+        return _lookup_locked(key)
+    with idempotency_guard():
+        return _lookup_locked(key)
+
+
+def _record_locked(key: str, task_id: str, request_fingerprint: str) -> None:
+    if not isinstance(key, str) or not key:
+        return
+    index = _read_idempotency()
+    index[key] = {"job_id": task_id, "request_fingerprint": request_fingerprint}
+    _write_idempotency(index)
+
+
+def idempotency_record(
+    key: str, task_id: str, request_fingerprint: str, *, locked: bool = False,
+) -> None:
+    if locked:
+        _record_locked(key, task_id, request_fingerprint)
+        return
+    with idempotency_guard():
+        _record_locked(key, task_id, request_fingerprint)
+
+
+def _forget_locked(task_id: str) -> None:
+    index = _read_idempotency()
+    changed = False
+    for key in [k for k, v in index.items()
+                if isinstance(v, dict) and v.get("job_id") == task_id]:
+        index.pop(key, None)
+        changed = True
+    if changed:
+        _write_idempotency(index)
+
+
+def idempotency_forget(task_id: str) -> None:
+    with idempotency_guard():
+        _forget_locked(task_id)
 
 
 def create(
@@ -130,6 +296,7 @@ def delete(task_id: str) -> None:
         path.unlink()
     except FileNotFoundError as error:
         raise TaskNotFound(task_id) from error
+    idempotency_forget(task_id)
 
 
 def get(task_id: str) -> dict[str, Any]:

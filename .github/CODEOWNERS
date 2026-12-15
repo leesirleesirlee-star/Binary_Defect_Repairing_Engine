@@ -1,36 +1,34 @@
 # CODEOWNERS for Binary_Defect_Repairing_Engine.
 #
-# Project-owner direction (2026-12-15):
-# - M3 (@chenfanaichifan) is the sole formal PR approver AND the only code owner
-#   for every path. With require_code_owner_review=true and
-#   required_approving_review_count=1, branch protection can therefore only be
-#   satisfied by an M3 APPROVED review.
-# - M2 (@huajinyao) acts as lead/implementer for contract, infra, evolve, jobs
-#   and GUI/API under the owner's direction, and is an ordinary (non-code-owner)
-#   reviewer; M1 seat is temporarily absent.
-# - M4 (@hxw64) remains analysis/AI interface owner and M5 (@lyz200807) remains
-#   repair interface owner; their code is still reviewed by M3 (sole code owner)
-#   and must not be edited outside its module boundaries.
+# Project-owner direction (2026-12-15; approval policy updated):
+# - Approval pool: M1 (@leesirleesirlee-star), M3 (@chenfanaichifan),
+#   M4 (@hxw64), M5 (@lyz200807). Any ONE APPROVED review from these four
+#   satisfies the formal approval gate for ANY content/path. Branch
+#   protection requires 1 approval + code-owner review, and every path
+#   lists all four, so any one of them can approve.
+# - M2 (@huajinyao) is lead/implementer for contract, infra, evolve, jobs
+#   and GUI/API; ordinary reviewer, NOT a code owner/approval gate.
+# - M4/M5 also retain analysis/repair interface ownership; M3 retains
+#   verification/guest ownership; no single seat has exclusive approval.
 #
-# Module ownership lives in modules.json; CODEOWNERS only names the approval
-# gate. Do not add M2/M4/M5 here: they are not approval gates.
-*                                   @chenfanaichifan
+*                                   @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
 
-# Explicit paths kept for readability/audit; all resolve to M3 only.
-/.github/                           @chenfanaichifan
-/AGENTS.md                          @chenfanaichifan
-/modules.json                       @chenfanaichifan
-/schemas/                           @chenfanaichifan
-/docs/adr/                          @chenfanaichifan
-/docs/plan/                         @chenfanaichifan
-/tests/contract/                    @chenfanaichifan
-/pipeline/jobs/                     @chenfanaichifan
-/tests/jobs/                        @chenfanaichifan
-/docs/jobs/                         @chenfanaichifan
-/app/                               @chenfanaichifan
-/tests/app/                         @chenfanaichifan
-/pipeline/verify/                   @chenfanaichifan
-/guest/                             @chenfanaichifan
-/fixtures/                          @chenfanaichifan
-/pipeline/analyze/                  @chenfanaichifan
-/pipeline/repair/                   @chenfanaichifan
+# Explicit paths kept for readability/audit; all resolve to the same four
+# approval-pool code owners above (module ownership lives in modules.json).
+/.github/                          @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
+/AGENTS.md                         @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
+/modules.json                      @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
+/schemas/                          @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
+/docs/adr/                         @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
+/docs/plan/                        @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
+/tests/contract/                   @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
+/pipeline/jobs/                    @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
+/tests/jobs/                       @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
+/docs/jobs/                        @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
+/app/                              @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
+/tests/app/                        @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
+/pipeline/verify/                  @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
+/guest/                            @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
+/fixtures/                         @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
+/pipeline/analyze/                 @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
+/pipeline/repair/                  @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807

@@ -68,9 +68,9 @@ def _request_sha(request: dict) -> str:
     # omitted and explicit empty backend_params normalize to {} before hashing
     normalized["backend_params"] = normalized.get("backend_params") or {}
     fields = [
-        "binary_sha256", "case_bundle_sha256", "contract_sha256",
-        "repair_backend", "execution_backend", "backend_params",
-        "admission_policy_version",
+        "binary_sha256", "case_bundle_sha256", "evidence_bundle_sha256",
+        "contract_sha256", "repair_backend", "execution_backend",
+        "backend_params", "admission_policy_version",
     ]
     return _sha("RepairJobRequestV1\n" + _canon({k: normalized[k] for k in fields}))
 
@@ -164,3 +164,36 @@ def test_request_fingerprint_binds_both_backends() -> None:
     assert _request_sha(empty["request"]) == empty["expected_sha256"]
     assert omitted["expected_sha256"] == empty["expected_sha256"]
     assert omitted["expected_sha256"] != base["expected_sha256"]
+
+def _evidence_bundle_sha(records: list[dict]) -> str:
+    items = [
+        {
+            "evidence_id": item.get("evidence_id"),
+            "kind": item.get("kind"),
+            "artifact_ref": item.get("artifact_ref"),
+            "size": item.get("size"),
+            "sha256": item.get("sha256"),
+        }
+        for item in records
+    ]
+    items.sort(key=lambda item: (
+        str(item["evidence_id"] or ""), str(item["sha256"] or ""),
+        str(item["artifact_ref"] or "")))
+    return _sha("RepairEvidenceBundleV1\n" + _canon({
+        "schema_version": "RepairEvidenceBundleV1", "evidence": items}))
+
+
+def test_evidence_bundle_hash_and_fingerprint_vectors() -> None:
+    vectors = _vectors()
+    evidence = vectors["evidence_bundle"]
+    assert _evidence_bundle_sha([]) == evidence["empty_expected_sha256"]
+    assert _evidence_bundle_sha(evidence["records"]) == evidence["expected_sha256"]
+    req = vectors["request_fingerprint"]
+    base = req["base"]
+    changed = req["evidence_changed"]
+    assert base["request"]["evidence_bundle_sha256"] == evidence["empty_expected_sha256"]
+    assert changed["request"]["evidence_bundle_sha256"] == evidence["expected_sha256"]
+    assert _request_sha(base["request"]) == base["expected_sha256"]
+    assert _request_sha(changed["request"]) == changed["expected_sha256"]
+    assert base["expected_sha256"] != changed["expected_sha256"]
+

@@ -36,11 +36,13 @@
   commercial readiness or whole-program correctness. Never claim a class,
   corpus or capability outside the stated evidence.
 - **Team:** five seats, M1-M5. One owner per module. Per project-owner
-  direction (2026-12-15), the M1 seat is temporarily absent; M2
-  (@huajinyao) acts as lead/implementer for contract, infra, evolve, jobs and
-  GUI/API; M3 (@chenfanaichifan) is the sole formal PR approver and the only
-  code owner (CODEOWNERS); M2 is implementer/ordinary reviewer, not a code
-  owner; M4/M5 remain analysis and repair interface owners. See `modules.json` and
+  direction (2026-12-15), M2 (@huajinyao) acts as lead/implementer for
+  contract, infra, evolve, jobs and GUI/API; the **approval pool** is M1
+  (@leesirleesirlee-star), M3 (@chenfanaichifan), M4 (@hxw64) and M5
+  (@lyz200807) - **any ONE APPROVED review from these four satisfies the formal
+  approval gate for any content/path** (CODEOWNERS lists all four). M2 is
+  implementer/ordinary reviewer, not a code owner; M4/M5 also retain analysis
+  and repair interface ownership. See `modules.json` and
   `docs/plan/01-team-ownership.md`.
 
 ## Language
@@ -75,13 +77,13 @@
 5. Run `python scripts/check_modules.py --base origin/main` before pushing.
 
 Do not edit another seat's module. Changes to `modules.json`,
-`.github/CODEOWNERS`, root files or `schemas/` need an ADR and M3 approval.
-Under the project-owner direction (2026-12-15), M2 (@huajinyao) implements
-contract, infra, evolve, jobs and GUI/API changes while M3
-(@chenfanaichifan) is the sole formal PR approver and the only code owner on
-every path; M2 is implementer/ordinary reviewer, not a code owner, so the
-branch-protection code-owner approval gate can only be satisfied by M3; the
-M1 seat is temporarily absent.
+`.github/CODEOWNERS`, root files or `schemas/` need an ADR and an approval
+from the approval pool: **any ONE APPROVED review from M1
+(@leesirleesirlee-star), M3 (@chenfanaichifan), M4 (@hxw64) or M5
+(@lyz200807)** satisfies the formal gate for any content/path. Under the
+project-owner direction (2026-12-15), M2 (@huajinyao) implements contract,
+infra, evolve, jobs and GUI/API changes; M2 is implementer/ordinary reviewer,
+not a code owner.
 
 ## Commands
 
@@ -175,8 +177,8 @@ way.
   instruction.
 - **A PR that touches two modules is split, not merged.** `module:integration`
   is reserved for project-owner-directed integration/governance PRs (for
-  example a new module registry plus its ADR/schema); it still requires M3
-  approval.
+  example a new module registry plus its ADR/schema); it still requires
+  approval from any ONE of M1/M3/M4/M5.
 
 ## Protected areas
 
@@ -186,9 +188,9 @@ way.
 - `benchmark/b-line/cases/**`: versioned generality corpus. Contract revisions
   must be explicit, retain the prior contract snapshot, record the rationale
   and revalidate; never edit a contract to fit a candidate.
-- `schemas/**`, `modules.json`, `.github/**`: changes need an ADR and M3
-  approval; under the 2026-12-15 project-owner direction M2 implements them
-  (M1 seat temporarily absent).
+- `schemas/**`, `modules.json`, `.github/**`: changes need an ADR and an approval
+  from any ONE of the approval pool M1/M3/M4/M5; under the 2026-12-15
+  project-owner direction M2 implements them.
 - `docs/archive/**`: read-only; do not edit imported bytes.
 - `var/**`: runtime artifacts, gitignored, never committed.
 - Any client binary, credential, private log or provider key.
