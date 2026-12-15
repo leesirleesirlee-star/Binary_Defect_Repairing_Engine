@@ -3,7 +3,7 @@
 **Status:** M2 implementation proposal, 2026-12-16; this document does not approve or implement M3/M5-owned adapters.  
 **Owners:** M5 owns `pipeline.repair` legacy engine compatibility; M3 owns `pipeline.verify` legacy compliance compatibility; M2 owns infra wrappers and GUI/job wiring.  
 **Parent work:** [34 — Generality delivery plan](34-generality-delivery-plan.md), WS2b-4 / WS2c.  
-**Baseline inspected:** PR stack through #272 head `bfd11666c36c14e60375d8dc4127652a271b3fd6`.
+**Baseline inspected:** PR stack through #273 head `7b16539854d22f62b78c0c6a98078d353501c7a0` (2026-12-16).
 
 ## 1. Purpose and non-negotiable boundary
 
@@ -73,7 +73,7 @@ It must:
 - preserve the observed `check_candidate` signature and the legacy result structure (`compliant`, `checks`, `failed`, `rebuilt`, reconstruction detail);
 - continue independently reading the original binary, fixture manifest, ContractV2, candidate and manifest and checking all current allowed-edit/injection constraints;
 - preserve `artifact_path`, `rebuild`, `site_override` and `parameters` behaviour;
-- when `rebuild=True`, call the M5 package-owned legacy engine through an explicit package import, not by dynamically loading the benchmark wrapper; keep the rebuild comparison clearly diagnostic and retain the independent checker’s own checks;
+- the M3 verifier must not import or call `pipeline/repair` (the `module:verify` registry explicitly forbids this dependency). The legacy public facade in M2 may invoke the M5 package-owned public CLI as a separate subprocess when `rebuild=True`, compare the regenerated candidate/manifest, and append those fields as diagnostic-only `rebuilt` metadata. The M3 checker must independently derive and return `compliant/checks/failed`; rebuild equality must never influence that verdict;
 - keep its legacy result/status vocabulary separate from `ContractComplianceRecordV1`;
 - have no import dependency on `benchmark/*`.
 
@@ -90,6 +90,16 @@ Only after the package-owned M5 and M3 adapters exist:
 - do not change the legacy wrapper to import the generic S1 engine/checker as a substitute.
 
 This is a compatibility extraction, not a bulk rewrite of the seven frozen fixtures or their evidence.
+
+
+
+### 3.4 M2 — legacy compatibility facade and rebuild diagnostic
+
+The old `contract_compliance.check_candidate(..., rebuild=True)` signature is part of the compatibility surface, but the old implementation loaded the repair engine dynamically. That coupling must not be copied into `pipeline/verify`.
+
+The M2-owned benchmark compatibility facade preserves the old public function and CLI contract. For `rebuild=True`, it may invoke the M5 package-owned legacy engine through its public subprocess CLI, compare the regenerated candidate/manifest with the supplied files, and attach the comparison under the legacy `rebuilt` diagnostic field. The facade obtains `compliant/checks/failed` only from the M3 package checker. A rebuild mismatch may be reported as a diagnostic; it may not turn an independently non-compliant candidate into a compliant one, and rebuild equality may not bypass the independent checker.
+
+This is an explicit facade/orchestration responsibility, not a dependency from M3 to M5. Keep the two packages independent and test the subprocess boundary and forged-diagnostic cases.
 
 ## 4. GUI and job-service handoff
 
