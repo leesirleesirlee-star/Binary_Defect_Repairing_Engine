@@ -1,0 +1,33 @@
+{
+  "schema_version": "S1ExecutionResultV1",
+  "job_id": "tsk_0123456789abcdef",
+  "intake_mode": "general_upload",
+  "input_context_sha256": "e6be0d21e1d31b3cbdebcfcd44aea6da21d84568e191e6ed8496ee23f7af66e6",
+  "bindings": {
+    "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "case_set_sha256": "bdc44cb6af278ed703e69c6823bf9e0c235622081f999c18375fad34fc23b935",
+    "contract_sha256": "c31b5bdcf11f9cc71b40e06397e0265487ecd746d94519a2fd2abd1ee3e2e6c5",
+    "strategy_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+    "candidate_sha256": null,
+    "edit_manifest_sha256": null,
+    "compliance_record_sha256": null,
+    "behaviour_proof_sha256": null
+  },
+  "execution": {
+    "backend": "github-linux",
+    "status": "failed"
+  },
+  "proofs": {
+    "behaviour": {
+      "status": "not_run"
+    },
+    "compliance": {
+      "status": "not_run",
+      "checker": "contract_compliance@ws2b-2"
+    }
+  },
+  "claim_status": "unverified",
+  "verdict_reason_codes": [
+    "strategy_failed"
+  ]
+}
