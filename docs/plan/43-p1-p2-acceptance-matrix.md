@@ -15,7 +15,7 @@ head satisfies the formal gate). M2 has not self-approved any PR.
   23 deselected / 123 subtests passed; scripts/check_evidence_index.py passes; docs link/index
   check OK (153 docs / 252 relative links / 4 authority plan links).
 
-## 2. Open P1/P2 PRs (31 at snapshot; all single-module, local full suite run, CI green on current heads)
+## 2. Open P1/P2 PRs (33 at snapshot; all single-module, local full suite run, CI green on current heads)
 
 ### 2.1 P1-1 CapabilityProfileV1 stack (9 PRs; merge order)
 
@@ -49,17 +49,20 @@ heads. No production capability is claimed SUPPORTED; registry rows are EXPERIME
 
 All module:analysis; merge in order and restack children as parents land.
 
-### 2.3 Standalone P1 PRs (7)
+### 2.3 Standalone P1 PRs (8)
 
 | PR | Issue | Head | Module | Slice |
 |---|---|---|---|---|
-| #320 | #319 | 3aae4643 | repair | P1-3 E9 trampoline binary rewriter PoC |
+| #320 | #319 | b2677b5e | repair | P1-3 E9 trampoline binary rewriter PoC (single + batch multi-site) |
 | #322 | #321 | f1767cb9 | repair | P1-4 Scribe rewrite footprint PoC |
 | #330 | #323 | 938dc215 | analysis | P1-5 evidence-bound root-cause hypothesis review |
 | #329 | #324 | daf98ed0 | analysis | P1-6 S2 call/branch/format/memory candidate universe |
+| #345 | #324 | 114c4f2a | analysis | P1-6 frozen blind-localisation bundle + post-freeze scoring |
 | #328 | #325 | 3a5d1041 | evolve | P1-7 hash-bound S3 memory snapshot validation |
 | #327 | #326 | 3de4b2d8 | infra | P1-8 WS6 benchmark pre-registration validator |
 | #341 | #326 | 14068564 | infra | P1-8 WS6 run-record validation and computed summaries |
+
+A docs-only acceptance-matrix PR (#344, module:infra) accompanies this batch-review guide.
 
 ### 2.4 Standalone P2 PRs (7)
 
@@ -85,8 +88,8 @@ All module:analysis; merge in order and restack children as parents land.
 
 ## 4. Review queue and remaining external dependencies
 
-- Review queue comment: #287 comment `7777766249` (add #343 after it); validation evidence:
-  #287 comment `7778089327`.
+- Review queue comment: #287 comment `7777766249` (add #343, #344, #345 and the updated #320
+  head after it); validation evidence: #287 comment `7778089327`.
 - Remaining work beyond these slices depends on approvals and external inputs: P1-3/P1-4 real
   rewriter/decompiler toolchain evaluation; P1-6 blind-track wiring and repeated pre-registered
   runs; P1-8 real benchmark execution with model/prompt runs; P2-3 training data/model/compute;
