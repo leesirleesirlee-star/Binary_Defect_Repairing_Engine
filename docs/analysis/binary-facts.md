@@ -181,3 +181,32 @@ syntactic instruction sites:
 - Complements the P1-1 capability registry: analysis facts feed capability
   requests/scopes (`elf-x86-64-et-exec-s1` EXPERIMENTAL; PIE/stripped
   UNSUPPORTED) without claiming support.
+
+## Disassembly-based function candidates (P1-2 follow-up, same PR)
+
+`pipeline/analyze/disasm_boundaries.py` adds heuristic stripped-aware
+function-start candidate extraction:
+
+- `extract_function_candidates(data, *, max_instructions=200000)` validates
+  ELF64 x86-64 ET_EXEC/ET_DYN via `extract_elf_facts`, then linearly decodes
+  executable sections (or executable PT_LOAD segments when no section table is
+  present) with capstone;
+- candidates come from the ELF entry point and direct `call` immediate targets
+  that fall inside an executable region; each candidate records start, an
+  estimated end (next candidate or region end, `end_is_estimate=true`),
+  sources (`elf_entry`/`direct_call_target`), evidence vaddrs and region;
+- regions record decoded instruction counts, bytes covered, `decode_complete`
+  and direct call targets found; output includes source hash, identity,
+  candidate/source counts, `confidence.function_candidates=heuristic`,
+  `candidate_completeness=unknown`, resource limits and limitations;
+- **heuristic only**: no recursive descent, CFG, indirect-call/tail-call/
+  jump-table or symbol recovery; candidate ends are estimates; candidates may
+  be incomplete/imprecise or include non-entry/data targets; linear decoding
+  stops at undecodable bytes; no execution, semantics, ABI/defect facts or
+  verification; no fixture/source paths embedded.
+
+Fail-closed codes: `invalid_bytes`, `invalid_limit`, `invalid_elf`,
+`unsupported_elf_type`, `elf_invalid_section_range`, `too_many_instructions`.
+
+Tests: `tests/analysis/test_disasm_boundaries.py` (fixture candidates/entry/
+call-target/determinism/no-path, refusal paths, region decode metadata).
