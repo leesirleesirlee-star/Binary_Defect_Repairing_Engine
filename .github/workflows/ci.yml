@@ -48,3 +48,8 @@ jobs:
           python scripts/check_modules.py \
             --base "${{ github.event.pull_request.base.sha }}" \
             --labels "${{ join(github.event.pull_request.labels.*.name, ',') }}"
+      - name: Check import boundaries
+        run: |
+          python scripts/check_import_boundaries.py \
+            --base "${{ github.event.pull_request.base.sha }}" \
+            --labels "${{ join(github.event.pull_request.labels.*.name, ',') }}"

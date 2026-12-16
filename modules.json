@@ -67,11 +67,15 @@
         "modules.json",
         "pipeline/README.md"
       ],
-      "may_depend_on": [],
+      "may_depend_on": [
+        "contract",
+        "repair",
+        "verify"
+      ],
       "forbidden_paths": [],
       "interfaces": [],
       "gate": "G0",
-      "notes": "Catch-all for docs/ and tests/; repo, CI, governance and plans. Implementation/lead by M2 (@huajinyao); approval pool M1/M3/M4/M5 (any ONE APPROVED review suffices)."
+      "notes": "Catch-all for docs/ and tests/; repo, CI, governance and plans. Public orchestration and compatibility wrappers may import contract/repair/verify public interfaces (declared 2026-12-16, review comment 7769982459): scripts/evidence_release.py consumes canonical contract semantics; benchmark facades (#292) delegate to repair/verify. No lower module may import infra; production Python import boundaries are enforced by scripts/check_import_boundaries.py in the CI modules job (tests/ and module:integration are exempt). Implementation/lead by M2 (@huajinyao); approval pool M1/M3/M4/M5 (any ONE APPROVED review suffices)."
     },
     {
       "id": "fixture",

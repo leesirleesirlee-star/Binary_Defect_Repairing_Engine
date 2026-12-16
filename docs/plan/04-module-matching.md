@@ -109,16 +109,44 @@ python scripts/check_modules.py --base origin/main --labels "module:repair,type:
 ```
 
 `--labels` requires exactly one `module:<id>` label. `module:integration` is the
-only exception: it allows cross-module changes and is reserved for M1 gate PRs
-(the CODEOWNERS default still requires M1 or M2 review).
+only exception: it allows cross-module changes and is reserved for integration
+gate PRs (the CODEOWNERS default still requires M1 or M2 review).
 
-## 6. Three enforcement layers
+### Import boundary check (PR-scoped)
+
+`check_modules.py` enforces file ownership and the PR label; it does not inspect
+Python imports. `scripts/check_import_boundaries.py` closes that gap for changed
+production Python files:
+
+```bash
+python scripts/check_import_boundaries.py --base origin/main \
+  --labels "module:infra,type:feat"
+```
+
+- Parses changed production `.py` files with `ast` and resolves each import to a
+  module through `modules.json` paths and the longest-prefix rule.
+- Same-module imports are allowed; a cross-module import is allowed only when
+  the target module is listed in the source module's `may_depend_on`.
+- Standard-library and third-party imports are ignored.
+- Files under `tests/` are verification code and are exempt from directional
+  import enforcement; file ownership is still checked by `check_modules.py`.
+- A PR carrying `module:integration` is an explicit cross-module acceptance
+  harness exception; the import-direction check is skipped.
+- The declared dependency graph must be acyclic (checked against `modules.json`).
+- The check is PR-scoped: it prevents new or modified production code from
+  adding undeclared import edges; it does not retroactively fail untouched
+  historical files.
+
+The CI `modules` job runs both checks on every pull request.
+
+## 6. Four enforcement layers
 
 | Layer | Artifact | What it enforces | What it does not |
 |---|---|---|---|
 | Review routing | `.github/CODEOWNERS` | the owner of each path must approve | does not limit the PR's scope |
 | Merge gate | `main` ruleset | PR, 1 approval, code owner, CI, up to date | does not know the module label |
-| Scope gate | `modules.json` + `check_modules.py` + `module:*` label | changed files stay inside the declared module | does not judge code quality |
+| Scope gate | `modules.json` + `check_modules.py` + `module:*` label | changed files stay inside the declared module | does not inspect Python imports |
+| Import boundary | `modules.json` `may_depend_on` + `check_import_boundaries.py` | changed production imports follow the declared dependency direction | PR-scoped; does not audit untouched legacy imports; `tests/` and `module:integration` exempt |
 
 The layers are complementary. A PR that edits `pipeline/verify/` and
 `pipeline/repair/` is caught by the scope gate; a PR that edits only
@@ -152,6 +180,11 @@ Allowed reads (not exhaustive):
   the AI plan or the repair source.
 - `gui` reads persisted JSON; it does not import `pipeline.verify` or compute a
   verdict.
+- `infra` is the repository/CI/plans/benchmark catch-all. It may import the
+  public interfaces of `contract`, `repair` and `verify` for orchestration and
+  compatibility wrappers (for example `scripts/evidence_release.py` consumes
+  canonical contract semantics and benchmark facades delegate to repair/verify
+  adapters). Lower modules never import `infra`.
 
 Forbidden directions (also in `forbidden_paths`):
 

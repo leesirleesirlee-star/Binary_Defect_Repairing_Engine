@@ -445,6 +445,26 @@ Errors: all fail-closed failures raise `EvidenceReleaseError` with a stable
 `signer_not_authorized`, `signature_purpose_mismatch`,
 `envelope_bundle_sha256_mismatch`, `package_checksum_mismatch`).
 
+### 6.1 Declared dependency on `module:contract`
+
+This tool is owned by `module:infra` and deliberately imports the canonical
+Contract/Outcome semantics instead of duplicating them. `modules.json` declares
+`infra.may_depend_on = ["contract", "repair", "verify"]`; the release tool uses
+these public contract interfaces:
+
+- `schemas.oracle_semantics`: `canonical_json`, `get_normative_profile`,
+  `not_checked_checks`, `oracle_profile_sha256`, `required_checks`.
+- `schemas.outcome_semantics`: `OutcomeMappingError`,
+  `build_verification_evidence_bundle`, `release_envelope_sha256`,
+  `validate_outcome_semantics`, `validate_release_envelope_semantics`,
+  `validate_verification_evidence_bundle_semantics`,
+  `verification_evidence_bundle_sha256`.
+
+These are public helpers of the frozen contract layer (issues #279/#286); the
+release library validates against the canonical rules and must not maintain a
+second copy of Contract/Outcome semantics. The dependency edge is enforced
+automatically by `scripts/check_import_boundaries.py` in the CI `modules` job.
+
 ## 7. Handoff
 
 ### 7.1 Verify (#282/#285): signed verdict records
