@@ -26,3 +26,6 @@ platform mapping, unsupported format/machine/OS and missing-identity fail-closed
 errors.
 `test_function_boundaries.py` covers symbol-derived boundaries, containment,
 duplicate/overlap/zero-size/unresolved audits and fail-closed extraction.
+`test_site_facts.py` covers call/branch/load/store/return classification,
+indirect call targets, partial decode reporting, limits/fail-closed errors and
+real fixture hash binding.

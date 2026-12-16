@@ -119,12 +119,35 @@ executable section/load-segment ranges to produce `FunctionBoundariesV1`:
   symbols are not recovered, zero-sized symbols have unknown end, and overlap
   audit is vaddr-range based (not CFG/call-target analysis).
 
+## Instruction site facts (seventh P1-2 slice, #317)
+
+`pipeline/analyze/site_facts.py` linear-sweep disassembles executable,
+file-backed `PT_LOAD` segments with the pinned capstone decoder and classifies
+syntactic instruction sites:
+
+- `extract_site_facts(data, max_bytes=None, max_instructions=200000)` returns
+  `InstructionSiteFactsV1` with hash-bound source, capstone/decoder tool
+  versions, per-segment decode coverage (`decoded_bytes`, `uncovered_bytes`,
+  `complete`), instruction/site counts and sites with address, bytes, mnemonic,
+  op_str, categories (`call`/`branch`/`return`/`load`/`store`), call/branch
+  target (direct imm or indirect register/memory), memory operand access
+  details, plus counts (calls, branches, returns, loads, stores, indirect calls/
+  branches), confidence, limitations and resource limits.
+- `extract_site_facts_from_file(path)`; ELF errors propagate; exceeding
+  `max_instructions` raises `site_facts_too_many_instructions`.
+- Undecodable bytes are reported via `uncovered_bytes`/`complete=false` and
+  partial confidence rather than guessed.
+- Linear sweep only: no CFG, reachability, function attribution, ABI/argument
+  recovery, dataflow or defect/format-string semantics; inline data may decode
+  as instructions.
+
 ## Boundaries and follow-up P1-2 slices
 
-- Header/program/section/symbol, identity-derived ABI and symbol-derived function
-  boundary facts only; no instruction decoding, CFG, call/branch/load/store/format
-  site facts, disassembly-based function boundary recovery or dataflow facts yet.
-  No external toolchain (Ghidra, GTIRB/DDisasm, angr) is invoked in these slices.
+- Header/program/section/symbol, identity-derived ABI, symbol-derived function
+  boundary facts and linear-sweep syntactic call/branch/load/store/return site
+  facts only; no CFG, defect/format-string semantics, disassembly-based function
+  boundary recovery or dataflow facts yet. No external toolchain (Ghidra,
+  GTIRB/DDisasm, angr) is invoked in these slices; capstone is the pinned decoder.
 - `stripped` is derived only from absence of `.symtab`; when no section table
   is present it is `None` with unknown confidence rather than guessed.
 - Tests use a synthetic ELF64 builder for positive/negative/attack cases and
