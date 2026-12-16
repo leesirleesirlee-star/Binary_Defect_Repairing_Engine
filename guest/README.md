@@ -33,3 +33,25 @@ exit:   0 if every case was collected; the verdict is computed elsewhere
 - The guest never receives the provider key, the source directory or client data.
 - The original and the candidate run on the same corpus and the same environment.
 - The observation is raw data; the verifier interprets it against the contract.
+
+## Production disposable backend (#281)
+
+- `lima_backend.py`: production `GuestBackend` adapter over a dedicated,
+  pinned, no-host-mount Lima/VZ template (`bdre-s1-template`) cloned fresh
+  per side (original/candidate), plus `resolve_guest_backend()` factory and
+  `python -m guest.lima_backend --health | --preflight | --cleanup-stale`
+  diagnostics. Unconfigured (`BDRE_GUEST_BACKEND` unset) resolves to `None`
+  so verification remains `not_run`; missing substrate/config fails closed as
+  `backend_unavailable`.
+- `attestation.py`: orchestrator-created `GuestAttestationV1` (`config_record`
+  level, HMAC-SHA256 authenticated, explicit trust-root/scope caveats; never
+  hardware remote attestation or a full security proof) with fail-closed
+  validation and record binding checks.
+- `guest_probe.py`, `guest_profile.py`, `lima/template.yaml`: pinned guest
+  profile, trusted root environment/cleanup probe and reproducible template
+  definition.
+- See [docs/guest/production-guest-backend.md](../docs/guest/production-guest-backend.md)
+  and the real-guest evidence in
+  [docs/guest/evidence/2026-12-16-production-guest-backend.md](../docs/guest/evidence/2026-12-16-production-guest-backend.md).
+- `FakeBackend`/fake-`limactl` tests are unit/orchestration tests only, not
+  isolation evidence.

@@ -47,6 +47,9 @@ def _canonical_json(value: object) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
+# Bump whenever the S1 runner's isolation or observation contract changes.
+# Runner v2 adds per-case network + mount namespace isolation on top of v1.
+RUNNER_VERSION = "s1-guest-runner-2"
 MAX_OUTPUT_BYTES = 1024 * 1024  # per stream (stdout/stderr) cap for S1 cases
 CGROUP_ROOT = Path("/sys/fs/cgroup")
 CGROUP_ISOLATION = "cgroup_v2"
@@ -55,6 +58,8 @@ CHILD_FILE_SIZE_LIMIT_BYTES = 16 * 1024 * 1024
 CHILD_NPROC_LIMIT = 64
 CHILD_CPU_MAX = "50000 100000"  # 0.5 CPU aggregate per case cgroup
 CGROUP_CONTROLLERS = ("memory", "pids", "cpu")
+PRIVATE_TMPFS_BYTES = 16 * 1024 * 1024
+PRIVATE_TMPFS_MOUNTS = ("/tmp", "/var/tmp", "/dev/shm")
 
 
 def _check_elf64(path: Path) -> None:
@@ -222,13 +227,65 @@ def _kill_process_group(pid: int) -> None:
         pass
 
 
+def _isolate_child_namespaces() -> None:
+    """Per-case network and mount namespace isolation for the candidate.
+
+    Runs in the forked child while it is still root, before privileges are
+    dropped (Linux only; no-op in host unit tests on non-Linux platforms):
+
+    * CLONE_NEWNET: an empty network namespace whose only interface is a down
+      loopback, so the candidate has no route to the guest management network,
+      the host or the internet (the guest NIC is never visible to the case).
+    * CLONE_NEWNS: a private mount namespace with fresh tmpfs mounts over
+      /tmp, /var/tmp and /dev/shm, so candidates cannot persist files between
+      cases through world-writable directories.
+
+    Any failure raises and aborts the launch (fail closed). The namespaces
+    are destroyed with the candidate process tree.
+    """
+    if not sys.platform.startswith("linux"):
+        return
+    if not hasattr(os, "unshare") or not hasattr(os, "CLONE_NEWNET"):
+        raise OSError("per-case network namespace isolation requires os.unshare")
+    os.unshare(os.CLONE_NEWNET)
+    if not hasattr(os, "CLONE_NEWNS"):
+        raise OSError("per-case mount namespace isolation requires os.unshare")
+    os.unshare(os.CLONE_NEWNS)
+    import ctypes
+
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.mount.argtypes = [
+        ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p,
+        ctypes.c_ulong, ctypes.c_char_p,
+    ]
+    libc.mount.restype = ctypes.c_int
+    ms_rec = 0x4000
+    ms_private = 1 << 18
+    ms_nosuid = 0x2
+    ms_nodev = 0x4
+    ms_noexec = 0x8
+    if libc.mount(None, b"/", None, ms_rec | ms_private, None) != 0:
+        errno = ctypes.get_errno()
+        raise OSError(errno, f"cannot make mount propagation private: {os.strerror(errno)}")
+    options = f"size={PRIVATE_TMPFS_BYTES},mode=1777".encode("ascii")
+    for mount_point in PRIVATE_TMPFS_MOUNTS:
+        if libc.mount(b"tmpfs", mount_point.encode("ascii"), b"tmpfs",
+                      ms_nosuid | ms_nodev | ms_noexec, options) != 0:
+            errno = ctypes.get_errno()
+            raise OSError(
+                errno,
+                f"cannot mount private tmpfs on {mount_point}: {os.strerror(errno)}")
+
+
 def _make_child_preexec(uid: int, gid: int, cgroup_dir: Path | None, timeout: float):
     def drop() -> None:
         # Strict fail-closed order: cgroup containment first (as root), then
-        # resource limits, then supplementary-group clear, gid and uid. Any
-        # failure aborts before exec so the candidate never starts.
+        # per-case network/mount namespaces, then resource limits, then
+        # supplementary-group clear, gid and uid. Any failure aborts before
+        # exec so the candidate never starts.
         if cgroup_dir is not None:
             (cgroup_dir / "cgroup.procs").write_text(str(os.getpid()), encoding="ascii")
+        _isolate_child_namespaces()
         if sys.platform.startswith("linux"):
             import resource
             cpu_limit = max(1, int(timeout) + 2)
@@ -507,6 +564,7 @@ def _run_s1(input_path: Path, out_path: Path, elf: Path, timeout: float) -> dict
             "uname": " ".join(platform.uname()),
             "kernel": platform.release(),
             "libc": platform.libc_ver()[0] + " " + platform.libc_ver()[1],
+            "runner_version": RUNNER_VERSION,
             "env_policy": "explicit_only",
         },
         "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
