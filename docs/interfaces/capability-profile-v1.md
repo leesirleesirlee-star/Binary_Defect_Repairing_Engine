@@ -185,6 +185,36 @@ verification remain mandatory before any `SUPPORTED` claim.
   `schemas/capabilities/README.md` and
   `tests/contract/test_capability_registry_data.py`.
 
+## Certification workflow helpers
+
+`schemas/capability_certification.py` operationalises the lifecycle rules
+without allowing hand-written support claims:
+
+- `certify_capability_profile(declaration, evidence, known_limitations=...,
+  certified_at=..., valid_until=..., dependency_versions=...,
+  recertification_triggers=..., now=..., current_dependency_versions=...)` —
+  validates inputs, builds `CapabilityProfileV1`, derives `derived_status` via
+  `derive_capability_status` (the caller cannot supply SUPPORTED), validates the
+  resulting profile and fails closed with `CapabilityCertificationError`
+  (`invalid_declaration`, `invalid_evidence`, `capability_mismatch`,
+  `invalid_known_limitations`, `invalid_capability_profile`). Incomplete
+  evidence/lifecycle inputs yield EXPERIMENTAL/ANALYSIS_ONLY/UNSUPPORTED, never
+  SUPPORTED.
+- `refresh_capability_status(profile, now=..., current_dependency_versions=...)`
+  returns a copy with `derived_status` recomputed to STALE/BLOCKED/SUPPORTED
+  after expiry, dependency change or revocation; the original profile is not
+  mutated.
+- `invalidation_reasons(profile, now=..., current_dependency_versions=...)`
+  reports `revoked`, `certification_expired` and/or
+  `dependency_changed:<key>`.
+- `revoke_capability_profile(profile, revoked_at=..., revocation_reason=..., now=...)`
+  records revocation and derives BLOCKED; both timestamp and non-empty reason
+  are required.
+- `tests/contract/test_capability_certification.py` covers rebuilding a
+  SUPPORTED profile from inputs, incomplete evidence never becoming SUPPORTED,
+  missing lifecycle fields downgrading to EXPERIMENTAL, invalid input errors,
+  STALE refresh, invalidation reasons and revocation.
+
 ## Scope limitations of this contract slice
 
 This PR defines the contracts, standard IDs, derivation/validation semantics and
