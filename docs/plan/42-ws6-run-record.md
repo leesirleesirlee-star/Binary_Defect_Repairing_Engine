@@ -47,3 +47,25 @@ generalisation, causality or commercial readiness.
 `duplicate_case_id`, `unknown_case_reference`, `missing_case_result`, `split_mismatch`,
 `track_mismatch`, `invalid_outcome`, `invalid_flag`, `invalid_cost`,
 `failure_bucket_mismatch`, `failure_bucket_count_mismatch`.
+
+## Aggregate benchmark report follow-up (same PR)
+
+`benchmark/b-line/tools/benchmark_report.py` aggregates one or more recorded
+runs after per-run validation:
+
+- `build_benchmark_report(manifest, records)` validates every run with
+  `validate_run_record` (same manifest hash, unique run IDs), then returns
+  `schema_version=BenchmarkReportV1`, `backend_id=ws6-benchmark-report@1`,
+  prereregistration identity/sha256, `run_ids`, per-run summaries (commit/model/
+  prompt/toolchain, trial/case counts, computed aggregate, failure-bucket
+  counts) and summed aggregate counts/rates/outcomes/buckets/costs;
+- run-set completeness is **not** checked (runs are caller-supplied); the report
+  emits no verdict and claims `benchmark_executed_by_validator=false`,
+  `outcomes_independently_verified=false`, `verdict_emitted=false`,
+  `general_capability_claimed=false`, `holdout_isolation_verified=false`,
+  `run_set_completeness_claimed=false`, `report_is_decision=false`;
+- fail-closed codes: `no_runs`, `invalid_run_record`,
+  `duplicate_run_id` plus the underlying run-record validation codes.
+
+Tests: `tests/benchmark/test_benchmark_report.py` (two-run aggregation,
+per-run/aggregate consistency, claims/limitations/no paths, refusal paths).
