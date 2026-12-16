@@ -13,6 +13,12 @@ pipeline/verify/elf64.py      read-only ELF64 parser (headers, sections, dynamic
 pipeline/verify/canonical.py  canonical JSON, hashes, status vocabulary
 pipeline/verify/checks.py     V0-V5 check functions (no verdict label logic)
 pipeline/verify/verdict.py    CLI, verdict assembly, success-rule enforcement
+pipeline/verify/two_proof_gate.py
+                              WS3 executable two-proof gate, verifier-only
+                              OutcomeV2 claim writer + VerifierVerdictRecordV1
+pipeline/verify/two_proof_coverage.py
+                              deterministic per-case generic two-proof coverage
+                              matrix publisher (snapshot under coverage/)
 ```
 
 Only the existing `jsonschema` dependency is used (to validate inputs against the
@@ -54,6 +60,244 @@ Exit codes:
 | 2 | an input file could not be read/decoded; no verdict was written |
 
 `--now 2026-11-21T12:00:00Z` pins `produced_at` for reproducible test output.
+
+## WS3 executable two-proof gate (`two_proof_gate.py`)
+
+`pipeline.verify.two_proof_gate` is the M3 verifier-side gate for generic S1
+claims (Charter V2.0.1 §3.4/§3.5/§7.1/§7.9, Plan 37 P0-9). It independently
+validates the frozen S1 context and V2 artifacts, the independent compliance
+record and the `BehaviourProofV1` record, recomputes the Oracle validation
+record from the actual original observation, and writes the verifier side of
+`RepairJobOutcomeV2` plus a canonical `VerifierVerdictRecordV1`.
+
+Public API:
+
+```python
+evaluate_two_proof_gate(
+    *,
+    context,                      # validated S1InputContextV1
+    frozen_context,               # contract/freeze/draft/case_set/oracle_profile/
+                                  # oracle_validation_record/original(+candidate)
+                                  # observation/toolchain/frozen_at/
+                                  # expected_guest_environment + actual bytes or
+                                  # artifact_root CAS; see module docstring
+    candidate_path=None, candidate_bytes=None,
+    edit_manifest_path=None, edit_manifest_bytes=None,
+    behaviour_proof_path=None, behaviour_proof_bytes=None,
+    compliance_record_path=None, compliance_record_bytes=None,
+    guest_attestation=None,       # GuestAttestationV1-shaped record
+    attestation_validator=None,   # explicit trusted validator hook
+    attestation_verification_key=None, attestation_expected_key_id=None,
+    require_attestation_authentication=True,
+    allowed_attestation_levels=("config_record", "signed_runner_claim",
+                                "rooted_measurement"),
+    max_attestation_age_seconds=3600,
+    signer=None, require_signature=False,
+    verifier_id="verifier:m3-two-proof-gate", verifier_version=GATE_ID,
+    validated_at=None, issued_at=None, now=None,
+    artifact_root=None, budget_exhausted=False, budget_reason=None,
+    verifier_error=None,
+) -> dict   # {"outcome", "verdict_record", "verdict_record_sha256", "signature",
+            #  "evidence_bundle", "oracle_validation_record", "checks", ...}
+```
+
+Independent validation performed by the gate:
+
+- `context` schema + `S1InputContextV1` semantics; binary/contract/strategy
+  hash recomputation from actual bytes (explicit bytes or content-addressed
+  `artifact_root`; CAS path traversal/symlink/size/SHA checks fail closed);
+- frozen `RepairContractV1`, `ContractFreezeV1`, `ContractDraftV1`,
+  `CaseSetV2`, normative `OracleProfileV1` and `OracleValidationRecordV1`
+  recomputed with the contract helpers (`recompute_oracle_validation`,
+  `validate_contract_freeze_semantics`, `validate_case_set_semantics`,
+  `project_case_set_to_s1_cases`, etc.);
+- `BehaviourProofV1`: schema/checker/status, all six binding hashes, critical
+  checks, failed-list consistency, case-result coverage/expectation consistency;
+  passed/failed behaviour evidence is trusted only when the guest attestation
+  passes the validator and freshness/environment checks;
+- `ContractComplianceRecordV1`: schema/status/check consistency, all binding
+  hashes (including manifest SHA-256), and a **fresh independent run** of
+  `pipeline.verify.contract_compliance.check_candidate` over the actual
+  candidate + manifest + original/contract bytes; the supplied record must equal
+  the recomputed record canonically;
+- proof binding identity: behaviour and compliance records must bind the same
+  job/context/contract/execution-case-set/strategy/candidate hashes derived from
+  the frozen inputs; any mismatch/stale/forged binding yields unverified or
+  uncertain, never verified and never rejected;
+- manifest self-reports (`checks`, `verdict`, `executed_on_host`) are never
+  trusted; a candidate that violates compliance is rejected only when the
+  independently recomputed compliance failure is bound and the Oracle is valid;
+- `verifier_error` / `budget_exhausted` inputs and `unsupported` proof results
+  map to the explicit Charter failure-attribution domains.
+
+Failure attribution (all produced outcomes pass
+`schemas.outcome_semantics.validate_outcome_semantics`; verified outcomes also
+pass `validate_outcome_against_context` with the frozen context + evidence
+bundle):
+
+| Situation | Claim / verification | Proofs |
+|---|---|---|
+| both required proofs passed on identical bindings + valid Oracle + trusted guest attestation + complete bundle | `verified` / `passed` | passed/passed |
+| missing proof | `unverified` / `not_run` or `uncertain` | missing proof `not_run`, hash null |
+| invalid/mismatched/forged binding, candidate substitution, modified contract/cases/strategy | `unverified` / `uncertain` (never rejected) | uncertain/not_run |
+| valid Oracle + trusted bound proof failure | `rejected` / `failed` | failed for the evidence-backed proof |
+| guest/attestation failure, verifier crash, infrastructure failure | `uncertain` / `uncertain` (never verified/rejected) | uncertain |
+| invalid Oracle / original-observation mismatch | `needs_requirements` + `oracle_invalid` / `not_run` | all `not_run`, never rejected |
+| unsupported required check/proof | `unsupported` / `unsupported` | unsupported |
+| budget exhaustion | `budget_exhausted` / `not_run` | all `not_run` |
+
+### Verifier-only claim and canonical `VerifierVerdictRecordV1`
+
+Every outcome emitted by the gate is written by Verify: `claim.writer =
+"verify"`, `claim.signed_by_verify = true`, non-null
+`claim.verdict_record_sha256`. The canonical record (domain
+`VerifierVerdictRecordV1`) binds job, artifact kind, claim (status, reason
+codes, label, verified scope, writer, signed flag), all outcome bindings except
+the post-verdict bundle hash, verification (oracle/profile/checks/proof entries),
+the attestation SHA-256, the outcome projection hash (with the two circular
+fields normalised) and verifier identity. Its deterministic hash is
+`domain_sha256("VerifierVerdictRecordV1", record)`.
+
+Validation entry points for Jobs/GUI/evidence consumers:
+
+```python
+validate_verifier_verdict_record(record, outcome=None) -> list[str]
+validate_two_proof_outcome(
+    outcome, *, context=None, verdict_record=None, signature=None,
+    signature_verifier=None, allow_jobs_aggregation=False,
+    require_signature=False,
+) -> list[str]
+```
+
+With the default `allow_jobs_aggregation=False`, a final claim must be
+verifier-written/signed with a matching record; Jobs/GUI aggregation can never
+write or upgrade a `verified` claim. `allow_jobs_aggregation=True` accepts only
+non-verified Jobs-written outcomes with no verdict hash, never verified.
+A mapped legacy `VerdictV1` is always non-verified and explicitly rejected if
+someone claims it as generic verified (`legacy_verdict_cannot_map_to_generic_verified`).
+
+### Guest attestation handoff (#281)
+
+`guest_attestation` is a `GuestAttestationV1`-shaped record (the gate checks
+schema version, explicit attestation level, trust root, timestamp/freshness,
+pinned environment `image_digest`/`kernel`/`runtime`/`runner_version`,
+cgroup/network/credential/host-mount isolation, two distinct fresh snapshot ids
+with confirmed teardown, and the context/binary/candidate/environment/
+observations/case-plan/runner-script/input-manifest bindings). The caller must
+provide the trusted `expected_guest_environment` in `frozen_context`;
+missing expectations fail closed.
+
+Attestation authenticity is delegated to an explicit validator:
+
+```python
+validator(attestation, *, bindings, expected) -> {
+    "trusted": bool,
+    "attestation_level": "config_record"|"signed_runner_claim"|"rooted_measurement",
+    "attestation_sha256": optional 64-hex,
+    "reason_codes": [...], "errors": [...],
+}
+```
+
+If no explicit `attestation_validator` is passed, the gate resolves the
+production #281 hook via `resolve_production_attestation_validator(...)`, which
+imports `guest.attestation` when present and calls:
+
+```python
+guest.attestation.validate_attestation(
+    attestation, key=attestation_verification_key,
+    expected_key_id=attestation_expected_key_id,
+    require_authentication=require_attestation_authentication,
+) -> list[str]   # empty == trusted
+```
+
+The production orchestrator must inject the verification key (or an equivalent
+explicit validator bound to the trusted key/record). On this branch
+`guest/attestation.py` (#281) is not yet present in the tree, so absent an
+injected validator the gate fails closed: any behaviour proof that would be
+passed/failed becomes `uncertain` with `guest_attestation_untrusted`, never a
+passing behaviour proof and never `verified`. Missing, forged, stale,
+wrong-image, wrong-runner, reused-snapshot, unconfirmed-teardown and
+wrong-binding attestations are all tested as fail-closed.
+
+### Signing handoff (#286)
+
+`signer` is an optional purpose-separated hook called only after the verdict
+record hash is fixed:
+
+```python
+signer(verifier_verdict_record_payload(record),
+       record_sha256=record_sha) -> {
+    "signer": str, "key_id": str, "signing_purpose": "verification",
+    "algorithm": "Ed25519", "signature_sha256": 64-hex,
+    "signed_record_sha256": record_sha,
+}
+```
+
+Any release-purpose / malformed / raising signer fails closed: the claim is
+downgraded to `unverified` / verification `passed` with
+`claim_not_signed_by_verify` (never verified). With `require_signature=True`
+a missing signer has the same downgrade. The signature metadata is returned
+separately from the verdict record so the record hash stays deterministic; #286
+must use a verification-purpose Ed25519 key distinct from the release key
+(Charter §7.10) and bind the signature into its evidence/release chain.
+`validate_two_proof_outcome(..., signature=..., signature_verifier=...,
+require_signature=...)` validates signature purpose/algorithm/record binding and
+the injected verifier.
+
+### Jobs/GUI handoff
+
+- M2 Jobs calls the gate after candidate generation and proof execution,
+  passing the frozen `S1InputContextV1`, the frozen V2 artifacts (or
+  `artifact_root`), actual candidate/manifest bytes or paths, the persisted
+  `BehaviourProofV1` and `ContractComplianceRecordV1` bytes, the guest
+  attestation record and (in production) the resolved attestation validator and
+  signing hook. It persists the returned `outcome` (RepairJobOutcomeV2),
+  `verdict_record`, `signature` and `evidence_bundle`; it must not edit
+  claim/bindings/verification/record fields or upgrade claim status.
+- GUI renders the persisted `RepairJobOutcomeV2` and must show
+  `verified_scope` / `VERIFIED within declared scope` with the verified claim;
+  it never infers proof status from legacy fields.
+- A persisted outcome can be re-validated with `validate_two_proof_outcome`
+  (and `validate_outcome_against_context`) before release assembly (#286).
+
+## Per-case generic two-proof coverage (`two_proof_coverage.py`)
+
+`pipeline/verify/coverage/current_two_proof_coverage.json` is generated
+deterministically from the frozen B-line manifest, `evidence-index.json` and
+the canonical 17-case gate evidence:
+
+```bash
+python -m pipeline.verify.two_proof_coverage --check   # fail on snapshot drift
+python -m pipeline.verify.two_proof_coverage --write   # regenerate snapshot
+```
+
+Recorded historic denominators are preserved exactly (and checked against the
+sources on every build): **44 manifest records / 19 supported / 25 unsupported**
+(43/18 distinct binaries), **17/17** on the closed-mechanism 17-case
+behaviour-only gate (excluding the two post-gate CWE-476 supported cases), and
+**8 of 19** supported cases with S1.1 independent ContractV2 compliance (20
+active compliance files across six runs), leaving **11 behaviour-only** cases.
+Every one of the 44 cases is listed with:
+
+- `legacy_evidence`: historic-only marker, gate status
+  (`verified`/`not_in_gate`/`not_applicable`), S1.1 compliance status
+  (`compliant`/`not_covered`/`not_applicable`), behaviour evidence class and
+  `counted_as_current_generic_proof=false`;
+- `current_generic`: `generic_support` (`unknown` for legacy-supported cases
+  with no generic RepairContractV1/CaseSetV2 admission recorded; `unsupported`
+  for manifest-unsupported cases), explicit `behaviour_proof` /
+  `compliance_proof` statuses (`not_run`/`unsupported`), claim status
+  (`unverified`/`unsupported`), reason codes and `two_proof_verified=false`.
+
+Current generic two-proof coverage is **0 verified of 44 (0 of 19 supported)**
+because no generic S1 two-proof `RepairJobOutcomeV2` is recorded yet; legacy
+`VerdictV1` / gate / S1.1 `ContractV2` records are never counted as generic
+verified proofs. `pipeline/verify/coverage/current_generic_evidence.json` is
+the empty registry for future current generic evidence entries
+(`{"case_id", "outcome", "verdict_record"}`); only complete, contract-valid,
+verifier-signed verified outcomes with matching `VerifierVerdictRecordV1`
+raise current coverage; legacy/forged entries are counted as rejected and never
+inflate the matrix. See `pipeline/verify/coverage/README.md`.
 
 ## Checks
 
