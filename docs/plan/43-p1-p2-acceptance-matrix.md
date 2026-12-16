@@ -61,7 +61,7 @@ All module:analysis; merge in order and restack children as parents land.
 | #330 | #323 | 938dc215 | analysis | P1-5 evidence-bound root-cause hypothesis review |
 | #329 | #324 | daf98ed0 | analysis | P1-6 S2 call/branch/format/memory candidate universe |
 | #345 | #324 | 114c4f2a | analysis | P1-6 frozen blind-localisation bundle + post-freeze scoring |
-| #328 | #325 | 3a5d1041 | evolve | P1-7 hash-bound S3 memory snapshot validation |
+| #328 | #325 | 6ca4dffa | evolve | P1-7 hash-bound S3 memory snapshot validation + cross-family memory experiment pre-registration |
 | #327 | #326 | 3de4b2d8 | infra | P1-8 WS6 benchmark pre-registration validator |
 | #341 | #326 | 14068564 | infra | P1-8 WS6 run-record validation and computed summaries |
 
