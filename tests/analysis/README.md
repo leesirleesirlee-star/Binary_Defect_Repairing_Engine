@@ -33,3 +33,8 @@ real fixture hash binding.
 `test_elf_relocations.py` covers RELA/REL parsing, type names/addends/symbol
 indexes, dynamic relocation counts, real fixture hash binding and fail-closed
 relocation error codes.
+`test_disasm_boundaries.py` covers heuristic disassembly function-start candidates
+(entry/direct-call targets, estimated ends, determinism, no path leakage and
+fail-closed refusal paths).
+`test_cfg_facts.py` covers bounded heuristic per-candidate CFGs (blocks, edges,
+call/external/unresolved successors, determinism, limits and fail-closed paths).

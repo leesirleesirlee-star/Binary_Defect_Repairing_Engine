@@ -214,3 +214,33 @@ Fail-closed codes: `invalid_bytes`, `invalid_limit`, `invalid_elf`,
 
 Tests: `tests/analysis/test_disasm_boundaries.py` (fixture candidates/entry/
 call-target/determinism/no-path, refusal paths, region decode metadata).
+
+## Bounded heuristic CFG facts (P1-2 follow-up, same PR)
+
+`pipeline/analyze/cfg_facts.py` builds per-candidate bounded CFGs:
+
+- `extract_function_cfgs(data, *, max_functions=256, max_blocks=256,
+  max_instructions=4096)` reuses `extract_function_candidates` and decodes
+  basic blocks within each candidate range (start to next candidate or region
+  end) with capstone;
+- each function records start, estimated end, sources, region, blocks (start,
+  estimated end, instruction count, last/terminator mnemonic, decode_stopped,
+  successors) and edges (jump/branch/fallthrough/call/external targets);
+- direct calls are recorded as `call` edges without descending; direct jumps
+  outside the range are `external_jump`/`external_branch`; indirect
+  calls/jumps are `unresolved_*`; returns/traps terminate blocks;
+- output includes source hash, identity, per-function and total block/edge/
+  instruction counts, `confidence.function_cfgs=heuristic`,
+  `cfg_completeness=unknown`, resource limits and limitations;
+- **heuristic only**: bounded per-candidate CFGs, no cross-function recursive
+  descent, no completeness/precision claim, no symbol/ABI/value semantics, no
+  dataflow, no execution and no defect/verification facts; ranges are
+  estimates; inline data may decode as instructions; `decode_stopped` marks
+  undecodable bytes; no fixture/source paths embedded.
+
+Fail-closed codes: `invalid_bytes`, `invalid_limit`, plus candidate errors
+(`invalid_elf`, `unsupported_elf_type`, `too_many_instructions`) and
+`too_many_functions`, `too_many_blocks`, `too_many_instructions`.
+
+Tests: `tests/analysis/test_cfg_facts.py` (fixture CFG determinism/limits/
+edges/no paths and refusal paths).
