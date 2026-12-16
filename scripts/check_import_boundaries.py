@@ -203,7 +203,40 @@ def collect_imports(tree: ast.AST, rel_path: str) -> list[ImportRef]:
                 if node.args and isinstance(node.args[0], ast.Constant) and isinstance(
                     node.args[0].value, str
                 ):
-                    refs.append(ImportRef(node.lineno, node.args[0].value))
+                    import_name = node.args[0].value
+                    is_builtin_import = (
+                        isinstance(node.func, ast.Name)
+                        and (
+                            node.func.id == "__import__"
+                            or node.func.id in builtin_import_aliases
+                        )
+                    ) or (
+                        isinstance(node.func, ast.Attribute)
+                        and node.func.attr == "__import__"
+                        and isinstance(node.func.value, ast.Name)
+                        and node.func.value.id in builtins_aliases
+                    )
+                    relative_import = import_name.startswith(".")
+                    if is_builtin_import:
+                        level_node = node.args[4] if len(node.args) >= 5 else None
+                        level_keyword = next(
+                            (keyword.value for keyword in node.keywords if keyword.arg == "level"),
+                            None,
+                        )
+                        if level_keyword is not None:
+                            level_node = level_keyword
+                        if level_node is not None and not (
+                            isinstance(level_node, ast.Constant)
+                            and isinstance(level_node.value, int)
+                            and level_node.value == 0
+                        ):
+                            relative_import = True
+                    if relative_import:
+                        refs.append(
+                            ImportRef(node.lineno, "<relative dynamic import>", dynamic=True)
+                        )
+                    else:
+                        refs.append(ImportRef(node.lineno, import_name))
                 else:
                     refs.append(ImportRef(node.lineno, "<dynamic import>", dynamic=True))
     return refs
