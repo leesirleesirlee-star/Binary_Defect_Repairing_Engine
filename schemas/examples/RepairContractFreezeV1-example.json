@@ -1,0 +1,44 @@
+{
+  "schema_version": "RepairContractFreezeV1",
+  "contract_version": 1,
+  "contract_sha256": "c31b5bdcf11f9cc71b40e06397e0265487ecd746d94519a2fd2abd1ee3e2e6c5",
+  "contract_schema": "RepairContractV1",
+  "contract_id": "rc_0123456789abcdef",
+  "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "case_set_sha256": "3e118cfd45fdc77d47628cc143595fbcdad264dfa03f0846f700f87feac0cedd",
+  "execution_case_set_sha256": "bdc44cb6af278ed703e69c6823bf9e0c235622081f999c18375fad34fc23b935",
+  "oracle_profile": {
+    "profile_id": "OracleExitV1",
+    "profile_version": 1,
+    "profile_sha256": "747843ec7bb2a0636445dc8b4f627b60c5f0d1e8f3373b6397db599988b49e8e"
+  },
+  "requirements": {
+    "draft_sha256": "742011ec4a25147b2f41427cb658a05ea1dfbb7860c3b22fb819c734757e907e"
+  },
+  "freeze": {
+    "frozen_by": "human-reviewer:alice",
+    "frozen_at": "2026-12-16T09:15:00Z",
+    "review_record_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+    "approval_kind": "human_frozen",
+    "policy_version": "ContractLifecycleV1",
+    "semantics_version": "RepairContractLifecycleSemanticsV1"
+  },
+  "lifecycle_state": "frozen",
+  "supersedes_contract_sha256": null,
+  "supersedes_contract_version": null,
+  "invalidated": null,
+  "excluded_criteria": [
+    {
+      "criterion": "stated_criteria.expected_invalid_stderr",
+      "rationale": "Current generic S1 OracleExitV1 judges exit code, signal and timeout only. stderr is recorded but not judged, so this human-approved stated criterion is explicitly excluded from the verified scope instead of being silently treated as passed.",
+      "approved_by": "human-reviewer:alice",
+      "approved_at": "2026-12-16T09:15:00Z"
+    }
+  ],
+  "migrated_from": {
+    "source_schema": "RepairContractV1",
+    "source_sha256": "c31b5bdcf11f9cc71b40e06397e0265487ecd746d94519a2fd2abd1ee3e2e6c5",
+    "migration_policy": "ContractLifecycleMigrationV1"
+  },
+  "policy_version": "ContractLifecycleV1"
+}

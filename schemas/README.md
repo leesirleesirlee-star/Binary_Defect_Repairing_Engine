@@ -20,6 +20,31 @@ Owned by M1 (`contract` module). JSON Schema 2020-12. Every schema has an
 | `EvidenceBundleV1` | M1 | report | G4 |
 | `FixPlanV3` | M4 | M1, M5, M3 | proposed (ADR 0007) |
 | `FindingV3` | M4 | M1, M5, M2 | proposed (ADR 0007) |
+| `RepairContractDraftV1` | M2 | Jobs, Verify, M4 | proposed (ADR-0014) |
+| `RepairContractFreezeV1` | M2 | Jobs, Verify, GUI | proposed (ADR-0014) |
+| `CaseSetV2` | M2 (M3 review) | Jobs, Verify | proposed (ADR-0014) |
+| `OracleProfileV1` | M2 (M3 review) | Verify, Jobs, M4 | proposed (ADR-0014) |
+| `OracleObservationV1` | M3 | Verify | proposed (ADR-0014) |
+| `OracleValidationRecordV1` | M3 | Jobs, Verify, GUI | proposed (ADR-0014) |
+| `RepairJobOutcomeV2` | M2 | GUI, Verify, Jobs | proposed (ADR-0015) |
+| `RepairVerificationEvidenceBundleV1` | M2/M3 | release, GUI, evidence | proposed (ADR-0015) |
+| `RepairReleaseEnvelopeV1` | M1/M2 | release, GUI | proposed (ADR-0015) |
+
+## New in P0-5 (#279, ADR-0014/ADR-0015)
+
+- New lifecycle/oracle/outcome schemas use self-identifying string
+  `schema_version` constants (for example `"RepairContractDraftV1"`). Existing
+  schemas and examples are unchanged; the old V1 result models stay readable.
+- Semantic validation beyond JSON Schema is implemented in
+  `schemas/lifecycle_semantics.py`, `schemas/oracle_semantics.py` and
+  `schemas/outcome_semantics.py`; runtime services must enforce equivalent
+  checks and fail closed.
+- Evidence-bundle naming decision (F2): the existing input-evidence hash domain
+  `RepairEvidenceBundleV1` (RepairJobV1.provenance.evidence_bundle_sha256) and
+  legacy `EvidenceBundleV1` are unchanged. The post-verification immutable
+  bundle is `RepairVerificationEvidenceBundleV1` and the release record is
+  `RepairReleaseEnvelopeV1`; see ADR-0015 and
+  `docs/interfaces/repair-job-outcome-v2.md`.
 
 ## Rules
 

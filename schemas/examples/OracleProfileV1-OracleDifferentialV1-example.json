@@ -1,0 +1,64 @@
+{
+  "schema_version": "OracleProfileV1",
+  "profile_id": "OracleDifferentialV1",
+  "profile_version": 1,
+  "oracle_family": "generic_s1",
+  "extends": [
+    "OracleExitV1"
+  ],
+  "own_checks": [
+    "differential"
+  ],
+  "required_checks": [
+    "exit_code",
+    "signal",
+    "timeout",
+    "differential"
+  ],
+  "comparison": {
+    "exit_code": {
+      "mode": "exact"
+    },
+    "signal": {
+      "mode": "exact"
+    },
+    "timeout": {
+      "mode": "exact"
+    },
+    "differential": {
+      "mode": "scoped",
+      "compare_checks": [
+        "exit_code",
+        "signal",
+        "timeout"
+      ],
+      "valid_case_relation": "equivalent_to_original",
+      "defect_case_relation": "candidate_matches_expected_and_expected_differs_from_original"
+    }
+  },
+  "determinism": {
+    "randomness": {
+      "mode": "none"
+    },
+    "clock": {
+      "mode": "not_observed"
+    },
+    "timezone": "not_observed",
+    "environment": {
+      "mode": "case_declared_only",
+      "inherit_ambient": false
+    },
+    "filesystem": {
+      "mode": "not_observed"
+    },
+    "retry": {
+      "max_attempts": 1,
+      "retry_on": []
+    },
+    "tolerance": {
+      "mode": "none"
+    }
+  },
+  "legacy_oracle_compatible": false,
+  "scope_note": "Exit code, signal and timeout plus scoped differential checks: valid cases must preserve the original observation, invalid/PoC cases must match the frozen expected candidate and differ from the original (vacuous scopes are oracle-invalid). stdout/stderr, file outputs and side effects are not_checked."
+}
