@@ -211,11 +211,11 @@ def test_post_freeze_scoring_reports_rank_topk_and_refusals() -> None:
         "duplicate_output_site",
     )
     expect({"ranked_sites": "0x401194"}, {"site_vaddr": "0x401194"}, "invalid_output")
-    expect({"ranked_sites": []}, {"site_vaddr": "0x401194"}, "invalid_output") if False else None
+    empty = score_blind_localisation(bundle, {"ranked_sites": []}, {"site_vaddr": "0x401194"})
+    assert empty["truth_rank"] is None
+    assert empty["localised"] is False
+    assert empty["truth_in_candidates"] is True
     expect({"ranked_sites": ["bad"]}, {"site_vaddr": "0x401194"}, "invalid_output")
-    expect(
-        {"ranked_sites": []}, {"site_vaddr": "0x401194"}, "invalid_hidden_truth"
-    ) if False else None
     expect({"ranked_sites": []}, {"site_vaddr": "bad"}, "invalid_hidden_truth")
     expect({"ranked_sites": []}, {"site_vaddr": "0x401194", "extra": 1}, "invalid_hidden_truth")
 
