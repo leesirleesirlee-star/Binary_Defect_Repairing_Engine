@@ -1,16 +1,17 @@
 """Unified deterministic ELF64 binary facts for P1-2 (issue #310).
 
-Aggregates positional ELF facts (elf_facts) and symbol-table facts
-(elf_symbols) into a single source-bound BinaryFactSetV1 document with a
-summary and per-fact confidence. Relocation-table facts remain in
-elf_relocations.py and can be attached by the next P1-2 slice without changing
-the identity/source binding contract.
+Aggregates positional ELF facts (elf_facts), symbol-table facts (elf_symbols)
+and identity-derived ABI facts (abi_facts) into a single source-bound
+BinaryFactSetV1 document with a summary and per-fact confidence.
+Relocation-table facts remain in elf_relocations.py and can be attached by a
+later P1-2 slice without changing the identity/source binding contract.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
+from pipeline.analyze.abi_facts import infer_abi
 from pipeline.analyze.elf_facts import ElfFactsError, extract_elf_facts
 from pipeline.analyze.elf_symbols import (
     MAX_SYMBOLS_PER_TABLE,
@@ -31,6 +32,7 @@ def extract_binary_facts(
 
     elf = extract_elf_facts(data, max_bytes=max_bytes)
     symbols = extract_elf_symbols(data, max_bytes=max_bytes, max_symbols=max_symbols)
+    abi = infer_abi(elf["identity"])
     if elf["source"] != symbols["source"]:
         raise ElfFactsError("binary_facts_source_mismatch", "nested fact sources differ")
     confidence = {
@@ -39,6 +41,7 @@ def extract_binary_facts(
         "section_headers": elf["confidence"]["section_headers"],
         "symbol_tables": symbols["confidence"]["symbol_tables"],
         "functions": symbols["confidence"]["functions"],
+        "abi": abi["confidence"]["abi"],
     }
     return {
         "schema_version": FACT_SET_SCHEMA_VERSION,
@@ -49,6 +52,7 @@ def extract_binary_facts(
         "facts": {
             "elf": elf,
             "symbols": symbols,
+            "abi": abi,
         },
         "summary": {
             "program_header_count": len(elf["program_headers"]),
@@ -60,9 +64,11 @@ def extract_binary_facts(
         },
         "confidence": confidence,
         "limitations": [
-            "Unified header/section/symbol facts only; no instruction decoding, CFG, "
-            "call/branch/load/store/format site facts, ABI/calling-convention inference "
-            "or dataflow facts yet.",
+            "Unified header/section/symbol and identity-derived ABI facts only; no "
+            "instruction decoding, CFG, call/branch/load/store/format site facts or "
+            "dataflow facts yet.",
+            "ABI facts are inferred from ELF identity only; they do not prove that a "
+            "specific call site or function follows the convention.",
             "Relocation-table facts are provided separately by elf_relocations.py and "
             "are not included in this fact set yet.",
             "Stripped binaries may lack symbol tables; absence of symbols is not proof "
