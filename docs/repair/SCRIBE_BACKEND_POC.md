@@ -41,3 +41,36 @@ plan and a deterministic same-size in-place validator:
 `tests/repair/test_scribe_backend_poc.py` covers declared in-function changes
 across two functions, undeclared-change refusal, structural/header/size/WX
 refusals, plan validation and unsupported ELF handling. No ELF is executed.
+
+## Validity-argument follow-up (same PR)
+
+`pipeline/repair/scribe_validity_argument.py` adds
+`validate_scribe_validity_argument(rewrite_record, argument)` for a declared
+`ScribeValidityArgumentV1` bound to a `ScribeRewriteRecordV1`:
+
+- checks the rewrite record schema/backend and that it still declares
+  `candidate_executed=false`, `verified=false`; binds argument
+  `rewrite_record_sha256` (hash over `ScribeRewriteRecordV1\n` + canonical
+  JSON) plus source/candidate/plan hashes;
+- requires a slug author, distinct behaviour and compliance proofs (distinct
+  verifier slugs, neither equal to the author or system/model/agent/
+  automation/self, distinct proof hashes, outcome `pass`), declared
+  same-size/no-new-segment/footprint scope all true, and non-empty
+  assumptions/limitations lists;
+- returns `ScribeValidityArgumentRecordV1` with hashes, proofs, scope,
+  declared assumptions/limitations, checks, claims
+  (`argument_complete=true`, `proofs_independently_verified=false`,
+  `candidate_bytes_revalidated=false`, `candidate_executed=false`,
+  `verified=false`, `general_capability_claimed=false`) and limitations.
+
+Fail-closed codes: `invalid_rewrite_record`, `invalid_argument`,
+`invalid_binding`, `invalid_proof`, `self_verification`,
+`verifier_not_independent`, `proofs_not_independent`, `invalid_scope`.
+
+Honest scope: structural completeness/independence check only; proof contents,
+verifier identities, outcomes and candidate bytes are declared inputs and not
+verified here; argument completeness is not semantic equivalence, repair
+correctness or a verified verdict; the candidate still needs the two-proof gate
+and human review; larger/size-changing rewrites remain outside PoC scope.
+
+Tests: `tests/repair/test_scribe_validity_argument.py`.
