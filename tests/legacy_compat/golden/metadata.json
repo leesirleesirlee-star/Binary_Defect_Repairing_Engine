@@ -1,0 +1,54 @@
+{
+  "compliance_cli_guard": {
+    "compliant": true,
+    "exit_code": 0,
+    "failed": [],
+    "n_checks": 30,
+    "stderr": "",
+    "stdout_sha256": "099ebaa8017f874ad123d15cacb5bef8923854a3129b2737906d18b2bdca7d3f"
+  },
+  "compliance_cli_manifest_mismatch": {
+    "compliant": false,
+    "exit_code": 1,
+    "failed": [
+      "manifest_contract_sha256_matches_file"
+    ],
+    "n_checks": 30,
+    "stderr": "",
+    "stdout_sha256": "bfd3427400314bcd00a3a3535f3fa7a11180db2b0f2c675cd182e34cde17196b"
+  },
+  "compliance_cli_strategy_rebuild": {
+    "compliant": true,
+    "exit_code": 0,
+    "failed": [],
+    "n_checks": 32,
+    "rebuilt": {
+      "candidate_identical": true,
+      "manifest_identical": true,
+      "rebuilt_candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+      "rebuilt_manifest_sha256": "8c0123f5de83f19b4ad942268a3cb4f8916ea728c3ad86f93f778786935bcd71"
+    },
+    "stderr": "",
+    "stdout_sha256": "81117ea4c04fd47f433a2618c07e8123de2575b165149549564d17578475d8c5"
+  },
+  "compliance_cli_tampered": {
+    "compliant": false,
+    "exit_code": 1,
+    "failed": [
+      "candidate_sha256_matches_manifest",
+      "candidate_reconstructed_from_original_and_manifest"
+    ],
+    "n_checks": 31,
+    "stderr": "",
+    "stdout_sha256": "aaedb5ed9360cc537b734c725f41bdd6385be04bb05bacc49eb93cac9bf8785d"
+  },
+  "engine_cli_historical": {
+    "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+    "command": "python benchmark/b-line/tools/strategy_engine.py --artifact <2026-12-14-s11 strategy-artifact.json> --case-dir benchmark/b-line/cases/cwe476-null-deref-stderr-01 --out out --parameters {\"bound\": 10, \"array_bytes\": 40, \"element_bytes\": 4}",
+    "cwd": "temporary directory",
+    "exit_code": 0,
+    "manifest_sha256": "2b6bc46a0e6cc1b8d1afcc79f6ec9fbc088d2c367e929c4f90bbe332668795bc",
+    "stderr": "",
+    "stdout_sha256": "bbe16ed4cf219ba7b84c47581e731a944aed183f6ba3a77ea3ec5918b60a4811"
+  }
+}
