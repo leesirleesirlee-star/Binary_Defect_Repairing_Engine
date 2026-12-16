@@ -52,3 +52,17 @@ checks trampoline and redirect encoding, rel32 back-jump target, byte-level
 changes confined to the site and PHDR table, injected RX segment, edit
 records, invariants, hash binding, determinism/no-path leakage, and all
 fail-closed refusals. No ELF is executed.
+
+## Batch rewrite follow-up (same PR)
+
+`pipeline/repair/rewriter_batch_poc.py` adds
+`rewrite_call_sites_with_trampolines(image, sites)` for up to 8 disjoint 5-byte
+E8 sites. It chains the single-site rewriter, gives each site its own appended
+RX trampoline/segment, records per-site redirects/trampolines, injected
+segments, per-step source/candidate hashes, all edits, and final
+source/candidate hashes in `TrampolineRewriteBatchV1`. It fails closed on
+`invalid_sites`, `duplicate_site`, `too_many_sites`, single-site refusal codes
+and `batch_verify_failed`/`injected_segment_not_rx`; invariants still mark
+`candidate_executed=false` and `verified=false`. Each site consumes one
+injectable executable-space unit; no execution, behavioural proof or verdict is
+claimed. Tests: `tests/repair/test_rewriter_batch_poc.py`.
