@@ -1,0 +1,332 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OracleValidationRecordV1",
+  "description": "Independent oracle-validity precheck record produced by the verifier BEFORE judging any candidate. It binds job request fingerprint, original binary, contract, contract freeze, frozen CaseSetV2, execution case-set projection, OracleProfileV1 and the original observation hash. status=valid means: the profile is supported, the frozen case set declares covered expectations consistently, the original observation matches the contract/case-set-declared original behaviour under every required check and no differential scope is vacuous. status=invalid means the oracle is invalid, self-contradictory or inconsistent with the original behaviour: the outcome MUST be NEEDS_REQUIREMENTS with reason code oracle_invalid and the candidate MUST NOT be rejected. Infrastructure/observation binding failures yield not_run, never invalid or passed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "status",
+    "reason_codes",
+    "bindings",
+    "required_checks",
+    "supported_checks",
+    "unsupported_checks",
+    "not_checked",
+    "case_results",
+    "contradictions",
+    "verifier",
+    "validated_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "OracleValidationRecordV1"
+    },
+    "status": {
+      "enum": [
+        "valid",
+        "invalid",
+        "not_run",
+        "unsupported"
+      ]
+    },
+    "reason_codes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "oracle_valid",
+          "oracle_invalid",
+          "oracle_original_mismatch",
+          "oracle_contradictory",
+          "oracle_unsupported_check",
+          "oracle_binding_mismatch",
+          "oracle_validation_missing",
+          "oracle_scope_insufficient",
+          "input_integrity_failed",
+          "infrastructure_failure"
+        ]
+      }
+    },
+    "bindings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "job_request_fingerprint",
+        "binary_sha256",
+        "contract_sha256",
+        "contract_freeze_sha256",
+        "case_set_sha256",
+        "execution_case_set_sha256",
+        "oracle_profile_id",
+        "oracle_profile_version",
+        "oracle_profile_sha256",
+        "original_observation_sha256"
+      ],
+      "properties": {
+        "job_request_fingerprint": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "binary_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "contract_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "contract_freeze_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "case_set_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "execution_case_set_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "oracle_profile_id": {
+          "enum": [
+            "OracleExitV1",
+            "OracleOutputV1",
+            "OracleIOV1",
+            "OracleSideEffectV1",
+            "OracleDifferentialV1"
+          ]
+        },
+        "oracle_profile_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "oracle_profile_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "original_observation_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        }
+      }
+    },
+    "required_checks": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/check_id"
+      }
+    },
+    "supported_checks": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/check_id"
+      }
+    },
+    "unsupported_checks": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/check_id"
+      }
+    },
+    "not_checked": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/check_id"
+      }
+    },
+    "case_results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case_id",
+          "status",
+          "failed_checks",
+          "details"
+        ],
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "matched",
+              "mismatched",
+              "not_run",
+              "unsupported"
+            ]
+          },
+          "failed_checks": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/check_id"
+            }
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "contradictions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "verifier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verifier_id",
+        "verifier_version"
+      ],
+      "properties": {
+        "verifier_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verifier_version": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "validated_at": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "valid"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "reason_codes": {
+            "contains": {
+              "const": "oracle_valid"
+            },
+            "maxItems": 1,
+            "items": {
+              "const": "oracle_valid"
+            }
+          },
+          "unsupported_checks": {
+            "maxItems": 0
+          },
+          "contradictions": {
+            "maxItems": 0
+          },
+          "case_results": {
+            "minItems": 1,
+            "items": {
+              "properties": {
+                "status": {
+                  "const": "matched"
+                }
+              }
+            }
+          },
+          "bindings": {
+            "properties": {
+              "original_observation_sha256": {
+                "$ref": "#/$defs/sha256"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "invalid"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "reason_codes": {
+            "contains": {
+              "const": "oracle_invalid"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "unsupported"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "reason_codes": {
+            "contains": {
+              "const": "oracle_unsupported_check"
+            }
+          },
+          "unsupported_checks": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "check_id": {
+      "enum": [
+        "exit_code",
+        "signal",
+        "timeout",
+        "stdout_bytes",
+        "stderr_bytes",
+        "file_outputs",
+        "side_effects",
+        "differential"
+      ]
+    }
+  }
+}

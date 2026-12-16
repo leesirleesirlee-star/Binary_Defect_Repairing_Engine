@@ -1,0 +1,297 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RepairReleaseEnvelopeV1",
+  "description": "Versioned release envelope (Charter 3.6) kept strictly separate from the frozen RepairVerificationEvidenceBundleV1. Binds the post-verification bundle hash, the verifier verdict record hash, human release approval (release-only, not a correctness proof), a release signature produced under a purpose/key separate from verification signing, the deployment record and the rollback reference. It never modifies or rewrites the verification evidence bundle or the claim; status is a new versioned record. Content hash domain: 'RepairReleaseEnvelopeV1\\n' + canonical JSON.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "artifact_kind",
+    "job_id",
+    "verification_evidence_bundle_sha256",
+    "verification_verdict_record_sha256",
+    "release_status",
+    "human_approval",
+    "release_signature",
+    "deployment",
+    "rollback",
+    "created_at",
+    "created_by",
+    "policy_version"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "RepairReleaseEnvelopeV1"
+    },
+    "artifact_kind": {
+      "enum": [
+        "binary_repair",
+        "runtime_mitigation"
+      ]
+    },
+    "job_id": {
+      "type": "string",
+      "pattern": "^tsk_[a-f0-9]{16}$"
+    },
+    "verification_evidence_bundle_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "verification_verdict_record_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "release_status": {
+      "enum": [
+        "approval_pending",
+        "staged",
+        "released",
+        "rolled_back"
+      ]
+    },
+    "human_approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "approver",
+        "approved_at",
+        "approval_record_sha256",
+        "scope"
+      ],
+      "properties": {
+        "approver": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approved_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approval_record_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "scope": {
+          "const": "release_only"
+        }
+      }
+    },
+    "release_signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "signer",
+        "key_id",
+        "signing_purpose",
+        "algorithm",
+        "signature_sha256"
+      ],
+      "properties": {
+        "signer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "key_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "signing_purpose": {
+          "const": "release"
+        },
+        "algorithm": {
+          "type": "string",
+          "minLength": 1
+        },
+        "signature_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "deployment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "deployment_record_sha256",
+        "deployed_at"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "not_deployed",
+            "staged",
+            "deployed",
+            "rolled_back"
+          ]
+        },
+        "deployment_record_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "deployed_at": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ]
+        }
+      }
+    },
+    "rollback": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reference",
+            "artifact_sha256"
+          ],
+          "properties": {
+            "reference": {
+              "type": "string",
+              "minLength": 1
+            },
+            "artifact_sha256": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/$defs/sha256"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "minLength": 1
+    },
+    "created_by": {
+      "type": "string",
+      "minLength": 1
+    },
+    "policy_version": {
+      "const": "ReleaseEnvelopeLifecycleV1"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "release_status": {
+            "const": "approval_pending"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "deployment": {
+            "properties": {
+              "status": {
+                "const": "not_deployed"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "release_status": {
+            "const": "staged"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "deployment": {
+            "properties": {
+              "status": {
+                "const": "staged"
+              },
+              "deployment_record_sha256": {
+                "$ref": "#/$defs/sha256"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "release_status": {
+            "const": "released"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "deployment": {
+            "properties": {
+              "status": {
+                "const": "deployed"
+              },
+              "deployment_record_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "deployed_at": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "rollback": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "release_status": {
+            "const": "rolled_back"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "deployment": {
+            "properties": {
+              "status": {
+                "const": "rolled_back"
+              },
+              "deployment_record_sha256": {
+                "$ref": "#/$defs/sha256"
+              }
+            }
+          },
+          "rollback": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}
