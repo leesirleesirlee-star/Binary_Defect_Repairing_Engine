@@ -11,3 +11,8 @@ the persisted CapabilityListViewV1 producer: reference-time normalization,
 required complete dependency snapshots, support-matrix parity, no SUPPORTED
 rows, expiry/dependency-drift handling, atomic deterministic writes and CLI
 success/failure paths.
+matching, request validation, selection/ambiguity, registry loading, stale/
+blocked/experimental/analysis-only/unsupported handling and support-matrix rows.
+P1-2 (#310): `test_elf_facts.py` covers synthetic ET_EXEC/PIE/stripped/WX ELF
+facts, the real frozen fixture, hash binding, resource limits and fail-closed
+error codes.
