@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "strategy_id": "legacy-s1-golden-argv-branch-error-block",
+  "strategy_version": "1.0.0",
+  "preconditions": {
+    "defect_class": "null-pointer-dereference",
+    "site_kind": "load"
+  },
+  "guard": {
+    "site": "defect_site",
+    "predicate_ir": {
+      "op": "ne",
+      "lhs": {
+        "kind": "operand",
+        "name": "destination"
+      },
+      "rhs": {
+        "kind": "constant",
+        "value": 0
+      }
+    }
+  },
+  "reject_plan": [
+    {
+      "action": "branch_error_block"
+    }
+  ],
+  "patch_intent": {
+    "kind": "instruction_guard",
+    "site_role": "defect_site"
+  },
+  "validation_plan": [
+    {
+      "name": "valid-default",
+      "inputs": {
+        "argv": []
+      }
+    }
+  ],
+  "expected_invariants": [
+    "valid path unchanged"
+  ],
+  "provenance": {
+    "author": "model",
+    "model": "deepseek-flash",
+    "prompt_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "response_sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+  }
+}
