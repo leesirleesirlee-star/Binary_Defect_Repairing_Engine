@@ -4,6 +4,7 @@ Commands read one JSON object on stdin and write one JSON object on stdout:
     build-general   -> RepairJobV1 (general_upload)
     build-legacy    -> RepairJobV1 (legacy_fixture_demo adapter)
     verify          -> {"errors": [...]} artifact integrity re-hash
+    execute-s1      -> S1ExecutionResultV1 through the fixed Jobs service
 Errors write {"error": code} and exit 2 (transport/request shape errors).
 """
 
@@ -110,9 +111,24 @@ def _verify(payload: dict[str, Any], root: Path) -> dict[str, Any]:
     return {"errors": admission.verify_artifact_integrity(job, root)}
 
 
+def _execute_s1(payload: dict[str, Any], root: Path) -> dict[str, Any]:
+    """Execute one frozen S1 job; no caller-supplied backend/provider is accepted."""
+    allowed = {"root", "job", "strategy_artifact"}
+    if set(payload) != allowed:
+        raise admission.AdmissionInputError("invalid_request")
+    job = payload.get("job")
+    strategy = payload.get("strategy_artifact")
+    if not isinstance(job, dict) or not isinstance(strategy, dict):
+        raise admission.AdmissionInputError("invalid_request")
+    from pipeline.jobs import s1_service
+    return s1_service.execute_s1_job(job, strategy, root=root)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
-    if len(args) != 1 or args[0] not in {"build-general", "build-legacy", "verify"}:
+    if len(args) != 1 or args[0] not in {
+        "build-general", "build-legacy", "verify", "execute-s1"
+    }:
         print(json.dumps({"error": "invalid_request"}))
         return 2
     try:
@@ -124,15 +140,18 @@ def main(argv: list[str] | None = None) -> int:
             result = _build_general(payload, root)
         elif args[0] == "build-legacy":
             result = _build_legacy(payload, root)
-        else:
+        elif args[0] == "verify":
             result = _verify(payload, root)
+        else:
+            result = _execute_s1(payload, root)
         print(json.dumps(result, ensure_ascii=False))
         return 0
     except admission.AdmissionInputError as error:
         print(json.dumps({"error": error.code or "invalid_request"}))
         return 2
-    except (OSError, ValueError, KeyError, TypeError):
-        print(json.dumps({"error": "invalid_request"}))
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        code = getattr(error, "code", None)
+        print(json.dumps({"error": code or "invalid_request"}))
         return 2
 
 
