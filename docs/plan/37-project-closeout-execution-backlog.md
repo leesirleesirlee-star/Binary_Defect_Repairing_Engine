@@ -4,7 +4,8 @@
 **Execution lead:** M2 under the 2026-12-15 project-owner direction.  
 **Module ownership:** each implementation PR is owned by exactly one module/seat; cross-module integration is coordinated through public interfaces and M1 review.  
 **Current state (2026-12-16 18:39 SGT):** main is `63264f1e50c6a5a05835848edde3289eaa5063d4`; the former WS2b-3/4 and WS2c-preparation stack #268–#273 is merged (main commits `6c6e2d0`, `7594460`, `5ed2336`, `1bd37b6`, `2c5141b`, `63264f1`); the P0 implementation PRs #288–#298 are open and the WS2d E2E work (#284) is in progress. Re-check GitHub for live PR heads, CI and approval records; this snapshot asserts neither approval nor acceptance.  
-**Parent design:** [plan/36](36-legacy-api-compatibility-boundary.md).
+**Parent design:** [plan/36](36-legacy-api-compatibility-boundary.md).  
+**Current status (2026-12-17 SGT):** P0 implementation is complete on main `6e0f8e3b`: #268–#274 and P0 PRs #288–#299 are merged; P0 issues #275–#287 remain open administratively for owner acceptance. P1 tracking issues (#300, #310, #319, #321, #323–#326) and P2 tracking issues (#331–#335) are open; all P1/P2 first-slice PRs are open for approval-pool review (29 PRs at this snapshot; see the #287 review-queue comment `7777766249` for exact heads and CI run IDs). The 2026-12-16 18:39 SGT state below is retained as the historical snapshot; this status note asserts neither approval/acceptance nor production capability.
 
 ---
 

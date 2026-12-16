@@ -1,6 +1,6 @@
 # Plan 39 — WS2d end-to-end and adversarial acceptance harness (#284)
 
-**Status:** implemented and accepted on `p0/e2e-umbrella` `e3ea4b6` (module:infra only). Evidence: [`docs/e2e/2026-12-16-ws2d-acceptance.json`](../e2e/2026-12-16-ws2d-acceptance.json) and [`docs/e2e/2026-12-16-ws2d-acceptance.md`](../e2e/2026-12-16-ws2d-acceptance.md). Commit at evidence run: `f792915`; final branch commit adds only this plan, the evidence JSON and its Markdown companion (see `git log -1 p0/ws2d-e2e`).
+**Status:** implemented, accepted and merged to main as `6e0f8e3b` (PR #299; module:infra only). Evidence: [`docs/e2e/2026-12-16-ws2d-acceptance.json`](../e2e/2026-12-16-ws2d-acceptance.json) and [`docs/e2e/2026-12-16-ws2d-acceptance.md`](../e2e/2026-12-16-ws2d-acceptance.md). Commit at evidence run: `f792915`; final branch commit adds only this plan, the evidence JSON and its Markdown companion (see `git log -1 p0/ws2d-e2e`).
 
 ## 1. Scope and files (module:infra only)
 
