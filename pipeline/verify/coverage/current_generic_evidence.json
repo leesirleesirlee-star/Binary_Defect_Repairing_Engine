@@ -1,0 +1,5 @@
+{
+  "schema_version": "CurrentGenericTwoProofEvidenceV1",
+  "description": "Current generic S1 two-proof evidence entries (RepairJobOutcomeV2 verified claims with matching VerifierVerdictRecordV1). Empty by design: no generic S1 two-proof outcomes are published yet; legacy VerdictV1/S1.1 records are forbidden here and are reported only as historic evidence in current_two_proof_coverage.json.",
+  "records": []
+}
