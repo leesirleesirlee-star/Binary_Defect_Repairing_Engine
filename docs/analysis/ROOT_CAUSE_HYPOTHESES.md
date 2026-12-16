@@ -1,0 +1,72 @@
+# Unknown-vulnerability root-cause hypothesis review (P1-5, issue #323)
+
+Owner: M4/M2 analysis research; review M1/M3/M4/M5. First P1-5 slice, main-based.
+
+## Purpose
+
+`pipeline/analyze/root_cause.py` is the first P1-5 research slice: an evidence-bound
+root-cause hypothesis contract and reviewer for unknown-defect discovery. It keeps
+hypothesis generation explicit and unverified: hypotheses are caller-supplied records
+with evidence references and falsification conditions; the reviewer checks
+provenance/references, tracks competing hypotheses/ambiguity and ranks candidates
+heuristically. It never executes anything, reads hidden truth, confirms a root cause,
+proposes an edit or emits a verified verdict.
+
+## Contract
+
+- `RootCauseSiteFactsV1`: binary SHA-256/byte length, site vaddr, site kind
+  (call/branch/format/memory_access), mnemonic, op_str, lowercase instruction bytes,
+  function start/end bounds containing the site/instruction, and
+  `hidden_truth_used=false` (required).
+- Evidence items: unique id, kind (site_instruction_fact, instruction_semantics,
+  contract_criterion, control_flow_fact, crash_observation, sanitizer_observation,
+  oracle_result, differential_observation, negative_test), source kind (static_fact,
+  contract_binding, behaviour_observation, oracle_result), non-empty summary and
+  artifact SHA-256 (64 lowercase hex).
+- Hypotheses: unique id, mechanism (out_of_bounds_access, unbounded_copy,
+  null_or_invalid_pointer, uncontrolled_format, integer_overflow, use_after_free,
+  logic_error, unknown), matching site vaddr, non-empty supporting evidence ids,
+  counter evidence ids (may be empty; disjoint from supporting), and non-empty unique
+  falsification conditions.
+
+## Review output (`RootCauseHypothesisReviewV1`)
+
+- Per hypothesis: support/counter counts, static vs behavioural/oracle support counts,
+  evidence tier (`static_only` | `behavioural_or_oracle`), assessment status
+  (`static_hypothesis_only` | `behaviourally_supported_hypothesis` |
+  `weakened_by_counter_evidence`), falsification conditions, mechanism open questions,
+  and `verified=false`, `root_cause_confirmed=false`,
+  `requires_independent_verification=true`.
+- Deterministic ranking: no counter evidence first, then behavioural/oracle tier,
+  higher support count, fewer counter items, then hypothesis id; explicitly documented
+  as heuristic ordering, not proof.
+- Ambiguity block: active ids (no counter), weakened ids, multiple-active flag and
+  whether discriminating evidence is required.
+- Explicit claims: `root_cause_confirmed=false`, `hypothesis_verified=false`,
+  `candidate_executed=false`, `hidden_truth_used=false`, `edit_proposed=false`;
+  limitations; no fixture/source paths.
+
+## Fail-closed codes
+
+`invalid_site_facts`, `hidden_truth_forbidden`, `invalid_evidence`,
+`duplicate_evidence_id`, `no_hypotheses`, `invalid_hypothesis`, `unknown_mechanism`,
+`site_mismatch`, `duplicate_hypothesis_id`, `unknown_evidence_reference`,
+`contradictory_evidence_reference`, `missing_falsification_conditions`.
+
+## Honest scope
+
+- Research contract/reviewer only: no automatic hypothesis discovery from raw binary
+  bytes and no behavioural/oracle experiment execution in this slice; those adapters
+  build on P1-2 facts and P0 behaviour/oracle evidence later.
+- Heuristic ranking over declared evidence tiers is not probabilistic confidence,
+  causality or root-cause confirmation. Falsification conditions are declared but not
+  executed or proven here.
+- No hidden truth, no source/fixture paths, no host execution of untrusted binaries and
+  no model-written verdicts; any eventual repair still requires capability/contract and
+  independent two-proof verification.
+
+## Tests
+
+`tests/analysis/test_root_cause.py` covers ranking/assessment/ambiguity on the frozen
+stack-overflow call site with static/contract/behavioural/counter evidence, single
+active/static/unknown cases, determinism/no path leakage, and all validation refusals.
