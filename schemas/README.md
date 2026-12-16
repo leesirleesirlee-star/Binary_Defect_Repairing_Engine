@@ -70,6 +70,10 @@ Owned by M1 (`contract` module). JSON Schema 2020-12. Every schema has an
   (for example `"CapabilityProfileV1"`), consistent with the ADR-0014/0015
   contract family; see ADR-0016 and
   `docs/interfaces/capability-profile-v1.md`.
+- `schemas/capabilities/` holds the initial versioned capability registry rows
+  (Linux x86-64 ET_EXEC EXPERIMENTAL; PIE/stripped UNSUPPORTED). No row claims
+  SUPPORTED without real certified evidence; see `schemas/capabilities/README.md`
+  and `tests/contract/test_capability_registry_data.py`.
 
 ## Rules
 

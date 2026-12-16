@@ -175,6 +175,16 @@ verification remain mandatory before any `SUPPORTED` claim.
 - `schemas/examples/CapabilityEvidenceV1-example.json`
 - `tests/contract/test_capability_profile_v1.py` covers positives, negatives and attacks: incomplete/failed/missing evidence, forged SUPPORTED, expiry, revocation, dependency change, future/equal timestamps, duplicates, identity mismatch and hash stability.
 
+## Registry data
+
+- `schemas/capabilities/` is the initial versioned capability registry source:
+  `elf-x86-64-et-exec-s1.json` (EXPERIMENTAL; no bound evidence/certification yet)
+  and `elf-x86-64-pie-stripped.json` (UNSUPPORTED with explicit refusal scope).
+- No registry row is SUPPORTED until real hash-bound evidence, independent proof
+  records and a certification window/dependencies exist; see
+  `schemas/capabilities/README.md` and
+  `tests/contract/test_capability_registry_data.py`.
+
 ## Scope limitations of this contract slice
 
 This PR defines the contracts, standard IDs, derivation/validation semantics and
