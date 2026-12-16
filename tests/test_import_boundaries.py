@@ -167,21 +167,120 @@ def test_integration_label_allows_cross_module_harness(
 ) -> None:
     root = _make_root(
         tmp_path,
-        {"scripts/harness.py": "from pipeline.verify.check import main\n"},
+        {
+            "scripts/ws2d_acceptance.py": (
+                "from pipeline.verify.check import main\\n"
+            ),
+            "tests/ws2d/test_harness.py": "def test_smoke(): pass\\n",
+            "docs/e2e/evidence.md": "acceptance evidence\\n",
+            "docs/plan/39-ws2d-acceptance.md": "acceptance plan\\n",
+        },
     )
     code = main(
         [
             "--root",
             str(root),
             "--files",
-            "scripts/harness.py",
+            "scripts/ws2d_acceptance.py",
+            "tests/ws2d/test_harness.py",
+            "docs/e2e/evidence.md",
+            "docs/plan/39-ws2d-acceptance.md",
             "--labels",
             "module:integration,type:test,priority:P0",
         ]
     )
     assert code == 0
     out = capsys.readouterr().out  # type: ignore[attr-defined]
-    assert "import boundary check skipped" in out
+    assert "scoped acceptance harness" in out
+
+
+def test_integration_label_rejects_paths_outside_harness_allowlist(
+    tmp_path: Path, capsys: object
+) -> None:
+    root = _make_root(
+        tmp_path,
+        {
+            "scripts/ws2d_acceptance.py": "def run(): pass\\n",
+            "pipeline/repair/engine.py": "def repair(): pass\\n",
+        },
+    )
+    code = main(
+        [
+            "--root",
+            str(root),
+            "--files",
+            "scripts/ws2d_acceptance.py",
+            "pipeline/repair/engine.py",
+            "--labels",
+            "module:integration,type:test",
+        ]
+    )
+    assert code == 1
+    err = capsys.readouterr().err  # type: ignore[attr-defined]
+    assert "pipeline/repair/engine.py" in err
+    assert "not allowlisted" in err
+
+
+def test_integration_label_requires_type_test(
+    tmp_path: Path, capsys: object
+) -> None:
+    root = _make_root(
+        tmp_path,
+        {"scripts/ws2d_acceptance.py": "def run(): pass\\n"},
+    )
+    code = main(
+        [
+            "--root",
+            str(root),
+            "--files",
+            "scripts/ws2d_acceptance.py",
+            "--labels",
+            "module:integration,priority:P0",
+        ]
+    )
+    assert code == 1
+    err = capsys.readouterr().err  # type: ignore[attr-defined]
+    assert "requires the type:test label" in err
+
+
+def test_importlib_import_module_cross_module_dependency_is_rejected(
+    tmp_path: Path, capsys: object
+) -> None:
+    root = _make_root(
+        tmp_path,
+        {
+            "pipeline/repair/engine.py": "def run(): return 1\\n",
+            "pipeline/verify/check.py": (
+                "import importlib as il\\n"
+                "def load():\\n"
+                "    return il.import_module('pipeline.repair.engine')\\n"
+            ),
+        },
+    )
+    code = main(["--root", str(root), "--files", "pipeline/verify/check.py"])
+    assert code == 1
+    err = capsys.readouterr().err  # type: ignore[attr-defined]
+    assert "pipeline.repair.engine" in err
+    assert "may_depend_on" in err
+
+
+def test_computed_dynamic_import_is_rejected_fail_closed(
+    tmp_path: Path, capsys: object
+) -> None:
+    root = _make_root(
+        tmp_path,
+        {
+            "pipeline/verify/check.py": (
+                "from importlib import import_module as load\\n"
+                "def load_module(name):\\n"
+                "    return load(name)\\n"
+            ),
+        },
+    )
+    code = main(["--root", str(root), "--files", "pipeline/verify/check.py"])
+    assert code == 1
+    err = capsys.readouterr().err  # type: ignore[attr-defined]
+    assert "dynamic import target is not a static string" in err
 
 
 def test_declared_label_mismatch_is_rejected(tmp_path: Path, capsys: object) -> None:
