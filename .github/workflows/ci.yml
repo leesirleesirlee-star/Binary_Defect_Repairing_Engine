@@ -31,6 +31,8 @@ jobs:
         run: ruff check .
       - name: Check docs links
         run: python scripts/check_docs_links.py
+      - name: Check evidence index
+        run: python scripts/check_evidence_index.py
       - name: Test (host only)
         run: python -m pytest -q -m "not guest"
 
