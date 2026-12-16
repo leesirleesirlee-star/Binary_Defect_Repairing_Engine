@@ -290,11 +290,11 @@ def test_relative_dynamic_imports_are_rejected_fail_closed(
         tmp_path,
         {
             "pipeline/verify/check.py": (
-                "from importlib import import_module as load\\n"
-                "def load_relative():\\n"
-                "    return load('.repair', package='pipeline')\\n"
-                "def load_level():\\n"
-                "    return __import__('pipeline.repair.engine', globals(), locals(), (), 1)\\n"
+                "from importlib import import_module as load\n"
+                "def load_relative():\n"
+                "    return load('.repair', package='pipeline')\n"
+                "def load_level():\n"
+                "    return __import__('pipeline.repair.engine', globals(), locals(), (), 1)\n"
             ),
         },
     )
