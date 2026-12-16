@@ -19,3 +19,5 @@ error codes.
 `test_elf_symbols.py` covers symtab/dynsym parsing, defined/undefined/local/
 global/weak symbols, function listing, stripped/no-table behavior, real fixture
 hash binding and fail-closed symbol error codes.
+`test_binary_facts.py` covers unified fact aggregation, nested extractor parity,
+summary/confidence fields, deterministic hash binding and fail-closed errors.
