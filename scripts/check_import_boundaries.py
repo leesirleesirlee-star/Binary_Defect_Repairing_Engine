@@ -14,8 +14,11 @@ Rules:
   * Imports into another module are allowed only when the target module is
     listed in the source module's may_depend_on.
   * Imports of the Python standard library / third-party packages are ignored.
-  * A PR carrying the module:integration label is an explicit cross-module
-    acceptance harness exception; dependency-direction checks are skipped.
+  * A PR carrying module:integration must carry type:test and may change only
+    the explicit WS2d acceptance-harness paths; dependency-direction checks
+    are skipped only within that allowlist.
+  * Common dynamic imports through importlib.import_module and __import__ are
+    resolved when literal, and rejected when their target is computed.
   * The declared dependency graph must be acyclic.
 
 Usage:
@@ -39,6 +42,24 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# Explicitly scoped integration-harness exception. Future cross-module acceptance
+# PRs must add their harness paths here in a reviewed infra change; this is not a
+# general exemption for arbitrary production files.
+INTEGRATION_ALLOWED_PATHS = (
+    "scripts/ws2d_acceptance.py",
+    "tests/ws2d/",
+    "docs/e2e/",
+    "docs/plan/39-ws2d-acceptance.md",
+)
+
+
+def _is_allowed_integration_path(path: str) -> bool:
+    normalized = normalize_path(path)
+    return any(
+        normalized == rule if not rule.endswith("/") else normalized.startswith(rule)
+        for rule in INTEGRATION_ALLOWED_PATHS
+    )
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
@@ -59,6 +80,7 @@ class ImportRef:
 
     line: int
     name: str
+    dynamic: bool = False
 
 
 class ImportResolver:
@@ -111,10 +133,33 @@ class ImportResolver:
 
 
 def collect_imports(tree: ast.AST, rel_path: str) -> list[ImportRef]:
-    """Collect absolute and relative import references from an AST."""
+    """Collect static imports, relative imports and common dynamic import calls."""
 
     refs: list[ImportRef] = []
     package_parts = list(Path(rel_path).with_suffix("").parts)[:-1]
+    importlib_aliases: set[str] = set()
+    import_module_aliases: set[str] = set()
+    builtins_aliases: set[str] = set()
+    builtin_import_aliases: set[str] = set()
+
+    # Resolve common aliases before walking calls so the guard also covers
+    # aliased importlib and builtins imports.
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == "importlib":
+                    importlib_aliases.add(alias.asname or "importlib")
+                elif alias.name == "builtins":
+                    builtins_aliases.add(alias.asname or "builtins")
+        elif isinstance(node, ast.ImportFrom):
+            if node.module == "importlib":
+                for alias in node.names:
+                    if alias.name == "import_module":
+                        import_module_aliases.add(alias.asname or alias.name)
+            elif node.module == "builtins":
+                for alias in node.names:
+                    if alias.name == "__import__":
+                        builtin_import_aliases.add(alias.asname or alias.name)
 
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -135,6 +180,32 @@ def collect_imports(tree: ast.AST, rel_path: str) -> list[ImportRef]:
                 if alias.name == "*":
                     continue
                 refs.append(ImportRef(node.lineno, f"{base}.{alias.name}" if base else alias.name))
+        elif isinstance(node, ast.Call):
+            is_dynamic_import = (
+                isinstance(node.func, ast.Name)
+                and (
+                    node.func.id == "__import__"
+                    or node.func.id in import_module_aliases
+                    or node.func.id in builtin_import_aliases
+                )
+            ) or (
+                isinstance(node.func, ast.Attribute)
+                and node.func.attr == "import_module"
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id in importlib_aliases
+            ) or (
+                isinstance(node.func, ast.Attribute)
+                and node.func.attr == "__import__"
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id in builtins_aliases
+            )
+            if is_dynamic_import:
+                if node.args and isinstance(node.args[0], ast.Constant) and isinstance(
+                    node.args[0].value, str
+                ):
+                    refs.append(ImportRef(node.lineno, node.args[0].value))
+                else:
+                    refs.append(ImportRef(node.lineno, "<dynamic import>", dynamic=True))
     return refs
 
 
@@ -228,9 +299,33 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         declared = module_labels[0][len(prefix) :]
         if declared == "integration":
+            labels = {
+                label.strip()
+                for label in args.labels.split(",")
+                if label.strip()
+            }
+            integration_errors: list[str] = []
+            if "type:test" not in labels:
+                integration_errors.append(
+                    "module:integration requires the type:test label"
+                )
+            if not files:
+                integration_errors.append(
+                    "module:integration requires at least one changed acceptance-harness file"
+                )
+            for rel in files:
+                if not _is_allowed_integration_path(rel):
+                    integration_errors.append(
+                        f"module:integration path is not allowlisted: {rel}"
+                    )
+            if integration_errors:
+                for error in integration_errors:
+                    print(f"ERROR: {error}", file=sys.stderr)
+                return 1
             print(
-                "declared module: integration "
-                "(cross-module acceptance harness; import boundary check skipped)"
+                "declared module:integration "
+                f"(scoped acceptance harness; {len(files)} allowlisted paths; "
+                "import-direction check skipped)"
             )
             return 0
         if declared not in {module.id for module in registry.modules}:
@@ -273,6 +368,14 @@ def main(argv: list[str] | None = None) -> int:
         allowed_edges: set[str] = set()
         violations: dict[tuple[int, str], ImportRef] = {}
         for ref in collect_imports(tree, rel):
+            if ref.dynamic:
+                key = (ref.line, "<dynamic>")
+                violations[key] = ref
+                errors.append(
+                    f"{rel}:{ref.line}: dynamic import target is not a static string; "
+                    "cannot enforce may_depend_on"
+                )
+                continue
             target = resolver.resolve(ref.name)
             if target is None or target == module.id:
                 continue
