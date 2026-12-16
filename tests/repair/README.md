@@ -15,3 +15,7 @@ binding, strict complete-request and dependency-snapshot requirements
 profile denial, scope mismatch, actual-UTC expiry/dependency drift, request
 validation and failure exceptions. No test claims an allowed SUPPORTED repair;
 that requires a future independently verified profile.
+P1-3 (#319): `test_rewriter_backend_poc.py` covers the E9 trampoline rewrite PoC on
+the frozen fixture call site (redirect/trampoline bytes, rel32 targets, byte
+edits confined to site+PHDR, RX injection, edit record, invariants, determinism,
+no path leakage) and fail-closed refusals.
