@@ -1,0 +1,63 @@
+# Pinned Lima/VZ production guest template for BDRE S1 execution (module:guest).
+#
+# Build once on a macOS/Apple-Silicon host with Lima 2.3.0:
+#   limactl create --name bdre-s1-template --tty=false guest/lima/template.yaml
+#   limactl start  bdre-s1-template --tty=false --timeout 10m
+#   limactl stop   bdre-s1-template --force
+#
+# The provisioning script is idempotent: once /etc/bdre-s1/profile.txt exists
+# it exits immediately, so clones started from the template do not re-run apt.
+# The template MUST stay Stopped; guest/lima_backend.py clones it per side.
+#
+# Isolation properties pinned here and checked by preflight:
+#   * one aarch64 Ubuntu 24.04 guest from the pinned cloud image digest
+#   * mounts: []  -> no host directory is mounted into the guest
+#   * vmType vz   -> Apple Virtualization.framework VM (separate kernel)
+#   * qemu-user-static binfmt runs x86-64 ELFs (aarch64 guest); the isolation
+#     boundary is the VM + cgroup v2 + nobody + namespaces, not qemu-user.
+minimumLimaVersion: 2.0.0
+vmType: vz
+os: Linux
+arch: aarch64
+images:
+  - location: "https://cloud-images.ubuntu.com/releases/noble/release-20261017/ubuntu-24.04-server-cloudimg-arm64.img"
+    arch: "aarch64"
+    digest: "sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e"
+    variant: "server"
+mounts: []
+cpus: 2
+memory: "2GiB"
+disk: "10GiB"
+containerd:
+  system: false
+  user: false
+provision:
+  - mode: system
+    script: |
+      #!/bin/sh
+      set -eu
+      if [ -f /etc/bdre-s1/profile.txt ]; then
+        exit 0
+      fi
+      export DEBIAN_FRONTEND=noninteractive
+      apt-get -o Acquire::Retries=5 update
+      apt-get -o Acquire::Retries=5 install -y --no-install-recommends \
+        qemu-user-static gcc-x86-64-linux-gnu libc6-dev-amd64-cross libc6-amd64-cross
+      # Expose the cross x86-64 glibc at the standard dynamic-loader paths so
+      # dynamically linked x86-64 ELFs run under qemu-user binfmt as well.
+      mkdir -p /lib64 /lib/x86_64-linux-gnu /etc/bdre-s1
+      ln -sfn /usr/x86_64-linux-gnu/lib/ld-linux-x86-64.so.2 /lib64/ld-linux-x86-64.so.2
+      ln -sfn /usr/x86_64-linux-gnu/lib/libc.so.6 /lib/x86_64-linux-gnu/libc.so.6
+      ln -sfn /usr/x86_64-linux-gnu/lib/libm.so.6 /lib/x86_64-linux-gnu/libm.so.6
+      {
+        echo "image_digest=sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e"
+        echo "arch=$(uname -m)"
+        echo "kernel=$(uname -r)"
+        echo "python3=$(python3 --version 2>&1)"
+        echo "qemu_x86_64=$(qemu-x86_64-static --version 2>&1 | head -1)"
+        echo "binfmt_qemu_x86_64=$(head -1 /proc/sys/fs/binfmt_misc/qemu-x86_64 2>/dev/null || echo missing)"
+        echo "gcc_x86_64=$(x86_64-linux-gnu-gcc --version 2>&1 | head -1)"
+        echo "x86_64_libc=libc6-amd64-cross $(dpkg-query -W libc6-amd64-cross | awk '{print $2}')"
+      } > /etc/bdre-s1/profile.txt
+      chmod 0444 /etc/bdre-s1/profile.txt
+      chmod 0755 /etc/bdre-s1

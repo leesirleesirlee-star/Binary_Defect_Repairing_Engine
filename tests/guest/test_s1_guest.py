@@ -9,15 +9,21 @@ raw stdin bytes and explicit environment passing.
 from __future__ import annotations
 
 import base64
+import copy
 import hashlib
 import json
 import shutil
 import struct
+import sys
 from pathlib import Path
 
 import pytest
 
-from guest import run_cases, s1_guest
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lima_test_support import build_attestation_for_record  # noqa: E402
+
+from guest import attestation as guest_attestation  # noqa: E402
+from guest import run_cases, s1_guest  # noqa: E402
 from schemas.ws2b0_semantics import (
     case_canonical_sha,
     case_set_sha,
@@ -792,4 +798,166 @@ def test_case_quota_setup_failure_cleans_child_and_parent_cgroups(
     assert not run_cgroup.exists(), "parent run cgroup was not removed"
     assert not list(cg_root.glob("binaryrepair-s1-*"))
     assert not (tmp_path / "out.json").exists()
+
+
+TEST_ATTESTATION_KEY = b"unit-test-orchestrator-key-0123456789"
+TEST_ATTESTATION_KEY_ID = "test-key-1"
+
+
+class _AttestingBackend(_FakeBackend):
+    """Fake backend with the optional build/verify attestation hook."""
+
+    def __init__(self, *, tamper: str | None = None, verifier_mode: str = "ok",
+                 build_mode: str = "ok", **kwargs) -> None:
+        super().__init__(**kwargs)
+        self.tamper = tamper
+        self.verifier_mode = verifier_mode
+        self.build_mode = build_mode
+        self.attestation_context = None
+        self.verified: list[dict] = []
+
+    def build_attestation(self, *, context=None):
+        self.attestation_context = context
+        if self.build_mode == "raise":
+            raise RuntimeError("attestation backend exploded")
+        if self.build_mode == "not_dict":
+            return ["not", "a", "dict"]
+        record = copy.deepcopy(context["record"])
+        if self.tamper == "record_binding":
+            record["binary_sha256"] = "f" * 64
+        att = build_attestation_for_record(
+            record, key=TEST_ATTESTATION_KEY, key_id=TEST_ATTESTATION_KEY_ID,
+            case_timeout=context["timeouts"]["case_timeout_seconds"],
+            overall_timeout=context["timeouts"]["overall_timeout_seconds"])
+        if self.tamper == "signature":
+            att["authentication"]["value"] = "0" * 64
+        if self.tamper == "structure":
+            att["isolation"]["host_mounts"] = True
+            att["isolation"]["host_mount_evidence"] = {
+                "checked": True, "detected": [{"fstype": "virtiofs"}], "method": "x"}
+            unsigned = {k: v for k, v in att.items() if k != "authentication"}
+            att = guest_attestation.sign_attestation(
+                unsigned, key=TEST_ATTESTATION_KEY, key_id=TEST_ATTESTATION_KEY_ID)
+        return att
+
+    def verify_attestation(self, attestation):
+        self.verified.append(attestation)
+        if self.verifier_mode == "error":
+            return ["authentication.signature_invalid"]
+        return guest_attestation.validate_attestation(
+            attestation, key=TEST_ATTESTATION_KEY, expected_key_id=TEST_ATTESTATION_KEY_ID)
+
+
+class _NoVerifyAttestingBackend(_AttestingBackend):
+    verify_attestation = None
+
+
+class _CloseFailingBackend(_FakeBackend):
+    def __init__(self, *, close_mode: str = "runtime", **kwargs) -> None:
+        super().__init__(**kwargs)
+        self.close_mode = close_mode
+
+    def provision(self, *, side: str):
+        session = super().provision(side=side)
+
+        def close() -> None:
+            if self.close_mode == "runtime":
+                raise RuntimeError("teardown could not be confirmed")
+            raise s1_guest.S1GuestError("cleanup_unconfirmed", "instance still listed")
+
+        session.close = close  # type: ignore[method-assign]
+        return session
+
+
+def test_attestation_hook_attaches_valid_signed_attestation(tmp_path: Path) -> None:
+    state = _make_state(tmp_path)
+    backend = _AttestingBackend()
+    record = _run(state, tmp_path, backend)
+    assert backend.attestation_context is not None
+    assert backend.attestation_context["record"]["schema_version"] == "S1GuestRecordV1"
+    assert backend.attestation_context["timeouts"] == {
+        "case_timeout_seconds": 2.0, "overall_timeout_seconds": 120.0}
+    for side in ("original", "candidate"):
+        assert "teardown" in backend.attestation_context["sessions"][side]
+        assert backend.attestation_context["sessions"][side]["environment"]
+    assert record["attestation_level"] == "config_record"
+    att = record["attestation"]
+    assert record["attestation_sha256"] == guest_attestation.sha_obj(att)
+    assert backend.verified == [att]
+    assert guest_attestation.validate_attestation(
+        att, key=TEST_ATTESTATION_KEY, expected_key_id=TEST_ATTESTATION_KEY_ID,
+        record=record) == []
+    assert att["bindings"]["context_sha256"] == state["ctx_sha"]
+    assert att["bindings"]["candidate_sha256"] == state["candidate_sha"]
+    assert att["bindings"]["observations_sha256"] == {
+        side: record["observations"][side]["sha256"] for side in ("original", "candidate")}
+    assert att["sessions"]["original"]["snapshot_id"] == \
+        record["environment"]["sessions"]["original"]["snapshot_id"]
+    assert att["sessions"]["original"]["snapshot_id"] != \
+        att["sessions"]["candidate"]["snapshot_id"]
+    on_disk = json.loads((tmp_path / "out" / "s1-guest-record.json").read_text(encoding="utf-8"))
+    assert on_disk == record
+    # Legacy FakeBackend without the hook still produces no attestation field
+    # (backward compatibility for #269 tests).
+    state2 = _make_state(tmp_path / "legacy")
+    legacy = _run(state2, tmp_path / "legacy", _FakeBackend())
+    assert "attestation" not in legacy and "attestation_sha256" not in legacy
+
+
+@pytest.mark.parametrize(
+    ("factory", "expected_code", "detail_fragment"),
+    [
+        (lambda: _AttestingBackend(tamper="signature"), "attestation_invalid", "signature"),
+        (lambda: _AttestingBackend(tamper="structure"), "attestation_invalid",
+         "host_mounts"),
+        (lambda: _AttestingBackend(tamper="record_binding"), "attestation_invalid",
+         "record_mismatch"),
+        (lambda: _AttestingBackend(verifier_mode="error"), "attestation_invalid",
+         "signature_invalid"),
+        (lambda: _AttestingBackend(build_mode="raise"), "attestation_failed", "exploded"),
+        (lambda: _AttestingBackend(build_mode="not_dict"), "attestation_invalid",
+         "JSON object"),
+        (lambda: _NoVerifyAttestingBackend(), "attestation_invalid",
+         "attestation_verifier_missing"),
+    ],
+)
+def test_attestation_hook_failures_are_fail_closed(
+        tmp_path: Path, factory, expected_code: str, detail_fragment: str) -> None:
+    state = _make_state(tmp_path)
+    backend = factory()
+    with pytest.raises(s1_guest.S1GuestError) as exc:
+        _run(state, tmp_path, backend)
+    assert exc.value.code == expected_code, (exc.value.code, exc.value.detail)
+    assert detail_fragment in exc.value.detail
+    assert not (tmp_path / "out" / "s1-guest-record.json").exists()
+
+
+def test_session_teardown_failure_fails_closed(tmp_path: Path) -> None:
+    state = _make_state(tmp_path)
+    with pytest.raises(s1_guest.S1GuestError) as exc:
+        _run(state, tmp_path, _CloseFailingBackend(close_mode="runtime"))
+    assert exc.value.code == "cleanup_unconfirmed"
+    assert not (tmp_path / "out" / "s1-guest-record.json").exists()
+    # An S1GuestError from close preserves its fail-closed code.
+    state2 = _make_state(tmp_path / "s1err")
+    with pytest.raises(s1_guest.S1GuestError) as exc:
+        _run(state2, tmp_path / "s1err", _CloseFailingBackend(close_mode="s1"))
+    assert exc.value.code == "cleanup_unconfirmed"
+    # A primary failure is never hidden by a teardown failure.
+    state3 = _make_state(tmp_path / "primary")
+    with pytest.raises(s1_guest.S1GuestError) as exc:
+        _run(state3, tmp_path / "primary",
+             _CloseFailingBackend(close_mode="runtime", run_returns=1))
+    assert exc.value.code == "guest_command_failed"
+    # A stale record from an earlier run is cleared before a failing run so it
+    # cannot masquerade as the current run's evidence.
+    state4 = _make_state(tmp_path / "stale")
+    out_dir = tmp_path / "stale" / "out"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stale = out_dir / "s1-guest-record.json"
+    stale.write_text('{"stale": true}', encoding="utf-8")
+    with pytest.raises(s1_guest.S1GuestError):
+        _run(state4, tmp_path / "stale", _CloseFailingBackend())
+    assert not stale.exists()
+
 

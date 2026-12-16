@@ -48,6 +48,35 @@ out_dir, backend, timeout=120, case_timeout=2)`:
   both binary and candidate to be ELF64 ET_EXEC x86-64;
 - fails closed on any integrity/input error (`input_integrity` / `input_invalid`).
 
+## Production backend and attestation (runner v2)
+
+The concrete production backend and orchestrator-created execution attestation
+are documented in
+[production-guest-backend.md](production-guest-backend.md). Summary:
+
+- `guest/lima_backend.py` provides `resolve_guest_backend()`
+  (`BDRE_GUEST_BACKEND=lima-vz`; unset -> `None`) and `LimaGuestBackend`,
+  which clones the pinned no-host-mount Lima/VZ template per side, runs the
+  root runner, copies out bounded observations, confirms teardown and builds a
+  signed `GuestAttestationV1` via the optional
+  `AttestingGuestBackend` hook (`build_attestation(context)` /
+  `verify_attestation(attestation)`).
+- `guest/attestation.py` defines `GuestAttestationV1` (`config_record` level
+  with explicit trust-root/scope caveats and orchestrator HMAC-SHA256
+  authentication) plus fail-closed validators and record cross-checks.
+- `run_s1_observations` attaches `record["attestation"]`,
+  `record["attestation_sha256"]` and `record["attestation_level"]` when the
+  backend implements the hook; backends without it (test doubles in #269
+  tests) remain unchanged and produce no attestation.
+- `session.close()` failures now fail closed with `cleanup_unconfirmed` (or
+  the session's `S1GuestError` code) when there is no earlier error; a
+  primary error is preserved. A stale `s1-guest-record.json` is removed at
+  the start of every run so a failed run can never leave an old record.
+- Sessions may expose `guest_work_root` (production:
+  `/var/lib/bdre-s1`, on the guest root fs outside `/tmp`); the session
+  dir is `<guest_work_root>/s1-guest-<32hex>`. FakeBackend sessions keep
+  the historical `/tmp/s1-guest-*` default.
+
 ## Guest execution hardening (root runner, unprivileged candidate, case isolation)
 
 S1 mode in @@BT@@run_cases.py@@BT@@ requires the guest runner to execute as **root**
@@ -65,6 +94,17 @@ S1 mode in @@BT@@run_cases.py@@BT@@ requires the guest runner to execute as **ro
   per-case cgroup; on timeout and after normal exit the whole cgroup and
   process group are SIGKILLed so background/setsid-escaped children cannot
   affect later cases.
+- **Runner v2 per-case namespaces:** before dropping privileges the child
+  unshares an empty network namespace (@@BT@@CLONE_NEWNET@@BT@@: only a down
+  loopback, no routes, outbound connect @@BT@@ENETUNREACH@@BT@@) and a private mount
+  namespace with fresh tmpfs mounts over @@BT@@/tmp@@BT@@, @@BT@@/var/tmp@@BT@@ and
+  @@BT@@/dev/shm@@BT@@, so candidates have no network path and cannot persist state
+  across cases. Namespace setup failure aborts the launch (fail closed). The
+  S1 observations environment records @@BT@@runner_version: "s1-guest-runner-2"@@BT@@.
+  Probe/fake unit tests that run @@BT@@_make_child_preexec@@BT@@ on non-Linux hosts are
+  unaffected; the real Linux kernel checks are in
+  @@BT@@tests/guest/test_s1_production_real.py@@BT@@ (evidence under
+  @@BT@@docs/guest/evidence/2026-12-16-production-guest-backend.md@@BT@@).
 - stdin is passed from a root-opened file descriptor (the candidate never needs
   path access to other cases' stdin); env is explicit-only.
 - **cgroup v2 per case (required):** S1 mode requires a writable cgroup v2 mount
@@ -146,8 +186,26 @@ fault injection, and the S1 runner's real per-case cgroup execution/cleanup.
 The 2026-12-16 Lima run and raw JSON are in
 [evidence/2026-12-16-cgroup-aggregate-quota.md](evidence/2026-12-16-cgroup-aggregate-quota.md).
 
+## Production backend tests (added for #281)
+
+- `tests/guest/test_lima_backend.py` (with `tests/guest/fake_limactl.py` and
+  `tests/guest/lima_test_support.py`): unit/orchestration tests only, using a
+  fake `limactl`; they are not isolation evidence.
+- `tests/guest/test_attestation.py`: attestation structure/signature/record
+  binding positives and fail-closed negatives.
+- `tests/guest/test_s1_production_real.py` (`guest` marker): real root-guest
+  isolation, quotas, dynamic x86-64 ELF and cleanup acceptance inside a fresh
+  clone of the pinned template.
+- `tests/guest/test_lima_backend_real.py` (`guest` marker): real host-side
+  orchestration acceptance using fresh Lima clones.
+- `tests/guest/test_s1_cgroup_real.py`: runner base moved to
+  `/var/lib/bdre-s1` for runner v2; all five real cgroup tests passed in the
+  pinned template clone.
+
 ## Not in this PR
 
-- M3 `pipeline/verify` behaviour-proof interface/oracle (next slice).
-- A concrete production GuestBackend (platform execution backend owns it).
+- M3 `pipeline/verify` wiring of the production backend and attestation
+  (#282: `_resolve_backend()` -> `resolve_guest_backend()`, attestation
+  validation in the behaviour proof). Until then real general jobs stay
+  `not_run`.
 - Legacy alias/convergence or GUI changes (WS2b-4 / WS2c).
