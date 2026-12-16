@@ -283,6 +283,27 @@ def test_computed_dynamic_import_is_rejected_fail_closed(
     assert "dynamic import target is not a static string" in err
 
 
+def test_relative_dynamic_imports_are_rejected_fail_closed(
+    tmp_path: Path, capsys: object
+) -> None:
+    root = _make_root(
+        tmp_path,
+        {
+            "pipeline/verify/check.py": (
+                "from importlib import import_module as load\\n"
+                "def load_relative():\\n"
+                "    return load('.repair', package='pipeline')\\n"
+                "def load_level():\\n"
+                "    return __import__('pipeline.repair.engine', globals(), locals(), (), 1)\\n"
+            ),
+        },
+    )
+    code = main(["--root", str(root), "--files", "pipeline/verify/check.py"])
+    assert code == 1
+    err = capsys.readouterr().err  # type: ignore[attr-defined]
+    assert "dynamic import target is not a static string" in err
+
+
 def test_declared_label_mismatch_is_rejected(tmp_path: Path, capsys: object) -> None:
     root = _make_root(tmp_path, {"scripts/tool.py": "VALUE = 1\n"})
     code = main(["--root", str(root), "--files", "scripts/tool.py", "--labels", "module:repair"])
