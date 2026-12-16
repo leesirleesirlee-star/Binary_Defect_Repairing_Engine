@@ -1,0 +1,86 @@
+{
+  "artifact_sha256": "ba3579ea6ec2521b784363c8301643ddbe695ce5f7a3d662b9033756b7367f21",
+  "candidate_sha256": "61251ee518333f4edbf1106e79eda7055235261b5c79dfd73d4a597bde9f8414",
+  "case_id": "cwe476-null-deref-argv-01",
+  "cave_path": "authorized_injection",
+  "cave_vaddr": "0x405000",
+  "checks": {
+    "displaced_instruction_replayed_verbatim": true,
+    "message_data_present": true,
+    "no_model_bytes_outside_declared_edits": true,
+    "return_target_is_after_instruction": true,
+    "site_redirect_is_e9_to_cave": true
+  },
+  "contract_sha256": "1d1585ea6b7c827ef9257fbef2e572e16ed346b89b66e8de703d65e37722d2f1",
+  "edits": [
+    {
+      "length": 5,
+      "name": "patch_site",
+      "offset": 4598,
+      "postimage": "e9053e0000",
+      "preimage": "488b84c5e0"
+    },
+    {
+      "length": 27,
+      "name": "stub_code",
+      "offset": 20480,
+      "postimage": "488b84c5e0fdffff4885c00f8505000000e91fc2ffffe9e3c1ffff",
+      "preimage": "000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "executed_on_host": false,
+  "fixture_manifest_sha256": "7a82ecf7da939fa719d3688306f49ebd4046c16cca07668e4e2a5d3badd1b4fe",
+  "injection": {
+    "appended_range": {
+      "file_offset": "0x44c8",
+      "length": 6968,
+      "sha256": "efd782bdfc197cfd486299a3bb999a98f9149013e78af6b4337a3e8e1aec54f2"
+    },
+    "injected": {
+      "p_filesz": 4096,
+      "p_flags": "RX",
+      "p_memsz": 4096,
+      "p_offset": "0x5000",
+      "p_vaddr": "0x405000"
+    },
+    "kind": "new_pt_load",
+    "original": {
+      "p_filesz": 48,
+      "p_flags": "R",
+      "p_memsz": 48,
+      "p_offset": "0x338",
+      "p_vaddr": "0x400338"
+    },
+    "phdr_index": 7,
+    "stub_range": {
+      "file_offset": "0x5000",
+      "length": 27
+    }
+  },
+  "instruction_length": 8,
+  "kind": "strategy-apply-record",
+  "limits": {
+    "max_data_bytes": 0,
+    "max_stub_bytes": 27
+  },
+  "original_sha256": "7e801b43cd3517daa2176eafaa602ee78b937fb08443c49bb0d1a6011567500a",
+  "patch_size": 8,
+  "reject_atoms": [
+    "branch_error_block"
+  ],
+  "schema_version": 1,
+  "site_instruction": "488b84c5e0fdffff",
+  "site_vaddr": "0x4011f6",
+  "strategy_id": "legacy-s1-golden-argv-branch-error-block",
+  "strategy_version": "1.0.0",
+  "stub_code_hex": "488b84c5e0fdffff4885c00f8505000000e91fc2ffffe9e3c1ffff",
+  "stub_code_len": 27,
+  "stub_data_hex": "",
+  "stub_data_len": 0,
+  "stub_labels": {
+    ".reject": "0x405011",
+    ".valid": "0x405016",
+    "message": "0x40501b"
+  },
+  "verdict": null
+}

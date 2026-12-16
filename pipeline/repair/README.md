@@ -9,6 +9,15 @@ The **active** repair path is the FixPlanV2/V3 one: `apply_plan.py`,
 `elf64.py`, `cave_finder.py`, `fixplan_reader.py` and `plan_v2.py` (which only
 reads the frozen v1 manifest shape through data-driven lookup).
 
+The legacy S1.1 fixture/replay surface is a separate compatibility adapter,
+`legacy_s1_engine.py` (plus the structured subprocess CLI `legacy_s1_cli.py`
+and a package-owned copy of the frozen legacy StrategyArtifactV1 schema). It
+preserves the historical ContractV2 + fixture-manifest API/CLI, injection and
+`site_override` behaviour and deterministic outputs; it is not an alias for
+the generic `s1_engine.py`, does not import `pipeline.verify` or `benchmark/*`,
+and does not write verdicts. See `docs/repair/LEGACY_S1_ENGINE.md` and
+`tests/repair/test_legacy_s1_engine.py` / `test_legacy_s1_cli.py`.
+
 The **frozen single-fixture v1** implementation lives in `pipeline/legacy_v1/`
 (`repair_guard.py`, `repair_patch_writer.py`, `repair_apply_fixplan.py`,
 `repair_validate_fixture.py`). It is reachable only through the thin
