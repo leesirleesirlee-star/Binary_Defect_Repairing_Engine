@@ -29,6 +29,9 @@ Owned by M1 (`contract` module). JSON Schema 2020-12. Every schema has an
 | `RepairJobOutcomeV2` | M2 | GUI, Verify, Jobs | proposed (ADR-0015) |
 | `RepairVerificationEvidenceBundleV1` | M2/M3 | release, GUI, evidence | proposed (ADR-0015) |
 | `RepairReleaseEnvelopeV1` | M1/M2 | release, GUI | proposed (ADR-0015) |
+| `CapabilityDeclarationV1` | M2 | registry consumers, review | proposed (ADR-0016) |
+| `CapabilityEvidenceV1` | M2/M3 evidence assembly | registry consumers, GUI, audit | proposed (ADR-0016) |
+| `CapabilityProfileV1` | M2 certification | analysis, AI, repair, verify, Jobs, GUI, release | proposed (ADR-0016) |
 
 ## New in P0-5 (#279, ADR-0014/ADR-0015)
 
@@ -45,6 +48,25 @@ Owned by M1 (`contract` module). JSON Schema 2020-12. Every schema has an
   bundle is `RepairVerificationEvidenceBundleV1` and the release record is
   `RepairReleaseEnvelopeV1`; see ADR-0015 and
   `docs/interfaces/repair-job-outcome-v2.md`.
+
+## New in P1-1 (#300, ADR-0016)
+
+- `CapabilityDeclarationV1`, `CapabilityEvidenceV1` and
+  `CapabilityProfileV1` define the versioned capability source: declared scope,
+  hash-bound positive/negative/attack test evidence and derived certification.
+- `schemas/capability_ids.py` holds standard IDs (formats, architectures,
+  OS/ABI, site kinds, defect mechanisms, strategy atoms, backends, analysis
+  tools, proof types, oracle profiles, guest profiles, dependency keys and
+  recertification triggers).
+- `schemas/capability_semantics.py` derives the support level
+  (`SUPPORTED`/`EXPERIMENTAL`/`ANALYSIS_ONLY`/`UNSUPPORTED`/`BLOCKED`/`STALE`).
+  A stored `SUPPORTED` that disagrees with the derived evidence/certification
+  state fails closed; revocation yields `BLOCKED`, expiry or dependency change
+  yields `STALE`.
+- New capability schemas use self-identifying string `schema_version` constants
+  (for example `"CapabilityProfileV1"`), consistent with the ADR-0014/0015
+  contract family; see ADR-0016 and
+  `docs/interfaces/capability-profile-v1.md`.
 
 ## Rules
 

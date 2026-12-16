@@ -22,6 +22,7 @@ a notification; it is not a handoff.
 | H15 | `outcome-v2.json` | M3 Verify claim / M2 Jobs aggregation | GUI, release, audit | `RepairJobOutcomeV2` | proposed (ADR-0015) |
 | H16 | `verification-evidence-bundle.json` | M3 Verify (frozen after verification) | release, audit, GUI | `RepairVerificationEvidenceBundleV1` | proposed (ADR-0015) |
 | H17 | `release-envelope.json` | release governance (M1/M2) | deploy, GUI, audit | `RepairReleaseEnvelopeV1` | proposed (ADR-0015) |
+| H18 | `capability-profile-v1.json` | capability certification flow | analysis, AI, repair, verify, Jobs, GUI, release | `CapabilityProfileV1` (+ `CapabilityDeclarationV1`, `CapabilityEvidenceV1`) | proposed (ADR-0016) |
 
 ## Rules
 
@@ -47,6 +48,14 @@ a notification; it is not a handoff.
   `RepairVerificationEvidenceBundleV1` (post-verification bundle) and
   `RepairReleaseEnvelopeV1` (release envelope). Existing input-evidence
   `RepairEvidenceBundleV1` and legacy `EvidenceBundleV1` are unchanged.
+
+## P1-1 capability handoff
+
+- [capability-profile-v1.md](capability-profile-v1.md) — CapabilityProfileV1,
+  CapabilityDeclarationV1, CapabilityEvidenceV1, standard IDs, fail-closed
+  support-level derivation (`SUPPORTED`/`EXPERIMENTAL`/`ANALYSIS_ONLY`/`UNSUPPORTED`/
+  `BLOCKED`/`STALE`), revocation/expiry/dependency-change invalidation and the
+  canonical hash bound into `RepairJobOutcomeV2.bindings.capability_profile_sha256`.
 
 ## Location
 
