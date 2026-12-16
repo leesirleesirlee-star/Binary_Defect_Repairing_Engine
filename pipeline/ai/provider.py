@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import socket
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -34,6 +35,10 @@ _FIXPLAN_SCHEMAS = {
 
 class ProviderError(RuntimeError):
     """Raised when the provider call fails or the response is unusable."""
+
+
+class ProviderTimeoutError(ProviderError):
+    """Raised when the provider call exceeds its wall-clock timeout."""
 
 
 class _DisallowedPrimitive(ValueError):
@@ -60,8 +65,16 @@ def call_chat(
     model: str,
     temperature: float = 0.0,
     base_url: str | None = None,
+    timeout_seconds: float = 120.0,
+    max_tokens: int | None = None,
 ) -> dict:
-    """Send one chat completion and return the raw provider response JSON."""
+    """Send one chat completion and return the raw provider response JSON.
+
+    ``timeout_seconds`` bounds the wall-clock wait for the HTTP exchange and
+    ``max_tokens`` caps the completion when supplied. Both default to the
+    legacy behaviour so existing callers are unchanged. A timeout raises
+    :class:`ProviderTimeoutError` (a :class:`ProviderError` subclass).
+    """
     body = {
         "model": model,
         "messages": [
@@ -72,6 +85,8 @@ def call_chat(
         "response_format": {"type": "json_object"},
         "stream": False,
     }
+    if max_tokens is not None:
+        body["max_tokens"] = int(max_tokens)
     request = urllib.request.Request(
         base_url or _DEEPSEEK_URL,
         data=json.dumps(body).encode("utf-8"),
@@ -83,13 +98,17 @@ def call_chat(
         method="POST",
     )
     try:
-        with urllib.request.urlopen(request, timeout=120) as resp:
+        with urllib.request.urlopen(request, timeout=timeout_seconds) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")
         raise ProviderError(f"provider HTTP {exc.code}: {detail}") from exc
     except urllib.error.URLError as exc:
+        if isinstance(exc.reason, (TimeoutError, socket.timeout)) or "timed out" in str(exc.reason):
+            raise ProviderTimeoutError(f"provider timeout: {exc.reason}") from exc
         raise ProviderError(f"provider unreachable: {exc.reason}") from exc
+    except TimeoutError as exc:
+        raise ProviderTimeoutError(f"provider timeout: {exc}") from exc
 
 
 def _resolve_schema_version(contract: dict, requested: int | None) -> int:
