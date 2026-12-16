@@ -1,0 +1,180 @@
+{
+  "kernel": "6.8.0-149-generic",
+  "leftover_cgroups": [],
+  "machine": "aarch64",
+  "python": "3.12.3",
+  "runner_script_sha256": "6e348f9c3abece546dd9a6e11912d369bbc29bdc2b8a33d668d4023b4a063f80",
+  "schema_version": "S1CgroupQuotaEvidenceV1",
+  "tests": {
+    "real_case_quota_setup_failure_cleanup": {
+      "duration_seconds": 0.036,
+      "evidence": {
+        "case_cgroup_removed": true,
+        "cgroups_after": [],
+        "cgroups_before": [],
+        "error": "injected real case quota setup failure",
+        "failed_case_cgroup": "case-0",
+        "raised": "ValueError",
+        "run_cgroup": "binaryrepair-s1-a34edd5208e344b2ae5ae4d0524a6cab",
+        "run_cgroup_removed": true
+      },
+      "status": "passed"
+    },
+    "real_cpu_max_multiprocess": {
+      "duration_seconds": 2.65,
+      "evidence": {
+        "case_cgroup_removed": true,
+        "cpu_max": "50000 100000",
+        "cpu_stat_after": {
+          "burst_usec": 0,
+          "core_sched.force_idle_usec": 0,
+          "nr_bursts": 0,
+          "nr_periods": 26,
+          "nr_throttled": 25,
+          "system_usec": 8796,
+          "throttled_usec": 6169516,
+          "usage_usec": 1300902,
+          "user_usec": 1292106
+        },
+        "elapsed_seconds": 2.013,
+        "nr_periods_delta": 20,
+        "nr_throttled_delta": 20,
+        "observed_cpus": 0.496,
+        "processes": 3,
+        "run_cgroup_removed": true,
+        "usage_usec_delta": 998936
+      },
+      "status": "passed"
+    },
+    "real_memory_max_multiprocess": {
+      "duration_seconds": 3.613,
+      "evidence": {
+        "case_cgroup_removed": true,
+        "joint_mib": 660,
+        "limit_bytes": 536870912,
+        "memory_current_bytes": 382992384,
+        "memory_events": {
+          "high": 0,
+          "low": 0,
+          "max": 54,
+          "oom": 3,
+          "oom_group_kill": 0,
+          "oom_kill": 1
+        },
+        "per_process_mib": 220,
+        "process_returncodes_before_cleanup": [
+          null,
+          null,
+          -9
+        ],
+        "processes": 3,
+        "run_cgroup_removed": true
+      },
+      "status": "passed"
+    },
+    "real_pids_max_multiprocess": {
+      "duration_seconds": 4.632,
+      "evidence": {
+        "case_cgroup_removed": true,
+        "cgroup_members_before_cleanup": 64,
+        "fork_error": [
+          11,
+          "[Errno 11] Resource temporarily unavailable"
+        ],
+        "limit": 64,
+        "member_process_states_after_cleanup": {
+          "159030": "gone",
+          "159031": "gone",
+          "159032": "gone",
+          "159033": "gone",
+          "159034": "gone",
+          "159035": "gone",
+          "159036": "gone",
+          "159037": "gone",
+          "159038": "gone",
+          "159039": "gone",
+          "159040": "gone",
+          "159041": "gone",
+          "159042": "gone",
+          "159043": "gone",
+          "159044": "gone",
+          "159045": "gone",
+          "159046": "gone",
+          "159047": "gone",
+          "159048": "gone",
+          "159049": "gone",
+          "159050": "gone",
+          "159051": "gone",
+          "159052": "gone",
+          "159053": "gone",
+          "159054": "gone",
+          "159055": "gone",
+          "159056": "gone",
+          "159057": "gone",
+          "159058": "gone",
+          "159059": "gone",
+          "159060": "gone",
+          "159061": "gone",
+          "159062": "gone",
+          "159063": "gone",
+          "159064": "gone",
+          "159065": "gone",
+          "159066": "gone",
+          "159067": "gone",
+          "159068": "gone",
+          "159069": "gone",
+          "159070": "gone",
+          "159071": "gone",
+          "159072": "gone",
+          "159073": "gone",
+          "159074": "gone",
+          "159075": "gone",
+          "159076": "gone",
+          "159077": "gone",
+          "159078": "gone",
+          "159079": "gone",
+          "159080": "gone",
+          "159081": "gone",
+          "159082": "gone",
+          "159083": "gone",
+          "159084": "gone",
+          "159085": "gone",
+          "159086": "gone",
+          "159087": "gone",
+          "159088": "gone",
+          "159089": "gone",
+          "159090": "gone",
+          "159091": "gone",
+          "159092": "gone",
+          "159093": "gone"
+        },
+        "pids_current": 64,
+        "pids_events": {
+          "max": 1
+        },
+        "run_cgroup_removed": true,
+        "spawned_children": 63
+      },
+      "status": "passed"
+    },
+    "real_runner_aggregate_memory_and_cleanup": {
+      "duration_seconds": 2.303,
+      "evidence": {
+        "case_cgroups_after": [],
+        "case_cgroups_before": [],
+        "elf_sha256": "06c92c8a0a0643571fb537eaa4f6c83fe1cda958cab6ae20d08e96f24a84d67e",
+        "exit_code": 42,
+        "output_limit_exceeded": false,
+        "runner_summary": {
+          "binary_sha256": "06c92c8a0a0643571fb537eaa4f6c83fe1cda958cab6ae20d08e96f24a84d67e",
+          "cases": 1,
+          "schema_version": "S1GuestObservationsV1",
+          "side": "candidate"
+        },
+        "signal": null,
+        "timed_out": false
+      },
+      "status": "passed"
+    }
+  }
+}
