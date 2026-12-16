@@ -85,6 +85,123 @@ def _validate_content_ref(ref: Any, sha: Any, label: str) -> None:
         )
 
 
+def _windows_link_like(path: Path) -> bool:
+    """True for symlinks/reparse points (Windows has no dir_fd support)."""
+    try:
+        info = os.lstat(path)
+    except OSError:
+        return True
+    if stat.S_ISLNK(info.st_mode):
+        return True
+    attributes = getattr(info, "st_file_attributes", 0)
+    reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+    return bool(attributes & reparse_flag)
+
+
+def _windows_safe_artifact_path(root: Path, sha: str, *, create: bool) -> Path:
+    """Path-based no-reparse CAS lookup used only on Windows hosts.
+
+    POSIX hosts use directory FDs/O_NOFOLLOW (``_open_store_dir`` and
+    ``_read_artifact``). Windows has no equivalent API in Python, so this
+    fallback validates every component with lstat and resolves each path
+    under the canonical artifact root before use.
+    """
+    try:
+        resolved_root = Path(root).resolve(strict=True)
+    except OSError as exc:
+        raise _IntegrityFailure(f"artifact root is unavailable: {exc}") from exc
+    current = resolved_root
+    for component in ("var", "artifacts", "sha256"):
+        current = current / component
+        if not current.exists() and not current.is_symlink():
+            if not create:
+                raise _IntegrityFailure("content-addressed directory is missing")
+            try:
+                current.mkdir(mode=0o755)
+            except OSError as exc:
+                raise _IntegrityFailure(
+                    f"content-addressed directory is unsafe: {exc}") from exc
+        if _windows_link_like(current) or not current.is_dir():
+            raise _IntegrityFailure("content-addressed directory is unsafe")
+        try:
+            current.resolve(strict=True).relative_to(resolved_root)
+        except (OSError, ValueError) as exc:
+            raise _IntegrityFailure("artifact path escapes artifact root") from exc
+    artifact = current / sha
+    if artifact.exists() or artifact.is_symlink():
+        if _windows_link_like(artifact) or not artifact.is_file():
+            raise _IntegrityFailure("artifact is not a regular file")
+    return artifact
+
+
+def _read_artifact_windows(
+    root: Path,
+    *,
+    ref: Any,
+    sha: Any,
+    expected_size: Any,
+    verify_sha: bool,
+    label: str,
+) -> tuple[bytes, int, str]:
+    _validate_content_ref(ref, sha, label)
+    artifact = _windows_safe_artifact_path(Path(root), str(sha), create=False)
+    try:
+        data = artifact.read_bytes()
+        info = artifact.stat()
+    except OSError as exc:
+        raise _IntegrityFailure(f"{label}: artifact missing or unsafe: {exc}") from exc
+    if not stat.S_ISREG(info.st_mode):
+        raise _IntegrityFailure(f"{label}: artifact is not a regular file")
+    if expected_size is not None:
+        if (isinstance(expected_size, bool) or not isinstance(expected_size, int)
+                or expected_size < 0 or info.st_size != expected_size):
+            raise _IntegrityFailure(
+                f"{label}: size mismatch ({info.st_size} != {expected_size})")
+    actual_sha = _sha256(data)
+    if len(data) != info.st_size:
+        raise _IntegrityFailure(f"{label}: file size changed while reading")
+    if verify_sha and actual_sha != sha:
+        raise _IntegrityFailure(f"{label}: SHA-256 mismatch")
+    return data, len(data), actual_sha
+
+
+def _store_artifact_windows(root: Path, data: bytes, sha: str) -> tuple[str, Path]:
+    artifact = _windows_safe_artifact_path(Path(root), sha, create=True)
+    try:
+        fd = os.open(
+            artifact,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0),
+            0o444,
+        )
+    except FileExistsError:
+        existing, _, _ = _read_artifact_windows(
+            Path(root), ref=ARTIFACT_PREFIX + sha, sha=sha,
+            expected_size=None, verify_sha=True,
+            label="existing content-addressed artifact")
+        if existing != data:
+            raise _IntegrityFailure(
+                "existing CAS object does not match its digest") from None
+        return sha, artifact
+    except OSError as exc:
+        raise _IntegrityFailure(
+            f"cannot persist content-addressed artifact: {exc}") from exc
+    try:
+        view = memoryview(data)
+        offset = 0
+        while offset < len(view):
+            written = os.write(fd, view[offset:])
+            if written <= 0:
+                raise OSError("short write while storing content-addressed artifact")
+            offset += written
+        os.fsync(fd)
+    except OSError as exc:
+        raise _IntegrityFailure(
+            f"cannot persist content-addressed artifact: {exc}") from exc
+    finally:
+        os.close(fd)
+    return sha, artifact
+
+
 def _open_store_dir(root: Path, *, create: bool = False) -> int:
     """Open root/var/artifacts/sha256 using directory FDs and O_NOFOLLOW."""
     try:
@@ -143,6 +260,10 @@ def _read_artifact(
     the mandatory second pass detects its digest mismatch before any consumer
     (engine/compliance/guest) is invoked.
     """
+    if os.name == "nt":
+        return _read_artifact_windows(
+            root, ref=ref, sha=sha, expected_size=expected_size,
+            verify_sha=verify_sha, label=label)
     _validate_content_ref(ref, sha, label)
     directory_fd = _open_store_dir(Path(root))
     file_fd = -1
@@ -190,6 +311,8 @@ def _read_artifact(
 def _store_artifact(root: Path, data: bytes) -> tuple[str, Path]:
     """Persist immutable bytes under the SHA-256 content-addressed namespace."""
     sha = _sha256(data)
+    if os.name == "nt":
+        return _store_artifact_windows(Path(root), data, sha)
     directory_fd = _open_store_dir(Path(root), create=True)
     fd = -1
     try:
@@ -234,7 +357,11 @@ def _read_output_file(path: Path, label: str) -> bytes:
     """Read an engine/checker output without following a final-component symlink."""
     fd = -1
     try:
-        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        fd = os.open(
+            path,
+            os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+            | getattr(os, "O_BINARY", 0),
+        )
         info = os.fstat(fd)
         if not stat.S_ISREG(info.st_mode):
             raise _IntegrityFailure(f"{label}: output is not a regular file")
