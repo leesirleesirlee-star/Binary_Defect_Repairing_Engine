@@ -72,18 +72,21 @@ source-bound `BinaryFactSetV1` document:
   max_relocations=200000, max_instructions=200000)` returns
   `schema_version=BinaryFactSetV1`, `extractor=BinaryFactAggregatorV1`,
   hash-bound `source`, `identity`, `features`, nested `facts.elf`,
-  `facts.symbols`, `facts.abi`, `facts.relocations`, `facts.function_boundaries`
-  and `facts.sites` (identical to the standalone extractors), a `summary`
-  (program/load/section/symbol-table/function/relocation/boundary/instruction/
-  site/decode counts), per-fact `confidence`, explicit limitations and resource
-  limits.
+  `facts.symbols`, `facts.abi`, `facts.relocations`, `facts.function_boundaries`,
+  `facts.sites` and `facts.function_candidates` (identical to the standalone
+  extractors), a `summary` (program/load/section/symbol-table/function/
+  relocation/boundary/instruction/site/decode/function-candidate/disassembly-
+  instruction counts), per-fact `confidence` including heuristic candidate
+  confidence, explicit limitations and resource limits.
 - `extract_binary_facts_from_file(path, ...)`; unreadable files raise
   `elf_unreadable`; malformed/unsupported inputs fail closed with the underlying
   extractor error codes (`binary_facts_source_mismatch` guards nested source
   consistency).
-- Unified facts remain static analysis facts only: no CFG, reachability,
-  defect/format-string semantics, disassembly-based boundary recovery or
-  dataflow; each nested fact set keeps its own confidence/limitations.
+- Unified facts remain static analysis facts only: no recursive-descent CFG,
+  symbol recovery, reachability, defect/format-string semantics or dataflow;
+  heuristic disassembly candidates are entry/direct-call starts with estimated
+  ends, not exact boundaries; each nested fact set keeps its own
+  confidence/limitations.
 
 ## ABI / calling-convention facts (fifth P1-2 slice, #315)
 

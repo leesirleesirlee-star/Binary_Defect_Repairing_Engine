@@ -2,8 +2,9 @@
 
 Aggregates positional ELF facts (elf_facts), symbol-table facts (elf_symbols),
 identity-derived ABI facts (abi_facts), relocation-table facts (elf_relocations),
-symbol-derived function boundaries (function_boundaries) and syntactic
-instruction site facts (site_facts) into a single source-bound BinaryFactSetV1
+symbol-derived function boundaries (function_boundaries), syntactic
+instruction site facts (site_facts) and heuristic disassembly-based function
+candidates (disasm_boundaries) into a single source-bound BinaryFactSetV1
 document with a summary and per-fact confidence.
 """
 
@@ -12,6 +13,10 @@ from __future__ import annotations
 from pathlib import Path
 
 from pipeline.analyze.abi_facts import infer_abi
+from pipeline.analyze.disasm_boundaries import (
+    DisasmBoundaryError,
+    extract_function_candidates,
+)
 from pipeline.analyze.elf_facts import ElfFactsError, extract_elf_facts
 from pipeline.analyze.elf_relocations import (
     MAX_RELOCATIONS_PER_TABLE,
@@ -46,12 +51,17 @@ def extract_binary_facts(
     )
     boundaries = extract_function_boundaries(data, max_bytes=max_bytes, max_symbols=max_symbols)
     sites = extract_site_facts(data, max_bytes=max_bytes, max_instructions=max_instructions)
+    try:
+        candidates = extract_function_candidates(data, max_instructions=max_instructions)
+    except DisasmBoundaryError as exc:
+        raise ElfFactsError("binary_facts_disassembly_error", str(exc)) from exc
     sources = {
         "elf": elf["source"],
         "symbols": symbols["source"],
         "relocations": relocations["source"],
         "function_boundaries": boundaries["source"],
         "sites": sites["source"],
+        "function_candidates": candidates["source"],
     }
     if len({tuple(sorted(source.items())) for source in sources.values()}) != 1:
         raise ElfFactsError("binary_facts_source_mismatch", "nested fact sources differ")
@@ -66,6 +76,8 @@ def extract_binary_facts(
         "function_boundaries": boundaries["confidence"]["function_boundaries"],
         "instruction_sites": sites["confidence"]["instruction_sites"],
         "decoding_completeness": sites["confidence"]["completeness"],
+        "function_candidates": candidates["confidence"]["function_candidates"],
+        "candidate_completeness": candidates["confidence"]["candidate_completeness"],
     }
     return {
         "schema_version": FACT_SET_SCHEMA_VERSION,
@@ -80,6 +92,7 @@ def extract_binary_facts(
             "relocations": relocations,
             "function_boundaries": boundaries,
             "sites": sites,
+            "function_candidates": candidates,
         },
         "summary": {
             "program_header_count": len(elf["program_headers"]),
@@ -93,17 +106,21 @@ def extract_binary_facts(
             "instruction_count": sites["instruction_count"],
             "site_count": sites["site_count"],
             "decode_complete": sites["complete"],
+            "function_candidate_count": candidates["candidate_count"],
+            "disassembly_instruction_count": candidates["total_decoded_instructions"],
         },
         "confidence": confidence,
         "limitations": [
-            "Unified positional/symbol/ABI/relocation/function-boundary and linear-sweep "
-            "syntactic call/branch/load/store/return site facts only; no CFG, "
-            "reachability, defect/format-string semantics, disassembly-based function "
-            "boundary recovery or dataflow facts yet.",
+            "Unified positional/symbol/ABI/relocation/function-boundary, linear-sweep "
+            "syntactic call/branch/load/store/return site facts and heuristic "
+            "disassembly-based function-start candidates only; no recursive-descent CFG, "
+            "symbol recovery, reachability, defect/format-string semantics or dataflow "
+            "facts yet.",
             "ABI facts are inferred from ELF identity only; they do not prove that a "
             "specific call site or function follows the convention.",
-            "Function boundaries are derived from defined STT_FUNC symbols only; "
-            "stripped binaries and functions without symbols are not recovered.",
+            "Symbol-derived function boundaries cover defined STT_FUNC symbols only; "
+            "heuristic disassembly candidates add entry/direct-call starts but are "
+            "incomplete/estimated and do not recover stripped symbols or CFG coverage.",
             "Site facts are syntactic linear-sweep classifications; inline data may "
             "decode as instructions and undecodable bytes are reported as incomplete.",
             "Stripped binaries may lack symbol tables; absence of symbols is not proof "
@@ -118,6 +135,7 @@ def extract_binary_facts(
                 "max_relocations_per_table"
             ],
             "max_instructions": sites["resource_limits"]["max_instructions"],
+            "max_disassembly_instructions": max_instructions,
         },
     }
 

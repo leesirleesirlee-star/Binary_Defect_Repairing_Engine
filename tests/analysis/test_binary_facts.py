@@ -15,6 +15,7 @@ from pipeline.analyze.binary_facts import (
     extract_binary_facts,
     extract_binary_facts_from_file,
 )
+from pipeline.analyze.disasm_boundaries import extract_function_candidates
 from pipeline.analyze.elf_facts import ElfFactsError, extract_elf_facts
 from pipeline.analyze.elf_relocations import extract_elf_relocations
 from pipeline.analyze.elf_symbols import extract_elf_symbols
@@ -41,6 +42,7 @@ def test_unified_facts_aggregate_nested_results() -> None:
     assert facts["facts"]["relocations"] == extract_elf_relocations(data)
     assert facts["facts"]["function_boundaries"] == extract_function_boundaries(data)
     assert facts["facts"]["sites"] == extract_site_facts(data)
+    assert facts["facts"]["function_candidates"] == extract_function_candidates(data)
     assert facts["identity"] == facts["facts"]["elf"]["identity"]
     assert facts["features"] == facts["facts"]["elf"]["features"]
     elf = facts["facts"]["elf"]
@@ -48,6 +50,7 @@ def test_unified_facts_aggregate_nested_results() -> None:
     relocations = facts["facts"]["relocations"]
     boundaries = facts["facts"]["function_boundaries"]
     sites = facts["facts"]["sites"]
+    candidates = facts["facts"]["function_candidates"]
     assert facts["summary"] == {
         "program_header_count": len(elf["program_headers"]),
         "load_segment_count": len(elf["load_segments"]),
@@ -60,6 +63,8 @@ def test_unified_facts_aggregate_nested_results() -> None:
         "instruction_count": sites["instruction_count"],
         "site_count": sites["site_count"],
         "decode_complete": sites["complete"],
+        "function_candidate_count": candidates["candidate_count"],
+        "disassembly_instruction_count": candidates["total_decoded_instructions"],
     }
     assert facts["confidence"] == {
         "header": "high",
@@ -72,6 +77,8 @@ def test_unified_facts_aggregate_nested_results() -> None:
         "function_boundaries": boundaries["confidence"]["function_boundaries"],
         "instruction_sites": sites["confidence"]["instruction_sites"],
         "decoding_completeness": sites["confidence"]["completeness"],
+        "function_candidates": candidates["confidence"]["function_candidates"],
+        "candidate_completeness": candidates["confidence"]["candidate_completeness"],
     }
     assert facts["resource_limits"]["max_symbols_per_table"] == 100000
     assert facts["resource_limits"]["max_relocations_per_table"] == 200000
