@@ -366,7 +366,7 @@ def test_not_run_and_input_integrity_fail_closed(tmp_path: Path, monkeypatch) ->
         out_dir=tmp_path / "missing/out2")
     assert proof["status"] == "not_run"
     assert any(r.startswith("input_missing") for r in proof["reasons"])
-    # Tampered candidate hash -> failed before any guest call.
+    # Tampered candidate hash -> not_run (verifier/input failure, not rejected).
     state = _make_state(tmp_path / "cand")
     backend = _FakeBackend()
     monkeypatch.setattr(behaviour, "_resolve_backend", lambda: backend)
@@ -374,7 +374,9 @@ def test_not_run_and_input_integrity_fail_closed(tmp_path: Path, monkeypatch) ->
         context=state["context"], candidate_path=state["candidate_path"],
         candidate_sha256="0" * 64, artifact_root=state["root"],
         out_dir=tmp_path / "cand/out")
-    assert proof["status"] == "failed"
+    assert proof["status"] == "not_run"
+    assert any(r.startswith("input_invalid") for r in proof["reasons"])
+    assert "inputs_independently_validated" in proof["failed"]
     assert backend.provisions == []
     # Candidate path symlink inside root -> rejected before guest.
     state = _make_state(tmp_path / "symlink")
@@ -386,7 +388,8 @@ def test_not_run_and_input_integrity_fail_closed(tmp_path: Path, monkeypatch) ->
         context=state["context"], candidate_path=link,
         candidate_sha256=state["candidate_sha"], artifact_root=state["root"],
         out_dir=tmp_path / "symlink/out")
-    assert proof["status"] == "failed"
+    assert proof["status"] == "not_run"
+    assert any(r.startswith("input_invalid") for r in proof["reasons"])
     assert backend.provisions == []
     # Tampered raw case artifact -> failed (inputs independently validated).
     state = _make_state(tmp_path / "raw")
@@ -394,7 +397,8 @@ def test_not_run_and_input_integrity_fail_closed(tmp_path: Path, monkeypatch) ->
     (state["root"] / raw_ref).write_bytes(b"tampered")
     backend = _FakeBackend()
     proof = _run(state, tmp_path / "raw", monkeypatch, backend)
-    assert proof["status"] == "failed"
+    assert proof["status"] == "not_run"
+    assert "inputs_independently_validated" in proof["failed"]
     assert backend.provisions == []
     # Invalid contract (forbid_wx relaxed) -> failed.
     state = _make_state(tmp_path / "contract")
@@ -410,27 +414,29 @@ def test_not_run_and_input_integrity_fail_closed(tmp_path: Path, monkeypatch) ->
     state["context"]["provenance"]["contract_sha256"] = c_sha
     backend = _FakeBackend()
     proof = _run(state, tmp_path / "contract", monkeypatch, backend)
-    assert proof["status"] == "failed"
+    assert proof["status"] == "not_run"
+    assert "inputs_independently_validated" in proof["failed"]
     assert backend.provisions == []
 
 
 def test_isolation_coverage_and_observation_negatives(tmp_path: Path, monkeypatch) -> None:
-    # Guest isolation attestation missing network_disabled: guest fails; proof failed.
+    # Guest isolation failure is infrastructure, not candidate failure: not_run.
     state = _make_state(tmp_path / "iso")
     proof = _run(state, tmp_path / "iso", monkeypatch,
                  _FakeBackend(env_overrides={"original": {"network_disabled": False}}))
-    assert proof["status"] == "failed"
+    assert proof["status"] == "not_run"
     assert "guest_execution_completed" in proof["failed"]
-    # Reused snapshot -> failed.
+    assert any(r.startswith("guest_error") for r in proof["reasons"])
+    # Reused snapshot -> guest failure, not_run (never rejected).
     state = _make_state(tmp_path / "reuse")
     proof = _run(state, tmp_path / "reuse", monkeypatch,
                  _FakeBackend(same_snapshot=True))
-    assert proof["status"] == "failed"
-    # Dropped case observation -> failed coverage.
+    assert proof["status"] == "not_run"
+    # Dropped case observation -> not_run coverage failure.
     state = _make_state(tmp_path / "drop")
     proof = _run(state, tmp_path / "drop", monkeypatch,
                  _FakeBackend(drop_case=True))
-    assert proof["status"] == "failed"
+    assert proof["status"] == "not_run"
     # Wrong argv hash in candidate observation -> failed frozen-input binding.
     def mutate(side: str, payload: dict) -> dict:
         if side == "candidate":
@@ -440,7 +446,7 @@ def test_isolation_coverage_and_observation_negatives(tmp_path: Path, monkeypatc
     state = _make_state(tmp_path / "argv")
     proof = _run(state, tmp_path / "argv", monkeypatch,
                  _FakeBackend(mutate_observation=mutate))
-    assert proof["status"] == "failed"
+    assert proof["status"] == "not_run"
     assert "observations_match_frozen_input_hashes" in proof["failed"]
     # Guest declares a verdict field -> failed structure/record checks.
     def add_verdict(side: str, payload: dict) -> dict:
@@ -450,7 +456,7 @@ def test_isolation_coverage_and_observation_negatives(tmp_path: Path, monkeypatc
     state = _make_state(tmp_path / "verdict")
     proof = _run(state, tmp_path / "verdict", monkeypatch,
                  _FakeBackend(mutate_observation=add_verdict))
-    assert proof["status"] == "failed"
+    assert proof["status"] == "not_run"
     assert "candidate_observations_structure" in proof["failed"]
 
 
