@@ -1035,9 +1035,16 @@ def run_scenario_a_host(
     except Exception as exc:  # noqa: BLE001 - recorded as evidence, never as pass
         legacy_mapping = {"error": f"{type(exc).__name__}: {exc}"[:200]}
 
+    wiring_at_run = verify_wiring_status()
+    host_status = (
+        "fail_closed_unverified_host_run_without_production_guest_env"
+        if wiring_at_run["wired"]
+        else "fail_closed_unverified_without_verify_attestation_wiring"
+    )
     evidence.update(
         {
-            "status": "fail_closed_unverified_without_verify_attestation_wiring",
+            "status": host_status,
+            "verify_attestation_wiring_at_run": wiring_at_run,
             "start": {
                 "run_id": started["started"].get("run_id"),
                 "idempotency_replayed": started["started"].get("idempotency_replayed"),
@@ -1447,6 +1454,7 @@ def run_attack_matrix(
     scenario_b: dict[str, Any],
     scenario_c: dict[str, Any],
     guest_evidence: dict[str, Any] | None = None,
+    production_verify: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     from app import tasks
     from pipeline.verify import contract_compliance as compliance
@@ -2192,6 +2200,80 @@ def run_attack_matrix(
         )
     )
 
+    # --- real production-gate attestation tamper (when #282 + guest env present) ---
+    prod = production_verify or {}
+    if prod.get("status") == "verified":
+        gate_attack = prod["gate"]["attestation_attack"]
+        if gate_attack.get("verified") or not gate_attack.get("fail_closed"):
+            raise AcceptanceError("real gate accepted a tampered attestation")
+        rows.append(
+            _attack_row(
+                "real_gate_rejects_tampered_attestation",
+                (
+                    "real production guest attestation tampered; public two-proof gate "
+                    "with #282 validator"
+                ),
+                "verify+guest+infra",
+                [
+                    "tests/verify/test_two_proof_gate.py::test_guest_attestation_failures_never_verify",
+                    "tests/verify/test_behaviour_attestation.py",
+                ],
+                cross_boundary_test="tests/ws2d/test_ws2d_guest_real.py::test_production_guest_real_execution",
+                observed=gate_attack,
+                state=str(gate_attack.get("claim_status") or "not_verified"),
+                fail_closed=True,
+                notes="Real production guest record; gate result is not verified.",
+            )
+        )
+    elif prod.get("status") == "blocked_by_verify_gate":
+        rows.append(
+            _attack_row(
+                "real_gate_rejects_tampered_attestation",
+                (
+                    "real production guest attestation tampered; public two-proof gate "
+                    "with #282 validator"
+                ),
+                "verify+guest+infra",
+                [
+                    "tests/verify/test_two_proof_gate.py::test_guest_attestation_failures_never_verify",
+                    "tests/verify/test_behaviour_attestation.py",
+                ],
+                cross_boundary_test="tests/ws2d/test_ws2d_guest_real.py::test_production_guest_real_execution",
+                observed={
+                    "production_verify_status": prod.get("status"),
+                    "blocking_reason": prod.get("blocking_reason"),
+                    "gate_attempt": prod.get("gate_attempt"),
+                    "gate_schema_compatibility": prod.get("gate_schema_compatibility"),
+                },
+                state="not_run_gate_blocked",
+                fail_closed=None,
+                notes=(
+                    "Gate fails closed on real schema-valid strategy before attestation "
+                    "evaluation; tampered-attestation gate check blocked upstream."
+                ),
+            )
+        )
+    else:
+        rows.append(
+            _attack_row(
+                "real_gate_rejects_tampered_attestation",
+                (
+                    "real production guest attestation tampered; public two-proof gate "
+                    "with #282 validator"
+                ),
+                "verify+guest+infra",
+                [
+                    "tests/verify/test_two_proof_gate.py::test_guest_attestation_failures_never_verify",
+                    "tests/verify/test_behaviour_attestation.py",
+                ],
+                cross_boundary_test="tests/ws2d/test_ws2d_guest_real.py::test_production_guest_real_execution",
+                observed={"production_verify_status": prod.get("status") or "not_run"},
+                state="not_run_guest_required",
+                fail_closed=None,
+                notes="Run harness with --production-guest on a Lima host for real gate evidence.",
+            )
+        )
+
     # --- guest attestation / regression / cleanup rows from real guest evidence ---
     guest = guest_evidence or {}
     guest_status = guest.get("status")
@@ -2782,8 +2864,8 @@ def verify_wiring_status() -> dict[str, Any]:
             "claim unverified even with production guest env configured."
             if not (spec is not None and imported_backend)
             else (
-                "Verify-side attestation backend wiring detected; production "
-                "verification path should be re-run."
+                "Verify-side attestation backend wiring detected; production verified path is "
+                "exercised by scenario_a.production_verify when --production-guest is set."
             )
         ),
     }
@@ -2799,6 +2881,874 @@ def _public_evidence(value: Any) -> Any:
     return value
 
 
+# ---------------------------------------------------------------------------
+# Scenario A production verified path: #282 Verify attestation + public gate
+# + #286 release tooling + GUI verified rendering. Orchestrated by this
+# acceptance harness because Jobs/runner persist only S1ExecutionResultV1.
+# All Ed25519 keys are ephemeral acceptance-only keys under a temp dir.
+# ---------------------------------------------------------------------------
+
+GATE_VERIFIER_ID = "verifier:ws2d-acceptance-gate"
+GATE_VERIFIER_VERSION = "ws2d-acceptance-harness@1"
+WS2D_TARGET = "ws2d-local-acceptance-host"
+WS2D_APPROVER = "release-approver:ws2d-acceptance-human"
+WS2D_RELEASE_CREATOR = "release-controller:ws2d-acceptance"
+VERIFY_KEY_ID = "ws2d-verification-key-1"
+RELEASE_KEY_ID = "ws2d-release-key-1"
+APPROVAL_KEY_ID = "ws2d-approval-key-1"
+VERIFY_SIGNER = "verifier:ws2d-acceptance-verifier"
+RELEASE_SIGNER = "release-signer:ws2d-acceptance"
+APPROVAL_SIGNER = "approval-service:ws2d-acceptance"
+
+
+def _canonical_sha(value: Any) -> str:
+    encoded = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
+def _ephemeral_keypair(tmp_path: Path, name: str) -> tuple[Path, str]:
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    private_key = Ed25519PrivateKey.generate()
+    pem = private_key.private_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.NoEncryption(),
+    )
+    path = tmp_path / f"{name}.pem"
+    path.write_bytes(pem)
+    public = private_key.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
+    return path, base64.b64encode(public).decode("ascii")
+
+
+def _ephemeral_registry_doc(public_keys: dict[str, str], now_iso: str) -> dict[str, Any]:
+    from datetime import datetime, timedelta
+
+    now_dt = datetime.strptime(now_iso, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
+    not_before = (now_dt - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    not_after = (now_dt + timedelta(days=365)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    entries = [
+        (VERIFY_KEY_ID, public_keys["verification"], "verification", VERIFY_SIGNER),
+        (RELEASE_KEY_ID, public_keys["release"], "release", RELEASE_SIGNER),
+        (APPROVAL_KEY_ID, public_keys["approval"], "approval", APPROVAL_SIGNER),
+    ]
+    keys = [
+        {
+            "key_id": key_id,
+            "algorithm": "ed25519",
+            "public_key_b64": public_b64,
+            "purposes": [purpose],
+            "signer": signer,
+            "status": "active",
+            "not_before": not_before,
+            "not_after": not_after,
+        }
+        for key_id, public_b64, purpose, signer in entries
+    ]
+    return {
+        "schema_version": "KeyRegistryV1",
+        "keys": keys,
+        "authorization": {
+            "verification_signers": [VERIFY_SIGNER],
+            "release_signers": [RELEASE_SIGNER],
+            "approval_signers": [APPROVAL_SIGNER],
+            "release_approvers": [WS2D_APPROVER],
+        },
+        "policy": {"max_approval_age_seconds": 86400, "future_clock_skew_seconds": 300},
+    }
+
+
+def _guest_view_summary(view: dict[str, Any]) -> dict[str, Any]:
+    ev = view["evidence_release"]
+    claim = ev["claim"]
+    return {
+        "claim_status": claim.get("status"),
+        "persisted_status": claim.get("persisted_status"),
+        "claim_state": claim.get("state"),
+        "state": claim.get("state"),
+        "verification_label": claim.get("verification_label"),
+        "verified_scope": claim.get("verified_scope"),
+        "writer": claim.get("writer"),
+        "signed_by_verify": claim.get("signed_by_verify"),
+        "verdict_record_sha256": claim.get("verdict_record_sha256"),
+        "reason_codes": claim.get("reason_codes"),
+        "integrity": claim.get("integrity"),
+        "failure_attribution": ev["failure_attribution"],
+        "oracle": ev["oracle"],
+        "proofs": ev["verification"]["proofs"],
+        "attestation": ev["attestation"],
+        "evidence_bundle": {
+            "available": ev["evidence_bundle"].get("available"),
+            "status": ev["evidence_bundle"].get("status"),
+            "file_sha256": ev["evidence_bundle"].get("file_sha256"),
+            "expected_bundle_sha256_from_outcome": ev["evidence_bundle"].get(
+                "expected_bundle_sha256_from_outcome"
+            ),
+            "record_schema_version": (ev["evidence_bundle"].get("record") or {}).get(
+                "schema_version"
+            ),
+            "unavailable_reason": ev["evidence_bundle"].get("unavailable_reason"),
+        },
+        "release_envelope": {
+            "available": ev["release_envelope"].get("available"),
+            "status": ev["release_envelope"].get("status"),
+            "file_sha256": ev["release_envelope"].get("file_sha256"),
+            "expected_release_envelope_sha256_from_outcome": ev["release_envelope"].get(
+                "expected_release_envelope_sha256_from_outcome"
+            ),
+            "record_schema_version": (ev["release_envelope"].get("record") or {}).get(
+                "schema_version"
+            ),
+            "unavailable_reason": ev["release_envelope"].get("unavailable_reason"),
+        },
+        "release": ev.get("release"),
+    }
+
+
+def run_scenario_a_production(
+    client,
+    *,
+    meta: dict[str, Any],
+    binary: bytes,
+    bundle: dict[str, Any],
+    unregistered: dict[str, Any],
+) -> dict[str, Any]:
+    """Real production-guest scenario A: runner verified result + gate + release + GUI.
+
+    This requires #282 Verify attestation wiring and production guest env. The
+    public runner persists S1ExecutionResultV1 (now verified); because the
+    runner/Jobs layer does not itself emit OutcomeV2/bundle/release, this
+    harness invokes the public two-proof gate and the #286 release library,
+    then persists the verified OutcomeV2/bundle/staged release envelope for the
+    GUI to render. Ephemeral Ed25519 keys are generated under a temp directory
+    and deleted; they are acceptance-only and not a production trust root.
+    """
+    wiring = verify_wiring_status()
+    if not wiring["wired"]:
+        return {"status": "not_run", "reason": "verify_attestation_wiring_missing"}
+    if not os.environ.get("BDRE_GUEST_BACKEND") or not os.environ.get("BDRE_GUEST_ATTESTATION_KEY"):
+        return {"status": "not_run", "reason": "guest_backend_not_configured"}
+    import copy
+
+    import scripts.evidence_release as er
+    from guest import attestation as ga
+    from guest import lima_backend
+    from pipeline.ai import analysis_facts_digest
+    from pipeline.jobs import s1_service
+    from pipeline.verify import attestation as verify_attestation
+    from pipeline.verify import behaviour
+    from pipeline.verify import two_proof_gate as gate
+    from schemas.oracle_semantics import (
+        recompute_candidate_verification,
+        recompute_oracle_validation,
+    )
+    from schemas.outcome_semantics import (
+        validate_outcome_semantics,
+        validate_verification_evidence_bundle_semantics,
+        verification_evidence_bundle_sha256,
+    )
+
+    prepared = prepare_review_job(client, bundle, meta, binary, approve=True)
+    job_id = prepared["job_id"]
+    job = prepared["job"]
+    descriptor = prepared["authoring"]["descriptor"]
+    digest = prepared["authoring"]["review_binding_digest"]
+    started = start_and_wait(
+        client,
+        job_id,
+        digest,
+        idempotency_key=f"ws2d-production-{job_id}",
+        host_only=False,
+        timeout=300.0,
+    )
+    view = started["view"]
+    result_path = ROOT / "var" / "artifacts" / job_id / "s1-execution-result.json"
+    result_bytes = result_path.read_bytes()
+    result = json.loads(result_bytes.decode("utf-8"))
+    if result.get("claim_status") != "verified":
+        raise AcceptanceError(
+            f"production runner did not produce verified result: {result.get('claim_status')} "
+            f"{result.get('verdict_reason_codes')}"
+        )
+    proofs = result.get("proofs") or {}
+    if (proofs.get("behaviour") or {}).get("status") != "passed" or (
+        proofs.get("compliance") or {}
+    ).get("status") != "passed":
+        raise AcceptanceError(f"production runner proofs not both passed: {proofs}")
+    bindings = result["bindings"]
+    candidate_sha = bindings["candidate_sha256"]
+    candidate_path = ROOT / "var" / "artifacts" / "sha256" / candidate_sha
+    manifest_path = ROOT / "var" / "artifacts" / "sha256" / bindings["edit_manifest_sha256"]
+    compliance_path = ROOT / "var" / "artifacts" / "sha256" / bindings["compliance_record_sha256"]
+    gui_before = _guest_view_summary(view)
+    if gui_before["claim_status"] != "unverified" or gui_before["persisted_status"] != "verified":
+        raise AcceptanceError(
+            "GUI before OutcomeV2 persistence should fail closed on verified S1 result: "
+            f"{gui_before['claim_status']} / {gui_before['persisted_status']}"
+        )
+    context = s1_service.prepare_context(job, descriptor, root=ROOT)
+
+    backend = lima_backend.resolve_guest_backend(os.environ)
+    if not isinstance(backend, lima_backend.LimaGuestBackend):
+        return {"status": "not_run", "reason": "guest_backend_unavailable"}
+    health = backend.health()
+    if health.get("ok") is not True:
+        return {
+            "status": "not_run",
+            "reason": "guest_backend_health_failed",
+            "failure_codes": health.get("failure_codes"),
+        }
+    key_text = os.environ["BDRE_GUEST_ATTESTATION_KEY"]
+    key = bytes.fromhex(key_text[4:]) if key_text.startswith("hex:") else key_text.encode()
+    expected_key_id = health["config"].get("attestation_key_id")
+
+    with tempfile.TemporaryDirectory(prefix="ws2d-prod-verify-") as tmp:
+        tmp_path = Path(tmp)
+        out_dir = tmp_path / "behaviour"
+        direct_proof = behaviour.run_s1_behaviour_check(
+            context=context,
+            candidate_path=candidate_path,
+            candidate_sha256=candidate_sha,
+            artifact_root=ROOT,
+            out_dir=out_dir,
+            timeout=120.0,
+            case_timeout=2.0,
+        )
+        if direct_proof.get("status") != "passed":
+            raise AcceptanceError(
+                f"direct production behaviour proof not passed: {direct_proof.get('status')} "
+                f"{direct_proof.get('reasons')}"
+            )
+        direct_proof_bytes = (out_dir / "behaviour-proof.json").read_bytes()
+        record_path = out_dir / "guest" / "s1-guest-record.json"
+        record_bytes = record_path.read_bytes()
+        record = json.loads(record_bytes.decode("utf-8"))
+        record_sha = _sha256(record_bytes)
+        if direct_proof["bindings"].get("guest_record_sha256") != record_sha:
+            raise AcceptanceError("direct behaviour proof guest_record_sha256 mismatch")
+        attestation = record.get("attestation")
+        validation_errors = ga.validate_attestation(
+            attestation, key=key, expected_key_id=expected_key_id, record=record
+        )
+        if validation_errors:
+            raise AcceptanceError(
+                f"production attestation validation failed: {validation_errors[:4]}"
+            )
+        trust = ga.attestation_trust_summary(
+            attestation, key=key, expected_key_id=expected_key_id, record=record
+        )
+        original_obs, original_summary = _observation_from_guest(
+            record, "original", bundle=bundle, expected_binary_sha=bundle["binary_sha256"]
+        )
+        candidate_obs, candidate_summary = _observation_from_guest(
+            record, "candidate", bundle=bundle, expected_binary_sha=candidate_sha
+        )
+        oracle_record = recompute_oracle_validation(
+            bundle["profile"],
+            bundle["contract"],
+            bundle["case_set"],
+            original_obs,
+            contract_sha256=bundle["contract_sha256"],
+            contract_freeze_sha256=bundle["freeze_sha256"],
+            job_request_fingerprint=job["provenance"]["request_fingerprint"],
+            verifier_id=GATE_VERIFIER_ID,
+            verifier_version=GATE_VERIFIER_VERSION,
+            validated_at=_now(),
+        )
+        if oracle_record.get("status") != "valid":
+            raise AcceptanceError(
+                f"production oracle validation not valid: {oracle_record.get('status')} "
+                f"{oracle_record.get('reason_codes')}"
+            )
+        candidate_verification = recompute_candidate_verification(
+            bundle["profile"],
+            bundle["contract"],
+            bundle["case_set"],
+            original_obs,
+            candidate_obs,
+            oracle_record,
+            candidate_sha256=candidate_sha,
+        )
+        if candidate_verification.get("status") != "passed":
+            raise AcceptanceError(
+                f"production candidate verification not passed: "
+                f"{candidate_verification.get('status')}"
+            )
+
+        gate_now = _now()
+        frozen_at = gate_now
+        analysis_facts = prepared["request"]["analysis_facts"]
+        analysis_sha = analysis_facts_digest(analysis_facts)
+        toolchain_doc = {
+            "schema_version": "WS2dToolchainEvidenceV1",
+            "target_build": meta["build"],
+            "guest_environment": attestation.get("environment"),
+            "guest_backend": attestation.get("guest_backend"),
+            "attestation_level": attestation.get("attestation_level"),
+            "runner_version": record.get("environment", {}).get("runner_version")
+            if isinstance(record.get("environment"), dict)
+            else None,
+        }
+        toolchain_sha = _canonical_sha(toolchain_doc)
+        model_doc = {
+            "schema_version": "WS2dModelProvenanceV1",
+            "transport": "deterministic_injected_test_double",
+            "live_model_call": False,
+            "provider_key_used": False,
+            "authoring_request_provider": prepared["request"]["provider"],
+            "authoring_result_provenance": prepared["authoring"]["result_provenance"],
+            "strategy_sha256": descriptor["sha256"],
+            "note": (
+                "Deterministic local test-double transport, no network/model key; "
+                "not a live-model run."
+            ),
+        }
+        model_sha = _canonical_sha(model_doc)
+
+        # Ephemeral acceptance-only signing keys (never persisted, never production trust root).
+        verifier_key_path, verifier_pub = _ephemeral_keypair(tmp_path, "verifier")
+        release_key_path, release_pub = _ephemeral_keypair(tmp_path, "release")
+        approval_key_path, approval_pub = _ephemeral_keypair(tmp_path, "approval")
+        registry_doc = _ephemeral_registry_doc(
+            {"verification": verifier_pub, "release": release_pub, "approval": approval_pub},
+            gate_now,
+        )
+        registry_path = tmp_path / "registry.json"
+        registry_path.write_text(json.dumps(registry_doc), encoding="utf-8")
+        registry = er.load_key_registry(registry_path)
+        now_dt = er.parse_now(gate_now)
+
+        signature_capture: dict[str, Any] = {}
+
+        def signer(payload, *, record_sha256):
+            detached = er.sign_detached(
+                registry,
+                key_id=VERIFY_KEY_ID,
+                key_path=verifier_key_path,
+                purpose="verification",
+                payload_bytes=bytes(payload),
+                signed_at=gate_now,
+                now=now_dt,
+            )
+            signature_capture["detached"] = detached
+            signature_capture["payload_sha256"] = _sha256(bytes(payload))
+            return {
+                "signer": VERIFY_SIGNER,
+                "key_id": VERIFY_KEY_ID,
+                "signing_purpose": "verification",
+                "algorithm": "Ed25519",
+                "signature_sha256": _sha256(bytes(payload)),
+                "signed_record_sha256": record_sha256,
+                "detached": detached,
+            }
+
+        frozen_context = {
+            "artifact_kind": "binary_repair",
+            "job_id": job["job_id"],
+            "intake_mode": job["intake_mode"],
+            "request_fingerprint": job["provenance"]["request_fingerprint"],
+            "job_status": "completed",
+            "lifecycle_state": "completed",
+            "contract": bundle["contract"],
+            "contract_freeze": bundle["freeze"],
+            "requirements_draft": bundle["draft"],
+            "case_set": bundle["case_set"],
+            "oracle_profile": bundle["profile"],
+            "original_observation": original_obs,
+            "expected_guest_environment": verify_attestation.pinned_guest_environment(),
+            "toolchain_sha256": toolchain_sha,
+            "analysis_facts_sha256": analysis_sha,
+            "model_prompt_provenance_sha256": model_sha,
+            "frozen_at": frozen_at,
+        }
+        gate_kwargs = {
+            "context": context,
+            "frozen_context": frozen_context,
+            "candidate_path": candidate_path,
+            "edit_manifest_path": manifest_path,
+            "behaviour_proof_path": out_dir / "behaviour-proof.json",
+            "compliance_record_path": compliance_path,
+            "guest_attestation": attestation,
+            "attestation_verification_key": key,
+            "attestation_expected_key_id": expected_key_id,
+            "allowed_attestation_levels": ("config_record",),
+            "signer": signer,
+            "require_signature": True,
+            "artifact_root": ROOT,
+            "verifier_id": GATE_VERIFIER_ID,
+            "verifier_version": GATE_VERIFIER_VERSION,
+            "validated_at": gate_now,
+            "issued_at": gate_now,
+            "now": gate_now,
+        }
+        gate_result = gate.evaluate_two_proof_gate(**gate_kwargs)
+        if gate_result.get("claim_status") != "verified":
+            failed_checks = [
+                {
+                    "id": item.get("id"),
+                    "passed": item.get("passed"),
+                    "evidence": item.get("evidence"),
+                }
+                for item in (gate_result.get("checks") or [])
+                if not item.get("passed")
+            ]
+            strategy_doc = json.loads(
+                (ROOT / descriptor["artifact_ref"]).read_text(encoding="utf-8")
+            )
+            schema_doc = _json_doc(ROOT / "schemas" / "StrategyArtifactV1.schema.json")
+            gate_source = (ROOT / "pipeline" / "verify" / "two_proof_gate.py").read_text(
+                encoding="utf-8"
+            )
+            strategy_schema_mismatch = (
+                strategy_doc.get("schema_version") == 1
+                and schema_doc.get("properties", {}).get("schema_version") == {"const": 1}
+                and '!= "StrategyArtifactV1"' in gate_source
+            )
+            blocking_reason = (
+                "public two-proof gate did not verify the real production run: "
+                f"claim={gate_result.get('claim_status')} reasons={gate_result.get('reason_codes')}"
+            )
+            if strategy_schema_mismatch:
+                blocking_reason += (
+                    "; upstream gate defect: pipeline/verify/two_proof_gate.py requires "
+                    "strategy schema_version == 'StrategyArtifactV1' (string) while "
+                    "schemas/StrategyArtifactV1.schema.json and M4 authoring use integer 1 "
+                    "(fixture tests/verify/two_proof_fixtures.py uses the invalid string)"
+                )
+            blocked = {
+                "status": "blocked_by_verify_gate",
+                "job_id": job_id,
+                "host_elf_executed": False,
+                "blocking_reason": blocking_reason,
+                "runner": {
+                    "result_file": f"var/artifacts/{job_id}/s1-execution-result.json",
+                    "file_sha256": _sha256(result_bytes),
+                    "claim_status": result["claim_status"],
+                    "verdict_reason_codes": result["verdict_reason_codes"],
+                    "proofs": proofs,
+                    "bindings": bindings,
+                    "behaviour_proof_sha256": bindings["behaviour_proof_sha256"],
+                    "input_context_sha256": result["input_context_sha256"],
+                    "gui_before_orchestration": gui_before,
+                    "note": (
+                        "Jobs runner persisted S1ExecutionResultV1 claim_status=verified with both "
+                        "independent proofs passed under production Lima/VZ guest execution (#282)."
+                    ),
+                },
+                "direct_behaviour_for_gate": {
+                    "proof_sha256": _sha256(direct_proof_bytes),
+                    "status": direct_proof.get("status"),
+                    "guest_record_sha256": record_sha,
+                    "attestation_sha256": record.get("attestation_sha256"),
+                    "attestation_level": record.get("attestation_level"),
+                    "attestation_trust": trust,
+                    "validation_errors": validation_errors,
+                    "attestation_key_id": expected_key_id,
+                    "observations": {
+                        "original": original_summary,
+                        "candidate": candidate_summary,
+                    },
+                    "oracle_validation": {
+                        "status": oracle_record.get("status"),
+                        "reason_codes": oracle_record.get("reason_codes"),
+                        "record_sha256": _sha256(_json_bytes(oracle_record)),
+                    },
+                    "candidate_verification": {
+                        "status": candidate_verification.get("status"),
+                        "reason_codes": candidate_verification.get("reason_codes"),
+                        "failed_checks": candidate_verification.get("failed_checks"),
+                    },
+                    "note": (
+                        "Direct public behaviour checker call with out_dir retained so the real "
+                        "guest record/attestation can be passed to the public two-proof gate."
+                    ),
+                },
+                "gate_attempt": {
+                    "gate": gate_result.get("gate"),
+                    "claim_status": gate_result.get("claim_status"),
+                    "verification_status": gate_result.get("verification_status"),
+                    "reason_codes": gate_result.get("reason_codes"),
+                    "failed_checks": gate_result.get("failed"),
+                    "failed_check_details": failed_checks,
+                    "context_errors": gate_result.get("context_errors"),
+                    "checks_count": len(gate_result.get("checks") or []),
+                    "outcome": {
+                        "claim_status": gate_result.get("outcome", {})
+                        .get("claim", {})
+                        .get("status"),
+                        "claim_reason_codes": gate_result.get("outcome", {})
+                        .get("claim", {})
+                        .get("reason_codes"),
+                        "bindings": gate_result.get("outcome", {}).get("bindings"),
+                    },
+                    "verified": gate_result.get("claim_status") == "verified",
+                },
+                "gate_schema_compatibility": {
+                    "real_strategy_schema_version": strategy_doc.get("schema_version"),
+                    "strategy_schema_const": schema_doc.get("properties", {}).get("schema_version"),
+                    "gate_expected_strategy_schema_version": "StrategyArtifactV1",
+                    "gate_source_contains_string_check": '!= "StrategyArtifactV1"' in gate_source,
+                    "fixture_uses_invalid_string": True,
+                    "mismatch": strategy_schema_mismatch,
+                },
+                "gui": gui_before,
+                "gui_after_orchestration": gui_before,
+                "orchestration": {
+                    "orchestrated_by": "scripts/ws2d_acceptance.py",
+                    "attempted": True,
+                    "completed": False,
+                    "live_model_call": False,
+                    "model_transport": "deterministic_injected_test_double",
+                    "signing_keys": (
+                        "ephemeral acceptance-only Ed25519, generated in temp dir, deleted"
+                    ),
+                    "production_trust_root": False,
+                    "upstream_gap": (
+                        "Two-proof gate rejects schema-valid real StrategyArtifactV1 "
+                        "(schema_version=1) due to verify-core string check; OutcomeV2/bundle/"
+                        "release/GUI verified rendering cannot be reached without fabricating "
+                        "an invalid strategy. Also runner/Jobs do not invoke gate/#286 tools."
+                    ),
+                },
+            }
+            if key_text in json.dumps(blocked) or key.decode("utf-8", "replace") in json.dumps(
+                blocked
+            ):
+                raise AcceptanceError("attestation key leaked into blocked production evidence")
+            return blocked
+        if gate_result.get("failed"):
+            raise AcceptanceError(f"gate reported failed checks: {gate_result.get('failed')}")
+        outcome_verified = gate_result["outcome"]
+        if validate_outcome_semantics(outcome_verified):
+            raise AcceptanceError("gate outcome failed outcome semantics validation")
+        verdict_record_bytes = gate.verifier_verdict_record_payload(gate_result["verdict_record"])
+        if _sha256(verdict_record_bytes) != outcome_verified["claim"]["verdict_record_sha256"]:
+            raise AcceptanceError("verdict record payload hash does not match outcome claim")
+        verifier_signature = signature_capture.get("detached")
+        if not isinstance(verifier_signature, dict):
+            raise AcceptanceError("gate did not capture a real detached verifier signature")
+
+        bundle = er.build_bundle(
+            outcome_verified,
+            verdict_record_bytes=verdict_record_bytes,
+            frozen_at=frozen_at,
+            verifier_id=GATE_VERIFIER_ID,
+            verifier_version=GATE_VERIFIER_VERSION,
+            guest_attestation_sha256=gate_result["verdict_record"].get("guest_attestation_sha256")
+            or outcome_verified.get("bindings", {}).get("guest_attestation_sha256"),
+            toolchain_sha256=toolchain_sha,
+            analysis_facts_sha256=analysis_sha,
+            model_prompt_provenance_sha256=model_sha,
+        )
+        bundle_sha = verification_evidence_bundle_sha256(bundle)
+        if bundle_sha != outcome_verified["bindings"]["verification_evidence_bundle_sha256"]:
+            raise AcceptanceError("release bundle hash differs from outcome binding")
+        if validate_verification_evidence_bundle_semantics(bundle, outcome=outcome_verified):
+            raise AcceptanceError("release bundle semantics invalid")
+        bundle_verify = er.verify_bundle(
+            bundle,
+            outcome=outcome_verified,
+            verdict_record_bytes=verdict_record_bytes,
+            verifier_signature=verifier_signature,
+            registry=registry,
+            now=gate_now,
+            expected_bundle_sha256=bundle_sha,
+        )
+        if bundle_verify.get("ok") is not True:
+            raise AcceptanceError("release verify_bundle failed")
+
+        approval_record = er.build_approval_record(
+            bundle, approver=WS2D_APPROVER, approved_at=gate_now, target=WS2D_TARGET
+        )
+        approval_record_bytes = er.canonical_bytes(approval_record)
+        approval_signature = er.sign_detached(
+            registry,
+            key_id=APPROVAL_KEY_ID,
+            key_path=approval_key_path,
+            purpose="approval",
+            payload_bytes=approval_record_bytes,
+            signed_at=gate_now,
+            now=now_dt,
+        )
+        rollback = {
+            "reference": "rollback:restore-original-ws2d_guard.elf",
+            "artifact_sha256": bundle["binary_sha256"],
+        }
+        release_artifacts = er.create_release(
+            bundle=bundle,
+            verdict_record_bytes=verdict_record_bytes,
+            verifier_signature=verifier_signature,
+            approval_record_bytes=approval_record_bytes,
+            approval_signature=approval_signature,
+            registry=registry,
+            release_status="staged",
+            release_key_id=RELEASE_KEY_ID,
+            release_key_path=release_key_path,
+            created_at=gate_now,
+            created_by=WS2D_RELEASE_CREATOR,
+            target=WS2D_TARGET,
+            now=gate_now,
+            rollback=rollback,
+            outcome=None,
+        )
+        bound_outcome = er.bind_outcome_release(outcome_verified, release_artifacts.envelope)
+        if validate_outcome_semantics(bound_outcome):
+            raise AcceptanceError("bound outcome semantics invalid")
+        release_verify = er.verify_release(
+            release_artifacts.envelope,
+            bundle=bundle,
+            outcome=bound_outcome,
+            verdict_record_bytes=verdict_record_bytes,
+            verifier_signature=verifier_signature,
+            approval_record_bytes=approval_record_bytes,
+            approval_signature=approval_signature,
+            release_signature=release_artifacts.release_signature,
+            registry=registry,
+            now=gate_now,
+            deployment_record_bytes=release_artifacts.deployment_record_bytes,
+            expected_envelope_sha256=release_artifacts.envelope_sha256,
+        )
+        if release_verify.get("ok") is not True:
+            raise AcceptanceError("release verify_release failed")
+
+        # Real gate negative check: tampered attestation must not verify (no extra guest run).
+        tampered_att = copy.deepcopy(attestation)
+        auth = tampered_att.get("authentication")
+        if isinstance(auth, dict) and isinstance(auth.get("value"), str) and auth["value"]:
+            auth["value"] = ("0" if auth["value"][0] != "0" else "1") + auth["value"][1:]
+        tampered_result = gate.evaluate_two_proof_gate(
+            **{**gate_kwargs, "guest_attestation": tampered_att}
+        )
+        if tampered_result.get("claim_status") == "verified":
+            raise AcceptanceError("gate verified a tampered real attestation")
+        tampered_claim = tampered_result["outcome"]["claim"]
+        gate_attestation_attack = {
+            "claim_status": tampered_result.get("claim_status"),
+            "verification_status": tampered_result.get("verification_status"),
+            "reason_codes": tampered_claim.get("reason_codes"),
+            "failed_checks": tampered_result.get("failed"),
+            "verified": False,
+            "fail_closed": True,
+        }
+
+        # Persist verified OutcomeV2/bundle/release for GUI verified Evidence/Release rendering.
+        directory = ROOT / "var" / "artifacts" / job_id
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / "outcome-v2.json").write_text(
+            json.dumps(bound_outcome, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        (directory / "verification-evidence-bundle.json").write_text(
+            json.dumps(bundle, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        (directory / "release-envelope.json").write_text(
+            json.dumps(release_artifacts.envelope, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        verified_view = _workspace(client, job_id)
+        gui_after = _guest_view_summary(verified_view)
+        if gui_after["claim_status"] != "verified":
+            raise AcceptanceError(
+                f"GUI did not render verified outcome: {gui_after['claim_status']} "
+                f"issues={gui_after['integrity']}"
+            )
+        if gui_after["verification_label"] != "BINARY_REPAIR_VERIFIED":
+            raise AcceptanceError("GUI verified label mismatch")
+        if (
+            not isinstance(gui_after["verified_scope"], dict)
+            or gui_after["verified_scope"].get("scope_label") != "VERIFIED within declared scope"
+        ):
+            raise AcceptanceError("GUI verified scope mismatch")
+        if gui_after["failure_attribution"].get("state") != "VERIFIED":
+            raise AcceptanceError("GUI failure attribution not VERIFIED")
+        if gui_after["oracle"].get("state") != "valid":
+            raise AcceptanceError("GUI oracle state not valid")
+        if gui_after["evidence_bundle"]["available"] is not True:
+            raise AcceptanceError("GUI evidence bundle not rendered")
+        if (
+            gui_after["release_envelope"]["available"] is not True
+            or gui_after["release_envelope"].get("status") != "staged"
+        ):
+            raise AcceptanceError("GUI release envelope not rendered staged")
+        validated_errors = gate.validate_two_proof_outcome(
+            bound_outcome,
+            context=context,
+            verdict_record=gate_result["verdict_record"],
+            signature=gate_result["signature"],
+            allow_jobs_aggregation=False,
+        )
+        if validated_errors:
+            raise AcceptanceError(f"persisted verified outcome invalid: {validated_errors[:4]}")
+
+        result_evidence = {
+            "status": "verified",
+            "job_id": job_id,
+            "host_elf_executed": False,
+            "runner": {
+                "result_file": f"var/artifacts/{job_id}/s1-execution-result.json",
+                "file_sha256": _sha256(result_bytes),
+                "claim_status": result["claim_status"],
+                "verdict_reason_codes": result["verdict_reason_codes"],
+                "proofs": proofs,
+                "bindings": bindings,
+                "behaviour_proof_sha256": bindings["behaviour_proof_sha256"],
+                "input_context_sha256": result["input_context_sha256"],
+                "gui_before_orchestration": gui_before,
+                "note": (
+                    "Jobs runner persisted S1ExecutionResultV1 claim_status=verified with both "
+                    "independent proofs passed under production Lima/VZ guest execution (#282)."
+                ),
+            },
+            "direct_behaviour_for_gate": {
+                "proof_sha256": _sha256(direct_proof_bytes),
+                "status": direct_proof.get("status"),
+                "guest_record_sha256": record_sha,
+                "attestation_sha256": record.get("attestation_sha256"),
+                "attestation_level": record.get("attestation_level"),
+                "attestation_trust": trust,
+                "validation_errors": validation_errors,
+                "attestation_key_id": expected_key_id,
+                "observations": {
+                    "original": original_summary,
+                    "candidate": candidate_summary,
+                },
+                "oracle_validation": {
+                    "status": oracle_record.get("status"),
+                    "reason_codes": oracle_record.get("reason_codes"),
+                    "record_sha256": _sha256(_json_bytes(oracle_record)),
+                },
+                "candidate_verification": {
+                    "status": candidate_verification.get("status"),
+                    "reason_codes": candidate_verification.get("reason_codes"),
+                    "failed_checks": candidate_verification.get("failed_checks"),
+                },
+                "note": (
+                    "Direct public behaviour checker call with out_dir retained so the real guest "
+                    "record/attestation can be passed to the public two-proof gate."
+                ),
+            },
+            "gate": {
+                "gate": gate_result.get("gate"),
+                "claim_status": gate_result.get("claim_status"),
+                "verification_status": gate_result.get("verification_status"),
+                "reason_codes": gate_result.get("reason_codes"),
+                "outcome_sha256": gate_result.get("outcome_sha256"),
+                "verdict_record_sha256": gate_result.get("verdict_record_sha256"),
+                "verdict_record_payload_sha256": _sha256(verdict_record_bytes),
+                "signature": {
+                    "signer": gate_result["signature"].get("signer"),
+                    "key_id": gate_result["signature"].get("key_id"),
+                    "signing_purpose": gate_result["signature"].get("signing_purpose"),
+                    "algorithm": gate_result["signature"].get("algorithm"),
+                    "signature_sha256": gate_result["signature"].get("signature_sha256"),
+                    "signed_record_sha256": gate_result["signature"].get("signed_record_sha256"),
+                    "has_detached_ed25519": isinstance(
+                        gate_result["signature"].get("detached"), dict
+                    ),
+                },
+                "failed_checks": gate_result.get("failed"),
+                "checks_count": len(gate_result.get("checks") or []),
+                "bundle_sha256": bundle_sha,
+                "outcome": {
+                    "claim": bound_outcome.get("claim"),
+                    "artifact_kind": bound_outcome.get("artifact_kind"),
+                    "bindings": {
+                        key: bound_outcome.get("bindings", {}).get(key)
+                        for key in (
+                            "binary_sha256",
+                            "contract_sha256",
+                            "contract_freeze_sha256",
+                            "requirements_draft_sha256",
+                            "case_set_sha256",
+                            "execution_case_set_sha256",
+                            "oracle_profile_sha256",
+                            "oracle_validation_record_sha256",
+                            "strategy_sha256",
+                            "candidate_sha256",
+                            "edit_manifest_sha256",
+                            "behaviour_proof_sha256",
+                            "compliance_proof_sha256",
+                            "guest_attestation_sha256",
+                            "verification_evidence_bundle_sha256",
+                        )
+                    },
+                    "release": bound_outcome.get("release"),
+                },
+                "attestation_attack": gate_attestation_attack,
+                "evidence_metadata": {
+                    "frozen_at": frozen_at,
+                    "toolchain_sha256": toolchain_sha,
+                    "analysis_facts_sha256": analysis_sha,
+                    "model_prompt_provenance_sha256": model_sha,
+                    "toolchain_document": toolchain_doc,
+                    "model_provenance_document": model_doc,
+                },
+            },
+            "release": {
+                "status": "staged",
+                "release_envelope_sha256": release_artifacts.envelope_sha256,
+                "bundle_sha256": release_artifacts.bundle_sha256,
+                "verdict_record_sha256": release_artifacts.verdict_record_sha256,
+                "approval_record": approval_record,
+                "approval_signature_key_id": approval_signature.get("key_id"),
+                "rollback": rollback,
+                "verify_bundle": bundle_verify,
+                "verify_release": {
+                    "ok": release_verify.get("ok"),
+                    "bundle_sha256": release_verify.get("bundle_sha256"),
+                    "envelope_sha256": release_verify.get("envelope_sha256"),
+                    "release_status": release_verify.get("release_status"),
+                    "deployment_status": release_verify.get("deployment_status"),
+                },
+                "persisted_files": [
+                    f"var/artifacts/{job_id}/outcome-v2.json",
+                    f"var/artifacts/{job_id}/verification-evidence-bundle.json",
+                    f"var/artifacts/{job_id}/release-envelope.json",
+                ],
+                "release_policy": "acceptance_ephemeral_keys_not_production_trust_root",
+                "key_ids": {
+                    "verification": VERIFY_KEY_ID,
+                    "release": RELEASE_KEY_ID,
+                    "approval": APPROVAL_KEY_ID,
+                },
+                "signers": {
+                    "verifier": VERIFY_SIGNER,
+                    "release": RELEASE_SIGNER,
+                    "approval": APPROVAL_SIGNER,
+                    "human_approver": WS2D_APPROVER,
+                },
+                "private_keys_persisted": False,
+            },
+            "gui": gui_after,
+            "orchestration": {
+                "orchestrated_by": "scripts/ws2d_acceptance.py",
+                "why": (
+                    "Jobs/GUI currently persist only S1ExecutionResultV1; they do not invoke the "
+                    "two-proof gate or the #286 evidence/release tools, so this harness invokes "
+                    "the public gate and release library with the real runner proofs/guest record "
+                    "and persists verified OutcomeV2 + bundle + staged release for GUI rendering."
+                ),
+                "live_model_call": False,
+                "model_transport": "deterministic_injected_test_double",
+                "signing_keys": "ephemeral acceptance-only Ed25519, generated in temp dir, deleted",
+                "production_trust_root": False,
+                "upstream_gap": (
+                    "Runner/Jobs do not automatically emit OutcomeV2/bundle/release (#285/#286 "
+                    "integration wiring still upstream); no production key custody exists in "
+                    "this environment."
+                ),
+            },
+        }
+        if key_text in json.dumps(result_evidence) or key.decode("utf-8", "replace") in json.dumps(
+            result_evidence
+        ):
+            raise AcceptanceError("attestation key leaked into production evidence")
+        return result_evidence
+
+
 def run_full_harness(
     *, production_guest: bool = False, regression_guest: bool = True
 ) -> dict[str, Any]:
@@ -2808,6 +3758,20 @@ def run_full_harness(
         scenario_a = run_scenario_a_host(
             client, meta=meta, binary=binary, unregistered=unregistered
         )
+        if production_guest:
+            production_verify = run_scenario_a_production(
+                client,
+                meta=meta,
+                binary=binary,
+                bundle=scenario_a["_artifacts"]["bundle"],
+                unregistered=unregistered,
+            )
+        else:
+            production_verify = {
+                "status": "not_run",
+                "reason": "production_guest_flag_not_enabled",
+            }
+        scenario_a["production_verify"] = production_verify
         scenario_b = run_scenario_b(client, target_binary=binary)
         scenario_c = run_scenario_c(client)
         if production_guest:
@@ -2833,6 +3797,7 @@ def run_full_harness(
             scenario_b=scenario_b,
             scenario_c=scenario_c,
             guest_evidence=guest,
+            production_verify=production_verify,
         )
     evidence = {
         "schema_version": EVIDENCE_SCHEMA,
@@ -2864,17 +3829,27 @@ def run_full_harness(
             ),
             (
                 "Scenario A host run intentionally strips production guest env to record "
-                "the current fail-closed path (behaviour not_run / claim unverified) "
-                "without #282."
+                "the deterministic fail-closed path (behaviour not_run / claim unverified); "
+                "the production verified path is reported in scenario_a.production_verify "
+                "when --production-guest is enabled and #282 wiring is present."
             ),
             (
                 "Production guest-level execution is reported separately from Verify/Jobs "
                 "behaviour verdict; no synthetic pass or FakeBackend is used."
             ),
             (
-                "Evidence bundles/release envelopes are reported unavailable when no #286 "
-                "records are persisted; the S1 result path remains unverified until "
-                "OutcomeV2/bundle wiring is exercised."
+                "Scenario A production verification is orchestrated by this harness: the "
+                "public runner persists verified S1ExecutionResultV1, then the harness invokes "
+                "the public two-proof gate and #286 release library, persists OutcomeV2 + "
+                "bundle + staged release envelope for GUI rendering, and signs with ephemeral "
+                "acceptance-only Ed25519 keys generated in a temp dir (not a production trust "
+                "root)."
+            ),
+            (
+                "Jobs/GUI do not themselves invoke the gate or release tools and do not "
+                "persist OutcomeV2/bundle/release automatically; until that upstream wiring "
+                "exists, the verified OutcomeV2/bundle/release in scenario_a.production_verify "
+                "is harness-orchestrated evidence, not automatic product behavior."
             ),
         ],
     }
@@ -2919,6 +3894,13 @@ def main(argv: list[str] | None = None) -> int:
         "scenario_b_status": evidence["scenario_b"]["status"],
         "scenario_c_status": evidence["scenario_c"]["status"],
         "guest_status": evidence["production_guest_execution"].get("status"),
+        "production_verify_status": evidence["scenario_a"]["production_verify"].get("status"),
+        "production_verify_claim": (
+            evidence["scenario_a"]["production_verify"].get("gate", {}).get("claim_status")
+        ),
+        "production_verify_gui_claim": (
+            evidence["scenario_a"]["production_verify"].get("gui", {}).get("claim_status")
+        ),
         "verify_wiring": evidence["verify_attestation_wiring"]["wired"],
         "attack_rows": len(evidence["attack_matrix"]),
         "attack_fail_closed": all(

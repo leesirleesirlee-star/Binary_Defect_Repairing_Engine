@@ -101,5 +101,65 @@ def test_production_guest_real_execution(full_evidence: dict) -> None:
     cleanup_row = attack_by_id(full_evidence, "guest_cleanup_failure_or_aggregate_quota_breach")
     assert cleanup_row["fail_closed"] is True
     assert cleanup_row["state"] == "cleanup_confirmed_no_leftover_instances"
-    # Host scenario remains honestly unverified until #282 + OutcomeV2 wiring is present.
+    # Production path: runner verified result + public gate (+ release/GUI if gate verifies).
+    prod = full_evidence["scenario_a"]["production_verify"]
+    assert prod["status"] in {"verified", "blocked_by_verify_gate"}, prod.get("reason")
+    assert prod["host_elf_executed"] is False
+    assert prod["runner"]["claim_status"] == "verified"
+    assert prod["runner"]["proofs"]["behaviour"]["status"] == "passed"
+    assert prod["runner"]["proofs"]["compliance"]["status"] == "passed"
+    assert prod["runner"]["gui_before_orchestration"]["claim_status"] == "unverified"
+    assert prod["runner"]["gui_before_orchestration"]["persisted_status"] == "verified"
+    assert prod["direct_behaviour_for_gate"]["status"] == "passed"
+    assert prod["direct_behaviour_for_gate"]["oracle_validation"]["status"] == "valid"
+    assert prod["direct_behaviour_for_gate"]["attestation_trust"]["valid"] is True
+    assert prod["direct_behaviour_for_gate"]["attestation_level"] == "config_record"
+    gate_row = attack_by_id(full_evidence, "real_gate_rejects_tampered_attestation")
+    if prod["status"] == "verified":
+        assert prod["gate"]["claim_status"] == "verified"
+        assert prod["gate"]["verification_status"] == "passed"
+        assert prod["gate"]["failed_checks"] == []
+        assert prod["gate"]["signature"]["has_detached_ed25519"] is True
+        assert prod["gate"]["attestation_attack"]["verified"] is False
+        assert prod["gate"]["attestation_attack"]["fail_closed"] is True
+        assert prod["gate"]["attestation_attack"]["claim_status"] != "verified"
+        assert prod["release"]["status"] == "staged"
+        assert prod["release"]["verify_bundle"]["ok"] is True
+        assert prod["release"]["verify_release"]["ok"] is True
+        assert prod["release"]["private_keys_persisted"] is False
+        assert prod["release"]["release_policy"] == (
+            "acceptance_ephemeral_keys_not_production_trust_root"
+        )
+        assert prod["gui"]["claim_status"] == "verified"
+        assert prod["gui"]["verification_label"] == "BINARY_REPAIR_VERIFIED"
+        assert prod["gui"]["verified_scope"]["scope_label"] == "VERIFIED within declared scope"
+        assert prod["gui"]["failure_attribution"]["state"] == "VERIFIED"
+        assert prod["gui"]["oracle"]["state"] == "valid"
+        assert prod["gui"]["evidence_bundle"]["available"] is True
+        assert prod["gui"]["release_envelope"]["available"] is True
+        assert prod["gui"]["release_envelope"]["status"] == "staged"
+        assert gate_row["fail_closed"] is True
+        assert gate_row["state"] != "verified"
+        assert gate_row["observed"]["verified"] is False
+    else:
+        # Honest fail-closed record: gate blocked by upstream strategy-schema mismatch.
+        assert prod["blocking_reason"]
+        assert "artifact_binding_mismatch" in prod["blocking_reason"]
+        attempt = prod["gate_attempt"]
+        assert attempt["verified"] is False
+        assert attempt["claim_status"] != "verified"
+        assert "artifact_binding_mismatch" in attempt["reason_codes"]
+        assert "contract_outcome_against_context_valid" in attempt["failed_checks"]
+        compat = prod["gate_schema_compatibility"]
+        assert compat["mismatch"] is True
+        assert compat["real_strategy_schema_version"] == 1
+        assert compat["strategy_schema_const"] == {"const": 1}
+        assert compat["gate_expected_strategy_schema_version"] == "StrategyArtifactV1"
+        assert prod["gui_after_orchestration"]["claim_status"] == "unverified"
+        assert prod["gui_after_orchestration"]["persisted_status"] == "verified"
+        assert gate_row["state"] == "not_run_gate_blocked"
+        assert gate_row["fail_closed"] is None
+    assert prod["orchestration"]["live_model_call"] is False
+    assert prod["orchestration"]["production_trust_root"] is False
+    # Host-only scenario remains honestly unverified because it strips guest env.
     assert full_evidence["scenario_a"]["persisted_result"]["claim_status"] == "unverified"

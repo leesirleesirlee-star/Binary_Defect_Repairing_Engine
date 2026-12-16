@@ -34,7 +34,7 @@ def test_target_is_real_unregistered_elf_with_site_and_cave() -> None:
 
 def test_scenario_a_host_unverified_and_cli_parity(host_evidence: dict) -> None:
     a = host_evidence["scenario_a"]
-    assert a["status"] == "fail_closed_unverified_without_verify_attestation_wiring"
+    assert a["status"] == "fail_closed_unverified_host_run_without_production_guest_env"
     assert (
         a["target"]["elf_sha256"]
         == "22760cf1c8084df6ff34b804352d5b053a0c2180c63c26db8a716aa5df5eeed1"
@@ -54,8 +54,14 @@ def test_scenario_a_host_unverified_and_cli_parity(host_evidence: dict) -> None:
     assert a["approval"]["approver"] == "human:ws2d-acceptance-reviewer"
     assert a["approval"]["binding_digest"] == a["authoring"]["review_binding_digest"]
     assert a["approval"]["binding_digest"] != "0" * 64
-    # Current base (#282 absent): behaviour is not_run and the claim is unverified.
-    assert host_evidence["verify_attestation_wiring"]["wired"] is False
+    # Host run strips production guest env: behaviour is not_run and claim unverified.
+    assert host_evidence["verify_attestation_wiring"]["wired"] is True
+    assert a["verify_attestation_wiring_at_run"]["wired"] is True
+    assert a["production_verify"]["status"] == "not_run"
+    assert a["production_verify"]["reason"] in {
+        "production_guest_flag_not_enabled",
+        "guest_backend_not_configured",
+    }
     assert a["persisted_result"]["claim_status"] == "unverified"
     assert a["persisted_result"]["proofs"]["compliance"]["status"] == "passed"
     assert a["persisted_result"]["proofs"]["behaviour"]["status"] == "not_run"
@@ -143,7 +149,7 @@ def test_scenario_c_legacy_isolation(host_evidence: dict) -> None:
 
 def test_host_attack_matrix_fails_closed(host_evidence: dict) -> None:
     rows = host_evidence["attack_matrix"]
-    assert len(rows) == 22
+    assert len(rows) == 23
     ids = {row["id"] for row in rows}
     expected_ids = {
         "malformed_or_unsupported_malformed_untrusted_elf",
@@ -168,6 +174,7 @@ def test_host_attack_matrix_fails_closed(host_evidence: dict) -> None:
         "invalid_forged_stale_guest_attestation",
         "candidate_fixes_poc_but_regresses_valid_behaviour",
         "guest_cleanup_failure_or_aggregate_quota_breach",
+        "real_gate_rejects_tampered_attestation",
     }
     assert ids == expected_ids
     for row in rows:
@@ -180,9 +187,14 @@ def test_host_attack_matrix_fails_closed(host_evidence: dict) -> None:
             "invalid_forged_stale_guest_attestation",
             "candidate_fixes_poc_but_regresses_valid_behaviour",
             "guest_cleanup_failure_or_aggregate_quota_breach",
+            "real_gate_rejects_tampered_attestation",
         }:
             assert row["fail_closed"] is None
-            assert row["state"] == "not_run_guest_backend_not_configured"
+            assert row["state"] in {
+                "not_run_guest_backend_not_configured",
+                "not_run_guest_required",
+                "not_run_gate_blocked",
+            }
         else:
             assert row["fail_closed"] is True, row["id"]
     assert host_evidence["production_guest_execution"]["status"] == "not_run"
