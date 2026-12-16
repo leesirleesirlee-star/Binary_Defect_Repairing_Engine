@@ -3476,7 +3476,7 @@ def run_scenario_a_production(
         )
         rollback = {
             "reference": "rollback:restore-original-ws2d_guard.elf",
-            "artifact_sha256": bundle["binary_sha256"],
+            "artifact_sha256": outcome_verified["bindings"]["binary_sha256"],
         }
         release_artifacts = er.create_release(
             bundle=bundle,
@@ -3574,14 +3574,13 @@ def run_scenario_a_production(
         ):
             raise AcceptanceError("GUI release envelope not rendered staged")
         validated_errors = gate.validate_two_proof_outcome(
-            bound_outcome,
-            context=context,
+            outcome_verified,
             verdict_record=gate_result["verdict_record"],
             signature=gate_result["signature"],
             allow_jobs_aggregation=False,
         )
         if validated_errors:
-            raise AcceptanceError(f"persisted verified outcome invalid: {validated_errors[:4]}")
+            raise AcceptanceError(f"pre-release verified outcome invalid: {validated_errors[:4]}")
 
         result_evidence = {
             "status": "verified",
