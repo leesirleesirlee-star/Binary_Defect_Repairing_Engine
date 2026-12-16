@@ -1,0 +1,2265 @@
+{
+  "cases": [
+    {
+      "binary_sha256": "17f6f2563c08f10eeefcd39f2e11f97335bcbe80bb75940756b53c74b3f71fba",
+      "case_id": "cwe416-uaf-argv-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_behaviour_proof",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_compliance_record",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unknown",
+        "generic_support_reason": "no_generic_repair_contract_v1_case_set_admission_recorded",
+        "reason_codes": [
+          "behaviour_missing",
+          "compliance_missing",
+          "legacy_result_not_generic_proof"
+        ],
+        "two_proof_claim_status": "unverified",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "closed_mechanism_gate_behaviour_only",
+        "closed_mechanism_gate": {
+          "scope": "behaviour_only_17_case_closed_mechanism_gate",
+          "status": "verified"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "behaviour_only_no_s11_compliance",
+          "status": "not_covered"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "supported"
+    },
+    {
+      "binary_sha256": "7e801b43cd3517daa2176eafaa602ee78b937fb08443c49bb0d1a6011567500a",
+      "case_id": "cwe476-null-deref-argv-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_behaviour_proof",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_compliance_record",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unknown",
+        "generic_support_reason": "no_generic_repair_contract_v1_case_set_admission_recorded",
+        "reason_codes": [
+          "behaviour_missing",
+          "compliance_missing",
+          "legacy_result_not_generic_proof"
+        ],
+        "two_proof_claim_status": "unverified",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "s11_legacy_evidence",
+        "closed_mechanism_gate": {
+          "scope": "not_in_17_case_gate",
+          "status": "not_in_gate"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "ContractV2_legacy_independent_compliance",
+          "status": "compliant"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "supported"
+    },
+    {
+      "binary_sha256": "7e801b43cd3517daa2176eafaa602ee78b937fb08443c49bb0d1a6011567500a",
+      "case_id": "cwe476-null-deref-stderr-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_behaviour_proof",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_compliance_record",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unknown",
+        "generic_support_reason": "no_generic_repair_contract_v1_case_set_admission_recorded",
+        "reason_codes": [
+          "behaviour_missing",
+          "compliance_missing",
+          "legacy_result_not_generic_proof"
+        ],
+        "two_proof_claim_status": "unverified",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "s11_legacy_evidence",
+        "closed_mechanism_gate": {
+          "scope": "not_in_17_case_gate",
+          "status": "not_in_gate"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "ContractV2_legacy_independent_compliance",
+          "status": "compliant"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "supported"
+    },
+    {
+      "binary_sha256": "eae48ab37a636aeaf658358fa0da66ab2220bea8393c35a8e84a3562472e51e2",
+      "case_id": "juliet-cwe121-CWE129_fgets-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_behaviour_proof",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_compliance_record",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unknown",
+        "generic_support_reason": "no_generic_repair_contract_v1_case_set_admission_recorded",
+        "reason_codes": [
+          "behaviour_missing",
+          "compliance_missing",
+          "legacy_result_not_generic_proof"
+        ],
+        "two_proof_claim_status": "unverified",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "closed_mechanism_gate_behaviour_only",
+        "closed_mechanism_gate": {
+          "scope": "behaviour_only_17_case_closed_mechanism_gate",
+          "status": "verified"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "ContractV2_legacy_independent_compliance",
+          "status": "compliant"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "supported"
+    },
+    {
+      "binary_sha256": "9f0e42ec710d62b4268df477749b247dce5438798e8a15f48ac4c26fcd71359e",
+      "case_id": "juliet-cwe121-CWE129_fscanf-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_behaviour_proof",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_compliance_record",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unknown",
+        "generic_support_reason": "no_generic_repair_contract_v1_case_set_admission_recorded",
+        "reason_codes": [
+          "behaviour_missing",
+          "compliance_missing",
+          "legacy_result_not_generic_proof"
+        ],
+        "two_proof_claim_status": "unverified",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "closed_mechanism_gate_behaviour_only",
+        "closed_mechanism_gate": {
+          "scope": "behaviour_only_17_case_closed_mechanism_gate",
+          "status": "verified"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "ContractV2_legacy_independent_compliance",
+          "status": "compliant"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "supported"
+    },
+    {
+      "binary_sha256": "5bce8ff5a5efedb0e73636480260e125a4aea39161ea30743ac3234dd037b6ec",
+      "case_id": "juliet-cwe121-CWE129_large-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unsupported",
+        "generic_support_reason": "manifest_record_is_unsupported",
+        "reason_codes": [
+          "unsupported_environment"
+        ],
+        "two_proof_claim_status": "unsupported",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "none_recorded",
+        "closed_mechanism_gate": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "unsupported"
+    },
+    {
+      "binary_sha256": "4c0ee07af33d1ac47731551f4b9ab3ded1fa27a44729d9f48905609682af4e4a",
+      "case_id": "juliet-cwe121-char_type_overrun_memcpy-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unsupported",
+        "generic_support_reason": "manifest_record_is_unsupported",
+        "reason_codes": [
+          "unsupported_environment"
+        ],
+        "two_proof_claim_status": "unsupported",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "none_recorded",
+        "closed_mechanism_gate": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "unsupported"
+    },
+    {
+      "binary_sha256": "6dd3beabd68894bef87a1a8f9e39854f9e5bc3f22dfb20d5cceebb1735d1dd86",
+      "case_id": "juliet-cwe121-char_type_overrun_memmove-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unsupported",
+        "generic_support_reason": "manifest_record_is_unsupported",
+        "reason_codes": [
+          "unsupported_environment"
+        ],
+        "two_proof_claim_status": "unsupported",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "none_recorded",
+        "closed_mechanism_gate": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "unsupported"
+    },
+    {
+      "binary_sha256": "a919c30fc53e540b4fdb1948a407a976cfc661809ba82183b25e28da2c4f8d5a",
+      "case_id": "juliet-cwe121-dest_char_declare_cpy-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unsupported",
+        "generic_support_reason": "manifest_record_is_unsupported",
+        "reason_codes": [
+          "unsupported_environment"
+        ],
+        "two_proof_claim_status": "unsupported",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "none_recorded",
+        "closed_mechanism_gate": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "unsupported"
+    },
+    {
+      "binary_sha256": "e4fbbe4925363637df4e32ab3c8fd690b5d4efcd8cd4c1c1180ada10dcc47c8a",
+      "case_id": "juliet-cwe121-src_char_declare_cpy-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unsupported",
+        "generic_support_reason": "manifest_record_is_unsupported",
+        "reason_codes": [
+          "unsupported_environment"
+        ],
+        "two_proof_claim_status": "unsupported",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-121",
+      "defect_class": "stack-buffer-overflow",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "none_recorded",
+        "closed_mechanism_gate": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "unsupported"
+    },
+    {
+      "binary_sha256": "798b8f28160deb83c2fa8d17ba5b96edefce96caae1583d60fbe0f2b24e04563",
+      "case_id": "juliet-cwe122-c_CWE129_fgets-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_behaviour_proof",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_compliance_record",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unknown",
+        "generic_support_reason": "no_generic_repair_contract_v1_case_set_admission_recorded",
+        "reason_codes": [
+          "behaviour_missing",
+          "compliance_missing",
+          "legacy_result_not_generic_proof"
+        ],
+        "two_proof_claim_status": "unverified",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "closed_mechanism_gate_behaviour_only",
+        "closed_mechanism_gate": {
+          "scope": "behaviour_only_17_case_closed_mechanism_gate",
+          "status": "verified"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "ContractV2_legacy_independent_compliance",
+          "status": "compliant"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "supported"
+    },
+    {
+      "binary_sha256": "eadde4a177927604a404ec84e0b15a12d87f276d37a092ebb4ae4350fd78b0b6",
+      "case_id": "juliet-cwe122-c_CWE129_fscanf-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_behaviour_proof",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_compliance_record",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unknown",
+        "generic_support_reason": "no_generic_repair_contract_v1_case_set_admission_recorded",
+        "reason_codes": [
+          "behaviour_missing",
+          "compliance_missing",
+          "legacy_result_not_generic_proof"
+        ],
+        "two_proof_claim_status": "unverified",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "closed_mechanism_gate_behaviour_only",
+        "closed_mechanism_gate": {
+          "scope": "behaviour_only_17_case_closed_mechanism_gate",
+          "status": "verified"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "ContractV2_legacy_independent_compliance",
+          "status": "compliant"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "supported"
+    },
+    {
+      "binary_sha256": "679ca272fd0d417bae14e945f3959997600d6f68f90345c1be22fb9f97330f79",
+      "case_id": "juliet-cwe122-c_dest_char_cpy-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unsupported",
+        "generic_support_reason": "manifest_record_is_unsupported",
+        "reason_codes": [
+          "unsupported_environment"
+        ],
+        "two_proof_claim_status": "unsupported",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "none_recorded",
+        "closed_mechanism_gate": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "unsupported"
+    },
+    {
+      "binary_sha256": "38f7a7ef2feb0ea0e29b0cfc2880fc789b4be734b7fccc17597e2a3b6311e748",
+      "case_id": "juliet-cwe122-c_src_char_cpy-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unsupported",
+        "generic_support_reason": "manifest_record_is_unsupported",
+        "reason_codes": [
+          "unsupported_environment"
+        ],
+        "two_proof_claim_status": "unsupported",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "none_recorded",
+        "closed_mechanism_gate": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "unsupported"
+    },
+    {
+      "binary_sha256": "a18110e6524a9d5f8e25f0d4a9c07f88a236e8e613fe95ca1e1ee5214adced94",
+      "case_id": "juliet-cwe122-char_type_overrun_memcpy-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unsupported",
+        "generic_support_reason": "manifest_record_is_unsupported",
+        "reason_codes": [
+          "unsupported_environment"
+        ],
+        "two_proof_claim_status": "unsupported",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "none_recorded",
+        "closed_mechanism_gate": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "unsupported"
+    },
+    {
+      "binary_sha256": "fcd873443c68d986de5112d9a7206fd7d09d0cc970b8b827122ac35ee9affe5a",
+      "case_id": "juliet-cwe122-char_type_overrun_memmove-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unsupported",
+        "generic_support_reason": "manifest_record_is_unsupported",
+        "reason_codes": [
+          "unsupported_environment"
+        ],
+        "two_proof_claim_status": "unsupported",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "none_recorded",
+        "closed_mechanism_gate": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "unsupported"
+    },
+    {
+      "binary_sha256": "5bc8a5310c52a5d549293b110b589246e894761f01ece5440dbb81cc34b93420",
+      "case_id": "juliet-cwe122-sizeof_struct-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unsupported",
+        "generic_support_reason": "manifest_record_is_unsupported",
+        "reason_codes": [
+          "unsupported_environment"
+        ],
+        "two_proof_claim_status": "unsupported",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-122",
+      "defect_class": "heap-buffer-overflow",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "none_recorded",
+        "closed_mechanism_gate": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "unsupported"
+    },
+    {
+      "binary_sha256": "bc5fb058527fc9c78b6d5d782445b9e9bf92e8b8fea0ea194f8e40631ecd337b",
+      "case_id": "juliet-cwe125-CWE129_fgets-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_behaviour_proof",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_compliance_record",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unknown",
+        "generic_support_reason": "no_generic_repair_contract_v1_case_set_admission_recorded",
+        "reason_codes": [
+          "behaviour_missing",
+          "compliance_missing",
+          "legacy_result_not_generic_proof"
+        ],
+        "two_proof_claim_status": "unverified",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "closed_mechanism_gate_behaviour_only",
+        "closed_mechanism_gate": {
+          "scope": "behaviour_only_17_case_closed_mechanism_gate",
+          "status": "verified"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "ContractV2_legacy_independent_compliance",
+          "status": "compliant"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "supported"
+    },
+    {
+      "binary_sha256": "98aae70ec31adf9b5ec8bdb865b4b7aef3c73b826da9f08287e2a2a5f71e5e96",
+      "case_id": "juliet-cwe125-CWE129_fscanf-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_behaviour_proof",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_compliance_record",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unknown",
+        "generic_support_reason": "no_generic_repair_contract_v1_case_set_admission_recorded",
+        "reason_codes": [
+          "behaviour_missing",
+          "compliance_missing",
+          "legacy_result_not_generic_proof"
+        ],
+        "two_proof_claim_status": "unverified",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "closed_mechanism_gate_behaviour_only",
+        "closed_mechanism_gate": {
+          "scope": "behaviour_only_17_case_closed_mechanism_gate",
+          "status": "verified"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "ContractV2_legacy_independent_compliance",
+          "status": "compliant"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "supported"
+    },
+    {
+      "binary_sha256": "5e69bc4bf980f3ad4e7679db4d4f2bee58dfecf48d18f58400321086ab5e8515",
+      "case_id": "juliet-cwe125-CWE170_char_strncpy-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unsupported",
+        "generic_support_reason": "manifest_record_is_unsupported",
+        "reason_codes": [
+          "unsupported_environment"
+        ],
+        "two_proof_claim_status": "unsupported",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "none_recorded",
+        "closed_mechanism_gate": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "unsupported"
+    },
+    {
+      "binary_sha256": "9809dcb0771e601cc35fff2f4bf83ddee45dd8fe8070a2080bd290ebc0c84284",
+      "case_id": "juliet-cwe125-char_alloca_loop-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unsupported",
+        "generic_support_reason": "manifest_record_is_unsupported",
+        "reason_codes": [
+          "unsupported_environment"
+        ],
+        "two_proof_claim_status": "unsupported",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "none_recorded",
+        "closed_mechanism_gate": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "unsupported"
+    },
+    {
+      "binary_sha256": "b25d9ee7562ee99518433dab7cef0bd9d67d9d806b7ca4234ebf3f240b05a88f",
+      "case_id": "juliet-cwe125-char_declare_loop-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unsupported",
+        "generic_support_reason": "manifest_record_is_unsupported",
+        "reason_codes": [
+          "unsupported_environment"
+        ],
+        "two_proof_claim_status": "unsupported",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "none_recorded",
+        "closed_mechanism_gate": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "unsupported"
+    },
+    {
+      "binary_sha256": "ada4f96bbd27c9d97948d981d918c69efb5f2303d308b175f67eac8a9502d215",
+      "case_id": "juliet-cwe125-char_declare_memcpy-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unsupported",
+        "generic_support_reason": "manifest_record_is_unsupported",
+        "reason_codes": [
+          "unsupported_environment"
+        ],
+        "two_proof_claim_status": "unsupported",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "none_recorded",
+        "closed_mechanism_gate": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "unsupported"
+    },
+    {
+      "binary_sha256": "85a53bbd21932855a1cf7fb85cc5f2bbf7116a04aa314577ecb8e03c930afd00",
+      "case_id": "juliet-cwe125-malloc_char_memmove-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unsupported",
+        "generic_support_reason": "manifest_record_is_unsupported",
+        "reason_codes": [
+          "unsupported_environment"
+        ],
+        "two_proof_claim_status": "unsupported",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-125",
+      "defect_class": "buffer-over-read",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "none_recorded",
+        "closed_mechanism_gate": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "unsupported"
+    },
+    {
+      "binary_sha256": "f7b23b71cb03ea9434014acd62ab20866e1acf1f1a3425293b1e202777c372a9",
+      "case_id": "juliet-cwe134-char_console_fprintf-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_behaviour_proof",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_compliance_record",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unknown",
+        "generic_support_reason": "no_generic_repair_contract_v1_case_set_admission_recorded",
+        "reason_codes": [
+          "behaviour_missing",
+          "compliance_missing",
+          "legacy_result_not_generic_proof"
+        ],
+        "two_proof_claim_status": "unverified",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "closed_mechanism_gate_behaviour_only",
+        "closed_mechanism_gate": {
+          "scope": "behaviour_only_17_case_closed_mechanism_gate",
+          "status": "verified"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "behaviour_only_no_s11_compliance",
+          "status": "not_covered"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "supported"
+    },
+    {
+      "binary_sha256": "72aba8b4f7ef61380873afc0ab6736be753f84783b535f151943acfb426b70cc",
+      "case_id": "juliet-cwe134-char_console_printf-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_behaviour_proof",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_compliance_record",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unknown",
+        "generic_support_reason": "no_generic_repair_contract_v1_case_set_admission_recorded",
+        "reason_codes": [
+          "behaviour_missing",
+          "compliance_missing",
+          "legacy_result_not_generic_proof"
+        ],
+        "two_proof_claim_status": "unverified",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "closed_mechanism_gate_behaviour_only",
+        "closed_mechanism_gate": {
+          "scope": "behaviour_only_17_case_closed_mechanism_gate",
+          "status": "verified"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "behaviour_only_no_s11_compliance",
+          "status": "not_covered"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "supported"
+    },
+    {
+      "binary_sha256": "623dec4943c7469de119f402893c6d3800d048335d7adae2be0b196fdb636760",
+      "case_id": "juliet-cwe134-char_console_snprintf-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_behaviour_proof",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_compliance_record",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unknown",
+        "generic_support_reason": "no_generic_repair_contract_v1_case_set_admission_recorded",
+        "reason_codes": [
+          "behaviour_missing",
+          "compliance_missing",
+          "legacy_result_not_generic_proof"
+        ],
+        "two_proof_claim_status": "unverified",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "closed_mechanism_gate_behaviour_only",
+        "closed_mechanism_gate": {
+          "scope": "behaviour_only_17_case_closed_mechanism_gate",
+          "status": "verified"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "behaviour_only_no_s11_compliance",
+          "status": "not_covered"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "supported"
+    },
+    {
+      "binary_sha256": "9333476c3ab63c282c660abda404182fb0ba71fcd980bff89b6028844b99e4bb",
+      "case_id": "juliet-cwe134-char_console_vfprintf-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_behaviour_proof",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_compliance_record",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unknown",
+        "generic_support_reason": "no_generic_repair_contract_v1_case_set_admission_recorded",
+        "reason_codes": [
+          "behaviour_missing",
+          "compliance_missing",
+          "legacy_result_not_generic_proof"
+        ],
+        "two_proof_claim_status": "unverified",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "closed_mechanism_gate_behaviour_only",
+        "closed_mechanism_gate": {
+          "scope": "behaviour_only_17_case_closed_mechanism_gate",
+          "status": "verified"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "behaviour_only_no_s11_compliance",
+          "status": "not_covered"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "supported"
+    },
+    {
+      "binary_sha256": "af24a8bb780f8aec2438142fb2569e83d9fc0bbaee66d8f529402c7b7090afc3",
+      "case_id": "juliet-cwe134-char_console_vprintf-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_behaviour_proof",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_compliance_record",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unknown",
+        "generic_support_reason": "no_generic_repair_contract_v1_case_set_admission_recorded",
+        "reason_codes": [
+          "behaviour_missing",
+          "compliance_missing",
+          "legacy_result_not_generic_proof"
+        ],
+        "two_proof_claim_status": "unverified",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "closed_mechanism_gate_behaviour_only",
+        "closed_mechanism_gate": {
+          "scope": "behaviour_only_17_case_closed_mechanism_gate",
+          "status": "verified"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "behaviour_only_no_s11_compliance",
+          "status": "not_covered"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "supported"
+    },
+    {
+      "binary_sha256": "235d59938e362b9f49e16d0b00c45598913f53779158bbe88527529dc2ebcafc",
+      "case_id": "juliet-cwe134-char_environment_fprintf-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_behaviour_proof",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_compliance_record",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unknown",
+        "generic_support_reason": "no_generic_repair_contract_v1_case_set_admission_recorded",
+        "reason_codes": [
+          "behaviour_missing",
+          "compliance_missing",
+          "legacy_result_not_generic_proof"
+        ],
+        "two_proof_claim_status": "unverified",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "closed_mechanism_gate_behaviour_only",
+        "closed_mechanism_gate": {
+          "scope": "behaviour_only_17_case_closed_mechanism_gate",
+          "status": "verified"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "behaviour_only_no_s11_compliance",
+          "status": "not_covered"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "supported"
+    },
+    {
+      "binary_sha256": "4bac7db37d0634a29bbca4778ab999da85a0f03ec06cc1569eb566fe03f96b28",
+      "case_id": "juliet-cwe134-char_environment_printf-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_behaviour_proof",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_compliance_record",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unknown",
+        "generic_support_reason": "no_generic_repair_contract_v1_case_set_admission_recorded",
+        "reason_codes": [
+          "behaviour_missing",
+          "compliance_missing",
+          "legacy_result_not_generic_proof"
+        ],
+        "two_proof_claim_status": "unverified",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "closed_mechanism_gate_behaviour_only",
+        "closed_mechanism_gate": {
+          "scope": "behaviour_only_17_case_closed_mechanism_gate",
+          "status": "verified"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "behaviour_only_no_s11_compliance",
+          "status": "not_covered"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "supported"
+    },
+    {
+      "binary_sha256": "da3a49a6325c6d1b8e42f63f7166d89d08d37bbb03f317a78ee7f9bb1ab3bef8",
+      "case_id": "juliet-cwe134-char_environment_snprintf-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_behaviour_proof",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_compliance_record",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unknown",
+        "generic_support_reason": "no_generic_repair_contract_v1_case_set_admission_recorded",
+        "reason_codes": [
+          "behaviour_missing",
+          "compliance_missing",
+          "legacy_result_not_generic_proof"
+        ],
+        "two_proof_claim_status": "unverified",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "closed_mechanism_gate_behaviour_only",
+        "closed_mechanism_gate": {
+          "scope": "behaviour_only_17_case_closed_mechanism_gate",
+          "status": "verified"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "behaviour_only_no_s11_compliance",
+          "status": "not_covered"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "supported"
+    },
+    {
+      "binary_sha256": "96a1f7964ac7b6e9ba45a1c242f241128c4e56934d21cdd758856e70bf2d3b97",
+      "case_id": "juliet-cwe134-char_environment_vfprintf-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_behaviour_proof",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_compliance_record",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unknown",
+        "generic_support_reason": "no_generic_repair_contract_v1_case_set_admission_recorded",
+        "reason_codes": [
+          "behaviour_missing",
+          "compliance_missing",
+          "legacy_result_not_generic_proof"
+        ],
+        "two_proof_claim_status": "unverified",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "closed_mechanism_gate_behaviour_only",
+        "closed_mechanism_gate": {
+          "scope": "behaviour_only_17_case_closed_mechanism_gate",
+          "status": "verified"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "behaviour_only_no_s11_compliance",
+          "status": "not_covered"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "supported"
+    },
+    {
+      "binary_sha256": "d5da8edfa1e88f3d556c39d73ea169a2d33de3252cc680159432428a035e9e30",
+      "case_id": "juliet-cwe134-char_environment_vprintf-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_behaviour_proof",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "no_current_generic_compliance_record",
+            "legacy_result_not_generic_proof"
+          ],
+          "status": "not_run"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unknown",
+        "generic_support_reason": "no_generic_repair_contract_v1_case_set_admission_recorded",
+        "reason_codes": [
+          "behaviour_missing",
+          "compliance_missing",
+          "legacy_result_not_generic_proof"
+        ],
+        "two_proof_claim_status": "unverified",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-134",
+      "defect_class": "uncontrolled-format-string",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "closed_mechanism_gate_behaviour_only",
+        "closed_mechanism_gate": {
+          "scope": "behaviour_only_17_case_closed_mechanism_gate",
+          "status": "verified"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "behaviour_only_no_s11_compliance",
+          "status": "not_covered"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "supported"
+    },
+    {
+      "binary_sha256": "cb2f8d9a2bee1bce797a2e714ae603d3620641818d05827d95fc3ea12b13e28b",
+      "case_id": "juliet-cwe416-malloc_free_char-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unsupported",
+        "generic_support_reason": "manifest_record_is_unsupported",
+        "reason_codes": [
+          "unsupported_environment"
+        ],
+        "two_proof_claim_status": "unsupported",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "none_recorded",
+        "closed_mechanism_gate": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "unsupported"
+    },
+    {
+      "binary_sha256": "637e31167b24e8bca1fad7611a4c2f3da76b5e513371bd459d58e749281373dd",
+      "case_id": "juliet-cwe416-malloc_free_int-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unsupported",
+        "generic_support_reason": "manifest_record_is_unsupported",
+        "reason_codes": [
+          "unsupported_environment"
+        ],
+        "two_proof_claim_status": "unsupported",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "none_recorded",
+        "closed_mechanism_gate": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "unsupported"
+    },
+    {
+      "binary_sha256": "692a3e9cde0e97be3bc958fc693f39b1ea7bcf7deffe8a610cad771ac16f0d3e",
+      "case_id": "juliet-cwe416-malloc_free_long-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unsupported",
+        "generic_support_reason": "manifest_record_is_unsupported",
+        "reason_codes": [
+          "unsupported_environment"
+        ],
+        "two_proof_claim_status": "unsupported",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "none_recorded",
+        "closed_mechanism_gate": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "unsupported"
+    },
+    {
+      "binary_sha256": "799ed9a57fbd287cc04f8397e81dd15d9b33c05ab24fe110ce94590070c8ac48",
+      "case_id": "juliet-cwe416-malloc_free_struct-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unsupported",
+        "generic_support_reason": "manifest_record_is_unsupported",
+        "reason_codes": [
+          "unsupported_environment"
+        ],
+        "two_proof_claim_status": "unsupported",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "none_recorded",
+        "closed_mechanism_gate": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "unsupported"
+    },
+    {
+      "binary_sha256": "2c8a3f7cc0a3e6c6401d090a8cae0946ed2fec5800025bc5ca838301abbaca8a",
+      "case_id": "juliet-cwe416-return_freed_ptr-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unsupported",
+        "generic_support_reason": "manifest_record_is_unsupported",
+        "reason_codes": [
+          "unsupported_environment"
+        ],
+        "two_proof_claim_status": "unsupported",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-416",
+      "defect_class": "use-after-free",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "none_recorded",
+        "closed_mechanism_gate": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "unsupported"
+    },
+    {
+      "binary_sha256": "e807070580a1ec9ff2fef93f9c75f99ef047e6adecd15f5c898b8fed488422c6",
+      "case_id": "juliet-cwe476-char-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unsupported",
+        "generic_support_reason": "manifest_record_is_unsupported",
+        "reason_codes": [
+          "unsupported_environment"
+        ],
+        "two_proof_claim_status": "unsupported",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "none_recorded",
+        "closed_mechanism_gate": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "unsupported"
+    },
+    {
+      "binary_sha256": "27c0d832686948b3178bc694f21a5069ca4c2964dbda0ef7ee6003aec4b49748",
+      "case_id": "juliet-cwe476-deref_after_check-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unsupported",
+        "generic_support_reason": "manifest_record_is_unsupported",
+        "reason_codes": [
+          "unsupported_environment"
+        ],
+        "two_proof_claim_status": "unsupported",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "none_recorded",
+        "closed_mechanism_gate": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "unsupported"
+    },
+    {
+      "binary_sha256": "ba06dd3f4d3a84f0ae16320dd0fde962dba557165da0c5688248601d329273d8",
+      "case_id": "juliet-cwe476-int-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unsupported",
+        "generic_support_reason": "manifest_record_is_unsupported",
+        "reason_codes": [
+          "unsupported_environment"
+        ],
+        "two_proof_claim_status": "unsupported",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "none_recorded",
+        "closed_mechanism_gate": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "unsupported"
+    },
+    {
+      "binary_sha256": "c6e3ae513d3da918f4b52cf344c185fd19e4a7ef65d3d12193fdd8ba3ee97020",
+      "case_id": "juliet-cwe476-null_check_after_deref-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unsupported",
+        "generic_support_reason": "manifest_record_is_unsupported",
+        "reason_codes": [
+          "unsupported_environment"
+        ],
+        "two_proof_claim_status": "unsupported",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "none_recorded",
+        "closed_mechanism_gate": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "unsupported"
+    },
+    {
+      "binary_sha256": "c252ccae65fe405edf433d33f96e0682d7c1426df283a6d02082487342201ebf",
+      "case_id": "juliet-cwe476-struct-01",
+      "current_generic": {
+        "behaviour_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "compliance_proof": {
+          "proof_sha256": null,
+          "reason_codes": [
+            "unsupported_environment"
+          ],
+          "status": "unsupported"
+        },
+        "evidence_source": "none_current",
+        "generic_support": "unsupported",
+        "generic_support_reason": "manifest_record_is_unsupported",
+        "reason_codes": [
+          "unsupported_environment"
+        ],
+        "two_proof_claim_status": "unsupported",
+        "two_proof_verified": false,
+        "verified_scope": null
+      },
+      "cwe": "CWE-476",
+      "defect_class": "null-pointer-dereference",
+      "legacy_evidence": {
+        "behaviour_evidence_class": "none_recorded",
+        "closed_mechanism_gate": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "counted_as_current_generic_proof": false,
+        "is_generic_two_proof": false,
+        "is_historic_only": true,
+        "s11_independent_compliance": {
+          "scope": "not_applicable",
+          "status": "not_applicable"
+        },
+        "vocabulary_isolated": true
+      },
+      "manifest_status": "unsupported"
+    }
+  ],
+  "current_generic_two_proof": {
+    "behaviour_not_run_cases": 19,
+    "behaviour_passed_cases": 0,
+    "compliance_not_run_cases": 19,
+    "compliance_passed_cases": 0,
+    "coverage_denominator": "current generic two-proof coverage on the 44-record B-line manifest: 0 verified of 44 (0 of 19 supported legacy cases)",
+    "generic_evidence_records_rejected": 0,
+    "generic_evidence_records_valid": 0,
+    "generic_support_unknown_cases": 19,
+    "generic_support_unsupported_cases": 25,
+    "legacy_records_counted_as_generic_proof": 0,
+    "manifest_cases_total": 44,
+    "note": "Legacy VerdictV1 / closed-mechanism gate / S1.1 ContractV2 evidence is historic only and never inflates current generic two-proof coverage.",
+    "rejected_generic_evidence": [],
+    "supported_cases_total": 19,
+    "supported_verified_cases": 0,
+    "unsupported_cases_total": 25,
+    "verified_cases": 0
+  },
+  "generator": "pipeline.verify.two_proof_coverage.build_coverage_matrix",
+  "historic_denominators": {
+    "closed_mechanism_gate": {
+      "accepted": true,
+      "baseline_rate": 0.0,
+      "candidate_rate": 1.0,
+      "canonical_path": "benchmark/b-line/summary/2026-12-13-universality/2026-12-13-universality",
+      "decision": "accepted",
+      "is_behaviour_only": true,
+      "is_generic_two_proof": false,
+      "run_cases": 17,
+      "scope": "closed guard/skip/replace baseline on its 17-case runnable set; behaviour oracle only; not independent-compliance coverage; not the 19-case manifest gate",
+      "statement": "17/17 verified on the closed-mechanism 17-case runnable set (behaviour oracle only); excludes the two post-gate CWE-476 supported cases; not a 19-case or generic two-proof claim.",
+      "supported_cases_missing_from_gate": [
+        "cwe476-null-deref-argv-01",
+        "cwe476-null-deref-stderr-01"
+      ],
+      "verified_cases": 17
+    },
+    "legacy_evidence_is_not_generic_proof": true,
+    "legacy_records_counted_as_current_generic_proof": 0,
+    "legacy_vocabulary_isolated": true,
+    "manifest": {
+      "distinct_binaries_supported": 18,
+      "distinct_binaries_total": 43,
+      "path": "benchmark/b-line/cases/manifest.json",
+      "sha256": "6537a6d3eaff9ca94b9457cb3e52a10e0e9a2797e3c574bd9f23480c140f0658",
+      "supported": 19,
+      "supported_by_class": {
+        "buffer-over-read": 2,
+        "heap-buffer-overflow": 2,
+        "null-pointer-dereference": 2,
+        "stack-buffer-overflow": 2,
+        "uncontrolled-format-string": 10,
+        "use-after-free": 1
+      },
+      "total": 44,
+      "unsupported": 25
+    },
+    "s11_independent_compliance": {
+      "active_compliance_files": 20,
+      "behaviour_only_case_count": 11,
+      "behaviour_only_cases": [
+        "cwe416-uaf-argv-01",
+        "juliet-cwe134-char_console_fprintf-01",
+        "juliet-cwe134-char_console_printf-01",
+        "juliet-cwe134-char_console_snprintf-01",
+        "juliet-cwe134-char_console_vfprintf-01",
+        "juliet-cwe134-char_console_vprintf-01",
+        "juliet-cwe134-char_environment_fprintf-01",
+        "juliet-cwe134-char_environment_printf-01",
+        "juliet-cwe134-char_environment_snprintf-01",
+        "juliet-cwe134-char_environment_vfprintf-01",
+        "juliet-cwe134-char_environment_vprintf-01"
+      ],
+      "covered_case_count": 8,
+      "covered_cases": [
+        "cwe476-null-deref-argv-01",
+        "cwe476-null-deref-stderr-01",
+        "juliet-cwe121-CWE129_fgets-01",
+        "juliet-cwe121-CWE129_fscanf-01",
+        "juliet-cwe122-c_CWE129_fgets-01",
+        "juliet-cwe122-c_CWE129_fscanf-01",
+        "juliet-cwe125-CWE129_fgets-01",
+        "juliet-cwe125-CWE129_fscanf-01"
+      ],
+      "is_generic_two_proof": false,
+      "runs_with_compliance": [
+        "2026-12-14-s11",
+        "2026-12-14-s11-contract-revision",
+        "2026-12-14-s2-blind",
+        "2026-12-14-s3-memory",
+        "2026-12-14-s3.2-memory-gating",
+        "2026-12-14-s3.3-similarity-gate"
+      ],
+      "standard": "independent contract-aware edit compliance (contract_compliance.py), distinct-case coverage across 2026-12-14 evidence runs",
+      "statement": "S1.1 ContractV2 independent compliance covers 8 of 19 supported cases across six active evidence runs; the other 11 have behaviour-only evidence under earlier contracts.",
+      "supported_total": 19
+    }
+  },
+  "legacy_vs_current_boundary": {
+    "current_generic_guest_attestation_required": true,
+    "current_generic_required_proofs": [
+      "behaviour",
+      "compliance"
+    ],
+    "current_generic_verifier_claim_required": "writer=verify, signed_by_verify=true, verdict_record_sha256 bound",
+    "legacy_evidence_never_counts_as_generic_verified": true,
+    "legacy_vocabulary": "VerdictV1 verified_against_stated_criteria / S1.1 compliant are historic labels, never translated to generic OutcomeV2 verified"
+  },
+  "schema_version": "TwoProofCoverageMatrixV1",
+  "source_hashes": {
+    "benchmark/b-line/cases/manifest.json": "6537a6d3eaff9ca94b9457cb3e52a10e0e9a2797e3c574bd9f23480c140f0658",
+    "benchmark/b-line/summary/2026-12-13-universality/2026-12-13-universality/cases-index.json": "9bada0ca297c67a7dd0dd167678631949a70ed8167f1482cc82dd8b9d7156b15",
+    "benchmark/b-line/summary/2026-12-13-universality/2026-12-13-universality/gate-result.json": "c954f53d118e62e23c780a4bba6442f7f48402640912ddf399d9e9afa52cf795",
+    "benchmark/b-line/summary/evidence-index.json": "2d16ef90181cf1fc496d272520f4de57ee5808530689c280f758ee365255c82d",
+    "current_generic_evidence": "93bc52fb5190a96bf973c0ab69631ea51ff4d036205a67c24b297055a9d8898f"
+  }
+}
