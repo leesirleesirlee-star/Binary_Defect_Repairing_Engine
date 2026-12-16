@@ -19,6 +19,12 @@ documents disagree, follow the order below.
 | 8 | [../AGENTS.md](../AGENTS.md) | Binding rules for coding agents and reviewers |
 | 9 | [../START-HERE.md](../START-HERE.md) and [../README.md](../README.md) | Onboarding and the one-page front door |
 
+## Batch-review guides
+
+| Document | Purpose |
+|---|---|
+| [plan/43-p1-p2-acceptance-matrix.md](plan/43-p1-p2-acceptance-matrix.md) | Dated P1/P2 acceptance matrix and batch-review guide (status snapshot, not approval/evidence) |
+
 ## Frozen baseline (historical, still executable)
 
 These documents record the signed G0–G4 chain and the controlled seven-class

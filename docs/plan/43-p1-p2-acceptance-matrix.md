@@ -1,0 +1,102 @@
+# 43 — P1/P2 acceptance matrix and batch-review guide (2026-12-17 snapshot)
+
+**Status:** dated status snapshot for approval-pool batch review; not evidence, approval, acceptance
+or a capability claim. Live heads, CI, reviews and approvals must be read from GitHub; this
+document does not replace PR bodies or the evidence ledger. Main at snapshot: `6e0f8e3b`.
+**Owner/module:** M2 infra; reviewers M1/M3/M4/M5 (approval pool; any one APPROVED on the exact
+head satisfies the formal gate). M2 has not self-approved any PR.
+
+## 1. P0 closeout (complete on main)
+
+- All P0 PRs are merged to main `6e0f8e3b`: #268–#274, #288–#299 (including #292 facade,
+  #297 GUI, #299 WS2d E2E); each merged head carried a formal M1 APPROVED review and green CI.
+- P0 tracking issues #275–#287 remain open administratively for owner/M1 acceptance closure.
+- Clean main verification at `6e0f8e3b`: ruff clean; full host suite 2239 passed / 6 skipped /
+  23 deselected / 123 subtests passed; scripts/check_evidence_index.py passes; docs link/index
+  check OK (153 docs / 252 relative links / 4 authority plan links).
+
+## 2. Open P1/P2 PRs (31 at snapshot; all single-module, local full suite run, CI green on current heads)
+
+### 2.1 P1-1 CapabilityProfileV1 stack (9 PRs; merge order)
+
+| Order | PR | Head | Base | Module | Slice |
+|---|---|---|---|---|---|
+| 1 | #301 | 53526fdc | main | contract | CapabilityProfileV1 schemas/semantics/ADR/examples |
+| 2 | #302 | a6a7e7a6 | p1/capability-profile-v1 | analysis | capability support analysis/matrix |
+| 3 | #303 | 5a5595e3 | p1/capability-profile-v1 | verify | OutcomeV2 capability scope binding |
+| 4 | #308 | 8af5b39d | p1/capability-profile-v1 | contract | initial capability registry rows (EXPERIMENTAL/UNSUPPORTED) |
+| 5 | #309 | 2302b874 | p1/capability-profile-v1 | contract | evidence-derived certification workflow |
+| 6 | #304 | 0bcbabc7 | p1/capability-support-analysis | repair | capability repair gate |
+| 7 | #305 | a6a7a75e | p1/capability-support-analysis | ai | capability AI context |
+| 8 | #306 | c4bfd7d1 | p1/capability-support-analysis | gui | persisted capability view/API |
+| 9 | #307 | b1c12968 | p1/capability-support-analysis | analysis | persisted capability-view producer |
+
+Merge order above; retarget/restack children as each parent lands and re-request review on new
+heads. No production capability is claimed SUPPORTED; registry rows are EXPERIMENTAL/UNSUPPORTED.
+
+### 2.2 P1-2 binary-facts linear stack (8 PRs; merge order)
+
+| Order | PR | Head | Base | Slice |
+|---|---|---|---|---|
+| 1 | #311 | 0303f50e | main | ELF facts (BinaryFactsV1) |
+| 2 | #312 | e6872b37 | p1/binary-facts | ELF symbol facts |
+| 3 | #314 | f18d46bd | p1/elf-symbols | unified BinaryFactSetV1 |
+| 4 | #315 | 61ba8897 | p1/unified-binary-facts | x86-64 ABI facts |
+| 5 | #316 | 07887b8c | p1/abi-facts | function boundaries |
+| 6 | #317 | fd486814 | p1/function-boundaries | instruction site facts |
+| 7 | #313 | b6293219 | p1/site-facts | relocation facts |
+| 8 | #318 | 71dda0dc | p1/elf-relocations | full unified facts aggregation |
+
+All module:analysis; merge in order and restack children as parents land.
+
+### 2.3 Standalone P1 PRs (7)
+
+| PR | Issue | Head | Module | Slice |
+|---|---|---|---|---|
+| #320 | #319 | 3aae4643 | repair | P1-3 E9 trampoline binary rewriter PoC |
+| #322 | #321 | f1767cb9 | repair | P1-4 Scribe rewrite footprint PoC |
+| #330 | #323 | 938dc215 | analysis | P1-5 evidence-bound root-cause hypothesis review |
+| #329 | #324 | daf98ed0 | analysis | P1-6 S2 call/branch/format/memory candidate universe |
+| #328 | #325 | 3a5d1041 | evolve | P1-7 hash-bound S3 memory snapshot validation |
+| #327 | #326 | 3de4b2d8 | infra | P1-8 WS6 benchmark pre-registration validator |
+| #341 | #326 | 14068564 | infra | P1-8 WS6 run-record validation and computed summaries |
+
+### 2.4 Standalone P2 PRs (7)
+
+| PR | Issue | Head | Module | Slice |
+|---|---|---|---|---|
+| #336 | #331 | a7a0d583 | evolve | P2-1 S4 offline candidate + human promotion records |
+| #343 | #331 | fd94ce18 | evolve | P2-1 human-authorized rollback record |
+| #340 | #332 | 73c3d716 | evolve | P2-2 bounded S5 population archive validation |
+| #338 | #333 | c38bd53a | evolve | P2-3 S6 training pre-registration/data isolation |
+| #339 | #334 | 144f4f1c | infra | P2-4 WS7 partner-pilot package manifest validator |
+| #337 | #335 | 13dc71f9 | infra | P2-5 docs link/index hygiene checker + CI step |
+| #342 | #335 | 0e38bc77 | infra | P2-5 plan/37 current-status refresh + plan/39 merge state |
+
+## 3. What these slices do not claim
+
+- No production capability SUPPORTED claim; capability rows remain EXPERIMENTAL/UNSUPPORTED.
+- No live model call, real benchmark run, real training run, real Scribe/E9 toolchain evaluation,
+  partner pilot or deployment; validators operate on declared records only.
+- No verified repair or generalisation claim from these slices; any eventual repair claim still
+  requires capability admission, frozen contract/cases/oracle, independent behaviour + compliance
+  proofs on the same hashes and human review.
+- No PR is self-approved; old-head CI/approvals are never reused after rebase.
+
+## 4. Review queue and remaining external dependencies
+
+- Review queue comment: #287 comment `7777766249` (add #343 after it); validation evidence:
+  #287 comment `7778089327`.
+- Remaining work beyond these slices depends on approvals and external inputs: P1-3/P1-4 real
+  rewriter/decompiler toolchain evaluation; P1-6 blind-track wiring and repeated pre-registered
+  runs; P1-8 real benchmark execution with model/prompt runs; P2-3 training data/model/compute;
+  P2-4 design-partner scenarios; P2-5 ongoing hygiene after merges.
+
+## 5. Reproduce local checks
+
+```
+ruff check .
+/tmp/bdre-venv/bin/python -m pytest -q -o addopts='' -m 'not guest'
+/tmp/bdre-venv/bin/python scripts/check_evidence_index.py
+python scripts/check_docs_links.py   # after P2-5 #337 merges
+```
