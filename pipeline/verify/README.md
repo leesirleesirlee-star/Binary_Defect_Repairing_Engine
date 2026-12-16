@@ -747,3 +747,25 @@ proof, verify-side GuestAttestationV1 authentication/bindings, the #285 gate
 cases for every weakened authentication, hash, binding and failure-attribution
 check. `pytest -m guest` tests (not run on the host here) are the only place a
 real guest VM is exercised; host test results never claim a real guest run.
+
+## Capability scope binding (P1-1, issue #300)
+
+`pipeline/verify/capability_scope.py` adapts the contract-owned
+`CapabilityProfileV1` (ADR-0016) to the OutcomeV2 representation:
+
+- `verified_scope.capability_profile` has exactly `capability_id`,
+  `version` (string) and `sha256`; `bindings.capability_profile_sha256`
+  must equal `SHA-256("CapabilityProfileV1\n" + canonical_json(profile))`.
+- `CapabilityProfileV1.version` is an integer; the adapter serialises it to a
+  string for the OutcomeV2 scope (for example integer 1 becomes `"1"`).
+- `capability_scope_from_profile(...)` validates the profile and, by default,
+  requires derived status `SUPPORTED`; invalid/non-supported profiles raise
+  `CapabilityScopeError` (`invalid_capability_profile` or
+  `capability_not_supported`).
+- `validate_capability_scope(...)` and `verify_outcome_capability_binding(...)`
+  fail closed on missing/invalid bindings, missing scope, hash/id/version
+  mismatch, unknown scope fields, invalid profiles, and STALE/BLOCKED/
+  EXPERIMENTAL/ANALYSIS_ONLY/UNSUPPORTED profiles unless `require_supported=False`
+  is explicitly requested.
+- These helpers do not write a verified claim and do not replace full
+  OutcomeV2 semantic validation; only the verifier may write verified claims.
