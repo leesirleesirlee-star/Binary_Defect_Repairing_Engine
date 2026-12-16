@@ -1,0 +1,302 @@
+{
+  "schema_version": 1,
+  "kind": "legacy-s1-differential-golden",
+  "note": "Deterministic outputs recorded once from the pre-extraction legacy engine (benchmark/b-line/tools/strategy_engine.py at f68b93e). Goldens are not repair evidence, not a verdict and are never rewritten by tests.",
+  "provenance": {
+    "source_commit": "f68b93e46558343f27310cba512c3658ed792b41",
+    "source_engine": "benchmark/b-line/tools/strategy_engine.py",
+    "source_engine_sha256": "91285c96a7fe664bb725b6d6977e8efb80fdc6bffa78061934f374fc5ac7b3b0",
+    "source_strategy_schema": "benchmark/b-line/strategies/strategy-artifact-v1.schema.json",
+    "source_strategy_schema_sha256": "017bcf5420f7d016ddc1c142f951fa0113e6d5b1ead30993766abd1be4bb53c6",
+    "package_strategy_schema": "pipeline/repair/legacy_s1_strategy_artifact_v1.schema.json",
+    "package_strategy_schema_sha256": "017bcf5420f7d016ddc1c142f951fa0113e6d5b1ead30993766abd1be4bb53c6",
+    "contract_v2_schema_sha256": "69f3f7b846cb62238c999d784873f3d82c91cb154902633d42645bb65a7a348a",
+    "historical_cross_checks": {
+      "s11_open_strategy": {
+        "evidence_dir": "benchmark/b-line/summary/2026-12-14-s11/cases/cwe476-null-deref-stderr-01",
+        "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+        "manifest_file_sha256": "2b6bc46a0e6cc1b8d1afcc79f6ec9fbc088d2c367e929c4f90bbe332668795bc",
+        "matches_pre_extraction_output": true
+      },
+      "s2_blind_juliet": {
+        "evidence_dir": "benchmark/b-line/summary/2026-12-14-s2-blind/cases/juliet-cwe121-CWE129_fgets-01",
+        "candidate_sha256": "6bf43cefd3630e5c97eec88e1942e5108e52f27af53507a3b7d0be74d5b23804",
+        "manifest_file_sha256": "863d794de0d4d28a5d61faf89cd8c61f720ad1c230ec6487a1841b7fc8a01fdf",
+        "matches_pre_extraction_output": true
+      }
+    },
+    "input_sha256": {
+      "inputs/cwe476-null-deref-argv-01/contract.json": "1d1585ea6b7c827ef9257fbef2e572e16ed346b89b66e8de703d65e37722d2f1",
+      "inputs/cwe476-null-deref-argv-01/fixture-manifest.json": "7a82ecf7da939fa719d3688306f49ebd4046c16cca07668e4e2a5d3badd1b4fe",
+      "inputs/cwe476-null-deref-argv-01/vuln.elf": "7e801b43cd3517daa2176eafaa602ee78b937fb08443c49bb0d1a6011567500a",
+      "inputs/cwe476-null-deref-stderr-01/contract.json": "a057e2f059b5b71db578ca9fa198212f1f5775d63be4dbdf9679cff2842799f8",
+      "inputs/cwe476-null-deref-stderr-01/fixture-manifest.json": "370a732943a23d24a69499c188988d84d7e5a8c003196fd9f936604b4e2edfd1",
+      "inputs/cwe476-null-deref-stderr-01/vuln.elf": "7e801b43cd3517daa2176eafaa602ee78b937fb08443c49bb0d1a6011567500a",
+      "inputs/juliet-cwe121-CWE129_fgets-01/contract.json": "d2e18caf5041a4e15e26dc18a07121c3b067539ccf26584d353a7e8a839587ff",
+      "inputs/juliet-cwe121-CWE129_fgets-01/fixture-manifest.json": "0d8b36f911265eade7cbe70d09b44bd65bc379ee16c1fcb716447c638c8741e0",
+      "inputs/juliet-cwe121-CWE129_fgets-01/vuln.elf": "eae48ab37a636aeaf658358fa0da66ab2220bea8393c35a8e84a3562472e51e2",
+      "inputs/zero-cave-synthetic/contract.json": "9f926fa03c7b9e30e9f64feaf54e0d9301436bca8b27b7d305f211fc14b1a88f",
+      "inputs/zero-cave-synthetic/fixture-manifest.json": "6697169a445655fd4949a5255059f3d5bfb23ff0776a3d5475361e275327cae9",
+      "inputs/zero-cave-synthetic/vuln.elf": "dd21d027ba3ec908f2ac5213a728d5a84329df44fdcd6aef88404cb2955e6e59"
+    },
+    "artifact_sha256": {
+      "artifacts/argv_branch_error_block.json": "8085fd4e8ea2ee1bd724337fbb9ef44ef62ddb3fb7025176fae606b811759323",
+      "artifacts/juliet_blind.json": "658cc8b585cf795af176491ca596e5398141db08c9d0ea3a3ccf4de6cfb7468c",
+      "artifacts/stderr_s11.json": "ae79e84d2ed2e4a9ce082d78c79507f4ac32ab7106cbef0d9a09f2928f8261a6"
+    }
+  },
+  "cases": [
+    {
+      "id": "stderr_s11_injection",
+      "description": "S1.1 stderr case: contract-authorized new_pt_load injection, write_stream+branch_error_block",
+      "input_case": "cwe476-null-deref-stderr-01",
+      "artifact": "artifacts/stderr_s11.json",
+      "parameters": {
+        "bound": 10,
+        "array_bytes": 40,
+        "element_bytes": 4
+      },
+      "site_override": null,
+      "expected": {
+        "candidate_file": "expected/stderr_s11_injection/candidate.elf",
+        "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+        "candidate_size": 24576,
+        "manifest_file": "expected/stderr_s11_injection/strategy-manifest.json",
+        "manifest_file_sha256": "2b6bc46a0e6cc1b8d1afcc79f6ec9fbc088d2c367e929c4f90bbe332668795bc",
+        "artifact_file": "expected/stderr_s11_injection/strategy-artifact.json",
+        "artifact_file_sha256": "ae79e84d2ed2e4a9ce082d78c79507f4ac32ab7106cbef0d9a09f2928f8261a6",
+        "result_file": "expected/stderr_s11_injection/result.json",
+        "result": {
+          "status": "applied",
+          "candidate": "<OUT>/candidate.elf",
+          "candidate_sha256": "1a2a9b74418b6ca52e0ce72a93e3fae84c0424dce632dc7c657b78d2f3305d4f",
+          "manifest": "<OUT>/strategy-manifest.json",
+          "atoms": [
+            "write_stream",
+            "branch_error_block"
+          ],
+          "entry_vaddr": "0x405000",
+          "stub_size": 90,
+          "reject_message_len": 20,
+          "cave_path": "authorized_injection",
+          "injection": {
+            "kind": "new_pt_load",
+            "phdr_index": 7,
+            "original": {
+              "p_offset": "0x338",
+              "p_vaddr": "0x400338",
+              "p_filesz": 48,
+              "p_memsz": 48,
+              "p_flags": "R"
+            },
+            "injected": {
+              "p_offset": "0x5000",
+              "p_vaddr": "0x405000",
+              "p_filesz": 4096,
+              "p_memsz": 4096,
+              "p_flags": "RX"
+            },
+            "appended_range": {
+              "file_offset": "0x44c8",
+              "length": 6968,
+              "sha256": "e692b91321436528e824948c449ea2721dfe3dbd09342c5785dd1df53a01c34f"
+            },
+            "stub_range": {
+              "file_offset": "0x5000",
+              "length": 90
+            }
+          }
+        },
+        "cave_path": "authorized_injection",
+        "atoms": [
+          "write_stream",
+          "branch_error_block"
+        ]
+      }
+    },
+    {
+      "id": "argv_injection_branch_error_block",
+      "description": "CWE-476 argv case: new_pt_load injection, branch_error_block atom only",
+      "input_case": "cwe476-null-deref-argv-01",
+      "artifact": "artifacts/argv_branch_error_block.json",
+      "parameters": {},
+      "site_override": null,
+      "expected": {
+        "candidate_file": "expected/argv_injection_branch_error_block/candidate.elf",
+        "candidate_sha256": "61251ee518333f4edbf1106e79eda7055235261b5c79dfd73d4a597bde9f8414",
+        "candidate_size": 24576,
+        "manifest_file": "expected/argv_injection_branch_error_block/strategy-manifest.json",
+        "manifest_file_sha256": "655b55802c40ba3a9d56d8a25664af90a139f87e3df570e084be16fd944dcd5d",
+        "artifact_file": "expected/argv_injection_branch_error_block/strategy-artifact.json",
+        "artifact_file_sha256": "8085fd4e8ea2ee1bd724337fbb9ef44ef62ddb3fb7025176fae606b811759323",
+        "result_file": "expected/argv_injection_branch_error_block/result.json",
+        "result": {
+          "status": "applied",
+          "candidate": "<OUT>/candidate.elf",
+          "candidate_sha256": "61251ee518333f4edbf1106e79eda7055235261b5c79dfd73d4a597bde9f8414",
+          "manifest": "<OUT>/strategy-manifest.json",
+          "atoms": [
+            "branch_error_block"
+          ],
+          "entry_vaddr": "0x405000",
+          "stub_size": 27,
+          "reject_message_len": 14,
+          "cave_path": "authorized_injection",
+          "injection": {
+            "kind": "new_pt_load",
+            "phdr_index": 7,
+            "original": {
+              "p_offset": "0x338",
+              "p_vaddr": "0x400338",
+              "p_filesz": 48,
+              "p_memsz": 48,
+              "p_flags": "R"
+            },
+            "injected": {
+              "p_offset": "0x5000",
+              "p_vaddr": "0x405000",
+              "p_filesz": 4096,
+              "p_memsz": 4096,
+              "p_flags": "RX"
+            },
+            "appended_range": {
+              "file_offset": "0x44c8",
+              "length": 6968,
+              "sha256": "efd782bdfc197cfd486299a3bb999a98f9149013e78af6b4337a3e8e1aec54f2"
+            },
+            "stub_range": {
+              "file_offset": "0x5000",
+              "length": 27
+            }
+          }
+        },
+        "cave_path": "authorized_injection",
+        "atoms": [
+          "branch_error_block"
+        ]
+      }
+    },
+    {
+      "id": "juliet_blind_site_override",
+      "description": "Juliet CWE-121 blind-localisation site_override, recovered error block, branch_error_block",
+      "input_case": "juliet-cwe121-CWE129_fgets-01",
+      "artifact": "artifacts/juliet_blind.json",
+      "parameters": {
+        "bound": 10,
+        "array_bytes": 40,
+        "element_bytes": 4
+      },
+      "site_override": {
+        "address": "0x40130d",
+        "bytes": "c74485c001000000",
+        "instruction": "mov dword ptr [rbp + rax*4 - 0x40], 1",
+        "operand_map": {
+          "destination": "rax",
+          "index": "rax",
+          "source": "rbp",
+          "base": "rbp"
+        },
+        "mem_access": "store",
+        "candidate_id": "c011",
+        "source": "blind_localisation_prediction"
+      },
+      "expected": {
+        "candidate_file": "expected/juliet_blind_site_override/candidate.elf",
+        "candidate_sha256": "6bf43cefd3630e5c97eec88e1942e5108e52f27af53507a3b7d0be74d5b23804",
+        "candidate_size": 32768,
+        "manifest_file": "expected/juliet_blind_site_override/strategy-manifest.json",
+        "manifest_file_sha256": "863d794de0d4d28a5d61faf89cd8c61f720ad1c230ec6487a1841b7fc8a01fdf",
+        "artifact_file": "expected/juliet_blind_site_override/strategy-artifact.json",
+        "artifact_file_sha256": "658cc8b585cf795af176491ca596e5398141db08c9d0ea3a3ccf4de6cfb7468c",
+        "result_file": "expected/juliet_blind_site_override/result.json",
+        "result": {
+          "status": "applied",
+          "candidate": "<OUT>/candidate.elf",
+          "candidate_sha256": "6bf43cefd3630e5c97eec88e1942e5108e52f27af53507a3b7d0be74d5b23804",
+          "manifest": "<OUT>/strategy-manifest.json",
+          "atoms": [
+            "branch_error_block"
+          ],
+          "entry_vaddr": "0x405000",
+          "stub_size": 28,
+          "reject_message_len": 36,
+          "cave_path": "authorized_injection",
+          "injection": {
+            "kind": "new_pt_load",
+            "phdr_index": 7,
+            "original": {
+              "p_offset": "0x338",
+              "p_vaddr": "0x400338",
+              "p_filesz": 48,
+              "p_memsz": 48,
+              "p_flags": "R"
+            },
+            "injected": {
+              "p_offset": "0x7000",
+              "p_vaddr": "0x405000",
+              "p_filesz": 4096,
+              "p_memsz": 4096,
+              "p_flags": "RX"
+            },
+            "appended_range": {
+              "file_offset": "0x6950",
+              "length": 5808,
+              "sha256": "1ae1ca4c56e31a3208d004b80199defc10ad57defa761c04544449238807c79a"
+            },
+            "stub_range": {
+              "file_offset": "0x7000",
+              "length": 28
+            }
+          }
+        },
+        "cave_path": "authorized_injection",
+        "atoms": [
+          "branch_error_block"
+        ]
+      }
+    },
+    {
+      "id": "zero_cave_stderr",
+      "description": "Synthetic zero-cave variant of the stderr case: existing RX cave preferred over injection",
+      "input_case": "zero-cave-synthetic",
+      "artifact": "artifacts/stderr_s11.json",
+      "parameters": {
+        "bound": 10,
+        "array_bytes": 40,
+        "element_bytes": 4
+      },
+      "site_override": null,
+      "expected": {
+        "candidate_file": "expected/zero_cave_stderr/candidate.elf",
+        "candidate_sha256": "c90aad4261e5f32468d4e47c591b1e5ff0aa7f7c813172dc1514ed420e54beff",
+        "candidate_size": 17608,
+        "manifest_file": "expected/zero_cave_stderr/strategy-manifest.json",
+        "manifest_file_sha256": "0bd6d1c8cf31ef761cbb8a37344767eaf4b082078b7e3a809845f7458edcbfc6",
+        "artifact_file": "expected/zero_cave_stderr/strategy-artifact.json",
+        "artifact_file_sha256": "ae79e84d2ed2e4a9ce082d78c79507f4ac32ab7106cbef0d9a09f2928f8261a6",
+        "result_file": "expected/zero_cave_stderr/result.json",
+        "result": {
+          "status": "applied",
+          "candidate": "<OUT>/candidate.elf",
+          "candidate_sha256": "c90aad4261e5f32468d4e47c591b1e5ff0aa7f7c813172dc1514ed420e54beff",
+          "manifest": "<OUT>/strategy-manifest.json",
+          "atoms": [
+            "write_stream",
+            "branch_error_block"
+          ],
+          "entry_vaddr": "0x401260",
+          "stub_size": 90,
+          "reject_message_len": 20,
+          "cave_path": "zero_cave",
+          "injection": null
+        },
+        "cave_path": "zero_cave",
+        "atoms": [
+          "write_stream",
+          "branch_error_block"
+        ]
+      }
+    }
+  ],
+  "errors_file": "errors.json"
+}

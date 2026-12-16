@@ -1,0 +1,47 @@
+{
+  "schema_version": 2,
+  "fixture_id": "cwe476-null-deref-stderr-01",
+  "defect_class": "null-pointer-dereference",
+  "cwe": "CWE-476",
+  "title": "stderr-diagnostic variant: guard must report to stderr and enter the frozen error block",
+  "built_at": "2026-12-14T00:00:00Z",
+  "provenance": {
+    "kind": "derived-contract-variant",
+    "base_fixture": "cwe476-null-deref-argv-01 (same frozen binary)",
+    "builder": "S1 open-strategy experiment (infra, no core dispatcher change)",
+    "assembly": {
+      "path": "main.disassembly.txt",
+      "sha256": "97a3ed9bb9c2d3b7b546d9a48f492c5d8c79ef5389dbcceebb1d1187b695a919"
+    }
+  },
+  "binary": {
+    "path": "vuln.elf",
+    "sha256": "dd21d027ba3ec908f2ac5213a728d5a84329df44fdcd6aef88404cb2955e6e59",
+    "size": 17608
+  },
+  "elf": {
+    "class": "ELF64",
+    "machine": "EM_X86_64",
+    "type": "ET_EXEC",
+    "entry": "0x4010f0",
+    "little_endian": true
+  },
+  "defect_site": {
+    "kind": "load",
+    "address": "0x4011f6",
+    "bytes": "488b84c5e0fdffff",
+    "instruction": "mov -0x220(%rbp,%rax,8),%rax",
+    "roles": {
+      "destination": "rax",
+      "operand_map": {
+        "destination": "rax"
+      }
+    }
+  },
+  "reject": {
+    "mode": "strategy",
+    "message_literal": "NULL-CHECK: skipped\n",
+    "skip_target": "0x401235"
+  },
+  "cases_sha256": "280bf316a052f44d7a618072385913f39e648962cdf9767d517e1481207a3824"
+}

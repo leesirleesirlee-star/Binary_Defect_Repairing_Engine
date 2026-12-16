@@ -1,0 +1,277 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "StrategyArtifactV1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "strategy_id",
+    "strategy_version",
+    "preconditions",
+    "guard",
+    "reject_plan",
+    "patch_intent",
+    "validation_plan",
+    "expected_invariants",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "strategy_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "strategy_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "preconditions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "defect_class"
+      ],
+      "properties": {
+        "defect_class": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cwe": {
+          "type": "string"
+        },
+        "site_kind": {
+          "type": "string"
+        },
+        "site_address": {
+          "type": "string"
+        },
+        "site_instruction": {
+          "type": "string"
+        },
+        "defect_meaning": {
+          "type": "string"
+        },
+        "reject_channel": {
+          "type": "string"
+        },
+        "reject_message_ref": {
+          "type": "string"
+        },
+        "error_block_target": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        }
+      }
+    },
+    "guard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "site",
+        "predicate_ir"
+      ],
+      "properties": {
+        "site": {
+          "const": "defect_site"
+        },
+        "predicate_ir": {
+          "type": "object"
+        }
+      }
+    },
+    "reject_plan": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "fd",
+              "message_ref"
+            ],
+            "properties": {
+              "action": {
+                "const": "write_stream"
+              },
+              "fd": {
+                "enum": [
+                  1,
+                  2
+                ]
+              },
+              "message_ref": {
+                "const": "contract.reject_message"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action"
+            ],
+            "properties": {
+              "action": {
+                "const": "skip_site"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action"
+            ],
+            "properties": {
+              "action": {
+                "const": "branch_error_block"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "code"
+            ],
+            "properties": {
+              "action": {
+                "const": "exit"
+              },
+              "code": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
+              }
+            }
+          }
+        ]
+      }
+    },
+    "patch_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "site_role"
+      ],
+      "properties": {
+        "kind": {
+          "const": "instruction_guard"
+        },
+        "site_role": {
+          "const": "defect_site"
+        }
+      }
+    },
+    "validation_plan": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string"
+          },
+          "inputs": {
+            "type": "object"
+          },
+          "expect": {
+            "type": "object"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "anyOf": [
+          {
+            "required": [
+              "name"
+            ]
+          },
+          {
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      }
+    },
+    "expected_invariants": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "author",
+        "model",
+        "prompt_sha256",
+        "response_sha256"
+      ],
+      "properties": {
+        "author": {
+          "const": "model"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model_declared_by_model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "requested_model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provider_response_model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "prompt_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "response_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "status": "applied",
+  "candidate": "<OUT>/candidate.elf",
+  "candidate_sha256": "6bf43cefd3630e5c97eec88e1942e5108e52f27af53507a3b7d0be74d5b23804",
+  "manifest": "<OUT>/strategy-manifest.json",
+  "atoms": [
+    "branch_error_block"
+  ],
+  "entry_vaddr": "0x405000",
+  "stub_size": 28,
+  "reject_message_len": 36,
+  "cave_path": "authorized_injection",
+  "injection": {
+    "kind": "new_pt_load",
+    "phdr_index": 7,
+    "original": {
+      "p_offset": "0x338",
+      "p_vaddr": "0x400338",
+      "p_filesz": 48,
+      "p_memsz": 48,
+      "p_flags": "R"
+    },
+    "injected": {
+      "p_offset": "0x7000",
+      "p_vaddr": "0x405000",
+      "p_filesz": 4096,
+      "p_memsz": 4096,
+      "p_flags": "RX"
+    },
+    "appended_range": {
+      "file_offset": "0x6950",
+      "length": 5808,
+      "sha256": "1ae1ca4c56e31a3208d004b80199defc10ad57defa761c04544449238807c79a"
+    },
+    "stub_range": {
+      "file_offset": "0x7000",
+      "length": 28
+    }
+  }
+}

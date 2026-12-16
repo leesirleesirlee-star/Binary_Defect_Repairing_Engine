@@ -1,0 +1,62 @@
+{
+  "artifact_sha256": "21d55a4ab50ba335f2801d23a46b1d173c3210e02a679425bfb37cb65e63fa8f",
+  "candidate_sha256": "c90aad4261e5f32468d4e47c591b1e5ff0aa7f7c813172dc1514ed420e54beff",
+  "case_id": "zero-cave-synthetic",
+  "cave_path": "zero_cave",
+  "cave_vaddr": "0x401260",
+  "checks": {
+    "displaced_instruction_replayed_verbatim": true,
+    "message_data_present": true,
+    "no_model_bytes_outside_declared_edits": true,
+    "return_target_is_after_instruction": true,
+    "site_redirect_is_e9_to_cave": true
+  },
+  "contract_sha256": "9f926fa03c7b9e30e9f64feaf54e0d9301436bca8b27b7d305f211fc14b1a88f",
+  "edits": [
+    {
+      "length": 5,
+      "name": "patch_site",
+      "offset": 4598,
+      "postimage": "e965000000",
+      "preimage": "488b84c5e0"
+    },
+    {
+      "length": 90,
+      "name": "stub_code",
+      "offset": 4704,
+      "postimage": "488b84c5e0fdffff4885c00f8530000000bf02000000488d3529000000ba14000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffe994ffffffe958ffffff4e554c4c2d434845434b3a20736b69707065640a",
+      "preimage": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "executed_on_host": false,
+  "fixture_manifest_sha256": "6697169a445655fd4949a5255059f3d5bfb23ff0776a3d5475361e275327cae9",
+  "instruction_length": 8,
+  "kind": "strategy-apply-record",
+  "limits": {
+    "max_data_bytes": 20,
+    "max_stub_bytes": 90
+  },
+  "original_sha256": "dd21d027ba3ec908f2ac5213a728d5a84329df44fdcd6aef88404cb2955e6e59",
+  "patch_size": 8,
+  "reject_atoms": [
+    "write_stream",
+    "branch_error_block"
+  ],
+  "schema_version": 1,
+  "site_instruction": "488b84c5e0fdffff",
+  "site_vaddr": "0x4011f6",
+  "strategy_id": "cwe476-null-deref-stderr-guard-v1",
+  "strategy_version": "1.0.0",
+  "stub_code_hex": "488b84c5e0fdffff4885c00f8530000000bf02000000488d3529000000ba14000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffe994ffffffe958ffffff",
+  "stub_code_len": 70,
+  "stub_data_hex": "4e554c4c2d434845434b3a20736b69707065640a",
+  "stub_data_len": 20,
+  "stub_labels": {
+    ".reject": "0x401271",
+    ".valid": "0x4012a1",
+    ".w0_done": "0x40129c",
+    ".w0_loop": "0x401282",
+    "message": "0x4012a6"
+  },
+  "verdict": null
+}
