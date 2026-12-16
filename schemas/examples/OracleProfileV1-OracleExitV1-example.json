@@ -1,0 +1,53 @@
+{
+  "schema_version": "OracleProfileV1",
+  "profile_id": "OracleExitV1",
+  "profile_version": 1,
+  "oracle_family": "generic_s1",
+  "extends": [],
+  "own_checks": [
+    "exit_code",
+    "signal",
+    "timeout"
+  ],
+  "required_checks": [
+    "exit_code",
+    "signal",
+    "timeout"
+  ],
+  "comparison": {
+    "exit_code": {
+      "mode": "exact"
+    },
+    "signal": {
+      "mode": "exact"
+    },
+    "timeout": {
+      "mode": "exact"
+    }
+  },
+  "determinism": {
+    "randomness": {
+      "mode": "none"
+    },
+    "clock": {
+      "mode": "not_observed"
+    },
+    "timezone": "not_observed",
+    "environment": {
+      "mode": "case_declared_only",
+      "inherit_ambient": false
+    },
+    "filesystem": {
+      "mode": "not_observed"
+    },
+    "retry": {
+      "max_attempts": 1,
+      "retry_on": []
+    },
+    "tolerance": {
+      "mode": "none"
+    }
+  },
+  "legacy_oracle_compatible": false,
+  "scope_note": "Exit code, signal and timeout only (current generic S1 scope). stdout/stderr are recorded but not judged; file outputs, side effects and differential checks are not_checked."
+}

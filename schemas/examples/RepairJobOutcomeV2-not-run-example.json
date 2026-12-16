@@ -1,0 +1,94 @@
+{
+  "schema_version": "RepairJobOutcomeV2",
+  "artifact_kind": "binary_repair",
+  "job": {
+    "job_id": "tsk_0123456789abcdef",
+    "intake_mode": "general_upload",
+    "request_fingerprint": null,
+    "status": "queued",
+    "lifecycle_state": "admitted_static",
+    "reason_codes": []
+  },
+  "bindings": {
+    "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "input_evidence_bundle_sha256": null,
+    "contract_sha256": "c31b5bdcf11f9cc71b40e06397e0265487ecd746d94519a2fd2abd1ee3e2e6c5",
+    "contract_freeze_sha256": null,
+    "requirements_draft_sha256": null,
+    "case_set_sha256": null,
+    "execution_case_set_sha256": "bdc44cb6af278ed703e69c6823bf9e0c235622081f999c18375fad34fc23b935",
+    "oracle_profile_sha256": null,
+    "oracle_validation_record_sha256": null,
+    "strategy_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+    "candidate_sha256": null,
+    "mitigation_artifact_sha256": null,
+    "edit_manifest_sha256": null,
+    "behaviour_proof_sha256": null,
+    "compliance_proof_sha256": null,
+    "backend_specific_proof_sha256": null,
+    "verification_evidence_bundle_sha256": null,
+    "capability_profile_sha256": null
+  },
+  "finding": {
+    "status": "hypothesis",
+    "finding_id": null,
+    "reason_codes": []
+  },
+  "repair": {
+    "status": "not_started",
+    "reason_codes": []
+  },
+  "verification": {
+    "status": "not_run",
+    "oracle_profile": null,
+    "oracle_validation_status": "not_run",
+    "oracle_validation_reason_codes": [],
+    "required_checks": [],
+    "unsupported_checks": [],
+    "not_checked": [
+      "exit_code",
+      "signal",
+      "timeout",
+      "stdout_bytes",
+      "stderr_bytes",
+      "file_outputs",
+      "side_effects",
+      "differential"
+    ],
+    "proofs": {
+      "behaviour": {
+        "required": true,
+        "status": "not_run"
+      },
+      "compliance": {
+        "required": true,
+        "status": "not_run"
+      },
+      "backend_specific": {
+        "required": false,
+        "status": "not_run"
+      }
+    }
+  },
+  "claim": {
+    "status": "not_run",
+    "reason_codes": [
+      "not_executed"
+    ],
+    "verification_label": null,
+    "verified_scope": null,
+    "writer": "jobs",
+    "signed_by_verify": false,
+    "verdict_record_sha256": null
+  },
+  "release": {
+    "status": "not_requested",
+    "release_envelope_sha256": null,
+    "reason_codes": []
+  },
+  "mapped_from": {
+    "source_schema": "S1ExecutionResultV1",
+    "source_sha256": "24f00a9345cfd1c4256e6f845fcf2fdf2a10ac4e54cf419c0cf4333752b5c2fe",
+    "source_status": "not_run"
+  }
+}

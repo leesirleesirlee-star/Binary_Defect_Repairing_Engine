@@ -1,0 +1,550 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OracleProfileV1",
+  "description": "Frozen, versioned behaviour oracle profile for the generic S1 path. A profile declares its inherited checks, own checks, the closure of required checks and explicit deterministic comparison rules. OracleExitV1 is the current generic S1 scope (exit_code, signal, timeout only; stdout/stderr are recorded but NOT judged). OracleOutputV1/OracleIOV1/OracleSideEffectV1/OracleDifferentialV1 are explicit extension profiles. Legacy oracle semantics (V0-V5 stdout/stderr judging) are NOT accepted as OracleProfileV1: legacy_oracle_compatible is const false. Undeclared nondeterminism, implicit tolerance or missing comparison rules fail closed; profiles whose content is not a registered normative profile are rejected by semantic validation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "profile_id",
+    "profile_version",
+    "oracle_family",
+    "extends",
+    "own_checks",
+    "required_checks",
+    "comparison",
+    "determinism",
+    "legacy_oracle_compatible",
+    "scope_note"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "OracleProfileV1"
+    },
+    "profile_id": {
+      "enum": [
+        "OracleExitV1",
+        "OracleOutputV1",
+        "OracleIOV1",
+        "OracleSideEffectV1",
+        "OracleDifferentialV1"
+      ]
+    },
+    "profile_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "oracle_family": {
+      "const": "generic_s1"
+    },
+    "extends": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "OracleExitV1",
+          "OracleOutputV1",
+          "OracleIOV1",
+          "OracleSideEffectV1",
+          "OracleDifferentialV1"
+        ]
+      }
+    },
+    "own_checks": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/check_id"
+      }
+    },
+    "required_checks": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/check_id"
+      }
+    },
+    "comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "exit_code": {
+          "$ref": "#/$defs/exact_rule"
+        },
+        "signal": {
+          "$ref": "#/$defs/exact_rule"
+        },
+        "timeout": {
+          "$ref": "#/$defs/exact_rule"
+        },
+        "stdout_bytes": {
+          "$ref": "#/$defs/byte_rule"
+        },
+        "stderr_bytes": {
+          "$ref": "#/$defs/byte_rule"
+        },
+        "file_outputs": {
+          "$ref": "#/$defs/file_rule"
+        },
+        "side_effects": {
+          "$ref": "#/$defs/side_effect_rule"
+        },
+        "differential": {
+          "$ref": "#/$defs/differential_rule"
+        }
+      }
+    },
+    "determinism": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "randomness",
+        "clock",
+        "timezone",
+        "environment",
+        "filesystem",
+        "retry",
+        "tolerance"
+      ],
+      "properties": {
+        "randomness": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mode"
+              ],
+              "properties": {
+                "mode": {
+                  "const": "none"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mode",
+                "seed"
+              ],
+              "properties": {
+                "mode": {
+                  "const": "fixed_seed"
+                },
+                "seed": {
+                  "type": "integer"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mode",
+                "tolerance"
+              ],
+              "properties": {
+                "mode": {
+                  "const": "declared_tolerance"
+                },
+                "tolerance": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          ]
+        },
+        "clock": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mode"
+              ],
+              "properties": {
+                "mode": {
+                  "const": "not_observed"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mode",
+                "time_utc"
+              ],
+              "properties": {
+                "mode": {
+                  "const": "fixed"
+                },
+                "time_utc": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mode",
+                "tolerance"
+              ],
+              "properties": {
+                "mode": {
+                  "const": "declared_tolerance"
+                },
+                "tolerance": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          ]
+        },
+        "timezone": {
+          "enum": [
+            "not_observed",
+            "UTC"
+          ]
+        },
+        "environment": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mode"
+              ],
+              "properties": {
+                "mode": {
+                  "const": "none"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mode",
+                "inherit_ambient"
+              ],
+              "properties": {
+                "mode": {
+                  "const": "case_declared_only"
+                },
+                "inherit_ambient": {
+                  "const": false
+                }
+              }
+            }
+          ]
+        },
+        "filesystem": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mode"
+              ],
+              "properties": {
+                "mode": {
+                  "const": "not_observed"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mode",
+                "allowed_paths"
+              ],
+              "properties": {
+                "mode": {
+                  "const": "declared_only"
+                },
+                "allowed_paths": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "uniqueItems": true
+                }
+              }
+            }
+          ]
+        },
+        "retry": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "max_attempts",
+            "retry_on"
+          ],
+          "properties": {
+            "max_attempts": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+            },
+            "retry_on": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "nondeterministic_observation",
+                  "infrastructure_failure"
+                ]
+              }
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "max_attempts": {
+                    "minimum": 2
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "retry_on": {
+                    "minItems": 1
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "max_attempts": {
+                    "const": 1
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "retry_on": {
+                    "maxItems": 0
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "tolerance": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mode"
+              ],
+              "properties": {
+                "mode": {
+                  "const": "none"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mode",
+                "description"
+              ],
+              "properties": {
+                "mode": {
+                  "const": "declared"
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "legacy_oracle_compatible": {
+      "const": false
+    },
+    "scope_note": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "$defs": {
+    "check_id": {
+      "enum": [
+        "exit_code",
+        "signal",
+        "timeout",
+        "stdout_bytes",
+        "stderr_bytes",
+        "file_outputs",
+        "side_effects",
+        "differential"
+      ]
+    },
+    "exact_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "exact",
+            "declared_tolerance"
+          ]
+        }
+      }
+    },
+    "byte_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "encoding",
+        "max_capture_bytes",
+        "truncation_policy",
+        "normalization",
+        "tolerance"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "exact_bytes",
+            "prefix_bytes",
+            "declared_tolerance"
+          ]
+        },
+        "encoding": {
+          "const": "raw_bytes_base64"
+        },
+        "max_capture_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        },
+        "truncation_policy": {
+          "enum": [
+            "unsupported_if_truncated",
+            "fail_if_truncated"
+          ]
+        },
+        "normalization": {
+          "const": "none"
+        },
+        "tolerance": {
+          "const": "none"
+        }
+      }
+    },
+    "file_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "path_root",
+        "allow_undeclared_files",
+        "forbid_path_traversal"
+      ],
+      "properties": {
+        "mode": {
+          "const": "exact_set"
+        },
+        "path_root": {
+          "const": "workdir"
+        },
+        "allow_undeclared_files": {
+          "const": false
+        },
+        "forbid_path_traversal": {
+          "const": true
+        }
+      }
+    },
+    "side_effect_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "allowed_kinds",
+        "allow_undeclared_effects"
+      ],
+      "properties": {
+        "mode": {
+          "const": "exact_declared_multiset"
+        },
+        "allowed_kinds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/side_effect_kind"
+          }
+        },
+        "allow_undeclared_effects": {
+          "const": false
+        }
+      }
+    },
+    "differential_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "compare_checks",
+        "valid_case_relation",
+        "defect_case_relation"
+      ],
+      "properties": {
+        "mode": {
+          "const": "scoped"
+        },
+        "compare_checks": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "exit_code",
+              "signal",
+              "timeout",
+              "stdout_bytes",
+              "stderr_bytes"
+            ]
+          }
+        },
+        "valid_case_relation": {
+          "const": "equivalent_to_original"
+        },
+        "defect_case_relation": {
+          "const": "candidate_matches_expected_and_expected_differs_from_original"
+        }
+      }
+    },
+    "side_effect_kind": {
+      "enum": [
+        "file_write",
+        "file_delete",
+        "network_attempt",
+        "process_spawn",
+        "log"
+      ]
+    }
+  }
+}
