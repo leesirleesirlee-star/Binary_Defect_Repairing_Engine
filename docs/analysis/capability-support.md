@@ -155,3 +155,40 @@ mapping.
 - `CapabilityProfileV1` includes
   `RepairJobOutcomeV2.bindings.capability_profile_sha256`; binding this hash
   into persisted outcomes is a follow-up contract/verify/jobs slice.
+
+## Persisted capability view producer
+
+`pipeline/analyze/capability_view.py` produces the `CapabilityListViewV1`
+artifact rendered by the read-only GUI view (`app/capabilities.py`):
+
+```bash
+python -m pipeline.analyze.capability_view \
+  --registry path/to/capabilities \
+  --now 2026-12-16T12:00:00Z \
+  --dependency-versions dependency-versions.json \
+  --out var/capability-view.json
+```
+
+- Requires a complete current dependency-version JSON object
+  (`--dependency-versions FILE`, all seven contract keys); omitted/incomplete
+  snapshots raise `CapabilityViewError` (`dependency_versions_missing`/
+  `dependency_snapshot_incomplete`) and exit non-zero without writing a view.
+  The reference time is actual current UTC when `--now` is omitted; invalid
+  reference times, unreadable/missing registry paths, invalid/tampered profiles
+  and dependency drift fail closed with non-zero exit and no view.
+- Self-assembled profiles are capped at `EXPERIMENTAL`, so the view never
+  contains a `SUPPORTED` row; `counts_by_status` reflects
+  EXPERIMENTAL/ANALYSIS_ONLY/UNSUPPORTED/STALE/BLOCKED only. Expiry and
+  dependency drift are evaluated at the reference time/snapshot.
+- The view contains `ok`, `registry_configured`, `now`,
+  `dependency_versions_provided`, `dependency_snapshot_complete`,
+  `dependency_snapshot_sha256`, `evidence_trust` (`self_declared`),
+  `independent_verification_required: true`, `capabilities` rows and
+  `counts_by_status`; it is written atomically (temp file + replace) with
+  deterministic sorted JSON and no absolute registry path.
+- The GUI reads only this persisted `CapabilityListViewV1` file; it imports no
+  pipeline modules and rejects any view that claims a SUPPORTED/supported row,
+  omits dependency snapshot metadata, or disagrees with the self-declared trust
+  boundary. This closes the producer -> persisted view -> GUI loop for P1-1
+  task 12.
+
