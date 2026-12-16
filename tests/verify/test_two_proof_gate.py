@@ -529,6 +529,13 @@ def test_attestation_validator_hook_fails_closed_and_uses_resolved_validator(
     behaviour, behaviour_bytes = fx.make_behaviour_proof(world)
     attestation = fx.make_attestation(world, behaviour)
 
+    # Simulate the optional guest.attestation module being absent. #296 adds
+    # that module to main, but this test specifically exercises the hook's
+    # fail-closed behavior when the production backend is not installed.
+    import guest
+    monkeypatch.delattr(guest, "attestation", raising=False)
+    monkeypatch.setitem(sys.modules, "guest.attestation", None)
+
     assert gate.resolve_production_attestation_validator(key=b"k" * 32) is None
     result = _eval(
         world, behaviour_proof_bytes=behaviour_bytes,
