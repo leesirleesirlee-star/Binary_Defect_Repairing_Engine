@@ -25,14 +25,17 @@ head satisfies the formal gate). M2 has not self-approved any PR.
 | 2 | #302 | a6a7e7a6 | p1/capability-profile-v1 | analysis | capability support analysis/matrix |
 | 3 | #303 | 5a5595e3 | p1/capability-profile-v1 | verify | OutcomeV2 capability scope binding |
 | 4 | #308 | 8af5b39d | p1/capability-profile-v1 | contract | initial capability registry rows (EXPERIMENTAL/UNSUPPORTED) |
-| 5 | #309 | 2302b874 | p1/capability-profile-v1 | contract | evidence-derived certification workflow |
+| 5 | #309 | d4e7a00a | p1/capability-registry-data | contract | evidence-derived certification workflow (rebased onto #308) |
 | 6 | #304 | 0bcbabc7 | p1/capability-support-analysis | repair | capability repair gate |
 | 7 | #305 | a6a7a75e | p1/capability-support-analysis | ai | capability AI context |
 | 8 | #306 | c4bfd7d1 | p1/capability-support-analysis | gui | persisted capability view/API |
 | 9 | #307 | b1c12968 | p1/capability-support-analysis | analysis | persisted capability-view producer |
 
 Merge order above; retarget/restack children as each parent lands and re-request review on new
-heads. No production capability is claimed SUPPORTED; registry rows are EXPERIMENTAL/UNSUPPORTED.
+heads. #309 is now based on #308 (docs conflict resolved); a cherry-pick dry run of this stack
+on main 6e0f8e3 applies all 9 PRs cleanly. Cross-stack analysis README conflicts with P1-2 remain
+to be resolved when the second stack is restacked. No production capability is claimed SUPPORTED;
+registry rows are EXPERIMENTAL/UNSUPPORTED.
 
 ### 2.2 P1-2 binary-facts linear stack (8 PRs; merge order)
 
