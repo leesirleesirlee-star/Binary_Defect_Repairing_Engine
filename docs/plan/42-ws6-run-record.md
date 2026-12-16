@@ -1,0 +1,49 @@
+# 42 — WS6 benchmark run-record validation (P1-8 follow-up, issue #326)
+
+**Status:** first run-record validation slice, 2026-12-17; validator only, not a benchmark run or verified claim.
+**Owner/module:** M2 infra; approval pool M1/M3/M4/M5.
+**Validator:** `benchmark/b-line/tools/benchmark_run_record.py`; tests: `tests/benchmark/test_benchmark_run_record.py`.
+
+## Purpose
+
+`validate_run_record(manifest, record)` binds a recorded WS6 run to its
+pre-registration manifest (`sha256("BenchmarkPreregistrationV1\\n" + canonical JSON)`),
+validates run metadata (commit, model name/revision, prompt/toolchain hashes),
+trial coverage, per-case split/track/outcome/flags/localisation rank/costs and
+failure-bucket accounting, and computes per-trial and aggregate summaries.
+
+## Checks
+
+- preregistration schema/tracks/trial_ids/cases/splits/failure buckets and hash binding;
+- run keys/schema/run id/commit/model/prompt/toolchain;
+- every declared trial present exactly once; every manifest case reported exactly
+  once per trial; split and track must match the manifest; outcomes in
+  verified/rejected/not_run/unsupported/uncertain; boolean false_accept/regression;
+  positive-or-null localisation rank; non-negative finite costs;
+- per-trial failure_buckets keys exactly match manifest buckets, non-negative integer
+  counts, and their sum equals the number of non-verified results;
+- computed summary: case/verified/non-verified counts, verified rate, false-accept and
+  regression counts, outcome counts, failure bucket counts, token/guest/wall/human costs
+  per trial and aggregate.
+
+## Record and honest scope
+
+`BenchmarkRunRecordValidationV1` carries run/preregistration/model/prompt/toolchain
+binding, computed summary, checks, and claims: `benchmark_executed_by_validator=false`,
+`outcomes_independently_verified=false`, `verdict_emitted=false`,
+`general_capability_claimed=false`, `holdout_results_observed_by_validator=false`;
+plus limitations.
+
+Record validation only: no model/benchmark/tool execution, no oracle check of declared
+outcomes, no verified verdict, no independent checks of commit/model/prompt/toolchain or
+cost artefacts, no proof of when holdout results were observed or of prompt/memory/tuning
+exclusion. Summaries aggregate declared per-case results; they do not establish
+generalisation, causality or commercial readiness.
+
+## Fail-closed codes
+
+`invalid_manifest`, `invalid_record`, `invalid_run_metadata`, `manifest_hash_mismatch`,
+`invalid_trial`, `duplicate_trial_id`, `trial_mismatch`, `invalid_result`,
+`duplicate_case_id`, `unknown_case_reference`, `missing_case_result`, `split_mismatch`,
+`track_mismatch`, `invalid_outcome`, `invalid_flag`, `invalid_cost`,
+`failure_bucket_mismatch`, `failure_bucket_count_mismatch`.
