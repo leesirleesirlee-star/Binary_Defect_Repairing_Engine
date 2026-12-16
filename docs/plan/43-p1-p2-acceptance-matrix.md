@@ -48,7 +48,7 @@ registry rows are EXPERIMENTAL/UNSUPPORTED.
 | 5 | #316 | 07887b8c | p1/abi-facts | function boundaries |
 | 6 | #317 | fd486814 | p1/function-boundaries | instruction site facts |
 | 7 | #313 | b6293219 | p1/site-facts | relocation facts |
-| 8 | #318 | 6e19bca0 | p1/elf-relocations | full unified facts aggregation incl. heuristic disassembly function candidates + bounded CFG facts |
+| 8 | #318 | a3ae7cfe | p1/elf-relocations | full unified facts aggregation incl. heuristic disassembly candidates + bounded CFG facts (aggregated in BinaryFactSetV1) |
 
 All module:analysis; merge in order and restack children as parents land.
 
