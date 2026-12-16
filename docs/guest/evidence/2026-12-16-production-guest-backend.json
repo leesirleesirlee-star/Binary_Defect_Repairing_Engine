@@ -1,0 +1,984 @@
+{
+  "host": {
+    "attestation_key_id": "hmac-840c613301151046",
+    "attestation_key_in_evidence": false,
+    "image_digest": "sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e",
+    "image_location": "https://cloud-images.ubuntu.com/releases/noble/release-20261017/ubuntu-24.04-server-cloudimg-arm64.img",
+    "kernel": "6.8.0-147-generic",
+    "limactl_version": "2.3.0",
+    "machine": "arm64",
+    "platform": "darwin",
+    "runner_script_sha256": "d6d8de1e91960f991f8f24a897fda7df7145273d7c41c48360e0d871e1d09544",
+    "runner_version": "s1-guest-runner-2",
+    "runtime": "python3.12.3+qemu-x86_64-8.2.2",
+    "template": "bdre-s1-template"
+  },
+  "instances_after": [
+    "bdre-s1-template",
+    "binaryrepair"
+  ],
+  "leftover_run_instances": [],
+  "schema_version": "S1LimaBackendEvidenceV1",
+  "started_at": "2026-12-16T06:48:27Z",
+  "tests": {
+    "real_backend_preflight_and_unavailable_fail_closed": {
+      "duration_seconds": 1.146,
+      "evidence": {
+        "absent_configuration_resolves_to_none": true,
+        "health": {
+          "backend_id": "lima-vz-disposable-v2",
+          "checks": [
+            {
+              "detail": "pinned config ok",
+              "id": "config",
+              "passed": true
+            },
+            {
+              "detail": "host platform 'darwin' (requires macOS with Lima/VZ)",
+              "id": "host_platform",
+              "passed": true
+            },
+            {
+              "detail": "host arch 'arm64' (requires Apple Silicon mac)",
+              "id": "host_arch",
+              "passed": true
+            },
+            {
+              "detail": "limactl resolved to /opt/homebrew/bin/limactl",
+              "id": "limactl_available",
+              "passed": true
+            },
+            {
+              "detail": "limactl 2.3.0",
+              "id": "limactl_version",
+              "passed": true
+            },
+            {
+              "detail": "template instance 'bdre-s1-template' found",
+              "id": "template_present",
+              "passed": true
+            },
+            {
+              "detail": "template status 'Stopped' (must be Stopped for a clean clone)",
+              "id": "template_stopped",
+              "passed": true
+            },
+            {
+              "detail": "template config mounts must be empty",
+              "id": "template_no_host_mounts",
+              "passed": true
+            },
+            {
+              "detail": "pinned template configuration ok",
+              "id": "template_config",
+              "passed": true
+            },
+            {
+              "detail": "cached image data verified earlier in this backend",
+              "id": "image_digest",
+              "passed": true
+            },
+            {
+              "detail": "runner/probe artifacts present",
+              "id": "runner",
+              "passed": true
+            }
+          ],
+          "config": {
+            "attestation_key": "configured",
+            "attestation_key_id": "hmac-840c613301151046",
+            "backend_id": "lima-vz-disposable-v2",
+            "command_timeout_seconds": 60.0,
+            "expected_kernel": "6.8.0-147-generic",
+            "expected_limactl_version": "2.3.0",
+            "expected_runner_version": "s1-guest-runner-2",
+            "expected_runtime": "python3.12.3+qemu-x86_64-8.2.2",
+            "guest_arch": "aarch64",
+            "image_digest": "sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e",
+            "image_location": "https://cloud-images.ubuntu.com/releases/noble/release-20261017/ubuntu-24.04-server-cloudimg-arm64.img",
+            "instance_prefix": "bdre-s1-run",
+            "limactl": "limactl",
+            "require_attestation_key": true,
+            "resource_profile": {
+              "vm_cpus": 2,
+              "vm_disk_gib": 10,
+              "vm_memory_gib": 2
+            },
+            "run_timeout_margin_seconds": 15.0,
+            "startup_timeout_seconds": 240.0,
+            "teardown_retries": 2,
+            "teardown_timeout_seconds": 45.0,
+            "template": "bdre-s1-template"
+          },
+          "execution_host": {
+            "arch": "arm64",
+            "host_id": "host-6df057738a78d2b7e9f1b3cd",
+            "limactl_version": "2.3.0",
+            "os": "darwin",
+            "os_release": "22.6.0",
+            "role": "execution_host_and_orchestrator"
+          },
+          "failure_codes": [],
+          "ok": true,
+          "warnings": []
+        },
+        "missing_key": {
+          "code": "backend_unavailable",
+          "detail": "guest backend unavailable: attestation_key_missing: BDRE_GUEST_ATTESTATION_KEY is required for the production guest backend"
+        },
+        "missing_template": {
+          "code": "backend_unavailable",
+          "detail": "guest backend preflight failed: template_missing"
+        },
+        "unsupported_mode": {
+          "code": "backend_unavailable",
+          "detail": "guest backend unavailable: backend_mode_unsupported: unsupported BDRE_GUEST_BACKEND='ordinary-shared-process'; supported: 'lima-vz'"
+        }
+      },
+      "status": "passed"
+    },
+    "real_in_guest_isolation_and_cgroup_acceptance": {
+      "duration_seconds": 20.52,
+      "evidence": {
+        "cgroup_real_evidence": {
+          "kernel": "6.8.0-147-generic",
+          "leftover_cgroups": [],
+          "machine": "aarch64",
+          "python": "3.12.3",
+          "runner_script_sha256": "d6d8de1e91960f991f8f24a897fda7df7145273d7c41c48360e0d871e1d09544",
+          "schema_version": "S1CgroupQuotaEvidenceV1",
+          "tests": {
+            "real_case_quota_setup_failure_cleanup": {
+              "duration_seconds": 0.003,
+              "evidence": {
+                "case_cgroup_removed": true,
+                "cgroups_after": [],
+                "cgroups_before": [],
+                "error": "injected real case quota setup failure",
+                "failed_case_cgroup": "case-0",
+                "raised": "ValueError",
+                "run_cgroup": "binaryrepair-s1-f4d522fa4d17408cb63ecbf8abe3829c",
+                "run_cgroup_removed": true
+              },
+              "status": "passed"
+            },
+            "real_cpu_max_multiprocess": {
+              "duration_seconds": 2.537,
+              "evidence": {
+                "case_cgroup_removed": true,
+                "cpu_max": "50000 100000",
+                "cpu_stat_after": {
+                  "burst_usec": 0,
+                  "core_sched.force_idle_usec": 0,
+                  "nr_bursts": 0,
+                  "nr_periods": 25,
+                  "nr_throttled": 24,
+                  "system_usec": 983,
+                  "throttled_usec": 3600832,
+                  "usage_usec": 1296909,
+                  "user_usec": 1295926
+                },
+                "elapsed_seconds": 2.002,
+                "nr_periods_delta": 20,
+                "nr_throttled_delta": 20,
+                "observed_cpus": 0.5,
+                "processes": 3,
+                "run_cgroup_removed": true,
+                "usage_usec_delta": 1000034
+              },
+              "status": "passed"
+            },
+            "real_memory_max_multiprocess": {
+              "duration_seconds": 0.535,
+              "evidence": {
+                "case_cgroup_removed": true,
+                "joint_mib": 660,
+                "limit_bytes": 536870912,
+                "memory_current_bytes": 470216704,
+                "memory_events": {
+                  "high": 0,
+                  "low": 0,
+                  "max": 1027,
+                  "oom": 59,
+                  "oom_group_kill": 0,
+                  "oom_kill": 1
+                },
+                "per_process_mib": 220,
+                "process_returncodes_before_cleanup": [
+                  -9,
+                  null,
+                  null
+                ],
+                "processes": 3,
+                "run_cgroup_removed": true
+              },
+              "status": "passed"
+            },
+            "real_pids_max_multiprocess": {
+              "duration_seconds": 0.08,
+              "evidence": {
+                "case_cgroup_removed": true,
+                "cgroup_members_before_cleanup": 64,
+                "fork_error": [
+                  11,
+                  "[Errno 11] Resource temporarily unavailable"
+                ],
+                "limit": 64,
+                "member_process_states_after_cleanup": {
+                  "1524": "gone",
+                  "1525": "gone",
+                  "1526": "gone",
+                  "1527": "gone",
+                  "1528": "gone",
+                  "1529": "gone",
+                  "1530": "gone",
+                  "1531": "gone",
+                  "1532": "gone",
+                  "1533": "gone",
+                  "1534": "gone",
+                  "1535": "gone",
+                  "1536": "gone",
+                  "1537": "gone",
+                  "1538": "gone",
+                  "1539": "gone",
+                  "1540": "gone",
+                  "1541": "gone",
+                  "1542": "gone",
+                  "1543": "gone",
+                  "1544": "gone",
+                  "1545": "gone",
+                  "1546": "gone",
+                  "1547": "gone",
+                  "1548": "gone",
+                  "1549": "gone",
+                  "1550": "gone",
+                  "1551": "gone",
+                  "1552": "gone",
+                  "1553": "gone",
+                  "1554": "gone",
+                  "1555": "gone",
+                  "1556": "gone",
+                  "1557": "gone",
+                  "1558": "gone",
+                  "1559": "gone",
+                  "1560": "gone",
+                  "1561": "gone",
+                  "1562": "gone",
+                  "1563": "gone",
+                  "1564": "gone",
+                  "1565": "gone",
+                  "1566": "gone",
+                  "1567": "gone",
+                  "1568": "gone",
+                  "1569": "gone",
+                  "1570": "gone",
+                  "1571": "gone",
+                  "1572": "gone",
+                  "1573": "gone",
+                  "1574": "gone",
+                  "1575": "gone",
+                  "1576": "gone",
+                  "1577": "gone",
+                  "1578": "gone",
+                  "1579": "gone",
+                  "1580": "gone",
+                  "1581": "gone",
+                  "1582": "gone",
+                  "1583": "gone",
+                  "1584": "gone",
+                  "1585": "gone",
+                  "1586": "gone",
+                  "1587": "gone"
+                },
+                "pids_current": 64,
+                "pids_events": {
+                  "max": 1
+                },
+                "run_cgroup_removed": true,
+                "spawned_children": 63
+              },
+              "status": "passed"
+            },
+            "real_runner_aggregate_memory_and_cleanup": {
+              "duration_seconds": 3.224,
+              "evidence": {
+                "case_cgroups_after": [],
+                "case_cgroups_before": [],
+                "elf_sha256": "06c92c8a0a0643571fb537eaa4f6c83fe1cda958cab6ae20d08e96f24a84d67e",
+                "exit_code": 42,
+                "output_limit_exceeded": false,
+                "runner_summary": {
+                  "binary_sha256": "06c92c8a0a0643571fb537eaa4f6c83fe1cda958cab6ae20d08e96f24a84d67e",
+                  "cases": 1,
+                  "schema_version": "S1GuestObservationsV1",
+                  "side": "candidate"
+                },
+                "signal": null,
+                "timed_out": false
+              },
+              "status": "passed"
+            }
+          }
+        },
+        "elapsed_seconds": 19.845,
+        "guest_instance": "bdre-s1-accept-a136e13d50",
+        "production_guest_evidence": {
+          "kernel": "6.8.0-147-generic",
+          "leftover_cgroups": [],
+          "leftover_work_dirs": [],
+          "machine": "aarch64",
+          "probe_script_sha256": "68f01188f614464aca9c3caf5633a1cf41b73348a10cbd94eb30da8af79465d1",
+          "python": "3.12.3",
+          "runner_script_sha256": "d6d8de1e91960f991f8f24a897fda7df7145273d7c41c48360e0d871e1d09544",
+          "schema_version": "S1ProductionGuestEvidenceV1",
+          "tests": {
+            "real_guest_probe_reports_pinned_isolated_environment": {
+              "duration_seconds": 0.072,
+              "evidence": {
+                "arch": "aarch64",
+                "binfmt": {
+                  "flags": "POF",
+                  "interpreter": "/usr/libexec/qemu-binfmt/x86_64-binfmt-P",
+                  "interpreter_exists": true,
+                  "qemu_x86_64_enabled": true,
+                  "qemu_x86_64_present": true
+                },
+                "boot_id": "99c74348-e701-486a-bcf3-ede090adc2a7",
+                "cgroup": {
+                  "available": true,
+                  "controllers": [
+                    "cpu",
+                    "cpuset",
+                    "hugetlb",
+                    "io",
+                    "memory",
+                    "misc",
+                    "pids",
+                    "rdma"
+                  ],
+                  "root_writable": true,
+                  "subtree_control": [
+                    "cpu",
+                    "cpuset",
+                    "io",
+                    "memory",
+                    "pids"
+                  ],
+                  "v2_mounted": true
+                },
+                "cleanup_before": {
+                  "cleanup_confirmed": true,
+                  "leftover_runner_cgroups": [],
+                  "leftover_s1_work_dirs": [],
+                  "mode": "cleanup",
+                  "nobody_processes": [],
+                  "schema_version": "GuestProbeV1"
+                },
+                "identity": {
+                  "nobody_gid": 65534,
+                  "nobody_uid": 65534,
+                  "probe_uid": 0
+                },
+                "image_digest": "sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e",
+                "kernel": "6.8.0-147-generic",
+                "machine_id": "f95b481d97ae461bb0f82c2c0736374d",
+                "mounts": {
+                  "fstypes": [
+                    "autofs",
+                    "binfmt_misc",
+                    "bpf",
+                    "cgroup2",
+                    "configfs",
+                    "debugfs",
+                    "devpts",
+                    "devtmpfs",
+                    "efivarfs",
+                    "ext4",
+                    "fusectl",
+                    "hugetlbfs",
+                    "iso9660",
+                    "mqueue",
+                    "proc",
+                    "pstore",
+                    "securityfs",
+                    "sysfs",
+                    "tmpfs",
+                    "tracefs",
+                    "vfat"
+                  ],
+                  "host_mount_entries": [],
+                  "host_mounts_present": false
+                },
+                "os_release": {
+                  "ID": "ubuntu",
+                  "PRETTY_NAME": "Ubuntu 24.04.5 LTS",
+                  "VERSION_ID": "24.04"
+                },
+                "profile": {
+                  "arch": "aarch64",
+                  "binfmt_qemu_x86_64": "enabled",
+                  "gcc_x86_64": "x86_64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+                  "image_digest": "sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e",
+                  "kernel": "6.8.0-147-generic",
+                  "python3": "Python 3.12.3",
+                  "qemu_x86_64": "qemu-x86_64 version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)",
+                  "x86_64_libc": "libc6-amd64-cross 2.39-0ubuntu8cross1"
+                },
+                "resources": {
+                  "cpu_count": 2,
+                  "mem_total_kib": 2006980
+                },
+                "runtime": "python3.12.3+qemu-x86_64-8.2.2",
+                "tools": {
+                  "gcc_x86_64": {
+                    "path": "/usr/bin/x86_64-linux-gnu-gcc",
+                    "version": null,
+                    "version_line": "x86_64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0"
+                  },
+                  "qemu_x86_64": {
+                    "path": "/usr/bin/qemu-x86_64-static",
+                    "version": "8.2.2",
+                    "version_line": "qemu-x86_64 version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)"
+                  }
+                },
+                "x86_64_runtime": {
+                  "libc_exists": true,
+                  "libc_path": "/lib/x86_64-linux-gnu/libc.so.6",
+                  "loader_exists": true,
+                  "loader_path": "/lib64/ld-linux-x86-64.so.2"
+                }
+              },
+              "status": "passed"
+            },
+            "real_runner_aggregate_memory_quota_enforced": {
+              "duration_seconds": 3.852,
+              "evidence": {
+                "cgroups_after": [],
+                "cleanup_after": {
+                  "cleanup_confirmed": true,
+                  "leftover_runner_cgroups": [],
+                  "leftover_s1_work_dirs": [],
+                  "mode": "cleanup",
+                  "nobody_processes": [],
+                  "schema_version": "GuestProbeV1"
+                },
+                "elapsed_seconds": 3.765,
+                "exit_code": 42,
+                "output_limit_exceeded": false,
+                "runner_summary": {
+                  "binary_sha256": "3630ccf027ae61964e399a0ad9587b8e73d6ad6cbaa0290fb1cfdf2673212261",
+                  "cases": 1,
+                  "schema_version": "S1GuestObservationsV1",
+                  "side": "original"
+                },
+                "signal": null,
+                "timed_out": false
+              },
+              "status": "passed"
+            },
+            "real_runner_aggregate_pids_quota_enforced": {
+              "duration_seconds": 0.166,
+              "evidence": {
+                "cgroups_after": [],
+                "cleanup_after": {
+                  "cleanup_confirmed": true,
+                  "leftover_runner_cgroups": [],
+                  "leftover_s1_work_dirs": [],
+                  "mode": "cleanup",
+                  "nobody_processes": [],
+                  "schema_version": "GuestProbeV1"
+                },
+                "exit_code": 0,
+                "runner_summary": {
+                  "binary_sha256": "7a908d154a1a32676755c2b87ac5b701d37df833db5b9e91ad1b3f8f2a2d11bf",
+                  "cases": 1,
+                  "schema_version": "S1GuestObservationsV1",
+                  "side": "original"
+                },
+                "timed_out": false,
+                "values": {
+                  "fork_errno": "11",
+                  "spawned": "32"
+                }
+              },
+              "status": "passed"
+            },
+            "real_runner_dynamic_x86_64_elf_executes": {
+              "duration_seconds": 0.179,
+              "evidence": {
+                "cgroups_after": [],
+                "cleanup_after": {
+                  "cleanup_confirmed": true,
+                  "leftover_runner_cgroups": [],
+                  "leftover_s1_work_dirs": [],
+                  "mode": "cleanup",
+                  "nobody_processes": [],
+                  "schema_version": "GuestProbeV1"
+                },
+                "exit_code": 3,
+                "runner_summary": {
+                  "binary_sha256": "0671c01e9f71c69a2f8d6fdbac6e9789d323fe544dc8d0eee7ce72285683cc67",
+                  "cases": 1,
+                  "schema_version": "S1GuestObservationsV1",
+                  "side": "original"
+                },
+                "timed_out": false,
+                "values": {
+                  "dyn_uid": "65534",
+                  "libc_printf_ok": "1"
+                }
+              },
+              "status": "passed"
+            },
+            "real_runner_network_namespace_isolates_candidate": {
+              "duration_seconds": 0.186,
+              "evidence": {
+                "cases": {
+                  "net-1": {
+                    "env_keys": [
+                      "ONLY"
+                    ],
+                    "exit_code": 0,
+                    "timed_out": false,
+                    "values": {
+                      "connect_1111_errno": "101",
+                      "connect_gateway_errno": "101",
+                      "connect_loopback_errno": "101",
+                      "default_routes": "",
+                      "env_path": "(unset)",
+                      "euid": "65534",
+                      "proc_net_dev": "lo",
+                      "read_manifest_errno": "13",
+                      "tmp_preexisting": "0",
+                      "tmp_write_ok": "1",
+                      "uid": "65534",
+                      "write_elf_errno": "13"
+                    }
+                  },
+                  "net-2": {
+                    "env_keys": [
+                      "ONLY"
+                    ],
+                    "exit_code": 0,
+                    "timed_out": false,
+                    "values": {
+                      "connect_1111_errno": "101",
+                      "connect_gateway_errno": "101",
+                      "connect_loopback_errno": "101",
+                      "default_routes": "",
+                      "env_path": "(unset)",
+                      "euid": "65534",
+                      "proc_net_dev": "lo",
+                      "read_manifest_errno": "13",
+                      "tmp_preexisting": "0",
+                      "tmp_write_ok": "1",
+                      "uid": "65534",
+                      "write_elf_errno": "13"
+                    }
+                  }
+                },
+                "cgroups_after": [],
+                "cleanup_after": {
+                  "cleanup_confirmed": true,
+                  "leftover_runner_cgroups": [],
+                  "leftover_s1_work_dirs": [],
+                  "mode": "cleanup",
+                  "nobody_processes": [],
+                  "schema_version": "GuestProbeV1"
+                },
+                "runner_summary": {
+                  "binary_sha256": "7c08fb204291903e3d4314e34a6022c3bd36219d275f1dd3bcad3a4cf7638c3c",
+                  "cases": 2,
+                  "schema_version": "S1GuestObservationsV1",
+                  "side": "original"
+                }
+              },
+              "status": "passed"
+            },
+            "real_runner_per_case_state_and_immutable_inputs": {
+              "duration_seconds": 0.129,
+              "evidence": {
+                "cases": {
+                  "state-1": {
+                    "exit_code": 0,
+                    "timed_out": false,
+                    "values": {
+                      "cwd": "/var/lib/bdre-s1/s1-guest-ba0b6fe3d8d5499aad3e9e28aa5c0a2a/.s1-work/case-0",
+                      "env_path": "(unset)",
+                      "euid": "65534",
+                      "read_manifest_errno": "13",
+                      "shm_preexisting": "0",
+                      "shm_write_ok": "1",
+                      "tmp_preexisting": "0",
+                      "tmp_write_ok": "1",
+                      "uid": "65534",
+                      "varlib_tmp_preexisting": "0",
+                      "varlib_tmp_write_ok": "1",
+                      "workdir_preexisting": "0",
+                      "workdir_write_ok": "1",
+                      "write_elf_errno": "13"
+                    }
+                  },
+                  "state-2": {
+                    "exit_code": 0,
+                    "timed_out": false,
+                    "values": {
+                      "cwd": "/var/lib/bdre-s1/s1-guest-ba0b6fe3d8d5499aad3e9e28aa5c0a2a/.s1-work/case-1",
+                      "env_path": "(unset)",
+                      "euid": "65534",
+                      "read_manifest_errno": "13",
+                      "shm_preexisting": "0",
+                      "shm_write_ok": "1",
+                      "tmp_preexisting": "0",
+                      "tmp_write_ok": "1",
+                      "uid": "65534",
+                      "varlib_tmp_preexisting": "0",
+                      "varlib_tmp_write_ok": "1",
+                      "workdir_preexisting": "0",
+                      "workdir_write_ok": "1",
+                      "write_elf_errno": "13"
+                    }
+                  }
+                },
+                "cgroups_after": [],
+                "cleanup_after": {
+                  "cleanup_confirmed": true,
+                  "leftover_runner_cgroups": [],
+                  "leftover_s1_work_dirs": [],
+                  "mode": "cleanup",
+                  "nobody_processes": [],
+                  "schema_version": "GuestProbeV1"
+                },
+                "runner_summary": {
+                  "binary_sha256": "5c2d5220ee8c8de31092f09aae6cd0b296c2d672a3acabd04afc316d23d6c8a9",
+                  "cases": 2,
+                  "schema_version": "S1GuestObservationsV1",
+                  "side": "original"
+                },
+                "workdirs": [
+                  "/var/lib/bdre-s1/s1-guest-ba0b6fe3d8d5499aad3e9e28aa5c0a2a/.s1-work/case-0",
+                  "/var/lib/bdre-s1/s1-guest-ba0b6fe3d8d5499aad3e9e28aa5c0a2a/.s1-work/case-1"
+                ]
+              },
+              "status": "passed"
+            }
+          }
+        }
+      },
+      "status": "passed"
+    },
+    "real_two_fresh_snapshots_attested_and_cleaned": {
+      "duration_seconds": 24.332,
+      "evidence": {
+        "attestation": {
+          "attestation_level": "config_record",
+          "cleanup": {
+            "evidence": {
+              "candidate": {
+                "cleanup_confirmed": true,
+                "leftover_runner_cgroups": [],
+                "leftover_s1_work_dirs": [],
+                "nobody_processes": []
+              },
+              "original": {
+                "cleanup_confirmed": true,
+                "leftover_runner_cgroups": [],
+                "leftover_s1_work_dirs": [],
+                "nobody_processes": []
+              }
+            },
+            "per_case_cleanup_confirmed": true,
+            "session_teardown_confirmed": {
+              "candidate": true,
+              "original": true
+            }
+          },
+          "execution_host": {
+            "arch": "arm64",
+            "host_id": "host-6df057738a78d2b7e9f1b3cd",
+            "limactl_version": "2.3.0",
+            "os": "darwin",
+            "os_release": "22.6.0",
+            "role": "execution_host_and_orchestrator"
+          },
+          "guest_backend": {
+            "arch": "aarch64",
+            "backend_id": "lima-vz-disposable-v2",
+            "image_digest": "sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e",
+            "image_digest_verified_by": "lima_image_cache_sha256_and_template_config",
+            "image_location": "https://cloud-images.ubuntu.com/releases/noble/release-20261017/ubuntu-24.04-server-cloudimg-arm64.img",
+            "implementation": "guest.lima_backend.LimaGuestBackend",
+            "implementation_version": "1",
+            "kernel": "6.8.0-147-generic",
+            "kind": "lima-vz-disposable-vm",
+            "limactl_version": "2.3.0",
+            "resource_profile": {
+              "vm_cpus": 2,
+              "vm_disk_gib": 10,
+              "vm_memory_gib": 2
+            },
+            "runner_script_sha256": "d6d8de1e91960f991f8f24a897fda7df7145273d7c41c48360e0d871e1d09544",
+            "runner_version": "s1-guest-runner-2",
+            "runtime": "python3.12.3+qemu-x86_64-8.2.2",
+            "template": "bdre-s1-template",
+            "vm_type": "vz"
+          },
+          "isolation": {
+            "candidate_executed_on_host": false,
+            "candidate_gid": 65534,
+            "candidate_uid": 65534,
+            "credential_isolation_method": "candidate runs as uid nobody with explicit-only env; no host environment or credentials are copied into the guest and the HMAC key never enters it",
+            "credentials_isolated": true,
+            "fresh_snapshots": true,
+            "host_mount_evidence": {
+              "checked": true,
+              "detected": [],
+              "method": "root probe of /proc/self/mountinfo for virtiofs/9p/sshfs/host paths"
+            },
+            "host_mounts": false,
+            "inputs_read_only": true,
+            "network_disabled": true,
+            "network_isolation_method": "each candidate case runs in an empty network namespace (CLONE_NEWNET) with only a down loopback; the guest management NIC is not reachable",
+            "per_case_private_tmp": true,
+            "process_isolation": "cgroup_v2",
+            "snapshot_ids_distinct": true
+          },
+          "limitations": [
+            "config_record_not_hardware_rooted",
+            "not_a_full_security_proof",
+            "guest_arch_and_emulation_declared",
+            "host_orchestrator_is_trust_root"
+          ],
+          "quotas": {
+            "case_timeout_seconds": 5.0,
+            "cpu_max": "50000 100000",
+            "enforcement": "per-case cgroup v2 memory.max/pids.max/cpu.max + rlimits + bounded stdout/stderr capture + per-case wall-clock timeout",
+            "memory_max_bytes": 536870912,
+            "output_cap_bytes_per_stream": 1048576,
+            "overall_timeout_seconds": 90.0,
+            "pids_max": 64,
+            "rlimits": {
+              "RLIMIT_AS": 536870912,
+              "RLIMIT_CORE": 0,
+              "RLIMIT_CPU": 7,
+              "RLIMIT_FSIZE": 16777216,
+              "RLIMIT_NPROC": 64
+            }
+          },
+          "scope": {
+            "binds": [
+              "guest image digest and pinned template configuration",
+              "guest kernel, python/qemu runtime and runner script/version",
+              "two fresh independent snapshot ids and their shared environment",
+              "network, credential, host-mount and process-isolation declarations with probe evidence",
+              "per-case cgroup v2 memory/pids/cpu quotas, rlimits, output caps and timeouts",
+              "frozen input, environment and observation SHA-256 bindings",
+              "per-case cleanup and whole-session teardown confirmation"
+            ],
+            "does_not_prove": [
+              "hardware remote attestation or a hardware root of trust",
+              "absence of host/hypervisor compromise or a full security proof",
+              "that the candidate binary is a correct or security-preserving repair",
+              "native x86-64 hardware execution (guest is aarch64 with qemu-user x86-64 binfmt)"
+            ],
+            "full_security_proof": false,
+            "hardware_remote_attestation": false,
+            "production_isolation_boundary": "one disposable Lima/VZ VM clone per side (no host mounts) with a root runner that freezes inputs, runs each candidate case as uid nobody in a per-case cgroup v2 with per-case network/mount namespaces, and tears the whole VM down afterwards"
+          },
+          "sessions": {
+            "candidate": {
+              "boot_id": "7a56df11-ab09-4217-9668-86cc0af70885",
+              "instance_name": "bdre-s1-run-c86cdf9ebc4c",
+              "snapshot_id": "bdre-s1-run-c86cdf9ebc4c@7a56df11-ab09-4217-9668-86cc0af70885",
+              "teardown": {
+                "attempts": 1,
+                "confirmed": true,
+                "duration_seconds": 0.312,
+                "instance_dir_removed": true
+              }
+            },
+            "original": {
+              "boot_id": "2569e518-19c8-4be6-98cb-37073b8fc68e",
+              "instance_name": "bdre-s1-run-6dde085406d5",
+              "snapshot_id": "bdre-s1-run-6dde085406d5@2569e518-19c8-4be6-98cb-37073b8fc68e",
+              "teardown": {
+                "attempts": 1,
+                "confirmed": true,
+                "duration_seconds": 0.285,
+                "instance_dir_removed": true
+              }
+            }
+          },
+          "telemetry": {
+            "candidate": {
+              "cleanup": {
+                "cleanup_confirmed": true,
+                "leftover_runner_cgroups": [],
+                "leftover_s1_work_dirs": [],
+                "nobody_processes": []
+              },
+              "env_probe_seconds": 0.289,
+              "guest_network_interfaces": [
+                "eth0",
+                "lo"
+              ],
+              "guest_resources": {
+                "cpu_count": 2,
+                "mem_total_kib": 2006980
+              },
+              "runner_returncode": 0,
+              "runner_seconds": 0.144,
+              "vm_boot_seconds": 8.2,
+              "vm_clone_seconds": 0.066,
+              "vm_ready_seconds": 8.837
+            },
+            "original": {
+              "cleanup": {
+                "cleanup_confirmed": true,
+                "leftover_runner_cgroups": [],
+                "leftover_s1_work_dirs": [],
+                "nobody_processes": []
+              },
+              "env_probe_seconds": 0.28,
+              "guest_network_interfaces": [
+                "eth0",
+                "lo"
+              ],
+              "guest_resources": {
+                "cpu_count": 2,
+                "mem_total_kib": 2006980
+              },
+              "runner_returncode": 0,
+              "runner_seconds": 0.163,
+              "vm_boot_seconds": 11.325,
+              "vm_clone_seconds": 0.065,
+              "vm_ready_seconds": 11.975
+            }
+          },
+          "trust_root": "host orchestrator process (guest/lima_backend.py) + pinned template/image configuration + macOS/Lima/VZ hypervisor on the execution host; the guest runner and the candidate are not trust roots; the HMAC key is held only by the orchestrator and never enters the guest"
+        },
+        "attestation_sha256": "16429556491332702c1cd6560a04ba2be5c6488fcf754a7097976e11b1badf0f",
+        "bindings": {
+          "binary_sha256": "7afe096f5db613c6ec4b5c6a1872808b689acdc25c4168625a469276bb91820b",
+          "candidate_sha256": "db74222e5b07773e6163b42479404eede4668c0a6f962ffecf45873b87fa05d3",
+          "case_plan_sha256": "2591a4c5fe19c58ac9da74f5bc1f1a0c8da959c8523e7d0f243450b5cffac180",
+          "context_sha256": "cb0ee36b88cc1d0d5899f856859253c49cede1d951fef05e8a1c69af3eff69f7",
+          "environment_sha256": "f68c943c0c9dd77cd89eb79ed8d679580fefc3bc6fecfc339644dff94fe07eb6",
+          "input_manifest_file_sha256": {
+            "candidate": "764450e41d740b70de2451dde0572f2a6ce6f55e5131d6bacc372004bd149ce1",
+            "original": "1ff30dfc630f956ff4ae7a2287f91c7cb7309415a94cb5a30ab8a55516e31143"
+          },
+          "input_manifest_sha256": {
+            "candidate": "c90893f3180dace1008972b80032a436dd643aef5d0d20c442d88a8ef194991e",
+            "original": "e4aef172a9ca5889965b589cd17206b637dd6d986b6c36cd6c9077a1141cf666"
+          },
+          "observations_sha256": {
+            "candidate": "b2d9ad59470bc92a9e8500d4a67e68bd9665b9915a47a9f73303388c95f342ee",
+            "original": "7ce3c133e0de0df74d81752817e1bbed4258f501f27bc5d8da138d5bbfae605f"
+          },
+          "runner_script_sha256": "d6d8de1e91960f991f8f24a897fda7df7145273d7c41c48360e0d871e1d09544"
+        },
+        "elapsed_seconds": 23.811,
+        "environment": {
+          "credentials_isolated": true,
+          "host_mounts": false,
+          "image_digest": "sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e",
+          "kernel": "6.8.0-147-generic",
+          "network_disabled": true,
+          "process_isolation": "cgroup_v2",
+          "runner_version": "s1-guest-runner-2",
+          "runtime": "python3.12.3+qemu-x86_64-8.2.2",
+          "sessions": {
+            "candidate": {
+              "environment": {
+                "attestation_level": "config_record",
+                "backend_id": "lima-vz-disposable-v2",
+                "boot_id": "7a56df11-ab09-4217-9668-86cc0af70885",
+                "credentials_isolated": true,
+                "execution_host_id": "host-6df057738a78d2b7e9f1b3cd",
+                "fresh_snapshot": true,
+                "guest_arch": "aarch64",
+                "host_mounts": false,
+                "image_digest": "sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e",
+                "instance_name": "bdre-s1-run-c86cdf9ebc4c",
+                "kernel": "6.8.0-147-generic",
+                "machine_id": "f95b481d97ae461bb0f82c2c0736374d",
+                "network_disabled": true,
+                "probe_sha256": "ca9a7542be497faeeda4df1cbb18c76a51a9f72bc802581e382a05927b81ff4e",
+                "process_isolation": "cgroup_v2",
+                "runner_script_sha256": "d6d8de1e91960f991f8f24a897fda7df7145273d7c41c48360e0d871e1d09544",
+                "runner_version": "s1-guest-runner-2",
+                "runtime": "python3.12.3+qemu-x86_64-8.2.2",
+                "snapshot_id": "bdre-s1-run-c86cdf9ebc4c@7a56df11-ab09-4217-9668-86cc0af70885"
+              },
+              "snapshot_id": "bdre-s1-run-c86cdf9ebc4c@7a56df11-ab09-4217-9668-86cc0af70885"
+            },
+            "original": {
+              "environment": {
+                "attestation_level": "config_record",
+                "backend_id": "lima-vz-disposable-v2",
+                "boot_id": "2569e518-19c8-4be6-98cb-37073b8fc68e",
+                "credentials_isolated": true,
+                "execution_host_id": "host-6df057738a78d2b7e9f1b3cd",
+                "fresh_snapshot": true,
+                "guest_arch": "aarch64",
+                "host_mounts": false,
+                "image_digest": "sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e",
+                "instance_name": "bdre-s1-run-6dde085406d5",
+                "kernel": "6.8.0-147-generic",
+                "machine_id": "f95b481d97ae461bb0f82c2c0736374d",
+                "network_disabled": true,
+                "probe_sha256": "4a95175d63f1f17440ffaa35c45a257122802e23e28b703ea2ef21379fdc3cb8",
+                "process_isolation": "cgroup_v2",
+                "runner_script_sha256": "d6d8de1e91960f991f8f24a897fda7df7145273d7c41c48360e0d871e1d09544",
+                "runner_version": "s1-guest-runner-2",
+                "runtime": "python3.12.3+qemu-x86_64-8.2.2",
+                "snapshot_id": "bdre-s1-run-6dde085406d5@2569e518-19c8-4be6-98cb-37073b8fc68e"
+              },
+              "snapshot_id": "bdre-s1-run-6dde085406d5@2569e518-19c8-4be6-98cb-37073b8fc68e"
+            }
+          }
+        },
+        "instances_after": [
+          "bdre-s1-template",
+          "binaryrepair"
+        ],
+        "instances_before": [
+          "bdre-s1-template",
+          "binaryrepair"
+        ],
+        "observations": {
+          "candidate": {
+            "environment": {
+              "env_policy": "explicit_only",
+              "kernel": "6.8.0-147-generic",
+              "libc": "glibc 2.39",
+              "runner_version": "s1-guest-runner-2",
+              "uname": "Linux lima-bdre-s1-run-c86cdf9ebc4c 6.8.0-147-generic #147-Ubuntu SMP PREEMPT_DYNAMIC Thu Sep 24 11:39:52 UTC 2026 aarch64 aarch64"
+            },
+            "exit_codes": [
+              0,
+              0
+            ],
+            "sha256": "b2d9ad59470bc92a9e8500d4a67e68bd9665b9915a47a9f73303388c95f342ee"
+          },
+          "original": {
+            "environment": {
+              "env_policy": "explicit_only",
+              "kernel": "6.8.0-147-generic",
+              "libc": "glibc 2.39",
+              "runner_version": "s1-guest-runner-2",
+              "uname": "Linux lima-bdre-s1-run-6dde085406d5 6.8.0-147-generic #147-Ubuntu SMP PREEMPT_DYNAMIC Thu Sep 24 11:39:52 UTC 2026 aarch64 aarch64"
+            },
+            "exit_codes": [
+              7,
+              7
+            ],
+            "sha256": "7ce3c133e0de0df74d81752817e1bbed4258f501f27bc5d8da138d5bbfae605f"
+          }
+        }
+      },
+      "status": "passed"
+    }
+  }
+}

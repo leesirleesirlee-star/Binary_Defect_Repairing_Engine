@@ -419,7 +419,14 @@ def test_real_runner_enforces_aggregate_memory_and_cleans_up() -> dict:
     compiler = shutil.which("x86_64-linux-gnu-gcc")
     if compiler is None:
         raise RuntimeError("x86_64-linux-gnu-gcc is required for the real guest runner test")
-    base = Path(tempfile.mkdtemp(prefix="bdre-runner-real-"))
+    # Runner v2 mounts a private tmpfs over /tmp in each candidate mount
+    # namespace, so the frozen input directory (and ELF) must live outside
+    # /tmp on the exec-capable guest root filesystem.
+    work_root = Path("/var/lib/bdre-s1")
+    work_root.mkdir(parents=True, exist_ok=True)
+    os.chmod(work_root, 0o755)
+    base = work_root / ("s1-guest-" + uuid.uuid4().hex)
+    base.mkdir()
     os.chmod(base, 0o755)
     before = {p.name for p in run_cases.CGROUP_ROOT.glob("binaryrepair-s1-*")}
     try:
