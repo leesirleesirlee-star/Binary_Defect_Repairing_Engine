@@ -153,9 +153,42 @@ def build_world(root: Path) -> dict[str, Any]:
     }
     contract_bytes = _json_bytes(contract)
     contract_sha = _sha(contract_bytes)
-    strategy_bytes = (
-        b'{"schema_version":"StrategyArtifactV1","strategy_id":"ws3-two-proof-test"}'
-    )
+    strategy_doc = {
+        "schema_version": 1,
+        "strategy_id": "ws3-two-proof-test",
+        "strategy_version": "1",
+        "preconditions": {
+            "defect_class": contract["defect_class"],
+            "site_address": contract["site_binding"]["address"],
+            "notes": "synthetic WS3 two-proof gate fixture",
+        },
+        "guard": {
+            "site": "defect_site",
+            "predicate_ir": {
+                "op": "ne",
+                "lhs": {"kind": "operand", "name": "rax"},
+                "rhs": {"kind": "constant", "value": 0},
+            },
+        },
+        "reject_plan": [
+            {"action": "write_stream", "fd": 2, "message_ref": "contract.reject_message"},
+            {"action": "exit", "code": 0},
+        ],
+        "patch_intent": {"kind": "instruction_guard", "site_role": "defect_site"},
+        "validation_plan": [{
+            "name": "declared-path-invariant", "kind": "declared",
+            "inputs": {}, "expect": {},
+        }],
+        "expected_invariants": [
+            "valid path keeps the original exit status",
+            "invalid path follows the declared reject plan",
+        ],
+        "provenance": {
+            "author": "model", "model": "test-fixture",
+            "prompt_sha256": "0" * 64, "response_sha256": "1" * 64,
+        },
+    }
+    strategy_bytes = _json_bytes(strategy_doc)
     strategy_sha = _sha(strategy_bytes)
 
     replay = original[SITE_OFFSET:SITE_OFFSET + 5]

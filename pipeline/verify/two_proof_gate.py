@@ -98,6 +98,7 @@ SIGNING_PURPOSE = "verification"
 SIGNING_ALGORITHM = "Ed25519"
 ARTIFACT_PREFIX = "var/artifacts/sha256/"
 CONTEXT_SCHEMA_PATH = ROOT / "schemas/S1InputContextV1.schema.json"
+STRATEGY_SCHEMA_PATH = ROOT / "schemas/StrategyArtifactV1.schema.json"
 _SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 _ISO_Z_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 _CRITICAL_BEHAVIOUR_CHECKS = (
@@ -1800,8 +1801,16 @@ def evaluate_two_proof_gate(
     if strategy_data is not None:
         try:
             strategy_doc = _parse_json_bytes(strategy_data, "strategy")
-            if strategy_doc.get("schema_version") != "StrategyArtifactV1":
+            if not isinstance(strategy_doc, dict):
                 artifact_errors.append("artifact_binding_mismatch")
+            else:
+                strategy_schema_errors = _schema_errors(
+                    strategy_doc, STRATEGY_SCHEMA_PATH, "strategy")
+                version = strategy_doc.get("schema_version")
+                if (strategy_schema_errors
+                        or not isinstance(version, int) or isinstance(version, bool)
+                        or version != 1):
+                    artifact_errors.append("artifact_binding_mismatch")
         except ValueError:
             artifact_errors.append("artifact_binding_mismatch")
 
