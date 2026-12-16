@@ -57,3 +57,45 @@ code, reads hidden labels or claims a training benefit.
 `tests/evolve/test_training_experiment.py` covers a valid plan/record/hash/
 determinism, split/holdout isolation refusals (including holdout training and
 family leakage), and all plan/refusal paths.
+
+## Run-record follow-up (same PR)
+
+### TrainingRunRecordV1 / validate_training_run
+
+`pipeline/evolve/training_run_record.py` validates a declared S6 training run
+against its pre-registered `TrainingExperimentPlanV1`:
+
+- base model name/revision/weights must match the plan; trained weights must
+  differ from base weights; training-data hash, timestamps, seed and budgets are
+  declared and checked against the pre-registered budget/toolchain seed;
+- `holdout_training_used=false`, evaluation split `sealed_holdout`, trials >=
+  pre-registered minimum and primary metric equal to the pre-registered one;
+- trained/baseline metric objects use only allowed metrics, contain the primary
+  metric and `false_accept_rate`, have identical keys and values in [0,1];
+- a human go/no-go decision is required (`approver_type=human`, rejects
+  system/model/agent/automation/self); a `go` decision is refused
+  (`decision_inconsistent`) unless declared improvement >= min_improvement and
+  declared false-accept rate <= max_false_accept_rate; `no_go` is always
+  accepted;
+- returns `TrainingRunRecordValidatedV1` with plan/run hashes, parsed bindings,
+  budget usage, evaluation, decision, computed improvement/criteria, checks,
+  explicit claims (`training_executed_by_validator=false`,
+  `training_run_declared=true`, `model_weights_modified_by_validator=false`,
+  `training_execution_independently_attested=false`,
+  `holdout_isolation_independently_verified=false`,
+  `improvement_computed_from_declared_metrics=true`,
+  `human_go_no_go_declared=true`, `general_capability_claimed=false`) and
+  limitations.
+
+Fail-closed codes: `invalid_plan`, `invalid_run`, `invalid_run_binding`,
+`holdout_training_forbidden`, `invalid_budget_usage`, `invalid_evaluation`,
+`invalid_metrics`, `invalid_decision`, `human_approval_required`,
+`decision_inconsistent`.
+
+Honest scope: declared-record validation only; no training, weight
+download/modification, data processing, evaluation, model call or hidden-label
+access; all run facts and the human approval are declared, not independently
+attested; computed improvement/criteria use declared metrics only and claim no
+training benefit, verification, reproduction or general capability.
+
+Tests: `tests/evolve/test_training_run_record.py`.
