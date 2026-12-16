@@ -63,7 +63,7 @@ All module:analysis; merge in order and restack children as parents land.
 | #345 | #324 | b6905e9b | analysis | P1-6 frozen blind-localisation bundle + post-freeze scoring |
 | #328 | #325 | 6ca4dffa | evolve | P1-7 hash-bound S3 memory snapshot validation + cross-family memory experiment pre-registration |
 | #327 | #326 | 3de4b2d8 | infra | P1-8 WS6 benchmark pre-registration validator |
-| #341 | #326 | 14068564 | infra | P1-8 WS6 run-record validation and computed summaries |
+| #341 | #326 | 445ca469 | infra | P1-8 WS6 run-record validation, computed summaries, and aggregate benchmark report |
 
 A docs-only acceptance-matrix PR (#344, module:infra) accompanies this batch-review guide.
 
