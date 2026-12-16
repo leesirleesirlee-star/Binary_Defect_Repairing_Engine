@@ -1,0 +1,33 @@
+{
+  "schema_version": "RepairReleaseEnvelopeV1",
+  "artifact_kind": "binary_repair",
+  "job_id": "tsk_0123456789abcdef",
+  "verification_evidence_bundle_sha256": "448dbec08e5a3e2d1e294ff0cc4a38abe9ec938752774e199f3681d86d20f33c",
+  "verification_verdict_record_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+  "release_status": "staged",
+  "human_approval": {
+    "approver": "release-approver:carol",
+    "approved_at": "2026-12-16T09:50:00Z",
+    "approval_record_sha256": "d1375c8ed19e22ef70085d05dec68a110a3c0966305d0fcabfad87c3d305bfc7",
+    "scope": "release_only"
+  },
+  "release_signature": {
+    "signer": "release-signer:dave",
+    "key_id": "release-key:2026-12",
+    "signing_purpose": "release",
+    "algorithm": "ed25519",
+    "signature_sha256": "bffc0febfb105990fca5735a4363061d24d3772f1a1fdbd44dfd5a4716c7328e"
+  },
+  "deployment": {
+    "status": "staged",
+    "deployment_record_sha256": "2fde86397d00c3182eb072d0b52c610277a315855f9641cc10a44b245aa3bf12",
+    "deployed_at": "2026-12-16T09:55:00Z"
+  },
+  "rollback": {
+    "reference": "rollback-plan:restore-prior-package",
+    "artifact_sha256": "6d806c04d4b432fd0189a0585cb216b699dcd80ae3aabb3a60fdff0bb39d24c1"
+  },
+  "created_at": "2026-12-16T09:50:00Z",
+  "created_by": "release-controller:demo",
+  "policy_version": "ReleaseEnvelopeLifecycleV1"
+}

@@ -1,0 +1,31 @@
+{
+  "schema_version": "OracleObservationV1",
+  "role": "candidate",
+  "binary_sha256": "8888888888888888888888888888888888888888888888888888888888888888",
+  "case_set_sha256": "3e118cfd45fdc77d47628cc143595fbcdad264dfa03f0846f700f87feac0cedd",
+  "oracle_profile_sha256": "747843ec7bb2a0636445dc8b4f627b60c5f0d1e8f3373b6397db599988b49e8e",
+  "verifier_version": "contract-oracle-reference@v1",
+  "observed_at": "2026-12-16T09:30:00Z",
+  "cases": [
+    {
+      "case_id": "case-001",
+      "exit_code": 0,
+      "signal": null,
+      "timed_out": false,
+      "stdout_b64": "",
+      "stderr_b64": "",
+      "stdout_truncated": false,
+      "stderr_truncated": false
+    },
+    {
+      "case_id": "case-002",
+      "exit_code": 1,
+      "signal": null,
+      "timed_out": false,
+      "stdout_b64": "",
+      "stderr_b64": "",
+      "stdout_truncated": false,
+      "stderr_truncated": false
+    }
+  ]
+}

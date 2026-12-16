@@ -1,0 +1,81 @@
+{
+  "schema_version": "OracleProfileV1",
+  "profile_id": "OracleIOV1",
+  "profile_version": 1,
+  "oracle_family": "generic_s1",
+  "extends": [
+    "OracleOutputV1"
+  ],
+  "own_checks": [
+    "file_outputs"
+  ],
+  "required_checks": [
+    "exit_code",
+    "signal",
+    "timeout",
+    "stdout_bytes",
+    "stderr_bytes",
+    "file_outputs"
+  ],
+  "comparison": {
+    "exit_code": {
+      "mode": "exact"
+    },
+    "signal": {
+      "mode": "exact"
+    },
+    "timeout": {
+      "mode": "exact"
+    },
+    "stdout_bytes": {
+      "mode": "exact_bytes",
+      "encoding": "raw_bytes_base64",
+      "max_capture_bytes": 4096,
+      "truncation_policy": "unsupported_if_truncated",
+      "normalization": "none",
+      "tolerance": "none"
+    },
+    "stderr_bytes": {
+      "mode": "exact_bytes",
+      "encoding": "raw_bytes_base64",
+      "max_capture_bytes": 4096,
+      "truncation_policy": "unsupported_if_truncated",
+      "normalization": "none",
+      "tolerance": "none"
+    },
+    "file_outputs": {
+      "mode": "exact_set",
+      "path_root": "workdir",
+      "allow_undeclared_files": false,
+      "forbid_path_traversal": true
+    }
+  },
+  "determinism": {
+    "randomness": {
+      "mode": "none"
+    },
+    "clock": {
+      "mode": "not_observed"
+    },
+    "timezone": "not_observed",
+    "environment": {
+      "mode": "case_declared_only",
+      "inherit_ambient": false
+    },
+    "filesystem": {
+      "mode": "declared_only",
+      "allowed_paths": [
+        "workdir/"
+      ]
+    },
+    "retry": {
+      "max_attempts": 1,
+      "retry_on": []
+    },
+    "tolerance": {
+      "mode": "none"
+    }
+  },
+  "legacy_oracle_compatible": false,
+  "scope_note": "Exit code, signal, timeout, exact stdout/stderr bytes and exact workdir output file set. Path traversal and undeclared files fail. Side effects and differential checks are not_checked."
+}

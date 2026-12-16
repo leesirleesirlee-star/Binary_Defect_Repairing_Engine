@@ -1,0 +1,444 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RepairVerificationEvidenceBundleV1",
+  "description": "Immutable post-verification repair evidence bundle (Charter 3.6), with a distinct identity from the existing input-evidence canonical hash domain 'RepairEvidenceBundleV1' used by RepairJobV1.provenance.evidence_bundle_sha256/request fingerprint and from the legacy console EvidenceBundleV1. Frozen only after a verified RepairJobOutcomeV2 exists; binds artifact_kind, job/request identity, the verifier verdict record, all proof/contract/freeze/requirements/case-set/oracle/artifact hashes, the declared verified_scope, verifier authority and opaque evidence hashes (guest attestation, toolchain, analysis facts, model/prompt provenance). Never carries release approval, release signature, deployment or rollback data; those live in RepairReleaseEnvelopeV1 which binds this bundle's hash and never writes back. Content hash domain: 'RepairVerificationEvidenceBundleV1\\n' + canonical JSON.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "artifact_kind",
+    "job_id",
+    "intake_mode",
+    "request_fingerprint",
+    "verification_label",
+    "bindings",
+    "verified_scope",
+    "frozen_by",
+    "frozen_at",
+    "immutable",
+    "policy_version"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "RepairVerificationEvidenceBundleV1"
+    },
+    "artifact_kind": {
+      "enum": [
+        "binary_repair",
+        "runtime_mitigation"
+      ]
+    },
+    "job_id": {
+      "type": "string",
+      "pattern": "^tsk_[a-f0-9]{16}$"
+    },
+    "intake_mode": {
+      "enum": [
+        "general_upload",
+        "legacy_fixture_demo"
+      ]
+    },
+    "request_fingerprint": {
+      "$ref": "#/$defs/sha256"
+    },
+    "verification_label": {
+      "enum": [
+        "BINARY_REPAIR_VERIFIED",
+        "MITIGATION_VERIFIED"
+      ]
+    },
+    "bindings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "binary_sha256",
+        "candidate_sha256",
+        "mitigation_artifact_sha256",
+        "edit_manifest_sha256",
+        "contract_sha256",
+        "contract_freeze_sha256",
+        "requirements_draft_sha256",
+        "case_set_sha256",
+        "execution_case_set_sha256",
+        "oracle_profile_id",
+        "oracle_profile_version",
+        "oracle_profile_sha256",
+        "oracle_validation_record_sha256",
+        "strategy_sha256",
+        "behaviour_proof_sha256",
+        "compliance_proof_sha256",
+        "backend_specific_proof_sha256",
+        "guest_attestation_sha256",
+        "toolchain_sha256",
+        "analysis_facts_sha256",
+        "model_prompt_provenance_sha256",
+        "verifier_verdict_sha256"
+      ],
+      "properties": {
+        "binary_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "candidate_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "mitigation_artifact_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "edit_manifest_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "contract_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "contract_freeze_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "requirements_draft_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "case_set_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "execution_case_set_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "oracle_profile_id": {
+          "enum": [
+            "OracleExitV1",
+            "OracleOutputV1",
+            "OracleIOV1",
+            "OracleSideEffectV1",
+            "OracleDifferentialV1"
+          ]
+        },
+        "oracle_profile_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "oracle_profile_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "oracle_validation_record_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "strategy_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "behaviour_proof_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "compliance_proof_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "backend_specific_proof_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "guest_attestation_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "toolchain_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "analysis_facts_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "model_prompt_provenance_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "verifier_verdict_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "verified_scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope_label",
+        "artifact_kind",
+        "capability_profile",
+        "contract_sha256",
+        "contract_freeze_sha256",
+        "case_set_sha256",
+        "execution_case_set_sha256",
+        "oracle_profile",
+        "verification_profiles",
+        "required_checks",
+        "unsupported_checks",
+        "not_checked",
+        "excluded_criteria",
+        "limitations"
+      ],
+      "properties": {
+        "scope_label": {
+          "const": "VERIFIED within declared scope"
+        },
+        "artifact_kind": {
+          "enum": [
+            "binary_repair",
+            "runtime_mitigation"
+          ]
+        },
+        "capability_profile": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "capability_id",
+                "version",
+                "sha256"
+              ],
+              "properties": {
+                "capability_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "version": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "sha256": {
+                  "$ref": "#/$defs/sha256"
+                }
+              }
+            }
+          ]
+        },
+        "contract_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "contract_freeze_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "case_set_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "execution_case_set_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "oracle_profile": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "profile_id",
+            "profile_version",
+            "sha256"
+          ],
+          "properties": {
+            "profile_id": {
+              "enum": [
+                "OracleExitV1",
+                "OracleOutputV1",
+                "OracleIOV1",
+                "OracleSideEffectV1",
+                "OracleDifferentialV1"
+              ]
+            },
+            "profile_version": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        },
+        "verification_profiles": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "behaviour",
+              "compliance",
+              "backend_specific"
+            ]
+          }
+        },
+        "required_checks": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "exit_code",
+              "signal",
+              "timeout",
+              "stdout_bytes",
+              "stderr_bytes",
+              "file_outputs",
+              "side_effects",
+              "differential"
+            ]
+          }
+        },
+        "unsupported_checks": {
+          "type": "array",
+          "maxItems": 0,
+          "items": {
+            "enum": [
+              "exit_code",
+              "signal",
+              "timeout",
+              "stdout_bytes",
+              "stderr_bytes",
+              "file_outputs",
+              "side_effects",
+              "differential"
+            ]
+          }
+        },
+        "not_checked": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "exit_code",
+              "signal",
+              "timeout",
+              "stdout_bytes",
+              "stderr_bytes",
+              "file_outputs",
+              "side_effects",
+              "differential"
+            ]
+          }
+        },
+        "excluded_criteria": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "frozen_by": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "verifier_id",
+        "verifier_version"
+      ],
+      "properties": {
+        "role": {
+          "const": "verify"
+        },
+        "verifier_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verifier_version": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "frozen_at": {
+      "type": "string",
+      "minLength": 1
+    },
+    "immutable": {
+      "const": true
+    },
+    "policy_version": {
+      "const": "EvidenceBundleLifecycleV1"
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}
