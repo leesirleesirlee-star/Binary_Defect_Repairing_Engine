@@ -19,6 +19,12 @@ documents disagree, follow the order below.
 | 8 | [../AGENTS.md](../AGENTS.md) | Binding rules for coding agents and reviewers |
 | 9 | [../START-HERE.md](../START-HERE.md) and [../README.md](../README.md) | Onboarding and the one-page front door |
 
+## Pilot package records
+
+| Document | Purpose |
+|---|---|
+| [plan/41-ws7-partner-pilot.md](plan/41-ws7-partner-pilot.md) | WS7 partner-pilot package manifest and acceptance protocol (issue #334, plan/validator only) |
+
 ## Frozen baseline (historical, still executable)
 
 These documents record the signed G0–G4 chain and the controlled seven-class
