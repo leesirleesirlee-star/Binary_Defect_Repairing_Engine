@@ -1,0 +1,1335 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RepairJobOutcomeV2",
+  "description": "Unified versioned RepairJob conclusion with six separate status domains (job, finding, repair, verification, claim, release) plus artifact_kind and verified_scope. It is an additive V2 next to S1ExecutionResultV1/VerdictV1/RepairJobV1, never a destructive replacement. Only Verify may write or sign a verified claim: claim.status=verified requires verification passed, valid oracle validation, both required proofs passed with bound hashes, complete job/contract/freeze/requirements/case-set/oracle/artifact bindings, a matching verified_scope, writer=verify, signed_by_verify=true and a verdict_record_sha256; Jobs writer can only publish non-verified aggregation. Missing, mismatched, forged or contradictory proof/result state can never be verified. Failure attribution is explicit: valid oracle + failed proof => rejected; invalid/contradictory/mismatched oracle => needs_requirements with reason oracle_invalid (never rejected); missing proof/infra => unverified/not_run/uncertain; budget exhausted => budget_exhausted/unverified. Legacy results never map to generic verified.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "artifact_kind",
+    "job",
+    "bindings",
+    "finding",
+    "repair",
+    "verification",
+    "claim",
+    "release",
+    "mapped_from"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "RepairJobOutcomeV2"
+    },
+    "artifact_kind": {
+      "enum": [
+        "binary_repair",
+        "runtime_mitigation"
+      ]
+    },
+    "job": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "job_id",
+        "intake_mode",
+        "request_fingerprint",
+        "status",
+        "lifecycle_state",
+        "reason_codes"
+      ],
+      "properties": {
+        "job_id": {
+          "type": "string",
+          "pattern": "^tsk_[a-f0-9]{16}$"
+        },
+        "intake_mode": {
+          "enum": [
+            "general_upload",
+            "legacy_fixture_demo"
+          ]
+        },
+        "request_fingerprint": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "queued",
+            "running",
+            "completed",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "lifecycle_state": {
+          "enum": [
+            "admitted_static",
+            "needs_contract",
+            "needs_cases",
+            "needs_requirements",
+            "unsupported",
+            "ready_for_authoring",
+            "strategy_pending_review",
+            "approved",
+            "executing",
+            "completed",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "reason_codes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/reason_code"
+          }
+        }
+      }
+    },
+    "bindings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "binary_sha256",
+        "contract_sha256",
+        "contract_freeze_sha256",
+        "requirements_draft_sha256",
+        "case_set_sha256",
+        "execution_case_set_sha256",
+        "oracle_profile_sha256",
+        "oracle_validation_record_sha256",
+        "strategy_sha256",
+        "candidate_sha256",
+        "mitigation_artifact_sha256",
+        "edit_manifest_sha256",
+        "behaviour_proof_sha256",
+        "compliance_proof_sha256",
+        "backend_specific_proof_sha256",
+        "input_evidence_bundle_sha256",
+        "verification_evidence_bundle_sha256",
+        "capability_profile_sha256"
+      ],
+      "properties": {
+        "binary_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "input_evidence_bundle_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "contract_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "contract_freeze_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "requirements_draft_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "verification_evidence_bundle_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "case_set_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "execution_case_set_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "oracle_profile_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "oracle_validation_record_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "strategy_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "candidate_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "mitigation_artifact_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "edit_manifest_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "behaviour_proof_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "compliance_proof_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "backend_specific_proof_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "capability_profile_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "finding_id",
+        "reason_codes"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "hypothesis",
+            "confirmed",
+            "refuted",
+            "needs_requirements",
+            "unsupported"
+          ]
+        },
+        "finding_id": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ]
+        },
+        "reason_codes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/reason_code"
+          }
+        }
+      }
+    },
+    "repair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "reason_codes"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "not_started",
+            "candidate_generated",
+            "exhausted",
+            "blocked"
+          ]
+        },
+        "reason_codes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/reason_code"
+          }
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "oracle_profile",
+        "oracle_validation_status",
+        "oracle_validation_reason_codes",
+        "required_checks",
+        "unsupported_checks",
+        "not_checked",
+        "proofs"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "not_run",
+            "passed",
+            "failed",
+            "unsupported",
+            "uncertain"
+          ]
+        },
+        "oracle_profile": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "profile_id",
+                "profile_version"
+              ],
+              "properties": {
+                "profile_id": {
+                  "enum": [
+                    "OracleExitV1",
+                    "OracleOutputV1",
+                    "OracleIOV1",
+                    "OracleSideEffectV1",
+                    "OracleDifferentialV1"
+                  ]
+                },
+                "profile_version": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          ]
+        },
+        "oracle_validation_status": {
+          "enum": [
+            "not_run",
+            "valid",
+            "invalid",
+            "unsupported"
+          ]
+        },
+        "oracle_validation_reason_codes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "oracle_valid",
+              "oracle_invalid",
+              "oracle_original_mismatch",
+              "oracle_contradictory",
+              "oracle_unsupported_check",
+              "oracle_binding_mismatch",
+              "oracle_validation_missing",
+              "oracle_scope_insufficient",
+              "input_integrity_failed",
+              "infrastructure_failure"
+            ]
+          }
+        },
+        "required_checks": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/check_id"
+          }
+        },
+        "unsupported_checks": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/check_id"
+          }
+        },
+        "not_checked": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/check_id"
+          }
+        },
+        "proofs": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "behaviour",
+            "compliance",
+            "backend_specific"
+          ],
+          "properties": {
+            "behaviour": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "required",
+                "status"
+              ],
+              "properties": {
+                "required": {
+                  "type": "boolean"
+                },
+                "status": {
+                  "enum": [
+                    "not_run",
+                    "passed",
+                    "failed",
+                    "unsupported",
+                    "uncertain"
+                  ]
+                }
+              }
+            },
+            "compliance": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "required",
+                "status"
+              ],
+              "properties": {
+                "required": {
+                  "type": "boolean"
+                },
+                "status": {
+                  "enum": [
+                    "not_run",
+                    "passed",
+                    "failed",
+                    "unsupported",
+                    "uncertain"
+                  ]
+                }
+              }
+            },
+            "backend_specific": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "required",
+                "status"
+              ],
+              "properties": {
+                "required": {
+                  "type": "boolean"
+                },
+                "status": {
+                  "enum": [
+                    "not_run",
+                    "passed",
+                    "failed",
+                    "unsupported",
+                    "uncertain"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "reason_codes",
+        "verification_label",
+        "verified_scope",
+        "writer",
+        "signed_by_verify",
+        "verdict_record_sha256"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "verified",
+            "rejected",
+            "unverified",
+            "unsupported",
+            "not_run",
+            "uncertain",
+            "budget_exhausted",
+            "needs_requirements"
+          ]
+        },
+        "reason_codes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/reason_code"
+          }
+        },
+        "verification_label": {
+          "enum": [
+            null,
+            "BINARY_REPAIR_VERIFIED",
+            "MITIGATION_VERIFIED"
+          ]
+        },
+        "verified_scope": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "scope_label",
+                "artifact_kind",
+                "capability_profile",
+                "contract_sha256",
+                "contract_freeze_sha256",
+                "case_set_sha256",
+                "execution_case_set_sha256",
+                "oracle_profile",
+                "verification_profiles",
+                "required_checks",
+                "unsupported_checks",
+                "not_checked",
+                "excluded_criteria",
+                "limitations"
+              ],
+              "properties": {
+                "scope_label": {
+                  "const": "VERIFIED within declared scope"
+                },
+                "artifact_kind": {
+                  "enum": [
+                    "binary_repair",
+                    "runtime_mitigation"
+                  ]
+                },
+                "capability_profile": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "capability_id",
+                        "version",
+                        "sha256"
+                      ],
+                      "properties": {
+                        "capability_id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "version": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "sha256": {
+                          "$ref": "#/$defs/sha256"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "contract_sha256": {
+                  "$ref": "#/$defs/sha256"
+                },
+                "contract_freeze_sha256": {
+                  "$ref": "#/$defs/sha256"
+                },
+                "case_set_sha256": {
+                  "$ref": "#/$defs/sha256"
+                },
+                "execution_case_set_sha256": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "$ref": "#/$defs/sha256"
+                    }
+                  ]
+                },
+                "oracle_profile": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "profile_id",
+                    "profile_version",
+                    "sha256"
+                  ],
+                  "properties": {
+                    "profile_id": {
+                      "enum": [
+                        "OracleExitV1",
+                        "OracleOutputV1",
+                        "OracleIOV1",
+                        "OracleSideEffectV1",
+                        "OracleDifferentialV1"
+                      ]
+                    },
+                    "profile_version": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "sha256": {
+                      "$ref": "#/$defs/sha256"
+                    }
+                  }
+                },
+                "verification_profiles": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "behaviour",
+                      "compliance",
+                      "backend_specific"
+                    ]
+                  }
+                },
+                "required_checks": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "$ref": "#/$defs/check_id"
+                  }
+                },
+                "unsupported_checks": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "$ref": "#/$defs/check_id"
+                  }
+                },
+                "not_checked": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "$ref": "#/$defs/check_id"
+                  }
+                },
+                "excluded_criteria": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "limitations": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "writer": {
+          "enum": [
+            "verify",
+            "jobs"
+          ]
+        },
+        "signed_by_verify": {
+          "type": "boolean"
+        },
+        "verdict_record_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        }
+      }
+    },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "release_envelope_sha256",
+        "reason_codes"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "not_requested",
+            "approval_pending",
+            "staged",
+            "released",
+            "rolled_back"
+          ]
+        },
+        "release_envelope_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "reason_codes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/reason_code"
+          }
+        }
+      }
+    },
+    "mapped_from": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source_schema",
+            "source_sha256",
+            "source_status"
+          ],
+          "properties": {
+            "source_schema": {
+              "enum": [
+                "S1ExecutionResultV1",
+                "VerdictV1"
+              ]
+            },
+            "source_sha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "source_status": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "claim": {
+            "properties": {
+              "status": {
+                "const": "verified"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "claim": {
+            "properties": {
+              "writer": {
+                "const": "verify"
+              },
+              "signed_by_verify": {
+                "const": true
+              },
+              "verdict_record_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "verification_label": {
+                "enum": [
+                  "BINARY_REPAIR_VERIFIED",
+                  "MITIGATION_VERIFIED"
+                ]
+              },
+              "verified_scope": {
+                "type": "object"
+              },
+              "reason_codes": {
+                "contains": {
+                  "const": "both_proofs_passed"
+                }
+              }
+            }
+          },
+          "verification": {
+            "properties": {
+              "status": {
+                "const": "passed"
+              },
+              "oracle_validation_status": {
+                "const": "valid"
+              },
+              "unsupported_checks": {
+                "maxItems": 0
+              }
+            }
+          },
+          "job": {
+            "properties": {
+              "status": {
+                "const": "completed"
+              },
+              "lifecycle_state": {
+                "const": "completed"
+              },
+              "request_fingerprint": {
+                "$ref": "#/$defs/sha256"
+              }
+            }
+          },
+          "bindings": {
+            "properties": {
+              "contract_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "contract_freeze_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "requirements_draft_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "case_set_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "oracle_profile_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "oracle_validation_record_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "verification_evidence_bundle_sha256": {
+                "$ref": "#/$defs/sha256"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "claim": {
+            "properties": {
+              "status": {
+                "const": "verified"
+              }
+            }
+          },
+          "artifact_kind": {
+            "const": "binary_repair"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "claim": {
+            "properties": {
+              "verification_label": {
+                "const": "BINARY_REPAIR_VERIFIED"
+              },
+              "verified_scope": {
+                "properties": {
+                  "artifact_kind": {
+                    "const": "binary_repair"
+                  },
+                  "execution_case_set_sha256": {
+                    "$ref": "#/$defs/sha256"
+                  }
+                }
+              }
+            }
+          },
+          "bindings": {
+            "properties": {
+              "execution_case_set_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "strategy_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "candidate_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "edit_manifest_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "behaviour_proof_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "compliance_proof_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "mitigation_artifact_sha256": {
+                "type": "null"
+              }
+            }
+          },
+          "verification": {
+            "properties": {
+              "proofs": {
+                "properties": {
+                  "behaviour": {
+                    "properties": {
+                      "required": {
+                        "const": true
+                      },
+                      "status": {
+                        "const": "passed"
+                      }
+                    }
+                  },
+                  "compliance": {
+                    "properties": {
+                      "required": {
+                        "const": true
+                      },
+                      "status": {
+                        "const": "passed"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "claim": {
+            "properties": {
+              "status": {
+                "const": "verified"
+              }
+            }
+          },
+          "artifact_kind": {
+            "const": "runtime_mitigation"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "claim": {
+            "properties": {
+              "verification_label": {
+                "const": "MITIGATION_VERIFIED"
+              },
+              "verified_scope": {
+                "properties": {
+                  "artifact_kind": {
+                    "const": "runtime_mitigation"
+                  }
+                }
+              }
+            }
+          },
+          "bindings": {
+            "properties": {
+              "mitigation_artifact_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "backend_specific_proof_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "candidate_sha256": {
+                "type": "null"
+              },
+              "edit_manifest_sha256": {
+                "type": "null"
+              },
+              "behaviour_proof_sha256": {
+                "type": "null"
+              },
+              "compliance_proof_sha256": {
+                "type": "null"
+              }
+            }
+          },
+          "verification": {
+            "properties": {
+              "proofs": {
+                "properties": {
+                  "behaviour": {
+                    "properties": {
+                      "required": {
+                        "const": false
+                      },
+                      "status": {
+                        "const": "not_run"
+                      }
+                    }
+                  },
+                  "compliance": {
+                    "properties": {
+                      "required": {
+                        "const": false
+                      },
+                      "status": {
+                        "const": "not_run"
+                      }
+                    }
+                  },
+                  "backend_specific": {
+                    "properties": {
+                      "required": {
+                        "const": true
+                      },
+                      "status": {
+                        "const": "passed"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "claim": {
+            "properties": {
+              "status": {
+                "not": {
+                  "const": "verified"
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "claim": {
+            "properties": {
+              "verification_label": {
+                "type": "null"
+              },
+              "verified_scope": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "claim": {
+            "properties": {
+              "status": {
+                "const": "needs_requirements"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "claim": {
+            "properties": {
+              "reason_codes": {
+                "contains": {
+                  "enum": [
+                    "oracle_invalid",
+                    "requirements_missing",
+                    "requirements_contradictory",
+                    "unapproved_expectation_source",
+                    "case_expectation_missing",
+                    "case_expectation_contradictory",
+                    "oracle_profile_missing",
+                    "oracle_profile_invalid",
+                    "contract_missing",
+                    "contract_invalid",
+                    "contract_stale",
+                    "contract_invalidated",
+                    "case_set_missing",
+                    "case_set_invalid",
+                    "case_set_stale",
+                    "oracle_scope_insufficient",
+                    "oracle_validation_missing",
+                    "oracle_original_mismatch",
+                    "oracle_contradictory",
+                    "oracle_binding_mismatch",
+                    "oracle_profile_requires_v2_execution",
+                    "artifact_binding_mismatch",
+                    "oracle_unsupported_check"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "release": {
+            "properties": {
+              "status": {
+                "const": "not_requested"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "release": {
+            "properties": {
+              "release_envelope_sha256": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "release": {
+            "properties": {
+              "status": {
+                "not": {
+                  "const": "not_requested"
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "claim": {
+            "properties": {
+              "status": {
+                "const": "verified"
+              }
+            }
+          },
+          "release": {
+            "properties": {
+              "release_envelope_sha256": {
+                "$ref": "#/$defs/sha256"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "check_id": {
+      "enum": [
+        "exit_code",
+        "signal",
+        "timeout",
+        "stdout_bytes",
+        "stderr_bytes",
+        "file_outputs",
+        "side_effects",
+        "differential"
+      ]
+    },
+    "reason_code": {
+      "enum": [
+        "not_executed",
+        "verification_not_run",
+        "candidate_generated",
+        "behaviour_missing",
+        "behaviour_failed",
+        "behaviour_unsupported",
+        "compliance_missing",
+        "compliance_failed",
+        "compliance_unsupported",
+        "backend_specific_missing",
+        "backend_specific_failed",
+        "backend_specific_unsupported",
+        "both_proofs_passed",
+        "input_integrity_failed",
+        "strategy_failed",
+        "strategy_unsupported",
+        "candidate_generation_failed",
+        "requirements_missing",
+        "requirements_contradictory",
+        "unapproved_expectation_source",
+        "contract_missing",
+        "contract_invalid",
+        "contract_stale",
+        "contract_invalidated",
+        "static_only_contract_binding",
+        "case_set_missing",
+        "case_set_invalid",
+        "case_set_stale",
+        "case_expectation_missing",
+        "case_expectation_contradictory",
+        "oracle_profile_missing",
+        "oracle_profile_invalid",
+        "oracle_validation_missing",
+        "oracle_invalid",
+        "oracle_original_mismatch",
+        "oracle_contradictory",
+        "oracle_scope_insufficient",
+        "oracle_unsupported_check",
+        "oracle_binding_mismatch",
+        "legacy_oracle_mixed",
+        "legacy_stdout_stderr_requires_output_oracle",
+        "legacy_result_not_generic_proof",
+        "proof_missing",
+        "proof_binding_mismatch",
+        "proof_contradictory",
+        "proof_forgery_suspected",
+        "evidence_bundle_missing",
+        "verified_scope_missing",
+        "verdict_record_missing",
+        "claim_writer_not_verify",
+        "claim_not_signed_by_verify",
+        "artifact_kind_label_mismatch",
+        "artifact_binding_mismatch",
+        "release_not_verified",
+        "release_envelope_missing",
+        "infrastructure_failure",
+        "guest_unavailable",
+        "guest_attestation_untrusted",
+        "verifier_crash",
+        "verification_uncertain",
+        "budget_exhausted",
+        "repair_budget_exhausted",
+        "verification_budget_exhausted",
+        "unsupported_environment",
+        "unsupported_artifact_kind",
+        "v2_binding_incomplete",
+        "oracle_profile_requires_v2_execution",
+        "strategy_approval_missing",
+        "strategy_approval_stale"
+      ]
+    }
+  }
+}

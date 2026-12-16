@@ -1,0 +1,65 @@
+{
+  "schema_version": "OracleProfileV1",
+  "profile_id": "OracleSideEffectV1",
+  "profile_version": 1,
+  "oracle_family": "generic_s1",
+  "extends": [
+    "OracleExitV1"
+  ],
+  "own_checks": [
+    "side_effects"
+  ],
+  "required_checks": [
+    "exit_code",
+    "signal",
+    "timeout",
+    "side_effects"
+  ],
+  "comparison": {
+    "exit_code": {
+      "mode": "exact"
+    },
+    "signal": {
+      "mode": "exact"
+    },
+    "timeout": {
+      "mode": "exact"
+    },
+    "side_effects": {
+      "mode": "exact_declared_multiset",
+      "allowed_kinds": [
+        "file_write",
+        "file_delete",
+        "network_attempt",
+        "process_spawn",
+        "log"
+      ],
+      "allow_undeclared_effects": false
+    }
+  },
+  "determinism": {
+    "randomness": {
+      "mode": "none"
+    },
+    "clock": {
+      "mode": "not_observed"
+    },
+    "timezone": "not_observed",
+    "environment": {
+      "mode": "case_declared_only",
+      "inherit_ambient": false
+    },
+    "filesystem": {
+      "mode": "not_observed"
+    },
+    "retry": {
+      "max_attempts": 1,
+      "retry_on": []
+    },
+    "tolerance": {
+      "mode": "none"
+    }
+  },
+  "legacy_oracle_compatible": false,
+  "scope_note": "Exit code, signal, timeout plus the explicitly declared side-effect multiset. Undeclared effect kinds fail. stdout/stderr, file outputs and differential checks are not_checked."
+}

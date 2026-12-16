@@ -16,6 +16,12 @@ a notification; it is not a handoff.
 | H9 | `verdict.json` | M3 verifier | M2, M1 | `VerdictV1` | G3 |
 | H10 | `evidence-bundle.json` | M1 assembles | M2, report | `EvidenceBundleV1` | G4 |
 | H11 | `var/events/{task_id}.jsonl` + SSE replay | runner (infra, M1) | M2 | `gui-events-v1` (this directory) | G2 |
+| H12 | `requirements-draft.json` + contract freeze | M2 with M1 policy review | Jobs, Verify, M4 | `RepairContractDraftV1`, `RepairContractFreezeV1` | proposed (ADR-0014) |
+| H13 | `case-set-v2.json` + oracle profile | M2/M3 | Jobs, Verify | `CaseSetV2`, `OracleProfileV1` | proposed (ADR-0014) |
+| H14 | `oracle-observation.json` + validation record | M3 Verify | Jobs, Verify, GUI | `OracleObservationV1`, `OracleValidationRecordV1` | proposed (ADR-0014) |
+| H15 | `outcome-v2.json` | M3 Verify claim / M2 Jobs aggregation | GUI, release, audit | `RepairJobOutcomeV2` | proposed (ADR-0015) |
+| H16 | `verification-evidence-bundle.json` | M3 Verify (frozen after verification) | release, audit, GUI | `RepairVerificationEvidenceBundleV1` | proposed (ADR-0015) |
+| H17 | `release-envelope.json` | release governance (M1/M2) | deploy, GUI, audit | `RepairReleaseEnvelopeV1` | proposed (ADR-0015) |
 
 ## Rules
 
@@ -28,6 +34,19 @@ a notification; it is not a handoff.
    code to recompute a result.
 5. A model output (H5) is untrusted display data. It never changes the contract,
    the corpus, the tools or the verdict.
+
+## P0-5 lifecycle and outcome handoffs
+
+- [contract-caseset-oracle-lifecycle-v1.md](contract-caseset-oracle-lifecycle-v1.md)
+  — RepairContractDraftV1/RepairContractFreezeV1, CaseSetV2, OracleProfileV1
+  (OracleExitV1 current generic scope), independent oracle recomputation,
+  legacy CaseSetV1 migration and the fail-closed execution gate.
+- [repair-job-outcome-v2.md](repair-job-outcome-v2.md) — RepairJobOutcomeV2
+  domains/failure attribution, verifier-only verified claim, S1ExecutionResultV1
+  and legacy VerdictV1 mappings, and the F2 naming decision:
+  `RepairVerificationEvidenceBundleV1` (post-verification bundle) and
+  `RepairReleaseEnvelopeV1` (release envelope). Existing input-evidence
+  `RepairEvidenceBundleV1` and legacy `EvidenceBundleV1` are unchanged.
 
 ## Location
 
