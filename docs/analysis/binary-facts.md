@@ -101,12 +101,30 @@ identity only:
   site or function follows the convention. Unified facts include them under
   `facts.abi` and `confidence.abi`.
 
+## Symbol-derived function boundaries (sixth P1-2 slice, #316)
+
+`pipeline/analyze/function_boundaries.py` uses defined `STT_FUNC` symbols and
+executable section/load-segment ranges to produce `FunctionBoundariesV1`:
+
+- `extract_function_boundaries(data, max_bytes=None, max_symbols=100000)` returns
+  hash-bound `source`, boundary records (name/value/size/end/binding/visibility/
+  source/section/segment_index/zero_sized/resolved), counts and audits:
+  `duplicate_addresses`, `overlap_candidates`, `zero_sized_count`,
+  `unresolved_count`, confidence, limitations and resource limits.
+- `build_function_boundaries(functions, sections, load_segments)` exposes the
+  pure audit logic for testing/use on already-extracted facts.
+- `extract_function_boundaries_from_file(path)`; malformed/unsupported inputs
+  fail closed with underlying ELF facts/symbol error codes.
+- Boundaries are symbol-derived only; stripped binaries/functions without
+  symbols are not recovered, zero-sized symbols have unknown end, and overlap
+  audit is vaddr-range based (not CFG/call-target analysis).
+
 ## Boundaries and follow-up P1-2 slices
 
-- Header/program/section/symbol and identity-derived ABI facts only; no
-  instruction decoding, CFG, call/branch/load/store/format site facts,
-  disassembly-based function boundary recovery or dataflow facts yet. No
-  external toolchain (Ghidra, GTIRB/DDisasm, angr) is invoked in these slices.
+- Header/program/section/symbol, identity-derived ABI and symbol-derived function
+  boundary facts only; no instruction decoding, CFG, call/branch/load/store/format
+  site facts, disassembly-based function boundary recovery or dataflow facts yet.
+  No external toolchain (Ghidra, GTIRB/DDisasm, angr) is invoked in these slices.
 - `stripped` is derived only from absence of `.symtab`; when no section table
   is present it is `None` with unknown confidence rather than guessed.
 - Tests use a synthetic ELF64 builder for positive/negative/attack cases and

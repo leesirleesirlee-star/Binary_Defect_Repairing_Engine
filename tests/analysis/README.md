@@ -24,3 +24,5 @@ summary/confidence fields, deterministic hash binding and fail-closed errors.
 `test_abi_facts.py` covers x86-64 System V ABI inference from ELF identity,
 platform mapping, unsupported format/machine/OS and missing-identity fail-closed
 errors.
+`test_function_boundaries.py` covers symbol-derived boundaries, containment,
+duplicate/overlap/zero-size/unresolved audits and fail-closed extraction.
