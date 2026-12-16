@@ -1,0 +1,398 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RepairContractDraftV1",
+  "description": "Pre-freeze requirements document for a general S1 repair contract. It keeps the three authority classes explicitly separate: user_requirements (submitted by the user), ai_suggestions (non-binding proposals; never requirements or approved expectations by themselves) and human_approved_expectations (the only class that may become a frozen, execution-binding expectation after deterministic semantic validation and human review). A draft with missing, contradictory or unapproved requirements cannot be frozen and cannot reach execution as valid.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "draft_id",
+    "draft_version",
+    "supersedes_draft_sha256",
+    "binary_sha256",
+    "case_set_sha256",
+    "user_requirements",
+    "ai_suggestions",
+    "human_approved_expectations",
+    "review",
+    "semantic_validation",
+    "policy_version"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "RepairContractDraftV1"
+    },
+    "draft_id": {
+      "type": "string",
+      "pattern": "^rcd_[a-f0-9]{16}$"
+    },
+    "draft_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "supersedes_draft_sha256": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/sha256"
+        }
+      ]
+    },
+    "binary_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "case_set_sha256": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/sha256"
+        }
+      ],
+      "description": "CaseSetV2 content hash bound to the draft, or null while the case set is still being authored. Freezing requires a non-null binding to a valid frozen CaseSetV2."
+    },
+    "user_requirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requirement_id",
+          "statement",
+          "authority",
+          "submitted_by",
+          "submitted_at"
+        ],
+        "properties": {
+          "requirement_id": {
+            "type": "string",
+            "pattern": "^req-[A-Za-z0-9._-]+$"
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "authority": {
+            "const": "user_requirement"
+          },
+          "submitted_by": {
+            "type": "string",
+            "minLength": 1
+          },
+          "submitted_at": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "ai_suggestions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "suggestion_id",
+          "statement",
+          "authority",
+          "provenance"
+        ],
+        "properties": {
+          "suggestion_id": {
+            "type": "string",
+            "pattern": "^sug-[A-Za-z0-9._-]+$"
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "authority": {
+            "const": "non_binding_suggestion"
+          },
+          "provenance": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "model",
+              "prompt_sha256",
+              "response_sha256"
+            ],
+            "properties": {
+              "model": {
+                "type": "string",
+                "minLength": 1
+              },
+              "prompt_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "response_sha256": {
+                "$ref": "#/$defs/sha256"
+              }
+            }
+          }
+        }
+      }
+    },
+    "human_approved_expectations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "expectation_id",
+          "criterion",
+          "statement",
+          "authority",
+          "derived_from",
+          "approved_by",
+          "approved_at",
+          "rationale"
+        ],
+        "properties": {
+          "expectation_id": {
+            "type": "string",
+            "pattern": "^exp-[A-Za-z0-9._-]+$"
+          },
+          "criterion": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "authority": {
+            "const": "human_approved"
+          },
+          "derived_from": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "id"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "user_requirement",
+                  "ai_suggestion"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "approved_by": {
+            "type": "string",
+            "minLength": 1
+          },
+          "approved_at": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "review_record_sha256",
+        "reviewers"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "draft",
+            "under_review",
+            "approved_for_freeze",
+            "rejected"
+          ]
+        },
+        "review_record_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "reviewers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "reviewer",
+              "decision",
+              "reviewed_at"
+            ],
+            "properties": {
+              "reviewer": {
+                "type": "string",
+                "minLength": 1
+              },
+              "decision": {
+                "enum": [
+                  "approved",
+                  "rejected",
+                  "commented"
+                ]
+              },
+              "reviewed_at": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "semantic_validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "errors",
+        "validator_version"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "not_run",
+            "passed",
+            "failed"
+          ]
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "validator_version": {
+          "const": "RepairContractLifecycleSemanticsV1"
+        }
+      }
+    },
+    "policy_version": {
+      "const": "ContractLifecycleV1"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "draft_version": {
+            "const": 1
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "supersedes_draft_sha256": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "draft_version": {
+            "minimum": 2
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "supersedes_draft_sha256": {
+            "$ref": "#/$defs/sha256"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "semantic_validation": {
+            "properties": {
+              "status": {
+                "const": "passed"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "semantic_validation": {
+            "properties": {
+              "errors": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "review": {
+            "properties": {
+              "status": {
+                "const": "approved_for_freeze"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "review": {
+            "properties": {
+              "review_record_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "reviewers": {
+                "type": "array",
+                "minItems": 1,
+                "contains": {
+                  "type": "object",
+                  "required": [
+                    "decision"
+                  ],
+                  "properties": {
+                    "decision": {
+                      "const": "approved"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

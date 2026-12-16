@@ -2,3 +2,8 @@
 
 Owner: M1. Validate `schemas/` examples, the result vocabulary and the handoff
 artifacts. A schema change needs an ADR and an M1 PR.
+
+P0-5 (#279, ADR-0014/ADR-0015): `test_contract_lifecycle_v2.py`,
+`test_oracle_profiles_v2.py` and `test_outcome_v2_mapping.py` cover the
+versioned RepairContract/CaseSet/Oracle lifecycle, independent oracle
+recomputation and RepairJobOutcomeV2 mappings.
