@@ -12,3 +12,17 @@ Owner: M4 (`ai` module). Gate: G2.
 - Record a prompt hash with every run; a changed prompt is a new version.
 - The output must validate against `FixPlanV1`; invalid output is a recorded
   failure, not a retry-until-valid loop.
+
+## Generic Strategy Authoring prompt (issue #278)
+
+- `strategy-authoring.v1.md` is the versioned generic system prompt for
+  `pipeline.ai.strategy_authoring` (StrategyArtifactV1 authoring from a frozen
+  RepairJobV1/RepairContractV1/CaseSet/analysis facts/capability facts).
+- It carries no fixture id, register name, path, defect label or expected
+  string; contract-bound facts are projected by the builder into the user
+  payload and every assembled prompt is checked by
+  `pipeline.ai.strategy_prompt` against source, build/fixture, oracle/verdict/
+  verifier and credential-like markers.
+- Output is a proposed StrategyArtifactV1 for human review; the model never
+  authors contracts, cases, expectations or verdicts and never executes code.
+  Provenance hashes and identity are bound by the host after the response.
