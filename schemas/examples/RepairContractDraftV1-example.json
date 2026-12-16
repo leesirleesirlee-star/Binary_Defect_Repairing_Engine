@@ -1,0 +1,94 @@
+{
+  "schema_version": "RepairContractDraftV1",
+  "draft_id": "rcd_0123456789abcdef",
+  "draft_version": 1,
+  "supersedes_draft_sha256": null,
+  "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "case_set_sha256": "3e118cfd45fdc77d47628cc143595fbcdad264dfa03f0846f700f87feac0cedd",
+  "user_requirements": [
+    {
+      "requirement_id": "req-001",
+      "statement": "Valid inputs continue to exit with code 0.",
+      "authority": "user_requirement",
+      "submitted_by": "user:requester",
+      "submitted_at": "2026-12-16T08:00:00Z"
+    },
+    {
+      "requirement_id": "req-002",
+      "statement": "Triggering invalid input is rejected with exit code 1 without crashing.",
+      "authority": "user_requirement",
+      "submitted_by": "user:requester",
+      "submitted_at": "2026-12-16T08:00:00Z"
+    }
+  ],
+  "ai_suggestions": [
+    {
+      "suggestion_id": "sug-001",
+      "statement": "Print a short rejection diagnostic on stderr.",
+      "authority": "non_binding_suggestion",
+      "provenance": {
+        "model": "provider-model-declared-not-authoritative",
+        "prompt_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "response_sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+      }
+    }
+  ],
+  "human_approved_expectations": [
+    {
+      "expectation_id": "exp-001",
+      "criterion": "valid_exit_code",
+      "statement": "Valid inputs exit 0.",
+      "authority": "human_approved",
+      "derived_from": {
+        "kind": "user_requirement",
+        "id": "req-001"
+      },
+      "approved_by": "human-reviewer:alice",
+      "approved_at": "2026-12-16T09:05:00Z",
+      "rationale": "Matches the submitted valid-input requirement."
+    },
+    {
+      "expectation_id": "exp-002",
+      "criterion": "invalid_exit_code",
+      "statement": "Invalid input exits 1.",
+      "authority": "human_approved",
+      "derived_from": {
+        "kind": "user_requirement",
+        "id": "req-002"
+      },
+      "approved_by": "human-reviewer:alice",
+      "approved_at": "2026-12-16T09:05:00Z",
+      "rationale": "Matches the submitted invalid-input requirement."
+    },
+    {
+      "expectation_id": "exp-003",
+      "criterion": "no_unexpected_signal",
+      "statement": "Rejected inputs terminate by exit code, not by a signal.",
+      "authority": "human_approved",
+      "derived_from": {
+        "kind": "ai_suggestion",
+        "id": "sug-001"
+      },
+      "approved_by": "human-reviewer:alice",
+      "approved_at": "2026-12-16T09:05:00Z",
+      "rationale": "Human explicitly accepted only the no-signal suggestion; the stderr wording is not adopted and is excluded from the oracle scope."
+    }
+  ],
+  "review": {
+    "status": "approved_for_freeze",
+    "review_record_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+    "reviewers": [
+      {
+        "reviewer": "human-reviewer:alice",
+        "decision": "approved",
+        "reviewed_at": "2026-12-16T09:10:00Z"
+      }
+    ]
+  },
+  "semantic_validation": {
+    "status": "passed",
+    "errors": [],
+    "validator_version": "RepairContractLifecycleSemanticsV1"
+  },
+  "policy_version": "ContractLifecycleV1"
+}

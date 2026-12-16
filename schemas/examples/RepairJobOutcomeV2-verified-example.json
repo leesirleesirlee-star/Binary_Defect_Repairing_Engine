@@ -1,0 +1,138 @@
+{
+  "schema_version": "RepairJobOutcomeV2",
+  "artifact_kind": "binary_repair",
+  "job": {
+    "job_id": "tsk_0123456789abcdef",
+    "intake_mode": "general_upload",
+    "request_fingerprint": "7777777777777777777777777777777777777777777777777777777777777777",
+    "status": "completed",
+    "lifecycle_state": "completed",
+    "reason_codes": []
+  },
+  "bindings": {
+    "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "input_evidence_bundle_sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+    "contract_sha256": "c31b5bdcf11f9cc71b40e06397e0265487ecd746d94519a2fd2abd1ee3e2e6c5",
+    "contract_freeze_sha256": "b33ed210177eaf469d173c3a5fdbc9f625ab679c4ddd7c0e3746ad6bc0360ce5",
+    "requirements_draft_sha256": "742011ec4a25147b2f41427cb658a05ea1dfbb7860c3b22fb819c734757e907e",
+    "case_set_sha256": "3e118cfd45fdc77d47628cc143595fbcdad264dfa03f0846f700f87feac0cedd",
+    "execution_case_set_sha256": "bdc44cb6af278ed703e69c6823bf9e0c235622081f999c18375fad34fc23b935",
+    "oracle_profile_sha256": "747843ec7bb2a0636445dc8b4f627b60c5f0d1e8f3373b6397db599988b49e8e",
+    "oracle_validation_record_sha256": "95f64295bd66362cf79d7a2d08d5f5ed2145011f37cac2aaaaf8596f4bd4f071",
+    "strategy_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+    "candidate_sha256": "8888888888888888888888888888888888888888888888888888888888888888",
+    "mitigation_artifact_sha256": null,
+    "edit_manifest_sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+    "behaviour_proof_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "compliance_proof_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "backend_specific_proof_sha256": null,
+    "verification_evidence_bundle_sha256": "448dbec08e5a3e2d1e294ff0cc4a38abe9ec938752774e199f3681d86d20f33c",
+    "capability_profile_sha256": null
+  },
+  "finding": {
+    "status": "confirmed",
+    "finding_id": null,
+    "reason_codes": []
+  },
+  "repair": {
+    "status": "candidate_generated",
+    "reason_codes": []
+  },
+  "verification": {
+    "status": "passed",
+    "oracle_profile": {
+      "profile_id": "OracleExitV1",
+      "profile_version": 1
+    },
+    "oracle_validation_status": "valid",
+    "oracle_validation_reason_codes": [
+      "oracle_valid"
+    ],
+    "required_checks": [
+      "exit_code",
+      "signal",
+      "timeout"
+    ],
+    "unsupported_checks": [],
+    "not_checked": [
+      "stdout_bytes",
+      "stderr_bytes",
+      "file_outputs",
+      "side_effects",
+      "differential"
+    ],
+    "proofs": {
+      "behaviour": {
+        "required": true,
+        "status": "passed"
+      },
+      "compliance": {
+        "required": true,
+        "status": "passed"
+      },
+      "backend_specific": {
+        "required": false,
+        "status": "not_run"
+      }
+    }
+  },
+  "claim": {
+    "status": "verified",
+    "reason_codes": [
+      "candidate_generated",
+      "both_proofs_passed"
+    ],
+    "verification_label": "BINARY_REPAIR_VERIFIED",
+    "verified_scope": {
+      "scope_label": "VERIFIED within declared scope",
+      "artifact_kind": "binary_repair",
+      "capability_profile": null,
+      "contract_sha256": "c31b5bdcf11f9cc71b40e06397e0265487ecd746d94519a2fd2abd1ee3e2e6c5",
+      "contract_freeze_sha256": "b33ed210177eaf469d173c3a5fdbc9f625ab679c4ddd7c0e3746ad6bc0360ce5",
+      "case_set_sha256": "3e118cfd45fdc77d47628cc143595fbcdad264dfa03f0846f700f87feac0cedd",
+      "execution_case_set_sha256": "bdc44cb6af278ed703e69c6823bf9e0c235622081f999c18375fad34fc23b935",
+      "oracle_profile": {
+        "profile_id": "OracleExitV1",
+        "profile_version": 1,
+        "sha256": "747843ec7bb2a0636445dc8b4f627b60c5f0d1e8f3373b6397db599988b49e8e"
+      },
+      "verification_profiles": [
+        "behaviour",
+        "compliance"
+      ],
+      "required_checks": [
+        "exit_code",
+        "signal",
+        "timeout"
+      ],
+      "unsupported_checks": [],
+      "not_checked": [
+        "stdout_bytes",
+        "stderr_bytes",
+        "file_outputs",
+        "side_effects",
+        "differential"
+      ],
+      "excluded_criteria": [
+        "stated_criteria.expected_invalid_stderr"
+      ],
+      "limitations": [
+        "Oracle profile OracleExitV1 checks exit_code, signal, timeout; not checked: stdout_bytes, stderr_bytes, file_outputs, side_effects, differential.",
+        "Human-approved excluded criteria: stated_criteria.expected_invalid_stderr"
+      ]
+    },
+    "writer": "verify",
+    "signed_by_verify": true,
+    "verdict_record_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+  },
+  "release": {
+    "status": "not_requested",
+    "release_envelope_sha256": null,
+    "reason_codes": []
+  },
+  "mapped_from": {
+    "source_schema": "S1ExecutionResultV1",
+    "source_sha256": "e62bfe76e932498ea8db61bba5f727d6ee0788de1b599e61440971ca532421e2",
+    "source_status": "verified"
+  }
+}

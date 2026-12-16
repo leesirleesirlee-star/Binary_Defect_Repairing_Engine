@@ -1,0 +1,89 @@
+{
+  "schema_version": "CaseSetV2",
+  "case_set_id": "cs_0123456789abcdef",
+  "case_set_version": 1,
+  "supersedes_case_set_sha256": null,
+  "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "oracle_profile": {
+    "profile_id": "OracleExitV1",
+    "profile_version": 1,
+    "profile_sha256": "747843ec7bb2a0636445dc8b4f627b60c5f0d1e8f3373b6397db599988b49e8e"
+  },
+  "provenance": {
+    "kind": "general_upload",
+    "created_by": "human_reviewer",
+    "created_at": "2026-12-16T09:00:00Z",
+    "review_record_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+    "expectation_policy": "user_supplied_or_human_approved_only",
+    "policy_version": "CaseSetLifecycleV1"
+  },
+  "cases": [
+    {
+      "case_id": "case-001",
+      "category": "valid",
+      "input": {
+        "argv": [
+          "sample",
+          "A"
+        ],
+        "stdin": null,
+        "env": {},
+        "files": []
+      },
+      "expectation_provenance": {
+        "source": "human_approved",
+        "reference": "contract-freeze-review-2026-12-16:case-001",
+        "approved_by": "human-reviewer:alice",
+        "approved_at": "2026-12-16T09:05:00Z"
+      },
+      "expected_original": {
+        "termination": {
+          "exit_code": 0,
+          "signal": null,
+          "timed_out": false
+        }
+      },
+      "expected_candidate": {
+        "termination": {
+          "exit_code": 0,
+          "signal": null,
+          "timed_out": false
+        }
+      }
+    },
+    {
+      "case_id": "case-002",
+      "category": "invalid",
+      "input": {
+        "argv": [
+          "sample",
+          "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        ],
+        "stdin": null,
+        "env": {},
+        "files": []
+      },
+      "expectation_provenance": {
+        "source": "human_approved",
+        "reference": "contract-freeze-review-2026-12-16:case-002",
+        "approved_by": "human-reviewer:alice",
+        "approved_at": "2026-12-16T09:05:00Z"
+      },
+      "expected_original": {
+        "termination": {
+          "exit_code": 0,
+          "signal": null,
+          "timed_out": false
+        }
+      },
+      "expected_candidate": {
+        "termination": {
+          "exit_code": 1,
+          "signal": null,
+          "timed_out": false
+        }
+      }
+    }
+  ],
+  "policy_version": "CaseSetLifecycleV1"
+}
