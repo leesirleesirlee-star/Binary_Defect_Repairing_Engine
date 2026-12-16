@@ -29,6 +29,8 @@ jobs:
           python -m pip install -r requirements.txt
       - name: Lint
         run: ruff check .
+      - name: Check docs links
+        run: python scripts/check_docs_links.py
       - name: Test (host only)
         run: python -m pytest -q -m "not guest"
 

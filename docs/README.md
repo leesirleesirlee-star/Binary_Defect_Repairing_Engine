@@ -19,6 +19,13 @@ documents disagree, follow the order below.
 | 8 | [../AGENTS.md](../AGENTS.md) | Binding rules for coding agents and reviewers |
 | 9 | [../START-HERE.md](../START-HERE.md) and [../README.md](../README.md) | Onboarding and the one-page front door |
 
+## Implementation and acceptance records
+
+| Document | Purpose |
+|---|---|
+| [plan/38-legacy-facade-wrappers.md](plan/38-legacy-facade-wrappers.md) | Legacy S1.1 compatibility facade and benchmark wrappers implementation record (issue #280, module:infra) |
+| [plan/39-ws2d-acceptance.md](plan/39-ws2d-acceptance.md) | WS2d end-to-end and adversarial acceptance harness record and evidence pointers (issue #284, module:infra) |
+
 ## Frozen baseline (historical, still executable)
 
 These documents record the signed G0–G4 chain and the controlled seven-class
