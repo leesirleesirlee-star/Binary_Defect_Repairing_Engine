@@ -141,6 +141,26 @@ syntactic instruction sites:
   recovery, dataflow or defect/format-string semantics; inline data may decode
   as instructions.
 
+## Relocation-table facts (third P1-2 slice, #313)
+
+`pipeline/analyze/elf_relocations.py` builds on the facts extractor to parse
+`SHT_RELA` / `SHT_REL` sections for Linux x86-64 ELF64 ET_EXEC / PIE ET_DYN:
+
+- `extract_elf_relocations(data, max_bytes=None, max_relocations=200000)` returns
+  `BinaryRelocationsV1` with hash-bound source, per-table section/kind/target
+  section/symbol table/entry size/relocation count/entries (offset, symbol index,
+  x86-64 relocation type name and numeric value, addend, is_dynamic) and
+  counts_by_type, aggregate relocation_count/counts_by_type/
+  dynamic_relocation_count, confidence, limitations and resource limits.
+- `extract_elf_relocations_from_file(path)`; unreadable files raise
+  `elf_unreadable`.
+- Fail-closed relocation codes on top of ELF facts errors:
+  `elf_invalid_relocation_entry_size`, `elf_relocation_table_truncated`,
+  `elf_too_many_relocations`, `elf_invalid_relocation_link`,
+  `elf_invalid_relocation_target`, `elf_invalid_relocation_symbol`.
+- No relocation tables (for example static binaries) return empty tables/counts
+  with unknown confidence rather than guessing.
+
 ## Boundaries and follow-up P1-2 slices
 
 - Header/program/section/symbol, identity-derived ABI, symbol-derived function
