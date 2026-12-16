@@ -9,7 +9,12 @@ canonical VerifierVerdictRecordV1 whose deterministic hash is bound into
 Invariants enforced here (Charter V2.0.1 3.4/3.5/7.1/7.9, Plan 37 P0-9):
 
 * BehaviourProofV1 and ContractComplianceRecordV1 must bind the same frozen
-  job/context/contract/case-set/strategy/original/candidate hashes;
+  job/context/contract/case-set/strategy/original/candidate hashes; the
+  behaviour proof additionally binds job_id/intake_mode/request_fingerprint,
+  original_sha256, normative OracleExitV1 id/version/SHA-256, and the attested
+  backend_id/attestation_level/attestation_sha256, and declares exit-code/signal/
+  timeout scope with stdout/stderr/file-outputs/side-effects/differential in
+  not_checked;
 * all hashes are recomputed from actual artifact bytes (including a fresh
   independent run of the compliance checker over the candidate and manifest)
   instead of trusting status strings or engine self-reports;
@@ -28,9 +33,12 @@ Invariants enforced here (Charter V2.0.1 3.4/3.5/7.1/7.9, Plan 37 P0-9):
   aggregation cannot upgrade or override it;
 * guest attestation trust is delegated through an explicit attestation
   validator / record interface.  When the production `guest.attestation`
-  module (delivered by #281) is present its `validate_attestation` contract is
-  used through `resolve_production_attestation_validator`; otherwise the gate
-  fails closed unless the caller injects an explicit `attestation_validator`;
+  module (delivered by #281) is present, the production hook
+  `resolve_production_attestation_validator` returns the shared verify-side
+  validator from `pipeline.verify.attestation` (real guest attestation
+  primitives, HMAC key policy from config/env, pinned environment/freshness/
+  record checks) and fails closed when the key/attestation is missing or
+  invalid; callers may still inject an explicit `attestation_validator`;
 * legacy VerdictV1 vocabulary is isolated and never mapped to verified here;
   callers must use the explicit contract mapper (wrapped as
   `map_legacy_verdict_to_outcome_v2`) which yields a legacy-labelled
@@ -101,13 +109,22 @@ CONTEXT_SCHEMA_PATH = ROOT / "schemas/S1InputContextV1.schema.json"
 _SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 _ISO_Z_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 _CRITICAL_BEHAVIOUR_CHECKS = (
+    "oracle_profile_scope_explicit",
     "inputs_independently_validated",
+    "job_request_binding_recomputed",
     "guest_execution_completed",
     "guest_record_integrity",
     "guest_environment_attested",
     "guest_snapshots_independent",
     "guest_case_plan_recomputed",
     "guest_input_manifests_recomputed",
+    "guest_attestation_structure_valid",
+    "guest_attestation_hmac_valid",
+    "guest_attestation_expected_environment_matches",
+    "guest_attestation_freshness_valid",
+    "guest_attestation_record_binding_matches",
+    "guest_attestation_bindings_match_expected",
+    "guest_attestation_backend_verified",
     "original_observations_integrity",
     "original_observations_structure",
     "candidate_observations_integrity",
@@ -123,6 +140,11 @@ _CANDIDATE_FAILURE_CHECK_SUFFIXES = (
 _PROOF_BINDING_FIELDS = (
     "context_sha256", "binary_sha256", "contract_sha256", "case_set_sha256",
     "strategy_sha256", "candidate_sha256",
+)
+_BEHAVIOUR_BINDING_FIELDS = _PROOF_BINDING_FIELDS + (
+    "job_id", "intake_mode", "request_fingerprint", "original_sha256",
+    "oracle_profile_id", "oracle_profile_version", "oracle_profile_sha256",
+    "attestation_sha256", "attestation_level", "backend_id",
 )
 _S1_CONTEXT_REQUIRED = (
     "schema_version", "job_id", "intake_mode", "binary", "cases", "contract",
@@ -562,43 +584,25 @@ def guest_attestation_sha256(attestation: dict[str, Any]) -> str:
 
 def resolve_production_attestation_validator(
     *,
-    key: bytes | None = None,
+    key: bytes | str | None = None,
     expected_key_id: str | None = None,
     require_authentication: bool = True,
 ) -> Callable[..., dict[str, Any]] | None:
-    """Resolve #281's guest.attestation contract if it is present.
+    """Resolve the shared verify-side production attestation validator.
 
-    The hook used is `guest.attestation.validate_attestation(attestation,
-    key=..., expected_key_id=..., require_authentication=True)` returning a
-    list of errors.  If the module is absent (or cannot be imported), None is
-    returned and the gate fails closed on any untrusted attestation unless the
-    caller injects an explicit `attestation_validator`.
+    Uses `pipeline.verify.attestation` (the same real
+    `guest.attestation.validate_attestation` primitives, HMAC key policy and
+    pinned-environment/freshness checks as `pipeline.verify.behaviour`).  It
+    returns None only when the `guest.attestation` module is unavailable;
+    otherwise the returned validator fails closed when the trusted key or
+    attestation is missing/invalid (#282).
     """
-    try:
-        from guest import attestation as guest_attestation
-    except Exception:  # noqa: BLE001 - optional production hook
-        return None
-    validate = getattr(guest_attestation, "validate_attestation", None)
-    if not callable(validate):
-        return None
+    from pipeline.verify import attestation as verify_attestation  # noqa: PLC0415
 
-    def _validator(attestation: Any, *, bindings: dict[str, Any],
-                   expected: dict[str, Any]) -> dict[str, Any]:
-        errors = validate(
-            attestation, key=key, expected_key_id=expected_key_id,
-            require_authentication=require_authentication,
-        )
-        return {
-            "trusted": not errors,
-            "attestation_level": (
-                attestation.get("attestation_level")
-                if isinstance(attestation, dict) else None
-            ),
-            "reason_codes": [] if not errors else ["guest_attestation_untrusted"],
-            "errors": list(errors),
-        }
-
-    return _validator
+    return verify_attestation.make_gate_attestation_validator(
+        key=key, expected_key_id=expected_key_id,
+        require_authentication=require_authentication,
+    )
 
 
 def _parse_iso_z(value: Any) -> datetime | None:
@@ -802,12 +806,13 @@ def _evaluate_attestation(
 
 def _proof_binding_errors(
     record: dict[str, Any], *, expected: dict[str, Any],
+    fields: tuple[str, ...] = _PROOF_BINDING_FIELDS,
 ) -> list[str]:
     bindings = record.get("bindings")
     if not isinstance(bindings, dict):
         return ["bindings_missing"]
     errors: list[str] = []
-    for field in _PROOF_BINDING_FIELDS:
+    for field in fields:
         if bindings.get(field) != expected.get(field):
             errors.append(field)
     return errors
@@ -860,9 +865,60 @@ def _evaluate_behaviour_proof(
     status = record.get("status")
     if status not in ("passed", "failed", "not_run"):
         structural.append("status")
-    binding_errors = _proof_binding_errors(record, expected=expected)
+    binding_errors = _proof_binding_errors(
+        record, expected=expected, fields=_BEHAVIOUR_BINDING_FIELDS)
     if binding_errors:
         structural.extend(f"binding:{field}" for field in binding_errors)
+    scope_errors: list[str] = []
+    scope = record.get("scope")
+    if not isinstance(scope, dict):
+        scope_errors.append("scope_missing")
+    else:
+        expected_profile = {
+            "oracle_profile_id": expected.get("oracle_profile_id"),
+            "oracle_profile_version": expected.get("oracle_profile_version"),
+            "oracle_profile_sha256": expected.get("oracle_profile_sha256"),
+        }
+        for field, value in expected_profile.items():
+            if scope.get(field) != value:
+                scope_errors.append(f"scope_{field}_mismatch")
+        required_expected = expected.get("oracle_required_checks")
+        not_checked_expected = expected.get("oracle_not_checked")
+        if required_expected is not None and list(scope.get("required_checks") or []) != (
+            list(required_expected)
+        ):
+            scope_errors.append("scope_required_checks_mismatch")
+        if not_checked_expected is not None and list(scope.get("not_checked") or []) != (
+            list(not_checked_expected)
+        ):
+            scope_errors.append("scope_not_checked_mismatch")
+        for field, wanted in (
+            ("oracle", "candidate_exit_code_only"),
+            ("checks_candidate_exit_code", True),
+            ("rejects_candidate_timeout", True),
+            ("rejects_candidate_signal", True),
+            ("checks_candidate_stdout", False),
+            ("checks_candidate_stderr", False),
+            ("stdout_stderr_recorded_only", True),
+            ("general_equivalence", False),
+        ):
+            if scope.get(field) != wanted:
+                scope_errors.append(f"scope_{field}_invalid")
+        att_scope = scope.get("attestation")
+        if status in ("passed", "failed"):
+            if not (
+                isinstance(att_scope, dict)
+                and att_scope.get("required") is True
+                and att_scope.get("verified") is True
+            ):
+                scope_errors.append("scope_attestation_not_verified")
+            elif (
+                att_scope.get("attestation_sha256") != expected.get("attestation_sha256")
+                or att_scope.get("attestation_level") != expected.get("attestation_level")
+            ):
+                scope_errors.append("scope_attestation_binding_mismatch")
+    if scope_errors:
+        structural.extend(scope_errors)
     proof_checks = record.get("checks")
     failed_ids = _checked_failure_ids(proof_checks)
     declared_failed = record.get("failed")
@@ -920,24 +976,41 @@ def _evaluate_behaviour_proof(
             "guest_failure": False, "trusted_failure": False, "record": record,
         }
     if status == "not_run":
-        reasons_raw = record.get("reasons") if isinstance(record.get("reasons"), list) else []
-        guest_reason = any(
-            isinstance(r, str) and ("guest_backend_unavailable" in r or "guest_unavailable" in r)
-            for r in reasons_raw
-        )
-        unsupported_reason = any(
-            isinstance(r, str) and "unsupported_expectation" in r for r in reasons_raw
-        )
-        if unsupported_reason:
+        reasons_raw = [
+            r for r in (record.get("reasons") or []) if isinstance(r, str)
+        ] if isinstance(record.get("reasons"), list) else []
+        if any("unsupported_expectation" in r for r in reasons_raw):
             return {
                 "status": "unsupported", "hash": None,
                 "reasons": ["behaviour_unsupported"], "binding_error": False,
                 "guest_failure": False, "trusted_failure": False, "record": record,
             }
+        mapped: list[str] = []
+        guest_failure = False
+        if any("attestation" in r or "isolation" in r for r in reasons_raw):
+            mapped.append("guest_attestation_untrusted")
+            guest_failure = True
+        if any(
+            token in r for r in reasons_raw
+            for token in ("guest_error", "cleanup", "guest_record", "snapshot")
+        ):
+            mapped.append(
+                "infrastructure_failure"
+                if any("guest_error" in r or "cleanup" in r for r in reasons_raw)
+                else "guest_unavailable"
+            )
+            guest_failure = True
+        if any("guest_backend_unavailable" in r for r in reasons_raw):
+            mapped.append("guest_unavailable")
+            guest_failure = True
+        if any("input_invalid" in r or "input_missing" in r for r in reasons_raw):
+            mapped.append("input_integrity_failed")
+        if not mapped:
+            mapped = ["behaviour_missing"]
         return {
             "status": "not_run", "hash": None,
-            "reasons": ["guest_unavailable"] if guest_reason else ["behaviour_missing"],
-            "binding_error": False, "guest_failure": guest_reason,
+            "reasons": list(dict.fromkeys(mapped)),
+            "binding_error": False, "guest_failure": guest_failure,
             "trusted_failure": False, "record": record,
         }
     # Passed/failed: behaviour evidence is only trusted with a trusted attestation.
@@ -2278,6 +2351,35 @@ def evaluate_two_proof_gate(
         )
 
     # (7) Evaluate proof records with independent recomputation.
+    oracle_expected_id = None
+    oracle_expected_version = None
+    oracle_expected_sha = None
+    if profile_norm is not None:
+        oracle_expected_id = profile_norm.get("profile_id")
+        oracle_expected_version = profile_norm.get("profile_version")
+    elif profile_doc is not None:
+        oracle_expected_id = profile_doc.get("profile_id")
+        oracle_expected_version = profile_doc.get("profile_version")
+    if profile_doc is not None and oracle_expected_id is not None:
+        try:
+            oracle_expected_sha = oracle_profile_sha256(profile_doc)
+        except (TypeError, ValueError):
+            oracle_expected_sha = None
+    attestation_expected_sha = (
+        guest_attestation_sha256(guest_attestation)
+        if isinstance(guest_attestation, dict) else None
+    )
+    attestation_expected_level = (
+        guest_attestation.get("attestation_level")
+        if isinstance(guest_attestation, dict) else None
+    )
+    att_backend = (
+        guest_attestation.get("guest_backend")
+        if isinstance(guest_attestation, dict) else None
+    )
+    attestation_expected_backend = (
+        att_backend.get("backend_id") if isinstance(att_backend, dict) else None
+    )
     expected_proof_bindings = {
         "context_sha256": context_sha,
         "binary_sha256": binary_sha_actual,
@@ -2286,6 +2388,18 @@ def evaluate_two_proof_gate(
         "strategy_sha256": strategy_sha_actual,
         "candidate_sha256": candidate_sha,
         "manifest_sha256": manifest_sha,
+        "job_id": job_id,
+        "intake_mode": intake_mode,
+        "request_fingerprint": request_fingerprint,
+        "original_sha256": binary_sha_actual,
+        "oracle_profile_id": oracle_expected_id,
+        "oracle_profile_version": oracle_expected_version,
+        "oracle_profile_sha256": oracle_expected_sha,
+        "oracle_required_checks": required_checks,
+        "oracle_not_checked": not_checked,
+        "attestation_sha256": attestation_expected_sha,
+        "attestation_level": attestation_expected_level,
+        "backend_id": attestation_expected_backend,
     }
     proof_pre: dict[str, Any] | None = None
     if behaviour_data is not None:
@@ -2355,6 +2469,18 @@ def evaluate_two_proof_gate(
                               "errors": []}
     attestation_sha = attestation_result.get("sha256")
 
+    attestation_failed = bool(att_needed and not attestation_result.get("trusted"))
+    attestation_binding_only = False
+    if attestation_failed and isinstance(proof_pre, dict) and isinstance(
+        proof_pre.get("bindings"), dict
+    ):
+        mismatched = [
+            field for field in _BEHAVIOUR_BINDING_FIELDS
+            if proof_pre["bindings"].get(field) != expected_proof_bindings.get(field)
+        ]
+        attestation_binding_only = set(mismatched) <= {
+            "attestation_sha256", "attestation_level", "backend_id",
+        }
     behaviour_proof = _evaluate_behaviour_proof(
         proof_bytes=behaviour_data, proof_error=behaviour_err, context=context,
         expected=expected_proof_bindings, candidate_expectations=candidate_expectations,
@@ -2371,7 +2497,14 @@ def evaluate_two_proof_gate(
     )
 
     # (8) Proof binding errors => unverified/uncertain, never rejected/verified.
-    if behaviour_proof["binding_error"] or compliance_proof["binding_error"]:
+    # Exception: a missing/untrusted guest attestation is a guest/infrastructure
+    # failure and must map to uncertain (never unverified rejection semantics)
+    # even when its absence also causes attestation proof-binding mismatches.
+    if (
+        behaviour_proof["binding_error"] or compliance_proof["binding_error"]
+    ) and not (
+        attestation_binding_only and not compliance_proof["binding_error"]
+    ):
         b_status = behaviour_proof["status"] if behaviour_proof["status"] in (
             "uncertain", "unsupported", "not_run"
         ) else "uncertain"
@@ -2404,7 +2537,8 @@ def evaluate_two_proof_gate(
 
     # (9) Guest/attestation failure => uncertain (never verified, never rejected).
     guest_failure = (
-        behaviour_proof["guest_failure"]
+        attestation_failed
+        or behaviour_proof["guest_failure"]
         or behaviour_proof["status"] == "uncertain"
         or compliance_proof["status"] == "uncertain"
     )
@@ -2429,6 +2563,8 @@ def evaluate_two_proof_gate(
         reasons = _reason_codes(
             list(behaviour_proof["reasons"]) + list(compliance_proof["reasons"])
         )
+        if attestation_failed and "guest_attestation_untrusted" not in reasons:
+            reasons.append("guest_attestation_untrusted")
         if not set(reasons) & osem.UNCERTAIN_REASONS:
             reasons.append("guest_attestation_untrusted")
         return _emit(

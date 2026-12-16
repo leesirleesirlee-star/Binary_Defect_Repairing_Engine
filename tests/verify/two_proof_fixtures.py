@@ -30,11 +30,14 @@ from schemas.lifecycle_semantics import (
 from schemas.oracle_semantics import (
     case_set_execution_sha256,
     case_set_sha256,
+    get_normative_profile,
+    not_checked_checks,
     oracle_profile_sha256,
     oracle_validation_record_sha256,
     recompute_candidate_verification,
     recompute_oracle_validation,
 )
+from schemas.oracle_semantics import required_checks as oracle_required_checks
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES = ROOT / "schemas" / "examples"
@@ -412,27 +415,127 @@ def refresh_compliance(
     }
 
 
-def make_behaviour_proof(
-    world: dict[str, Any], *,
-    status: str = "passed",
-    candidate_exit_override: dict[str, int] | None = None,
-    missing_proof_checks: bool = False,
-) -> tuple[dict[str, Any], bytes]:
-    """Construct a BehaviourProofV1 record bound to the world's frozen inputs."""
-    case_ids = world["case_ids"]
-    expectations = {
-        rec["case_id"]: rec["expectation"]["exit_code"]
-        for rec in world["context"]["cases"]["records"]
+def _oracle_scope() -> dict[str, Any]:
+    normative = get_normative_profile("OracleExitV1", 1)
+    return {
+        "oracle_profile_id": "OracleExitV1",
+        "oracle_profile_version": 1,
+        "oracle_profile_sha256": oracle_profile_sha256(normative),
+        "required_checks": list(oracle_required_checks(normative)),
+        "not_checked": list(not_checked_checks(normative)),
     }
-    checks = []
-    critical = [
+
+
+def _attestation_constants() -> dict[str, Any]:
+    return {
+        "guest_record_sha256": PROOF_GUEST_RECORD_SHA,
+        "environment_sha256": PROOF_ENVIRONMENT_SHA,
+        "original_observations_sha256": PROOF_ORIGINAL_OBS_SHA,
+        "candidate_observations_sha256": PROOF_CANDIDATE_OBS_SHA,
+        "case_plan_sha256": PROOF_CASE_PLAN_SHA,
+        "input_manifest_sha256": dict(PROOF_INPUT_MANIFEST_SHA),
+        "runner_script_sha256": PROOF_RUNNER_SCRIPT_SHA,
+    }
+
+
+def make_attestation(
+    world: dict[str, Any], behaviour_proof: dict[str, Any] | None = None,
+    *, created_at: str = "2026-12-16T14:05:00Z",
+    expires_at: str = "2026-12-16T15:05:00Z",
+    authentication: str = "valid-signature",
+) -> dict[str, Any]:
+    """Build a GuestAttestationV1-shaped record bound to the world's inputs."""
+    constants = _attestation_constants()
+    authorization_value = (
+        "forged" if authentication != "valid-signature" else hashlib.sha256(
+            (world["context_sha"] + world["candidate_sha"] + authentication).encode()
+        ).hexdigest()
+    )
+    environment = {
+        **EXPECTED_ENVIRONMENT,
+        "process_isolation": "cgroup_v2",
+        "network_disabled": True,
+        "credentials_isolated": True,
+        "host_mounts": False,
+        "fresh_snapshot": True,
+    }
+    backend = {
+        "backend_id": "lima-vz-test-double",
+        "kind": "lima-vz-disposable-vm",
+        "implementation": "guest.lima_backend.LimaGuestBackend",
+        "implementation_version": "1",
+        "template": "bdre-s1-template",
+        "vm_type": "vz",
+        "arch": "aarch64",
+        "image_digest": EXPECTED_ENVIRONMENT["image_digest"],
+        "kernel": EXPECTED_ENVIRONMENT["kernel"],
+        "runtime": EXPECTED_ENVIRONMENT["runtime"],
+        "runner_version": EXPECTED_ENVIRONMENT["runner_version"],
+        "runner_script_sha256": constants["runner_script_sha256"],
+        "limactl_version": "2.3.0",
+    }
+    return {
+        "schema_version": "GuestAttestationV1",
+        "attestation_level": "config_record",
+        "trust_root": "test orchestrator fixture only",
+        "created_at": created_at,
+        "expires_at": expires_at,
+        "environment": environment,
+        "guest_backend": backend,
+        "sessions": {
+            "original": {
+                "snapshot_id": "snapshot-original-1",
+                "teardown": {"confirmed": True},
+            },
+            "candidate": {
+                "snapshot_id": "snapshot-candidate-1",
+                "teardown": {"confirmed": True},
+            },
+        },
+        "bindings": {
+            "job_id": world["context"]["job_id"],
+            "context_sha256": world["context_sha"],
+            "binary_sha256": world["binary_sha"],
+            "candidate_sha256": world["candidate_sha"],
+            "contract_sha256": world["contract_sha"],
+            "case_set_sha256": world["execution_case_set_sha"],
+            "strategy_sha256": world["strategy_sha"],
+            "environment_sha256": constants["environment_sha256"],
+            "guest_record_sha256": constants["guest_record_sha256"],
+            "case_plan_sha256": constants["case_plan_sha256"],
+            "runner_script_sha256": constants["runner_script_sha256"],
+            "input_manifest_sha256": dict(constants["input_manifest_sha256"]),
+            "observations_sha256": {
+                "original": constants["original_observations_sha256"],
+                "candidate": constants["candidate_observations_sha256"],
+            },
+        },
+        "authentication": {
+            "scheme": "test-hmac-sha256",
+            "key_id": "test-orchestrator-key",
+            "value": authorization_value,
+        },
+    }
+
+
+def _critical_behaviour_checks() -> list[str]:
+    return [
+        "oracle_profile_scope_explicit",
         "inputs_independently_validated",
+        "job_request_binding_recomputed",
         "guest_execution_completed",
         "guest_record_integrity",
         "guest_environment_attested",
         "guest_snapshots_independent",
         "guest_case_plan_recomputed",
         "guest_input_manifests_recomputed",
+        "guest_attestation_structure_valid",
+        "guest_attestation_hmac_valid",
+        "guest_attestation_expected_environment_matches",
+        "guest_attestation_freshness_valid",
+        "guest_attestation_record_binding_matches",
+        "guest_attestation_bindings_match_expected",
+        "guest_attestation_backend_verified",
         "original_observations_integrity",
         "original_observations_structure",
         "candidate_observations_integrity",
@@ -441,6 +544,29 @@ def make_behaviour_proof(
         "observations_match_frozen_input_hashes",
         "candidate_cases_satisfy_exit_code_oracle",
     ]
+
+
+def make_behaviour_proof(
+    world: dict[str, Any], *,
+    status: str = "passed",
+    candidate_exit_override: dict[str, int] | None = None,
+    missing_proof_checks: bool = False,
+    attestation: dict[str, Any] | None = None,
+) -> tuple[dict[str, Any], bytes]:
+    """Construct a BehaviourProofV1 record bound to the world's frozen inputs."""
+    case_ids = world["case_ids"]
+    expectations = {
+        rec["case_id"]: rec["expectation"]["exit_code"]
+        for rec in world["context"]["cases"]["records"]
+    }
+    if attestation is None:
+        attestation = make_attestation(world)
+    attestation_sha = gate.guest_attestation_sha256(attestation)
+    attestation_level = attestation["attestation_level"]
+    backend_id = attestation["guest_backend"]["backend_id"]
+    oracle_scope = _oracle_scope()
+    critical = _critical_behaviour_checks()
+    checks = []
     if not missing_proof_checks:
         for check_id in critical:
             checks.append({"id": check_id, "passed": True, "evidence": "test"})
@@ -473,7 +599,6 @@ def make_behaviour_proof(
             "passed": passed,
         })
     if status == "failed":
-        # Critical prerequisites passed, candidate exit expectation failed.
         for check_id in critical:
             checks.append({"id": check_id, "passed": True, "evidence": "test"})
         failing_case = case_ids[-1]
@@ -500,115 +625,88 @@ def make_behaviour_proof(
                 item["candidate_exit_code"] = expectations[failing_case] + 1
                 item["passed"] = False
     failed = [item["id"] for item in checks if not item["passed"]]
+    constants = _attestation_constants()
     bindings = {
+        "job_id": world["context"]["job_id"],
+        "intake_mode": world["context"]["intake_mode"],
+        "request_fingerprint": world["context"]["provenance"][
+            "job_request_fingerprint"
+        ],
         "context_sha256": world["context_sha"],
         "binary_sha256": world["binary_sha"],
+        "original_sha256": world["binary_sha"],
         "contract_sha256": world["contract_sha"],
         "case_set_sha256": world["execution_case_set_sha"],
         "strategy_sha256": world["strategy_sha"],
         "candidate_sha256": world["candidate_sha"],
-        "guest_record_sha256": PROOF_GUEST_RECORD_SHA,
-        "environment_sha256": PROOF_ENVIRONMENT_SHA,
-        "original_observations_sha256": PROOF_ORIGINAL_OBS_SHA,
-        "candidate_observations_sha256": PROOF_CANDIDATE_OBS_SHA,
-        "case_plan_sha256": PROOF_CASE_PLAN_SHA,
-        "input_manifest_sha256": dict(PROOF_INPUT_MANIFEST_SHA),
-        "runner_script_sha256": PROOF_RUNNER_SCRIPT_SHA,
+        "guest_record_sha256": constants["guest_record_sha256"],
+        "environment_sha256": constants["environment_sha256"],
+        "original_observations_sha256": constants["original_observations_sha256"],
+        "candidate_observations_sha256": constants["candidate_observations_sha256"],
+        "case_plan_sha256": constants["case_plan_sha256"],
+        "input_manifest_sha256": dict(constants["input_manifest_sha256"]),
+        "runner_script_sha256": constants["runner_script_sha256"],
+        "oracle_profile_id": oracle_scope["oracle_profile_id"],
+        "oracle_profile_version": oracle_scope["oracle_profile_version"],
+        "oracle_profile_sha256": oracle_scope["oracle_profile_sha256"],
+        "attestation_sha256": attestation_sha,
+        "attestation_level": attestation_level,
+        "backend_id": backend_id,
+    }
+    scope = {
+        "oracle": "candidate_exit_code_only",
+        "oracle_profile_id": oracle_scope["oracle_profile_id"],
+        "oracle_profile_version": oracle_scope["oracle_profile_version"],
+        "oracle_profile_sha256": oracle_scope["oracle_profile_sha256"],
+        "required_checks": oracle_scope["required_checks"],
+        "not_checked": oracle_scope["not_checked"],
+        "checks_candidate_exit_code": True,
+        "rejects_candidate_timeout": True,
+        "rejects_candidate_signal": True,
+        "checks_candidate_stdout": False,
+        "checks_candidate_stderr": False,
+        "stdout_stderr_recorded_only": True,
+        "checks_original_exit_code": False,
+        "requires_original_observations": True,
+        "requires_frozen_case_set_coverage": True,
+        "requires_attested_fresh_guest_snapshots": True,
+        "attestation": {
+            "required": True,
+            "verified": True,
+            "mode": "production_attestation",
+            "attestation_level": attestation_level,
+            "attestation_sha256": attestation_sha,
+            "hardware_remote_attestation": False,
+            "full_security_proof": False,
+        },
+        "general_equivalence": False,
     }
     record = {
         "schema_version": "BehaviourProofV1",
         "checker": "behaviour@ws2b-verify-1",
         "status": status,
-        "scope": {
-            "oracle": "candidate_exit_code_only",
-            "checks_candidate_exit_code": True,
-            "checks_candidate_stdout": False,
-            "checks_candidate_stderr": False,
-            "requires_attested_fresh_guest_snapshots": True,
-            "general_equivalence": False,
-        },
+        "scope": scope,
         "bindings": bindings,
         "checks": checks,
         "failed": failed,
-        "reasons": [] if status == "passed" else [f"check_failed:{item}" for item in failed],
+        "reasons": [] if status == "passed" else [
+            f"check_failed:{item}" for item in failed
+        ],
         "case_results": case_results,
+        "oracle_profile": {
+            "profile_id": oracle_scope["oracle_profile_id"],
+            "profile_version": oracle_scope["oracle_profile_version"],
+            "sha256": oracle_scope["oracle_profile_sha256"],
+            "required_checks": oracle_scope["required_checks"],
+            "not_checked": oracle_scope["not_checked"],
+        },
+        "attestation": scope["attestation"],
+        "backend": attestation["guest_backend"],
     }
     proof_bytes = (
         json.dumps(record, indent=2, sort_keys=True) + "\n"
     ).encode("utf-8")
     return record, proof_bytes
-
-
-def make_attestation(
-    world: dict[str, Any], behaviour_proof: dict[str, Any],
-    *, created_at: str = "2026-12-16T14:05:00Z",
-    expires_at: str = "2026-12-16T15:05:00Z",
-    authentication: str = "valid-signature",
-) -> dict[str, Any]:
-    """Build a GuestAttestationV1-shaped record bound to the behaviour proof."""
-    proof_bindings = behaviour_proof["bindings"]
-    authorization_value = (
-        "forged" if authentication != "valid-signature" else hashlib.sha256(
-            (world["context_sha"] + world["candidate_sha"] + authentication).encode()
-        ).hexdigest()
-    )
-    environment = {
-        **EXPECTED_ENVIRONMENT,
-        "process_isolation": "cgroup_v2",
-        "network_disabled": True,
-        "credentials_isolated": True,
-        "host_mounts": False,
-        "fresh_snapshot": True,
-    }
-    backend = {
-        "image_digest": EXPECTED_ENVIRONMENT["image_digest"],
-        "kernel": EXPECTED_ENVIRONMENT["kernel"],
-        "runtime": EXPECTED_ENVIRONMENT["runtime"],
-        "runner_version": EXPECTED_ENVIRONMENT["runner_version"],
-        "runner_script_sha256": proof_bindings["runner_script_sha256"],
-    }
-    return {
-        "schema_version": "GuestAttestationV1",
-        "attestation_level": "config_record",
-        "trust_root": "test orchestrator fixture only",
-        "created_at": created_at,
-        "expires_at": expires_at,
-        "environment": environment,
-        "guest_backend": backend,
-        "sessions": {
-            "original": {
-                "snapshot_id": "snapshot-original-1",
-                "teardown": {"confirmed": True},
-            },
-            "candidate": {
-                "snapshot_id": "snapshot-candidate-1",
-                "teardown": {"confirmed": True},
-            },
-        },
-        "bindings": {
-            "job_id": world["context"]["job_id"],
-            "context_sha256": world["context_sha"],
-            "binary_sha256": world["binary_sha"],
-            "candidate_sha256": world["candidate_sha"],
-            "contract_sha256": world["contract_sha"],
-            "case_set_sha256": world["execution_case_set_sha"],
-            "strategy_sha256": world["strategy_sha"],
-            "environment_sha256": proof_bindings["environment_sha256"],
-            "guest_record_sha256": proof_bindings["guest_record_sha256"],
-            "case_plan_sha256": proof_bindings["case_plan_sha256"],
-            "runner_script_sha256": proof_bindings["runner_script_sha256"],
-            "input_manifest_sha256": proof_bindings["input_manifest_sha256"],
-            "observations_sha256": {
-                "original": proof_bindings["original_observations_sha256"],
-                "candidate": proof_bindings["candidate_observations_sha256"],
-            },
-        },
-        "authentication": {
-            "scheme": "test-hmac-sha256",
-            "key_id": "test-orchestrator-key",
-            "value": authorization_value,
-        },
-    }
 
 
 def reference_validator(
@@ -645,7 +743,7 @@ def reference_validator(
 def base_gate_kwargs(world: dict[str, Any], **overrides: Any) -> dict[str, Any]:
     """Standard verified-ready keyword arguments for evaluate_two_proof_gate."""
     behaviour_record, behaviour_bytes = make_behaviour_proof(world)
-    attestation = make_attestation(world, behaviour_record)
+    attestation = make_attestation(world)
     kwargs: dict[str, Any] = {
         "context": world["context"],
         "frozen_context": world["frozen_context"],
