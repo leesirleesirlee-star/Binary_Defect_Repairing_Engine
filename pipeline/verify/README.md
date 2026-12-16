@@ -13,6 +13,14 @@ pipeline/verify/elf64.py      read-only ELF64 parser (headers, sections, dynamic
 pipeline/verify/canonical.py  canonical JSON, hashes, status vocabulary
 pipeline/verify/checks.py     V0-V5 check functions (no verdict label logic)
 pipeline/verify/verdict.py    CLI, verdict assembly, success-rule enforcement
+pipeline/verify/behaviour.py
+                              S1 independent behaviour proof runner; OracleExitV1
+                              exit-code/signal/timeout scope, scope/binding
+                              recomputation and guest-attestation binding
+pipeline/verify/attestation.py
+                              verify-side GuestAttestationV1 authentication,
+                              pinned-environment/freshness/record binding checks
+                              (shared with the #285 gate hook)
 pipeline/verify/two_proof_gate.py
                               WS3 executable two-proof gate, verifier-only
                               OutcomeV2 claim writer + VerifierVerdictRecordV1
@@ -60,6 +68,214 @@ Exit codes:
 | 2 | an input file could not be read/decoded; no verdict was written |
 
 `--now 2026-11-21T12:00:00Z` pins `produced_at` for reproducible test output.
+
+## Behaviour proof, guest attestation and scope binding (#282)
+
+`pipeline.verify.behaviour.run_s1_behaviour_check(...)` produces the generic S1
+`BehaviourProofV1` record from independent checks over the frozen
+`S1InputContextV1`, the candidate bytes, a persisted `S1GuestRecordV1` and (for
+production/attesting backends) an authenticated `GuestAttestationV1`. The
+verifier never executes the original/candidate ELF on the host; execution is
+owned by `guest.s1_guest` + the resolved production GuestBackend, and the
+verifier independently re-reads and re-validates all evidence and bytes.
+
+### Trust model and configuration
+
+Production guest attestation trust is verified **in Verify**, not delegated to
+the guest backend's self-report. `pipeline.verify.attestation` consumes the real
+`guest/attestation.py` primitives and enforces:
+
+- trusted HMAC-SHA256 key material resolved from Verifier configuration:
+  `BDRE_GUEST_ATTESTATION_KEY` (required for authenticated attestations; at
+  least 32 bytes; `hex:<hex>` or UTF-8 text) and optional stable
+  `BDRE_GUEST_ATTESTATION_KEY_ID` (default `hmac-<sha256(key)[:16]>`, matching
+  `guest.lima_backend.LimaBackendConfig`). The key is held in memory only and
+  is **never** written into a proof, result, log or evidence artifact; only the
+  public key id and attestation SHA-256 are recorded;
+- custom `attestation_key` / `attestation_key_id` arguments to
+  `run_s1_behaviour_check` when a caller/test injects them explicitly (tests do
+  not require environment variables; production Jobs must inject the key into
+  the verifier process environment);
+- structure/scope/limits/honest-limitations validation
+  (`validate_attestation_structure`), explicit HMAC verification
+  (`verify_attestation_signature` with expected key id), and binding against the
+  `S1GuestRecordV1` (`validate_attestation_against_record`) plus independent
+  checks against the facts recomputed by Verify;
+- expected production attestation level `config_record` by default (the only
+  level emitted by #281; higher levels require an explicit expected/allowed
+  policy override), configured trust root (`guest.attestation.DEFAULT_TRUST_ROOT`
+  unless explicitly overridden), and freshness: `created_at` is not stale
+  (default 3600s), not in the future (small clock-skew allowance), and optional
+  `not_before` / `expires_at` are enforced; session timestamps must also be
+  sane;
+- pinned guest environment: `guest.guest_profile.IMAGE_DIGEST`,
+  `GUEST_KERNEL`, `GUEST_RUNTIME`, `guest.run_cases.RUNNER_VERSION`, guest arch
+  and VM type; `process_isolation=cgroup_v2`, network disabled, credentials
+  isolated, no host mounts, non-root candidate uid/gid, read-only inputs,
+  private per-case tmp, `candidate_executed_on_host=false`, checked/empty
+  host-mount evidence;
+- distinct fresh snapshot/instance/boot ids for original and candidate,
+  per-case cleanup confirmed, both session teardowns confirmed, and evidence
+  that the original and candidate guest environments are identical in shared
+  fields;
+- record consistency: the record returned by `s1_guest` must equal the
+  persisted `s1-guest-record.json` bytes; `record.attestation_sha256` and
+  `record.attestation_level` must match the attestation; `host_executed=false`
+  and `defines_verdict=false` / `verdict=null`;
+- `backend.verify_attestation(attestation)` is also invoked (when present) and
+  must return no errors; the Verify-side HMAC/record checks remain authoritative
+  even if a test double's verifier is permissive.
+
+Honest trust statement: `config_record` is an orchestrator HMAC-signed record
+attestation. It is **not** hardware remote attestation and **not** a complete
+security proof; proofs/scope always record `hardware_remote_attestation=false`
+and `full_security_proof=false`. The actual attested backend identity
+(`backend_id`, kind, implementation/version, arch, vm type, image digest,
+kernel, runtime, runner version, runner script SHA), `attestation_level`,
+`attestation_sha256`, trust root and key id are recorded in the proof
+`attestation`/`backend` fields and in `scope.attestation` (not hard-coded).
+
+### Production backend resolution and test doubles
+
+`behaviour._resolve_backend()` calls `guest.lima_backend.resolve_guest_backend()`
+with the explicit environment configuration (`BDRE_GUEST_BACKEND`):
+
+| Configuration | Resolver result | Behaviour result |
+|---|---|---|
+| `BDRE_GUEST_BACKEND` unset/empty | `None` | `not_run`, reason `guest_backend_unavailable`, failed check `guest_execution_completed` |
+| unsupported mode (not `lima-vz`) | `UnavailableGuestBackend` (`backend_mode_unsupported`) | `not_run`, reason `guest_backend_unavailable` |
+| `lima-vz` with missing/malformed/weak key or invalid key id/template | `UnavailableGuestBackend` (`attestation_key_*` / config code) | `not_run`, reason `guest_backend_unavailable` |
+| `lima-vz` with valid key/key id | `LimaGuestBackend` bound to the configured key/template | executes via `guest.s1_guest`; attestation required |
+
+Tests may monkeypatch `behaviour._resolve_backend` with a test-double
+GuestBackend. A backend that exposes the attestation hooks
+(`build_attestation` / `verify_attestation`) or a caller passing
+`require_attestation=True` **must** present a valid authenticated attestation;
+a missing/invalid one yields `not_run` / `guest_attestation_untrusted`, never
+`passed`. A non-attesting test double (used by existing Jobs/guest
+orchestration tests) exercises the legacy record-environment checks and is
+explicitly labelled `attestation.mode=test_double_unattested`,
+`attestation.required=false`, `attestation.verified=false`; the generic
+two-proof gate never verifies an unattested proof and requires the proof's
+attestation bindings plus a trusted `GuestAttestationV1`.
+
+### Proof binding table
+
+All values are recomputed by Verify from bytes/records; caller-supplied hashes
+are only compared, never trusted. The proof binds:
+
+| Binding | Source / verification |
+|---|---|
+| `job_id`, `intake_mode` | frozen `S1InputContextV1` |
+| `request_fingerprint` | `context.provenance.job_request_fingerprint`; an optional caller-override argument must equal it |
+| `context_sha256` | recomputed via `schemas.ws2b0_semantics.context_sha(context)` after schema/semantic validation |
+| `binary_sha256` / `original_sha256` | SHA-256 of original bytes re-read from the frozen CAS |
+| `contract_sha256` | SHA-256 of frozen `RepairContractV1` bytes after schema/semantic checks |
+| `case_set_sha256` | frozen context case-set digest checked against semantic case set |
+| `strategy_sha256` | SHA-256 of frozen `StrategyArtifactV1` bytes |
+| `candidate_sha256` | SHA-256 of candidate bytes; must equal the caller-declared candidate SHA |
+| `case_plan_sha256` | canonical case-plan summary recomputed from frozen case inputs |
+| `input_manifest_sha256` | per-side `S1GuestInputV1` manifest objects recomputed and matched to the guest record |
+| `runner_script_sha256` | SHA-256 of the frozen `guest/run_cases.py` |
+| `guest_record_sha256` | SHA-256 of persisted `S1GuestRecordV1` bytes (returned record must equal persisted record) |
+| `environment_sha256` | recomputed hash of the record environment declaration |
+| `original_observations_sha256` / `candidate_observations_sha256` | re-read observation file SHA-256; observation payload bytes also validated for structure/coverage |
+| `oracle_profile_id`, `oracle_profile_version`, `oracle_profile_sha256` | normative `OracleExitV1` v1 from `schemas.oracle_semantics`; only that normative profile is accepted |
+| `attestation_sha256`, `attestation_level`, `backend_id` | from the authenticated attestation; `None` only for the explicit unattested test-double mode |
+
+The `GuestAttestationV1` itself additionally binds context/binary/candidate/
+environment/case-plan/runner-script/input-manifest/observations (and manifest
+file hashes); Verify cross-checks both the record and the expected recomputed
+facts.
+
+### Declared Oracle scope (no broadening)
+
+`BehaviourProofV1` is bound to the normative `OracleExitV1@1` profile and
+declares `scope.oracle=candidate_exit_code_only`:
+
+- judged `required_checks`: `exit_code`, `signal`, `timeout` for the
+  candidate against the frozen per-case exit-code expectations; the candidate
+  must not time out or terminate by signal; original observations are required
+  and recorded (original exit/signal are not pass criteria);
+- explicitly **not judged** (`not_checked`): `stdout_bytes`, `stderr_bytes`,
+  `file_outputs`, `side_effects`, `differential`; stdout/stderr are
+  `stdout_stderr_recorded_only=true`, `checks_candidate_stdout=false`,
+  `checks_candidate_stderr=false`, `general_equivalence=false`;
+- only `OracleExitV1` is supported by this checker. Passing a different/altered
+  oracle profile yields `not_run` with `unsupported_expectation` (no guest
+  provision, never passed). The gate additionally requires the proof's scope,
+  profile id/version/SHA and checks to match the frozen OutcomeV2 profile.
+
+### Binding when context lacks fields / OutcomeV2 mapping
+
+- **Job/request fingerprint**: `S1InputContextV1` schema requires
+  `provenance.job_request_fingerprint`. If it is absent/malformed, or a caller
+  supplies `job_request_fingerprint` that differs, Verify fails closed
+  (`inputs_independently_validated` failed, `input_invalid` reason,
+  `not_run`, no guest provision). There is no fallback to an unbound default.
+- **Oracle profile**: the S1 input context does not carry an oracle profile.
+  Verify therefore binds the canonical normative `OracleExitV1@1` profile object
+  and its SHA-256; callers may pass only the exact canonical profile object.
+  `two_proof_gate`/OutcomeV2 must still bind the frozen
+  `frozen_context.oracle_profile` and `expected_guest_environment`; the gate
+  validates the proof's new bindings/scope against those frozen values, and
+  missing/mismatched bindings map to unverified/uncertain, never verified.
+
+### Failure attribution
+
+`BehaviourProofV1.status` distinguishes semantic candidate failure from
+guest/infrastructure/verifier failure:
+
+| Condition | BehaviourProofV1 status | Two-proof gate / OutcomeV2 |
+|---|---|---|
+| candidate exit code/signal/timeout regression only, all prerequisites + trusted oracle + trusted attestation valid | `failed` (only candidate checks failed) | `rejected` / verification `failed` when the bound proof is trusted |
+| guest backend unavailable/crash, guest error, cleanup/teardown unconfirmed, snapshot reuse, partial/missing case, malformed record/observation, environment/input integrity failure | `not_run` (failed non-candidate checks, explicit reasons) | `uncertain` (guest/infrastructure) or `unverified` for input integrity; never `rejected`/`verified` |
+| missing, forged, stale/expired/not-before, wrong-image/kernel/runtime/runner, wrong trust root/key id/level, wrong snapshot/cleanup, wrong record/binding attestation | `not_run` with `guest_attestation_untrusted` and specific `attestation: ...` errors | `uncertain` with `guest_attestation_untrusted`; never `rejected`/`verified` |
+| unsupported/conflicting oracle profile or caller/context mismatch | `not_run` with `unsupported_expectation` / `input_invalid` | `unsupported` / `unverified` / `uncertain`; never rejected |
+| unattested legacy test-double path | legacy record checks; `test_double_unattested` marker | gate requires trusted attestation; never verified |
+
+The gate maps behaviour `not_run` reasons (guest/cleanup/attestation/backend/
+input) into explicit OutcomeV2 reason codes; cleanup/attestation/backend failures
+are handled before proof-binding errors so they map to `uncertain` (never
+`unverified` rejection-like semantics). Existing `tests/contract` mapping
+tests ensure S1 `not_run` proofs do not become rejected candidate failures.
+
+### Handoff
+
+- **#281 production guest**: `LimaGuestBackend.build_attestation` remains the
+  only producer of `GuestAttestationV1`; Verify validates it independently with
+  the same `guest.attestation` primitives. The production key/key id are
+  injected via `BDRE_GUEST_ATTESTATION_KEY` / `BDRE_GUEST_ATTESTATION_KEY_ID`
+  into both guest orchestration and Verify processes; never persist the key.
+- **#285 gate**: `resolve_production_attestation_validator` now returns the
+  shared `pipeline.verify.attestation.make_gate_attestation_validator(...)`
+  (same key policy and checks as behaviour). Callers may still inject an
+  explicit validator; missing key/attestation fails closed. The gate rejects
+  pre-#282 proofs missing the new job/request/oracle/attestation bindings and
+  scope.
+- **Jobs/GUI**: Jobs passes the frozen context/frozen V2 evidence (including
+  `expected_guest_environment` and oracle profile), candidate/manifest bytes or
+  paths, the persisted `BehaviourProofV1`, `ContractComplianceRecordV1`, and
+  the `GuestAttestationV1` record to `evaluate_two_proof_gate`; it never edits
+  proof/claim fields. GUI displays the bound scope/attestation summary and
+  `VERIFIED within declared scope` only from the verifier-signed OutcomeV2.
+- **#286 signing**: signer hook remains verification-purpose Ed25519 and binds
+  the canonical `VerifierVerdictRecordV1` which includes the attestation SHA;
+  it must not reuse release keys.
+
+Tests: `tests/verify/test_behaviour_attestation.py` exercises the real
+`guest/attestation.py` primitives with an in-process attesting test-double
+GuestBackend (no ELF execution, no real Lima VM) covering positive binding,
+missing key/attestation, forged HMAC, wrong trust root, stale/future/expired/
+not-before, wrong pinned image/kernel/runtime/runner, wrong expected level,
+snapshot reuse, partial run/missing case, cleanup failure, backend crash/
+unavailable, record/binding/expected-hash mismatch, job-request and oracle
+profile mismatch, and the shared gate validator policy. Mutation/negative tests
+in `tests/verify/test_behaviour.py` and `tests/verify/test_two_proof_gate.py`
+verify that weakened/removed authentication, hash, binding or attribution checks
+are detected (each tamper fails closed and never yields passed/verified/rejected
+candidate semantics). No host ELF execution is performed and no host-run real
+guest result is claimed.
 
 ## WS3 executable two-proof gate (`two_proof_gate.py`)
 
@@ -111,10 +327,15 @@ Independent validation performed by the gate:
   recomputed with the contract helpers (`recompute_oracle_validation`,
   `validate_contract_freeze_semantics`, `validate_case_set_semantics`,
   `project_case_set_to_s1_cases`, etc.);
-- `BehaviourProofV1`: schema/checker/status, all six binding hashes, critical
-  checks, failed-list consistency, case-result coverage/expectation consistency;
-  passed/failed behaviour evidence is trusted only when the guest attestation
-  passes the validator and freshness/environment checks;
+- `BehaviourProofV1`: schema/checker/status, all binding hashes
+  (job/intake/request fingerprint, context/contract/case-set/strategy/original/
+  candidate, OracleExitV1 profile id/version/SHA-256, original SHA alias,
+  attestation SHA-256/level and backend id), explicit exit-code/signal/timeout
+  scope vs `not_checked` (stdout/stderr/file outputs/side effects/differential),
+  critical checks, failed-list consistency, case-result coverage/expectation
+  consistency; passed/failed behaviour evidence is trusted only when the guest
+  attestation passes the shared production validator and the scope/bindings
+  match the frozen context;
 - `ContractComplianceRecordV1`: schema/status/check consistency, all binding
   hashes (including manifest SHA-256), and a **fresh independent run** of
   `pipeline.verify.contract_compliance.check_candidate` over the actual
@@ -176,14 +397,15 @@ non-verified Jobs-written outcomes with no verdict hash, never verified.
 A mapped legacy `VerdictV1` is always non-verified and explicitly rejected if
 someone claims it as generic verified (`legacy_verdict_cannot_map_to_generic_verified`).
 
-### Guest attestation handoff (#281)
+### Guest attestation handoff (#281/#282)
 
-`guest_attestation` is a `GuestAttestationV1`-shaped record (the gate checks
-schema version, explicit attestation level, trust root, timestamp/freshness,
+`guest_attestation` is a `GuestAttestationV1` record produced by the production
+`guest.lima_backend.LimaGuestBackend` (`guest/attestation.py`). The gate checks
+schema version, explicit attestation level/trust root, timestamp/freshness,
 pinned environment `image_digest`/`kernel`/`runtime`/`runner_version`,
 cgroup/network/credential/host-mount isolation, two distinct fresh snapshot ids
 with confirmed teardown, and the context/binary/candidate/environment/
-observations/case-plan/runner-script/input-manifest bindings). The caller must
+observations/case-plan/runner-script/input-manifest bindings. The caller must
 provide the trusted `expected_guest_environment` in `frozen_context`;
 missing expectations fail closed.
 
@@ -198,26 +420,26 @@ validator(attestation, *, bindings, expected) -> {
 }
 ```
 
-If no explicit `attestation_validator` is passed, the gate resolves the
-production #281 hook via `resolve_production_attestation_validator(...)`, which
-imports `guest.attestation` when present and calls:
+If no explicit `attestation_validator` is passed, the gate resolves
+`resolve_production_attestation_validator(...)`. On this branch (#282) that hook
+returns the shared verify-side production validator built by
+`pipeline.verify.attestation.make_gate_attestation_validator(...)`, the same
+validator/key policy used by `pipeline.verify.behaviour`: it calls the real
+`guest.attestation` primitives (`validate_attestation_structure`,
+`verify_attestation_signature`, `validate_attestation_against_record`), resolves
+the trusted HMAC key/key id from `BDRE_GUEST_ATTESTATION_KEY` /
+`BDRE_GUEST_ATTESTATION_KEY_ID` (or explicit arguments), and enforces trust
+root/level/freshness/pinned-environment/record bindings. It returns None only
+when `guest.attestation` is unavailable; with the module present, a missing or
+invalid key/attestation makes the validator return `trusted=false`
+(fail-closed, never an implicit pass).
 
-```python
-guest.attestation.validate_attestation(
-    attestation, key=attestation_verification_key,
-    expected_key_id=attestation_expected_key_id,
-    require_authentication=require_attestation_authentication,
-) -> list[str]   # empty == trusted
-```
-
-The production orchestrator must inject the verification key (or an equivalent
-explicit validator bound to the trusted key/record). On this branch
-`guest/attestation.py` (#281) is not yet present in the tree, so absent an
-injected validator the gate fails closed: any behaviour proof that would be
-passed/failed becomes `uncertain` with `guest_attestation_untrusted`, never a
-passing behaviour proof and never `verified`. Missing, forged, stale,
-wrong-image, wrong-runner, reused-snapshot, unconfirmed-teardown and
-wrong-binding attestations are all tested as fail-closed.
+Missing, forged, stale/expired/not-before, wrong-image/kernel/runtime/runner,
+wrong trust root, wrong key id, reused-snapshot, unconfirmed-teardown,
+wrong-binding and unattested evidence all fail closed: any behaviour proof that
+would be passed/failed becomes `uncertain` with `guest_attestation_untrusted`,
+never a passing behaviour proof and never `verified`. See the #282 section below
+for the shared trust model and config variables.
 
 ### Signing handoff (#286)
 
@@ -395,3 +617,12 @@ python -m pytest -q -m "not guest" tests/verify
 produce candidate bytes, and covers the pass path, every V0-V5 failure/not_run
 path, the unsupported/error envelopes, the CLI, schema validation of the emitted
 `VerdictV1` and the reproducible `verdict_sha256`. No test executes an ELF.
+
+`tests/verify/test_behaviour.py`, `test_behaviour_attestation.py`,
+`test_two_proof_gate.py`, `test_two_proof_coverage.py` and the shared fixtures
+(`two_proof_fixtures.py`, `attestation_fixture.py`) cover the generic behaviour
+proof, verify-side GuestAttestationV1 authentication/bindings, the #285 gate
+(including the real production resolver integration) and the negative/mutation
+cases for every weakened authentication, hash, binding and failure-attribution
+check. `pytest -m guest` tests (not run on the host here) are the only place a
+real guest VM is exercised; host test results never claim a real guest run.

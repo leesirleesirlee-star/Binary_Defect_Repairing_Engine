@@ -14,8 +14,6 @@ import ast
 import copy
 import hashlib
 import json
-import sys
-import types
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +21,7 @@ import pytest
 
 from pipeline.verify import two_proof_gate as gate
 from schemas import outcome_semantics as osem
+from tests.verify import attestation_fixture as att_fixture
 from tests.verify import two_proof_fixtures as fx
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -522,29 +521,94 @@ def test_guest_attestation_failures_never_verify(tmp_path: Path) -> None:
         assert osem.validate_outcome_against_context(result["outcome"], context) == [], label
 
 
+def _real_attestation(
+    world: dict[str, Any], *, key: bytes = b"k" * 32,
+    key_id: str = "orchestrator-key", created_at: str | None = None,
+    environment_overrides: dict[str, Any] | None = None,
+    backend_overrides: dict[str, Any] | None = None,
+    session_overrides: dict[str, Any] | None = None,
+    isolation_overrides: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    environment = dict(fx.EXPECTED_ENVIRONMENT)
+    if environment_overrides:
+        environment.update(environment_overrides)
+    bindings = {
+        "context_sha256": world["context_sha"],
+        "binary_sha256": world["binary_sha"],
+        "candidate_sha256": world["candidate_sha"],
+        "case_plan_sha256": fx.PROOF_CASE_PLAN_SHA,
+        "runner_script_sha256": fx.PROOF_RUNNER_SCRIPT_SHA,
+        "input_manifest_sha256": dict(fx.PROOF_INPUT_MANIFEST_SHA),
+        "input_manifest_file_sha256": {
+            "original": "3" * 64, "candidate": "4" * 64,
+        },
+        "environment_sha256": fx.PROOF_ENVIRONMENT_SHA,
+        "observations_sha256": {
+            "original": fx.PROOF_ORIGINAL_OBS_SHA,
+            "candidate": fx.PROOF_CANDIDATE_OBS_SHA,
+        },
+    }
+    return att_fixture.production_attestation(
+        bindings=bindings, environment=environment, key=key, key_id=key_id,
+        created_at=created_at, backend_overrides=backend_overrides,
+        session_overrides=session_overrides,
+        isolation_overrides=isolation_overrides,
+    )
+
+
 def test_attestation_validator_hook_fails_closed_and_uses_resolved_validator(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     world = fx.build_world(tmp_path)
-    behaviour, behaviour_bytes = fx.make_behaviour_proof(world)
-    attestation = fx.make_attestation(world, behaviour)
+    now_z = att_fixture.utc_now_z()
+    attestation = _real_attestation(world, created_at=now_z)
+    behaviour, behaviour_bytes = fx.make_behaviour_proof(
+        world, attestation=attestation)
 
-    # Simulate the optional guest.attestation module being absent. #296 adds
-    # that module to main, but this test specifically exercises the hook's
-    # fail-closed behavior when the production backend is not installed.
-    import guest
-    monkeypatch.delattr(guest, "attestation", raising=False)
-    monkeypatch.setitem(sys.modules, "guest.attestation", None)
-
-    assert gate.resolve_production_attestation_validator(key=b"k" * 32) is None
+    # The real guest.attestation module is present on the combined branch:
+    # the production hook resolves to a real validator (not None) using the
+    # shared verify key policy and fails closed when key/attestation is bad.
+    validator = gate.resolve_production_attestation_validator(
+        key=b"k" * 32, expected_key_id="orchestrator-key",
+    )
+    assert validator is not None
     result = _eval(
         world, behaviour_proof_bytes=behaviour_bytes,
         guest_attestation=attestation, attestation_validator=None,
+        attestation_verification_key=b"k" * 32,
+        attestation_expected_key_id="orchestrator-key", now=now_z,
     )
-    _assert_never_verified(result)
-    assert result["claim_status"] == "uncertain"
-    assert "guest_attestation_validator_trusted" in result["failed"]
+    assert result["claim_status"] == "verified"
 
+    # Missing trusted key => resolved validator exists but fails closed.
+    monkeypatch.delenv("BDRE_GUEST_ATTESTATION_KEY", raising=False)
+    monkeypatch.delenv("BDRE_GUEST_ATTESTATION_KEY_ID", raising=False)
+    no_key = _eval(
+        world, behaviour_proof_bytes=behaviour_bytes,
+        guest_attestation=attestation, attestation_validator=None,
+        attestation_verification_key=None, now=now_z,
+    )
+    _assert_never_verified(no_key)
+    assert no_key["claim_status"] == "uncertain"
+    assert "guest_attestation_validator_trusted" in no_key["failed"]
+    assert "guest_attestation_untrusted" in no_key["outcome"]["claim"][
+        "reason_codes"
+    ]
+
+    # Wrong key => HMAC validation fails closed (validator is not None).
+    wrong_key = _eval(
+        world, behaviour_proof_bytes=behaviour_bytes,
+        guest_attestation=attestation, attestation_validator=None,
+        attestation_verification_key=b"z" * 32,
+        attestation_expected_key_id="orchestrator-key", now=now_z,
+    )
+    _assert_never_verified(wrong_key)
+    assert wrong_key["claim_status"] == "uncertain"
+    assert "guest_attestation_untrusted" in wrong_key["outcome"]["claim"][
+        "reason_codes"
+    ]
+
+    # Explicit caller-provided validator still wins over the production hook.
     calls: list[bytes] = []
 
     def fake_validator(att: Any, *, bindings: dict[str, Any],
@@ -564,7 +628,7 @@ def test_attestation_validator_hook_fails_closed_and_uses_resolved_validator(
     )
     result2 = _eval(
         world, behaviour_proof_bytes=behaviour_bytes,
-        guest_attestation=attestation, attestation_validator=None,
+        guest_attestation=attestation, attestation_validator=None, now=now_z,
     )
     assert result2["claim_status"] == "verified"
     assert calls
@@ -580,7 +644,7 @@ def test_attestation_validator_hook_fails_closed_and_uses_resolved_validator(
     )
     result3 = _eval(
         world, behaviour_proof_bytes=behaviour_bytes,
-        guest_attestation=attestation, attestation_validator=None,
+        guest_attestation=attestation, attestation_validator=None, now=now_z,
     )
     _assert_never_verified(result3)
     assert "guest_attestation_untrusted" in result3["outcome"]["claim"][
@@ -592,53 +656,52 @@ def test_production_resolver_uses_guest_attestation_when_present(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     world = fx.build_world(tmp_path)
-    behaviour, behaviour_bytes = fx.make_behaviour_proof(world)
-    attestation = fx.make_attestation(world, behaviour)
-    fake_module = types.ModuleType("guest.attestation")
-    calls: list[dict[str, Any]] = []
-
-    def fake_validate(att: Any, *, key: Any = None, expected_key_id: Any = None,
-                      require_authentication: bool = True) -> list[str]:
-        calls.append({
-            "key": key, "key_id": expected_key_id,
-            "require_authentication": require_authentication,
-        })
-        return [] if att.get("authentication", {}).get("value") != "forged" else [
-            "authentication.signature_invalid"
-        ]
-
-    fake_module.validate_attestation = fake_validate
-    import guest
-
-    monkeypatch.setattr(guest, "attestation", fake_module, raising=False)
-    monkeypatch.setitem(sys.modules, "guest.attestation", fake_module)
-    validator = gate.resolve_production_attestation_validator(
-        key=b"k" * 32, expected_key_id="orchestrator-key",
-    )
+    key = b"k" * 32
+    key_id = "orchestrator-key"
+    now_z = att_fixture.utc_now_z()
+    attestation = _real_attestation(
+        world, key=key, key_id=key_id, created_at=now_z)
+    _, behaviour_bytes = fx.make_behaviour_proof(world, attestation=attestation)
+    monkeypatch.setenv("BDRE_GUEST_ATTESTATION_KEY", "hex:" + key.hex())
+    monkeypatch.setenv("BDRE_GUEST_ATTESTATION_KEY_ID", key_id)
+    validator = gate.resolve_production_attestation_validator()
     assert validator is not None
-    result = gate.evaluate_two_proof_gate(
-        **fx.base_gate_kwargs(
-            world, behaviour_proof_bytes=behaviour_bytes,
-            guest_attestation=attestation, attestation_validator=None,
-            attestation_verification_key=b"k" * 32,
-            attestation_expected_key_id="orchestrator-key",
-        )
+    result = _eval(
+        world, behaviour_proof_bytes=behaviour_bytes,
+        guest_attestation=attestation, attestation_validator=None,
+        attestation_verification_key=None, attestation_expected_key_id=None,
+        now=now_z,
     )
     assert result["claim_status"] == "verified"
-    assert calls and calls[0]["key"] == b"k" * 32
-    assert calls[0]["key_id"] == "orchestrator-key"
-    assert calls[0]["require_authentication"] is True
 
-    forged = fx.make_attestation(world, behaviour, authentication="forged")
-    result2 = gate.evaluate_two_proof_gate(
-        **fx.base_gate_kwargs(
-            world, behaviour_proof_bytes=behaviour_bytes,
-            guest_attestation=forged, attestation_validator=None,
-            attestation_verification_key=b"k" * 32,
-        )
+    # Wrong key material in env => fail closed / uncertain.
+    monkeypatch.setenv("BDRE_GUEST_ATTESTATION_KEY", "hex:" + (b"w" * 32).hex())
+    result2 = _eval(
+        world, behaviour_proof_bytes=behaviour_bytes,
+        guest_attestation=attestation, attestation_validator=None,
+        attestation_verification_key=None, attestation_expected_key_id=None,
+        now=now_z,
     )
     _assert_never_verified(result2)
+    assert result2["claim_status"] == "uncertain"
     assert "guest_attestation_untrusted" in result2["outcome"]["claim"][
+        "reason_codes"
+    ]
+
+    # Forged signature (correct key id, corrupted MAC) => fail closed.
+    monkeypatch.setenv("BDRE_GUEST_ATTESTATION_KEY", "hex:" + key.hex())
+    forged = copy.deepcopy(attestation)
+    forged["authentication"]["value"] = "0" * 64
+    _, forged_bytes = fx.make_behaviour_proof(world, attestation=forged)
+    result3 = _eval(
+        world, behaviour_proof_bytes=forged_bytes,
+        guest_attestation=forged, attestation_validator=None,
+        attestation_verification_key=None, attestation_expected_key_id=None,
+        now=now_z,
+    )
+    _assert_never_verified(result3)
+    assert result3["claim_status"] == "uncertain"
+    assert "guest_attestation_untrusted" in result3["outcome"]["claim"][
         "reason_codes"
     ]
 
@@ -804,6 +867,78 @@ def test_budget_exhaustion_is_budget_exhausted_not_verified(
     assert expected in outcome["claim"]["reason_codes"]
     context = _validation_context(world, result)
     assert osem.validate_outcome_against_context(outcome, context) == []
+
+
+@pytest.mark.parametrize(
+    "label,reasons,expected_claim,expected_reason",
+    [
+        ("cleanup_failure", ["guest_error: cleanup_unconfirmed", "guest_cleanup_unconfirmed"],
+         "uncertain", "infrastructure_failure"),
+        ("attestation_untrusted", ["guest_attestation_untrusted",
+                                    "attestation: authentication.signature_invalid"],
+         "uncertain", "guest_attestation_untrusted"),
+        ("backend_unavailable", ["guest_backend_unavailable: no backend"],
+         "uncertain", "guest_unavailable"),
+        ("input_invalid", ["input_invalid: candidate hash mismatch"],
+         "unverified", "input_integrity_failed"),
+    ],
+)
+def test_behaviour_not_run_attribution_maps_through_outcome_v2(
+    tmp_path: Path, label: str, reasons: list[str],
+    expected_claim: str, expected_reason: str,
+) -> None:
+    world = fx.build_world(tmp_path)
+    record, _ = fx.make_behaviour_proof(world)
+    record = copy.deepcopy(record)
+    record["status"] = "not_run"
+    record["reasons"] = list(reasons)
+    for item in record["checks"]:
+        if item["id"] == "guest_execution_completed":
+            item["passed"] = False
+            item["evidence"] = "failure"
+    record["failed"] = ["guest_execution_completed"]
+    proof_bytes = (
+        json.dumps(record, indent=2, sort_keys=True) + "\n"
+    ).encode("utf-8")
+    result = _eval(
+        world, behaviour_proof_bytes=proof_bytes,
+        guest_attestation=fx.make_attestation(world),
+    )
+    _assert_never_verified(result)
+    assert result["claim_status"] == expected_claim, (label, result["reason_codes"])
+    assert result["claim_status"] != "rejected", label
+    assert result["verification_status"] in ("uncertain", "not_run"), label
+    assert expected_reason in result["outcome"]["claim"]["reason_codes"], label
+    assert "behaviour_failed" not in result["outcome"]["claim"]["reason_codes"], label
+    outcome = result["outcome"]
+    assert osem.validate_outcome_semantics(outcome) == []
+    context = _validation_context(world, result)
+    assert osem.validate_outcome_against_context(outcome, context) == []
+
+
+def test_unattested_behaviour_proof_never_verifies_generic(
+    tmp_path: Path,
+) -> None:
+    world = fx.build_world(tmp_path)
+    record, _ = fx.make_behaviour_proof(world)
+    record = copy.deepcopy(record)
+    # Simulate a legacy/non-attesting test-double proof: hashes match but no
+    # authenticated GuestAttestationV1 is bound into the proof.
+    record["bindings"]["attestation_sha256"] = None
+    record["bindings"]["attestation_level"] = None
+    record["bindings"]["backend_id"] = None
+    record["scope"]["attestation"] = {
+        "required": False, "verified": False, "mode": "test_double_unattested",
+        "attestation_level": None, "attestation_sha256": None,
+        "hardware_remote_attestation": False, "full_security_proof": False,
+    }
+    proof_bytes = (
+        json.dumps(record, indent=2, sort_keys=True) + "\n"
+    ).encode("utf-8")
+    result = _eval(world, behaviour_proof_bytes=proof_bytes, guest_attestation=None)
+    _assert_never_verified(result)
+    assert result["claim_status"] == "uncertain"
+    assert "behaviour_failed" not in result["outcome"]["claim"]["reason_codes"]
 
 
 # ---------------------------------------------------------------------------
