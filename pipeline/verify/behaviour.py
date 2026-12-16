@@ -3,32 +3,55 @@
 @Public interface:
     run_s1_behaviour_check(*, context, candidate_path, candidate_sha256,
                            artifact_root, out_dir, timeout=120.0,
-                           case_timeout=2.0) -> dict
+                           case_timeout=2.0, now=None, attestation_key=None,
+                           attestation_key_id=None,
+                           expected_guest_environment=None,
+                           expected_trust_root=None,
+                           expected_attestation_level="config_record",
+                           allowed_attestation_levels=ALL_LEVELS,
+                           max_attestation_age_seconds=3600,
+                           require_attestation=None, oracle_profile=None,
+                           job_request_fingerprint=None) -> dict
 
 Verify independently re-reads and re-validates the frozen inputs (binary,
 contract, strategy, case raw artifacts, stdin, candidate) before asking the
 guest layer (guest.s1_guest) to execute original and candidate in two fresh
 attested snapshots. It then independently checks observation coverage, frozen
-input bindings, guest environment attestation and the exit-code expectation for
-every frozen case. Only then is a BehaviourProofV1 record written.
+input bindings, guest environment and the exit-code expectation for every
+frozen case. Only then is a BehaviourProofV1 record written.
 
-Declared oracle scope (exit-code-only):
+Declared oracle scope (OracleExitV1 exit-code/signal/timeout only):
   * every frozen case has exactly one original and one candidate observation;
   * the candidate must not time out and must not terminate by signal;
   * the candidate exit code must equal the frozen case expectation.exit_code;
   * the original observations must be present (their exit code is recorded but
     NOT used as a pass criterion; an invalid PoC may legitimately crash);
   * stdout/stderr raw bytes are recorded in observations but NOT judged because
-    the S1 case expectations carry exit_code only. This is not a general
-    stdout/stderr equivalence proof.
-  * backend isolation attestation (fresh snapshots, network/credential
-    isolation, no host mounts, same image/kernel/runtime/runner version) is
-    required and verified; missing or contradictory attestations fail closed.
+    the S1 case expectations carry exit_code only; stdout/stderr are listed in
+    scope.not_checked and scope.general_equivalence is false. This is not a
+    general stdout/stderr equivalence proof.
 
-No caller-supplied proof provider or result is accepted. The guest backend is
-resolved internally (monkeypatchable only as an internal helper in tests); when
-no attested backend is configured the result is not_run with
-guest_backend_unavailable, never passed.
+Production guest attestation (#282): the guest backend is resolved via
+guest.lima_backend.resolve_guest_backend() from explicit configuration
+(BDRE_GUEST_BACKEND; unset -> None -> not_run/guest_backend_unavailable;
+invalid/unsupported -> UnavailableGuestBackend -> backend_unavailable ->
+not_run). Any attesting/production backend must present a
+GuestAttestationV1 authenticated with the trusted orchestrator HMAC key
+(resolved from BDRE_GUEST_ATTESTATION_KEY / BDRE_GUEST_ATTESTATION_KEY_ID or
+explicit arguments; never persisted), pinned guest environment, freshness,
+isolation, distinct fresh snapshots, confirmed cleanup/teardown and bindings to
+S1GuestRecordV1 and the recomputed frozen facts; the actual advertised backend
+identity and attestation level are recorded in proof/scope/evidence. A
+non-attesting test double (internal test seam only) keeps legacy record checks
+and is explicitly labelled test_double_unattested; the generic gate never
+verifies it. Missing or invalid attestation never yields passed.
+
+Failure attribution: only candidate exit-code/signal/timeout regressions yield
+status "failed". Guest/backend/cleanup/attestation/input/verifier failures
+yield status "not_run" with explicit failed checks/reasons, so they never map
+to a rejected candidate or a passing proof. Proof bindings include job/intake/
+request fingerprint, context, contract, case-set, strategy, original/candidate
+SHA, OracleExitV1 profile id/version/SHA and attested backend/attestation SHA.
 """
 
 from __future__ import annotations
@@ -41,6 +64,7 @@ import json
 import os
 import stat
 import sys
+from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -52,10 +76,14 @@ if str(ROOT) not in sys.path:
 
 import schemas.ws2b0_semantics as wsem  # noqa: E402
 from guest import s1_guest  # noqa: E402
+from pipeline.verify import attestation as attestation_verify  # noqa: E402
 from pipeline.verify.elf64 import ELF64, ELFError  # noqa: E402
+from schemas import oracle_semantics  # noqa: E402
 
 CHECKER_ID = "behaviour@ws2b-verify-1"
 PROOF_SCHEMA_VERSION = "BehaviourProofV1"
+SUPPORTED_ORACLE_PROFILE_ID = "OracleExitV1"
+SUPPORTED_ORACLE_PROFILE_VERSION = 1
 CONTEXT_SCHEMA_PATH = ROOT / "schemas/S1InputContextV1.schema.json"
 CONTRACT_SCHEMA_PATH = ROOT / "schemas/RepairContractV1.schema.json"
 STRATEGY_SCHEMA_PATH = ROOT / "schemas/StrategyArtifactV1.schema.json"
@@ -157,10 +185,40 @@ def _load_artifact(root: Path, *, ref: Any, sha: Any, size: Any, label: str) -> 
     return data
 
 
+def _validated_job_bindings(
+    context: dict[str, Any], expected_request_fingerprint: str | None,
+) -> dict[str, str]:
+    job_id = context.get("job_id")
+    intake_mode = context.get("intake_mode")
+    provenance = context.get("provenance")
+    request_fingerprint = (
+        provenance.get("job_request_fingerprint") if isinstance(provenance, dict) else None
+    )
+    if not isinstance(job_id, str) or not job_id:
+        raise _Invalid("context job_id is missing")
+    if not isinstance(intake_mode, str) or not intake_mode:
+        raise _Invalid("context intake_mode is missing")
+    if (
+        not isinstance(request_fingerprint, str) or len(request_fingerprint) != 64
+        or any(char not in "0123456789abcdef" for char in request_fingerprint)
+    ):
+        raise _Invalid(
+            "context provenance.job_request_fingerprint is missing or malformed")
+    if expected_request_fingerprint is not None:
+        if expected_request_fingerprint != request_fingerprint:
+            raise _Invalid(
+                "caller job_request_fingerprint does not match the frozen context")
+    return {
+        "job_id": job_id,
+        "intake_mode": intake_mode,
+        "request_fingerprint": request_fingerprint,
+    }
+
+
 def _validate_inputs(
     *, context: Any, candidate_path: str | Path | None,
     candidate_sha256: str | None, artifact_root: str | Path,
-    out_dir: str | Path,
+    out_dir: str | Path, expected_request_fingerprint: str | None = None,
 ) -> dict[str, Any]:
     """Independently validate context, contract, strategy and all inputs."""
     if not isinstance(context, dict):
@@ -171,6 +229,7 @@ def _validate_inputs(
     semantic = wsem.validate_input_context_semantics(context)
     if semantic:
         raise _Invalid("; ".join(semantic[:2]))
+    job_bindings = _validated_job_bindings(context, expected_request_fingerprint)
     if context.get("strategy") is None:
         raise _Invalid("S1 behaviour proof requires a frozen strategy artifact")
     root = Path(artifact_root)
@@ -274,6 +333,9 @@ def _validate_inputs(
     if len(plan) != len(context["cases"]["records"]):
         raise _Invalid("duplicate case_id in frozen case-set")
     return {
+        "job_id": job_bindings["job_id"],
+        "intake_mode": job_bindings["intake_mode"],
+        "request_fingerprint": job_bindings["request_fingerprint"],
         "context_sha256": wsem.context_sha(context),
         "binary_sha256": _sha256(binary),
         "contract_sha256": _sha256(contract_bytes),
@@ -286,39 +348,89 @@ def _validate_inputs(
 
 
 def _resolve_backend() -> Any:
-    """Resolve the platform disposable guest backend.
+    """Resolve the production guest backend from configuration (#282).
 
-    No attested production backend is bundled in this slice. Tests may
-    monkeypatch this internal helper with a test-double GuestBackend; production
-    returns None and the behaviour result is not_run (never passed).
+    Unset `BDRE_GUEST_BACKEND` returns None (behaviour `not_run` /
+    `guest_backend_unavailable`).  Unsupported or invalid configuration
+    returns `UnavailableGuestBackend`, whose `provision` fails with
+    `S1GuestError("backend_unavailable")` (behaviour `not_run`).  Tests may
+    monkeypatch this internal helper with a test-double GuestBackend; a
+    test double without the optional attestation hooks remains supported by
+    the legacy record-environment checks, while any attesting/production
+    backend must provide a valid authenticated GuestAttestationV1.
     """
-    return None
+    from guest import lima_backend  # noqa: PLC0415
+
+    return lima_backend.resolve_guest_backend()
 
 
-def _scope() -> dict[str, Any]:
+def _backend_has_attestation_hook(backend: Any) -> bool:
+    return callable(getattr(backend, "build_attestation", None)) or callable(
+        getattr(backend, "verify_attestation", None)
+    )
+
+
+def _oracle_profile_facts(oracle_profile: dict[str, Any] | None) -> dict[str, Any]:
+    normative = oracle_semantics.get_normative_profile(
+        SUPPORTED_ORACLE_PROFILE_ID, SUPPORTED_ORACLE_PROFILE_VERSION)
+    if oracle_profile is not None:
+        if not isinstance(oracle_profile, dict):
+            raise _Unsupported("oracle_profile must be a JSON object")
+        if oracle_semantics.canonical_json(oracle_profile) != (
+            oracle_semantics.canonical_json(normative)
+        ):
+            raise _Unsupported(
+                "oracle_profile is not the supported normative OracleExitV1 profile")
+    return {
+        "oracle_profile_id": SUPPORTED_ORACLE_PROFILE_ID,
+        "oracle_profile_version": SUPPORTED_ORACLE_PROFILE_VERSION,
+        "oracle_profile_sha256": oracle_semantics.oracle_profile_sha256(normative),
+        "required_checks": list(oracle_semantics.required_checks(normative)),
+        "not_checked": list(oracle_semantics.not_checked_checks(normative)),
+        "profile": normative,
+    }
+
+
+def _scope(
+    *, oracle_facts: dict[str, Any], attestation_summary: dict[str, Any],
+    backend: dict[str, Any],
+) -> dict[str, Any]:
     return {
         "oracle": "candidate_exit_code_only",
+        "oracle_profile_id": oracle_facts["oracle_profile_id"],
+        "oracle_profile_version": oracle_facts["oracle_profile_version"],
+        "oracle_profile_sha256": oracle_facts["oracle_profile_sha256"],
+        "required_checks": oracle_facts["required_checks"],
+        "not_checked": oracle_facts["not_checked"],
         "checks_candidate_exit_code": True,
         "rejects_candidate_timeout": True,
         "rejects_candidate_signal": True,
         "checks_candidate_stdout": False,
         "checks_candidate_stderr": False,
+        "stdout_stderr_recorded_only": True,
         "checks_original_exit_code": False,
         "requires_original_observations": True,
         "requires_frozen_case_set_coverage": True,
         "requires_attested_fresh_guest_snapshots": True,
+        "attestation": dict(attestation_summary),
+        "backend": dict(backend),
         "guest_input_manifest_file_sha256": "diagnostic_only_not_independently_verified",
         "general_equivalence": False,
-        "note": ("Behaviour proof covers candidate exit-code expectations for the frozen "
-                 "case-set in two attested fresh guest snapshots; stdout/stderr raw bytes "
-                 "are recorded but NOT judged because case expectations carry exit_code only."),
+        "note": ("Behaviour proof covers candidate exit-code/signal/timeout expectations "
+                 "for the frozen case-set under OracleExitV1 in two independently attested "
+                 "fresh guest snapshots; stdout/stderr raw bytes are recorded but NOT judged "
+                 "because case expectations carry exit_code only."),
     }
 
 
 def _empty_bindings() -> dict[str, Any]:
     return {
+        "job_id": None,
+        "intake_mode": None,
+        "request_fingerprint": None,
         "context_sha256": None,
         "binary_sha256": None,
+        "original_sha256": None,
         "contract_sha256": None,
         "case_set_sha256": None,
         "strategy_sha256": None,
@@ -330,24 +442,57 @@ def _empty_bindings() -> dict[str, Any]:
         "case_plan_sha256": None,
         "input_manifest_sha256": {"original": None, "candidate": None},
         "runner_script_sha256": None,
+        "oracle_profile_id": None,
+        "oracle_profile_version": None,
+        "oracle_profile_sha256": None,
+        "attestation_sha256": None,
+        "attestation_level": None,
+        "backend_id": None,
     }
 
 
 def _proof(
     *, status: str, checks: list[dict[str, Any]], bindings: dict[str, Any],
     reasons: list[str], case_results: list[dict[str, Any]],
+    oracle_facts: dict[str, Any] | None = None,
+    attestation_summary: dict[str, Any] | None = None,
+    backend: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     failed = [item["id"] for item in checks if not item["passed"]]
+    oracle = oracle_facts or {
+        "oracle_profile_id": None,
+        "oracle_profile_version": None,
+        "oracle_profile_sha256": None,
+        "required_checks": [],
+        "not_checked": [],
+    }
+    att = attestation_summary or {
+        "required": False, "verified": False, "mode": "unattested",
+        "attestation_level": None, "attestation_sha256": None,
+        "trust_root": None, "hardware_remote_attestation": False,
+        "full_security_proof": False,
+    }
+    backend_info = backend or {}
     return {
         "schema_version": PROOF_SCHEMA_VERSION,
         "checker": CHECKER_ID,
         "status": status,
-        "scope": _scope(),
+        "scope": _scope(
+            oracle_facts=oracle, attestation_summary=att, backend=backend_info),
         "bindings": bindings,
         "checks": checks,
         "failed": failed,
         "reasons": list(dict.fromkeys(reasons)),
         "case_results": case_results,
+        "oracle_profile": {
+            "profile_id": oracle["oracle_profile_id"],
+            "profile_version": oracle["oracle_profile_version"],
+            "sha256": oracle["oracle_profile_sha256"],
+            "required_checks": oracle["required_checks"],
+            "not_checked": oracle["not_checked"],
+        },
+        "attestation": att,
+        "backend": backend_info,
     }
 
 
@@ -414,6 +559,92 @@ def _validate_observation_payload(
     return errors
 
 
+def _unattested_backend_identity(backend: Any) -> dict[str, Any]:
+    if backend is None:
+        return {"backend_id": None, "kind": "unavailable", "implementation": None,
+                "implementation_version": None, "attestation_level": None}
+    cls = type(backend)
+    return {
+        "backend_id": None,
+        "kind": "test_double_unattested",
+        "implementation": f"{cls.__module__}.{cls.__qualname__}",
+        "implementation_version": None,
+        "attestation_level": None,
+    }
+
+
+def _attestation_summary(
+    *, required: bool, mode: str, verification: dict[str, Any] | None = None,
+    extra_errors: list[str] | None = None,
+) -> dict[str, Any]:
+    backend = (verification or {}).get("backend") or {}
+    errors = list((verification or {}).get("errors") or [])
+    errors.extend(extra_errors or [])
+    return {
+        "required": bool(required),
+        "verified": bool(verification and verification.get("verified") and not errors),
+        "mode": mode,
+        "attestation_level": (verification or {}).get("attestation_level"),
+        "attestation_sha256": (verification or {}).get("attestation_sha256"),
+        "trust_root": (verification or {}).get("trust_root"),
+        "key_id": (verification or {}).get("key_id"),
+        "backend_id": backend.get("backend_id"),
+        "hardware_remote_attestation": False,
+        "full_security_proof": False,
+        "errors": errors[:12],
+    }
+
+
+def _expected_attestation_bindings(
+    *, facts: dict[str, Any], expected_plan_sha: str,
+    expected_manifests: dict[str, str], bindings: dict[str, Any],
+) -> dict[str, Any]:
+    return {
+        "context_sha256": facts["context_sha256"],
+        "binary_sha256": facts["binary_sha256"],
+        "candidate_sha256": facts["candidate_sha256"],
+        "case_plan_sha256": expected_plan_sha,
+        "runner_script_sha256": bindings["runner_script_sha256"],
+        "environment_sha256": bindings["environment_sha256"],
+        "input_manifest_sha256": expected_manifests,
+        "observations_sha256": {
+            "original": bindings["original_observations_sha256"],
+            "candidate": bindings["candidate_observations_sha256"],
+        },
+    }
+
+
+def _scope_binding_check(checks: list[dict[str, Any]], *,
+                         oracle_facts: dict[str, Any]) -> bool:
+    scope = _scope(
+        oracle_facts=oracle_facts,
+        attestation_summary={"required": False, "verified": False},
+        backend={},
+    )
+    ok = (
+        scope["oracle_profile_id"] == oracle_facts["oracle_profile_id"]
+        and scope["oracle_profile_version"] == oracle_facts["oracle_profile_version"]
+        and scope["oracle_profile_sha256"] == oracle_facts["oracle_profile_sha256"]
+        and scope["required_checks"] == oracle_facts["required_checks"]
+        and scope["not_checked"] == oracle_facts["not_checked"]
+        and scope["checks_candidate_exit_code"] is True
+        and scope["rejects_candidate_timeout"] is True
+        and scope["rejects_candidate_signal"] is True
+        and scope["checks_candidate_stdout"] is False
+        and scope["checks_candidate_stderr"] is False
+        and scope["stdout_stderr_recorded_only"] is True
+        and scope["checks_original_exit_code"] is False
+        and scope["general_equivalence"] is False
+        and scope["checks_original_exit_code"] is False
+        and "stdout_bytes" in scope["not_checked"]
+        and "stderr_bytes" in scope["not_checked"]
+        and set(scope["required_checks"]) == {"exit_code", "signal", "timeout"}
+    )
+    _check(checks, "oracle_profile_scope_explicit", ok,
+           f"{oracle_facts['oracle_profile_id']}@{oracle_facts['oracle_profile_version']}")
+    return ok
+
+
 def run_s1_behaviour_check(
     *,
     context: dict[str, Any],
@@ -423,37 +654,88 @@ def run_s1_behaviour_check(
     out_dir: str | Path,
     timeout: float = 120.0,
     case_timeout: float = 2.0,
+    now: str | datetime | None = None,
+    attestation_key: bytes | str | None = None,
+    attestation_key_id: str | None = None,
+    expected_guest_environment: dict[str, Any] | None = None,
+    expected_trust_root: str | None = None,
+    expected_attestation_level: str | None = (
+        attestation_verify.DEFAULT_EXPECTED_ATTESTATION_LEVEL
+    ),
+    allowed_attestation_levels: tuple[str, ...] = (
+        attestation_verify.DEFAULT_ALLOWED_ATTESTATION_LEVELS
+    ),
+    max_attestation_age_seconds: int = (
+        attestation_verify.DEFAULT_MAX_ATTESTATION_AGE_SECONDS
+    ),
+    require_attestation: bool | None = None,
+    oracle_profile: dict[str, Any] | None = None,
+    job_request_fingerprint: str | None = None,
 ) -> dict[str, Any]:
-    """Produce an independent exit-code-scope BehaviourProofV1 record."""
+    """Produce an independent OracleExitV1-scope BehaviourProofV1 record.
+
+    The proof is bound to job/intake/request fingerprint, frozen context,
+    contract, case-set, strategy, original/candidate SHA, the normative
+    OracleExitV1 profile (exit_code/signal/timeout only; stdout/stderr are
+    recorded-only and listed in `not_checked`), and the authenticated guest
+    attestation when an attesting/production backend is used.
+
+    Failure attribution: only candidate exit-code/signal/timeout regressions
+    yield status `failed`.  Input/verifier failures, guest/backend crashes,
+    cleanup failures and missing/invalid/untrusted attestations yield status
+    `not_run` with explicit failed checks/reasons, so they never map to a
+    rejected candidate or a passing proof.
+    """
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     checks: list[dict[str, Any]] = []
     reasons: list[str] = []
     bindings = _empty_bindings()
     case_results: list[dict[str, Any]] = []
+    oracle_facts: dict[str, Any] | None = None
     try:
-        facts = _validate_inputs(
-            context=context, candidate_path=candidate_path,
-            candidate_sha256=candidate_sha256, artifact_root=artifact_root,
-            out_dir=out)
-    except _Missing as exc:
-        reasons.append(f"input_missing: {exc}")
-        return _write_proof(out, _proof(
-            status="not_run", checks=checks, bindings=bindings,
-            reasons=reasons, case_results=case_results))
+        oracle_facts = _oracle_profile_facts(oracle_profile)
     except _Unsupported as exc:
         reasons.append(f"unsupported_expectation: {exc}")
         return _write_proof(out, _proof(
             status="not_run", checks=checks, bindings=bindings,
             reasons=reasons, case_results=case_results))
+    bindings["oracle_profile_id"] = oracle_facts["oracle_profile_id"]
+    bindings["oracle_profile_version"] = oracle_facts["oracle_profile_version"]
+    bindings["oracle_profile_sha256"] = oracle_facts["oracle_profile_sha256"]
+    _scope_binding_check(checks, oracle_facts=oracle_facts)
+    try:
+        facts = _validate_inputs(
+            context=context, candidate_path=candidate_path,
+            candidate_sha256=candidate_sha256, artifact_root=artifact_root,
+            out_dir=out, expected_request_fingerprint=job_request_fingerprint)
+    except _Missing as exc:
+        reasons.append(f"input_missing: {exc}")
+        return _write_proof(out, _proof(
+            status="not_run", checks=checks, bindings=bindings,
+            reasons=reasons, case_results=case_results, oracle_facts=oracle_facts))
+    except _Unsupported as exc:
+        reasons.append(f"unsupported_expectation: {exc}")
+        return _write_proof(out, _proof(
+            status="not_run", checks=checks, bindings=bindings,
+            reasons=reasons, case_results=case_results, oracle_facts=oracle_facts))
     except _Invalid as exc:
         _check(checks, "inputs_independently_validated", False, str(exc)[:200])
         reasons.append(f"input_invalid: {exc}")
         return _write_proof(out, _proof(
-            status="failed", checks=checks, bindings=bindings,
-            reasons=reasons, case_results=case_results))
+            status="not_run", checks=checks, bindings=bindings,
+            reasons=reasons, case_results=case_results, oracle_facts=oracle_facts))
     _check(checks, "inputs_independently_validated", True,
            f"cases={len(facts['case_ids'])}")
+    bindings.update({
+        "job_id": facts["job_id"],
+        "intake_mode": facts["intake_mode"],
+        "request_fingerprint": facts["request_fingerprint"],
+    })
+    _check(checks, "job_request_binding_recomputed",
+           bindings["job_id"] == facts["job_id"]
+           and bindings["request_fingerprint"] == facts["request_fingerprint"],
+           facts["request_fingerprint"][:16])
     expected_plan = [
         {
             "case_id": case_id,
@@ -492,6 +774,7 @@ def run_s1_behaviour_check(
     bindings.update({
         "context_sha256": facts["context_sha256"],
         "binary_sha256": facts["binary_sha256"],
+        "original_sha256": facts["binary_sha256"],
         "contract_sha256": facts["contract_sha256"],
         "case_set_sha256": facts["case_set_sha256"],
         "strategy_sha256": facts["strategy_sha256"],
@@ -502,11 +785,21 @@ def run_s1_behaviour_check(
     })
     backend = _resolve_backend()
     if backend is None:
+        _check(checks, "guest_execution_completed", False,
+               "guest backend not configured")
         reasons.append("guest_backend_unavailable")
         return _write_proof(out, _proof(
             status="not_run", checks=checks, bindings=bindings,
-            reasons=reasons, case_results=case_results))
-
+            reasons=reasons, case_results=case_results,
+            oracle_facts=oracle_facts,
+            attestation_summary=_attestation_summary(
+                required=True, mode="backend_unavailable"),
+            backend=_unattested_backend_identity(None)))
+    attestation_required = (
+        require_attestation if require_attestation is not None
+        else _backend_has_attestation_hook(backend)
+    )
+    fallback_backend = _unattested_backend_identity(backend)
     guest_out = out / "guest"
     try:
         record = s1_guest.run_s1_observations(
@@ -516,16 +809,35 @@ def run_s1_behaviour_check(
             case_timeout=case_timeout)
     except s1_guest.S1GuestError as exc:
         if exc.code == "backend_unavailable":
+            _check(checks, "guest_execution_completed", False,
+                   f"backend_unavailable: {exc.detail}"[:200])
             reasons.append(f"guest_backend_unavailable: {exc.detail}")
             return _write_proof(out, _proof(
                 status="not_run", checks=checks, bindings=bindings,
-                reasons=reasons, case_results=case_results))
+                reasons=reasons, case_results=case_results,
+                oracle_facts=oracle_facts,
+                attestation_summary=_attestation_summary(
+                    required=attestation_required, mode="backend_unavailable"),
+                backend=fallback_backend))
         _check(checks, "guest_execution_completed", False,
                f"{exc.code}: {exc.detail}"[:200])
         reasons.append(f"guest_error: {exc.code}")
+        if exc.code in (
+            "attestation_invalid", "attestation_failed", "isolation_unattested",
+            "attestation_verifier_missing",
+        ):
+            reasons.append("guest_attestation_untrusted")
+        if exc.code == "cleanup_unconfirmed":
+            reasons.append("guest_cleanup_unconfirmed")
+        if exc.code == "snapshot_reused":
+            reasons.append("guest_snapshot_reused")
         return _write_proof(out, _proof(
-            status="failed", checks=checks, bindings=bindings,
-            reasons=reasons, case_results=case_results))
+            status="not_run", checks=checks, bindings=bindings,
+            reasons=reasons, case_results=case_results,
+            oracle_facts=oracle_facts,
+            attestation_summary=_attestation_summary(
+                required=attestation_required, mode="guest_error"),
+            backend=fallback_backend))
     _check(checks, "guest_execution_completed", True, "S1GuestRecordV1")
 
     guest_dir = out / "guest"
@@ -538,37 +850,68 @@ def run_s1_behaviour_check(
         _check(checks, "guest_record_integrity", False, f"record unreadable: {exc}"[:160])
         reasons.append("guest_record_unreadable")
         return _write_proof(out, _proof(
-            status="failed", checks=checks, bindings=bindings,
-            reasons=reasons, case_results=case_results))
+            status="not_run", checks=checks, bindings=bindings,
+            reasons=reasons, case_results=case_results,
+            oracle_facts=oracle_facts,
+            attestation_summary=_attestation_summary(
+                required=attestation_required, mode="guest_record_unreadable"),
+            backend=fallback_backend))
     if parsed_record != record:
         _check(checks, "guest_record_integrity", False, "record file != returned record")
         reasons.append("guest_record_mismatch")
         return _write_proof(out, _proof(
-            status="failed", checks=checks, bindings=bindings,
-            reasons=reasons, case_results=case_results))
+            status="not_run", checks=checks, bindings=bindings,
+            reasons=reasons, case_results=case_results,
+            oracle_facts=oracle_facts,
+            attestation_summary=_attestation_summary(
+                required=attestation_required, mode="guest_record_mismatch"),
+            backend=fallback_backend))
     bindings["guest_record_sha256"] = record_sha
     env = record.get("environment")
     env_sha = env.get("sha256") if isinstance(env, dict) else None
     if isinstance(env, dict) and "sessions" in env:
         env_sha = _sha_obj(env)
-    _check(checks, "guest_record_integrity",
-           isinstance(env, dict) and env_sha == record.get("environment_sha256")
-           and record.get("context_sha256") == facts["context_sha256"]
-           and record.get("binary_sha256") == facts["binary_sha256"]
-           and record.get("candidate_sha256") == facts["candidate_sha256"]
-           and record.get("runner_script_sha256") == bindings["runner_script_sha256"]
-           and record.get("host_executed") is False
-           and record.get("defines_verdict") is False
-           and record.get("verdict") is None,
-           "bindings/isolation declaration")
     if isinstance(env, dict):
         bindings["environment_sha256"] = record.get("environment_sha256")
     for side in ("original", "candidate"):
         obs = record.get("observations", {}).get(side) if isinstance(record, dict) else None
         if isinstance(obs, dict):
             bindings[f"{side}_observations_sha256"] = obs.get("sha256")
+    record_integrity_ok = (
+        isinstance(env, dict) and env_sha == record.get("environment_sha256")
+        and record.get("schema_version") == "S1GuestRecordV1"
+        and record.get("context_sha256") == facts["context_sha256"]
+        and record.get("binary_sha256") == facts["binary_sha256"]
+        and record.get("candidate_sha256") == facts["candidate_sha256"]
+        and record.get("case_plan_sha256") == expected_plan_sha
+        and record.get("input_manifest_sha256") == expected_manifests
+        and record.get("runner_script_sha256") == bindings["runner_script_sha256"]
+        and record.get("host_executed") is False
+        and record.get("defines_verdict") is False
+        and record.get("verdict") is None
+    )
+    _check(checks, "guest_record_integrity", record_integrity_ok,
+           "bindings/isolation declaration")
+    if not record_integrity_ok:
+        reasons.append("guest_record_integrity")
+        return _write_proof(out, _proof(
+            status="not_run", checks=checks, bindings=bindings,
+            reasons=reasons, case_results=case_results,
+            oracle_facts=oracle_facts,
+            attestation_summary=_attestation_summary(
+                required=attestation_required, mode="guest_record_integrity"),
+            backend=fallback_backend))
 
-    # Environment attestation re-checked independently from the record.
+    _check(checks, "guest_case_plan_recomputed",
+           record.get("case_plan_sha256") == expected_plan_sha
+           and record.get("case_plan") == expected_plan,
+           expected_plan_sha[:16])
+    _check(checks, "guest_input_manifests_recomputed",
+           record.get("input_manifest_sha256") == expected_manifests
+           and isinstance(record.get("input_manifest_sha256"), dict),
+           {k: v[:16] for k, v in expected_manifests.items()})
+
+    # Environment declarations (shared by attesting and test-double paths).
     env_ok = False
     snapshot_ok = False
     if isinstance(env, dict):
@@ -604,14 +947,63 @@ def run_s1_behaviour_check(
     _check(checks, "guest_snapshots_independent", snapshot_ok,
            "original/candidate snapshot ids differ")
 
-    _check(checks, "guest_case_plan_recomputed",
-           record.get("case_plan_sha256") == expected_plan_sha
-           and record.get("case_plan") == expected_plan,
-           expected_plan_sha[:16])
-    _check(checks, "guest_input_manifests_recomputed",
-           record.get("input_manifest_sha256") == expected_manifests
-           and isinstance(record.get("input_manifest_sha256"), dict),
-           {k: v[:16] for k, v in expected_manifests.items()})
+    # Guest attestation: production/attesting backends must present an
+    # authenticated, fresh, pinned-environment attestation bound to the record.
+    backend_info = fallback_backend
+    attestation_summary = _attestation_summary(
+        required=attestation_required, mode="test_double_unattested")
+    record_has_attestation = (
+        record.get("attestation") is not None
+        or record.get("attestation_sha256") is not None
+        or record.get("attestation_level") is not None
+    )
+    if attestation_required or record_has_attestation:
+        expected_att_bindings = _expected_attestation_bindings(
+            facts=facts, expected_plan_sha=expected_plan_sha,
+            expected_manifests=expected_manifests, bindings=bindings)
+        verification = attestation_verify.verify_guest_attestation(
+            record.get("attestation"), record=record,
+            expected_bindings=expected_att_bindings,
+            expected_environment=expected_guest_environment,
+            key=attestation_key, expected_key_id=attestation_key_id,
+            expected_trust_root=expected_trust_root,
+            expected_attestation_level=expected_attestation_level,
+            allowed_attestation_levels=allowed_attestation_levels,
+            now=now, max_age_seconds=max_attestation_age_seconds)
+        checks.extend(verification["checks"])
+        backend_errors: list[str] = []
+        verifier = getattr(backend, "verify_attestation", None)
+        if callable(verifier):
+            try:
+                verifier_errors = verifier(record.get("attestation"))
+            except Exception as exc:  # noqa: BLE001 - fail closed
+                backend_errors.append(f"backend_verify_error:{type(exc).__name__}")
+            else:
+                if isinstance(verifier_errors, list):
+                    backend_errors.extend(str(item) for item in verifier_errors)
+                else:
+                    backend_errors.append("backend_verify_invalid_result")
+        else:
+            backend_errors.append("attestation_verifier_missing")
+        _check(checks, "guest_attestation_backend_verified", not backend_errors,
+               backend_errors[:6] if backend_errors else "backend.verify_attestation ok")
+        all_att_errors = list(dict.fromkeys(
+            list(verification.get("errors") or []) + backend_errors))
+        backend_info = verification.get("backend") or fallback_backend
+        attestation_summary = _attestation_summary(
+            required=True, mode="production_attestation",
+            verification=verification, extra_errors=backend_errors)
+        if all_att_errors:
+            reasons.append("guest_attestation_untrusted")
+            reasons.extend(f"attestation: {item}" for item in all_att_errors[:12])
+            return _write_proof(out, _proof(
+                status="not_run", checks=checks, bindings=bindings,
+                reasons=reasons, case_results=case_results,
+                oracle_facts=oracle_facts, attestation_summary=attestation_summary,
+                backend=backend_info))
+        bindings["attestation_sha256"] = verification["attestation_sha256"]
+        bindings["attestation_level"] = verification["attestation_level"]
+        bindings["backend_id"] = backend_info.get("backend_id")
 
     # Observations: re-read, hash, structural and coverage checks.
     observations: dict[str, dict[str, Any]] = {}
@@ -712,10 +1104,32 @@ def run_s1_behaviour_check(
     failed = [item["id"] for item in checks if not item["passed"]]
     if failed:
         reasons.extend(f"check_failed:{item_id}" for item_id in failed)
-    status = "passed" if not failed else "failed"
+    candidate_prefixes = ("case:",)
+    candidate_check_ids = {
+        "candidate_cases_satisfy_exit_code_oracle",
+    }
+    non_candidate_failed = [
+        item_id for item_id in failed
+        if item_id not in candidate_check_ids
+        and not item_id.startswith(candidate_prefixes)
+    ]
+    candidate_only_failure = (
+        bool(failed)
+        and not non_candidate_failed
+        and "candidate_cases_satisfy_exit_code_oracle" in failed
+    )
+    if not failed:
+        status = "passed"
+    elif candidate_only_failure:
+        status = "failed"
+    else:
+        status = "not_run"
+        reasons.append("guest_or_verifier_failure")
     return _write_proof(out, _proof(
         status=status, checks=checks, bindings=bindings,
-        reasons=reasons, case_results=case_results))
+        reasons=reasons, case_results=case_results,
+        oracle_facts=oracle_facts, attestation_summary=attestation_summary,
+        backend=backend_info))
 
 
 def main(argv: list[str] | None = None) -> int:
