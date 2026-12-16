@@ -77,6 +77,19 @@ S1 mode in @@BT@@run_cases.py@@BT@@ requires the guest runner to execute as **ro
 - **Fail-closed privilege drop:** @@BT@@setgroups([])@@BT@@ failure aborts child launch
   (no @@BT@@except OSError: pass@@BT@@); any cgroup-registration, rlimit, setgroups,
   setgid or setuid failure prevents exec. Tests cover the setgroups failure path.
+- **Aggregate per-case quotas:** after the case cgroup is created the runner
+  enables the `memory`, `pids` and `cpu` controllers and writes
+  `memory.max=536870912` (512 MiB), `pids.max=64` and
+  `cpu.max="50000 100000"` (0.5 CPU) on the case cgroup. These are aggregate
+  cgroup limits; the RLIMITs below remain additional per-process limits. Real
+  Linux root-guest multi-process evidence for all three is recorded in
+  [evidence/2026-12-16-cgroup-aggregate-quota.md](evidence/2026-12-16-cgroup-aggregate-quota.md).
+- **Cleanup confirmation:** `_kill_cgroup()` returns `True` only after it has
+  read an empty `cgroup.procs` and removed the cgroup directory. If reading
+  `cgroup.procs` raises, it returns `False` immediately (fail closed); a
+  removable directory never turns an unconfirmed empty state into success. Any
+  unconfirmed case/run cgroup cleanup raises `RuntimeError` and no observation
+  is accepted.
 - **Resource limits:** Linux guest children get RLIMIT_CORE=0, RLIMIT_CPU,
   RLIMIT_AS (512 MiB), RLIMIT_FSIZE (16 MiB), RLIMIT_NPROC (64) in addition to
   the wall-clock timeout.
@@ -118,7 +131,20 @@ non-UTF-8 stdin bytes, explicit-only env, two fresh snapshots, all isolation
 attestation negatives, snapshot reuse, environment mismatch, input integrity
 tampering, missing stdin, missing strategy, dropped observation coverage,
 runner failure, manifest duplicate/side/binary-hash rejection and that no
-verdict/passed field is emitted.
+verdict/passed field is emitted. `tests/guest/test_s1_guest.py` also covers the
+fail-closed `cgroup.procs` read regression (GUEST-01) and the injected
+`_apply_cgroup_limits` failure that proves child and parent cgroup cleanup
+(GUEST-02).
+
+`tests/guest/test_s1_cgroup_real.py` is marked `guest` and is excluded from
+host CI. It must be run as root inside a disposable Linux guest (for example
+Lima). It exercises real kernel cgroup v2 aggregate enforcement for
+`memory.max` (three 220 MiB processes under a 512 MiB limit), `pids.max`
+(multi-process fork workload, `pids.events max`, EAGAIN), `cpu.max` (three
+busy processes observed at ~0.5 CPU with throttling), real GUEST-02 case quota
+fault injection, and the S1 runner's real per-case cgroup execution/cleanup.
+The 2026-12-16 Lima run and raw JSON are in
+[evidence/2026-12-16-cgroup-aggregate-quota.md](evidence/2026-12-16-cgroup-aggregate-quota.md).
 
 ## Not in this PR
 
