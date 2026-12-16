@@ -137,7 +137,8 @@ python scripts/check_import_boundaries.py --base origin/main \
   to a registered module; import-direction checks are skipped only inside
   these allowlisted harness paths.
 - Common dynamic imports via `importlib.import_module` and `__import__` are
-  checked when the target is a literal string; computed targets fail closed.
+  checked when the target is an absolute literal string; computed or
+  relative/level-based targets fail closed.
 - The declared dependency graph must be acyclic (checked against `modules.json`).
 - The check is PR-scoped: it prevents new or modified production code from
   adding undeclared import edges; it does not retroactively fail untouched
