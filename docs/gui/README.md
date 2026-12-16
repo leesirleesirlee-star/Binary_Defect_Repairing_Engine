@@ -11,3 +11,7 @@ archive visual reference.
 
 Rules: the GUI renders persisted JSON; it never computes a verdict or a success
 label. Chinese labels, English data.
+
+See [`unified-workspaces.md`](unified-workspaces.md) for the four-workspace
+unified product surface (`/workspaces`, issue #283) built over the public Jobs
+Service / runner / Strategy Authoring CLI boundaries and persisted result model.

@@ -1,0 +1,192 @@
+# Unified four-workspace GUI (issue #283)
+
+Owner: M2 (`module:gui`). Gate: G4. Status: implementation for review
+(2026-12-16); this document does not claim general repair capability or a
+verified outcome.
+
+The unified product surface is served at **`/workspaces`**
+(`app/static/ui/workspaces/`) and is backed by `app/workspaces.py` and the
+`/api/workspaces/**` routes in `app/api.py`. It is a thin UI over the public
+Jobs Service / runner / Strategy Authoring CLI boundaries and persisted result
+records; it does not import repair, verify or authoring internals and never
+derives or overwrites a verdict.
+
+Existing surfaces remain separate and working:
+
+* Conversation / guided G4 intake (`/ui/chat/`) and Archive (`/ui/`);
+* legacy fixture/demo uploads (`intake_mode = legacy_fixture_demo`) stay on
+  the G4 route and are rejected by the workspace API with
+  `409 legacy_demo_route_separate`; they never appear in the general job list;
+* general-upload tasks are still created through the existing public
+  `POST /api/tasks/upload` / RepairJobV1 admission path.
+
+## Workspaces
+
+1. **Job Workspace** — upload an unregistered ELF + structured case files +
+   optional frozen `RepairContractV1`, create the RepairJobV1, show
+   lifecycle/requirements/refusal reasons, the frozen contract document and
+   case set, case records, evidence inputs, execution progress (runner plan
+   steps) and the H11 journal timeline. `ContractBindingV1` is displayed as
+   `admitted_static` / `static_only=true` / `executable=false` and is refused
+   for authoring, approval and execution (`409 static_only_contract_binding`).
+   Unsupported/invalid ELFs are explicit refusals with no strategy, candidate or
+   proof.
+2. **Binary & Finding** — binary profile and bounded static ELF facts from the
+   admitted RepairJobV1, finding state (`not_run`/`unsupported`/
+   `needs_requirements` or persisted OutcomeV2 finding), support/refusal
+   reasons, frozen contract site binding, Oracle profile/scope display and
+   capability version. General-upload deep analysis findings are not persisted
+   in this build, so the finding is shown honestly as `not_run` with
+   `analysis_finding_not_persisted` rather than invented.
+3. **Patch Review** — frozen `StrategyArtifactV1` document, its exact
+   descriptor `{artifact_ref, size, sha256, schema}`, CAS integrity, authoring
+   request/result and provenance, frozen contract allowed-edit/resource bounds,
+   human review state, approval record and binding digest, Start/Cancel
+   controls, execution status/timeout/cancel, and persisted candidate /
+   edit-manifest / diff ranges (from the persisted manifest `edits`; the GUI
+   does not execute or diff-run an ELF).
+4. **Evidence & Release** — persisted claim and `artifact_kind`,
+   `verification_label` + `verified_scope` (label is only rendered together
+   with scope, not_checked, excluded_criteria and limitations), failure
+   attribution (`VERIFIED`/`REJECTED`/`UNVERIFIED`/`UNSUPPORTED`/`NOT_RUN`/
+   `UNCERTAIN`/`BUDGET_EXHAUSTED`/`NEEDS_REQUIREMENTS`, plus
+   `ORACLE_INVALID`), Oracle Profile/validation/scope, per-proof status and
+   persisted records, guest attestation level/trust-root description,
+   human approval, candidate/manifest/evidence bindings, and the separate
+   `RepairVerificationEvidenceBundleV1` and `RepairReleaseEnvelopeV1` concepts
+   with rollback/deployment records when persisted.
+
+## API surface (session + CSRF as for the existing console)
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/workspaces/jobs` | list general_upload jobs only (legacy separate) |
+| GET | `/api/workspaces/jobs/{task_id}` | four-workspace projection from persisted task/artifacts |
+| PUT | `/api/workspaces/jobs/{task_id}/authoring-request` | validate and persist a frozen `StrategyAuthoringRequestV1` (its `job` must equal the persisted RepairJobV1; provider keys/endpoints rejected) |
+| POST | `/api/workspaces/jobs/{task_id}/authoring` | call `python -m pipeline.ai.strategy_authoring author --root ... --request ... --out ...` as a subprocess; persist result; on `authored` validate descriptor/CAS/digest + artifact semantics, store the descriptor and clear any prior approval; on `needs_input`/`refused`/`failed` persist the structured result and return `authored=false` |
+| POST | `/api/workspaces/jobs/{task_id}/approve` | human approval: requires `expected_review_binding_digest`, computes the canonical digest via the public authoring CLI `approval-digest`, validates CAS+artifact semantics via `validate-approval --root`, and persists `{approved, approved_at, approver, binding_digest, strategy_sha256, job_request_fingerprint, job_id, strategy_artifact, schema_version: "GeneralS1ApprovalV1"}` |
+| POST | `/api/workspaces/jobs/{task_id}/start` | requires current approval and matching expected digest; requires `Idempotency-Key` (or body key); re-validates approval/CAS with the public CLI; replays the same key; refuses a second dispatch while active/terminal; spawns `python -m scripts.run_task --task ...` (the runner calls `python -m pipeline.jobs execute-s1`) |
+| POST | `/api/workspaces/jobs/{task_id}/cancel` | requests cancellation of the active run (`cancelling`, `cancel_requested=true`); terminal completed/failed/cancelled results cannot be overwritten; already-cancelled is idempotent |
+
+The only runtime dependencies are stdlib subprocess calls to the public CLIs
+(`pipeline.jobs` via the existing runner, `pipeline.ai.strategy_authoring` for
+digest/validation/authoring) and persisted JSON. `tests/app/test_read_only_boundary.py`
+now checks AST imports plus exact public CLI tokens: `pipeline.ai` may appear
+only as the exact public authoring CLI module string; `pipeline.repair`,
+`pipeline.verify`, `app.backend` and network clients remain forbidden in
+`app/*.py`.
+
+## Approval binding and invalidation
+
+* The approval digest is computed by the public authoring CLI
+  (`approval-digest`) and validated by its `validate-approval --root` command.
+  The GUI does not copy the hashing algorithm. A test checks parity with
+  `scripts/run_task.py::_general_s1_approval_digest`.
+* Approval binds Job ID + job request fingerprint + full strategy descriptor
+  (schema/ref/size/sha256). The persisted `workspace_binding` snapshot covers
+  job id/request fingerprint/binary/contract/case/evidence/strategy.
+* Any changed strategy descriptor, tampered strategy CAS blob, changed job or
+  artifact integrity failure, changed contract/case artifact, forged approval
+  digest, replayed cross-job approval, or changed review binding clears the
+  approval (persisted as `approved=false, revoked=true, revoked_reason=[...]`)
+  and disables Start. Job/contract/case CAS tampering also fails closed with
+  `409 artifact_integrity_mismatch` through the existing artifact integrity
+  re-hash path while clearing approval. Re-approval requires the current
+  expected digest; re-authoring a new strategy replaces the descriptor and
+  clears the old approval.
+* Start is disabled until approval is current. A duplicate `Idempotency-Key`
+  replays the original run id without spawning a second runner; concurrent
+  starts with different keys produce one success and one
+  `409 execution_already_running`; terminal runs are never re-dispatched.
+
+## Persisted evidence and verdict rendering rules
+
+* The GUI renders persisted `S1ExecutionResultV1` / `RepairJobOutcomeV2` /
+  evidence-bundle / release-envelope records; it never computes a verdict or
+  writes `verified`.
+* `S1ExecutionResultV1` alone does not carry `verification_label`,
+  `verified_scope`, `OracleProfileV1` or the immutable verification bundle.
+  Even if a persisted V1 record says `claim_status=verified`, the workspace
+  renders it fail-closed as `unverified` with
+  `verification_evidence_bundle_missing`/`verified_scope_missing`; an isolated
+  VERIFIED label is never shown. `verified` is rendered only from a persisted
+  `RepairJobOutcomeV2` claim that has matching `artifact_kind`,
+  `verification_label`, `verified_scope.scope_label = "VERIFIED within declared
+  scope"`, passed required proofs, valid oracle, `writer=verify`,
+  `signed_by_verify=true` and a verdict-record hash.
+* `rejected` is rendered only when a persisted OutcomeV2 has a failed required
+  proof with a bound proof hash under a valid oracle; otherwise an inconsistent
+  persisted claim is shown fail-closed as `uncertain` with
+  `rejected_requires_valid_failed_proof`.
+* Invalid oracle (`oracle_validation_status=invalid` or `oracle_invalid`) is
+  displayed as `NEEDS_REQUIREMENTS` + `ORACLE_INVALID`, never rejected/verified.
+* Legacy-mapped OutcomeV2 (`legacy_result_not_generic_proof`) is unverified and
+  never becomes generic verified. Static-only `ContractBindingV1` jobs are
+  `not_run` with `static_only_contract_binding`.
+* `BehaviourProofV1` not_run with `guest_backend_unavailable` is shown as
+  `behaviour: not_run`, attestation `not_available`/`not_declared` with the
+  production GuestBackend (#281) note, and the claim stays `unverified`.
+  Observed real run in tests: candidate generated, compliance `passed`,
+  behaviour `not_run`, claim `unverified`; direct CLI `pipeline.jobs
+  execute-s1` on the same job produces the same claim/proofs/bindings.
+* `RepairVerificationEvidenceBundleV1` and `RepairReleaseEnvelopeV1` are
+  displayed as separate concepts. Release/evidence assembly and signing tooling
+  (#286) is not present in this base; when no record is persisted the projection
+  reports `available=false`, `tooling.available=false`, issue `#286` and an
+  explicit reason. If records are already persisted (tests use the contract
+  examples), they are rendered verbatim and separately; release envelopes are
+  never merged into the claim or the evidence bundle.
+* The old pseudo-fields/backend labels are not treated as execution proof; the
+  persisted `github-linux` label is only metadata from the service record, and
+  the attestation section separately states what guest evidence exists. No
+  backend/provider/class option is exposed on the unified path.
+
+## Authoring inputs and current handoff limits
+
+`pipeline.ai.strategy_authoring` requires a complete
+`StrategyAuthoringRequestV1` (frozen job, `analysis_facts` + digest,
+`capability`, `budgets`, `provider`). No upstream general analysis-facts /
+capability producer is present in this base, so the GUI accepts and persists a
+frozen request through the authoring-request endpoint or authoring body and
+forwards it to the public authoring CLI. Without a persisted request, authoring
+returns `409 needs_requirements` with `authoring_request_missing`; the request
+is never fabricated by the GUI. Provider model calls still require the host
+`DEEPSEEK_API_KEY` inside the authoring CLI; the key is never accepted in the
+request, browser, or logs. Tests use a local test double only for the external
+authoring transport boundary (the real M4 validation/CAS logic and real public
+CLI digest/validation are exercised).
+
+## Limitations and remaining follow-ups
+
+* `scripts/gui_live_repair.py` is **not edited** in this `module:gui` PR and
+  the unified workspaces do not depend on it. Its independent live
+  repair/compliance/verdict flow and the existing `/api/pipeline/live` legacy
+  route remain as-is; making it a thin public Jobs caller for the general path,
+  retaining only an explicitly labelled legacy/demo fixture mode, and retiring
+  the duplicated orchestration is a separate `module:infra` follow-up for the
+  lead.
+* General analysis findings and the production `GuestBackend` (#281) are not
+  available in this base, so a real general job reaches the public path and
+  honestly ends unverified/behaviour not_run. No synthetic pass or fake
+  attestation is generated.
+* OutcomeV2 mapping/assembly and `RepairVerificationEvidenceBundleV1` /
+  `RepairReleaseEnvelopeV1` tooling (#286) are not present in this base; the
+  GUI renders any persisted records and explicitly marks missing tooling. It
+  does not call the contract semantic validators or fabricate OutcomeV2.
+* Legacy G4/demo routes, historical evidence, fixtures and scripts are
+  untouched. This PR claims no generality or verified capability.
+
+## Verification
+
+Run in `/tmp/bdre-283` with `/tmp/bdre-venv/bin/python` and
+`/tmp/bdre-venv/bin/ruff` (final results recorded in the issue/PR report):
+
+- `ruff check .`
+- `python -m pytest -q -o addopts='' -m "not guest"`
+- `python -m pytest tests/app -o addopts='' -q` (includes
+  `tests/app/test_unified_workspaces.py`: 26 tests covering projection,
+  refusal/static-only, authoring request/result, human approval/replay/
+  invalidation, duplicate/concurrent start, cancel/timeout, real GUI run +
+  Jobs CLI parity, persisted OutcomeV2 states, legacy separation, H11 ordering,
+  auth/CSRF, forbidden imports and UI assets)
+- `python scripts/check_modules.py --base p0/gui-umbrella --labels module:gui`
