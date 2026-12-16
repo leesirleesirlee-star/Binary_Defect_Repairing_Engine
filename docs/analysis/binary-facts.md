@@ -63,25 +63,27 @@ Malformed/unsupported inputs raise `ElfFactsError` with stable codes:
   unknown confidence; dynamic-only symbols are reported as `dynsym` without
   being treated as complete function inventory.
 
-## Unified binary fact set (fourth P1-2 slice, #314; ABI attached in #315)
+## Unified binary fact set (fourth P1-2 slice #314; extended in #315/#318)
 
-`pipeline/analyze/binary_facts.py` aggregates positional ELF facts, symbol
-facts and identity-derived ABI facts into one source-bound `BinaryFactSetV1`
-document:
+`pipeline/analyze/binary_facts.py` aggregates all P1-2 fact extractors into one
+source-bound `BinaryFactSetV1` document:
 
-- `extract_binary_facts(data, max_bytes=None, max_symbols=100000)` returns
+- `extract_binary_facts(data, max_bytes=None, max_symbols=100000,
+  max_relocations=200000, max_instructions=200000)` returns
   `schema_version=BinaryFactSetV1`, `extractor=BinaryFactAggregatorV1`,
   hash-bound `source`, `identity`, `features`, nested `facts.elf`,
-  `facts.symbols` and `facts.abi` (identical to the standalone extractors), a
-  `summary` (program/load/section/symbol-table/function counts), per-fact
-  `confidence`, explicit limitations and resource limits.
-- `extract_binary_facts_from_file(path)`; unreadable files raise
+  `facts.symbols`, `facts.abi`, `facts.relocations`, `facts.function_boundaries`
+  and `facts.sites` (identical to the standalone extractors), a `summary`
+  (program/load/section/symbol-table/function/relocation/boundary/instruction/
+  site/decode counts), per-fact `confidence`, explicit limitations and resource
+  limits.
+- `extract_binary_facts_from_file(path, ...)`; unreadable files raise
   `elf_unreadable`; malformed/unsupported inputs fail closed with the underlying
-  ELF facts/symbol error codes (`binary_facts_source_mismatch` guards nested
-  source consistency).
-- Relocation-table facts remain in `elf_relocations.py` and are not yet attached
-  to this fact set; the next P1-2 slice can add them without changing the
-  identity/source binding.
+  extractor error codes (`binary_facts_source_mismatch` guards nested source
+  consistency).
+- Unified facts remain static analysis facts only: no CFG, reachability,
+  defect/format-string semantics, disassembly-based boundary recovery or
+  dataflow; each nested fact set keeps its own confidence/limitations.
 
 ## ABI / calling-convention facts (fifth P1-2 slice, #315)
 
