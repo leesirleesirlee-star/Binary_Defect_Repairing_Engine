@@ -10,6 +10,10 @@ capstone>=5.0,<6
 # wheels for macOS arm64 and Linux x86_64; the module is lazy-imported by tests.
 z3-solver>=5.5,<6
 
+# Ed25519 detached signatures for immutable evidence bundles and signed
+# release envelopes (#286). Bounded major range; runtime is cryptography 51.x.
+cryptography>=42,<52
+
 # S3 conversation-console API/SSE runtime and test client.
 fastapi>=0.115,<1
 uvicorn>=0.30,<1

@@ -109,16 +109,51 @@ python scripts/check_modules.py --base origin/main --labels "module:repair,type:
 ```
 
 `--labels` requires exactly one `module:<id>` label. `module:integration` is the
-only exception: it allows cross-module changes and is reserved for M1 gate PRs
-(the CODEOWNERS default still requires M1 or M2 review).
+only exception: it allows cross-module changes and is reserved for integration
+gate PRs (the CODEOWNERS default still requires M1 or M2 review).
 
-## 6. Three enforcement layers
+### Import boundary check (PR-scoped)
+
+`check_modules.py` enforces file ownership and the PR label; it does not inspect
+Python imports. `scripts/check_import_boundaries.py` closes that gap for changed
+production Python files:
+
+```bash
+python scripts/check_import_boundaries.py --base origin/main \
+  --labels "module:infra,type:feat"
+```
+
+- Parses changed production `.py` files with `ast` and resolves each import to a
+  module through `modules.json` paths and the longest-prefix rule.
+- Same-module imports are allowed; a cross-module import is allowed only when
+  the target module is listed in the source module's `may_depend_on`.
+- Standard-library and third-party imports are ignored.
+- Files under `tests/` are verification code and are exempt from directional
+  import enforcement; file ownership is still checked by `check_modules.py`.
+- A PR carrying `module:integration` must also carry `type:test` and is
+  restricted to the explicit WS2d harness allowlist:
+  `scripts/ws2d_acceptance.py`, `tests/ws2d/`, `docs/e2e/`, and
+  `docs/plan/39-ws2d-acceptance.md`. Other paths fail even when they belong
+  to a registered module; import-direction checks are skipped only inside
+  these allowlisted harness paths.
+- Common dynamic imports via `importlib.import_module` and `__import__` are
+  checked when the target is an absolute literal string; computed or
+  relative/level-based targets fail closed.
+- The declared dependency graph must be acyclic (checked against `modules.json`).
+- The check is PR-scoped: it prevents new or modified production code from
+  adding undeclared import edges; it does not retroactively fail untouched
+  historical files.
+
+The CI `modules` job runs both checks on every pull request.
+
+## 6. Four enforcement layers
 
 | Layer | Artifact | What it enforces | What it does not |
 |---|---|---|---|
 | Review routing | `.github/CODEOWNERS` | the owner of each path must approve | does not limit the PR's scope |
 | Merge gate | `main` ruleset | PR, 1 approval, code owner, CI, up to date | does not know the module label |
-| Scope gate | `modules.json` + `check_modules.py` + `module:*` label | changed files stay inside the declared module | does not judge code quality |
+| Scope gate | `modules.json` + `check_modules.py` + `module:*` label | changed files stay inside the declared module | does not inspect Python imports |
+| Import boundary | `modules.json` `may_depend_on` + `check_import_boundaries.py` | changed production imports follow the declared dependency direction | PR-scoped; does not audit untouched legacy imports; `tests/` exempt; `module:integration` limited to allowlisted test/evidence paths |
 
 The layers are complementary. A PR that edits `pipeline/verify/` and
 `pipeline/repair/` is caught by the scope gate; a PR that edits only
@@ -152,6 +187,11 @@ Allowed reads (not exhaustive):
   the AI plan or the repair source.
 - `gui` reads persisted JSON; it does not import `pipeline.verify` or compute a
   verdict.
+- `infra` is the repository/CI/plans/benchmark catch-all. It may import the
+  public interfaces of `contract`, `repair` and `verify` for orchestration and
+  compatibility wrappers (for example `scripts/evidence_release.py` consumes
+  canonical contract semantics and benchmark facades delegate to repair/verify
+  adapters). Lower modules never import `infra`.
 
 Forbidden directions (also in `forbidden_paths`):
 
@@ -178,8 +218,10 @@ them mechanically; the path ownership check is the first layer.
 6. CODEOWNERS requests M5; M1 approves gate PRs; squash merge.
 
 A docs-only PR uses `module:infra` or the documentation owner's module. A PR that
-must touch two modules is split, unless M1 labels it `module:integration` and
-explains why in the PR body.
+must touch two modules is split. The `module:integration` exception is reserved
+for explicitly allowlisted cross-module acceptance harnesses, must carry
+`type:test`, and must explain its scope in the PR body; it is not a general
+multi-module production-change label.
 
 ## 9. GitHub project setup for modules
 
