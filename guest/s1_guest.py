@@ -45,6 +45,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 import schemas.ws2b0_semantics as wsem  # noqa: E402
+from guest import attestation as guest_attestation  # noqa: E402
 
 CONTEXT_SCHEMA_PATH = ROOT / "schemas/S1InputContextV1.schema.json"
 ARTIFACT_PREFIX = "var/artifacts/sha256/"
@@ -92,6 +93,23 @@ class GuestBackend(Protocol):
     """Platform adapter that provisions fresh disposable guest sessions."""
 
     def provision(self, *, side: str) -> GuestSession: ...
+
+
+class AttestingGuestBackend(GuestBackend, Protocol):
+    """Optional production extension: orchestrator-created GuestAttestationV1.
+
+    A backend implementing these two methods has its attestation built after
+    both sides complete and after both sessions confirmed teardown; s1_guest
+    validates the structure, the backend's HMAC authentication and every
+    binding against S1GuestRecordV1 before attaching `attestation`,
+    `attestation_sha256` and `attestation_level` to the record. Backends
+    without this hook (test doubles / orchestration tests) remain supported
+    but never produce a production-attested record.
+    """
+
+    def build_attestation(self, context: dict[str, Any]) -> dict[str, Any]: ...
+
+    def verify_attestation(self, attestation: dict[str, Any]) -> list[str]: ...
 
 
 def _sha256(data: bytes) -> str:
@@ -202,6 +220,12 @@ def _validate_session_attestation(session: Any, side: str) -> dict[str, Any]:
         if env.get(field) is not False:
             raise S1GuestError(
                 "isolation_unattested", f"{side}: environment.{field} must be false")
+    work_root = getattr(session, "guest_work_root", None)
+    if work_root is not None and (
+            not isinstance(work_root, str) or not work_root.startswith("/")
+            or ".." in work_root.split("/") or work_root == "/"):
+        raise S1GuestError(
+            "isolation_unattested", f"{side}: session guest_work_root is unsafe")
     return dict(env)
 
 
@@ -328,7 +352,10 @@ def _run_side(
         raise
     except Exception as exc:  # noqa: BLE001
         raise S1GuestError("backend_unavailable", f"{side}: provision failed: {exc}") from exc
-    guest_dir = "/tmp/s1-guest-" + uuid.uuid4().hex
+    work_root = getattr(session, "guest_work_root", None) or "/tmp"
+    guest_dir = str(work_root).rstrip("/") + "/s1-guest-" + uuid.uuid4().hex
+    outcome: dict[str, Any] | None = None
+    primary_error: BaseException | None = None
     try:
         env = _validate_session_attestation(session, side)
         snapshot_id = session.snapshot_id
@@ -387,7 +414,7 @@ def _run_side(
             raise S1GuestError(
                 "guest_observations_invalid",
                 f"{side}: observation coverage/binding does not match the frozen case plan")
-        return {
+        outcome = {
             "observations_path": observations_path,
             "observations_sha256": _sha256(observations_path.read_bytes()),
             "environment": env,
@@ -396,11 +423,30 @@ def _run_side(
             "input_manifest_sha256": _sha_obj(manifest_object),
             "input_manifest_file_sha256": _sha256(manifest_path.read_bytes()),
         }
-    finally:
-        try:
-            session.close()
-        except Exception:  # noqa: BLE001 - cleanup failure does not hide primary error
-            pass
+    except BaseException as exc:  # noqa: BLE001 - preserve primary error, still close
+        primary_error = exc
+    close_error: BaseException | None = None
+    try:
+        session.close()
+    except BaseException as exc:  # noqa: BLE001 - cleanup uncertainty is fail-closed
+        close_error = exc
+    if primary_error is not None:
+        # The primary failure already fails closed; never turn it into a pass.
+        raise primary_error
+    if close_error is not None:
+        if isinstance(close_error, S1GuestError):
+            code = close_error.code or "cleanup_unconfirmed"
+            raise S1GuestError(
+                code, f"{side}: session teardown not confirmed: {close_error.detail}"[:300]
+            ) from close_error
+        raise S1GuestError(
+            "cleanup_unconfirmed",
+            f"{side}: session teardown not confirmed: {type(close_error).__name__}: "
+            f"{str(close_error)[:200]}") from close_error
+    assert outcome is not None
+    teardown = getattr(session, "teardown", None)
+    outcome["teardown"] = dict(teardown) if isinstance(teardown, dict) else None
+    return outcome
 
 
 def run_s1_observations(
@@ -422,6 +468,15 @@ def run_s1_observations(
     context = _validate_context(context)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
+    # A stale record from a previous run in the same directory must never
+    # survive a failed or uncertain new run.
+    record_path = out / "s1-guest-record.json"
+    if record_path.exists() or record_path.is_symlink():
+        try:
+            record_path.unlink()
+        except OSError as exc:
+            raise S1GuestError(
+                "input_integrity", "existing guest record could not be cleared") from exc
     staging = out / "s1-guest-input"
     artifact_root_path = Path(artifact_root)
     candidate = Path(candidate_path)
@@ -506,7 +561,65 @@ def run_s1_observations(
         "defines_verdict": False,
         "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }
-    record_path = out / "s1-guest-record.json"
+    attestation_builder = getattr(backend, "build_attestation", None)
+    if callable(attestation_builder):
+        attestation_context = {
+            "record": dict(record),
+            "sessions": {
+                "original": {
+                    "environment": env_o,
+                    "snapshot_id": original["snapshot_id"],
+                    "teardown": original.get("teardown"),
+                },
+                "candidate": {
+                    "environment": env_c,
+                    "snapshot_id": candidate_result["snapshot_id"],
+                    "teardown": candidate_result.get("teardown"),
+                },
+            },
+            "timeouts": {
+                "case_timeout_seconds": case_timeout,
+                "overall_timeout_seconds": timeout,
+            },
+        }
+        try:
+            attestation = attestation_builder(context=attestation_context)
+        except S1GuestError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            raise S1GuestError(
+                "attestation_failed",
+                f"attestation build failed: {type(exc).__name__}: {str(exc)[:200]}") from exc
+        if not isinstance(attestation, dict):
+            raise S1GuestError("attestation_invalid", "attestation must be a JSON object")
+        errors = guest_attestation.validate_attestation_structure(
+            attestation, require_authentication=True)
+        verifier = getattr(backend, "verify_attestation", None)
+        if callable(verifier):
+            try:
+                verifier_errors = verifier(attestation)
+            except S1GuestError:
+                raise
+            except Exception as exc:  # noqa: BLE001
+                errors.append(f"attestation_verification_error:{type(exc).__name__}")
+            else:
+                if isinstance(verifier_errors, list):
+                    errors.extend(str(item) for item in verifier_errors)
+                else:
+                    errors.append("attestation_verifier_invalid_result")
+        else:
+            errors.append("attestation_verifier_missing")
+        record["attestation"] = attestation
+        record["attestation_sha256"] = _sha_obj(attestation)
+        record["attestation_level"] = attestation.get("attestation_level")
+        errors.extend(guest_attestation.validate_attestation_against_record(
+            attestation, record))
+        if errors:
+            record.pop("attestation", None)
+            record.pop("attestation_sha256", None)
+            record.pop("attestation_level", None)
+            raise S1GuestError(
+                "attestation_invalid", "; ".join(errors[:8])[:400])
     record_path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return record
 
