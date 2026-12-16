@@ -1,24 +1,39 @@
 # START HERE — Binary Defect Repairing Engine
 
-> **CURRENT STATE — 2026-12-15, WS1 evidence ledger (read this first).** This
-> page is the onboarding/handoff guide. Current evidence denominators, canonical
-> paths and claim wording are in
+> **CURRENT STATE — 2026-12-16 18:39 SGT (read this first).** This page is the
+> onboarding/handoff guide. Main is `63264f1e50c6a5a05835848edde3289eaa5063d4`
+> (`docs(infra): WS2c prep - legacy S1.1 API compatibility boundary and GUI handoff (#273)`).
+> The former #268–#273 WS2b-3/4 and WS2c-preparation stack is merged on main:
+> #268 guest observations (`6c6e2d0`), #269 verify behaviour proof (`7594460`),
+> #270 Jobs S1 service (`5ed2336`), #271 Jobs CLI (`1bd37b6`), #272 infra
+> general-upload runner dispatch (`2c5141b`) and #273 plan 36 boundary/GUI
+> handoff docs (`63264f1`). The P0 implementation PRs #288–#298 are open and
+> WS2d E2E (#284) is in progress; this is a dated snapshot, not acceptance
+> evidence — re-check GitHub for live PR heads, CI and approvals.
+> The full dated state snapshot, ordered backlog and release gates are in
+> [`docs/plan/37-project-closeout-execution-backlog.md`](docs/plan/37-project-closeout-execution-backlog.md);
+> the approved architecture/workstreams are in
+> [`docs/plan/34-generality-delivery-plan.md`](docs/plan/34-generality-delivery-plan.md);
+> the legacy ContractV2 adapter and WS2c boundary are in
+> [`docs/plan/36-legacy-api-compatibility-boundary.md`](docs/plan/36-legacy-api-compatibility-boundary.md).
+> Current evidence denominators and canonical paths are in
 > [`docs/plan/35-evidence-ledger.md`](docs/plan/35-evidence-ledger.md), backed by
 > `benchmark/b-line/summary/evidence-index.json` and checked by
-> `python scripts/check_evidence_index.py`. The historical blockers and cleanup
-> record are in
-> [`docs/plan/33-generality-progress-reset.md`](docs/plan/33-generality-progress-reset.md).
-> The active direction is [`docs/plan/31-open-strategy-evolution.md`](docs/plan/31-open-strategy-evolution.md)
-> (open Strategy Artifact, S1.1); the independent-verification red line is
+> `python scripts/check_evidence_index.py`. The manifest remains 44 records /
+> 19 supported / 25 unsupported; the closed-mechanism gate remains 17 cases;
+> S1.1 independent compliance covers 8 supported cases. S2/S3 remain separate
+> small-n research tracks, not sealed holdouts; no merged or open PR changes
+> these evidence denominators. The active S1 direction is
+> [`docs/plan/31-open-strategy-evolution.md`](docs/plan/31-open-strategy-evolution.md);
+> the independent-verification red line is
 > [`docs/plan/32-independent-verification-redline.md`](docs/plan/32-independent-verification-redline.md).
-> Audit baseline was `bc03639`. Plan/34 and the WS1 evidence ledger are in main;
-> S1.2, S2 and S3 evidence are recorded in the ledger. S2/S3 are separate
-> small-n research tracks; they are not sealed holdouts and do not change the
-> 44/19/25 manifest, the 17-case gate or the 8 compliance cases.
-> The approved delivery plan is
-> [`docs/plan/34-generality-delivery-plan.md`](docs/plan/34-generality-delivery-plan.md):
-> one upload/task path, S1 core, mandatory behaviour-oracle + independent-compliance
-> proofs, Scribe second backend, frozen seven fixtures only as regression/demo.
+>
+> Production `GuestBackend` is not configured on main (open PRs #296/#298).
+> Real behaviour therefore remains `not_run` and `claim_status=unverified`;
+> candidate generation, merged code or green CI is not a verified repair. The
+> generic behaviour proof is exit-code/signal/timeout only. General-upload GUI
+> strategy authoring, CAS freezing and digest-bound human approval are not yet
+> wired on main (open PR #297).
 >
 > The signed G0–G4/G5 material and the 2026-12-14 morning local acceptance
 > below are **historical baseline evidence**, not the current generality
@@ -170,16 +185,19 @@ patch" and the report says so. Do not hide either outcome.
 | # | Document | Why read it |
 |---|---|---|
 | 1 | [`README.md`](README.md) | one-page current overview |
-| 2 | [`docs/plan/34-generality-delivery-plan.md`](docs/plan/34-generality-delivery-plan.md) | approved delivery plan and workstreams |
-| 3 | [`docs/plan/33-generality-progress-reset.md`](docs/plan/33-generality-progress-reset.md) | current truth, denominators, blockers, cleanup sequence |
-| 4 | [`docs/plan/31-open-strategy-evolution.md`](docs/plan/31-open-strategy-evolution.md) | active S1/S1.1 direction |
-| 5 | [`docs/plan/32-independent-verification-redline.md`](docs/plan/32-independent-verification-redline.md) | binding independent-verification rule |
-| 6 | [`AGENTS.md`](AGENTS.md) | binding rules for people and agents |
-| 7 | [`docs/README.md`](docs/README.md) | documentation authority map (current vs historical vs archive) |
-| 8 | [`docs/plan/00-mvp2-roadmap.md`](docs/plan/00-mvp2-roadmap.md), [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md), [`docs/plan/23-generality-path.md`](docs/plan/23-generality-path.md) | historical baseline design lineage |
-| 9 | [`docs/FINAL-2026-12-14.md`](docs/FINAL-2026-12-14.md) | historical morning local delivery record |
-| 10 | [`docs/plan/01-team-ownership.md`](docs/plan/01-team-ownership.md), [`docs/plan/04-module-matching.md`](docs/plan/04-module-matching.md) | ownership and registry mechanics |
-| 11 | [`modules.json`](modules.json) | the machine-readable module registry |
+| 2 | [`docs/plan/34-generality-delivery-plan.md`](docs/plan/34-generality-delivery-plan.md) | approved architecture and workstreams |
+| 3 | [`docs/plan/37-project-closeout-execution-backlog.md`](docs/plan/37-project-closeout-execution-backlog.md) | dated state snapshot, ordered backlog, dependencies and release gates |
+| 4 | [`docs/plan/36-legacy-api-compatibility-boundary.md`](docs/plan/36-legacy-api-compatibility-boundary.md) | legacy ContractV2 adapters and WS2c migration boundary |
+| 5 | [`docs/plan/35-evidence-ledger.md`](docs/plan/35-evidence-ledger.md) | canonical denominators, evidence paths and claim wording |
+| 6 | [`docs/plan/33-generality-progress-reset.md`](docs/plan/33-generality-progress-reset.md) | historical blockers and cleanup sequence |
+| 7 | [`docs/plan/31-open-strategy-evolution.md`](docs/plan/31-open-strategy-evolution.md) | active S1/S1.1 and S2/S3 research direction |
+| 8 | [`docs/plan/32-independent-verification-redline.md`](docs/plan/32-independent-verification-redline.md) | binding independent-verification rule |
+| 9 | [`AGENTS.md`](AGENTS.md) | binding rules for people and agents |
+| 10 | [`docs/README.md`](docs/README.md) | documentation authority map (current vs historical vs archive) |
+| 11 | [`docs/plan/00-mvp2-roadmap.md`](docs/plan/00-mvp2-roadmap.md), [`docs/plan/07-multi-class.md`](docs/plan/07-multi-class.md), [`docs/plan/23-generality-path.md`](docs/plan/23-generality-path.md) | historical baseline design lineage |
+| 12 | [`docs/FINAL-2026-12-14.md`](docs/FINAL-2026-12-14.md) | historical morning local delivery record |
+| 13 | [`docs/plan/01-team-ownership.md`](docs/plan/01-team-ownership.md), [`docs/plan/04-module-matching.md`](docs/plan/04-module-matching.md) | ownership and registry mechanics |
+| 14 | [`modules.json`](modules.json) | the machine-readable module registry |
 
 Do not start with the old repository. It is an archive of a larger, different
 scope; copying it wholesale recreates the problem this folder exists to avoid.
@@ -406,7 +424,7 @@ do not let the documents and the registry drift.
 ## 12. Handing this folder to another person or agent
 
 1. Clone the new repository and open this file.
-2. Read the nine documents in section 3, in order.
+2. Read the documents in section 3, in order.
 3. Run `python scripts/check_modules.py --base origin/main` and
    `python -m pytest -q -m "not guest"` to confirm the skeleton is healthy.
 4. Pick an issue with one `module:<id>` label from the project board.

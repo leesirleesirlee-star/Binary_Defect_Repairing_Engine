@@ -10,32 +10,41 @@
   plus frozen case oracle decides behaviour. The earlier seven-class guard-DSL
   chain is the frozen baseline and regression evidence.
 - **Current authority:** `docs/plan/34-generality-delivery-plan.md` (approved
-  delivery plan: one job path, S1 core, two-proof gate, Scribe second backend),
-  `docs/plan/35-evidence-ledger.md` and its machine index
-  `benchmark/b-line/summary/evidence-index.json` (current denominators,
-  canonical evidence paths and claim wording), `docs/plan/33-generality-progress-reset.md`
-  (historical blocker register and cleanup record), `docs/plan/31-open-strategy-evolution.md`
-  (active direction), and `docs/plan/32-independent-verification-redline.md`
-  (binding verification rule). Where an older roadmap or `FINAL-2026-12-14.md`
-  conflicts with them, the current documents win within their scope.
-- **Status (2026-12-16; after WS2b-3 and Jobs CLI merge):** S1 open strategy (one
-  composed strategy verified + compliant), S1.1 contract-aware injection and
-  evidence integrity (8 contracts revised; 7 guard-live + 1 S1 revalidated);
-  closed-mechanism B-line gate 17/17 on its recorded set. Manifest has 19
-  supported / 25 unsupported records; the gate still covers 17 and independent
-  compliance covers 8. S1.2 (live discovery/reuse) merged as `607945f` and does
-  not change those denominators. WS2a now provides general-upload
-  `RepairJobV1` static admission; this is not an end-to-end general repair.
-  The S1 engine and independent compliance package are in main, and #268–#271
-  now provide the guest observation runner, exit-code-scope behaviour proof,
-  Jobs S1 service and fixed Jobs `execute-s1` CLI. This is still not an
-  end-to-end general repair claim: production GuestBackend is not configured,
-  the behaviour oracle is exit-code-only, and behaviour therefore remains
-  `not_run` / unverified unless an attested backend is supplied. The runner
-  requires a frozen strategy descriptor plus a human approval bound to the
-  admitted Job fingerprint and strategy SHA.
+  architecture and workstreams: one job path, S1 core, two-proof gate, Scribe
+  second backend), `docs/plan/37-project-closeout-execution-backlog.md`
+  (ordered execution backlog, open-PR snapshot, dependencies and release
+  gates), `docs/plan/36-legacy-api-compatibility-boundary.md` (legacy S1.1 API
+  ownership and WS2c contract), `docs/plan/35-evidence-ledger.md` and its
+  machine index `benchmark/b-line/summary/evidence-index.json` (current
+  denominators, canonical evidence paths and claim wording),
+  `docs/plan/33-generality-progress-reset.md` (historical blocker register and
+  cleanup record), `docs/plan/31-open-strategy-evolution.md` (active direction),
+  and `docs/plan/32-independent-verification-redline.md` (binding verification
+  rule). Where an older roadmap or `FINAL-2026-12-14.md` conflicts with them,
+  the current documents win within their scope.
+- **Status (2026-12-16 18:39 SGT; main `63264f1e50c6a5a05835848edde3289eaa5063d4`):**
+  S1 open strategy (one composed strategy verified + compliant), S1.1
+  contract-aware injection and evidence integrity (8 contracts revised; 7
+  guard-live + 1 S1 revalidated); closed-mechanism B-line gate 17/17 on its
+  recorded set. Manifest has 19 supported / 25 unsupported records; the gate
+  still covers 17 and independent compliance covers 8. S1.2 (live
+  discovery/reuse) merged as `607945f` and does not change those denominators.
+  WS2a general-upload `RepairJobV1` static admission, WS2b-0..2
+  contracts/engine/compliance, and the former #268–#273 stack are merged on
+  main: #268 guest observation runner (`6c6e2d0`), #269 exit-code-scope
+  behaviour proof (`7594460`), #270 Jobs S1 service (`5ed2336`), #271 Jobs
+  `execute-s1` CLI (`1bd37b6`), #272 infra general-upload runner dispatch
+  (`2c5141b`) and #273 plan 36 boundary/GUI-handoff docs (`63264f1`). This is
+  still not an end-to-end general repair claim: production GuestBackend is not
+  configured on main (open PRs #296/#298), the generic behaviour oracle is
+  exit-code-only, and behaviour remains `not_run` / unverified unless an
+  attested backend is supplied. The runner requires a frozen strategy
+  descriptor plus a human approval bound to the admitted Job fingerprint and
+  strategy SHA. The P0 implementation PRs #288–#298 are open and WS2d E2E
+  (#284) is in progress as of the snapshot; re-check GitHub for live state.
   The legacy registry/fixture route remains a separate demo/replay path. See
-  plan/34 for the current WS2 split. S2 blind-localisation and S3
+  plan/37 for the ordered backlog and release gates, plan/34 for the WS2 split
+  and plan/36 for the legacy boundary. S2 blind-localisation and S3
   experience-memory experiments remain separate small-n research tracks (not
   sealed holdouts, not part of the gate); see plan/35.
 - **Historical scope:** signed G0–G4, the seven-class increment, the morning
@@ -64,15 +73,16 @@
 ## Read first
 
 1. `docs/plan/34-generality-delivery-plan.md` - approved architecture and workstreams.
-2. `docs/plan/35-evidence-ledger.md` - current evidence denominators, canonical paths and claim wording.
-3. `docs/plan/33-generality-progress-reset.md` - historical blockers and cleanup record.
-4. `docs/plan/31-open-strategy-evolution.md` - active direction and S1 evidence.
-5. `docs/plan/32-independent-verification-redline.md` - permanent verification rule.
-6. `AGENTS.md` (this file).
-7. `docs/README.md` - authority map; current vs historical vs archive.
-8. `START-HERE.md` - onboarding. The top state block is current; the older G0–G5 material is historical.
-9. `docs/plan/01-team-ownership.md` and `docs/plan/04-module-matching.md` - ownership/registry mechanics.
-10. Historical baseline: `docs/FINAL-2026-12-14.md`, `docs/plan/07-multi-class.md`, `docs/plan/23-generality-path.md`.
+2. `docs/plan/37-project-closeout-execution-backlog.md` - ordered execution backlog, dated state snapshot, dependencies and release gates.
+3. `docs/plan/36-legacy-api-compatibility-boundary.md` - legacy S1.1 API boundary and WS2c handoff.
+4. `docs/plan/35-evidence-ledger.md` - current evidence denominators, canonical paths and claim wording.
+5. `docs/plan/33-generality-progress-reset.md` - historical blockers and cleanup record.
+6. `docs/plan/31-open-strategy-evolution.md` - active direction and S1/S2/S3 evidence.
+7. `docs/plan/32-independent-verification-redline.md` - permanent verification rule.
+8. `AGENTS.md` (this file) and `docs/README.md` - binding rules and authority map.
+9. `START-HERE.md` - onboarding; older G0–G5 material is historical.
+10. `docs/plan/01-team-ownership.md` and `docs/plan/04-module-matching.md` - ownership/registry mechanics.
+11. Historical baseline: `docs/FINAL-2026-12-14.md`, `docs/plan/07-multi-class.md`, `docs/plan/23-generality-path.md`.
 
 ## Modules and write scope
 
@@ -166,7 +176,7 @@ way.
 - **The old repository is an archive, not the baseline.** Do not copy its
   application architecture or its acceptance claims. `docs/MIGRATION.md` lists
   the allowed imports.
-- **Only plan/31–35 and docs/README are current authority.** The numbered plan
+- **Only plan/31–37 and docs/README are current authority.** The numbered plan
   files before them are a historical design lineage; `docs/archive/` is the
   local read-only stub (v1.2.2 itself is the separate archive repository). Do
   not implement against a retired scope.
