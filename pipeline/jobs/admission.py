@@ -25,6 +25,7 @@ import jsonschema
 
 from pipeline.jobs import backends, canonical
 from pipeline.jobs.elf_facts import analyze_elf_facts, classify_elf
+from schemas.ws2b0_semantics import validate_repair_contract_semantics
 
 ADMISSION_POLICY_VERSION = "RepairJobAdmissionV1"
 ANALYZER_VERSION = "elfstatic-1"
@@ -384,13 +385,11 @@ def _legacy_case_records(
 def _parse_contract_file(
     contract_file: dict[str, Any] | None,
 ) -> tuple[dict[str, Any] | None, str | None, Any]:
-    """Validate a general-upload contract artifact.
+    """Validate a general-upload binding or full RepairContractV1.
 
-    Only the formal lightweight ContractBindingV1 envelope binds a general
-    upload's binary + case set. A bare two-SHA JSON is never labelled
-    ContractV2; full ContractV2 artifacts must validate against
-    schemas/ContractV2.schema.json and are not accepted as general bindings
-    until a versioned case-set binding exists.
+    ContractBindingV1 remains a static admission binding. RepairContractV1 is
+    the only full contract accepted by the WS2b S1 service. The advertised
+    digest is never trusted: bytes, ref and SHA must agree before admission.
     """
     if contract_file is None:
         return None, "contract_missing", None
@@ -398,9 +397,14 @@ def _parse_contract_file(
     if not isinstance(raw, (bytes, bytearray)):
         return None, "contract_invalid", None
     raw = bytes(raw)
-    sha = contract_file.get("sha256") or canonical.sha256_hex(raw)
+    actual_sha = canonical.sha256_hex(raw)
+    advertised_sha = contract_file.get("sha256")
     artifact_ref = contract_file.get("artifact_ref")
-    if not isinstance(artifact_ref, str) or not artifact_ref:
+    if (
+        not isinstance(artifact_ref, str)
+        or artifact_ref != f"var/artifacts/sha256/{actual_sha}"
+        or (advertised_sha is not None and advertised_sha != actual_sha)
+    ):
         return None, "contract_invalid", None
     try:
         parsed = json.loads(raw.decode("utf-8"))
@@ -414,15 +418,27 @@ def _parse_contract_file(
             return None, "contract_invalid", parsed
         record = {
             "artifact_ref": artifact_ref,
-            "sha256": sha,
+            "sha256": actual_sha,
             "schema": "ContractBindingV1",
             "binary_sha256": parsed["binary_sha256"],
             "case_set_sha256": parsed["case_set_sha256"],
         }
         return record, None, parsed
+    if version == "RepairContractV1":
+        if not _schema_valid(parsed, "RepairContractV1.schema.json"):
+            return None, "contract_invalid", parsed
+        if validate_repair_contract_semantics(parsed):
+            return None, "contract_invalid", parsed
+        record = {
+            "artifact_ref": artifact_ref,
+            "sha256": actual_sha,
+            "schema": "RepairContractV1",
+            "binary_sha256": parsed["binary_sha256"],
+            "case_set_sha256": parsed["case_set_sha256"],
+        }
+        return record, None, parsed
     if version in (1, 2, "ContractV1", "ContractV2"):
-        # A full contract artifact is not a ContractBindingV1; general
-        # admission rejects it as contract_invalid (never mislabels it).
+        # Legacy full contracts stay inside the labelled fixture adapter.
         return None, "contract_invalid", parsed
     return None, "contract_invalid", parsed
 
