@@ -58,7 +58,7 @@ All module:analysis; merge in order and restack children as parents land.
 |---|---|---|---|---|
 | #320 | #319 | b2677b5e | repair | P1-3 E9 trampoline binary rewriter PoC (single + batch multi-site) |
 | #322 | #321 | 352b56c1 | repair | P1-4 Scribe rewrite footprint PoC + validity-argument validator |
-| #330 | #323 | 938dc215 | analysis | P1-5 evidence-bound root-cause hypothesis review |
+| #330 | #323 | 6483877c | analysis | P1-5 evidence-bound root-cause hypothesis review + provenance-checked evidence pack |
 | #329 | #324 | daf98ed0 | analysis | P1-6 S2 call/branch/format/memory candidate universe |
 | #345 | #324 | 114c4f2a | analysis | P1-6 frozen blind-localisation bundle + post-freeze scoring |
 | #328 | #325 | 6ca4dffa | evolve | P1-7 hash-bound S3 memory snapshot validation + cross-family memory experiment pre-registration |
