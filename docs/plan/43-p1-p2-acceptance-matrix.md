@@ -73,7 +73,7 @@ A docs-only acceptance-matrix PR (#344, module:infra) accompanies this batch-rev
 |---|---|---|---|---|
 | #336 | #331 | a7a0d583 | evolve | P2-1 S4 offline candidate + human promotion records |
 | #343 | #331 | fd94ce18 | evolve | P2-1 human-authorized rollback record |
-| #340 | #332 | 73c3d716 | evolve | P2-2 bounded S5 population archive validation |
+| #340 | #332 | 364c8132 | evolve | P2-2 bounded S5 population archive + parent selection/offspring proposal validation |
 | #338 | #333 | cbae5e1f | evolve | P2-3 S6 training pre-registration/data isolation + declared training run record |
 | #339 | #334 | 3826b2c6 | infra | P2-4 WS7 partner-pilot package manifest validator + declared acceptance-record validator |
 | #337 | #335 | f56a4bae | infra | P2-5 docs link/index hygiene checker + CI docs-link & evidence-index steps |
