@@ -73,19 +73,22 @@ source-bound `BinaryFactSetV1` document:
   `schema_version=BinaryFactSetV1`, `extractor=BinaryFactAggregatorV1`,
   hash-bound `source`, `identity`, `features`, nested `facts.elf`,
   `facts.symbols`, `facts.abi`, `facts.relocations`, `facts.function_boundaries`,
-  `facts.sites` and `facts.function_candidates` (identical to the standalone
-  extractors), a `summary` (program/load/section/symbol-table/function/
-  relocation/boundary/instruction/site/decode/function-candidate/disassembly-
-  instruction counts), per-fact `confidence` including heuristic candidate
+  `facts.sites`, `facts.function_candidates` and `facts.function_cfgs` (identical
+  to the standalone extractors), a `summary` (program/load/section/symbol-table/
+  function/relocation/boundary/instruction/site/decode/function-candidate/
+  disassembly-instruction/cfg-function/cfg-block/cfg-edge/cfg-instruction
+  counts), per-fact `confidence` including heuristic candidate and CFG
   confidence, explicit limitations and resource limits.
 - `extract_binary_facts_from_file(path, ...)`; unreadable files raise
   `elf_unreadable`; malformed/unsupported inputs fail closed with the underlying
   extractor error codes (`binary_facts_source_mismatch` guards nested source
   consistency).
-- Unified facts remain static analysis facts only: no recursive-descent CFG,
-  symbol recovery, reachability, defect/format-string semantics or dataflow;
-  heuristic disassembly candidates are entry/direct-call starts with estimated
-  ends, not exact boundaries; each nested fact set keeps its own
+- Unified facts remain static analysis facts only: no cross-function
+  recursive-descent CFG, symbol recovery, reachability, defect/format-string
+  semantics or dataflow; heuristic disassembly candidates are entry/direct-call
+  starts with estimated ends, not exact boundaries; CFG facts are bounded
+  per-candidate heuristic blocks/edges with estimated ranges and no
+  completeness/precision claim; each nested fact set keeps its own
   confidence/limitations.
 
 ## ABI / calling-convention facts (fifth P1-2 slice, #315)
@@ -170,9 +173,9 @@ syntactic instruction sites:
 
 - Header/program/section/symbol, identity-derived ABI, symbol-derived function
   boundary facts, linear-sweep syntactic call/branch/load/store/return site
-  facts and heuristic disassembly-based function-start candidates only; no
-  recursive-descent CFG, symbol recovery, defect/format-string semantics or
-  dataflow facts yet. No external toolchain (Ghidra, GTIRB/DDisasm, angr) is
+  facts, heuristic disassembly-based function-start candidates and bounded
+  heuristic per-candidate CFG facts only; no cross-function recursive-descent
+  CFG, symbol recovery, defect/format-string semantics or dataflow facts yet. No external toolchain (Ghidra, GTIRB/DDisasm, angr) is
   invoked in these slices; capstone is the pinned decoder.
 - `stripped` is derived only from absence of `.symtab`; when no section table
   is present it is `None` with unknown confidence rather than guessed.
