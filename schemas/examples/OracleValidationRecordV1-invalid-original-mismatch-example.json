@@ -1,0 +1,64 @@
+{
+  "schema_version": "OracleValidationRecordV1",
+  "status": "invalid",
+  "reason_codes": [
+    "oracle_invalid",
+    "oracle_original_mismatch"
+  ],
+  "bindings": {
+    "job_request_fingerprint": "7777777777777777777777777777777777777777777777777777777777777777",
+    "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "contract_sha256": "c31b5bdcf11f9cc71b40e06397e0265487ecd746d94519a2fd2abd1ee3e2e6c5",
+    "contract_freeze_sha256": "b33ed210177eaf469d173c3a5fdbc9f625ab679c4ddd7c0e3746ad6bc0360ce5",
+    "case_set_sha256": "3e118cfd45fdc77d47628cc143595fbcdad264dfa03f0846f700f87feac0cedd",
+    "execution_case_set_sha256": "bdc44cb6af278ed703e69c6823bf9e0c235622081f999c18375fad34fc23b935",
+    "oracle_profile_id": "OracleExitV1",
+    "oracle_profile_version": 1,
+    "oracle_profile_sha256": "747843ec7bb2a0636445dc8b4f627b60c5f0d1e8f3373b6397db599988b49e8e",
+    "original_observation_sha256": "1354d55c76fbc7e7894bb59f50d084879b7d7d3dfc5c543ef0f4d30002a62729"
+  },
+  "required_checks": [
+    "exit_code",
+    "signal",
+    "timeout"
+  ],
+  "supported_checks": [
+    "exit_code",
+    "signal",
+    "timeout"
+  ],
+  "unsupported_checks": [],
+  "not_checked": [
+    "stdout_bytes",
+    "stderr_bytes",
+    "file_outputs",
+    "side_effects",
+    "differential"
+  ],
+  "case_results": [
+    {
+      "case_id": "case-001",
+      "status": "mismatched",
+      "failed_checks": [
+        "exit_code"
+      ],
+      "details": [
+        "exit_code: expected 0, observed 2"
+      ]
+    },
+    {
+      "case_id": "case-002",
+      "status": "matched",
+      "failed_checks": [],
+      "details": []
+    }
+  ],
+  "contradictions": [
+    "case-001: original observation does not match expected_original"
+  ],
+  "verifier": {
+    "verifier_id": "verifier:contract-reference",
+    "verifier_version": "OracleSemanticsV1"
+  },
+  "validated_at": "2026-12-16T09:25:00Z"
+}

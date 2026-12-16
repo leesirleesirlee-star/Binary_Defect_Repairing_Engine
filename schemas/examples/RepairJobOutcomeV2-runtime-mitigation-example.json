@@ -1,0 +1,129 @@
+{
+  "schema_version": "RepairJobOutcomeV2",
+  "artifact_kind": "runtime_mitigation",
+  "job": {
+    "job_id": "tsk_0123456789abcdef",
+    "intake_mode": "general_upload",
+    "request_fingerprint": "7777777777777777777777777777777777777777777777777777777777777777",
+    "status": "completed",
+    "lifecycle_state": "completed",
+    "reason_codes": []
+  },
+  "bindings": {
+    "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "input_evidence_bundle_sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+    "contract_sha256": "c31b5bdcf11f9cc71b40e06397e0265487ecd746d94519a2fd2abd1ee3e2e6c5",
+    "contract_freeze_sha256": "b33ed210177eaf469d173c3a5fdbc9f625ab679c4ddd7c0e3746ad6bc0360ce5",
+    "requirements_draft_sha256": "742011ec4a25147b2f41427cb658a05ea1dfbb7860c3b22fb819c734757e907e",
+    "verification_evidence_bundle_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "case_set_sha256": "3e118cfd45fdc77d47628cc143595fbcdad264dfa03f0846f700f87feac0cedd",
+    "execution_case_set_sha256": null,
+    "oracle_profile_sha256": "747843ec7bb2a0636445dc8b4f627b60c5f0d1e8f3373b6397db599988b49e8e",
+    "oracle_validation_record_sha256": "95f64295bd66362cf79d7a2d08d5f5ed2145011f37cac2aaaaf8596f4bd4f071",
+    "strategy_sha256": null,
+    "candidate_sha256": null,
+    "mitigation_artifact_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "edit_manifest_sha256": null,
+    "behaviour_proof_sha256": null,
+    "compliance_proof_sha256": null,
+    "backend_specific_proof_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "capability_profile_sha256": null
+  },
+  "finding": {
+    "status": "confirmed",
+    "finding_id": null,
+    "reason_codes": []
+  },
+  "repair": {
+    "status": "candidate_generated",
+    "reason_codes": []
+  },
+  "verification": {
+    "status": "passed",
+    "oracle_profile": {
+      "profile_id": "OracleExitV1",
+      "profile_version": 1
+    },
+    "oracle_validation_status": "valid",
+    "oracle_validation_reason_codes": [
+      "oracle_valid"
+    ],
+    "required_checks": [
+      "exit_code",
+      "signal",
+      "timeout"
+    ],
+    "unsupported_checks": [],
+    "not_checked": [
+      "stdout_bytes",
+      "stderr_bytes",
+      "file_outputs",
+      "side_effects",
+      "differential"
+    ],
+    "proofs": {
+      "behaviour": {
+        "required": false,
+        "status": "not_run"
+      },
+      "compliance": {
+        "required": false,
+        "status": "not_run"
+      },
+      "backend_specific": {
+        "required": true,
+        "status": "passed"
+      }
+    }
+  },
+  "claim": {
+    "status": "verified",
+    "reason_codes": [
+      "both_proofs_passed"
+    ],
+    "verification_label": "MITIGATION_VERIFIED",
+    "verified_scope": {
+      "scope_label": "VERIFIED within declared scope",
+      "artifact_kind": "runtime_mitigation",
+      "capability_profile": null,
+      "contract_sha256": "c31b5bdcf11f9cc71b40e06397e0265487ecd746d94519a2fd2abd1ee3e2e6c5",
+      "contract_freeze_sha256": "b33ed210177eaf469d173c3a5fdbc9f625ab679c4ddd7c0e3746ad6bc0360ce5",
+      "case_set_sha256": "3e118cfd45fdc77d47628cc143595fbcdad264dfa03f0846f700f87feac0cedd",
+      "execution_case_set_sha256": null,
+      "oracle_profile": {
+        "profile_id": "OracleExitV1",
+        "profile_version": 1,
+        "sha256": "747843ec7bb2a0636445dc8b4f627b60c5f0d1e8f3373b6397db599988b49e8e"
+      },
+      "verification_profiles": [
+        "backend_specific"
+      ],
+      "required_checks": [
+        "exit_code",
+        "signal",
+        "timeout"
+      ],
+      "unsupported_checks": [],
+      "not_checked": [
+        "stdout_bytes",
+        "stderr_bytes",
+        "file_outputs",
+        "side_effects",
+        "differential"
+      ],
+      "excluded_criteria": [],
+      "limitations": [
+        "Runtime mitigation artifact: verified only for its declared mitigation proof and scope; not a binary repair candidate and not part of the binary repair verified denominator."
+      ]
+    },
+    "writer": "verify",
+    "signed_by_verify": true,
+    "verdict_record_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+  },
+  "release": {
+    "status": "not_requested",
+    "release_envelope_sha256": null,
+    "reason_codes": []
+  },
+  "mapped_from": null
+}
