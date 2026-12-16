@@ -166,18 +166,19 @@ syntactic instruction sites:
 ## Boundaries and follow-up P1-2 slices
 
 - Header/program/section/symbol, identity-derived ABI, symbol-derived function
-  boundary facts and linear-sweep syntactic call/branch/load/store/return site
-  facts only; no CFG, defect/format-string semantics, disassembly-based function
-  boundary recovery or dataflow facts yet. No external toolchain (Ghidra,
-  GTIRB/DDisasm, angr) is invoked in these slices; capstone is the pinned decoder.
+  boundary facts, linear-sweep syntactic call/branch/load/store/return site
+  facts and heuristic disassembly-based function-start candidates only; no
+  recursive-descent CFG, symbol recovery, defect/format-string semantics or
+  dataflow facts yet. No external toolchain (Ghidra, GTIRB/DDisasm, angr) is
+  invoked in these slices; capstone is the pinned decoder.
 - `stripped` is derived only from absence of `.symtab`; when no section table
   is present it is `None` with unknown confidence rather than guessed.
 - Tests use a synthetic ELF64 builder for positive/negative/attack cases and
   the read-only frozen fixture `fixtures/stack-overflow-01/vuln.elf` for a real
   binary; no fixture bytes or paths are embedded in returned facts.
-- Next P1-2 slices: richer site extraction (call/branch/load/store/format),
-  symbol/function boundary recovery, ABI/calling-convention inference, toolchain
-  adapters and unified fact provenance/confidence for strategy generation.
+- Further P1-2 slices: richer semantic site extraction (format/memory
+  semantics), recursive-descent/indirect-call boundary recovery, external
+  toolchain adapters (Ghidra/GTIRB/angr) and multi-compiler validation.
 - Complements the P1-1 capability registry: analysis facts feed capability
   requests/scopes (`elf-x86-64-et-exec-s1` EXPERIMENTAL; PIE/stripped
   UNSUPPORTED) without claiming support.
