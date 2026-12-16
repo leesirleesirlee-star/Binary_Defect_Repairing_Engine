@@ -70,3 +70,38 @@ proposes an edit or emits a verified verdict.
 `tests/analysis/test_root_cause.py` covers ranking/assessment/ambiguity on the frozen
 stack-overflow call site with static/contract/behavioural/counter evidence, single
 active/static/unknown cases, determinism/no path leakage, and all validation refusals.
+
+## Evidence-pack follow-up (same PR)
+
+`pipeline/analyze/root_cause_pack.py` adds provenance-checked evidence
+packing before hypothesis review:
+
+- accepts `RootCauseEvidencePackV1` with case id, declared artifacts
+  (`artifact_id`, `sha256`, `kind` in allowed source kinds), evidence entries
+  in the existing `RootCauseEvidence` shape, and `policy.hidden_truth_used=false`;
+- artifact ids must be unique with valid 64-hex hashes; evidence ids unique;
+  evidence kind/source-kind pairs must match the allowed tier mapping (static/
+  contract evidence cannot claim behavioural/oracle sources and vice versa);
+- every evidence artifact hash must be declared in the pack, and at least one
+  matching artifact must have `kind == source_kind` (`unknown_artifact`,
+  `artifact_kind_mismatch`);
+- returns `RootCauseEvidencePackRecordV1` with `pack_sha256`, normalized
+  artifacts/evidence, tier counts, checks and explicit claims
+  (`hidden_truth_used=false`, `artifact_bytes_read=false`,
+  `candidate_executed=false`, `evidence_independently_verified=false`,
+  `root_cause_confirmed=false`) plus limitations;
+- `review_pack_with_hypotheses(pack, site_facts, hypotheses)` validates the
+  pack and passes its normalized evidence to `review_root_cause_hypotheses`,
+  propagating review refusal codes through `RootCausePackError`.
+
+Fail-closed codes: `invalid_pack`, `invalid_policy`, `hidden_truth_forbidden`,
+`invalid_artifacts`, `duplicate_artifact_id`, `invalid_evidence`,
+`duplicate_evidence_id`, `source_kind_mismatch`, `unknown_artifact`,
+`artifact_kind_mismatch`, plus propagated review codes.
+
+Honest scope: provenance/pairing validation only; artifact bytes are not read;
+hashes, summaries and source kinds are declared; evidence tiers are not proof
+strength or root-cause confirmation; no execution, hidden truth, edit proposal
+or verdict; reviewed hypotheses remain unverified candidates.
+
+Tests: `tests/analysis/test_root_cause_pack.py`.
