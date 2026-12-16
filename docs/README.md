@@ -1,12 +1,14 @@
 # Documentation map
 
-The repository contains a historical delivery baseline and an active generality
-track. This map separates them. When documents disagree, follow the order below.
+The repository contains a historical delivery baseline, an active generality
+track and the approved Technical Charter V2.0.1. This map separates them. When
+documents disagree, follow the order below.
 
 ## Current authority
 
 | Order | Document | Purpose |
 |---|---|---|
+| 0 | [charter/README.md](charter/README.md), [charter/BDRE_Charter_V2.0.1_source.md](charter/BDRE_Charter_V2.0.1_source.md) | **Approved Technical Charter V2.0.1:** overarching target architecture, unified object/state/proof/release semantics and governance direction. Its source, change log and [English crosswalk](charter/crosswalk.md) reconcile it with Plan 34–37 and the V1 schemas; it does **not** change Plan 35 evidence denominators or replace the delivery/evidence authority below. |
 | 1 | [plan/34-generality-delivery-plan.md](plan/34-generality-delivery-plan.md) | **Approved delivery plan:** one upload/task path, S1 core, two-proof gate, Scribe second backend, workstreams and exit criteria |
 | 2 | [plan/37-project-closeout-execution-backlog.md](plan/37-project-closeout-execution-backlog.md) | **Closeout execution backlog:** dated state snapshot, ordered P0/P1/P2 tasks, dependencies and release gates; a plan, not acceptance evidence |
 | 3 | [plan/36-legacy-api-compatibility-boundary.md](plan/36-legacy-api-compatibility-boundary.md) | Legacy S1.1 ContractV2 API, package-owned adapters and WS2c GUI/job handoff |
@@ -58,6 +60,7 @@ The current denominators and the exact limits of each layer are in
 
 | Folder | Owner | Contents |
 |---|---|---|
+| `charter/` | M2 / infra | Approved Charter V2.0.1 source, change log and English crosswalk/consistency checklist; imported Chinese body plus English reconciliation docs |
 | `fixture/` | M3 | Build recipe, provenance, corpus rationale |
 | `analysis/` | M4 | Disassembly design and source-separation notes |
 | `audit/` | M4 | Audit reports, raw responses, rubric decisions |
@@ -85,3 +88,4 @@ current evidence and their verdicts do not apply here. See
 4. **Link check.** Relative links in root docs and `docs/**` must resolve. Keep names stable when linking from evidence.
 5. **No duplicate snapshots.** One canonical path per evidence run; older copies are marked historical, not both presented as current.
 6. **Two-proof gate.** From 2026-12-14, every new general-repair claim requires both the behaviour oracle and independent compliance on the same hashes (plan/34 §3).
+7. **Charter changes are versioned.** [charter/BDRE_Charter_V2.0.1_source.md](charter/BDRE_Charter_V2.0.1_source.md) is an imported Chinese authoritative source; do not silently edit its body, tables or diagrams. Any semantic change requires a new charter version, a [changelog](charter/CHANGELOG.md) entry, a [crosswalk](charter/crosswalk.md) update and a PDF re-export from the reviewed source. New Charter objects/states that are not yet schema-frozen are follow-ups in `docs/charter/crosswalk.md` §6, not permission to change existing V1 schemas in place.
