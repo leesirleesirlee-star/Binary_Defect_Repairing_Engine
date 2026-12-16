@@ -63,32 +63,148 @@ PATCH_SIZE = 5
 LEGACY_CODE_LIMIT = 256
 LEGACY_DATA_LIMIT = 64
 STRATEGY_MANIFEST_KIND = "strategy-apply-record"
-ALLOWED_MANIFEST_KINDS = (STRATEGY_MANIFEST_KIND, "dsl-instruction-guard-manifest")
+DSL_INSTRUCTION_GUARD_MANIFEST_KIND = "dsl-instruction-guard-manifest"
+ALLOWED_MANIFEST_KINDS = (STRATEGY_MANIFEST_KIND, DSL_INSTRUCTION_GUARD_MANIFEST_KIND)
+#: Verifier-owned ContractV2 primitive authorization registry (versioned).
+#: Each entry names the supported contract primitive IDs this verifier can
+#: authorize and the manifest kinds/edit shape it enforces for them.
+PRIMITIVE_AUTHORIZATION_VERSION = "legacy-contract-primitive-map@1"
+SUPPORTED_CONTRACT_PRIMITIVES: dict[str, dict[str, Any]] = {
+    "dsl_instruction_guard": {
+        "manifest_kinds": (DSL_INSTRUCTION_GUARD_MANIFEST_KIND, STRATEGY_MANIFEST_KIND),
+        "edit_shape": "e9_redirect_plus_stub_code_single_new_pt_load_or_zero_cave",
+    },
+    "length_guard": {
+        "manifest_kinds": (DSL_INSTRUCTION_GUARD_MANIFEST_KIND, STRATEGY_MANIFEST_KIND),
+        "edit_shape": "e9_redirect_plus_stub_code_single_new_pt_load_or_zero_cave",
+    },
+    "dsl_site_guard": {
+        "manifest_kinds": (DSL_INSTRUCTION_GUARD_MANIFEST_KIND, STRATEGY_MANIFEST_KIND),
+        "edit_shape": "e9_redirect_plus_stub_code_single_new_pt_load_or_zero_cave",
+    },
+    "strategy_plan": {
+        "manifest_kinds": (STRATEGY_MANIFEST_KIND,),
+        "edit_shape": "e9_redirect_plus_stub_code_zero_cave_or_single_new_pt_load",
+    },
+}
+#: Supported manifest-level primitive claims (when the manifest has a
+#: top-level "primitive" field), their permitted manifest kinds, and the
+#: contract primitives that authorize them. The legacy S1.1 guard evidence
+#: claims the edit mechanism dsl_instruction_guard while contracts declare
+#: length_guard / dsl_site_guard / dsl_instruction_guard; the mapping records
+#: that authorization relation explicitly instead of trusting the claim.
+SUPPORTED_EDIT_PRIMITIVES: dict[str, dict[str, Any]] = {
+    "dsl_instruction_guard": {
+        "manifest_kinds": (DSL_INSTRUCTION_GUARD_MANIFEST_KIND,),
+        "contract_primitives": ("dsl_instruction_guard", "length_guard", "dsl_site_guard"),
+        "edit_shape": "e9_redirect_plus_stub_code_in_single_new_pt_load",
+    },
+    "length_guard": {
+        "manifest_kinds": (STRATEGY_MANIFEST_KIND,),
+        "contract_primitives": ("length_guard",),
+        "edit_shape": "e9_redirect_plus_stub_code_zero_cave_or_single_new_pt_load",
+    },
+    "dsl_site_guard": {
+        "manifest_kinds": (STRATEGY_MANIFEST_KIND,),
+        "contract_primitives": ("dsl_site_guard",),
+        "edit_shape": "e9_redirect_plus_stub_code_zero_cave_or_single_new_pt_load",
+    },
+    "strategy_plan": {
+        "manifest_kinds": (STRATEGY_MANIFEST_KIND,),
+        "contract_primitives": ("strategy_plan",),
+        "edit_shape": "e9_redirect_plus_stub_code_zero_cave_or_single_new_pt_load",
+    },
+}
 INJECTION_REQUIRED_KEYS = (
-    "kind", "phdr_index", "injected", "original", "appended_range", "stub_range",
+    "kind",
+    "phdr_index",
+    "injected",
+    "original",
+    "appended_range",
+    "stub_range",
 )
 _RECONSTRUCTED_ENTRY_ALIGN = 0x1000
 _OPERAND_ROLE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
-_X86_GPRS = frozenset({
-    "rax", "rbx", "rcx", "rdx", "rsi", "rdi", "rbp", "rsp", "rip",
-    "eax", "ebx", "ecx", "edx", "esi", "edi", "ebp", "esp",
-    "ax", "bx", "cx", "dx", "si", "di", "bp", "sp",
-    "al", "bl", "cl", "dl", "ah", "bh", "ch", "dh",
-    "sil", "dil", "bpl", "spl",
-    "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15",
-    "r8d", "r9d", "r10d", "r11d", "r12d", "r13d", "r14d", "r15d",
-    "r8w", "r9w", "r10w", "r11w", "r12w", "r13w", "r14w", "r15w",
-    "r8b", "r9b", "r10b", "r11b", "r12b", "r13b", "r14b", "r15b",
-})
+_X86_GPRS = frozenset(
+    {
+        "rax",
+        "rbx",
+        "rcx",
+        "rdx",
+        "rsi",
+        "rdi",
+        "rbp",
+        "rsp",
+        "rip",
+        "eax",
+        "ebx",
+        "ecx",
+        "edx",
+        "esi",
+        "edi",
+        "ebp",
+        "esp",
+        "ax",
+        "bx",
+        "cx",
+        "dx",
+        "si",
+        "di",
+        "bp",
+        "sp",
+        "al",
+        "bl",
+        "cl",
+        "dl",
+        "ah",
+        "bh",
+        "ch",
+        "dh",
+        "sil",
+        "dil",
+        "bpl",
+        "spl",
+        "r8",
+        "r9",
+        "r10",
+        "r11",
+        "r12",
+        "r13",
+        "r14",
+        "r15",
+        "r8d",
+        "r9d",
+        "r10d",
+        "r11d",
+        "r12d",
+        "r13d",
+        "r14d",
+        "r15d",
+        "r8w",
+        "r9w",
+        "r10w",
+        "r11w",
+        "r12w",
+        "r13w",
+        "r14w",
+        "r15w",
+        "r8b",
+        "r9b",
+        "r10b",
+        "r11b",
+        "r12b",
+        "r13b",
+        "r14b",
+        "r15b",
+    }
+)
 
 
 def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _check(
-    checks: list[dict[str, Any]], check_id: str, passed: bool, evidence: Any = ""
-) -> bool:
+def _check(checks: list[dict[str, Any]], check_id: str, passed: bool, evidence: Any = "") -> bool:
     checks.append({"id": check_id, "passed": bool(passed), "evidence": evidence})
     return bool(passed)
 
@@ -105,8 +221,10 @@ def _flags_bits(text: str) -> int:
 
 
 def _flags_text(flags: int) -> str:
-    return ("R" if flags & PF_R else "") + ("W" if flags & PF_W else "") + (
-        "X" if flags & PF_X else ""
+    return (
+        ("R" if flags & PF_R else "")
+        + ("W" if flags & PF_W else "")
+        + ("X" if flags & PF_X else "")
     )
 
 
@@ -208,7 +326,8 @@ def _site_override_errors(
 def _site_segment_error(elf: ELF64, vaddr: int, size: int) -> str | None:
     """None only when [vaddr, vaddr+size) maps uniquely to original X-only PT_LOAD."""
     covering = [
-        segment for segment in elf.program_headers
+        segment
+        for segment in elf.program_headers
         if segment.p_type == PT_LOAD
         and segment.p_vaddr <= vaddr
         and vaddr + size <= segment.p_vaddr + segment.p_memsz
@@ -242,11 +361,19 @@ def _reconstruct(
         if phdr_index < 0:
             raise ValueError("injection.phdr_index must be non-negative")
         entry_offset = original_elf.e_phoff + phdr_index * PROGRAM_HEADER_SIZE
-        original_entry = original[entry_offset:entry_offset + PROGRAM_HEADER_SIZE]
+        original_entry = original[entry_offset : entry_offset + PROGRAM_HEADER_SIZE]
         if len(original_entry) != PROGRAM_HEADER_SIZE:
             raise ValueError("injection.phdr_index entry is out of bounds")
-        (orig_type, orig_flags, orig_off, orig_vaddr, orig_paddr, orig_filesz,
-         orig_memsz, orig_align) = PROGRAM_HEADER.unpack(original_entry)
+        (
+            orig_type,
+            orig_flags,
+            orig_off,
+            orig_vaddr,
+            orig_paddr,
+            orig_filesz,
+            orig_memsz,
+            orig_align,
+        ) = PROGRAM_HEADER.unpack(original_entry)
         detail["original_entry"] = {
             "p_type": orig_type,
             "p_flags": _flags_text(orig_flags),
@@ -276,7 +403,7 @@ def _reconstruct(
             _RECONSTRUCTED_ENTRY_ALIGN,
         )
         detail["expected_entry"] = new_entry.hex()
-        candidate[entry_offset:entry_offset + PROGRAM_HEADER_SIZE] = new_entry
+        candidate[entry_offset : entry_offset + PROGRAM_HEADER_SIZE] = new_entry
         detail["phdr_index"] = phdr_index
         detail["entry_offset"] = entry_offset
     edits = manifest.get("edits")
@@ -296,12 +423,12 @@ def _reconstruct(
         if len(post) != length or len(pre) != length:
             raise ValueError(f"edit {edit.get('name')} length does not match its images")
         if offset < len(original):
-            base = original[offset:offset + length]
+            base = original[offset : offset + length]
         else:
             base = b"\x00" * length
         if base != pre:
             raise ValueError(f"edit {edit.get('name')} preimage does not match the original image")
-        candidate[offset:offset + length] = post
+        candidate[offset : offset + length] = post
     return bytes(candidate), detail
 
 
@@ -632,11 +759,34 @@ def check_candidate(
     allowed_cfg = contract.get("allowed_edits")
     allowed_cfg = allowed_cfg if isinstance(allowed_cfg, dict) else {}
     primitives = allowed_cfg.get("primitives")
+    contract_primitives = (
+        [item for item in primitives if isinstance(item, str)]
+        if isinstance(primitives, list)
+        else []
+    )
+    contract_primitive_set = set(contract_primitives)
+    unsupported_contract_primitives = sorted(
+        primitive
+        for primitive in contract_primitive_set
+        if primitive not in SUPPORTED_CONTRACT_PRIMITIVES
+    )
+    contract_authorizes_edits = (
+        contract_schema_ok
+        and isinstance(primitives, list)
+        and len(primitives) >= 1
+        and len(contract_primitives) == len(primitives)
+        and not unsupported_contract_primitives
+    )
     _check(
         checks,
         "contract_authorizes_edits",
-        contract_schema_ok and isinstance(primitives, list) and len(primitives) >= 1,
-        primitives if isinstance(primitives, list) else "missing primitives",
+        contract_authorizes_edits,
+        {
+            "registry_version": PRIMITIVE_AUTHORIZATION_VERSION,
+            "primitives": primitives if isinstance(primitives, list) else "missing primitives",
+            "unsupported_primitives": unsupported_contract_primitives,
+            "supported_contract_primitives": sorted(SUPPORTED_CONTRACT_PRIMITIVES),
+        },
     )
     manifest_kind = manifest.get("kind")
     is_strategy_manifest = manifest_kind == STRATEGY_MANIFEST_KIND
@@ -645,6 +795,69 @@ def check_candidate(
         "manifest_kind_allowlisted",
         manifest_kind in ALLOWED_MANIFEST_KINDS,
         str(manifest_kind),
+    )
+    if "primitive" not in manifest:
+        manifest_primitive_ok = True
+        manifest_primitive_evidence: Any = {
+            "primitive": None,
+            "state": "absent",
+            "registry_version": PRIMITIVE_AUTHORIZATION_VERSION,
+        }
+    else:
+        manifest_primitive = manifest.get("primitive")
+        rule = (
+            SUPPORTED_EDIT_PRIMITIVES.get(manifest_primitive)
+            if isinstance(manifest_primitive, str)
+            else None
+        )
+        if rule is None:
+            manifest_primitive_ok = False
+            manifest_primitive_evidence = {
+                "primitive": manifest_primitive,
+                "state": "unsupported",
+                "supported_edit_primitives": sorted(SUPPORTED_EDIT_PRIMITIVES),
+                "registry_version": PRIMITIVE_AUTHORIZATION_VERSION,
+            }
+        else:
+            kind_allowed = manifest_kind in rule["manifest_kinds"]
+            authorized_contract_primitives = sorted(
+                contract_primitive_set & set(rule["contract_primitives"])
+            )
+            manifest_primitive_ok = kind_allowed and bool(authorized_contract_primitives)
+            manifest_primitive_evidence = {
+                "primitive": manifest_primitive,
+                "state": "present",
+                "manifest_kind": manifest_kind,
+                "kind_allowed": kind_allowed,
+                "authorized_contract_primitives": authorized_contract_primitives,
+                "allowed_manifest_kinds": list(rule["manifest_kinds"]),
+                "edit_shape": rule["edit_shape"],
+                "registry_version": PRIMITIVE_AUTHORIZATION_VERSION,
+            }
+    _check(
+        checks,
+        "manifest_primitive_authorized",
+        manifest_primitive_ok,
+        manifest_primitive_evidence,
+    )
+    allowed_manifest_kinds = sorted(
+        {
+            kind
+            for primitive in contract_primitive_set
+            if primitive in SUPPORTED_CONTRACT_PRIMITIVES
+            for kind in SUPPORTED_CONTRACT_PRIMITIVES[primitive]["manifest_kinds"]
+        }
+    )
+    _check(
+        checks,
+        "manifest_kind_authorized_by_contract",
+        manifest_kind in allowed_manifest_kinds,
+        {
+            "manifest_kind": manifest_kind,
+            "allowed_manifest_kinds": allowed_manifest_kinds,
+            "contract_primitives": sorted(contract_primitive_set),
+            "registry_version": PRIMITIVE_AUTHORIZATION_VERSION,
+        },
     )
 
     # ---- identity hashes -------------------------------------------------
@@ -696,9 +909,7 @@ def check_candidate(
     instruction = b""
     site_error = ""
     if site_override is not None:
-        site_vaddr, instruction, shape_error, operand_error = _site_override_errors(
-            site_override
-        )
+        site_vaddr, instruction, shape_error, operand_error = _site_override_errors(site_override)
         _check(
             checks,
             "site_override_shape_valid",
@@ -726,7 +937,9 @@ def check_candidate(
                 checks,
                 "localised_site_matches_binary_and_manifest",
                 passed,
-                instruction.hex() if passed else (
+                instruction.hex()
+                if passed
+                else (
                     f"binary_match={original_site == instruction} "
                     f"address_match={address_ok} instruction_match={instruction_ok}"
                 ),
@@ -795,7 +1008,8 @@ def check_candidate(
         patch_site_ok = segment_error is None
         if segment_error is None:
             segment = next(
-                seg for seg in original_elf.program_headers
+                seg
+                for seg in original_elf.program_headers
                 if seg.p_type == PT_LOAD
                 and seg.p_vaddr <= site_vaddr
                 and site_vaddr + PATCH_SIZE <= seg.p_vaddr + seg.p_filesz
@@ -869,8 +1083,9 @@ def check_candidate(
     _check(
         checks,
         "edit_names_whitelisted",
-        edits_is_list and len(edits_all) == 2 and sorted(str(name) for name in names)
-        == ["patch_site", "stub_code"],
+        edits_is_list
+        and len(edits_all) == 2
+        and sorted(str(name) for name in names) == ["patch_site", "stub_code"],
         str(names),
     )
     ranges, ranges_valid = _edit_ranges(manifest, len(candidate))
@@ -944,15 +1159,11 @@ def check_candidate(
             seg_vaddr = _parse_hex_int(injected0.get("p_vaddr"), "injected.p_vaddr")
             seg_filesz = _as_int(injected0.get("p_filesz"), "injected.p_filesz")
             want_off = seg_off + (cave_vaddr - seg_vaddr)
-            stub_ok = (
-                off == want_off
-                and want_off >= seg_off
-                and off + ln <= seg_off + seg_filesz
-            )
+            stub_ok = off == want_off and want_off >= seg_off and off + ln <= seg_off + seg_filesz
             stub_evidence = f"offset={hex(off)} expected={hex(want_off)}"
         else:
             want_off = original_elf.vaddr_to_offset(cave_vaddr, ln)
-            original_bytes = original[want_off:want_off + ln]
+            original_bytes = original[want_off : want_off + ln]
             zeros = len(original_bytes) == ln and all(byte == 0 for byte in original_bytes)
             stub_ok = off == want_off and zeros
             stub_evidence = f"offset={hex(off)} expected={hex(want_off)} zero_cave={zeros}"
@@ -1012,7 +1223,9 @@ def check_candidate(
                 checks,
                 "no_injection_keeps_binary_size_and_headers",
                 passed,
-                "unchanged" if passed else (
+                "unchanged"
+                if passed
+                else (
                     f"size={len(candidate)} original_size={len(original)} "
                     f"headers_equal={headers_ok}"
                 ),
@@ -1034,7 +1247,8 @@ def check_candidate(
             if cave_vaddr is None or cave_len <= 0:
                 raise ValueError("missing cave address or stub bytes")
             covering = [
-                segment for segment in originals_segments
+                segment
+                for segment in originals_segments
                 if segment.p_type == PT_LOAD
                 and segment.p_vaddr <= cave_vaddr
                 and cave_vaddr + cave_len <= segment.p_vaddr + segment.p_memsz
@@ -1113,12 +1327,17 @@ def check_candidate(
                     and orig_seg.p_filesz == orig_view_filesz
                 )
                 if "p_vaddr" in orig_view:
-                    orig_ok = orig_ok and orig_seg is not None and orig_seg.p_vaddr == (
-                        _parse_hex_int(orig_view["p_vaddr"], "original.p_vaddr")
+                    orig_ok = (
+                        orig_ok
+                        and orig_seg is not None
+                        and orig_seg.p_vaddr
+                        == (_parse_hex_int(orig_view["p_vaddr"], "original.p_vaddr"))
                     )
                 if "p_memsz" in orig_view:
-                    orig_ok = orig_ok and orig_seg is not None and orig_seg.p_memsz == (
-                        _as_int(orig_view["p_memsz"], "original.p_memsz")
+                    orig_ok = (
+                        orig_ok
+                        and orig_seg is not None
+                        and orig_seg.p_memsz == (_as_int(orig_view["p_memsz"], "original.p_memsz"))
                     )
             except Exception:  # noqa: BLE001
                 orig_ok = False
@@ -1130,7 +1349,8 @@ def check_candidate(
             )
             appended = (
                 injection.get("appended_range")
-                if isinstance(injection.get("appended_range"), dict) else {}
+                if isinstance(injection.get("appended_range"), dict)
+                else {}
             )
             try:
                 start = _parse_hex_int(appended.get("file_offset", "0x0"), "appended.file_offset")
@@ -1138,7 +1358,7 @@ def check_candidate(
                 appended_ok = (
                     start == len(original)
                     and length == len(candidate) - len(original)
-                    and _sha256(candidate[start:start + length]) == appended.get("sha256")
+                    and _sha256(candidate[start : start + length]) == appended.get("sha256")
                 )
                 append_evidence = f"{hex(start)}+{length}"
             except Exception as exc:  # noqa: BLE001
@@ -1154,8 +1374,9 @@ def check_candidate(
                 injection.get("stub_range") if isinstance(injection.get("stub_range"), dict) else {}
             )
             try:
-                stub_off = _parse_hex_int(stub_range.get("file_offset", "0x0"),
-                                          "stub_range.file_offset")
+                stub_off = _parse_hex_int(
+                    stub_range.get("file_offset", "0x0"), "stub_range.file_offset"
+                )
                 stub_len = _as_int(stub_range.get("length", 0), "stub_range.length")
                 stub_range_ok = False
                 if stub_edit is not None:
@@ -1173,9 +1394,11 @@ def check_candidate(
                 stub_range_ok,
                 stub_range_evidence,
             )
-            policy = allowed_cfg.get("injection") if isinstance(
-                allowed_cfg.get("injection"), dict
-            ) else None
+            policy = (
+                allowed_cfg.get("injection")
+                if isinstance(allowed_cfg.get("injection"), dict)
+                else None
+            )
             if policy:
                 kinds = policy.get("kinds") if isinstance(policy.get("kinds"), list) else []
                 _check(
@@ -1201,11 +1424,10 @@ def check_candidate(
                     str(injected.get("p_flags")),
                 )
                 try:
-                    max_new = _as_int(policy.get("max_new_segment_bytes", 0),
-                                      "policy.max_new_segment_bytes")
-                    size_ok = (
-                        parsed["p_filesz"] <= max_new and parsed["p_memsz"] <= max_new
+                    max_new = _as_int(
+                        policy.get("max_new_segment_bytes", 0), "policy.max_new_segment_bytes"
                     )
+                    size_ok = parsed["p_filesz"] <= max_new and parsed["p_memsz"] <= max_new
                 except Exception:  # noqa: BLE001
                     size_ok = False
                 _check(
@@ -1239,20 +1461,31 @@ def check_candidate(
                     hex(original_elf.e_entry),
                 )
                 orig_loads = [
-                    (s.index, s.p_offset, s.p_vaddr, s.p_paddr, s.p_filesz, s.p_memsz,
-                     s.p_flags)
-                    for s in originals_segments if s.p_type == PT_LOAD
-                ]
-                cand_loads = [
-                    (s.index, s.p_offset, s.p_vaddr, s.p_paddr, s.p_filesz, s.p_memsz,
-                     s.p_flags)
-                    for s in candidate_segments
+                    (s.index, s.p_offset, s.p_vaddr, s.p_paddr, s.p_filesz, s.p_memsz, s.p_flags)
+                    for s in originals_segments
                     if s.p_type == PT_LOAD
-                ] if candidate_segments is not None else []
+                ]
+                cand_loads = (
+                    [
+                        (
+                            s.index,
+                            s.p_offset,
+                            s.p_vaddr,
+                            s.p_paddr,
+                            s.p_filesz,
+                            s.p_memsz,
+                            s.p_flags,
+                        )
+                        for s in candidate_segments
+                        if s.p_type == PT_LOAD
+                    ]
+                    if candidate_segments is not None
+                    else []
+                )
                 _check(
                     checks,
                     "original_loads_unchanged_single_new_pt_load",
-                    cand_loads[:len(orig_loads)] == orig_loads
+                    cand_loads[: len(orig_loads)] == orig_loads
                     and len(cand_loads) == len(orig_loads) + 1,
                     f"{len(orig_loads)}->{len(cand_loads)}",
                 )
@@ -1302,8 +1535,10 @@ def check_candidate(
         )
         layout_ok = False
         layout_evidence = "missing injection"
-        if parsed is not None and phdr_index is not None and (
-            0 <= phdr_index < len(originals_segments)
+        if (
+            parsed is not None
+            and phdr_index is not None
+            and (0 <= phdr_index < len(originals_segments))
         ):
             try:
                 layout_ok = (
@@ -1338,13 +1573,12 @@ def check_candidate(
             if alignment <= 0:
                 raise ValueError("contract alignment must be positive")
             expected_offset = _align_up(len(original), alignment)
-            pad = candidate[len(original):parsed["p_offset"]] if (
-                parsed["p_offset"] >= len(original)
-            ) else b""
-            pad_zero = (
-                parsed["p_offset"] >= len(original)
-                and all(byte == 0 for byte in pad)
+            pad = (
+                candidate[len(original) : parsed["p_offset"]]
+                if (parsed["p_offset"] >= len(original))
+                else b""
             )
+            pad_zero = parsed["p_offset"] >= len(original) and all(byte == 0 for byte in pad)
             padding_ok = parsed["p_offset"] == expected_offset and pad_zero
             padding_evidence = (
                 f"p_offset={hex(parsed['p_offset'])} expected={hex(expected_offset)} "
@@ -1378,8 +1612,7 @@ def check_candidate(
                     overlaps.append(segment.index)
             vaddr_ok = not overlaps
             vaddr_evidence = (
-                f"vaddr={hex(parsed['p_vaddr'])} memsz={parsed['p_memsz']} "
-                f"overlaps={overlaps}"
+                f"vaddr={hex(parsed['p_vaddr'])} memsz={parsed['p_memsz']} overlaps={overlaps}"
             )
         except Exception as exc:  # noqa: BLE001
             vaddr_evidence = str(exc)[:120]
@@ -1411,7 +1644,7 @@ def check_candidate(
                 for index, byte in enumerate(segment_bytes)
                 if not (stub_off - seg_start <= index < stub_off - seg_start + stub_len)
             )
-            post_ok = candidate[stub_off:stub_off + stub_len] == stub_post
+            post_ok = candidate[stub_off : stub_off + stub_len] == stub_post
             bytes_ok = inside_ok and post_ok
             bytes_evidence = (
                 f"stub={hex(stub_off)}+{stub_len} segment={hex(seg_start)}+"
@@ -1439,21 +1672,19 @@ def check_candidate(
         )
 
     # ---- per-case stub/data caps: shared by zero-cave AND injection paths -
-    policy_cfg = allowed_cfg.get("injection") if isinstance(
-        allowed_cfg.get("injection"), dict
-    ) else {}
+    policy_cfg = (
+        allowed_cfg.get("injection") if isinstance(allowed_cfg.get("injection"), dict) else {}
+    )
     try:
         max_code = _as_int(
-            policy_cfg.get("max_stub_bytes", allowed_cfg.get("max_stub_bytes",
-                                                              LEGACY_CODE_LIMIT)),
+            policy_cfg.get("max_stub_bytes", allowed_cfg.get("max_stub_bytes", LEGACY_CODE_LIMIT)),
             "max_stub_bytes",
         )
     except Exception:  # noqa: BLE001
         max_code = None
     try:
         max_data = _as_int(
-            policy_cfg.get("max_data_bytes", allowed_cfg.get("max_data_bytes",
-                                                              LEGACY_DATA_LIMIT)),
+            policy_cfg.get("max_data_bytes", allowed_cfg.get("max_data_bytes", LEGACY_DATA_LIMIT)),
             "max_data_bytes",
         )
     except Exception:  # noqa: BLE001
@@ -1480,9 +1711,7 @@ def check_candidate(
         data_missing = True
     if not data_valid:
         data_missing = True
-    code_len = (
-        (stub_total - data_len) if (data_raw is not None and data_valid) else stub_total
-    )
+    code_len = (stub_total - data_len) if (data_raw is not None and data_valid) else stub_total
     _check(
         checks,
         "stub_within_contract_bounds",
@@ -1492,11 +1721,8 @@ def check_candidate(
     _check(
         checks,
         "stub_data_within_contract_bounds",
-        (not data_missing) and data_valid and max_data is not None
-        and 0 <= data_len <= max_data,
-        f"data={data_len} max={max_data}" + (
-            " missing stub_data_len" if data_missing else ""
-        ),
+        (not data_missing) and data_valid and max_data is not None and 0 <= data_len <= max_data,
+        f"data={data_len} max={max_data}" + (" missing stub_data_len" if data_missing else ""),
     )
 
     # Manifest stub-code/data split fields must agree with the actual edit.

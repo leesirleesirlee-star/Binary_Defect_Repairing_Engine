@@ -101,7 +101,10 @@ package or legacy wrapper tools:
   stub data;
 - adversarial negatives: forged/self-consistent manifests that move the
   injected segment into the original file, overlap an existing `PT_LOAD`, or
-  append trailing bytes; moved patch sites and manifest site claims;
+  append trailing bytes; unknown ContractV2 primitive ID; manifest primitive
+  not authorized by the Contract; manifest primitive mismatched with the
+  manifest kind; unsupported manifest primitive; moved patch sites and manifest
+  site claims;
   unauthorized/overlapping/out-of-bounds edits; zero-cave permission, non-zero
   cave, extra-byte and stub/data cap violations; injection W+X, unsupported
   `extend_pt_load` claim, alignment/size/no-policy violations; tampered

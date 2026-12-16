@@ -566,8 +566,12 @@ What is re-derived independently (the manifest is a claim, never authority):
   legacy guard manifests are allowlisted by `kind` and the result records the
   bound contract/fixture hashes;
 - the manifest `kind` allowlist (`strategy-apply-record` and
-  `dsl-instruction-guard-manifest`), contract schema validity and non-empty
-  repair primitives;
+  `dsl-instruction-guard-manifest`), contract schema validity, and the
+  verifier-owned primitive authorization registry (below): every declared
+  ContractV2 primitive must be supported; the manifest primitive claim (when
+  present) must be supported, permitted for the manifest kind, and authorized
+  by at least one declared Contract primitive; the manifest kind must be
+  authorized by at least one declared Contract primitive;
 - site bytes from the frozen fixture defect site (or a validated
   `site_override` address/bytes/non-empty x86-64 `operand_map`), the manifest
   site instruction/address claims, and the patch range mapping uniquely to an
@@ -593,6 +597,33 @@ What is re-derived independently (the manifest is a claim, never authority):
   (`engine_declared_checks`, `engine_self_report_trusted=false`); a claimed
   `no_model_bytes_outside_declared_edits` is ANDed with an independent changed
   byte count and never trusted on its own.
+
+### Primitive authorization registry (`legacy-contract-primitive-map@1`)
+
+The verifier owns a versioned mapping instead of trusting an unconstrained
+ContractV2 primitive token or an engine self-report. Every ContractV2
+`allowed_edits.primitives` entry must be a supported contract primitive ID, and
+the manifest kind/primitive must be authorized by those declared primitives:
+
+| Edit primitive / manifest claim | Permitted manifest kind | Authorized contract primitives | Enforced edit shape |
+|---|---|---|---|
+| `dsl_instruction_guard` (guard manifest claim) | `dsl-instruction-guard-manifest` | `dsl_instruction_guard`, `length_guard`, `dsl_site_guard` | 5-byte `E9` site redirect + `stub_code` in one injected RX `new_pt_load` segment |
+| `length_guard` | `strategy-apply-record` | `length_guard` | 5-byte `E9` site redirect + `stub_code` in zero cave or one injected RX `new_pt_load` |
+| `dsl_site_guard` | `strategy-apply-record` | `dsl_site_guard` | same strategy-apply-record shape |
+| `strategy_plan` | `strategy-apply-record` | `strategy_plan` | same strategy-apply-record shape |
+| absent manifest `primitive` | any allowlisted kind authorized by a contract primitive | — | the declared Contract primitive must authorize the manifest kind |
+
+- Contract primitive IDs `bypass_call`, `null_guard`, `format_literalize` and any
+  unknown token are unsupported by this legacy verifier and fail closed in
+  `contract_authorizes_edits`.
+- The legacy S1.1 frozen guard evidence claims edit mechanism
+  `dsl_instruction_guard` while its Contract declares `length_guard` /
+  `dsl_site_guard`; the registry records that authorization relation explicitly
+  (never by deriving trust from the manifest certificate/checks).
+- New check IDs: `manifest_primitive_authorized` and
+  `manifest_kind_authorized_by_contract`; both are added after the existing
+  checks so legacy check order is preserved. Each check's evidence records
+  `registry_version`, the declared/authorized primitives and the manifest kind.
 
 M3 independence is hard: this module imports only `pipeline.verify.elf64`
 (plus stdlib and `jsonschema`). It does not import `pipeline.repair`,

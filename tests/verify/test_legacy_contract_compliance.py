@@ -51,9 +51,19 @@ REVISION_CASES = [
     "juliet-cwe125-CWE129_fscanf-01",
 ]
 LEGACY_RESULT_KEYS = {
-    "compliant", "case_id", "candidate_sha256", "manifest_sha256", "contract_sha256",
-    "fixture_manifest_sha256", "original_sha256", "site_binding", "site_vaddr",
-    "checks", "failed", "rebuilt", "reconstruct_detail",
+    "compliant",
+    "case_id",
+    "candidate_sha256",
+    "manifest_sha256",
+    "contract_sha256",
+    "fixture_manifest_sha256",
+    "original_sha256",
+    "site_binding",
+    "site_vaddr",
+    "checks",
+    "failed",
+    "rebuilt",
+    "reconstruct_detail",
 }
 S2_OPERAND_MAP = {"destination": "rax", "index": "rax", "source": "rbp", "base": "rbp"}
 PHDR = struct.Struct("<IIQQQQQQ")
@@ -176,25 +186,27 @@ def _build_zero_cave_case(
     binary_changed = False
     if cave_kind == "rx":
         rx = next(
-            segment for segment in elf0.program_headers
+            segment
+            for segment in elf0.program_headers
             if segment.p_type == 1 and segment.p_flags & 1
         )
         phdr_off = elf0.e_phoff + rx.index * 56
         struct.pack_into("<Q", original, phdr_off + 32, rx.p_filesz + 0x100)
         struct.pack_into("<Q", original, phdr_off + 40, rx.p_memsz + 0x100)
         cave_off = (rx.p_offset + rx.p_filesz + 15) // 16 * 16
-        assert all(byte == 0 for byte in original[cave_off:cave_off + stub_len])
+        assert all(byte == 0 for byte in original[cave_off : cave_off + stub_len])
         cave_vaddr = rx.p_vaddr + (cave_off - rx.p_offset)
         binary_changed = True
     else:
         rw = next(
-            segment for segment in elf0.program_headers
+            segment
+            for segment in elf0.program_headers
             if segment.p_type == 1 and segment.p_flags & 2 and not segment.p_flags & 1
         )
-        segment_bytes = bytes(original[rw.p_offset:rw.p_offset + rw.p_filesz])
+        segment_bytes = bytes(original[rw.p_offset : rw.p_offset + rw.p_filesz])
         run_start = None
         for index in range(len(segment_bytes) - stub_len + 1):
-            if all(byte == 0 for byte in segment_bytes[index:index + stub_len]):
+            if all(byte == 0 for byte in segment_bytes[index : index + stub_len]):
                 run_start = index
                 break
         assert run_start is not None
@@ -217,8 +229,8 @@ def _build_zero_cave_case(
     stub = b"\x90" * code_len + bytes(range(65, 65 + data_len))
     candidate = bytearray(original)
     redirect = b"\xe9" + struct.pack("<i", cave_vaddr - (site_vaddr + 5))
-    candidate[site_off:site_off + 5] = redirect
-    candidate[cave_off:cave_off + stub_len] = stub
+    candidate[site_off : site_off + 5] = redirect
+    candidate[cave_off : cave_off + stub_len] = stub
     candidate_bytes = bytes(candidate)
     cand_path = root / "candidate.elf"
     cand_path.write_bytes(candidate_bytes)
@@ -244,14 +256,14 @@ def _build_zero_cave_case(
                 "name": "patch_site",
                 "offset": site_off,
                 "length": 5,
-                "preimage": bytes(original[site_off:site_off + 5]).hex(),
+                "preimage": bytes(original[site_off : site_off + 5]).hex(),
                 "postimage": redirect.hex(),
             },
             {
                 "name": "stub_code",
                 "offset": cave_off,
                 "length": stub_len,
-                "preimage": bytes(original[cave_off:cave_off + stub_len]).hex(),
+                "preimage": bytes(original[cave_off : cave_off + stub_len]).hex(),
                 "postimage": stub.hex(),
             },
         ],
@@ -285,8 +297,13 @@ def _build_zero_cave_case(
 def test_check_candidate_signature_is_legacy_compatible() -> None:
     signature = inspect.signature(lc.check_candidate)
     assert list(signature.parameters) == [
-        "case_dir", "candidate_path", "manifest_path", "artifact_path", "rebuild",
-        "site_override", "parameters",
+        "case_dir",
+        "candidate_path",
+        "manifest_path",
+        "artifact_path",
+        "rebuild",
+        "site_override",
+        "parameters",
     ]
     parameters = signature.parameters
     for name in signature.parameters:
@@ -310,16 +327,25 @@ def test_no_forbidden_imports_or_engine_hooks() -> None:
         elif isinstance(node, ast.ImportFrom) and node.module:
             imported.add(node.module)
     forbidden_prefixes = (
-        "pipeline.repair", "pipeline.ai", "pipeline.audit", "benchmark", "strategy_engine",
+        "pipeline.repair",
+        "pipeline.ai",
+        "pipeline.audit",
+        "benchmark",
+        "strategy_engine",
     )
     assert not any(
         name == prefix or name.startswith(prefix + ".")
-        for name in imported for prefix in forbidden_prefixes
+        for name in imported
+        for prefix in forbidden_prefixes
     ), imported
     assert not any(name in ("subprocess", "importlib") for name in imported), imported
     assert any(name.startswith("pipeline.verify") for name in imported), imported
     for token in (
-        "pipeline.repair", "pipeline.ai", "pipeline.audit", "benchmark", "strategy_engine",
+        "pipeline.repair",
+        "pipeline.ai",
+        "pipeline.audit",
+        "benchmark",
+        "strategy_engine",
     ):
         assert token not in source, token
 
@@ -356,9 +382,10 @@ def test_legacy_result_shape_and_no_generic_record_translation(tmp_path: Path) -
     assert detail["original_entry"]["p_flags"] == "R"
     entry_offset = detail["entry_offset"]
     candidate = base["candidate"]
-    assert bytes.fromhex(detail["expected_entry"]) == candidate[
-        entry_offset:entry_offset + lc.PROGRAM_HEADER_SIZE
-    ]
+    assert (
+        bytes.fromhex(detail["expected_entry"])
+        == candidate[entry_offset : entry_offset + lc.PROGRAM_HEADER_SIZE]
+    )
 
 
 def test_frozen_guard_evidence_is_compliant_and_preserves_legacy_check_order() -> None:
@@ -427,12 +454,8 @@ def test_zero_cave_positive_and_data_cap(tmp_path: Path) -> None:
     assert "zero_cave_inside_original_executable_nonwritable_pt_load" in [
         check["id"] for check in result["checks"]
     ]
-    assert "stub_code_data_split_matches_manifest" in [
-        check["id"] for check in result["checks"]
-    ]
-    with_data = _build_zero_cave_case(
-        tmp_path / "data", cave_kind="rx", stub_len=25, data_len=5
-    )
+    assert "stub_code_data_split_matches_manifest" in [check["id"] for check in result["checks"]]
+    with_data = _build_zero_cave_case(tmp_path / "data", cave_kind="rx", stub_len=25, data_len=5)
     result2 = lc.check_candidate(
         case_dir=with_data["case_dir"],
         candidate_path=with_data["candidate_path"],
@@ -519,11 +542,11 @@ def test_moved_patch_site_and_manifest_site_claim_rejected(tmp_path: Path) -> No
     cave_vaddr = int(manifest["cave_vaddr"], 16)
     new_off = site_off + 0x10
     redirect = b"\xe9" + struct.pack("<i", cave_vaddr - (site_vaddr + 5))
-    candidate[site_off:site_off + 5] = original[site_off:site_off + 5]
-    candidate[new_off:new_off + 5] = redirect
+    candidate[site_off : site_off + 5] = original[site_off : site_off + 5]
+    candidate[new_off : new_off + 5] = redirect
     patch = next(edit for edit in manifest["edits"] if edit["name"] == "patch_site")
     patch["offset"] = new_off
-    patch["preimage"] = original[new_off:new_off + 5].hex()
+    patch["preimage"] = original[new_off : new_off + 5].hex()
     patch["postimage"] = redirect.hex()
     manifest["candidate_sha256"] = _sha(bytes(candidate))
     result = _run_variant(tmp_path / "moved", base, candidate=bytes(candidate), manifest=manifest)
@@ -547,13 +570,15 @@ def test_unauthorized_overlapping_and_out_of_bounds_edits_rejected(tmp_path: Pat
     target = 0x1800
     pre_byte = original[target]
     candidate[target] = pre_byte ^ 0x5A
-    manifest["edits"].append({
-        "name": "extra_patch",
-        "offset": target,
-        "length": 1,
-        "preimage": bytes([pre_byte]).hex(),
-        "postimage": bytes([candidate[target]]).hex(),
-    })
+    manifest["edits"].append(
+        {
+            "name": "extra_patch",
+            "offset": target,
+            "length": 1,
+            "preimage": bytes([pre_byte]).hex(),
+            "postimage": bytes([candidate[target]]).hex(),
+        }
+    )
     manifest["candidate_sha256"] = _sha(bytes(candidate))
     result = _run_variant(tmp_path / "extra", base, candidate=bytes(candidate), manifest=manifest)
     assert result["compliant"] is False
@@ -595,10 +620,10 @@ def _forged_injection_offset_variant(root: Path) -> tuple[dict, bytes, dict]:
     old_offset = stub_edit["offset"]
     assert old_offset == int(injection["injected"]["p_offset"], 16)
     new_offset = 0x1000
-    candidate[old_offset:old_offset + stub_len] = b"\x00" * stub_len
-    candidate[new_offset:new_offset + stub_len] = stub_post
+    candidate[old_offset : old_offset + stub_len] = b"\x00" * stub_len
+    candidate[new_offset : new_offset + stub_len] = stub_post
     stub_edit["offset"] = new_offset
-    stub_edit["preimage"] = original[new_offset:new_offset + stub_len].hex()
+    stub_edit["preimage"] = original[new_offset : new_offset + stub_len].hex()
     injection["injected"]["p_offset"] = hex(new_offset)
     injection["stub_range"]["file_offset"] = hex(new_offset)
     index = int(injection["phdr_index"])
@@ -621,7 +646,11 @@ def _forged_injection_offset_variant(root: Path) -> tuple[dict, bytes, dict]:
 def test_forged_self_consistent_injection_offset_cannot_self_certify(tmp_path: Path) -> None:
     base, candidate, manifest = _forged_injection_offset_variant(tmp_path / "forged")
     result = _run_variant(
-        tmp_path / "forged", base, candidate=candidate, manifest=manifest, rebuild=True,
+        tmp_path / "forged",
+        base,
+        candidate=candidate,
+        manifest=manifest,
+        rebuild=True,
     )
     assert result["compliant"] is False
     assert result["rebuilt"] is None
@@ -645,7 +674,7 @@ def test_forged_self_consistent_overlapping_injected_vaddr_rejected(tmp_path: Pa
     site_off = elf0.vaddr_to_offset(site_vaddr, 5)
     new_vaddr = 0x404000  # overlaps the original RW PT_LOAD at 0x403df8..0x404028
     redirect = b"\xe9" + struct.pack("<i", new_vaddr - (site_vaddr + 5))
-    candidate[site_off:site_off + 5] = redirect
+    candidate[site_off : site_off + 5] = redirect
     patch = next(edit for edit in manifest["edits"] if edit["name"] == "patch_site")
     patch["postimage"] = redirect.hex()
     manifest["cave_vaddr"] = hex(new_vaddr)
@@ -783,7 +812,11 @@ def test_manifest_tampering_and_binding_violations(tmp_path: Path) -> None:
     manifest4["kind"] = "mystery-manifest"
     result4 = _run_variant(tmp_path / "kind", base4, manifest=manifest4)
     assert result4["compliant"] is False
-    assert result4["failed"] == ["manifest_kind_allowlisted"]
+    assert result4["failed"] == [
+        "manifest_kind_allowlisted",
+        "manifest_primitive_authorized",
+        "manifest_kind_authorized_by_contract",
+    ]
 
     # Legacy guard kind is allowlisted; claiming strategy kind without hashes fails.
     base5 = _load_injection(tmp_path / "strategy-hashes")
@@ -1125,35 +1158,35 @@ def test_rebuild_flag_is_diagnostic_only_and_forged_claims_do_not_help(tmp_path:
     assert with_rebuild2["compliant"] is False
     assert no_rebuild["checks"] == with_rebuild2["checks"]
     assert with_rebuild2["rebuilt"] is None
-    assert "zero_cave_inside_original_executable_nonwritable_pt_load" in (
-        with_rebuild2["failed"]
-    )
+    assert "zero_cave_inside_original_executable_nonwritable_pt_load" in (with_rebuild2["failed"])
 
 
 def test_rebuild_true_runtime_does_not_import_forbidden_modules(tmp_path: Path) -> None:
     case_dir, candidate, manifest_path, artifact = _copy_s2_evidence(tmp_path)
     manifest = _read_json(manifest_path)
-    script = "\n".join([
-        "import sys",
-        "from pipeline.verify import legacy_contract_compliance as lc",
-        f"manifest = {manifest!r}",
-        "site = {'address': manifest['site_vaddr'], 'bytes': manifest['site_instruction'],",
-        f"        'operand_map': {S2_OPERAND_MAP!r}}}",
-        f"result = lc.check_candidate(case_dir={str(case_dir)!r}, "
-        f"candidate_path={str(candidate)!r}, manifest_path={str(manifest_path)!r}, "
-        f"artifact_path={str(artifact)!r}, rebuild=True, site_override=site)",
-        "forbidden = [name for name in sys.modules if (",
-        "    name == 'pipeline.repair' or name.startswith('pipeline.repair.')",
-        "    or name in ('pipeline.ai', 'pipeline.audit')",
-        "    or name.startswith('pipeline.ai.') or name.startswith('pipeline.audit.')",
-        "    or 'strategy_engine' in name or name.startswith('benchmark'))]",
-        "assert not forbidden, forbidden",
-        "assert result['compliant'] is True, result['failed']",
-        "assert result['rebuilt'] is None",
-        "assert result['rebuild_diagnostic']['requested'] is True",
-        "assert result['rebuild_diagnostic']['performed'] is False",
-        "print('rebuild-import-ok')",
-    ])
+    script = "\n".join(
+        [
+            "import sys",
+            "from pipeline.verify import legacy_contract_compliance as lc",
+            f"manifest = {manifest!r}",
+            "site = {'address': manifest['site_vaddr'], 'bytes': manifest['site_instruction'],",
+            f"        'operand_map': {S2_OPERAND_MAP!r}}}",
+            f"result = lc.check_candidate(case_dir={str(case_dir)!r}, "
+            f"candidate_path={str(candidate)!r}, manifest_path={str(manifest_path)!r}, "
+            f"artifact_path={str(artifact)!r}, rebuild=True, site_override=site)",
+            "forbidden = [name for name in sys.modules if (",
+            "    name == 'pipeline.repair' or name.startswith('pipeline.repair.')",
+            "    or name in ('pipeline.ai', 'pipeline.audit')",
+            "    or name.startswith('pipeline.ai.') or name.startswith('pipeline.audit.')",
+            "    or 'strategy_engine' in name or name.startswith('benchmark'))]",
+            "assert not forbidden, forbidden",
+            "assert result['compliant'] is True, result['failed']",
+            "assert result['rebuilt'] is None",
+            "assert result['rebuild_diagnostic']['requested'] is True",
+            "assert result['rebuild_diagnostic']['performed'] is False",
+            "print('rebuild-import-ok')",
+        ]
+    )
     env = dict(os.environ)
     env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
     proc = subprocess.run(
@@ -1189,9 +1222,7 @@ def test_rebuild_true_runtime_does_not_import_forbidden_modules(tmp_path: Path) 
         ("malformed_manifest_fields", "edit_names_whitelisted"),
     ],
 )
-def test_malformed_inputs_fail_closed(
-    tmp_path: Path, variant: str, expected_failed: str
-) -> None:
+def test_malformed_inputs_fail_closed(tmp_path: Path, variant: str, expected_failed: str) -> None:
     case_dir, candidate, manifest_path = _copy_injection_evidence(tmp_path)
     candidate_path: Path = candidate
     manifest_to_use: Path = manifest_path
@@ -1242,9 +1273,12 @@ def test_malformed_inputs_fail_closed(
 def test_cli_exit_codes_and_result_json(tmp_path: Path, capsys) -> None:
     case_dir, candidate, manifest_path = _copy_injection_evidence(tmp_path)
     args = [
-        "--case-dir", str(case_dir),
-        "--candidate", str(candidate),
-        "--manifest", str(manifest_path),
+        "--case-dir",
+        str(case_dir),
+        "--candidate",
+        str(candidate),
+        "--manifest",
+        str(manifest_path),
     ]
     assert lc.main(args) == 0
     payload = json.loads(capsys.readouterr().out)
@@ -1254,11 +1288,105 @@ def test_cli_exit_codes_and_result_json(tmp_path: Path, capsys) -> None:
     bad_manifest = _read_json(manifest_path)
     bad_manifest["candidate_sha256"] = "0" * 64
     bad_path = _write_json(tmp_path / "bad-manifest.json", bad_manifest)
-    assert lc.main([
-        "--case-dir", str(case_dir),
-        "--candidate", str(candidate),
-        "--manifest", str(bad_path),
-    ]) == 1
+    assert (
+        lc.main(
+            [
+                "--case-dir",
+                str(case_dir),
+                "--candidate",
+                str(candidate),
+                "--manifest",
+                str(bad_path),
+            ]
+        )
+        == 1
+    )
     payload2 = json.loads(capsys.readouterr().out)
     assert payload2["compliant"] is False
     assert "candidate_sha256_matches_manifest" in payload2["failed"]
+
+
+# --------------------------------------------------------------------------
+# Primitive authorization registry and contract<->manifest binding
+# --------------------------------------------------------------------------
+
+
+def _check_evidence(result: dict, check_id: str) -> dict:
+    return next(check["evidence"] for check in result["checks"] if check["id"] == check_id)
+
+
+def test_unknown_contract_primitive_rejected(tmp_path: Path) -> None:
+    built = _build_zero_cave_case(
+        tmp_path / "unknown-contract",
+        contract_patch=lambda contract: contract["allowed_edits"].__setitem__(
+            "primitives", ["some_other_primitive"]
+        ),
+    )
+    result = lc.check_candidate(
+        case_dir=built["case_dir"],
+        candidate_path=built["candidate_path"],
+        manifest_path=built["manifest_path"],
+    )
+    assert result["compliant"] is False
+    assert "contract_authorizes_edits" in result["failed"]
+    assert "manifest_kind_authorized_by_contract" in result["failed"]
+    evidence = _check_evidence(result, "contract_authorizes_edits")
+    assert evidence["unsupported_primitives"] == ["some_other_primitive"]
+    assert evidence["registry_version"] == lc.PRIMITIVE_AUTHORIZATION_VERSION
+
+
+def test_manifest_primitive_not_in_contract_rejected(tmp_path: Path) -> None:
+    built = _build_zero_cave_case(tmp_path / "manifest-primitive")
+    manifest = json.loads(json.dumps(built["manifest"]))
+    manifest["primitive"] = "length_guard"
+    manifest_path = _write_json(tmp_path / "manifest-primitive" / "tampered.json", manifest)
+    result = lc.check_candidate(
+        case_dir=built["case_dir"],
+        candidate_path=built["candidate_path"],
+        manifest_path=manifest_path,
+    )
+    assert result["compliant"] is False
+    assert "manifest_primitive_authorized" in result["failed"]
+    assert "manifest_kind_authorized_by_contract" not in result["failed"]
+    evidence = _check_evidence(result, "manifest_primitive_authorized")
+    assert evidence["state"] == "present"
+    assert evidence["kind_allowed"] is True
+    assert evidence["authorized_contract_primitives"] == []
+    assert evidence["registry_version"] == lc.PRIMITIVE_AUTHORIZATION_VERSION
+
+
+def test_mismatched_manifest_primitive_kind_rejected(tmp_path: Path) -> None:
+    built = _build_zero_cave_case(tmp_path / "mismatch")
+    manifest = json.loads(json.dumps(built["manifest"]))
+    manifest["primitive"] = "dsl_instruction_guard"
+    manifest_path = _write_json(tmp_path / "mismatch" / "tampered.json", manifest)
+    result = lc.check_candidate(
+        case_dir=built["case_dir"],
+        candidate_path=built["candidate_path"],
+        manifest_path=manifest_path,
+    )
+    assert result["compliant"] is False
+    assert "manifest_primitive_authorized" in result["failed"]
+    assert "manifest_kind_authorized_by_contract" not in result["failed"]
+    evidence = _check_evidence(result, "manifest_primitive_authorized")
+    assert evidence["kind_allowed"] is False
+    assert evidence["authorized_contract_primitives"] == ["dsl_instruction_guard"]
+    assert evidence["allowed_manifest_kinds"] == ["dsl-instruction-guard-manifest"]
+    assert evidence["edit_shape"] == "e9_redirect_plus_stub_code_in_single_new_pt_load"
+
+
+def test_unknown_manifest_primitive_rejected(tmp_path: Path) -> None:
+    built = _build_zero_cave_case(tmp_path / "unknown-manifest-primitive")
+    manifest = json.loads(json.dumps(built["manifest"]))
+    manifest["primitive"] = "some_other_primitive"
+    manifest_path = _write_json(tmp_path / "unknown-manifest-primitive" / "tampered.json", manifest)
+    result = lc.check_candidate(
+        case_dir=built["case_dir"],
+        candidate_path=built["candidate_path"],
+        manifest_path=manifest_path,
+    )
+    assert result["compliant"] is False
+    assert "manifest_primitive_authorized" in result["failed"]
+    evidence = _check_evidence(result, "manifest_primitive_authorized")
+    assert evidence["state"] == "unsupported"
+    assert evidence["primitive"] == "some_other_primitive"
