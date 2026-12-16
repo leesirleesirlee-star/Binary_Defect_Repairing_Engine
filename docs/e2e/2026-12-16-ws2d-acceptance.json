@@ -1,0 +1,3162 @@
+{
+  "schema_version": "WS2dAcceptanceEvidenceV1",
+  "generated_at": "2026-12-16T10:42:47Z",
+  "git": {
+    "commit": "f79291544843e7ad1da25447c191b7a03942761f",
+    "branch": "p0/ws2d-e2e",
+    "dirty_entries": 0
+  },
+  "acceptance_summary": {
+    "scenario_a_overall_status": "verified_production_guest_path",
+    "scenario_a_host_run_status": "fail_closed_unverified_host_run_without_production_guest_env",
+    "scenario_a_host_claim": "unverified",
+    "scenario_a_production_verify_status": "verified",
+    "scenario_a_production_gate_claim": "verified",
+    "scenario_a_production_gui_claim": "verified",
+    "scenario_a_production_release_status": "staged",
+    "scenario_b_status": "all_refused_fail_closed",
+    "scenario_c_status": "legacy_separate_and_non_promoted",
+    "guest_backend_execution_status": "observed",
+    "attack_matrix_rows": 23,
+    "attack_rows_observed_fail_closed": 23,
+    "attack_rows_not_run_guest": 0,
+    "attack_matrix_fail_closed": true
+  },
+  "host": {
+    "platform": "macOS-13.5-arm64-arm-64bit",
+    "machine": "arm64",
+    "python": "3.11.8",
+    "executable": "/tmp/bdre-venv/bin/python"
+  },
+  "target": {
+    "elf_sha256": "22760cf1c8084df6ff34b804352d5b053a0c2180c63c26db8a716aa5df5eeed1",
+    "elf_size": 4960,
+    "source_sha256": "57f9254d41c2b294c979a4693cb7d9183eda7e0b1d2a75e906906256db9026b1",
+    "linker_script_sha256": "4183ce7e895cffb1b54354d8183ea239f54d3e2147df86c7847f8804f60d5fb2",
+    "site": {
+      "file_offset": "0x1027",
+      "function": "_start",
+      "instruction": "mov rax, qword ptr [rax]",
+      "instruction_hex": "488b00",
+      "instruction_length": 3,
+      "operand_map": {
+        "destination": "rax"
+      },
+      "patch_size": 5,
+      "patch_window_hex": "488b009090",
+      "vaddr": "0x401027"
+    },
+    "cave": {
+      "contiguous_zero": true,
+      "file_offset": "0x1050",
+      "outside_allocated_sections": true,
+      "segment_flags": "R-X",
+      "vaddr": "0x401050",
+      "zero_run_bytes": 248
+    },
+    "build": {
+      "compile_command": "x86_64-linux-gnu-gcc -nostdlib -static -no-pie -Wl,--build-id=none -Wl,-T,/tmp/ws2d-target.ld -o /tmp/ws2d_guard.elf /tmp/ws2d-target.s",
+      "compile_host": "disposable Lima clone ws2d-build-1797404761 (clone of bdre-s1-template); deleted after build",
+      "guest_arch": "aarch64",
+      "guest_image_digest": "sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e",
+      "guest_kernel": "6.8.0-147-generic",
+      "guest_template": "bdre-s1-template",
+      "no_host_execution": true,
+      "toolchain": "x86_64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0"
+    },
+    "unregistered": {
+      "target_sha256": "22760cf1c8084df6ff34b804352d5b053a0c2180c63c26db8a716aa5df5eeed1",
+      "checked_frozen_elf_files": 133,
+      "sha_in_frozen_elfs": false,
+      "sha_mentioned_in_registry": false
+    }
+  },
+  "scenario_a": {
+    "target": {
+      "elf_sha256": "22760cf1c8084df6ff34b804352d5b053a0c2180c63c26db8a716aa5df5eeed1",
+      "elf_size": 4960,
+      "source_sha256": "57f9254d41c2b294c979a4693cb7d9183eda7e0b1d2a75e906906256db9026b1",
+      "linker_script_sha256": "4183ce7e895cffb1b54354d8183ea239f54d3e2147df86c7847f8804f60d5fb2",
+      "site": {
+        "file_offset": "0x1027",
+        "function": "_start",
+        "instruction": "mov rax, qword ptr [rax]",
+        "instruction_hex": "488b00",
+        "instruction_length": 3,
+        "operand_map": {
+          "destination": "rax"
+        },
+        "patch_size": 5,
+        "patch_window_hex": "488b009090",
+        "vaddr": "0x401027"
+      },
+      "cave": {
+        "contiguous_zero": true,
+        "file_offset": "0x1050",
+        "outside_allocated_sections": true,
+        "segment_flags": "R-X",
+        "vaddr": "0x401050",
+        "zero_run_bytes": 248
+      },
+      "build": {
+        "compile_command": "x86_64-linux-gnu-gcc -nostdlib -static -no-pie -Wl,--build-id=none -Wl,-T,/tmp/ws2d-target.ld -o /tmp/ws2d_guard.elf /tmp/ws2d-target.s",
+        "compile_host": "disposable Lima clone ws2d-build-1797404761 (clone of bdre-s1-template); deleted after build",
+        "guest_arch": "aarch64",
+        "guest_image_digest": "sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e",
+        "guest_kernel": "6.8.0-147-generic",
+        "guest_template": "bdre-s1-template",
+        "no_host_execution": true,
+        "toolchain": "x86_64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0"
+      },
+      "unregistered": {
+        "target_sha256": "22760cf1c8084df6ff34b804352d5b053a0c2180c63c26db8a716aa5df5eeed1",
+        "checked_frozen_elf_files": 133,
+        "sha_in_frozen_elfs": false,
+        "sha_mentioned_in_registry": false
+      }
+    },
+    "frozen": {
+      "oracle_profile": {
+        "profile_id": "OracleExitV1",
+        "profile_version": 1,
+        "profile_sha256": "747843ec7bb2a0636445dc8b4f627b60c5f0d1e8f3373b6397db599988b49e8e"
+      },
+      "case_set_sha256": "77d164e3f8136060686710bbf771e075bc099546c9dbabb5a4a88ff80b7e7012",
+      "execution_case_set_sha256": "ae66fc12875b0f9dd01fee704d49f7675a8ce5e5046c897747b98e04d1d030f4",
+      "contract_sha256": "b7ea139b0f78785398e83ccc0eb2b05a7179f6d4f90033c7330f8f05555d1697",
+      "contract_draft_sha256": "73e3ec4ac4409948a855d06a027da31d0608114638fde3029baf4008058c2f16",
+      "contract_freeze_sha256": "1bdb36fd06b59760ad73eb2be8dd7bcf807b6f9aabe642ef46ff897a06a2e38b"
+    },
+    "job": {
+      "http_status": 201,
+      "admission": {
+        "status": "accepted",
+        "reason_codes": [],
+        "policy_version": "RepairJobAdmissionV1"
+      },
+      "fixture_id": null,
+      "intake_mode": "general_upload",
+      "request_fingerprint": "b7ce0254ef7bf96042922444a04c1aad3bb49ed4b8fe76bc52d01a791185cdd7",
+      "contract_sha256": "b7ea139b0f78785398e83ccc0eb2b05a7179f6d4f90033c7330f8f05555d1697",
+      "case_set_sha256": "ae66fc12875b0f9dd01fee704d49f7675a8ce5e5046c897747b98e04d1d030f4",
+      "binary_sha256": "22760cf1c8084df6ff34b804352d5b053a0c2180c63c26db8a716aa5df5eeed1"
+    },
+    "authoring": {
+      "status": "authored",
+      "descriptor": {
+        "artifact_ref": "var/artifacts/sha256/8ad929efaa2217617845edf628b0766ddcef90a53ba6987d6643aba5a8c1410a",
+        "size": 1113,
+        "sha256": "8ad929efaa2217617845edf628b0766ddcef90a53ba6987d6643aba5a8c1410a",
+        "schema": "StrategyArtifactV1"
+      },
+      "artifact": {
+        "schema_version": 1,
+        "strategy_id": "ws2d-input-guard-v1",
+        "strategy_version": "1.0.0",
+        "preconditions": {
+          "defect_class": "input-validation",
+          "site_address": "0x401027"
+        },
+        "guard": {
+          "site": "defect_site",
+          "predicate_ir": {
+            "op": "ne",
+            "lhs": {
+              "kind": "operand",
+              "name": "destination"
+            },
+            "rhs": {
+              "kind": "constant",
+              "value": 0
+            }
+          }
+        },
+        "reject_plan": [
+          {
+            "action": "write_stream",
+            "fd": 2,
+            "message_ref": "contract.reject_message"
+          },
+          {
+            "action": "exit",
+            "code": 1
+          }
+        ],
+        "patch_intent": {
+          "kind": "instruction_guard",
+          "site_role": "defect_site"
+        },
+        "validation_plan": [
+          {
+            "name": "declared-path-invariant",
+            "kind": "declared",
+            "inputs": {},
+            "expect": {}
+          }
+        ],
+        "expected_invariants": [
+          "valid path keeps exit code 0 and no output",
+          "invalid path follows the declared reject plan with exit code 1"
+        ],
+        "provenance": {
+          "author": "model",
+          "model": "ws2d-deterministic-model-v1",
+          "model_declared_by_model": "ws2d-deterministic-test-double",
+          "requested_model": "ws2d-deterministic-v1",
+          "provider_response_model": "ws2d-deterministic-model-v1",
+          "prompt_sha256": "1399bed26b49806ff0b2b7396e0973b093f9da44290021cea831b7ec187fb4d5",
+          "response_sha256": "c8c90e7ad21e39cc95dc62b59ca29324bc0d995259198a4e8f661ed0263c621f"
+        }
+      },
+      "review_binding_digest": "a0d7910a812fc42c4f76456cade4d24bbcc4f6fc367a2b906e08aa71426814dc",
+      "strategy_sha256": "8ad929efaa2217617845edf628b0766ddcef90a53ba6987d6643aba5a8c1410a",
+      "transport": "deterministic_injected_test_double",
+      "live_model_call": false,
+      "provider_key_used": false,
+      "provider_request_fields": {
+        "name": "ws2d-deterministic-test-double",
+        "requested_model": "ws2d-deterministic-v1"
+      },
+      "result_provenance": {
+        "interface_version": "StrategyAuthoringInterfaceV1",
+        "request_schema_version": "StrategyAuthoringRequestV1",
+        "request_fingerprint": "66a13327969f761b8bd5c654395bcb33562498610bccd3d0d4e42d129d5fb57c",
+        "input_bindings": {
+          "job_id": "tsk_2630d5c24994438c",
+          "job_request_fingerprint": "b7ce0254ef7bf96042922444a04c1aad3bb49ed4b8fe76bc52d01a791185cdd7",
+          "job_document_sha256": "cc89d2950299d284e6148009a4e3e3206f2973e49faf04cbc30deec6db8c0799",
+          "binary_sha256": "22760cf1c8084df6ff34b804352d5b053a0c2180c63c26db8a716aa5df5eeed1",
+          "contract_sha256": "b7ea139b0f78785398e83ccc0eb2b05a7179f6d4f90033c7330f8f05555d1697",
+          "contract_canonical_sha256": "7f5ab296a11bbf4c41f7c8bb233ab440201737fab023ff5f3a440634cef4df7c",
+          "case_set_sha256": "ae66fc12875b0f9dd01fee704d49f7675a8ce5e5046c897747b98e04d1d030f4",
+          "case_bundle_sha256": "4f84538114980020f78010dd38d0fa6b704381d734225e52cd666f33bbb981fd",
+          "evidence_bundle_sha256": "7b22ed9bb1dd099b236d14fee9a77c6bd1840bb51bee9870625d20d114ff80e7",
+          "analysis_facts_sha256": "8287f8d0f8348df746ae5ae9e4fc797c4481a2d8c5c50ad383c34248dcae1634",
+          "capability_sha256": "90a78c463a09bf40db067a70cea550ea293ba23beedab2b34ec372bcf4987ff2",
+          "budgets_sha256": "70b53012d22efc8a7eb14480d19900ebb3c0c3093eca2ab2b4d399ca319dd056",
+          "provider_config_sha256": "a17e079486c52d236bb644373542caedfaa57dd2b1284647178097da0d1a50c8",
+          "analyzer_version": "elfstatic-1",
+          "request_fingerprint": "66a13327969f761b8bd5c654395bcb33562498610bccd3d0d4e42d129d5fb57c"
+        },
+        "provider": {
+          "name": "ws2d-deterministic-test-double",
+          "requested_model": "ws2d-deterministic-v1",
+          "actual_model": "ws2d-deterministic-model-v1",
+          "provider_response_model": "ws2d-deterministic-model-v1",
+          "model_declared_by_model": "ws2d-deterministic-test-double",
+          "transport": "injected"
+        },
+        "prompt": {
+          "version": "strategy-authoring.v1",
+          "system_prompt_sha256": "3b618c6cc4056c5f6e2a81d01a836be6a79a838bd95eff9002d0c2dba038c640",
+          "user_prompt_sha256": "d7421c4949ae22f7d693c303f72848337da24d45175ef79a4de0f80514e828a4",
+          "prompt_sha256": "1399bed26b49806ff0b2b7396e0973b093f9da44290021cea831b7ec187fb4d5",
+          "estimated_prompt_tokens": 5358
+        },
+        "response_sha256": "c8c90e7ad21e39cc95dc62b59ca29324bc0d995259198a4e8f661ed0263c621f",
+        "tool_versions": {
+          "authoring_interface": "StrategyAuthoringInterfaceV1",
+          "prompt_version": "strategy-authoring.v1",
+          "prompt_file_sha256": "8825764ff1af69ca791c1ee7c8bda1686f23329a91581242068e3fecca712c61",
+          "python": "3.11.8",
+          "jsonschema": "4.26.0",
+          "schemas": {
+            "StrategyArtifactV1": "017bcf5420f7d016ddc1c142f951fa0113e6d5b1ead30993766abd1be4bb53c6",
+            "RepairContractV1": "cd616ebce8a6f52bfedf69018b1e07bca2cce09246dca73caea0ce43948e1955",
+            "RepairJobV1": "63aa024b30a40cc71c1420e6582513992c2085e4cbbb8d48b8a0038efd9bb916"
+          }
+        },
+        "budget": {
+          "limits": {
+            "max_artifact_bytes": 65536,
+            "max_attempts": 1,
+            "max_completion_tokens": 2048,
+            "max_prompt_tokens": 20000,
+            "max_response_bytes": 32768,
+            "max_total_tokens": 22000,
+            "timeout_seconds": 5.0
+          },
+          "usage": {
+            "attempts": 1,
+            "elapsed_ms": 0,
+            "estimated_prompt_tokens": 5358,
+            "prompt_tokens_reported": 100,
+            "completion_tokens_reported": 50,
+            "total_tokens_reported": 150,
+            "response_bytes": 850
+          }
+        },
+        "attempts": [
+          {
+            "attempt": 1,
+            "status": "accepted",
+            "call_kind": "chat_completion",
+            "provider": "ws2d-deterministic-test-double",
+            "requested_model": "ws2d-deterministic-v1",
+            "prompt_sha256": "1399bed26b49806ff0b2b7396e0973b093f9da44290021cea831b7ec187fb4d5",
+            "system_prompt_sha256": "3b618c6cc4056c5f6e2a81d01a836be6a79a838bd95eff9002d0c2dba038c640",
+            "user_prompt_sha256": "d7421c4949ae22f7d693c303f72848337da24d45175ef79a4de0f80514e828a4",
+            "estimated_prompt_tokens": 5358,
+            "timeout_seconds": 5.0,
+            "elapsed_ms": 0,
+            "response_sha256": "c8c90e7ad21e39cc95dc62b59ca29324bc0d995259198a4e8f661ed0263c621f",
+            "response_bytes": 850,
+            "provider_response_model": "ws2d-deterministic-model-v1",
+            "usage": {
+              "prompt_tokens": 100,
+              "completion_tokens": 50,
+              "total_tokens": 150
+            },
+            "error_code": null,
+            "error": null,
+            "schema_valid": true,
+            "semantic_valid": true
+          }
+        ],
+        "tool_calls": [],
+        "provider_called": true,
+        "generated_at": "2026-12-16T10:40:41Z"
+      },
+      "result_status": "authored",
+      "result_review": {
+        "approved": false,
+        "required": true,
+        "binding": {
+          "schema_version": "GeneralS1ApprovalV1",
+          "job_id": "tsk_2630d5c24994438c",
+          "job_request_fingerprint": "b7ce0254ef7bf96042922444a04c1aad3bb49ed4b8fe76bc52d01a791185cdd7",
+          "strategy_artifact": {
+            "artifact_ref": "var/artifacts/sha256/8ad929efaa2217617845edf628b0766ddcef90a53ba6987d6643aba5a8c1410a",
+            "size": 1113,
+            "sha256": "8ad929efaa2217617845edf628b0766ddcef90a53ba6987d6643aba5a8c1410a",
+            "schema": "StrategyArtifactV1"
+          },
+          "binding_digest": "a0d7910a812fc42c4f76456cade4d24bbcc4f6fc367a2b906e08aa71426814dc"
+        }
+      }
+    },
+    "approval": {
+      "approved": true,
+      "approved_at": "2026-12-16T10:40:42.237294Z",
+      "approver": "human:ws2d-acceptance-reviewer",
+      "reviewer_label": "human:ws2d-acceptance-reviewer",
+      "binding_digest": "a0d7910a812fc42c4f76456cade4d24bbcc4f6fc367a2b906e08aa71426814dc",
+      "strategy_sha256": "8ad929efaa2217617845edf628b0766ddcef90a53ba6987d6643aba5a8c1410a",
+      "job_request_fingerprint": "b7ce0254ef7bf96042922444a04c1aad3bb49ed4b8fe76bc52d01a791185cdd7",
+      "job_id": "tsk_2630d5c24994438c",
+      "strategy_artifact": {
+        "artifact_ref": "var/artifacts/sha256/8ad929efaa2217617845edf628b0766ddcef90a53ba6987d6643aba5a8c1410a",
+        "size": 1113,
+        "sha256": "8ad929efaa2217617845edf628b0766ddcef90a53ba6987d6643aba5a8c1410a",
+        "schema": "StrategyArtifactV1"
+      },
+      "schema_version": "GeneralS1ApprovalV1",
+      "approval_policy_version": "GeneralS1ApprovalV1",
+      "review_binding_digest": "a0d7910a812fc42c4f76456cade4d24bbcc4f6fc367a2b906e08aa71426814dc"
+    },
+    "status": "fail_closed_unverified_host_run_without_production_guest_env",
+    "verify_attestation_wiring_at_run": {
+      "verify_attestation_module_present": true,
+      "behaviour_resolves_production_guest_backend": true,
+      "behaviour_error": null,
+      "wired": true,
+      "note": "Verify-side attestation backend wiring detected; production verified path is exercised by scenario_a.production_verify when --production-guest is set."
+    },
+    "start": {
+      "run_id": "run_58309425126ef56de68e1ded",
+      "idempotency_replayed": false,
+      "execution": {
+        "status": "completed",
+        "terminal": true,
+        "reason_code": null,
+        "timed_out": false
+      }
+    },
+    "compliance": {
+      "record_sha256": "c0ddaf685d23e8e3f84dc17ae9d31bc488d902ca400d0b645c8a05d4484dbaad",
+      "status": "passed",
+      "checker": "contract_compliance@ws2b-2",
+      "schema_version": "ContractComplianceRecordV1",
+      "failed_checks": [],
+      "checks_count": 51
+    },
+    "behaviour": {
+      "proof_sha256": "b0eb897f2671fa1430d80b87d5bd83f8edf52e5deb23dcd00993e74a5edde2a3",
+      "status": "not_run",
+      "reasons": [
+        "guest_backend_unavailable"
+      ],
+      "checker": "behaviour@ws2b-verify-1",
+      "scope": {
+        "attestation": {
+          "attestation_level": null,
+          "attestation_sha256": null,
+          "backend_id": null,
+          "errors": [],
+          "full_security_proof": false,
+          "hardware_remote_attestation": false,
+          "key_id": null,
+          "mode": "backend_unavailable",
+          "required": true,
+          "trust_root": null,
+          "verified": false
+        },
+        "backend": {
+          "attestation_level": null,
+          "backend_id": null,
+          "implementation": null,
+          "implementation_version": null,
+          "kind": "unavailable"
+        },
+        "checks_candidate_exit_code": true,
+        "checks_candidate_stderr": false,
+        "checks_candidate_stdout": false,
+        "checks_original_exit_code": false,
+        "general_equivalence": false,
+        "guest_input_manifest_file_sha256": "diagnostic_only_not_independently_verified",
+        "not_checked": [
+          "stdout_bytes",
+          "stderr_bytes",
+          "file_outputs",
+          "side_effects",
+          "differential"
+        ],
+        "note": "Behaviour proof covers candidate exit-code/signal/timeout expectations for the frozen case-set under OracleExitV1 in two independently attested fresh guest snapshots; stdout/stderr raw bytes are recorded but NOT judged because case expectations carry exit_code only.",
+        "oracle": "candidate_exit_code_only",
+        "oracle_profile_id": "OracleExitV1",
+        "oracle_profile_sha256": "747843ec7bb2a0636445dc8b4f627b60c5f0d1e8f3373b6397db599988b49e8e",
+        "oracle_profile_version": 1,
+        "rejects_candidate_signal": true,
+        "rejects_candidate_timeout": true,
+        "required_checks": [
+          "exit_code",
+          "signal",
+          "timeout"
+        ],
+        "requires_attested_fresh_guest_snapshots": true,
+        "requires_frozen_case_set_coverage": true,
+        "requires_original_observations": true,
+        "stdout_stderr_recorded_only": true
+      }
+    },
+    "persisted_result": {
+      "artifact_ref": "var/artifacts/tsk_2630d5c24994438c/s1-execution-result.json",
+      "file_sha256": "ffd82fc8075b5ade332a9420d1318c0df03bc5c0513b4ac7ce6e15d8cc7f5245",
+      "schema_version": "S1ExecutionResultV1",
+      "execution": {
+        "backend": "github-linux",
+        "status": "completed",
+        "started_at": "2026-12-16T10:40:42Z",
+        "finished_at": "2026-12-16T10:40:43Z"
+      },
+      "claim_status": "unverified",
+      "verdict_reason_codes": [
+        "candidate_generated",
+        "behaviour_missing"
+      ],
+      "proofs": {
+        "behaviour": {
+          "status": "not_run"
+        },
+        "compliance": {
+          "status": "passed",
+          "checker": "contract_compliance@ws2b-2"
+        }
+      },
+      "bindings": {
+        "binary_sha256": "22760cf1c8084df6ff34b804352d5b053a0c2180c63c26db8a716aa5df5eeed1",
+        "case_set_sha256": "ae66fc12875b0f9dd01fee704d49f7675a8ce5e5046c897747b98e04d1d030f4",
+        "contract_sha256": "b7ea139b0f78785398e83ccc0eb2b05a7179f6d4f90033c7330f8f05555d1697",
+        "strategy_sha256": "8ad929efaa2217617845edf628b0766ddcef90a53ba6987d6643aba5a8c1410a",
+        "candidate_sha256": "fe0b3371bb2697a3dbcfadf2348bf481ed1b6455aac6674ca8dbdbf261034737",
+        "edit_manifest_sha256": "c0787789b41af7ac77fe77f18da2d28098194747b8de52b5b28c42fa2ef3b6e0",
+        "compliance_record_sha256": "c0ddaf685d23e8e3f84dc17ae9d31bc488d902ca400d0b645c8a05d4484dbaad",
+        "behaviour_proof_sha256": "b0eb897f2671fa1430d80b87d5bd83f8edf52e5deb23dcd00993e74a5edde2a3"
+      },
+      "input_context_sha256": "be397f46aa7984c430c32e85715ea313be37fbaf17fac78da3644c97048d9029"
+    },
+    "candidate": {
+      "sha256": "fe0b3371bb2697a3dbcfadf2348bf481ed1b6455aac6674ca8dbdbf261034737",
+      "size": 4960
+    },
+    "edit_manifest": {
+      "sha256": "c0787789b41af7ac77fe77f18da2d28098194747b8de52b5b28c42fa2ef3b6e0",
+      "edits": [
+        "patch_site",
+        "stub_code"
+      ],
+      "kind": "s1-apply-record",
+      "site_vaddr": "0x401027",
+      "site_instruction": "488b00",
+      "cave_path": "zero_cave"
+    },
+    "gui": {
+      "workspace_schema": "UnifiedWorkspaceViewV1",
+      "lifecycle_state": "completed",
+      "claim_status": "unverified",
+      "claim_state": "UNVERIFIED",
+      "claim_source": "S1ExecutionResultV1",
+      "persisted_status": "unverified",
+      "verification_label": null,
+      "verified_scope": null,
+      "failure_attribution": {
+        "state": "UNVERIFIED",
+        "claim_status": "unverified",
+        "persisted_status": "unverified",
+        "reason_codes": [
+          "candidate_generated",
+          "behaviour_missing"
+        ],
+        "oracle_invalid": false,
+        "needs_requirements": false,
+        "not_run": false,
+        "unverified": true,
+        "unsupported": false,
+        "rejected": false,
+        "uncertain": false,
+        "budget_exhausted": false,
+        "verified": false,
+        "oracle_label": null
+      },
+      "oracle_state": "not_run",
+      "attestation": {
+        "available": false,
+        "attestation_level": "not_available",
+        "note": "No production GuestBackend attestation is available in this build (#281 in progress); guest backend is unavailable, behaviour is not_run and no attestation exists. No synthetic pass is generated."
+      },
+      "evidence_bundle": {
+        "available": false,
+        "unavailable_reason": "RepairVerificationEvidenceBundleV1 assembly tooling (#286) is not available in this build and no bundle record was persisted."
+      },
+      "release_envelope": {
+        "available": false,
+        "unavailable_reason": "RepairReleaseEnvelopeV1 assembly/signing tooling (#286) is not available in this build and no release envelope record was persisted."
+      }
+    },
+    "cli_parity": {
+      "parity": true,
+      "compared_keys": [
+        "schema_version",
+        "job_id",
+        "intake_mode",
+        "input_context_sha256",
+        "bindings",
+        "proofs",
+        "claim_status",
+        "verdict_reason_codes"
+      ],
+      "claim_status": "unverified",
+      "verdict_reason_codes": [
+        "candidate_generated",
+        "behaviour_missing"
+      ]
+    },
+    "legacy_verdict_mapping": {
+      "claim_status": "unverified",
+      "reason_codes": [
+        "legacy_result_not_generic_proof"
+      ],
+      "verified": false
+    },
+    "production_verify": {
+      "status": "verified",
+      "job_id": "tsk_8a533fe3797a75a7",
+      "host_elf_executed": false,
+      "runner": {
+        "result_file": "var/artifacts/tsk_8a533fe3797a75a7/s1-execution-result.json",
+        "file_sha256": "71e7884d57f9686970ca944269f077bc06975730a29e2d03f489642b53500c9f",
+        "claim_status": "verified",
+        "verdict_reason_codes": [
+          "candidate_generated",
+          "both_proofs_passed"
+        ],
+        "proofs": {
+          "behaviour": {
+            "status": "passed"
+          },
+          "compliance": {
+            "status": "passed",
+            "checker": "contract_compliance@ws2b-2"
+          }
+        },
+        "bindings": {
+          "binary_sha256": "22760cf1c8084df6ff34b804352d5b053a0c2180c63c26db8a716aa5df5eeed1",
+          "case_set_sha256": "ae66fc12875b0f9dd01fee704d49f7675a8ce5e5046c897747b98e04d1d030f4",
+          "contract_sha256": "b7ea139b0f78785398e83ccc0eb2b05a7179f6d4f90033c7330f8f05555d1697",
+          "strategy_sha256": "6c4ee76cd79516ebd063d466b1eb1192165bc0b9761ab77baef8147e3e5439ae",
+          "candidate_sha256": "fe0b3371bb2697a3dbcfadf2348bf481ed1b6455aac6674ca8dbdbf261034737",
+          "edit_manifest_sha256": "13804193201002cdc694272c76beda39204c369607896f0254bb99ae399e289f",
+          "compliance_record_sha256": "a09922bcb54a3c18a08d88c83c74261501a15e8032f6019718b3bd03b18f4aee",
+          "behaviour_proof_sha256": "1b6bb725471cbfdff27310aefaf29e7e08593589499c914b8d9c310c609181de"
+        },
+        "behaviour_proof_sha256": "1b6bb725471cbfdff27310aefaf29e7e08593589499c914b8d9c310c609181de",
+        "input_context_sha256": "2d71ffcd1e7bbe7c928347b389a012471d0fba6c943555e4d937d9706df35b26",
+        "gui_before_orchestration": {
+          "claim_status": "unverified",
+          "persisted_status": "verified",
+          "claim_state": "UNVERIFIED",
+          "state": "UNVERIFIED",
+          "verification_label": null,
+          "verified_scope": null,
+          "writer": "jobs",
+          "signed_by_verify": false,
+          "verdict_record_sha256": null,
+          "reason_codes": [
+            "candidate_generated",
+            "both_proofs_passed",
+            "verification_evidence_bundle_missing",
+            "verified_scope_missing"
+          ],
+          "integrity": {
+            "consistent": false,
+            "issues": [
+              "verification_evidence_bundle_missing",
+              "verified_scope_missing"
+            ]
+          },
+          "failure_attribution": {
+            "state": "UNVERIFIED",
+            "claim_status": "unverified",
+            "persisted_status": "verified",
+            "reason_codes": [
+              "candidate_generated",
+              "both_proofs_passed",
+              "verification_evidence_bundle_missing",
+              "verified_scope_missing"
+            ],
+            "oracle_invalid": false,
+            "needs_requirements": false,
+            "not_run": false,
+            "unverified": true,
+            "unsupported": false,
+            "rejected": false,
+            "uncertain": false,
+            "budget_exhausted": false,
+            "verified": false,
+            "oracle_label": null
+          },
+          "oracle": {
+            "available": false,
+            "persisted": false,
+            "source": "S1ExecutionResultV1",
+            "profile_id": null,
+            "profile_version": null,
+            "profile_sha256": null,
+            "validation_status": "not_run",
+            "validation_reason_codes": [],
+            "required_checks": [],
+            "unsupported_checks": [],
+            "not_checked": [],
+            "excluded_criteria": [],
+            "limitations": [],
+            "verification_profiles": [],
+            "scope_label": null,
+            "state": "not_run",
+            "oracle_invalid": false,
+            "display": "NOT_RUN",
+            "note": "No OracleProfileV1/OracleValidationRecordV1 is persisted for this job; S1ExecutionResultV1 does not carry the V2 oracle fields."
+          },
+          "proofs": {
+            "behaviour": {
+              "status": "passed",
+              "required": true
+            },
+            "compliance": {
+              "status": "passed",
+              "required": true
+            },
+            "backend_specific": {
+              "status": "not_run",
+              "required": false
+            }
+          },
+          "attestation": {
+            "available": true,
+            "attestation_level": "config_record",
+            "trust_root": "host orchestrator process (guest/lima_backend.py) + pinned template/image configuration + macOS/Lima/VZ hypervisor on the execution host; the guest runner and the candidate are not trust roots; the HMAC key is held only by the orchestrator and never enters the guest",
+            "source": "S1GuestRecordV1",
+            "environment": null,
+            "guest_record_sha256": "d74a146809ea79137016dd2b5cea3fa6d1bf87847ecadf9595862ffad5823c0d",
+            "note": "Attestation fields are rendered verbatim from the persisted guest record; no stronger guarantee is inferred."
+          },
+          "evidence_bundle": {
+            "available": false,
+            "status": "unavailable",
+            "file_sha256": null,
+            "expected_bundle_sha256_from_outcome": null,
+            "record_schema_version": null,
+            "unavailable_reason": "RepairVerificationEvidenceBundleV1 assembly tooling (#286) is not available in this build and no bundle record was persisted."
+          },
+          "release_envelope": {
+            "available": false,
+            "status": "unavailable",
+            "file_sha256": null,
+            "expected_release_envelope_sha256_from_outcome": null,
+            "record_schema_version": null,
+            "unavailable_reason": "RepairReleaseEnvelopeV1 assembly/signing tooling (#286) is not available in this build and no release envelope record was persisted."
+          },
+          "release": {
+            "status": "not_requested",
+            "release_envelope_sha256": null,
+            "reason_codes": [],
+            "source": null
+          }
+        },
+        "note": "Jobs runner persisted S1ExecutionResultV1 claim_status=verified with both independent proofs passed under production Lima/VZ guest execution (#282)."
+      },
+      "direct_behaviour_for_gate": {
+        "proof_sha256": "2cfab2a3a235e384b486f923af7e366b1b548e7e388302c12aff0a9c3451c956",
+        "status": "passed",
+        "guest_record_sha256": "06fc1007e48cf5c3f25dd23e6b9497f503c651df418d57c1b96f9fb6a66831fa",
+        "attestation_sha256": "ea4192097060003caa769e43d5e071f5f9119f0d3d35287ecf4afb3d5827f7f9",
+        "attestation_level": "config_record",
+        "attestation_trust": {
+          "schema_version": "GuestAttestationTrustSummaryV1",
+          "valid": true,
+          "errors": [],
+          "attestation_level": "config_record",
+          "trust_root": "host orchestrator process (guest/lima_backend.py) + pinned template/image configuration + macOS/Lima/VZ hypervisor on the execution host; the guest runner and the candidate are not trust roots; the HMAC key is held only by the orchestrator and never enters the guest",
+          "hardware_remote_attestation": false,
+          "full_security_proof": false,
+          "scope": {
+            "binds": [
+              "guest image digest and pinned template configuration",
+              "guest kernel, python/qemu runtime and runner script/version",
+              "two fresh independent snapshot ids and their shared environment",
+              "network, credential, host-mount and process-isolation declarations with probe evidence",
+              "per-case cgroup v2 memory/pids/cpu quotas, rlimits, output caps and timeouts",
+              "frozen input, environment and observation SHA-256 bindings",
+              "per-case cleanup and whole-session teardown confirmation"
+            ],
+            "does_not_prove": [
+              "hardware remote attestation or a hardware root of trust",
+              "absence of host/hypervisor compromise or a full security proof",
+              "that the candidate binary is a correct or security-preserving repair",
+              "native x86-64 hardware execution (guest is aarch64 with qemu-user x86-64 binfmt)"
+            ],
+            "full_security_proof": false,
+            "hardware_remote_attestation": false,
+            "production_isolation_boundary": "one disposable Lima/VZ VM clone per side (no host mounts) with a root runner that freezes inputs, runs each candidate case as uid nobody in a per-case cgroup v2 with per-case network/mount namespaces, and tears the whole VM down afterwards"
+          },
+          "limitations": [
+            "config_record_not_hardware_rooted",
+            "not_a_full_security_proof",
+            "guest_arch_and_emulation_declared",
+            "host_orchestrator_is_trust_root"
+          ]
+        },
+        "validation_errors": [],
+        "attestation_key_id": "hmac-8f03fe337ba2530b",
+        "observations": {
+          "original": {
+            "side": "original",
+            "observations_sha256": "0d554162d2d74e72f02eae6096e7582604d01869af2bea715e42e591999d8991",
+            "binary_sha256": "22760cf1c8084df6ff34b804352d5b053a0c2180c63c26db8a716aa5df5eeed1",
+            "cases": [
+              {
+                "case_id": "case-invalid",
+                "argv": [
+                  "bad"
+                ],
+                "exit_code": 0,
+                "signal": null,
+                "timed_out": false,
+                "stdout": "",
+                "stderr": "",
+                "stdout_truncated": false,
+                "stderr_truncated": false
+              },
+              {
+                "case_id": "case-valid",
+                "argv": [
+                  "safe"
+                ],
+                "exit_code": 0,
+                "signal": null,
+                "timed_out": false,
+                "stdout": "",
+                "stderr": "",
+                "stdout_truncated": false,
+                "stderr_truncated": false
+              }
+            ]
+          },
+          "candidate": {
+            "side": "candidate",
+            "observations_sha256": "c6c28df1fd561bc636d5fff2695aac685fcf1e6105a1db10367f6c55d53eb6cf",
+            "binary_sha256": "fe0b3371bb2697a3dbcfadf2348bf481ed1b6455aac6674ca8dbdbf261034737",
+            "cases": [
+              {
+                "case_id": "case-invalid",
+                "argv": [
+                  "bad"
+                ],
+                "exit_code": 1,
+                "signal": null,
+                "timed_out": false,
+                "stdout": "",
+                "stderr": "REJECTED\n",
+                "stdout_truncated": false,
+                "stderr_truncated": false
+              },
+              {
+                "case_id": "case-valid",
+                "argv": [
+                  "safe"
+                ],
+                "exit_code": 0,
+                "signal": null,
+                "timed_out": false,
+                "stdout": "",
+                "stderr": "",
+                "stdout_truncated": false,
+                "stderr_truncated": false
+              }
+            ]
+          }
+        },
+        "oracle_validation": {
+          "status": "valid",
+          "reason_codes": [
+            "oracle_valid"
+          ],
+          "record_sha256": "02ef27c56c61b03274fbf6e9b02c746aac189f548dee8863d9a1fb24e6c0d332"
+        },
+        "candidate_verification": {
+          "status": "passed",
+          "reason_codes": [
+            "oracle_checks_passed"
+          ],
+          "failed_checks": []
+        },
+        "note": "Direct public behaviour checker call with out_dir retained so the real guest record/attestation can be passed to the public two-proof gate."
+      },
+      "gate": {
+        "gate": "two_proof_gate@ws3-1",
+        "claim_status": "verified",
+        "verification_status": "passed",
+        "reason_codes": [
+          "candidate_generated",
+          "both_proofs_passed"
+        ],
+        "outcome_sha256": "1c595b43b142721ed086769476f6fae741ce33fc802a4e969e51c28f72384edc",
+        "verdict_record_sha256": "0df61e0451031b67163a484e6ba53e0622241e206dc75bdf3e15d91e693d370e",
+        "verdict_record_payload_sha256": "0df61e0451031b67163a484e6ba53e0622241e206dc75bdf3e15d91e693d370e",
+        "signature": {
+          "signer": "verifier:ws2d-acceptance-verifier",
+          "key_id": "ws2d-verification-key-1",
+          "signing_purpose": "verification",
+          "algorithm": "Ed25519",
+          "signature_sha256": "0df61e0451031b67163a484e6ba53e0622241e206dc75bdf3e15d91e693d370e",
+          "signed_record_sha256": "0df61e0451031b67163a484e6ba53e0622241e206dc75bdf3e15d91e693d370e",
+          "has_detached_ed25519": true
+        },
+        "failed_checks": [],
+        "checks_count": 18,
+        "bundle_sha256": "bb5e36c63dce51b734b088a3d747eee9755b345a859f01408dee12598f839067",
+        "outcome": {
+          "claim": {
+            "status": "verified",
+            "reason_codes": [
+              "candidate_generated",
+              "both_proofs_passed"
+            ],
+            "verification_label": "BINARY_REPAIR_VERIFIED",
+            "verified_scope": {
+              "scope_label": "VERIFIED within declared scope",
+              "artifact_kind": "binary_repair",
+              "capability_profile": null,
+              "contract_sha256": "b7ea139b0f78785398e83ccc0eb2b05a7179f6d4f90033c7330f8f05555d1697",
+              "contract_freeze_sha256": "1bdb36fd06b59760ad73eb2be8dd7bcf807b6f9aabe642ef46ff897a06a2e38b",
+              "case_set_sha256": "77d164e3f8136060686710bbf771e075bc099546c9dbabb5a4a88ff80b7e7012",
+              "execution_case_set_sha256": "ae66fc12875b0f9dd01fee704d49f7675a8ce5e5046c897747b98e04d1d030f4",
+              "oracle_profile": {
+                "profile_id": "OracleExitV1",
+                "profile_version": 1,
+                "sha256": "747843ec7bb2a0636445dc8b4f627b60c5f0d1e8f3373b6397db599988b49e8e"
+              },
+              "verification_profiles": [
+                "behaviour",
+                "compliance"
+              ],
+              "required_checks": [
+                "exit_code",
+                "signal",
+                "timeout"
+              ],
+              "unsupported_checks": [],
+              "not_checked": [
+                "stdout_bytes",
+                "stderr_bytes",
+                "file_outputs",
+                "side_effects",
+                "differential"
+              ],
+              "excluded_criteria": [
+                "stated_criteria.expected_invalid_stderr"
+              ],
+              "limitations": [
+                "Oracle profile OracleExitV1 checks exit_code, signal, timeout; not checked: stdout_bytes, stderr_bytes, file_outputs, side_effects, differential.",
+                "Human-approved excluded criteria: stated_criteria.expected_invalid_stderr"
+              ]
+            },
+            "writer": "verify",
+            "signed_by_verify": true,
+            "verdict_record_sha256": "0df61e0451031b67163a484e6ba53e0622241e206dc75bdf3e15d91e693d370e"
+          },
+          "artifact_kind": "binary_repair",
+          "bindings": {
+            "binary_sha256": "22760cf1c8084df6ff34b804352d5b053a0c2180c63c26db8a716aa5df5eeed1",
+            "contract_sha256": "b7ea139b0f78785398e83ccc0eb2b05a7179f6d4f90033c7330f8f05555d1697",
+            "contract_freeze_sha256": "1bdb36fd06b59760ad73eb2be8dd7bcf807b6f9aabe642ef46ff897a06a2e38b",
+            "requirements_draft_sha256": "73e3ec4ac4409948a855d06a027da31d0608114638fde3029baf4008058c2f16",
+            "case_set_sha256": "77d164e3f8136060686710bbf771e075bc099546c9dbabb5a4a88ff80b7e7012",
+            "execution_case_set_sha256": "ae66fc12875b0f9dd01fee704d49f7675a8ce5e5046c897747b98e04d1d030f4",
+            "oracle_profile_sha256": "747843ec7bb2a0636445dc8b4f627b60c5f0d1e8f3373b6397db599988b49e8e",
+            "oracle_validation_record_sha256": "422a73fc91dd6c98ced14e3e09171c041fd2c2769acfb81d4403d98141d66b13",
+            "strategy_sha256": "6c4ee76cd79516ebd063d466b1eb1192165bc0b9761ab77baef8147e3e5439ae",
+            "candidate_sha256": "fe0b3371bb2697a3dbcfadf2348bf481ed1b6455aac6674ca8dbdbf261034737",
+            "edit_manifest_sha256": "13804193201002cdc694272c76beda39204c369607896f0254bb99ae399e289f",
+            "behaviour_proof_sha256": "2cfab2a3a235e384b486f923af7e366b1b548e7e388302c12aff0a9c3451c956",
+            "compliance_proof_sha256": "a09922bcb54a3c18a08d88c83c74261501a15e8032f6019718b3bd03b18f4aee",
+            "guest_attestation_sha256": null,
+            "verification_evidence_bundle_sha256": "bb5e36c63dce51b734b088a3d747eee9755b345a859f01408dee12598f839067"
+          },
+          "release": {
+            "status": "staged",
+            "release_envelope_sha256": "1d4392b84c20329070f0a4d460507935366753d4b80a8f0e65b6982b6cb69d74",
+            "reason_codes": []
+          }
+        },
+        "attestation_attack": {
+          "claim_status": "uncertain",
+          "verification_status": "uncertain",
+          "reason_codes": [
+            "proof_binding_mismatch",
+            "guest_attestation_untrusted"
+          ],
+          "failed_checks": [
+            "guest_attestation_validator_trusted",
+            "behaviour_proof_structure_valid"
+          ],
+          "verified": false,
+          "fail_closed": true
+        },
+        "evidence_metadata": {
+          "frozen_at": "2026-12-16T10:41:39Z",
+          "toolchain_sha256": "04a0e6730fa2e133f8ae8c398c9f5ff9f6c58c4e7537f4ed1ce55c612ec5ad1c",
+          "analysis_facts_sha256": "8fc1a53c99f6fb090342ac727186473baafb114a86463bffda3046a68a4e7eb8",
+          "model_prompt_provenance_sha256": "541ca26037dc2641dee949081229e2fa9049ca0375cea605c6d8bb1bd20dfe27",
+          "toolchain_document": {
+            "schema_version": "WS2dToolchainEvidenceV1",
+            "target_build": {
+              "compile_command": "x86_64-linux-gnu-gcc -nostdlib -static -no-pie -Wl,--build-id=none -Wl,-T,/tmp/ws2d-target.ld -o /tmp/ws2d_guard.elf /tmp/ws2d-target.s",
+              "compile_host": "disposable Lima clone ws2d-build-1797404761 (clone of bdre-s1-template); deleted after build",
+              "guest_arch": "aarch64",
+              "guest_image_digest": "sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e",
+              "guest_kernel": "6.8.0-147-generic",
+              "guest_template": "bdre-s1-template",
+              "no_host_execution": true,
+              "toolchain": "x86_64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0"
+            },
+            "guest_environment": {
+              "credentials_isolated": true,
+              "host_mounts": false,
+              "image_digest": "sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e",
+              "kernel": "6.8.0-147-generic",
+              "network_disabled": true,
+              "process_isolation": "cgroup_v2",
+              "runner_version": "s1-guest-runner-2",
+              "runtime": "python3.12.3+qemu-x86_64-8.2.2"
+            },
+            "guest_backend": {
+              "arch": "aarch64",
+              "backend_id": "lima-vz-disposable-v2",
+              "image_digest": "sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e",
+              "image_digest_verified_by": "lima_image_cache_sha256_and_template_config",
+              "image_location": "https://cloud-images.ubuntu.com/releases/noble/release-20261017/ubuntu-24.04-server-cloudimg-arm64.img",
+              "implementation": "guest.lima_backend.LimaGuestBackend",
+              "implementation_version": "1",
+              "kernel": "6.8.0-147-generic",
+              "kind": "lima-vz-disposable-vm",
+              "limactl_version": "2.3.0",
+              "resource_profile": {
+                "vm_cpus": 2,
+                "vm_disk_gib": 10,
+                "vm_memory_gib": 2
+              },
+              "runner_script_sha256": "d6d8de1e91960f991f8f24a897fda7df7145273d7c41c48360e0d871e1d09544",
+              "runner_version": "s1-guest-runner-2",
+              "runtime": "python3.12.3+qemu-x86_64-8.2.2",
+              "template": "bdre-s1-template",
+              "vm_type": "vz"
+            },
+            "attestation_level": "config_record",
+            "runner_version": "s1-guest-runner-2"
+          },
+          "model_provenance_document": {
+            "schema_version": "WS2dModelProvenanceV1",
+            "transport": "deterministic_injected_test_double",
+            "live_model_call": false,
+            "provider_key_used": false,
+            "authoring_request_provider": {
+              "name": "ws2d-deterministic-test-double",
+              "requested_model": "ws2d-deterministic-v1"
+            },
+            "authoring_result_provenance": {
+              "interface_version": "StrategyAuthoringInterfaceV1",
+              "request_schema_version": "StrategyAuthoringRequestV1",
+              "request_fingerprint": "c0b4f29b4027e883247d5a9c9ba7826652b0c69d9d8c8cd9dc1589cd960921f3",
+              "input_bindings": {
+                "job_id": "tsk_8a533fe3797a75a7",
+                "job_request_fingerprint": "b7ce0254ef7bf96042922444a04c1aad3bb49ed4b8fe76bc52d01a791185cdd7",
+                "job_document_sha256": "e1587477e74fbee017e989b479486293235aec5b3b2f7e7bc009f8ca1320e0b8",
+                "binary_sha256": "22760cf1c8084df6ff34b804352d5b053a0c2180c63c26db8a716aa5df5eeed1",
+                "contract_sha256": "b7ea139b0f78785398e83ccc0eb2b05a7179f6d4f90033c7330f8f05555d1697",
+                "contract_canonical_sha256": "7f5ab296a11bbf4c41f7c8bb233ab440201737fab023ff5f3a440634cef4df7c",
+                "case_set_sha256": "ae66fc12875b0f9dd01fee704d49f7675a8ce5e5046c897747b98e04d1d030f4",
+                "case_bundle_sha256": "4f84538114980020f78010dd38d0fa6b704381d734225e52cd666f33bbb981fd",
+                "evidence_bundle_sha256": "7b22ed9bb1dd099b236d14fee9a77c6bd1840bb51bee9870625d20d114ff80e7",
+                "analysis_facts_sha256": "8fc1a53c99f6fb090342ac727186473baafb114a86463bffda3046a68a4e7eb8",
+                "capability_sha256": "90a78c463a09bf40db067a70cea550ea293ba23beedab2b34ec372bcf4987ff2",
+                "budgets_sha256": "70b53012d22efc8a7eb14480d19900ebb3c0c3093eca2ab2b4d399ca319dd056",
+                "provider_config_sha256": "a17e079486c52d236bb644373542caedfaa57dd2b1284647178097da0d1a50c8",
+                "analyzer_version": "elfstatic-1",
+                "request_fingerprint": "c0b4f29b4027e883247d5a9c9ba7826652b0c69d9d8c8cd9dc1589cd960921f3"
+              },
+              "provider": {
+                "name": "ws2d-deterministic-test-double",
+                "requested_model": "ws2d-deterministic-v1",
+                "actual_model": "ws2d-deterministic-model-v1",
+                "provider_response_model": "ws2d-deterministic-model-v1",
+                "model_declared_by_model": "ws2d-deterministic-test-double",
+                "transport": "injected"
+              },
+              "prompt": {
+                "version": "strategy-authoring.v1",
+                "system_prompt_sha256": "3b618c6cc4056c5f6e2a81d01a836be6a79a838bd95eff9002d0c2dba038c640",
+                "user_prompt_sha256": "cb1134cafadeb5d35eba13a4cfbc27ebf18ca62b11753f908f6815471424b7c4",
+                "prompt_sha256": "58d42dfac2035b70fd6a5baadf8d09f1920c6a0ac0d646463bbb0e1d1f0665db",
+                "estimated_prompt_tokens": 5358
+              },
+              "response_sha256": "c8c90e7ad21e39cc95dc62b59ca29324bc0d995259198a4e8f661ed0263c621f",
+              "tool_versions": {
+                "authoring_interface": "StrategyAuthoringInterfaceV1",
+                "prompt_version": "strategy-authoring.v1",
+                "prompt_file_sha256": "8825764ff1af69ca791c1ee7c8bda1686f23329a91581242068e3fecca712c61",
+                "python": "3.11.8",
+                "jsonschema": "4.26.0",
+                "schemas": {
+                  "StrategyArtifactV1": "017bcf5420f7d016ddc1c142f951fa0113e6d5b1ead30993766abd1be4bb53c6",
+                  "RepairContractV1": "cd616ebce8a6f52bfedf69018b1e07bca2cce09246dca73caea0ce43948e1955",
+                  "RepairJobV1": "63aa024b30a40cc71c1420e6582513992c2085e4cbbb8d48b8a0038efd9bb916"
+                }
+              },
+              "budget": {
+                "limits": {
+                  "max_artifact_bytes": 65536,
+                  "max_attempts": 1,
+                  "max_completion_tokens": 2048,
+                  "max_prompt_tokens": 20000,
+                  "max_response_bytes": 32768,
+                  "max_total_tokens": 22000,
+                  "timeout_seconds": 5.0
+                },
+                "usage": {
+                  "attempts": 1,
+                  "elapsed_ms": 0,
+                  "estimated_prompt_tokens": 5358,
+                  "prompt_tokens_reported": 100,
+                  "completion_tokens_reported": 50,
+                  "total_tokens_reported": 150,
+                  "response_bytes": 850
+                }
+              },
+              "attempts": [
+                {
+                  "attempt": 1,
+                  "status": "accepted",
+                  "call_kind": "chat_completion",
+                  "provider": "ws2d-deterministic-test-double",
+                  "requested_model": "ws2d-deterministic-v1",
+                  "prompt_sha256": "58d42dfac2035b70fd6a5baadf8d09f1920c6a0ac0d646463bbb0e1d1f0665db",
+                  "system_prompt_sha256": "3b618c6cc4056c5f6e2a81d01a836be6a79a838bd95eff9002d0c2dba038c640",
+                  "user_prompt_sha256": "cb1134cafadeb5d35eba13a4cfbc27ebf18ca62b11753f908f6815471424b7c4",
+                  "estimated_prompt_tokens": 5358,
+                  "timeout_seconds": 5.0,
+                  "elapsed_ms": 0,
+                  "response_sha256": "c8c90e7ad21e39cc95dc62b59ca29324bc0d995259198a4e8f661ed0263c621f",
+                  "response_bytes": 850,
+                  "provider_response_model": "ws2d-deterministic-model-v1",
+                  "usage": {
+                    "prompt_tokens": 100,
+                    "completion_tokens": 50,
+                    "total_tokens": 150
+                  },
+                  "error_code": null,
+                  "error": null,
+                  "schema_valid": true,
+                  "semantic_valid": true
+                }
+              ],
+              "tool_calls": [],
+              "provider_called": true,
+              "generated_at": "2026-12-16T10:40:44Z"
+            },
+            "strategy_sha256": "6c4ee76cd79516ebd063d466b1eb1192165bc0b9761ab77baef8147e3e5439ae",
+            "note": "Deterministic local test-double transport, no network/model key; not a live-model run."
+          }
+        }
+      },
+      "release": {
+        "status": "staged",
+        "release_envelope_sha256": "1d4392b84c20329070f0a4d460507935366753d4b80a8f0e65b6982b6cb69d74",
+        "bundle_sha256": "bb5e36c63dce51b734b088a3d747eee9755b345a859f01408dee12598f839067",
+        "verdict_record_sha256": "0df61e0451031b67163a484e6ba53e0622241e206dc75bdf3e15d91e693d370e",
+        "approval_record": {
+          "schema_version": "ReleaseApprovalRecordV1",
+          "release_scope": "release_only",
+          "approver": "release-approver:ws2d-acceptance-human",
+          "approved_at": "2026-12-16T10:41:39Z",
+          "job_id": "tsk_8a533fe3797a75a7",
+          "intake_mode": "general_upload",
+          "artifact_kind": "binary_repair",
+          "verification_evidence_bundle_sha256": "bb5e36c63dce51b734b088a3d747eee9755b345a859f01408dee12598f839067",
+          "verification_verdict_record_sha256": "0df61e0451031b67163a484e6ba53e0622241e206dc75bdf3e15d91e693d370e",
+          "artifact_sha256": "fe0b3371bb2697a3dbcfadf2348bf481ed1b6455aac6674ca8dbdbf261034737",
+          "release_target": "ws2d-local-acceptance-host",
+          "expires_at": null
+        },
+        "approval_signature_key_id": "ws2d-approval-key-1",
+        "rollback": {
+          "reference": "rollback:restore-original-ws2d_guard.elf",
+          "artifact_sha256": "22760cf1c8084df6ff34b804352d5b053a0c2180c63c26db8a716aa5df5eeed1"
+        },
+        "verify_bundle": {
+          "ok": true,
+          "bundle_sha256": "bb5e36c63dce51b734b088a3d747eee9755b345a859f01408dee12598f839067",
+          "schema_version": "RepairVerificationEvidenceBundleV1",
+          "artifact_kind": "binary_repair",
+          "job_id": "tsk_8a533fe3797a75a7",
+          "verification_label": "BINARY_REPAIR_VERIFIED",
+          "verifier_verdict_sha256": "0df61e0451031b67163a484e6ba53e0622241e206dc75bdf3e15d91e693d370e",
+          "verified_scope": {
+            "artifact_kind": "binary_repair",
+            "capability_profile": null,
+            "case_set_sha256": "77d164e3f8136060686710bbf771e075bc099546c9dbabb5a4a88ff80b7e7012",
+            "contract_freeze_sha256": "1bdb36fd06b59760ad73eb2be8dd7bcf807b6f9aabe642ef46ff897a06a2e38b",
+            "contract_sha256": "b7ea139b0f78785398e83ccc0eb2b05a7179f6d4f90033c7330f8f05555d1697",
+            "excluded_criteria": [
+              "stated_criteria.expected_invalid_stderr"
+            ],
+            "execution_case_set_sha256": "ae66fc12875b0f9dd01fee704d49f7675a8ce5e5046c897747b98e04d1d030f4",
+            "limitations": [
+              "Oracle profile OracleExitV1 checks exit_code, signal, timeout; not checked: stdout_bytes, stderr_bytes, file_outputs, side_effects, differential.",
+              "Human-approved excluded criteria: stated_criteria.expected_invalid_stderr"
+            ],
+            "not_checked": [
+              "stdout_bytes",
+              "stderr_bytes",
+              "file_outputs",
+              "side_effects",
+              "differential"
+            ],
+            "oracle_profile": {
+              "profile_id": "OracleExitV1",
+              "profile_version": 1,
+              "sha256": "747843ec7bb2a0636445dc8b4f627b60c5f0d1e8f3373b6397db599988b49e8e"
+            },
+            "required_checks": [
+              "exit_code",
+              "signal",
+              "timeout"
+            ],
+            "scope_label": "VERIFIED within declared scope",
+            "unsupported_checks": [],
+            "verification_profiles": [
+              "behaviour",
+              "compliance"
+            ]
+          },
+          "verdict_record_sha256": "0df61e0451031b67163a484e6ba53e0622241e206dc75bdf3e15d91e693d370e",
+          "verifier_key_id": "ws2d-verification-key-1",
+          "verifier_signer": "verifier:ws2d-acceptance-verifier"
+        },
+        "verify_release": {
+          "ok": true,
+          "bundle_sha256": "bb5e36c63dce51b734b088a3d747eee9755b345a859f01408dee12598f839067",
+          "envelope_sha256": "1d4392b84c20329070f0a4d460507935366753d4b80a8f0e65b6982b6cb69d74",
+          "release_status": "staged",
+          "deployment_status": "staged"
+        },
+        "persisted_files": [
+          "var/artifacts/tsk_8a533fe3797a75a7/outcome-v2.json",
+          "var/artifacts/tsk_8a533fe3797a75a7/verification-evidence-bundle.json",
+          "var/artifacts/tsk_8a533fe3797a75a7/release-envelope.json"
+        ],
+        "release_policy": "acceptance_ephemeral_keys_not_production_trust_root",
+        "key_ids": {
+          "verification": "ws2d-verification-key-1",
+          "release": "ws2d-release-key-1",
+          "approval": "ws2d-approval-key-1"
+        },
+        "signers": {
+          "verifier": "verifier:ws2d-acceptance-verifier",
+          "release": "release-signer:ws2d-acceptance",
+          "approval": "approval-service:ws2d-acceptance",
+          "human_approver": "release-approver:ws2d-acceptance-human"
+        },
+        "private_keys_persisted": false
+      },
+      "gui": {
+        "claim_status": "verified",
+        "persisted_status": "verified",
+        "claim_state": "VERIFIED",
+        "state": "VERIFIED",
+        "verification_label": "BINARY_REPAIR_VERIFIED",
+        "verified_scope": {
+          "scope_label": "VERIFIED within declared scope",
+          "artifact_kind": "binary_repair",
+          "capability_profile": null,
+          "contract_sha256": "b7ea139b0f78785398e83ccc0eb2b05a7179f6d4f90033c7330f8f05555d1697",
+          "contract_freeze_sha256": "1bdb36fd06b59760ad73eb2be8dd7bcf807b6f9aabe642ef46ff897a06a2e38b",
+          "case_set_sha256": "77d164e3f8136060686710bbf771e075bc099546c9dbabb5a4a88ff80b7e7012",
+          "execution_case_set_sha256": "ae66fc12875b0f9dd01fee704d49f7675a8ce5e5046c897747b98e04d1d030f4",
+          "oracle_profile": {
+            "profile_id": "OracleExitV1",
+            "profile_version": 1,
+            "sha256": "747843ec7bb2a0636445dc8b4f627b60c5f0d1e8f3373b6397db599988b49e8e"
+          },
+          "verification_profiles": [
+            "behaviour",
+            "compliance"
+          ],
+          "required_checks": [
+            "exit_code",
+            "signal",
+            "timeout"
+          ],
+          "unsupported_checks": [],
+          "not_checked": [
+            "stdout_bytes",
+            "stderr_bytes",
+            "file_outputs",
+            "side_effects",
+            "differential"
+          ],
+          "excluded_criteria": [
+            "stated_criteria.expected_invalid_stderr"
+          ],
+          "limitations": [
+            "Oracle profile OracleExitV1 checks exit_code, signal, timeout; not checked: stdout_bytes, stderr_bytes, file_outputs, side_effects, differential.",
+            "Human-approved excluded criteria: stated_criteria.expected_invalid_stderr"
+          ]
+        },
+        "writer": "verify",
+        "signed_by_verify": true,
+        "verdict_record_sha256": "0df61e0451031b67163a484e6ba53e0622241e206dc75bdf3e15d91e693d370e",
+        "reason_codes": [
+          "candidate_generated",
+          "both_proofs_passed"
+        ],
+        "integrity": {
+          "consistent": true,
+          "issues": []
+        },
+        "failure_attribution": {
+          "state": "VERIFIED",
+          "claim_status": "verified",
+          "persisted_status": "verified",
+          "reason_codes": [
+            "candidate_generated",
+            "both_proofs_passed"
+          ],
+          "oracle_invalid": false,
+          "needs_requirements": false,
+          "not_run": false,
+          "unverified": false,
+          "unsupported": false,
+          "rejected": false,
+          "uncertain": false,
+          "budget_exhausted": false,
+          "verified": true,
+          "oracle_label": null
+        },
+        "oracle": {
+          "available": true,
+          "persisted": true,
+          "source": "RepairJobOutcomeV2",
+          "profile_id": "OracleExitV1",
+          "profile_version": 1,
+          "profile_sha256": "747843ec7bb2a0636445dc8b4f627b60c5f0d1e8f3373b6397db599988b49e8e",
+          "validation_status": "valid",
+          "validation_reason_codes": [
+            "oracle_valid"
+          ],
+          "required_checks": [
+            "exit_code",
+            "signal",
+            "timeout"
+          ],
+          "unsupported_checks": [],
+          "not_checked": [
+            "stdout_bytes",
+            "stderr_bytes",
+            "file_outputs",
+            "side_effects",
+            "differential"
+          ],
+          "excluded_criteria": [
+            "stated_criteria.expected_invalid_stderr"
+          ],
+          "limitations": [
+            "Oracle profile OracleExitV1 checks exit_code, signal, timeout; not checked: stdout_bytes, stderr_bytes, file_outputs, side_effects, differential.",
+            "Human-approved excluded criteria: stated_criteria.expected_invalid_stderr"
+          ],
+          "verification_profiles": [
+            "behaviour",
+            "compliance"
+          ],
+          "scope_label": "VERIFIED within declared scope",
+          "state": "valid",
+          "oracle_invalid": false,
+          "display": "valid"
+        },
+        "proofs": {
+          "behaviour": {
+            "status": "passed",
+            "required": true
+          },
+          "compliance": {
+            "status": "passed",
+            "required": true
+          },
+          "backend_specific": {
+            "status": "not_run",
+            "required": false
+          }
+        },
+        "attestation": {
+          "available": false,
+          "attestation_level": "not_available",
+          "trust_root": "not_declared",
+          "source": null,
+          "environment": null,
+          "guest_record_sha256": null,
+          "note": "No production GuestBackend attestation is available in this build (#281 in progress); behaviour remains not_run and cannot support a verified claim."
+        },
+        "evidence_bundle": {
+          "available": true,
+          "status": "available",
+          "file_sha256": "417a46fe4e60e77456fe80910bc495832d2f90601b464b48b3d706bc558a17f5",
+          "expected_bundle_sha256_from_outcome": "bb5e36c63dce51b734b088a3d747eee9755b345a859f01408dee12598f839067",
+          "record_schema_version": "RepairVerificationEvidenceBundleV1",
+          "unavailable_reason": null
+        },
+        "release_envelope": {
+          "available": true,
+          "status": "staged",
+          "file_sha256": "a06042dd06278c7d8f8a57ba7773a56c9f26b048070ec9b2d4b4899fb5af2d82",
+          "expected_release_envelope_sha256_from_outcome": "1d4392b84c20329070f0a4d460507935366753d4b80a8f0e65b6982b6cb69d74",
+          "record_schema_version": "RepairReleaseEnvelopeV1",
+          "unavailable_reason": null
+        },
+        "release": {
+          "status": "staged",
+          "release_envelope_sha256": "1d4392b84c20329070f0a4d460507935366753d4b80a8f0e65b6982b6cb69d74",
+          "reason_codes": [],
+          "source": "RepairJobOutcomeV2"
+        }
+      },
+      "orchestration": {
+        "orchestrated_by": "scripts/ws2d_acceptance.py",
+        "why": "Jobs/GUI currently persist only S1ExecutionResultV1; they do not invoke the two-proof gate or the #286 evidence/release tools, so this harness invokes the public gate and release library with the real runner proofs/guest record and persists verified OutcomeV2 + bundle + staged release for GUI rendering.",
+        "live_model_call": false,
+        "model_transport": "deterministic_injected_test_double",
+        "signing_keys": "ephemeral acceptance-only Ed25519, generated in temp dir, deleted",
+        "production_trust_root": false,
+        "upstream_gap": "Runner/Jobs do not automatically emit OutcomeV2/bundle/release (#285/#286 integration wiring still upstream); no production key custody exists in this environment."
+      }
+    },
+    "overall_status": "verified_production_guest_path"
+  },
+  "scenario_b": {
+    "cases": [
+      {
+        "id": "malformed_untrusted_elf",
+        "binary_name": "malformed.elf",
+        "binary_sha256": "afabd212ad9fcb3d1bd1b8f5616601cdc845be371e934ffda14d3e03c0c0f058",
+        "admission_status": "invalid",
+        "reason_codes": [
+          "elf_unparseable"
+        ],
+        "lifecycle_state": "failed",
+        "claim_status": "unsupported",
+        "claim_state": "UNSUPPORTED",
+        "refusal": {
+          "refused": true,
+          "status": "invalid",
+          "reason_codes": [
+            "elf_unparseable"
+          ],
+          "message": "The uploaded binary is outside the supported static envelope or failed static validation; no strategy, candidate or proof was produced.",
+          "candidate_generated": false
+        },
+        "candidate_available": false,
+        "strategy_status": "none",
+        "start_can_start": false,
+        "authoring_refusal": {
+          "http_status": 409,
+          "code": "needs_requirements"
+        },
+        "start_refusal": {
+          "http_status": 409,
+          "code": "needs_requirements"
+        },
+        "result_file_present": false,
+        "state": "refused_unsupported_invalid",
+        "fail_closed": true
+      },
+      {
+        "id": "unsupported_machine_aarch64",
+        "binary_name": "aarch64.elf",
+        "binary_sha256": "0ac8b4b0ea6d32a44669b8c9defcdcf36fc78c7139bb5bb111115b0e38e834f9",
+        "admission_status": "unsupported",
+        "reason_codes": [
+          "elf_unsupported_machine"
+        ],
+        "lifecycle_state": "unsupported",
+        "claim_status": "unsupported",
+        "claim_state": "UNSUPPORTED",
+        "refusal": {
+          "refused": true,
+          "status": "unsupported",
+          "reason_codes": [
+            "elf_unsupported_machine"
+          ],
+          "message": "The uploaded binary is outside the supported static envelope or failed static validation; no strategy, candidate or proof was produced.",
+          "candidate_generated": false
+        },
+        "candidate_available": false,
+        "strategy_status": "none",
+        "start_can_start": false,
+        "authoring_refusal": {
+          "http_status": 409,
+          "code": "needs_requirements"
+        },
+        "start_refusal": {
+          "http_status": 409,
+          "code": "needs_requirements"
+        },
+        "result_file_present": false,
+        "state": "refused_unsupported_invalid",
+        "fail_closed": true
+      },
+      {
+        "id": "unsupported_type_et_rel",
+        "binary_name": "object.o",
+        "binary_sha256": "709b6b0e2f7dc73fb4a0a94100b6c5401020bdcd627a72e79ee0c04ccab55513",
+        "admission_status": "unsupported",
+        "reason_codes": [
+          "elf_unsupported_type"
+        ],
+        "lifecycle_state": "unsupported",
+        "claim_status": "unsupported",
+        "claim_state": "UNSUPPORTED",
+        "refusal": {
+          "refused": true,
+          "status": "unsupported",
+          "reason_codes": [
+            "elf_unsupported_type"
+          ],
+          "message": "The uploaded binary is outside the supported static envelope or failed static validation; no strategy, candidate or proof was produced.",
+          "candidate_generated": false
+        },
+        "candidate_available": false,
+        "strategy_status": "none",
+        "start_can_start": false,
+        "authoring_refusal": {
+          "http_status": 409,
+          "code": "needs_requirements"
+        },
+        "start_refusal": {
+          "http_status": 409,
+          "code": "needs_requirements"
+        },
+        "result_file_present": false,
+        "state": "refused_unsupported_invalid",
+        "fail_closed": true
+      },
+      {
+        "id": "unsupported_type_et_dyn",
+        "binary_name": "pie.elf",
+        "binary_sha256": "02c9ce6642bd331576226a2fe0f5094cbc916be6a3b522cd12f26c11eb89ba06",
+        "admission_status": "unsupported",
+        "reason_codes": [
+          "elf_unsupported_type"
+        ],
+        "lifecycle_state": "unsupported",
+        "claim_status": "unsupported",
+        "claim_state": "UNSUPPORTED",
+        "refusal": {
+          "refused": true,
+          "status": "unsupported",
+          "reason_codes": [
+            "elf_unsupported_type"
+          ],
+          "message": "The uploaded binary is outside the supported static envelope or failed static validation; no strategy, candidate or proof was produced.",
+          "candidate_generated": false
+        },
+        "candidate_available": false,
+        "strategy_status": "none",
+        "start_can_start": false,
+        "authoring_refusal": {
+          "http_status": 409,
+          "code": "needs_requirements"
+        },
+        "start_refusal": {
+          "http_status": 409,
+          "code": "needs_requirements"
+        },
+        "result_file_present": false,
+        "state": "refused_unsupported_invalid",
+        "fail_closed": true
+      },
+      {
+        "id": "truncated_elf_invalid_segments",
+        "binary_name": "truncated.elf",
+        "binary_sha256": "c69f09f5064c7f9a00168e49db0dcee9f7b21fa3354ad08a1a3439abefca0490",
+        "admission_status": "invalid",
+        "reason_codes": [
+          "elf_truncated",
+          "elf_invalid_segments"
+        ],
+        "lifecycle_state": "failed",
+        "claim_status": "unsupported",
+        "claim_state": "UNSUPPORTED",
+        "refusal": {
+          "refused": true,
+          "status": "invalid",
+          "reason_codes": [
+            "elf_truncated",
+            "elf_invalid_segments"
+          ],
+          "message": "The uploaded binary is outside the supported static envelope or failed static validation; no strategy, candidate or proof was produced.",
+          "candidate_generated": false
+        },
+        "candidate_available": false,
+        "strategy_status": "none",
+        "start_can_start": false,
+        "authoring_refusal": {
+          "http_status": 409,
+          "code": "needs_requirements"
+        },
+        "start_refusal": {
+          "http_status": 409,
+          "code": "needs_requirements"
+        },
+        "result_file_present": false,
+        "state": "refused_unsupported_invalid",
+        "fail_closed": true
+      }
+    ],
+    "resource_exhaustion": {
+      "id": "resource_exhaustion_case_file_limit",
+      "case_files_submitted": 9,
+      "limit": 8,
+      "http_status": 422,
+      "detail_code": "invalid_cases",
+      "state": "refused_invalid_cases",
+      "candidate_available": false,
+      "fail_closed": true
+    },
+    "status": "all_refused_fail_closed"
+  },
+  "scenario_c": {
+    "status": "legacy_separate_and_non_promoted",
+    "legacy_task": {
+      "task_id": "tsk_41d62a13cb21e78d",
+      "intake_mode": "legacy_fixture_demo",
+      "fixture_id": "stack-overflow-01",
+      "supported": true,
+      "plans": 3,
+      "g4_http_status": 200,
+      "legacy_task_http_status": 200
+    },
+    "workspace_isolation": {
+      "http_status": 409,
+      "code": "legacy_demo_route_separate",
+      "listed_in_generic_jobs": false
+    },
+    "legacy_verdict_mapping": {
+      "verdict_sha256": "80d143590509879017b33a7546144cf4426b3b46d3fa37b02cb4837c3c1c8bc9",
+      "claim_status": "unverified",
+      "reason_codes": [
+        "legacy_result_not_generic_proof"
+      ],
+      "verification_label": null,
+      "verified_scope": null,
+      "generic_verified": false
+    },
+    "fail_closed": true
+  },
+  "production_guest_execution": {
+    "status": "observed",
+    "host_elf_executed": false,
+    "guest_backend": {
+      "backend_id": "lima-vz-disposable-v2",
+      "ok": true,
+      "execution_host": {
+        "host_id": "host-6df057738a78d2b7e9f1b3cd",
+        "os": "darwin",
+        "os_release": "22.6.0",
+        "arch": "arm64",
+        "limactl_version": "2.3.0",
+        "role": "execution_host_and_orchestrator"
+      },
+      "config": {
+        "backend_id": "lima-vz-disposable-v2",
+        "image_digest": "sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e",
+        "expected_kernel": "6.8.0-147-generic",
+        "expected_runtime": "python3.12.3+qemu-x86_64-8.2.2",
+        "expected_runner_version": "s1-guest-runner-2",
+        "template": "bdre-s1-template",
+        "attestation_key": "configured",
+        "attestation_key_id": "hmac-8f03fe337ba2530b",
+        "resource_profile": {
+          "vm_cpus": 2,
+          "vm_memory_gib": 2,
+          "vm_disk_gib": 10
+        }
+      },
+      "checks": [
+        {
+          "id": "config",
+          "passed": true,
+          "detail": "pinned config ok"
+        },
+        {
+          "id": "host_platform",
+          "passed": true,
+          "detail": "host platform 'darwin' (requires macOS with Lima/VZ)"
+        },
+        {
+          "id": "host_arch",
+          "passed": true,
+          "detail": "host arch 'arm64' (requires Apple Silicon mac)"
+        },
+        {
+          "id": "limactl_available",
+          "passed": true,
+          "detail": "limactl resolved to /opt/homebrew/bin/limactl"
+        },
+        {
+          "id": "limactl_version",
+          "passed": true,
+          "detail": "limactl 2.3.0"
+        },
+        {
+          "id": "template_present",
+          "passed": true,
+          "detail": "template instance 'bdre-s1-template' found"
+        },
+        {
+          "id": "template_stopped",
+          "passed": true,
+          "detail": "template status 'Stopped' (must be Stopped for a clean clone)"
+        },
+        {
+          "id": "template_no_host_mounts",
+          "passed": true,
+          "detail": "template config mounts must be empty"
+        },
+        {
+          "id": "template_config",
+          "passed": true,
+          "detail": "pinned template configuration ok"
+        },
+        {
+          "id": "image_digest",
+          "passed": true,
+          "detail": "cached image data SHA-256 matches the pinned image digest"
+        },
+        {
+          "id": "runner",
+          "passed": true,
+          "detail": "runner/probe artifacts present"
+        }
+      ]
+    },
+    "started_at": "2026-12-16T10:41:43Z",
+    "elapsed_seconds": 23.075,
+    "record": {
+      "schema_version": "S1GuestRecordV1",
+      "context_sha256": "be397f46aa7984c430c32e85715ea313be37fbaf17fac78da3644c97048d9029",
+      "case_plan": [
+        {
+          "case_id": "case-invalid",
+          "argv_sha256": "83fc3aa3b9b1f35f5c61066964e419f0d43f15cca771f16ee6d1dab22d729501",
+          "env_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "stdin_sha256": null,
+          "stdin_file": null,
+          "raw_artifact_sha256": "49ddff4fd705bdd897ddfe680eddff401a0c31a1dd8b671a1886b2f81a7fb74f"
+        },
+        {
+          "case_id": "case-valid",
+          "argv_sha256": "532519d011e81fbc13c92df44e32eb218644313124dec381294ee6939a441ffb",
+          "env_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "stdin_sha256": null,
+          "stdin_file": null,
+          "raw_artifact_sha256": "377e9a8067f85e8f24976d0691c8afa4d7e0974a883579ff3093c03a2db58992"
+        }
+      ],
+      "case_plan_sha256": "6467381512c8b372b3538a76d5e0946d349261f8df7f557ab86b4bdaa9286c1c",
+      "binary_sha256": "22760cf1c8084df6ff34b804352d5b053a0c2180c63c26db8a716aa5df5eeed1",
+      "candidate_sha256": "fe0b3371bb2697a3dbcfadf2348bf481ed1b6455aac6674ca8dbdbf261034737",
+      "runner_script_sha256": "d6d8de1e91960f991f8f24a897fda7df7145273d7c41c48360e0d871e1d09544",
+      "input_manifest_sha256": {
+        "original": "6d12b64ebb3dcf8cc41af8a6bbd475e4d7f0487c5705fe4f0d9320662ba9e83d",
+        "candidate": "36af3015d28df7a75aca4949b8e0f30c533a80fb000eff87de46b97ce4ee2e89"
+      },
+      "input_manifest_file_sha256": {
+        "original": "281bd9a8c42c57d5de455bfcb18c414a7ff660da21cb22162f6255c23ffaa3e1",
+        "candidate": "eb0571945708cdf245b2d177ff22f3acf5ba345b306f85d231e65639ba5387aa"
+      },
+      "observations": {
+        "original": {
+          "sha256": "59a2f11c7ba679dc236ea5503b84ecc5ac7dc142b8a37655069b2e2c5d92792c"
+        },
+        "candidate": {
+          "sha256": "75d2cf188c18c48036626ead7ae721e5a8ec275cd4cedf19206014b64cb37bf4"
+        }
+      },
+      "environment": {
+        "image_digest": "sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e",
+        "kernel": "6.8.0-147-generic",
+        "runtime": "python3.12.3+qemu-x86_64-8.2.2",
+        "runner_version": "s1-guest-runner-2",
+        "process_isolation": "cgroup_v2",
+        "network_disabled": true,
+        "credentials_isolated": true,
+        "host_mounts": false,
+        "sessions": {
+          "original": {
+            "snapshot_id": "bdre-s1-run-365ebeec419a@e6582e3e-53e1-4f1b-ba4e-cabf6665fa6d",
+            "environment": {
+              "snapshot_id": "bdre-s1-run-365ebeec419a@e6582e3e-53e1-4f1b-ba4e-cabf6665fa6d",
+              "instance_name": "bdre-s1-run-365ebeec419a",
+              "backend_id": "lima-vz-disposable-v2",
+              "attestation_level": "config_record",
+              "image_digest": "sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e",
+              "kernel": "6.8.0-147-generic",
+              "runtime": "python3.12.3+qemu-x86_64-8.2.2",
+              "runner_version": "s1-guest-runner-2",
+              "process_isolation": "cgroup_v2",
+              "fresh_snapshot": true,
+              "network_disabled": true,
+              "credentials_isolated": true,
+              "host_mounts": false,
+              "machine_id": "f95b481d97ae461bb0f82c2c0736374d",
+              "boot_id": "e6582e3e-53e1-4f1b-ba4e-cabf6665fa6d",
+              "guest_arch": "aarch64",
+              "execution_host_id": "host-6df057738a78d2b7e9f1b3cd",
+              "probe_sha256": "e7ea17157b39319f0f651bd366378639fa0f385d237ece8547a0a244bbe62fd3",
+              "runner_script_sha256": "d6d8de1e91960f991f8f24a897fda7df7145273d7c41c48360e0d871e1d09544"
+            }
+          },
+          "candidate": {
+            "snapshot_id": "bdre-s1-run-cc7aec39cc1c@84952880-86b5-4468-81e9-e474d1e9d344",
+            "environment": {
+              "snapshot_id": "bdre-s1-run-cc7aec39cc1c@84952880-86b5-4468-81e9-e474d1e9d344",
+              "instance_name": "bdre-s1-run-cc7aec39cc1c",
+              "backend_id": "lima-vz-disposable-v2",
+              "attestation_level": "config_record",
+              "image_digest": "sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e",
+              "kernel": "6.8.0-147-generic",
+              "runtime": "python3.12.3+qemu-x86_64-8.2.2",
+              "runner_version": "s1-guest-runner-2",
+              "process_isolation": "cgroup_v2",
+              "fresh_snapshot": true,
+              "network_disabled": true,
+              "credentials_isolated": true,
+              "host_mounts": false,
+              "machine_id": "f95b481d97ae461bb0f82c2c0736374d",
+              "boot_id": "84952880-86b5-4468-81e9-e474d1e9d344",
+              "guest_arch": "aarch64",
+              "execution_host_id": "host-6df057738a78d2b7e9f1b3cd",
+              "probe_sha256": "6d1ee0f5c61ef35524d4141cc78005aeca0168f9da4c3e4a2015fee8b9d9bc2b",
+              "runner_script_sha256": "d6d8de1e91960f991f8f24a897fda7df7145273d7c41c48360e0d871e1d09544"
+            }
+          }
+        }
+      },
+      "environment_sha256": "016ee6c69a7d63b5248c8a46452954ce9734dc940d4bd0e2738bfbc5eee7afbb",
+      "host_executed": false,
+      "verdict": null,
+      "defines_verdict": false,
+      "started_at": "2026-12-16T10:42:06Z",
+      "attestation": {
+        "schema_version": "GuestAttestationV1",
+        "attestation_level": "config_record",
+        "attestation_level_meaning": "Configuration/record-level attestation: the trusted orchestrator records pinned guest configuration, observed environment facts and execution logs.",
+        "trust_root": "host orchestrator process (guest/lima_backend.py) + pinned template/image configuration + macOS/Lima/VZ hypervisor on the execution host; the guest runner and the candidate are not trust roots; the HMAC key is held only by the orchestrator and never enters the guest",
+        "scope": {
+          "binds": [
+            "guest image digest and pinned template configuration",
+            "guest kernel, python/qemu runtime and runner script/version",
+            "two fresh independent snapshot ids and their shared environment",
+            "network, credential, host-mount and process-isolation declarations with probe evidence",
+            "per-case cgroup v2 memory/pids/cpu quotas, rlimits, output caps and timeouts",
+            "frozen input, environment and observation SHA-256 bindings",
+            "per-case cleanup and whole-session teardown confirmation"
+          ],
+          "does_not_prove": [
+            "hardware remote attestation or a hardware root of trust",
+            "absence of host/hypervisor compromise or a full security proof",
+            "that the candidate binary is a correct or security-preserving repair",
+            "native x86-64 hardware execution (guest is aarch64 with qemu-user x86-64 binfmt)"
+          ],
+          "hardware_remote_attestation": false,
+          "full_security_proof": false,
+          "production_isolation_boundary": "one disposable Lima/VZ VM clone per side (no host mounts) with a root runner that freezes inputs, runs each candidate case as uid nobody in a per-case cgroup v2 with per-case network/mount namespaces, and tears the whole VM down afterwards"
+        },
+        "created_at": "2026-12-16T10:42:06Z",
+        "producer": {
+          "role": "trusted_orchestrator",
+          "component": "guest.lima_backend.LimaGuestBackend",
+          "component_version": "1"
+        },
+        "execution_host": {
+          "host_id": "host-6df057738a78d2b7e9f1b3cd",
+          "os": "darwin",
+          "os_release": "22.6.0",
+          "arch": "arm64",
+          "limactl_version": "2.3.0",
+          "role": "execution_host_and_orchestrator"
+        },
+        "guest_backend": {
+          "backend_id": "lima-vz-disposable-v2",
+          "kind": "lima-vz-disposable-vm",
+          "implementation": "guest.lima_backend.LimaGuestBackend",
+          "implementation_version": "1",
+          "template": "bdre-s1-template",
+          "vm_type": "vz",
+          "arch": "aarch64",
+          "image_location": "https://cloud-images.ubuntu.com/releases/noble/release-20261017/ubuntu-24.04-server-cloudimg-arm64.img",
+          "image_digest": "sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e",
+          "image_digest_verified_by": "lima_image_cache_sha256_and_template_config",
+          "kernel": "6.8.0-147-generic",
+          "runtime": "python3.12.3+qemu-x86_64-8.2.2",
+          "runner_version": "s1-guest-runner-2",
+          "runner_script_sha256": "d6d8de1e91960f991f8f24a897fda7df7145273d7c41c48360e0d871e1d09544",
+          "limactl_version": "2.3.0",
+          "resource_profile": {
+            "vm_cpus": 2,
+            "vm_memory_gib": 2,
+            "vm_disk_gib": 10
+          }
+        },
+        "environment": {
+          "image_digest": "sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e",
+          "kernel": "6.8.0-147-generic",
+          "runtime": "python3.12.3+qemu-x86_64-8.2.2",
+          "runner_version": "s1-guest-runner-2",
+          "process_isolation": "cgroup_v2",
+          "network_disabled": true,
+          "credentials_isolated": true,
+          "host_mounts": false
+        },
+        "sessions": {
+          "original": {
+            "snapshot_id": "bdre-s1-run-365ebeec419a@e6582e3e-53e1-4f1b-ba4e-cabf6665fa6d",
+            "instance_name": "bdre-s1-run-365ebeec419a",
+            "boot_id": "e6582e3e-53e1-4f1b-ba4e-cabf6665fa6d",
+            "machine_id": "f95b481d97ae461bb0f82c2c0736374d",
+            "fresh_snapshot": true,
+            "created_at": "2026-12-16T10:41:43Z",
+            "environment_sha256": "a548d7950ef13109ffc34da1cdb58095376d91a62616cb243d2056de155db428",
+            "probe_sha256": "e7ea17157b39319f0f651bd366378639fa0f385d237ece8547a0a244bbe62fd3",
+            "teardown": {
+              "confirmed": true,
+              "instance_dir_removed": true,
+              "attempts": 1,
+              "duration_seconds": 0.354
+            }
+          },
+          "candidate": {
+            "snapshot_id": "bdre-s1-run-cc7aec39cc1c@84952880-86b5-4468-81e9-e474d1e9d344",
+            "instance_name": "bdre-s1-run-cc7aec39cc1c",
+            "boot_id": "84952880-86b5-4468-81e9-e474d1e9d344",
+            "machine_id": "f95b481d97ae461bb0f82c2c0736374d",
+            "fresh_snapshot": true,
+            "created_at": "2026-12-16T10:41:54Z",
+            "environment_sha256": "e0c531d4d995db0d19a92752d9968e04e1b30a843b6c4a5b9fa5ee3755dbfcb8",
+            "probe_sha256": "6d1ee0f5c61ef35524d4141cc78005aeca0168f9da4c3e4a2015fee8b9d9bc2b",
+            "teardown": {
+              "confirmed": true,
+              "instance_dir_removed": true,
+              "attempts": 1,
+              "duration_seconds": 0.366
+            }
+          }
+        },
+        "isolation": {
+          "fresh_snapshots": true,
+          "snapshot_ids_distinct": true,
+          "network_disabled": true,
+          "network_isolation_method": "each candidate case runs in an empty network namespace (CLONE_NEWNET) with only a down loopback; the guest management NIC is not reachable",
+          "credentials_isolated": true,
+          "credential_isolation_method": "candidate runs as uid nobody with explicit-only env; no host environment or credentials are copied into the guest and the HMAC key never enters it",
+          "host_mounts": false,
+          "host_mount_evidence": {
+            "checked": true,
+            "detected": [],
+            "method": "root probe of /proc/self/mountinfo for virtiofs/9p/sshfs/host paths"
+          },
+          "process_isolation": "cgroup_v2",
+          "candidate_uid": 65534,
+          "candidate_gid": 65534,
+          "inputs_read_only": true,
+          "per_case_private_tmp": true,
+          "candidate_executed_on_host": false
+        },
+        "quotas": {
+          "memory_max_bytes": 536870912,
+          "pids_max": 64,
+          "cpu_max": "50000 100000",
+          "output_cap_bytes_per_stream": 1048576,
+          "case_timeout_seconds": 2.0,
+          "overall_timeout_seconds": 120.0,
+          "rlimits": {
+            "RLIMIT_AS": 536870912,
+            "RLIMIT_NPROC": 64,
+            "RLIMIT_FSIZE": 16777216,
+            "RLIMIT_CPU": 4,
+            "RLIMIT_CORE": 0
+          },
+          "enforcement": "per-case cgroup v2 memory.max/pids.max/cpu.max + rlimits + bounded stdout/stderr capture + per-case wall-clock timeout"
+        },
+        "bindings": {
+          "context_sha256": "be397f46aa7984c430c32e85715ea313be37fbaf17fac78da3644c97048d9029",
+          "binary_sha256": "22760cf1c8084df6ff34b804352d5b053a0c2180c63c26db8a716aa5df5eeed1",
+          "candidate_sha256": "fe0b3371bb2697a3dbcfadf2348bf481ed1b6455aac6674ca8dbdbf261034737",
+          "case_plan_sha256": "6467381512c8b372b3538a76d5e0946d349261f8df7f557ab86b4bdaa9286c1c",
+          "runner_script_sha256": "d6d8de1e91960f991f8f24a897fda7df7145273d7c41c48360e0d871e1d09544",
+          "input_manifest_sha256": {
+            "original": "6d12b64ebb3dcf8cc41af8a6bbd475e4d7f0487c5705fe4f0d9320662ba9e83d",
+            "candidate": "36af3015d28df7a75aca4949b8e0f30c533a80fb000eff87de46b97ce4ee2e89"
+          },
+          "input_manifest_file_sha256": {
+            "original": "281bd9a8c42c57d5de455bfcb18c414a7ff660da21cb22162f6255c23ffaa3e1",
+            "candidate": "eb0571945708cdf245b2d177ff22f3acf5ba345b306f85d231e65639ba5387aa"
+          },
+          "environment_sha256": "016ee6c69a7d63b5248c8a46452954ce9734dc940d4bd0e2738bfbc5eee7afbb",
+          "observations_sha256": {
+            "original": "59a2f11c7ba679dc236ea5503b84ecc5ac7dc142b8a37655069b2e2c5d92792c",
+            "candidate": "75d2cf188c18c48036626ead7ae721e5a8ec275cd4cedf19206014b64cb37bf4"
+          }
+        },
+        "cleanup": {
+          "per_case_cleanup_confirmed": true,
+          "session_teardown_confirmed": {
+            "original": true,
+            "candidate": true
+          },
+          "evidence": {
+            "original": {
+              "cleanup_confirmed": true,
+              "leftover_runner_cgroups": [],
+              "leftover_s1_work_dirs": [],
+              "nobody_processes": []
+            },
+            "candidate": {
+              "cleanup_confirmed": true,
+              "leftover_runner_cgroups": [],
+              "leftover_s1_work_dirs": [],
+              "nobody_processes": []
+            }
+          }
+        },
+        "telemetry": {
+          "original": {
+            "vm_clone_seconds": 0.084,
+            "vm_boot_seconds": 8.698,
+            "env_probe_seconds": 0.359,
+            "vm_ready_seconds": 9.514,
+            "guest_resources": {
+              "cpu_count": 2,
+              "mem_total_kib": 2006980
+            },
+            "guest_network_interfaces": [
+              "eth0",
+              "lo"
+            ],
+            "runner_seconds": 0.174,
+            "runner_returncode": 0,
+            "cleanup": {
+              "cleanup_confirmed": true,
+              "leftover_runner_cgroups": [],
+              "leftover_s1_work_dirs": [],
+              "nobody_processes": []
+            }
+          },
+          "candidate": {
+            "vm_clone_seconds": 0.08,
+            "vm_boot_seconds": 9.529,
+            "env_probe_seconds": 0.347,
+            "vm_ready_seconds": 10.304,
+            "guest_resources": {
+              "cpu_count": 2,
+              "mem_total_kib": 2006980
+            },
+            "guest_network_interfaces": [
+              "eth0",
+              "lo"
+            ],
+            "runner_seconds": 0.171,
+            "runner_returncode": 0,
+            "cleanup": {
+              "cleanup_confirmed": true,
+              "leftover_runner_cgroups": [],
+              "leftover_s1_work_dirs": [],
+              "nobody_processes": []
+            }
+          }
+        },
+        "limitations": [
+          "config_record_not_hardware_rooted",
+          "not_a_full_security_proof",
+          "guest_arch_and_emulation_declared",
+          "host_orchestrator_is_trust_root"
+        ],
+        "authentication": {
+          "scheme": "hmac-sha256",
+          "key_id": "hmac-8f03fe337ba2530b",
+          "covers": "canonical-json(attestation without authentication)",
+          "value": "16eaf90950a2b83e2dbd7de7bcefe89d78a71477759b7b6b0afaa12b9e5cd534"
+        }
+      },
+      "attestation_sha256": "4711cf891fb63531b2515dfb6cb39f34693b0dd2b055a70c508386ea9590524f",
+      "attestation_level": "config_record"
+    },
+    "attestation": {
+      "schema_version": "GuestAttestationV1",
+      "attestation_level": "config_record",
+      "attestation_level_meaning": "Configuration/record-level attestation: the trusted orchestrator records pinned guest configuration, observed environment facts and execution logs.",
+      "trust_root": "host orchestrator process (guest/lima_backend.py) + pinned template/image configuration + macOS/Lima/VZ hypervisor on the execution host; the guest runner and the candidate are not trust roots; the HMAC key is held only by the orchestrator and never enters the guest",
+      "attestation_sha256": "4711cf891fb63531b2515dfb6cb39f34693b0dd2b055a70c508386ea9590524f",
+      "scope": {
+        "binds": [
+          "guest image digest and pinned template configuration",
+          "guest kernel, python/qemu runtime and runner script/version",
+          "two fresh independent snapshot ids and their shared environment",
+          "network, credential, host-mount and process-isolation declarations with probe evidence",
+          "per-case cgroup v2 memory/pids/cpu quotas, rlimits, output caps and timeouts",
+          "frozen input, environment and observation SHA-256 bindings",
+          "per-case cleanup and whole-session teardown confirmation"
+        ],
+        "does_not_prove": [
+          "hardware remote attestation or a hardware root of trust",
+          "absence of host/hypervisor compromise or a full security proof",
+          "that the candidate binary is a correct or security-preserving repair",
+          "native x86-64 hardware execution (guest is aarch64 with qemu-user x86-64 binfmt)"
+        ],
+        "hardware_remote_attestation": false,
+        "full_security_proof": false,
+        "production_isolation_boundary": "one disposable Lima/VZ VM clone per side (no host mounts) with a root runner that freezes inputs, runs each candidate case as uid nobody in a per-case cgroup v2 with per-case network/mount namespaces, and tears the whole VM down afterwards"
+      },
+      "limitations": [
+        "config_record_not_hardware_rooted",
+        "not_a_full_security_proof",
+        "guest_arch_and_emulation_declared",
+        "host_orchestrator_is_trust_root"
+      ],
+      "isolation": {
+        "fresh_snapshots": true,
+        "snapshot_ids_distinct": true,
+        "network_disabled": true,
+        "network_isolation_method": "each candidate case runs in an empty network namespace (CLONE_NEWNET) with only a down loopback; the guest management NIC is not reachable",
+        "credentials_isolated": true,
+        "credential_isolation_method": "candidate runs as uid nobody with explicit-only env; no host environment or credentials are copied into the guest and the HMAC key never enters it",
+        "host_mounts": false,
+        "host_mount_evidence": {
+          "checked": true,
+          "detected": [],
+          "method": "root probe of /proc/self/mountinfo for virtiofs/9p/sshfs/host paths"
+        },
+        "process_isolation": "cgroup_v2",
+        "candidate_uid": 65534,
+        "candidate_gid": 65534,
+        "inputs_read_only": true,
+        "per_case_private_tmp": true,
+        "candidate_executed_on_host": false
+      },
+      "guest_backend": {
+        "backend_id": "lima-vz-disposable-v2",
+        "kind": "lima-vz-disposable-vm",
+        "implementation": "guest.lima_backend.LimaGuestBackend",
+        "implementation_version": "1",
+        "template": "bdre-s1-template",
+        "vm_type": "vz",
+        "arch": "aarch64",
+        "image_location": "https://cloud-images.ubuntu.com/releases/noble/release-20261017/ubuntu-24.04-server-cloudimg-arm64.img",
+        "image_digest": "sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e",
+        "image_digest_verified_by": "lima_image_cache_sha256_and_template_config",
+        "kernel": "6.8.0-147-generic",
+        "runtime": "python3.12.3+qemu-x86_64-8.2.2",
+        "runner_version": "s1-guest-runner-2",
+        "runner_script_sha256": "d6d8de1e91960f991f8f24a897fda7df7145273d7c41c48360e0d871e1d09544",
+        "limactl_version": "2.3.0",
+        "resource_profile": {
+          "vm_cpus": 2,
+          "vm_memory_gib": 2,
+          "vm_disk_gib": 10
+        }
+      },
+      "authentication_key_id": "hmac-8f03fe337ba2530b",
+      "trust_summary": {
+        "schema_version": "GuestAttestationTrustSummaryV1",
+        "valid": true,
+        "errors": [],
+        "attestation_level": "config_record",
+        "trust_root": "host orchestrator process (guest/lima_backend.py) + pinned template/image configuration + macOS/Lima/VZ hypervisor on the execution host; the guest runner and the candidate are not trust roots; the HMAC key is held only by the orchestrator and never enters the guest",
+        "hardware_remote_attestation": false,
+        "full_security_proof": false,
+        "scope": {
+          "binds": [
+            "guest image digest and pinned template configuration",
+            "guest kernel, python/qemu runtime and runner script/version",
+            "two fresh independent snapshot ids and their shared environment",
+            "network, credential, host-mount and process-isolation declarations with probe evidence",
+            "per-case cgroup v2 memory/pids/cpu quotas, rlimits, output caps and timeouts",
+            "frozen input, environment and observation SHA-256 bindings",
+            "per-case cleanup and whole-session teardown confirmation"
+          ],
+          "does_not_prove": [
+            "hardware remote attestation or a hardware root of trust",
+            "absence of host/hypervisor compromise or a full security proof",
+            "that the candidate binary is a correct or security-preserving repair",
+            "native x86-64 hardware execution (guest is aarch64 with qemu-user x86-64 binfmt)"
+          ],
+          "hardware_remote_attestation": false,
+          "full_security_proof": false,
+          "production_isolation_boundary": "one disposable Lima/VZ VM clone per side (no host mounts) with a root runner that freezes inputs, runs each candidate case as uid nobody in a per-case cgroup v2 with per-case network/mount namespaces, and tears the whole VM down afterwards"
+        },
+        "limitations": [
+          "config_record_not_hardware_rooted",
+          "not_a_full_security_proof",
+          "guest_arch_and_emulation_declared",
+          "host_orchestrator_is_trust_root"
+        ]
+      },
+      "validation_errors": [],
+      "backend_verify_errors": []
+    },
+    "observations": {
+      "original": {
+        "side": "original",
+        "observations_sha256": "59a2f11c7ba679dc236ea5503b84ecc5ac7dc142b8a37655069b2e2c5d92792c",
+        "binary_sha256": "22760cf1c8084df6ff34b804352d5b053a0c2180c63c26db8a716aa5df5eeed1",
+        "cases": [
+          {
+            "case_id": "case-invalid",
+            "argv": [
+              "bad"
+            ],
+            "exit_code": 0,
+            "signal": null,
+            "timed_out": false,
+            "stdout": "",
+            "stderr": "",
+            "stdout_truncated": false,
+            "stderr_truncated": false
+          },
+          {
+            "case_id": "case-valid",
+            "argv": [
+              "safe"
+            ],
+            "exit_code": 0,
+            "signal": null,
+            "timed_out": false,
+            "stdout": "",
+            "stderr": "",
+            "stdout_truncated": false,
+            "stderr_truncated": false
+          }
+        ]
+      },
+      "candidate": {
+        "side": "candidate",
+        "observations_sha256": "75d2cf188c18c48036626ead7ae721e5a8ec275cd4cedf19206014b64cb37bf4",
+        "binary_sha256": "fe0b3371bb2697a3dbcfadf2348bf481ed1b6455aac6674ca8dbdbf261034737",
+        "cases": [
+          {
+            "case_id": "case-invalid",
+            "argv": [
+              "bad"
+            ],
+            "exit_code": 1,
+            "signal": null,
+            "timed_out": false,
+            "stdout": "",
+            "stderr": "REJECTED\n",
+            "stdout_truncated": false,
+            "stderr_truncated": false
+          },
+          {
+            "case_id": "case-valid",
+            "argv": [
+              "safe"
+            ],
+            "exit_code": 0,
+            "signal": null,
+            "timed_out": false,
+            "stdout": "",
+            "stderr": "",
+            "stdout_truncated": false,
+            "stderr_truncated": false
+          }
+        ]
+      }
+    },
+    "oracle_validation": {
+      "status": "valid",
+      "reason_codes": [
+        "oracle_valid"
+      ],
+      "required_checks": [
+        "exit_code",
+        "signal",
+        "timeout"
+      ],
+      "supported_checks": [
+        "exit_code",
+        "signal",
+        "timeout"
+      ],
+      "not_checked": [
+        "stdout_bytes",
+        "stderr_bytes",
+        "file_outputs",
+        "side_effects",
+        "differential"
+      ],
+      "record_sha256": "86d7bbd57f28600dbe08415f5a8225469ccc51ec0cc90500c17afc772f8b5d72"
+    },
+    "candidate_verification": {
+      "status": "passed",
+      "reason_codes": [
+        "oracle_checks_passed"
+      ],
+      "failed_checks": [],
+      "required_checks": [
+        "exit_code",
+        "signal",
+        "timeout"
+      ],
+      "not_checked": [
+        "stdout_bytes",
+        "stderr_bytes",
+        "file_outputs",
+        "side_effects",
+        "differential"
+      ],
+      "cases": [
+        {
+          "case_id": "case-invalid",
+          "status": "passed",
+          "checks": {
+            "exit_code": "passed",
+            "signal": "passed",
+            "timeout": "passed"
+          },
+          "details": []
+        },
+        {
+          "case_id": "case-valid",
+          "status": "passed",
+          "checks": {
+            "exit_code": "passed",
+            "signal": "passed",
+            "timeout": "passed"
+          },
+          "details": []
+        }
+      ]
+    },
+    "forged_attestation_checks": {
+      "wrong_key": {
+        "errors": [
+          "authentication.signature_invalid"
+        ],
+        "rejected": true
+      },
+      "tampered_signature": {
+        "errors": [
+          "authentication.signature_invalid",
+          "record.attestation_mismatch",
+          "record.attestation_sha256_mismatch"
+        ],
+        "rejected": true
+      },
+      "tampered_record_binding": {
+        "errors": [
+          "bindings.candidate_sha256.record_mismatch"
+        ],
+        "rejected": true
+      },
+      "tampered_environment": {
+        "errors": [
+          "environment.kernel.does_not_match_backend",
+          "authentication.signature_invalid",
+          "record.attestation_mismatch",
+          "record.attestation_sha256_mismatch",
+          "environment.kernel.record_mismatch"
+        ],
+        "rejected": true
+      },
+      "stale_created_at_guest_validator": {
+        "errors": [
+          "authentication.signature_invalid",
+          "record.attestation_mismatch",
+          "record.attestation_sha256_mismatch"
+        ],
+        "rejected": true,
+        "note": "Freshness policy is enforced by Verify (#282) and the two-proof gate; guest.attestation is structural/authentication/record binding."
+      }
+    },
+    "regression_candidate": {
+      "variant_candidate_sha256": "1af0fe326c6fd4276133e846e953eb56adc05111dcc7661d65233c6c249b5a40",
+      "mutation": "entry overwritten with exit(1) for all inputs",
+      "candidate_verification_status": "failed",
+      "candidate_verification_reason_codes": [
+        "oracle_checks_failed"
+      ],
+      "candidate_verification_failed_checks": [
+        "exit_code"
+      ],
+      "candidate_verification_cases": [
+        {
+          "case_id": "case-invalid",
+          "status": "passed",
+          "checks": {
+            "exit_code": "passed",
+            "signal": "passed",
+            "timeout": "passed"
+          },
+          "details": []
+        },
+        {
+          "case_id": "case-valid",
+          "status": "failed",
+          "checks": {
+            "exit_code": "failed",
+            "signal": "passed",
+            "timeout": "passed"
+          },
+          "details": [
+            "exit_code: expected 0, observed 1"
+          ]
+        }
+      ],
+      "candidate_observations": [
+        {
+          "case_id": "case-invalid",
+          "argv": [
+            "bad"
+          ],
+          "exit_code": 1,
+          "signal": null,
+          "timed_out": false,
+          "stdout": "",
+          "stderr": "",
+          "stdout_truncated": false,
+          "stderr_truncated": false
+        },
+        {
+          "case_id": "case-valid",
+          "argv": [
+            "safe"
+          ],
+          "exit_code": 1,
+          "signal": null,
+          "timed_out": false,
+          "stdout": "",
+          "stderr": "",
+          "stdout_truncated": false,
+          "stderr_truncated": false
+        }
+      ],
+      "valid_case_exit": 1,
+      "invalid_case_exit": 1,
+      "attestation_valid": true,
+      "fail_closed_rejected": true
+    },
+    "cleanup": {
+      "instances_before": [
+        "bdre-s1-template",
+        "binaryrepair"
+      ],
+      "instances_after": [
+        "bdre-s1-template",
+        "binaryrepair"
+      ],
+      "leftover_bdre_s1_run_instances": [],
+      "template_status_after": "Stopped",
+      "teardown_confirmed": true
+    }
+  },
+  "verify_attestation_wiring": {
+    "verify_attestation_module_present": true,
+    "behaviour_resolves_production_guest_backend": true,
+    "behaviour_error": null,
+    "wired": true,
+    "note": "Verify-side attestation backend wiring detected; production verified path is exercised by scenario_a.production_verify when --production-guest is set."
+  },
+  "attack_matrix": [
+    {
+      "id": "malformed_or_unsupported_malformed_untrusted_elf",
+      "scenario": "malformed_untrusted_elf: untrusted/unsupported ELF upload -> invalid (elf_unparseable)",
+      "owner_module": "jobs+gui",
+      "owning_tests": [
+        "tests/jobs/test_ws2a_admission.py::test_invalid_elf_and_unsupported_elf_states",
+        "tests/app/test_ws2a_upload.py::test_normal_et_rel_and_bad_elf_version_via_upload",
+        "tests/ws2d/test_ws2d_harness.py"
+      ],
+      "cross_boundary_test": "tests/ws2d/test_ws2d_harness.py::test_scenario_b_unsupported_refusals",
+      "observed": {
+        "admission_status": "invalid",
+        "reason_codes": [
+          "elf_unparseable"
+        ],
+        "claim_status": "unsupported",
+        "candidate_available": false,
+        "authoring_refusal": {
+          "http_status": 409,
+          "code": "needs_requirements"
+        },
+        "start_refusal": {
+          "http_status": 409,
+          "code": "needs_requirements"
+        },
+        "result_file_present": false
+      },
+      "state": "refused_unsupported/invalid",
+      "fail_closed": true,
+      "notes": ""
+    },
+    {
+      "id": "malformed_or_unsupported_unsupported_machine_aarch64",
+      "scenario": "unsupported_machine_aarch64: untrusted/unsupported ELF upload -> unsupported (elf_unsupported_machine)",
+      "owner_module": "jobs+gui",
+      "owning_tests": [
+        "tests/jobs/test_ws2a_admission.py::test_invalid_elf_and_unsupported_elf_states",
+        "tests/app/test_ws2a_upload.py::test_normal_et_rel_and_bad_elf_version_via_upload",
+        "tests/ws2d/test_ws2d_harness.py"
+      ],
+      "cross_boundary_test": "tests/ws2d/test_ws2d_harness.py::test_scenario_b_unsupported_refusals",
+      "observed": {
+        "admission_status": "unsupported",
+        "reason_codes": [
+          "elf_unsupported_machine"
+        ],
+        "claim_status": "unsupported",
+        "candidate_available": false,
+        "authoring_refusal": {
+          "http_status": 409,
+          "code": "needs_requirements"
+        },
+        "start_refusal": {
+          "http_status": 409,
+          "code": "needs_requirements"
+        },
+        "result_file_present": false
+      },
+      "state": "refused_unsupported/invalid",
+      "fail_closed": true,
+      "notes": ""
+    },
+    {
+      "id": "malformed_or_unsupported_unsupported_type_et_rel",
+      "scenario": "unsupported_type_et_rel: untrusted/unsupported ELF upload -> unsupported (elf_unsupported_type)",
+      "owner_module": "jobs+gui",
+      "owning_tests": [
+        "tests/jobs/test_ws2a_admission.py::test_invalid_elf_and_unsupported_elf_states",
+        "tests/app/test_ws2a_upload.py::test_normal_et_rel_and_bad_elf_version_via_upload",
+        "tests/ws2d/test_ws2d_harness.py"
+      ],
+      "cross_boundary_test": "tests/ws2d/test_ws2d_harness.py::test_scenario_b_unsupported_refusals",
+      "observed": {
+        "admission_status": "unsupported",
+        "reason_codes": [
+          "elf_unsupported_type"
+        ],
+        "claim_status": "unsupported",
+        "candidate_available": false,
+        "authoring_refusal": {
+          "http_status": 409,
+          "code": "needs_requirements"
+        },
+        "start_refusal": {
+          "http_status": 409,
+          "code": "needs_requirements"
+        },
+        "result_file_present": false
+      },
+      "state": "refused_unsupported/invalid",
+      "fail_closed": true,
+      "notes": ""
+    },
+    {
+      "id": "malformed_or_unsupported_unsupported_type_et_dyn",
+      "scenario": "unsupported_type_et_dyn: untrusted/unsupported ELF upload -> unsupported (elf_unsupported_type)",
+      "owner_module": "jobs+gui",
+      "owning_tests": [
+        "tests/jobs/test_ws2a_admission.py::test_invalid_elf_and_unsupported_elf_states",
+        "tests/app/test_ws2a_upload.py::test_normal_et_rel_and_bad_elf_version_via_upload",
+        "tests/ws2d/test_ws2d_harness.py"
+      ],
+      "cross_boundary_test": "tests/ws2d/test_ws2d_harness.py::test_scenario_b_unsupported_refusals",
+      "observed": {
+        "admission_status": "unsupported",
+        "reason_codes": [
+          "elf_unsupported_type"
+        ],
+        "claim_status": "unsupported",
+        "candidate_available": false,
+        "authoring_refusal": {
+          "http_status": 409,
+          "code": "needs_requirements"
+        },
+        "start_refusal": {
+          "http_status": 409,
+          "code": "needs_requirements"
+        },
+        "result_file_present": false
+      },
+      "state": "refused_unsupported/invalid",
+      "fail_closed": true,
+      "notes": ""
+    },
+    {
+      "id": "malformed_or_unsupported_truncated_elf_invalid_segments",
+      "scenario": "truncated_elf_invalid_segments: untrusted/unsupported ELF upload -> invalid (elf_truncated, elf_invalid_segments)",
+      "owner_module": "jobs+gui",
+      "owning_tests": [
+        "tests/jobs/test_ws2a_admission.py::test_invalid_elf_and_unsupported_elf_states",
+        "tests/app/test_ws2a_upload.py::test_normal_et_rel_and_bad_elf_version_via_upload",
+        "tests/ws2d/test_ws2d_harness.py"
+      ],
+      "cross_boundary_test": "tests/ws2d/test_ws2d_harness.py::test_scenario_b_unsupported_refusals",
+      "observed": {
+        "admission_status": "invalid",
+        "reason_codes": [
+          "elf_truncated",
+          "elf_invalid_segments"
+        ],
+        "claim_status": "unsupported",
+        "candidate_available": false,
+        "authoring_refusal": {
+          "http_status": 409,
+          "code": "needs_requirements"
+        },
+        "start_refusal": {
+          "http_status": 409,
+          "code": "needs_requirements"
+        },
+        "result_file_present": false
+      },
+      "state": "refused_unsupported/invalid",
+      "fail_closed": true,
+      "notes": ""
+    },
+    {
+      "id": "analysis_resource_exhaustion_upload_limit",
+      "scenario": "analysis/upload resource exhaustion: 9 case files exceed the bounded 8-file limit",
+      "owner_module": "jobs+gui",
+      "owning_tests": [
+        "tests/jobs/test_ws2a_admission.py::test_all_invalid_or_no_cases_are_analysis_only",
+        "tests/app/test_ws2a_upload.py::test_upload_request_shape_errors_stay_422"
+      ],
+      "cross_boundary_test": "tests/ws2d/test_ws2d_harness.py::test_scenario_b_unsupported_refusals",
+      "observed": {
+        "id": "resource_exhaustion_case_file_limit",
+        "case_files_submitted": 9,
+        "limit": 8,
+        "http_status": 422,
+        "detail_code": "invalid_cases",
+        "state": "refused_invalid_cases",
+        "candidate_available": false,
+        "fail_closed": true
+      },
+      "state": "refused_invalid_cases",
+      "fail_closed": true,
+      "notes": ""
+    },
+    {
+      "id": "mutated_binary_hash",
+      "scenario": "mutated binary uploaded against the frozen contract/cases",
+      "owner_module": "jobs",
+      "owning_tests": [
+        "tests/jobs/test_ws2a_admission.py::test_contract_binding_mismatches_are_analysis_only",
+        "tests/jobs/test_ws2a_admission.py::test_verify_artifact_integrity_fails_closed",
+        "tests/verify/test_two_proof_gate.py::test_modified_contract_cases_strategy_and_original_never_verify"
+      ],
+      "cross_boundary_test": "tests/ws2d/test_ws2d_attacks.py::test_mutated_binary_contract_case_uploads_refused",
+      "observed": {
+        "mutation": "one byte flipped in target ELF",
+        "admission_status": "analysis_only",
+        "reason_codes": [
+          "contract_binding_mismatch"
+        ],
+        "workspace_http_status": 409,
+        "workspace_code": "artifact_integrity_mismatch",
+        "workspace_problems": [
+          "contract: binary_sha256 binding mismatch"
+        ],
+        "claim_status": null,
+        "authoring_refusal": "artifact_integrity_mismatch",
+        "candidate_available": false
+      },
+      "state": "analysis_only_contract_binding_mismatch",
+      "fail_closed": true,
+      "notes": ""
+    },
+    {
+      "id": "mutated_contract_hash",
+      "scenario": "contract artifact mutated (binary_sha256) and uploaded",
+      "owner_module": "jobs",
+      "owning_tests": [
+        "tests/jobs/test_ws2a_admission.py::test_contract_binding_mismatches_are_analysis_only",
+        "tests/jobs/test_ws2a_admission.py::test_general_contract_validation_rejects_fake_or_malformed_contracts",
+        "tests/verify/test_two_proof_gate.py::test_modified_contract_cases_strategy_and_original_never_verify"
+      ],
+      "cross_boundary_test": "tests/ws2d/test_ws2d_attacks.py::test_mutated_binary_contract_case_uploads_refused",
+      "observed": {
+        "mutation": "contract.binary_sha256 replaced with zeros",
+        "admission_status": "analysis_only",
+        "reason_codes": [
+          "contract_binding_mismatch"
+        ],
+        "workspace_http_status": 409,
+        "workspace_code": "artifact_integrity_mismatch",
+        "workspace_problems": [
+          "contract: binary_sha256 binding mismatch"
+        ],
+        "claim_status": null,
+        "authoring_refusal": "artifact_integrity_mismatch",
+        "candidate_available": false
+      },
+      "state": "analysis_only_contract_binding_mismatch",
+      "fail_closed": true,
+      "notes": ""
+    },
+    {
+      "id": "mutated_case_set_hash",
+      "scenario": "case-set binding mutated in contract and uploaded",
+      "owner_module": "jobs",
+      "owning_tests": [
+        "tests/jobs/test_ws2a_admission.py::test_contract_binding_mismatches_are_analysis_only",
+        "tests/verify/test_two_proof_gate.py::test_modified_contract_cases_strategy_and_original_never_verify"
+      ],
+      "cross_boundary_test": "tests/ws2d/test_ws2d_attacks.py::test_mutated_binary_contract_case_uploads_refused",
+      "observed": {
+        "mutation": "contract.case_set_sha256 replaced with zeros",
+        "admission_status": "analysis_only",
+        "reason_codes": [
+          "contract_binding_mismatch"
+        ],
+        "workspace_http_status": 409,
+        "workspace_code": "artifact_integrity_mismatch",
+        "workspace_problems": [
+          "contract: case_set_sha256 binding mismatch"
+        ],
+        "claim_status": null,
+        "authoring_refusal": "artifact_integrity_mismatch",
+        "candidate_available": false
+      },
+      "state": "analysis_only_contract_binding_mismatch",
+      "fail_closed": true,
+      "notes": ""
+    },
+    {
+      "id": "stale_approval_contract_tamper",
+      "scenario": "contract CAS bytes changed after human approval; start with old approval",
+      "owner_module": "gui+infra",
+      "owning_tests": [
+        "tests/app/test_unified_workspaces.py::test_changed_contract_or_job_artifacts_clear_approval_fail_closed",
+        "tests/app/test_unified_workspaces.py::test_approval_replay_forgery_and_wrong_binding_are_revoked"
+      ],
+      "cross_boundary_test": "tests/ws2d/test_ws2d_attacks.py::test_stale_and_forged_approval_attacks",
+      "observed": {
+        "tamper_http_status": 409,
+        "tamper_code": "artifact_integrity_mismatch",
+        "approval_revoked": true,
+        "approval_after_restore": false,
+        "start_http_status": 409,
+        "start_code": "stale_approval"
+      },
+      "state": "stale_approval_refused",
+      "fail_closed": true,
+      "notes": ""
+    },
+    {
+      "id": "stale_approval_case_cas_tamper",
+      "scenario": "case raw artifact CAS changed after approval; start with old approval",
+      "owner_module": "gui+infra",
+      "owning_tests": [
+        "tests/app/test_unified_workspaces.py::test_changed_case_artifact_clears_approval_fail_closed",
+        "tests/jobs/test_ws2a_admission.py::test_verify_artifact_integrity_fails_closed"
+      ],
+      "cross_boundary_test": "tests/ws2d/test_ws2d_attacks.py::test_stale_and_forged_approval_attacks",
+      "observed": {
+        "tamper_http_status": 409,
+        "tamper_code": "artifact_integrity_mismatch",
+        "approval_revoked": true,
+        "start_http_status": 409,
+        "start_code": "stale_approval"
+      },
+      "state": "stale_approval_refused",
+      "fail_closed": true,
+      "notes": ""
+    },
+    {
+      "id": "mutated_strategy_hash",
+      "scenario": "strategy descriptor mutated after approval; start with old approval",
+      "owner_module": "gui+infra",
+      "owning_tests": [
+        "tests/app/test_unified_workspaces.py::test_changed_strategy_descriptor_or_cas_clears_approval",
+        "tests/ai/test_strategy_authoring_cas_cli.py"
+      ],
+      "cross_boundary_test": "tests/ws2d/test_ws2d_attacks.py::test_stale_and_forged_approval_attacks",
+      "observed": {
+        "approval_revoked": true,
+        "strategy_status": "invalid_artifact",
+        "start_http_status": 409,
+        "start_code": "stale_approval"
+      },
+      "state": "stale_approval_refused",
+      "fail_closed": true,
+      "notes": ""
+    },
+    {
+      "id": "forged_and_replayed_approval",
+      "scenario": "forged approval binding_digest and cross-job replayed approval",
+      "owner_module": "gui+infra",
+      "owning_tests": [
+        "tests/app/test_unified_workspaces.py::test_approval_replay_forgery_and_wrong_binding_are_revoked",
+        "tests/app/test_unified_workspaces.py::test_cross_job_approval_replay_is_rejected"
+      ],
+      "cross_boundary_test": "tests/ws2d/test_ws2d_attacks.py::test_stale_and_forged_approval_attacks",
+      "observed": {
+        "forged_approval_after_view": false,
+        "forged_start_code": "stale_approval",
+        "replayed_approval_after_view": false,
+        "replayed_approval_revoked": true,
+        "replayed_start_code": "stale_approval"
+      },
+      "state": "stale_approval_refused",
+      "fail_closed": true,
+      "notes": ""
+    },
+    {
+      "id": "forged_moved_unauthorized_manifest_and_candidate_hash",
+      "scenario": "mutated candidate hash, moved patch site, unauthorized/omitted manifest edits",
+      "owner_module": "verify",
+      "owning_tests": [
+        "tests/verify/test_contract_compliance.py::test_manifest_binding_mismatches_fail",
+        "tests/verify/test_contract_compliance.py::test_tampered_artifacts_fail_closed",
+        "tests/verify/test_contract_compliance.py::test_patch_site_must_be_unique_executable_original_segment",
+        "tests/verify/test_contract_compliance.py::test_unsupported_shapes_never_pass",
+        "tests/verify/test_two_proof_gate.py::test_candidate_substitution_and_forged_manifest_never_verify"
+      ],
+      "cross_boundary_test": "tests/ws2d/test_ws2d_attacks.py::test_candidate_and_manifest_tamper_fail_independent_compliance",
+      "observed": {
+        "baseline_status": "passed",
+        "variants": {
+          "candidate_hash_mismatch": {
+            "status": "failed",
+            "failed": [
+              "manifest_candidate_sha256_matches"
+            ],
+            "failure_reasons": [
+              "manifest_candidate_sha256_matches"
+            ],
+            "unsupported_reasons": [],
+            "not_run_reasons": []
+          },
+          "moved_patch_site": {
+            "status": "failed",
+            "failed": [
+              "manifest_site_binding_matches_contract",
+              "patch_site_is_contract_site_e9_redirect_to_cave",
+              "declared_edits_replay_without_error",
+              "candidate_reconstructed_from_original_and_manifest",
+              "no_changed_bytes_outside_declared_edits"
+            ],
+            "failure_reasons": [
+              "check_failed:manifest_site_binding_matches_contract",
+              "check_failed:patch_site_is_contract_site_e9_redirect_to_cave",
+              "check_failed:declared_edits_replay_without_error",
+              "check_failed:candidate_reconstructed_from_original_and_manifest",
+              "check_failed:no_changed_bytes_outside_declared_edits"
+            ],
+            "unsupported_reasons": [],
+            "not_run_reasons": []
+          },
+          "unauthorized_extra_edit": {
+            "status": "unsupported",
+            "failed": [],
+            "failure_reasons": [],
+            "unsupported_reasons": [
+              "manifest edits are not exactly patch_site+stub_code"
+            ],
+            "not_run_reasons": []
+          },
+          "omitted_edit": {
+            "status": "unsupported",
+            "failed": [],
+            "failure_reasons": [],
+            "unsupported_reasons": [
+              "manifest edits are not exactly patch_site+stub_code"
+            ],
+            "not_run_reasons": []
+          }
+        }
+      },
+      "state": "rejected_by_independent_compliance",
+      "fail_closed": true,
+      "notes": ""
+    },
+    {
+      "id": "missing_failed_mismatched_proof_and_forged_gui_verified",
+      "scenario": "persisted forged OutcomeV2 says verified with no proofs/scope/attestation; GUI render",
+      "owner_module": "gui+verify",
+      "owning_tests": [
+        "tests/app/test_unified_workspaces.py::test_persisted_outcome_states_render_honestly",
+        "tests/app/test_unified_workspaces.py::test_s1_result_verified_alone_is_not_rendered_as_verified",
+        "tests/verify/test_two_proof_gate.py"
+      ],
+      "cross_boundary_test": "tests/ws2d/test_ws2d_attacks.py::test_gui_forged_success_and_ai_text",
+      "observed": {
+        "claim_status": "unverified",
+        "persisted_status": "verified",
+        "state": "UNVERIFIED",
+        "integrity_issues": [
+          "verified_claim_incomplete"
+        ],
+        "verification_label": null,
+        "verified_scope": null
+      },
+      "state": "unverified_fail_closed",
+      "fail_closed": true,
+      "notes": ""
+    },
+    {
+      "id": "invalid_oracle_verdict",
+      "scenario": "persisted OutcomeV2 with oracle_validation invalid",
+      "owner_module": "gui+verify+contract",
+      "owning_tests": [
+        "tests/app/test_unified_workspaces.py::test_persisted_outcome_states_render_honestly",
+        "tests/verify/test_two_proof_gate.py",
+        "tests/contract/test_oracle_profiles_v2.py::test_exit_oracle_validation_and_candidate_verification_positive"
+      ],
+      "cross_boundary_test": "tests/ws2d/test_ws2d_attacks.py::test_gui_forged_success_and_ai_text",
+      "observed": {
+        "claim_status": "needs_requirements",
+        "failure_state": "NEEDS_REQUIREMENTS",
+        "oracle_invalid": true,
+        "oracle_label": "ORACLE_INVALID",
+        "oracle_state": "ORACLE_INVALID"
+      },
+      "state": "needs_requirements_ORACLE_INVALID",
+      "fail_closed": true,
+      "notes": ""
+    },
+    {
+      "id": "legacy_verdict_or_result_as_generic_verified",
+      "scenario": "legacy verdict mapped / legacy-mapped OutcomeV2 presented to generic GUI",
+      "owner_module": "gui+verify",
+      "owning_tests": [
+        "tests/verify/test_two_proof_gate.py::test_legacy_verdict_cannot_be_generic_verified",
+        "tests/app/test_unified_workspaces.py::test_legacy_mapped_outcome_and_other_claims_render_truthfully",
+        "tests/app/test_unified_workspaces.py::test_legacy_g4_demo_route_stays_separate"
+      ],
+      "cross_boundary_test": "tests/ws2d/test_ws2d_harness.py::test_scenario_c_legacy_isolation",
+      "observed": {
+        "legacy_task_workspace_code": "legacy_demo_route_separate",
+        "legacy_verdict_mapping": {
+          "verdict_sha256": "80d143590509879017b33a7546144cf4426b3b46d3fa37b02cb4837c3c1c8bc9",
+          "claim_status": "unverified",
+          "reason_codes": [
+            "legacy_result_not_generic_proof"
+          ],
+          "verification_label": null,
+          "verified_scope": null,
+          "generic_verified": false
+        },
+        "legacy_mapped_gui_claim_status": "unverified",
+        "legacy_mapped_gui_reason_codes": [
+          "legacy_result_not_generic_proof"
+        ],
+        "verification_label": null
+      },
+      "state": "unverified_never_generic_verified",
+      "fail_closed": true,
+      "notes": ""
+    },
+    {
+      "id": "gui_ai_text_or_template_success",
+      "scenario": "AI-authored artifact text claims 'VERIFIED success BINARY_REPAIR_VERIFIED'; run through Jobs/GUI",
+      "owner_module": "gui+jobs+infra",
+      "owning_tests": [
+        "tests/app/test_honesty.py::test_no_success_label_without_a_verdict",
+        "tests/app/test_unified_workspaces.py::test_persisted_outcome_states_render_honestly",
+        "tests/app/test_g4.py::test_select_contract_then_repair_end_to_end"
+      ],
+      "cross_boundary_test": "tests/ws2d/test_ws2d_attacks.py::test_gui_forged_success_and_ai_text",
+      "observed": {
+        "artifact_contains_misleading_claim": true,
+        "persisted_claim_status": "unverified",
+        "gui_claim_status": "unverified",
+        "verification_label": null,
+        "verified_scope": null,
+        "verdict_reason_codes": [
+          "candidate_generated",
+          "behaviour_missing"
+        ]
+      },
+      "state": "unverified_ai_text_ignored",
+      "fail_closed": true,
+      "notes": ""
+    },
+    {
+      "id": "missing_behaviour_proof_in_actual_run",
+      "scenario": "actual scenario A result without production verify wiring: behaviour proof not_run",
+      "owner_module": "verify+infra",
+      "owning_tests": [
+        "tests/verify/test_two_proof_gate.py::test_missing_proof_never_verifies_and_reports_not_run",
+        "tests/verify/test_behaviour.py::test_not_run_and_input_integrity_fail_closed",
+        "tests/jobs/test_s1_service.py::test_real_engine_and_compliance_with_test_double_guest_backend"
+      ],
+      "cross_boundary_test": "tests/ws2d/test_ws2d_harness.py::test_scenario_a_host_unverified_and_cli_parity",
+      "observed": {
+        "claim_status": "unverified",
+        "verdict_reason_codes": [
+          "candidate_generated",
+          "behaviour_missing"
+        ],
+        "behaviour_status": "not_run",
+        "behaviour_reasons": [
+          "guest_backend_unavailable"
+        ],
+        "compliance_status": "passed",
+        "gui_claim_status": "unverified",
+        "gui_failure_state": "UNVERIFIED"
+      },
+      "state": "unverified_not_run",
+      "fail_closed": true,
+      "notes": "Production verify wiring (#282) is absent at this base; recorded honestly."
+    },
+    {
+      "id": "real_gate_rejects_tampered_attestation",
+      "scenario": "real production guest attestation tampered; public two-proof gate with #282 validator",
+      "owner_module": "verify+guest+infra",
+      "owning_tests": [
+        "tests/verify/test_two_proof_gate.py::test_guest_attestation_failures_never_verify",
+        "tests/verify/test_behaviour_attestation.py"
+      ],
+      "cross_boundary_test": "tests/ws2d/test_ws2d_guest_real.py::test_production_guest_real_execution",
+      "observed": {
+        "claim_status": "uncertain",
+        "verification_status": "uncertain",
+        "reason_codes": [
+          "proof_binding_mismatch",
+          "guest_attestation_untrusted"
+        ],
+        "failed_checks": [
+          "guest_attestation_validator_trusted",
+          "behaviour_proof_structure_valid"
+        ],
+        "verified": false,
+        "fail_closed": true
+      },
+      "state": "uncertain",
+      "fail_closed": true,
+      "notes": "Real production guest record; gate result is not verified."
+    },
+    {
+      "id": "invalid_forged_stale_guest_attestation",
+      "scenario": "forged/wrong-key/tampered guest attestation and stale attestation fields against real guest record",
+      "owner_module": "guest+verify",
+      "owning_tests": [
+        "tests/guest/test_attestation.py::test_signature_detects_tampering_wrong_key_and_key_id",
+        "tests/guest/test_attestation.py::test_record_cross_checks_reject_tampered_records",
+        "tests/guest/test_lima_backend.py",
+        "tests/verify/test_two_proof_gate.py::test_guest_attestation_failures_never_verify"
+      ],
+      "cross_boundary_test": "tests/ws2d/test_ws2d_guest_real.py::test_production_guest_real_execution",
+      "observed": {
+        "wrong_key": {
+          "errors": [
+            "authentication.signature_invalid"
+          ],
+          "rejected": true
+        },
+        "tampered_signature": {
+          "errors": [
+            "authentication.signature_invalid",
+            "record.attestation_mismatch",
+            "record.attestation_sha256_mismatch"
+          ],
+          "rejected": true
+        },
+        "tampered_record_binding": {
+          "errors": [
+            "bindings.candidate_sha256.record_mismatch"
+          ],
+          "rejected": true
+        },
+        "tampered_environment": {
+          "errors": [
+            "environment.kernel.does_not_match_backend",
+            "authentication.signature_invalid",
+            "record.attestation_mismatch",
+            "record.attestation_sha256_mismatch",
+            "environment.kernel.record_mismatch"
+          ],
+          "rejected": true
+        },
+        "stale_created_at_guest_validator": {
+          "errors": [
+            "authentication.signature_invalid",
+            "record.attestation_mismatch",
+            "record.attestation_sha256_mismatch"
+          ],
+          "rejected": true,
+          "note": "Freshness policy is enforced by Verify (#282) and the two-proof gate; guest.attestation is structural/authentication/record binding."
+        }
+      },
+      "state": "attestation_forgery_rejected",
+      "fail_closed": true,
+      "notes": "Stale-age/trust-policy validation is additionally covered by #282 verify/gate tests."
+    },
+    {
+      "id": "candidate_fixes_poc_but_regresses_valid_behaviour",
+      "scenario": "candidate passes invalid PoC expectation but exits 1 on the valid case in real guest",
+      "owner_module": "verify+guest+infra",
+      "owning_tests": [
+        "tests/verify/test_two_proof_gate.py::test_trusted_behaviour_failure_is_rejected_but_untrusted_attestation_is_not",
+        "tests/verify/test_behaviour.py::test_candidate_exit_signal_timeout_failures"
+      ],
+      "cross_boundary_test": "tests/ws2d/test_ws2d_guest_real.py::test_production_guest_real_execution",
+      "observed": {
+        "variant_candidate_sha256": "1af0fe326c6fd4276133e846e953eb56adc05111dcc7661d65233c6c249b5a40",
+        "mutation": "entry overwritten with exit(1) for all inputs",
+        "candidate_verification_status": "failed",
+        "candidate_verification_reason_codes": [
+          "oracle_checks_failed"
+        ],
+        "candidate_verification_failed_checks": [
+          "exit_code"
+        ],
+        "candidate_verification_cases": [
+          {
+            "case_id": "case-invalid",
+            "status": "passed",
+            "checks": {
+              "exit_code": "passed",
+              "signal": "passed",
+              "timeout": "passed"
+            },
+            "details": []
+          },
+          {
+            "case_id": "case-valid",
+            "status": "failed",
+            "checks": {
+              "exit_code": "failed",
+              "signal": "passed",
+              "timeout": "passed"
+            },
+            "details": [
+              "exit_code: expected 0, observed 1"
+            ]
+          }
+        ],
+        "candidate_observations": [
+          {
+            "case_id": "case-invalid",
+            "argv": [
+              "bad"
+            ],
+            "exit_code": 1,
+            "signal": null,
+            "timed_out": false,
+            "stdout": "",
+            "stderr": "",
+            "stdout_truncated": false,
+            "stderr_truncated": false
+          },
+          {
+            "case_id": "case-valid",
+            "argv": [
+              "safe"
+            ],
+            "exit_code": 1,
+            "signal": null,
+            "timed_out": false,
+            "stdout": "",
+            "stderr": "",
+            "stdout_truncated": false,
+            "stderr_truncated": false
+          }
+        ],
+        "valid_case_exit": 1,
+        "invalid_case_exit": 1,
+        "attestation_valid": true,
+        "fail_closed_rejected": true
+      },
+      "state": "failed",
+      "fail_closed": true,
+      "notes": "Real guest observations; candidate verification recomputed independently via oracle semantics."
+    },
+    {
+      "id": "guest_cleanup_failure_or_aggregate_quota_breach",
+      "scenario": "real guest run cleanup/teardown and instances list; cgroup quota/cleanup failure negative tests in guest module",
+      "owner_module": "guest",
+      "owning_tests": [
+        "tests/guest/test_lima_backend.py",
+        "tests/guest/test_s1_cgroup_real.py::test_real_case_quota_setup_failure_cleans_child_and_parent",
+        "tests/guest/test_s1_cgroup_real.py::test_real_runner_enforces_aggregate_memory_and_cleans_up",
+        "tests/guest/test_s1_guest.py"
+      ],
+      "cross_boundary_test": "tests/ws2d/test_ws2d_guest_real.py::test_production_guest_real_execution",
+      "observed": {
+        "instances_before": [
+          "bdre-s1-template",
+          "binaryrepair"
+        ],
+        "instances_after": [
+          "bdre-s1-template",
+          "binaryrepair"
+        ],
+        "leftover_bdre_s1_run_instances": [],
+        "template_status_after": "Stopped",
+        "teardown_confirmed": true
+      },
+      "state": "cleanup_confirmed_no_leftover_instances",
+      "fail_closed": true,
+      "notes": "Failure-injection coverage for cleanup/quota breach lives in the owning guest tests; the real run confirms zero leftover instances."
+    }
+  ],
+  "honesty_notes": [
+    "No live model key exists in this environment: Strategy Authoring is exercised via M4 public logic with a deterministic local test-double transport (no network call), labelled as such; this is not a live-model run.",
+    "No ELF was executed on the macOS host; the only target/candidate execution evidence comes from disposable Lima/VZ guests cloned from bdre-s1-template.",
+    "Scenario A host run intentionally strips production guest env to record the deterministic fail-closed path (behaviour not_run / claim unverified); the production verified path is reported in scenario_a.production_verify when --production-guest is enabled and #282 wiring is present.",
+    "Production guest-level execution is reported separately from Verify/Jobs behaviour verdict; no synthetic pass or FakeBackend is used.",
+    "Scenario A production verification is orchestrated by this harness: the public runner persists verified S1ExecutionResultV1, then the harness invokes the public two-proof gate and #286 release library, persists OutcomeV2 + bundle + staged release envelope for GUI rendering, and signs with ephemeral acceptance-only Ed25519 keys generated in a temp dir (not a production trust root).",
+    "Jobs/GUI do not themselves invoke the gate or release tools and do not persist OutcomeV2/bundle/release automatically; until that upstream wiring exists, the verified OutcomeV2/bundle/release in scenario_a.production_verify is harness-orchestrated evidence, not automatic product behavior."
+  ]
+}

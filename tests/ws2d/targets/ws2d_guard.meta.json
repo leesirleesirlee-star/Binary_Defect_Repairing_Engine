@@ -1,0 +1,186 @@
+{
+  "build": {
+    "compile_command": "x86_64-linux-gnu-gcc -nostdlib -static -no-pie -Wl,--build-id=none -Wl,-T,/tmp/ws2d-target.ld -o /tmp/ws2d_guard.elf /tmp/ws2d-target.s",
+    "compile_host": "disposable Lima clone ws2d-build-1797404761 (clone of bdre-s1-template); deleted after build",
+    "guest_arch": "aarch64",
+    "guest_image_digest": "sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e",
+    "guest_kernel": "6.8.0-147-generic",
+    "guest_template": "bdre-s1-template",
+    "no_host_execution": true,
+    "toolchain": "x86_64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0"
+  },
+  "cave": {
+    "contiguous_zero": true,
+    "file_offset": "0x1050",
+    "outside_allocated_sections": true,
+    "segment_flags": "R-X",
+    "vaddr": "0x401050",
+    "zero_run_bytes": 248
+  },
+  "declared_criteria": {
+    "candidate_exit_codes": {
+      "invalid": 1,
+      "valid": 0
+    },
+    "candidate_invalid_stderr": "REJECTED\\n",
+    "invalid_argv": [
+      "bad"
+    ],
+    "original_exit_codes": {
+      "invalid": 0,
+      "valid": 0
+    },
+    "valid_argv": [
+      "safe"
+    ]
+  },
+  "description": "Real freestanding x86-64 Linux ET_EXEC ELF with a real input-validation guard site and an executable non-writable zero cave; built inside a disposable Lima guest from ws2d_guard.s with ws2d_guard.ld.",
+  "elf": {
+    "class": "ELF64",
+    "e_machine": 62,
+    "e_type": 2,
+    "endianness": "little",
+    "entry": "0x401000",
+    "machine": "EM_X86_64",
+    "os_abi": "System V",
+    "segments": [
+      {
+        "file_offset": 4096,
+        "filesz": 344,
+        "flags": "R-X",
+        "index": 0,
+        "memsz": 344,
+        "vaddr": "0x401000"
+      }
+    ],
+    "type": "ET_EXEC"
+  },
+  "elf_file": "ws2d_guard.elf",
+  "elf_sha256": "22760cf1c8084df6ff34b804352d5b053a0c2180c63c26db8a716aa5df5eeed1",
+  "elf_size": 4960,
+  "entry_window": [
+    {
+      "address": "0x401000",
+      "bytes": "488b0c24",
+      "mnemonic": "mov",
+      "op_str": "rcx, qword ptr [rsp]"
+    },
+    {
+      "address": "0x401004",
+      "bytes": "4883f902",
+      "mnemonic": "cmp",
+      "op_str": "rcx, 2"
+    },
+    {
+      "address": "0x401008",
+      "bytes": "7c0d",
+      "mnemonic": "jl",
+      "op_str": "0x401017"
+    },
+    {
+      "address": "0x40100a",
+      "bytes": "488b542410",
+      "mnemonic": "mov",
+      "op_str": "rdx, qword ptr [rsp + 0x10]"
+    },
+    {
+      "address": "0x40100f",
+      "bytes": "0fb60a",
+      "mnemonic": "movzx",
+      "op_str": "ecx, byte ptr [rdx]"
+    },
+    {
+      "address": "0x401012",
+      "bytes": "80f962",
+      "mnemonic": "cmp",
+      "op_str": "cl, 0x62"
+    },
+    {
+      "address": "0x401015",
+      "bytes": "7409",
+      "mnemonic": "je",
+      "op_str": "0x401020"
+    },
+    {
+      "address": "0x401017",
+      "bytes": "488d052a010000",
+      "mnemonic": "lea",
+      "op_str": "rax, [rip + 0x12a]"
+    },
+    {
+      "address": "0x40101e",
+      "bytes": "eb07",
+      "mnemonic": "jmp",
+      "op_str": "0x401027"
+    },
+    {
+      "address": "0x401020",
+      "bytes": "488d0529010000",
+      "mnemonic": "lea",
+      "op_str": "rax, [rip + 0x129]"
+    },
+    {
+      "address": "0x401027",
+      "bytes": "488b00",
+      "mnemonic": "mov",
+      "op_str": "rax, qword ptr [rax]"
+    },
+    {
+      "address": "0x40102a",
+      "bytes": "90",
+      "mnemonic": "nop",
+      "op_str": ""
+    },
+    {
+      "address": "0x40102b",
+      "bytes": "90",
+      "mnemonic": "nop",
+      "op_str": ""
+    },
+    {
+      "address": "0x40102c",
+      "bytes": "4885c0",
+      "mnemonic": "test",
+      "op_str": "rax, rax"
+    }
+  ],
+  "linker_script_file": "ws2d_guard.ld",
+  "linker_script_sha256": "4183ce7e895cffb1b54354d8183ea239f54d3e2147df86c7847f8804f60d5fb2",
+  "name": "ws2d_guard",
+  "schema_version": "WS2dTargetV1",
+  "site": {
+    "file_offset": "0x1027",
+    "function": "_start",
+    "instruction": "mov rax, qword ptr [rax]",
+    "instruction_hex": "488b00",
+    "instruction_length": 3,
+    "operand_map": {
+      "destination": "rax"
+    },
+    "patch_size": 5,
+    "patch_window_hex": "488b009090",
+    "vaddr": "0x401027"
+  },
+  "site_window": [
+    {
+      "address": "0x401027",
+      "bytes": "488b00",
+      "mnemonic": "mov",
+      "op_str": "rax, qword ptr [rax]"
+    },
+    {
+      "address": "0x40102a",
+      "bytes": "90",
+      "mnemonic": "nop",
+      "op_str": ""
+    },
+    {
+      "address": "0x40102b",
+      "bytes": "90",
+      "mnemonic": "nop",
+      "op_str": ""
+    }
+  ],
+  "source_file": "ws2d_guard.s",
+  "source_sha256": "57f9254d41c2b294c979a4693cb7d9183eda7e0b1d2a75e906906256db9026b1"
+}
