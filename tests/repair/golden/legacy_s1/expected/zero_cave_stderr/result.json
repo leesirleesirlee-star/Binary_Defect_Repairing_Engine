@@ -1,0 +1,15 @@
+{
+  "status": "applied",
+  "candidate": "<OUT>/candidate.elf",
+  "candidate_sha256": "c90aad4261e5f32468d4e47c591b1e5ff0aa7f7c813172dc1514ed420e54beff",
+  "manifest": "<OUT>/strategy-manifest.json",
+  "atoms": [
+    "write_stream",
+    "branch_error_block"
+  ],
+  "entry_vaddr": "0x401260",
+  "stub_size": 90,
+  "reject_message_len": 20,
+  "cave_path": "zero_cave",
+  "injection": null
+}

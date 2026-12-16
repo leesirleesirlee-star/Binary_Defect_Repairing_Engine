@@ -1,0 +1,526 @@
+{
+  "schema_version": 1,
+  "errors": [
+    {
+      "id": "artifact_not_object",
+      "description": "artifact argument is not a JSON object",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "replace_artifact": [],
+      "expected": {
+        "exception": "StrategyError",
+        "message": "artifact must be a JSON object",
+        "code": "invalid_artifact"
+      }
+    },
+    {
+      "id": "invalid_artifact_author",
+      "description": "provenance.author must be 'model'",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "artifact_set": [
+        {
+          "path": [
+            "provenance",
+            "author"
+          ],
+          "value": "human"
+        }
+      ],
+      "expected": {
+        "exception": "StrategyError",
+        "message": "artifact schema violation at provenance.author: 'model' was expected",
+        "code": "invalid_artifact"
+      }
+    },
+    {
+      "id": "forbidden_key_in_predicate",
+      "description": "forbidden key nested in predicate_ir object",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "artifact_set": [
+        {
+          "path": [
+            "guard",
+            "predicate_ir",
+            "oracle"
+          ],
+          "value": {
+            "override": true
+          }
+        }
+      ],
+      "expected": {
+        "exception": "StrategyError",
+        "message": "forbidden key 'guard.predicate_ir.oracle' in artifact",
+        "code": "forbidden_artifact_key"
+      }
+    },
+    {
+      "id": "invalid_predicate_ir",
+      "description": "predicate_ir fails predicate-IR parsing",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "artifact_set": [
+        {
+          "path": [
+            "guard",
+            "predicate_ir"
+          ],
+          "value": {
+            "op": "bogus"
+          }
+        }
+      ],
+      "expected": {
+        "exception": "StrategyError",
+        "message": "guard.predicate_ir is not valid predicate-IR: unknown intent op 'bogus'",
+        "code": "invalid_artifact"
+      }
+    },
+    {
+      "id": "defect_class_mismatch",
+      "description": "artifact defect_class differs from fixture manifest",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "artifact_set": [
+        {
+          "path": [
+            "preconditions",
+            "defect_class"
+          ],
+          "value": "stack-buffer-overflow"
+        }
+      ],
+      "expected": {
+        "exception": "StrategyError",
+        "message": "preconditions.defect_class does not match the fixture defect_class",
+        "code": "precondition_mismatch"
+      }
+    },
+    {
+      "id": "non_terminal_plan",
+      "description": "reject_plan has no terminal atom",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "artifact_set": [
+        {
+          "path": [
+            "reject_plan"
+          ],
+          "value": [
+            {
+              "action": "write_stream",
+              "fd": 2,
+              "message_ref": "contract.reject_message"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "exception": "StrategyError",
+        "message": "reject_plan must end with a terminal atom (skip_site/branch_error_block/exit)",
+        "code": "invalid_artifact"
+      }
+    },
+    {
+      "id": "unknown_atom",
+      "description": "reject_plan contains an unknown atom",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "artifact_set": [
+        {
+          "path": [
+            "reject_plan"
+          ],
+          "value": [
+            {
+              "action": "patch_kernel"
+            },
+            {
+              "action": "skip_site"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "exception": "StrategyError",
+        "message": "artifact schema violation at reject_plan.0: {'action': 'patch_kernel'} is not valid under any of the given schemas",
+        "code": "invalid_artifact"
+      }
+    },
+    {
+      "id": "bad_stream_fd",
+      "description": "write_stream fd outside {1,2}",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "artifact_set": [
+        {
+          "path": [
+            "reject_plan",
+            "0",
+            "fd"
+          ],
+          "value": 3
+        }
+      ],
+      "expected": {
+        "exception": "StrategyError",
+        "message": "artifact schema violation at reject_plan.0: {'action': 'write_stream', 'fd': 3, 'message_ref': 'contract.reject_message'} is not valid under any of the given schemas",
+        "code": "invalid_artifact"
+      }
+    },
+    {
+      "id": "atom_after_terminal",
+      "description": "reject_plan continues after a terminal atom",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "artifact_set": [
+        {
+          "path": [
+            "reject_plan"
+          ],
+          "value": [
+            {
+              "action": "skip_site"
+            },
+            {
+              "action": "exit",
+              "code": 0
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "exception": "StrategyError",
+        "message": "reject_plan[1] appears after a terminal atom",
+        "code": "invalid_artifact"
+      }
+    },
+    {
+      "id": "bad_provenance_hash",
+      "description": "provenance.prompt_sha256 is not a lowercase sha256",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "artifact_set": [
+        {
+          "path": [
+            "provenance",
+            "prompt_sha256"
+          ],
+          "value": "not-a-sha"
+        }
+      ],
+      "expected": {
+        "exception": "StrategyError",
+        "message": "artifact schema violation at provenance.prompt_sha256: 'not-a-sha' does not match '^[0-9a-f]{64}$'",
+        "code": "invalid_artifact"
+      }
+    },
+    {
+      "id": "invalid_contract_schema",
+      "description": "contract violates ContractV2 schema",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "contract_set": [
+        {
+          "path": [
+            "schema_version"
+          ],
+          "value": 1
+        }
+      ],
+      "expected": {
+        "exception": "StrategyError",
+        "message": "contract does not satisfy ContractV2 schema at schema_version: 2 was expected",
+        "code": "invalid_contract"
+      }
+    },
+    {
+      "id": "binary_sha_mismatch_fixture",
+      "description": "vuln.elf bytes appended; fixture-manifest.binary.sha256 mismatch",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "binary_append_byte": true,
+      "expected": {
+        "exception": "StrategyError",
+        "message": "binary SHA256 does not match fixture-manifest.binary.sha256",
+        "code": "binary_sha_mismatch"
+      }
+    },
+    {
+      "id": "binary_sha_mismatch_contract",
+      "description": "contract.binary_sha256 mismatch",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "contract_set": [
+        {
+          "path": [
+            "binary_sha256"
+          ],
+          "value": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ],
+      "expected": {
+        "exception": "StrategyError",
+        "message": "binary SHA256 does not match contract.binary_sha256",
+        "code": "binary_sha_mismatch"
+      }
+    },
+    {
+      "id": "invalid_fixture_elf",
+      "description": "binary bytes are not an ELF64 image (hashes updated to match)",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "binary_corrupt_elf": true,
+      "expected": {
+        "exception": "StrategyError",
+        "message": "cannot read fixture ELF: <CASE_DIR>/vuln.elf: image is shorter than an ELF64 header",
+        "code": "invalid_fixture_elf"
+      }
+    },
+    {
+      "id": "fixture_instruction_mismatch",
+      "description": "fixture defect_site bytes do not match the binary instruction",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "fixture_set": [
+        {
+          "path": [
+            "defect_site",
+            "bytes"
+          ],
+          "value": "488b84c5e0fdfffe"
+        }
+      ],
+      "expected": {
+        "exception": "StrategyError",
+        "message": "full displaced instruction bytes do not match the fixture manifest",
+        "code": "site_instruction_mismatch"
+      }
+    },
+    {
+      "id": "missing_error_block",
+      "description": "branch_error_block with no fixture skip target and unrecoverable block",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "artifact_set": [
+        {
+          "path": [
+            "reject_plan"
+          ],
+          "value": [
+            {
+              "action": "branch_error_block"
+            }
+          ]
+        }
+      ],
+      "fixture_delete": [
+        {
+          "path": [
+            "reject",
+            "skip_target"
+          ]
+        }
+      ],
+      "expected": {
+        "exception": "StrategyError",
+        "message": "branch_error_block requires the fixture's frozen error block target",
+        "code": "missing_error_block"
+      }
+    },
+    {
+      "id": "missing_reject_message",
+      "description": "write_stream with no fixture message and no contract diagnostic",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "contract_set": [
+        {
+          "path": [
+            "stated_criteria",
+            "invalid_response"
+          ],
+          "value": "no diagnostic here"
+        }
+      ],
+      "fixture_delete": [
+        {
+          "path": [
+            "reject",
+            "message_literal"
+          ]
+        }
+      ],
+      "expected": {
+        "exception": "StrategyError",
+        "message": "write_stream needs a non-empty contract reject message",
+        "code": "missing_reject_message"
+      }
+    },
+    {
+      "id": "injection_not_authorized",
+      "description": "no usable zero cave and contract does not authorize injection",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "contract_delete": [
+        {
+          "path": [
+            "allowed_edits",
+            "injection"
+          ]
+        }
+      ],
+      "expected": {
+        "exception": "StrategyError",
+        "message": "no zero cave large enough for the stub and the frozen contract does not authorize executable-space injection; refusing to apply",
+        "code": "no_applicable_patch_path"
+      }
+    },
+    {
+      "id": "injection_kind_unauthorized",
+      "description": "contract authorizes only extend_pt_load while engine selects new_pt_load",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "contract_set": [
+        {
+          "path": [
+            "allowed_edits",
+            "injection",
+            "kinds"
+          ],
+          "value": [
+            "extend_pt_load"
+          ]
+        }
+      ],
+      "expected": {
+        "exception": "StrategyError",
+        "message": "engine selected an injection kind the contract does not authorize: new_pt_load",
+        "code": "injection_kind_not_authorized"
+      }
+    },
+    {
+      "id": "injection_max_segment_bytes",
+      "description": "injected segment exceeds contract max_new_segment_bytes",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "contract_set": [
+        {
+          "path": [
+            "allowed_edits",
+            "injection",
+            "max_new_segment_bytes"
+          ],
+          "value": 2048
+        }
+      ],
+      "expected": {
+        "exception": "StrategyError",
+        "message": "injected segment would exceed the contract max_new_segment_bytes",
+        "code": "injection_policy_violation"
+      }
+    },
+    {
+      "id": "injection_max_stub_bytes",
+      "description": "compiled stub exceeds contract max_stub_bytes",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "contract_set": [
+        {
+          "path": [
+            "allowed_edits",
+            "injection",
+            "max_stub_bytes"
+          ],
+          "value": 8
+        }
+      ],
+      "expected": {
+        "exception": "StrategyError",
+        "message": "strategy stub code 70 bytes exceeds the contract max_stub_bytes 8",
+        "code": "stub_bounds_exceeded"
+      }
+    },
+    {
+      "id": "injection_max_data_bytes",
+      "description": "compiled stub data exceeds contract max_data_bytes",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "contract_set": [
+        {
+          "path": [
+            "allowed_edits",
+            "injection",
+            "max_data_bytes"
+          ],
+          "value": 0
+        }
+      ],
+      "expected": {
+        "exception": "StrategyError",
+        "message": "strategy stub data 20 bytes exceeds the contract max_data_bytes 0",
+        "code": "stub_bounds_exceeded"
+      }
+    },
+    {
+      "id": "site_override_missing_address",
+      "description": "site_override without address",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "site_override": {},
+      "expected": {
+        "exception": "StrategyError",
+        "message": "site_override must supply an address",
+        "code": "site_override_invalid"
+      }
+    },
+    {
+      "id": "site_override_empty_bytes",
+      "description": "site_override without instruction bytes",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "site_override": {
+        "address": "0x4011f6"
+      },
+      "expected": {
+        "exception": "StrategyError",
+        "message": "site_override must supply the instruction bytes",
+        "code": "site_override_invalid"
+      }
+    },
+    {
+      "id": "site_override_byte_mismatch",
+      "description": "site_override bytes differ from original binary bytes at address",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "site_override": {
+        "address": "0x4011f6",
+        "bytes": "9090909090909090",
+        "operand_map": {
+          "destination": "rax"
+        }
+      },
+      "expected": {
+        "exception": "StrategyError",
+        "message": "site_override bytes do not match the binary at its address",
+        "code": "site_override_mismatch"
+      }
+    },
+    {
+      "id": "site_override_missing_operand_map",
+      "description": "site_override with matching bytes but no operand_map",
+      "base_case": "cwe476-null-deref-stderr-01",
+      "base_artifact": "artifacts/stderr_s11.json",
+      "site_override": {
+        "address": "0x4011f6",
+        "bytes": "488b84c5e0fdffff"
+      },
+      "expected": {
+        "exception": "StrategyError",
+        "message": "site_override must supply operand_map",
+        "code": "site_override_invalid"
+      }
+    }
+  ]
+}
