@@ -98,13 +98,17 @@ Sequenced so each PR leaves main in a coherent state. Sizes are estimates for pl
 
 ### WS2 — one general upload/task path to S1 core (P0, must-fix; largest work)
 
-Split into reviewable slices:
+Split into reviewable slices and record delivery per the current main/PR stack:
 
-- **WS2a — job model and upload admission.** Introduce a `RepairJob` contract for arbitrary ELF + cases/evidence/optional contract. `/api/tasks/upload` no longer requires a registry SHA match; it performs honest analysis and either enters the general path or returns a precise unsupported/analysis-only status. Registry becomes demo catalog.
-- **WS2b — orchestrator and engine promotion.** Move/alias `strategy_engine.py` + `contract_compliance.py` out of `benchmark/b-line/tools/` into a supported package boundary. General task execution (`scripts/run_task.py` or successor) uses the S1 engine + compliance for new jobs, not `fixtures/<fixture_id>`.
-- **WS2c — legacy adapter and UI cleanup.** Keep frozen fixtures + signed G3 under an explicit legacy/demo route. Remove `app/pipeline_replay.py`'s hardcoded live-case/verified-candidate maps from the general path; make GUI live a thin caller of the shared service. Remove backend labels that do not dispatch.
-- **WS2d — tests.** An unregistered ELF with valid/invalid cases enters via `/tasks/upload` and reaches the S1 path; no general-path dependency on registry hash or `fixtures/<id>`; the old fixture demo still replays; a divergent engine path cannot claim `verified`.
-- **Exit:** the product front door and GUI live entry use the same job/service/verdict; “fixture hash lookup” exists only in `demo/legacy`; product evidence is S1 evidence.
+- **WS2a — job model and upload admission — DELIVERED IN MAIN.** PR #261 added the general `RepairJobV1` admission path and PR #262 finalized WS2b-0 context/result contracts. General uploads can be admitted without registry-SHA matching and produce an honest static admission result. This does not yet imply execution.
+- **WS2b-0..2 — contracts, engine and independent compliance — DELIVERED IN MAIN.** PRs #263–#267 promoted the S1 zero-cave engine and independent compliance checker and hardened the relevant contract/verification rules. The old B-line S1.1/ContractV2 tools still have a separate fixture-oriented API; they are not currently source-compatible aliases of the promoted RepairContractV1/S1InputContextV1 packages.
+- **WS2b-3 — guest observations, behaviour proof and Jobs orchestration — DELIVERED IN MAIN (#268–#270).** #268 adds the attested guest observation runner, #269 the independent exit-code-scope behaviour proof, and #270 the Jobs S1 orchestration service (with Windows host CAS fallback). Production GuestBackend is still not configured on main; a real service invocation therefore keeps behaviour `not_run` / `behaviour_missing` unless an attested adapter is supplied. Exit-code-only proof scope is not general equivalence or full stated-criteria coverage.
+- **WS2b-3 CLI boundary — DELIVERED IN MAIN (#271).** Adds the public `python -m pipeline.jobs execute-s1` subprocess boundary required by infra callers. It accepts only `root`, an admitted Job, and a frozen StrategyArtifactV1 descriptor; it has no caller-injected backend/provider.
+- **WS2b-4 — infra runner dispatch — DELIVERED IN PR #272.** `scripts/run_task.py` keeps the existing legacy fixture path intact and adds a separate general-upload route. That route requires a frozen `strategy_artifact` descriptor plus an approval digest bound to the admitted Job fingerprint and strategy SHA, then calls the public Jobs CLI as a subprocess. Missing strategy or stale approval refuses execution. S1ExecutionResultV1 is stored verbatim; `claim_status` is surfaced separately from runner execution state and is never inferred by infra.
+- **Engine/compliance legacy compatibility — BLOCKED ON PACKAGE-OWNED ADAPTERS.** Do not replace `benchmark/b-line/tools/strategy_engine.py` or `contract_compliance.py` with direct aliases yet: their ContractV2/fixture-manifest/injection APIs are materially different from the new RepairContractV1/zero-cave APIs. M5 (repair) and M3 (verify) must first publish package-owned compatibility adapters or a deliberate legacy API boundary; infra then can make the benchmark files thin aliases without breaking S1.1 replay.
+- **WS2c — legacy adapter and UI cleanup — NOT STARTED.** Keep frozen fixtures + signed G3 under an explicit legacy/demo route. Once the shared strategy descriptor/approval handoff is wired, make GUI live a thin caller of the Jobs service, remove its independent live repair/compliance/evidence path and hard-coded live maps, and remove backend labels that do not dispatch.
+- **WS2d — integration/attack tests — NOT COMPLETE.** An unregistered ELF with valid/invalid cases must enter via `/tasks/upload`, pass through the same Jobs service, and retain the old fixture demo replay; attacks must prove a divergent engine path, missing proof, forged result, stale strategy approval and modified content cannot claim `verified`.
+- **Exit:** the product front door and GUI live entry use the same job/service/result; fixture lookup exists only in the explicit legacy/demo adapter; product evidence is S1 evidence.
 
 ### WS3 — two-proof gate in code and compliance coverage (P0)
 
@@ -167,11 +171,14 @@ Until §5.1–5.4 are reviewed, Scribe is research/PoC only.
 
 1. **#251** — this plan + truth reset + legacy selection fix. Approved by `@chenfanaichifan`, merged as `c3a4c08` on 2026-12-14.
 2. **WS1** — evidence ledger and denominator reconciliation. Small, low-risk, enables everything else.
-3. **WS2a** — `RepairJob` contract + generic upload admission; tests with an unregistered ELF.
-4. **WS2b** — orchestrator uses S1 engine + compliance; legacy route becomes adapter. (May split by module.)
-5. **WS3** — two-proof result schema + compliance generalisation/coverage.
-6. **WS4/WS5/WS6** — backend/support matrix, Scribe PoC, real benchmark protocol in parallel where files are disjoint.
-7. **WS7/WS8** — pilot package and approved hygiene follow-ups.
+3. **WS2a** — delivered in #261/#262: generic RepairJobV1 admission and S1 context/result contracts.
+4. **WS2b-0..2** — delivered in main (#263–#267): S1 engine and independent compliance promotion.
+5. **WS2b-3 and CLI** — delivered in main (#268–#271): guest observations, exit-code-scope behaviour proof, Jobs S1 service and execute-s1 CLI.
+6. **WS2b-4** — M2 infra runner dispatch with explicit GeneralS1ApprovalV1 binding; preserve the G4 fixture runner (PR #272).
+7. **Package legacy compatibility / WS2c** — M5/M3 publish the compatibility boundary first; then M2 aliases old benchmark entry points and migrates GUI live to the shared Jobs CLI.
+8. **WS2d / WS3** — end-to-end integration and attack tests, then generalise the two-proof gate/coverage.
+9. **WS4/WS5/WS6** — support matrix, Scribe PoC and real benchmark protocol in parallel where files are disjoint.
+10. **WS7/WS8** — pilot package and approved hygiene follow-ups.
 
 Every step keeps the old baseline green; no step silently weakens a gate, oracle, contract or test (AGENTS rules 7/11–13).
 
