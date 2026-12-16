@@ -40,6 +40,7 @@ from app import (
     live_audit,
     pipeline_replay,
     tasks,
+    workspaces,
 )
 from app.journal import JournalError, read_records, wait_for_records
 from app.preview_events import ensure_preview_journal
@@ -115,6 +116,8 @@ def _task(task_id: str) -> dict[str, Any]:
     if isinstance(job, dict):
         problems = g4.verify_repair_job(job, _BASE)
         if problems:
+            if job.get("intake_mode") == "general_upload":
+                workspaces.invalidate_for_integrity(task_id, problems)
             raise _error(409, "artifact_integrity_mismatch", problems=problems)
     try:
         records = read_records(task_id)
@@ -1373,3 +1376,113 @@ def run_pipeline_live(body: Annotated[dict[str, Any] | None, Body()] = None) -> 
         if (target / name).is_file():
             result["downloads"][key_name] = "/api/pipeline/replay/" + run_id + "/" + name
     return result
+
+
+# ---------------------------------------------------------------------------
+# Unified four-workspace surface (issue #283): thin product UI over the public
+# Jobs/runner/authoring CLI boundaries. Legacy G4 routes above remain separate.
+# ---------------------------------------------------------------------------
+
+
+def _workspace_route(error: workspaces.WorkspaceError) -> HTTPException:
+    raise _error(error.status, error.code, **error.extra)
+
+
+@router.get("/workspaces/jobs", dependencies=[Depends(require_session)])
+def workspace_jobs(limit: int = 100) -> dict[str, Any]:
+    """List general S1 jobs; legacy fixture/demo tasks stay on the G4 route."""
+    try:
+        return workspaces.list_jobs(limit)
+    except workspaces.WorkspaceError as error:
+        _workspace_route(error)
+
+
+@router.get("/workspaces/jobs/{task_id}", dependencies=[Depends(require_session)])
+def workspace_job(task_id: str) -> dict[str, Any]:
+    """Project the four workspaces from the persisted task and result records."""
+    task = _task(task_id)
+    try:
+        return workspaces.view(task_id, task)
+    except workspaces.WorkspaceError as error:
+        _workspace_route(error)
+
+
+@router.put(
+    "/workspaces/jobs/{task_id}/authoring-request",
+    dependencies=[Depends(require_session), Depends(require_csrf)],
+)
+def workspace_save_authoring_request(
+    task_id: str, body: Annotated[dict[str, Any] | None, Body()] = None
+) -> dict[str, Any]:
+    """Persist the frozen StrategyAuthoringRequestV1 for this exact RepairJobV1."""
+    task = _task(task_id)
+    payload = body or {}
+    request = payload.get("request", payload)
+    try:
+        return workspaces.save_authoring_request(task_id, task, request)
+    except workspaces.WorkspaceError as error:
+        _workspace_route(error)
+
+
+@router.post(
+    "/workspaces/jobs/{task_id}/authoring",
+    dependencies=[Depends(require_session), Depends(require_csrf)],
+)
+def workspace_author(
+    task_id: str, body: Annotated[dict[str, Any] | None, Body()] = None
+) -> dict[str, Any]:
+    """Call the public authoring CLI for one frozen job and persist CAS descriptor."""
+    task = _task(task_id)
+    try:
+        return workspaces.author(task_id, task, body if body is not None else {})
+    except workspaces.WorkspaceError as error:
+        _workspace_route(error)
+
+
+@router.post(
+    "/workspaces/jobs/{task_id}/approve",
+    dependencies=[Depends(require_session), Depends(require_csrf)],
+)
+def workspace_approve(
+    task_id: str, body: Annotated[dict[str, Any] | None, Body()] = None
+) -> dict[str, Any]:
+    """Human GeneralS1ApprovalV1 binding job + request fingerprint + descriptor."""
+    task = _task(task_id)
+    try:
+        return workspaces.approve(task_id, task, body or {})
+    except workspaces.WorkspaceError as error:
+        _workspace_route(error)
+
+
+@router.post(
+    "/workspaces/jobs/{task_id}/start",
+    dependencies=[Depends(require_session), Depends(require_csrf)],
+)
+def workspace_start(
+    task_id: str,
+    body: Annotated[dict[str, Any] | None, Body()] = None,
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+) -> dict[str, Any]:
+    """Dispatch only after current approval; duplicate keys replay, race loses 409."""
+    task = _task(task_id)
+    payload = body or {}
+    key = idempotency_key or payload.get("idempotency_key")
+    try:
+        return workspaces.start(task_id, task, payload, key if isinstance(key, str) else "")
+    except workspaces.WorkspaceError as error:
+        _workspace_route(error)
+
+
+@router.post(
+    "/workspaces/jobs/{task_id}/cancel",
+    dependencies=[Depends(require_session), Depends(require_csrf)],
+)
+def workspace_cancel(
+    task_id: str, body: Annotated[dict[str, Any] | None, Body()] = None
+) -> dict[str, Any]:
+    """Request cancellation of the active runner; terminal results are immutable."""
+    task = _task(task_id)
+    try:
+        return workspaces.cancel(task_id, task, body or {})
+    except workspaces.WorkspaceError as error:
+        _workspace_route(error)

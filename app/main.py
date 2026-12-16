@@ -54,6 +54,12 @@ def welcome() -> FileResponse:
     return FileResponse(UI_ROOT / "welcome" / "index.html")
 
 
+@app.get("/workspaces", include_in_schema=False)
+def workspaces_page() -> FileResponse:
+    """Unified four-workspace surface; conversation/archive/G4 routes stay separate."""
+    return FileResponse(UI_ROOT / "workspaces" / "index.html")
+
+
 @app.get("/", include_in_schema=False)
 def index() -> RedirectResponse:
     return RedirectResponse("/welcome", status_code=303)
