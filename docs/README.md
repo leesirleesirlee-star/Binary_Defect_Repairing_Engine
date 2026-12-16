@@ -8,12 +8,14 @@ track. This map separates them. When documents disagree, follow the order below.
 | Order | Document | Purpose |
 |---|---|---|
 | 1 | [plan/34-generality-delivery-plan.md](plan/34-generality-delivery-plan.md) | **Approved delivery plan:** one upload/task path, S1 core, two-proof gate, Scribe second backend, workstreams and exit criteria |
-| 2 | [plan/35-evidence-ledger.md](plan/35-evidence-ledger.md) | **Current evidence ledger:** canonical paths, denominators, checksum status and claim wording; machine index + validator |
-| 3 | [plan/33-generality-progress-reset.md](plan/33-generality-progress-reset.md) | Historical state reset and blocker register; its numbers are superseded by plan/35 |
-| 4 | [plan/31-open-strategy-evolution.md](plan/31-open-strategy-evolution.md) | Active S1 direction: open Strategy Artifact, S1.1 contract-aware engine, S1.2 GUI live integration (merged `607945f`) |
-| 5 | [plan/32-independent-verification-redline.md](plan/32-independent-verification-redline.md) | Binding permanent rule for independent verification of edits |
-| 6 | [../AGENTS.md](../AGENTS.md) | Binding rules for coding agents and reviewers |
-| 7 | [../START-HERE.md](../START-HERE.md) and [../README.md](../README.md) | Onboarding and the one-page front door |
+| 2 | [plan/37-project-closeout-execution-backlog.md](plan/37-project-closeout-execution-backlog.md) | **Closeout execution backlog:** dated state snapshot, ordered P0/P1/P2 tasks, dependencies and release gates; a plan, not acceptance evidence |
+| 3 | [plan/36-legacy-api-compatibility-boundary.md](plan/36-legacy-api-compatibility-boundary.md) | Legacy S1.1 ContractV2 API, package-owned adapters and WS2c GUI/job handoff |
+| 4 | [plan/35-evidence-ledger.md](plan/35-evidence-ledger.md) | **Current evidence ledger:** canonical paths, denominators, checksum status and claim wording; machine index + validator |
+| 5 | [plan/33-generality-progress-reset.md](plan/33-generality-progress-reset.md) | Historical state reset and blocker register; its numbers are superseded by plan/35 |
+| 6 | [plan/31-open-strategy-evolution.md](plan/31-open-strategy-evolution.md) | Active S1 direction: open Strategy Artifact, S1.1 contract-aware engine, S1.2 GUI live integration (merged `607945f`) |
+| 7 | [plan/32-independent-verification-redline.md](plan/32-independent-verification-redline.md) | Binding permanent rule for independent verification of edits |
+| 8 | [../AGENTS.md](../AGENTS.md) | Binding rules for coding agents and reviewers |
+| 9 | [../START-HERE.md](../START-HERE.md) and [../README.md](../README.md) | Onboarding and the one-page front door |
 
 ## Frozen baseline (historical, still executable)
 
@@ -50,7 +52,7 @@ generality scope and must not be cited as such.
 | G1–G5 signed chain | `docs/plan/evidence/` | Historical gate records and bound artifacts |
 
 The current denominators and the exact limits of each layer are in
-[plan/33 §1](plan/33-generality-progress-reset.md#1-what-is-actually-true-on-main-bc03639).
+[plan/35](plan/35-evidence-ledger.md); plan/33 is a historical blocker register.
 
 ## Module documentation and specifications
 
@@ -77,7 +79,7 @@ current evidence and their verdicts do not apply here. See
 
 ## Maintenance rules
 
-1. **One current state.** Current denominators and canonical evidence paths belong in [plan/35](plan/35-evidence-ledger.md) and its machine index; blocker history is [plan/33](plan/33-generality-progress-reset.md); approved work follows [plan/34](plan/34-generality-delivery-plan.md). Do not create another dated “final” file.
+1. **One current state.** Current denominators and canonical evidence paths belong in [plan/35](plan/35-evidence-ledger.md) and its machine index; architecture/workstreams are [plan/34](plan/34-generality-delivery-plan.md); execution order, the dated PR snapshot and release gates are [plan/37](plan/37-project-closeout-execution-backlog.md); the legacy API boundary is [plan/36](plan/36-legacy-api-compatibility-boundary.md); blocker history is [plan/33](plan/33-generality-progress-reset.md). Do not create another dated “final” file.
 2. **Old is not deleted, it is labelled.** Historical evidence and gate records stay immutable; add a banner and a pointer when a document is superseded.
 3. **No silent denominator changes.** Adding/removing a supported case, revising a contract, or generating a new gate requires updating the evidence index and the current-state numbers in the same change.
 4. **Link check.** Relative links in root docs and `docs/**` must resolve. Keep names stable when linking from evidence.
