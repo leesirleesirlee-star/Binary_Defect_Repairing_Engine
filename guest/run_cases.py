@@ -178,15 +178,13 @@ def _apply_cgroup_limits(case_cgroup: Path) -> None:
             raise ValueError(f"cannot apply cgroup limit {name}: {exc}") from exc
 
 
-def _cgroup_procs_empty(cgroup_dir: Path) -> bool:
-    try:
-        return not (cgroup_dir / "cgroup.procs").read_text(encoding="ascii").strip()
-    except OSError:
-        return False
-
-
 def _kill_cgroup(cgroup_dir: Path | None) -> bool:
-    """Kill every process in a cgroup and confirm cleanup; True only if confirmed."""
+    """Kill every process in a cgroup and confirm cleanup; True only if confirmed.
+
+    A cgroup.procs read failure is never proof that the cgroup is empty: even if
+    the directory happens to be removable, cleanup is unconfirmed and returns
+    False immediately (fail closed).
+    """
     if cgroup_dir is None:
         return True
     if not cgroup_dir.exists():
@@ -201,7 +199,7 @@ def _kill_cgroup(cgroup_dir: Path | None) -> bool:
         try:
             procs = (cgroup_dir / "cgroup.procs").read_text(encoding="ascii").split()
         except OSError:
-            procs = []
+            return False
         for pid_text in procs:
             try:
                 os.kill(int(pid_text), signal.SIGKILL)
@@ -214,7 +212,7 @@ def _kill_cgroup(cgroup_dir: Path | None) -> bool:
             except OSError:
                 pass
         time.sleep(0.02)
-    return not cgroup_dir.exists() and _cgroup_procs_empty(cgroup_dir)
+    return False
 
 
 def _kill_process_group(pid: int) -> None:

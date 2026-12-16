@@ -577,7 +577,59 @@ def test_child_preexec_enters_cgroup_before_dropping_privileges(tmp_path: Path) 
     assert (cg / "cgroup.procs").read_text(encoding="ascii") == str(run_cases.os.getpid())
     assert calls == ["setgroups", "setgid", "setuid"]
 
-def test_cgroup_cleanup_failure_and_limits_are_fail_closed(tmp_path: Path) -> None:
+def _fake_empty_cgroup_procs_read(monkeypatch, cg_root: Path) -> None:
+    """Emulate the kernel-provided empty cgroup.procs in a fake cgroup root.
+
+    A real cgroup v2 directory always exposes cgroup.procs and can be removed
+    with rmdir() even though pseudo-files exist. A plain tmp_path directory has
+    neither property, so tests that exercise the real cleanup helper against a
+    fake hierarchy need this small simulation.
+    """
+    orig_read = Path.read_text
+
+    def fake_read(self, *args, **kwargs):
+        if self.name == "cgroup.procs" and not self.exists():
+            if any(parent == cg_root for parent in self.parents):
+                return ""
+        return orig_read(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", fake_read)
+
+
+def test_procs_read_failure_fails_closed_even_when_directory_is_removable(
+        tmp_path: Path) -> None:
+    from unittest import mock
+
+    # The directory has no other contents, so an unguarded rmdir() would
+    # succeed; a failed cgroup.procs read must still be reported as unclean.
+    removable = tmp_path / "removable-cgroup"
+    removable.mkdir()
+    orig_read = Path.read_text
+
+    def fail_procs_read(self, *args, **kwargs):
+        if self.name == "cgroup.procs":
+            raise OSError("procs read denied")
+        return orig_read(self, *args, **kwargs)
+
+    with mock.patch.object(Path, "read_text", fail_procs_read):
+        assert run_cases._kill_cgroup(removable) is False
+    # The failed read must not claim success or remove the unconfirmed cgroup.
+    assert removable.exists()
+
+    # Control: when the empty state is actually read successfully, the exact
+    # same removable directory is cleaned up and confirmed.
+    def empty_procs_read(self, *args, **kwargs):
+        if self.name == "cgroup.procs":
+            return ""
+        return orig_read(self, *args, **kwargs)
+
+    with mock.patch.object(Path, "read_text", empty_procs_read):
+        assert run_cases._kill_cgroup(removable) is True
+    assert not removable.exists()
+
+
+def test_cgroup_cleanup_failure_and_limits_are_fail_closed(
+        tmp_path: Path, monkeypatch) -> None:
     # A cgroup directory that cannot be emptied must NOT be reported as clean.
     dirty = tmp_path / "dirty-cgroup"
     dirty.mkdir()
@@ -585,6 +637,7 @@ def test_cgroup_cleanup_failure_and_limits_are_fail_closed(tmp_path: Path) -> No
     assert run_cases._kill_cgroup(dirty) is False
     empty = tmp_path / "empty-cgroup"
     empty.mkdir()
+    _fake_empty_cgroup_procs_read(monkeypatch, tmp_path)
     assert run_cases._kill_cgroup(empty) is True
     # Controller enablement and aggregate limits are explicit file operations.
     cg = tmp_path / "fake-cgroup"
@@ -677,6 +730,7 @@ def test_cgroup_init_failure_leaves_no_hierarchy(tmp_path: Path, monkeypatch) ->
     monkeypatch.setattr(run_cases.os, "geteuid", lambda: 0)
     monkeypatch.setattr(run_cases.os, "chown", lambda *a: None)
     monkeypatch.setattr(run_cases, "_cgroup_available", lambda: True)
+    _fake_empty_cgroup_procs_read(monkeypatch, cg_root)
     orig = run_cases._enable_cgroup_controllers
     calls = {"n": 0}
 
@@ -690,4 +744,52 @@ def test_cgroup_init_failure_leaves_no_hierarchy(tmp_path: Path, monkeypatch) ->
     with pytest.raises(ValueError, match="controller enable failed"):
         run_cases._run_s1(inp, tmp_path / "out.json", elf, 2.0)
     assert not list(cg_root.glob("binaryrepair-s1-*"))
+
+
+def test_case_quota_setup_failure_cleans_child_and_parent_cgroups(
+        tmp_path: Path, monkeypatch) -> None:
+    cg_root = tmp_path / "cg"
+    cg_root.mkdir()
+    (cg_root / "cgroup.controllers").write_text("memory pids cpu", encoding="ascii")
+    (cg_root / "cgroup.subtree_control").write_text("", encoding="ascii")
+    base = tmp_path / "guest"
+    base.mkdir()
+    elf = base / "vuln.elf"
+    elf.write_bytes(b"\x7fELF-not-executed")
+    spec = {
+        "schema_version": "S1GuestInputV1", "side": "original",
+        "context_sha256": "c" * 64, "binary_sha256": _sha(elf.read_bytes()),
+        "cases": [{"case_id": "c", "argv": ["x"], "env": {},
+                   "stdin_path": None, "stdin_sha256": None}],
+    }
+    inp = base / "guest-input.json"
+    inp.write_text(json.dumps(spec), encoding="utf-8")
+    monkeypatch.setattr(run_cases, "CGROUP_ROOT", cg_root)
+    monkeypatch.setattr(run_cases.os, "geteuid", lambda: 0)
+    monkeypatch.setattr(run_cases.os, "chown", lambda *a: None)
+    monkeypatch.setattr(run_cases, "_cgroup_available", lambda: True)
+    _fake_empty_cgroup_procs_read(monkeypatch, cg_root)
+    # The real kernel creates subtree_control/procs files on mkdir; the fake
+    # hierarchy only needs controller enablement to succeed for this test.
+    monkeypatch.setattr(run_cases, "_enable_cgroup_controllers", lambda _d: None)
+    failed_dirs: list[Path] = []
+
+    def fail_limits(case_cgroup: Path) -> None:
+        # GUEST-02: inject failure AFTER case_cgroup.mkdir() and inside the
+        # quota initialization step, not merely during controller enablement.
+        failed_dirs.append(case_cgroup)
+        raise ValueError("injected case quota setup failure")
+
+    monkeypatch.setattr(run_cases, "_apply_cgroup_limits", fail_limits)
+    with pytest.raises(ValueError, match="injected case quota setup failure"):
+        run_cases._run_s1(inp, tmp_path / "out.json", elf, 2.0)
+    assert len(failed_dirs) == 1
+    case_cgroup = failed_dirs[0]
+    run_cgroup = case_cgroup.parent
+    assert case_cgroup.name == "case-0"
+    assert run_cgroup.name.startswith("binaryrepair-s1-")
+    assert not case_cgroup.exists(), "case child cgroup was not removed"
+    assert not run_cgroup.exists(), "parent run cgroup was not removed"
+    assert not list(cg_root.glob("binaryrepair-s1-*"))
+    assert not (tmp_path / "out.json").exists()
 
