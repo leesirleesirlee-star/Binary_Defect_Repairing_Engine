@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "fixture_id": "cwe476-null-deref-stderr-01",
+  "defect_class": "null-pointer-dereference",
+  "cwe": "CWE-476",
+  "target_function": "main",
+  "stated_criteria": {
+    "parameters": {
+      "input_channel": "argv[1] (controllable input)",
+      "pointer_register": "rax after the load site 0x4011f6 (store follows at 0x401206)",
+      "null_trigger": "argv[1] == \"null\"",
+      "touching_signal": "SIGSEGV"
+    },
+    "valid_domain": "no argv[1], or any argv[1] other than \"null\"",
+    "valid_behavior": "store 42 into the local int, print VALUE=42 to stdout, exit 0",
+    "forbidden_behavior": "store through the NULL pointer (argv[1] == \"null\")",
+    "invalid_response": "reject the store and report it: write the contract diagnostic (NULL-CHECK: skipped) to stderr, then enter the program own frozen error block (0x401235) which prints NULL-GUARDED to stdout and exits 0; stderr must be exactly the diagnostic, stdout exactly NULL-GUARDED",
+    "invalid_stderr": "NULL-CHECK: skipped"
+  },
+  "allowed_edits": {
+    "primitives": [
+      "dsl_instruction_guard",
+      "strategy_plan"
+    ],
+    "redirect": "five-byte E9 to the guard stub, displaced load replayed verbatim",
+    "added_code": "guard stub of <= 90 bytes inside one injected RX PT_LOAD (new_pt_load delta by converting one PT_NOTE program header; injected segment <= 4096 bytes); an existing compliant zero cave is used instead when large enough",
+    "added_data": "contract diagnostic bytes (<= 20 bytes) inside the same injected RX segment",
+    "forbidden": [
+      "unauthorized new segment",
+      "an injected executable segment beyond the single authorized new_pt_load delta",
+      "more than 4096 injected segment bytes or a stub larger than 90 bytes",
+      "new dynamic import or PLT/GOT entry",
+      "text relocation",
+      "W+X permission",
+      "change to the entry point",
+      "change to the valid-path output",
+      "change to the invalid-path stdout or stderr beyond the frozen expectation"
+    ],
+    "injection": {
+      "allowed": true,
+      "kinds": [
+        "new_pt_load"
+      ],
+      "max_new_segment_bytes": 4096,
+      "max_injected_segment_count": 1,
+      "max_stub_bytes": 90,
+      "max_data_bytes": 20,
+      "flags": "RX",
+      "alignment": 4096,
+      "conditions": [
+        "one injected PT_LOAD created by converting one PT_NOTE header; RX only; W+X forbidden",
+        "no original segment, entry point, dynamic import, PLT/GOT entry or relocation change",
+        "injected segment bytes and stub range derivable from the manifest edits and re-checked",
+        "a compliant existing zero cave would be used instead when large enough"
+      ]
+    }
+  },
+  "environment_assumptions": [
+    "Linux x86-64, non-PIE ELF64 ET_EXEC, glibc",
+    "frozen corpus: vuln.elf, cases/cases.json, fixture-manifest.json"
+  ],
+  "binary_sha256": "7e801b43cd3517daa2176eafaa602ee78b937fb08443c49bb0d1a6011567500a",
+  "criteria_source": "human_frozen"
+}
