@@ -3771,6 +3771,12 @@ def run_full_harness(
                 "reason": "production_guest_flag_not_enabled",
             }
         scenario_a["production_verify"] = production_verify
+        if production_verify.get("status") == "verified":
+            scenario_a["overall_status"] = "verified_production_guest_path"
+        elif production_verify.get("status") == "not_run":
+            scenario_a["overall_status"] = "host_fail_closed_path_only"
+        else:
+            scenario_a["overall_status"] = str(production_verify.get("status") or "unknown")
         scenario_b = run_scenario_b(client, target_binary=binary)
         scenario_c = run_scenario_c(client)
         if production_guest:
@@ -3798,10 +3804,30 @@ def run_full_harness(
             guest_evidence=guest,
             production_verify=production_verify,
         )
+    production = scenario_a["production_verify"]
+    production_gate = production.get("gate") or production.get("gate_attempt") or {}
+    production_gui = production.get("gui") or production.get("gui_after_orchestration") or {}
+    acceptance_summary = {
+        "scenario_a_overall_status": scenario_a["overall_status"],
+        "scenario_a_host_run_status": scenario_a["status"],
+        "scenario_a_host_claim": scenario_a["persisted_result"]["claim_status"],
+        "scenario_a_production_verify_status": production.get("status"),
+        "scenario_a_production_gate_claim": production_gate.get("claim_status"),
+        "scenario_a_production_gui_claim": production_gui.get("claim_status"),
+        "scenario_a_production_release_status": (production.get("release") or {}).get("status"),
+        "scenario_b_status": scenario_b["status"],
+        "scenario_c_status": scenario_c["status"],
+        "guest_backend_execution_status": guest.get("status"),
+        "attack_matrix_rows": len(attacks),
+        "attack_rows_observed_fail_closed": sum(1 for row in attacks if row["fail_closed"] is True),
+        "attack_rows_not_run_guest": sum(1 for row in attacks if row["fail_closed"] is None),
+        "attack_matrix_fail_closed": all(row["fail_closed"] is not False for row in attacks),
+    }
     evidence = {
         "schema_version": EVIDENCE_SCHEMA,
         "generated_at": _now(),
         "git": _git_state(),
+        "acceptance_summary": acceptance_summary,
         "host": {
             "platform": platform.platform(),
             "machine": platform.machine(),

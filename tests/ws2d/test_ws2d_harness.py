@@ -35,6 +35,11 @@ def test_target_is_real_unregistered_elf_with_site_and_cave() -> None:
 def test_scenario_a_host_unverified_and_cli_parity(host_evidence: dict) -> None:
     a = host_evidence["scenario_a"]
     assert a["status"] == "fail_closed_unverified_host_run_without_production_guest_env"
+    assert a["overall_status"] == "host_fail_closed_path_only"
+    assert host_evidence["acceptance_summary"]["scenario_a_overall_status"] == (
+        "host_fail_closed_path_only"
+    )
+    assert host_evidence["acceptance_summary"]["scenario_a_production_verify_status"] == ("not_run")
     assert (
         a["target"]["elf_sha256"]
         == "22760cf1c8084df6ff34b804352d5b053a0c2180c63c26db8a716aa5df5eeed1"
@@ -197,6 +202,10 @@ def test_host_attack_matrix_fails_closed(host_evidence: dict) -> None:
             }
         else:
             assert row["fail_closed"] is True, row["id"]
+    assert host_evidence["acceptance_summary"]["attack_matrix_rows"] == 23
+    assert host_evidence["acceptance_summary"]["attack_rows_not_run_guest"] == 4
+    assert host_evidence["acceptance_summary"]["attack_rows_observed_fail_closed"] == 19
+    assert host_evidence["acceptance_summary"]["attack_matrix_fail_closed"] is True
     assert host_evidence["production_guest_execution"]["status"] == "not_run"
     assert host_evidence["production_guest_execution"]["host_elf_executed"] is False
     assert any("No live model key" in note for note in host_evidence["honesty_notes"])

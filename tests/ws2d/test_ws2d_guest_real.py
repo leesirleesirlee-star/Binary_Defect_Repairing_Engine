@@ -102,6 +102,7 @@ def test_production_guest_real_execution(full_evidence: dict) -> None:
     assert cleanup_row["fail_closed"] is True
     assert cleanup_row["state"] == "cleanup_confirmed_no_leftover_instances"
     # Production path: runner verified result + public gate (+ release/GUI if gate verifies).
+    summary = full_evidence["acceptance_summary"]
     prod = full_evidence["scenario_a"]["production_verify"]
     assert prod["status"] in {"verified", "blocked_by_verify_gate"}, prod.get("reason")
     assert prod["host_elf_executed"] is False
@@ -161,5 +162,20 @@ def test_production_guest_real_execution(full_evidence: dict) -> None:
         assert gate_row["fail_closed"] is None
     assert prod["orchestration"]["live_model_call"] is False
     assert prod["orchestration"]["production_trust_root"] is False
+    assert summary["attack_matrix_rows"] == 23
+    assert summary["attack_rows_not_run_guest"] == 0
+    assert summary["attack_rows_observed_fail_closed"] == 23
+    assert summary["attack_matrix_fail_closed"] is True
+    assert summary["guest_backend_execution_status"] == "observed"
+    if prod["status"] == "verified":
+        assert full_evidence["scenario_a"]["overall_status"] == ("verified_production_guest_path")
+        assert summary["scenario_a_overall_status"] == "verified_production_guest_path"
+        assert summary["scenario_a_production_verify_status"] == "verified"
+        assert summary["scenario_a_production_gate_claim"] == "verified"
+        assert summary["scenario_a_production_gui_claim"] == "verified"
+        assert summary["scenario_a_production_release_status"] == "staged"
+    else:
+        assert full_evidence["scenario_a"]["overall_status"] == "blocked_by_verify_gate"
+        assert summary["scenario_a_production_verify_status"] == "blocked_by_verify_gate"
     # Host-only scenario remains honestly unverified because it strips guest env.
     assert full_evidence["scenario_a"]["persisted_result"]["claim_status"] == "unverified"
