@@ -1,20 +1,23 @@
 # CODEOWNERS for Binary_Defect_Repairing_Engine.
 #
-# Project-owner direction (2026-12-15; approval policy updated):
-# - Approval pool: M1 (@leesirleesirlee-star), M3 (@chenfanaichifan),
-#   M4 (@hxw64), M5 (@lyz200807). Any ONE APPROVED review from these four
-#   satisfies the formal approval gate for ANY content/path. Branch
-#   protection requires 1 approval + code-owner review, and every path
-#   lists all four, so any one of them can approve.
+# Project-owner direction (2026-12-15; approval policy amended 2026-12-17):
+# - Ordinary content/paths: approval pool M1 (@leesirleesirlee-star),
+#   M3 (@chenfanaichifan), M4 (@hxw64), M5 (@lyz200807). Any ONE APPROVED
+#   review from these four satisfies the formal approval gate for ordinary
+#   content/paths. Branch protection requires 1 approval + code-owner review.
+# - Independent verification/guest paths (/pipeline/verify/, /tests/verify/,
+#   /guest/, /tests/guest/, /fixtures/): M3 (@chenfanaichifan) is the
+#   exclusive code owner. Only an M3 APPROVED review satisfies code-owner
+#   approval for these paths; M1/M4/M5 remain pool approvers for all other
+#   paths but cannot substitute for M3 on these paths.
 # - M2 (@huajinyao) is lead/implementer for contract, infra, evolve, jobs
 #   and GUI/API; ordinary reviewer, NOT a code owner/approval gate.
-# - M4/M5 also retain analysis/repair interface ownership; M3 retains
-#   verification/guest ownership; no single seat has exclusive approval.
+# - M4/M5 also retain analysis/repair interface ownership.
 #
 *                                   @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
 
-# Explicit paths kept for readability/audit; all resolve to the same four
-# approval-pool code owners above (module ownership lives in modules.json).
+# Explicit paths kept for readability/audit; ordinary paths resolve to the
+# four-person approval pool (module ownership lives in modules.json).
 /.github/                          @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
 /AGENTS.md                         @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
 /modules.json                      @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
@@ -27,8 +30,14 @@
 /docs/jobs/                        @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
 /app/                              @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
 /tests/app/                        @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
-/pipeline/verify/                  @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
-/guest/                            @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
-/fixtures/                         @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
 /pipeline/analyze/                 @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
 /pipeline/repair/                  @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
+
+# Independent verification/guest paths: M3 exclusive code owner (2026-12-17
+# amendment). These specific rules must stay after the default and ordinary
+# path rules so the last matching pattern gives M3 exclusive ownership.
+/pipeline/verify/                  @chenfanaichifan
+/tests/verify/                     @chenfanaichifan
+/guest/                            @chenfanaichifan
+/tests/guest/                      @chenfanaichifan
+/fixtures/                         @chenfanaichifan

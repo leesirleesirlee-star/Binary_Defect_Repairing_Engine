@@ -129,7 +129,24 @@ def test_project_owner_governance_baseline() -> None:
         line.strip() for line in owners.splitlines()
         if line.strip() and not line.strip().startswith("#")]
     assert code_owner_lines
+    exclusive_prefixes = (
+        "/pipeline/verify/",
+        "/tests/verify/",
+        "/guest/",
+        "/tests/guest/",
+        "/fixtures/",
+    )
+    exclusive_lines = [
+        stripped for stripped in code_owner_lines
+        if stripped.startswith(exclusive_prefixes)
+    ]
+    assert len(exclusive_lines) == len(exclusive_prefixes)
+    for stripped in exclusive_lines:
+        assert stripped.split()[1:] == ["@chenfanaichifan"], stripped
+        assert "@huajinyao" not in stripped, stripped
     for stripped in code_owner_lines:
+        if stripped.startswith(exclusive_prefixes):
+            continue
         for handle in pool:
             assert handle in stripped, (handle, stripped)
         assert "@huajinyao" not in stripped, stripped
@@ -141,9 +158,13 @@ def test_project_owner_governance_baseline() -> None:
     assert "not a code owner" in agents
     assert "sole formal PR approver" not in agents
     assert "module:integration" in agents
+    assert "exclusive code owner" in agents
+    assert "M3 (@chenfanaichifan)" in agents
     ownership = (root / "docs" / "plan" / "01-team-ownership.md").read_text(
         encoding="utf-8")
     assert "Amendment 2026-12-15" in ownership
+    assert "Amendment 2026-12-17" in ownership
+    assert "exclusive code owner" in ownership
     assert "Approval pool" in ownership
     assert "Any ONE APPROVED review" in ownership
     assert "not** a code owner" in ownership
