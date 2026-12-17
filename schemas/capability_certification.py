@@ -4,10 +4,15 @@ These helpers operationalise ADR-0016 lifecycle rules:
 
 * certify_capability_profile builds a CapabilityProfileV1 from declaration +
   hash-bound evidence + lifecycle inputs and derives derived_status itself; the
-  caller cannot hand-write SUPPORTED.
+  caller cannot hand-write SUPPORTED. In this slice self-assembled profiles are
+  capped at EXPERIMENTAL; the reference time is the actual current UTC time when
+  now is omitted (never certified_at), and a current dependency snapshot is
+  required.
 * refresh_capability_status recomputes STALE/BLOCKED after expiry, dependency
-  change or revocation while leaving the original profile untouched.
-* invalidation_reasons reports why a profile is no longer SUPPORTED.
+  change or revocation while leaving the original profile untouched; a missing
+  or incomplete dependency snapshot fails closed.
+* invalidation_reasons reports why a profile is no longer SUPPORTED; an omitted
+  dependency snapshot is reported as dependency_versions_missing.
 * revoke_capability_profile records revocation and recomputes BLOCKED.
 
 All helpers fail closed with CapabilityCertificationError and validate the
@@ -96,6 +101,11 @@ def certify_capability_profile(
         raise CapabilityCertificationError("invalid_certification", "certification_version")
     if not isinstance(dependency_versions, dict):
         raise CapabilityCertificationError("invalid_certification", "dependency_versions")
+    if not isinstance(current_dependency_versions, dict):
+        raise CapabilityCertificationError(
+            "dependency_versions_missing",
+            "current_dependency_versions is required to certify lifecycle status",
+        )
     triggers = list(recertification_triggers) if recertification_triggers is not None else []
     profile = {
         "schema_version": "CapabilityProfileV1",
@@ -116,13 +126,15 @@ def certify_capability_profile(
         },
         "known_limitations": list(known_limitations),
     }
-    reference_now = now if now is not None else certified_at
+    # Never default the reference time to certified_at: omitted now means the
+    # actual current UTC time inside the contract semantics, so an old
+    # certification window cannot be revived by omission.
     derived = derive_capability_status(
-        profile, now=reference_now, current_dependency_versions=current_dependency_versions
+        profile, now=now, current_dependency_versions=current_dependency_versions
     )
     profile["certification"]["derived_status"] = derived
     errors = capability_profile_errors(
-        profile, now=reference_now, current_dependency_versions=current_dependency_versions
+        profile, now=now, current_dependency_versions=current_dependency_versions
     )
     _raise_if_errors("invalid_capability_profile", errors)
     return profile
@@ -138,6 +150,11 @@ def refresh_capability_status(
 
     if not isinstance(profile, dict):
         raise CapabilityCertificationError("invalid_capability_profile", "profile is not an object")
+    if not isinstance(current_dependency_versions, dict):
+        raise CapabilityCertificationError(
+            "dependency_versions_missing",
+            "current_dependency_versions is required to refresh lifecycle status",
+        )
     refreshed = copy.deepcopy(profile)
     certification = refreshed.get("certification")
     if not isinstance(certification, dict):
@@ -175,7 +192,9 @@ def invalidation_reasons(
     valid_until = _parse_timestamp(certification.get("valid_until"))
     if valid_until is not None and now_dt >= valid_until:
         reasons.append("certification_expired")
-    if current_dependency_versions is not None:
+    if not isinstance(current_dependency_versions, dict):
+        reasons.append("dependency_versions_missing")
+    else:
         for key in dependency_changes(profile, current_dependency_versions):
             reasons.append(f"dependency_changed:{key}")
     return reasons
@@ -197,6 +216,11 @@ def revoke_capability_profile(
         raise CapabilityCertificationError("invalid_revocation", "revocation_reason is required")
     if _parse_timestamp(revoked_at) is None:
         raise CapabilityCertificationError("invalid_revocation", "revoked_at must be ISO-8601")
+    if not isinstance(current_dependency_versions, dict):
+        raise CapabilityCertificationError(
+            "dependency_versions_missing",
+            "current_dependency_versions is required to revoke lifecycle status",
+        )
     revoked = copy.deepcopy(profile)
     certification = revoked.get("certification")
     if not isinstance(certification, dict):

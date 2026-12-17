@@ -194,26 +194,32 @@ without allowing hand-written support claims:
   certified_at=..., valid_until=..., dependency_versions=...,
   recertification_triggers=..., now=..., current_dependency_versions=...)` —
   validates inputs, builds `CapabilityProfileV1`, derives `derived_status` via
-  `derive_capability_status` (the caller cannot supply SUPPORTED), validates the
-  resulting profile and fails closed with `CapabilityCertificationError`
-  (`invalid_declaration`, `invalid_evidence`, `capability_mismatch`,
-  `invalid_known_limitations`, `invalid_capability_profile`). Incomplete
-  evidence/lifecycle inputs yield EXPERIMENTAL/ANALYSIS_ONLY/UNSUPPORTED, never
-  SUPPORTED.
+  `derive_capability_status`, validates the resulting profile and fails closed
+  with `CapabilityCertificationError` (`invalid_declaration`,
+  `invalid_evidence`, `capability_mismatch`, `invalid_known_limitations`,
+  `invalid_capability_profile`, `dependency_versions_missing`). This slice is
+  self-declared only: the caller cannot supply SUPPORTED and the derived status
+  is capped at EXPERIMENTAL. `now` omitted uses actual current UTC and never
+  defaults to `certified_at`; an old window therefore yields STALE rather than
+  reviving support. A complete current dependency snapshot is required
+  explicitly; omitted snapshots raise `dependency_versions_missing`.
 - `refresh_capability_status(profile, now=..., current_dependency_versions=...)`
-  returns a copy with `derived_status` recomputed to STALE/BLOCKED/SUPPORTED
-  after expiry, dependency change or revocation; the original profile is not
-  mutated.
+  returns a copy with `derived_status` recomputed to STALE/BLOCKED/
+  EXPERIMENTAL/ANALYSIS_ONLY/UNSUPPORTED after expiry, dependency change or
+  revocation; the original profile is not mutated. It requires an explicit
+  dependency snapshot and raises `dependency_versions_missing` otherwise.
 - `invalidation_reasons(profile, now=..., current_dependency_versions=...)`
-  reports `revoked`, `certification_expired` and/or
-  `dependency_changed:<key>`.
-- `revoke_capability_profile(profile, revoked_at=..., revocation_reason=..., now=...)`
-  records revocation and derives BLOCKED; both timestamp and non-empty reason
-  are required.
-- `tests/contract/test_capability_certification.py` covers rebuilding a
-  SUPPORTED profile from inputs, incomplete evidence never becoming SUPPORTED,
-  missing lifecycle fields downgrading to EXPERIMENTAL, invalid input errors,
-  STALE refresh, invalidation reasons and revocation.
+  reports `revoked`, `certification_expired`,
+  `dependency_versions_missing` and/or `dependency_changed:<key>`.
+- `revoke_capability_profile(profile, revoked_at=..., revocation_reason=..., now=...,
+  current_dependency_versions=...)` records revocation and derives BLOCKED;
+  both timestamp and non-empty reason are required, and the dependency
+  snapshot is explicit.
+- `tests/contract/test_capability_certification.py` covers self-declared
+  profiles capped at EXPERIMENTAL, omitted-now old windows yielding STALE,
+  forged evidence never becoming SUPPORTED, explicit dependency snapshot
+  requirements, invalid input errors, STALE refresh, invalidation reasons and
+  revocation.
 
 ## Scope limitations of this contract slice
 
