@@ -121,20 +121,33 @@ items 1–3 without wiring admission:
   trust root and the independent attestation/evaluation evidence bundle;
 - `schemas/capability_attestation.py` provides
   `capability_attestation_errors(...)`, verifying the canonical
-  domain-separated Ed25519 signature against a pinned trust root, profile hash
-  binding, safe immutable-artifact resolution with size/SHA-256 checks, and the
-  independent evaluation standard (distinct development/held-out sealed data,
-  evaluator/issuer/verifier identity, denominator, failure/excluded lists,
-  cross-environment and cross-sample results, at least two distinct binaries
-  and two environments, claim assumptions/exclusions);
+  domain-separated Ed25519 signature against the caller-supplied trust root,
+  profile hash binding, safe immutable-artifact resolution with size/SHA-256
+  checks (all path components including parent directories checked for
+  symlinks), and the independent evaluation standard (distinct
+  development/held-out sealed data, evaluator/issuer/verifier identity,
+  denominator, failure/excluded lists, cross-environment and cross-sample
+  results, at least two distinct binaries and two environments, claim
+  assumptions/exclusions);
 - the checked-in example and tests use ephemeral test keys only, not a
   production trust root or real evaluation evidence.
+
+This is **issuer-signed attestation integrity and structural validation**, not
+a complete independent multi-party certification chain. The verifier validates
+the schema/keys/roles/time windows of the supplied trust root but does not
+prove that the root is the project's pre-pinned root; verifier and evaluator
+identities are issuer-signed declarations without independent verifier receipts
+or evaluator signatures; and artifact hashes are not recomputed evaluation
+results. These are recorded as admission-wiring preconditions in H19
+(`docs/interfaces/capability-attestation-v1.md`), together with the hard rule
+that an empty error list must never be used by a caller to write `SUPPORTED`.
 
 No production trust root, independent issuer/verifier service, real
 held-out/sealed evaluation or admission decision exists yet. `derive_capability_status`
 is unchanged, so `SUPPORTED` remains unreachable and verification alone never
-upgrades a capability. Provisioning that trust boundary and wiring the
-verifier into a separate admission decision remain future work (see
+upgrades a capability. Provisioning that trust boundary, independent
+verifier/evaluator proofs, artifact-role recomputation and wiring the verifier
+into a separate admission decision remain future work (see
 `docs/interfaces/capability-attestation-v1.md`).
 
 Until that boundary exists, the registry and GUI must show no production

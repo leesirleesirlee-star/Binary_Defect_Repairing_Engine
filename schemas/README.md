@@ -80,9 +80,13 @@ Owned by M1 (`contract` module). JSON Schema 2020-12. Every schema has an
   `tests/contract/test_capability_registry_data.py`.
 - `CapabilityTrustRootV1` and `CapabilityAttestationV1` define pinned
   public-key trust material and independent evidence attestations;
-  `schemas/capability_attestation.py` verifies canonical Ed25519 signatures,
-  safe immutable-artifact SHA-256/size resolution and the held-out/sealed
-  evaluation standard. This is a verification primitive only: no admission
+  `schemas/capability_attestation.py` verifies issuer-signed attestation
+  integrity and structural validation: canonical Ed25519 signature, safe
+  immutable-artifact SHA-256/size resolution (including parent-directory
+  symlink rejection) and the held-out/sealed evaluation standard. Trust-root
+  provenance pinning is a caller/admission precondition (not proved by the
+  verifier); independent verifier/evaluator signatures, recomputation of
+  evaluation results and admission wiring remain future work. No admission
   decision is wired, `derive_capability_status` never returns `SUPPORTED`, and
   the checked-in example uses ephemeral test keys; see
   `docs/interfaces/capability-attestation-v1.md`.

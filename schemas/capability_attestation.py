@@ -546,10 +546,14 @@ def _artifact_errors(artifacts: Any, *, artifact_root: str | Path | None) -> lis
         except (OSError, ValueError):
             errors.append(f"artifact_path_escapes_root:{artifact_id}")
             continue
-        if candidate.is_symlink():
-            errors.append(f"artifact_path_is_symlink:{artifact_id}")
-            continue
-        if any(part.is_symlink() for part in [*list(candidate.parents)[:0], candidate]):
+        current = root
+        symlink_component: Path | None = None
+        for part in Path(path_value).parts:
+            current = current / part
+            if current.is_symlink():
+                symlink_component = current
+                break
+        if symlink_component is not None:
             errors.append(f"artifact_path_is_symlink:{artifact_id}")
             continue
         if not resolved.is_file():

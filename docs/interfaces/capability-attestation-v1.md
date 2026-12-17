@@ -2,7 +2,10 @@
 
 Issue #300 / ADR-0016 follow-up. Status: proposed. This slice adds independent
 attestation **verification primitives** only; it does not enable `SUPPORTED`
-capability status.
+capability status. Today it provides **issuer-signed attestation integrity and
+structural validation** — not a complete independent multi-party certification
+chain. See "Scope limitations and admission preconditions" before wiring it
+into any admission decision.
 
 ## Handoff
 
@@ -86,8 +89,10 @@ an explicit invalid `now` fails closed.
    synthetic ELF or single-suite pass fails this standard.
 4. Artifacts: `artifact_root` must be supplied and be a directory; every path
    is repository-relative (no absolute path, traversal or backslash), resolves
-   inside the root, is a regular non-symlink file, exists, and matches declared
-   size and SHA-256. Duplicate artifact ids/paths fail.
+   inside the root, every path component from the root to the target is
+   checked for symlinks (including parent directories, not only the final
+   file), the target is a regular non-symlink file, exists, and matches
+   declared size and SHA-256. Duplicate artifact ids/paths fail.
 5. Trust root: valid schema and unique key ids/public keys; the signing key is
    an active issuer-role key matching `issuer.identity`, within
    `not_before`/`not_after` at both `signed_at` and `now`; `signed_at`
@@ -114,15 +119,54 @@ separate future work under ADR-0016.
   examples using ephemeral test keys; do not treat them as production trust.
 - `tests/contract/test_capability_attestation.py` covers valid verification,
   unsigned/forged/tampered attestations, unknown/rogue/retired/expired/future
-  keys, profile mismatches, artifact tampering/missing paths/symlink/traversal,
-  weak evaluation evidence (single binary/environment, merged dev/holdout,
+  keys, profile mismatches, artifact tampering/missing paths/symlink (including
+  parent-directory symlink)/traversal, weak evaluation evidence (single binary/environment, merged dev/holdout,
   denominator/failure/excluded mismatches, cross-environment/cross-sample
   inconsistencies, missing assumptions), schema rejection and the checked-in
   example.
 
-## Scope limitations
+## Scope limitations and admission preconditions
 
 This slice implements verification primitives, not an independent certification
 authority. There is no production trust root, key custody, issuer service,
 evaluation dataset or admission integration here. `SUPPORTED` remains
 unreachable; all capability examples/registry rows remain non-`SUPPORTED`.
+
+**What the current verifier establishes:** the supplied attestation is
+internally consistent and its issuer signature matches an active issuer key in
+the caller-supplied trust root; the profile hash, evaluation standard fields,
+identity declarations and artifact hashes/sizes are bound under that signature;
+changed path components are checked for symlinks and paths stay inside the
+artifact root.
+
+**What the current verifier does not establish (admission wiring preconditions):**
+
+1. **Pinned trust-root provenance.** The trust root is a caller-supplied
+   argument. `_trust_root_errors` validates its schema, keys, roles and time
+   windows, but the verifier does not prove that this root is the project's
+   pre-pinned root. Before any admission wiring, a trusted control plane must
+   load the fixed root from trusted configuration and verify its canonical
+   SHA-256/identity; untrusted request input must not replace it. Negative tests
+   for caller-supplied/forged roots are required.
+2. **Independent verifier and evaluator proofs.** Only the issuer signs the
+   single attestation. Verifier and evaluator identities are issuer-signed
+   declarations, not independent signatures or trusted execution records.
+   Future admission needs an independent verifier receipt and an evaluator
+   signature/trusted run record bound to the same profile hash, evidence bundle
+   hash and evaluation scope.
+3. **Independent result recomputation.** Artifact size/SHA-256 checks verify
+   artifact integrity against the manifest; they do not parse the held-out
+   dataset or recompute per-sample results, cross-environment results or
+   cross-sample aggregates. Future artifact roles (dataset manifest, per-sample
+   results, environment run records) must bind those values recomputably, with
+   dataset commitment / per-sample hash / environment and sample membership
+   checked against the actual artifacts.
+4. **Admission wiring and capability state.** `capability_attestation_errors`
+   returning an empty list is **not** an admission decision and must never be
+   used by a caller to write `SUPPORTED`. A separate admission gate, review and
+   lifecycle transition are required; `derive_capability_status` is unchanged
+   and verified attestations cannot upgrade a capability on their own.
+
+Provisioning a production trust root and key custody, independent
+issuer/verifier/evaluator services, real sealed evaluation and the admission
+gate remain separate acceptance work under ADR-0016.

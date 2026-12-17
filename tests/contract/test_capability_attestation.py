@@ -508,6 +508,17 @@ def test_artifact_resolution_and_tampering_fail_closed(tmp_path: Path) -> None:
     assert "artifact_path_is_symlink:art-1" in errors
 
 
+def test_artifact_parent_directory_symlink_fails_closed(tmp_path: Path) -> None:
+    profile, attestation, root, trust, _private, _public, _verifier = _fixture(tmp_path)
+
+    alias = root / "alias"
+    alias.symlink_to(root / "evidence", target_is_directory=True)
+    linked = copy.deepcopy(attestation)
+    linked["artifacts"][0]["path"] = "alias/run.json"
+    errors = _errors(profile, linked, root, trust)
+    assert "artifact_path_is_symlink:art-1" in errors
+
+
 def test_evaluation_standard_rejects_weak_or_incomplete_evidence(tmp_path: Path) -> None:
     profile, attestation, root, trust, _private, _public, _verifier = _fixture(tmp_path)
 
