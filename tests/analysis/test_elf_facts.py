@@ -37,6 +37,7 @@ def _build_elf(
     has_debug: bool = False,
     wx: bool = False,
     extended_section_numbering: bool = False,
+    no_shstrtab: bool = False,
 ) -> bytes:
     sections: list[tuple[str, int, int, bytes]] = [(".text", 1, 6, b"\x90\x90\x90\xc3")]
     if symtab_wrong_type:
@@ -51,14 +52,17 @@ def _build_elf(
         sections.append((".dynamic", 6, 3, b"\x00" * 16))
     if has_interp:
         sections.append((".interp", 1, 2, b"/lib64/ld-linux-x86-64.so.2\x00"))
-    shstr = b"\x00"
-    name_offsets: dict[str, int] = {}
-    for name, _type, _flags, _data in sections:
-        name_offsets[name] = len(shstr)
-        shstr += name.encode("utf-8") + b"\x00"
-    name_offsets[".shstrtab"] = len(shstr)
-    shstr += b".shstrtab\x00"
-    sections.append((".shstrtab", 3, 0, shstr))
+    if no_shstrtab:
+        name_offsets = {name: 0 for name, _type, _flags, _data in sections}
+    else:
+        shstr = b"\x00"
+        name_offsets = {}
+        for name, _type, _flags, _data in sections:
+            name_offsets[name] = len(shstr)
+            shstr += name.encode("utf-8") + b"\x00"
+        name_offsets[".shstrtab"] = len(shstr)
+        shstr += b".shstrtab\x00"
+        sections.append((".shstrtab", 3, 0, shstr))
 
     phnum = 2 if has_interp else 1
     phoff = 64
@@ -88,7 +92,7 @@ def _build_elf(
         phnum,
         64,
         0 if extended_section_numbering else section_count,
-        len(sections),
+        0 if no_shstrtab else len(sections),
     )
     body[:64] = header
     body[64:120] = struct.pack(
@@ -262,6 +266,24 @@ def test_section_named_symtab_with_wrong_type_is_not_a_symbol_table() -> None:
     symbols = extract_elf_symbols(data)
     assert symbols["tables"] == []
     assert symbols["symbol_table_present"] is False
+
+
+def test_shstrndx_shn_undef_is_allowed_with_empty_section_names() -> None:
+    facts = extract_elf_facts(_build_elf(has_symtab=True, no_shstrtab=True))
+    assert facts["header"]["shstrndx"] == 0
+    assert facts["features"]["section_table_present"] is True
+    assert facts["features"]["symtab_present"] is True
+    assert facts["identity"]["full_symbol_table_absent"] is False
+    assert all(section["name"] == "" for section in facts["section_headers"])
+
+
+def test_extended_section_header_zero_must_be_sht_null() -> None:
+    data = bytearray(_build_elf(has_symtab=True, extended_section_numbering=True))
+    shoff = struct.unpack_from("<Q", data, 40)[0]
+    struct.pack_into("<I", data, shoff + 4, 1)  # SHT_PROGBITS instead of SHT_NULL
+    with pytest.raises(ElfFactsError) as caught:
+        extract_elf_facts(bytes(data))
+    assert caught.value.code == "elf_invalid_section_header_zero"
 
 
 def test_extended_section_numbering_is_supported() -> None:

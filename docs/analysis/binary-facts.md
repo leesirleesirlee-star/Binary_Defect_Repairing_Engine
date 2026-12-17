@@ -48,6 +48,8 @@ Malformed/unsupported inputs raise `ElfFactsError` with stable codes:
 `elf_invalid_program_header_size`, `elf_invalid_section_header_size`,
 `elf_program_header_table_truncated`, `elf_section_header_table_truncated`,
 `elf_segment_out_of_bounds`, `elf_invalid_shstrndx`,
+`elf_invalid_section_header_zero`, `elf_invalid_extended_section_count`,
+`elf_unsupported_pn_xnum`, `elf_unsupported_shn_xindex`,
 `elf_section_data_truncated`, `elf_unreadable`.
 
 ## Symbol-table facts (second P1-2 slice, #312)
@@ -200,12 +202,19 @@ syntactic instruction sites:
   type is not a symbol table in either ELF facts or symbol facts. When no
   section table is present the proxy is `None` with unknown confidence.
 - ELF extended section numbering is supported: when `e_shnum == 0` and
-  `e_shoff != 0`, the actual section count is read from section header 0's
-  `sh_size` and bounded by `MAX_SECTION_HEADERS`; invalid zero extended counts
-  or truncated tables fail closed. Per the current scope, `PN_XNUM`
-  (`e_phnum == 0xffff`) and `SHN_XINDEX` (`e_shstrndx == 0xffff`) are
-  explicitly unsupported and raise `elf_unsupported_pn_xnum` /
-  `elf_unsupported_shn_xindex` instead of being reported as absent.
+  `e_shoff != 0`, section header 0 must be `SHT_NULL` (type 0) and its
+  `sh_size` provides the actual section count, bounded by
+  `MAX_SECTION_HEADERS`; a non-null section header 0 fails with
+  `elf_invalid_section_header_zero`, and invalid zero counts or truncated
+  tables fail closed. Per the current scope, `PN_XNUM` (`e_phnum == 0xffff`)
+  and `SHN_XINDEX` (`e_shstrndx == 0xffff`) are explicitly unsupported and
+  raise `elf_unsupported_pn_xnum` / `elf_unsupported_shn_xindex` instead of
+  being reported as absent.
+- `e_shstrndx == SHN_UNDEF (0)` is allowed even when a section table exists:
+  there is no section-name string table, so all parsed section names remain
+  empty; a non-zero `e_shstrndx` must still point to an `SHT_STRTAB` section.
+  Extended section indices are not resolved through section header 0 here
+  (`SHN_XINDEX` is explicitly unsupported).
 - Tests use a synthetic ELF64 builder for positive/negative/attack cases and
   the read-only frozen fixture `fixtures/stack-overflow-01/vuln.elf` for a real
   binary; no fixture bytes or paths are embedded in returned facts.

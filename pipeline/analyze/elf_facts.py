@@ -155,6 +155,12 @@ def extract_elf_facts(data: bytes, *, max_bytes: int | None = None) -> dict:
             )
         if e_shoff + 64 > len(data):
             raise ElfFactsError("elf_section_header_table_truncated")
+        sh_type0 = struct.unpack_from("<I", data, e_shoff + 4)[0]
+        if sh_type0 != 0:
+            raise ElfFactsError(
+                "elf_invalid_section_header_zero",
+                f"sh_type={sh_type0} (section header 0 must be SHT_NULL for extended numbering)",
+            )
         extended_count = struct.unpack_from("<Q", data, e_shoff + 32)[0]
         if extended_count == 0:
             raise ElfFactsError(
@@ -257,13 +263,15 @@ def extract_elf_facts(data: bytes, *, max_bytes: int | None = None) -> dict:
         )
 
     strtab = b""
-    if e_shnum:
+    if e_shnum and e_shstrndx != 0:
         if e_shstrndx >= e_shnum:
             raise ElfFactsError("elf_invalid_shstrndx", f"e_shstrndx={e_shstrndx}")
         shstr = raw_sections[e_shstrndx]
         if shstr["type_value"] != 3:
             raise ElfFactsError("elf_invalid_shstrndx", "shstrndx is not a string table")
         strtab = data[shstr["offset"] : shstr["offset"] + shstr["size"]]
+    # e_shstrndx == SHN_UNDEF (0) is valid: the section table exists but has
+    # no section-name string table; all parsed section names remain empty.
     sections: list[dict] = []
     for section in raw_sections:
         name = _section_name(strtab, section["name_offset"])
