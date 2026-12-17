@@ -2,7 +2,7 @@
 
 **Status:** dated status snapshot for approval-pool batch review; not evidence, approval, acceptance
 or a capability claim. Live heads, CI, reviews and approvals must be read from GitHub; this
-document does not replace PR bodies or the evidence ledger. Main at snapshot: 9502e7dd (P1-1 #301, #302 and #308 already merged; see section 1).
+document does not replace PR bodies or the evidence ledger. Main at snapshot: aed7cb08 (P1-1 #301, #302, #308, #303 and #304 already merged; see section 1).
 **Owner/module:** M2 infra; reviewers M1/M3/M4/M5 (approval pool; any one APPROVED on the exact
 head satisfies the formal gate). M2 has not self-approved any PR.
 
@@ -23,38 +23,39 @@ evidence or a capability claim.
   23 deselected / 123 subtests passed; scripts/check_evidence_index.py passes; docs link/index
   check OK (153 docs / 252 relative links / 4 authority plan links).
 - P1-1 merge progress (2026-12-17): #301 merged as c52e422; #302 merged as c746ba3;
-  #308 merged as 9502e7d (main now 9502e7dd). The remaining P1-1 children
-  (#303–#307, #309, #346) were restacked onto main 9502e7dd; their earlier-head reviews were
-  dismissed by the restack and are not reused. Fresh review/CI is required on each new head.
+  #308 merged as 9502e7d; #303 merged as 15cf573; #304 merged as aed7cb0 (main now aed7cb08).
+  Remaining open P1-1 PRs (#305, #306, #307, #309, #346) are based on main aed7cb08; earlier-head
+  reviews were dismissed by the restack/merge and are not reused. Fresh approval/CI is required
+  on each current head.
 
-## 2. Open P1/P2 PRs (32 at snapshot, all single-module; heads/base/CI/reviews must be read live from GitHub)
+## 2. Open P1/P2 PRs (30 at snapshot, all single-module; heads/base/CI/reviews must be read live from GitHub)
 
-### 2.1 P1-1 CapabilityProfileV1 (3 merged; 7 open children on main)
+### 2.1 P1-1 CapabilityProfileV1 (5 merged; 5 open children on main)
 
 | PR | State | Head | Base | Module | Slice |
 |---|---|---|---|---|---|
 | #301 | MERGED c52e422 | 507f24e6 | main | contract | CapabilityProfileV1 schemas/semantics/ADR/examples (review fixes: fail-closed lifecycle, self-declared cap, strict request helpers) |
 | #302 | MERGED c746ba3 | 09d35691 | main | analysis | strict capability matching/support matrix (complete requests, required dependency snapshot) |
 | #308 | MERGED 9502e7d | 83da95e5 | main | contract | initial capability registry rows (EXPERIMENTAL/UNSUPPORTED) |
-| #303 | OPEN | f742b669 | main 9502e7dd | verify | OutcomeV2 capability scope binding (strict request + lifecycle binding) |
-| #304 | OPEN | 96d3b133 | main 9502e7dd | repair | capability repair gate (strict request/lifecycle; self-declared denied) |
-| #305 | OPEN | f5fda8df | main 9502e7dd | ai | capability AI context (strict request; display-only unsupported context) |
-| #306 | OPEN | 406bc990 | main 9502e7dd | gui | persisted capability view/API (rejects SUPPORTED claims/missing snapshot metadata) |
-| #307 | OPEN | 43a6be34 | main 9502e7dd | analysis | persisted capability-view producer (requires complete dependency snapshot) |
-| #309 | OPEN | f253a357 | main 9502e7dd | contract | evidence-derived certification workflow (actual-UTC/explicit deps) |
-| #346 | OPEN | f9ac200e | main 9502e7dd | contract | independent capability attestation verification primitives (H19); verification only, no SUPPORTED admission wiring |
+| #303 | MERGED 15cf573 | f742b669 | 9502e7dd | verify | OutcomeV2 capability scope binding (strict request + lifecycle binding) |
+| #304 | MERGED aed7cb0 | b276a399 | 15cf573 | repair | capability repair gate (strict request/lifecycle; self-declared denied) |
+| #305 | OPEN | ce5eebe4 | main aed7cb08 | ai | capability AI context (strict request; display-only unsupported context) — M1 APPROVED on head, CI green, awaiting merge |
+| #306 | OPEN | 1c1e3dd6 | main aed7cb08 | gui | persisted capability view/API (rejects SUPPORTED claims/missing snapshot metadata) — M1 APPROVED on head, CI green, awaiting merge |
+| #307 | OPEN | ea9c0a8c | main aed7cb08 | analysis | persisted capability-view producer (requires complete dependency snapshot) — M1 APPROVED on head, CI green, awaiting merge |
+| #309 | OPEN | c4c1a6f9 | main aed7cb08 | contract | evidence-derived certification workflow (actual-UTC/explicit deps) — M1 APPROVED on head, CI green, awaiting merge |
+| #346 | OPEN | 9f3ed4ee | main aed7cb08 | contract | independent capability attestation verification primitives (H19); verification only, no SUPPORTED admission wiring |
 
-#303–#307, #309 and #346 were all restacked onto main 9502e7dd after #301/#302/#308 merged;
-their earlier-head reviews were dismissed and are not reused. #346 is the P1-1 follow-up that
-adds verification primitives for the ADR-0016 independent-evidence boundary; it does not change
-derive_capability_status, adds no production trust root/issuer/evaluation and keeps SUPPORTED
-unreachable. Review fixes from the 2026-12-17 audit remain in force: self-assembled profiles are
-capped at EXPERIMENTAL, stored SUPPORTED is rejected with supported_requires_independent_attestation,
-omitted now uses actual UTC, omitted/incomplete dependency snapshots fail closed, execution
-requests require complete normalized scope fields (missing_scope_fields:<path>,
-supported/allowed=false), partial matching is display-only, and GUI/views reject any SUPPORTED
-claim or missing dependency snapshot metadata. No production capability is claimed SUPPORTED;
-registry rows are EXPERIMENTAL/UNSUPPORTED.
+#303 and #304 merged after restack; #305/#306/#307/#309 are based on main aed7cb08 and marked
+M1 APPROVED with green CI at this snapshot, pending merge (re-check live before acting). #346 is
+the P1-1 follow-up that adds verification primitives for the ADR-0016 independent-evidence
+boundary; it does not change derive_capability_status, adds no production trust root/issuer/
+evaluation and keeps SUPPORTED unreachable. Review fixes from the 2026-12-17 audit remain in
+force: self-assembled profiles are capped at EXPERIMENTAL, stored SUPPORTED is rejected with
+supported_requires_independent_attestation, omitted now uses actual UTC, omitted/incomplete
+dependency snapshots fail closed, execution requests require complete normalized scope fields
+(missing_scope_fields:<path>, supported/allowed=false), partial matching is display-only, and
+GUI/views reject any SUPPORTED claim or missing dependency snapshot metadata. No production
+capability is claimed SUPPORTED; registry rows are EXPERIMENTAL/UNSUPPORTED.
 
 ### 2.2 P1-2 binary-facts linear stack (8 PRs; merge order)
 
@@ -96,13 +97,13 @@ A docs-only acceptance-matrix PR (#344, module:infra) accompanies this batch-rev
 | #338 | #333 | cbae5e1f | evolve | P2-3 S6 training pre-registration/data isolation + declared training run record |
 | #339 | #334 | 3826b2c6 | infra | P2-4 WS7 partner-pilot package manifest validator + declared acceptance-record validator |
 | #337 | #335 | f56a4bae | infra | P2-5 docs link/index hygiene checker + CI docs-link & evidence-index steps |
-| #342 | #335 | 9db768e6 | infra | P2-5 plan/37 current-status refresh + plan/39 merge state + authority alignment; hxw64 APPROVED before main advance; M1 to reconcile base if required |
+| #342 | #335 | 9db768e6 | infra | P2-5 plan/37 current-status refresh + plan/39 merge state + authority alignment; hxw64 APPROVED before main advance; base 6e0f8e3 is behind main, M1 to reconcile base if required |
 
 ### 2.5 Other open follow-up/fix PRs
 
 | PR | Issue | Head | Module | Slice |
 |---|---|---|---|---|
-| #347 | #198 | 2b1564ec | infra | Correct provider-called claim in LIVE.md/BEFORE-AFTER.md (9/10 expected action, 1 invalid plan; verified 0/12) and refresh SHA256SUMS; raw JSON untouched |
+| #347 | #198 | b67a326c | infra | Correct provider-called claim in LIVE.md/BEFORE-AFTER.md (9/10 expected action, 1 invalid plan; verified 0/12) and refresh SHA256SUMS; raw JSON untouched |
 
 #347 is a narrative-only evidence correction with checksum refresh; it adds no repair/capability claim.
 
