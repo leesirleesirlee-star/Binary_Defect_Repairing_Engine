@@ -115,7 +115,10 @@ independent verification/guest/fixture-test paths named above, the
 author-conditional code-owner rule applies: an M3 APPROVED review on the exact
 head for non-M3-authored PRs, or an M1 APPROVED review on the exact head for
 M3-authored PRs (enforced by `scripts/check_governance_approvals.py` in the
-required modules job). Under the project-owner direction (2026-12-15; amended
+required modules job). Formal approval review bodies should state
+"Reviewed head: <full 40-char SHA>"; GitHub's review commit_id is binding, and
+a body/commit_id mismatch must be flagged for audit and re-confirmed rather
+than assumed current. Under the project-owner direction (2026-12-15; amended
 2026-12-17), M2 (@huajinyao) implements contract, infra, evolve, jobs and
 GUI/API changes; M2 is implementer/ordinary reviewer, not a code owner.
 

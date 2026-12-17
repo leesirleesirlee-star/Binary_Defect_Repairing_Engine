@@ -83,7 +83,10 @@ write scope, the two-proof rule or any evidence/capability gate.
 - `.github/CODEOWNERS` places the exclusive rules after the default/ordinary
   path rules so GitHub's last-matching-pattern rule selects those owners on the
   named paths. Approval is still required on the exact head and old-head
-  reviews are never reused.
+  reviews are never reused. Formal approval review bodies should state
+  "Reviewed head: <full 40-char SHA>"; GitHub's review commit_id is the binding
+  field, and a body/commit_id mismatch must be flagged for audit and
+  re-confirmed rather than assumed current.
 - This supersedes the 2026-12-15 sentence "No single seat has exclusive
   approval authority" and the "all four on every path" statement **only** for
   the six named paths. The 2026-12-15 amendment remains the baseline for all
