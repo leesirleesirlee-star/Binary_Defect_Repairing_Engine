@@ -15,6 +15,7 @@ from pipeline.analyze.elf_facts import (
     FACTS_EXTRACTOR,
     FACTS_SCHEMA_VERSION,
     MAX_SECTION_HEADERS,
+    SHN_LORESERVE,
     ElfFactsError,
     extract_elf_facts,
     extract_elf_facts_from_file,
@@ -286,18 +287,52 @@ def test_extended_section_header_zero_must_be_sht_null() -> None:
     assert caught.value.code == "elf_invalid_section_header_zero"
 
 
-def test_extended_section_numbering_is_supported() -> None:
-    facts = extract_elf_facts(
-        _build_elf(has_symtab=True, extended_section_numbering=True)
+def _minimal_extended_section_elf(section_count: int) -> bytes:
+    ident = b"\x7fELF" + bytes([2, 1, 1, 0]) + b"\x00" * 8
+    body = bytearray(64 + section_count * 64)
+    body[:64] = struct.pack(
+        "<16sHHIQQQIHHHHHH",
+        ident,
+        2,
+        62,
+        1,
+        0x401000,
+        0,
+        64,
+        0,
+        64,
+        56,
+        0,
+        64,
+        0,
+        0,
     )
+    sh0 = struct.pack(
+        "<IIQQQQIIQQ", 0, 0, 0, 0, 0, section_count, 0, 0, 0, 0
+    )
+    body[64:128] = sh0
+    return bytes(body)
+
+
+def test_nonstandard_small_extended_encoding_is_rejected() -> None:
+    # Fewer than SHN_LORESERVE (0xff00) sections must use normal e_shnum; the
+    # extended encoding is only valid at/above the reserved threshold.
+    with pytest.raises(ElfFactsError) as caught:
+        extract_elf_facts(_build_elf(has_symtab=True, extended_section_numbering=True))
+    assert caught.value.code == "elf_invalid_extended_section_count"
+
+
+def test_valid_extended_section_numbering_at_shn_loreserve() -> None:
+    facts = extract_elf_facts(_minimal_extended_section_elf(SHN_LORESERVE))
     assert facts["features"]["section_table_present"] is True
     assert facts["features"]["extended_section_numbering"] is True
     assert facts["header"]["shnum_encoded"] == 0
-    assert facts["header"]["shnum"] == len(facts["section_headers"])
-    assert len(facts["section_headers"]) > 1
-    assert facts["features"]["symtab_present"] is True
-    names = [section["name"] for section in facts["section_headers"]]
-    assert ".symtab" in names and ".text" in names
+    assert facts["header"]["shnum"] == SHN_LORESERVE
+    assert len(facts["section_headers"]) == SHN_LORESERVE
+    assert all(section["name"] == "" for section in facts["section_headers"])
+    assert facts["features"]["symtab_present"] is False
+    assert facts["identity"]["full_symbol_table_absent"] is True
+    assert facts["identity"]["stripped_status"] == "unknown"
 
 
 def test_extended_section_numbering_bounds_and_unsupported_markers() -> None:
@@ -319,6 +354,10 @@ def test_extended_section_numbering_bounds_and_unsupported_markers() -> None:
     # Extended count zero is invalid rather than an absent section table.
     zero_count = struct.pack("<IIQQQQIIQQ", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
     expect(header + zero_count, "elf_invalid_extended_section_count")
+
+    # Below SHN_LORESERVE, extended encoding is non-standard (covered above).
+    # At/above SHN_LORESERVE, normal e_shnum encoding is also non-standard.
+    expect(_bare_header(e_shnum=SHN_LORESERVE), "elf_invalid_section_count")
 
     # PN_XNUM and SHN_XINDEX are explicit unsupported cases, not "absent".
     expect(_bare_header(e_phnum=0xFFFF), "elf_unsupported_pn_xnum")
@@ -368,7 +407,7 @@ def test_malformed_and_unsupported_inputs_fail_closed() -> None:
     expect(base[:16] + struct.pack("<H", 6) + base[18:], "elf_unsupported_type")
     expect(base[:18] + struct.pack("<H", 183) + base[20:], "elf_unsupported_machine")
     expect(base[:56] + struct.pack("<H", 2000) + base[58:], "elf_too_many_program_headers")
-    expect(base[:60] + struct.pack("<H", 5000) + base[62:], "elf_too_many_sections")
+    expect(base[:60] + struct.pack("<H", SHN_LORESERVE) + base[62:], "elf_invalid_section_count")
     expect(base[:54] + struct.pack("<H", 32) + base[56:], "elf_invalid_program_header_size")
     expect(base[:58] + struct.pack("<H", 32) + base[60:], "elf_invalid_section_header_size")
     expect(base[:32] + struct.pack("<Q", 10**9) + base[40:], "elf_program_header_table_truncated")

@@ -39,13 +39,15 @@ selection no longer depend on ad-hoc header parsing.
 ## Supported scope and fail-closed errors
 
 Supported: ELF64, little-endian, machine x86-64, type `ET_EXEC` or `ET_DYN`
-(PIE). Resource limits: 64 MiB input, 1024 program headers, 4096 sections.
+(PIE). Resource limits: 64 MiB input, 1024 program headers, 65536 sections
+(SHN_LORESERVE=0xff00, 65280, is the ELF extended-numbering threshold; up to
+65536 is accepted, costing about 4 MiB of the input budget).
 
 Malformed/unsupported inputs raise `ElfFactsError` with stable codes:
 `elf_too_large`, `elf_truncated`, `elf_invalid_magic`,
 `elf_unsupported_class`, `elf_unsupported_endian`, `elf_unsupported_machine`,
 `elf_unsupported_type`, `elf_too_many_program_headers`, `elf_too_many_sections`,
-`elf_invalid_program_header_size`, `elf_invalid_section_header_size`,
+`elf_invalid_section_count`, `elf_invalid_program_header_size`, `elf_invalid_section_header_size`,
 `elf_program_header_table_truncated`, `elf_section_header_table_truncated`,
 `elf_segment_out_of_bounds`, `elf_invalid_shstrndx`,
 `elf_invalid_section_header_zero`, `elf_invalid_extended_section_count`,
@@ -201,15 +203,19 @@ syntactic instruction sites:
   is reported separately, and a section merely named `.symtab` with another
   type is not a symbol table in either ELF facts or symbol facts. When no
   section table is present the proxy is `None` with unknown confidence.
-- ELF extended section numbering is supported: when `e_shnum == 0` and
-  `e_shoff != 0`, section header 0 must be `SHT_NULL` (type 0) and its
-  `sh_size` provides the actual section count, bounded by
-  `MAX_SECTION_HEADERS`; a non-null section header 0 fails with
-  `elf_invalid_section_header_zero`, and invalid zero counts or truncated
-  tables fail closed. Per the current scope, `PN_XNUM` (`e_phnum == 0xffff`)
-  and `SHN_XINDEX` (`e_shstrndx == 0xffff`) are explicitly unsupported and
-  raise `elf_unsupported_pn_xnum` / `elf_unsupported_shn_xindex` instead of
-  being reported as absent.
+- ELF extended section numbering is supported within spec semantics: when the
+  actual section count is at least `SHN_LORESERVE` (`0xff00`, 65280),
+  `e_shnum == 0` and `e_shoff != 0`, section header 0 must be `SHT_NULL`
+  (type 0), and its `sh_size` provides the actual section count, bounded by
+  `MAX_SECTION_HEADERS` (65536). A non-null section header 0 fails with
+  `elf_invalid_section_header_zero`; extended encoding with a count below
+  `SHN_LORESERVE` fails with `elf_invalid_extended_section_count`; normal
+  `e_shnum >= SHN_LORESERVE` fails with `elf_invalid_section_count` (extended
+  encoding required); truncated, zero or over-limit tables fail closed. Per
+  the current scope, `PN_XNUM` (`e_phnum == 0xffff`) and `SHN_XINDEX`
+  (`e_shstrndx == 0xffff`) are explicitly unsupported and raise
+  `elf_unsupported_pn_xnum` / `elf_unsupported_shn_xindex` instead of being
+  reported as absent.
 - `e_shstrndx == SHN_UNDEF (0)` is allowed even when a section table exists:
   there is no section-name string table, so all parsed section names remain
   empty; a non-zero `e_shstrndx` must still point to an `SHT_STRTAB` section.

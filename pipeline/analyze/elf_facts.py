@@ -20,7 +20,11 @@ FACTS_SCHEMA_VERSION = "BinaryFactsV1"
 FACTS_EXTRACTOR = "ElfFactsExtractorV1"
 MAX_ELF_BYTES = 64 * 1024 * 1024
 MAX_PROGRAM_HEADERS = 1024
-MAX_SECTION_HEADERS = 4096
+# ELF extended numbering is required once section headers reach SHN_LORESERVE
+# (0xff00, 65280). Keep a bounded, explicit cap above that threshold: 65536
+# sections cost about 4 MiB of the 64 MiB input budget.
+MAX_SECTION_HEADERS = 0x10000
+SHN_LORESERVE = 0xFF00
 
 _E_TYPE_NAMES = {1: "ET_REL", 2: "ET_EXEC", 3: "ET_DYN", 4: "ET_CORE"}
 _MACHINE_NAMES = {62: "x86-64", 183: "aarch64"}
@@ -162,10 +166,11 @@ def extract_elf_facts(data: bytes, *, max_bytes: int | None = None) -> dict:
                 f"sh_type={sh_type0} (section header 0 must be SHT_NULL for extended numbering)",
             )
         extended_count = struct.unpack_from("<Q", data, e_shoff + 32)[0]
-        if extended_count == 0:
+        if extended_count < SHN_LORESERVE:
             raise ElfFactsError(
                 "elf_invalid_extended_section_count",
-                "extended e_shnum is zero with non-zero e_shoff",
+                f"extended e_shnum={extended_count} is below SHN_LORESERVE (0xff00); "
+                "normal numbering must be used",
             )
         if extended_count > MAX_SECTION_HEADERS:
             raise ElfFactsError(
@@ -173,6 +178,11 @@ def extract_elf_facts(data: bytes, *, max_bytes: int | None = None) -> dict:
             )
         e_shnum = extended_count
         extended_section_numbering = True
+    if not extended_section_numbering and e_shnum >= SHN_LORESERVE:
+        raise ElfFactsError(
+            "elf_invalid_section_count",
+            f"e_shnum={e_shnum} >= SHN_LORESERVE (0xff00); extended numbering is required",
+        )
     if e_phnum > MAX_PROGRAM_HEADERS:
         raise ElfFactsError("elf_too_many_program_headers", f"e_phnum={e_phnum}")
     if e_shnum > MAX_SECTION_HEADERS:
