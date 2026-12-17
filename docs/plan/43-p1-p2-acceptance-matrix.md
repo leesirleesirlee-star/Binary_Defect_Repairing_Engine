@@ -97,7 +97,7 @@ A docs-only acceptance-matrix PR (#344, module:infra) accompanies this batch-rev
 | #338 | #333 | cbae5e1f | evolve | P2-3 S6 training pre-registration/data isolation + declared training run record |
 | #339 | #334 | 3826b2c6 | infra | P2-4 WS7 partner-pilot package manifest validator + declared acceptance-record validator |
 | #337 | #335 | f56a4bae | infra | P2-5 docs link/index hygiene checker + CI docs-link & evidence-index steps |
-| #342 | #335 | 9db768e6 | infra | P2-5 plan/37 current-status refresh + plan/39 merge state + authority alignment; hxw64 APPROVED before main advance; base 6e0f8e3 is behind main, M1 to reconcile base if required |
+| #342 | #335 | 4a2789e8 | infra | P2-5 plan/37 current-status refresh + plan/39 merge state + authority alignment; restacked onto main aed7cb08 with refreshed current status; previous hxw64 approval dismissed by rebase, fresh review requested |
 
 ### 2.5 Other open follow-up/fix PRs
 
