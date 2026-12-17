@@ -28,7 +28,7 @@ evidence or a capability claim.
   reviews were dismissed by the restack/merge and are not reused. Fresh approval/CI is required
   on each current head.
 
-## 2. Open P1/P2 PRs (32 at snapshot, all single-module; heads/base/CI/reviews must be read live from GitHub)
+## 2. Open P1/P2 PRs (33 at snapshot, all single-module; heads/base/CI/reviews must be read live from GitHub)
 
 ### 2.1 P1-1 CapabilityProfileV1 (5 merged; 5 open children on main)
 
@@ -71,12 +71,20 @@ capability is claimed SUPPORTED; registry rows are EXPERIMENTAL/UNSUPPORTED.
 | 7 | #313 | ad37a3ee | p1/site-facts | relocation facts |
 | 8 | #318 | 040bad09 | p1/elf-relocations | full unified facts aggregation incl. heuristic disassembly candidates + bounded CFG facts (aggregated in BinaryFactSetV1) |
 
-All module:analysis; merge in order and restack children as parents land. The stack was restacked
-onto main aed7cb08 on 2026-12-18; README conflicts with the merged P1-1 entries were resolved
-keeping both, every slice rechecked (targeted tests/analysis on the top stack 176 passed; module
-ownership checks OK; docs links/evidence OK), and old-head hxw64 approvals were dismissed by the
-restack — fresh CI and re-review requested. No strategy-generation or verifier-replacement claim
-is made by the analysis layer.
+All module:analysis; merge in order #311 -> #312 -> #314 -> #315 -> #316 -> #317 -> #313 -> #318
+and restack children as parents land. The stack was restacked onto main aed7cb08 on 2026-12-18;
+README conflicts with the merged P1-1 entries were resolved keeping both, every slice rechecked
+(targeted tests/analysis on the top stack 176 passed; module ownership checks OK; docs
+links/evidence OK), and old-head hxw64 approvals were dismissed by the restack — fresh CI and
+re-review requested. No strategy-generation or verifier-replacement claim is made by the analysis
+layer.
+
+P1-2 acceptance follow-up: #351 (head facd49d1, base p1/unified-facts-all #318 040bad09,
+module:analysis) adds docs/analysis/binary-facts-acceptance.md (acceptance matrix + provenance,
+UNKNOWN/NOT_PRESENT/UNSUPPORTED, reproducibility and non-authorization invariants) and
+tests/analysis/test_binary_fact_acceptance.py (9 tests; tests/analysis total 185 passed). It adds
+no production extractor behavior and merges after #318; if #318 changes, #351 must be rebased and
+retested before merge.
 
 ### 2.3 Standalone P1 PRs (8)
 
@@ -149,6 +157,7 @@ test/modules checks, squash merge) when merging.
 
 | Work | Implementation | Validation | Approval | Release / claim |
 |---|---|---|---|---|
+| #351 P1-2 acceptance | tests + acceptance doc implemented | 185 tests/analysis passed; docs/evidence checks OK; CI pending/current | current-head review pending | test/doc acceptance only; no repair/verification/capability claim |
 | P1-1 merged #301/#302/#308/#303/#304 | merged on main | CI green on merged heads | formal approvals on merged heads | no production SUPPORTED claim |
 | P1-1 open #305/#306/#307/#309 | implemented | CI test+modules green on current heads | M1 APPROVED on current heads with matching commit_id (snapshot; re-check live), pending merge | no production SUPPORTED claim |
 | #346 verification primitives | implemented incl. parent-directory symlink rejection and documented preconditions | 42 targeted contract tests; CI green on 5226ad9d | no current-head formal review (re-review requested) | no admission wiring, no pinned production trust root, no independent verifier/evaluator signatures, no evaluation recomputation; no SUPPORTED |
