@@ -94,8 +94,8 @@ backends must refuse unsupported types); recording an unknown is not a whole-ELF
 MAX_SECTION_HEADERS with shnum_encoded/extended_section_numbering fields and fail-closed
 truncated/invalid/over-limit handling; PN_XNUM (e_phnum=0xffff) and SHN_XINDEX
 (e_shstrndx=0xffff) are explicit unsupported errors, never reported as absent.
-tests/analysis 191 passed, 1 skipped (optional host strip sample); full host suite on 3c4e9f55
-running/refreshed in CI. It merges after #318; if #318 changes, #351 must be rebased and retested
+tests/analysis 191 passed, 1 skipped (optional host strip sample); full host suite on 3c4e9f55:
+2356 passed, 7 skipped, 23 deselected, 123 subtests passed; CI modules+test success. It merges after #318; if #318 changes, #351 must be rebased and retested
 before merge.
 
 ### 2.3 Standalone P1 PRs (8)
@@ -179,7 +179,7 @@ test/modules checks, squash merge) when merging.
 
 | Work | Implementation | Validation | Approval | Release / claim |
 |---|---|---|---|---|
-| #351 P1-2 acceptance + fact semantics | acceptance doc/tests + stripped/section-type + no-exec-segment completeness + extended section numbering/PN_XNUM/SHN_XINDEX boundary implemented | tests/analysis 191 passed (1 skipped); docs/evidence checks OK; CI current | current-head review pending | no repair/verification/capability claim; structural symbol fields are not stripping-history proof |
+| #351 P1-2 acceptance + fact semantics | acceptance doc/tests + stripped/section-type + no-exec-segment completeness + extended section numbering/PN_XNUM/SHN_XINDEX boundary implemented | tests/analysis 191 passed (1 skipped); full host 2356 passed; docs/evidence OK; CI modules+test success | current-head review pending | no repair/verification/capability claim; structural symbol fields are not stripping-history proof |
 | P1-1 merged #301/#302/#308/#303/#304 | merged on main | CI green on merged heads | formal approvals on merged heads | no production SUPPORTED claim |
 | P1-1 open #305/#306/#307/#309 | implemented | CI test+modules green on current heads | M1 APPROVED on current heads with matching commit_id (snapshot; re-check live), pending merge | no production SUPPORTED claim |
 | #346 verification primitives | implemented incl. parent-directory symlink rejection and documented preconditions | 42 targeted contract tests; CI green on 5226ad9d | no current-head formal review (re-review requested) | no admission wiring, no pinned production trust root, no independent verifier/evaluator signatures, no evaluation recomputation; no SUPPORTED |
