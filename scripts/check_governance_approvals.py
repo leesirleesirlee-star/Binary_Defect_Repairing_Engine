@@ -146,10 +146,11 @@ def check_pull_request(
     if not isinstance(number, int) or not event_author or not event_head or not repo:
         return ["event_missing_pull_request_context"]
     base = api_url.rstrip("/") + "/repos/" + repo
+    metadata_url = base + "/pulls/" + str(number)
     try:
-        # Re-read the PR's current head/author from GitHub instead of trusting
-        # only the event payload: a review event can race with a new push.
-        metadata = _api_get(base + "/pulls/" + str(number), token)
+        # Read the PR's current head/author from GitHub instead of trusting only
+        # the event payload: a review event can race with a new push.
+        metadata = _api_get(metadata_url, token)
         if not isinstance(metadata, dict):
             raise ValueError("PR metadata response is not an object")
         author = (metadata.get("user") or {}).get("login")
@@ -158,6 +159,17 @@ def check_pull_request(
             return ["github_api_missing_pull_request_context"]
         files = _paginate(base + "/pulls/" + str(number) + "/files", token)
         reviews = _paginate(base + "/pulls/" + str(number) + "/reviews", token)
+        # Re-read metadata after fetching files/reviews: if a push landed while
+        # we were reading, fail closed rather than mixing heads/review snapshots.
+        metadata_after = _api_get(metadata_url, token)
+        if not isinstance(metadata_after, dict):
+            raise ValueError("PR metadata response is not an object")
+        later_author = (metadata_after.get("user") or {}).get("login")
+        later_head = (metadata_after.get("head") or {}).get("sha")
+        if later_head != head:
+            return ["pull_request_head_changed_during_check"]
+        if later_author != author:
+            return ["pull_request_author_changed_during_check"]
     except Exception as exc:  # fail closed on any API/transport error
         return ["github_api_error:" + type(exc).__name__]
     return governance_errors(

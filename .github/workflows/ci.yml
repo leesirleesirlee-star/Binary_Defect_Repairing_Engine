@@ -13,14 +13,18 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # Isolate PR code runs from review-event runs. Both events use the same
+  # refs/pull/<n>/merge ref; sharing a group would let a review event cancel a
+  # running full test job.
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
   test:
-    name: test
-    # Review events do not change code; keep full tests on PR code updates and
-    # main pushes, while the required modules check re-evaluates approvals.
+    # Never publish a skipped review-only run under the required "test" check
+    # name (GitHub reports skipped jobs as success). Code events and main pushes
+    # keep the canonical "test" check; review-only runs use a distinct name.
+    name: ${{ github.event_name == 'pull_request_review' && 'test (skipped on review)' || 'test' }}
     if: github.event_name != 'pull_request_review'
     runs-on: ubuntu-latest
     steps:

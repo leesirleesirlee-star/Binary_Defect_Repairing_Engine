@@ -69,11 +69,17 @@ write scope, the two-proof rule or any evidence/capability gate.
   event/API errors. Before evaluating files/reviews it re-fetches the PR's
   current head SHA and author from the GitHub API (not only the event payload),
   so a review event racing with a new push still evaluates the current head;
-  it fails closed if metadata is unavailable. The workflow listens to both
-  `pull_request` and
-  `pull_request_review` (`submitted`, `edited`, `dismissed`); the `modules` job
-  runs the governance check for both event types while the full `test` job
-  stays on code events and main pushes. An approval, edit or dismissal therefore
+  it reads PR metadata a second time after files/reviews and fails closed with
+  `pull_request_head_changed_during_check` (or
+  `pull_request_author_changed_during_check`) if the head/author moved during
+  the check; API/metadata failures fail closed. The workflow listens to both
+  `pull_request` and `pull_request_review` (`submitted`, `edited`,
+  `dismissed`); the `modules` job runs the governance check for both event
+  types while the full `test` job stays on code events and main pushes. The
+  concurrency group includes `github.event_name`, so a review event cannot
+  cancel a running code CI; review-only runs use a distinct job name
+  (`test (skipped on review)`) so a skipped job never publishes success under
+  the required `test` check name. An approval, edit or dismissal therefore
   re-evaluates the required `modules` check without changing code or requiring
   a label toggle. It supplies the author-conditional rule; M1/admin should
   keep `modules` required and confirm that the `protect-main` ruleset keeps

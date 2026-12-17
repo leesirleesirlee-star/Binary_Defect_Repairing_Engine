@@ -424,6 +424,48 @@ def test_review_event_after_head_update_rejects_old_approval(
         )
         == 0
     )
+    # True review-event race: event snapshot says OLD, GitHub current head is
+    # HEAD, and the only approval is bound to OLD. Must fail closed.
+    assert (
+        _run_review_event(
+            tmp_path,
+            monkeypatch,
+            action="submitted",
+            head=OLD,
+            reviews=[_review(M3, "APPROVED", OLD)],
+            api_head=HEAD,
+        )
+        == 1
+    )
+
+
+def test_head_changes_between_metadata_reads_fails_closed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    event = _event(tmp_path)
+    newer_head = "e" * 40
+    calls = {"metadata": 0}
+
+    def fake_api_get(url: str, token: str) -> dict:
+        calls["metadata"] += 1
+        return {
+            "user": {"login": "huajinyao"},
+            "head": {"sha": HEAD if calls["metadata"] == 1 else newer_head},
+        }
+
+    def fake_paginate(url: str, token: str) -> list[dict]:
+        if url.endswith("/files"):
+            return [{"filename": EXCLUSIVE}]
+        if url.endswith("/reviews"):
+            return [_review(M3, "APPROVED", HEAD)]
+        raise AssertionError(url)
+
+    monkeypatch.setattr("scripts.check_governance_approvals._api_get", fake_api_get)
+    monkeypatch.setattr("scripts.check_governance_approvals._paginate", fake_paginate)
+    assert check_pull_request(event, token="t", repo="o/r") == [
+        "pull_request_head_changed_during_check"
+    ]
+    assert calls["metadata"] == 2
 
 
 def test_review_event_m3_author_requires_m1_alternate(
@@ -459,4 +501,6 @@ def test_ci_workflow_reruns_modules_on_review_events() -> None:
     assert "types: [submitted, edited, dismissed]" in workflow
     assert "github.event_name == 'pull_request_review'" in workflow
     assert "if: github.event_name != 'pull_request_review'" in workflow
+    assert "test (skipped on review)" in workflow
+    assert "ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}" in workflow
     assert "env:" in workflow and "GITHUB_TOKEN: $" + "{{ github.token }}" in workflow
