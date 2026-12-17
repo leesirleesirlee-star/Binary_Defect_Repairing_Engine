@@ -70,6 +70,18 @@ jobs:
       - name: Check exclusive-path approval governance
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          python scripts/check_governance_approvals.py \
-            --event-path "$GITHUB_EVENT_PATH"
+          # Prefer the checker from the PR base branch, not the PR merge branch:
+          # a PR must not be able to modify the approval program that judges it.
+          # Fall back to the PR copy only for the first governance rollout when
+          # the base branch does not yet contain the checker.
+          base_checker="$RUNNER_TEMP/base_check_governance_approvals.py"
+          if git cat-file -e "${BASE_SHA}:scripts/check_governance_approvals.py" 2>/dev/null; then
+            git show "${BASE_SHA}:scripts/check_governance_approvals.py" > "$base_checker"
+            echo "Using base-branch governance checker from ${BASE_SHA}"
+            python "$base_checker" --event-path "$GITHUB_EVENT_PATH"
+          else
+            echo "Base branch has no governance checker yet; using PR checker for first rollout"
+            python scripts/check_governance_approvals.py --event-path "$GITHUB_EVENT_PATH"
+          fi

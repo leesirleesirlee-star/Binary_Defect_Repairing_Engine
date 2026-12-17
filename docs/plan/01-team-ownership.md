@@ -88,6 +88,14 @@ write scope, the two-proof rule or any evidence/capability gate.
   keep `modules` required and confirm that the `protect-main` ruleset keeps
   `require_code_owner_review = true`, required `test`/`modules` checks, stale
   approval dismissal and squash-only merges — without weakening the ruleset.
+  When the base branch already contains
+  `scripts/check_governance_approvals.py`, the workflow extracts that
+  base-branch copy from `github.event.pull_request.base.sha` and runs it
+  instead of the PR merge-branch copy; the PR copy is used only for the initial
+  rollout when the base branch lacks the checker. Modifying the workflow or
+  checker remains protected by the M3/M1 exclusive control-plane paths. An
+  independent GitHub App required status check remains the recommended
+  longer-term hardening against workflow-level tampering.
 - **Governance control-plane paths are included** so a PR cannot weaken the
   approval checker, workflow, CODEOWNERS or tests that judge it: changing any
   of those paths requires the same author-conditional M3/M1 exclusive approval

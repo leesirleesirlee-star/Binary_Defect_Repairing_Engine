@@ -504,6 +504,10 @@ def test_ci_workflow_reruns_modules_on_review_events() -> None:
     assert "test (skipped on review)" in workflow
     assert "ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}" in workflow
     assert "env:" in workflow and "GITHUB_TOKEN: $" + "{{ github.token }}" in workflow
+    assert "BASE_SHA: $" + "{{ github.event.pull_request.base.sha }}" in workflow
+    assert "git cat-file -e" in workflow
+    assert "base_check_governance_approvals.py" in workflow
+    assert "scripts/check_governance_approvals.py" in workflow
 
 
 GOVERNANCE_PATHS = (
