@@ -59,10 +59,13 @@ Owned by M1 (`contract` module). JSON Schema 2020-12. Every schema has an
   tools, proof types, oracle profiles, guest profiles, dependency keys and
   recertification triggers).
 - `schemas/capability_semantics.py` derives the support level
-  (`SUPPORTED`/`EXPERIMENTAL`/`ANALYSIS_ONLY`/`UNSUPPORTED`/`BLOCKED`/`STALE`).
-  A stored `SUPPORTED` that disagrees with the derived evidence/certification
-  state fails closed; revocation yields `BLOCKED`, expiry or dependency change
-  yields `STALE`.
+  (`EXPERIMENTAL`/`ANALYSIS_ONLY`/`UNSUPPORTED`/`BLOCKED`/`STALE` in this
+  self-declared slice; `SUPPORTED` is reserved for future independently
+  signed/artifact-verified evidence and is never derived here). A stored
+  `SUPPORTED` is rejected with `supported_requires_independent_attestation`;
+  revocation yields `BLOCKED`, actual-UTC expiry or dependency
+  change/missing/incomplete snapshot yields `STALE`, and execution request
+  completeness is validated with `missing_scope_fields:<path>`.
 - New capability schemas use self-identifying string `schema_version` constants
   (for example `"CapabilityProfileV1"`), consistent with the ADR-0014/0015
   contract family; see ADR-0016 and
