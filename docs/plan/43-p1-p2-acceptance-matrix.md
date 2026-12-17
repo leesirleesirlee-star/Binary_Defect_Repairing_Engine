@@ -43,10 +43,11 @@ evidence or a capability claim.
 | #306 | OPEN | 1c1e3dd6 | main aed7cb08 | gui | persisted capability view/API (rejects SUPPORTED claims/missing snapshot metadata) — M1 APPROVED on head, CI green, awaiting merge |
 | #307 | OPEN | ea9c0a8c | main aed7cb08 | analysis | persisted capability-view producer (requires complete dependency snapshot) — M1 APPROVED on head, CI green, awaiting merge |
 | #309 | OPEN | c4c1a6f9 | main aed7cb08 | contract | evidence-derived certification workflow (actual-UTC/explicit deps) — M1 APPROVED on head, CI green, awaiting merge |
-| #346 | OPEN | 9f3ed4ee | main aed7cb08 | contract | independent capability attestation verification primitives (H19); verification only, no SUPPORTED admission wiring |
+| #346 | OPEN | 5226ad9d | main aed7cb08 | contract | independent capability attestation verification primitives (H19); issuer-signed integrity/structural validation only; parent-directory symlink rejected; trust-root pinning, independent verifier/evaluator signatures, result recomputation and admission wiring recorded as preconditions; no SUPPORTED admission |
 
 #303 and #304 merged after restack; #305/#306/#307/#309 are based on main aed7cb08 and marked
-M1 APPROVED with green CI at this snapshot, pending merge (re-check live before acting). #346 is
+M1 APPROVED on the current head with matching commit_id and green CI at this snapshot, pending
+merge (re-verify live before acting). #346 is
 the P1-1 follow-up that adds verification primitives for the ADR-0016 independent-evidence
 boundary; it does not change derive_capability_status, adds no production trust root/issuer/
 evaluation and keeps SUPPORTED unreachable. Review fixes from the 2026-12-17 audit remain in
@@ -93,10 +94,11 @@ is made by the analysis layer.
 A docs-only acceptance-matrix PR (#344, module:infra) accompanies this batch-review guide.
 
 #320 and #322 were restacked onto main aed7cb08 after README conflicts with the merged P1-1
-capability-gate sections; targeted repair tests pass (9 and 11), module/docs checks OK, and old
-hxw64 approvals were dismissed by the restack (fresh review requested). Other standalone P1/P2 PRs
-are currently behind main but mergeable; #342 was restacked earlier. PoC-only/declared-record
-scope and non-claims are unchanged.
+capability-gate sections; targeted repair tests are 9 passed for #320 and 11 passed for #322
+(separate PRs, not a 9/11 partial result; no failing targeted tests), module/docs checks OK, and
+old hxw64 approvals were dismissed by the restack (fresh review requested). Other standalone
+P1/P2 PRs are currently behind main but mergeable; #342 was restacked earlier. PoC-only/
+declared-record scope and non-claims are unchanged.
 
 ### 2.4 Standalone P2 PRs (7)
 
@@ -122,16 +124,37 @@ scope and non-claims are unchanged.
 
 | PR | Issue | Head | Base | Module | Slice |
 |---|---|---|---|---|---|
-| #349 | #348 | fe070449 | main aed7cb08 | contract | governance part 1/2: contract test compatibility for M3-exclusive CODEOWNERS paths (accepts current and future layouts) |
-| #350 | #348 | 280b0344 | contract/m3-codeowners-test-compat (#349) | infra | governance part 2/2: CODEOWNERS/AGENTS/modules/plan01/test_module_map — M3 exclusive code owner for /pipeline/verify/, /tests/verify/, /guest/, /tests/guest/, /fixtures/; other paths keep four-person pool |
+| #349 | #348 | b0d90252 | main aed7cb08 | contract | governance part 1/2: contract test compatibility for current four-owner, M3-only and M3-primary/M1-alternate layouts incl. /tests/fixture/; /docs/fixture/ ordinary |
+| #350 | #348 | f0543633 | contract/m3-codeowners-test-compat (#349 b0d90252) | infra | governance part 2/2: M3 primary exclusive code owner for /pipeline/verify/, /tests/verify/, /guest/, /tests/guest/, /fixtures/, /tests/fixture/; M1 designated alternate only for M3-authored PRs; author-conditional CI check in required modules job; CODEOWNERS/AGENTS/modules/plan01/tests/workflow aligned |
 
 #349/#350 implement the 2026-12-17 assessment recommendation to align formal approval authority
 with M3's independent-verification responsibility. They are split to respect one-PR-one-module;
-#350 is based on #349 and merges after it. This is approval-routing governance only: no change to
-module write ownership, two-proof rule, evidence/capability gates or production/acceptance claims.
-M3 review is important; M2 cannot self-approve. The existing protect-main ruleset is not changed
-by this slice; M1/admin should confirm ruleset alignment (Require review from Code Owners, stale
-approval dismissal, required test/modules checks, squash merge) when merging.
+#350 is based on #349 and merges after it. For non-M3-authored PRs, an M3 APPROVED review on the
+exact current head satisfies the exclusive code-owner requirement. For M3-authored PRs, an M1
+APPROVED review on the exact head is required instead (GitHub disallows self-approval and
+CODEOWNERS cannot be conditional on author); M1 is listed on those rules only as the designated
+independent alternate. M4/M5 never satisfy exclusive paths, M2 is not a code owner, and M3 cannot
+self-approve. scripts/check_governance_approvals.py runs in the required modules CI job (with
+pull-requests: read), enforces this author-conditional rule and fails closed on event/API errors;
+it has 12 unit tests. /tests/fixture/ is included because it holds ground-truth/regression tests;
+/docs/fixture/ remains ordinary documentation under the four-person pool. modules.json top-level
+description and per-module notes are aligned; approval routing is distinct from module write
+scope. This is approval-routing governance only: no change to module write ownership, two-proof
+rule, evidence/capability gates or production/acceptance claims. M3 review is important; M2 cannot
+self-approve. The existing protect-main ruleset is not changed by this slice; M1/admin should
+confirm ruleset alignment (Require review from Code Owners, stale approval dismissal, required
+test/modules checks, squash merge) when merging.
+
+### 2.7 Four-dimension status snapshot (do not collapse dimensions)
+
+| Work | Implementation | Validation | Approval | Release / claim |
+|---|---|---|---|---|
+| P1-1 merged #301/#302/#308/#303/#304 | merged on main | CI green on merged heads | formal approvals on merged heads | no production SUPPORTED claim |
+| P1-1 open #305/#306/#307/#309 | implemented | CI test+modules green on current heads | M1 APPROVED on current heads with matching commit_id (snapshot; re-check live), pending merge | no production SUPPORTED claim |
+| #346 verification primitives | implemented incl. parent-directory symlink rejection and documented preconditions | 42 targeted contract tests; CI green on 5226ad9d | no current-head formal review (re-review requested) | no admission wiring, no pinned production trust root, no independent verifier/evaluator signatures, no evaluation recomputation; no SUPPORTED |
+| #342/#344 docs/status | implemented | docs link + evidence index checks; CI green on current heads | current-head review pending (old approvals dismissed) | status snapshot only; not approval or capability claim |
+| #347 #198 narrative correction | implemented | evidence-index tests; CI green on b67a326c | review pending | no repair/generalisation claim; raw JSON untouched |
+| #349/#350 governance alignment | implemented (author-conditional M3/M1 rule, CI check, tests/fixture scope, modules notes) | 65 targeted tests passed; module/docs checks OK; fresh CI requested on b0d90252/f0543633 | current-head pool/M3 review pending | approval routing only; #350 not merged, main CODEOWNERS unchanged |
 
 ## 3. What these slices do not claim
 
@@ -144,6 +167,10 @@ approval dismissal, required test/modules checks, squash merge) when merging.
 - No verified repair or generalisation claim from these slices; any eventual repair claim still
   requires capability admission, frozen contract/cases/oracle, independent behaviour + compliance
   proofs on the same hashes and human review.
+- #346 verifies issuer-signed attestation integrity and structural consistency only: it does not
+  prove the caller-supplied trust root is the project-pinned root, does not include independent
+  verifier receipts or evaluator signatures, does not recompute evaluation results from artifacts,
+  and must never be used to write SUPPORTED; those are recorded admission-wiring preconditions.
 - No PR is self-approved; old-head CI/approvals are never reused after rebase.
 
 ## 4. Review queue and remaining external dependencies
