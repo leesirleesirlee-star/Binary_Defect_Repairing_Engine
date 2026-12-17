@@ -58,12 +58,20 @@
   **approval pool** is M1 (@leesirleesirlee-star), M3 (@chenfanaichifan), M4
   (@hxw64) and M5 (@lyz200807) - **any ONE APPROVED review from these four
   satisfies the formal approval gate for ordinary content/paths** (CODEOWNERS
-  lists all four for ordinary paths). For the independent verification/guest
-  paths (`/pipeline/verify/`, `/tests/verify/`, `/guest/`, `/tests/guest/`,
-  `/fixtures/`), **M3 (@chenfanaichifan) is the exclusive code owner**: only an
-  M3 APPROVED review satisfies code-owner approval and M1/M4/M5 cannot
-  substitute. M2 is implementer/ordinary reviewer, not a code owner; M4/M5 also
-  retain analysis and repair interface ownership. See `modules.json` and
+  lists all four for ordinary paths). For the independent verification/guest/
+  fixture-test paths (`/pipeline/verify/`, `/tests/verify/`, `/guest/`,
+  `/tests/guest/`, `/fixtures/`, `/tests/fixture/`), **M3
+  (@chenfanaichifan) is the primary exclusive code owner**: an M3 APPROVED
+  review on the exact head is required for every PR not authored by M3, and
+  M1/M4/M5 cannot substitute. Because GitHub cannot let an author approve their
+  own PR and CODEOWNERS cannot be conditional on author, **M1
+  (@leesirleesirlee-star) is the designated independent alternate only for
+  M3-authored PRs** (an M1 APPROVED review on the exact head is then required;
+  M3 cannot self-approve). The required `modules` CI job runs
+  `scripts/check_governance_approvals.py` to enforce this author-conditional
+  rule; `/docs/fixture/` remains ordinary docs under the four-person pool. M2
+  is implementer/ordinary reviewer, not a code owner; M4/M5 also retain
+  analysis and repair interface ownership. See `modules.json` and
   `docs/plan/01-team-ownership.md`.
 
 ## Language
@@ -103,11 +111,13 @@ Do not edit another seat's module. Changes to `modules.json`,
 from the approval pool: **any ONE APPROVED review from M1
 (@leesirleesirlee-star), M3 (@chenfanaichifan), M4 (@hxw64) or M5
 (@lyz200807)** satisfies the formal gate for ordinary content/paths. For the
-independent verification/guest paths named above, only an M3
-(@chenfanaichifan) APPROVED review satisfies code-owner approval. Under the
-project-owner direction (2026-12-15; amended 2026-12-17), M2 (@huajinyao)
-implements contract, infra, evolve, jobs and GUI/API changes; M2 is
-implementer/ordinary reviewer, not a code owner.
+independent verification/guest/fixture-test paths named above, the
+author-conditional code-owner rule applies: an M3 APPROVED review on the exact
+head for non-M3-authored PRs, or an M1 APPROVED review on the exact head for
+M3-authored PRs (enforced by `scripts/check_governance_approvals.py` in the
+required modules job). Under the project-owner direction (2026-12-15; amended
+2026-12-17), M2 (@huajinyao) implements contract, infra, evolve, jobs and
+GUI/API changes; M2 is implementer/ordinary reviewer, not a code owner.
 
 ## Commands
 
@@ -202,8 +212,9 @@ way.
 - **A PR that touches two modules is split, not merged.** `module:integration`
   is reserved for project-owner-directed integration/governance PRs (for
   example a new module registry plus its ADR/schema); it still requires
-  approval from any ONE of M1/M3/M4/M5 for ordinary paths, and an M3
-  APPROVED review if it touches an exclusive verification/guest path.
+  approval from any ONE of M1/M3/M4/M5 for ordinary paths, and the
+  author-conditional M3/M1 exclusive-path approval if it touches an exclusive
+  verification/guest/fixture-test path.
 
 ## Protected areas
 
@@ -214,9 +225,10 @@ way.
   must be explicit, retain the prior contract snapshot, record the rationale
   and revalidate; never edit a contract to fit a candidate.
 - `schemas/**`, `modules.json`, `.github/**`: changes need an ADR and an approval
-  from any ONE of the approval pool M1/M3/M4/M5 for ordinary paths; under the
-  2026-12-15 project-owner direction (amended 2026-12-17 for exclusive M3
-  verification/guest paths) M2 implements them.
+  from any ONE of the approval pool M1/M3/M4/M5 for ordinary paths, and the
+  author-conditional M3/M1 rule for exclusive verification/guest/fixture-test
+  paths; under the 2026-12-15 project-owner direction (amended 2026-12-17) M2
+  implements them.
 - `docs/archive/**`: read-only; do not edit imported bytes.
 - `var/**`: runtime artifacts, gitignored, never committed.
 - Any client binary, credential, private log or provider key.

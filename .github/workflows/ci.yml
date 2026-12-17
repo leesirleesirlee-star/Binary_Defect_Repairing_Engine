@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -53,3 +54,9 @@ jobs:
           python scripts/check_import_boundaries.py \
             --base "${{ github.event.pull_request.base.sha }}" \
             --labels "${{ join(github.event.pull_request.labels.*.name, ',') }}"
+      - name: Check exclusive-path approval governance
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/check_governance_approvals.py \
+            --event-path "$GITHUB_EVENT_PATH"

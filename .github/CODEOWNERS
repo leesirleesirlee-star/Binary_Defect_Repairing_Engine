@@ -5,11 +5,21 @@
 #   M3 (@chenfanaichifan), M4 (@hxw64), M5 (@lyz200807). Any ONE APPROVED
 #   review from these four satisfies the formal approval gate for ordinary
 #   content/paths. Branch protection requires 1 approval + code-owner review.
-# - Independent verification/guest paths (/pipeline/verify/, /tests/verify/,
-#   /guest/, /tests/guest/, /fixtures/): M3 (@chenfanaichifan) is the
-#   exclusive code owner. Only an M3 APPROVED review satisfies code-owner
-#   approval for these paths; M1/M4/M5 remain pool approvers for all other
-#   paths but cannot substitute for M3 on these paths.
+# - Independent verification/guest/fixture-test paths (/pipeline/verify/,
+#   /tests/verify/, /guest/, /tests/guest/, /fixtures/, /tests/fixture/):
+#   M3 (@chenfanaichifan) is the primary exclusive code owner. An M3 APPROVED
+#   review on the exact head is required for every PR NOT authored by M3.
+#   Because GitHub does not allow an author to approve their own PR and
+#   CODEOWNERS cannot be conditional on author, M1 (@leesirleesirlee-star) is
+#   listed only as the designated independent alternate: when the PR author is
+#   M3, an M1 APPROVED review on the exact head is required instead. The CI
+#   governance check (scripts/check_governance_approvals.py, modules job)
+#   enforces this author-conditional rule, so M1 cannot substitute for M3 on
+#   non-M3-authored PRs and M3 cannot self-approve. M4/M5 never satisfy these
+#   exclusive paths.
+# - /docs/fixture/ remains an ordinary documentation path under the four-person
+#   pool: approval routing here follows independent-verification risk, not the
+#   fixture module's write scope.
 # - M2 (@huajinyao) is lead/implementer for contract, infra, evolve, jobs
 #   and GUI/API; ordinary reviewer, NOT a code owner/approval gate.
 # - M4/M5 also retain analysis/repair interface ownership.
@@ -33,11 +43,13 @@
 /pipeline/analyze/                 @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
 /pipeline/repair/                  @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
 
-# Independent verification/guest paths: M3 exclusive code owner (2026-12-17
-# amendment). These specific rules must stay after the default and ordinary
-# path rules so the last matching pattern gives M3 exclusive ownership.
-/pipeline/verify/                  @chenfanaichifan
-/tests/verify/                     @chenfanaichifan
-/guest/                            @chenfanaichifan
-/tests/guest/                      @chenfanaichifan
-/fixtures/                         @chenfanaichifan
+# Independent verification/guest/fixture-test paths: M3 primary, M1 designated
+# alternate only for M3-authored PRs (author-conditional rule enforced by the
+# CI governance check). These specific rules must stay after the default and
+# ordinary path rules so the last matching pattern selects these owners.
+/pipeline/verify/                  @chenfanaichifan @leesirleesirlee-star
+/tests/verify/                     @chenfanaichifan @leesirleesirlee-star
+/guest/                            @chenfanaichifan @leesirleesirlee-star
+/tests/guest/                      @chenfanaichifan @leesirleesirlee-star
+/fixtures/                         @chenfanaichifan @leesirleesirlee-star
+/tests/fixture/                    @chenfanaichifan @leesirleesirlee-star
