@@ -152,8 +152,10 @@ CODEOWNERS cannot be conditional on author); M1 is listed on those rules only as
 independent alternate. M4/M5 never satisfy exclusive paths, M2 is not a code owner, and M3 cannot
 self-approve. scripts/check_governance_approvals.py runs in the required modules CI job (with
 pull-requests: read), enforces this author-conditional rule and fails closed on event/API errors;
-it has 18 unit/event-level tests (including pull_request_review approved/dismissed/head-updated,
-true event-snapshot race and mid-check head-change cases). The workflow listens to
+it re-fetches PR head/author before and after files/reviews via GitHub API and fails closed on
+head/author change during the check; it has 18 unit/event-level tests (including
+pull_request_review approved/dismissed/head-updated, true event-snapshot race and mid-check
+head-change cases). The workflow listens to
 pull_request_review (submitted/edited/dismissed) in addition to pull_request; the modules job runs
 for both event types, the test job skips review-only events under a distinct name
 "test (skipped on review)" (so skipped jobs never publish success under the required "test"
