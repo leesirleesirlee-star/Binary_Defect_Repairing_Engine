@@ -48,10 +48,13 @@ write scope, the two-proof rule or any evidence/capability gate.
 - **M3 (@chenfanaichifan) is the primary exclusive code owner and required
   formal approver** for the independent verification/guest/fixture-test paths:
   `/pipeline/verify/`, `/tests/verify/`, `/guest/`, `/tests/guest/`,
-  `/fixtures/`, `/tests/fixture/`. For every PR **not authored by M3**, only an
-  M3 APPROVED review on the exact head satisfies code-owner approval; M1/M4/M5
-  remain approval-pool members for ordinary content/paths but cannot substitute
-  for M3 on these paths.
+  `/fixtures/`, `/tests/fixture/`, and for the governance control-plane paths
+  `/.github/CODEOWNERS`, `/.github/workflows/`,
+  `scripts/check_governance_approvals.py` and
+  `tests/scripts/test_check_governance_approvals.py`. For every PR **not
+  authored by M3**, only an M3 APPROVED review on the exact head satisfies
+  code-owner approval; M1/M4/M5 remain approval-pool members for ordinary
+  content/paths but cannot substitute for M3 on these paths.
 - **M3-authored PRs (author-conditional alternate):** GitHub does not allow a
   PR author to approve their own PR, and CODEOWNERS cannot be conditional on
   author. M1 (@leesirleesirlee-star) is therefore listed on the exclusive rules
@@ -85,6 +88,15 @@ write scope, the two-proof rule or any evidence/capability gate.
   keep `modules` required and confirm that the `protect-main` ruleset keeps
   `require_code_owner_review = true`, required `test`/`modules` checks, stale
   approval dismissal and squash-only merges — without weakening the ruleset.
+- **Governance control-plane paths are included** so a PR cannot weaken the
+  approval checker, workflow, CODEOWNERS or tests that judge it: changing any
+  of those paths requires the same author-conditional M3/M1 exclusive approval
+  and the CI governance check treats them as exclusive paths. Because GitHub
+  evaluates CODEOWNERS from the PR base branch, these protections apply to PRs
+  after this amendment lands; this governance PR itself still requires M3/M1
+  review. Longer-term hardening: move the authoritative approval decision to a
+  base-branch trusted workflow or a GitHub App required status check so the
+  judged PR never controls the sole approval program.
 - **`tests/fixture/` is included** in the M3-exclusive paths because it holds
   fixture ground-truth/regression tests; `/docs/fixture/` remains ordinary
   documentation under the four-person pool (deliberate: approval routing

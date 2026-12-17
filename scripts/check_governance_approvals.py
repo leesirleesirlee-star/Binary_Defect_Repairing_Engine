@@ -31,6 +31,16 @@ EXCLUSIVE_PREFIXES = (
     "tests/guest/",
     "fixtures/",
     "tests/fixture/",
+    # Governance control plane: the approval checker, its tests, workflow and
+    # CODEOWNERS must not be weakened by the PR they are judging.
+    ".github/workflows/",
+)
+EXCLUSIVE_FILES = frozenset(
+    {
+        ".github/CODEOWNERS",
+        "scripts/check_governance_approvals.py",
+        "tests/scripts/test_check_governance_approvals.py",
+    }
 )
 M1_LOGIN = "leesirleesirlee-star"
 M3_LOGIN = "chenfanaichifan"
@@ -40,8 +50,14 @@ MAX_PAGES = 20
 
 
 def exclusive_changed_files(files: Iterable[str]) -> list[str]:
-    """Return sorted changed files under an M3-exclusive path prefix."""
-    return sorted({path for path in files if path.startswith(EXCLUSIVE_PREFIXES)})
+    """Return sorted changed files under an M3-exclusive path or exact file."""
+    return sorted(
+        {
+            path
+            for path in files
+            if path.startswith(EXCLUSIVE_PREFIXES) or path in EXCLUSIVE_FILES
+        }
+    )
 
 
 def required_approver(author_login: str) -> str:

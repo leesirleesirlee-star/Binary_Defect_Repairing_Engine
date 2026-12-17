@@ -504,3 +504,66 @@ def test_ci_workflow_reruns_modules_on_review_events() -> None:
     assert "test (skipped on review)" in workflow
     assert "ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}" in workflow
     assert "env:" in workflow and "GITHUB_TOKEN: $" + "{{ github.token }}" in workflow
+
+
+GOVERNANCE_PATHS = (
+    ".github/CODEOWNERS",
+    ".github/workflows/ci.yml",
+    "scripts/check_governance_approvals.py",
+    "tests/scripts/test_check_governance_approvals.py",
+)
+
+
+def test_governance_control_plane_paths_require_exclusive_approval() -> None:
+    for path in GOVERNANCE_PATHS:
+        assert exclusive_changed_files([path]) == [path]
+        assert governance_errors(
+            author_login="huajinyao",
+            head_sha=HEAD,
+            files=[path],
+            reviews=[],
+        )
+        assert governance_errors(
+            author_login="huajinyao",
+            head_sha=HEAD,
+            files=[path],
+            reviews=[_review("hxw64", "APPROVED"), _review("lyz200807", "APPROVED")],
+        )
+        assert governance_errors(
+            author_login="huajinyao",
+            head_sha=HEAD,
+            files=[path],
+            reviews=[_review(M3, "APPROVED")],
+        ) == []
+        assert governance_errors(
+            author_login=M3,
+            head_sha=HEAD,
+            files=[path],
+            reviews=[_review(M3, "APPROVED")],
+        )
+        assert governance_errors(
+            author_login=M3,
+            head_sha=HEAD,
+            files=[path],
+            reviews=[_review(M1, "APPROVED")],
+        ) == []
+
+
+def test_codeowners_protects_governance_control_plane() -> None:
+    owners = (
+        Path(__file__).resolve().parents[2] / ".github" / "CODEOWNERS"
+    ).read_text(encoding="utf-8")
+    lines = [
+        line.strip()
+        for line in owners.splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    ]
+    for path in (
+        "/.github/CODEOWNERS",
+        "/.github/workflows/",
+        "/scripts/check_governance_approvals.py",
+        "/tests/scripts/test_check_governance_approvals.py",
+    ):
+        matching = [line for line in lines if line.startswith(path)]
+        assert matching, path
+        assert matching[0].split()[1:] == ["@" + M3, "@" + M1], path

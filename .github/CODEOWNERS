@@ -43,13 +43,22 @@
 /pipeline/analyze/                 @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
 /pipeline/repair/                  @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
 
-# Independent verification/guest/fixture-test paths: M3 primary, M1 designated
-# alternate only for M3-authored PRs (author-conditional rule enforced by the
-# CI governance check). These specific rules must stay after the default and
-# ordinary path rules so the last matching pattern selects these owners.
+# Independent verification/guest/fixture-test paths and governance
+# control-plane paths: M3 primary, M1 designated alternate only for
+# M3-authored PRs (author-conditional rule enforced by the CI governance
+# check). These specific rules must stay after the default and ordinary path
+# rules so the last matching pattern selects these owners.
 /pipeline/verify/                  @chenfanaichifan @leesirleesirlee-star
 /tests/verify/                     @chenfanaichifan @leesirleesirlee-star
 /guest/                            @chenfanaichifan @leesirleesirlee-star
 /tests/guest/                      @chenfanaichifan @leesirleesirlee-star
 /fixtures/                         @chenfanaichifan @leesirleesirlee-star
 /tests/fixture/                    @chenfanaichifan @leesirleesirlee-star
+
+# Governance control plane: a PR must not be able to weaken the approval
+# checker, workflow or CODEOWNERS that constrain it. Changing any of these
+# paths requires the same author-conditional M3/M1 exclusive approval.
+/.github/CODEOWNERS                @chenfanaichifan @leesirleesirlee-star
+/.github/workflows/                @chenfanaichifan @leesirleesirlee-star
+/scripts/check_governance_approvals.py @chenfanaichifan @leesirleesirlee-star
+/tests/scripts/test_check_governance_approvals.py @chenfanaichifan @leesirleesirlee-star

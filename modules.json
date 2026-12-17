@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "description": "Single source of truth for module ownership, write scope and gates. Every path in the repository must match exactly one module by the longest-prefix rule. Project-owner direction (2026-12-15; approval policy amended 2026-12-17): M2 (@huajinyao) acts as lead/implementer for contract, infra, evolve, jobs and GUI/API; the approval pool is M1 (@leesirleesirlee-star), M3 (@chenfanaichifan), M4 (@hxw64) and M5 (@lyz200807) - any ONE APPROVED review from these four satisfies the formal approval gate for ordinary content/paths. For independent verification/guest/fixture-test paths (/pipeline/verify/, /tests/verify/, /guest/, /tests/guest/, /fixtures/, /tests/fixture/), M3 (@chenfanaichifan) is the primary exclusive code owner: for PRs not authored by M3 only an M3 APPROVED review on the exact head satisfies code-owner approval; for M3-authored PRs M1 (@leesirleesirlee-star) is the designated independent alternate and an M1 APPROVED review on the exact head is required (author-conditional rule enforced by scripts/check_governance_approvals.py in the required modules job). /docs/fixture/ remains ordinary docs under the four-person pool. M4/M5 never satisfy the exclusive paths. M2 remains implementer/ordinary reviewer, not a code owner. Module write ownership (seat) and CODEOWNERS approval routing are distinct mechanisms.",
+  "description": "Single source of truth for module ownership, write scope and gates. Every path in the repository must match exactly one module by the longest-prefix rule. Project-owner direction (2026-12-15; approval policy amended 2026-12-17): M2 (@huajinyao) acts as lead/implementer for contract, infra, evolve, jobs and GUI/API; the approval pool is M1 (@leesirleesirlee-star), M3 (@chenfanaichifan), M4 (@hxw64) and M5 (@lyz200807) - any ONE APPROVED review from these four satisfies the formal approval gate for ordinary content/paths. For independent verification/guest/fixture-test paths (/pipeline/verify/, /tests/verify/, /guest/, /tests/guest/, /fixtures/, /tests/fixture/) and governance control-plane paths (/.github/CODEOWNERS, /.github/workflows/, scripts/check_governance_approvals.py, tests/scripts/test_check_governance_approvals.py), M3 (@chenfanaichifan) is the primary exclusive code owner: for PRs not authored by M3 only an M3 APPROVED review on the exact head satisfies code-owner approval; for M3-authored PRs M1 (@leesirleesirlee-star) is the designated independent alternate and an M1 APPROVED review on the exact head is required (author-conditional rule enforced by scripts/check_governance_approvals.py in the required modules job). /docs/fixture/ remains ordinary docs under the four-person pool. M4/M5 never satisfy the exclusive paths. M2 remains implementer/ordinary reviewer, not a code owner. Module write ownership (seat) and CODEOWNERS approval routing are distinct mechanisms.",
   "module_label_prefix": "module:",
   "integration_label": "module:integration",
   "seats": {
@@ -40,7 +40,7 @@
         "EditManifestV1"
       ],
       "gate": "G0",
-      "notes": "Contracts, schemas and interfaces. Implementation/lead by M2 (@huajinyao) under project-owner direction (2026-12-15); approval for ordinary paths is the M1/M3/M4/M5 pool (any ONE APPROVED review); exclusive verification/guest/fixture-test paths require the author-conditional M3/M1 rule in CODEOWNERS and scripts/check_governance_approvals.py. Changes to schemas/interfaces need an ADR."
+      "notes": "Contracts, schemas and interfaces. Implementation/lead by M2 (@huajinyao) under project-owner direction (2026-12-15); approval for ordinary paths is the M1/M3/M4/M5 pool (any ONE APPROVED review); exclusive verification/guest/fixture-test and governance control-plane paths require the author-conditional M3/M1 rule in CODEOWNERS and scripts/check_governance_approvals.py. Changes to schemas/interfaces need an ADR."
     },
     {
       "id": "infra",
@@ -75,7 +75,7 @@
       "forbidden_paths": [],
       "interfaces": [],
       "gate": "G0",
-      "notes": "Catch-all for docs/ and tests/; repo, CI, governance and plans. Public orchestration and compatibility wrappers may import contract/repair/verify public interfaces (declared 2026-12-16, review comment 7769982459): scripts/evidence_release.py consumes canonical contract semantics; benchmark facades (#292) delegate to repair/verify. No lower module may import infra; production Python import boundaries are enforced by scripts/check_import_boundaries.py in the CI modules job (tests/ and module:integration are exempt). Implementation/lead by M2 (@huajinyao); approval for ordinary paths is the M1/M3/M4/M5 pool (any ONE APPROVED review); exclusive verification/guest/fixture-test paths require the author-conditional M3/M1 rule; M2 is not a code owner."
+      "notes": "Catch-all for docs/ and tests/; repo, CI, governance and plans. Public orchestration and compatibility wrappers may import contract/repair/verify public interfaces (declared 2026-12-16, review comment 7769982459): scripts/evidence_release.py consumes canonical contract semantics; benchmark facades (#292) delegate to repair/verify. No lower module may import infra; production Python import boundaries are enforced by scripts/check_import_boundaries.py in the CI modules job (tests/ and module:integration are exempt). Implementation/lead by M2 (@huajinyao); approval for ordinary paths is the M1/M3/M4/M5 pool (any ONE APPROVED review); exclusive verification/guest/fixture-test and governance control-plane paths require the author-conditional M3/M1 rule; M2 is not a code owner."
     },
     {
       "id": "fixture",
@@ -302,7 +302,7 @@
         "RepairJobV1"
       ],
       "gate": "G0",
-      "notes": "WS2a one-front-door admission/orchestration per ADR-0012: job lifecycle, admission policy, canonical hashes/idempotency, artifact refs and cross-module orchestration. Must not implement ELF analysis, repair or verification algorithms. Implementation/lead by M2 (@huajinyao) under project-owner direction; approval for ordinary paths is the M1/M3/M4/M5 pool (any ONE APPROVED review); exclusive verification/guest/fixture-test paths require the author-conditional M3/M1 rule; M2 is not a code owner."
+      "notes": "WS2a one-front-door admission/orchestration per ADR-0012: job lifecycle, admission policy, canonical hashes/idempotency, artifact refs and cross-module orchestration. Must not implement ELF analysis, repair or verification algorithms. Implementation/lead by M2 (@huajinyao) under project-owner direction; approval for ordinary paths is the M1/M3/M4/M5 pool (any ONE APPROVED review); exclusive verification/guest/fixture-test and governance control-plane paths require the author-conditional M3/M1 rule; M2 is not a code owner."
     },
     {
       "id": "evolve",
@@ -317,7 +317,7 @@
       "forbidden_paths": [],
       "interfaces": [],
       "gate": "G3",
-      "notes": "Offline-validated library growth; the held-out suite is the only gate; no model self-training. M2 implements under project-owner direction; approval for ordinary paths is the M1/M3/M4/M5 pool (any ONE APPROVED review); exclusive verification/guest/fixture-test paths require the author-conditional M3/M1 rule; M2 is not a code owner."
+      "notes": "Offline-validated library growth; the held-out suite is the only gate; no model self-training. M2 implements under project-owner direction; approval for ordinary paths is the M1/M3/M4/M5 pool (any ONE APPROVED review); exclusive verification/guest/fixture-test and governance control-plane paths require the author-conditional M3/M1 rule; M2 is not a code owner."
     }
   ]
 }

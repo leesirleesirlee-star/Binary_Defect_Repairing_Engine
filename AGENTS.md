@@ -60,7 +60,10 @@
   satisfies the formal approval gate for ordinary content/paths** (CODEOWNERS
   lists all four for ordinary paths). For the independent verification/guest/
   fixture-test paths (`/pipeline/verify/`, `/tests/verify/`, `/guest/`,
-  `/tests/guest/`, `/fixtures/`, `/tests/fixture/`), **M3
+  `/tests/guest/`, `/fixtures/`, `/tests/fixture/`) and the governance
+  control-plane paths (`/.github/CODEOWNERS`, `/.github/workflows/`,
+  `scripts/check_governance_approvals.py`,
+  `tests/scripts/test_check_governance_approvals.py`), **M3
   (@chenfanaichifan) is the primary exclusive code owner**: an M3 APPROVED
   review on the exact head is required for every PR not authored by M3, and
   M1/M4/M5 cannot substitute. Because GitHub cannot let an author approve their

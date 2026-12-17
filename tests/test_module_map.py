@@ -138,6 +138,10 @@ def test_project_owner_governance_baseline() -> None:
         "/tests/guest/",
         "/fixtures/",
         "/tests/fixture/",
+        "/.github/CODEOWNERS",
+        "/.github/workflows/",
+        "/scripts/check_governance_approvals.py",
+        "/tests/scripts/test_check_governance_approvals.py",
     )
     exclusive_lines = [
         stripped for stripped in code_owner_lines
@@ -170,6 +174,7 @@ def test_project_owner_governance_baseline() -> None:
     assert "M3 (@chenfanaichifan)" in agents
     assert "designated independent alternate" in agents
     assert "author-conditional" in agents
+    assert "governance control-plane" in " ".join(agents.split())
     assert "check_governance_approvals.py" in agents
     assert "tests/fixture/" in agents
     ownership = (root / "docs" / "plan" / "01-team-ownership.md").read_text(
@@ -179,6 +184,7 @@ def test_project_owner_governance_baseline() -> None:
     assert "primary exclusive code owner" in ownership
     assert "author-conditional" in ownership
     assert "designated independent alternate" in ownership
+    assert "governance control-plane" in ownership
     assert "tests/fixture/" in ownership
     assert "Approval pool" in ownership
     assert "Any ONE APPROVED review" in ownership
@@ -189,6 +195,7 @@ def test_project_owner_governance_baseline() -> None:
     assert "approval pool" in modules
     assert "any ONE APPROVED review" in modules
     assert "author-conditional" in modules
+    assert "governance control-plane" in modules
     assert "check_governance_approvals.py" in modules
     assert "tests/fixture/" in modules
     assert "for any content" not in modules
