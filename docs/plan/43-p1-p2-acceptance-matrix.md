@@ -80,7 +80,7 @@ review_commit_id bound to the pre-restack heads (only #311 shows DISMISSED); cur
 is missing for all eight current heads, so fresh CI and re-review are requested. No
 strategy-generation or verifier-replacement claim is made by the analysis layer.
 
-P1-2 acceptance follow-up: #351 (head 3c4e9f55, base p1/unified-facts-all #318 040bad09,
+P1-2 acceptance follow-up: #351 (head bac08a38, base p1/unified-facts-all #318 040bad09,
 module:analysis) adds docs/analysis/binary-facts-acceptance.md (acceptance matrix + provenance,
 UNKNOWN/NOT_PRESENT/UNSUPPORTED, reproducibility and non-authorization invariants) and
 tests/analysis/test_binary_fact_acceptance.py, and fixes two fact-semantics issues in the P1-2
@@ -94,9 +94,11 @@ backends must refuse unsupported types); recording an unknown is not a whole-ELF
 MAX_SECTION_HEADERS with shnum_encoded/extended_section_numbering fields and fail-closed
 truncated/invalid/over-limit handling; PN_XNUM (e_phnum=0xffff) and SHN_XINDEX
 (e_shstrndx=0xffff) are explicit unsupported errors, never reported as absent.
-tests/analysis 191 passed, 1 skipped (optional host strip sample); full host suite on 3c4e9f55:
-2356 passed, 7 skipped, 23 deselected, 123 subtests passed; CI modules+test success. It merges after #318; if #318 changes, #351 must be rebased and retested
-before merge.
+also validates section header 0 is SHT_NULL for extended numbering (elf_invalid_section_header_zero)
+and allows e_shstrndx == SHN_UNDEF (0) with empty section names (non-zero e_shstrndx must still
+point to SHT_STRTAB). tests/analysis 193 passed, 1 skipped (optional host strip sample); full host
+suite running/refreshed in CI. It merges after #318; if #318 changes, #351 must be rebased and
+retested before merge.
 
 ### 2.3 Standalone P1 PRs (8)
 
@@ -144,8 +146,8 @@ declared-record scope and non-claims are unchanged.
 
 | PR | Issue | Head | Base | Module | Slice |
 |---|---|---|---|---|---|
-| #349 | #348 | b0d90252 | main aed7cb08 | contract | governance part 1/2: contract test compatibility for current four-owner, M3-only and M3-primary/M1-alternate layouts incl. /tests/fixture/; /docs/fixture/ ordinary |
-| #350 | #348 | ce6f994f | contract/m3-codeowners-test-compat (#349 b0d90252) | infra | governance part 2/2: M3 primary exclusive code owner for /pipeline/verify/, /tests/verify/, /guest/, /tests/guest/, /fixtures/, /tests/fixture/; M1 designated alternate only for M3-authored PRs; author-conditional CI check in required modules job; CODEOWNERS/AGENTS/modules/plan01/tests/workflow aligned |
+| #349 | #348 | 1a165dba | main aed7cb08 | contract | governance part 1/2: contract test compatibility for current four-owner, M3-only and M3-primary/M1-alternate layouts incl. /tests/fixture/ and governance control-plane paths; /docs/fixture/ ordinary |
+| #350 | #348 | c0e8b119 | contract/m3-codeowners-test-compat (#349 1a165dba) | infra | governance part 2/2: M3 primary exclusive code owner for /pipeline/verify/, /tests/verify/, /guest/, /tests/guest/, /fixtures/, /tests/fixture/ and governance control-plane paths (/.github/CODEOWNERS, /.github/workflows/, scripts/check_governance_approvals.py, tests/scripts/test_check_governance_approvals.py); M1 designated alternate only for M3-authored PRs; author-conditional CI check in required modules job; CODEOWNERS/AGENTS/modules/plan01/tests/workflow aligned; modules CI expected to fail until M3 approves current head (self-protection bootstrap) |
 
 #349/#350 implement the 2026-12-17 assessment recommendation to align formal approval authority
 with M3's independent-verification responsibility. They are split to respect one-PR-one-module;
@@ -157,7 +159,7 @@ independent alternate. M4/M5 never satisfy exclusive paths, M2 is not a code own
 self-approve. scripts/check_governance_approvals.py runs in the required modules CI job (with
 pull-requests: read), enforces this author-conditional rule and fails closed on event/API errors;
 it re-fetches PR head/author before and after files/reviews via GitHub API and fails closed on
-head/author change during the check; it has 18 unit/event-level tests (including
+head/author change during the check; it has 20 unit/event-level tests (including
 pull_request_review approved/dismissed/head-updated, true event-snapshot race and mid-check
 head-change cases). The workflow listens to
 pull_request_review (submitted/edited/dismissed) in addition to pull_request; the modules job runs
@@ -165,7 +167,13 @@ for both event types, the test job skips review-only events under a distinct nam
 "test (skipped on review)" (so skipped jobs never publish success under the required "test"
 check), and module/import steps run only on pull_request. The concurrency group includes
 github.event_name so review events cannot cancel a running code CI. Approval/edit/dismissal
-therefore re-evaluates the required modules check without a label toggle or code change. /tests/fixture/ is included because
+therefore re-evaluates the required modules check without a label toggle or code change. The
+governance control plane (CODEOWNERS, all workflows, the approval checker and its tests) is itself
+in the exclusive-path set: a PR cannot weaken the mechanism judging it. Because GitHub uses the
+PR base branch CODEOWNERS, these protections bind future PRs after landing; #350 itself still
+requires M3/M1 review, and its modules job is expected to fail until M3 approves the current head
+(this is the intended self-protection bootstrap). Longer-term hardening should move the
+authoritative approval decision to a base-branch trusted workflow or GitHub App check. /tests/fixture/ is included because
 it holds ground-truth/regression tests;
 /docs/fixture/ remains ordinary documentation under the four-person pool. modules.json top-level
 description and per-module notes are aligned; approval routing is distinct from module write
@@ -179,13 +187,13 @@ test/modules checks, squash merge) when merging.
 
 | Work | Implementation | Validation | Approval | Release / claim |
 |---|---|---|---|---|
-| #351 P1-2 acceptance + fact semantics | acceptance doc/tests + stripped/section-type + no-exec-segment completeness + extended section numbering/PN_XNUM/SHN_XINDEX boundary implemented | tests/analysis 191 passed (1 skipped); full host 2356 passed; docs/evidence OK; CI modules+test success | current-head review pending | no repair/verification/capability claim; structural symbol fields are not stripping-history proof |
+| #351 P1-2 acceptance + fact semantics | acceptance doc/tests + stripped/section-type + no-exec-segment completeness + extended section numbering/PN_XNUM/SHN_XINDEX + section0 SHT_NULL validation + SHN_UNDEF shstrndx handling implemented | tests/analysis 193 passed (1 skipped); full host running/refreshed; docs/evidence OK; CI modules green | current-head review pending | no repair/verification/capability claim; structural symbol fields are not stripping-history proof |
 | P1-1 merged #301/#302/#308/#303/#304 | merged on main | CI green on merged heads | formal approvals on merged heads | no production SUPPORTED claim |
 | P1-1 open #305/#306/#307/#309 | implemented | CI test+modules green on current heads | M1 APPROVED on current heads with matching commit_id (snapshot; re-check live), pending merge | no production SUPPORTED claim |
 | #346 verification primitives | implemented incl. parent-directory symlink rejection and documented preconditions | 42 targeted contract tests; CI green on 5226ad9d | no current-head formal review (re-review requested) | no admission wiring, no pinned production trust root, no independent verifier/evaluator signatures, no evaluation recomputation; no SUPPORTED |
 | #342/#344 docs/status | implemented | docs link + evidence index checks; CI green on current heads | current-head review pending (old approvals dismissed) | status snapshot only; not approval or capability claim |
 | #347 #198 narrative correction | implemented | evidence-index tests; CI green on b67a326c | review pending | no repair/generalisation claim; raw JSON untouched |
-| #349/#350 governance alignment | implemented (author-conditional M3/M1 rule, CI check, review-event trigger + concurrency isolation + distinct skipped-test name, API head double-check, tests/fixture scope, modules notes) | 71 targeted tests passed (18 governance incl. event/mid-check race); module/docs checks OK; fresh CI requested on b0d90252/ce6f994f | current-head pool/M3 review pending | approval routing only; #350 not merged, main CODEOWNERS unchanged |
+| #349/#350 governance alignment | implemented (author-conditional M3/M1 rule, CI check, governance control-plane self-protection, review-event trigger + concurrency isolation + distinct skipped-test name, API head double-check, tests/fixture scope, modules notes) | 73 targeted tests passed (20 governance incl. control-plane/event/mid-check race); module/docs checks OK; #349 1a165dba CI green; #350 c0e8b119 modules expected fail pending M3 approval, test job running | current-head pool/M3 review pending | approval routing only; #350 not merged, main CODEOWNERS unchanged |
 
 ## 3. What these slices do not claim
 
