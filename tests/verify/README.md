@@ -32,6 +32,18 @@ pass. `test_unrecognised_guard_layout_makes_v4_not_run` and the selected-plan
 tests pin that rule; `live-ai-run-v1` does not weaken it for live plans.
 
 
+## Capability scope binding
+
+`test_capability_scope.py` (P1-1, issue #300) covers the adapter from
+`CapabilityProfileV1` to OutcomeV2 `verified_scope.capability_profile` and
+`bindings.capability_profile_sha256`: string version conversion, canonical
+hash binding, schema validation of a patched verified outcome, strict complete-
+request and dependency-snapshot requirements (missing fields, empty/partial
+requests, omitted dependencies), actual-UTC expiry handling, non-supported/
+forged/invalid profile rejection, scope mismatch detection and missing
+binding/scope failures. Self-assembled profiles remain EXPERIMENTAL; no test
+claims a verified SUPPORTED binding.
+
 ```bash
 python -m pytest -q -m "not guest" tests/verify
 ```
