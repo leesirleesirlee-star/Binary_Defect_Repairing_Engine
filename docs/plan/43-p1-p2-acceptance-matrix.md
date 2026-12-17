@@ -79,12 +79,19 @@ links/evidence OK), and old-head hxw64 approvals were dismissed by the restack â
 re-review requested. No strategy-generation or verifier-replacement claim is made by the analysis
 layer.
 
-P1-2 acceptance follow-up: #351 (head facd49d1, base p1/unified-facts-all #318 040bad09,
+P1-2 acceptance follow-up: #351 (head 18886d2c, base p1/unified-facts-all #318 040bad09,
 module:analysis) adds docs/analysis/binary-facts-acceptance.md (acceptance matrix + provenance,
 UNKNOWN/NOT_PRESENT/UNSUPPORTED, reproducibility and non-authorization invariants) and
-tests/analysis/test_binary_fact_acceptance.py (9 tests; tests/analysis total 185 passed). It adds
-no production extractor behavior and merges after #318; if #318 changes, #351 must be rebased and
-retested before merge.
+tests/analysis/test_binary_fact_acceptance.py, and fixes two fact-semantics issues in the P1-2
+stack: (a) symbol-table presence uses section types SHT_SYMTAB/SHT_DYNSYM in both ELF and symbol
+facts; identity.stripped_status stays "unknown" and full_symbol_table_absent is a structural
+proxy, with symtab_present/dynsym_present in features; (b) no executable file-backed PT_LOAD
+segment yields segments=[], complete=null and completeness=unknown (never complete/high; unified
+decode_complete=null). Unknown relocation types retain raw numeric values (no guessed semantics;
+backends must refuse unsupported types); recording an unknown is not a whole-ELF parse failure.
+tests/analysis 189 passed, 1 skipped (optional host strip sample); full host suite at 18886d2c:
+2354 passed, 7 skipped, 23 deselected, 123 subtests passed. It merges after #318; if #318 changes,
+#351 must be rebased and retested before merge.
 
 ### 2.3 Standalone P1 PRs (8)
 
@@ -133,7 +140,7 @@ declared-record scope and non-claims are unchanged.
 | PR | Issue | Head | Base | Module | Slice |
 |---|---|---|---|---|---|
 | #349 | #348 | b0d90252 | main aed7cb08 | contract | governance part 1/2: contract test compatibility for current four-owner, M3-only and M3-primary/M1-alternate layouts incl. /tests/fixture/; /docs/fixture/ ordinary |
-| #350 | #348 | 837ca413 | contract/m3-codeowners-test-compat (#349 b0d90252) | infra | governance part 2/2: M3 primary exclusive code owner for /pipeline/verify/, /tests/verify/, /guest/, /tests/guest/, /fixtures/, /tests/fixture/; M1 designated alternate only for M3-authored PRs; author-conditional CI check in required modules job; CODEOWNERS/AGENTS/modules/plan01/tests/workflow aligned |
+| #350 | #348 | 3b067288 | contract/m3-codeowners-test-compat (#349 b0d90252) | infra | governance part 2/2: M3 primary exclusive code owner for /pipeline/verify/, /tests/verify/, /guest/, /tests/guest/, /fixtures/, /tests/fixture/; M1 designated alternate only for M3-authored PRs; author-conditional CI check in required modules job; CODEOWNERS/AGENTS/modules/plan01/tests/workflow aligned |
 
 #349/#350 implement the 2026-12-17 assessment recommendation to align formal approval authority
 with M3's independent-verification responsibility. They are split to respect one-PR-one-module;
@@ -162,7 +169,7 @@ test/modules checks, squash merge) when merging.
 
 | Work | Implementation | Validation | Approval | Release / claim |
 |---|---|---|---|---|
-| #351 P1-2 acceptance | tests + acceptance doc implemented | 185 tests/analysis passed; docs/evidence checks OK; CI pending/current | current-head review pending | test/doc acceptance only; no repair/verification/capability claim |
+| #351 P1-2 acceptance + fact semantics | acceptance doc/tests + stripped/section-type + no-exec-segment completeness fixes implemented | tests/analysis 189 passed (1 skipped); full host 2354 passed; docs/evidence checks OK; CI current | current-head review pending | no repair/verification/capability claim; structural symbol fields are not stripping-history proof |
 | P1-1 merged #301/#302/#308/#303/#304 | merged on main | CI green on merged heads | formal approvals on merged heads | no production SUPPORTED claim |
 | P1-1 open #305/#306/#307/#309 | implemented | CI test+modules green on current heads | M1 APPROVED on current heads with matching commit_id (snapshot; re-check live), pending merge | no production SUPPORTED claim |
 | #346 verification primitives | implemented incl. parent-directory symlink rejection and documented preconditions | 42 targeted contract tests; CI green on 5226ad9d | no current-head formal review (re-review requested) | no admission wiring, no pinned production trust root, no independent verifier/evaluator signatures, no evaluation recomputation; no SUPPORTED |
