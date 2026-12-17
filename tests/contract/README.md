@@ -17,3 +17,9 @@ evidence-derived certification workflow: self-declared profiles capped at
 EXPERIMENTAL, omitted-now old windows yielding STALE (never `certified_at`),
 forged evidence refusal, explicit dependency-snapshot requirements, refresh to
 STALE, explicit invalidation reasons and revocation to BLOCKED.
+`test_capability_attestation.py` covers independent attestation verification
+primitives: schema validity and checked-in example verification, unsigned/
+tampered/forged attestations, pinned trust-root key roles/windows, profile
+binding, immutable artifact size/SHA-256/path/symlink checks, held-out/sealed
+evaluation standard failures, and the unchanged EXPERIMENTAL ceiling (no
+SUPPORTED admission wiring).

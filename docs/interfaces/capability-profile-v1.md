@@ -139,20 +139,25 @@ The contract module exposes the shared primitives
 and verifier-bind consumers must call these with the strict default; only
 explicit display-only views may pass `require_complete_request=False`.
 
-### Independent evidence trust boundary and SUPPORTED admission (future work)
+### Independent evidence trust boundary and SUPPORTED admission
 
-This slice has no independent verifier/issuer signatures, trust root or
-artifact resolution; therefore no `SUPPORTED` profile is admitted. Before a
-future slice may admit `SUPPORTED`, it must bind an independently signed
-evidence bundle to a pinned trust root, resolve and SHA-256 verify every
-immutable artifact (repository-relative paths only), and require an evaluation
-evidence standard that separates development tests from independent
-held-out/sealed evaluation and records evaluator/issuer identity, denominator,
-failure list, excluded samples and cross-environment/cross-sample results.
-A single synthetic ELF or single-suite pass is not generality/effectiveness
-evidence. See ADR-0016 for the ISO/IEC/IEEE 15026-2, SLSA, in-toto and NIST
-SP 800-218 mapping; provenance/assurance-case separation and independent
-verification remain mandatory before any `SUPPORTED` claim.
+This base slice has no independent verifier/issuer signatures, trust root or
+artifact resolution; therefore no `SUPPORTED` profile is admitted. The
+follow-up contract slice adds verification primitives
+(`CapabilityAttestationV1`, `CapabilityTrustRootV1`,
+`schemas/capability_attestation.py` — see
+[capability-attestation-v1.md](capability-attestation-v1.md)) that verify an
+independently signed evidence bundle against a pinned trust root, resolve and
+SHA-256 verify immutable artifacts (repository-relative paths only), and check
+an evaluation evidence standard separating development tests from independent
+held-out/sealed evaluation (evaluator/issuer/verifier identity, denominator,
+failure list, excluded samples and cross-environment/cross-sample results).
+Those are verification primitives only: no admission decision is wired,
+`derive_capability_status` still never returns `SUPPORTED`, and a single
+synthetic ELF or single-suite pass is not generality/effectiveness evidence.
+See ADR-0016 for the ISO/IEC/IEEE 15026-2, SLSA, in-toto and NIST SP 800-218
+mapping; provenance/assurance-case separation and independent verification
+remain mandatory before any `SUPPORTED` claim.
 
 ## Lifecycle and recertification
 

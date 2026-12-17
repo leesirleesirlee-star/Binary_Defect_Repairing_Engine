@@ -23,6 +23,7 @@ a notification; it is not a handoff.
 | H16 | `verification-evidence-bundle.json` | M3 Verify (frozen after verification) | release, audit, GUI | `RepairVerificationEvidenceBundleV1` | proposed (ADR-0015) |
 | H17 | `release-envelope.json` | release governance (M1/M2) | deploy, GUI, audit | `RepairReleaseEnvelopeV1` | proposed (ADR-0015) |
 | H18 | `capability-profile-v1.json` | capability certification flow | analysis, AI, repair, verify, Jobs, GUI, release | `CapabilityProfileV1` (+ `CapabilityDeclarationV1`, `CapabilityEvidenceV1`) | proposed (ADR-0016) |
+| H19 | `capability-attestation-v1.json` + pinned trust root | independent issuer/evaluator (future); trust root out of band | contract verifier, future capability admission, GUI, audit | `CapabilityAttestationV1` (+ `CapabilityTrustRootV1`) | proposed (ADR-0016 follow-up) |
 
 ## Rules
 
@@ -56,6 +57,11 @@ a notification; it is not a handoff.
   support-level derivation (`SUPPORTED`/`EXPERIMENTAL`/`ANALYSIS_ONLY`/`UNSUPPORTED`/
   `BLOCKED`/`STALE`), revocation/expiry/dependency-change invalidation and the
   canonical hash bound into `RepairJobOutcomeV2.bindings.capability_profile_sha256`.
+- [capability-attestation-v1.md](capability-attestation-v1.md) —
+  CapabilityAttestationV1/CapabilityTrustRootV1 independent evidence
+  verification primitives (pinned Ed25519 trust root, immutable artifact
+  size/SHA-256 resolution, held-out/sealed evaluation standard). Verification
+  only: no admission decision is wired and `SUPPORTED` remains unreachable.
 
 ## Location
 
