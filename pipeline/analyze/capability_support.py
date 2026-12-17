@@ -2,80 +2,46 @@
 
 This analysis-module slice consumes the contract-owned CapabilityProfileV1
 (ADR-0016) and answers one fail-closed question: does an observed capability
-request fall inside a certified SUPPORTED profile?
+request fall inside a supported profile?
 
 It does not duplicate contract semantics: derivation and validation are
-delegated to schemas.capability_semantics. A request is supported only when:
+delegated to schemas.capability_semantics. In this P1-1 slice self-assembled
+profiles are capped at EXPERIMENTAL, so no request can be supported=true; the
+gate still fails closed on every missing/invalid/drifted condition:
 
 * the profile passes capability_profile_errors (including derived status,
   evidence completeness, lifecycle and dependency versions);
-* derive_capability_status is SUPPORTED;
+* derive_capability_status is SUPPORTED (reserved for future independent
+  verifier/issuer-signed evidence bundles; never derived from self-assembly);
+* execution calls require a complete normalized capability request and a
+  complete current dependency snapshot; missing scope fields produce
+  missing_scope_fields:<path> and supported=false;
 * the request matches the declared scope (format/architecture/environment/
   binary features/defect/repair/verification/guest).
 
-Unsupported, analysis-only, experimental, stale, blocked and invalid profiles
-return supported=False with explicit reason codes; selection refuses ambiguity.
+Partial-scope matching is display-only via require_complete_request=False
+(for example support-matrix views). Unsupported, analysis-only, experimental,
+stale, blocked and invalid profiles return supported=False with explicit reason
+codes; selection refuses ambiguity.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-from schemas.capability_ids import CAPABILITY_PROFILE_SCHEMA_VERSION
+from schemas.capability_ids import CAPABILITY_PROFILE_SCHEMA_VERSION, DEPENDENCY_KEYS
 from schemas.capability_semantics import (
     capability_profile_errors,
     capability_profile_sha256,
+    capability_request_errors,
+    capability_request_missing_fields,
+    capability_request_scope_mismatches,
     derive_capability_status,
 )
-
-ALLOWED_REQUEST_FIELDS: dict[str, set[str] | None] = {
-    "format": None,
-    "architecture": {"isa", "bitness", "endianness"},
-    "environment": {"os", "abi", "loader", "runtime"},
-    "binary_features": {"elf_type", "pie", "stripped", "relocation", "linkage"},
-    "defect": {"mechanism", "site_kind", "cwe", "description"},
-    "analysis": {"toolchain", "parser_version"},
-    "repair": {"backend_id", "backend_version", "strategy_atoms"},
-    "verification": {"verifier_id", "proof_types", "oracle_profile_ids"},
-    "guest": {"profile_id", "guest_image_sha256"},
-}
-
-SCALAR_PATHS: tuple[tuple[str, ...], ...] = (
-    ("format",),
-    ("architecture", "isa"),
-    ("architecture", "bitness"),
-    ("architecture", "endianness"),
-    ("environment", "os"),
-    ("environment", "abi"),
-    ("environment", "loader"),
-    ("environment", "runtime"),
-    ("binary_features", "elf_type"),
-    ("binary_features", "pie"),
-    ("binary_features", "stripped"),
-    ("binary_features", "relocation"),
-    ("binary_features", "linkage"),
-    ("defect", "mechanism"),
-    ("defect", "site_kind"),
-    ("defect", "cwe"),
-    ("defect", "description"),
-    ("analysis", "parser_version"),
-    ("repair", "backend_id"),
-    ("repair", "backend_version"),
-    ("verification", "verifier_id"),
-    ("guest", "profile_id"),
-    ("guest", "guest_image_sha256"),
-)
-
-LIST_PATHS: tuple[tuple[str, ...], ...] = (
-    ("repair", "strategy_atoms"),
-    ("verification", "proof_types"),
-    ("verification", "oracle_profile_ids"),
-)
-
-TOOLCHAIN_PATH = ("analysis", "toolchain")
 
 
 class CapabilityRegistryError(ValueError):
@@ -107,94 +73,45 @@ def _get_path(data: Any, path: tuple[str, ...]) -> tuple[bool, Any]:
     return True, current
 
 
-def request_errors(request: Any) -> list[str]:
-    """Return structural request errors; empty means the request is well formed."""
+def request_errors(request: Any, *, require_complete_request: bool = True) -> list[str]:
+    """Validate a capability request via the contract-owned strict helper.
 
-    if not isinstance(request, dict):
-        return ["invalid_request:not_object"]
-    errors: list[str] = []
-    for key, value in request.items():
-        if key not in ALLOWED_REQUEST_FIELDS:
-            errors.append(f"invalid_request:unknown_field:{key}")
-            continue
-        allowed = ALLOWED_REQUEST_FIELDS[key]
-        if allowed is None:
-            if not isinstance(value, str) or not value:
-                errors.append(f"invalid_request:{key}_not_nonempty_string")
-            continue
-        if not isinstance(value, dict):
-            errors.append(f"invalid_request:{key}_not_object")
-            continue
-        for nested_key in value:
-            if nested_key not in allowed:
-                errors.append(f"invalid_request:unknown_field:{key}.{nested_key}")
-    for path in LIST_PATHS:
-        present, value = _get_path(request, path)
-        if present and value is not None and not isinstance(value, list):
-            errors.append(f"invalid_request:{'.'.join(path)}_not_list")
-    present, toolchain = _get_path(request, TOOLCHAIN_PATH)
-    if present and toolchain is not None:
-        if not isinstance(toolchain, list):
-            errors.append("invalid_request:analysis.toolchain_not_list")
-        else:
-            for entry in toolchain:
-                if not isinstance(entry, dict):
-                    errors.append("invalid_request:analysis.toolchain_entry_not_object")
-                    continue
-                for key in entry:
-                    if key not in {"tool_id", "tool_version"}:
-                        errors.append(f"invalid_request:unknown_field:analysis.toolchain.{key}")
-    return _dedupe(errors)
+    Execution callers keep the default require_complete_request=True; partial
+    matching requires require_complete_request=False and is display-only.
+    """
+
+    return capability_request_errors(request, require_complete_request=require_complete_request)
+
+
+def _dependency_snapshot_sha256(current_dependency_versions: Any) -> str | None:
+    if not isinstance(current_dependency_versions, dict):
+        return None
+    payload = json.dumps(
+        current_dependency_versions,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _requires_dependency_snapshot(profile: dict) -> bool:
+    certification = profile.get("certification") if isinstance(profile, dict) else None
+    if not isinstance(certification, dict):
+        return False
+    if certification.get("certified_at") or certification.get("valid_until"):
+        return True
+    version = certification.get("certification_version")
+    if isinstance(version, int) and not isinstance(version, bool) and version >= 1:
+        return True
+    declared = certification.get("dependency_versions")
+    return isinstance(declared, dict) and bool(declared)
 
 
 def scope_mismatches(profile: dict, request: dict) -> list[str]:
-    """Return scope_mismatch reasons for declared fields that differ from the request."""
+    """Return scope_mismatch reasons via the contract-owned helper."""
 
-    if not isinstance(profile, dict) or not isinstance(request, dict):
-        return []
-    declaration = profile.get("declaration")
-    if not isinstance(declaration, dict):
-        return ["scope_mismatch:declaration"]
-    mismatches: list[str] = []
-    for path in SCALAR_PATHS:
-        present, requested = _get_path(request, path)
-        if not present or requested is None:
-            continue
-        declared_present, declared = _get_path(declaration, path)
-        if not declared_present or declared != requested:
-            mismatches.append("scope_mismatch:" + ".".join(path))
-    for path in LIST_PATHS:
-        present, requested = _get_path(request, path)
-        if not present or requested is None:
-            continue
-        if not isinstance(requested, list):
-            mismatches.append("scope_mismatch:" + ".".join(path))
-            continue
-        declared_present, declared = _get_path(declaration, path)
-        declared_list = declared if declared_present and isinstance(declared, list) else []
-        for item in requested:
-            if item not in declared_list:
-                mismatches.append("scope_mismatch:" + ".".join(path) + ":" + str(item))
-    present, requested_toolchain = _get_path(request, TOOLCHAIN_PATH)
-    if present and requested_toolchain is not None:
-        if not isinstance(requested_toolchain, list):
-            mismatches.append("scope_mismatch:analysis.toolchain")
-        else:
-            declared_present, declared_toolchain = _get_path(declaration, TOOLCHAIN_PATH)
-            declared_entries = (
-                declared_toolchain
-                if declared_present and isinstance(declared_toolchain, list)
-                else []
-            )
-            for entry in requested_toolchain:
-                if not isinstance(entry, dict) or not any(
-                    isinstance(declared_entry, dict)
-                    and all(declared_entry.get(key) == value for key, value in entry.items())
-                    for declared_entry in declared_entries
-                ):
-                    label = entry.get("tool_id", "?") if isinstance(entry, dict) else "?"
-                    mismatches.append(f"scope_mismatch:analysis.toolchain:{label}")
-    return _dedupe(mismatches)
+    return capability_request_scope_mismatches(profile, request)
 
 
 def _status_reasons(status: str) -> list[str]:
@@ -221,8 +138,13 @@ def evaluate_capability_support(
     *,
     now: str | None = None,
     current_dependency_versions: dict | None = None,
+    require_complete_request: bool = True,
 ) -> dict:
-    """Evaluate one request against one capability profile, fail closed."""
+    """Evaluate one request against one capability profile, fail closed.
+
+    require_complete_request defaults to True for execution decisions; pass
+    False only for display-only matrix/non-decision views.
+    """
 
     derived = derive_capability_status(
         profile, now=now, current_dependency_versions=current_dependency_versions
@@ -230,25 +152,51 @@ def evaluate_capability_support(
     profile_errors = capability_profile_errors(
         profile, now=now, current_dependency_versions=current_dependency_versions
     )
-    request_problems = request_errors(request)
+    request_problems = request_errors(request, require_complete_request=require_complete_request)
+    missing_scope_fields = capability_request_missing_fields(request_problems)
     mismatches = scope_mismatches(profile, request) if not request_problems else []
     reasons: list[str] = []
     reasons.extend(request_problems)
     reasons.extend(f"invalid_profile:{error}" for error in profile_errors)
     reasons.extend(_status_reasons(derived))
     reasons.extend(mismatches)
+    dependency_provided = isinstance(current_dependency_versions, dict)
+    dependency_complete = dependency_provided and all(
+        isinstance(current_dependency_versions.get(key), str)
+        and bool(current_dependency_versions.get(key))
+        for key in DEPENDENCY_KEYS
+    )
+    if not dependency_provided:
+        reasons.append("dependency_versions_missing")
+    elif _requires_dependency_snapshot(profile) and not dependency_complete:
+        reasons.append("dependency_snapshot_incomplete")
     certification = profile.get("certification") if isinstance(profile, dict) else None
     certification = certification if isinstance(certification, dict) else {}
+    declaration = profile.get("declaration") if isinstance(profile, dict) else None
+    declaration = declaration if isinstance(declaration, dict) else {}
+    repair = declaration.get("repair") if isinstance(declaration.get("repair"), dict) else {}
+    self_declared = bool(repair.get("backend_id"))
+    if derived == "EXPERIMENTAL" and self_declared:
+        reasons.append("self_declared_evidence_only")
+        reasons.append("independent_verification_required")
     result = {
         "supported": derived == "SUPPORTED"
         and not profile_errors
         and not mismatches
-        and not request_problems,
+        and not request_problems
+        and dependency_complete,
         "status": derived,
         "reasons": _dedupe(reasons),
         "scope_mismatches": mismatches,
         "profile_errors": profile_errors,
         "request_errors": request_problems,
+        "missing_scope_fields": missing_scope_fields,
+        "dependency_versions_provided": dependency_provided,
+        "dependency_snapshot_complete": dependency_complete,
+        "dependency_snapshot_sha256": _dependency_snapshot_sha256(current_dependency_versions),
+        "evidence_trust": "self_declared",
+        "independent_verification_required": True,
+        "self_declared_evidence_only": self_declared and derived == "EXPERIMENTAL",
         "capability_profile_sha256": _safe_profile_sha(profile),
         "valid_until": certification.get("valid_until"),
         "revoked_at": certification.get("revoked_at"),
@@ -326,23 +274,30 @@ def select_capability_profile(
     *,
     now: str | None = None,
     current_dependency_versions: dict | None = None,
+    require_complete_request: bool = True,
 ) -> dict:
     """Select exactly one scope-matching valid capability profile, or fail closed."""
 
-    request_problems = request_errors(request)
+    request_problems = request_errors(request, require_complete_request=require_complete_request)
     if request_problems:
+        missing_only = all(error.startswith("missing_scope_fields:") for error in request_problems)
         return {
             "selected": None,
             "supported": False,
             "status": None,
-            "reason": "invalid_request",
+            "reason": "missing_scope_fields" if missing_only else "invalid_request",
             "reasons": list(request_problems),
+            "missing_scope_fields": capability_request_missing_fields(request_problems),
             "candidates": [],
         }
     evaluations: list[tuple[dict, dict]] = []
     for profile in profiles:
         evaluation = evaluate_capability_support(
-            profile, request, now=now, current_dependency_versions=current_dependency_versions
+            profile,
+            request,
+            now=now,
+            current_dependency_versions=current_dependency_versions,
+            require_complete_request=require_complete_request,
         )
         if evaluation["scope_mismatches"]:
             continue
@@ -403,7 +358,11 @@ def support_matrix(
     rows: list[dict] = []
     for profile in profiles:
         evaluation = evaluate_capability_support(
-            profile, {}, now=now, current_dependency_versions=current_dependency_versions
+            profile,
+            {},
+            now=now,
+            current_dependency_versions=current_dependency_versions,
+            require_complete_request=False,
         )
         declaration = profile.get("declaration") if isinstance(profile, dict) else {}
         declaration = declaration if isinstance(declaration, dict) else {}
@@ -445,6 +404,16 @@ def support_matrix(
                 "supported": evaluation.get("supported"),
                 "reasons": evaluation.get("reasons", []),
                 "profile_errors": evaluation.get("profile_errors", []),
+                "missing_scope_fields": evaluation.get("missing_scope_fields", []),
+                "evidence_trust": evaluation.get("evidence_trust", "self_declared"),
+                "independent_verification_required": True,
+                "dependency_versions_provided": evaluation.get(
+                    "dependency_versions_provided", False
+                ),
+                "dependency_snapshot_complete": evaluation.get(
+                    "dependency_snapshot_complete", False
+                ),
+                "dependency_snapshot_sha256": evaluation.get("dependency_snapshot_sha256"),
                 "certification_version": evaluation.get("certification_version"),
                 "valid_until": evaluation.get("valid_until"),
                 "revoked_at": evaluation.get("revoked_at"),

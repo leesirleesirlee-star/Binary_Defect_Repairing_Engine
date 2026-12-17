@@ -24,49 +24,64 @@ EXAMPLES = ROOT / "schemas" / "examples"
 NOW = "2026-12-16T12:00:00Z"
 AFTER_EXPIRY = "2027-03-16T00:00:00Z"
 
-REQUEST = {
-    "format": "elf",
-    "architecture": {"isa": "x86-64", "bitness": 64, "endianness": "little"},
-    "environment": {"os": "linux", "abi": "sysv-amd64"},
-    "binary_features": {
-        "elf_type": "ET_EXEC",
-        "pie": False,
-        "stripped": False,
-        "relocation": "none",
-        "linkage": "static",
-    },
-    "defect": {
-        "mechanism": "stack_buffer_overflow",
-        "site_kind": "memory_access",
-        "cwe": "CWE-121",
-    },
-    "analysis": {"parser_version": "bdre-elf-1"},
-    "repair": {"backend_id": "s1-direct-patch"},
-    "verification": {
-        "verifier_id": "m3-verify",
-        "proof_types": ["independent_compliance", "behaviour"],
-    },
-    "guest": {"profile_id": "lima-vz-aarch64-qemu-x86-64-config-record"},
-}
-
 
 def _example(name: str) -> dict:
     return json.loads((EXAMPLES / name).read_text(encoding="utf-8"))
 
 
-def _request() -> dict:
-    return copy.deepcopy(REQUEST)
+def _complete() -> dict:
+    return _example("CapabilityProfileV1-self-declared-complete-example.json")
 
 
-def test_supported_profile_matches_request_and_binds_hash() -> None:
-    profile = _example("CapabilityProfileV1-supported-example.json")
-    result = evaluate_capability_support(profile, REQUEST, now=NOW)
-    assert result["supported"] is True
-    assert result["status"] == "SUPPORTED"
-    assert result["reasons"] == []
+def _current(profile: dict | None = None) -> dict:
+    if profile is None:
+        profile = _complete()
+    return copy.deepcopy(profile["certification"]["dependency_versions"])
+
+
+def _request(profile: dict | None = None) -> dict:
+    """Build a complete normalized request from a profile declaration."""
+
+    if profile is None:
+        profile = _complete()
+    declaration = profile["declaration"]
+    return {
+        key: copy.deepcopy(declaration[key])
+        for key in (
+            "format",
+            "architecture",
+            "environment",
+            "binary_features",
+            "defect",
+            "analysis",
+            "repair",
+            "verification",
+            "guest",
+        )
+    }
+
+
+def test_complete_request_against_self_declared_profile_is_experimental_not_supported() -> None:
+    profile = _complete()
+    current = _current(profile)
+    result = evaluate_capability_support(
+        profile, _request(profile), now=NOW, current_dependency_versions=current
+    )
+    assert result["supported"] is False
+    assert result["status"] == "EXPERIMENTAL"
+    assert "status_experimental" in result["reasons"]
+    assert "self_declared_evidence_only" in result["reasons"]
+    assert "independent_verification_required" in result["reasons"]
     assert result["scope_mismatches"] == []
     assert result["profile_errors"] == []
     assert result["request_errors"] == []
+    assert result["missing_scope_fields"] == []
+    assert result["dependency_versions_provided"] is True
+    assert result["dependency_snapshot_complete"] is True
+    assert result["dependency_snapshot_sha256"]
+    assert result["evidence_trust"] == "self_declared"
+    assert result["independent_verification_required"] is True
+    assert result["self_declared_evidence_only"] is True
     assert result["capability_id"] == profile["capability_id"]
     assert result["version"] == profile["version"]
     assert result["capability_profile_sha256"] == capability_profile_sha256(profile)
@@ -100,250 +115,458 @@ def test_supported_profile_matches_request_and_binds_hash() -> None:
 def test_scope_mismatch_is_fail_closed(
     section: str, key: str | None, value: object, expected: str
 ) -> None:
-    profile = _example("CapabilityProfileV1-supported-example.json")
-    request = _request()
+    profile = _complete()
+    request = _request(profile)
     if key is None:
         request[section] = value
     else:
         request[section][key] = value
-    result = evaluate_capability_support(profile, request, now=NOW)
+    result = evaluate_capability_support(
+        profile, request, now=NOW, current_dependency_versions=_current(profile)
+    )
     assert result["supported"] is False
-    assert result["status"] == "SUPPORTED"
     assert expected in result["scope_mismatches"]
     assert expected in result["reasons"]
 
 
-def test_list_and_toolchain_scope_matching() -> None:
-    profile = _example("CapabilityProfileV1-supported-example.json")
-    request = _request()
-    request["verification"]["proof_types"] = ["behaviour"]
-    assert evaluate_capability_support(profile, request, now=NOW)["supported"] is True
+def test_empty_and_partial_requests_require_missing_scope_fields() -> None:
+    profile = _complete()
+    current = _current(profile)
+    empty = evaluate_capability_support(profile, {}, now=NOW, current_dependency_versions=current)
+    assert empty["supported"] is False
+    assert "format" in empty["missing_scope_fields"]
+    assert "architecture.isa" in empty["missing_scope_fields"]
+    assert "repair.backend_id" in empty["missing_scope_fields"]
+    assert "analysis.toolchain" in empty["missing_scope_fields"]
+    assert any(reason.startswith("missing_scope_fields:") for reason in empty["reasons"])
+    assert any(error.startswith("missing_scope_fields:") for error in empty["request_errors"])
+    assert empty["scope_mismatches"] == []
 
-    request = _request()
-    request["verification"]["proof_types"] = ["independent_compliance", "profile_spoof"]
-    result = evaluate_capability_support(profile, request, now=NOW)
+    partial = {"format": "elf"}
+    partial_result = evaluate_capability_support(
+        profile, partial, now=NOW, current_dependency_versions=current
+    )
+    assert partial_result["supported"] is False
+    assert "format" not in partial_result["missing_scope_fields"]
+    assert "environment.os" in partial_result["missing_scope_fields"]
+    assert "guest.guest_image_sha256" in partial_result["missing_scope_fields"]
+
+    selection = select_capability_profile(
+        [profile], {}, now=NOW, current_dependency_versions=current
+    )
+    assert selection["selected"] is None
+    assert selection["supported"] is False
+    assert selection["reason"] == "missing_scope_fields"
+    assert "format" in selection["missing_scope_fields"]
+
+
+def test_missing_lists_and_optional_fields() -> None:
+    profile = _complete()
+    current = _current(profile)
+    request = _request(profile)
+    assert request_errors(request) == []
+    # Optional declaration fields may be omitted from a complete request.
+    optional = _request(profile)
+    optional["environment"].pop("loader", None)
+    optional["environment"].pop("runtime", None)
+    optional["defect"].pop("cwe", None)
+    optional["defect"].pop("description", None)
+    assert request_errors(optional) == []
+
+    for path, mutate in (
+        (
+            "repair.strategy_atoms",
+            lambda req: req["repair"].__setitem__("strategy_atoms", []),
+        ),
+        (
+            "verification.proof_types",
+            lambda req: req["verification"].__setitem__("proof_types", []),
+        ),
+        (
+            "verification.oracle_profile_ids",
+            lambda req: req["verification"].__setitem__("oracle_profile_ids", []),
+        ),
+        (
+            "analysis.toolchain",
+            lambda req: req["analysis"].__setitem__("toolchain", []),
+        ),
+    ):
+        broken = _request(profile)
+        mutate(broken)
+        errors = request_errors(broken)
+        assert f"missing_scope_fields:{path}" in errors
+        result = evaluate_capability_support(
+            profile, broken, now=NOW, current_dependency_versions=current
+        )
+        assert result["supported"] is False
+        assert path in result["missing_scope_fields"]
+        assert f"missing_scope_fields:{path}" in result["reasons"]
+
+
+def test_display_only_partial_matching_is_allowed_only_when_explicit() -> None:
+    profile = _complete()
+    current = _current(profile)
+    partial = {"format": "elf"}
+    strict = evaluate_capability_support(
+        profile, partial, now=NOW, current_dependency_versions=current
+    )
+    assert strict["supported"] is False
+    assert strict["missing_scope_fields"]
+    display = evaluate_capability_support(
+        profile,
+        partial,
+        now=NOW,
+        current_dependency_versions=current,
+        require_complete_request=False,
+    )
+    assert display["supported"] is False  # self-assembled profile is never SUPPORTED
+    assert display["missing_scope_fields"] == []
+    assert display["request_errors"] == []
+    assert display["scope_mismatches"] == []
+    selected = select_capability_profile(
+        [profile],
+        partial,
+        now=NOW,
+        current_dependency_versions=current,
+        require_complete_request=False,
+    )
+    assert selected["selected"] is not None
+    assert selected["supported"] is False
+    assert selected["status"] == "EXPERIMENTAL"
+
+
+def test_invalid_requests_and_types_are_rejected() -> None:
+    profile = _complete()
+    current = _current(profile)
+    request = _request(profile)
+    request["unexpected"] = {"x": 1}
+    assert "invalid_request:unknown_field:unexpected" in request_errors(request)
+    result = evaluate_capability_support(
+        profile, request, now=NOW, current_dependency_versions=current
+    )
     assert result["supported"] is False
-    assert "scope_mismatch:verification.proof_types:profile_spoof" in result["reasons"]
+    assert "invalid_request:unknown_field:unexpected" in result["reasons"]
 
-    request = _request()
-    request["verification"]["oracle_profile_ids"] = ["OracleOutputV1"]
-    result = evaluate_capability_support(profile, request, now=NOW)
-    assert "scope_mismatch:verification.oracle_profile_ids:OracleOutputV1" in result["reasons"]
+    request = _request(profile)
+    request["binary_features"]["pie"] = "no"
+    assert "invalid_request:binary_features.pie_not_boolean" in request_errors(request)
+    assert (
+        evaluate_capability_support(profile, request, now=NOW, current_dependency_versions=current)[
+            "supported"
+        ]
+        is False
+    )
 
-    request = _request()
-    request["analysis"]["toolchain"] = [{"tool_id": "objdump", "tool_version": "2.40"}]
-    assert evaluate_capability_support(profile, request, now=NOW)["supported"] is True
+    request = _request(profile)
+    request["analysis"]["toolchain"] = [{"tool_id": "objdump"}]
+    assert request_errors(request)
+    request = _request(profile)
+    request["verification"]["proof_types"] = "behaviour"
+    assert "invalid_request:verification.proof_types_not_list" in request_errors(request)
 
-    request = _request()
-    request["analysis"]["toolchain"] = [{"tool_id": "ghidra", "tool_version": "11"}]
-    result = evaluate_capability_support(profile, request, now=NOW)
+    non_dict = evaluate_capability_support(
+        profile, "not-a-request", now=NOW, current_dependency_versions=current
+    )
+    assert non_dict["supported"] is False
+    assert non_dict["missing_scope_fields"]
+    assert non_dict["request_errors"][0] == "invalid_request:not_object"
+
+
+def test_missing_or_incomplete_dependency_snapshot_fails_closed() -> None:
+    profile = _complete()
+    request = _request(profile)
+    missing = evaluate_capability_support(profile, request, now=NOW)
+    assert missing["supported"] is False
+    assert missing["status"] == "STALE"
+    assert "dependency_versions_missing" in missing["reasons"]
+    assert "dependency_versions_provided" in missing
+    assert missing["dependency_versions_provided"] is False
+    assert missing["dependency_snapshot_complete"] is False
+    assert "dependency_versions_missing" in missing["profile_errors"]
+
+    selection = select_capability_profile([profile], request, now=NOW)
+    assert selection["selected"] is None
+    assert selection["supported"] is False
+    assert selection["reason"] == "invalid_capability_profile"
+
+    incomplete = _current(profile)
+    incomplete.pop("verifier")
+    result = evaluate_capability_support(
+        profile, request, now=NOW, current_dependency_versions=incomplete
+    )
     assert result["supported"] is False
-    assert "scope_mismatch:analysis.toolchain:ghidra" in result["reasons"]
+    assert result["status"] == "STALE"
+    assert "dependency_snapshot_incomplete" in result["reasons"]
+    assert "missing_current_dependency_version:verifier" in result["profile_errors"]
+    assert result["dependency_snapshot_complete"] is False
 
 
-def test_non_supported_examples_never_match_as_supported() -> None:
-    request = _request()
-    for name, expected_status, now, expected_reason in (
+def test_expired_and_dependency_changed_profiles_fail_closed() -> None:
+    profile = _complete()
+    request = _request(profile)
+    current = _current(profile)
+    expired = evaluate_capability_support(
+        profile, request, now=AFTER_EXPIRY, current_dependency_versions=current
+    )
+    assert expired["supported"] is False
+    assert expired["status"] == "STALE"
+    assert "status_stale" in expired["reasons"]
+
+    drifted = copy.deepcopy(current)
+    drifted["guest_image"] = "f" * 64
+    changed = evaluate_capability_support(
+        profile, request, now=NOW, current_dependency_versions=drifted
+    )
+    assert changed["supported"] is False
+    assert changed["status"] == "STALE"
+    assert "status_stale" in changed["reasons"]
+    assert (
+        changed["dependency_snapshot_sha256"]
+        != evaluate_capability_support(
+            profile, request, now=NOW, current_dependency_versions=current
+        )["dependency_snapshot_sha256"]
+    )
+
+
+def test_omitted_now_does_not_bypass_expiry() -> None:
+    stale = _example("CapabilityProfileV1-stale-example.json")
+    result = evaluate_capability_support(
+        stale,
+        _request(stale),
+        current_dependency_versions=_current(stale),
+    )
+    assert result["supported"] is False
+    assert result["status"] == "STALE"
+    assert "status_stale" in result["reasons"]
+
+    complete = _complete()
+    result = evaluate_capability_support(
+        complete,
+        _request(complete),
+        current_dependency_versions=_current(complete),
+    )
+    assert result["supported"] is False
+    assert result["status"] == "EXPERIMENTAL"
+
+
+def test_non_supported_examples_never_support() -> None:
+    for name, expected_status, expected_reason in (
         (
             "CapabilityProfileV1-experimental-example.json",
             "EXPERIMENTAL",
-            NOW,
+            "status_experimental",
+        ),
+        (
+            "CapabilityProfileV1-self-declared-complete-example.json",
+            "EXPERIMENTAL",
             "status_experimental",
         ),
         (
             "CapabilityProfileV1-analysis-only-example.json",
             "ANALYSIS_ONLY",
-            NOW,
             "status_analysis_only",
         ),
-        ("CapabilityProfileV1-unsupported-example.json", "UNSUPPORTED", NOW, "status_unsupported"),
-        ("CapabilityProfileV1-stale-example.json", "STALE", NOW, "status_stale"),
-        ("CapabilityProfileV1-revoked-example.json", "BLOCKED", NOW, "status_blocked"),
+        ("CapabilityProfileV1-unsupported-example.json", "UNSUPPORTED", "status_unsupported"),
+        ("CapabilityProfileV1-stale-example.json", "STALE", "status_stale"),
+        ("CapabilityProfileV1-revoked-example.json", "BLOCKED", "status_blocked"),
     ):
         profile = _example(name)
+        current = _current(_complete())
+        if expected_status in {"EXPERIMENTAL", "STALE", "BLOCKED"}:
+            request = _request(profile)
+        else:
+            request = {}
         result = evaluate_capability_support(
             profile,
-            request if expected_status in {"EXPERIMENTAL", "STALE", "BLOCKED"} else {},
-            now=now,
+            request,
+            now=NOW,
+            current_dependency_versions=current,
+            require_complete_request=expected_status in {"EXPERIMENTAL", "STALE", "BLOCKED"},
         )
         assert result["supported"] is False
         assert result["status"] == expected_status
         assert expected_reason in result["reasons"]
 
-    stale = _example("CapabilityProfileV1-stale-example.json")
-    result = evaluate_capability_support(stale, request, now=AFTER_EXPIRY)
-    assert result["status"] == "STALE" and result["supported"] is False
-    assert "status_stale" in result["reasons"]
 
-
-def test_tampered_supported_profile_is_rejected() -> None:
-    profile = _example("CapabilityProfileV1-supported-example.json")
+def test_tampered_profile_is_rejected() -> None:
+    profile = _complete()
     profile["evidence"]["tests"] = [
         test for test in profile["evidence"]["tests"] if test["kind"] == "positive"
     ]
-    result = evaluate_capability_support(profile, REQUEST, now=NOW)
+    result = evaluate_capability_support(
+        profile,
+        _request(profile),
+        now=NOW,
+        current_dependency_versions=_current(profile),
+    )
     assert result["supported"] is False
     assert result["status"] == "EXPERIMENTAL"
-    assert any(error.startswith("derived_status_mismatch") for error in result["profile_errors"])
-    assert any(reason.startswith("invalid_profile:") for reason in result["reasons"])
-    assert "status_experimental" in result["reasons"]
+    assert result["profile_errors"] == []
+    assert "self_declared_evidence_only" in result["reasons"]
 
-
-def test_dependency_change_makes_support_stale() -> None:
-    profile = _example("CapabilityProfileV1-supported-example.json")
-    current = copy.deepcopy(profile["certification"]["dependency_versions"])
-    current["guest_image"] = "f" * 64
+    profile["certification"]["derived_status"] = "SUPPORTED"
     result = evaluate_capability_support(
-        profile, REQUEST, now=NOW, current_dependency_versions=current
+        profile,
+        _request(profile),
+        now=NOW,
+        current_dependency_versions=_current(profile),
     )
     assert result["supported"] is False
-    assert result["status"] == "STALE"
-    assert "status_stale" in result["reasons"]
+    assert result["profile_errors"]
+    assert any(reason.startswith("invalid_profile:") for reason in result["reasons"])
 
 
-def test_expired_supported_profile_is_stale() -> None:
-    profile = _example("CapabilityProfileV1-supported-example.json")
-    result = evaluate_capability_support(profile, REQUEST, now=AFTER_EXPIRY)
-    assert result["supported"] is False
-    assert result["status"] == "STALE"
-    assert "status_stale" in result["reasons"]
-
-
-def test_invalid_request_is_rejected() -> None:
-    profile = _example("CapabilityProfileV1-supported-example.json")
-    request = _request()
-    request["unexpected"] = {"x": 1}
-    assert request_errors(request) == ["invalid_request:unknown_field:unexpected"]
-    result = evaluate_capability_support(profile, request, now=NOW)
-    assert result["supported"] is False
-    assert "invalid_request:unknown_field:unexpected" in result["reasons"]
-
-    request = _request()
-    request["analysis"]["toolchain"] = "not-a-list"
-    assert "invalid_request:analysis.toolchain_not_list" in request_errors(request)
-    assert scope_mismatches(profile, request) == ["scope_mismatch:analysis.toolchain"]
-
-
-def test_load_capability_profiles_from_directory_and_failures(tmp_path: Path) -> None:
-    supported = _example("CapabilityProfileV1-supported-example.json")
-    (tmp_path / "profile.json").write_text(json.dumps(supported), encoding="utf-8")
-    (tmp_path / "declaration.json").write_text(
-        json.dumps(_example("CapabilityDeclarationV1-example.json")), encoding="utf-8"
+def test_list_and_toolchain_scope_matching() -> None:
+    profile = _complete()
+    current = _current(profile)
+    request = _request(profile)
+    request["verification"]["proof_types"] = ["behaviour"]
+    result = evaluate_capability_support(
+        profile, request, now=NOW, current_dependency_versions=current
     )
-    loaded = load_capability_profiles([tmp_path], now=NOW)
-    assert len(loaded) == 1
-    assert loaded[0]["capability_id"] == supported["capability_id"]
+    assert result["scope_mismatches"] == []
+    assert result["supported"] is False
 
-    with pytest.raises(CapabilityRegistryError) as explicit_error:
-        load_capability_profiles([tmp_path / "declaration.json"], now=NOW)
-    assert explicit_error.value.code == "not_a_capability_profile"
+    request = _request(profile)
+    request["verification"]["proof_types"] = ["independent_compliance", "profile_spoof"]
+    result = evaluate_capability_support(
+        profile, request, now=NOW, current_dependency_versions=current
+    )
+    assert "scope_mismatch:verification.proof_types:profile_spoof" in result["reasons"]
 
-    duplicate_dir = tmp_path / "duplicate"
-    duplicate_dir.mkdir()
-    (duplicate_dir / "a.json").write_text(json.dumps(supported), encoding="utf-8")
-    (duplicate_dir / "b.json").write_text(json.dumps(supported), encoding="utf-8")
-    with pytest.raises(CapabilityRegistryError) as duplicate_error:
-        load_capability_profiles([duplicate_dir], now=NOW)
-    assert duplicate_error.value.code == "duplicate_capability_profile"
+    request = _request(profile)
+    request["verification"]["oracle_profile_ids"] = ["OracleOutputV1"]
+    result = evaluate_capability_support(
+        profile, request, now=NOW, current_dependency_versions=current
+    )
+    assert "scope_mismatch:verification.oracle_profile_ids:OracleOutputV1" in result["reasons"]
 
-    malformed_dir = tmp_path / "malformed"
-    malformed_dir.mkdir()
-    (malformed_dir / "broken.json").write_text("{not-json", encoding="utf-8")
-    with pytest.raises(CapabilityRegistryError) as malformed_error:
-        load_capability_profiles([malformed_dir], now=NOW)
-    assert malformed_error.value.code == "unreadable_profile"
-
-    invalid_dir = tmp_path / "invalid"
-    invalid_dir.mkdir()
-    tampered = copy.deepcopy(supported)
-    tampered["evidence"]["tests"] = []
-    (invalid_dir / "tampered.json").write_text(json.dumps(tampered), encoding="utf-8")
-    with pytest.raises(CapabilityRegistryError) as invalid_error:
-        load_capability_profiles([invalid_dir], now=NOW)
-    assert invalid_error.value.code == "invalid_capability_profile"
-    assert invalid_error.value.errors
+    request = _request(profile)
+    request["analysis"]["toolchain"] = [{"tool_id": "ghidra", "tool_version": "11"}]
+    result = evaluate_capability_support(
+        profile, request, now=NOW, current_dependency_versions=current
+    )
+    assert "scope_mismatch:analysis.toolchain:ghidra" in result["reasons"]
 
 
-def test_select_capability_profile_handles_unique_match_ambiguity_and_misses() -> None:
-    supported = _example("CapabilityProfileV1-supported-example.json")
-    experimental = _example("CapabilityProfileV1-experimental-example.json")
-    selected = select_capability_profile([supported], REQUEST, now=NOW)
-    assert selected["selected"] is not None
-    assert selected["selected"]["capability_id"] == supported["capability_id"]
-    assert selected["supported"] is True
-    assert selected["status"] == "SUPPORTED"
-    assert selected["reason"] is None
+def test_support_matrix_is_display_only_and_never_supported() -> None:
+    profiles = [
+        _example(name)
+        for name in (
+            "CapabilityProfileV1-self-declared-complete-example.json",
+            "CapabilityProfileV1-experimental-example.json",
+            "CapabilityProfileV1-analysis-only-example.json",
+            "CapabilityProfileV1-unsupported-example.json",
+            "CapabilityProfileV1-stale-example.json",
+            "CapabilityProfileV1-revoked-example.json",
+        )
+    ]
+    current = _current(_complete())
+    rows = support_matrix(profiles, now=NOW, current_dependency_versions=current)
+    assert len(rows) == 6
+    assert all(row["supported"] is False for row in rows)
+    assert all(row["derived_status"] != "SUPPORTED" for row in rows)
+    complete = next(
+        row
+        for row in rows
+        if row["capability_id"] == "elf-x86-64-et-exec-stack-buffer-overflow-s1"
+        and row["derived_status"] == "EXPERIMENTAL"
+        and row["stored_status"] == "EXPERIMENTAL"
+    )
+    assert "self_declared_evidence_only" in complete["reasons"]
+    assert complete["missing_scope_fields"] == []
+    assert complete["dependency_versions_provided"] is True
+    assert complete["dependency_snapshot_complete"] is True
+    assert complete["dependency_snapshot_sha256"]
+    assert complete["evidence_trust"] == "self_declared"
 
-    ambiguous = select_capability_profile([supported, experimental], REQUEST, now=NOW)
+    no_deps_rows = support_matrix(profiles, now=NOW)
+    assert all(row["supported"] is False for row in no_deps_rows)
+    assert all(row["dependency_versions_provided"] is False for row in no_deps_rows)
+    assert all(row["dependency_snapshot_sha256"] is None for row in no_deps_rows)
+
+
+def test_select_capability_profile_refuses_ambiguity_and_invalid() -> None:
+    profile = _complete()
+    current = _current(profile)
+    request = _request(profile)
+
+    other = copy.deepcopy(profile)
+    other["capability_id"] = "elf-x86-64-et-exec-stack-buffer-overflow-s1-alt"
+    other["declaration"]["capability_id"] = other["capability_id"]
+    other["evidence"]["capability_id"] = other["capability_id"]
+    ambiguous = select_capability_profile(
+        [profile, other], request, now=NOW, current_dependency_versions=current
+    )
     assert ambiguous["selected"] is None
     assert ambiguous["reason"] == "ambiguous_capability_profiles"
+    assert ambiguous["supported"] is False
     assert len(ambiguous["candidates"]) == 2
 
-    request = _request()
-    request["binary_features"]["pie"] = True
-    no_match = select_capability_profile([supported], request, now=NOW)
-    assert no_match["selected"] is None
-    assert no_match["reason"] == "no_capability_profile_match"
-
-    request = _request()
-    request["unexpected"] = 1
-    invalid_request = select_capability_profile([supported], request, now=NOW)
-    assert invalid_request["selected"] is None
-    assert invalid_request["reason"] == "invalid_request"
-
-    tampered = copy.deepcopy(supported)
-    tampered["evidence"]["tests"] = []
-    invalid = select_capability_profile([tampered], REQUEST, now=NOW)
+    tampered = copy.deepcopy(profile)
+    tampered["capability_id"] = "elf-x86-64-et-exec-stack-buffer-overflow-s1-bad"
+    tampered["declaration"]["capability_id"] = tampered["capability_id"]
+    tampered["evidence"]["capability_id"] = tampered["capability_id"]
+    tampered["certification"]["derived_status"] = "SUPPORTED"
+    invalid = select_capability_profile(
+        [tampered], request, now=NOW, current_dependency_versions=current
+    )
     assert invalid["selected"] is None
     assert invalid["reason"] == "invalid_capability_profile"
+    assert invalid["supported"] is False
+    assert invalid["candidates"]
 
-    stale = _example("CapabilityProfileV1-stale-example.json")
-    selected_stale = select_capability_profile([stale], REQUEST, now=AFTER_EXPIRY)
-    assert selected_stale["selected"] is not None
-    assert selected_stale["supported"] is False
-    assert selected_stale["status"] == "STALE"
-
-
-def test_support_matrix_reports_evidence_and_lifecycle() -> None:
-    supported = _example("CapabilityProfileV1-supported-example.json")
-    rows = support_matrix([supported], now=NOW)
-    assert len(rows) == 1
-    row = rows[0]
-    assert row["capability_id"] == supported["capability_id"]
-    assert row["derived_status"] == "SUPPORTED"
-    assert row["stored_status"] == "SUPPORTED"
-    assert row["supported"] is True
-    assert row["certification_version"] == 1
-    assert row["valid_until"] == "2027-03-16T00:00:00Z"
-    assert row["revoked_at"] is None
-    assert row["evidence_counts"] == {
-        "positive": {"total": 1, "passed": 1},
-        "negative": {"total": 1, "passed": 1},
-        "attack": {"total": 1, "passed": 1},
-    }
-    assert row["evidence_ref_kinds"] == ["behaviour_proof", "compliance_proof", "run_record"]
-    summary = row["declaration_summary"]
-    assert summary["format"] == "elf"
-    assert summary["architecture"]["isa"] == "x86-64"
-    assert summary["elf_type"] == "ET_EXEC"
-    assert summary["defect_mechanism"] == "stack_buffer_overflow"
-    assert summary["site_kind"] == "memory_access"
-    assert summary["repair_backend_id"] == "s1-direct-patch"
-    assert summary["proof_types"] == ["independent_compliance", "behaviour"]
-    assert summary["oracle_profile_ids"] == ["OracleExitV1"]
-    assert summary["guest_profile_id"] == "lima-vz-aarch64-qemu-x86-64-config-record"
-    assert row["capability_profile_sha256"] == capability_profile_sha256(supported)
-
-    stale_rows = support_matrix(
-        [_example("CapabilityProfileV1-stale-example.json")], now=AFTER_EXPIRY
+    mismatch = _request(profile)
+    mismatch["format"] = "pe"
+    plusminus = select_capability_profile(
+        [profile], mismatch, now=NOW, current_dependency_versions=current
     )
-    assert stale_rows[0]["derived_status"] == "STALE"
-    assert stale_rows[0]["supported"] is False
-    revoked_rows = support_matrix([_example("CapabilityProfileV1-revoked-example.json")], now=NOW)
-    assert revoked_rows[0]["derived_status"] == "BLOCKED"
-    assert revoked_rows[0]["revoked_at"] == "2026-12-10T00:00:00Z"
-    tampered = copy.deepcopy(supported)
-    tampered["evidence"]["tests"] = []
-    tampered_rows = support_matrix([tampered], now=NOW)
-    assert tampered_rows[0]["supported"] is False
-    assert tampered_rows[0]["profile_errors"]
+    assert plusminus["selected"] is None
+    assert plusminus["reason"] == "no_capability_profile_match"
+
+    selected = select_capability_profile(
+        [profile], request, now=NOW, current_dependency_versions=current
+    )
+    assert selected["selected"] is not None
+    assert selected["supported"] is False
+    assert selected["status"] == "EXPERIMENTAL"
+    assert selected["reasons"]
+
+
+def test_load_capability_profiles_requires_lifecycle_context_and_rejects_duplicates(
+    tmp_path: Path,
+) -> None:
+    current = _current(_complete())
+    profiles_dir = tmp_path / "profiles"
+    profiles_dir.mkdir()
+    (profiles_dir / "complete.json").write_text(json.dumps(_complete()), encoding="utf-8")
+    (profiles_dir / "declaration.json").write_text(
+        json.dumps(_example("CapabilityDeclarationV1-example.json")), encoding="utf-8"
+    )
+    loaded = load_capability_profiles([profiles_dir], now=NOW, current_dependency_versions=current)
+    assert len(loaded) == 1
+    with pytest.raises(CapabilityRegistryError) as missing_deps:
+        load_capability_profiles([profiles_dir], now=NOW)
+    assert missing_deps.value.code == "invalid_capability_profile"
+    assert "dependency_versions_missing" in missing_deps.value.errors
+
+    with pytest.raises(CapabilityRegistryError) as explicit:
+        load_capability_profiles(
+            [EXAMPLES / "CapabilityDeclarationV1-example.json"],
+            now=NOW,
+            current_dependency_versions=current,
+        )
+    assert explicit.value.code == "not_a_capability_profile"
+
+    duplicate_dir = tmp_path / "duplicates"
+    duplicate_dir.mkdir()
+    (duplicate_dir / "a.json").write_text(json.dumps(_complete()), encoding="utf-8")
+    (duplicate_dir / "b.json").write_text(json.dumps(_complete()), encoding="utf-8")
+    with pytest.raises(CapabilityRegistryError) as duplicate:
+        load_capability_profiles([duplicate_dir], now=NOW, current_dependency_versions=current)
+    assert duplicate.value.code == "duplicate_capability_profile"
+
+
+def test_scope_mismatches_handles_non_object_inputs() -> None:
+    assert scope_mismatches(None, {}) == []
+    assert scope_mismatches({}, {}) == ["scope_mismatch:declaration"]
