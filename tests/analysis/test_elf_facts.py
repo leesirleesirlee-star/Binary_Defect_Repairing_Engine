@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
 import struct
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -16,6 +18,7 @@ from pipeline.analyze.elf_facts import (
     extract_elf_facts,
     extract_elf_facts_from_file,
 )
+from pipeline.analyze.elf_symbols import extract_elf_symbols
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "fixtures" / "stack-overflow-01" / "vuln.elf"
@@ -26,14 +29,20 @@ def _build_elf(
     e_type: int = 2,
     e_machine: int = 62,
     has_symtab: bool = False,
+    has_dynsym: bool = False,
+    symtab_wrong_type: bool = False,
     has_interp: bool = False,
     has_dynamic: bool = False,
     has_debug: bool = False,
     wx: bool = False,
 ) -> bytes:
     sections: list[tuple[str, int, int, bytes]] = [(".text", 1, 6, b"\x90\x90\x90\xc3")]
-    if has_symtab:
+    if symtab_wrong_type:
+        sections.append((".symtab", 1, 0, b"\x00" * 24))
+    elif has_symtab:
         sections.append((".symtab", 2, 0, b"\x00" * 24))
+    if has_dynsym:
+        sections.append((".dynsym", 11, 0, b"\x00" * 24))
     if has_debug:
         sections.append((".debug_info", 1, 0, b"\x00" * 8))
     if has_dynamic:
@@ -159,12 +168,14 @@ def test_et_exec_and_pie_stripped_facts() -> None:
     exec_facts = extract_elf_facts(_build_elf(has_symtab=True, has_debug=True))
     assert exec_facts["identity"]["elf_type"] == "ET_EXEC"
     assert exec_facts["identity"]["pie"] is False
-    assert exec_facts["identity"]["stripped"] is False
-    assert exec_facts["features"]["has_symtab"] is True
+    assert exec_facts["identity"]["stripped_status"] == "unknown"
+    assert exec_facts["identity"]["full_symbol_table_absent"] is False
+    assert exec_facts["features"]["symtab_present"] is True
+    assert exec_facts["features"]["dynsym_present"] is False
     assert exec_facts["features"]["has_debug_info"] is True
     assert exec_facts["features"]["section_table_present"] is True
     assert exec_facts["features"]["static_linking"] is True
-    assert exec_facts["confidence"]["stripped"] == "high"
+    assert exec_facts["confidence"]["full_symbol_table_absent"] == "high"
     names = [section["name"] for section in exec_facts["section_headers"]]
     assert ".text" in names and ".symtab" in names and ".shstrtab" in names
 
@@ -178,13 +189,58 @@ def test_et_exec_and_pie_stripped_facts() -> None:
     )
     assert pie_facts["identity"]["elf_type"] == "ET_DYN"
     assert pie_facts["identity"]["pie"] is True
-    assert pie_facts["identity"]["stripped"] is True
-    assert pie_facts["features"]["has_symtab"] is False
-    assert pie_facts["features"]["has_dynsym"] is False
+    assert pie_facts["identity"]["stripped_status"] == "unknown"
+    assert pie_facts["identity"]["full_symbol_table_absent"] is True
+    assert pie_facts["features"]["symtab_present"] is False
+    assert pie_facts["features"]["dynsym_present"] is False
     assert pie_facts["features"]["has_interp"] is True
     assert pie_facts["features"]["has_dynamic"] is True
     assert pie_facts["features"]["static_linking"] is False
     assert pie_facts["features"]["has_debug_info"] is True
+
+
+def test_symtab_absence_and_dynsym_are_separate_structural_facts() -> None:
+    with_dynsym = extract_elf_facts(_build_elf(has_symtab=False, has_dynsym=True))
+    assert with_dynsym["features"]["symtab_present"] is False
+    assert with_dynsym["features"]["dynsym_present"] is True
+    assert with_dynsym["identity"]["full_symbol_table_absent"] is True
+    assert with_dynsym["identity"]["stripped_status"] == "unknown"
+    assert with_dynsym["confidence"]["full_symbol_table_absent"] == "high"
+
+    without_dynsym = extract_elf_facts(_build_elf(has_symtab=False))
+    assert without_dynsym["features"]["symtab_present"] is False
+    assert without_dynsym["features"]["dynsym_present"] is False
+    assert without_dynsym["identity"]["full_symbol_table_absent"] is True
+    assert without_dynsym["identity"]["stripped_status"] == "unknown"
+
+
+def test_section_named_symtab_with_wrong_type_is_not_a_symbol_table() -> None:
+    data = _build_elf(symtab_wrong_type=True)
+    facts = extract_elf_facts(data)
+    assert facts["features"]["symtab_present"] is False
+    assert facts["identity"]["full_symbol_table_absent"] is True
+    assert facts["identity"]["stripped_status"] == "unknown"
+    # The symbol resolver uses section types too, so both views agree.
+    symbols = extract_elf_symbols(data)
+    assert symbols["tables"] == []
+    assert symbols["symbol_table_present"] is False
+
+
+def test_real_stripped_elf_sample_when_strip_is_available(tmp_path: Path) -> None:
+    strip = shutil.which("strip")
+    if strip is None:
+        pytest.skip("strip binary not available")
+    copy = tmp_path / "vuln-stripped.elf"
+    copy.write_bytes(FIXTURE.read_bytes())
+    result = subprocess.run(
+        [strip, "--strip-all", str(copy)], capture_output=True, check=False
+    )
+    if result.returncode != 0:
+        pytest.skip("host strip cannot process ELF64 input")
+    facts = extract_elf_facts(copy.read_bytes())
+    assert facts["features"]["section_table_present"] is True
+    assert facts["identity"]["full_symbol_table_absent"] is True
+    assert facts["identity"]["stripped_status"] == "unknown"
 
 
 def test_wx_segment_detection() -> None:

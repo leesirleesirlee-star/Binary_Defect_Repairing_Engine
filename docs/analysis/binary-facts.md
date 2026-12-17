@@ -6,22 +6,28 @@ Owner: M4 analysis (implemented under project-owner lead direction by M2).
 
 `pipeline/analyze/elf_facts.py` is the first P1-2 expansion slice: it extracts
 deterministic header, program-header and section-header facts for Linux x86-64
-ELF64 `ET_EXEC` and PIE `ET_DYN` binaries, including stripped detection, so
-analysis and capability selection no longer depend on ad-hoc header parsing.
+ELF64 `ET_EXEC` and PIE `ET_DYN` binaries, including structural symbol-table
+presence facts (without claiming stripping history), so analysis and capability
+selection no longer depend on ad-hoc header parsing.
 
 ## API
 
 - `extract_elf_facts(data, max_bytes=None) -> BinaryFactsV1 dict`:
   - `source`: SHA-256 and byte length of the ELF bytes (no file path);
   - `identity`: format, class, endianness, machine, ELF type, PIE flag,
-    `stripped` (None when no section table exists), OS/ABI;
+    `stripped_status` (always `"unknown"`: stripping history is not proved by
+    symbol-table absence), `full_symbol_table_absent` (deterministic structural
+    proxy: True when a parsed section table has no `SHT_SYMTAB` section, False
+    when it does, None when no section table exists), OS/ABI;
   - `header`: entry, phoff/shoff, flags, header/entry sizes and counts;
   - `program_headers` / `load_segments` with type, R/W/X flags, offset, vaddr,
     filesz/memsz, align;
   - `section_headers` with name, type, flags, addr, offset, size, link/info,
     alignment and entry size;
-  - `features`: has_interp, has_dynamic, has_symtab, has_dynsym,
-    has_debug_info, has_wx_segment, section_table_present, static_linking;
+  - `features`: has_interp, has_dynamic, `symtab_present`, `dynsym_present`
+    (determined from section types `SHT_SYMTAB`/`SHT_DYNSYM`, not section
+    names), has_debug_info, has_wx_segment, section_table_present,
+    static_linking;
   - `confidence`: per-fact source confidence (high/unknown);
   - `limitations`: explicit scope limits;
   - `resource_limits`: max bytes/program headers/section headers.
@@ -144,7 +150,9 @@ syntactic instruction sites:
 - `extract_site_facts_from_file(path)`; ELF errors propagate; exceeding
   `max_instructions` raises `site_facts_too_many_instructions`.
 - Undecodable bytes are reported via `uncovered_bytes`/`complete=false` and
-  partial confidence rather than guessed.
+  partial confidence rather than guessed. When the ELF has no executable
+  file-backed `PT_LOAD` segment, `segments` is empty, `complete` is null and
+  completeness confidence is `unknown` (never reported complete/high).
 - Linear sweep only: no CFG, reachability, function attribution, ABI/argument
   recovery, dataflow or defect/format-string semantics; inline data may decode
   as instructions.
@@ -168,6 +176,12 @@ syntactic instruction sites:
   `elf_invalid_relocation_target`, `elf_invalid_relocation_symbol`.
 - No relocation tables (for example static binaries) return empty tables/counts
   with unknown confidence rather than guessing.
+- Unknown relocation type numbers are preserved with their raw numeric value
+  and a type such as `R_X86_64_0x...`; they are not mapped to guessed known
+  semantics and must not be treated as understood or safe for rewriting. A
+  repair backend that does not support such a type must refuse the
+  corresponding strategy. An explicitly recorded unknown fact is not a silent
+  guess and does not by itself fail the whole ELF parse.
 
 ## Boundaries and follow-up P1-2 slices
 
@@ -177,8 +191,12 @@ syntactic instruction sites:
   heuristic per-candidate CFG facts only; no cross-function recursive-descent
   CFG, symbol recovery, defect/format-string semantics or dataflow facts yet. No external toolchain (Ghidra, GTIRB/DDisasm, angr) is
   invoked in these slices; capstone is the pinned decoder.
-- `stripped` is derived only from absence of `.symtab`; when no section table
-  is present it is `None` with unknown confidence rather than guessed.
+- `full_symbol_table_absent` is derived only from section types (absence of
+  `SHT_SYMTAB` after a parsed section table); it is not proof of stripping
+  history and `stripped_status` remains `"unknown"`. Presence of `SHT_DYNSYM`
+  is reported separately, and a section merely named `.symtab` with another
+  type is not a symbol table in either ELF facts or symbol facts. When no
+  section table is present the proxy is `None` with unknown confidence.
 - Tests use a synthetic ELF64 builder for positive/negative/attack cases and
   the read-only frozen fixture `fixtures/stack-overflow-01/vuln.elf` for a real
   binary; no fixture bytes or paths are embedded in returned facts.

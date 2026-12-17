@@ -9,13 +9,13 @@ capability or generalisation result.
 
 | Capability | Required focus | Important failure boundaries |
 |---|---|---|
-| ELF facts (#311) | ELF64, x86-64, ET_EXEC/PIE/stripped, program/section facts | truncated/corrupt input, unknown type/machine/class/endian |
+| ELF facts (#311) | ELF64, x86-64, ET_EXEC/PIE, section-type symbol-table presence, program/section facts | truncated/corrupt input, unknown type/machine/class/endian; name-only .symtab with wrong type |
 | Symbols (#312) | static/dynamic symbol tables, names, addresses, binding/visibility | no symbol table, duplicate symbols, invalid string table |
 | Unified BinaryFactSet (#314) | unified object, hash binding, source/provenance, summary consistency | missing or contradictory nested facts |
 | ABI facts (#315) | x86-64 SysV ABI facts and their identity-only basis | must not infer ABI from insufficient evidence |
-| Function boundaries (#316) | defined function symbols and executable ranges | stripped binaries, overlapping/zero-sized/uncertain boundaries |
-| Instruction site facts (#317) | call/branch/load/store instruction positions | indirect control flow, undecodable bytes, cross-boundary instructions |
-| Relocations (#313) | relocation type/offset/symbol/addend and counts | unknown relocation type, invalid offset/link/symbol table |
+| Function boundaries (#316) | defined function symbols and executable ranges | stripped-like binaries, overlapping/zero-sized/uncertain boundaries |
+| Instruction site facts (#317) | call/branch/load/store instruction positions | indirect control flow, undecodable bytes, cross-boundary instructions; no executable file-backed PT_LOAD -> completeness unknown (not complete) |
+| Relocations (#313) | relocation type/offset/symbol/addend and counts | unknown type must retain raw numeric value and not be guessed/treated as understood or safe; invalid offset/link/symbol table |
 | Final aggregation (#318) | relocations, boundaries, sites, candidates and bounded CFG in one source-bound set | source mismatch, duplicate/missing references, provenance-free facts |
 
 ## Global invariants
@@ -34,28 +34,45 @@ capability or generalisation result.
   entries carry offsets, types, symbol indices and addends; function boundary
   records carry source/value/section/segment metadata.
 - Facts never include local source paths or fixture paths in serialized output.
+- Symbol-table presence is determined from section types (SHT_SYMTAB /
+  SHT_DYNSYM), matching the symbol resolver; section names alone never create a
+  symbol-table fact. identity.stripped_status is always "unknown": absence of
+  SHT_SYMTAB is not proof of stripping history. identity.full_symbol_table_absent
+  is only a deterministic structural proxy (true/false after a parsed section
+  table, null when no section table exists).
 
 ### 2. UNKNOWN vs NOT_PRESENT vs UNSUPPORTED
 
 These states are distinct and must not be collapsed:
 
 - UNKNOWN: current evidence is insufficient to decide. Expressed by
-  confidence "unknown", nullable fields such as stripped = null when no section
-  table exists, complete = false for partial decoding, or heuristic/unknown
-  completeness. Absence of evidence must not be reported as a negative fact;
-  in particular a stripped binary's empty symbol list must not be read as
-  "no functions exist".
+  confidence "unknown", nullable fields such as full_symbol_table_absent = null
+  when no section table exists, complete = null when no executable file-backed
+  PT_LOAD segment exists (no decode was performed; never reported complete/high),
+  complete = false for partial decoding, or heuristic/unknown completeness.
+  Absence of evidence must not be reported as a negative fact; in particular a
+  stripped-like binary's empty symbol list must not be read as "no functions
+  exist", and its stripped_status stays "unknown".
 - NOT_PRESENT: parsing succeeded and explicitly reports absence through
-  presence flags/counts, for example symbol_table_present = false with a
-  parsed section table, stripped = true derived from absence of .symtab, or an
-  empty relocation table list when the parsed section table has no relocation
-  sections. NOT_PRESENT is still never a claim that no functions or call sites
-  exist beyond what was checked.
+  presence flags/counts, for example symbol_table_present = false or
+  symtab_present = false with a parsed section table, full_symbol_table_absent
+  = true (structural proxy only, not stripping history), or an empty relocation
+  table list when the parsed section table has no relocation sections.
+  NOT_PRESENT is still never a claim that no functions or call sites exist
+  beyond what was checked. Presence of SHT_DYNSYM is reported separately via
+  dynsym_present and does not turn an absent full symbol table into a
+  stripped claim.
 - UNSUPPORTED: the parser explicitly refuses the input or feature with a
   fail-closed error code (for example elf_unsupported_class,
   elf_unsupported_endian, elf_unsupported_machine, elf_unsupported_type,
   abi_unsupported_format, abi_unsupported_machine, abi_unsupported_os). It is
   never silently converted into an empty fact list.
+
+**Unknown relocation types are a recorded UNKNOWN fact, not a whole-ELF parse
+failure:** preserve the raw numeric type (for example R_X86_64_0x...), do not
+map it to guessed known semantics, do not let downstream treat it as understood
+or safe to modify, and require a backend that does not support that type to
+refuse the corresponding repair strategy.
 
 ### 3. Reproducibility
 
@@ -77,9 +94,13 @@ candidates/CFG facts make no completeness or precision claim.
 ## Current implementation status
 
 - Provenance: implemented per fact group (source binding, schema_version,
-  extractor; tool_versions for site facts; identity for ABI).
+  extractor; tool_versions for site facts; identity for ABI; section-type
+  symbol-table presence with structural full_symbol_table_absent proxy and
+  unknown stripped_status).
 - Tri-state vocabulary: implemented through confidence/nullable fields,
   presence flags/counts and fail-closed error codes; see the mapping above.
+  Missing executable segments yield complete=null / completeness unknown, never
+  complete/high.
 - Reproducibility: implemented and tested by repeated extraction and canonical
   JSON equality.
 - Non-authorization: implemented (descriptive schemas; no authorization or

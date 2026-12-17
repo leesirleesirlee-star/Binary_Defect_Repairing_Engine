@@ -156,6 +156,18 @@ def test_partial_decode_is_reported_not_guessed() -> None:
     }
 
 
+def test_no_executable_load_segment_is_unknown_not_complete() -> None:
+    data = _build_code_elf(bytes.fromhex("90c3"), flags=4)  # PT_LOAD is R, not X
+    facts = extract_site_facts(data)
+    assert facts["segments"] == []
+    assert facts["instruction_count"] == 0
+    assert facts["complete"] is None
+    assert facts["confidence"] == {
+        "instruction_sites": "unknown",
+        "completeness": "unknown",
+    }
+
+
 def test_site_facts_errors_and_limit() -> None:
     data = _build_code_elf(bytes.fromhex("488b03 488903"))
     with pytest.raises(ElfFactsError) as too_many:

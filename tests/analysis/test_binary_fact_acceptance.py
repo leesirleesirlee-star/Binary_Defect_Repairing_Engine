@@ -15,7 +15,7 @@ from pipeline.analyze.binary_facts import (
     extract_binary_facts,
     extract_binary_facts_from_file,
 )
-from pipeline.analyze.elf_facts import ElfFactsError
+from pipeline.analyze.elf_facts import ElfFactsError, extract_elf_facts
 from pipeline.analyze.elf_symbols import (
     extract_elf_symbols as real_extract_elf_symbols,
 )
@@ -25,11 +25,13 @@ FIXTURE = ROOT / "fixtures" / "stack-overflow-01" / "vuln.elf"
 ACCEPTANCE_DOC = ROOT / "docs" / "analysis" / "binary-facts-acceptance.md"
 
 
-def _build_elf(*, has_symtab: bool = False) -> bytes:
+def _build_elf(*, has_symtab: bool = False, has_dynsym: bool = False) -> bytes:
     """Build a minimal valid ELF64 with a parsed section table (test_elf_facts style)."""
     sections: list[tuple[str, int, int, bytes]] = [(".text", 1, 6, b"\x90\x90\x90\xc3")]
     if has_symtab:
         sections.append((".symtab", 2, 0, b"\x00" * 24))
+    if has_dynsym:
+        sections.append((".dynsym", 11, 0, b"\x00" * 24))
     shstr = b"\x00"
     name_offsets: dict[str, int] = {}
     for name, _type, _flags, _data in sections:
@@ -209,9 +211,15 @@ def test_reproducibility_same_canonical_bytes_and_hash() -> None:
 def test_unknown_when_section_table_is_absent() -> None:
     facts = extract_binary_facts(_minimal_elf())
     assert facts["features"]["section_table_present"] is False
-    assert facts["identity"]["stripped"] is None
+    assert facts["identity"]["stripped_status"] == "unknown"
+    assert facts["identity"]["full_symbol_table_absent"] is None
+    assert facts["features"]["symtab_present"] is False
+    assert facts["features"]["dynsym_present"] is False
     assert facts["confidence"]["section_headers"] == "unknown"
-    assert facts["facts"]["elf"]["confidence"]["stripped"] == "unknown"
+    assert facts["facts"]["elf"]["confidence"]["full_symbol_table_absent"] == "unknown"
+    # No executable file-backed PT_LOAD segment exists: no decode was run.
+    assert facts["summary"]["decode_complete"] is None
+    assert facts["confidence"]["decoding_completeness"] == "unknown"
     symbols = facts["facts"]["symbols"]
     assert symbols["symbol_table_present"] is False
     assert symbols["tables"] == []
@@ -221,17 +229,29 @@ def test_unknown_when_section_table_is_absent() -> None:
 def test_not_present_is_explicit_after_section_parse() -> None:
     facts = extract_binary_facts(_build_elf(has_symtab=False))
     assert facts["features"]["section_table_present"] is True
-    assert facts["identity"]["stripped"] is True
+    assert facts["identity"]["full_symbol_table_absent"] is True
+    assert facts["identity"]["stripped_status"] == "unknown"
+    assert facts["features"]["symtab_present"] is False
+    assert facts["features"]["dynsym_present"] is False
     symbols = facts["facts"]["symbols"]
     assert symbols["symbol_table_present"] is False
     assert symbols["tables"] == []
     assert symbols["function_count"] == 0
-    # Absence of .symtab is explicit, but the symbol confidence remains unknown:
+    # Absence of SHT_SYMTAB is explicit, but the symbol confidence remains unknown:
     # this must not be read as a statement that no functions exist in the binary.
     assert symbols["confidence"]["symbol_tables"] == "unknown"
     relocations = facts["facts"]["relocations"]
     assert relocations["tables"] == []
     assert relocations["relocation_count"] == 0
+
+
+def test_dynsym_does_not_turn_absent_full_symtab_into_stripped_claim() -> None:
+    facts = extract_elf_facts(_build_elf(has_symtab=False, has_dynsym=True))
+    assert facts["features"]["symtab_present"] is False
+    assert facts["features"]["dynsym_present"] is True
+    assert facts["identity"]["full_symbol_table_absent"] is True
+    assert facts["identity"]["stripped_status"] == "unknown"
+    assert facts["confidence"]["full_symbol_table_absent"] == "high"
 
 
 def test_unsupported_inputs_fail_closed_and_are_not_empty_facts() -> None:

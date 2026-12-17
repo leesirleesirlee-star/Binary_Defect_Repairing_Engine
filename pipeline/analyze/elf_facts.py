@@ -252,14 +252,21 @@ def extract_elf_facts(data: bytes, *, max_bytes: int | None = None) -> dict:
         )
 
     section_names = {section["name"] for section in sections if section["name"]}
-    has_symtab = ".symtab" in section_names
-    has_dynsym = ".dynsym" in section_names
+    section_types = {section["type_value"] for section in sections}
+    # Match the symbol resolver: use ELF section types (SHT_SYMTAB=2,
+    # SHT_DYNSYM=11), never section names. A section merely named ".symtab"
+    # with another type is not a full symbol table.
+    symtab_present = 2 in section_types
+    dynsym_present = 11 in section_types
     has_interp = any(entry["type"] == "PT_INTERP" for entry in program_headers)
     has_dynamic = any(entry["type"] == "PT_DYNAMIC" for entry in program_headers) or (
-        ".dynamic" in section_names
+        6 in section_types
     )
     section_table_present = e_shnum > 0
-    stripped = (not has_symtab) if section_table_present else None
+    # Deterministic structural proxy: absence of an SHT_SYMTAB section after a
+    # parsed section table. It is NOT proof that the binary was stripped.
+    full_symbol_table_absent = (not symtab_present) if section_table_present else None
+    stripped_status = "unknown"
     osabi_value = data[7]
     facts = {
         "schema_version": FACTS_SCHEMA_VERSION,
@@ -278,7 +285,8 @@ def extract_elf_facts(data: bytes, *, max_bytes: int | None = None) -> dict:
             "elf_type": _E_TYPE_NAMES[e_type],
             "e_type": e_type,
             "pie": e_type == 3,
-            "stripped": stripped,
+            "stripped_status": stripped_status,
+            "full_symbol_table_absent": full_symbol_table_absent,
             "os_abi": _OSABI_NAMES.get(osabi_value, f"osabi_{osabi_value}"),
             "os_abi_value": osabi_value,
         },
@@ -301,8 +309,8 @@ def extract_elf_facts(data: bytes, *, max_bytes: int | None = None) -> dict:
         "features": {
             "has_interp": has_interp,
             "has_dynamic": has_dynamic,
-            "has_symtab": has_symtab,
-            "has_dynsym": has_dynsym,
+            "symtab_present": symtab_present,
+            "dynsym_present": dynsym_present,
             "has_debug_info": any(name.startswith(".debug") for name in section_names),
             "has_wx_segment": has_wx_segment,
             "section_table_present": section_table_present,
@@ -312,14 +320,17 @@ def extract_elf_facts(data: bytes, *, max_bytes: int | None = None) -> dict:
             "header": "high",
             "program_headers": "high",
             "section_headers": "high" if section_table_present else "unknown",
-            "stripped": "high" if section_table_present else "unknown",
+            "full_symbol_table_absent": "high" if section_table_present else "unknown",
             "pie": "high",
         },
         "limitations": [
             "Header/program/section facts only; no instruction-level CFG, call/branch/load/"
             "store/format site facts, ABI inference or dataflow facts in this slice.",
             "Symbol recovery and external toolchains (Ghidra/GTIRB/DDisasm/angr) are later "
-            "P1-2 slices; stripped status is derived only from absence of .symtab.",
+            "P1-2 slices. full_symbol_table_absent is a structural proxy derived from "
+            "section types (absence of SHT_SYMTAB after a parsed section table); "
+            "stripped_status remains unknown because absence of a full symbol table does "
+            "not prove stripping history, and presence of .dynsym is reported separately.",
         ],
         "resource_limits": {
             "max_bytes": limit,
