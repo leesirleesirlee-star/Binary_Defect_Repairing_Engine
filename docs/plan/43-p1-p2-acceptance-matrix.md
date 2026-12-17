@@ -133,7 +133,7 @@ declared-record scope and non-claims are unchanged.
 | PR | Issue | Head | Base | Module | Slice |
 |---|---|---|---|---|---|
 | #349 | #348 | b0d90252 | main aed7cb08 | contract | governance part 1/2: contract test compatibility for current four-owner, M3-only and M3-primary/M1-alternate layouts incl. /tests/fixture/; /docs/fixture/ ordinary |
-| #350 | #348 | f0543633 | contract/m3-codeowners-test-compat (#349 b0d90252) | infra | governance part 2/2: M3 primary exclusive code owner for /pipeline/verify/, /tests/verify/, /guest/, /tests/guest/, /fixtures/, /tests/fixture/; M1 designated alternate only for M3-authored PRs; author-conditional CI check in required modules job; CODEOWNERS/AGENTS/modules/plan01/tests/workflow aligned |
+| #350 | #348 | 0ba991fb | contract/m3-codeowners-test-compat (#349 b0d90252) | infra | governance part 2/2: M3 primary exclusive code owner for /pipeline/verify/, /tests/verify/, /guest/, /tests/guest/, /fixtures/, /tests/fixture/; M1 designated alternate only for M3-authored PRs; author-conditional CI check in required modules job; CODEOWNERS/AGENTS/modules/plan01/tests/workflow aligned |
 
 #349/#350 implement the 2026-12-17 assessment recommendation to align formal approval authority
 with M3's independent-verification responsibility. They are split to respect one-PR-one-module;
