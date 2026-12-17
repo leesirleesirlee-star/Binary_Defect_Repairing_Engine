@@ -23,7 +23,7 @@ evidence or a capability claim.
   23 deselected / 123 subtests passed; scripts/check_evidence_index.py passes; docs link/index
   check OK (153 docs / 252 relative links / 4 authority plan links).
 
-## 2. Open P1/P2 PRs (33 at snapshot; all single-module, local full suite run, CI green on current heads)
+## 2. Open P1/P2 PRs (34 at snapshot: 33 first-slice + 1 P1-1 follow-up; all single-module, local full suite run, CI green on current heads)
 
 ### 2.1 P1-1 CapabilityProfileV1 stack (9 PRs; merge order)
 
@@ -38,6 +38,16 @@ evidence or a capability claim.
 | 7 | #305 | 2f77542f | p1/capability-support-analysis | ai | capability AI context (strict request; display-only unsupported context) |
 | 8 | #306 | 9453e5ef | p1/capability-support-analysis | gui | persisted capability view/API (rejects SUPPORTED claims/missing snapshot metadata) |
 | 9 | #307 | 45ad18f3 | p1/capability-support-analysis | analysis | persisted capability-view producer (requires complete dependency snapshot) |
+
+### 2.1.1 P1-1 follow-up (stacked on #301)
+
+| PR | Head | Base | Module | Slice |
+|---|---|---|---|---|
+| #346 | b502fdb4 | p1/capability-profile-v1 (#301 507f24e6) | contract | independent capability attestation verification primitives (H19: pinned trust root, Ed25519 signature, immutable artifact SHA-256/size resolution, held-out/sealed evaluation standard); verification only, no SUPPORTED admission wiring |
+
+#346 is a new P1 follow-up within #300's ADR-0016 evidence trust boundary; it does not change
+`derive_capability_status` and adds no production trust root/issuer/evaluation. It is stacked on
+#301, not on #308/#309, and should merge after #301 once approved.
 
 Merge order above; retarget/restack children as each parent lands and re-request review on new
 heads. #303 now targets #302 so its verify binding uses the shared strict-request/lifecycle
