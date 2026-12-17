@@ -145,7 +145,7 @@
       "execution_environment": "lima-vz-aarch64-qemu-x86-64",
       "analysis_toolchain": "objdump-2.40+capstone-5.0"
     },
-    "derived_status": "SUPPORTED"
+    "derived_status": "EXPERIMENTAL"
   },
   "known_limitations": [
     "Validated only on Linux x86-64 ET_EXEC with a guarded memory-access site; not a claim about arbitrary programs or unknown vulnerabilities.",

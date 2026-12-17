@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "CapabilityEvidenceV1",
-  "description": "Hash-bound capability test evidence for CapabilityProfileV1 (ADR-0016, issue #300). Positive, negative and attack tests plus evidence references are recorded here. SUPPORTED derivation requires at least one passed test of each kind, no failed/not_run test, hash-bound evidence references including independent compliance and behaviour proof evidence, and no duplicate test/ref ids.",
+  "description": "Positive, negative and attack tests plus evidence references are recorded here. Self-declared evidence is untrusted and can only reach EXPERIMENTAL in this slice; SUPPORTED is reserved for future independently signed and artifact-verified evidence bundles. Artifact evidence refs require a safe repository-relative path; missing/invalid hashes or paths fail closed.",
   "type": "object",
   "additionalProperties": false,
   "required": [

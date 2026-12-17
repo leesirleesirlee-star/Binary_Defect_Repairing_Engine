@@ -11,7 +11,12 @@ Issue #300 / ADR-0016 / Charter V2.0.1 section 3.3 and P1-1. Status: proposed.
 | `CapabilityProfileV1` | capability certification flow (M2 storage, M3/M4/M5 evidence) | analysis, AI, repair, verify, Jobs, GUI, evidence/release | `CapabilityProfileV1.schema.json` | proposed (ADR-0016) |
 
 A `CapabilityProfileV1` binds a declaration, hash-bound evidence and a derived
-certification record. Its canonical hash is:
+certification record. This P1-1 slice is **self-declared/assembly-only**: it
+never derives `SUPPORTED`; a self-assembled repair profile is capped at
+`EXPERIMENTAL` and a stored `SUPPORTED` is rejected. `SUPPORTED` is reserved
+for a future independent verifier/issuer signed, artifact-verified evidence
+bundle (see "Independent evidence trust boundary and SUPPORTED admission"
+below). Its canonical hash is:
 
 ```text
 capability_profile_sha256 = SHA-256("CapabilityProfileV1\n" + canonical_json(profile))
@@ -79,30 +84,68 @@ Certification/lifecycle fields live in `certification`:
 ## Derivation rules (fail closed)
 
 `derive_capability_status(profile, now=..., current_dependency_versions=...)`
-returns one of `SUPPORTED`, `EXPERIMENTAL`, `ANALYSIS_ONLY`, `UNSUPPORTED`,
-`BLOCKED`, `STALE`:
+returns one of `EXPERIMENTAL`, `ANALYSIS_ONLY`, `UNSUPPORTED`, `BLOCKED`,
+`STALE` in this slice (`SUPPORTED` is reserved and never derived here):
 
 1. `revoked_at` or `revocation_reason` present -> `BLOCKED`.
-2. Certification dates present and `now >= valid_until` -> `STALE`.
-3. `current_dependency_versions` supplied and any declared dependency key differs or is missing -> `STALE`.
-4. Repair backend declared and ALL of the following hold -> `SUPPORTED`:
-   - analysis toolchain non-empty; repair backend version and strategy atoms non-empty;
-   - verifier id, both `independent_compliance` and `behaviour` proof types, and oracle profile ids present;
-   - guest profile id and valid guest image SHA-256;
-   - at least one positive, one negative and one attack test, all `passed`, with valid hashes and unique ids;
-   - evidence refs include at least one `compliance_proof` and one `behaviour_proof`;
-   - certification version >= 1, rule version `CapabilityCertificationV1`, valid `certified_at`/`valid_until` window, all seven dependency versions, non-empty recertification triggers;
-   - profile `known_limitations` non-empty and all identities/versions match.
-5. Repair backend declared but proof incomplete -> `EXPERIMENTAL`.
+2. Reference time: `now` is timezone-qualified ISO-8601; when omitted the
+   actual current UTC time is used (not a skipped check). An invalid explicit
+   `now` fails closed as `STALE` with `invalid_reference_time:now`.
+3. Certification dates present and `now >= valid_until` -> `STALE`.
+4. Lifecycle dependency verification requires a complete
+   `current_dependency_versions` snapshot (all seven keys). A missing,
+   non-object or incomplete snapshot yields `STALE` and validation errors;
+   any declared dependency key differing or missing -> `STALE`. Omitted
+   snapshots are never treated as unchanged.
+5. Repair backend declared -> `EXPERIMENTAL` (self-declared max; complete
+   evidence/certification still validates shape and is reported in
+   `capability_profile_errors` when a `SUPPORTED` claim is present, but can
+   never raise the status).
 6. No repair backend, analysis toolchain declared -> `ANALYSIS_ONLY`.
 7. Otherwise -> `UNSUPPORTED`.
 
-`capability_profile_errors(...)` also requires the stored `derived_status` to
-equal the derived status. A hand-written `SUPPORTED` with missing evidence,
-failed tests, missing independent proof, missing certification or missing
-dependency versions is rejected (`supported_requires_complete_evidence`, plus
-`derived_status_mismatch`). Revoked or expired/dependency-changed profiles
-must be stored as `BLOCKED` or `STALE`; they cannot be claimed as supported.
+`capability_profile_errors(...)` requires the stored `derived_status` to
+equal the derived status, requires a complete dependency snapshot whenever the
+profile has certification dates/version or declared dependency versions, and
+rejects any stored `SUPPORTED` with
+`supported_requires_independent_attestation` (plus
+`supported_requires_complete_evidence` when proof/certification fields are
+incomplete). Revoked/expired/dependency-changed profiles must be stored as
+`BLOCKED` or `STALE`; they cannot be claimed as supported.
+
+### Request completeness and display-only matching
+
+Consumers of this contract (analysis support gate, repair gate, AI authoring
+context and verifier binding) must treat execution checks as fail-closed:
+
+- execution calls require a **complete normalized capability request** covering
+  all declared scope fields (format, architecture, environment, binary
+  features, defect, analysis toolchain/parser, repair backend/version/strategy
+  atoms, verification verifier/proofs/oracles, guest profile/image);
+- missing required scope fields produce `missing_scope_fields:<path>` and
+  `supported=false`/`allowed=false`; unknown fields or malformed types fail
+  closed;
+- partial request matching is **display-only** (for example support-matrix or
+  non-decision views) and must never authorize repair, verification binding or
+  a supported AI context;
+- execution calls must also pass a complete dependency snapshot; omitted
+  dependency snapshots produce `dependency_versions_missing` and cannot
+  authorize any supported/verified/allowed result.
+
+### Independent evidence trust boundary and SUPPORTED admission (future work)
+
+This slice has no independent verifier/issuer signatures, trust root or
+artifact resolution; therefore no `SUPPORTED` profile is admitted. Before a
+future slice may admit `SUPPORTED`, it must bind an independently signed
+evidence bundle to a pinned trust root, resolve and SHA-256 verify every
+immutable artifact (repository-relative paths only), and require an evaluation
+evidence standard that separates development tests from independent
+held-out/sealed evaluation and records evaluator/issuer identity, denominator,
+failure list, excluded samples and cross-environment/cross-sample results.
+A single synthetic ELF or single-suite pass is not generality/effectiveness
+evidence. See ADR-0016 for the ISO/IEC/IEEE 15026-2, SLSA, in-toto and NIST
+SP 800-218 mapping; provenance/assurance-case separation and independent
+verification remain mandatory before any `SUPPORTED` claim.
 
 ## Lifecycle and recertification
 
@@ -114,7 +157,8 @@ must be stored as `BLOCKED` or `STALE`; they cannot be claimed as supported.
 
 ## Examples and tests
 
-- `schemas/examples/CapabilityProfileV1-supported-example.json` (SUPPORTED)
+- `schemas/examples/CapabilityProfileV1-self-declared-complete-example.json`
+  (complete self-declared evidence, correctly capped at `EXPERIMENTAL`)
 - `schemas/examples/CapabilityProfileV1-experimental-example.json`
 - `schemas/examples/CapabilityProfileV1-analysis-only-example.json`
 - `schemas/examples/CapabilityProfileV1-unsupported-example.json`

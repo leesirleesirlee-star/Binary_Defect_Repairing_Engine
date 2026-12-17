@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "CapabilityProfileV1",
-  "description": "Versioned capability profile with declaration, hash-bound evidence and derived certification (ADR-0016, issue #300). derived_status is mechanically derived from declaration + evidence + lifecycle; SUPPORTED is impossible without complete positive/negative/attack tests, independent compliance and behaviour proof evidence, valid certification dates, dependency versions and non-empty recertification triggers. Revocation yields BLOCKED; expiry or dependency change yields STALE. Consumers must call schemas.capability_semantics validation rather than trusting a hand-written status.",
+  "description": "derived_status is mechanically derived from declaration + evidence + lifecycle. This slice is self-declared only: a declared repair backend is capped at EXPERIMENTAL and a stored SUPPORTED is rejected (supported_requires_independent_attestation). SUPPORTED is reserved for future independently signed, artifact-verified evidence bundles. Revocation yields BLOCKED; expiry or dependency change/missing snapshot yields STALE; lifecycle checks use actual UTC when now is omitted. Consumers must call schemas.capability_semantics validation rather than trusting a hand-written status.",
   "type": "object",
   "additionalProperties": false,
   "required": [

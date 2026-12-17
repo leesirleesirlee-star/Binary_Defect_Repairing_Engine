@@ -5,12 +5,14 @@ hash-bound test evidence and certification/lifecycle fields. It does not read
 files, execute candidates or trust a hand-written SUPPORTED status:
 
 * revocation or revocation_reason => BLOCKED;
-* expired valid_until or changed dependency_versions => STALE;
-* SUPPORTED requires complete positive/negative/attack tests (all passed),
-  hash-bound evidence refs including independent compliance and behaviour proof
-  evidence, a complete declaration chain, valid certification dates/version,
-  all dependency versions and non-empty recertification triggers;
-* a declared repair backend without complete proof => EXPERIMENTAL;
+* expired valid_until or changed/missing dependency_versions => STALE;
+* lifecycle checks use an explicit UTC reference time; when now is omitted the
+  actual current UTC time is used. A missing or incomplete current dependency
+  snapshot is fail-closed and can never verify a supported lifecycle;
+* this slice is self-assembled only: a declared repair backend is at most
+  EXPERIMENTAL. SUPPORTED is reserved for future independently signed and
+  artifact-verified evidence bundles and is never derived here. A stored
+  SUPPORTED status is rejected with supported_requires_independent_attestation;
 * analysis-only declaration => ANALYSIS_ONLY; otherwise UNSUPPORTED.
 """
 
@@ -58,6 +60,7 @@ TEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 CWE_PATTERN = re.compile(r"^CWE-[0-9]+$")
 REQUIRED_EVIDENCE_REF_KINDS = ("compliance_proof", "behaviour_proof")
+SELF_DECLARED_MAX_STATUS = "EXPERIMENTAL"
 
 
 def canonical_json(value: Any) -> str:
@@ -102,6 +105,36 @@ def _parse_timestamp(value: Any) -> datetime | None:
     if parsed.tzinfo is None:
         return None
     return parsed.astimezone(UTC)
+
+
+def _reference_time(now: str | None) -> tuple[datetime | None, str | None]:
+    """Resolve a UTC reference time; omitted now means the actual current UTC time.
+
+    An explicit malformed timestamp is not silently ignored: lifecycle checks
+    fail closed with invalid_reference_time:now.
+    """
+
+    if now is None:
+        return datetime.now(UTC), None
+    parsed = _parse_timestamp(now)
+    if parsed is None:
+        return None, "invalid_reference_time:now"
+    return parsed, None
+
+
+def _requires_dependency_snapshot(profile: dict) -> bool:
+    """Whether lifecycle verification requires a complete dependency snapshot."""
+
+    certification = profile.get("certification")
+    if not isinstance(certification, dict):
+        return False
+    if certification.get("certified_at") or certification.get("valid_until"):
+        return True
+    version = certification.get("certification_version")
+    if _is_int(version) and version >= 1:
+        return True
+    declared = certification.get("dependency_versions")
+    return isinstance(declared, dict) and bool(declared)
 
 
 def _unique_nonempty_strings(value: Any, allowed: tuple[str, ...]) -> bool:
@@ -322,7 +355,13 @@ def evidence_errors(evidence: dict) -> list[str]:
             errors.append(f"invalid_evidence_ref_kind:{ref_id}")
         if not _is_sha(ref.get("sha256")):
             errors.append(f"invalid_evidence_ref_sha256:{ref_id}")
-        if "path" in ref and not _nonempty_str(ref["path"]):
+        path = ref.get("path")
+        if ref.get("kind") == "artifact":
+            if not _nonempty_str(path):
+                errors.append(f"missing_evidence_ref_path:{ref_id}")
+            elif path.startswith("/") or ".." in path.split("/"):
+                errors.append(f"invalid_evidence_ref_path:{ref_id}")
+        elif "path" in ref and not _nonempty_str(path):
             errors.append(f"invalid_evidence_ref_path:{ref_id}")
     return errors
 
@@ -362,14 +401,10 @@ def _support_evidence_errors(declaration: dict, evidence: dict) -> list[str]:
     elif not repair.get("strategy_atoms"):
         errors.append("missing_strategy_atoms")
     verification = (
-        declaration.get("verification")
-        if isinstance(declaration.get("verification"), dict)
-        else {}
+        declaration.get("verification") if isinstance(declaration.get("verification"), dict) else {}
     )
     proof_types = (
-        verification.get("proof_types")
-        if isinstance(verification.get("proof_types"), list)
-        else []
+        verification.get("proof_types") if isinstance(verification.get("proof_types"), list) else []
     )
     for proof_type in REQUIRED_PROOF_TYPES:
         if proof_type not in proof_types:
@@ -436,7 +471,12 @@ def derive_capability_status(
     now: str | None = None,
     current_dependency_versions: dict | None = None,
 ) -> str:
-    """Derive the support level from declaration, evidence and certification."""
+    """Derive the support level from declaration, evidence and lifecycle.
+
+    The derivation uses actual UTC when now is omitted and never returns
+    SUPPORTED for self-assembled profiles. A missing or incomplete dependency
+    snapshot yields STALE whenever lifecycle verification needs it.
+    """
 
     if not isinstance(profile, dict):
         return "UNSUPPORTED"
@@ -445,32 +485,30 @@ def derive_capability_status(
     )
     if certification.get("revoked_at") or certification.get("revocation_reason"):
         return "BLOCKED"
-    now_dt = _parse_timestamp(now) if now is not None else None
+    now_dt, now_error = _reference_time(now)
+    if now_error is not None or now_dt is None:
+        return "STALE"
     certified_at = _parse_timestamp(certification.get("certified_at"))
     valid_until = _parse_timestamp(certification.get("valid_until"))
-    has_certification_dates = certified_at is not None and valid_until is not None
-    if has_certification_dates:
-        if now_dt is not None and now_dt >= valid_until:
+    if certified_at is not None and valid_until is not None and now_dt >= valid_until:
+        return "STALE"
+    if _requires_dependency_snapshot(profile):
+        if not isinstance(current_dependency_versions, dict):
             return "STALE"
-        if (
-            current_dependency_versions is not None
-            and dependency_changes(profile, current_dependency_versions)
-        ):
+        for key in DEPENDENCY_KEYS:
+            if not _nonempty_str(current_dependency_versions.get(key)):
+                return "STALE"
+        if dependency_changes(profile, current_dependency_versions):
             return "STALE"
 
     declaration = profile.get("declaration") if isinstance(profile.get("declaration"), dict) else {}
-    evidence = profile.get("evidence") if isinstance(profile.get("evidence"), dict) else {}
     repair = declaration.get("repair") if isinstance(declaration.get("repair"), dict) else {}
     analysis = declaration.get("analysis") if isinstance(declaration.get("analysis"), dict) else {}
-    has_backend = bool(repair.get("backend_id"))
-    has_analysis = bool(analysis.get("toolchain"))
-    if has_backend:
-        if not _support_evidence_errors(declaration, evidence) and not (
-            _certification_complete_errors(certification)
-        ):
-            return "SUPPORTED"
-        return "EXPERIMENTAL"
-    if has_analysis:
+    if repair.get("backend_id"):
+        # Self-assembled evidence is untrusted; independent attestation is not
+        # implemented in this slice, so SUPPORTED is unreachable.
+        return SELF_DECLARED_MAX_STATUS
+    if analysis.get("toolchain"):
         return "ANALYSIS_ONLY"
     return "UNSUPPORTED"
 
@@ -486,6 +524,9 @@ def capability_profile_errors(
     if not isinstance(profile, dict):
         return ["invalid_profile: profile is not an object"]
     errors: list[str] = []
+    effective_now, now_error = _reference_time(now)
+    if now_error is not None:
+        errors.append(now_error)
     if profile.get("schema_version") != CAPABILITY_PROFILE_SCHEMA_VERSION:
         errors.append("schema_version_mismatch: profile")
     capability_id = profile.get("capability_id")
@@ -558,7 +599,7 @@ def capability_profile_errors(
         if certified_at is not None and valid_until is not None:
             if valid_until <= certified_at:
                 errors.append("valid_until_not_after_certified_at")
-        now_dt = _parse_timestamp(now) if now is not None else None
+        now_dt = effective_now
         if now_dt is not None and certified_at is not None and certified_at > now_dt:
             errors.append("certification_in_future")
         triggers = certification.get("recertification_triggers")
@@ -578,10 +619,26 @@ def capability_profile_errors(
                 if not _nonempty_str(value):
                     errors.append(f"invalid_dependency_version:{key}")
 
+        requires_dependencies = _requires_dependency_snapshot(profile)
+        if current_dependency_versions is None:
+            if requires_dependencies:
+                errors.append("dependency_versions_missing")
+        elif not isinstance(current_dependency_versions, dict):
+            errors.append("invalid_current_dependency_versions")
+        elif requires_dependencies:
+            for key in DEPENDENCY_KEYS:
+                if not _nonempty_str(current_dependency_versions.get(key)):
+                    errors.append(f"missing_current_dependency_version:{key}")
+
         if stored_status == "SUPPORTED":
+            errors.append("supported_requires_independent_attestation")
+            support_problems: list[str] = []
             if isinstance(declaration, dict) and isinstance(evidence, dict):
-                errors.extend(_support_evidence_errors(declaration, evidence))
-            errors.extend(_certification_complete_errors(certification))
+                support_problems.extend(_support_evidence_errors(declaration, evidence))
+            support_problems.extend(_certification_complete_errors(certification))
+            errors.extend(support_problems)
+            if support_problems:
+                errors.append("supported_requires_complete_evidence")
 
     derived = derive_capability_status(
         profile,
@@ -591,7 +648,8 @@ def capability_profile_errors(
     if stored_status in SUPPORT_LEVELS and stored_status != derived:
         errors.append(f"derived_status_mismatch: declared {stored_status} but derived {derived}")
         if stored_status == "SUPPORTED" and derived != "SUPPORTED":
-            errors.append("supported_requires_complete_evidence")
+            if "supported_requires_complete_evidence" not in errors:
+                errors.append("supported_requires_complete_evidence")
 
     unique_errors: list[str] = []
     for error in errors:
