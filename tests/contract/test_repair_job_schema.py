@@ -396,22 +396,29 @@ def test_adr_has_single_fingerprint_formula_and_code_owner_rules() -> None:
              if line.strip() and not line.strip().startswith("#")]
     assert lines
     # Governance amendment (#348): ordinary paths remain the four-person pool;
-    # independent verification/guest paths may be M3-exclusive. This contract
-    # test is forward-compatible with both CODEOWNERS layouts.
+    # independent verification/guest/fixture-test paths are M3-primary with M1
+    # as the designated alternate only for M3-authored PRs (enforced by the CI
+    # governance check). This contract test is forward-compatible with the
+    # current four-owner layout, the M3-only layout, and the M3+M1 alternate
+    # layout.
     exclusive_prefixes = (
         "/pipeline/verify/",
         "/tests/verify/",
         "/guest/",
         "/tests/guest/",
         "/fixtures/",
+        "/tests/fixture/",
     )
     pool = ("@leesirleesirlee-star", "@chenfanaichifan",
             "@hxw64", "@lyz200807")
+    exclusive_owner_sets = (
+        ["@chenfanaichifan"],
+        ["@chenfanaichifan", "@leesirleesirlee-star"],
+        list(pool),
+    )
     for line in lines:
         if line.startswith(exclusive_prefixes):
-            assert line.split()[1:] == ["@chenfanaichifan"] or all(
-                handle in line for handle in pool
-            ), line
+            assert line.split()[1:] in exclusive_owner_sets, line
         else:
             for handle in pool:
                 assert handle in line, (handle, line)
