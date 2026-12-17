@@ -9,6 +9,12 @@ CapabilityProfileV1.version is an integer; OutcomeV2 represents the scope
 version as a string, so this adapter serialises str(version). The adapter never
 writes a verified claim itself and never changes the verifier's sole-writer
 rule.
+
+In this P1-1 slice self-assembled profiles are capped at EXPERIMENTAL by the
+contract, so no binding can be verified as SUPPORTED. Binding helpers still
+enforce the complete request, lifecycle and dependency-snapshot requirements so
+missing scope fields, omitted/expired lifecycle context and forged profiles all
+fail closed.
 """
 
 from __future__ import annotations
@@ -17,6 +23,9 @@ from schemas.capability_ids import CAPABILITY_PROFILE_SCHEMA_VERSION
 from schemas.capability_semantics import (
     capability_profile_errors,
     capability_profile_sha256,
+    capability_request_errors,
+    capability_request_missing_fields,
+    capability_request_scope_mismatches,
     derive_capability_status,
 )
 
@@ -51,21 +60,57 @@ def _is_sha(value: object) -> bool:
     )
 
 
+def _request_errors(
+    profile: object,
+    request: object,
+    *,
+    require_complete_request: bool,
+) -> list[str]:
+    request_problems = capability_request_errors(
+        request, require_complete_request=require_complete_request
+    )
+    if request_problems:
+        return request_problems
+    if isinstance(profile, dict):
+        return capability_request_scope_mismatches(profile, request)
+    return []
+
+
 def capability_scope_from_profile(
     profile: dict,
     *,
+    request: dict | None = None,
     now: str | None = None,
     current_dependency_versions: dict | None = None,
     require_supported: bool = True,
+    require_complete_request: bool = True,
 ) -> dict:
     """Build the OutcomeV2 verified_scope.capability_profile shape from a profile.
 
-    Raises CapabilityScopeError when the profile fails contract semantics, or
+    Execution callers must supply a complete normalized request and a current
+    dependency snapshot. Omitted now uses the actual current UTC time. Raises
+    CapabilityScopeError when the profile/request fails contract semantics or
     when require_supported is true and the derived status is not SUPPORTED.
     """
 
     if not isinstance(profile, dict):
         raise CapabilityScopeError("invalid_capability_profile", "profile is not an object")
+    if not isinstance(current_dependency_versions, dict):
+        raise CapabilityScopeError(
+            "dependency_versions_missing",
+            "current_dependency_versions is required for capability binding",
+            ["dependency_versions_missing"],
+        )
+    request_problems = capability_request_errors(
+        request, require_complete_request=require_complete_request
+    )
+    if request_problems:
+        missing = capability_request_missing_fields(request_problems)
+        code = "missing_scope_fields" if missing else "invalid_capability_request"
+        raise CapabilityScopeError(code, request_problems[0], request_problems)
+    mismatches = capability_request_scope_mismatches(profile, request)
+    if mismatches:
+        raise CapabilityScopeError("capability_scope_mismatch", mismatches[0], mismatches)
     errors = capability_profile_errors(
         profile, now=now, current_dependency_versions=current_dependency_versions
     )
@@ -75,7 +120,11 @@ def capability_scope_from_profile(
         profile, now=now, current_dependency_versions=current_dependency_versions
     )
     if require_supported and derived != "SUPPORTED":
-        raise CapabilityScopeError("capability_not_supported", f"derived status is {derived}")
+        raise CapabilityScopeError(
+            "capability_not_supported",
+            f"derived status is {derived}",
+            [f"capability_not_supported:{derived}", "independent_verification_required"],
+        )
     return {
         "capability_id": profile.get("capability_id"),
         "version": str(profile.get("version")),
@@ -87,15 +136,25 @@ def validate_capability_scope(
     scope: object,
     profile: dict,
     *,
+    request: dict | None = None,
     now: str | None = None,
     current_dependency_versions: dict | None = None,
     require_supported: bool = True,
+    require_complete_request: bool = True,
 ) -> list[str]:
-    """Return errors for a scope that does not match the profile, fail closed."""
+    """Return errors for a request/scope that does not match the profile, fail closed."""
 
-    if not isinstance(profile, dict):
-        return ["capability_profile_invalid:profile is not an object"]
     errors: list[str] = []
+    dependency_provided = isinstance(current_dependency_versions, dict)
+    if not dependency_provided:
+        errors.append("dependency_versions_missing")
+    request_problems = _request_errors(
+        profile, request, require_complete_request=require_complete_request
+    )
+    errors.extend(request_problems)
+    if not isinstance(profile, dict):
+        errors.append("capability_profile_invalid:profile is not an object")
+        return _dedupe(errors)
     profile_errors = capability_profile_errors(
         profile, now=now, current_dependency_versions=current_dependency_versions
     )
@@ -105,6 +164,7 @@ def validate_capability_scope(
     )
     if require_supported and derived != "SUPPORTED":
         errors.append(f"capability_not_supported:{derived}")
+        errors.append("independent_verification_required")
     if not isinstance(scope, dict):
         errors.append("capability_scope_invalid:not_an_object")
         return _dedupe(errors)
@@ -131,16 +191,19 @@ def verify_outcome_capability_binding(
     outcome: object,
     profile: dict,
     *,
+    request: dict | None = None,
     now: str | None = None,
     current_dependency_versions: dict | None = None,
     require_supported: bool = True,
+    require_complete_request: bool = True,
 ) -> list[str]:
-    """Validate OutcomeV2 capability binding + verified scope against a profile.
+    """Validate OutcomeV2 capability binding + scope against a profile and request.
 
     This helper does not replace full OutcomeV2 semantic validation; it is the
     capability-profile-specific binding check used by verifier assembly/tests.
-    Missing binding, missing scope, a mismatched hash/id/version, an invalid
-    profile or a non-SUPPORTED profile all produce errors.
+    Missing request scope fields, omitted dependency snapshots, missing
+    binding/scope, a mismatched hash/id/version, an invalid profile or a
+    non-SUPPORTED profile all produce errors (fail closed).
     """
 
     if not isinstance(outcome, dict):
@@ -170,9 +233,11 @@ def verify_outcome_capability_binding(
             validate_capability_scope(
                 scope,
                 profile,
+                request=request,
                 now=now,
                 current_dependency_versions=current_dependency_versions,
                 require_supported=require_supported,
+                require_complete_request=require_complete_request,
             )
         )
     if (

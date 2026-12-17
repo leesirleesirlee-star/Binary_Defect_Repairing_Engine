@@ -758,14 +758,25 @@ real guest VM is exercised; host test results never claim a real guest run.
   must equal `SHA-256("CapabilityProfileV1\n" + canonical_json(profile))`.
 - `CapabilityProfileV1.version` is an integer; the adapter serialises it to a
   string for the OutcomeV2 scope (for example integer 1 becomes `"1"`).
-- `capability_scope_from_profile(...)` validates the profile and, by default,
-  requires derived status `SUPPORTED`; invalid/non-supported profiles raise
-  `CapabilityScopeError` (`invalid_capability_profile` or
-  `capability_not_supported`).
+- Execution binding requires a **complete normalized capability request**
+  (`request=...`), a complete `current_dependency_versions` snapshot and a
+  UTC reference time (`now` omitted uses actual current UTC). Missing request
+  fields raise/return `missing_scope_fields:<path>`; omitted dependencies
+  produce `dependency_versions_missing`; request/declaration differences
+  produce `scope_mismatch:<field>`; partial matching is display-only via
+  `require_complete_request=False`.
+- In this P1-1 slice self-assembled profiles are capped at `EXPERIMENTAL` by
+  the contract, so `capability_scope_from_profile(...)` with the default
+  `require_supported=True` raises `capability_not_supported` and no binding
+  can be verified as SUPPORTED. `require_supported=False` is display/assembly
+  only and must never be treated as a verified claim.
 - `validate_capability_scope(...)` and `verify_outcome_capability_binding(...)`
-  fail closed on missing/invalid bindings, missing scope, hash/id/version
-  mismatch, unknown scope fields, invalid profiles, and STALE/BLOCKED/
-  EXPERIMENTAL/ANALYSIS_ONLY/UNSUPPORTED profiles unless `require_supported=False`
-  is explicitly requested.
+  fail closed on incomplete requests, omitted dependencies, missing/invalid
+  bindings, missing scope, hash/id/version mismatch, unknown scope fields,
+  invalid profiles, and STALE/BLOCKED/EXPERIMENTAL/ANALYSIS_ONLY/UNSUPPORTED
+  profiles unless `require_supported=False` is explicitly requested for
+  display-only validation.
 - These helpers do not write a verified claim and do not replace full
   OutcomeV2 semantic validation; only the verifier may write verified claims.
+  Independent issuer signature/artifact verification and held-out evaluation
+  admission are future work (see ADR-0016).
