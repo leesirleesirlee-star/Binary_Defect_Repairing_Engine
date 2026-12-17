@@ -27,10 +27,13 @@ registry claims that today.
 # Contract tests validate schema + semantics for every registry row:
 python -m pytest -q tests/contract/test_capability_registry_data.py
 
-# Produce the persisted GUI view from this registry (analysis module):
+# Produce the persisted GUI view from this registry (analysis module).
+# dependency-versions.json must contain all seven complete dependency keys;
+# omitted/incomplete snapshots fail closed and no view is written.
 python -m pipeline.analyze.capability_view \
   --registry schemas/capabilities \
   --now 2026-12-16T12:00:00Z \
+  --dependency-versions dependency-versions.json \
   --out var/capability-view.json
 ```
 
@@ -44,8 +47,10 @@ with explicit status/reason codes in the consumer (`EXPERIMENTAL`/
 - Every row must validate as `CapabilityProfileV1` and pass
   `schemas.capability_semantics.capability_profile_errors`.
 - A capability id/version pair is unique; file names match capability id.
-- Adding a `SUPPORTED` row requires real hash-bound evidence, certification
-  window/dependency versions and the review process in ADR-0016; never copy an
-  illustrative example into this directory as a support claim.
+- Adding a `SUPPORTED` row is not possible through self-assembly in P1-1: it
+  requires a future independent verifier/issuer-signed, artifact-verified
+  evidence bundle with a held-out/sealed evaluation standard and the review
+  process in ADR-0016. Never copy an illustrative example into this directory as
+  a support claim; the current derivation caps every row at `EXPERIMENTAL`.
 - Scope, evidence, status and limitations must agree; changes require contract
   review and an updated ADR/interface note when semantics change.
