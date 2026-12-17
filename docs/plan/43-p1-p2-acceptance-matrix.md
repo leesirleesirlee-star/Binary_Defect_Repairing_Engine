@@ -6,6 +6,14 @@ document does not replace PR bodies or the evidence ledger. Main at snapshot: `6
 **Owner/module:** M2 infra; reviewers M1/M3/M4/M5 (approval pool; any one APPROVED on the exact
 head satisfies the formal gate). M2 has not self-approved any PR.
 
+**Authority and relationship to plan/37:** this matrix is the current dated P1/P2 batch-review
+snapshot and PR dependency map for the open batch. [plan/37](37-project-closeout-execution-backlog.md)
+remains the execution backlog and release-gate plan; its 2026-12-16 18:39 SGT state is a retained
+historical snapshot and must not be read as current PR status. [plan/35](35-evidence-ledger.md) is
+canonical for evidence denominators and claim wording. Live GitHub heads, CI, formal reviews and
+approvals are authoritative over every dated snapshot; this document is not approval, acceptance,
+evidence or a capability claim.
+
 ## 1. P0 closeout (complete on main)
 
 - All P0 PRs are merged to main `6e0f8e3b`: #268–#274, #288–#299 (including #292 facade,
