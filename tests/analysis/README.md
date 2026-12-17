@@ -38,3 +38,7 @@ relocation error codes.
 fail-closed refusal paths).
 `test_cfg_facts.py` covers bounded heuristic per-candidate CFGs (blocks, edges,
 call/external/unresolved successors, determinism, limits and fail-closed paths).
+`test_binary_fact_acceptance.py` covers P1-2 acceptance invariants: per-group
+provenance/source binding, canonical reproducibility, UNKNOWN/NOT_PRESENT/
+UNSUPPORTED distinctions, partial-decode openness, source-mismatch fail-closed
+handling and non-authorization of descriptive facts.
