@@ -24,8 +24,8 @@ head satisfies the formal gate). M2 has not self-approved any PR.
 | 1 | #301 | 507f24e6 | main | contract | CapabilityProfileV1 schemas/semantics/ADR/examples (review fixes: fail-closed lifecycle, self-declared cap, strict request helpers) |
 | 2 | #302 | 9db32065 | p1/capability-profile-v1 | analysis | capability support analysis/matrix (strict complete requests, required dependency snapshot) |
 | 3 | #303 | 7bf7b046 | p1/capability-support-analysis | verify | OutcomeV2 capability scope binding (retargeted to #302; strict request + lifecycle binding) |
-| 4 | #308 | 165bdc38 | p1/capability-profile-v1 | contract | initial capability registry rows (EXPERIMENTAL/UNSUPPORTED) |
-| 5 | #309 | a53dfdaf | p1/capability-registry-data | contract | evidence-derived certification workflow (rebased onto #308; actual-UTC/explicit deps) |
+| 4 | #308 | f3080463 | p1/capability-profile-v1 | contract | initial capability registry rows (EXPERIMENTAL/UNSUPPORTED); base fixed to #301 507f24e |
+| 5 | #309 | baa7fa43 | p1/capability-registry-data | contract | evidence-derived certification workflow (rebased onto #308 f3080463; actual-UTC/explicit deps) |
 | 6 | #304 | 799ced33 | p1/capability-support-analysis | repair | capability repair gate (strict request/lifecycle; self-declared denied) |
 | 7 | #305 | 2f77542f | p1/capability-support-analysis | ai | capability AI context (strict request; display-only unsupported context) |
 | 8 | #306 | 9453e5ef | p1/capability-support-analysis | gui | persisted capability view/API (rejects SUPPORTED claims/missing snapshot metadata) |
@@ -33,7 +33,12 @@ head satisfies the formal gate). M2 has not self-approved any PR.
 
 Merge order above; retarget/restack children as each parent lands and re-request review on new
 heads. #303 now targets #302 so its verify binding uses the shared strict-request/lifecycle
-helpers instead of inheriting the older #301-only base. Review fixes applied 2026-12-17:
+helpers instead of inheriting the older #301-only base. Base correction applied 2026-12-17:
+#308 was still based on #301 926741d after the #301 schemas README commit; it was rebased onto
+#301 507f24e (GitHub base_sha is now 507f24e6; compare 507f24e6...f3080463 is ahead 4/behind 0).
+#309 was then rebased onto the new #308 f3080463 (base_sha f3080463; compare
+f3080463...baa7fa43 is ahead 2/behind 0). Module ownership and import-boundary checks pass for
+both new heads. Review fixes applied 2026-12-17:
 self-assembled profiles are capped at EXPERIMENTAL, any stored SUPPORTED is rejected with
 supported_requires_independent_attestation, omitted now uses actual UTC, omitted/incomplete
 current dependency snapshots fail closed, execution requests require complete normalized scope
