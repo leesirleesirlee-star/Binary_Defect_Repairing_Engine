@@ -65,6 +65,42 @@ def _event(
     return str(path)
 
 
+def _review_event(
+    tmp_path: Path,
+    *,
+    action: str,
+    author: str = "huajinyao",
+    head: str = HEAD,
+    review_state: str = "APPROVED",
+    review_user: str = M3,
+    review_commit: str = HEAD,
+    number: int = 350,
+) -> str:
+    path = tmp_path / ("review-" + action + ".json")
+    path.write_text(
+        json.dumps(
+            {
+                "action": action,
+                "review": {
+                    "id": 9001,
+                    "user": {"login": review_user},
+                    "state": review_state,
+                    "commit_id": review_commit,
+                    "submitted_at": "2026-12-18T02:00:00Z",
+                },
+                "pull_request": {
+                    "number": number,
+                    "user": {"login": author},
+                    "head": {"sha": head},
+                    "base": {"sha": "c" * 40},
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    return str(path)
+
+
 def test_exclusive_paths_and_docs_fixture_exception() -> None:
     assert exclusive_changed_files(
         [
@@ -248,3 +284,127 @@ def test_main_fails_closed_without_ci_context(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.delenv("GITHUB_REPOSITORY", raising=False)
     monkeypatch.delenv("GITHUB_EVENT_PATH", raising=False)
     assert main([]) == 2
+
+
+def _run_review_event(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    action: str,
+    author: str = "huajinyao",
+    head: str = HEAD,
+    reviews: list[dict],
+    files: list[dict] | None = None,
+) -> int:
+    event = _review_event(
+        tmp_path,
+        action=action,
+        author=author,
+        head=head,
+        review_state=reviews[-1]["state"] if reviews else "COMMENTED",
+        review_user=reviews[-1]["user"]["login"] if reviews else "someone",
+        review_commit=reviews[-1]["commit_id"] if reviews else head,
+    )
+
+    def fake_paginate(url: str, token: str) -> list[dict]:
+        if url.endswith("/files"):
+            return files if files is not None else [{"filename": EXCLUSIVE}]
+        if url.endswith("/reviews"):
+            return reviews
+        raise AssertionError(url)
+
+    monkeypatch.setattr("scripts.check_governance_approvals._paginate", fake_paginate)
+    monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
+    monkeypatch.setenv("GITHUB_EVENT_PATH", event)
+    return main(["--event-path", event])
+
+
+def test_review_event_approved_restores_required_modules_check(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    result = _run_review_event(
+        tmp_path,
+        monkeypatch,
+        action="submitted",
+        reviews=[_review(M3, "APPROVED")],
+    )
+    assert result == 0
+
+
+def test_review_event_dismissed_rejects_merge(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    result = _run_review_event(
+        tmp_path,
+        monkeypatch,
+        action="dismissed",
+        reviews=[
+            _review(M3, "APPROVED", HEAD, "2026-12-18T00:00:00Z", 1),
+            _review(M3, "DISMISSED", HEAD, "2026-12-18T00:01:00Z", 2),
+        ],
+    )
+    assert result == 1
+
+
+def test_review_event_after_head_update_rejects_old_approval(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    new_head = "d" * 40
+    event = _review_event(
+        tmp_path,
+        action="submitted",
+        head=new_head,
+        review_state="APPROVED",
+        review_user=M3,
+        review_commit=OLD,
+    )
+
+    def fake_paginate(url: str, token: str) -> list[dict]:
+        if url.endswith("/files"):
+            return [{"filename": EXCLUSIVE}]
+        if url.endswith("/reviews"):
+            return [_review(M3, "APPROVED", OLD)]
+        raise AssertionError(url)
+
+    monkeypatch.setattr("scripts.check_governance_approvals._paginate", fake_paginate)
+    monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
+    monkeypatch.setenv("GITHUB_EVENT_PATH", event)
+    assert main(["--event-path", event]) == 1
+
+
+def test_review_event_m3_author_requires_m1_alternate(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert (
+        _run_review_event(
+            tmp_path,
+            monkeypatch,
+            action="submitted",
+            author=M3,
+            reviews=[_review(M1, "APPROVED")],
+        )
+        == 0
+    )
+    assert (
+        _run_review_event(
+            tmp_path,
+            monkeypatch,
+            action="submitted",
+            author=M3,
+            reviews=[_review(M3, "APPROVED")],
+        )
+        == 1
+    )
+
+
+def test_ci_workflow_reruns_modules_on_review_events() -> None:
+    workflow = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "ci.yml").read_text(
+        encoding="utf-8"
+    )
+    assert "pull_request_review:" in workflow
+    assert "types: [submitted, edited, dismissed]" in workflow
+    assert "github.event_name == 'pull_request_review'" in workflow
+    assert "if: github.event_name != 'pull_request_review'" in workflow
+    assert "env:" in workflow and "GITHUB_TOKEN: $" + "{{ github.token }}" in workflow

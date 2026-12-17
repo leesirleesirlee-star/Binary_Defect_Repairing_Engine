@@ -66,7 +66,12 @@ write scope, the two-proof rule or any evidence/capability gate.
   the current head; exclusive paths changed and author == M3 requires an M1
   APPROVED review on the current head. M2/M4/M5 approvals never satisfy
   exclusive paths; M3 cannot self-approve. The check fails closed on
-  event/API errors. It supplies the author-conditional rule; M1/admin should
+  event/API errors. The workflow listens to both `pull_request` and
+  `pull_request_review` (`submitted`, `edited`, `dismissed`); the `modules` job
+  runs the governance check for both event types while the full `test` job
+  stays on code events and main pushes. An approval, edit or dismissal therefore
+  re-evaluates the required `modules` check without changing code or requiring
+  a label toggle. It supplies the author-conditional rule; M1/admin should
   keep `modules` required and confirm that the `protect-main` ruleset keeps
   `require_code_owner_review = true`, required `test`/`modules` checks, stale
   approval dismissal and squash-only merges — without weakening the ruleset.

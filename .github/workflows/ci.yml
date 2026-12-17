@@ -3,6 +3,8 @@ name: ci
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
   push:
     branches: [main]
 
@@ -17,6 +19,9 @@ concurrency:
 jobs:
   test:
     name: test
+    # Review events do not change code; keep full tests on PR code updates and
+    # main pushes, while the required modules check re-evaluates approvals.
+    if: github.event_name != 'pull_request_review'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,7 +40,9 @@ jobs:
 
   modules:
     name: modules
-    if: github.event_name == 'pull_request'
+    if: >-
+      github.event_name == 'pull_request' ||
+      github.event_name == 'pull_request_review'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -45,11 +52,13 @@ jobs:
         with:
           python-version: "3.12"
       - name: Check module scope
+        if: github.event_name == 'pull_request'
         run: |
           python scripts/check_modules.py \
             --base "${{ github.event.pull_request.base.sha }}" \
             --labels "${{ join(github.event.pull_request.labels.*.name, ',') }}"
       - name: Check import boundaries
+        if: github.event_name == 'pull_request'
         run: |
           python scripts/check_import_boundaries.py \
             --base "${{ github.event.pull_request.base.sha }}" \
