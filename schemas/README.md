@@ -72,8 +72,10 @@ Owned by M1 (`contract` module). JSON Schema 2020-12. Every schema has an
   `docs/interfaces/capability-profile-v1.md`.
 - `schemas/capabilities/` holds the initial versioned capability registry rows
   (Linux x86-64 ET_EXEC EXPERIMENTAL; PIE/stripped UNSUPPORTED). No row claims
-  SUPPORTED without real certified evidence; see `schemas/capabilities/README.md`
-  and `tests/contract/test_capability_registry_data.py`.
+  SUPPORTED: self-declared derivation caps at EXPERIMENTAL and stored SUPPORTED
+  is rejected; independent verifier/issuer signature and artifact verification
+  remain future work. See `schemas/capabilities/README.md` and
+  `tests/contract/test_capability_registry_data.py`.
 
 ## Rules
 
