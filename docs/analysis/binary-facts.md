@@ -19,7 +19,9 @@ selection no longer depend on ad-hoc header parsing.
     symbol-table absence), `full_symbol_table_absent` (deterministic structural
     proxy: True when a parsed section table has no `SHT_SYMTAB` section, False
     when it does, None when no section table exists), OS/ABI;
-  - `header`: entry, phoff/shoff, flags, header/entry sizes and counts;
+  - `header`: entry, phoff/shoff, flags, header/entry sizes and counts
+    (`shnum` is the actual parsed count; `shnum_encoded` preserves the raw
+    header e_shnum value, e.g. 0 when extended numbering is used);
   - `program_headers` / `load_segments` with type, R/W/X flags, offset, vaddr,
     filesz/memsz, align;
   - `section_headers` with name, type, flags, addr, offset, size, link/info,
@@ -27,7 +29,7 @@ selection no longer depend on ad-hoc header parsing.
   - `features`: has_interp, has_dynamic, `symtab_present`, `dynsym_present`
     (determined from section types `SHT_SYMTAB`/`SHT_DYNSYM`, not section
     names), has_debug_info, has_wx_segment, section_table_present,
-    static_linking;
+    `extended_section_numbering`, static_linking;
   - `confidence`: per-fact source confidence (high/unknown);
   - `limitations`: explicit scope limits;
   - `resource_limits`: max bytes/program headers/section headers.
@@ -197,6 +199,13 @@ syntactic instruction sites:
   is reported separately, and a section merely named `.symtab` with another
   type is not a symbol table in either ELF facts or symbol facts. When no
   section table is present the proxy is `None` with unknown confidence.
+- ELF extended section numbering is supported: when `e_shnum == 0` and
+  `e_shoff != 0`, the actual section count is read from section header 0's
+  `sh_size` and bounded by `MAX_SECTION_HEADERS`; invalid zero extended counts
+  or truncated tables fail closed. Per the current scope, `PN_XNUM`
+  (`e_phnum == 0xffff`) and `SHN_XINDEX` (`e_shstrndx == 0xffff`) are
+  explicitly unsupported and raise `elf_unsupported_pn_xnum` /
+  `elf_unsupported_shn_xindex` instead of being reported as absent.
 - Tests use a synthetic ELF64 builder for positive/negative/attack cases and
   the read-only frozen fixture `fixtures/stack-overflow-01/vuln.elf` for a real
   binary; no fixture bytes or paths are embedded in returned facts.

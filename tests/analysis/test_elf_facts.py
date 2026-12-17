@@ -14,6 +14,7 @@ import pytest
 from pipeline.analyze.elf_facts import (
     FACTS_EXTRACTOR,
     FACTS_SCHEMA_VERSION,
+    MAX_SECTION_HEADERS,
     ElfFactsError,
     extract_elf_facts,
     extract_elf_facts_from_file,
@@ -35,6 +36,7 @@ def _build_elf(
     has_dynamic: bool = False,
     has_debug: bool = False,
     wx: bool = False,
+    extended_section_numbering: bool = False,
 ) -> bytes:
     sections: list[tuple[str, int, int, bytes]] = [(".text", 1, 6, b"\x90\x90\x90\xc3")]
     if symtab_wrong_type:
@@ -66,7 +68,8 @@ def _build_elf(
         section_offsets.append(cursor)
         cursor += len(data)
     shoff = cursor
-    total = shoff + 64 * (len(sections) + 1)
+    section_count = len(sections) + 1
+    total = shoff + 64 * section_count
 
     ident = b"\x7fELF" + bytes([2, 1, 1, 3]) + b"\x00" * 8
     body = bytearray(total)
@@ -84,7 +87,7 @@ def _build_elf(
         56,
         phnum,
         64,
-        len(sections) + 1,
+        0 if extended_section_numbering else section_count,
         len(sections),
     )
     body[:64] = header
@@ -133,7 +136,42 @@ def _build_elf(
         )
         sh_offset = shoff + 64 * (index + 1)
         body[sh_offset : sh_offset + 64] = sh
+    if extended_section_numbering:
+        # ELF extended section numbering: sh_size of section header 0 stores
+        # the actual section count when e_shnum == 0 and e_shoff != 0.
+        sh0 = struct.pack(
+            "<IIQQQQIIQQ", 0, 0, 0, 0, 0, section_count, 0, 0, 0, 0
+        )
+        body[shoff : shoff + 64] = sh0
     return bytes(body)
+
+
+def _bare_header(
+    *,
+    e_phnum: int = 0,
+    e_shnum: int = 0,
+    e_shoff: int = 0,
+    e_shentsize: int = 0,
+    e_shstrndx: int = 0,
+) -> bytes:
+    ident = b"\x7fELF" + bytes([2, 1, 1, 0]) + b"\x00" * 8
+    return struct.pack(
+        "<16sHHIQQQIHHHHHH",
+        ident,
+        2,
+        62,
+        1,
+        0x401000,
+        0,
+        e_shoff,
+        0,
+        64,
+        56,
+        e_phnum,
+        e_shentsize,
+        e_shnum,
+        e_shstrndx,
+    )
 
 
 def test_real_fixture_facts_are_hash_bound_and_deterministic() -> None:
@@ -224,6 +262,51 @@ def test_section_named_symtab_with_wrong_type_is_not_a_symbol_table() -> None:
     symbols = extract_elf_symbols(data)
     assert symbols["tables"] == []
     assert symbols["symbol_table_present"] is False
+
+
+def test_extended_section_numbering_is_supported() -> None:
+    facts = extract_elf_facts(
+        _build_elf(has_symtab=True, extended_section_numbering=True)
+    )
+    assert facts["features"]["section_table_present"] is True
+    assert facts["features"]["extended_section_numbering"] is True
+    assert facts["header"]["shnum_encoded"] == 0
+    assert facts["header"]["shnum"] == len(facts["section_headers"])
+    assert len(facts["section_headers"]) > 1
+    assert facts["features"]["symtab_present"] is True
+    names = [section["name"] for section in facts["section_headers"]]
+    assert ".symtab" in names and ".text" in names
+
+
+def test_extended_section_numbering_bounds_and_unsupported_markers() -> None:
+    def expect(data: bytes, code: str) -> None:
+        with pytest.raises(ElfFactsError) as caught:
+            extract_elf_facts(data)
+        assert caught.value.code == code
+
+    # Extended count over the configured limit fails closed.
+    header = _bare_header(e_shoff=64, e_shentsize=64)
+    too_many = struct.pack(
+        "<IIQQQQIIQQ", 0, 0, 0, 0, 0, MAX_SECTION_HEADERS + 1, 0, 0, 0, 0
+    )
+    expect(header + too_many, "elf_too_many_sections")
+
+    # Non-zero e_shoff with e_shnum=0 but no section header 0 available.
+    expect(header, "elf_section_header_table_truncated")
+
+    # Extended count zero is invalid rather than an absent section table.
+    zero_count = struct.pack("<IIQQQQIIQQ", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+    expect(header + zero_count, "elf_invalid_extended_section_count")
+
+    # PN_XNUM and SHN_XINDEX are explicit unsupported cases, not "absent".
+    expect(_bare_header(e_phnum=0xFFFF), "elf_unsupported_pn_xnum")
+    expect(_bare_header(e_shstrndx=0xFFFF), "elf_unsupported_shn_xindex")
+
+    # Normal no-section-table input remains a confirmed absence (not extended).
+    absent = extract_elf_facts(_bare_header())
+    assert absent["features"]["section_table_present"] is False
+    assert absent["features"]["extended_section_numbering"] is False
+    assert absent["identity"]["full_symbol_table_absent"] is None
 
 
 def test_real_stripped_elf_sample_when_strip_is_available(tmp_path: Path) -> None:

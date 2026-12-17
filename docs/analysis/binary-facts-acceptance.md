@@ -9,7 +9,7 @@ capability or generalisation result.
 
 | Capability | Required focus | Important failure boundaries |
 |---|---|---|
-| ELF facts (#311) | ELF64, x86-64, ET_EXEC/PIE, section-type symbol-table presence, program/section facts | truncated/corrupt input, unknown type/machine/class/endian; name-only .symtab with wrong type |
+| ELF facts (#311) | ELF64, x86-64, ET_EXEC/PIE, section-type symbol-table presence, program/section facts, extended section numbering | truncated/corrupt input, unknown type/machine/class/endian; name-only .symtab with wrong type; extended count over limit/truncated/invalid; PN_XNUM/SHN_XINDEX explicitly unsupported |
 | Symbols (#312) | static/dynamic symbol tables, names, addresses, binding/visibility | no symbol table, duplicate symbols, invalid string table |
 | Unified BinaryFactSet (#314) | unified object, hash binding, source/provenance, summary consistency | missing or contradictory nested facts |
 | ABI facts (#315) | x86-64 SysV ABI facts and their identity-only basis | must not infer ABI from insufficient evidence |
@@ -65,8 +65,13 @@ These states are distinct and must not be collapsed:
 - UNSUPPORTED: the parser explicitly refuses the input or feature with a
   fail-closed error code (for example elf_unsupported_class,
   elf_unsupported_endian, elf_unsupported_machine, elf_unsupported_type,
+  elf_unsupported_pn_xnum, elf_unsupported_shn_xindex,
   abi_unsupported_format, abi_unsupported_machine, abi_unsupported_os). It is
-  never silently converted into an empty fact list.
+  never silently converted into an empty fact list. ELF extended section
+  numbering (e_shnum=0 with non-zero e_shoff, count in section header 0 sh_size)
+  is supported within MAX_SECTION_HEADERS; invalid/over-limit/truncated
+  extended tables fail closed. PN_XNUM and SHN_XINDEX are currently explicit
+  UNSUPPORTED cases, never reported as an absent section table.
 
 **Unknown relocation types are a recorded UNKNOWN fact, not a whole-ELF parse
 failure:** preserve the raw numeric type (for example R_X86_64_0x...), do not
@@ -100,7 +105,8 @@ candidates/CFG facts make no completeness or precision claim.
 - Tri-state vocabulary: implemented through confidence/nullable fields,
   presence flags/counts and fail-closed error codes; see the mapping above.
   Missing executable segments yield complete=null / completeness unknown, never
-  complete/high.
+  complete/high. Extended section numbering is parsed with a hard limit;
+  PN_XNUM/SHN_XINDEX are explicit UNSUPPORTED failures rather than absence.
 - Reproducibility: implemented and tested by repeated extraction and canonical
   JSON equality.
 - Non-authorization: implemented (descriptive schemas; no authorization or

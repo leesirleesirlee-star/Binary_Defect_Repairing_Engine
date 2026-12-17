@@ -134,6 +134,39 @@ def extract_elf_facts(data: bytes, *, max_bytes: int | None = None) -> dict:
         e_shstrndx,
     ) = struct.unpack_from("<16sHHIQQQIHHHHHH", data, 0)
 
+    if e_phnum == 0xFFFF:
+        raise ElfFactsError(
+            "elf_unsupported_pn_xnum",
+            "e_phnum=0xffff (PN_XNUM extended program-header numbering is not supported)",
+        )
+    if e_shstrndx == 0xFFFF:
+        raise ElfFactsError(
+            "elf_unsupported_shn_xindex",
+            "e_shstrndx=0xffff (SHN_XINDEX extended section-string index is not supported)",
+        )
+    encoded_shnum = e_shnum
+    extended_section_numbering = False
+    if e_shnum == 0 and e_shoff != 0:
+        # ELF extended section numbering: actual section count lives in the
+        # section header 0 sh_size field when e_shnum is zero and e_shoff is set.
+        if e_shentsize != 64:
+            raise ElfFactsError(
+                "elf_invalid_section_header_size", f"e_shentsize={e_shentsize}"
+            )
+        if e_shoff + 64 > len(data):
+            raise ElfFactsError("elf_section_header_table_truncated")
+        extended_count = struct.unpack_from("<Q", data, e_shoff + 32)[0]
+        if extended_count == 0:
+            raise ElfFactsError(
+                "elf_invalid_extended_section_count",
+                "extended e_shnum is zero with non-zero e_shoff",
+            )
+        if extended_count > MAX_SECTION_HEADERS:
+            raise ElfFactsError(
+                "elf_too_many_sections", f"e_shnum(extended)={extended_count}"
+            )
+        e_shnum = extended_count
+        extended_section_numbering = True
     if e_phnum > MAX_PROGRAM_HEADERS:
         raise ElfFactsError("elf_too_many_program_headers", f"e_phnum={e_phnum}")
     if e_shnum > MAX_SECTION_HEADERS:
@@ -301,6 +334,7 @@ def extract_elf_facts(data: bytes, *, max_bytes: int | None = None) -> dict:
             "phnum": e_phnum,
             "shentsize": e_shentsize,
             "shnum": e_shnum,
+            "shnum_encoded": encoded_shnum,
             "shstrndx": e_shstrndx,
         },
         "program_headers": program_headers,
@@ -314,6 +348,7 @@ def extract_elf_facts(data: bytes, *, max_bytes: int | None = None) -> dict:
             "has_debug_info": any(name.startswith(".debug") for name in section_names),
             "has_wx_segment": has_wx_segment,
             "section_table_present": section_table_present,
+            "extended_section_numbering": extended_section_numbering,
             "static_linking": not has_interp and not has_dynamic,
         },
         "confidence": {
@@ -331,6 +366,11 @@ def extract_elf_facts(data: bytes, *, max_bytes: int | None = None) -> dict:
             "section types (absence of SHT_SYMTAB after a parsed section table); "
             "stripped_status remains unknown because absence of a full symbol table does "
             "not prove stripping history, and presence of .dynsym is reported separately.",
+            "ELF extended section numbering (e_shnum=0 with non-zero e_shoff, actual "
+            "section count in section header 0 sh_size) is supported within "
+            "MAX_SECTION_HEADERS; PN_XNUM (e_phnum=0xffff) and SHN_XINDEX "
+            "(e_shstrndx=0xffff) are explicitly unsupported and fail closed rather than "
+            "being reported as absent.",
         ],
         "resource_limits": {
             "max_bytes": limit,
