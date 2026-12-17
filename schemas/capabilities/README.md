@@ -12,10 +12,14 @@ support-matrix producer and the persisted GUI view.
 | `elf-x86-64-et-exec-s1.json` | Linux x86-64 ELF ET_EXEC, static, non-PIE, non-stripped, stack-buffer-overflow / memory-access site, S1 direct patch, OracleExitV1, Lima config_record guest profile | `EXPERIMENTAL` | Implementation exists in P0 PRs, but no production capability certification or bound positive/negative/attack evidence is issued yet; must not be presented as SUPPORTED. |
 | `elf-x86-64-pie-stripped.json` | Linux x86-64 PIE/ET_DYN, stripped, dynamic | `UNSUPPORTED` | Explicit unsupported row: requests for PIE/stripped scope refuse rather than being treated as supported. |
 
-Both rows are honest, non-SUPPORTED entries: no `CapabilityProfileV1` in this
-registry claims `SUPPORTED` until real hash-bound positive/negative/attack
-evidence, independent compliance/behaviour proof records, a valid certification
-window, dependency versions and a reviewed recertification process exist.
+Both rows are honest, non-SUPPORTED entries. This P1-1 slice is self-declared
+only: an edit to a config flag or self-assembled evidence cannot produce
+`SUPPORTED` (the derived maximum is `EXPERIMENTAL`, and a stored `SUPPORTED`
+is rejected with `supported_requires_independent_attestation`). A production
+`SUPPORTED` row requires future independent verifier/issuer-signed,
+artifact-verified evidence with a held-out/sealed evaluation standard (see
+ADR-0016 and `docs/interfaces/capability-profile-v1.md`); no row in this
+registry claims that today.
 
 ## Validation and consumption
 

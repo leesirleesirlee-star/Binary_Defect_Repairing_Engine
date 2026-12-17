@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 from pathlib import Path
 
@@ -57,6 +58,12 @@ def test_registry_has_no_supported_claims_without_certified_evidence() -> None:
         assert profile["certification"]["certification_version"] == 0
         assert profile["certification"]["certified_at"] is None
         assert profile["certification"]["valid_until"] is None
+        forged = copy.deepcopy(profile)
+        forged["certification"]["derived_status"] = "SUPPORTED"
+        errors = capability_profile_errors(forged)
+        assert "supported_requires_independent_attestation" in errors, capability_id
+        assert derive_capability_status(forged) != "SUPPORTED", capability_id
+        assert is_supported_within_scope(forged) is False, capability_id
 
     et_exec = rows["elf-x86-64-et-exec-s1"]
     assert derive_capability_status(et_exec) == "EXPERIMENTAL"
