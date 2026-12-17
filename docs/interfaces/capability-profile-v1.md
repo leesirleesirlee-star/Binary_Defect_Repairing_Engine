@@ -178,10 +178,14 @@ verification remain mandatory before any `SUPPORTED` claim.
 ## Scope limitations of this contract slice
 
 This PR defines the contracts, standard IDs, derivation/validation semantics and
-tests. Downstream enforcement and consumption are follow-up slices of #300:
+tests. It is deliberately conservative: self-assembled profiles are capped at
+`EXPERIMENTAL`, so there is no production `SUPPORTED` capability in P1-1.
+Downstream enforcement and consumption are follow-up slices of #300:
 analysis capability detection and support-matrix enforcement; AI/repair/verify
 consumers; GUI display of evidence, expiry and revocation; removal of
 duplicated hard-coded role/site/backend mappings; and binding the profile hash
 into every job outcome/evidence flow. Guest profiles cover the current
 `config_record` HMAC attestation; stronger remote attestation is a separate
-future capability and is not claimed here.
+future capability and is not claimed here. Independent issuer signature
+verification, artifact resolution and held-out/sealed evaluation admission are
+required future work and are not claimed by this slice.
