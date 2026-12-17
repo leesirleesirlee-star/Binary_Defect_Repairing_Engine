@@ -396,11 +396,12 @@ def test_adr_has_single_fingerprint_formula_and_code_owner_rules() -> None:
              if line.strip() and not line.strip().startswith("#")]
     assert lines
     # Governance amendment (#348): ordinary paths remain the four-person pool;
-    # independent verification/guest/fixture-test paths are M3-primary with M1
-    # as the designated alternate only for M3-authored PRs (enforced by the CI
-    # governance check). This contract test is forward-compatible with the
-    # current four-owner layout, the M3-only layout, and the M3+M1 alternate
-    # layout.
+    # independent verification/guest/fixture-test paths and governance
+    # control-plane paths (CODEOWNERS, workflows, approval checker and its
+    # tests) are M3-primary with M1 as the designated alternate only for
+    # M3-authored PRs (enforced by the CI governance check). This contract test
+    # is forward-compatible with the current four-owner layout, the M3-only
+    # layout, and the M3+M1 alternate layout.
     exclusive_prefixes = (
         "/pipeline/verify/",
         "/tests/verify/",
@@ -408,6 +409,10 @@ def test_adr_has_single_fingerprint_formula_and_code_owner_rules() -> None:
         "/tests/guest/",
         "/fixtures/",
         "/tests/fixture/",
+        "/.github/CODEOWNERS",
+        "/.github/workflows/",
+        "/scripts/check_governance_approvals.py",
+        "/tests/scripts/test_check_governance_approvals.py",
     )
     pool = ("@leesirleesirlee-star", "@chenfanaichifan",
             "@hxw64", "@lyz200807")
