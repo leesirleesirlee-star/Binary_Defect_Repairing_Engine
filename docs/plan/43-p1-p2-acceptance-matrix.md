@@ -80,7 +80,7 @@ review_commit_id bound to the pre-restack heads (only #311 shows DISMISSED); cur
 is missing for all eight current heads, so fresh CI and re-review are requested. No
 strategy-generation or verifier-replacement claim is made by the analysis layer.
 
-P1-2 acceptance follow-up: #351 (head 18886d2c, base p1/unified-facts-all #318 040bad09,
+P1-2 acceptance follow-up: #351 (head 3c4e9f55, base p1/unified-facts-all #318 040bad09,
 module:analysis) adds docs/analysis/binary-facts-acceptance.md (acceptance matrix + provenance,
 UNKNOWN/NOT_PRESENT/UNSUPPORTED, reproducibility and non-authorization invariants) and
 tests/analysis/test_binary_fact_acceptance.py, and fixes two fact-semantics issues in the P1-2
@@ -89,10 +89,14 @@ facts; identity.stripped_status stays "unknown" and full_symbol_table_absent is 
 proxy, with symtab_present/dynsym_present in features; (b) no executable file-backed PT_LOAD
 segment yields segments=[], complete=null and completeness=unknown (never complete/high; unified
 decode_complete=null). Unknown relocation types retain raw numeric values (no guessed semantics;
-backends must refuse unsupported types); recording an unknown is not a whole-ELF parse failure.
-tests/analysis 189 passed, 1 skipped (optional host strip sample); full host suite at 18886d2c:
-2354 passed, 7 skipped, 23 deselected, 123 subtests passed. It merges after #318; if #318 changes,
-#351 must be rebased and retested before merge.
+backends must refuse unsupported types); recording an unknown is not a whole-ELF parse failure. ELF extended section numbering
+(e_shnum=0 with non-zero e_shoff, count in section header 0 sh_size) is supported within
+MAX_SECTION_HEADERS with shnum_encoded/extended_section_numbering fields and fail-closed
+truncated/invalid/over-limit handling; PN_XNUM (e_phnum=0xffff) and SHN_XINDEX
+(e_shstrndx=0xffff) are explicit unsupported errors, never reported as absent.
+tests/analysis 191 passed, 1 skipped (optional host strip sample); full host suite on 3c4e9f55
+running/refreshed in CI. It merges after #318; if #318 changes, #351 must be rebased and retested
+before merge.
 
 ### 2.3 Standalone P1 PRs (8)
 
@@ -175,7 +179,7 @@ test/modules checks, squash merge) when merging.
 
 | Work | Implementation | Validation | Approval | Release / claim |
 |---|---|---|---|---|
-| #351 P1-2 acceptance + fact semantics | acceptance doc/tests + stripped/section-type + no-exec-segment completeness fixes implemented | tests/analysis 189 passed (1 skipped); full host 2354 passed; docs/evidence checks OK; CI current | current-head review pending | no repair/verification/capability claim; structural symbol fields are not stripping-history proof |
+| #351 P1-2 acceptance + fact semantics | acceptance doc/tests + stripped/section-type + no-exec-segment completeness + extended section numbering/PN_XNUM/SHN_XINDEX boundary implemented | tests/analysis 191 passed (1 skipped); docs/evidence checks OK; CI current | current-head review pending | no repair/verification/capability claim; structural symbol fields are not stripping-history proof |
 | P1-1 merged #301/#302/#308/#303/#304 | merged on main | CI green on merged heads | formal approvals on merged heads | no production SUPPORTED claim |
 | P1-1 open #305/#306/#307/#309 | implemented | CI test+modules green on current heads | M1 APPROVED on current heads with matching commit_id (snapshot; re-check live), pending merge | no production SUPPORTED claim |
 | #346 verification primitives | implemented incl. parent-directory symlink rejection and documented preconditions | 42 targeted contract tests; CI green on 5226ad9d | no current-head formal review (re-review requested) | no admission wiring, no pinned production trust root, no independent verifier/evaluator signatures, no evaluation recomputation; no SUPPORTED |
