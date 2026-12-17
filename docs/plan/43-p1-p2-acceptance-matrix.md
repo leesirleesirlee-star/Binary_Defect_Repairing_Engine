@@ -81,8 +81,8 @@ is made by the analysis layer.
 
 | PR | Issue | Head | Module | Slice |
 |---|---|---|---|---|
-| #320 | #319 | b2677b5e | repair | P1-3 E9 trampoline binary rewriter PoC (single + batch multi-site) |
-| #322 | #321 | 352b56c1 | repair | P1-4 Scribe rewrite footprint PoC + validity-argument validator |
+| #320 | #319 | 23cb5e3d | repair | P1-3 E9 trampoline binary rewriter PoC (single + batch multi-site); restacked onto main aed7cb08 |
+| #322 | #321 | f9dab610 | repair | P1-4 Scribe rewrite footprint PoC + validity-argument validator; restacked onto main aed7cb08 |
 | #330 | #323 | 6483877c | analysis | P1-5 evidence-bound root-cause hypothesis review + provenance-checked evidence pack |
 | #329 | #324 | daf98ed0 | analysis | P1-6 S2 call/branch/format/memory candidate universe |
 | #345 | #324 | b6905e9b | analysis | P1-6 frozen blind-localisation bundle + post-freeze scoring |
@@ -91,6 +91,12 @@ is made by the analysis layer.
 | #341 | #326 | 445ca469 | infra | P1-8 WS6 run-record validation, computed summaries, and aggregate benchmark report |
 
 A docs-only acceptance-matrix PR (#344, module:infra) accompanies this batch-review guide.
+
+#320 and #322 were restacked onto main aed7cb08 after README conflicts with the merged P1-1
+capability-gate sections; targeted repair tests pass (9 and 11), module/docs checks OK, and old
+hxw64 approvals were dismissed by the restack (fresh review requested). Other standalone P1/P2 PRs
+are currently behind main but mergeable; #342 was restacked earlier. PoC-only/declared-record
+scope and non-claims are unchanged.
 
 ### 2.4 Standalone P2 PRs (7)
 
