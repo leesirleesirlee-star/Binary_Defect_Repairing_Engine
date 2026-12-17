@@ -23,7 +23,7 @@ evidence or a capability claim.
   23 deselected / 123 subtests passed; scripts/check_evidence_index.py passes; docs link/index
   check OK (153 docs / 252 relative links / 4 authority plan links).
 
-## 2. Open P1/P2 PRs (34 at snapshot: 33 first-slice + 1 P1-1 follow-up; all single-module, local full suite run, CI green on current heads)
+## 2. Open P1/P2 PRs (35 at snapshot: 33 first-slice + #346 P1-1 follow-up + #347 #198 claim correction; all single-module, local full suite run, CI green on current heads)
 
 ### 2.1 P1-1 CapabilityProfileV1 stack (9 PRs; merge order)
 
@@ -106,7 +106,15 @@ A docs-only acceptance-matrix PR (#344, module:infra) accompanies this batch-rev
 | #338 | #333 | cbae5e1f | evolve | P2-3 S6 training pre-registration/data isolation + declared training run record |
 | #339 | #334 | 3826b2c6 | infra | P2-4 WS7 partner-pilot package manifest validator + declared acceptance-record validator |
 | #337 | #335 | f56a4bae | infra | P2-5 docs link/index hygiene checker + CI docs-link & evidence-index steps |
-| #342 | #335 | 0e38bc77 | infra | P2-5 plan/37 current-status refresh + plan/39 merge state |
+| #342 | #335 | 9db768e6 | infra | P2-5 plan/37 current-status refresh + plan/39 merge state + authority alignment (head updated; see review comments) |
+
+### 2.5 Other open follow-up/fix PRs
+
+| PR | Issue | Head | Module | Slice |
+|---|---|---|---|---|
+| #347 | #198 | 7271651c | infra | Correct provider-called claim in LIVE.md/BEFORE-AFTER.md (9/10 expected action, 1 invalid plan; verified 0/12) and refresh SHA256SUMS; raw JSON untouched |
+
+#347 is a narrative-only evidence correction with checksum refresh; it adds no repair/capability claim.
 
 ## 3. What these slices do not claim
 
