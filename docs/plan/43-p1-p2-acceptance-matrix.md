@@ -28,7 +28,7 @@ evidence or a capability claim.
   reviews were dismissed by the restack/merge and are not reused. Fresh approval/CI is required
   on each current head.
 
-## 2. Open P1/P2 PRs (30 at snapshot, all single-module; heads/base/CI/reviews must be read live from GitHub)
+## 2. Open P1/P2 PRs (32 at snapshot, all single-module; heads/base/CI/reviews must be read live from GitHub)
 
 ### 2.1 P1-1 CapabilityProfileV1 (5 merged; 5 open children on main)
 
@@ -106,6 +106,21 @@ A docs-only acceptance-matrix PR (#344, module:infra) accompanies this batch-rev
 | #347 | #198 | b67a326c | infra | Correct provider-called claim in LIVE.md/BEFORE-AFTER.md (9/10 expected action, 1 invalid plan; verified 0/12) and refresh SHA256SUMS; raw JSON untouched |
 
 #347 is a narrative-only evidence correction with checksum refresh; it adds no repair/capability claim.
+
+### 2.6 Governance alignment (#348)
+
+| PR | Issue | Head | Base | Module | Slice |
+|---|---|---|---|---|---|
+| #349 | #348 | fe070449 | main aed7cb08 | contract | governance part 1/2: contract test compatibility for M3-exclusive CODEOWNERS paths (accepts current and future layouts) |
+| #350 | #348 | 280b0344 | contract/m3-codeowners-test-compat (#349) | infra | governance part 2/2: CODEOWNERS/AGENTS/modules/plan01/test_module_map — M3 exclusive code owner for /pipeline/verify/, /tests/verify/, /guest/, /tests/guest/, /fixtures/; other paths keep four-person pool |
+
+#349/#350 implement the 2026-12-17 assessment recommendation to align formal approval authority
+with M3's independent-verification responsibility. They are split to respect one-PR-one-module;
+#350 is based on #349 and merges after it. This is approval-routing governance only: no change to
+module write ownership, two-proof rule, evidence/capability gates or production/acceptance claims.
+M3 review is important; M2 cannot self-approve. The existing protect-main ruleset is not changed
+by this slice; M1/admin should confirm ruleset alignment (Require review from Code Owners, stale
+approval dismissal, required test/modules checks, squash merge) when merging.
 
 ## 3. What these slices do not claim
 
