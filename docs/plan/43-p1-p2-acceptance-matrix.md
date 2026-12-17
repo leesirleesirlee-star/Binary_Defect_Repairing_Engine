@@ -141,7 +141,7 @@ declared-record scope and non-claims are unchanged.
 | PR | Issue | Head | Base | Module | Slice |
 |---|---|---|---|---|---|
 | #349 | #348 | b0d90252 | main aed7cb08 | contract | governance part 1/2: contract test compatibility for current four-owner, M3-only and M3-primary/M1-alternate layouts incl. /tests/fixture/; /docs/fixture/ ordinary |
-| #350 | #348 | 3b067288 | contract/m3-codeowners-test-compat (#349 b0d90252) | infra | governance part 2/2: M3 primary exclusive code owner for /pipeline/verify/, /tests/verify/, /guest/, /tests/guest/, /fixtures/, /tests/fixture/; M1 designated alternate only for M3-authored PRs; author-conditional CI check in required modules job; CODEOWNERS/AGENTS/modules/plan01/tests/workflow aligned |
+| #350 | #348 | ce6f994f | contract/m3-codeowners-test-compat (#349 b0d90252) | infra | governance part 2/2: M3 primary exclusive code owner for /pipeline/verify/, /tests/verify/, /guest/, /tests/guest/, /fixtures/, /tests/fixture/; M1 designated alternate only for M3-authored PRs; author-conditional CI check in required modules job; CODEOWNERS/AGENTS/modules/plan01/tests/workflow aligned |
 
 #349/#350 implement the 2026-12-17 assessment recommendation to align formal approval authority
 with M3's independent-verification responsibility. They are split to respect one-PR-one-module;
@@ -152,11 +152,14 @@ CODEOWNERS cannot be conditional on author); M1 is listed on those rules only as
 independent alternate. M4/M5 never satisfy exclusive paths, M2 is not a code owner, and M3 cannot
 self-approve. scripts/check_governance_approvals.py runs in the required modules CI job (with
 pull-requests: read), enforces this author-conditional rule and fails closed on event/API errors;
-it has 17 unit/event-level tests (including pull_request_review approved/dismissed/head-updated
-cases). The workflow listens to pull_request_review (submitted/edited/dismissed) in addition to
-pull_request; the modules job runs for both event types, the test job skips review-only events,
-and module/import steps run only on pull_request, so approval/edit/dismissal re-evaluates the
-required modules check without a label toggle or code change. /tests/fixture/ is included because
+it has 18 unit/event-level tests (including pull_request_review approved/dismissed/head-updated,
+true event-snapshot race and mid-check head-change cases). The workflow listens to
+pull_request_review (submitted/edited/dismissed) in addition to pull_request; the modules job runs
+for both event types, the test job skips review-only events under a distinct name
+"test (skipped on review)" (so skipped jobs never publish success under the required "test"
+check), and module/import steps run only on pull_request. The concurrency group includes
+github.event_name so review events cannot cancel a running code CI. Approval/edit/dismissal
+therefore re-evaluates the required modules check without a label toggle or code change. /tests/fixture/ is included because
 it holds ground-truth/regression tests;
 /docs/fixture/ remains ordinary documentation under the four-person pool. modules.json top-level
 description and per-module notes are aligned; approval routing is distinct from module write
@@ -176,7 +179,7 @@ test/modules checks, squash merge) when merging.
 | #346 verification primitives | implemented incl. parent-directory symlink rejection and documented preconditions | 42 targeted contract tests; CI green on 5226ad9d | no current-head formal review (re-review requested) | no admission wiring, no pinned production trust root, no independent verifier/evaluator signatures, no evaluation recomputation; no SUPPORTED |
 | #342/#344 docs/status | implemented | docs link + evidence index checks; CI green on current heads | current-head review pending (old approvals dismissed) | status snapshot only; not approval or capability claim |
 | #347 #198 narrative correction | implemented | evidence-index tests; CI green on b67a326c | review pending | no repair/generalisation claim; raw JSON untouched |
-| #349/#350 governance alignment | implemented (author-conditional M3/M1 rule, CI check, review-event trigger, tests/fixture scope, modules notes) | 70 targeted tests passed (17 governance, incl. event-level); module/docs checks OK; fresh CI requested on b0d90252/837ca413 | current-head pool/M3 review pending | approval routing only; #350 not merged, main CODEOWNERS unchanged |
+| #349/#350 governance alignment | implemented (author-conditional M3/M1 rule, CI check, review-event trigger + concurrency isolation + distinct skipped-test name, API head double-check, tests/fixture scope, modules notes) | 71 targeted tests passed (18 governance incl. event/mid-check race); module/docs checks OK; fresh CI requested on b0d90252/ce6f994f | current-head pool/M3 review pending | approval routing only; #350 not merged, main CODEOWNERS unchanged |
 
 ## 3. What these slices do not claim
 
