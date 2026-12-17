@@ -61,16 +61,21 @@ capability is claimed SUPPORTED; registry rows are EXPERIMENTAL/UNSUPPORTED.
 
 | Order | PR | Head | Base | Slice |
 |---|---|---|---|---|
-| 1 | #311 | 0303f50e | main | ELF facts (BinaryFactsV1) |
-| 2 | #312 | e6872b37 | p1/binary-facts | ELF symbol facts |
-| 3 | #314 | f18d46bd | p1/elf-symbols | unified BinaryFactSetV1 |
-| 4 | #315 | 61ba8897 | p1/unified-binary-facts | x86-64 ABI facts |
-| 5 | #316 | 07887b8c | p1/abi-facts | function boundaries |
-| 6 | #317 | fd486814 | p1/function-boundaries | instruction site facts |
-| 7 | #313 | b6293219 | p1/site-facts | relocation facts |
-| 8 | #318 | a3ae7cfe | p1/elf-relocations | full unified facts aggregation incl. heuristic disassembly candidates + bounded CFG facts (aggregated in BinaryFactSetV1) |
+| 1 | #311 | 834fb794 | main aed7cb08 | ELF facts (BinaryFactsV1) |
+| 2 | #312 | 14760e6e | p1/binary-facts | ELF symbol facts |
+| 3 | #314 | 91de6fa0 | p1/elf-symbols | unified BinaryFactSetV1 |
+| 4 | #315 | 6b675ad4 | p1/unified-binary-facts | x86-64 ABI facts |
+| 5 | #316 | 3f52a31f | p1/abi-facts | function boundaries |
+| 6 | #317 | 9efde9a3 | p1/function-boundaries | instruction site facts |
+| 7 | #313 | ad37a3ee | p1/site-facts | relocation facts |
+| 8 | #318 | 040bad09 | p1/elf-relocations | full unified facts aggregation incl. heuristic disassembly candidates + bounded CFG facts (aggregated in BinaryFactSetV1) |
 
-All module:analysis; merge in order and restack children as parents land.
+All module:analysis; merge in order and restack children as parents land. The stack was restacked
+onto main aed7cb08 on 2026-12-18; README conflicts with the merged P1-1 entries were resolved
+keeping both, every slice rechecked (targeted tests/analysis on the top stack 176 passed; module
+ownership checks OK; docs links/evidence OK), and old-head hxw64 approvals were dismissed by the
+restack — fresh CI and re-review requested. No strategy-generation or verifier-replacement claim
+is made by the analysis layer.
 
 ### 2.3 Standalone P1 PRs (8)
 
