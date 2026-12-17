@@ -132,6 +132,13 @@ context and verifier binding) must treat execution checks as fail-closed:
   dependency snapshots produce `dependency_versions_missing` and cannot
   authorize any supported/verified/allowed result.
 
+The contract module exposes the shared primitives
+`capability_request_errors(request, require_complete_request=True)`,
+`capability_request_missing_fields(errors)` and
+`capability_request_scope_mismatches(profile, request)`. Analysis, AI, repair
+and verifier-bind consumers must call these with the strict default; only
+explicit display-only views may pass `require_complete_request=False`.
+
 ### Independent evidence trust boundary and SUPPORTED admission (future work)
 
 This slice has no independent verifier/issuer signatures, trust root or

@@ -13,6 +13,9 @@ from schemas.capability_semantics import (
     SELF_DECLARED_MAX_STATUS,
     capability_profile_errors,
     capability_profile_sha256,
+    capability_request_errors,
+    capability_request_missing_fields,
+    capability_request_scope_mismatches,
     declaration_errors,
     dependency_changes,
     derive_capability_status,
@@ -533,3 +536,86 @@ def test_all_examples_cannot_be_flipped_to_supported() -> None:
             is_supported_within_scope(profile, now=now, current_dependency_versions=current)
             is False
         )
+
+
+def _complete_request() -> dict:
+    declaration = _complete_profile()["declaration"]
+    return {
+        key: copy.deepcopy(declaration[key])
+        for key in (
+            "format",
+            "architecture",
+            "environment",
+            "binary_features",
+            "defect",
+            "analysis",
+            "repair",
+            "verification",
+            "guest",
+        )
+    }
+
+
+def test_capability_request_completeness_is_strict_by_default() -> None:
+    request = _complete_request()
+    assert capability_request_errors(request) == []
+    assert capability_request_missing_fields([]) == []
+
+    empty = capability_request_errors({})
+    assert "missing_scope_fields:format" in empty
+    assert "missing_scope_fields:architecture.isa" in empty
+    assert "missing_scope_fields:repair.backend_id" in empty
+    assert "missing_scope_fields:analysis.toolchain" in empty
+    assert "architecture.isa" in capability_request_missing_fields(empty)
+
+    partial = {"format": "elf"}
+    partial_errors = capability_request_errors(partial)
+    assert "missing_scope_fields:guest.guest_image_sha256" in partial_errors
+    assert capability_request_errors(partial, require_complete_request=False) == []
+
+    for path, mutate in (
+        ("repair.strategy_atoms", lambda r: r["repair"].__setitem__("strategy_atoms", [])),
+        ("verification.proof_types", lambda r: r["verification"].__setitem__("proof_types", [])),
+        (
+            "verification.oracle_profile_ids",
+            lambda r: r["verification"].__setitem__("oracle_profile_ids", []),
+        ),
+        ("analysis.toolchain", lambda r: r["analysis"].__setitem__("toolchain", [])),
+    ):
+        broken = _complete_request()
+        mutate(broken)
+        assert f"missing_scope_fields:{path}" in capability_request_errors(broken)
+
+    wrong_type = _complete_request()
+    wrong_type["binary_features"]["pie"] = "no"
+    assert "invalid_request:binary_features.pie_not_boolean" in capability_request_errors(
+        wrong_type
+    )
+    unknown = _complete_request()
+    unknown["extra"] = 1
+    assert "invalid_request:unknown_field:extra" in capability_request_errors(unknown)
+    non_object = capability_request_errors("not-a-request")
+    assert non_object[0] == "invalid_request:not_object"
+    assert "format" in capability_request_missing_fields(non_object)
+
+    optional = _complete_request()
+    optional["environment"].pop("loader", None)
+    optional["environment"].pop("runtime", None)
+    optional["defect"].pop("cwe", None)
+    optional["defect"].pop("description", None)
+    assert capability_request_errors(optional) == []
+
+
+def test_capability_request_scope_mismatches_are_display_safe() -> None:
+    profile = _complete_profile()
+    request = _complete_request()
+    assert capability_request_scope_mismatches(profile, request) == []
+    request["format"] = "pe"
+    request["verification"]["proof_types"] = ["behaviour", "unknown_proof"]
+    request["analysis"]["toolchain"] = [{"tool_id": "ghidra", "tool_version": "11"}]
+    mismatches = capability_request_scope_mismatches(profile, request)
+    assert "scope_mismatch:format" in mismatches
+    assert "scope_mismatch:verification.proof_types:unknown_proof" in mismatches
+    assert "scope_mismatch:analysis.toolchain:ghidra" in mismatches
+    assert capability_request_scope_mismatches(None, {}) == []
+    assert capability_request_scope_mismatches({}, {}) == ["scope_mismatch:declaration"]

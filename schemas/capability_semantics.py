@@ -62,6 +62,82 @@ CWE_PATTERN = re.compile(r"^CWE-[0-9]+$")
 REQUIRED_EVIDENCE_REF_KINDS = ("compliance_proof", "behaviour_proof")
 SELF_DECLARED_MAX_STATUS = "EXPERIMENTAL"
 
+# Complete normalized capability request shape shared by execution consumers.
+CAPABILITY_REQUEST_ALLOWED_FIELDS: dict[str, set[str] | None] = {
+    "format": None,
+    "architecture": {"isa", "bitness", "endianness"},
+    "environment": {"os", "abi", "loader", "runtime"},
+    "binary_features": {"elf_type", "pie", "stripped", "relocation", "linkage"},
+    "defect": {"mechanism", "site_kind", "cwe", "description"},
+    "analysis": {"toolchain", "parser_version"},
+    "repair": {"backend_id", "backend_version", "strategy_atoms"},
+    "verification": {"verifier_id", "proof_types", "oracle_profile_ids"},
+    "guest": {"profile_id", "guest_image_sha256"},
+}
+CAPABILITY_REQUEST_SCALAR_PATHS: tuple[tuple[str, ...], ...] = (
+    ("format",),
+    ("architecture", "isa"),
+    ("architecture", "bitness"),
+    ("architecture", "endianness"),
+    ("environment", "os"),
+    ("environment", "abi"),
+    ("environment", "loader"),
+    ("environment", "runtime"),
+    ("binary_features", "elf_type"),
+    ("binary_features", "pie"),
+    ("binary_features", "stripped"),
+    ("binary_features", "relocation"),
+    ("binary_features", "linkage"),
+    ("defect", "mechanism"),
+    ("defect", "site_kind"),
+    ("defect", "cwe"),
+    ("defect", "description"),
+    ("analysis", "parser_version"),
+    ("repair", "backend_id"),
+    ("repair", "backend_version"),
+    ("verification", "verifier_id"),
+    ("guest", "profile_id"),
+    ("guest", "guest_image_sha256"),
+)
+CAPABILITY_REQUEST_LIST_PATHS: tuple[tuple[str, ...], ...] = (
+    ("repair", "strategy_atoms"),
+    ("verification", "proof_types"),
+    ("verification", "oracle_profile_ids"),
+)
+CAPABILITY_REQUEST_TOOLCHAIN_PATH = ("analysis", "toolchain")
+CAPABILITY_REQUEST_REQUIRED_SCALAR_PATHS: tuple[tuple[str, ...], ...] = (
+    ("format",),
+    ("architecture", "isa"),
+    ("architecture", "bitness"),
+    ("architecture", "endianness"),
+    ("environment", "os"),
+    ("environment", "abi"),
+    ("binary_features", "elf_type"),
+    ("binary_features", "pie"),
+    ("binary_features", "stripped"),
+    ("binary_features", "relocation"),
+    ("binary_features", "linkage"),
+    ("defect", "mechanism"),
+    ("defect", "site_kind"),
+    ("analysis", "parser_version"),
+    ("repair", "backend_id"),
+    ("repair", "backend_version"),
+    ("verification", "verifier_id"),
+    ("guest", "profile_id"),
+    ("guest", "guest_image_sha256"),
+)
+CAPABILITY_REQUEST_REQUIRED_LIST_PATHS: tuple[tuple[str, ...], ...] = (
+    ("repair", "strategy_atoms"),
+    ("verification", "proof_types"),
+    ("verification", "oracle_profile_ids"),
+)
+CAPABILITY_REQUEST_REQUIRED_LABELS: tuple[str, ...] = tuple(
+    ".".join(path)
+    for path in CAPABILITY_REQUEST_REQUIRED_SCALAR_PATHS
+    + CAPABILITY_REQUEST_REQUIRED_LIST_PATHS
+    + (CAPABILITY_REQUEST_TOOLCHAIN_PATH,)
+)
+
 
 def canonical_json(value: Any) -> str:
     """Canonical JSON used for capability profile hashing (sorted, compact)."""
@@ -656,6 +732,166 @@ def capability_profile_errors(
         if error not in unique_errors:
             unique_errors.append(error)
     return unique_errors
+
+
+def _request_get_path(data: Any, path: tuple[str, ...]) -> tuple[bool, Any]:
+    current = data
+    for key in path:
+        if not isinstance(current, dict) or key not in current:
+            return False, None
+        current = current[key]
+    return True, current
+
+
+def _request_dedupe(items: list[str]) -> list[str]:
+    seen: set[str] = set()
+    result: list[str] = []
+    for item in items:
+        if item not in seen:
+            seen.add(item)
+            result.append(item)
+    return result
+
+
+def capability_request_errors(request: Any, *, require_complete_request: bool = True) -> list[str]:
+    """Validate a capability request; execution callers keep the default strict mode.
+
+    Missing required scope fields are reported as missing_scope_fields:<path>.
+    Empty required lists are missing fields. Partial matching requires an
+    explicit require_complete_request=False and is for display-only views.
+    """
+
+    if not isinstance(request, dict):
+        errors = ["invalid_request:not_object"]
+        if require_complete_request:
+            errors.extend(
+                f"missing_scope_fields:{label}" for label in CAPABILITY_REQUEST_REQUIRED_LABELS
+            )
+        return errors
+    errors: list[str] = []
+    for key, value in request.items():
+        if key not in CAPABILITY_REQUEST_ALLOWED_FIELDS:
+            errors.append(f"invalid_request:unknown_field:{key}")
+            continue
+        allowed = CAPABILITY_REQUEST_ALLOWED_FIELDS[key]
+        if allowed is None:
+            if not isinstance(value, str) or not value:
+                errors.append(f"invalid_request:{key}_not_nonempty_string")
+            continue
+        if not isinstance(value, dict):
+            errors.append(f"invalid_request:{key}_not_object")
+            continue
+        for nested_key in value:
+            if nested_key not in allowed:
+                errors.append(f"invalid_request:unknown_field:{key}.{nested_key}")
+    for path in CAPABILITY_REQUEST_SCALAR_PATHS:
+        present, value = _request_get_path(request, path)
+        if not present or value is None:
+            continue
+        label = ".".join(path)
+        if path[-1] in {"pie", "stripped"}:
+            if not isinstance(value, bool):
+                errors.append(f"invalid_request:{label}_not_boolean")
+        elif path[-1] == "bitness":
+            if not isinstance(value, int) or isinstance(value, bool):
+                errors.append(f"invalid_request:{label}_not_integer")
+        elif not isinstance(value, str):
+            errors.append(f"invalid_request:{label}_not_string")
+    for path in CAPABILITY_REQUEST_LIST_PATHS:
+        present, value = _request_get_path(request, path)
+        if not present or value is None:
+            continue
+        label = ".".join(path)
+        if not isinstance(value, list):
+            errors.append(f"invalid_request:{label}_not_list")
+        elif any(not isinstance(item, str) or not item for item in value):
+            errors.append(f"invalid_request:{label}_entry_not_nonempty_string")
+    present, toolchain = _request_get_path(request, CAPABILITY_REQUEST_TOOLCHAIN_PATH)
+    if present and toolchain is not None:
+        if not isinstance(toolchain, list):
+            errors.append("invalid_request:analysis.toolchain_not_list")
+        else:
+            for entry in toolchain:
+                if not isinstance(entry, dict):
+                    errors.append("invalid_request:analysis.toolchain_entry_not_object")
+                    continue
+                for key in entry:
+                    if key not in {"tool_id", "tool_version"}:
+                        errors.append(f"invalid_request:unknown_field:analysis.toolchain.{key}")
+                for key in ("tool_id", "tool_version"):
+                    if not isinstance(entry.get(key), str) or not entry.get(key):
+                        errors.append(f"invalid_request:analysis.toolchain_entry_missing_{key}")
+    if require_complete_request:
+        for path in CAPABILITY_REQUEST_REQUIRED_SCALAR_PATHS:
+            present, value = _request_get_path(request, path)
+            if not present or value is None or (isinstance(value, str) and not value):
+                errors.append(f"missing_scope_fields:{'.'.join(path)}")
+        for path in CAPABILITY_REQUEST_REQUIRED_LIST_PATHS:
+            present, value = _request_get_path(request, path)
+            if not present or value is None or (isinstance(value, list) and not value):
+                errors.append(f"missing_scope_fields:{'.'.join(path)}")
+        present, toolchain = _request_get_path(request, CAPABILITY_REQUEST_TOOLCHAIN_PATH)
+        if not present or toolchain is None or (isinstance(toolchain, list) and not toolchain):
+            errors.append("missing_scope_fields:analysis.toolchain")
+    return _request_dedupe(errors)
+
+
+def capability_request_missing_fields(errors: list[str]) -> list[str]:
+    """Extract the missing scope path labels from request errors."""
+
+    return [error.split(":", 1)[1] for error in errors if error.startswith("missing_scope_fields:")]
+
+
+def capability_request_scope_mismatches(profile: dict, request: dict) -> list[str]:
+    """Return scope_mismatch reasons for declared fields present in the request."""
+
+    if not isinstance(profile, dict) or not isinstance(request, dict):
+        return []
+    declaration = profile.get("declaration")
+    if not isinstance(declaration, dict):
+        return ["scope_mismatch:declaration"]
+    mismatches: list[str] = []
+    for path in CAPABILITY_REQUEST_SCALAR_PATHS:
+        present, requested = _request_get_path(request, path)
+        if not present or requested is None:
+            continue
+        declared_present, declared = _request_get_path(declaration, path)
+        if not declared_present or declared != requested:
+            mismatches.append("scope_mismatch:" + ".".join(path))
+    for path in CAPABILITY_REQUEST_LIST_PATHS:
+        present, requested = _request_get_path(request, path)
+        if not present or requested is None:
+            continue
+        if not isinstance(requested, list):
+            mismatches.append("scope_mismatch:" + ".".join(path))
+            continue
+        declared_present, declared = _request_get_path(declaration, path)
+        declared_list = declared if declared_present and isinstance(declared, list) else []
+        for item in requested:
+            if item not in declared_list:
+                mismatches.append("scope_mismatch:" + ".".join(path) + ":" + str(item))
+    present, requested_toolchain = _request_get_path(request, CAPABILITY_REQUEST_TOOLCHAIN_PATH)
+    if present and requested_toolchain is not None:
+        if not isinstance(requested_toolchain, list):
+            mismatches.append("scope_mismatch:analysis.toolchain")
+        else:
+            declared_present, declared_toolchain = _request_get_path(
+                declaration, CAPABILITY_REQUEST_TOOLCHAIN_PATH
+            )
+            declared_entries = (
+                declared_toolchain
+                if declared_present and isinstance(declared_toolchain, list)
+                else []
+            )
+            for entry in requested_toolchain:
+                if not isinstance(entry, dict) or not any(
+                    isinstance(declared_entry, dict)
+                    and all(declared_entry.get(key) == value for key, value in entry.items())
+                    for declared_entry in declared_entries
+                ):
+                    label = entry.get("tool_id", "?") if isinstance(entry, dict) else "?"
+                    mismatches.append(f"scope_mismatch:analysis.toolchain:{label}")
+    return _request_dedupe(mismatches)
 
 
 def is_supported_within_scope(
