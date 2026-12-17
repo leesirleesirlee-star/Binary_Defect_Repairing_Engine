@@ -75,9 +75,10 @@ All module:analysis; merge in order #311 -> #312 -> #314 -> #315 -> #316 -> #317
 and restack children as parents land. The stack was restacked onto main aed7cb08 on 2026-12-18;
 README conflicts with the merged P1-1 entries were resolved keeping both, every slice rechecked
 (targeted tests/analysis on the top stack 176 passed; module ownership checks OK; docs
-links/evidence OK), and old-head hxw64 approvals were dismissed by the restack — fresh CI and
-re-review requested. No strategy-generation or verifier-replacement claim is made by the analysis
-layer.
+links/evidence OK). Their older hxw64 review objects may still show state APPROVED but have
+review_commit_id bound to the pre-restack heads (only #311 shows DISMISSED); current_head_approval
+is missing for all eight current heads, so fresh CI and re-review are requested. No
+strategy-generation or verifier-replacement claim is made by the analysis layer.
 
 P1-2 acceptance follow-up: #351 (head 18886d2c, base p1/unified-facts-all #318 040bad09,
 module:analysis) adds docs/analysis/binary-facts-acceptance.md (acceptance matrix + provenance,
