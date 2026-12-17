@@ -97,7 +97,8 @@ truncated/invalid/over-limit handling; PN_XNUM (e_phnum=0xffff) and SHN_XINDEX
 also validates section header 0 is SHT_NULL for extended numbering (elf_invalid_section_header_zero)
 and allows e_shstrndx == SHN_UNDEF (0) with empty section names (non-zero e_shstrndx must still
 point to SHT_STRTAB). tests/analysis 193 passed, 1 skipped (optional host strip sample); full host
-suite running/refreshed in CI. It merges after #318; if #318 changes, #351 must be rebased and
+suite on bac08a38: 2358 passed, 7 skipped, 23 deselected, 123 subtests passed; CI modules+test
+success. It merges after #318; if #318 changes, #351 must be rebased and
 retested before merge.
 
 ### 2.3 Standalone P1 PRs (8)
@@ -187,13 +188,13 @@ test/modules checks, squash merge) when merging.
 
 | Work | Implementation | Validation | Approval | Release / claim |
 |---|---|---|---|---|
-| #351 P1-2 acceptance + fact semantics | acceptance doc/tests + stripped/section-type + no-exec-segment completeness + extended section numbering/PN_XNUM/SHN_XINDEX + section0 SHT_NULL validation + SHN_UNDEF shstrndx handling implemented | tests/analysis 193 passed (1 skipped); full host running/refreshed; docs/evidence OK; CI modules green | current-head review pending | no repair/verification/capability claim; structural symbol fields are not stripping-history proof |
+| #351 P1-2 acceptance + fact semantics | acceptance doc/tests + stripped/section-type + no-exec-segment completeness + extended section numbering/PN_XNUM/SHN_XINDEX + section0 SHT_NULL validation + SHN_UNDEF shstrndx handling implemented | tests/analysis 193 passed (1 skipped); full host 2358 passed; docs/evidence OK; CI modules+test success | current-head review pending | no repair/verification/capability claim; structural symbol fields are not stripping-history proof |
 | P1-1 merged #301/#302/#308/#303/#304 | merged on main | CI green on merged heads | formal approvals on merged heads | no production SUPPORTED claim |
 | P1-1 open #305/#306/#307/#309 | implemented | CI test+modules green on current heads | M1 APPROVED on current heads with matching commit_id (snapshot; re-check live), pending merge | no production SUPPORTED claim |
 | #346 verification primitives | implemented incl. parent-directory symlink rejection and documented preconditions | 42 targeted contract tests; CI green on 5226ad9d | no current-head formal review (re-review requested) | no admission wiring, no pinned production trust root, no independent verifier/evaluator signatures, no evaluation recomputation; no SUPPORTED |
 | #342/#344 docs/status | implemented | docs link + evidence index checks; CI green on current heads | current-head review pending (old approvals dismissed) | status snapshot only; not approval or capability claim |
 | #347 #198 narrative correction | implemented | evidence-index tests; CI green on b67a326c | review pending | no repair/generalisation claim; raw JSON untouched |
-| #349/#350 governance alignment | implemented (author-conditional M3/M1 rule, CI check, governance control-plane self-protection, review-event trigger + concurrency isolation + distinct skipped-test name, API head double-check, tests/fixture scope, modules notes) | 73 targeted tests passed (20 governance incl. control-plane/event/mid-check race); module/docs checks OK; #349 1a165dba CI green; #350 c0e8b119 modules expected fail pending M3 approval, test job running | current-head pool/M3 review pending | approval routing only; #350 not merged, main CODEOWNERS unchanged |
+| #349/#350 governance alignment | implemented (author-conditional M3/M1 rule, CI check, governance control-plane self-protection, review-event trigger + concurrency isolation + distinct skipped-test name, API head double-check, tests/fixture scope, modules notes) | 73 targeted tests passed (20 governance incl. control-plane/event/mid-check race); module/docs checks OK; #349 1a165dba CI green; #350 c0e8b119 test job success, modules expected failure pending M3 current-head approval | current-head pool/M3 review pending | approval routing only; #350 not merged, main CODEOWNERS unchanged |
 
 ## 3. What these slices do not claim
 
