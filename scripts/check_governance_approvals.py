@@ -141,12 +141,21 @@ def check_pull_request(
         return ["event_unreadable:" + type(exc).__name__]
     pull_request = payload.get("pull_request") or {}
     number = pull_request.get("number") or payload.get("number")
-    author = (pull_request.get("user") or {}).get("login")
-    head = (pull_request.get("head") or {}).get("sha")
-    if not isinstance(number, int) or not author or not head or not repo:
+    event_author = (pull_request.get("user") or {}).get("login")
+    event_head = (pull_request.get("head") or {}).get("sha")
+    if not isinstance(number, int) or not event_author or not event_head or not repo:
         return ["event_missing_pull_request_context"]
     base = api_url.rstrip("/") + "/repos/" + repo
     try:
+        # Re-read the PR's current head/author from GitHub instead of trusting
+        # only the event payload: a review event can race with a new push.
+        metadata = _api_get(base + "/pulls/" + str(number), token)
+        if not isinstance(metadata, dict):
+            raise ValueError("PR metadata response is not an object")
+        author = (metadata.get("user") or {}).get("login")
+        head = (metadata.get("head") or {}).get("sha")
+        if not author or not isinstance(head, str) or not head:
+            return ["github_api_missing_pull_request_context"]
         files = _paginate(base + "/pulls/" + str(number) + "/files", token)
         reviews = _paginate(base + "/pulls/" + str(number) + "/reviews", token)
     except Exception as exc:  # fail closed on any API/transport error

@@ -66,7 +66,11 @@ write scope, the two-proof rule or any evidence/capability gate.
   the current head; exclusive paths changed and author == M3 requires an M1
   APPROVED review on the current head. M2/M4/M5 approvals never satisfy
   exclusive paths; M3 cannot self-approve. The check fails closed on
-  event/API errors. The workflow listens to both `pull_request` and
+  event/API errors. Before evaluating files/reviews it re-fetches the PR's
+  current head SHA and author from the GitHub API (not only the event payload),
+  so a review event racing with a new push still evaluates the current head;
+  it fails closed if metadata is unavailable. The workflow listens to both
+  `pull_request` and
   `pull_request_review` (`submitted`, `edited`, `dismissed`); the `modules` job
   runs the governance check for both event types while the full `test` job
   stays on code events and main pushes. An approval, edit or dismissal therefore

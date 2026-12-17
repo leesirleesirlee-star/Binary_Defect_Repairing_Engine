@@ -253,6 +253,13 @@ def test_check_pull_request_fetches_files_and_reviews(
         raise AssertionError(url)
 
     monkeypatch.setattr("scripts.check_governance_approvals._paginate", fake_paginate)
+    monkeypatch.setattr(
+        "scripts.check_governance_approvals._api_get",
+        lambda url, token: {
+            "user": {"login": "huajinyao"},
+            "head": {"sha": HEAD},
+        },
+    )
     errors = check_pull_request(event, token="test-token", repo="o/r")
     assert errors == []
     assert any(url.endswith("/files") for url in calls)
@@ -273,7 +280,22 @@ def test_check_pull_request_fails_closed_on_event_or_api_errors(
     def fail_paginate(url: str, token: str) -> list[dict]:
         raise OSError("network down")
 
+    monkeypatch.setattr(
+        "scripts.check_governance_approvals._api_get",
+        lambda url, token: {
+            "user": {"login": "huajinyao"},
+            "head": {"sha": HEAD},
+        },
+    )
     monkeypatch.setattr("scripts.check_governance_approvals._paginate", fail_paginate)
+    assert check_pull_request(event, token="t", repo="o/r") == [
+        "github_api_error:OSError"
+    ]
+
+    def fail_metadata(url: str, token: str) -> dict:
+        raise OSError("metadata unavailable")
+
+    monkeypatch.setattr("scripts.check_governance_approvals._api_get", fail_metadata)
     assert check_pull_request(event, token="t", repo="o/r") == [
         "github_api_error:OSError"
     ]
@@ -295,6 +317,8 @@ def _run_review_event(
     head: str = HEAD,
     reviews: list[dict],
     files: list[dict] | None = None,
+    api_author: str | None = None,
+    api_head: str | None = None,
 ) -> int:
     event = _review_event(
         tmp_path,
@@ -313,7 +337,14 @@ def _run_review_event(
             return reviews
         raise AssertionError(url)
 
+    def fake_api_get(url: str, token: str) -> dict:
+        return {
+            "user": {"login": api_author if api_author is not None else author},
+            "head": {"sha": api_head if api_head is not None else head},
+        }
+
     monkeypatch.setattr("scripts.check_governance_approvals._paginate", fake_paginate)
+    monkeypatch.setattr("scripts.check_governance_approvals._api_get", fake_api_get)
     monkeypatch.setenv("GITHUB_TOKEN", "test-token")
     monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
     monkeypatch.setenv("GITHUB_EVENT_PATH", event)
@@ -368,10 +399,31 @@ def test_review_event_after_head_update_rejects_old_approval(
         raise AssertionError(url)
 
     monkeypatch.setattr("scripts.check_governance_approvals._paginate", fake_paginate)
+    monkeypatch.setattr(
+        "scripts.check_governance_approvals._api_get",
+        lambda url, token: {
+            "user": {"login": "huajinyao"},
+            "head": {"sha": new_head},
+        },
+    )
     monkeypatch.setenv("GITHUB_TOKEN", "test-token")
     monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
     monkeypatch.setenv("GITHUB_EVENT_PATH", event)
     assert main(["--event-path", event]) == 1
+
+    # API current head wins over a stale event payload in the other direction:
+    # event still says OLD, API says current HEAD, and current-head approval passes.
+    assert (
+        _run_review_event(
+            tmp_path,
+            monkeypatch,
+            action="submitted",
+            head=OLD,
+            reviews=[_review(M3, "APPROVED", HEAD)],
+            api_head=HEAD,
+        )
+        == 0
+    )
 
 
 def test_review_event_m3_author_requires_m1_alternate(
