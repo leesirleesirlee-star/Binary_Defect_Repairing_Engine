@@ -21,21 +21,27 @@ head satisfies the formal gate). M2 has not self-approved any PR.
 
 | Order | PR | Head | Base | Module | Slice |
 |---|---|---|---|---|---|
-| 1 | #301 | 53526fdc | main | contract | CapabilityProfileV1 schemas/semantics/ADR/examples |
-| 2 | #302 | a6a7e7a6 | p1/capability-profile-v1 | analysis | capability support analysis/matrix |
-| 3 | #303 | 5a5595e3 | p1/capability-profile-v1 | verify | OutcomeV2 capability scope binding |
-| 4 | #308 | 8af5b39d | p1/capability-profile-v1 | contract | initial capability registry rows (EXPERIMENTAL/UNSUPPORTED) |
-| 5 | #309 | d4e7a00a | p1/capability-registry-data | contract | evidence-derived certification workflow (rebased onto #308) |
-| 6 | #304 | 0bcbabc7 | p1/capability-support-analysis | repair | capability repair gate |
-| 7 | #305 | a6a7a75e | p1/capability-support-analysis | ai | capability AI context |
-| 8 | #306 | c4bfd7d1 | p1/capability-support-analysis | gui | persisted capability view/API |
-| 9 | #307 | b1c12968 | p1/capability-support-analysis | analysis | persisted capability-view producer |
+| 1 | #301 | 507f24e6 | main | contract | CapabilityProfileV1 schemas/semantics/ADR/examples (review fixes: fail-closed lifecycle, self-declared cap, strict request helpers) |
+| 2 | #302 | 9db32065 | p1/capability-profile-v1 | analysis | capability support analysis/matrix (strict complete requests, required dependency snapshot) |
+| 3 | #303 | 7bf7b046 | p1/capability-support-analysis | verify | OutcomeV2 capability scope binding (retargeted to #302; strict request + lifecycle binding) |
+| 4 | #308 | 165bdc38 | p1/capability-profile-v1 | contract | initial capability registry rows (EXPERIMENTAL/UNSUPPORTED) |
+| 5 | #309 | a53dfdaf | p1/capability-registry-data | contract | evidence-derived certification workflow (rebased onto #308; actual-UTC/explicit deps) |
+| 6 | #304 | 799ced33 | p1/capability-support-analysis | repair | capability repair gate (strict request/lifecycle; self-declared denied) |
+| 7 | #305 | 2f77542f | p1/capability-support-analysis | ai | capability AI context (strict request; display-only unsupported context) |
+| 8 | #306 | 9453e5ef | p1/capability-support-analysis | gui | persisted capability view/API (rejects SUPPORTED claims/missing snapshot metadata) |
+| 9 | #307 | 45ad18f3 | p1/capability-support-analysis | analysis | persisted capability-view producer (requires complete dependency snapshot) |
 
 Merge order above; retarget/restack children as each parent lands and re-request review on new
-heads. #309 is now based on #308 (docs conflict resolved); a cherry-pick dry run of this stack
-on main 6e0f8e3 applies all 9 PRs cleanly. Cross-stack analysis README conflicts with P1-2 remain
-to be resolved when the second stack is restacked. No production capability is claimed SUPPORTED;
-registry rows are EXPERIMENTAL/UNSUPPORTED.
+heads. #303 now targets #302 so its verify binding uses the shared strict-request/lifecycle
+helpers instead of inheriting the older #301-only base. Review fixes applied 2026-12-17:
+self-assembled profiles are capped at EXPERIMENTAL, any stored SUPPORTED is rejected with
+supported_requires_independent_attestation, omitted now uses actual UTC, omitted/incomplete
+current dependency snapshots fail closed, execution requests require complete normalized scope
+fields (missing_scope_fields:<path>, supported/allowed=false), partial matching is display-only,
+and the GUI rejects any persisted view claiming SUPPORTED/supported or omitting dependency
+snapshot metadata. Independent issuer signatures, artifact resolution and held-out/sealed
+evaluation admission remain future work (ADR-0016). No production capability is claimed
+SUPPORTED; registry rows are EXPERIMENTAL/UNSUPPORTED.
 
 ### 2.2 P1-2 binary-facts linear stack (8 PRs; merge order)
 
@@ -82,6 +88,9 @@ A docs-only acceptance-matrix PR (#344, module:infra) accompanies this batch-rev
 ## 3. What these slices do not claim
 
 - No production capability SUPPORTED claim; capability rows remain EXPERIMENTAL/UNSUPPORTED.
+  P1-1 self-assembled profiles are capped at EXPERIMENTAL and stored SUPPORTED is rejected;
+  SUPPORTED admission requires future independent verifier/issuer signatures, immutable artifact
+  resolution and a held-out/sealed evaluation standard (ADR-0016), none of which is claimed here.
 - No live model call, real benchmark run, real training run, real Scribe/E9 toolchain evaluation,
   partner pilot or deployment; validators operate on declared records only.
 - No verified repair or generalisation claim from these slices; any eventual repair claim still
