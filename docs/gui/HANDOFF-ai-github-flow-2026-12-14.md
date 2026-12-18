@@ -7,6 +7,15 @@ production design and not ready to merge as-is.
 **Purpose:** use this branch, its screenshots and its evidence as the reference
 for the next production UI iteration.
 
+> **Scope correction (2026-12-18, from the lead):** the final product target is
+> **AI guard + GitHub cloud execution for ALL 7 runnable fixtures**. The
+> null-deref-only AI path and the signed/template plans are temporary demo
+> placeholders, not the final UI reference and not the final product flow.
+> Tracking issue for the backend generalisation:
+> [#353](https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/issues/353).
+> M2's UI must be designed for the all-fixtures AI path; do not build the final
+> flow around the signed/template simulation.
+
 ## 1. What exists
 
 Branch: `demo/cloud-all-2026-12-14` (17 commits ahead of `main`, last commit
@@ -40,9 +49,12 @@ The reference flow for `null-deref-01` is:
   chat renders audit_runs, verification, verdict
 ```
 
-For other fixtures the same worker uses the frozen signed plan (stack) or the
-template plan, applies it on the host, and executes/verifies on GitHub. No WSL
-or Lima is used by the chat path.
+In the **temporary** implementation, other fixtures still use the frozen signed
+plan (stack) or the template plan, apply it on the host, and execute/verify on
+GitHub. That is a placeholder. The **target** is that every runnable fixture
+goes through live AI authoring and then GitHub cloud execution; see issue
+[#353](https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/issues/353).
+No WSL or Lima is used by the chat path.
 
 ## 2. Reference UI screenshots
 
@@ -175,8 +187,10 @@ V4 verifier:
 
 These are demonstration shortcuts that M2 should turn into production design:
 
-- AI authoring is wired for `null-deref-01` only; other fixtures use the
-  signed/template plan and do not call AI.
+- AI authoring is temporarily wired for `null-deref-01` only; other fixtures
+  still use the signed/template plan and do not call AI. **This is not the
+  final target**: all 7 fixtures must use live AI guard authoring + GitHub
+  cloud (#353).
 - `BASE_BRANCH = "demo/cloud-all-2026-12-14"` is a hard-coded demo branch.
 - `var/assistant.key`, `var/github.token`, `.tmp/ca-bundle.crt` and the
   Actions push trigger are environment-specific.
@@ -221,7 +235,11 @@ the template/cloud path; that is reported, not hidden). This is a controlled
 
 - [ ] Main conversation completes upload -> AI -> GitHub execution -> verdict
       with no visit to the archive required.
-- [ ] `null-deref-01` live path never renders "human template / no AI audit".
+- [ ] **All 7 runnable fixtures** use the AI guard + GitHub cloud path as the
+      default; signed/template is not the default and is labelled only as
+      legacy fallback (#353).
+- [ ] No live AI path renders "human template / no AI audit"; plan origin is
+      `live_model`.
 - [ ] Case intake accepts valid and invalid files one at a time and only
       submits when both classes exist.
 - [ ] Audit card shows 3 live runs and the selected AI plan; no human rubric
@@ -233,4 +251,3 @@ the template/cloud path; that is reported, not hidden). This is a controlled
 - [ ] Module-scoped PR(s) with normal labels/tests, not the demo branch.
 - [ ] V4 shape gap is tracked by #243; the UI does not promise "always
       verified".
-
