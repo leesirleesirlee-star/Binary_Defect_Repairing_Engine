@@ -1,0 +1,128 @@
+{
+  "schema_version": "CapabilityAttestationV1",
+  "capability_id": "elf-x86-64-et-exec-stack-buffer-overflow-s1",
+  "version": 1,
+  "profile_sha256": "b741886fff0aedc8d4e64f6c9f04d5af3320158ab26019964eedd2d8558aca70",
+  "issuer": {
+    "identity": "independent-issuer-example",
+    "organization": "Independent Assurance Lab (example)",
+    "role": "independent_issuer"
+  },
+  "verifier": {
+    "identity": "independent-verifier-example",
+    "organization": "Independent Verification Lab (example)",
+    "role": "independent_verifier"
+  },
+  "evaluation": {
+    "evaluator_id": "independent-evaluator-example",
+    "evaluator_organization": "Independent Evaluation Lab (example)",
+    "evaluator_independence": "independent_of_profile_author",
+    "dataset_id": "sealed-elf-pilot-example",
+    "dataset_split": "sealed",
+    "dataset_commitment_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "development_suite_id": "development-suite-example",
+    "development_test_count": 12,
+    "held_out_sample_count": 4,
+    "denominator": 4,
+    "failure_count": 1,
+    "failures": [
+      {
+        "sample_id": "h-3",
+        "reason": "guard missed the boundary example case"
+      }
+    ],
+    "excluded_count": 1,
+    "excluded_samples": [
+      {
+        "sample_id": "h-4",
+        "reason": "guest fixture unavailable in example"
+      }
+    ],
+    "per_sample_results_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "distinct_binaries": 2,
+    "environment_count": 2,
+    "cross_environment_results": [
+      {
+        "environment_id": "env-a",
+        "denominator": 4,
+        "passed": 2,
+        "failed": 1,
+        "not_run": 1,
+        "results_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      {
+        "environment_id": "env-b",
+        "denominator": 4,
+        "passed": 2,
+        "failed": 1,
+        "not_run": 1,
+        "results_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      }
+    ],
+    "cross_sample_results": [
+      {
+        "sample_group_id": "sample-a",
+        "sample_count": 2,
+        "passed": 1,
+        "failed": 1,
+        "not_run": 0,
+        "results_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      {
+        "sample_group_id": "sample-b",
+        "sample_count": 2,
+        "passed": 1,
+        "failed": 0,
+        "not_run": 1,
+        "results_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      }
+    ],
+    "claim_scope": {
+      "format": "elf",
+      "architecture": "x86-64",
+      "environment": "linux-x86-64-lima",
+      "defect_mechanisms": [
+        "stack_buffer_overflow"
+      ],
+      "repair_backends": [
+        "s1-direct-patch"
+      ],
+      "excluded_scope": [
+        "PE/Mach-O/WASM",
+        "non-memory-access sites"
+      ],
+      "assumptions": [
+        "frozen OracleExitV1 contract",
+        "frozen guest image digest recorded in the profile"
+      ]
+    }
+  },
+  "artifacts": [
+    {
+      "artifact_id": "art-1",
+      "path": "evidence/run.json",
+      "sha256": "a16813dc1dad00ccf2cb51214804e1b1d777c2548b237b6dbff9cea48406f6f1",
+      "bytes": 33,
+      "media_type": "application/json"
+    },
+    {
+      "artifact_id": "art-2",
+      "path": "evidence/report.json",
+      "sha256": "00ce4a682aef8eb44df01f8905b9bf8f6a2e1c97a2caaab704761fbfa956e720",
+      "bytes": 40,
+      "media_type": "application/json"
+    }
+  ],
+  "known_limitations": [
+    "Example only: uses ephemeral test keys and synthetic artifacts/evidence, not a production trust root or evaluation.",
+    "Pilot evaluation only; no production capability claim; declared Linux x86-64 scope only."
+  ],
+  "signature": {
+    "algorithm": "ed25519",
+    "key_id": "issuer-key-example",
+    "signer": "independent-issuer-example",
+    "signed_sha256": "36446d1bc3282ac04631872f7bec558bcda1717910e5edd5b908017bb17fbf8a",
+    "signature_b64": "Ufn4/RkpcAiLNgfeLURplt5rSZN6TnQnLIrTeh8+yAqtn+G3ksuPALNQNKtfmked2WLitVW877RFFtuMonfABg==",
+    "signed_at": "2026-12-17T12:00:00Z"
+  }
+}
