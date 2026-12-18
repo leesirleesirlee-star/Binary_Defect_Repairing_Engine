@@ -14,11 +14,17 @@ canonical for evidence denominators and claim wording. Live GitHub heads, CI, fo
 approvals are authoritative over every dated snapshot; this document is not approval, acceptance,
 evidence or a capability claim.
 
-## 1. P0 closeout (complete on main)
+## 1. P0/P1 closeout (P0 implementation merged; P0 acceptance/closeout pending; P1-1 core merged)
 
-- All P0 PRs are merged to main `6e0f8e3b`: #268–#274, #288–#299 (including #292 facade,
-  #297 GUI, #299 WS2d E2E); each merged head carried a formal M1 APPROVED review and green CI.
-- P0 tracking issues #275–#287 remain open administratively for owner/M1 acceptance closure.
+- All P0 implementation PRs are merged: #268–#274, #288–#299 (including #292 facade, #297 GUI,
+  #299 WS2d E2E); each merged head carried a formal M1 APPROVED review and green CI. Open P0 PRs
+  were zero until P0 closeout work began; #358 (module:infra, reserved) is the first closeout PR.
+- **P0 acceptance/closeout is NOT complete.** Open P0 issues: #275 (M1 requires F10 PDF re-export
+  from reviewed source + residual citation cleanup/provenance), #283 (legacy GUI live repair
+  retirement #354 / PR #358; GUI capability/evidence integration #355), #353 (new 2026-12-18
+  P0: 7-fixture live AI authoring #356 and real provider/GitHub cloud evidence #357), #287
+  (coordination tracker; updated 2026-12-18 with P0 Final Acceptance checklist). Closed
+  completed: #276–#282, #284–#286. No production SUPPORTED claim.
 - Clean main verification at `6e0f8e3b`: ruff clean; full host suite 2239 passed / 6 skipped /
   23 deselected / 123 subtests passed; scripts/check_evidence_index.py passes; docs link/index
   check OK (153 docs / 252 relative links / 4 authority plan links).
@@ -135,7 +141,7 @@ declared-record scope and non-claims are unchanged.
 | #338 | #333 | cbae5e1f | evolve | P2-3 S6 training pre-registration/data isolation + declared training run record |
 | #339 | #334 | 3826b2c6 | infra | P2-4 WS7 partner-pilot package manifest validator + declared acceptance-record validator |
 | #337 | #335 | f56a4bae | infra | P2-5 docs link/index hygiene checker + CI docs-link & evidence-index steps |
-| #342 | #335 | 1b98c1b3 | infra | P2-5 plan/37 current-status refresh + plan/39 merge state + authority alignment; restacked onto main db8c259 with refreshed current status (P1-1 complete, 27 open PRs, #349/#350/#351 statuses); fresh review requested |
+| #342 | #335 | 48157639 | infra | P2-5 plan/37 current-status refresh + plan/39 merge state + authority alignment; restacked onto main db8c259 with refreshed current status (P1-1 complete, 27 open PRs, #349/#350/#351 statuses); fresh review requested |
 
 ### 2.5 Other follow-up/fix PRs (0 open; #347 merged)
 
