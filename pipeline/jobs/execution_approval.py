@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -21,6 +22,7 @@ from typing import Any
 AUTHORING_CLI_MODULE = "pipeline.ai.strategy_authoring"
 APPROVAL_TIMEOUT_S = 60
 _TASK_ID = re.compile(r"^tsk_[a-f0-9]{16,24}$")
+_MAX_TASK_BYTES = 1024 * 1024
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -156,19 +158,47 @@ def validate_persisted_binding(
         return None, None, ["approval_task_invalid"]
     if var_root is None or not str(var_root):
         return None, None, ["approval_task_missing"]
-    tasks_dir = Path(var_root).resolve() / "tasks"
+    var_path = Path(var_root)
+    if var_path.is_symlink():
+        return None, None, ["approval_task_invalid"]
+    tasks_dir = var_path.resolve() / "tasks"
+    if tasks_dir.is_symlink():
+        return None, None, ["approval_task_invalid"]
     path = tasks_dir / (job_id + ".json")
     try:
-        raw = path.read_text(encoding="utf-8")
+        info = path.lstat()
+    except FileNotFoundError:
+        return None, None, ["approval_task_missing"]
+    except OSError:
+        return None, None, ["approval_task_invalid"]
+    if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
+        return None, None, ["approval_task_invalid"]
+    if info.st_size > _MAX_TASK_BYTES:
+        return None, None, ["approval_task_invalid"]
+    try:
+        resolved = path.resolve(strict=True)
+        if tasks_dir.resolve() not in resolved.parents:
+            return None, None, ["approval_task_invalid"]
+        raw = resolved.read_text(encoding="utf-8")
+        after = path.lstat()
     except FileNotFoundError:
         return None, None, ["approval_task_missing"]
     except (OSError, UnicodeDecodeError):
+        return None, None, ["approval_task_invalid"]
+    if (
+        (after.st_ino, after.st_dev, after.st_size, after.st_mtime_ns)
+        != (info.st_ino, info.st_dev, info.st_size, info.st_mtime_ns)
+    ):
         return None, None, ["approval_task_invalid"]
     try:
         task = json.loads(raw)
     except json.JSONDecodeError:
         return None, None, ["approval_task_invalid"]
     if not isinstance(task, dict) or task.get("id") != job_id:
+        return None, None, ["approval_task_invalid"]
+    if not isinstance(task.get("repair_job"), dict) or not isinstance(
+        task.get("strategy_artifact"), dict
+    ):
         return None, None, ["approval_task_invalid"]
     if task.get("repair_job") != job or task.get("strategy_artifact") != strategy:
         return None, None, ["approval_task_mismatch"]

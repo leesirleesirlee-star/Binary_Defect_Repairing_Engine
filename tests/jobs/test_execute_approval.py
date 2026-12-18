@@ -331,3 +331,45 @@ def test_verified_strategy_bytes_are_used_after_cas_replacement(
     monkeypatch.setattr(s1_service, "execute_s1_job", fake_execute)
     assert _run_cli(_payload(tmp_path, job, descriptor, approval, digest), monkeypatch, capsys) == 0
     assert captured["strategy_bytes"] == expected
+
+
+def test_task_symlink_escape_and_oversized_task_are_rejected(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    job, descriptor, approval, digest = _world(tmp_path)
+
+    def forbidden(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        raise AssertionError("service must not be called")
+
+    monkeypatch.setattr(s1_service, "execute_s1_job", forbidden)
+    task = tmp_path / "var" / "tasks" / (job["job_id"] + ".json")
+    outside = tmp_path / "outside-task.json"
+    outside.write_text(task.read_text(encoding="utf-8"), encoding="utf-8")
+    task.unlink()
+    task.symlink_to(outside)
+    assert _run_cli(_payload(tmp_path, job, descriptor, approval, digest), monkeypatch, capsys) == 2
+    assert json.loads(capsys.readouterr().out) == {"error": "approval_task_invalid"}
+    task.unlink()
+    task.write_text(json.dumps({"id": job["job_id"]}) + " " * 2000000, encoding="utf-8")
+    assert _run_cli(_payload(tmp_path, job, descriptor, approval, digest), monkeypatch, capsys) == 2
+    assert json.loads(capsys.readouterr().out) == {"error": "approval_task_invalid"}
+
+
+def test_symlink_var_root_is_rejected(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    job, descriptor, approval, digest = _world(tmp_path)
+    real = tmp_path / "real-var"
+    (tmp_path / "var").rename(real)
+    (tmp_path / "var").symlink_to(real)
+    task_path = real / "tasks" / (job["job_id"] + ".json")
+    task_path.write_text(task_path.read_text(encoding="utf-8"), encoding="utf-8")
+
+    def forbidden(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        raise AssertionError("service must not be called")
+
+    monkeypatch.setattr(s1_service, "execute_s1_job", forbidden)
+    payload = _payload(tmp_path, job, descriptor, approval, digest)
+    payload["var_root"] = str(tmp_path / "var")
+    assert _run_cli(payload, monkeypatch, capsys) == 2
+    assert json.loads(capsys.readouterr().out) == {"error": "approval_task_invalid"}
