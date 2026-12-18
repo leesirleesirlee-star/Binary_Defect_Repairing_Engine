@@ -98,12 +98,14 @@ def _bind_plan(
     model: str | None,
     prompt_sha256: str,
     response_sha256: str,
+    defect_class: str | None,
+    cwe: str | None,
 ) -> dict[str, Any]:
     bound = dict(plan)
     bound["contract_sha256"] = contract_sha256
     bound["fixture_id"] = fixture_id
-    bound["defect_class"] = contract.get("defect_class")
-    bound["cwe"] = contract.get("cwe")
+    bound["defect_class"] = contract.get("defect_class") or defect_class
+    bound["cwe"] = contract.get("cwe") or cwe
     bound["model"] = {
         "provider": "deepseek",
         "name": model or "unknown",
@@ -133,6 +135,8 @@ def author_scan_guard(
     cases_doc = json.loads((fixture / "cases" / "cases.json").read_text(encoding="utf-8"))
     cases = list(cases_doc.get("cases") or [])
     view = build_disassembly_view(fixture / "vuln.elf")
+    defect_class = contract.get("defect_class") or finding.get("defect_class")
+    cwe = contract.get("cwe") or finding.get("cwe")
     site_doc = manifest.get("defect_site") if isinstance(manifest.get("defect_site"), dict) else {}
     site = site or (str(site_doc.get("address")) if site_doc.get("address") else None)
     target_symbol = target_symbol or (site_doc.get("target") if site_doc.get("target") else None)
@@ -187,6 +191,8 @@ def author_scan_guard(
             model=record["model"],
             prompt_sha256=prompt["prompt_sha256"],
             response_sha256=response_sha,
+            defect_class=defect_class if isinstance(defect_class, str) else None,
+            cwe=cwe if isinstance(cwe, str) else None,
         )
         jsonschema.validate(plan, load_fixplan_schema(3))
         if plan.get("action") != "site_guard":

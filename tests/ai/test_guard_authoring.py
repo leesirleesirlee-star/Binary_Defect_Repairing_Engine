@@ -117,3 +117,44 @@ def test_author_scan_guard_rejects_invalid_json_without_retry() -> None:
     assert record["schema_valid"] is False
     assert record["plan"] is None
     assert record["error"]
+
+
+def test_author_scan_guard_legacy_contract_uses_finding_class(monkeypatch) -> None:
+    stack = ROOT / "fixtures" / "stack-overflow-01"
+    plan = json.loads(PLAN.read_text(encoding="utf-8"))
+    content = json.dumps(plan)
+
+    def fake_chat(system: str, user: str, key: str, model: str):
+        return {
+            "model": "deepseek-flash",
+            "choices": [{"message": {"content": content}}],
+            "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
+        }
+
+    finding = _finding()
+    finding.update(
+        {
+            "defect_class": "stack-buffer-overflow",
+            "cwe": "CWE-121",
+            "address": "0x401194",
+            "instruction": "call strcpy@plt",
+            "roles": {"destination": "rdi", "source": "rsi"},
+            "roles_used": ["destination", "source"],
+        }
+    )
+    record = guard_authoring.author_scan_guard(
+        fixture_dir=stack,
+        finding=finding,
+        site="0x401194",
+        target_symbol="strcpy@plt",
+        function="handle",
+        api_key="test-key",
+        chat_fn=fake_chat,
+    )
+    assert record["schema_valid"] is True, record["error"]
+    assert record["plan"]["defect_class"] == "stack-buffer-overflow"
+    assert record["plan"]["cwe"] == "CWE-121"
+    assert record["plan"]["fixture_id"] == "stack-overflow-01"
+    assert record["plan"]["contract_sha256"] == hashlib.sha256(
+        (stack / "contract.json").read_bytes()
+    ).hexdigest()
