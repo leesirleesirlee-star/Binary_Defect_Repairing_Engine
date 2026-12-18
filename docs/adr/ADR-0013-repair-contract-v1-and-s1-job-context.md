@@ -1,5 +1,16 @@
 # ADR 0013 - RepairContractV1 and the explicit S1 job input/evidence interface
 
+> **Retirement note (2026-12-18, #283-A/#355):** the legacy independent
+> scripts/gui_live_repair.py driver has been retired (PR #358: shim returning
+> legacy_gui_live_repair_retired; historical reference isolated under
+> tests/legacy/gui_live_repair_reference.py with explicit opt-in only). The
+> legacy /api/pipeline/live route is retired to HTTP 410 (#359) and the chat
+> live/evolve action is removed. Product repair uses the four-workspace GUI
+> over RepairJobV1 and the unified Jobs Service; wording below describing the
+> legacy live caller as a current/thin caller is historical intent, not current
+> product capability.
+
+
 **Status:** proposed, 2026-12-15 (WS2b-0 contract freeze; module:`contract`)
 **Related:** ADR-0012 (RepairJobV1 admission, merged in #261), plan/34 WS2b-WS3.
 **Authority / review:** approval pool M1 (@leesirleesirlee-star), M3
