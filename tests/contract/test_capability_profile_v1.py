@@ -619,3 +619,26 @@ def test_capability_request_scope_mismatches_are_display_safe() -> None:
     assert "scope_mismatch:analysis.toolchain:ghidra" in mismatches
     assert capability_request_scope_mismatches(None, {}) == []
     assert capability_request_scope_mismatches({}, {}) == ["scope_mismatch:declaration"]
+
+
+def test_partial_declared_dependency_versions_rejected_and_drift_detected() -> None:
+    from schemas.capability_semantics import dependency_changes
+
+    profile = _complete_profile()
+    current = _current(profile)
+    keys = list(profile["certification"]["dependency_versions"])
+    partial = copy.deepcopy(profile)
+    partial["certification"]["dependency_versions"] = {keys[0]: current[keys[0]]}
+    errors = capability_profile_errors(partial, now=NOW, current_dependency_versions=current)
+    for key in keys[1:]:
+        assert f"missing_dependency_version:{key}" in errors
+    assert is_supported_within_scope(partial, now=NOW, current_dependency_versions=current) is False
+    assert set(dependency_changes(partial, current)) == set(keys[1:])
+    drifted = copy.deepcopy(current)
+    drifted[keys[-1]] = "9.9.9"
+    assert keys[-1] in dependency_changes(partial, drifted)
+    errors = capability_profile_errors(partial, now=NOW, current_dependency_versions=drifted)
+    assert f"missing_dependency_version:{keys[-1]}" in errors
+    assert (
+        derive_capability_status(partial, now=NOW, current_dependency_versions=drifted) == "STALE"
+    )

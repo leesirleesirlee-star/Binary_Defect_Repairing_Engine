@@ -534,9 +534,11 @@ def dependency_changes(profile: dict, current_dependency_versions: dict) -> list
     declared = certification.get("dependency_versions")
     if not isinstance(declared, dict):
         return list(DEPENDENCY_KEYS)
+    if not declared:
+        return []
     changes: list[str] = []
     for key in DEPENDENCY_KEYS:
-        if key in declared and current_dependency_versions.get(key) != declared[key]:
+        if key not in declared or current_dependency_versions.get(key) != declared.get(key):
             changes.append(key)
     return sorted(changes)
 
@@ -694,6 +696,10 @@ def capability_profile_errors(
                     errors.append(f"invalid_dependency_key:{key}")
                 if not _nonempty_str(value):
                     errors.append(f"invalid_dependency_version:{key}")
+            if _requires_dependency_snapshot(profile) and dependencies:
+                for key in DEPENDENCY_KEYS:
+                    if not _nonempty_str(dependencies.get(key)):
+                        errors.append(f"missing_dependency_version:{key}")
 
         requires_dependencies = _requires_dependency_snapshot(profile)
         if current_dependency_versions is None:
