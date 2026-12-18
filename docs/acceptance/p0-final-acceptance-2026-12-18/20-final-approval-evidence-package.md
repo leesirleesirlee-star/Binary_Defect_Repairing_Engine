@@ -75,3 +75,8 @@ Merge order (must be respected): **#393 -> #392 -> #391 -> #390 -> #386 -> #385 
 
 ### G-1 test addendum (2026-12-18 22:45 SGT)
 - #368 head 00f82c0147b588f8c61f85c48b596e22b1bdc3b6 adds test_evidence_bundle_bound_to_another_job_downgrades_gui (full GUI path; bundle bound to other job + rebound outcome hash -> unverified, evidence_bundle_job_mismatch, no VERIFIED label; 13 tests in test_verified_outcome_cas_revalidation.py passed; CI rerun). G-1 coverage gap addressed; G-2 Oracle expiry, G-3 final merged-head parity, G-4 legacy policy remain open; #368 not merged/approved.
+
+
+### Synced baseline + guest evidence audit (2026-12-18 22:50 SGT)
+- main 0d0ce564867d; 57 open; 6 merged. Current key heads: #372 509775cd (green), #381 31ca9bc5 (green), #389 998b792a (green), #387 3a891689 (green; PENDING_M1), #383 80c5ad72 (green; PRE-MERGE), #393 ea5c252d (green), #368 d5e79553 (G-1 test with claim_preserved/verifier_executed/outcome_mutated assertions; 13 GUI tests passed; CI rerun), #362 advances with this update. #388 waits for #372 merge; #383 base refresh pending. All listed P0 PRs still 0 approvals at last check; old-head approvals not inherited.
+- 24-guest-sandbox-evidence-audit.md: GUEST_CLOUD_ACCEPTANCE_CONFIRMED (#360 cloud run 50264568670, 7/7; open PR, provider/ContractV1 limits), GENERIC_GUEST_ACCEPTANCE_CONFIRMED (#268 real root-guest/cgroup/Lima-VZ evidence; aarch64+qemu-user, harness-orchestrated ephemeral keys), PRODUCTION_SANDBOX_ACCEPTANCE_CONFIRMED NOT CONFIRMED (M1 D1/D3/D4). #275 publication acceptance DEFERRED; P0 OPEN; R1 residual.

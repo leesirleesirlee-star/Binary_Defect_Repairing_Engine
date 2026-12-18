@@ -2,7 +2,7 @@
 
 **Status: reconciliation snapshot for M2 execution; not a closure or approval. Baseline main 0d0ce564867de524786e58a65a846864cbe2137b; open PRs 57; P0 critical chain 0 approvals / 0 merged. Items marked DEFERRED/BLOCKED require M1/governance confirmation or authorized approval/merge.**
 
-- Date: 2026-12-18 22:35 Asia/Singapore.
+- Date: 2026-12-18 22:50 Asia/Singapore (baseline fields synced; #362 current PR head advances with this doc commit).
 - Sources: GitHub REST API snapshot (PRs/issues/reviews/CI), #362 19/20/21, #381, #383 PRE-MERGE audit, #387 PENDING_M1 decision paper, M1 decision request 22.
 - Rule: old-base CI/approvals are not inherited; every approval binds the actual current Head SHA after rebase/merge. M2 implements/tests/docs/evidence; M1 owns D1-D4 decisions; authorized approvers approve/merge per CODEOWNERS.
 
@@ -13,13 +13,13 @@
 | main | 0d0ce564867de524786e58a65a846864cbe2137b | Rebase dependent PRs only in dependency order; never bulk-rebase stack |
 | Merged since prior snapshot | #358 (c2aa8a4539), #359 (02f7613942), #363 (2a2f54c6d4), #365 (81592b3a59), #374 (0d0ce56486), #375 (8ffe3d7502) | Recorded; old-head CI/approvals not reused |
 | Open PRs | 57 (see 19 matrix / 21 list) | Refresh before each approval; 63 earlier snapshot is obsolete |
-| #372 governance | Rebased onto new main; head 509775cd; CI pending/rerun | Authorized approval/merge first; then #388 rebase+rereun |
-| #388 research boundary | head 37a0a9e5, base p0/infra-live-deps (old #372 head); green prior head | Wait #372 merge, rebase to merged main, rerun modules+test; then approval/merge |
+| #372 governance | Rebased onto current main 0d0ce564; head 509775cd; modules+test success; 0 approvals | Authorized approval/merge first; then #388 rebase+rereun |
+| #388 research boundary | head 37a0a9e5, base p0/infra-live-deps; prior head modules+test green; 0 approvals | #372 branch head is now 509775cd; wait #372 merge, rebase #388 to merged main, rerun modules+test; then approval/merge |
 | P0-09-1 stack | #393 ea5c252d -> #392 181e5e6b -> #391 084fcac6 -> #390 f57477c2 -> #386 522119db -> #385 56837949 -> #384 46779f98; #393 green; others test red expected on stack bases | Merge/approve in order as authorized; after each merge update downstream base/CI/review; do not bulk-rebase |
-| #389 replay isolation | e7d86d88, base old main, green | Independent approval/merge; consider rebase to current main before final approval; rerun tests/CI |
-| #387 threat model | a5f32e99, green, PENDING_M1_DECISION | M1 decision D1; no production signing implementation |
-| #362/#381 evidence | #362 updated with 22/23; #381 update pending | Refresh baseline/PR list; CI rerun on final heads |
-| #383 audit | 1baf5ed8 PRE-MERGE, old acceptance base | Re-audit on unified main after relevant merges; no close from pre-merge |
+| #389 replay isolation | 998b792a, base main 0d0ce564, modules+test success; 5 tests passed; 0 approvals | Independent approval/merge; rerun on final head |
+| #387 threat model | 3a891689, base main 0d0ce564, modules+test success; PENDING_M1_DECISION; 0 approvals | M1 decision D1; no production signing implementation |
+| #362/#381 evidence | #362 head 32270204 (+ this 24/23/22 update; CI rerun); #381 head 31ca9bc5, base current main, modules+test success; both 0 approvals | Refresh baseline/PR list; CI rerun on final heads |
+| #383 audit | 80c5ad72 PRE-MERGE, base p0/acceptance-package; modules+test success at prior head; 0 approvals | Rebase/refresh after #362 changes; re-audit on unified main after relevant merges; no close from pre-merge |
 
 ## 2. P0 issue ↔ PR reconciliation
 
@@ -30,6 +30,7 @@ Open P0 issues at capture: #287 (execution tracker), #353 (live AI generalisatio
 | #287 P0 tracker | OPEN | #362/#381/#383 docs; all P0 PRs | OPEN; tracker closes only after unified-main audit + authorized decisions |
 | #353/#356 live AI authoring | OPEN | #361 (open), #371 (open), #373 (open design) | OPEN/BLOCKED; product live orchestration not implemented; scope decision D4 |
 | #354/#358 legacy live route retirement | #358 merged to main | #359 merged | Merged at PR level; final P0 verification still depends on unified-main audit |
+| #368 (P0 #355) | PR OPEN | head d5e79553, base p0/355-outcome-integrity; adds G-1 GUI EvidenceBundle other-job downgrade test (13 GUI CAS tests passed); CI rerun; 0 approvals | G-1 test gap addressed with extra invariants (claim_preserved/verifier_executed/outcome_mutated false); G-2/G-3/G-4 remain; not merged |
 | #355 GUI capability/evidence integration | OPEN | #359 merged; #367/#368/#369/#382 open; #383 PRE-MERGE | PARTIAL/OPEN; #382 G-1/G-2/G-3/G-4; final merged-head parity EVIDENCE_PENDING |
 | #357 real provider/cloud/GUI evidence | OPEN | #360 (open, cloud green), #366 (open), #370 (open, modules red pending #372), #371 (open) | OPEN/EVIDENCE_PENDING; provider capture deferred; real over-read re-call deferred; no formal acceptance |
 | #268 generic guest runner / real Linux guest evidence | CLOSED issue | existing guest runner baseline; #360 cloud acceptance | Issue closed; M1/owner confirm whether additional real Linux guest acceptance evidence is required for P0 closure (D4) |
@@ -48,8 +49,8 @@ Open P0 issues at capture: #287 (execution tracker), #353 (live AI generalisatio
 | Research boundary | #388 + #372; 7 negative tests; formal consumers/schemas exclusion | #372 head 509775cd needs approval/merge; #388 rebase after; external formal stores not detectable | Approvers; M2 rebase/rerun |
 | Replay isolation | #389 5 tests; real entry app/pipeline_replay.py; zero transport calls; missing/invalid fail closed | Open/unmerged; legacy candidate/manifest replay only; future strategy-artifact replay needs same sentinel | Approvers; M2 on final head |
 | Oracle/Outcome | #367/#368/#369 open; #382 parity audit; Oracle expiry G-2 | Open/unmerged; Oracle expiry policy/semantics D3; valid != verified; no production SUPPORTED | M1 D3; approvers; M2 final parity |
-| Guest/Sandbox | #268 closed; #360 cloud acceptance green; #389 replay sentinel | Production real Linux guest evidence/attestation limitations; #357 provider/guest scope OPEN; fake backend tests are not production attestation | M1 D4 + M2 evidence plan |
-| GUI/CLI parity | #382 PRE-MERGE; 33+27 tests; G-1/G-2/G-3/G-4; #368 head 00f82c01 adds dedicated GUI EvidenceBundle other-job downgrade test (G-1; 13 tests passed) | G-2 Oracle expiry policy; G-3 final merged-head; G-4 legacy policy; #355 OPEN; #368 CI/merged-head pending | M2 final merged-head audit; M1 policy |
+| Guest/Sandbox | 24-guest-sandbox-evidence-audit.md: GUEST_CLOUD_ACCEPTANCE_CONFIRMED (#360 cloud run 50264568670, 7/7; open PR), GENERIC_GUEST_ACCEPTANCE_CONFIRMED (#268 real root-guest/cgroup + Lima/VZ backend evidence), PRODUCTION_SANDBOX_ACCEPTANCE_CONFIRMED NOT CONFIRMED | Production sandbox/trust root, production deployment/config equivalence, key lifecycle, hardware/remote attestation policy OPEN; #360 open; #389 replay sentinel; #357 provider/guest scope OPEN; M1 D1/D3/D4 | M1 D1/D3/D4 + M2 evidence plan; re-run cloud evidence after #360 final head/merge |
+| GUI/CLI parity | #382 PRE-MERGE; 33+27 tests; G-1/G-2/G-3/G-4; #368 head d5e79553 G-1 test with claim_preserved/verifier_executed/outcome_mutated assertions (13 tests passed) | G-2 Oracle expiry policy (M1 D3); G-3 final merged-head after #367/#368/#369 merge; G-4 legacy policy (M1); #355 OPEN; #368 not merged | M2 final merged-head audit; M1 policy |
 | Evidence/Release | EvidenceBundle/CAS integrity #367/#368/#369 open; #387 D1 | Evidence authenticity OPEN; ReleaseEnvelope/human release approval NOT_REQUESTED; no production SUPPORTED | M1 D1/D3; authorized release approval later |
 
 ## 4. M2 immediate execution queue (no self-approval/merge)

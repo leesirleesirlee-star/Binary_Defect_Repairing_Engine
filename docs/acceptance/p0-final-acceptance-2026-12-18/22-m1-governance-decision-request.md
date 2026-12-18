@@ -44,7 +44,7 @@ M1 must decide:
 ## D4. P0 Scope, Deferred Items and Historical Evidence (confirmation)
 
 M1/owner confirmation requested:
-1. #268 (generic guest runner/real Linux guest acceptance): issue is closed in GitHub; confirm whether existing guest/cloud evidence (#360 cloud acceptance green, #389 replay tests) is sufficient for P0 closure or whether additional real-guest acceptance evidence is required before closing P0 items.
+1. #268 (generic guest runner/real Linux guest acceptance): issue is closed in GitHub; evidence audit 24-guest-sandbox-evidence-audit.md records GUEST_CLOUD_ACCEPTANCE_CONFIRMED (#360 cloud run 50264568670, 7/7, open PR) and GENERIC_GUEST_ACCEPTANCE_CONFIRMED (real root-guest cgroup + Lima/VZ backend evidence), while PRODUCTION_SANDBOX_ACCEPTANCE_CONFIRMED remains NOT CONFIRMED. Confirm whether existing evidence is sufficient for P0 closure of #268/generic guest, and what additional production sandbox/deployment evidence M1 requires.
 2. #275 (Charter V2.0.1 publication/reference/provenance): issue is closed and PR #365 is merged; publication/reference/provenance acceptance is marked DEFERRED pending M1 confirmation, not automatically CLOSED by merge. Confirm whether it affects this P0 completion definition.
 3. #355 (GUI capability/evidence integration/legacy route retirement): issues/PRs partly merged (#359 merged) and remaining PRs (#367/#368/#369/#382) open; confirm acceptance expectations after P0-09 stack.
 4. #356/#357/#353 live-AI/provider scope: open; capture integration #370 blocked by #372; real over-read re-call deferred; confirm allowed scope and whether P0 requires live orchestration now or can remain deferred/guarded.
