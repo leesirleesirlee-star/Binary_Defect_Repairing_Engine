@@ -1,0 +1,77 @@
+# P0 GUI/CLI Four-Surface Parity and Negative Audit (PRE-MERGE)
+
+**Status: DRAFT PRE-MERGE audit (docs-only). Audited open PR heads, not merged final heads; final merged-head rerun remains EVIDENCE_PENDING. No production code is changed in this PR.**
+
+- Audit date: 2026-12-18 (Asia/Singapore).
+- PRE-MERGE stage 1 scope: open stack #358 -> #359 -> #367 -> (#368, #369). Current captured heads: #358 70d72272504aba58641f79a7f61051d96ba1366f, #359 c97884d73d741bb0553fe76a15e6419c1422bcf1, #367 e08542c085e0c017b34ebc8de56dd0fab29d4d7d, #368 20093c6352ea90b6e561ebfca6f2050b2f8906fe, #369 9cba38499ee648facd645d9b74ebaca5fdd9b8aa. All open/unmerged at capture; no current-head APPROVED; CI modules/test green at capture; #368 and #369 are sibling PRs on #367, not yet in one tree.
+- Stage 2 (final) requires stack merge/rebase, full-app + CLI + four-surface tests on the merged main head, final CI/review/approval; not yet available.
+- Test worktrees: #368 stack (/tmp/bdre-p0-cas-gui at 20093c63), #369 stack (/tmp/bdre-p0-cli at 9cba3849). No ELF execution, no artifact mutation.
+
+## 1. Independent verification run
+
+On #368 head 20093c63:
+    pytest -q tests/app/test_read_only_boundary.py tests/app/test_verified_outcome_cas_revalidation.py tests/app/test_p0_four_surface_audit.py
+Result: 33 passed, 1 warning in 34.18s.
+
+On #369 head 9cba3849:
+    pytest -q tests/jobs/test_outcome_evidence_cli.py tests/jobs/test_outcome_integrity.py
+Result: 27 passed in 6.60s.
+
+Probe (CLI, #369, EvidenceBundle bound to another job):
+    bundle.job_id changed to tsk_ffffffffffffffff, outcome evidence hash rebound, artifacts written under original job id
+    outcome-inspect  -> status invalid, errors ['evidence_bundle_job_mismatch']
+    evidence-inspect -> status invalid, errors ['evidence_bundle_job_mismatch']
+
+## 2. Four surfaces
+
+### S1 Jobs/Service single entry - PASS (pre-merge)
+- tests/app/test_read_only_boundary.py::test_gui_data_layer_has_no_pipeline_or_network_imports passes; app/*.py has no direct pipeline imports except approved public CLI string tokens (app/workspaces.py uses subprocess python -m pipeline.jobs; strategy authoring CLI token); grep confirms no direct pipeline imports in app.
+- tests/app/test_p0_four_surface_audit.py::test_architecture_gui_boundaries_and_no_verdict_write and four-surface flows exercise public upload/Jobs/authoring CLIs; legacy route separation covered by #358/#359 and audit tests.
+- Caveats: #358/#359 pending merge; legacy GUI live route retirement not yet in merged main.
+
+### S2 CLI - PASS (pre-merge)
+- #369 11 CLI tests cover outcome-inspect/outcome-validate/evidence-inspect/evidence-validate: valid, non-verified structural validity, missing, incomplete (bundle missing; bundle without outcome), candidate replaced, internal contract mismatch, verifier-record mismatch, non-legacy capability mismatch, malformed-request exit 2, path traversal/symlink escape rejection, IO errors reported invalid not missing, all four commands leave artifacts byte-identical.
+- Status vocabulary valid|invalid|incomplete|missing is explicit; valid is structurally/binding valid, not verifier re-execution; inspect exit 0 for valid/invalid/incomplete/missing; validate exit 0 only valid; invalid request exit 2. Docs/jobs/outcome-evidence-cli.md records this.
+- No CLI command generates Verified, executes verifier, writes artifacts or repairs evidence; #369 reuses #367 inspect_verified_outcome_integrity.
+
+### S3 GUI - PASS with coverage gap G-1 (pre-merge)
+- #368 12 CAS tests cover matching CAS preserves verified; missing/replaced candidate; missing/mismatched manifest; evidence bundle/contract/capability mismatch; nonlegacy null capability; integrity CLI unavailable; malformed/incomplete CLI JSON x4; non-verified not_applicable; outcome bytes unchanged; DOM no verified label on downgrade.
+- Four-surface tests (20 in #368) cover B6/B7: missing/invalid/tampered oracle, missing capability/binding mismatch, missing proof, stale approval, candidate/manifest/contract/admission mismatch, tampered verdict, missing evidence bundle/release envelope, GUI verified label only for verified claim, architecture boundaries.
+- G-1: no dedicated GUI regression test for EvidenceBundle bound to another job id. Shared logic exists (#368 calls #367 inspect-outcome; CLI probe above returns invalid evidence_bundle_job_mismatch; GUI downgrades whatever inspect-outcome reports), but a dedicated GUI/DOM test is missing; recommend adding in final merged-head audit or a small test PR. Not a demonstrated bypass.
+
+### S4 Persisted artifacts/claims - PASS for covered cases; G-2/G-3/G-4 open
+- Candidate replaced but old Outcome present: #368 test_replaced_candidate_artifact_downgrades; #369 test_candidate_replaced_and_binding_mismatches_are_invalid; #367 candidate tests. PASS.
+- EvidenceBundle missing/corrupt/hash mismatch/bound other job: #367/#368/#369 missing/schema/hash/internal mismatch tests; other-job CLI probe invalid; GUI shared path + G-1 coverage gap. PASS with G-1.
+- Outcome vs Manifest/Contract/CaseSet/Candidate inconsistency: #367 tests (manifest candidate mismatch, contract/case-set bindings); #368 missing/mismatched manifest, contract/capability mismatch; #369 internal contract/verifier mismatch. PASS.
+- Legacy null capability not strict S1 mapping: #367 test_legacy_null_capability_requires_s1_mapped_marker + legacy source missing/tampered/hash/binding tests (requires actual schema-valid S1 artifact bound to outcome); #368 nonlegacy null capability downgrades; #369 nonlegacy capability invalid. PASS; legacy policy M1 decision remains G-4.
+- Oracle expired/missing/uncertain: missing/invalid/tampered oracle covered by four-surface B7 tests; OracleProfileV1 has no expiry/valid_until field (schema check in test_b7_expired_oracle_model_gap_and_expiry_analogues_fail_closed); closest expiry controls (capability valid_until, guest attestation expires_at) fail closed. G-2: persisted expired-oracle four-surface scenario is not representable; M1 Oracle expiry policy pending.
+- CLI malformed result/missing fields/nonzero exit: #368 test_malformed_incomplete_integrity_cli_output_fails_closed (4 parametrized malformed/incomplete/contradictory results) + integrity CLI unavailable fail closed; #369 invalid-request exit 2 / missing/incomplete/invalid statuses. PASS.
+- GUI verified vs persisted evidence: #368 DOM assertions + outcome bytes unchanged; four-surface verified label only when claim.status verified; GUI does not compute Verified. PASS.
+- Read/check/validate must not modify artifacts: #369 test_all_four_commands_leave_artifacts_byte_identical covers all four commands; #368 tests assert outcome bytes unchanged; #367 asserts outcome unchanged; app GET read-only boundary. PASS.
+
+## 3. Findings / gaps / status
+
+| ID | Item | Status | Note |
+|---|---|---|---|
+| G-1 | Dedicated GUI test for EvidenceBundle bound to other Job | GAP (coverage, not bypass) | Shared integrity check + CLI probe invalid; add GUI regression at final merged-head audit or small test PR. |
+| G-2 | Persisted expired Oracle four-surface scenario | BLOCKED / GAP (policy) | OracleProfileV1 has no expiry field; expiry analogues (capability/attestation) fail closed; M1 Oracle expiry policy pending. Do not invent expiry fields or mark PASS. |
+| G-3 | Final merged-head parity | EVIDENCE_PENDING | #368/#369 are sibling PRs on #367; no single tree contains both + #358/#359; final stack merge/rebase + full tests/CI + four-surface rerun required after approvals. |
+| G-4 | Legacy null-capability policy | BLOCKED pending M1 | Strict S1 mapped + authentic source record now required; legacy policy decision remains M1. |
+| G-5 | accepted/valid != verified | PASS (documented+tested) | GUI/CLI never upgrade valid/accepted/integrity-valid to verified; verified only when persisted claim verified and integrity passes. |
+
+## 4. Conclusion
+
+- Pre-merge audit: covered negative scenarios have reproducible tests/probes; no demonstrated GUI/CLI bypass, no false verified/SUPPORTED display, no artifact mutation, no verifier re-execution, no Verified generation by GUI/CLI. Tests/evidence are against open heads 20093c63 (#368) and 9cba3849 (#369), not merged final heads.
+- GAPS: G-1 coverage; G-2 Oracle expiry policy; G-3 final merged-head parity; G-4 legacy policy. None are marked PASS.
+- No production code change in this PR; if a defect is found later, open a minimal fix PR separately. M2 does not self-approve/merge.
+
+
+## Update 2026-12-19 (main 7fce8673; PRE-MERGE evidence retained)
+
+- Base updated to main 7fce8673 (merge commit e6d83e39); #358/#359 are merged; D1-D3 formally DECIDED by M1 2026-12-18 (30 record); D4 PENDING_FORMAL_M1_D4; R1 OPEN. Original pre-merge audit snapshots above remain historical, not final.
+- Current stack heads: #367 308de64392ce071582711c7994c999216934a0f8 (updated to main; CI green; 0 approvals); #368 d5e7955353d8a1e8bd3181460bd3fc57e8e7c0a1 (head d5e79553; base #367 branch; CI green; 0 approvals; dedicated G-1 GUI job-mismatch/EvidenceBundle regression added); #369 9cba3849 (base #367 branch; CI green; 0 approvals). #367/#368/#369 remain unmerged; G-3 final unified-main parity still EVIDENCE_PENDING.
+- G-1: dedicated GUI regression test added in #368 (EvidenceBundle bound to another Job; assertions claim_preserved=False, verifier_executed=False, outcome_mutated=False); still requires unified-main rerun after merge. Not final PASS until then.
+- G-2: D3 decided by M1 2026-12-18: Oracle authority only declared criterion/profile; M3 verifier sole final claim writer; expired/invalid Oracle -> ORACLE_INVALID/NEEDS_REQUIREMENTS, never Verified; OracleProfileV1 currently has no expiry/valid_until field; expiry/revocation implementation and ADR/interface policy remain follow-up PRs. G-2 is a documented limitation/implementation follow-up, not an invented expiry PASS.
+- G-3: pending #367->#368/#369 merge and unified-main four-surface rerun (API/persisted/GUI/CLI same facts; no stale base CI).
+- G-4: legacy null-capability policy remains PENDING_FORMAL_M1_D4; M2 does not accept legacy risk; strict S1 mapped/authentic source requirements retained.
+- No production code changed; #382 remains PRE-MERGE audit, not final unified-main audit. P0 OPEN; Release NOT_REQUESTED; no production Verified/Release claim.
