@@ -90,3 +90,12 @@ Candidate test locations (after approved implementation): tests/jobs/test_r1_lin
 - D4 is PENDING_FORMAL_M1_D4; R1 is proposed P0_BLOCKING candidate for M1's D4 input (M1 D2 already requires implementation).
 - #390-#393 and #367 GUi/CLI integrity work remain separate prerequisites; they do not satisfy R1.
 - Initial implementation should start after #384 merges to avoid conflicting jobs/apply edits; read-only analysis/test design can proceed now.
+
+
+## 8. #384/#385 stack read-only findings (added 2026-12-19)
+
+- scripts/run_task.py: load_task(var_root, task_id) reads var_root/tasks/<task_id>.json; check_approval() checks approved + binding_digest; _general_s1_approval_digest binds job request fingerprint + strategy descriptor; _run_general_s1_task forwards task.approval, review_binding_digest and var_root to the public execute-s1 CLI (#384 adds these three fields); _cancel_requested re-reads the task file for cancel.
+- app/workspaces.py: approval digest/validation via public authoring CLI; _revoke_approval uses tasks.idempotency_guard() and a fresh task read/conditional update; task persistence via app/tasks.py (var/tasks/<id>.json atomic temp+fsync+replace, global idempotency lock).
+- R1 implication: the runner reads/validates task approval, then invokes execute-s1, which validates the supplied approval snapshot and calls Jobs/Engine. Revocation from app/workspaces can update the task file between these steps. The per-job authorization critical section must serialize: (a) app revocation on the authoritative task, (b) runner's final read/consume of task approval/revocation epoch/strategy digest/permit before execute-s1, and (c) execute-s1/Apply's pre-side-effect authorization check. Caller-supplied approval and separate read-then-execute are insufficient for linearization.
+- The transaction must agree on one authoritative task root/var_root and lock identity (no second task store); add execution_authorization/permit/revocation_epoch fields to the existing task record and consume the permit in the same lock/transaction that re-reads the current task approval/revocation state. If app and runner/Jobs cannot share one transaction interface without violating module boundaries, expose a public authorization-store boundary rather than duplicating state machines.
+- Stack #384/#385 tests are prerequisites for approval forwarding/CLI parity but do not test the revocation/execute race; R1-T01..T15 remain required.
