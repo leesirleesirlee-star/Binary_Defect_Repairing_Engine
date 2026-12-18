@@ -1,0 +1,75 @@
+{
+  "schema_version": 3,
+  "plan_id": "handle-strcpy-capacity-guard",
+  "fixture_id": "stack-buffer-overflow-handle",
+  "defect_class": "stack-buffer-overflow",
+  "cwe": "CWE-121",
+  "contract_sha256": "705ab9290094218af7164fb6415cde14bd800b040d52f3fc1e9d1b766b3d9c26",
+  "model": {
+    "provider": "openai",
+    "name": "gpt-5",
+    "prompt_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "diagnosis": {
+    "function": "handle",
+    "address": "0x401194",
+    "instruction": "call strcpy@plt",
+    "cwe": "CWE-121",
+    "confidence": 0.98,
+    "evidence": [
+      "The defect site is the 5-byte CALL at 0x401194 decoded from the disassembly view.",
+      "handle allocates a 0x30-byte stack frame and passes [rbp-0x20] as the destination to strcpy@plt at 0x401194.",
+      "The source is the argv[1] pointer passed into handle; no length check precedes the strcpy call.",
+      "The invalid cases show that inputs of 32 bytes or more exceed the destination capacity and cause undefined behavior or SIGSEGV in the original."
+    ]
+  },
+  "root_cause": "handle copies the attacker-controlled argv[1] string into a fixed-size stack buffer at [rbp-0x20] using strcpy without checking the source length against the destination capacity. Inputs of 32 bytes or more overflow the stack buffer.",
+  "action": "site_guard",
+  "roles_used": [
+    "destination",
+    "source"
+  ],
+  "accept": "tail_jump_site_target",
+  "reject": {
+    "message_criterion": "Write exactly 'ERROR: input exceeds destination capacity\\n' to file descriptor 2 and exit with status 1.",
+    "exit_code": 1
+  },
+  "valid_path": "If the source string length is strictly less than capacity_bytes (32), the guard accepts and the original strcpy call proceeds unchanged.",
+  "invalid_path": "If the source string length is greater than or equal to capacity_bytes (32), the guard rejects, writes the contract error message to fd 2, and exits with status 1.",
+  "guard": {
+    "language": "intent",
+    "source": "{\"op\":\"lt\",\"lhs\":{\"kind\":\"memory\",\"base\":\"source\",\"offset\":32},\"rhs\":{\"kind\":\"constant\",\"value\":0}}",
+    "estimated_size_bytes": 24,
+    "reject": "terminate"
+  },
+  "stated_criteria_coverage": [
+    {
+      "criterion": "Valid inputs of length 0 through 31 must be accepted and produce the original stdout.",
+      "how": "The predicate checks that the byte at source+32 is NUL, which is true exactly when the source string length is less than 32; accepted inputs proceed to the original strcpy and puts path."
+    },
+    {
+      "criterion": "Inputs of length 32 or more must be rejected with exit code 1 and the exact stderr message.",
+      "how": "For length >= 32, the byte at source+32 is non-NUL, so the predicate is false and the engine-owned reject path writes the contract message to fd 2 and exits 1."
+    },
+    {
+      "criterion": "The valid-path output must remain unchanged.",
+      "how": "The guard only gates the existing call at 0x401194; accepted inputs execute the original call target and subsequent puts path without modification."
+    }
+  ],
+  "assumptions": [
+    "The destination capacity is 32 bytes, inferred from the valid-31 and invalid-32 cases and the 0x30-byte stack frame in handle.",
+    "The source is a NUL-terminated argv string, as required by the original strcpy call.",
+    "The engine substitutes the semantic roles destination and source and compiles the intent predicate into the guard."
+  ],
+  "uncertainties": [
+    "The exact destination capacity is not stated in a human contract; it is inferred from the provided cases and stack layout.",
+    "The guard predicate reads source+32; for strings shorter than 32 this is within the NUL-terminated argv allocation, but the engine's memory-safety model for that read is not independently verified here.",
+    "No binary execution, testing, or verification is claimed by this plan."
+  ],
+  "verification_proposal": [
+    "Compile the intent guard and confirm it accepts argv lengths 0, 1, 5, 31, and punctuation-only valid inputs.",
+    "Confirm argv lengths 32, 33, 64, and 128 are rejected with exit code 1 and stderr exactly 'ERROR: input exceeds destination capacity\\n'.",
+    "Confirm accepted inputs still produce the original stdout and exit code 0.",
+    "Confirm the redirect remains within the one five-byte edit budget and does not alter the valid-path output."
+  ]
+}

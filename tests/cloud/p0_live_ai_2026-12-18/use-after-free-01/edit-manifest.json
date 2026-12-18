@@ -1,0 +1,64 @@
+{
+  "cave": null,
+  "created_at": "2026-12-18T00:00:00Z",
+  "defect_class": "use-after-free",
+  "dry_run": false,
+  "edits": [
+    {
+      "file_offset": "0x1448",
+      "name": "patch_site",
+      "original_bytes": "e828000000",
+      "patch_bytes": "9090909090",
+      "purpose": "bypass_call: replace the release call with five NOPs",
+      "size": 5,
+      "vaddr": "0x401448"
+    }
+  ],
+  "fixture_id": "use-after-free-01",
+  "invariants": {
+    "entry_unchanged": true,
+    "no_new_segment": true,
+    "no_wx": true,
+    "reserved_range_respected": true,
+    "rx_unchanged_outside_edits": true
+  },
+  "limits": {
+    "code_bytes": 0,
+    "data_bytes": 0
+  },
+  "manifest_sha256": "571bff614e5159e028cbbebbe9a443dd6e6fa0958205d3f53681822a806d1d10",
+  "original": {
+    "class": "ELF64",
+    "entry": "0x401090",
+    "machine": "EM_X86_64",
+    "path": "fixtures/use-after-free-01/vuln.elf",
+    "sha256": "d03dd57e5b739cea0fcbfced275c7c309bfc484d2ad3866615a0f7e929e8fb5b",
+    "size": 16016,
+    "type": "ET_EXEC"
+  },
+  "patch_site": {
+    "file_offset": "0x1448",
+    "original_bytes": "e828000000",
+    "patch_bytes": "9090909090",
+    "purpose": "bypass_call: replace the release call with five NOPs",
+    "segment_flags": "R-X",
+    "segment_index": 3,
+    "size": 5,
+    "target_vaddr": "0x401475",
+    "vaddr": "0x401448"
+  },
+  "plan_id": "bypass-0x401448-handle-release",
+  "preview": {
+    "candidate_sha256_if_applied": "471562fcc3b10333ff91581d5330cdaea2a1c98c761ce890ff761887d6479170",
+    "candidate_written": true
+  },
+  "primitive": "bypass_call",
+  "schema_version": 2,
+  "stub": null,
+  "verdict": null,
+  "verdict_note": "M5 does not write or infer verdicts; M3 owns verification.",
+  "warnings": [
+    "Candidate not executed on this host: dynamic evidence is not_run and the verdict stays null.",
+    "bypass_call suppresses the release call; the mapping is leaked until process exit. This is a recorded limitation, not a correctness claim."
+  ]
+}

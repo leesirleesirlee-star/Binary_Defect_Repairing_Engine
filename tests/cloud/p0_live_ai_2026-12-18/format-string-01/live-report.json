@@ -1,0 +1,56 @@
+{
+  "action": "literalize_format",
+  "attempts": [
+    {
+      "prompt_sha256": "be92787cf27aebcb2f445219d55621393cf2979965f05ca38348f865254777af",
+      "response_sha256": "cfb026e45a8318fdaea3001f0450f9170d0324e580e91bdd585352ca90d14f39",
+      "round": 1,
+      "tokens": {
+        "completion": 1163,
+        "prompt": 7952,
+        "total": 9115
+      }
+    }
+  ],
+  "candidate_sha256": "f129bebdb942246c9c07a7f98672dd9aea4b4cb88612683f2a7960b52662f7f2",
+  "case_dir": "fixtures/format-string-01",
+  "case_id": "format-string-01",
+  "cwe": "CWE-134",
+  "declared_literal_format": "%s",
+  "declared_primitives": [
+    "format_literalize",
+    "format_literalize"
+  ],
+  "defect_class": "uncontrolled-format-string",
+  "executed_on_host": false,
+  "expected_action": "literalize_format",
+  "fixture_mode": true,
+  "manifest_sha256": "d5cdf64186f6184ddb41d828278a1f6771a6d2acaa925c7718af2e2cebffa414",
+  "mechanism": "replace",
+  "mechanism_mismatch": false,
+  "model": "deepseek-flash",
+  "original_sha256": "fb75489c691fcc74510890c3ba13e0946703c66de5fad09caaa39501a1424f37",
+  "plan_id": "cwe134-handle-literalize-format-0x401417",
+  "prompt_builder": "build_prompt_v3_derived",
+  "prompt_sha256": "be92787cf27aebcb2f445219d55621393cf2979965f05ca38348f865254777af",
+  "replace_apply": "stub",
+  "response_sha256": "cfb026e45a8318fdaea3001f0450f9170d0324e580e91bdd585352ca90d14f39",
+  "retries": 0,
+  "roles": {
+    "destination": "rdi",
+    "source": "rsi"
+  },
+  "rounds": 1,
+  "schema_valid": true,
+  "schema_version": 1,
+  "site": "0x401417",
+  "site_kind": "call",
+  "status": "candidate_written",
+  "target": "0x401080",
+  "target_symbol": "fprintf@plt",
+  "tokens": {
+    "completion": 1163,
+    "prompt": 7952,
+    "total": 9115
+  }
+}

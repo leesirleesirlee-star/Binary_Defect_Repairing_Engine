@@ -1,0 +1,70 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "bypass_call",
+  "assumptions": [
+    "The call at 0x40128f is the second deallocation of the pointer stored at [rbp-8].",
+    "Skipping the call at 0x40128f leaves the buffer allocated but avoids the double-free and preserves the valid-path output.",
+    "The engine can apply a five-byte redirect at 0x40128f within the edit budget."
+  ],
+  "contract_sha256": "69327dfb727c3026b27a0a3b0c535b3867fbed6ffaeac3d4160d8e266a375f00",
+  "cwe": "CWE-415",
+  "defect_class": "double-free",
+  "diagnosis": {
+    "address": "0x40128f",
+    "confidence": 0.9,
+    "cwe": "CWE-415",
+    "evidence": [
+      "the defect site is a 5-byte CALL at 0x40128f decoded from the disassembly view",
+      "localisation.call_site is 0x40128f and localisation.primary_target_symbol is free@plt",
+      "the same buffer pointer stored at [rbp-8] is passed to release_buffer at 0x401271 and again to free@plt at 0x40128f"
+    ],
+    "function": "handle",
+    "instruction": "call free@plt"
+  },
+  "fixture_id": "double-free-01",
+  "invalid_path": "The defect call at 0x40128f is not executed, so the second free of the buffer at [rbp-8] does not occur.",
+  "model": {
+    "name": "deepseek-chat",
+    "prompt_sha256": "df8fce69594be63e32b5d9f03cb662beb423aeab9ffb7d2b635e736c2a47b3c1",
+    "provider": "deepseek"
+  },
+  "plan_id": "handle-double-free-bypass-0x40128f",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "No reject message is emitted; the bypass skips the defect call and execution continues at the next instruction."
+  },
+  "roles_used": [
+    "destination"
+  ],
+  "root_cause": "In handle, the heap buffer allocated at 0x401234 and stored at [rbp-8] is released through release_buffer at 0x401271 and then passed to free@plt again at 0x40128f when the length check at 0x401282 exceeds 0x1f. The second deallocation of the same pointer is the double-free. The repair skips the defect call at 0x40128f so the buffer is not freed twice; the valid-path output is unchanged.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "Skip the defect call at finding.address (the deallocation or the unsafe call).",
+      "how": "action=bypass_call targets the 5-byte CALL at 0x40128f (call free@plt) and skips it."
+    },
+    {
+      "criterion": "Do not author a guard program.",
+      "how": "No guard.source is authored; the plan uses the fixed bypass_call action."
+    },
+    {
+      "criterion": "Cite the defect site from finding.address and the crash from localisation.crash_pc.",
+      "how": "diagnosis.address is 0x40128f from finding.address; localisation.crash_pc is not present in the supplied localisation record, so no crash_pc is cited."
+    },
+    {
+      "criterion": "Do not claim the binary was executed, tested or fixed.",
+      "how": "The plan states only the proposed bypass and makes no execution, test, or fix claim."
+    }
+  ],
+  "uncertainties": [
+    "localisation.crash_pc is not present in the supplied localisation record, so the crash PC cannot be cited.",
+    "The exact free@plt target address is not shown in the disassembly view; only the call site 0x40128f and symbol name free@plt are given.",
+    "Whether skipping the second free causes a leak is not evaluated here; the contract asks only to skip the defect call."
+  ],
+  "valid_path": "Execution continues after the skipped call at 0x40128f, reaching the existing epilogue at 0x401294/0x401299 and returning 0 with the original stdout unchanged.",
+  "verification_proposal": [
+    "Confirm the redirect at 0x40128f skips the five-byte CALL and lands at 0x401294.",
+    "Run the valid cases and confirm stdout and exit code remain unchanged.",
+    "Run the invalid and poc cases and confirm the double-free path no longer reaches the second free."
+  ]
+}

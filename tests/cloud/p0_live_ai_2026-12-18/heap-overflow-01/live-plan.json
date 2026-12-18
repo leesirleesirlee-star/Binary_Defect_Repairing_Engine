@@ -1,0 +1,75 @@
+{
+  "accept": "tail_jump_site_target",
+  "action": "site_guard",
+  "assumptions": [
+    "The destination capacity is 32 bytes, inferred from the destination at r12+0xfe0 and the mapping end at r12+0x1000 in the disassembly view.",
+    "The source is a NUL-terminated C string, as required by the strcpy call at 0x401451.",
+    "The engine substitutes the contract error message for the reject path; the message text is taken from the expected_candidate stderr in the cases."
+  ],
+  "contract_sha256": "abdf0144f112cf91b3e6827cc4e26e3a337d9baab76a1a185634b1d936ac8084",
+  "cwe": "CWE-122",
+  "defect_class": "heap-buffer-overflow",
+  "diagnosis": {
+    "address": "0x401451",
+    "confidence": 0.9,
+    "cwe": "CWE-122",
+    "evidence": [
+      "finding.address is 0x401451, a 5-byte CALL decoded as call strcpy@plt",
+      "handle allocates a 0x3000-byte mapping at 0x40140a-0x40142b and places the destination at r12+0xfe0 (0x401446), leaving 0x20 bytes before the mapping end at r12+0x1000",
+      "the source is the argv[1] pointer passed in rdi to handle at 0x4011f3-0x4011f6 and moved to rsi at 0x40144e",
+      "the invalid-32 and invalid-64 cases show a 32-byte and 64-byte source reaching the copy, consistent with an unbounded strcpy into a 32-byte destination"
+    ],
+    "function": "handle",
+    "instruction": "call strcpy@plt"
+  },
+  "fixture_id": "heap-overflow-01",
+  "guard": {
+    "estimated_size_bytes": 24,
+    "language": "intent",
+    "reject": "terminate",
+    "source": "{\"op\":\"lt\",\"lhs\":{\"kind\":\"memory\",\"base\":\"source\",\"offset\":32},\"rhs\":{\"kind\":\"constant\",\"value\":0}}"
+  },
+  "invalid_path": "For sources of 32 bytes or more, the predicate is false, the guard rejects, the engine writes the contract error message to fd 2 and exits 1, and the overflowing strcpy is not executed.",
+  "model": {
+    "name": "deepseek-chat",
+    "prompt_sha256": "76149d05463995b89bec19d0b6263aa5a171468cc2918a7a450f943490ec7de6",
+    "provider": "deepseek"
+  },
+  "plan_id": "handle-strcpy-capacity-guard-0x401451",
+  "reject": {
+    "exit_code": 1,
+    "message_criterion": "On rejection the engine writes the contract error message to fd 2 and exits with status 1; the expected candidate stderr is \"ERROR: heap copy exceeds destination capacity\\n\"."
+  },
+  "roles_used": [
+    "destination",
+    "source"
+  ],
+  "root_cause": "handle copies the attacker-controlled argv[1] string into a fixed 32-byte destination at r12+0xfe0 using strcpy at 0x401451 without checking the source length against the destination capacity, so a source of 32 or more bytes overflows the heap mapping.",
+  "schema_version": 3,
+  "stated_criteria_coverage": [
+    {
+      "criterion": "valid-0, valid-1, valid-5, valid-31 and valid-punct must keep exit code 0 and the original stdout",
+      "how": "The predicate accepts whenever the source byte at offset 32 is NUL, which holds for all sources of length 0 through 31, so the original call proceeds and output is unchanged."
+    },
+    {
+      "criterion": "invalid-32 and invalid-64 must exit 1 with stderr \"ERROR: heap copy exceeds destination capacity\\n\" and empty stdout",
+      "how": "For sources of 32 or more bytes the byte at offset 32 is non-NUL, the predicate is false, and the engine-owned reject path writes the contract message to fd 2 and exits 1 before the copy."
+    },
+    {
+      "criterion": "The defect site is the strcpy call at 0x401451 in handle",
+      "how": "The guard is attached to the site_guard action at finding.address 0x401451 and gates the original call target."
+    }
+  ],
+  "uncertainties": [
+    "No human contract was provided, so the capacity_bytes parameter is not available; the capacity 32 is derived from the disassembly view rather than a frozen contract parameter.",
+    "The guard reads source+32 before the copy; if the source string is shorter than 32 bytes this reads within the source allocation only if the allocation is at least 33 bytes, which is not guaranteed by the disassembly view alone.",
+    "The binary was not executed, tested, fixed or verified; the plan is a proposal for human review and engine compilation."
+  ],
+  "valid_path": "For sources shorter than 32 bytes (including the empty string), the predicate is true, the guard accepts, and the original strcpy at 0x401451 proceeds unchanged, preserving the valid-path stdout.",
+  "verification_proposal": [
+    "Compile the intent guard and confirm it accepts for source lengths 0, 1, 5, 31 and the punctuation case, and rejects for lengths 32 and 64.",
+    "Confirm the reject path writes the contract message to fd 2 and exits 1 without executing the strcpy at 0x401451.",
+    "Confirm the accept path tail-jumps to the original strcpy target and preserves stdout for valid cases.",
+    "Review the source+32 read against the source allocation bounds before deployment."
+  ]
+}

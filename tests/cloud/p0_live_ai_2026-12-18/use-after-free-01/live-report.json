@@ -1,0 +1,52 @@
+{
+  "action": "bypass_call",
+  "attempts": [
+    {
+      "prompt_sha256": "96343b345ba609c5c2c4e45a11146d1857ebb933a4995d98df701f2fbe4491a4",
+      "response_sha256": "d259edfa02a0713dc6681d74a5b6058701de61e112e96e58de7add130c3db82a",
+      "round": 1,
+      "tokens": {
+        "completion": 1379,
+        "prompt": 9386,
+        "total": 10765
+      }
+    }
+  ],
+  "candidate_sha256": "471562fcc3b10333ff91581d5330cdaea2a1c98c761ce890ff761887d6479170",
+  "case_dir": "fixtures/use-after-free-01",
+  "case_id": "use-after-free-01",
+  "cwe": "CWE-416",
+  "declared_literal_format": null,
+  "declared_primitives": [
+    "bypass_call",
+    "bypass_call"
+  ],
+  "defect_class": "use-after-free",
+  "executed_on_host": false,
+  "expected_action": "bypass_call",
+  "fixture_mode": true,
+  "manifest_sha256": "39b9d03e3ad835a72e76695df4e98dfe31790fb06ec37dd8093c0f036a6ab759",
+  "mechanism": "skip",
+  "mechanism_mismatch": false,
+  "model": "deepseek-flash",
+  "original_sha256": "d03dd57e5b739cea0fcbfced275c7c309bfc484d2ad3866615a0f7e929e8fb5b",
+  "plan_id": "bypass-0x401448-handle-release",
+  "prompt_builder": "build_prompt_v3_derived",
+  "prompt_sha256": "96343b345ba609c5c2c4e45a11146d1857ebb933a4995d98df701f2fbe4491a4",
+  "response_sha256": "d259edfa02a0713dc6681d74a5b6058701de61e112e96e58de7add130c3db82a",
+  "retries": 0,
+  "roles": {},
+  "rounds": 1,
+  "schema_valid": true,
+  "schema_version": 1,
+  "site": "0x401448",
+  "site_kind": "call",
+  "status": "candidate_written",
+  "target": "0x401475",
+  "target_symbol": "release",
+  "tokens": {
+    "completion": 1379,
+    "prompt": 9386,
+    "total": 10765
+  }
+}

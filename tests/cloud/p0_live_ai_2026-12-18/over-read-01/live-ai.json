@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "fixture_id": "over-read-01",
+  "live_model_call": true,
+  "mock_transport": false,
+  "tool": "run_auto",
+  "provider": "deepseek",
+  "model": {
+    "provider": "live",
+    "name": "deepseek-flash",
+    "prompt_sha256": "f587b1ce7a7f74b1986cbb12f5e1b71ac8b1f3c9ae19e2077ecef94bdb35fc8a"
+  },
+  "model_requested": "deepseek-chat",
+  "prompt_sha256": null,
+  "response_sha256": null,
+  "response_sha256_note": "not stored by run_auto; plan/prompt/candidate evidence retained; provider call record for this attempt was not persisted",
+  "usage": {},
+  "provider_request_id": null,
+  "provider_request_id_note": "provider response id not exposed by existing benchmark tools; timestamps and hashes recorded",
+  "generated_at_utc": "2026-12-18T06:31:54Z",
+  "action": "site_guard",
+  "plan_id": "plan-635b1edbfc1a",
+  "original_sha256": "5e1429b2fbb894e458802a929a78857006ffc35cb3c1891149d35bb72e5edf1a",
+  "candidate_sha256": "d14377366437759b38aa478d76c14ea735d0f3c7ed4b9561a1660964a5355089",
+  "live_driver_candidate_sha256": "d14377366437759b38aa478d76c14ea735d0f3c7ed4b9561a1660964a5355089",
+  "manifest_sha256": "ef2a6fb008b63448bfc5c367f325962e54749f6f1d678bb7cdf38bf2e17aa443",
+  "manifest_schema_version": 2,
+  "files": [
+    "candidate.elf",
+    "edit-manifest.json",
+    "failure-history.json",
+    "finding-v3.json",
+    "live-plan.json",
+    "live-report.json"
+  ]
+}

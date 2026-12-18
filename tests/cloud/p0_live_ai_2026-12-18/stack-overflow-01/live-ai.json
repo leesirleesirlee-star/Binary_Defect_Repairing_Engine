@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "fixture_id": "stack-overflow-01",
+  "live_model_call": true,
+  "mock_transport": false,
+  "tool": "run_live_repair+legacy_adapter",
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "model_requested": "deepseek-chat",
+  "prompt_sha256": "33c787fc110abba06532f60a6b00aa73914d80385c1cf002d3defe4b1048792e",
+  "response_sha256": "ab6a5e6f23888f2e0db574f115aefafd15349ef2d027e8b0673a61a35c057e61",
+  "response_sha256_note": null,
+  "usage": {
+    "completion": 1162,
+    "prompt": 8860,
+    "total": 10022
+  },
+  "provider_request_id": null,
+  "provider_request_id_note": "provider response id not exposed by existing benchmark tools; timestamps and hashes recorded",
+  "generated_at_utc": "2026-12-18T06:31:54Z",
+  "action": "site_guard",
+  "plan_id": "handle-strcpy-capacity-guard",
+  "original_sha256": "705ab9290094218af7164fb6415cde14bd800b040d52f3fc1e9d1b766b3d9c26",
+  "candidate_sha256": "a9a500444e3f4bb650266eff1b02ba227b100d1b7f65a8ae67e1c5a0ffa764a6",
+  "live_driver_candidate_sha256": "a9a500444e3f4bb650266eff1b02ba227b100d1b7f65a8ae67e1c5a0ffa764a6",
+  "manifest_sha256": "22a6345c98b5196903259b1d6edf5b313c5b0c6e87e9b29e00cda0ebcba2ea24",
+  "manifest_schema_version": 2,
+  "files": [
+    "candidate.elf",
+    "edit-manifest.json",
+    "finding-v3.json",
+    "live-plan.json",
+    "live-report.json",
+    "response-round1.txt",
+    "response.txt",
+    "roles-adapter.json"
+  ]
+}

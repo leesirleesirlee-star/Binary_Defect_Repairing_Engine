@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "fixture_id": "heap-overflow-01",
+  "live_model_call": true,
+  "mock_transport": false,
+  "tool": "run_live_repair",
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "model_requested": "deepseek-chat",
+  "prompt_sha256": "76149d05463995b89bec19d0b6263aa5a171468cc2918a7a450f943490ec7de6",
+  "response_sha256": "07d9f3b7c523821bba9cf00157fb0494bbb3069a7d08489a61ce7696faaf2b18",
+  "response_sha256_note": null,
+  "usage": {
+    "completion": 1324,
+    "prompt": 9276,
+    "total": 10600
+  },
+  "provider_request_id": null,
+  "provider_request_id_note": "provider response id not exposed by existing benchmark tools; timestamps and hashes recorded",
+  "generated_at_utc": "2026-12-18T06:31:54Z",
+  "action": "site_guard",
+  "plan_id": "handle-strcpy-capacity-guard-0x401451",
+  "original_sha256": "811b8b1f4a48fc50d8741d3dea667246346a1b848c6188a2f183d7af4ca23807",
+  "candidate_sha256": "ad4a28342109b485abdc8427e37d251801e87577ead305be0f157570ea65d378",
+  "live_driver_candidate_sha256": "ad4a28342109b485abdc8427e37d251801e87577ead305be0f157570ea65d378",
+  "manifest_sha256": "5aba8a65df9de036e8b6de4071277980723fd2176aa51ed000fc5e5ce76667c7",
+  "manifest_schema_version": 2,
+  "files": [
+    "candidate.elf",
+    "edit-manifest.json",
+    "finding-v3.json",
+    "live-plan.json",
+    "live-report.json",
+    "response-round1.txt",
+    "response.txt"
+  ]
+}

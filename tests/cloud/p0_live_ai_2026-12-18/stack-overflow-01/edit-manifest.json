@@ -1,0 +1,111 @@
+{
+  "cave": {
+    "code_size": 72,
+    "data_size": 42,
+    "data_vaddr": "0x401268",
+    "file_offset": "0x1220",
+    "fill": "00",
+    "reserved_end": "0x402000",
+    "segment_flags": "R-X",
+    "segment_index": 3,
+    "total_size": 114,
+    "vaddr": "0x401220"
+  },
+  "contract": {
+    "sha256": "856b6ad2dabf69b705836f3a7c6466b534034cb1a4770a43f3fb596a11ce578c"
+  },
+  "created_at": "2026-12-18T06:11:05Z",
+  "defect_class": "stack-buffer-overflow",
+  "dry_run": false,
+  "edits": [
+    {
+      "file_offset": "0x1194",
+      "name": "patch_site",
+      "original_bytes": "e8c7feffff",
+      "patch_bytes": "e887000000",
+      "purpose": "dsl_site_guard: redirect the defect call to the guard at 0x401220",
+      "size": 5,
+      "vaddr": "0x401194"
+    },
+    {
+      "file_offset": "0x1220",
+      "name": "stub_code",
+      "original_bytes": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "patch_bytes": "807e20000f8c39000000bf02000000488d3532000000ba2a000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be9f8fdffff4552524f523a20696e70757420657863656564732064657374696e6174696f6e2063617061636974790a",
+      "purpose": "write the model-authored guard into the reserved range",
+      "size": 114,
+      "vaddr": "0x401220"
+    }
+  ],
+  "fixture_id": "stack-overflow-01",
+  "guard": {
+    "roles": {
+      "destination": "rdi",
+      "source": "rsi"
+    },
+    "source": "{\"op\":\"lt\",\"lhs\":{\"kind\":\"memory\",\"base\":\"source\",\"offset\":32},\"rhs\":{\"kind\":\"constant\",\"value\":0}}"
+  },
+  "invariants": {
+    "entry_unchanged": true,
+    "no_new_segment": true,
+    "no_wx": true,
+    "reserved_range_respected": true,
+    "rx_unchanged_outside_edits": true
+  },
+  "limits": {
+    "code_bytes": 72,
+    "data_bytes": 42
+  },
+  "manifest_sha256": "99f56b108ed4cf62ab1de87e41374f67ef28be79f0d2efe17344eeaa940f3cd0",
+  "original": {
+    "class": "ELF64",
+    "entry": "0x401090",
+    "machine": "EM_X86_64",
+    "path": "/tmp/fixtures/stack-overflow-01/vuln.elf",
+    "sha256": "705ab9290094218af7164fb6415cde14bd800b040d52f3fc1e9d1b766b3d9c26",
+    "size": 16016,
+    "type": "ET_EXEC"
+  },
+  "patch_site": {
+    "file_offset": "0x1194",
+    "original_bytes": "e8c7feffff",
+    "patch_bytes": "e887000000",
+    "purpose": "dsl_site_guard: redirect the defect call to the stub",
+    "segment_flags": "R-X",
+    "segment_index": 3,
+    "size": 5,
+    "target": "strcpy@plt",
+    "target_vaddr": "0x401060",
+    "vaddr": "0x401194"
+  },
+  "plan_id": "handle-strcpy-capacity-guard",
+  "preview": {
+    "candidate_sha256_if_applied": "a9a500444e3f4bb650266eff1b02ba227b100d1b7f65a8ae67e1c5a0ffa764a6",
+    "candidate_written": true
+  },
+  "primitive": "dsl_site_guard",
+  "reversibility": {
+    "reapply_matches": true
+  },
+  "schema_version": 2,
+  "stub": {
+    "blob": "807e20000f8c39000000bf02000000488d3532000000ba2a000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be9f8fdffff4552524f523a20696e70757420657863656564732064657374696e6174696f6e2063617061636974790a",
+    "blob_sha256": "696ce4489005cd3b73b218ad4e0c8172e69134a65575cb96d58fd4586888433b",
+    "code_size": 72,
+    "data_size": 42,
+    "data_vaddr": "0x401268",
+    "entry_vaddr": "0x401220",
+    "labels": {
+      ".exit": "0x401255",
+      ".reject": "0x40122a",
+      ".valid": "0x401263",
+      ".write_loop": "0x40123b",
+      "message": "0x401268"
+    }
+  },
+  "verdict": null,
+  "verdict_note": "M5 does not write or infer verdicts; M3 owns verification.",
+  "warnings": [
+    "Candidate not executed on this host: dynamic evidence is not_run and the verdict stays null."
+  ]
+}

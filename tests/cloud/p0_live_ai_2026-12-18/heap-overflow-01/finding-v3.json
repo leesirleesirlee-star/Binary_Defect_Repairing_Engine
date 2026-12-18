@@ -1,0 +1,38 @@
+{
+  "address": "0x401451",
+  "class_evidence": [
+    {
+      "label": "site",
+      "value": "0x401451"
+    },
+    {
+      "label": "call target",
+      "value": "strcpy@plt (0x401060)"
+    },
+    {
+      "label": "class",
+      "value": "heap-buffer-overflow"
+    },
+    {
+      "label": "capacity_bytes",
+      "value": "32"
+    }
+  ],
+  "confidence": 1.0,
+  "cwe": "CWE-122",
+  "defect_class": "heap-buffer-overflow",
+  "evidence": [
+    "the defect site is a 5-byte CALL at 0x401451 decoded from the disassembly view"
+  ],
+  "fixture_id": "heap-overflow-01",
+  "function": "handle",
+  "instruction": "call strcpy@plt",
+  "notes": "Synthesized by run_live_repair from the prepared case inputs; not a verdict.",
+  "roles": {
+    "destination": "rdi",
+    "source": "rsi"
+  },
+  "schema_version": 3,
+  "status": "confirmed_by_analysis",
+  "view_sha256": "3699f8dac73375623786164d335e9c81ab31f950c07580c461aaad3aaf8e8950"
+}
