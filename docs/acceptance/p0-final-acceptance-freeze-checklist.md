@@ -1,10 +1,10 @@
 # P0 Final Acceptance Freeze Checklist (Readiness Structure)
 
-**Status: DRAFT pre-freeze readiness structure. NOT FROZEN, NOT ACCEPTED, NOT A RELEASE APPROVAL REQUEST. No item below may be marked APPROVED by M2. READY_FOR_REVIEW does not equal APPROVED.**
+**Status: DRAFT pre-freeze readiness structure. NOT FROZEN, NOT ACCEPTED, NOT A RELEASE APPROVAL REQUEST. No item below may be marked APPROVED by M2. READY_FOR_REVIEW does not equal APPROVED. Baseline refreshed 2026-12-18 22:35 SGT: main 0d0ce564867de524786e58a65a846864cbe2137b; 57 open PRs; #358/#359/#363/#365/#374/#375 merged; P0 key chain still 0 current-head approvals/0 merged at last check.**
 
 - Date: 2026-12-18 (Asia/Singapore).
 - Scope: structure, required evidence fields, current status placeholders, unresolved risks and approval-request draft for final P0 acceptance freeze. No implementation, no approval, no merge, no release.
-- Single source for current PR heads/dependencies/CI/status: docs/acceptance/p0-final-acceptance-2026-12-18/19-current-pr-dependency-and-approval-matrix.md (timestamped snapshot; refresh before freeze). Evidence package: #362. P0 package: P0-M1-Review-Package.md. External review: 17/18. P1 audits: p1-capability-lifecycle-regression-audit.md, p1-binary-facts-regression-audit.md, p1-e9-trampoline-research-audit.md, p1-scribe-research-audit.md (#374-#380); P0-09 trust-boundary audit: 16-p0-09-cross-module-audit.md (#383); threat model decision paper #387; approval evidence package 20-final-approval-evidence-package.md; parity audit #382.
+- Single source for current PR heads/dependencies/CI/status: docs/acceptance/p0-final-acceptance-2026-12-18/19-current-pr-dependency-and-approval-matrix.md (timestamped snapshot; refresh before freeze). Evidence package: #362. P0 package: P0-M1-Review-Package.md. External review: 17/18. P1 audits: p1-capability-lifecycle-regression-audit.md, p1-binary-facts-regression-audit.md, p1-e9-trampoline-research-audit.md, p1-scribe-research-audit.md (#374-#380); P0-09 trust-boundary audit: 16-p0-09-cross-module-audit.md (#383); threat model #387; approval package 20; M1 decision request 22; P0 reconciliation 23; PR list 21; parity audit #382.
 
 ## 0. Status vocabulary (only these values)
 
@@ -49,6 +49,7 @@ Columns: Item | PR | Current head (refresh) | Base | Current-head CI | Current-h
 | P1-4 Scribe audit | #380 | ec77b0bb | main | modules green/test refresh | none | module:infra pool | none | READY_FOR_REVIEW; G-D3/G-D5/G-D6 open | 19; p1-scribe audit |
 | P1/P2 open PRs | #311-#318, #320, #322, #327-#330, #336-#345, #349-#351, #342, #344 etc | see 19 appendix (50 open at capture) | various | captured in 19 | none current-head | per labels | per stack | BLOCKED/NOT_STARTED for acceptance; not in final P0 approval without scope decision | 19 appendix |
 | Governance bootstrap | #350 | e93b27ed | contract branch | modules expected M3 bootstrap gate; test green | none | M3 bootstrap | #349 | BLOCKED expected M3 gate | 19 |
+| Governance dependency \| #372 \| 509775cd (rebased on main 0d0ce564) \| main \| CI rerun \| none current-head \| module:infra pool \| none \| READY_FOR_REVIEW; must precede #388; not approved \| 22/23; #372 body |
 
 Freeze rule: no APPROVED until an authorized approver reviews the exact final head and CI. #362/#373/#374-#380 docs do not substitute for code approvals.
 
@@ -108,6 +109,7 @@ Freeze rule: no APPROVED until an authorized approver reviews the exact final he
 | #275 publication acceptance | #365/15 | M1 acceptance | BLOCKED pending M1 |
 | #350 M3 bootstrap gate | #350 | M3 governance approval | BLOCKED expected |
 | P0-09-2 verifier attestation threat model / M1 decision | #387 docs/security/verifier-attestation-threat-model.md | PENDING_M1_DECISION: choose threat-model scope (trusted store vs untrusted artifacts), signature binding schema/version, trust-root/key lifecycle, migration policy; then implementation PR | BLOCKED pending M1 |
+| P0 baseline reconciliation | 23-p0-full-clearance-reconciliation.md + 22-m1-governance-decision-request.md (#362 @ 42bed976) | M1 decide D1-D4; rebase/merge in dependency order; #275 publication acceptance DEFERRED; #268 evidence confirmation; P0 OPEN | PENDING_M1_DECISION / READY_FOR_REVIEW; NOT APPROVED |
 | Final approval evidence package (#392->#384 stack + #388/#389) | 20-final-approval-evidence-package.md (#362 @ 4de2f1c1) | Review exact current heads; #392->#391->#390->#386->#385->#384; #372->#388; #389 independent; P0-09-1-R1 revocation race residual | READY_FOR_REVIEW (evidence only; NOT APPROVED) |
 | P0-09-1 approval enforcement only at GUI /start; public Jobs execute-s1 / low-level apply helpers have no approval check | #383 P0-09 audit | Enforce approval at Jobs execution boundary or restrict execute-s1; add tests; separate PR/decision | OPEN / BLOCKED |
 | P0-09-2 verifier signature optional (require_signature default false); Outcome/GUI/CLI integrity path checks consistency not verifier authenticity; single-point local artifact forgery risk | #383 P0-09 audit | Require/verify verifier signature binding in persisted evidence/projection or explicit M1/security threat-model decision; separate PR/decision | OPEN / BLOCKED |
