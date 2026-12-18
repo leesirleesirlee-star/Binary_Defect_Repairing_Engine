@@ -42,6 +42,12 @@
       "head": "6e3abcba",
       "conclusion": "success",
       "note": "7/7 verified; provenance-binding.json added binding candidates to authoring implementation revisions; metadata-only commit; same candidates verified"
+    },
+    {
+      "id": 50264568670,
+      "head": "44bd6c7f",
+      "conclusion": "success",
+      "note": "7/7 verified same candidates after provenance-binding/artifact binding fix (cloud_run_verified=50246974972, prior 50245428823 retained, per-fixture verdict SHA + artifact 17204596606 summary SHA)"
     }
   ],
   "workflow": ".github/workflows/cloud-acceptance.yml",
@@ -51,5 +57,10 @@
     "heap-overflow-01": "pipeline.ai.guard_authoring@5ecb5e7982aac8da6a4f8c17017b6a298649cd12",
     "stack-overflow-01": "pipeline.ai.guard_authoring@f2696d29aa58012d5137c52390735b81c4503676 + pipeline.legacy_v1.guard_plan_adapter@3d47d74b6a1c749744590c859605e78d9a0303e0",
     "others": "main db8c259dc290b633748c03aa71d0be6d4df63836"
+  },
+  "cloud_verification_artifact_50246974972": {
+    "artifact_id": 17204596606,
+    "summary_sha256": "276d64331840bc00f0bcbae9ee0c8ef4fc7b61487e1f962958d8d9881ba5d1b5",
+    "binding": "provenance-binding.json cloud_run_verified + fixtures[*].cloud_verification"
   }
 }

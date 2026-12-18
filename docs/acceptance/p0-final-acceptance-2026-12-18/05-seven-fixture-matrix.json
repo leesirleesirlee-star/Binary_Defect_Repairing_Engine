@@ -5,7 +5,7 @@
   "cloud_run_id": 50246974972,
   "cloud_conclusion": "success",
   "runner": "github-actions ubuntu-latest x86_64",
-  "note": "Verified means verified_against_stated_criteria with V0-V4 pass on the GitHub cloud runner via pipeline.verify.verdict; scope is each frozen fixture Contract/CaseSet/Oracle/proof scope. Authoring revision + source-file SHA-256 bindings are recorded in provenance-binding.json (heap guard_authoring@5ecb5e79; stack guard_authoring@f2696d29 + adapter@3d47d74b; other fixtures main db8c259).",
+  "note": "Verified means verified_against_stated_criteria with V0-V4 pass on the GitHub cloud runner via pipeline.verify.verdict; scope is each frozen fixture Contract/CaseSet/Oracle/proof scope. Authoring revision + source-file SHA-256 bindings are recorded in provenance-binding.json (heap guard_authoring@5ecb5e79; stack guard_authoring@f2696d29 + adapter@3d47d74b; other fixtures main db8c259). Provenance binding corrected: 12 cloud_run_verified=50246974972 (prior 50245428823 retained); per-fixture verdict JSON SHA-256 and artifact summary SHA-256 recorded; subsequent cloud run 50264568670 success on head 44bd6c7f.",
   "fixtures": {
     "null-deref-01": {
       "live_model_call": true,
@@ -92,5 +92,13 @@
       "candidate_sha256": "a9a500444e3f4bb650266eff1b02ba227b100d1b7f65a8ae67e1c5a0ffa764a6"
     }
   },
-  "provenance_binding": "provenance-binding.json"
+  "provenance_binding": "provenance-binding.json",
+  "cloud_run_latest": 50264568670,
+  "cloud_verification_artifact": {
+    "run_id": 50246974972,
+    "artifact_id": 17204596606,
+    "artifact_name": "cloud-acceptance-evidence",
+    "summary_sha256": "276d64331840bc00f0bcbae9ee0c8ef4fc7b61487e1f962958d8d9881ba5d1b5",
+    "note": "#360 new head 44bd6c7f binds per-fixture candidate/original/verdict JSON SHAs to this artifact; cloud run 50264568670 success on the same head confirms the same candidates."
+  }
 }
