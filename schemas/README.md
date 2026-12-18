@@ -32,6 +32,8 @@ Owned by M1 (`contract` module). JSON Schema 2020-12. Every schema has an
 | `CapabilityDeclarationV1` | M2 | registry consumers, review | proposed (ADR-0016) |
 | `CapabilityEvidenceV1` | M2/M3 evidence assembly | registry consumers, GUI, audit | proposed (ADR-0016) |
 | `CapabilityProfileV1` | M2 certification | analysis, AI, repair, verify, Jobs, GUI, release | proposed (ADR-0016) |
+| `CapabilityTrustRootV1` | M1 / independent trust administrator (out of band) | contract verifier, future admission, audit | proposed (ADR-0016 follow-up) |
+| `CapabilityAttestationV1` | independent issuer/evaluator (future) | contract verifier, future admission, GUI, audit | proposed (ADR-0016 follow-up) |
 
 ## New in P0-5 (#279, ADR-0014/ADR-0015)
 
@@ -76,6 +78,19 @@ Owned by M1 (`contract` module). JSON Schema 2020-12. Every schema has an
   is rejected; independent verifier/issuer signature and artifact verification
   remain future work. See `schemas/capabilities/README.md` and
   `tests/contract/test_capability_registry_data.py`.
+- `CapabilityTrustRootV1` and `CapabilityAttestationV1` define pinned
+  public-key trust material and independent evidence attestations;
+  `schemas/capability_attestation.py` verifies issuer-signed attestation
+  integrity and structural validation: canonical Ed25519 signature, safe
+  immutable-artifact SHA-256/size resolution (including parent-directory
+  symlink rejection) and the held-out/sealed evaluation standard. Trust-root
+  provenance pinning is a caller/admission precondition (not proved by the
+  verifier); independent verifier/evaluator signatures, recomputation of
+  evaluation results and admission wiring remain future work. No admission
+  decision is wired, `derive_capability_status` never returns `SUPPORTED`, and
+  the checked-in example uses ephemeral test keys; see
+  `docs/interfaces/capability-attestation-v1.md`.
+
 
 ## Rules
 

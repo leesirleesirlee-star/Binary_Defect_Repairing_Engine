@@ -69,13 +69,16 @@ authoring path and the cost, and that is reported as such:
 - The previous run's 10 rejections were `rejected_primitive_mismatch` (the
   model authored `site_guard` where the legacy per-class primitive table expected
   `literalize_format`). After the adaptation the sanitizer/router mechanism is
-  `replace`, the prompt asks for the closed action, and the model now authors
-  `action=literalize_format` (verified per case in `repair/live/repair-report.json`).
-- The remaining rejection is binary shape, not vocabulary: every Juliet target
-  used by the live subset has **no RX zero cave** (`inspect_elf` status
+  `replace` and the prompt asks for the closed action. The corrected reading is:
+  10 provider-called cases; 9 recorded the expected action and stopped for lack of
+  an applicable patch site; 1 produced no valid plan. Action mismatch down from 10
+  to 0; verified still 0/12.
+- The remaining failure for the nine applicable plans is binary shape, not
+  vocabulary: those Juliet targets have **no RX zero cave** (`inspect_elf` status
   `needs_cave`), and the redirect-to-cave encoders (guard and replace) require
-  one, so `apply_failed: no RX zero cave candidate` is recorded per case. This
-  is the named open blocker for the live rejected bucket.
+  one, so `apply_failed: no RX zero cave candidate` is recorded per case. The
+  tenth provider-called case produced no valid plan (`rejected_plan_invalid`).
+  This is the named open blocker for the live rejected bucket.
 - The fscanf index case is still `unsupported_site_kind` (store site; the non-call
   instruction-guard apply path is not wired into the live driver) and
   CVE-2021-3156 still yields no defect site/class; both spend 0 tokens and are
