@@ -20,6 +20,12 @@ documents disagree, follow the order below.
 | 9 | [../START-HERE.md](../START-HERE.md) and [../README.md](../README.md) | Onboarding and the one-page front door |
 | 10 | [acceptance/p0-final-acceptance-2026-12-18/00-executive-summary.md](acceptance/p0-final-acceptance-2026-12-18/00-executive-summary.md) | **P0 final acceptance package (in progress):** issue closure matrix, PR heads/CI, charter publication, GUI/evidence, 7-fixture matrix, provider/cloud provenance, verifier/failure/redline audits and claim boundary; pending items are marked explicitly. |
 
+## Batch-review guides
+
+| Document | Purpose |
+|---|---|
+| [plan/43-p1-p2-acceptance-matrix.md](plan/43-p1-p2-acceptance-matrix.md) | Dated P1/P2 acceptance matrix and batch-review guide (status snapshot, not approval/evidence) |
+
 ## Frozen baseline (historical, still executable)
 
 These documents record the signed G0–G4 chain and the controlled seven-class
@@ -83,7 +89,7 @@ current evidence and their verdicts do not apply here. See
 
 ## Maintenance rules
 
-1. **One current state.** Current denominators and canonical evidence paths belong in [plan/35](plan/35-evidence-ledger.md) and its machine index; architecture/workstreams are [plan/34](plan/34-generality-delivery-plan.md); execution order, the dated PR snapshot and release gates are [plan/37](plan/37-project-closeout-execution-backlog.md); the legacy API boundary is [plan/36](plan/36-legacy-api-compatibility-boundary.md); blocker history is [plan/33](plan/33-generality-progress-reset.md). Do not create another dated “final” file.
+1. **One current state.** Current denominators and canonical evidence paths belong in [plan/35](plan/35-evidence-ledger.md) and its machine index; architecture/workstreams are [plan/34](plan/34-generality-delivery-plan.md); execution order, the historical dated PR snapshot and release gates are [plan/37](plan/37-project-closeout-execution-backlog.md); the current P1/P2 batch-review snapshot and PR dependency map are [plan/43](plan/43-p1-p2-acceptance-matrix.md); the legacy API boundary is [plan/36](plan/36-legacy-api-compatibility-boundary.md); blocker history is [plan/33](plan/33-generality-progress-reset.md). Live GitHub heads/CI/reviews/approvals remain authoritative over dated snapshots. Do not create another dated “final” file.
 2. **Old is not deleted, it is labelled.** Historical evidence and gate records stay immutable; add a banner and a pointer when a document is superseded.
 3. **No silent denominator changes.** Adding/removing a supported case, revising a contract, or generating a new gate requires updating the evidence index and the current-state numbers in the same change.
 4. **Link check.** Relative links in root docs and `docs/**` must resolve. Keep names stable when linking from evidence.
