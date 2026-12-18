@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "adapter": "legacy-guard-plan-v1",
+  "fixture_id": "stack-overflow-01",
+  "source_live_plan_sha256": "9e443d81e96b55f26ba6287cd7c2d2dda6b9a5ab72a61318564f9479a90b0535",
+  "source_v2_manifest_sha256": "c1d19e403370db77dc972f23bf649cad6de5a1fb28751fa3d4b8a4317754b68f",
+  "source_v2_candidate_sha256": "8e50aa4a1644108e14058a1556d313960b8428d01b99c55b2c58c70a3213ea58",
+  "legacy_plan_sha256": "f1cbbdb12c4e743151889abc63f64bd30d0a8abe6e3bc848589c48b82760c834",
+  "legacy_manifest_sha256": "7c7b3b8457d32a80dbbf5819e856d850c37bd5e4725f14fa61c87c676f80f38d",
+  "candidate_sha256": "8e50aa4a1644108e14058a1556d313960b8428d01b99c55b2c58c70a3213ea58",
+  "original_sha256": "705ab9290094218af7164fb6415cde14bd800b040d52f3fc1e9d1b766b3d9c26",
+  "contract_sha256": "856b6ad2dabf69b705836f3a7c6466b534034cb1a4770a43f3fb596a11ce578c",
+  "fixture_unchanged": true,
+  "candidates_match": true,
+  "semantics_preserved": [
+    "live FixPlanV3 asm guard bytes preserved in guard_stub/data edits",
+    "patch_site redirect preserved byte-for-byte",
+    "candidate bytes identical under V2 and legacy applies",
+    "original V2 manifest/candidate retained alongside legacy artifacts"
+  ]
+}

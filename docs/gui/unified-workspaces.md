@@ -158,13 +158,21 @@ CLI digest/validation are exercised).
 
 ## Limitations and remaining follow-ups
 
-* `scripts/gui_live_repair.py` is **not edited** in this `module:gui` PR and
-  the unified workspaces do not depend on it. Its independent live
-  repair/compliance/verdict flow and the existing `/api/pipeline/live` legacy
-  route remain as-is; making it a thin public Jobs caller for the general path,
-  retaining only an explicitly labelled legacy/demo fixture mode, and retiring
-  the duplicated orchestration is a separate `module:infra` follow-up for the
-  lead.
+* `scripts/gui_live_repair.py` is retired in the `module:infra` follow-up
+  (#354/#358, PR #358): it is now a shim returning
+  `legacy_gui_live_repair_retired`, and the historical driver is isolated at
+  `tests/legacy/gui_live_repair_reference.py` with explicit opt-in only. The
+  unified workspaces do not depend on it.
+* `/api/pipeline/live` now returns `410 legacy_live_repair_retired` and the
+  chat UI legacy live/evolve action is removed; replay of the verified sample
+  remains the only legacy chat path. Product repair admission/execution belongs
+  to the four-workspace Jobs surface over RepairJobV1.
+* Capability display reads the persisted OutcomeV2/bundle
+  `verified_scope.capability_profile` plus
+  `bindings.capability_profile_sha256`. It shows capability id, version,
+  profile SHA-256 and binding SHA-256, and fails closed when the profile is
+  missing, incomplete, or inconsistent with the binding (no optional/nullable
+  placeholder is filled in).
 * General analysis findings and the production `GuestBackend` (#281) are not
   available in this base, so a real general job reaches the public path and
   honestly ends unverified/behaviour not_run. No synthetic pass or fake
@@ -173,8 +181,9 @@ CLI digest/validation are exercised).
   `RepairReleaseEnvelopeV1` tooling (#286) are not present in this base; the
   GUI renders any persisted records and explicitly marks missing tooling. It
   does not call the contract semantic validators or fabricate OutcomeV2.
-* Legacy G4/demo routes, historical evidence, fixtures and scripts are
-  untouched. This PR claims no generality or verified capability.
+* Legacy G4/demo replay tasks and historical evidence remain separate; the
+  legacy live-repair execution path is retired as above. This change claims no
+  generality or verified capability.
 
 ## Verification
 
