@@ -60,3 +60,17 @@ with `code_candidates_forbidden`.
 - No fixture/source paths are embedded. Tests cover approval/rejection, non-regression
   refusals, suite mismatch, forbidden surfaces, lineage errors, hash tampering, human
   approval enforcement and evaluation validation.
+
+## Preservation-replay follow-up (P2-1, 2026-12-19)
+
+pipeline/evolve/preservation_replay.py adds a deterministic
+PreservationReplayV1 validator for Plan 44 P2-1 preservation replay. It binds
+baseline/candidate ids and hashes, frozen baseline and replay-set hashes,
+declares same-budget comparison, requires all three categories (historical
+passed, new mechanisms, boundary negative) with globally unique cases and
+closed statuses, records lost/gained/preserved capabilities with explicit
+denominators, and sets preservation_ok only when no baseline-pass case became
+non-pass. It always returns promotion_authorized=false and
+human_review_required=true; human approval and rollback verification remain
+separate. Record validation/calculation only; no benchmark execution or
+evidence-byte verification. Tests: tests/evolve/test_preservation_replay.py.
