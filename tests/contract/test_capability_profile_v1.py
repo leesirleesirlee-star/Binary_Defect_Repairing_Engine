@@ -642,3 +642,25 @@ def test_partial_declared_dependency_versions_rejected_and_drift_detected() -> N
     assert (
         derive_capability_status(partial, now=NOW, current_dependency_versions=drifted) == "STALE"
     )
+
+    # Declared has a key that current lacks; and current has an undeclared extra key.
+    missing_current = copy.deepcopy(current)
+    missing_current.pop(keys[0])
+    assert keys[0] in dependency_changes(profile, missing_current)
+    errors = capability_profile_errors(
+        profile, now=NOW, current_dependency_versions=missing_current
+    )
+    assert f"missing_current_dependency_version:{keys[0]}" in errors
+    assert (
+        derive_capability_status(profile, now=NOW, current_dependency_versions=missing_current)
+        == "STALE"
+    )
+    extra_current = copy.deepcopy(current)
+    extra_current["unexpected_dependency"] = "1.0.0"
+    assert "unexpected_dependency" in dependency_changes(profile, extra_current)
+    errors = capability_profile_errors(profile, now=NOW, current_dependency_versions=extra_current)
+    assert "invalid_current_dependency_key:unexpected_dependency" in errors
+    assert (
+        derive_capability_status(profile, now=NOW, current_dependency_versions=extra_current)
+        == "STALE"
+    )

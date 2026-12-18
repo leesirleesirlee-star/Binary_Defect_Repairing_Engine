@@ -540,6 +540,9 @@ def dependency_changes(profile: dict, current_dependency_versions: dict) -> list
     for key in DEPENDENCY_KEYS:
         if key not in declared or current_dependency_versions.get(key) != declared.get(key):
             changes.append(key)
+    for key in current_dependency_versions:
+        if key not in DEPENDENCY_KEYS and key not in changes:
+            changes.append(key)
     return sorted(changes)
 
 
@@ -711,6 +714,9 @@ def capability_profile_errors(
             for key in DEPENDENCY_KEYS:
                 if not _nonempty_str(current_dependency_versions.get(key)):
                     errors.append(f"missing_current_dependency_version:{key}")
+            for key in current_dependency_versions:
+                if key not in DEPENDENCY_KEYS:
+                    errors.append(f"invalid_current_dependency_key:{key}")
 
         if stored_status == "SUPPORTED":
             errors.append("supported_requires_independent_attestation")
