@@ -31,6 +31,7 @@ from app import (
     assistant_client,
     assistant_key,
     backend,
+    capabilities,
     classes,
     evolve,
     g4,
@@ -255,6 +256,12 @@ def list_fixtures() -> dict[str, Any]:
         "default_fixture_id": classes.DEFAULT_FIXTURE_ID,
         "supported_classes": classes.supported_classes(),
     }
+
+
+@router.get("/capabilities", dependencies=[Depends(require_session)])
+def list_capabilities() -> dict[str, Any]:
+    """Read-only capability registry view: evidence, expiry and revocation state."""
+    return capabilities.capability_listing()
 
 
 @router.post(
