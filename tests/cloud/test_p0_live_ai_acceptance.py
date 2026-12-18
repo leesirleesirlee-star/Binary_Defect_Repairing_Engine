@@ -234,7 +234,11 @@ def test_p0_live_ai_cloud_summary() -> None:
         rows.append(
             {
                 "fixture_id": fixture_id,
-                "status": "verified" if doc.get("verdict") == "verified_against_stated_criteria" else doc.get("verdict"),
+                "status": (
+                    "verified"
+                    if doc.get("verdict") == "verified_against_stated_criteria"
+                    else doc.get("verdict")
+                ),
                 "candidate_sha256": doc.get("candidate_sha256"),
                 "original_sha256": doc.get("original_sha256"),
                 "verdict": doc.get("verdict"),
@@ -253,7 +257,10 @@ def test_p0_live_ai_cloud_summary() -> None:
         "fixtures": rows,
         "all_verified": len(rows) == len(FIXTURES)
         and all(row.get("status") == "verified" for row in rows),
-        "scope_note": "Verified only within each fixture's frozen Contract, CaseSet, Oracle and proof scope; not a whole-program or production SUPPORTED claim.",
+        "scope_note": (
+            "Verified only within each fixture's frozen Contract, CaseSet, Oracle and proof scope; "
+            "not a whole-program or production SUPPORTED claim."
+        ),
     }
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     assert summary["all_verified"], summary
