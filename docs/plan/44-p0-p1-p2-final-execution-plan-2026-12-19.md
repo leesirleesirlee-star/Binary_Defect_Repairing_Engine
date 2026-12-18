@@ -972,3 +972,14 @@ P0-8 + P0-10 --> Gate A-E
 2. After #367 merge, update #368/#369 to main, rerun CI, request current-head approval; complete #382 G-1..G-4 on unified main.
 3. M1 formal D4 decision and R1 disposition (D2 implementation requirement vs formal acceptance). R1 remains OPEN; implement atomic authorization/permit only after #384 unified main (use 31).
 4. After required merges: freeze unified main SHA, rerun nine P0 gates, baseline host suite and guest/cloud evidence, update #383 final audit and #362/#381; then request M1 P0 final acceptance. P0 Closed != production Verified/Release Approved.
+
+
+### 14.7 M2 current-Head refresh ledger (2026-12-19; informational, not acceptance)
+
+- P0 remains blocked on M1 current-head approvals and formal D4/R1 unification: #393 ea5c252d, #388 83a25d2e, #381 d8fd371a, #383 78d4c35f (PRE-MERGE historical audit), #367 308de643, #382 d70fcf9b, #395 b64696f2, #396 current. All show 0 current-head approvals at last check; local P0-09-1 propagation preview 122 passed/1 skipped (guest env, not PASS).
+- P1-2 stack refreshed onto chain #311 644a820c -> #312 eb980f55 -> #314 9c566e10 -> #315 387dbe5a -> #316 47e80bb2 -> #317 337f1358 -> #313 2ad51304 -> #318 45a2055f -> #351 f38d3383; #377 2f39308e; tests/analysis 158/162/164/167/170/175/178/183/201+1 skipped/183; module:analysis/import OK. Audit #376 db14143d records this and remains PRE-MERGE. Old hxw64 approvals are on old heads and are not valid for the refreshed heads.
+- P1-3 #320 f3e441aa: E8 rel32 call-target fix + return-address/stack review; tests 4 passed; CI green; research/open, no Go/No-Go.
+- P1-4 #322 2e42647c: main refresh; tests 6 passed; audit #380 033385bd; footprint/validity PoC only, not complete SCRIBE; research/open.
+- P1-5 #330 40cb3ca4 (tests 160 passed); P1-6 #329 81d8515b (157); P1-7 #328 672c19ed (154); P1-8 #327 15090cc7 (154); #341 95dd30df (13 benchmark tests); #345 e879c851 (157); #345 blind bundle validation not executed blind test.
+- P2-1 #336 454b5a32 (188); P2-2 #340 c4b0ec1b (191); P2-3 #338 515774b1 (191); rollback #343 e58912a8 (188); P2-4 #339 406343ee (8); P2-5 #337 8cac7eb7 (docs links OK); acceptance matrix docs #344 d09e2a1e; all research/open, no real evolution/training/pilot/rollback claim; #342 plan/37 refresh remains divergent and not claimed.
+- All refreshed PRs have old-head approvals invalidated by head changes; current-head CI/review is required; no M2 self-approval/merge and no production Verified/Release claim. Base refreshed = main 7fce867309f4.
