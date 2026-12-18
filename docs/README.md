@@ -19,6 +19,7 @@ documents disagree, follow the order below.
 | 8 | [../AGENTS.md](../AGENTS.md) | Binding rules for coding agents and reviewers |
 | 9 | [../START-HERE.md](../START-HERE.md) and [../README.md](../README.md) | Onboarding and the one-page front door |
 | 10 | [acceptance/p0-final-acceptance-2026-12-18/00-executive-summary.md](acceptance/p0-final-acceptance-2026-12-18/00-executive-summary.md) | **P0 final acceptance package (in progress):** issue closure matrix, PR heads/CI, charter publication, GUI/evidence, 7-fixture matrix, provider/cloud provenance, verifier/failure/redline audits and claim boundary; pending items are marked explicitly. |
+| 11 | [plan/44-p0-p1-p2-final-execution-plan-2026-12-19.md](plan/44-p0-p1-p2-final-execution-plan-2026-12-19.md) | **Execution supplement (DRAFT; pending M1/M3 review, not charter amendment/approval):** official P0-0..P0-10, P1-1..P1-8, P2-1..P2-5 numbering; #243/#348/#352 cross-phase specials; 2026 research mapping; M2 repo status map and execution boundary; P3+ long-term only. |
 
 ## Frozen baseline (historical, still executable)
 
@@ -83,7 +84,7 @@ current evidence and their verdicts do not apply here. See
 
 ## Maintenance rules
 
-1. **One current state.** Current denominators and canonical evidence paths belong in [plan/35](plan/35-evidence-ledger.md) and its machine index; architecture/workstreams are [plan/34](plan/34-generality-delivery-plan.md); execution order, the dated PR snapshot and release gates are [plan/37](plan/37-project-closeout-execution-backlog.md); the legacy API boundary is [plan/36](plan/36-legacy-api-compatibility-boundary.md); blocker history is [plan/33](plan/33-generality-progress-reset.md). Do not create another dated “final” file.
+1. **One current state.** Current denominators and canonical evidence paths belong in [plan/35](plan/35-evidence-ledger.md) and its machine index; architecture/workstreams are [plan/34](plan/34-generality-delivery-plan.md); execution order, the dated PR snapshot and release gates are [plan/37](plan/37-project-closeout-execution-backlog.md); the legacy API boundary is [plan/36](plan/36-legacy-api-compatibility-boundary.md); blocker history is [plan/33](plan/33-generality-progress-reset.md); the 2026-12-19 execution supplement gives the official P0/P1/P2 task map and M2 status map in [plan/44](plan/44-p0-p1-p2-final-execution-plan-2026-12-19.md) (draft, pending M1/M3 review; does not change P0 open/D4 pending/R1 open or any evidence denominator). Do not create another dated “final” file.
 2. **Old is not deleted, it is labelled.** Historical evidence and gate records stay immutable; add a banner and a pointer when a document is superseded.
 3. **No silent denominator changes.** Adding/removing a supported case, revising a contract, or generating a new gate requires updating the evidence index and the current-state numbers in the same change.
 4. **Link check.** Relative links in root docs and `docs/**` must resolve. Keep names stable when linking from evidence.
