@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "snapshot_at_utc": "2026-12-18T14:58:00Z",
+  "main": "db8c259dc290b633748c03aa71d0be6d4df63836",
+  "note": "Live GitHub PR heads/CI/reviews are authoritative; this snapshot is not approval or merge evidence.",
+  "prs": [
+    {"pr": 358, "issue": 354, "module": "infra", "base_ref": "main", "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836", "head": "70d72272504aba58641f79a7f61051d96ba1366f", "ci": {"test": "success", "modules": "success"}, "reviews_current_head": "none"},
+    {"pr": 359, "issue": 355, "module": "gui", "base_ref": "p0/283-legacy-gui-retirement", "base_sha": "70d72272504aba58641f79a7f61051d96ba1366f", "head": "3de6c2ac6ec9f4d875de33d4d4f4e016e7c8b72e", "ci": {"test": "success", "modules": "success"}, "reviews_current_head": "none", "stacked_on": 358},
+    {"pr": 360, "issue": 357, "module": "infra", "base_ref": "main", "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836", "head": "71580ef8a7b05ab5f6fdc732a328e8e4b6d68bd4", "ci": {"cloud-acceptance": "success", "modules": "success", "test": "in_progress"}, "cloud_run": {"id": 50243642363, "conclusion": "success", "verified_fixtures": 6, "pending_fixtures": ["stack-overflow-01"]}, "reviews_current_head": "none"},
+    {"pr": 361, "issue": 356, "module": "ai", "base_ref": "main", "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836", "head": "5ecb5e7982aac8da6a4f8c17017b6a298649cd12", "ci": {"test": "success", "modules": "success"}, "reviews_current_head": "none"}
+  ]
+}
