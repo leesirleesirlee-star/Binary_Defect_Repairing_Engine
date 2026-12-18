@@ -69,3 +69,19 @@ runs after per-run validation:
 
 Tests: `tests/benchmark/test_benchmark_report.py` (two-run aggregation,
 per-run/aggregate consistency, claims/limitations/no paths, refusal paths).
+
+## Report rate metrics follow-up (P1-8, 2026-12-19)
+
+benchmark/b-line/tools/benchmark_report.py now exposes explicit risk/cost
+rates over the complete declared case-report denominator (including rejected,
+unsupported, not_run and uncertain outcomes): non_verified_rate, rejected_rate,
+not_run_rate, unsupported_rate, uncertain_rate, false_accept_rate,
+regression_rate, rates_denominator, and cost_per_verified (token/guest/wall/
+human-review; null when verified_count is zero).
+
+Artifact-kind-specific rates are not fabricated: artifact_kind_rates marks
+available=false with binary_repair_verified_rate/runtime_mitigation_verified_rate
+null because the run-record schema does not distinguish artifact kind. Report
+still performs no execution, no outcome verification, no run-set completeness
+check and emits no verdict/capability claim. Tests:
+tests/benchmark/test_benchmark_report.py (14 passed).

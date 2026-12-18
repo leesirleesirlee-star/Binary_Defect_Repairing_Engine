@@ -245,3 +245,32 @@ def test_report_refusals_fail_closed() -> None:
     with pytest.raises(mod.BenchmarkReportError) as err:
         mod.build_benchmark_report(manifest, [bad_hash])
     assert err.value.code == "manifest_hash_mismatch"
+
+
+def test_report_exposes_explicit_denominator_and_cost_rates() -> None:
+    report = mod.build_benchmark_report(_manifest(), [_record(), _record("ws6-run-2")])
+    agg = report["aggregate"]
+    assert agg["rates_denominator"] == (
+        "all_case_reports_including_rejected_unsupported_not_run_uncertain"
+    )
+    assert agg["case_report_count"] == 12
+    assert agg["verified_rate"] == 0.5
+    assert agg["non_verified_rate"] == 0.5
+    assert agg["rejected_rate"] == round(2 / 12, 6)
+    assert agg["not_run_rate"] == round(2 / 12, 6)
+    assert agg["unsupported_rate"] == round(2 / 12, 6)
+    assert agg["uncertain_rate"] == 0.0
+    assert agg["false_accept_rate"] == round(2 / 12, 6)
+    assert agg["regression_rate"] == 0.0
+    assert agg["artifact_kind_rates"] == {
+        "available": False,
+        "binary_repair_verified_rate": None,
+        "runtime_mitigation_verified_rate": None,
+        "reason": "run record schema does not distinguish artifact kind; not computed",
+    }
+    assert agg["cost_per_verified"] == {
+        "token_cost": 200.0,
+        "guest_cost": round(10 / 6, 6),
+        "wall_time_seconds": round(25 / 6, 6),
+        "human_review_minutes": 5.0,
+    }

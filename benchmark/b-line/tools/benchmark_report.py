@@ -130,10 +130,37 @@ def build_benchmark_report(
             total_buckets[name] = total_buckets.get(name, 0) + count
 
     case_reports = totals["case_report_count"]
+
+    def _rate(numerator: int) -> float:
+        return round(numerator / case_reports, 6) if case_reports else 0.0
+
+    def _per_verified(value: float) -> float | None:
+        return round(value / totals["verified_count"], 6) if totals["verified_count"] else None
+
     aggregate_report = {
         "run_count": len(validations),
         **totals,
-        "verified_rate": round(totals["verified_count"] / case_reports, 6) if case_reports else 0.0,
+        "verified_rate": _rate(totals["verified_count"]),
+        "non_verified_rate": _rate(totals["non_verified_count"]),
+        "rejected_rate": _rate(total_outcomes.get("rejected", 0)),
+        "not_run_rate": _rate(total_outcomes.get("not_run", 0)),
+        "unsupported_rate": _rate(total_outcomes.get("unsupported", 0)),
+        "uncertain_rate": _rate(total_outcomes.get("uncertain", 0)),
+        "false_accept_rate": _rate(totals["false_accept_count"]),
+        "regression_rate": _rate(totals["regression_count"]),
+        "rates_denominator": "all_case_reports_including_rejected_unsupported_not_run_uncertain",
+        "artifact_kind_rates": {
+            "available": False,
+            "binary_repair_verified_rate": None,
+            "runtime_mitigation_verified_rate": None,
+            "reason": "run record schema does not distinguish artifact kind; not computed",
+        },
+        "cost_per_verified": {
+            "token_cost": _per_verified(totals["token_cost"]),
+            "guest_cost": _per_verified(totals["guest_cost"]),
+            "wall_time_seconds": _per_verified(totals["wall_time_seconds"]),
+            "human_review_minutes": _per_verified(totals["human_review_minutes"]),
+        },
         "outcome_counts": dict(sorted(total_outcomes.items())),
         "failure_bucket_counts": dict(sorted(total_buckets.items())),
         "wall_time_seconds": round(totals["wall_time_seconds"], 6),
