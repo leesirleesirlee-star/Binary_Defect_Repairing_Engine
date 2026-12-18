@@ -11,7 +11,7 @@ used for the full-text coverage comparison; without it that one check is
 reported as skipped. Everything else is Python stdlib.
 
 The checker is pinned to the reviewed publication: PDF SHA-256
-b0f7cfb8..., source SHA-256 bd1168a9..., 64 pages and 137 TOC headings. Update
+b358d38a..., source SHA-256 bd1168a9..., 61 pages and 137 TOC headings. Update
 the EXPECTED block only when a new reviewed PDF is generated and reviewed.
 
 Exit codes: 0 = all checks pass; 1 = content/layout anomalies found;
@@ -37,8 +37,8 @@ import pymupdf
 
 FENCE = chr(96) * 3
 EXPECTED = {
-    "pages": 64,
-    "pdf_sha256": "b0f7cfb881d9ccd16586d2e2b87286aa299572a7a790a05b21b6350e134037c9",
+    "pages": 61,
+    "pdf_sha256": "b358d38a3e320548b1bd5aa7980243afba7d245be304a985970e4b93a9ff0f73",
     "source_sha256": "bd1168a980d2030c504a56e909a3b83cb0ef72c7ef65df8b8cd70346bbe53f67",
     "baseline_pages": 73,
     "baseline_sha256_prefix": "3621c5ee",
@@ -101,8 +101,8 @@ RAW_TEX_TOKENS = [
 ]
 DIAGRAM_SPECS = [
     {"name": "architecture", "anchor": "Unified Job Service", "pages": [7]},
-    {"name": "lifecycle", "anchor": "Upload Binary", "pages": [9, 10]},
-    {"name": "cegis", "anchor": "Candidate Generator", "pages": [21]},
+    {"name": "lifecycle", "anchor": "Upload Binary", "pages": [9]},
+    {"name": "cegis", "anchor": "Candidate Generator", "pages": [20]},
 ]
 CHECKLIST_HEADING = "16.1 现在必须完成"
 CHECKLIST_ITEMS_EXPECTED = 17
@@ -482,7 +482,7 @@ def run_checks(root: Path) -> dict[str, Any]:
             "high",
             "integrity",
             [],
-            f"PDF page count {page_count} differs from provenance/pinned 64.",
+            f"PDF page count {page_count} differs from provenance/pinned {EXPECTED['pages']}.",
             {"provenance": provenance.get("pages")},
         )
 
@@ -945,10 +945,26 @@ def run_checks(root: Path) -> dict[str, Any]:
         if section_start >= 0 and next_section > section_start
         else 0
     )
-    checklist_page_text = page_texts[checklist_page - 1] if checklist_page else ""
-    checklist_page_norm = page_norms[checklist_page - 1] if checklist_page else ""
+    next_checklist_heading = "16.2 P0 完成后必须看到的真实结果"
+    checklist_pages: list[int] = []
+    if checklist_page is not None:
+        checklist_pages = [checklist_page]
+        found_next = _norm(next_checklist_heading) in page_norms[checklist_page - 1]
+        cursor = checklist_page + 1
+        while not found_next and cursor <= page_count:
+            checklist_pages.append(cursor)
+            if _norm(next_checklist_heading) in page_norms[cursor - 1]:
+                found_next = True
+                break
+            cursor += 1
+    checklist_page_norm = _norm(
+        "\n".join(page_texts[page_number - 1] for page_number in checklist_pages)
+    )
     pdf_checklist_items = sum(
-        1 for line in checklist_page_text.splitlines() if line.strip().startswith("[ ]")
+        1
+        for page_number in checklist_pages
+        for line in page_texts[page_number - 1].splitlines()
+        if line.strip().startswith("[ ]")
     )
     static_marker = "打印版静态清单 · 非交互表单（本 PDF 不含可填写 AcroForm 字段）"
     checklist_phrases = {
@@ -969,6 +985,7 @@ def run_checks(root: Path) -> dict[str, Any]:
             for page_index in range(toc_pages)
         ),
         "body_page": checklist_page,
+        "body_pages": checklist_pages,
         "source_checklist_items": source_checklist_items,
         "pdf_checklist_items": pdf_checklist_items,
         "phrases_present": checklist_phrases,
@@ -1126,10 +1143,12 @@ def run_checks(root: Path) -> dict[str, Any]:
         )
 
     raw_tex_present = [token for token in RAW_TEX_TOKENS if _norm(token) in full_pdf_norm]
-    formula_images = [image for image in all_images if image["page"] == 36]
-    page36_norm = page_norms[35] if page_count >= 36 else ""
+    formula_images = list(all_images)
+    formula_pages = sorted({image["page"] for image in formula_images})
+    formula_page = formula_pages[0] if len(formula_pages) == 1 else None
+    formula_page_norm = page_norms[formula_page - 1] if formula_page else ""
     formula_prose_tokens = {
-        token: _norm(token) in page36_norm
+        token: _norm(token) in formula_page_norm
         for token in (
             "VR_macro",
             "VR_micro",
@@ -1154,10 +1173,11 @@ def run_checks(root: Path) -> dict[str, Any]:
         "source_contains_tex_micro": "VR_{micro}" in source,
         "images_total": total_images,
         "formula_images": formula_images,
-        "formula_images_on_page_36": len(formula_images),
-        "formula_images_inside_page_36": formula_images_inside_page,
+        "formula_pages": formula_pages,
+        "formula_images_on_single_page": formula_page is not None,
+        "formula_images_inside_page": formula_images_inside_page,
         "formula_region_has_image": len(formula_images) >= 2,
-        "formula_prose_tokens_on_page_36": formula_prose_tokens,
+        "formula_prose_tokens_on_formula_page": formula_prose_tokens,
         "raw_tex_tokens_checked": RAW_TEX_TOKENS,
         "raw_tex_tokens_in_pdf": raw_tex_present,
     }
@@ -1166,6 +1186,7 @@ def run_checks(root: Path) -> dict[str, Any]:
         and provenance.get("formulas") == len(formula_blocks)
         and total_images == EXPECTED["images"]
         and len(formula_images) == EXPECTED["formulas"]
+        and formula_page is not None
         and formula_images_inside_page
         and not raw_tex_present
         and all(formula_prose_tokens.values())
@@ -1175,7 +1196,7 @@ def run_checks(root: Path) -> dict[str, Any]:
             "formula-check",
             "high",
             "formulas",
-            [36],
+            formula_pages,
             "Formula image presence, placement, prose context or raw-TeX absence check failed.",
             formula_check,
         )

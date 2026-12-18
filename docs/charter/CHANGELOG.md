@@ -123,7 +123,9 @@ approved PDF and its SHA-256 is recorded in §1.
 
 - Non-semantic citation cleanup only: ten bare roadmap source-tag lines -> [INT-06]; utm_source=chatgpt.com removed from the PR #268 link. No prose/table/heading/diagram/formula/reference entry changed.
 - Reviewed source SHA-256: bd1168a980d2030c504a56e909a3b83cb0ef72c7ef65df8b8cd70346bbe53f67.
-- Reviewed PDF: BDRE_Charter_V2.0.1_reviewed_2026-12-18.pdf, 64 pages, SHA-256 b0f7cfb881d9ccd16586d2e2b87286aa299572a7a790a05b21b6350e134037c9.
-- Toolchain: Chrome headless 159.0.8154.108; mermaid-cli 11.17.1; matplotlib 3.11.2; Python markdown 3.11.4; PyMuPDF 2.2/MuPDF 1.28.6.
+- Reviewed PDF (revised): BDRE_Charter_V2.0.1_reviewed_2026-12-18.pdf, 61 pages, 2,048,168 bytes, SHA-256 b358d38a3e320548b1bd5aa7980243afba7d245be304a985970e4b93a9ff0f73. Supersedes the initial 64-page export (SHA-256 b0f7cfb8...), which failed content consistency QA with five defects.
+- Content-consistency fixes (source unchanged): STHeiti Type 0 CJK font stack removes Chrome Type 3 fallback and restores both final headings on page 57 ("最终总结：BDRE 应该怎样持续推进", "BDRE 最终建设目标"); TOC preserves intra-word underscores (artifact_kind); Mermaid ELK layout with compact flowchart config removes the architecture subgraph overlap (page 7); explicit one-page SVG fitting keeps every diagram complete on one page (architecture page 7, lifecycle page 9, CEGIS page 20; formulas page 34).
+- Automated content consistency QA: scripts/check_charter_pdf.py final run PASS, 0 anomalies (137/137 TOC entries exact in body; 0 blank pages; 0 text/vector overflow; 0 Type 3 fonts; 23/23 references; full-text coverage 0 unexplained characters).
+- Toolchain: Chrome headless 159.0.8154.108; macOS STHeiti Type 0; mermaid-cli 11.17.1 with layout-elk; matplotlib 3.11.2; Python markdown 3.11.4; PyMuPDF 2.2/MuPDF 1.28.6.
 - Machine provenance: publication-2026-12-18.json; QA record: publication-qa-2026-12-18.md. The approved 73-page PDF remains the historical baseline and is not overwritten.
 - Status: delivered for M1 publication acceptance; #275 remains open until accepted. Build: scripts/build_charter_pdf.py.

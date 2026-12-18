@@ -2,9 +2,14 @@
 """Build the reviewed Charter V2.0.1 PDF from its reviewed Markdown source.
 
 Deterministic pipeline: Markdown -> HTML (with generated TOC, Mermaid SVG
-diagrams rendered by mermaid-cli, LaTeX formulas rendered by matplotlib
-mathtext) -> headless Google Chrome print-to-PDF -> page numbers and PDF
-metadata via PyMuPDF -> provenance/QA JSON.
+diagrams rendered by mermaid-cli with the ELK layout, LaTeX formulas rendered
+by matplotlib mathtext) -> headless Google Chrome print-to-PDF -> page numbers
+and PDF metadata via PyMuPDF -> provenance/QA JSON.
+
+CJK text uses the macOS STHeiti Type 0 font stack (Chrome's PingFang SC
+fallback emitted Type 3 fonts and corrupted two page-60 headings); TOC titles
+preserve intra-word underscores; each Mermaid diagram is fitted to a single
+page.
 
 Requires host tools: Google Chrome, mermaid-cli (npx @mermaid-js/mermaid-cli),
 Python markdown, matplotlib and PyMuPDF. Tool versions and commands are written
@@ -37,6 +42,23 @@ FENCE = chr(96) * 3
 TOC_PAGE_PLACEHOLDER = "@@TOC_PAGE_%d@@"
 BODY_MARKER = "BDREBODYSTARTMARKER"
 
+# Mermaid layout config: ELK avoids overlapping subgraph backgrounds (the
+# dagre default overlapped the Binary Repair / Runtime Mitigation clusters),
+# and compact spacing keeps the lifecycle diagram on a single page.
+MERMAID_CONFIG = {
+    "layout": "elk",
+    "flowchart": {
+        "rankSpacing": 4,
+        "nodeSpacing": 6,
+        "padding": 2,
+        "wrappingWidth": 260,
+    },
+    "themeVariables": {"fontSize": "18px"},
+}
+MERMAID_MAX_WIDTH_MM = 178.0
+MERMAID_MAX_HEIGHT_MM = 238.0
+PX_PER_MM = 96.0 / 25.4
+
 
 class BuildError(RuntimeError):
     pass
@@ -49,7 +71,11 @@ def _sha256(path: Path) -> str:
 def _strip_inline(text: str) -> str:
     value = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", text)
     value = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", value)
-    value = re.sub(r"[*_~" + chr(96) + r"]", "", value)
+    value = value.replace("**", "").replace("__", "").replace("~~", "")
+    value = value.replace(chr(96), "")
+    # Strip single-character emphasis markers only when they act as delimiters;
+    # intra-word underscores such as artifact_kind are literal text.
+    value = re.sub(r"(?<!\w)[*_](?=\S)|(?<=\S)[*_](?!\w)", "", value)
     value = re.sub(r"<[^>]+>", "", value)
     return html_lib.unescape(value).strip()
 
@@ -100,12 +126,43 @@ def _protect_special_blocks(source: str, work: Path) -> tuple[str, list[dict]]:
     return source, special
 
 
+def _fit_mermaid_svg(svg: str) -> str:
+    """Give the SVG explicit dimensions so it fits one page without splitting."""
+    match = re.search(r'viewBox="([^"]+)"', svg)
+    if not match:
+        raise BuildError("mermaid SVG has no viewBox")
+    parts = [float(item) for item in re.split(r"[\s,]+", match.group(1).strip()) if item]
+    if len(parts) != 4 or parts[2] <= 0 or parts[3] <= 0:
+        raise BuildError(f"unexpected mermaid viewBox: {match.group(1)!r}")
+    width, height = parts[2], parts[3]
+    scale = min(
+        MERMAID_MAX_WIDTH_MM * PX_PER_MM / width,
+        MERMAID_MAX_HEIGHT_MM * PX_PER_MM / height,
+    )
+    display_width, display_height = width * scale, height * scale
+    root = re.match(r"<svg\b[^>]*>", svg)
+    if not root:
+        raise BuildError("mermaid SVG root tag not found")
+    root_tag = re.sub(r'\s(?:width|height)="[^"]*"', "", root.group(0))
+    root_tag = root_tag.replace(
+        "<svg",
+        f'<svg width="{display_width:.2f}px" height="{display_height:.2f}px"',
+        1,
+    )
+    root_tag = re.sub(
+        r"max-width:\s*[0-9.]+px", f"max-width: {display_width:.2f}px", root_tag, count=1
+    )
+    return root_tag + svg[root.end() :]
+
+
 def _render_mermaid(mmd: Path, out_svg: Path, mmdc: str, work: Path) -> str:
     config = work / "puppeteer-config.json"
     if not config.is_file():
         config.write_text(
             json.dumps({"args": ["--no-sandbox", "--disable-gpu"]}), encoding="utf-8"
         )
+    mermaid_config = work / "mermaid-config.json"
+    mermaid_config.write_text(json.dumps(MERMAID_CONFIG, indent=2) + "\n", encoding="utf-8")
     proc = subprocess.run(
         [
             mmdc,
@@ -121,6 +178,8 @@ def _render_mermaid(mmd: Path, out_svg: Path, mmdc: str, work: Path) -> str:
             "1000",
             "-p",
             str(config),
+            "-c",
+            str(mermaid_config),
         ],
         capture_output=True,
         text=True,
@@ -131,7 +190,7 @@ def _render_mermaid(mmd: Path, out_svg: Path, mmdc: str, work: Path) -> str:
         raise BuildError(f"mermaid-cli failed for {mmd.name}: {(proc.stderr or proc.stdout)[-800:]}")
     svg = out_svg.read_text(encoding="utf-8", errors="replace")
     svg = re.sub(r"<\?xml[^>]*\?>", "", svg)
-    return svg
+    return _fit_mermaid_svg(svg)
 
 
 def _render_formula(tex: str, out_png: Path) -> None:
@@ -149,9 +208,9 @@ def _render_formula(tex: str, out_png: Path) -> None:
 CSS = """
 @page { size: A4; margin: 18mm 15mm 20mm 15mm; }
 * { box-sizing: border-box; }
-body { font-family: "PingFang SC", "STHeiti", "Heiti SC", "Songti SC", sans-serif;
+body { font-family: "STHeiti", "Heiti SC", "Songti SC", sans-serif;
        font-size: 10.2pt; line-height: 1.58; color: #111; margin: 0; }
-h1, h2, h3, h4 { font-family: "PingFang SC", "STHeiti", "Heiti SC", sans-serif;
+h1, h2, h3, h4 { font-family: "STHeiti", "Heiti SC", "Songti SC", sans-serif;
                  color: #0b2a4a; line-height: 1.3; page-break-after: avoid; }
 h1 { font-size: 19pt; margin: 18pt 0 10pt; border-bottom: 1.2pt solid #0b2a4a; padding-bottom: 4pt; }
 h2 { font-size: 15pt; margin: 15pt 0 8pt; }
@@ -166,15 +225,16 @@ th, td { border: 0.5pt solid #8a97a6; padding: 2.4pt 3pt; vertical-align: top;
          word-break: break-word; overflow-wrap: anywhere; }
 th { background: #e8eef5; font-weight: 600; }
 tr { page-break-inside: avoid; }
-pre { font-family: "SFMono-Regular", Menlo, Consolas, monospace; font-size: 7.3pt;
+pre { font-family: "SFMono-Regular", Menlo, Consolas, "STHeiti", "Heiti SC", monospace; font-size: 7.3pt;
       line-height: 1.35; background: #f4f6f8; border: 0.5pt solid #c9d2dc;
       padding: 5pt; white-space: pre-wrap; word-break: break-word; }
-code { font-family: "SFMono-Regular", Menlo, Consolas, monospace; font-size: 8.6pt; }
+code { font-family: "SFMono-Regular", Menlo, Consolas, "STHeiti", "Heiti SC", monospace; font-size: 8.6pt; }
 blockquote { border-left: 2.5pt solid #8aa4bd; margin: 6pt 0; padding: 2pt 8pt;
              color: #333; background: #f7f9fb; }
 img { max-width: 100%; }
-.mermaid-svg { text-align: center; margin: 8pt 0; page-break-inside: avoid; }
-.mermaid-svg svg { max-width: 100%; height: auto; }
+.mermaid-svg { text-align: center; margin: 8pt 0; page-break-inside: avoid;
+               break-inside: avoid; }
+.mermaid-svg svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
 .formula { text-align: center; margin: 7pt 0; page-break-inside: avoid; }
 .formula img { height: auto; max-width: 95%; }
 .toc { page-break-after: always; }
@@ -456,8 +516,17 @@ def main(argv: list[str] | None = None) -> int:
         },
         "commands": {
             "chrome_print_to_pdf": "Google Chrome --headless=new --no-pdf-header-footer --print-to-pdf",
-            "mermaid": "mmdc -i <block>.mmd -o <block>.svg -b white -w 1400 -H 1000 -p puppeteer-config.json",
+            "mermaid": (
+                "mmdc -i <block>.mmd -o <block>.svg -b white -w 1400 -H 1000 "
+                "-p puppeteer-config.json -c mermaid-config.json; SVG fitted to "
+                "178mm x 238mm"
+            ),
             "formula": "matplotlib.mathtext.math_to_image(tex, format=png, dpi=220)",
+        },
+        "mermaid_config": MERMAID_CONFIG,
+        "diagram_fit": {
+            "max_width_mm": MERMAID_MAX_WIDTH_MM,
+            "max_height_mm": MERMAID_MAX_HEIGHT_MM,
         },
         "qa": {
             "toc_converged": True,

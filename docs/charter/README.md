@@ -19,9 +19,9 @@ pending ADR/migration.
 |---|---|---|
 | [BDRE_Charter_V2.0.1_source.md](BDRE_Charter_V2.0.1_source.md) | Chinese (imported authoritative source) | Approved V2.0.1 body, byte-faithful to the PDF's embedded Markdown attachment except for documented placeholder completion and cover metadata. Do not silently edit. |
 | [CHANGELOG.md](CHANGELOG.md) | English | V2.0 -> V2.0.1 change log (Appendix A), issue #275 traceability, and the import normalization record. |
-| [BDRE_Charter_V2.0.1_reviewed_2026-12-18.pdf](BDRE_Charter_V2.0.1_reviewed_2026-12-18.pdf) | Chinese | Reviewed publication re-exported from the cleaned reviewed source (F10, #275); 64 pages, TOC/diagrams/formulas/page numbers included; M1 publication acceptance pending. |
+| [BDRE_Charter_V2.0.1_reviewed_2026-12-18.pdf](BDRE_Charter_V2.0.1_reviewed_2026-12-18.pdf) | Chinese | Reviewed publication re-exported from the cleaned reviewed source (F10, #275); revised 61 pages, TOC/diagrams/formulas/page numbers included; final content-consistency QA clean (0 anomalies); M1 publication acceptance pending. |
 | [publication-2026-12-18.json](publication-2026-12-18.json) | JSON | Machine provenance for the reviewed publication: source/PDF SHA-256, tool versions, page/TOC/QA metrics, generation commands. |
-| [publication-qa-2026-12-18.md](publication-qa-2026-12-18.md) | English | Publication QA record: structural checks, rendered-page contact-sheet review, sampled full-size pages, known limitations and acceptance status. |
+| [publication-qa-2026-12-18.md](publication-qa-2026-12-18.md) | English | Publication QA record: fix history for the initial-export defects, structural and content-consistency checks (final pass, 0 anomalies), rendered-page review, known limitations and acceptance status. |
 | [crosswalk.md](crosswalk.md) | English | Issue #275 audit (R1-R9), V1 object/schema crosswalk, Plan 34/36/37 and `modules.json` reconciliation, flow-diagram/result-state reconciliation, V1->V2 state mapping, and required follow-ups F1-F10 with ADR/migration impact. |
 | [README.md](README.md) | English | This index, provenance, authority boundary and static validation checklist. |
 
@@ -114,26 +114,36 @@ attachment is the import baseline for this directory. It is not overwritten.
 
 A reviewed publication was generated from the cleaned reviewed source:
 [BDRE_Charter_V2.0.1_source.md](BDRE_Charter_V2.0.1_source.md) (source SHA-256
-bd1168a980d2030c504a56e909a3b83cb0ef72c7ef65df8b8cd70346bbe53f67) -> [BDRE_Charter_V2.0.1_reviewed_2026-12-18.pdf](BDRE_Charter_V2.0.1_reviewed_2026-12-18.pdf)
-(PDF SHA-256 b0f7cfb881d9ccd16586d2e2b87286aa299572a7a790a05b21b6350e134037c9, 64 pages, 3 TOC pages). Non-semantic citation cleanup: ten
-bare roadmap source-tag lines now read [INT-06]; the utm_source=chatgpt.com
+bd1168a980d2030c504a56e909a3b83cb0ef72c7ef65df8b8cd70346bbe53f67; unchanged) -> [BDRE_Charter_V2.0.1_reviewed_2026-12-18.pdf](BDRE_Charter_V2.0.1_reviewed_2026-12-18.pdf)
+(revised PDF SHA-256 b358d38a3e320548b1bd5aa7980243afba7d245be304a985970e4b93a9ff0f73, 2,048,168 bytes, 61 pages, 3 TOC pages). The initial
+64-page export (SHA-256 b0f7cfb8...) failed content consistency QA with five
+defects and is superseded: two corrupted final headings on page 60, TOC-only
+underscore loss in "artifact_kind", architecture-diagram subgraph label overlap
+on page 7, and lifecycle-diagram page-break split/clipping across pages 9-10.
+All five are fixed in the revised PDF by build-script changes only (STHeiti
+Type 0 font stack, TOC underscore preservation, Mermaid ELK layout and one-page
+SVG fitting); source content is byte-identical. Non-semantic citation cleanup:
+ten bare roadmap source-tag lines now read [INT-06]; the utm_source=chatgpt.com
 tracking parameter is removed. No prose, table, heading or reference entry was
 otherwise changed.
 
 Toolchain (recorded in [publication-2026-12-18.json](publication-2026-12-18.json)):
-Google Chrome headless 159.0.8154.108 print-to-PDF; mermaid-cli 11.17.1 for the
-three Mermaid diagrams; matplotlib 3.11.2 mathtext for the two LaTeX formulas;
-Python markdown 3.11.4; PyMuPDF 2.2 (MuPDF 1.28.6) for TOC page-number
-resolution, page numbers and PDF metadata. Build entry point:
+Google Chrome headless 159.0.8154.108 print-to-PDF; macOS STHeiti Type 0 CJK
+font; mermaid-cli 11.17.1 with bundled layout-elk for the three Mermaid diagrams;
+matplotlib 3.11.2 mathtext for the two LaTeX formulas; Python markdown 3.11.4;
+PyMuPDF 2.2 (MuPDF 1.28.6) for TOC page-number resolution, page numbers and PDF
+metadata. Build entry point:
 python scripts/build_charter_pdf.py --source ... --output ... --provenance ....
 
 QA: generated TOC (137 entries, three pages, page numbers resolved and
-converged), all 64 pages rendered for structural checks (no blank pages, no
-missing heading pages) and visual review via four contact sheets plus full-size
-samples of TOC/cover, diagrams, formulas and appendix/end pages; Chinese text,
-tables, diagrams, formulas and page numbers render correctly. §16.1 remains a
-static, non-interactive print checklist; no AcroForm fields. Full QA and
-limitations: [publication-qa-2026-12-18.md](publication-qa-2026-12-18.md).
+converged; all 137 entries match body headings exactly); all 61 pages checked by
+scripts/check_charter_pdf.py with a final pass (0 anomalies: 0 blank pages, 0
+text/vector overflow, Type 3 fonts 0, full-text coverage 0 unexplained
+characters, 23/23 references, 28/28 semantic tokens, static checklist 17/17 with
+no AcroForm fields); targeted rendered-page review of the fixed pages (archive
+page 7, lifecycle page 9, CEGIS page 20, formulas page 34, fixed headings page
+57, TOC pages 1-3). Full QA, fix history and limitations:
+[publication-qa-2026-12-18.md](publication-qa-2026-12-18.md).
 The reviewed publication is delivered for M1 publication acceptance; #275
 remains open until M1/owner formally accepts it. Any future semantic source
 change requires a new version, changelog entry, crosswalk update and a new
@@ -146,7 +156,7 @@ The validation commands are run from the repository root on the branch head.
 
 | Check | Method / command | Expected |
 |---|---|---|
-| Scope | `git diff --name-only origin/main` | Only `docs/charter/*` and `docs/README.md`; one module label `module:infra`. |
+| Scope | `git diff --name-only origin/main` | Only `docs/charter/*`, `docs/README.md` and the publication build/QA scripts `scripts/build_charter_pdf.py` / `scripts/check_charter_pdf.py`; one module label `module:infra`; no runtime module code. |
 | Module ownership | `python scripts/check_modules.py --base origin/main --labels module:infra` | Touched module `infra`; no errors. |
 | Source integrity | SHA-256 of approved PDF and embedded attachment match the table above; normalized source has no remaining `@@...@@` placeholders and no escaped fences. | Match / none remaining. |
 | Diagram/table consistency | Crosswalk §4 outcome rows map every terminal state to a diagram branch and a Charter table row; no diagram maps an infra/Oracle failure to `REJECTED` or a missing proof to `VERIFIED`. | Consistent. |
