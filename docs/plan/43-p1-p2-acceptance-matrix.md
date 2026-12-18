@@ -59,25 +59,26 @@ production capability is claimed SUPPORTED; registry rows are EXPERIMENTAL/UNSUP
 
 | Order | PR | Head | Base | Slice |
 |---|---|---|---|---|
-| 1 | #311 | 834fb794 | main aed7cb08 | ELF facts (BinaryFactsV1) |
-| 2 | #312 | 14760e6e | p1/binary-facts | ELF symbol facts |
-| 3 | #314 | 91de6fa0 | p1/elf-symbols | unified BinaryFactSetV1 |
-| 4 | #315 | 6b675ad4 | p1/unified-binary-facts | x86-64 ABI facts |
-| 5 | #316 | 3f52a31f | p1/abi-facts | function boundaries |
-| 6 | #317 | 9efde9a3 | p1/function-boundaries | instruction site facts |
-| 7 | #313 | ad37a3ee | p1/site-facts | relocation facts |
-| 8 | #318 | 040bad09 | p1/elf-relocations | full unified facts aggregation incl. heuristic disassembly candidates + bounded CFG facts (aggregated in BinaryFactSetV1) |
+| 1 | #311 | 987f1a02 | main db8c259 | ELF facts (BinaryFactsV1) |
+| 2 | #312 | c7f21730 | p1/binary-facts | ELF symbol facts |
+| 3 | #314 | 41614a3d | p1/elf-symbols | unified BinaryFactSetV1 |
+| 4 | #315 | 22908d4b | p1/unified-binary-facts | x86-64 ABI facts |
+| 5 | #316 | 88eb019f | p1/abi-facts | function boundaries |
+| 6 | #317 | 7e3a43ce | p1/function-boundaries | instruction site facts |
+| 7 | #313 | ad6bc080 | p1/site-facts | relocation facts |
+| 8 | #318 | c7dd9ffa | p1/elf-relocations | full unified facts aggregation incl. heuristic disassembly candidates + bounded CFG facts (aggregated in BinaryFactSetV1) |
 
 All module:analysis; merge in order #311 -> #312 -> #314 -> #315 -> #316 -> #317 -> #313 -> #318
-and restack children as parents land. The stack was restacked onto main aed7cb08 on 2026-12-18;
-README conflicts with the merged P1-1 entries were resolved keeping both, every slice rechecked
-(targeted tests/analysis on the top stack 176 passed; module ownership checks OK; docs
+and restack children as parents land. The stack was restacked onto main db8c259 on 2026-12-18
+after P1-1 completion (#305/#306/#307/#309/#346/#347 merged); #311 tests/analysis/README conflict
+with the newer P1-1 capability-view entry was resolved keeping both, every slice rechecked
+(tests/analysis on the top stack 201 passed, 1 skipped; module ownership checks OK; docs
 links/evidence OK). Their older hxw64 review objects may still show state APPROVED but have
 review_commit_id bound to the pre-restack heads (only #311 shows DISMISSED); current_head_approval
 is missing for all eight current heads, so fresh CI and re-review are requested. No
 strategy-generation or verifier-replacement claim is made by the analysis layer.
 
-P1-2 acceptance follow-up: #351 (head a4e67d0f, base p1/unified-facts-all #318 040bad09,
+P1-2 acceptance follow-up: #351 (head 2405a40a, base p1/unified-facts-all #318 c7dd9ffa,
 module:analysis) adds docs/analysis/binary-facts-acceptance.md (acceptance matrix + provenance,
 UNKNOWN/NOT_PRESENT/UNSUPPORTED, reproducibility and non-authorization invariants) and
 tests/analysis/test_binary_fact_acceptance.py, and fixes two fact-semantics issues in the P1-2
@@ -134,7 +135,7 @@ declared-record scope and non-claims are unchanged.
 | #338 | #333 | cbae5e1f | evolve | P2-3 S6 training pre-registration/data isolation + declared training run record |
 | #339 | #334 | 3826b2c6 | infra | P2-4 WS7 partner-pilot package manifest validator + declared acceptance-record validator |
 | #337 | #335 | f56a4bae | infra | P2-5 docs link/index hygiene checker + CI docs-link & evidence-index steps |
-| #342 | #335 | 7e46865a | infra | P2-5 plan/37 current-status refresh + plan/39 merge state + authority alignment; restacked onto main db8c259 with refreshed current status (P1-1 complete, 27 open PRs, #349/#350/#351 statuses); fresh review requested |
+| #342 | #335 | 1b98c1b3 | infra | P2-5 plan/37 current-status refresh + plan/39 merge state + authority alignment; restacked onto main db8c259 with refreshed current status (P1-1 complete, 27 open PRs, #349/#350/#351 statuses); fresh review requested |
 
 ### 2.5 Other follow-up/fix PRs (0 open; #347 merged)
 
@@ -187,7 +188,7 @@ test/modules checks, squash merge) when merging.
 
 | Work | Implementation | Validation | Approval | Release / claim |
 |---|---|---|---|---|
-| #351 P1-2 acceptance + fact semantics | acceptance doc/tests + stripped/section-type + no-exec-segment completeness + spec-threshold extended section numbering (SHN_LORESERVE 0xff00, cap 65536) + PN_XNUM/SHN_XINDEX + section0 SHT_NULL + SHN_UNDEF shstrndx implemented | tests/analysis 194 passed (1 skipped); full host 2359 passed; docs/evidence OK; CI modules+test success | current-head review pending | no repair/verification/capability claim; structural symbol fields are not stripping-history proof |
+| #351 P1-2 acceptance + fact semantics | Implementation complete: acceptance doc/tests + stripped/section-type + no-exec-segment completeness + spec-threshold extended section numbering (SHN_LORESERVE 0xff00, cap 65536) + PN_XNUM/SHN_XINDEX + section0 SHT_NULL + SHN_UNDEF shstrndx | Validation: tests/analysis 201 passed (1 skipped); full host 2400 passed; docs/evidence OK; CI current | Approval: current-head review pending | Merge: blocked by dependency #318; no repair/verification/capability claim; structural symbol fields are not stripping-history proof |
 | P1-1 core #301–#309 + #346 | merged on main db8c259 (core) / f225c34 (#346) | CI green on merged heads | formal approvals on merged heads | no production SUPPORTED claim; #346 verification primitives only |
 | #346 attestation primitives | merged f225c34 incl. parent-directory symlink rejection and documented preconditions | 42 targeted contract tests at merge; CI green | M1 APPROVED on merged head | no admission wiring, no pinned production trust root, no independent verifier/evaluator signatures, no evaluation recomputation; no SUPPORTED |
 | #342/#344 docs/status | implemented | docs link + evidence index checks; CI green on current heads | current-head review pending (old approvals dismissed) | status snapshot only; not approval or capability claim |
