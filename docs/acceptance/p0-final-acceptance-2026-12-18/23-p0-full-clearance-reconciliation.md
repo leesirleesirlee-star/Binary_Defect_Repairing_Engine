@@ -49,7 +49,7 @@ Open P0 issues at capture: #287 (execution tracker), #353 (live AI generalisatio
 | Replay isolation | #389 5 tests; real entry app/pipeline_replay.py; zero transport calls; missing/invalid fail closed | Open/unmerged; legacy candidate/manifest replay only; future strategy-artifact replay needs same sentinel | Approvers; M2 on final head |
 | Oracle/Outcome | #367/#368/#369 open; #382 parity audit; Oracle expiry G-2 | Open/unmerged; Oracle expiry policy/semantics D3; valid != verified; no production SUPPORTED | M1 D3; approvers; M2 final parity |
 | Guest/Sandbox | #268 closed; #360 cloud acceptance green; #389 replay sentinel | Production real Linux guest evidence/attestation limitations; #357 provider/guest scope OPEN; fake backend tests are not production attestation | M1 D4 + M2 evidence plan |
-| GUI/CLI parity | #382 PRE-MERGE; 33+27 tests; G-1/G-2/G-3/G-4 | G-1 GUI job-mismatch test gap; G-2 Oracle expiry policy; G-3 final merged-head; G-4 legacy policy; #355 OPEN | M2 final merged-head audit; M1 policy |
+| GUI/CLI parity | #382 PRE-MERGE; 33+27 tests; G-1/G-2/G-3/G-4; #368 head 00f82c01 adds dedicated GUI EvidenceBundle other-job downgrade test (G-1; 13 tests passed) | G-2 Oracle expiry policy; G-3 final merged-head; G-4 legacy policy; #355 OPEN; #368 CI/merged-head pending | M2 final merged-head audit; M1 policy |
 | Evidence/Release | EvidenceBundle/CAS integrity #367/#368/#369 open; #387 D1 | Evidence authenticity OPEN; ReleaseEnvelope/human release approval NOT_REQUESTED; no production SUPPORTED | M1 D1/D3; authorized release approval later |
 
 ## 4. M2 immediate execution queue (no self-approval/merge)

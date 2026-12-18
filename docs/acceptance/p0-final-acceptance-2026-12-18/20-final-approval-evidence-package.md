@@ -71,3 +71,7 @@ Merge order (must be respected): **#393 -> #392 -> #391 -> #390 -> #386 -> #385 
 - Open PR count refreshed to 57 (21 list); P0 key chain still 0 current-head approvals/0 merged at last full check; 19 PRs in P1/P2 stacks had an APPROVED review on older bases, requiring exact-head refresh.
 - P0-09-1 stack heads unchanged (#393 ea5c252d -> #392 181e5e6b -> #391 084fcac6 -> #390 f57477c2 -> #386 522119db -> #385 56837949 -> #384 46779f98); do not bulk-rebase; update in merge order. P0-09-1-R1 residual; #387 PENDING_M1_DECISION; #383 must be rerun on unified main.
 - Added 22-m1-governance-decision-request.md (D1-D4) and 23-p0-full-clearance-reconciliation.md (P0 issue/PR/theme reconciliation and M2 backlog). #275 publication/reference/provenance marked DEFERRED pending M1 confirmation; #268 issue closed but real-guest acceptance confirmation requested.
+
+
+### G-1 test addendum (2026-12-18 22:45 SGT)
+- #368 head 00f82c0147b588f8c61f85c48b596e22b1bdc3b6 adds test_evidence_bundle_bound_to_another_job_downgrades_gui (full GUI path; bundle bound to other job + rebound outcome hash -> unverified, evidence_bundle_job_mismatch, no VERIFIED label; 13 tests in test_verified_outcome_cas_revalidation.py passed; CI rerun). G-1 coverage gap addressed; G-2 Oracle expiry, G-3 final merged-head parity, G-4 legacy policy remain open; #368 not merged/approved.
