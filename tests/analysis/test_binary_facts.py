@@ -53,6 +53,9 @@ def test_unified_facts_aggregate_nested_results() -> None:
     boundaries = facts["facts"]["function_boundaries"]
     sites = facts["facts"]["sites"]
     candidates = facts["facts"]["function_candidates"]
+    assert facts["facts"]["sites"]["tool_versions"]["capstone"]
+    assert facts["facts"]["function_candidates"]["tool_versions"]["capstone"]
+    assert facts["facts"]["function_cfgs"]["tool_versions"]["capstone"]
     cfgs = facts["facts"]["function_cfgs"]
     assert facts["summary"] == {
         "program_header_count": len(elf["program_headers"]),

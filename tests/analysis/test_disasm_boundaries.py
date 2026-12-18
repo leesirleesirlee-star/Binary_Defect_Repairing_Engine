@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 
+import capstone
 import pytest
 
 from pipeline.analyze.disasm_boundaries import (
@@ -34,6 +35,10 @@ def test_fixture_candidates_are_deterministic_and_heuristic() -> None:
     assert result["total_decoded_instructions"] > 0
     assert result["confidence"]["function_candidates"] == "heuristic"
     assert result["confidence"]["candidate_completeness"] == "unknown"
+    assert result["tool_versions"] == {
+        "capstone": capstone.__version__,
+        "decoder_profile": "x86-64-linear-sweep-v1",
+    }
     starts = [int(row["start"], 16) for row in result["candidates"]]
     assert starts == sorted(starts)
     assert len(set(starts)) == len(starts)

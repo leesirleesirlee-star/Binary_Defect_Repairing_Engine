@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 
+import capstone
 import pytest
 
 from pipeline.analyze.cfg_facts import (
@@ -37,6 +38,10 @@ def test_fixture_cfg_facts_are_bounded_and_deterministic() -> None:
     assert result["confidence"] == {
         "function_cfgs": "heuristic",
         "cfg_completeness": "unknown",
+    }
+    assert result["tool_versions"] == {
+        "capstone": capstone.__version__,
+        "decoder_profile": "x86-64-bounded-heuristic-cfg-v1",
     }
     assert result["resource_limits"] == {
         "max_functions": 256,
