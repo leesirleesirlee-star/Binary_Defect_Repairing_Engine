@@ -1,0 +1,1012 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-12-18T08:12:11Z",
+  "source": {
+    "path": "BDRE_Charter_V2.0.1_source.md",
+    "sha256": "bd1168a980d2030c504a56e909a3b83cb0ef72c7ef65df8b8cd70346bbe53f67"
+  },
+  "pdf": {
+    "path": "BDRE_Charter_V2.0.1_reviewed_2026-12-18.pdf",
+    "sha256": "b358d38a3e320548b1bd5aa7980243afba7d245be304a985970e4b93a9ff0f73",
+    "size_bytes": 2048168
+  },
+  "pages": 61,
+  "headings": 137,
+  "toc_entries": 137,
+  "toc_pages": 3,
+  "toc_page_numbers": {
+    "1:BDRE 项目总体建设说明书 V2.0.1": 4,
+    "2:0. 项目总纲": 4,
+    "3:0.1 BDRE 最终要建成什么？": 4,
+    "3:0.2 三条必须同时成立的原则": 4,
+    "3:0.3 四种泛化能力必须分别评估": 4,
+    "1:第一部分：项目现状与建设边界": 5,
+    "2:1.1 当前仓库基线": 5,
+    "2:1.2 当前最重要的证据基线": 5,
+    "2:1.3 现有 S1 的真实技术边界": 6,
+    "2:1.4 当前 Oracle 的能力边界": 6,
+    "2:1.5 #268 的三个必须关闭项": 6,
+    "1:第二部分：项目总架构与核心工作流": 7,
+    "2:2.1 总体架构": 7,
+    "2:2.2 每个 Job 的完整生命周期": 8,
+    "1:第三部分：统一任务、契约、能力和证据模型": 10,
+    "2:3.1 核心数据对象": 10,
+    "2:3.2 Repair Contract 的生命周期": 11,
+    "2:3.3 CapabilityProfileV1：声明与认证分开": 11,
+    "2:3.4 OracleProfileV1": 12,
+    "2:3.5 RepairJobOutcomeV2：状态域分离、artifact_kind 与失败归因": 13,
+    "2:3.6 RepairEvidenceBundleV1 与 ReleaseEnvelopeV1": 14,
+    "1:第四部分：二进制智能分析系统": 15,
+    "2:4.1 建设目标": 15,
+    "2:4.2 二进制格式识别": 15,
+    "2:4.3 多工具分析体系": 15,
+    "2:4.4 统一分析表示": 16,
+    "2:4.5 未知漏洞发现": 16,
+    "1:第五部分：AI 全流程参与的 Agentic Repair System": 17,
+    "2:5.1 Agent 总体分工": 17,
+    "3:Agent 职责必须遵循三条规则": 17,
+    "2:5.2 AI 的完整修复流程": 17,
+    "2:5.3 AI 权限与 Token 机制": 18,
+    "2:5.4 Prompt Injection 与不可信数据处理": 19,
+    "2:5.5 CEGIS：让 AI 根据独立反例不断修复": 19,
+    "3:CEGIS 预算和停止原因": 21,
+    "1:第六部分：多后端自动修复体系": 21,
+    "2:6.1 为什么必须采用多后端？": 21,
+    "2:6.2 后端 A：S1 Direct Binary Patch": 22,
+    "2:6.3 后端 B：Binary Rewriting": 22,
+    "2:6.4 后端 C：SCRIBE-style Decompile / Patch / Recompile": 23,
+    "2:6.5 后端 D：Runtime Mitigation": 24,
+    "2:6.6 后端选择策略": 24,
+    "1:第七部分：独立验证、Guest 与安全信任根": 25,
+    "2:7.1 四类正确性证明与执行环境保障": 25,
+    "3:S1 v1 的实际证明要求": 25,
+    "2:7.2 Security Validation": 26,
+    "2:7.3 Behaviour Regression": 26,
+    "2:7.4 Independent Compliance": 26,
+    "2:7.5 Backend-specific Binary Integrity": 27,
+    "2:7.6 生产 GuestBackend": 27,
+    "2:7.7 BDRE Threat Model V1": 27,
+    "2:7.8 验证器自身的安全测试": 28,
+    "2:7.9 失败归因与 Oracle 有效性": 28,
+    "2:7.10 签名与密钥管理": 29,
+    "1:第八部分：持续自进化系统": 29,
+    "2:8.1 S3：经验记忆": 29,
+    "2:8.2 S4：策略进化": 29,
+    "2:8.3 S5：种群式策略进化": 30,
+    "2:8.4 S6：模型训练": 31,
+    "2:8.5 自进化永远不能控制的信任根": 31,
+    "1:第九部分：完整 GUI 与产品化设计": 31,
+    "2:9.1 第一阶段四个核心工作区": 32,
+    "2:9.2 Job Workspace": 32,
+    "2:9.3 Binary & Finding": 32,
+    "2:9.4 Patch Review": 32,
+    "2:9.5 Evidence & Release": 33,
+    "2:9.6 后续产品页面": 33,
+    "2:9.7 GUI 与 CLI/API 的统一要求": 34,
+    "1:第十部分：评估、泛化与研究验证体系": 34,
+    "2:10.1 主指标": 34,
+    "3:总体覆盖率、条件修复率与 Runtime Mitigation 分开报告": 34,
+    "2:10.2 四种泛化评估": 35,
+    "3:程序家族定义与归类规则": 35,
+    "2:10.3 12 任务 Pilot": 35,
+    "2:10.4 正式基准测试": 36,
+    "2:10.5 False Acceptance 评估": 36,
+    "2:10.6 成本和产品效率指标": 36,
+    "1:第十一部分：模块分工、代码边界与治理": 37,
+    "2:11.1 现有五席位": 37,
+    "2:11.2 必须长期保持的依赖边界": 37,
+    "2:11.3 信任根审批 G0 / G1 / G2": 38,
+    "2:11.4 PR 标准": 38,
+    "1:第十二部分：按阶段执行的完整研发路线": 38,
+    "2:12.1 Stage 0：完成当前工程基础": 38,
+    "3:P0 任务依赖图（Dependency Graph）": 39,
+    "3:P0-0：完成 #268–#273 PR 栈": 39,
+    "3:P0-1：M5 实现 Legacy S1.1 Engine Adapter": 40,
+    "3:P0-2：M3 实现独立 Legacy Compliance Adapter": 40,
+    "3:P0-3：M2 建立 Legacy Facade": 41,
+    "3:P0-4：M4 实现 Strategy Authoring": 41,
+    "3:P0-5：Contract、Case 和 Oracle 生命周期": 42,
+    "3:P0-6：M2 完成 GUI 最小垂直闭环": 42,
+    "3:P0-7：M3 完成生产 GuestBackend 和 Attestation": 43,
+    "3:P0-8：WS2d End-to-End 与 Attack Test": 43,
+    "3:P0-9：WS3 Two-Proof Gate 和 Compliance Coverage": 44,
+    "3:P0-10：最小信任根与供应链交付": 45,
+    "2:12.2 Stage 1：General-repair v1 产品交付": 45,
+    "2:12.3 Stage 2：泛化与多后端扩展": 46,
+    "3:P1-1：Capability Registry": 46,
+    "3:P1-2：扩大 Binary Analysis": 46,
+    "3:P1-3：后端 B PoC": 47,
+    "3:P1-4：SCRIBE-style Backend C PoC": 47,
+    "3:P1-5：更广泛的未知漏洞发现": 48,
+    "3:P1-6：S2 Blind Localisation": 48,
+    "3:P1-7：S3 Experience Memory": 48,
+    "3:P1-8：WS6 正式泛化 Benchmark": 49,
+    "2:12.4 Stage 3：自主进化与商业化": 49,
+    "3:P2-1：S4 Offline Evolution": 49,
+    "3:P2-2：S5 Population Evolution": 50,
+    "3:P2-3：S6 Model Training": 50,
+    "3:P2-4：WS7 Partner Pilot": 50,
+    "3:P2-5：WS8 Repository / Evidence Hygiene": 51,
+    "1:第十三部分：交付里程碑和最终 Gate": 51,
+    "2:13.1 六个最终 Release Gates": 51,
+    "2:13.2 PDF 的时间建议如何使用？": 52,
+    "1:第十四部分：各阶段统一工程质量标准": 52,
+    "2:14.1 测试层级": 52,
+    "2:14.2 统一 CI 层次": 52,
+    "2:14.3 永久不可违反的规则": 53,
+    "1:第十五部分：建议的项目文档与代码组织": 54,
+    "2:15.1 项目权威文档": 54,
+    "2:15.2 目标代码结构": 54,
+    "1:第十六部分：项目近期执行清单": 55,
+    "2:16.1 现在必须完成": 55,
+    "2:16.2 P0 完成后必须看到的真实结果": 56,
+    "2:16.3 P1 完成后必须看到的结果": 56,
+    "2:16.4 P2 完成后必须看到的结果": 57,
+    "1:第十七部分：最终完成标准": 57,
+    "1:最终总结：BDRE 应该怎样持续推进": 57,
+    "1:BDRE 最终建设目标": 57,
+    "1:Universal Agentic Binary Repair": 57,
+    "2:我认为最重要的五个决定": 58,
+    "2:正式项目定义": 58,
+    "2:参考资料与项目权威入口": 59,
+    "3:项目内部权威文档": 59,
+    "3:外部技术参考": 59,
+    "1:附录 A：V2.0.1 修订记录": 60
+  },
+  "missing_heading_pages": [],
+  "blank_pages": [],
+  "image_count": 2,
+  "fonts": [
+    "AAAAAA+STHeiti",
+    "BAAAAA+STHeiti",
+    "CAAAAA+STHeiti",
+    "EAAAAA+STHeiti",
+    "FAAAAA+STHeiti",
+    "GAAAAA+STHeiti",
+    "HAAAAA+STHeiti",
+    "Helvetica",
+    "IAAAAA+Menlo-Regular",
+    "JAAAAA+TrebuchetMS",
+    "KAAAAA+Menlo-Bold",
+    "LAAAAA+STHeiti"
+  ],
+  "mermaid_diagrams": 3,
+  "formulas": 2,
+  "tools": {
+    "chrome": "Google Chrome 159.0.8154.108",
+    "mermaid_cli": "11.17.1",
+    "python": "3.11.8",
+    "markdown": "3.11.4",
+    "matplotlib": "3.11.2",
+    "pymupdf": "PyMuPDF 2.2: Python bindings for the MuPDF 1.28.6 library.",
+    "mmdc_path": "/Users/huageorge/.npm/_npx/668c188756b835f3/node_modules/.bin/mmdc"
+  },
+  "commands": {
+    "chrome_print_to_pdf": "Google Chrome --headless=new --no-pdf-header-footer --print-to-pdf",
+    "mermaid": "mmdc -i <block>.mmd -o <block>.svg -b white -w 1400 -H 1000 -p puppeteer-config.json -c mermaid-config.json; SVG fitted to 178mm x 238mm",
+    "formula": "matplotlib.mathtext.math_to_image(tex, format=png, dpi=220)"
+  },
+  "mermaid_config": {
+    "layout": "elk",
+    "flowchart": {
+      "rankSpacing": 4,
+      "nodeSpacing": 6,
+      "padding": 2,
+      "wrappingWidth": 260
+    },
+    "themeVariables": {
+      "fontSize": "18px"
+    }
+  },
+  "diagram_fit": {
+    "max_width_mm": 178.0,
+    "max_height_mm": 238.0
+  },
+  "qa": {
+    "toc_converged": true,
+    "missing_heading_pages": [],
+    "blank_pages": [],
+    "chinese_fonts_used": [
+      "AAAAAA+STHeiti",
+      "BAAAAA+STHeiti",
+      "CAAAAA+STHeiti",
+      "EAAAAA+STHeiti",
+      "FAAAAA+STHeiti",
+      "GAAAAA+STHeiti",
+      "HAAAAA+STHeiti",
+      "Helvetica",
+      "IAAAAA+Menlo-Regular",
+      "JAAAAA+TrebuchetMS",
+      "KAAAAA+Menlo-Bold",
+      "LAAAAA+STHeiti"
+    ],
+    "mermaid_rendered": 3,
+    "formulas_rendered": 2,
+    "note": "Automated structural QA + content consistency QA pass (0 anomalies) + targeted visual QA; final publication acceptance remains with M1/owner.",
+    "visual_qa": {
+      "revision": "2026-12-18 fix iteration (fonts/TOC/diagram layout); supersedes the initial 64-page export b0f7cfb8...",
+      "contact_sheets": "Targeted rendered-page inspection of fixed pages; automated content-consistency checks cover all 61 pages.",
+      "rendered_pages_inspected": [
+        3,
+        7,
+        9,
+        14,
+        20,
+        34,
+        57,
+        60
+      ],
+      "full_size_samples": [
+        "TOC pages 1-3",
+        "architecture diagram page 7",
+        "lifecycle diagram page 9",
+        "CEGIS diagram page 20",
+        "formulas and macro/micro section page 34",
+        "final-summary/final-goal headings page 57 (300-dpi crop)",
+        "references/appendix pages 59-60"
+      ],
+      "findings": [
+        "Both previously corrupted headings render and extract exactly on page 57: 最终总结：BDRE 应该怎样持续推进 (该 present) and BDRE 最终建设目标 (设 present).",
+        "TOC 3.5 shows artifact_kind on page 1 and body page 13; all 137 TOC entries match body headings exactly.",
+        "Architecture diagram page 7: Runtime Mitigation subgraph label fully visible; no overlapping subgraph backgrounds.",
+        "Lifecycle diagram page 9: complete on one page; all 51 labels present; no vector paths outside the page rectangle.",
+        "CEGIS diagram page 20 complete on one page; formula images render with correct fractions/subscripts on page 34.",
+        "No text/vector overflow, no blank pages, page numbers on all 61 pages, §16.1 static checklist with no AcroForm fields."
+      ],
+      "limitations": [
+        "re-typeset 61-page publication differs in pagination from 73-page approved baseline",
+        "targeted rendered-page review of fixed pages; automated content-consistency checks cover all 61 pages",
+        "M1 publication approval pending"
+      ]
+    },
+    "content_consistency": {
+      "checker": "scripts/check_charter_pdf.py",
+      "command": "/tmp/charter-venv/bin/python scripts/check_charter_pdf.py --json",
+      "generated_at": "2026-12-18T08:14:43Z",
+      "status": "pass",
+      "exit_code": 0,
+      "anomaly_count": 0,
+      "verdict": "Content consistency QA PASSED with 0 anomalies on the revised 61-page publication (SHA-256 b358d38a...). All five defects from the initial 64-page export are resolved: page-60 garbled headings now render/extract exactly on page 57, TOC artifact_kind is preserved and all 137 TOC entries match body headings exactly, the architecture diagram label overlap is gone, and the lifecycle diagram is complete on page 9 with no vector paths outside the page rectangle. Reviewed source is unchanged (bd1168a9...).",
+      "artifact_hashes": {
+        "pdf_sha256": "b358d38a3e320548b1bd5aa7980243afba7d245be304a985970e4b93a9ff0f73",
+        "source_sha256": "bd1168a980d2030c504a56e909a3b83cb0ef72c7ef65df8b8cd70346bbe53f67",
+        "pdf_size_bytes": 2048168,
+        "pages": 61,
+        "pdf_sha256_matches_provenance": true,
+        "source_sha256_matches_provenance": true,
+        "source_unchanged_from_initial_export": true,
+        "superseded_initial_pdf_sha256": "b0f7cfb881d9ccd16586d2e2b87286aa299572a7a790a05b21b6350e134037c9"
+      },
+      "environment": {
+        "python": "3.11.8 (/tmp/charter-venv/bin/python)",
+        "pymupdf": "2.2",
+        "markdown": "3.11.4 (optional full-text coverage check)",
+        "checker_external_deps": [
+          "pymupdf (required)",
+          "markdown (optional)"
+        ],
+        "lint_command": "/tmp/bdre-venv/bin/ruff check scripts/build_charter_pdf.py scripts/check_charter_pdf.py",
+        "lint_result": "All checks passed",
+        "docs_links": "OK: 158 docs, 263 relative links, 4 authority plan links",
+        "evidence_index": "evidence index: OK"
+      },
+      "results": {
+        "pdf_integrity": {
+          "path": "docs/charter/BDRE_Charter_V2.0.1_reviewed_2026-12-18.pdf",
+          "opens": true,
+          "sha256": "b358d38a3e320548b1bd5aa7980243afba7d245be304a985970e4b93a9ff0f73",
+          "size_bytes": 2048168,
+          "sha256_matches_provenance": true,
+          "sha256_matches_pinned": true,
+          "size_matches_provenance": true,
+          "page_count": 61,
+          "page_count_matches_provenance": true,
+          "page_count_matches_pinned": true,
+          "metadata": {
+            "title": "BDRE Technical Charter V2.0.1 (reviewed publication)",
+            "creator": "scripts/build_charter_pdf.py",
+            "producer": "Google Chrome headless + PyMuPDF"
+          }
+        },
+        "page_numbers": {
+          "expected_format": "Page N of 61",
+          "checked_pages": 61,
+          "present_and_correct": 61,
+          "bad_pages": []
+        },
+        "blank_pages": {
+          "empty_text_pages": [],
+          "min_text_chars": 265,
+          "min_text_page": 3,
+          "max_text_chars": 3191,
+          "all_pages_have_text": true
+        },
+        "toc": {
+          "toc_pages_reported": 3,
+          "toc_pages_with_entries": [
+            1,
+            2,
+            3
+          ],
+          "toc_title_line_present": true,
+          "parsed_entries": 137,
+          "provenance_entries": 137,
+          "entries_match_provenance_titles": true,
+          "entries_match_provenance_pages": true,
+          "title_mismatches_vs_provenance": [],
+          "page_mismatches_vs_provenance": [],
+          "parse_problems": [],
+          "source_headings": {
+            "total": 137,
+            "levels": {
+              "1": 22,
+              "2": 80,
+              "3": 35
+            },
+            "matches_provenance_heading_count": true
+          },
+          "toc_entries_without_body_heading": [],
+          "body_headings_missing_from_toc": [],
+          "source_headings_missing_from_body": [],
+          "source_headings_missing_from_pdf_text": [],
+          "toc_text_mismatches": [],
+          "toc_page_number_mismatches": [],
+          "headings_exact_in_body": 137,
+          "headings_prefix_only_on_listed_page": [],
+          "headings_found_anywhere_in_pdf": 137,
+          "toc_page_numbers_accurate": true,
+          "toc_entry_count_equals_heading_count": true,
+          "pages_with_headings_located": 137
+        },
+        "references": {
+          "tags_expected": 23,
+          "tags_present_in_source": 23,
+          "tags_present_in_pdf": 23,
+          "reference_section_found": true,
+          "reference_section_pages": [
+            59,
+            60,
+            61
+          ],
+          "reference_entries_present_in_section": 23,
+          "reference_entries_missing_in_section": [],
+          "occurrence_counts_match": true,
+          "occurrence_count_mismatches": {},
+          "source_counts": {
+            "INT-01": 1,
+            "INT-02": 1,
+            "INT-03": 1,
+            "INT-04": 1,
+            "INT-05": 1,
+            "INT-06": 11,
+            "REF-01": 2,
+            "REF-02": 2,
+            "REF-03": 2,
+            "REF-04": 2,
+            "REF-05": 2,
+            "REF-06": 2,
+            "REF-07": 2,
+            "REF-08": 2,
+            "REF-09": 1,
+            "REF-10": 2,
+            "REF-11": 2,
+            "REF-12": 3,
+            "REF-13": 2,
+            "REF-14": 2,
+            "REF-15": 3,
+            "REF-16": 3,
+            "REF-17": 2
+          },
+          "pdf_counts_normalized": {
+            "INT-01": 1,
+            "INT-02": 1,
+            "INT-03": 1,
+            "INT-04": 1,
+            "INT-05": 1,
+            "INT-06": 11,
+            "REF-01": 2,
+            "REF-02": 2,
+            "REF-03": 2,
+            "REF-04": 2,
+            "REF-05": 2,
+            "REF-06": 2,
+            "REF-07": 2,
+            "REF-08": 2,
+            "REF-09": 1,
+            "REF-10": 2,
+            "REF-11": 2,
+            "REF-12": 3,
+            "REF-13": 2,
+            "REF-14": 2,
+            "REF-15": 3,
+            "REF-16": 3,
+            "REF-17": 2
+          }
+        },
+        "semantic_tokens": {
+          "tokens_checked": 28,
+          "tokens_present_in_both": 28,
+          "missing_tokens": {},
+          "tokens": {
+            "Legacy V0–V5": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "BINARY_REPAIR_VERIFIED": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "MITIGATION_VERIFIED": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "NEEDS_REQUIREMENTS": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "ORACLE_INVALID": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "BUDGET_EXHAUSTED": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "UNVERIFIED": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "REJECTED": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "VERIFIED within declared scope": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "VR_macro": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "VR_micro": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "CapabilityProfileV1": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "RepairContractV1": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "RepairJobOutcomeV2": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "RepairEvidenceBundleV1": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "ReleaseEnvelopeV1": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "GuestBackend": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "Guest Attestation": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "artifact_kind": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "runtime_mitigation": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "binary_repair": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "CEGIS": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "in-toto Attestation Framework v1.2": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "SLSA Provenance v1.2": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "P0-0": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "P0-10": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "P1-8": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "P2-5": {
+              "in_source": true,
+              "in_pdf": true
+            }
+          }
+        },
+        "citation_cleanup": {
+          "int06_total_source": 11,
+          "int06_total_pdf_normalized": 11,
+          "cleaned_roadmap_citations_source": 10,
+          "cleaned_roadmap_citations_pdf": 10,
+          "cleaned_roadmap_citation_pages_pdf": [
+            5,
+            10,
+            12,
+            24,
+            29,
+            31,
+            36,
+            37,
+            45,
+            52
+          ],
+          "roadmap_reference_entries_source": 1,
+          "roadmap_filename_lines_source": 1,
+          "roadmap_filename_lines_pdf": 1,
+          "roadmap_filename_pages_pdf": [
+            59
+          ],
+          "bare_roadmap_filename_lines_source": 0,
+          "bare_roadmap_filename_lines_pdf": 0,
+          "bare_roadmap_filename_lines_pdf_detail": [],
+          "utm_source_present_source": false,
+          "utm_source_present_pdf": false,
+          "chatgpt_present_source": false,
+          "chatgpt_present_pdf": false,
+          "passed": true
+        },
+        "section_16_1_checklist": {
+          "heading": "16.1 现在必须完成",
+          "heading_in_toc": true,
+          "body_page": 55,
+          "body_pages": [
+            55,
+            56
+          ],
+          "source_checklist_items": 17,
+          "pdf_checklist_items": 17,
+          "phrases_present": {
+            "P0 执行追踪：0/17": true,
+            "打印版静态清单 · 非交互表单（本 PDF 不含可填写 AcroForm 字段）": true,
+            "重置本地勾选": true,
+            "此清单仅用于本次对话中的个人跟踪，不会修改 GitHub Issues 或仓库状态。": true
+          },
+          "static_non_interactive_marker": true,
+          "is_form_pdf": false,
+          "acroform_catalog_entry": [
+            "null",
+            "null"
+          ],
+          "widget_count": 0,
+          "no_acroform_fields": true,
+          "passed": true
+        },
+        "diagrams": {
+          "source_mermaid_blocks": 3,
+          "provenance_mermaid_diagrams": 3,
+          "diagram_results": [
+            {
+              "name": "architecture",
+              "expected_pages": [
+                7
+              ],
+              "anchor_label": "Unified Job Service",
+              "anchor_label_pages": [
+                7
+              ],
+              "labels_total": 32,
+              "labels_found_on_expected_pages": 32,
+              "missing_labels": [],
+              "pages": {
+                "7": {
+                  "vector_drawings": 157,
+                  "images": 0
+                }
+              }
+            },
+            {
+              "name": "lifecycle",
+              "expected_pages": [
+                9
+              ],
+              "anchor_label": "Upload Binary",
+              "anchor_label_pages": [
+                9
+              ],
+              "labels_total": 51,
+              "labels_found_on_expected_pages": 51,
+              "missing_labels": [],
+              "pages": {
+                "9": {
+                  "vector_drawings": 179,
+                  "images": 0
+                }
+              }
+            },
+            {
+              "name": "cegis",
+              "expected_pages": [
+                20
+              ],
+              "anchor_label": "Candidate Generator",
+              "anchor_label_pages": [
+                20
+              ],
+              "labels_total": 32,
+              "labels_found_on_expected_pages": 32,
+              "missing_labels": [],
+              "pages": {
+                "20": {
+                  "vector_drawings": 120,
+                  "images": 0
+                }
+              }
+            }
+          ],
+          "missing_diagram_labels": [],
+          "vector_drawing_count_total": 4170,
+          "image_count_total": 2,
+          "diagram_anchor_pages_have_vector_graphics": true,
+          "diagram_pages_have_no_raster_images": true
+        },
+        "formulas": {
+          "source_formula_blocks": 2,
+          "provenance_formulas": 2,
+          "source_contains_tex_macro": true,
+          "source_contains_tex_micro": true,
+          "images_total": 2,
+          "formula_images": [
+            {
+              "page": 34,
+              "xref": 221,
+              "width": 323,
+              "height": 85,
+              "ext": "png",
+              "bytes": 6481,
+              "bbox": [
+                187.0,
+                445.9,
+                408.8,
+                504.2
+              ]
+            },
+            {
+              "page": 34,
+              "xref": 223,
+              "width": 271,
+              "height": 94,
+              "ext": "png",
+              "bytes": 6179,
+              "bbox": [
+                204.8,
+                535.8,
+                390.9,
+                600.4
+              ]
+            }
+          ],
+          "formula_pages": [
+            34
+          ],
+          "formula_images_on_single_page": true,
+          "formula_images_inside_page": true,
+          "formula_region_has_image": true,
+          "formula_prose_tokens_on_formula_page": {
+            "VR_macro": true,
+            "VR_micro": true,
+            "Macro 每个程序家族权重相同": true,
+            "Micro 按任务数量加权": true,
+            "10.1 主指标": true
+          },
+          "raw_tex_tokens_checked": [
+            "VR_{macro}",
+            "VR_{micro}",
+            "VR_{",
+            "\\frac",
+            "\\sum",
+            "\\text{",
+            "\\mathrm{",
+            "$$",
+            "_{"
+          ],
+          "raw_tex_tokens_in_pdf": [],
+          "passed": true
+        },
+        "fonts_cjk_page_size": {
+          "distinct_base_fonts": [
+            "AAAAAA+STHeiti",
+            "BAAAAA+STHeiti",
+            "CAAAAA+STHeiti",
+            "EAAAAA+STHeiti",
+            "FAAAAA+STHeiti",
+            "GAAAAA+STHeiti",
+            "HAAAAA+STHeiti",
+            "Helvetica",
+            "IAAAAA+Menlo-Regular",
+            "JAAAAA+TrebuchetMS",
+            "KAAAAA+Menlo-Bold",
+            "LAAAAA+STHeiti"
+          ],
+          "provenance_fonts": [
+            "AAAAAA+STHeiti",
+            "BAAAAA+STHeiti",
+            "CAAAAA+STHeiti",
+            "EAAAAA+STHeiti",
+            "FAAAAA+STHeiti",
+            "GAAAAA+STHeiti",
+            "HAAAAA+STHeiti",
+            "Helvetica",
+            "IAAAAA+Menlo-Regular",
+            "JAAAAA+TrebuchetMS",
+            "KAAAAA+Menlo-Bold",
+            "LAAAAA+STHeiti"
+          ],
+          "fonts_match_provenance": true,
+          "font_inventory": [
+            {
+              "type": "Type0",
+              "basefont": "AAAAAA+STHeiti",
+              "ext": "ttf",
+              "references": 20
+            },
+            {
+              "type": "Type0",
+              "basefont": "BAAAAA+STHeiti",
+              "ext": "ttf",
+              "references": 3
+            },
+            {
+              "type": "Type0",
+              "basefont": "CAAAAA+STHeiti",
+              "ext": "ttf",
+              "references": 3
+            },
+            {
+              "type": "Type0",
+              "basefont": "EAAAAA+STHeiti",
+              "ext": "ttf",
+              "references": 58
+            },
+            {
+              "type": "Type0",
+              "basefont": "FAAAAA+STHeiti",
+              "ext": "ttf",
+              "references": 45
+            },
+            {
+              "type": "Type0",
+              "basefont": "GAAAAA+STHeiti",
+              "ext": "ttf",
+              "references": 20
+            },
+            {
+              "type": "Type0",
+              "basefont": "HAAAAA+STHeiti",
+              "ext": "ttf",
+              "references": 30
+            },
+            {
+              "type": "Type0",
+              "basefont": "IAAAAA+Menlo-Regular",
+              "ext": "ttf",
+              "references": 42
+            },
+            {
+              "type": "Type0",
+              "basefont": "JAAAAA+TrebuchetMS",
+              "ext": "ttf",
+              "references": 3
+            },
+            {
+              "type": "Type0",
+              "basefont": "KAAAAA+Menlo-Bold",
+              "ext": "ttf",
+              "references": 2
+            },
+            {
+              "type": "Type0",
+              "basefont": "LAAAAA+STHeiti",
+              "ext": "ttf",
+              "references": 2
+            },
+            {
+              "type": "Type1",
+              "basefont": "Helvetica",
+              "ext": "n/a",
+              "references": 61
+            }
+          ],
+          "font_reference_total": 289,
+          "cjk_char_total": 22210,
+          "pages_with_cjk": 61,
+          "pages_without_cjk": [],
+          "cjk_min_nonzero_per_page": 107,
+          "cjk_max_per_page": 718,
+          "chinese_extraction_sample": "BDRE 项目总体建设说明书 V2.0.1",
+          "page_size_count": 1,
+          "page_sizes_pt": [
+            [
+              594.96,
+              841.92
+            ]
+          ],
+          "all_pages_same_size": true,
+          "a4_portrait": true,
+          "passed": true
+        },
+        "baseline_retypeset": {
+          "current_pages": 61,
+          "baseline_pages": 73,
+          "page_delta": -12,
+          "qa_record_mentions_baseline_73": true,
+          "qa_record_documents_retypeset": true,
+          "qa_record_mentions_baseline_sha_prefix": true,
+          "provenance_documents_retypeset": true,
+          "parts_expected": 17,
+          "parts_total": 17,
+          "parts_in_toc": 17,
+          "parts_in_body": 17,
+          "appendix_heading_total": 1,
+          "appendix_in_toc": true,
+          "appendix_in_body": true,
+          "references_heading_in_toc": true,
+          "references_heading_in_body": true,
+          "source_headings_total": 137,
+          "toc_entries_total": 137,
+          "source_headings_exact_in_body": 137,
+          "source_headings_with_body_text_defect": 0,
+          "no_omitted_sections": true,
+          "passed": true
+        },
+        "overflow": {
+          "text_blocks_outside_page_rect": [],
+          "text_overflow_count": 0,
+          "vector_drawings_outside_page_rect": [],
+          "vector_drawing_overflow_count": 0,
+          "page_rect_pt": [
+            0.0,
+            0.0,
+            595.0,
+            841.9
+          ],
+          "passed": true
+        },
+        "overlap": {
+          "same_colour_filled_overlap_anomalies": [],
+          "passed": true
+        },
+        "source_text_coverage": {
+          "expected_chars": 56671,
+          "ngram_size": 8,
+          "uncovered_runs": 21,
+          "special_block_placeholders": 5,
+          "benign_list_numbering_runs": 16,
+          "benign_runs": [
+            "记录修改范围。",
+            "异常输入测试；ABI不变量；",
+            "函数替换范围；",
+            "能否执行；",
+            "有密封评估集；",
+            "同预算配对",
+            "统计效应量；置信区间；多重比较控制；家族级统计；失败原因分布；成本分析；",
+            "重新运行CI。",
+            "通过语义验证。",
+            "设计隔离镜像。",
+            "配置网络隔离。配置凭据隔离。",
+            "配置进程隔离。配置资源配额。配置输出限制。",
+            "生成重写候选。",
+            "识别目标函数。反编译。",
+            "重新编译。",
+            "引入符号执行。"
+          ],
+          "unexplained_runs": [],
+          "unexplained_single_chars": [],
+          "matches_heading_defects": true,
+          "passed": true
+        }
+      },
+      "anomalies": [],
+      "resolved_defects": [
+        {
+          "id": "page-60-heading-glyphs",
+          "severity": "high",
+          "initial_export": "heading on page 60 rendered/extracted as 最终总结：BDRE 应根怎样持续推进 (该->根) and BDRE 最终建设目标 lost 设",
+          "root_cause": "Chrome emitted CJK glyphs via Type 3 fonts with empty basefont (4,059 Type3 font references); two headings were corrupted",
+          "fix": "STHeiti/Heiti SC/Songti SC Type 0 font stack for body and headings; CJK fallback in code/pre routed to STHeiti; Type 3 fonts removed",
+          "verified": "Both headings render and extract exactly on page 57 (300-dpi crop); 0 Type3 fonts/spans; 137/137 headings exact in body; full-text coverage 0 unexplained chars"
+        },
+        {
+          "id": "toc-artifact-kind",
+          "severity": "low",
+          "initial_export": "TOC entry 3.5 showed artifactkind on page 14 while source/body heading showed artifact_kind",
+          "root_cause": "_strip_inline removed all underscores from TOC titles",
+          "fix": "_strip_inline now strips only emphasis delimiters and preserves intra-word underscores",
+          "verified": "TOC page 1 and body page 13 both read artifact_kind; 137/137 TOC entries match body headings exactly"
+        },
+        {
+          "id": "architecture-diagram-overlap",
+          "severity": "medium",
+          "initial_export": "page 7: Binary Repair and Runtime Mitigation subgraph backgrounds overlapped by 23.7 x 95.9 pt; Runtime Mitigation label partially covered",
+          "root_cause": "Mermaid default dagre layout overlapped the two subgraph clusters",
+          "fix": "Mermaid ELK layout with compact flowchart config (rankSpacing 4, nodeSpacing 6, padding 2, wrappingWidth 260, fontSize 18px); SVG fitted to 178mm x 238mm",
+          "verified": "Runtime Mitigation label fully visible on page 7 (120-dpi page and 500-dpi label crop); 0 same-colour overlaps; 32/32 labels on page 7"
+        },
+        {
+          "id": "lifecycle-diagram-split",
+          "severity": "medium",
+          "initial_export": "pages 9-10: lifecycle diagram split at page break, clipped; vector paths outside page rect (page 9 to y=958.7; page 10 from y=-683.7 and stroke from y=-215.7)",
+          "root_cause": "SVG natural height exceeded the page content height and page-break-inside: avoid alone did not keep it on one page",
+          "fix": "Each Mermaid SVG rewritten with explicit width/height fitted to 178mm x 238mm; wrapper uses page-break-inside/break-inside avoid",
+          "verified": "Each diagram complete on one page (architecture page 7, lifecycle page 9, CEGIS page 20); 0 vector paths outside page rect; lifecycle 51/51 labels on page 9; rendered page 9 and 300-dpi crops inspected"
+        }
+      ],
+      "manual_visual_review": {
+        "method": "PyMuPDF page renders/crops at 120-500 dpi inspected as images",
+        "rendered_pages_inspected": [
+          1,
+          3,
+          7,
+          9,
+          20,
+          34,
+          57
+        ],
+        "confirmed": [
+          "Page 57 final-summary heading renders and extracts as 最终总结：BDRE 应该怎样持续推进 with 该 present; final-goal heading renders and extracts as BDRE 最终建设目标 with 设 present (300-dpi crop).",
+          "TOC page 1 shows 3.5 ... artifact_kind ...; body page 13 shows the same heading text.",
+          "Page 7 architecture diagram: Runtime Mitigation subgraph label fully visible (Runtime Mitigation - artifact_kind = runtime_mitigation, not a Candidate Binary); no overlapping subgraph background with text at the label.",
+          "Page 9 lifecycle diagram is complete on one page (all 51 labels, no clipped connector fragments); page 20 CEGIS diagram complete on one page.",
+          "Page 34 formulas (VR_macro and VR_micro) render with correct fractions/subscripts; page 3 TOC shows the correct final headings."
+        ],
+        "scope_note": "Targeted visual verification of fixed/affected pages; automated checks cover all 61 pages."
+      },
+      "revision_history": [
+        {
+          "revision": "initial reviewed export (2026-12-18, before QA fixes)",
+          "pdf_sha256": "b0f7cfb881d9ccd16586d2e2b87286aa299572a7a790a05b21b6350e134037c9",
+          "pdf_size_bytes": 3490067,
+          "pages": 64,
+          "status": "superseded; content consistency QA found 5 anomalies"
+        },
+        {
+          "revision": "revised reviewed export (2026-12-18, current)",
+          "pdf_sha256": "b358d38a3e320548b1bd5aa7980243afba7d245be304a985970e4b93a9ff0f73",
+          "pdf_size_bytes": 2048168,
+          "pages": 61,
+          "status": "content consistency QA pass, 0 anomalies; M1/owner acceptance pending"
+        }
+      ],
+      "limitations": [
+        "Read-only QA: the PDF and reviewed source bytes were not modified and no PDF was regenerated.",
+        "Automated checks use PDF text extraction and vector geometry; they cannot prove visual legibility. Targeted rendered-page crops inspected during this QA are recorded in docs/charter/publication-qa-2026-12-18.md.",
+        "The PDF embeds CJK glyphs as Type 3 fonts with an empty basefont; provenance fonts list matches only basefont names, so the actual system CJK typeface cannot be identified from PDF metadata.",
+        "The full-text 8-gram coverage comparison requires the optional markdown package; when absent it is reported as skipped. Ordered-list numbering inserted by the PDF renderer creates benign boundary runs, which are classified as list-numbering artifacts.",
+        "Page-level heading matching uses whitespace-normalized extracted text; the two page-60 headings required prefix matching because of detected glyph defects.",
+        "The same-colour overlap check reports geometric overlap of filled boxes containing text; paint order and legibility were confirmed only on rendered crops, not for every page.",
+        "M1/owner publication acceptance was not performed; no PR was opened, approved or merged.",
+        "Build requires the pinned macOS toolchain (Chrome 159, STHeiti/Heiti SC fonts, mermaid-cli 11.17.1 with bundled layout-elk, matplotlib, Python markdown, PyMuPDF); a clean work directory is sufficient for scripts/build_charter_pdf.py.",
+        "Visual inspection in this round was targeted to fixed/affected pages; automated checks cover all 61 pages.",
+        "Resolving anything further requires a new reviewed PDF build; no PR was opened, approved, or merged and M1/owner publication acceptance remains pending."
+      ]
+    }
+  }
+}
