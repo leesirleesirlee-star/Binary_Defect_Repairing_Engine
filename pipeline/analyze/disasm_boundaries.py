@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import capstone
 from capstone import CS_ARCH_X86, CS_MODE_64, Cs
 from capstone.x86 import X86_OP_IMM
 
@@ -206,6 +207,10 @@ def extract_function_candidates(
     return {
         "schema_version": CANDIDATES_SCHEMA_VERSION,
         "extractor": CANDIDATES_EXTRACTOR,
+        "tool_versions": {
+            "capstone": getattr(capstone, "__version__", "unknown"),
+            "decoder_profile": "x86-64-linear-sweep-v1",
+        },
         "source": dict(facts.get("source", {})),
         "identity": {
             "format": "elf",

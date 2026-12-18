@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+import capstone
 from capstone import CS_ARCH_X86, CS_MODE_64, Cs
 from capstone.x86 import X86_OP_IMM
 
@@ -252,6 +253,10 @@ def extract_function_cfgs(
     return {
         "schema_version": CFG_SCHEMA_VERSION,
         "extractor": CFG_EXTRACTOR,
+        "tool_versions": {
+            "capstone": getattr(capstone, "__version__", "unknown"),
+            "decoder_profile": "x86-64-bounded-heuristic-cfg-v1",
+        },
         "source": dict(candidates["source"]),
         "identity": dict(candidates["identity"]),
         "function_count": len(functions),
