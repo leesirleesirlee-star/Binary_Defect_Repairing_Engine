@@ -105,7 +105,7 @@ Applied when turning the approved PDF's embedded V2.0.1 Markdown attachment
 | E4 | `@@DIAGRAM_CEGIS@@` -> Mermaid CEGIS flowchart | Restores the PDF page 23 labels and the same normative outcome branches as E3, with the CEGIS loop from Generate Improved Candidate back to Independent Counterexample Search. |
 | E5 | `@@FORMULA_MACRO@@`, `@@FORMULA_MICRO@@` -> LaTeX formulas | Restores the PDF page 39 formulas: family macro average over `F` families and micro average over submitted tasks. |
 | E6 | `@@CHECKLIST@@` -> static print checklist | Restores PDF page 65 §16.1: "P0 执行追踪 0/17", the 17 items, "重置本地勾选", the tracking disclaimer and the non-interactive static-form label. No AcroForm fields are added; Markdown task boxes are static text for the print checklist. |
-| E7 | Residual citation artifacts preserved, not rewritten | The approved source body contains ten bare `BDRE-Product-Roadmap(1).pdf` source-tag lines (internal roadmap attribution; canonical reference [INT-06]) and a `?utm_source=chatgpt.com` query parameter on the PR #268 link in §1.5. They are preserved verbatim for source fidelity and flagged for cleanup in the next reviewed revision (crosswalk §1 R9, follow-up F10). |
+| E7 | Residual citation artifacts | The initial import preserved verbatim ten bare BDRE-Product-Roadmap(1).pdf source-tag lines (internal roadmap attribution; canonical reference [INT-06]) and a utm_source=chatgpt.com query parameter on the PR #268 link in §1.5, flagged for cleanup (crosswalk §1 R9, F10). In the reviewed 2026-12-18 publication they are cleaned to [INT-06] and the parameter removed; no semantic change. |
 
 No prose sentence, table, heading or reference entry was otherwise edited. The
 only body changes relative to the embedded attachment are the six placeholder
@@ -117,3 +117,13 @@ approved PDF and its SHA-256 is recorded in §1.
 - [README.md](README.md) - purpose, authority boundary, import status and static validation commands.
 - [crosswalk.md](crosswalk.md) - issue #275 audit, V1 schema/Plan mapping, flow/state reconciliation and required ADR/migration follow-ups (F1–F10).
 - [Plan 34](../plan/34-generality-delivery-plan.md) and [Plan 35](../plan/35-evidence-ledger.md) are in main; Plan 36 and Plan 37 were consulted from `origin/pr-273` and `origin/pr-274` and are not modified by this docs-only change.
+
+
+## 6. Reviewed publication revision (2026-12-18; F10 / #275)
+
+- Non-semantic citation cleanup only: ten bare roadmap source-tag lines -> [INT-06]; utm_source=chatgpt.com removed from the PR #268 link. No prose/table/heading/diagram/formula/reference entry changed.
+- Reviewed source SHA-256: bd1168a980d2030c504a56e909a3b83cb0ef72c7ef65df8b8cd70346bbe53f67.
+- Reviewed PDF: BDRE_Charter_V2.0.1_reviewed_2026-12-18.pdf, 64 pages, SHA-256 b0f7cfb881d9ccd16586d2e2b87286aa299572a7a790a05b21b6350e134037c9.
+- Toolchain: Chrome headless 159.0.8154.108; mermaid-cli 11.17.1; matplotlib 3.11.2; Python markdown 3.11.4; PyMuPDF 2.2/MuPDF 1.28.6.
+- Machine provenance: publication-2026-12-18.json; QA record: publication-qa-2026-12-18.md. The approved 73-page PDF remains the historical baseline and is not overwritten.
+- Status: delivered for M1 publication acceptance; #275 remains open until accepted. Build: scripts/build_charter_pdf.py.
