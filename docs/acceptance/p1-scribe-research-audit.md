@@ -69,3 +69,9 @@ Result: All checks passed!
 - Audit doc branch merged main 7fce8673 (merge 419c277e); original findings remain historical.
 - #322 (p1/scribe-backend-poc) merged main 7fce8673 and is now head 2e42647cca0b5bc056def0e199f8f5afe73c17ae (base main; tests/repair/test_scribe_backend_poc.py + test_scribe_validity_argument.py 6 passed; module:repair/import/ruff OK; CI rerun; 0 approvals).
 - Per Plan 44 P1-4, current #322 remains a footprint/validity-argument PoC, NOT a complete SCRIBE-style Binary-aware Recompile + function retrofit + trace-level differential validation pipeline; decompiler/recompile/retrofit/ABI/relocation/import/independent M3 verification and Go/No-Go remain OPEN/RESEARCH. D1-D3 M1 decisions do not make Scribe PoC verified. P1-4 stays RESEARCH/OPEN.
+
+
+## Follow-up 2026-12-19
+
+- #322 head e4616a1a adds pipeline/repair/scribe_retrofit.py (ScribeRetrofitPlanV1) and tests/repair/test_scribe_retrofit.py (29 repair tests passed including existing Scribe tests): validates original/unmodified-recompiled/patched-recompiled/candidate hash bindings, toolchain declarations, in-place same-size function replacement, relocation/import policy, ABI policy (calling convention/stack alignment/preserved registers/zero stack delta), and a trace-level differential plan with case IDs and unmodified-vs-original equivalence requirement; fail-closed; returns plan_valid only with candidate_executed=false, verified=false, go_no_go=NOT_EVALUATED.
+- Audit position remains PRE-MERGE and research-only: the new module is a plan validator, not actual decompilation/recompilation/retrofit/execution/trace comparison and not M3 verification. D3/D5/D6 gaps and P1-4 RESEARCH/OPEN remain; no Go/No-Go or capability claim. #322 remains an independent open PR requiring current-head review; the earlier footprint/validity PoC limitation is unchanged.
