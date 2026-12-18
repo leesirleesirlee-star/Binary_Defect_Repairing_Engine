@@ -77,3 +77,7 @@ Open P0 issues at capture: #287 (tracker), #353, #355, #356, #357. Closed checke
 
 ## 7. Unified-main audit plan
 - Added 29-unified-main-final-audit-plan.md (plan/template only): freeze steps, nine-gate unified-main verification matrix with commands, #383 final audit requirements, P0 issue closure table, post-merge closure procedure; PENDING until authorized merges; #383 remains PRE-MERGE; P0 OPEN.
+
+
+## 8. Decision records (2026-12-18 23:58 SGT direction)
+- D1-D4 recorded in 30-m1-decision-records-2026-12-18.md: D1 signed verifier evidence target/production Verified blocked until implementation; D2 strong real-time revocation not required for current non-production P0, R1 accepted as residual; D3 Verifier/Oracle role separation + failure monotonicity + no Oracle expiry claim for current profile (G-2 accepted limitation); D4 candidate classifications adopted with deferred items ACCEPTED_BY/AT/RESIDUAL_RISK/REOPEN_TRIGGER; formal M1/authorized countersignature on PR current heads still required; P0 OPEN; Release NOT_REQUESTED; production Verified/SUPPORTED not claimed.

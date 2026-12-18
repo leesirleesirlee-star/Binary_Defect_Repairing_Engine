@@ -1,6 +1,6 @@
 # D4 Scope Impact Analysis (M1 decision support; candidate classifications only)
 
-**Status: docs-only M1 decision support. Candidate classifications only; no scope change, closure, or approval is decided by M2. All D4 items remain PENDING_M1_DECISION.**
+**Status: docs-only M1 decision support; D4 decision record now in 30-m1-decision-records-2026-12-18.md (project-owner directed 2026-12-18 23:58 SGT; formal M1/authorized countersignature pending). Candidate classifications below are adopted in 30 for current P0 scope with deferred items ACCEPTED_BY/ACCEPTED_AT/RESIDUAL_RISK/REOPEN_TRIGGER; no production sandbox/live-AI/Release claim; P1/P2 tracked separately.**
 
 - Date: 2026-12-18 23:15 Asia/Singapore; baseline main 0d0ce564867d.
 - Sources: 22 D4, 23 P0 reconciliation, 24 guest audit, 25 D3 analysis, 26 publication audit, 27 provider capture audit, #353/#355/#356/#357 issues, #360-#383 PRs, P1/P2 stacks.
@@ -34,3 +34,7 @@ M1 should decide each item with P0_BLOCKING / P0_NON_BLOCKING / DEFERRED_WITH_AC
 ## 3. Decision output fields for D4
 
 SCOPE_ITEM, CANDIDATE_CLASSIFICATION, M1_DECISION, DECIDED_BY, DATE, RISK_ACCEPTANCE, REQUIRED_EVIDENCE, EFFECT_ON_P0_CLOSURE, RESIDUALS. For every DEFERRED_WITH_ACCEPTANCE item also require: ACCEPTED_BY, ACCEPTED_AT, RESIDUAL_RISK, REOPEN_TRIGGER (what new evidence, deployment change, or security event reopens P0). Until recorded: PENDING_M1_DECISION; M2 cannot self-accept deferral.
+
+
+## Decision record link
+- See 30-m1-decision-records-2026-12-18.md D4; this analysis remains the M1 support material; P0 remains OPEN pending implementation/merges/unified-main audit; Release NOT_REQUESTED.

@@ -1,6 +1,6 @@
 # D3 Oracle Authority / Expiry / Trust-Boundary Impact Analysis (M1 decision support)
 
-**Status: docs-only decision support. PENDING_M1_DECISION. No OracleProfileV1 schema change, no expiry policy implementation, no production Verified/Release semantic change, and no code change is made or authorized by this document. M2 does not decide D3. All options below are for M1 comparison.**
+**Status: docs-only decision support; D3 decision record now in 30-m1-decision-records-2026-12-18.md (project-owner directed 2026-12-18 23:58 SGT; formal M1/authorized countersignature pending). Original analysis retained; D3 decision adopts role separation/failure monotonicity/no Oracle expiry claim for current profile; G-2 accepted residual for current non-production scope.** No OracleProfileV1 schema change, no expiry policy implementation, no production Verified/Release semantic change, and no code change is made or authorized by this document. M2 does not decide D3. All options below are for M1 comparison.**
 
 - Date: 2026-12-18 23:02 Asia/Singapore.
 - Related: #387 threat model (D1), 22-m1-governance-decision-request.md (D1-D4), #382 parity audit G-2 (Oracle expiry not representable in OracleProfileV1), #383 P0-09 audit, #355/#367/#368/#369 open stack.
@@ -99,3 +99,7 @@ If M1 selects Option B (lease), also require: lease timeout; lease renewal failu
 - Proposed architectural distinction for M1 review: Oracle evaluates declared case expectations; the Independent Verifier independently derives and validates contract-bound edit constraints and candidate properties. The final authority relationship and conflict-resolution policy remain PENDING_M1_DECISION. Neither is self-certified by AI/Engine; human Release approval remains separate.
 - Non-decisions: no OracleProfileV1 expiry field/schema version chosen, no lease/lock implementation, no key algorithm/store selected, no historical evidence reclassification, no production Verified/SUPPORTED/Release claim.
 - Pending evidence: PRODUCTION_SANDBOX_ACCEPTANCE remains NOT CONFIRMED (24); G-2 Oracle expiry remains OPEN pending this D3; #275 publication acceptance DEFERRED.
+
+
+## Decision record link
+- See 30-m1-decision-records-2026-12-18.md D3; this analysis remains the M1 support material; no schema/expiry/Verified semantic change implemented by M2.

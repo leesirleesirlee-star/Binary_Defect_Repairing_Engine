@@ -48,3 +48,5 @@
 - Final approval names: 21 list (58 open at capture; #394 included), 19 Appendix A; refresh approval_target_head before approval; post-merge update 19/20/21/23, sync 381, unified-main #383 audit; #275 not P0-closed.
 
 - Unified-main audit plan: 29-unified-main-final-audit-plan.md (plan/template only; entry after authorized merges; nine-gate matrix + #383 final audit + P0 closure table; PENDING; not an audit result).
+
+- Decision records: 30-m1-decision-records-2026-12-18.md records D1-D4 under project-owner direction 2026-12-18 23:58 SGT; formal M1/authorized countersignature on PR current heads remains required. D1 production signing blocked until implementation; D2 R1 residual accepted for current non-production P0; D3 role separation/failure monotonicity/no Oracle expiry claim for current profile; D4 classifications adopted with deferral fields. P0 OPEN; production Verified/SUPPORTED/Release not claimed.
