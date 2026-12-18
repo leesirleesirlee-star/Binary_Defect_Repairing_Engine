@@ -2,7 +2,7 @@
 
 **Status: read-only evidence audit; no production code changed. Three acceptance statuses are kept separate. Only statuses supported by existing evidence are marked CONFIRMED; production sandbox acceptance remains OPEN/EVIDENCE_PENDING.**
 
-- Date: 2026-12-18 22:50 Asia/Singapore; main 0d0ce564867de524786e58a65a846864cbe2137b.
+- Date: 2026-12-18 23:02 Asia/Singapore; main 0d0ce564867d; live snapshot 19/20/21; D3 analysis 25.
 - Sources: #360 PR body/head 44bd6c7f; cloud-acceptance workflow; tests/cloud/test_p0_live_ai_acceptance.py on #360 branch; issue #268 (closed); docs/guest/evidence/2026-12-16-production-guest-backend.md (+ json); docs/guest/evidence/2026-12-16-cgroup-aggregate-quota.md (+ json); docs/guest/production-guest-backend.md; guest/s1_guest.py; guest/lima_backend.py; guest/run_cases.py; tests/guest/{test_s1_production_real,test_s1_cgroup_real,test_lima_backend_real,test_s1_guest,test_attestation,test_lima_backend}.py; docs/e2e/2026-12-16-ws2d-acceptance.{md,json}; docs/plan/39-ws2d-acceptance.md; #383/#387/#389/#382/#362.
 
 ## 1. Evidence map
@@ -29,4 +29,4 @@
 
 
 ## 4. Baseline sync
-- 23:00 SGT sync: main 0d0ce564867d; 57 open/6 merged; live snapshot 19/20/21; D3 Oracle analysis 25; GUEST_CLOUD_ACCEPTANCE_CONFIRMED (#360 open), GENERIC_GUEST_ACCEPTANCE_CONFIRMED (#268), PRODUCTION_SANDBOX_ACCEPTANCE_CONFIRMED NOT CONFIRMED; #275 publication acceptance DEFERRED.
+- 2026-12-18 23:02 Asia/Singapore: main 0d0ce564867d; open 57; live snapshot 19/20/21; D3 Oracle analysis 25; GUEST_CLOUD_ACCEPTANCE_CONFIRMED (#360 open); GENERIC_GUEST_ACCEPTANCE_CONFIRMED (#268); PRODUCTION_SANDBOX_ACCEPTANCE_CONFIRMED NOT CONFIRMED; #275 PUBLICATION_DELIVERY MERGED / PUBLICATION_EVIDENCE_AUDIT PENDING / P0_SCOPE_ACCEPTANCE PENDING_M1_D4.

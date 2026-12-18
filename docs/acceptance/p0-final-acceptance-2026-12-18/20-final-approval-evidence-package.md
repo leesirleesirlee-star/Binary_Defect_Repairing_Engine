@@ -1,12 +1,11 @@
-# Final Approval Evidence Package (current live baseline)
+# Final Approval Evidence Package (live snapshot)
 
-**APPROVAL EVIDENCE PACKAGE FOR AUTHORIZED APPROVERS. NOT AN APPROVAL, NOT A MERGE, NOT A CLOSURE OF P0-09. M2 does not set APPROVED and does not merge. All heads/CI are a point-in-time capture; approval must bind the actual current Head SHA; old-head CI/approval is not inherited.**
+**APPROVAL EVIDENCE PACKAGE; NOT an approval, merge, P0 closure, or release approval. M2 does not approve/merge. Approval_target_head must be re-read at approval time; old-head CI/approval not inherited.**
 
-- Self-reference note: values captured from GitHub API before this docs commit; the doc-carrier heads #362/#381/#383 advance with the commit that updates this file; exact current heads are in PR metadata and must be refreshed before any approval/merge.
-- Captured: 2026-12-18 23:00 Asia/Singapore; main 0d0ce564867d; open PRs 57; merged this cycle: #358, #359, #363, #365, #374, #375.
-- Previous snapshots in earlier revisions are historical; this revision supersedes them. Refresh after every push/merge/rebase.
+- capture_time: 2026-12-18 23:02 Asia/Singapore; main 0d0ce564867d; open 57; merged this cycle: #358, #359, #363, #365, #374, #375.
+- capture_parent_head = API head before this docs commit; current_pr_head = PR metadata after this commit; approval_target_head = read at approval. #362/#381/#383 advance with this commit. Previous snapshots in 20 are historical/superseded.
 
-## 0. Merged this cycle
+## Merged this cycle
 
 | PR | Head | Merge SHA | Merged at |
 |---|---|---|---|
@@ -17,9 +16,9 @@
 | #374 | b37c5c8d | 0d0ce564867de524786e58a65a846864cbe2137b | 2026-12-18T13:50:41Z |
 | #375 | 394e1fb6 | 8ffe3d75026a877412005a749cb0e3659edd0331 | 2026-12-18T13:46:47Z |
 
-## 1. P0 merge chains and current head state
+## P0 chains current capture
 
-| PR | Head | Base | CI at capture | Approvals at capture |
+| PR | capture_parent_head | Base@base_sha | CI at capture | Approvals |
 |---|---|---|---|---|
 | #372 | 509775cd | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
 | #388 | 37a0a9e5 | p0/infra-live-deps@509775cd | modules:completed/success, test:completed/success | 0 |
@@ -32,20 +31,18 @@
 | #384 | 46779f98 | main@db8c259d | modules:completed/success, test:completed/failure | 0 |
 | #389 | 998b792a | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
 | #387 | 3a891689 | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
-| #362 | 06526926 | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
-| #381 | 7894240d | main@0d0ce564 | modules:completed/success, test:in_progress/None | 0 |
-| #383 | ec9fc18d | p0/acceptance-package@06526926 | modules:completed/success, test:in_progress/None | 0 |
+| #362 | 06f5166b (capture_parent_head; current_pr_head after this commit; approval_target_head at approval) | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
+| #381 | 888f0360 (capture_parent_head; current_pr_head after this commit; approval_target_head at approval) | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
+| #383 | effc78b9 (capture_parent_head; current_pr_head after this commit; approval_target_head at approval) | p0/acceptance-package@06f5166b | modules:completed/success, test:completed/success | 0 |
 | #368 | d5e79553 | p0/355-outcome-integrity@e08542c0 | modules:completed/success, test:completed/success | 0 |
 | #367 | e08542c0 | main@02f76139 | modules:completed/success, test:completed/success | 0 |
 | #369 | 9cba3849 | p0/355-outcome-integrity@e08542c0 | modules:completed/success, test:completed/success | 0 |
 | #370 | 81801c98 | p0/357-provider-metadata@25810f45 | modules:completed/failure, test:completed/success | 0 |
 
-- Merge order: **#372 -> #388**; **#393 -> #392 -> #391 -> #390 -> #386 -> #385 -> #384**; **#389** independent; **#387** waits M1 D1; **#383** final audit only on unified main.
-- Expected R/J: #390/#391/#392/#385/#386/#384 test red on their stack bases (modules green) until upstream merges; #393/#372/#388 green; #370 modules red pending #372 merged/rebase; #368/#367/#369 green.
-- Local evidence (from prior runs on exact sources): #393 ws2d caller; #392 45 jobs+runner+cli tests + end-to-end TOCTOU; #391 13 repair engine tests; #390 38 jobs+runner+cli tests; #386/#385/#384 stack tests; #389 5 replay tests; #387 threat model docs; #388 7 research-boundary tests; #368 13 GUI CAS tests (G-1 assertions included). These are branch evidence, not a substitute for current-head CI/approval/post-merge unified-main verification.
-- Policy gates separate from merge gates: D1 signature authenticity (#387), D2 R1 revocation race, D3 Verifier/Oracle semantics, D4 scope/#268/#275/#355/#356/#357; all PENDING_M1_DECISION in 22. No production signing/key management/revocation lock implemented by M2 before M1 decision.
-- G-1 test gap addressed in #368 head d5e79553 (other-job EvidenceBundle downgrade; claim_preserved/verifier_executed/outcome_mutated false; 13 GUI tests pass); G-1 remains OPEN until current-head CI/approval/merge/unified tree; G-2 Oracle expiry (M1 D3), G-3 merged-head parity, G-4 legacy policy (M1) remain.
-- Guest evidence audit 24: GUEST_CLOUD_ACCEPTANCE_CONFIRMED (#360 cloud run 50264568670, head 44bd6c7f, 7/7; open PR; provider/ContractV1 limits); GENERIC_GUEST_ACCEPTANCE_CONFIRMED (#268 real root-guest/cgroup/Lima-VZ; aarch64+qemu-user, ephemeral harness keys); PRODUCTION_SANDBOX_ACCEPTANCE_CONFIRMED NOT CONFIRMED (M1 D1/D3/D4). #275 publication acceptance DEFERRED pending M1 D4; P0 remains OPEN; R1 residual; Release Approval NOT_REQUESTED.
-- Final approval PR names: 21-final-approval-pr-list.md (57 open at capture + merge chains); 19 matrix appendix A. Merge each authorized current Head, record actual merge/squash SHA, rerun downstream CI/approval; no self-approval/merge.
-
-- D3 Oracle decision support: 25-d3-oracle-authority-impact-analysis.md (PENDING_M1_DECISION; options A/B/C/D; issuer/trust root/clock skew/bindings/failure states/N01-N18 + lease tests; no schema/expiry/verified semantics change). 24 guest audit: cloud confirmed (#360 open), generic confirmed (#268), production sandbox NOT CONFIRMED; #275 publication acceptance DEFERRED.
+- Merge order: #372 -> #388; #393 -> #392 -> #391 -> #390 -> #386 -> #385 -> #384; #389 independent; #387 waits M1 D1; #383 PRE-MERGE only.
+- Expected red: #390/#391/#392/#385/#386/#384 test red on stack bases (modules green); #370 modules red pending #372; #393/#372/#388/#368/#367/#369 green at capture. #362/#381/#383 CI was in_progress at capture (refresh).
+- Local evidence: #393 ws2d caller; #392 45 jobs+runner tests + end-to-end TOCTOU; #391 13 engine tests; #390 38 tests; #386/#385/#384 stack; #389 5 replay tests; #387 D1 decision paper; #388 7 research tests; #368 13 GUI CAS tests (G-1 assertions). Branch evidence only, not current-head CI/approval/unified-main acceptance.
+- Policy gates separate: D1 signature (#387), D2 R1 revocation, D3 Oracle/Verifier semantics (25 impact analysis), D4 scope/#268/#275/#355/#356/#357 — all PENDING_M1_DECISION; no production signing/revocation lock/Oracle expiry implementation by M2 before M1.
+- G-1 test gap addressed in #368 d5e79553 (claim_preserved/verifier_executed/outcome_mutated false; 13 GUI tests pass); G-1 open until current-head CI/approval/merge/unified tree; G-2/G-3/G-4 pending M1/unified main.
+- Guest audit 24: GUEST_CLOUD_ACCEPTANCE_CONFIRMED (#360 cloud run 50264568670, head 44bd6c7f, 7/7; open PR; provider/ContractV1 limits); GENERIC_GUEST_ACCEPTANCE_CONFIRMED (#268 real root-guest/cgroup/Lima-VZ; aarch64+qemu-user/ephemeral harness keys); PRODUCTION_SANDBOX_ACCEPTANCE_CONFIRMED NOT CONFIRMED (M1 D1/D3/D4). #275 PUBLICATION_DELIVERY MERGED / PUBLICATION_EVIDENCE_AUDIT PENDING / P0_SCOPE_ACCEPTANCE PENDING_M1_D4. P0 OPEN; R1 residual; Release NOT_REQUESTED.
+- Approval PR names: 21 list (57 open at capture) and 19 Appendix A; refresh approval_target_head before approval. Post-merge: record main/merge SHA, refresh 19/20/21/23, sync 381, unified-main #383 audit, close P0 only with evidence/M1 decisions.

@@ -2,7 +2,7 @@
 
 **Status: docs-only decision support. PENDING_M1_DECISION. No OracleProfileV1 schema change, no expiry policy implementation, no production Verified/Release semantic change, and no code change is made or authorized by this document. M2 does not decide D3. All options below are for M1 comparison.**
 
-- Date: 2026-12-18 23:00 Asia/Singapore.
+- Date: 2026-12-18 23:02 Asia/Singapore.
 - Related: #387 threat model (D1), 22-m1-governance-decision-request.md (D1-D4), #382 parity audit G-2 (Oracle expiry not representable in OracleProfileV1), #383 P0-09 audit, #355/#367/#368/#369 open stack.
 - Current facts: OracleProfileV1 immutable versioned profile has no expiry/valid_until/revoked field; current four-surface tests document G-2 and treat capability valid_until / guest attestation expires_at as closest expiry analogues fail-closed. No persisted expired-Oracle acceptance exists; do not invent one in tests. Agent signer authenticity for Oracle/verifier is D1 (#387) and unresolved.
 
