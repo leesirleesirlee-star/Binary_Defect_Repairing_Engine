@@ -171,13 +171,14 @@ def test_p0_live_ai_candidate_is_verified_on_github_cloud(fixture_id: str, tmp_p
     statuses = {row["id"]: row["status"] for row in verdict.get("criteria", [])}
     verified = verdict.get("verdict") == "verified_against_stated_criteria"
     if verified:
-        for criterion in (
+        required_criteria = [
             "V0-identity",
             "V1-structure",
             "V2-valid-behaviour",
             "V3-invalid-response",
-            "V4-static-certificate",
-        ):
+            ("V4-boundary" if fixture_id == "stack-overflow-01" else "V4-static-certificate"),
+        ]
+        for criterion in required_criteria:
             assert statuses.get(criterion) == "pass", (fixture_id, criterion, statuses)
     elif fixture_id not in PENDING_FIXTURES:
         raise AssertionError(
