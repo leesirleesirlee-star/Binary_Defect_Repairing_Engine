@@ -8,6 +8,8 @@ base `26f16a9`. **Parent design:** Plan 36 (legacy API compatibility boundary,
 PR #273) and Plan 37 §3A/§3B (closeout backlog, PR #274). Those documents are on
 open PRs and are not modified by this change.
 
+> **Retirement note (2026-12-18, #354 / #283-A):** scripts/gui_live_repair.py is now a retired shim that always returns legacy_gui_live_repair_retired (exit 3); the former independent live driver is retained only at tests/legacy/gui_live_repair_reference.py with explicit BDRE_ALLOW_LEGACY_GUI_LIVE_REPAIR=1 opt-in. Production repair must use RepairJobV1 through the unified Jobs Service. Historical descriptions below describe the pre-retirement state; removal of /api/pipeline/live and GUI capability/evidence integration are tracked in #355.
+
 ## 1. Scope
 
 This change reduces the two historical B-line S1.1 tools to thin compatibility
