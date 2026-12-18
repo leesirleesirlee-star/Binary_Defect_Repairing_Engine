@@ -2,7 +2,7 @@
 
 **Status: DRAFT pre-approval index. Captured 2026-12-18 from GitHub current heads; refresh and freeze again before any approval/merge. Not a request for approval. M2 does not self-approve or merge.**
 
-**Capture record:** 2026-12-18 21:55 Asia/Singapore (13:55 UTC), source: GitHub REST API /pulls?state=open&per_page=100. Point-in-time snapshot; open PR count refreshed in Appendix A. P0-09-1 stack #384 46779f98 -> #385 56837949 -> #386 522119db -> #390 f57477c2 (hardening); open gaps noted: engine/prepare_context/_verify_inputs still re-read strategy CAS (follow-up module:repair + jobs PRs), task revocation race. P0-09-2 #387, P0-09-3 #388, P0-09-4 #389 open.
+**Capture record:** 2026-12-18 22:00 Asia/Singapore (14:00 UTC), source: GitHub REST API /pulls?state=open&per_page=100. Point-in-time snapshot; open PR count refreshed in Appendix A. P0-09-1 stack #384 46779f98 -> #385 56837949 -> #386 522119db -> #390 f57477c2 -> #391 084fcac6 (repair engine bytes) -> #392 181e5e6b (jobs pass-through); merge #392->#391->#390->#386->#385->#384. P0-09-2 #387, P0-09-3 #388, P0-09-4 #389 open; P0-09-1-R1 revocation race residual.
 
 
 
@@ -64,6 +64,9 @@ M2 may implement, test, push and open PRs; M2 must not self-approve or merge. Ap
 | #389 | P0-09-4 legacy replay transport-not-invoked isolation tests | module:gui,type:test,priority:P0 | e7d86d88 | main@db8c259d | open | modules/test refresh | READY_FOR_REVIEW; actual entry app/pipeline_replay (gui), not ai; 5 passed |
 
 | #390 | P0-09-1 hardening: persisted task approval + strategy CAS re-verify/immutable bytes | module:jobs,type:fix,priority:P0 | f57477c2 | p0/p0-09-execute-approval@522119db | open | targeted 36 passed; CI running | READY_FOR_REVIEW; stack top; merge first (#390->#386->#385->#384) |
+
+| #391 | P0-09-1 engine consumes verified strategy_bytes (no CAS reread) | module:repair,type:fix,priority:P0 | 084fcac6 | p0/p0-09-execute-hardening@f57477c2 | open | 13 repair tests pass; CI running | BLOCKED stack; merge after #392, before #390 |
+| #392 | P0-09-1 service pass-through of strategy_bytes across prepare/verify/engine | module:jobs,type:fix,priority:P0 | 181e5e6b | p0/p0-09-engine-strategy-bytes@084fcac6 | open | 45 jobs+runner+cli tests pass; CI running | BLOCKED stack top; merge first |
 
 ## 3. Strict dependency / merge order
 
@@ -191,7 +194,7 @@ If any of #358/#359 are merged before freeze, remove them from the pending list 
 | #359 | feat(gui): retire legacy live route and integrate capability binding view (#355) | module:gui,type:feat,priority:P0 | c97884d7 | p0/283-legacy-gui-retirement@70d72272 | captured in #362 CI snapshot | open |
 | #360 | test(infra): P0 live-AI candidates and GitHub-cloud verifier acceptance (#356/#357) | module:infra,type:test,priority:P0 | 44bd6c7f | main@db8c259d | captured in #362 CI snapshot | open |
 | #361 | feat(ai): add bounded-scan asm guard authoring helper (#356) | module:ai,type:feat,priority:P0 | f2696d29 | main@db8c259d | captured in #362 CI snapshot | open |
-| #362 | docs(infra): add P0 final acceptance package with honest pending statuses (#287) | module:infra,type:docs,priority:P0 | 9e0ae8c1 | main@db8c259d | captured in #362 CI snapshot | open |
+| #362 | docs(infra): add P0 final acceptance package with honest pending statuses (#287) | module:infra,type:docs,priority:P0 | 5589a716 | main@db8c259d | captured in #362 CI snapshot | open |
 | #363 | docs(contract): record legacy GUI live driver retirement in ADR-0012/0013 (#355) | module:contract,type:docs,priority:P0 | ffb007e1 | main@db8c259d | captured in #362 CI snapshot | open |
 | #364 | feat(repair): explicit audited V3-guard to legacy EditManifestV1 adapter (#356) | module:repair,type:feat,priority:P0 | 3d47d74b | main@db8c259d | captured in #362 CI snapshot | open |
 | #365 | docs(infra): publish reviewed Charter V2.0.1 PDF with cleaned citations and provenance (#275) | module:infra,type:docs,priority:P0 | e7ab2939 | main@db8c259d | captured in #362 CI snapshot | open |
@@ -220,5 +223,7 @@ If any of #358/#359 are merged before freeze, remove them from the pending list 
 | #388 | fix(infra): isolate research/evidence scripts from formal artifact roots (P0-09-3) | module:infra,type:fix,priority:P0 | 0ba21086 | main@db8c259d | captured in #362 CI snapshot | open |
 | #389 | test(gui): verify legacy replay never invokes model/provider transport (P0-09-4) | module:gui,type:test,priority:P0 | e7d86d88 | main@db8c259d | captured in #362 CI snapshot | open |
 | #390 | fix(jobs): validate persisted task approval and re-verify strategy CAS before apply (P0-09-1) | type:fix,priority:P0,module:jobs | f57477c2 | p0/p0-09-execute-approval@522119db | captured in #362 CI snapshot | open |
+| #391 | fix(repair): consume verified strategy_bytes instead of rereading Strategy CAS (P0-09-1) | module:repair,type:fix,priority:P0 | 084fcac6 | p0/p0-09-execute-hardening@f57477c2 | captured in #362 CI snapshot | open |
+| #392 | fix(jobs): pass verified strategy_bytes through prepare_context, verify pass and engine (P0-09-1) | type:fix,priority:P0,module:jobs | 181e5e6b | p0/p0-09-engine-strategy-bytes@084fcac6 | captured in #362 CI snapshot | open |
 
-Captured open PR count: 60. Expected exceptions: #350 modules = M3 bootstrap gate; #370 modules = pending governance #372; #384/#385/#386 test red until #390 merged into stack; refresh in-progress tests.
+Captured open PR count: 62. Expected exceptions: #350 modules = M3 bootstrap gate; #370 modules = pending governance #372; #384/#385/#386 test red until #390/#392 stack merged; refresh in-progress tests.
