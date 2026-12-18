@@ -1,0 +1,160 @@
+# P0 B6/B7 four-surface audit (#355 / #283)
+
+Status: audit implemented on branch `p0/355-gui-route-capability` (worktree
+`/tmp/bdre-p0-355`, base head `3de6c2ac`; stacked on PR #358). This document
+does not approve or merge any PR and does not claim general repair capability
+or a production verified outcome.
+
+The consolidated automated audit is
+`tests/app/test_p0_four_surface_audit.py`, with shared helpers in
+`tests/app/p0_four_surface_support.py` and a Node DOM harness
+`tests/app/workspaces_dom_harness.mjs` that loads the real
+`app/static/ui/workspaces/workspaces.mjs` module (only `boot()` is replaced
+with an exposure of `state`/`render`) and renders the API workspace view into
+a minimal DOM.
+
+## Four surfaces checked per scenario
+
+1. **API** — HTTP status + JSON body / `detail.code` / workspace projection.
+2. **Persisted** — `app.tasks.get(job_id)`, `RepairJobV1`, task artifact
+   directory (`s1-execution-result.json`, `outcome-v2.json`, bundle/release),
+   journal, and the content-addressed evidence files.
+3. **GUI** — DOM text/attributes rendered by the actual
+   `workspaces.mjs` renderer for the persisted workspace view (all four tabs
+   where relevant), including disabled Start/Approve controls, badges,
+   notices, and absence of verified label/scope for non-verified claims.
+4. **CLI** — public `python -m pipeline.jobs` boundary
+   (`verify`, `build-general`, `execute-s1`) and, for approvals, the public
+   `python -m pipeline.ai.strategy_authoring validate-approval` boundary.
+   When an OutcomeV2-only negative has no public CLI emitter/validator, the
+   test asserts the strongest available CLI checks (`verify` returns the same
+   job-integrity result, `build-general` reproduces the persisted job,
+   `execute-s1` never emits verified) and the exact parity gap is listed
+   below — no PASS is faked.
+
+## Defect exposed and fixed by this audit
+
+The DOM harness exposed a fail-closed GUI defect that the API-only tests
+missed: `renderEvidenceRelease()` computed
+`claim.verification_label || VERIFICATION_LABELS[ev.artifact_kind]`, so even an
+`unverified` / `not_run` / `rejected` / `unsupported` claim rendered
+`verification_label BINARY_REPAIR_VERIFIED` (or `MITIGATION_VERIFIED`) in the
+key/value table from `artifact_kind` alone. The renderer now renders a
+verification label only when `claim.status === 'verified'` (small change in
+`app/static/ui/workspaces/workspaces.mjs`). Regression coverage:
+`test_gui_renders_verified_label_only_for_verified_claim` and the
+`assert_no_verified_label` checks throughout the audit; the genuine verified
+OutcomeV2 positive control still renders `BINARY_REPAIR_VERIFIED` +
+`VERIFIED within declared scope`.
+
+## B6 positive / support matrix
+
+Test file prefix: `tests/app/test_p0_four_surface_audit.py::`.
+
+| Scenario | API | Persisted | GUI | CLI | Test |
+|---|---|---|---|---|---|
+| Registered + supported ELF | **Not reachable on the unified path**: upload SHA matches `fixtures/registry.json` and is routed to `legacy_fixture_demo` (201, accepted, legacy label); `GET /api/workspaces/jobs/{id}` -> 409 `legacy_demo_route_separate` | legacy task `intake_mode=legacy_fixture_demo`, `fixture_id=stack-overflow-01`, real RepairJobV1; not listed as a unified general job | generic job list DOM never contains the legacy job id; copy states legacy tasks stay on their separate entry | `jobs verify` -> `errors=[]`; `jobs execute-s1` -> exit 2 `{"error":"unsupported_intake_mode"}` | `test_b6_registered_supported_elf_legacy_route_separation` |
+| Unregistered supported ELF | upload 201 accepted; authoring 200; approval 200; start 200; terminal view `claim=unverified`, compliance `passed`, behaviour `not_run`, candidate/manifest available | task approval current + strategy descriptor; journal H11 sequence; `s1-execution-result.json` (claim unverified); candidate/manifest/compliance/behaviour CAS files; no OutcomeV2/bundle/release | actual DOM: Job/Binary/Patch/Evidence tabs show job id, accepted, ELF64/EM_X86_64, authored+approved, UNVERIFIED + behaviour not_run + compliance passed; no verified label/scope | `execute-s1` on same frozen job+strategy equals persisted schema/job_id/bindings/proofs/claim_status/reason_codes; `verify` -> `[]`; `build-general` reproduces persisted job | `test_b6_unregistered_supported_elf_four_surfaces` |
+| Unsupported ELF (ET_DYN) | upload 201 `admission=unsupported` `elf_unsupported_type`; workspace 200 claim `unsupported` / failure `UNSUPPORTED` / refusal; authoring & start 409 `needs_requirements` | task phase `unsupported`, job admission preserved, no strategy/candidate/result artifacts | DOM shows `unsupported`, `elf_unsupported_type`, refusal message, candidate unavailable, UNSUPPORTED; Start disabled; no verified label/scope | `build-general` output equals persisted job; `verify` -> `[]`; `execute-s1` -> exit 2 `{"error":"job_not_accepted"}` | `test_b6_unsupported_elf_four_surfaces` |
+| Missing capability | S1 result: both `binary_finding.capability` and `evidence_release.capability` `available=false`, id/version/SHAs `null`, errors `[]`, explicit "No CapabilityProfileV1 binding is persisted ... (fail closed)" note; claim unverified | S1 result bindings carry no `capability_profile_sha256`; result file byte-identical after API/GUI | Binary & Finding and Evidence & Release DOM show `capability availablefalse`, `capability id—`, `capability.errors—` and the fail-closed note; no verified label/scope | `execute-s1` parity result has the same missing capability binding and unverified claim; `verify` -> `[]` | `test_b6_missing_capability_four_surfaces` |
+| Missing proof | behaviour proof `not_run` (`guest_backend_unavailable`), compliance `passed`; claim `unverified`, reason `behaviour_missing`, label/scope `null`, failure `UNVERIFIED`, attestation unavailable | result proofs unverified/not_run; CAS behaviour proof status `not_run` + reasons; compliance record present; result file unchanged | DOM shows UNVERIFIED, `behaviour_missing`, `not_run`, compliance passed; no verified label/scope | `execute-s1` emits identical claim/proofs/bindings; `verify` -> `[]` | `test_b6_missing_proof_four_surfaces` |
+
+## B7 negative matrix
+
+| Scenario | Actual fail-closed behaviour across surfaces | Test | Gap / note |
+|---|---|---|---|
+| Missing Oracle | Real S1 result: oracle `not_run`, no profile, explicit "S1ExecutionResultV1 does not carry the V2 oracle fields" note; CLI parity result has no oracle fields and claim unverified. Persisted verified OutcomeV2 with oracle fields stripped: API downgrades to `unverified` + `verified_claim_incomplete`, failure `UNVERIFIED`, oracle `not_run`; persisted file untouched; DOM shows UNVERIFIED + issue + oracle not_run, no verified label | `test_b7_missing_oracle_four_surfaces` | OutcomeV2 itself has no public CLI emitter/validator; CLI asserts job `verify` -> `[]` and `build-general` equality; real S1 path has full CLI parity |
+| Invalid / inconsistent Oracle | Needs-requirements example: `needs_requirements` + `ORACLE_INVALID`, never verified/rejected; forged verified + invalid oracle -> `unverified` + `ORACLE_INVALID`; forged rejected + invalid oracle -> `uncertain` + `ORACLE_INVALID`; DOM shows NEEDS_REQUIREMENTS/UNVERIFIED/UNCERTAIN + ORACLE_INVALID notice, never verified label; persisted unchanged | `test_b7_invalid_or_inconsistent_oracle_four_surfaces` | Same OutcomeV2 CLI gap; CLI `verify`/`build-general` checked |
+| Expired Oracle | **Not applicable to the model**: `OracleProfileV1` has no `valid_until`/`expires`/`expiry` field (asserted from the schema). Closest expiry controls: capability certification `valid_until` -> derived `STALE` and `is_supported_within_scope=false` at the contract layer; guest attestation `expires_at` enforced by Verify (existing tests). Four-surface fail-closed state reachable via `ORACLE_INVALID` | `test_b7_expired_oracle_model_gap_and_expiry_analogues_fail_closed` | No persisted "expired Oracle" state exists in the current schema; verifier-level expiry tests are `tests/verify/test_capability_scope.py`, `tests/verify/test_behaviour_attestation.py`, `tests/contract/test_capability_certification.py` |
+| Missing capability | S1 path in B6 above. Persisted verified OutcomeV2 with binding SHA but no profile: `capability.available=false`, error `capability_profile_missing`, no fabricated id/version/profile SHA; both Binary & Finding and Evidence & Release DOM show unavailable + error + note; persisted file untouched; CLI `verify`/`build-general` clean | `test_b7_missing_capability_and_binding_mismatch_four_surfaces` | OutcomeV2 claim label is not downgraded on capability missing/mismatch (see xfail gap below); no OutcomeV2 CLI validator |
+| Capability canonical / profile binding mismatch | Profiles/bindings: binding SHA present + profile missing, profile SHA `c` vs binding SHA `d`, non-canonical profile SHA, non-canonical binding SHA -> all fail closed with exact errors (`capability_profile_missing`, `capability_profile_binding_mismatch`, `capability_profile_sha256_invalid`, `capability_binding_sha256_missing_or_invalid`), `available=false`, no placeholder id/version; DOM shows error + note in both tabs; persisted file unchanged; CLI `verify`/`build-general` clean | `test_b7_missing_capability_and_binding_mismatch_four_surfaces` | See xfail gap |
+| Missing proof | Persisted verified OutcomeV2 with behaviour proof `not_run` -> API `unverified` + `verified_claim_incomplete`, failure UNVERIFIED, DOM UNVERIFIED + issue, no verified label/scope; persisted unverified example renders UNVERIFIED + both proofs `not_run`; persisted unchanged; CLI `verify`/`build-general` clean | `test_b7_missing_proof_outcome_four_surfaces` | Real-run missing-proof CLI parity is in B6; OutcomeV2 has no CLI emitter |
+| Stale approval | Forged persisted approval digest: workspace view shows `stale_approval`, error text, `can_start=false`; `start` -> 409 `stale_approval`; persisted task approval `approved=false, revoked=true` with reason; DOM Start disabled + error; public authoring CLI `validate-approval` -> exit 3, `valid=false` with the same stale-digest error; `verify` -> `[]` | `test_b7_stale_approval_four_surfaces` | None for the tested flows; cross-job replay / contract & case tamper remain covered by existing `test_unified_workspaces.py` tests |
+| Candidate SHA mismatch | Verifier two-proof gate output for substituted candidate bytes: claim `unverified`, reason `proof_binding_mismatch`, label/scope `null`, proofs `uncertain`; persisted OutcomeV2 validates semantics; API renders unverified/UNVERIFIED; DOM shows UNVERIFIED + proof_binding_mismatch + uncertain, no verified label; CLI `execute-s1` on same job+strategy -> unverified, `verify` -> `[]` | `test_b7_candidate_sha_mismatch_four_surfaces` | Exact OutcomeV2 claim/reason parity is not CLI-reproducible (no public OutcomeV2 CLI); verifier rejection itself is `tests/verify/test_two_proof_gate.py::test_candidate_substitution_and_forged_manifest_never_verify` |
+| Manifest / candidate mismatch | Verifier gate output for candidate substitution + manifest `candidate_sha256` rewritten: claim `unverified` + `proof_binding_mismatch`, proofs uncertain; same four-surface checks as candidate mismatch | `test_b7_manifest_candidate_mismatch_four_surfaces` | Same OutcomeV2 CLI gap |
+| Contract binding error | (a) Verifier gate outcome for modified frozen contract: claim `unverified` + `artifact_binding_mismatch`, failure UNVERIFIED, oracle not_run; API/DOM/persisted/CLI checks as above. (b) Admission contract binding mismatch upload: 201 `analysis_only` + `contract_binding_mismatch`; workspace GET and authoring -> 409 `artifact_integrity_mismatch` with `["contract: case_set_sha256 binding mismatch"]`; persisted task `analysis_only`, no artifacts; GUI generic list shows `analysis_only`/not_run and workspace view is refused; CLI `verify` returns the exact API problems, `build-general` reproduces the job, `execute-s1` -> exit 2 `job_not_accepted` | `test_b7_contract_binding_error_verifier_outcome_four_surfaces`; `test_b7_admission_contract_binding_mismatch_four_surfaces` | OutcomeV2 CLI gap for (a); (b) has full CLI parity |
+| Unsupported ELF | Covered by B6 unsupported test (API, persisted, GUI, CLI) | `test_b6_unsupported_elf_four_surfaces` | None |
+| Tampered verdict | Verified OutcomeV2 with label/scope stripped, with `writer=ai`/`signed_by_verify=false`/no verdict hash, forged rejected claim without failed bound proof, and S1 result claiming verified alone all fail closed: API unverified/uncertain + integrity issues, DOM UNVERIFIED/UNCERTAIN + issues, never verified label/scope; persisted file untouched; CLI `verify`/`build-general` clean. Positive control: genuine verified OutcomeV2 renders BINARY_REPAIR_VERIFIED + declared scope + separate bundle/release | `test_b7_tampered_verdict_four_surfaces` | OutcomeV2-level CLI gap; S1-result path covered by existing + audit tests |
+| Missing EvidenceBundle / ReleaseEnvelope | Real S1 result only: bundle and release concepts unavailable, `#286` reasons, `tooling.available=false`, release `not_requested`; persisted dir has no outcome/bundle/release; DOM shows both concepts + 不可用 + #286 + not_requested; CLI parity result has no bundle/release and matches persisted result. Persisted verified OutcomeV2 without bundle/release records: both unavailable with explicit expected binding SHA + #286 reason. Outcome claiming `release=staged` without envelope: `release.warning=release_envelope_missing` + envelope unavailable, DOM shows warning + unavailable; no complete release claim | `test_b7_missing_evidence_bundle_and_release_envelope_four_surfaces` | Bundle/release assembly tooling (#286) and OutcomeV2 persistence are not wired into the public Jobs CLI in this base; CLI checks job `verify`/`build-general` + S1 parity |
+
+## Architecture / boundary checks
+
+`test_architecture_gui_boundaries_and_no_verdict_write` plus existing
+`tests/app/test_read_only_boundary.py` / `test_legacy_live_route_retired.py`:
+
+- `app/*.py` contains no `pipeline.repair` / `pipeline.verify` / `pipeline.ai`
+  import or text reference; the only `pipeline.ai` token is the exact public
+  `pipeline.ai.strategy_authoring` CLI module string in `app/workspaces.py`.
+  Importing `app.workspaces` in a clean subprocess loads zero `pipeline.*` /
+  `app.backend` modules.
+- `app/static/ui/workspaces/workspaces.mjs` contains no pipeline/app.backend
+  imports, no `innerHTML`, no verdict endpoint and no direct `fetch(` other
+  than the single `api()` helper; only `/api/workspaces/jobs`,
+  `/api/session` and `/api/tasks/upload` are referenced. It only reads
+  `claim.status`/`claim.state`; it never assigns a verdict or label, and the
+  DOM renderer never mutates the API view.
+- GUI consumes persisted verifier/result records: persisted result/OutcomeV2
+  files stay byte-identical across API projection + all-tab DOM render + CLI
+  reads; label/scope render only for a verified claim.
+- API / persisted / GUI / CLI agree on the same supported job (claim
+  `unverified`, identical bindings/proofs/job id), and `/api/pipeline/live`
+  remains retired (`410 legacy_live_repair_retired`).
+
+## Remaining gaps / residual risks (explicit, not PASS)
+
+1. **No public CLI emits or validates `RepairJobOutcomeV2`,
+   `RepairVerificationEvidenceBundleV1` or `RepairReleaseEnvelopeV1`** in this
+   base. The runner/Jobs layer emits `S1ExecutionResultV1` only (see
+   `scripts/ws2d_acceptance.py` production note and `pipeline/jobs/__main__.py`).
+   For OutcomeV2-only negatives the audit asserts API/persisted/GUI fail-closed
+   behaviour and CLI `verify` / `build-general` / `execute-s1` fail-closed
+   status; exact OutcomeV2 claim/reason parity from a CLI is a documented gap
+   pending upstream OutcomeV2 wiring.
+2. **Expired Oracle is not representable**: `OracleProfileV1` has no expiry
+   field. Expiry is enforced pre-persistence for capability certification
+   (`valid_until` -> `STALE`) and guest attestations (`expires_at`); no
+   persisted expired-oracle record can reach the GUI/CLI four-surface path.
+3. **Capability missing/mismatch does not downgrade a persisted OutcomeV2
+   claim label.** The #359 capability projection fails closed
+   (`available=false`, errors, note, no fabricated id/version), but the claim
+   still renders as persisted because OutcomeV2 allows
+   `capability_profile=null` and existing `test_unified_workspaces.py` tests
+   expect the verifier claim. Exposed as a non-strict xfail:
+   `test_b7_capability_binding_mismatch_should_not_keep_verified_claim`. A
+   policy decision/fix (claim downgrade on capability mismatch) is left to the
+   owners; not silently changed here.
+4. **Verified OutcomeV2 claim rendering trusts the persisted verifier claim
+   fields** (label, scope, proofs, oracle, writer/signed/verdict hash) and does
+   not re-validate candidate/manifest CAS integrity for a claim already marked
+   verified; the existing verified example has no candidate CAS and is expected
+   to render verified. Candidate/manifest mismatch fail-closed coverage
+   therefore uses real verifier-gate (unverified) outcomes; a tampered
+   *verified* OutcomeV2 with rewritten candidate bindings would still render
+   verified. This is documented residual risk (changing it would alter the
+   documented claim-integrity contract and existing tests).
+5. **Registered + supported ELF** cannot enter the unified workspace through
+   the product upload API because registry SHA matches stay on the
+   `legacy_fixture_demo` route, which the workspace API intentionally refuses;
+   the audit covers that separation and uses an unregistered supported ELF for
+   the supported four-surface flow.
+6. **Admission contract binding mismatch (409)**: the workspace view is
+   refused by artifact-integrity re-hash, so GUI coverage is the generic list
+   row (`analysis_only`, not_run) plus the API 409; there is no workspace DOM
+   claim to render (and none can become verified).
+
+## Verification (run in /tmp/bdre-p0-355, base head 3de6c2ac)
+
+- `/tmp/bdre-venv/bin/python -m pytest tests/app/test_p0_four_surface_audit.py -o addopts='' -q`
+  -> `19 passed, 1 xfailed` in 24.35s (1 expected-failure gap: capability
+  mismatch does not downgrade a persisted verified OutcomeV2 claim).
+- `/tmp/bdre-venv/bin/python -m pytest tests/app -o addopts='' -q`
+  -> `293 passed, 1 xfailed, 123 subtests passed in 68.33s` (includes the
+  20 new audit tests: 19 passed + 1 xfailed).
+- `/tmp/bdre-venv/bin/ruff check tests/app/test_p0_four_surface_audit.py tests/app/p0_four_surface_support.py`
+  -> `All checks passed!` (no app Python changed; the only app change is the
+  small `workspaces.mjs` label fix).
+- `python scripts/check_modules.py --files app/static/ui/workspaces/workspaces.mjs tests/app/test_p0_four_surface_audit.py tests/app/p0_four_surface_support.py tests/app/workspaces_dom_harness.mjs docs/gui/p0-four-surface-audit.md --labels module:gui`
+  -> `OK: every changed file matches the declared module` (all `gui`);
+  `--base 70d7227` (PR #358 head `p0/283-legacy-gui-retirement`) and
+  `--base 3de6c2ac` are run in the handoff; all files touched by this branch
+  are under `app/`, `tests/app/` or `docs/gui/` (module `gui`).

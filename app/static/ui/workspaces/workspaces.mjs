@@ -441,7 +441,13 @@ function renderEvidenceRelease(view) {
   const approval = ev.approval || {};
   const verified = claim.status === 'verified';
   const scope = claim.verified_scope || {};
-  const label = claim.verification_label || VERIFICATION_LABELS[ev.artifact_kind] || null;
+  // Fail closed: a verification label is rendered only for a verified claim.
+  // The artifact-kind label is a fallback for a verified claim whose label was
+  // not copied into the projection; unverified/rejected/not_run claims never
+  // show BINARY_REPAIR_VERIFIED/MITIGATION_VERIFIED.
+  const label = verified
+    ? (claim.verification_label || VERIFICATION_LABELS[ev.artifact_kind] || null)
+    : null;
   const scopeBlock = verified ? el('div', {class: 'notice ok'},
     el('strong', {}, label || 'VERIFICATION_LABEL_MISSING'), ' · ', el('span', {}, scope.scope_label || 'VERIFIED within declared scope'),
     el('div', {}, 'artifact_kind: ', ev.artifact_kind || '—', ' · scope artifact_kind: ', scope.artifact_kind || '—'),
