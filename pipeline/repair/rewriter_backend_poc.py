@@ -214,6 +214,9 @@ def rewrite_call_site_with_trampoline(
             "The trampoline re-encodes the displaced E8 call to its original target (rel32 "
             "checked from the trampoline address) and jumps back to site+5; no execution, "
             "behaviour equivalence proof, independent verification or verdict is claimed.",
+            "Callee observes return address trampoline_vaddr+5, not original site_vaddr+5; "
+            "return-address-sensitive code, unwind metadata, shadow-stack/CET and stackwalker "
+            "behavior are not established (see docs/repair/REWRITER_BACKEND_POC.md review).",
             "Does not use or emit a capability profile, job or outcome record; integration "
             "with capability admission and independent validation remains later work.",
         ],

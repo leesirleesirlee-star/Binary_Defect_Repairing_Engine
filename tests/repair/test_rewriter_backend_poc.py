@@ -117,6 +117,7 @@ def test_trampoline_rewrite_on_frozen_fixture() -> None:
     assert invariants["candidate_executed"] is False
     assert invariants["verified"] is False
     assert record["limitations"]
+    assert any("return address trampoline_vaddr+5" in item for item in record["limitations"])
 
     candidate_elf = ELF64(candidate)
     assert candidate_elf.e_entry == original_elf.e_entry

@@ -66,3 +66,10 @@ and `batch_verify_failed`/`injected_segment_not_rx`; invariants still mark
 `candidate_executed=false` and `verified=false`. Each site consumes one
 injectable executable-space unit; no execution, behavioural proof or verdict is
 claimed. Tests: `tests/repair/test_rewriter_batch_poc.py`.
+
+## Return-address and stack semantics review (2026-12-19, E8 fix follow-up)
+
+- Control-flow/stack effect of the fixed single-site path: original site E8 call is replaced by E9 jump to trampoline; trampoline executes E8 call to the original target, then E9 jump to site+5. Both paths execute exactly one CALL (one 8-byte return-address push) before entering the callee; E9 jumps do not modify RSP or flags. Therefore callee-entry RSP depth/alignment and the net stack after return to site+5 are preserved for a direct E8 call site on x86-64 System V (pre-call alignment assumed valid).
+- Return-address value is NOT preserved: the callee observes return address trampoline_vaddr+5, not original site_vaddr+5. Code that inspects __builtin_return_address / stack unwinding / return-address-relative data, or relies on caller IP identity, may behave differently. Shadow-stack/CET compatibility, unwind/eh_frame metadata for the injected trampoline, signal/exception unwinding and debugger/stackwalker behavior are not established.
+- Other constraints: only direct 5-byte E8 call sites with rel32 reachable target/trampoline/back-jump; no CFG/relocation rewriting; no execution/differential test; no independent compliance/Go-No-Go. These remain OPEN P1-3 work and must be addressed before any Go decision.
+- Evidence: static encoding checks in tests; no runtime execution is claimed.
