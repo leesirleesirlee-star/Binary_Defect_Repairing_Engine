@@ -36,3 +36,19 @@ no fixture/source paths.
 Tests: `tests/evolve/test_memory_experiment.py` (valid record, strategy/
 family/memory refusals, evaluation/decision-policy refusals and snapshot
 comparison).
+
+## Negative-transfer evaluation follow-up (P1-7, 2026-12-19)
+
+pipeline/evolve/negative_transfer.py adds a deterministic, fail-closed
+NegativeTransferEvalV1 validator. It binds experience/baseline hashes and ids,
+requires distinct source/target domains, same budget, a frozen evaluation set,
+an exact-match applicability policy with baseline fallback on mismatch, and
+source+target cases. Unchecked applicability is forced to the baseline outcome.
+Target-domain baseline-pass -> non-pass is classified NEGATIVE_TRANSFER
+(checked before gains); target inconclusive -> INCONCLUSIVE; target gains ->
+POSITIVE_TRANSFER; otherwise NO_EFFECT. Outputs explicit source/target
+denominators and always promotion_authorized=false/human_review_required=true.
+
+Boundaries: record validation/calculation only; no execution or evidence-byte
+verification; promotion/rollback approval remains separate. P1-7 remains
+research/open. Tests: tests/evolve/test_negative_transfer.py.
