@@ -72,7 +72,7 @@
       "module": "infra",
       "base_ref": "main",
       "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
-      "head": "4ed33d7101d8f33d4b00094e77d954316fe9a297",
+      "head": "see live PR #362 (this package; docs commits change head)",
       "ci": {
         "modules": "success",
         "test": "in_progress"
