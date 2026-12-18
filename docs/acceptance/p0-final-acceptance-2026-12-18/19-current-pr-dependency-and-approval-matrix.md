@@ -46,7 +46,7 @@
 | provider | #371 | 61f0b7f1 | p0/356-guard-authoring@f2696d29 | modules:completed/success, test:completed/success | 0 |
 
 - Merge order: #393->#392->#391->#390->#386->#385->#384; #367->#368/#369 (after #367); #388 independent after current main; #383 PRE-MERGE historical until unified main.
-- Expected red: #392/#391/#390/#386/#385/#384 test fail on stack bases (modules green); #370 modules fail pending rebase; #367/#388/#381/#383/#393/#395 green at capture.
+- Expected red: #392/#391/#390/#386/#385/#384 test fail on stack bases (modules green); #370 modules fail pending rebase; #367/#388/#381/#383/#393 green; #395 test in progress at capture.
 - Audits: 22/23 D1-D4, 24 guest, 25 D3, 26 publication (COMPLETED), 27 provider boundary (PARTIAL/OPEN), 28 D4 input, 29 unified-main plan, 30 M1 decision records (D1-D3 decided, D4 pending), 31 R1 design/test matrix. #275 delivery/audit MERGED/COMPLETED, P0 scope PENDING_FORMAL_M1_D4.
 
 ## Appendix A. All open PRs at capture
