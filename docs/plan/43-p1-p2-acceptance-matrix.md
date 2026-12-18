@@ -1,8 +1,8 @@
-# 43 — P1/P2 acceptance matrix and batch-review guide (2026-12-17 snapshot)
+# 43 — P1/P2 acceptance matrix and batch-review guide (2026-12-18 snapshot)
 
 **Status:** dated status snapshot for approval-pool batch review; not evidence, approval, acceptance
 or a capability claim. Live heads, CI, reviews and approvals must be read from GitHub; this
-document does not replace PR bodies or the evidence ledger. Main at snapshot: aed7cb08 (P1-1 #301, #302, #308, #303 and #304 already merged; see section 1).
+document does not replace PR bodies or the evidence ledger. Main at snapshot: db8c259 (P1-1 core #301–#309 and #346 attestation, plus #347 #198 correction, are merged; see section 1).
 **Owner/module:** M2 infra; reviewers M1/M3/M4/M5 (approval pool; any one APPROVED on the exact
 head satisfies the formal gate). M2 has not self-approved any PR.
 
@@ -22,15 +22,16 @@ evidence or a capability claim.
 - Clean main verification at `6e0f8e3b`: ruff clean; full host suite 2239 passed / 6 skipped /
   23 deselected / 123 subtests passed; scripts/check_evidence_index.py passes; docs link/index
   check OK (153 docs / 252 relative links / 4 authority plan links).
-- P1-1 merge progress (2026-12-17): #301 merged as c52e422; #302 merged as c746ba3;
-  #308 merged as 9502e7d; #303 merged as 15cf573; #304 merged as aed7cb0 (main now aed7cb08).
-  Remaining open P1-1 PRs (#305, #306, #307, #309, #346) are based on main aed7cb08; earlier-head
-  reviews were dismissed by the restack/merge and are not reused. Fresh approval/CI is required
-  on each current head.
+- P1-1 completion (2026-12-18): #301 c52e422, #302 c746ba3, #308 9502e7d, #303 15cf573,
+  #304 aed7cb0, #305 4d9aa0b, #306 0e61d07, #307 c180e2a, #309 c77ee49; #346 attestation
+  follow-up f225c34; #347 #198 narrative correction db8c259. Main is now db8c259. All P1-1
+  first-slice PRs and #346 are merged; no P1-1 PRs remain open. #346 remains issuer-signed
+  verification primitives only (no production trust root, sealed evaluation or admission wiring;
+  no production SUPPORTED claim).
 
-## 2. Open P1/P2 PRs (33 at snapshot, all single-module; heads/base/CI/reviews must be read live from GitHub)
+## 2. Open P1/P2 PRs (27 at snapshot: P1-2 stack 8 + #351 follow-up 1 + standalone P1 8 + standalone P2 7 + governance #349/#350 2 + acceptance-matrix #344 1; heads/base/CI/reviews must be read live from GitHub)
 
-### 2.1 P1-1 CapabilityProfileV1 (5 merged; 5 open children on main)
+### 2.1 P1-1 CapabilityProfileV1 (complete on main; 0 open)
 
 | PR | State | Head | Base | Module | Slice |
 |---|---|---|---|---|---|
@@ -39,24 +40,20 @@ evidence or a capability claim.
 | #308 | MERGED 9502e7d | 83da95e5 | main | contract | initial capability registry rows (EXPERIMENTAL/UNSUPPORTED) |
 | #303 | MERGED 15cf573 | f742b669 | 9502e7dd | verify | OutcomeV2 capability scope binding (strict request + lifecycle binding) |
 | #304 | MERGED aed7cb0 | b276a399 | 15cf573 | repair | capability repair gate (strict request/lifecycle; self-declared denied) |
-| #305 | OPEN | ce5eebe4 | main aed7cb08 | ai | capability AI context (strict request; display-only unsupported context) — M1 APPROVED on head, CI green, awaiting merge |
-| #306 | OPEN | 1c1e3dd6 | main aed7cb08 | gui | persisted capability view/API (rejects SUPPORTED claims/missing snapshot metadata) — M1 APPROVED on head, CI green, awaiting merge |
-| #307 | OPEN | ea9c0a8c | main aed7cb08 | analysis | persisted capability-view producer (requires complete dependency snapshot) — M1 APPROVED on head, CI green, awaiting merge |
-| #309 | OPEN | c4c1a6f9 | main aed7cb08 | contract | evidence-derived certification workflow (actual-UTC/explicit deps) — M1 APPROVED on head, CI green, awaiting merge |
-| #346 | OPEN | 5226ad9d | main aed7cb08 | contract | independent capability attestation verification primitives (H19); issuer-signed integrity/structural validation only; parent-directory symlink rejected; trust-root pinning, independent verifier/evaluator signatures, result recomputation and admission wiring recorded as preconditions; no SUPPORTED admission |
+| #305 | MERGED 4d9aa0b | ce5eebe4 | aed7cb08 | ai | capability AI context (strict request; display-only unsupported context) |
+| #306 | MERGED 0e61d07 | 0c35bbe4 | 4d9aa0bc | gui | persisted capability view/API (rejects SUPPORTED claims/missing snapshot metadata) |
+| #307 | MERGED c180e2a | acb79501 | 0e61d07f | analysis | persisted capability-view producer (requires complete dependency snapshot) |
+| #309 | MERGED c77ee49 | 4217fded | c180e2af | contract | evidence-derived certification workflow (actual-UTC/explicit deps) |
+| #346 | MERGED f225c34 | f02d5a4b | c77ee49c | contract | independent capability attestation verification primitives (H19); issuer-signed integrity/structural validation only; parent-directory symlink rejected; trust-root pinning, independent verifier/evaluator signatures, result recomputation and admission wiring recorded as preconditions; no SUPPORTED admission |
 
-#303 and #304 merged after restack; #305/#306/#307/#309 are based on main aed7cb08 and marked
-M1 APPROVED on the current head with matching commit_id and green CI at this snapshot, pending
-merge (re-verify live before acting). #346 is
-the P1-1 follow-up that adds verification primitives for the ADR-0016 independent-evidence
-boundary; it does not change derive_capability_status, adds no production trust root/issuer/
-evaluation and keeps SUPPORTED unreachable. Review fixes from the 2026-12-17 audit remain in
-force: self-assembled profiles are capped at EXPERIMENTAL, stored SUPPORTED is rejected with
+All P1-1 PRs merged as of 2026-12-18; none open. Review fixes from the 2026-12-17 audit remain
+in force: self-assembled profiles are capped at EXPERIMENTAL, stored SUPPORTED is rejected with
 supported_requires_independent_attestation, omitted now uses actual UTC, omitted/incomplete
 dependency snapshots fail closed, execution requests require complete normalized scope fields
 (missing_scope_fields:<path>, supported/allowed=false), partial matching is display-only, and
-GUI/views reject any SUPPORTED claim or missing dependency snapshot metadata. No production
-capability is claimed SUPPORTED; registry rows are EXPERIMENTAL/UNSUPPORTED.
+GUI/views reject any SUPPORTED claim or missing dependency snapshot metadata. #346 is merged as
+verification primitives only and does not change derive_capability_status or wire admission; no
+production capability is claimed SUPPORTED; registry rows are EXPERIMENTAL/UNSUPPORTED.
 
 ### 2.2 P1-2 binary-facts linear stack (8 PRs; merge order)
 
@@ -137,21 +134,19 @@ declared-record scope and non-claims are unchanged.
 | #338 | #333 | cbae5e1f | evolve | P2-3 S6 training pre-registration/data isolation + declared training run record |
 | #339 | #334 | 3826b2c6 | infra | P2-4 WS7 partner-pilot package manifest validator + declared acceptance-record validator |
 | #337 | #335 | f56a4bae | infra | P2-5 docs link/index hygiene checker + CI docs-link & evidence-index steps |
-| #342 | #335 | 4a2789e8 | infra | P2-5 plan/37 current-status refresh + plan/39 merge state + authority alignment; restacked onto main aed7cb08 with refreshed current status; previous hxw64 approval dismissed by rebase, fresh review requested |
+| #342 | #335 | 4656eceb | infra | P2-5 plan/37 current-status refresh + plan/39 merge state + authority alignment; restacked onto main db8c259 with refreshed current status (P1-1 complete, 27 open PRs, #349/#350/#351 statuses); fresh review requested |
 
-### 2.5 Other open follow-up/fix PRs
+### 2.5 Other follow-up/fix PRs (0 open; #347 merged)
 
-| PR | Issue | Head | Module | Slice |
-|---|---|---|---|---|
-| #347 | #198 | b67a326c | infra | Correct provider-called claim in LIVE.md/BEFORE-AFTER.md (9/10 expected action, 1 invalid plan; verified 0/12) and refresh SHA256SUMS; raw JSON untouched |
-
-#347 is a narrative-only evidence correction with checksum refresh; it adds no repair/capability claim.
+#347 (#198 narrative correction: provider-called claim in LIVE.md/BEFORE-AFTER.md, 9/10 expected
+action, 1 invalid plan; verified 0/12; SHA256SUMS refresh; raw JSON untouched) merged as
+db8c259. It adds no repair/capability claim. No other follow-up/fix PRs remain open.
 
 ### 2.6 Governance alignment (#348)
 
 | PR | Issue | Head | Base | Module | Slice |
 |---|---|---|---|---|---|
-| #349 | #348 | 1a165dba | main aed7cb08 | contract | governance part 1/2: contract test compatibility for current four-owner, M3-only and M3-primary/M1-alternate layouts incl. /tests/fixture/ and governance control-plane paths; /docs/fixture/ ordinary |
+| #349 | #348 | 1a165dba | main aed7cb08 (needs update to main db8c259 before merge) | contract | governance part 1/2: contract test compatibility for current four-owner, M3-only and M3-primary/M1-alternate layouts incl. /tests/fixture/ and governance control-plane paths; /docs/fixture/ ordinary |
 | #350 | #348 | 23eb2aef | contract/m3-codeowners-test-compat (#349 1a165dba) | infra | governance part 2/2: M3 primary exclusive code owner for /pipeline/verify/, /tests/verify/, /guest/, /tests/guest/, /fixtures/, /tests/fixture/ and governance control-plane paths (/.github/CODEOWNERS, /.github/workflows/, scripts/check_governance_approvals.py, tests/scripts/test_check_governance_approvals.py); M1 designated alternate only for M3-authored PRs; author-conditional CI check in required modules job; workflow extracts and runs the base-branch checker when available (PR copy only for first rollout); CODEOWNERS/AGENTS/modules/plan01/tests/workflow aligned; modules CI expected to fail until M3 approves current head (self-protection bootstrap) |
 
 #349/#350 implement the 2026-12-17 assessment recommendation to align formal approval authority
@@ -193,12 +188,11 @@ test/modules checks, squash merge) when merging.
 | Work | Implementation | Validation | Approval | Release / claim |
 |---|---|---|---|---|
 | #351 P1-2 acceptance + fact semantics | acceptance doc/tests + stripped/section-type + no-exec-segment completeness + spec-threshold extended section numbering (SHN_LORESERVE 0xff00, cap 65536) + PN_XNUM/SHN_XINDEX + section0 SHT_NULL + SHN_UNDEF shstrndx implemented | tests/analysis 194 passed (1 skipped); full host 2359 passed; docs/evidence OK; CI modules+test success | current-head review pending | no repair/verification/capability claim; structural symbol fields are not stripping-history proof |
-| P1-1 merged #301/#302/#308/#303/#304 | merged on main | CI green on merged heads | formal approvals on merged heads | no production SUPPORTED claim |
-| P1-1 open #305/#306/#307/#309 | implemented | CI test+modules green on current heads | M1 APPROVED on current heads with matching commit_id (snapshot; re-check live), pending merge | no production SUPPORTED claim |
-| #346 verification primitives | implemented incl. parent-directory symlink rejection and documented preconditions | 42 targeted contract tests; CI green on 5226ad9d | no current-head formal review (re-review requested) | no admission wiring, no pinned production trust root, no independent verifier/evaluator signatures, no evaluation recomputation; no SUPPORTED |
+| P1-1 core #301–#309 + #346 | merged on main db8c259 (core) / f225c34 (#346) | CI green on merged heads | formal approvals on merged heads | no production SUPPORTED claim; #346 verification primitives only |
+| #346 attestation primitives | merged f225c34 incl. parent-directory symlink rejection and documented preconditions | 42 targeted contract tests at merge; CI green | M1 APPROVED on merged head | no admission wiring, no pinned production trust root, no independent verifier/evaluator signatures, no evaluation recomputation; no SUPPORTED |
 | #342/#344 docs/status | implemented | docs link + evidence index checks; CI green on current heads | current-head review pending (old approvals dismissed) | status snapshot only; not approval or capability claim |
-| #347 #198 narrative correction | implemented | evidence-index tests; CI green on b67a326c | review pending | no repair/generalisation claim; raw JSON untouched |
-| #349/#350 governance alignment | implemented (author-conditional M3/M1 rule, CI check, governance control-plane self-protection, base-branch checker execution, review-event trigger + concurrency isolation + distinct skipped-test name, API head double-check, tests/fixture scope, modules notes) | 73 targeted tests passed (20 governance incl. control-plane/event/mid-check race); module/docs checks OK; #349 1a165dba CI green; #350 23eb2aef modules expected failure pending M3 current-head approval, test job running | current-head pool/M3 review pending | approval routing only; #350 not merged, main CODEOWNERS unchanged |
+| #347 #198 narrative correction | merged db8c259 | evidence-index tests; CI green at merge | M1 APPROVED on merged head | no repair/generalisation claim; raw JSON untouched |
+| #349/#350 governance alignment | implemented (author-conditional M3/M1 rule, CI check, governance control-plane self-protection, base-branch checker execution, review-event trigger + concurrency isolation + distinct skipped-test name, API head double-check, tests/fixture scope, modules notes) | 73 targeted tests passed (20 governance incl. control-plane/event/mid-check race); module/docs checks OK; #349 1a165dba CI green; #350 23eb2aef test job success, modules expected failure pending M3 current-head approval | current-head pool/M3 review pending | approval routing only; #350 not merged, main CODEOWNERS unchanged |
 
 ## 3. What these slices do not claim
 
