@@ -2,7 +2,7 @@
 
 **Status: DRAFT pre-approval index. Captured 2026-12-18 from GitHub current heads; refresh and freeze again before any approval/merge. Not a request for approval. M2 does not self-approve or merge.**
 
-**Capture record:** 2026-12-18 21:50 Asia/Singapore (13:50 UTC), source: GitHub REST API /pulls?state=open&per_page=100. Point-in-time snapshot; open PR count refreshed in Appendix A. P0-09-1 stack now #384 (46779f98) -> #385 (56837949) -> #386 (522119db) -> #390 (3da2716b hardening); P0-09-2 #387, P0-09-3 #388, P0-09-4 #389 open. Refresh after changes; all rows open at capture.
+**Capture record:** 2026-12-18 21:55 Asia/Singapore (13:55 UTC), source: GitHub REST API /pulls?state=open&per_page=100. Point-in-time snapshot; open PR count refreshed in Appendix A. P0-09-1 stack #384 46779f98 -> #385 56837949 -> #386 522119db -> #390 f57477c2 (hardening); open gaps noted: engine/prepare_context/_verify_inputs still re-read strategy CAS (follow-up module:repair + jobs PRs), task revocation race. P0-09-2 #387, P0-09-3 #388, P0-09-4 #389 open.
 
 
 
@@ -63,7 +63,7 @@ M2 may implement, test, push and open PRs; M2 must not self-approve or merge. Ap
 
 | #389 | P0-09-4 legacy replay transport-not-invoked isolation tests | module:gui,type:test,priority:P0 | e7d86d88 | main@db8c259d | open | modules/test refresh | READY_FOR_REVIEW; actual entry app/pipeline_replay (gui), not ai; 5 passed |
 
-| #390 | P0-09-1 hardening: persisted task approval + strategy CAS re-verify/immutable bytes | module:jobs,type:fix,priority:P0 | 3da2716b | p0/p0-09-execute-approval@522119db | open | targeted 36 passed; CI running | READY_FOR_REVIEW; stack top; merge first (#390->#386->#385->#384) |
+| #390 | P0-09-1 hardening: persisted task approval + strategy CAS re-verify/immutable bytes | module:jobs,type:fix,priority:P0 | f57477c2 | p0/p0-09-execute-approval@522119db | open | targeted 36 passed; CI running | READY_FOR_REVIEW; stack top; merge first (#390->#386->#385->#384) |
 
 ## 3. Strict dependency / merge order
 
@@ -219,6 +219,6 @@ If any of #358/#359 are merged before freeze, remove them from the pending list 
 | #387 | docs(infra): add P0-09-2 verifier attestation threat model and M1 decision options | module:infra,type:docs,priority:P0 | a5f32e99 | main@db8c259d | captured in #362 CI snapshot | open |
 | #388 | fix(infra): isolate research/evidence scripts from formal artifact roots (P0-09-3) | module:infra,type:fix,priority:P0 | 0ba21086 | main@db8c259d | captured in #362 CI snapshot | open |
 | #389 | test(gui): verify legacy replay never invokes model/provider transport (P0-09-4) | module:gui,type:test,priority:P0 | e7d86d88 | main@db8c259d | captured in #362 CI snapshot | open |
-| #390 | fix(jobs): validate persisted task approval and re-verify strategy CAS before apply (P0-09-1) | type:fix,priority:P0,module:jobs | 3da2716b | p0/p0-09-execute-approval@522119db | captured in #362 CI snapshot | open |
+| #390 | fix(jobs): validate persisted task approval and re-verify strategy CAS before apply (P0-09-1) | type:fix,priority:P0,module:jobs | f57477c2 | p0/p0-09-execute-approval@522119db | captured in #362 CI snapshot | open |
 
 Captured open PR count: 60. Expected exceptions: #350 modules = M3 bootstrap gate; #370 modules = pending governance #372; #384/#385/#386 test red until #390 merged into stack; refresh in-progress tests.
