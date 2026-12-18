@@ -3,6 +3,8 @@
 Status: accepted direction (2026-12-14); S1 v0 implemented as an experiment.
 Owner: infra track (reviewed by M1–M5 seats; no core verify/repair change).
 
+> **Retirement note (2026-12-18, #354 / #283-A):** scripts/gui_live_repair.py is now a retired shim that always returns legacy_gui_live_repair_retired (exit 3); the former independent live driver is retained only at tests/legacy/gui_live_repair_reference.py with explicit BDRE_ALLOW_LEGACY_GUI_LIVE_REPAIR=1 opt-in. Production repair must use RepairJobV1 through the unified Jobs Service. Historical descriptions below describe the pre-retirement state; removal of /api/pipeline/live and GUI capability/evidence integration are tracked in #355.
+
 ## 1. Where the project is, and what this RFC changes
 
 The delivered system is **L2** in the agreed ladder:
