@@ -35,7 +35,7 @@ def test_execute_s1_cli_calls_only_the_fixed_service(
     }
     calls = {}
 
-    def execute(job, strategy, *, root):
+    def execute(job, strategy, *, root, **kwargs):
         calls["job"] = job
         calls["strategy"] = strategy
         calls["root"] = root
@@ -46,6 +46,16 @@ def test_execute_s1_cli_calls_only_the_fixed_service(
         execution_approval,
         "validate_execute_approval",
         lambda *args, **kwargs: {"valid": True, "errors": [], "binding_digest": "b" * 64},
+    )
+    monkeypatch.setattr(
+        execution_approval,
+        "validate_persisted_binding",
+        lambda *args, **kwargs: (payload["approval"], payload["review_binding_digest"], []),
+    )
+    monkeypatch.setattr(
+        execution_approval,
+        "read_verified_strategy",
+        lambda *args, **kwargs: (b"{}", []),
     )
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
 

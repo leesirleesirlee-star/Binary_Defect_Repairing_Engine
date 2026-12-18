@@ -10,6 +10,7 @@ fails closed on unavailable/invalid/stale approval.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import subprocess
@@ -19,6 +20,7 @@ from typing import Any
 
 AUTHORING_CLI_MODULE = "pipeline.ai.strategy_authoring"
 APPROVAL_TIMEOUT_S = 60
+_TASK_ID = re.compile(r"^tsk_[a-f0-9]{16,24}$")
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -135,3 +137,84 @@ def validate_execute_approval(
         "errors": list(dict.fromkeys(cli_errors)),
         "binding_digest": parsed.get("binding_digest"),
     }
+
+def validate_persisted_binding(
+    var_root: str | Path | None,
+    job: dict[str, Any],
+    strategy: dict[str, Any],
+    approval: Any,
+    review_binding_digest: str | None,
+) -> tuple[Any, Any, list[str]]:
+    """Read authoritative persisted task approval and require caller input to match.
+
+    The caller-supplied approval/digest are input-consistency checks only; the
+    persisted task record under var_root/tasks/<job_id>.json is the authorization
+    fact source. Missing/malformed/mismatched persisted state fails closed.
+    """
+    job_id = job.get("job_id") if isinstance(job, dict) else None
+    if not isinstance(job_id, str) or not _TASK_ID.fullmatch(job_id):
+        return None, None, ["approval_task_invalid"]
+    if var_root is None or not str(var_root):
+        return None, None, ["approval_task_missing"]
+    tasks_dir = Path(var_root).resolve() / "tasks"
+    path = tasks_dir / (job_id + ".json")
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return None, None, ["approval_task_missing"]
+    except (OSError, UnicodeDecodeError):
+        return None, None, ["approval_task_invalid"]
+    try:
+        task = json.loads(raw)
+    except json.JSONDecodeError:
+        return None, None, ["approval_task_invalid"]
+    if not isinstance(task, dict) or task.get("id") != job_id:
+        return None, None, ["approval_task_invalid"]
+    if task.get("repair_job") != job or task.get("strategy_artifact") != strategy:
+        return None, None, ["approval_task_mismatch"]
+    persisted_approval = task.get("approval")
+    persisted_digest = task.get("review_binding_digest")
+    if not isinstance(persisted_approval, dict) or not isinstance(persisted_digest, str):
+        return None, None, ["approval_task_invalid"]
+    if not _is_hex64(persisted_digest):
+        return None, None, ["approval_task_invalid"]
+    if approval != persisted_approval or review_binding_digest != persisted_digest:
+        return None, None, ["approval_task_mismatch"]
+    return persisted_approval, persisted_digest, []
+
+
+def read_verified_strategy(
+    root: str | Path, strategy: dict[str, Any]
+) -> tuple[bytes | None, list[str]]:
+    """Read the strategy CAS bytes at the execution boundary and verify sha/size.
+
+    The returned immutable bytes are passed to execute_s1_job so Apply uses the
+    exact verified content rather than re-opening a mutable CAS path.
+    """
+    if not isinstance(strategy, dict):
+        return None, ["strategy_cas_invalid"]
+    sha = strategy.get("sha256")
+    ref = strategy.get("artifact_ref")
+    size = strategy.get("size")
+    if not _is_hex64(sha) or not isinstance(ref, str) or not isinstance(size, int):
+        return None, ["strategy_cas_invalid"]
+    root_path = Path(root).resolve()
+    relative = ref
+    if relative.startswith("var/artifacts/sha256/"):
+        relative = relative[len("var/artifacts/sha256/"):]
+    if "/" in relative or "." == relative or not relative:
+        return None, ["strategy_cas_invalid"]
+    base = root_path / "var" / "artifacts" / "sha256"
+    path = base / relative
+    try:
+        if path.is_symlink():
+            return None, ["strategy_cas_invalid"]
+        resolved = path.resolve()
+        if base.resolve() not in resolved.parents:
+            return None, ["strategy_cas_invalid"]
+        data = resolved.read_bytes()
+    except OSError:
+        return None, ["strategy_cas_invalid"]
+    if len(data) != size or hashlib.sha256(data).hexdigest() != sha:
+        return None, ["strategy_cas_invalid"]
+    return data, []
