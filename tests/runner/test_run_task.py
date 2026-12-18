@@ -571,6 +571,9 @@ def test_general_s1_runner_uses_jobs_cli_and_preserves_verified_result(
         "root": str(REPO.resolve()),
         "job": task["repair_job"],
         "strategy_artifact": task["strategy_artifact"],
+        "approval": task["approval"],
+        "review_binding_digest": task["review_binding_digest"],
+        "var_root": str(tmp_path.resolve()),
     }
     assert summary["execution"] == "completed"
     assert summary["claim_status"] == "verified"
