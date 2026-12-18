@@ -2,7 +2,7 @@
 
 **Status: DRAFT pre-approval index. Captured 2026-12-18 from GitHub current heads; refresh and freeze again before any approval/merge. Not a request for approval. M2 does not self-approve or merge.**
 
-**Capture record:** 2026-12-18 22:00 Asia/Singapore (14:00 UTC), source: GitHub REST API /pulls?state=open&per_page=100. Point-in-time snapshot; open PR count refreshed in Appendix A. P0-09-1 stack #393 c50eacd8 -> #392 181e5e6b -> #391 084fcac6 -> #390 f57477c2 -> #386 522119db -> #385 56837949 -> #384 46779f98 -> #385 56837949 -> #386 522119db -> #390 f57477c2 -> #391 084fcac6 (repair engine bytes) -> #392 181e5e6b (jobs pass-through); merge #392->#391->#390->#386->#385->#384. P0-09-2 #387, P0-09-3 #388, P0-09-4 #389 open; P0-09-1-R1 revocation race residual.
+**Capture record:** 2026-12-18 22:00 Asia/Singapore (14:00 UTC), source: GitHub REST API /pulls?state=open&per_page=100. Point-in-time snapshot; open PR count refreshed in Appendix A. P0-09-1 stack #393 ea5c252d -> #392 181e5e6b -> #391 084fcac6 -> #390 f57477c2 -> #386 522119db -> #385 56837949 -> #384 46779f98 -> #385 56837949 -> #386 522119db -> #390 f57477c2 -> #391 084fcac6 (repair engine bytes) -> #392 181e5e6b (jobs pass-through); merge #392->#391->#390->#386->#385->#384. P0-09-2 #387, P0-09-3 #388, P0-09-4 #389 open; P0-09-1-R1 revocation race residual.
 
 
 
@@ -68,7 +68,7 @@ M2 may implement, test, push and open PRs; M2 must not self-approve or merge. Ap
 | #391 | P0-09-1 engine consumes verified strategy_bytes (no CAS reread) | module:repair,type:fix,priority:P0 | 084fcac6 | p0/p0-09-execute-hardening@f57477c2 | open | 13 repair tests pass; CI running | BLOCKED stack; merge after #392, before #390 |
 | #392 | P0-09-1 service pass-through of strategy_bytes across prepare/verify/engine | module:jobs,type:fix,priority:P0 | 181e5e6b | p0/p0-09-engine-strategy-bytes@084fcac6 | open | 45 jobs+runner+cli tests pass; CI running | BLOCKED stack top; merge first |
 
-| #393 | P0-09-1 infra ws2d direct Jobs CLI parity caller approval binding | module:infra,type:test,priority:P0 | c50eacd8 | p0/p0-09-service-strategy-bytes@181e5e6b | open | CI running | READY_FOR_REVIEW; stack top; merge first (#393->#392->#391->#390->#386->#385->#384) |
+| #393 | P0-09-1 infra ws2d direct Jobs CLI parity caller approval binding | module:integration,type:test,priority:P0 | ea5c252d | p0/p0-09-service-strategy-bytes@181e5e6b | open | CI running | READY_FOR_REVIEW; stack top; merge first (#393->#392->#391->#390->#386->#385->#384) |
 
 ## 3. Strict dependency / merge order
 
@@ -230,6 +230,10 @@ If any of #358/#359 are merged before freeze, remove them from the pending list 
 | #390 | fix(jobs): validate persisted task approval and re-verify strategy CAS before apply (P0-09-1) | type:fix,priority:P0,module:jobs | f57477c2 | p0/p0-09-execute-approval@522119db | captured in #362 CI snapshot | open |
 | #391 | fix(repair): consume verified strategy_bytes instead of rereading Strategy CAS (P0-09-1) | module:repair,type:fix,priority:P0 | 084fcac6 | p0/p0-09-execute-hardening@f57477c2 | captured in #362 CI snapshot | open |
 | #392 | fix(jobs): pass verified strategy_bytes through prepare_context, verify pass and engine (P0-09-1) | type:fix,priority:P0,module:jobs | 181e5e6b | p0/p0-09-engine-strategy-bytes@084fcac6 | captured in #362 CI snapshot | open |
-| #393 | test(infra): bind ws2d direct Jobs execute-s1 call to persisted approval (P0-09-1) | module:infra,type:test,priority:P0 | c50eacd8 | p0/p0-09-service-strategy-bytes@181e5e6b | captured in #362 CI snapshot | open |
+| #393 | test(infra): bind ws2d direct Jobs execute-s1 call to persisted approval (P0-09-1) | module:integration,type:test,priority:P0 | ea5c252d | p0/p0-09-service-strategy-bytes@181e5e6b | captured in #362 CI snapshot | open |
 
 Captured open PR count: 63. Expected exceptions: #350 modules = M3 bootstrap gate; #370 modules = pending governance #372; #384-#386/#390-#392 test expected red until stack merged; #388 test refresh; #362 CI refresh.
+
+
+### Final pre-approval CI snapshot (2026-12-18 22:20 SGT)
+- #372 0a9363f4 modules+test success (run 50297897835); #388 37a0a9e5 base p0/infra-live-deps modules+test success (run 50297969660); #389 e7d86d88 modules+test success (run 50294239363); #387 a5f32e99 modules+test success (run 50292672136); #381 bcba73ec modules+test success (run 50298126416); #383 1baf5ed8 modules+test success (run 50290765107); #393 ea5c252d module:integration+type:test CI rerunning; #392 181e5e6b modules success/test failure fixed by #393; #384-#386/#390/#391 test red until stack merged; #362 test in_progress.
