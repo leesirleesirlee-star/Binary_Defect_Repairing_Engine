@@ -105,6 +105,17 @@ write scope, the two-proof rule or any evidence/capability gate.
   review. Longer-term hardening: move the authoritative approval decision to a
   base-branch trusted workflow or a GitHub App required status check so the
   judged PR never controls the sole approval program.
+- **Bootstrap trust exception (first rollout only):** when the PR base branch
+  has no `scripts/check_governance_approvals.py` yet, the workflow emits
+  `bootstrap_trust_exception=manual_M3_review_required` and falls back to the
+  PR copy of the checker. In that state the checker is not an independently
+  trusted control plane; merging requires M3 to manually review the exact
+  current head (workflow, checker, CODEOWNERS and tests) and confirm there is no
+  bypass path, recorded as an M3 APPROVED review on that head. The exception is
+  limited to the first rollout; once a base branch contains the checker,
+  subsequent PRs use the base-branch copy. Independent GitHub App / protected
+  required workflow checks remain the long-term hardening; until then, M3/M1
+  human review is the trust anchor.
 - **`tests/fixture/` is included** in the M3-exclusive paths because it holds
   fixture ground-truth/regression tests; `/docs/fixture/` remains ordinary
   documentation under the four-person pool (deliberate: approval routing

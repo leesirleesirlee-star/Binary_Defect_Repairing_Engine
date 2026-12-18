@@ -508,6 +508,7 @@ def test_ci_workflow_reruns_modules_on_review_events() -> None:
     assert "git cat-file -e" in workflow
     assert "base_check_governance_approvals.py" in workflow
     assert "scripts/check_governance_approvals.py" in workflow
+    assert "bootstrap_trust_exception=manual_M3_review_required" in workflow
 
 
 GOVERNANCE_PATHS = (

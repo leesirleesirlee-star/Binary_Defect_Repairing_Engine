@@ -72,10 +72,13 @@
   M3-authored PRs** (an M1 APPROVED review on the exact head is then required;
   M3 cannot self-approve). The required `modules` CI job runs
   `scripts/check_governance_approvals.py` to enforce this author-conditional
-  rule; `/docs/fixture/` remains ordinary docs under the four-person pool. M2
-  is implementer/ordinary reviewer, not a code owner; M4/M5 also retain
-  analysis and repair interface ownership. See `modules.json` and
-  `docs/plan/01-team-ownership.md`.
+  rule; first-rollout bootstrap when the PR base branch lacks the checker is
+  recorded as `bootstrap_trust_exception=manual_M3_review_required` and
+  requires explicit M3 manual review of the exact current head (later PRs use
+  the base-branch checker); `/docs/fixture/` remains ordinary docs under the
+  four-person pool. M2 is implementer/ordinary reviewer, not a code owner;
+  M4/M5 also retain analysis and repair interface ownership. See
+  `modules.json` and `docs/plan/01-team-ownership.md`.
 
 ## Language
 

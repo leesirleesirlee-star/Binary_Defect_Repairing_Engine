@@ -74,14 +74,17 @@ jobs:
         run: |
           # Prefer the checker from the PR base branch, not the PR merge branch:
           # a PR must not be able to modify the approval program that judges it.
-          # Fall back to the PR copy only for the first governance rollout when
-          # the base branch does not yet contain the checker.
+          # Bootstrap trust exception: when the base branch has no checker yet,
+          # the PR checker runs for first rollout only. This is NOT an
+          # independent trusted control plane; merging then requires manual M3
+          # review of the exact current head (workflow + checker + CODEOWNERS +
+          # tests) and confirmation that no bypass path exists.
           base_checker="$RUNNER_TEMP/base_check_governance_approvals.py"
           if git cat-file -e "${BASE_SHA}:scripts/check_governance_approvals.py" 2>/dev/null; then
             git show "${BASE_SHA}:scripts/check_governance_approvals.py" > "$base_checker"
             echo "Using base-branch governance checker from ${BASE_SHA}"
             python "$base_checker" --event-path "$GITHUB_EVENT_PATH"
           else
-            echo "Base branch has no governance checker yet; using PR checker for first rollout"
+            echo "Base branch has no governance checker yet; bootstrap_trust_exception=manual_M3_review_required; using PR checker for first rollout only"
             python scripts/check_governance_approvals.py --event-path "$GITHUB_EVENT_PATH"
           fi
