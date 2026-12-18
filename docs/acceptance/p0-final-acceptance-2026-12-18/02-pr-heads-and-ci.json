@@ -1,0 +1,152 @@
+{
+  "schema_version": 2,
+  "snapshot_at_utc": "2026-12-18T09:32:46Z",
+  "main_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+  "note": "Live snapshot captured during pre-approval closeout; 12-governance-baseline.json is the full structured baseline. No current-head APPROVED reviews on any P0 closeout PR. PR #362 head is a pre-commit snapshot; live PR head authoritative.",
+  "prs": [
+    {
+      "pr": 358,
+      "head_sha": "70d72272504aba58641f79a7f61051d96ba1366f",
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "ci": {
+        "test": "success",
+        "modules": "success"
+      },
+      "reviews_current_head": []
+    },
+    {
+      "pr": 359,
+      "head_sha": "c97884d73d741bb0553fe76a15e6419c1422bcf1",
+      "base_ref": "p0/283-legacy-gui-retirement",
+      "base_sha": "70d72272504aba58641f79a7f61051d96ba1366f",
+      "ci": {
+        "test": "success",
+        "modules": "success"
+      },
+      "reviews_current_head": []
+    },
+    {
+      "pr": 360,
+      "head_sha": "44bd6c7fa9212570b76f9cda47c682ad94415b54",
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "ci": {
+        "test": "success",
+        "cloud native acceptance": "success",
+        "modules": "success"
+      },
+      "reviews_current_head": []
+    },
+    {
+      "pr": 361,
+      "head_sha": "f2696d29aa58012d5137c52390735b81c4503676",
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "ci": {
+        "test": "success",
+        "modules": "success"
+      },
+      "reviews_current_head": []
+    },
+    {
+      "pr": 362,
+      "head_sha": "d40e472653cda6bf83f2f2df4477d80889c3a065",
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "ci": {
+        "modules": "success",
+        "test": "success"
+      },
+      "reviews_current_head": []
+    },
+    {
+      "pr": 363,
+      "head_sha": "ffb007e1a19340e55e9619af79cf319ba77e2f22",
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "ci": {
+        "modules": "success",
+        "test": "success"
+      },
+      "reviews_current_head": []
+    },
+    {
+      "pr": 364,
+      "head_sha": "3d47d74b6a1c749744590c859605e78d9a0303e0",
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "ci": {
+        "test": "success",
+        "modules": "success"
+      },
+      "reviews_current_head": []
+    },
+    {
+      "pr": 365,
+      "head_sha": "e7ab2939cef606435e855acaf6ec54ac33a20790",
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "ci": {
+        "test": "success",
+        "modules": "success"
+      },
+      "reviews_current_head": []
+    },
+    {
+      "pr": 366,
+      "head_sha": "25810f4542783ad22c65e825693b2a351d79816d",
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "ci": {
+        "modules": "success",
+        "test": "success"
+      },
+      "reviews_current_head": []
+    },
+    {
+      "pr": 342,
+      "head_sha": "254bc8acad04717e8ac760cf5730d28720c724c4",
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "ci": {
+        "test": "success",
+        "modules": "success"
+      },
+      "reviews_current_head": []
+    },
+    {
+      "pr": 344,
+      "head_sha": "9a1fc1eb7cf06126c72786bf49848d1c89494cd4",
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "ci": {
+        "test": "success",
+        "modules": "success"
+      },
+      "reviews_current_head": []
+    },
+    {
+      "pr": 349,
+      "head_sha": "bf837e866a1311ea6f8d13b24e8f0693ac59dee3",
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "ci": {
+        "test": "success",
+        "modules": "success"
+      },
+      "reviews_current_head": []
+    },
+    {
+      "pr": 350,
+      "head_sha": "e93b27edb48dafd7ff8fa09b86476cf50a620818",
+      "base_ref": "contract/m3-codeowners-test-compat",
+      "base_sha": "bf837e866a1311ea6f8d13b24e8f0693ac59dee3",
+      "ci": {
+        "test": "success",
+        "modules": "failure"
+      },
+      "reviews_current_head": []
+    }
+  ]
+}

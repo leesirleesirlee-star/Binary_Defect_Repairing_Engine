@@ -18,6 +18,16 @@ rules match this baseline.
 `schemas/examples/RepairJobV1-*.json` and normative canonical hash vectors in
 `schemas/examples/RepairJobV1-canonical-vectors.json`).
 
+> **Retirement note (2026-12-18, #283-A/#355):** the legacy independent
+> scripts/gui_live_repair.py driver has been retired (PR #358: shim returning
+> legacy_gui_live_repair_retired; historical reference isolated under
+> tests/legacy/gui_live_repair_reference.py with explicit opt-in only). The
+> legacy /api/pipeline/live route is retired to HTTP 410 (#359) and the chat
+> live/evolve action is removed. Product repair uses the four-workspace GUI
+> over RepairJobV1 and the unified Jobs Service; wording below describing the
+> legacy live caller as a current/thin caller is historical intent, not current
+> product capability.
+
 ## 1. Context
 
 The product already has upload, probing, task persistence and execution status
