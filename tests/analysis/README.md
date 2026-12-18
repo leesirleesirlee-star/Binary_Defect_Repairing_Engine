@@ -29,3 +29,6 @@ duplicate/overlap/zero-size/unresolved audits and fail-closed extraction.
 `test_site_facts.py` covers call/branch/load/store/return classification,
 indirect call targets, partial decode reporting, limits/fail-closed errors and
 real fixture hash binding.
+`test_elf_relocations.py` covers RELA/REL parsing, type names/addends/symbol
+indexes, dynamic relocation counts, real fixture hash binding and fail-closed
+relocation error codes.
