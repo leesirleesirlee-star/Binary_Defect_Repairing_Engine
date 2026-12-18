@@ -71,9 +71,15 @@ def test_default_gui_path_is_jobs_service_not_legacy_driver() -> None:
         name.split(".")[0] for name in _imports(ROOT / "app" / "workspaces.py")
     }
 
-    # The only production call site of the legacy path is /pipeline/live, which
-    # invokes the retired shim; no workspace/Jobs path invokes the old driver.
-    assert api_src.count('"scripts" / "gui_live_repair.py"') == 1
+    # Before #355 the only production call site of the legacy path is
+    # /pipeline/live, which invokes the retired shim; after #355 that route is
+    # removed (or returns 410) and the call site count is zero. No workspace/
+    # Jobs path invokes the old driver in either state.
+    legacy_call_sites = api_src.count('"scripts" / "gui_live_repair.py"')
+    if '@router.post("/pipeline/live"' in api_src:
+        assert legacy_call_sites <= 1
+    else:
+        assert legacy_call_sites == 0
     assert "gui_live_repair" not in {
         name.replace("_", ".")
         for name in _imports(ROOT / "app" / "workspaces.py")
