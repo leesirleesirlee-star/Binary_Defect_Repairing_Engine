@@ -261,7 +261,6 @@ export function chatTask({notify = () => {}} = {}) {
       const supported = Boolean(data.supported);
       chat.pendingBinary = {name: file.name, base64: binaryBase64, probe: data};
       if (data.pipeline_case_id) chat.pipelineCase = data.pipeline_case_id;
-      chat.pipelineLive = Boolean(data.pipeline_live_supported);
       autoTitle(chat, data.binary_name || file.name);
       chat.kind = 'repair';
       event(chat, 'binary_ready', {
@@ -325,7 +324,7 @@ export function chatTask({notify = () => {}} = {}) {
         names: cases.map(item => item.name),
       }, 'collect');
       chat.pendingBinary = null;
-      await runPipelineReplay(chat, locale, chat.pipelineLive ? 'live' : 'replay');
+      await runPipelineReplay(chat, locale, 'replay');
       return true;
     }
     const payload = {
@@ -457,7 +456,7 @@ export function chatTask({notify = () => {}} = {}) {
     ]};
   }
 
-  async function runPipelineReplay(chat, locale, mode = 'live') {
+  async function runPipelineReplay(chat, locale, mode = 'replay') {
     if (mode === 'replay') {
       event(chat, 'thinking', {phase: 'started'}, 'verify');
       try {
@@ -481,82 +480,8 @@ export function chatTask({notify = () => {}} = {}) {
       }
       return;
     }
-    if (chat.liveRunning) return;
-    chat.liveRunning = true;
-    chat.locale = locale;
-    chat.kind = 'repair';
-    chat.started = Date.now();
-    chat.ended = null;
-    chat.runEnd = null;
-    setStages(chat, {analyze: 'in_progress'});
-    state(chat, 'running');
-    say(chat, t(locale, '两个用例已提交成功；正在分类路由并调用 AI 生成修复守卫…',
-      'Both case files were accepted; routing the defect and calling the AI to author a guard…'));
-    event(chat, 'thinking', {phase: 'started'}, 'analyze');
-    const caseId = chat.pipelineCase;
-    try {
-      setStages(chat, {analyze: 'completed', audit: 'in_progress'});
-      event(chat, 'thinking', {phase: 'finished', duration_ms: 0, summary_code: 'analysis',
-        description: 'analysis'}, 'analyze');
-      event(chat, 'thinking', {phase: 'started'}, 'audit');
-      const data = await api('/api/pipeline/live', {
-        method: 'POST', body: {case_id: caseId, mode: mode},
-      });
-      const ok = data.status === 'verified';
-      const strategy = data.strategy || null;
-      const pathway = data.pathway || (ok ? 'legacy' : null);
-      chat.pipelinePathway = pathway;
-      chat.pipelineStrategy = strategy;
-      event(chat, 'thinking', {phase: 'finished', duration_ms: 0, summary_code: 'audit',
-        description: 'audit'}, 'audit');
-      setStages(chat, {analyze: 'completed', audit: 'completed', repair: 'completed',
-        verify: ok ? 'completed' : 'failed'});
-      chat.run = chat.run || 'live';
-      chat.bound = chat.bound || {id: 'live', title_zh: '实时修复', title_en: 'Live repair'};
-      chat.g2 = chat.g2 || {record_sha256: null};
-      chat.execution = {run_id: 'live-' + (data.run_id || Date.now()),
-        status: ok ? 'completed' : 'failed', terminal: true};
-      chat.verdict = {available: true, finalized: true,
-        verdict: ok ? 'verified_against_stated_criteria' : 'rejected'};
-      chat.runEnd = {execution: ok ? 'completed' : 'failed'};
-      chat.ended = Date.now();
-      event(chat, 'thinking', {phase: 'finished', duration_ms: 0, summary_code: 'repair',
-        description: 'repair'}, 'repair');
-      event(chat, 'thinking', {phase: 'finished', duration_ms: 0, summary_code: 'verify',
-        description: 'verify'}, 'verify');
-      event(chat, 'pipeline_live', {live: data}, 'verify');
-      finish(chat, ok ? 'completed' : 'failed');
-      say(chat, ok
-        ? (pathway === 'strategy_discovery'
-          ? t(locale, '修复完成：旧三机制基线全部未通过 → STRATEGY_DISCOVERY_REQUIRED → AI 生成 Strategy Artifact → 契约感知引擎编译 → guest 真实执行 → 独立 oracle 判定 verified；策略产物、清单与结论可下载。',
-            'Repair finished: the legacy mechanism baseline was rejected → STRATEGY_DISCOVERY_REQUIRED → AI authored a Strategy Artifact → contract-aware engine compiled it → real guest execution → independent oracle verified; strategy artifact, manifest and verdict are downloadable.')
-          : pathway === 'strategy_reuse'
-          ? t(locale, '修复完成：命中历史经验中的 Strategy Artifact，零次 AI 调用确定性复现 verified（引擎重放 + 独立合规检查 + guest + oracle）。',
-            'Repair finished: a saved Strategy Artifact was reused from experience with zero AI calls; engine replay, independent compliance check, guest and oracle verified it.')
-          : t(locale, '修复完成：verdict = verified_against_stated_criteria，三个产物可下载，已写入档案库。',
-            'Repair finished: verdict = verified_against_stated_criteria; the three artifacts are ready and archived.'))
-        : t(locale, '修复未通过：' + (strategy?.last_error || data.gate?.attempts?.[0]?.reason || '见门控记录'),
-          'Repair rejected: review the gate record.'));
-      window.dispatchEvent(new CustomEvent('binaryrepair:force-paint'));
-    } catch (error) {
-      try {
-        const data = await api('/api/pipeline/replay', {method: 'POST', body: {}});
-        setStages(chat, {analyze: 'completed', audit: 'completed', repair: 'completed', verify: 'completed'});
-        chat.execution = {run_id: 'replay-' + data.run_id, status: 'completed', terminal: true};
-        chat.verdict = {available: true, finalized: true, verdict: data.verdict?.verdict || 'verified'};
-        chat.runEnd = {execution: 'completed'};
-        event(chat, 'pipeline_replay', {
-          run_id: data.run_id, verdict: data.verdict, downloads: data.downloads,
-        }, 'verify');
-        finish(chat, 'completed');
-      } catch (fallback) {
-        setStages(chat, {analyze: 'completed', audit: 'failed', repair: 'pending', verify: 'pending'});
-        say(chat, t(locale, '新管线不可用：' + (fallback.detail?.problems?.[0] || fallback.message),
-          'The pipeline is unavailable: ' + (fallback.detail?.problems?.[0] || fallback.message)));
-        finish(chat, 'failed');
-      }
-    }
-    chat.liveRunning = false;
+    say(chat, t(locale, '旧实时修复入口已退休；请使用四工作区 Jobs 流程（RepairJobV1）。', 'The legacy live repair action is retired; use the four-workspace Jobs flow over RepairJobV1.'));
+    finish(chat, 'failed');
   }
   function planRequest(chat, locale, note) {
     return {
@@ -617,7 +542,7 @@ export function chatTask({notify = () => {}} = {}) {
       });
       chat.jobId = data.task.id;
       if (data.pipeline_case_id) {
-        void runPipelineReplay(chat, locale);
+        void runPipelineReplay(chat, locale, 'replay');
       }
       announceTask(chat.jobId);
       chat.task = data.task;
@@ -1350,7 +1275,6 @@ export function chatTask({notify = () => {}} = {}) {
   function deactivate() {}
 
   return {chats, live: true, taskMode: true, create, send, sendFixture, decide, assistantTurn,
-    runEvolve: (chat, locale) => runPipelineReplay(chat, locale, 'evolve'),
     assistantAction, probeBinary, submitCases, note, loadFixtures, serialize, restoreHistory,
     startLiveAudit, selectLivePlan, startLivePlan, setLiveMode, setLiveGuest,
     start: async () => {}, stop, seed, activate, deactivate};
