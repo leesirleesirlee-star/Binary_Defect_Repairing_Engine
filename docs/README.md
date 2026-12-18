@@ -20,6 +20,12 @@ documents disagree, follow the order below.
 | 9 | [../START-HERE.md](../START-HERE.md) and [../README.md](../README.md) | Onboarding and the one-page front door |
 | 10 | [acceptance/p0-final-acceptance-2026-12-18/00-executive-summary.md](acceptance/p0-final-acceptance-2026-12-18/00-executive-summary.md) | **P0 final acceptance package (in progress):** issue closure matrix, PR heads/CI, charter publication, GUI/evidence, 7-fixture matrix, provider/cloud provenance, verifier/failure/redline audits and claim boundary; pending items are marked explicitly. |
 
+## Pilot package records
+
+| Document | Purpose |
+|---|---|
+| [plan/41-ws7-partner-pilot.md](plan/41-ws7-partner-pilot.md) | WS7 partner-pilot package manifest and acceptance protocol (issue #334, plan/validator only) |
+
 ## Frozen baseline (historical, still executable)
 
 These documents record the signed G0–G4 chain and the controlled seven-class
