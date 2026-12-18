@@ -2,7 +2,7 @@
 
 **Status: DRAFT pre-approval index. Captured 2026-12-18 from GitHub current heads; refresh and freeze again before any approval/merge. Not a request for approval. M2 does not self-approve or merge.**
 
-**Capture record:** 2026-12-18 20:15 Asia/Singapore (12:15 UTC), source: GitHub REST API /pulls?state=open&per_page=100 and per-head /commits/<sha>/check-runs?per_page=100 against origin repository leesirleesirlee-star/Binary_Defect_Repairing_Engine. This is a point-in-time snapshot; refresh after any push/merge/CI/review change; all open rows have unique status open. At freeze/merge update status open/merged/closed and remove merged PRs from the pending list (keep only as baseline).
+**Capture record:** 2026-12-18 20:30 Asia/Singapore (12:30 UTC), source: GitHub REST API /pulls?state=open&per_page=100 and per-head /commits/<sha>/check-runs?per_page=100. Point-in-time snapshot; open PR count refreshed in Appendix A. Refresh after any push/merge/CI/review change; all rows have unique status open; at freeze update open/merged/closed and remove merged PRs from pending list.
 
 
 
@@ -47,6 +47,9 @@ M2 may implement, test, push and open PRs; M2 must not self-approve or merge. Ap
 | #378 | docs(infra): add independent P1-3 E9 trampoline research PoC audit (#319) | module:infra,type:docs,priority:P1 | 9c439916 | main@db8c259d | open | modules:completed/success, test:completed/success | P1-3 E9 trampoline audit; docs-only; P1-3-1 critical call-target defect; CI modules green/test refresh. |
 | #379 | fix(repair): re-encode displaced E8 call target in E9 trampoline PoC (#319) | module:repair,type:fix,priority:P1 | 8c0c3209 | p1/rewriter-backend-poc@23cb5e3d | open | modules:completed/success, test:completed/success | P1-3-1 fix: re-encode displaced E8 call target; base #320; CI modules green/test refresh. |
 | #380 | docs(infra): add independent P1-4 Scribe-style research PoC audit (#321) | module:infra,type:docs,priority:P1 | ec77b0bb | main@db8c259d | open | modules:completed/success, test:in_progress/None | P1-4 Scribe audit; docs-only; D3/D5/D6 promotion gates; CI pending at capture. |
+
+| #381 | P0 final acceptance freeze checklist (readiness structure) | module:infra,type:docs,priority:P0 | 4f019b72 | main@db8c259d | open | modules/test refresh | READY_FOR_REVIEW; not accepted/frozen; no release approval requested |
+| #382 | P0 GUI/CLI four-surface parity PRE-MERGE audit | module:infra,type:docs,priority:P0 | 1a8e9766 | main@db8c259d | open | modules/test refresh | READY_FOR_REVIEW; G-1/G-2/G-3/G-4 open; final merged-head parity EVIDENCE_PENDING |
 
 ## 3. Strict dependency / merge order
 
@@ -101,6 +104,10 @@ M2 may implement, test, push and open PRs; M2 must not self-approve or merge. Ap
 - P1-4 Scribe audit #380: D1/D2 PASS; D3 PARTIAL/G-D3 (declared plan inputs only; no model/prompt/error/compiler invocation provenance/contract identity); D4 PASS for footprint/argument validation; D5 GAP/G-D5 (plan-declared ranges; structural slug/proof validation only; proofs_independently_verified=false/candidate_bytes_revalidated=false; no independent behaviour/two-proof verification); D6 PARTIAL/G-D6 (fail-closed codes pass; no explicit promotion Go/No-go). No critical code defect comparable to P1-3-1; no code-fix PR from this audit.
 - P2/Plan 37/Partner Pilot not started; no final release approval requested; research-only PoCs not wired into production.
 
+### P0 freeze readiness and parity audit (2026-12-18)
+- #381 added freeze checklist readiness structure (status vocabulary; all approvals NOT_REQUESTED; release approval NOT_REQUESTED; no item marked APPROVED/PASS).
+- #382 PRE-MERGE GUI/CLI four-surface parity audit: 33 app tests + 27 jobs tests passed; CLI job-mismatch probe invalid; S1/S2 PASS, S3 PASS with G-1 (no dedicated GUI job-id-mismatch test), S4 PASS with G-2 Oracle expiry policy/G-3 final merged-head/G-4 legacy policy; no demonstrated bypass; final merged-head parity EVIDENCE_PENDING.
+
 ## 8. Final approval PR list scope (grouped; all unmerged PRs at capture)
 
 The final approval list at freeze must include every still-unmerged PR in the P0 dependency chain and any P1/P2 PR included in the delivery scope. Current categories:
@@ -122,55 +129,57 @@ If any of #358/#359 are merged before freeze, remove them from the pending list 
 
 | PR | Title | Labels | Head | Base | CI latest (head) | Status |
 |---|---|---|---|---|---|---|
-| #311 | feat(analysis): extract deterministic ELF64 facts for ET_EXEC/PIE/stripped analysis (#310) | module:analysis,type:feat,priority:P1 | 987f1a02 | main@db8c259d | modules:completed/success, test:completed/success | open |
-| #312 | feat(analysis): extract deterministic ELF64 symbol facts for P1-2 (#310) | module:analysis,type:feat,priority:P1 | c7f21730 | p1/binary-facts@987f1a02 | modules:completed/success, test:completed/success | open |
-| #313 | feat(analysis): extract deterministic ELF64 relocation facts for P1-2 (#310) | module:analysis,type:feat,priority:P1 | ad6bc080 | p1/site-facts@7e3a43ce | modules:completed/success, test:completed/success | open |
-| #314 | feat(analysis): aggregate unified ELF64 binary fact set for P1-2 (#310) | module:analysis,type:feat,priority:P1 | 41614a3d | p1/elf-symbols@c7f21730 | modules:completed/success, test:completed/success | open |
-| #315 | feat(analysis): infer x86-64 ABI facts and attach to unified facts for P1-2 (#310) | module:analysis,type:feat,priority:P1 | 22908d4b | p1/unified-binary-facts@41614a3d | modules:completed/success, test:completed/success | open |
-| #316 | feat(analysis): add symbol-derived function boundary facts for P1-2 (#310) | module:analysis,type:feat,priority:P1 | 88eb019f | p1/abi-facts@22908d4b | modules:completed/success, test:completed/success | open |
-| #317 | feat(analysis): extract x86-64 call/branch/load/store instruction site facts for P1-2 (#310) | module:analysis,type:feat,priority:P1 | 7e3a43ce | p1/function-boundaries@88eb019f | modules:completed/success, test:completed/success | open |
-| #318 | feat(analysis): aggregate relocations, boundaries and site facts into BinaryFactSetV1 (#310) | module:analysis,type:feat,priority:P1 | c7dd9ffa | p1/elf-relocations@ad6bc080 | modules:completed/success, test:completed/success | open |
-| #320 | feat(repair): add E9 trampoline binary rewriter backend PoC (#319) | module:repair,type:feat,priority:P1 | 23cb5e3d | main@aed7cb08 | modules:completed/success, test:completed/success | open |
-| #322 | feat(repair): add Scribe-style backend rewrite footprint PoC (#321) | module:repair,type:feat,priority:P1 | f9dab610 | main@aed7cb08 | modules:completed/success, test:completed/success | open |
-| #327 | feat(infra): add WS6 benchmark pre-registration validator (#326) | module:infra,type:feat,priority:P1 | 3de4b2d8 | main@6e0f8e3b | modules:completed/success, test:completed/success | open |
-| #328 | feat(evolve): add hash-bound S3 memory snapshot validation (#325) | type:feat,priority:P1,module:evolve | 6ca4dffa | main@6e0f8e3b | modules:completed/success, test:completed/success | open |
-| #329 | feat(analysis): extend S2 site candidate universe to call/branch/format sites (#324) | module:analysis,type:feat,priority:P1 | daf98ed0 | main@6e0f8e3b | modules:completed/success, test:completed/success | open |
-| #330 | feat(analysis): add evidence-bound root-cause hypothesis review (#323) | module:analysis,type:feat,priority:P1 | 6483877c | main@6e0f8e3b | modules:completed/success, test:completed/success | open |
-| #336 | feat(evolve): add offline evolution candidate and human promotion records (#331) | type:feat,priority:P2,module:evolve | a7a0d583 | main@6e0f8e3b | modules:completed/success, test:completed/success | open |
-| #337 | chore(infra): add docs link/index hygiene checker and refresh plan index (#335) | module:infra,type:feat,priority:P2 | f56a4bae | main@6e0f8e3b | modules:completed/success, test:completed/success | open |
-| #338 | feat(evolve): add training pre-registration and data-isolation validator (#333) | type:feat,priority:P2,module:evolve | cbae5e1f | main@6e0f8e3b | modules:completed/success, test:completed/success | open |
-| #339 | feat(infra): add WS7 partner-pilot package manifest validator (#334) | module:infra,type:feat,priority:P2 | 3826b2c6 | main@6e0f8e3b | modules:completed/success, test:completed/success | open |
-| #340 | feat(evolve): add bounded S5 population archive validation (#332) | type:feat,priority:P2,module:evolve | 364c8132 | main@6e0f8e3b | modules:completed/success, test:completed/success | open |
-| #341 | feat(infra): validate WS6 benchmark run records against pre-registration (#326) | module:infra,type:feat,priority:P1 | 445ca469 | main@6e0f8e3b | modules:completed/success, test:completed/success | open |
-| #342 | docs(infra): refresh plan/37 current status and plan/39 merge state (#335) | module:infra,type:docs,priority:P2 | 254bc8ac | main@db8c259d | modules:completed/success, test:completed/success | open |
-| #343 | feat(evolve): add human-authorized rollback record for S4 promotion (#331) | type:feat,priority:P2,module:evolve | fd94ce18 | main@6e0f8e3b | modules:completed/success, test:completed/success | open |
-| #344 | docs(infra): add P1/P2 acceptance matrix and batch-review guide (#287) | module:infra,type:docs,priority:P1 | 9a1fc1eb | main@db8c259d | modules:completed/success, test:completed/success | open |
-| #345 | feat(analysis): add frozen blind-localisation bundle and post-freeze scoring (#324) | module:analysis,type:feat,priority:P1 | b6905e9b | main@6e0f8e3b | modules:completed/success, test:completed/success | open |
-| #349 | Governance alignment 1/2: contract test compatibility for M3-exclusive CODEOWNERS paths (#348) | module:contract,type:test,priority:P1 | bf837e86 | main@db8c259d | modules:completed/success, test:completed/success | open |
-| #350 | Governance alignment 2/2: M3 exclusive code owner for verification/guest paths (#348) | module:infra,type:docs,priority:P1 | e93b27ed | contract/m3-codeowners-test-compat@bf837e86 | modules:completed/failure, test:completed/success | open |
-| #351 | test(analysis): add P1-2 BinaryFactSet acceptance matrix and invariants (#310) | module:analysis,type:test,priority:P1 | 2405a40a | p1/unified-facts-all@c7dd9ffa | modules:completed/success, test:completed/success | open |
-| #358 | refactor(infra): retire legacy gui_live_repair execution by default (#354) | module:infra,priority:P0,type:refactor | 70d72272 | main@db8c259d | modules:completed/success, test:completed/success | open |
-| #359 | feat(gui): retire legacy live route and integrate capability binding view (#355) | module:gui,type:feat,priority:P0 | c97884d7 | p0/283-legacy-gui-retirement@70d72272 | modules:completed/success, test:completed/success | open |
-| #360 | test(infra): P0 live-AI candidates and GitHub-cloud verifier acceptance (#356/#357) | module:infra,type:test,priority:P0 | 44bd6c7f | main@db8c259d | cloud native acceptance:completed/success, modules:completed/success, test:completed/success | open |
-| #361 | feat(ai): add bounded-scan asm guard authoring helper (#356) | module:ai,type:feat,priority:P0 | f2696d29 | main@db8c259d | modules:completed/success, test:completed/success | open |
-| #362 | docs(infra): add P0 final acceptance package with honest pending statuses (#287) | module:infra,type:docs,priority:P0 | 2c2733e1 | main@db8c259d | modules:completed/success, test:completed/success | open |
-| #363 | docs(contract): record legacy GUI live driver retirement in ADR-0012/0013 (#355) | module:contract,type:docs,priority:P0 | ffb007e1 | main@db8c259d | modules:completed/success, test:completed/success | open |
-| #364 | feat(repair): explicit audited V3-guard to legacy EditManifestV1 adapter (#356) | module:repair,type:feat,priority:P0 | 3d47d74b | main@db8c259d | modules:completed/success, test:completed/success | open |
-| #365 | docs(infra): publish reviewed Charter V2.0.1 PDF with cleaned citations and provenance (#275) | module:infra,type:docs,priority:P0 | e7ab2939 | main@db8c259d | modules:completed/success, test:completed/success | open |
-| #366 | feat(ai): capture safe provider response metadata in run_plan (#357) | module:ai,type:feat,priority:P0 | 25810f45 | main@db8c259d | modules:completed/success, test:completed/success | open |
-| #367 | feat(jobs): add read-only Candidate CAS integrity inspection for verified OutcomeV2 (#355) | type:feat,priority:P0,module:jobs | e08542c0 | p0/355-gui-route-capability@c97884d7 | modules:completed/success, test:completed/success | open |
-| #368 | feat(gui): revalidate Candidate CAS integrity before rendering verified claims (#355) | module:gui,type:feat,priority:P0 | 20093c63 | p0/355-outcome-integrity@e08542c0 | modules:completed/success, test:completed/success | open |
-| #369 | feat(jobs): add read-only OutcomeV2/EvidenceBundle inspect and validate CLI (#355) | type:feat,priority:P0,module:jobs | 9cba3849 | p0/355-outcome-integrity@e08542c0 | modules:completed/success, test:completed/success | open |
-| #370 | feat(infra): persist provider request id, metadata and response hash in live entrypoints (#357) | module:infra,type:feat,priority:P0 | 81801c98 | p0/357-provider-metadata@25810f45 | modules:completed/failure, test:completed/success | open |
-| #371 | feat(ai): persist safe provider metadata in scan guard authoring (#357) | module:ai,type:feat,priority:P0 | 61f0b7f1 | p0/356-guard-authoring@f2696d29 | modules:completed/success, test:completed/success | open |
-| #372 | chore(infra): declare analysis/ai dependencies for live orchestration entrypoints (governance) | module:infra,priority:P0,type:chore | 30a191e9 | main@db8c259d | modules:completed/success, test:completed/success | open |
-| #373 | docs(infra): freeze read-only Live-AI orchestration boundaries and acceptance matrix (#353) | module:infra,type:docs,priority:P0 | 92bdf505 | main@db8c259d | modules:completed/success, test:completed/success | open |
-| #374 | docs(infra): add independent P1 capability lifecycle regression audit (#300) | module:infra,type:docs,priority:P1 | 83104d2d | main@db8c259d | modules:completed/success, test:completed/success | open |
-| #375 | fix(contract): fail closed on partial declared capability dependency snapshots (#300) | module:contract,type:fix,priority:P1 | 127206f1 | main@db8c259d | modules:completed/success, test:completed/success | open |
-| #376 | docs(infra): add independent P1-2 binary fact stack regression audit (#310) | module:infra,type:docs,priority:P1 | e24ccf07 | main@db8c259d | modules:completed/success, test:completed/success | open |
-| #377 | fix(analysis): record capstone tool_versions in candidate and CFG facts (#310) | module:analysis,type:fix,priority:P1 | 59edadc8 | p1/unified-facts-all@c7dd9ffa | modules:completed/success, test:completed/success | open |
-| #378 | docs(infra): add independent P1-3 E9 trampoline research PoC audit (#319) | module:infra,type:docs,priority:P1 | 9c439916 | main@db8c259d | modules:completed/success, test:completed/success | open |
-| #379 | fix(repair): re-encode displaced E8 call target in E9 trampoline PoC (#319) | module:repair,type:fix,priority:P1 | 8c0c3209 | p1/rewriter-backend-poc@23cb5e3d | modules:completed/success, test:completed/success | open |
-| #380 | docs(infra): add independent P1-4 Scribe-style research PoC audit (#321) | module:infra,type:docs,priority:P1 | ec77b0bb | main@db8c259d | modules:completed/success, test:in_progress/None | open |
+| #311 | feat(analysis): extract deterministic ELF64 facts for ET_EXEC/PIE/stripped analysis (#310) | module:analysis,type:feat,priority:P1 | 987f1a02 | main@db8c259d | captured in #362 CI snapshot | open |
+| #312 | feat(analysis): extract deterministic ELF64 symbol facts for P1-2 (#310) | module:analysis,type:feat,priority:P1 | c7f21730 | p1/binary-facts@987f1a02 | captured in #362 CI snapshot | open |
+| #313 | feat(analysis): extract deterministic ELF64 relocation facts for P1-2 (#310) | module:analysis,type:feat,priority:P1 | ad6bc080 | p1/site-facts@7e3a43ce | captured in #362 CI snapshot | open |
+| #314 | feat(analysis): aggregate unified ELF64 binary fact set for P1-2 (#310) | module:analysis,type:feat,priority:P1 | 41614a3d | p1/elf-symbols@c7f21730 | captured in #362 CI snapshot | open |
+| #315 | feat(analysis): infer x86-64 ABI facts and attach to unified facts for P1-2 (#310) | module:analysis,type:feat,priority:P1 | 22908d4b | p1/unified-binary-facts@41614a3d | captured in #362 CI snapshot | open |
+| #316 | feat(analysis): add symbol-derived function boundary facts for P1-2 (#310) | module:analysis,type:feat,priority:P1 | 88eb019f | p1/abi-facts@22908d4b | captured in #362 CI snapshot | open |
+| #317 | feat(analysis): extract x86-64 call/branch/load/store instruction site facts for P1-2 (#310) | module:analysis,type:feat,priority:P1 | 7e3a43ce | p1/function-boundaries@88eb019f | captured in #362 CI snapshot | open |
+| #318 | feat(analysis): aggregate relocations, boundaries and site facts into BinaryFactSetV1 (#310) | module:analysis,type:feat,priority:P1 | c7dd9ffa | p1/elf-relocations@ad6bc080 | captured in #362 CI snapshot | open |
+| #320 | feat(repair): add E9 trampoline binary rewriter backend PoC (#319) | module:repair,type:feat,priority:P1 | 23cb5e3d | main@aed7cb08 | captured in #362 CI snapshot | open |
+| #322 | feat(repair): add Scribe-style backend rewrite footprint PoC (#321) | module:repair,type:feat,priority:P1 | f9dab610 | main@aed7cb08 | captured in #362 CI snapshot | open |
+| #327 | feat(infra): add WS6 benchmark pre-registration validator (#326) | module:infra,type:feat,priority:P1 | 3de4b2d8 | main@6e0f8e3b | captured in #362 CI snapshot | open |
+| #328 | feat(evolve): add hash-bound S3 memory snapshot validation (#325) | type:feat,priority:P1,module:evolve | 6ca4dffa | main@6e0f8e3b | captured in #362 CI snapshot | open |
+| #329 | feat(analysis): extend S2 site candidate universe to call/branch/format sites (#324) | module:analysis,type:feat,priority:P1 | daf98ed0 | main@6e0f8e3b | captured in #362 CI snapshot | open |
+| #330 | feat(analysis): add evidence-bound root-cause hypothesis review (#323) | module:analysis,type:feat,priority:P1 | 6483877c | main@6e0f8e3b | captured in #362 CI snapshot | open |
+| #336 | feat(evolve): add offline evolution candidate and human promotion records (#331) | type:feat,priority:P2,module:evolve | a7a0d583 | main@6e0f8e3b | captured in #362 CI snapshot | open |
+| #337 | chore(infra): add docs link/index hygiene checker and refresh plan index (#335) | module:infra,type:feat,priority:P2 | f56a4bae | main@6e0f8e3b | captured in #362 CI snapshot | open |
+| #338 | feat(evolve): add training pre-registration and data-isolation validator (#333) | type:feat,priority:P2,module:evolve | cbae5e1f | main@6e0f8e3b | captured in #362 CI snapshot | open |
+| #339 | feat(infra): add WS7 partner-pilot package manifest validator (#334) | module:infra,type:feat,priority:P2 | 3826b2c6 | main@6e0f8e3b | captured in #362 CI snapshot | open |
+| #340 | feat(evolve): add bounded S5 population archive validation (#332) | type:feat,priority:P2,module:evolve | 364c8132 | main@6e0f8e3b | captured in #362 CI snapshot | open |
+| #341 | feat(infra): validate WS6 benchmark run records against pre-registration (#326) | module:infra,type:feat,priority:P1 | 445ca469 | main@6e0f8e3b | captured in #362 CI snapshot | open |
+| #342 | docs(infra): refresh plan/37 current status and plan/39 merge state (#335) | module:infra,type:docs,priority:P2 | 254bc8ac | main@db8c259d | captured in #362 CI snapshot | open |
+| #343 | feat(evolve): add human-authorized rollback record for S4 promotion (#331) | type:feat,priority:P2,module:evolve | fd94ce18 | main@6e0f8e3b | captured in #362 CI snapshot | open |
+| #344 | docs(infra): add P1/P2 acceptance matrix and batch-review guide (#287) | module:infra,type:docs,priority:P1 | 9a1fc1eb | main@db8c259d | captured in #362 CI snapshot | open |
+| #345 | feat(analysis): add frozen blind-localisation bundle and post-freeze scoring (#324) | module:analysis,type:feat,priority:P1 | b6905e9b | main@6e0f8e3b | captured in #362 CI snapshot | open |
+| #349 | Governance alignment 1/2: contract test compatibility for M3-exclusive CODEOWNERS paths (#348) | module:contract,type:test,priority:P1 | bf837e86 | main@db8c259d | captured in #362 CI snapshot | open |
+| #350 | Governance alignment 2/2: M3 exclusive code owner for verification/guest paths (#348) | module:infra,type:docs,priority:P1 | e93b27ed | contract/m3-codeowners-test-compat@bf837e86 | captured in #362 CI snapshot | open |
+| #351 | test(analysis): add P1-2 BinaryFactSet acceptance matrix and invariants (#310) | module:analysis,type:test,priority:P1 | 2405a40a | p1/unified-facts-all@c7dd9ffa | captured in #362 CI snapshot | open |
+| #358 | refactor(infra): retire legacy gui_live_repair execution by default (#354) | module:infra,priority:P0,type:refactor | 70d72272 | main@db8c259d | captured in #362 CI snapshot | open |
+| #359 | feat(gui): retire legacy live route and integrate capability binding view (#355) | module:gui,type:feat,priority:P0 | c97884d7 | p0/283-legacy-gui-retirement@70d72272 | captured in #362 CI snapshot | open |
+| #360 | test(infra): P0 live-AI candidates and GitHub-cloud verifier acceptance (#356/#357) | module:infra,type:test,priority:P0 | 44bd6c7f | main@db8c259d | captured in #362 CI snapshot | open |
+| #361 | feat(ai): add bounded-scan asm guard authoring helper (#356) | module:ai,type:feat,priority:P0 | f2696d29 | main@db8c259d | captured in #362 CI snapshot | open |
+| #362 | docs(infra): add P0 final acceptance package with honest pending statuses (#287) | module:infra,type:docs,priority:P0 | b1c7bc46 | main@db8c259d | captured in #362 CI snapshot | open |
+| #363 | docs(contract): record legacy GUI live driver retirement in ADR-0012/0013 (#355) | module:contract,type:docs,priority:P0 | ffb007e1 | main@db8c259d | captured in #362 CI snapshot | open |
+| #364 | feat(repair): explicit audited V3-guard to legacy EditManifestV1 adapter (#356) | module:repair,type:feat,priority:P0 | 3d47d74b | main@db8c259d | captured in #362 CI snapshot | open |
+| #365 | docs(infra): publish reviewed Charter V2.0.1 PDF with cleaned citations and provenance (#275) | module:infra,type:docs,priority:P0 | e7ab2939 | main@db8c259d | captured in #362 CI snapshot | open |
+| #366 | feat(ai): capture safe provider response metadata in run_plan (#357) | module:ai,type:feat,priority:P0 | 25810f45 | main@db8c259d | captured in #362 CI snapshot | open |
+| #367 | feat(jobs): add read-only Candidate CAS integrity inspection for verified OutcomeV2 (#355) | type:feat,priority:P0,module:jobs | e08542c0 | p0/355-gui-route-capability@c97884d7 | captured in #362 CI snapshot | open |
+| #368 | feat(gui): revalidate Candidate CAS integrity before rendering verified claims (#355) | module:gui,type:feat,priority:P0 | 20093c63 | p0/355-outcome-integrity@e08542c0 | captured in #362 CI snapshot | open |
+| #369 | feat(jobs): add read-only OutcomeV2/EvidenceBundle inspect and validate CLI (#355) | type:feat,priority:P0,module:jobs | 9cba3849 | p0/355-outcome-integrity@e08542c0 | captured in #362 CI snapshot | open |
+| #370 | feat(infra): persist provider request id, metadata and response hash in live entrypoints (#357) | module:infra,type:feat,priority:P0 | 81801c98 | p0/357-provider-metadata@25810f45 | captured in #362 CI snapshot | open |
+| #371 | feat(ai): persist safe provider metadata in scan guard authoring (#357) | module:ai,type:feat,priority:P0 | 61f0b7f1 | p0/356-guard-authoring@f2696d29 | captured in #362 CI snapshot | open |
+| #372 | chore(infra): declare analysis/ai dependencies for live orchestration entrypoints (governance) | module:infra,priority:P0,type:chore | 30a191e9 | main@db8c259d | captured in #362 CI snapshot | open |
+| #373 | docs(infra): freeze read-only Live-AI orchestration boundaries and acceptance matrix (#353) | module:infra,type:docs,priority:P0 | 92bdf505 | main@db8c259d | captured in #362 CI snapshot | open |
+| #374 | docs(infra): add independent P1 capability lifecycle regression audit (#300) | module:infra,type:docs,priority:P1 | 83104d2d | main@db8c259d | captured in #362 CI snapshot | open |
+| #375 | fix(contract): fail closed on partial declared capability dependency snapshots (#300) | module:contract,type:fix,priority:P1 | 127206f1 | main@db8c259d | captured in #362 CI snapshot | open |
+| #376 | docs(infra): add independent P1-2 binary fact stack regression audit (#310) | module:infra,type:docs,priority:P1 | e24ccf07 | main@db8c259d | captured in #362 CI snapshot | open |
+| #377 | fix(analysis): record capstone tool_versions in candidate and CFG facts (#310) | module:analysis,type:fix,priority:P1 | 59edadc8 | p1/unified-facts-all@c7dd9ffa | captured in #362 CI snapshot | open |
+| #378 | docs(infra): add independent P1-3 E9 trampoline research PoC audit (#319) | module:infra,type:docs,priority:P1 | 9c439916 | main@db8c259d | captured in #362 CI snapshot | open |
+| #379 | fix(repair): re-encode displaced E8 call target in E9 trampoline PoC (#319) | module:repair,type:fix,priority:P1 | 8c0c3209 | p1/rewriter-backend-poc@23cb5e3d | captured in #362 CI snapshot | open |
+| #380 | docs(infra): add independent P1-4 Scribe-style research PoC audit (#321) | module:infra,type:docs,priority:P1 | ec77b0bb | main@db8c259d | captured in #362 CI snapshot | open |
+| #381 | docs(infra): add P0 final acceptance freeze readiness checklist (#362) | module:infra,type:docs,priority:P0 | 4f019b72 | main@db8c259d | captured in #362 CI snapshot | open |
+| #382 | docs(infra): add PRE-MERGE P0 GUI/CLI four-surface parity and negative audit (#355) | module:infra,type:docs,priority:P0 | 1a8e9766 | main@db8c259d | captured in #362 CI snapshot | open |
 
-Expected exceptions: #350 modules = M3 bootstrap gate; #370 modules = pending governance #372; refresh any test in-progress at capture.
+Captured open PR count: 52. Expected exceptions: #350 modules = M3 bootstrap gate; #370 modules = pending governance #372; refresh any test in-progress at capture. All rows status open at capture.
