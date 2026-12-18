@@ -63,6 +63,25 @@ Malformed/unsupported inputs raise `ElfFactsError` with stable codes:
   unknown confidence; dynamic-only symbols are reported as `dynsym` without
   being treated as complete function inventory.
 
+## Unified binary fact set (fourth P1-2 slice, #314)
+
+`pipeline/analyze/binary_facts.py` aggregates positional ELF facts and symbol
+facts into one source-bound `BinaryFactSetV1` document:
+
+- `extract_binary_facts(data, max_bytes=None, max_symbols=100000)` returns
+  `schema_version=BinaryFactSetV1`, `extractor=BinaryFactAggregatorV1`,
+  hash-bound `source`, `identity`, `features`, nested `facts.elf` and
+  `facts.symbols` (identical to the standalone extractors), a `summary`
+  (program/load/section/symbol-table/function counts), per-fact `confidence`,
+  explicit limitations and resource limits.
+- `extract_binary_facts_from_file(path)`; unreadable files raise
+  `elf_unreadable`; malformed/unsupported inputs fail closed with the underlying
+  ELF facts/symbol error codes (`binary_facts_source_mismatch` guards nested
+  source consistency).
+- Relocation-table facts remain in `elf_relocations.py` and are not yet attached
+  to this fact set; the next P1-2 slice can add them without changing the
+  identity/source binding.
+
 ## Boundaries and follow-up P1-2 slices
 
 - Header/program/section and symbol-table facts only; no instruction decoding,
