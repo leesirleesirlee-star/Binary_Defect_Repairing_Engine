@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "captured_at_utc": "2026-12-18T08:01:17Z",
+  "captured_at_utc": "2026-12-18T08:02:29Z",
   "repository": "leesirleesirlee-star/Binary_Defect_Repairing_Engine",
   "main_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
   "captured_prs": [
@@ -235,12 +235,12 @@
       "state": "open",
       "merged": false,
       "draft": false,
-      "head_sha": "3e03a6395314a0202988ddac79ddd03f0756e545",
+      "head_sha": "aeb53c0e2ab4ef96afd89a1cac8c262571365499",
       "head_ref": "p0/acceptance-package",
       "base_ref": "main",
       "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
       "changed_files": 22,
-      "commits": 8,
+      "commits": 9,
       "labels": [
         "module:infra",
         "type:docs",
@@ -248,16 +248,16 @@
       ],
       "ci": {
         "test": {
-          "status": "completed",
-          "conclusion": "success",
-          "id": 154990586589,
-          "run_id": "50252365916"
+          "status": "in_progress",
+          "conclusion": null,
+          "id": 154992620622,
+          "run_id": "50252982489"
         },
         "modules": {
           "status": "completed",
           "conclusion": "success",
-          "id": 154990586836,
-          "run_id": "50252365916"
+          "id": 154992620018,
+          "run_id": "50252982489"
         }
       },
       "reviews": [],
@@ -337,29 +337,29 @@
       "state": "open",
       "merged": false,
       "draft": false,
-      "head_sha": "e7d59a34cc4fdbe65c8e809efe426fb8a7f50c52",
+      "head_sha": "53a4f9fff31f8e608b0fb3b34502f6516d4cbcdd",
       "head_ref": "p0/275-charter-publication",
       "base_ref": "main",
       "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
-      "changed_files": 9,
-      "commits": 1,
+      "changed_files": 10,
+      "commits": 2,
       "labels": [
         "module:infra",
         "type:docs",
         "priority:P0"
       ],
       "ci": {
+        "test": {
+          "status": "in_progress",
+          "conclusion": null,
+          "id": 154992778582,
+          "run_id": "50253030844"
+        },
         "modules": {
           "status": "completed",
           "conclusion": "success",
-          "id": 154979790613,
-          "run_id": "50249087189"
-        },
-        "test": {
-          "status": "completed",
-          "conclusion": "success",
-          "id": 154979791970,
-          "run_id": "50249087189"
+          "id": 154992778102,
+          "run_id": "50253030844"
         }
       },
       "reviews": [],
@@ -384,16 +384,16 @@
       ],
       "ci": {
         "modules": {
-          "status": "completed",
-          "conclusion": "success",
-          "id": 154992044334,
-          "run_id": "50252796610"
+          "status": "in_progress",
+          "conclusion": null,
+          "id": 154992864341,
+          "run_id": "50253049544"
         },
         "test": {
           "status": "in_progress",
           "conclusion": null,
-          "id": 154992044853,
-          "run_id": "50252796610"
+          "id": 154992864083,
+          "run_id": "50253049544"
         }
       },
       "reviews": [],
