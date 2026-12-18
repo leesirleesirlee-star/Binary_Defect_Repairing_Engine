@@ -33,7 +33,7 @@ M2 may implement, test, push and open PRs; M2 must not self-approve or merge. Ap
 | #369 | feat(jobs): add read-only OutcomeV2/EvidenceBundle inspect and validate CLI (#355) | type:feat,priority:P0,module:jobs | 9cba3849 | p0/355-outcome-integrity@e08542c0 | modules:completed/success, test:completed/success | open | Outcome/Evidence CLI; module:jobs; base #367; CI green; TOCTOU-hardened head 9cba3849; rebase/re-run after #367 merges. |
 | #370 | feat(infra): persist provider request id, metadata and response hash in live entrypoints (#357) | module:infra,type:feat,priority:P0 | 81801c98 | p0/357-provider-metadata@25810f45 | modules:completed/failure, test:completed/success | open | Infra capture; CI modules FAILURE expected until governance PR #372 is approved/merged and #370 is rebased (pre-existing pipeline.ai/analyze imports); test green; no old-head approval reuse. |
 | #371 | feat(ai): persist safe provider metadata in scan guard authoring (#357) | module:ai,type:feat,priority:P0 | 61f0b7f1 | p0/356-guard-authoring@f2696d29 | modules:completed/success, test:completed/success | open | AI capture; base #361; branch includes #366 cherry-pick 60c876b; CI green; re-stack/rebase after #366/#361 merge; merge order #366 -> #361 -> #371. |
-| #372 | chore(infra): declare analysis/ai dependencies for live orchestration entrypoints (governance) | module:infra,priority:P0,type:chore | 30a191e9 | main@db8c259d | modules:completed/success, test:completed/success | open | Governance: infra may_depend_on += analysis, ai; CI green; must be approved/merged before #370 rebase/CI; not a runtime feature. |
+| #372 | chore(infra): declare analysis/ai dependencies for live orchestration entrypoints (governance) | module:infra,priority:P0,type:chore | 0a9363f4 | main@db8c259d | modules:completed/success, test:completed/success | open | Governance: infra may_depend_on += analysis, ai; CI green; must be approved/merged before #370 rebase/CI; not a runtime feature. |
 | #373 | docs(infra): freeze read-only Live-AI orchestration boundaries and acceptance matrix (#353) | module:infra,type:docs,priority:P0 | 8fd59a14 | main@db8c259d | modules:completed/success, test:completed/success | open | Docs-only #353 design + acceptance matrix; CI at capture (refresh); no runtime change; no Oracle/fixture scope decision. |
 
 ## 2b. P1 audit/fix stack (current heads; all open at capture)
@@ -59,7 +59,7 @@ M2 may implement, test, push and open PRs; M2 must not self-approve or merge. Ap
 
 | #387 | P0-09-2 verifier attestation threat model (PENDING_M1_DECISION) | module:infra,type:docs,priority:P0 | a5f32e99 | main@db8c259d | open | modules/test refresh | READY_FOR_REVIEW; decision PENDING_M1_DECISION; P0-09-2 OPEN; no signature impl |
 
-| #388 | P0-09-3 research/evidence script execution boundary guards | module:infra,type:fix,priority:P0 | 0ba21086 | main@db8c259d | open | modules/test refresh | READY_FOR_REVIEW; P0-09-3 OPEN residual; no product code |
+| #388 | P0-09-3 research/evidence script execution boundary guards | module:infra,type:fix,priority:P0 | 37a0a9e5 | main@db8c259d | open | modules/test refresh | READY_FOR_REVIEW; P0-09-3 OPEN residual; no product code |
 
 | #389 | P0-09-4 legacy replay transport-not-invoked isolation tests | module:gui,type:test,priority:P0 | e7d86d88 | main@db8c259d | open | modules/test refresh | READY_FOR_REVIEW; actual entry app/pipeline_replay (gui), not ai; 5 passed |
 
@@ -142,6 +142,9 @@ M2 may implement, test, push and open PRs; M2 must not self-approve or merge. Ap
 - Boundaries: Jobs->Apply PARTIAL (P0-09-1: approval enforced at GUI /start only; public Jobs execute-s1 and low-level apply_plan/apply_guard_plan no approval check; test_s1_cli invokes execute-s1 directly; scripts call apply directly); Apply->Verifier PASS; Verifier->Outcome PARTIAL (P0-09-2: verifier signature optional/default off, OutcomeV2/EvidenceBundle carry no verifier signature, integrity checks consistency not authenticity -> single-point local artifact forgery risk); Outcome->Evidence PASS pre-merge; Evidence->Release PASS boundary (release NOT_REQUESTED); GUI/CLI->Jobs PASS pre-merge.
 - P0-09-3: G-1/G-2/G-3/G-4/P1 gates; P0-09-4 replay transport assertion gap. Findings OPEN/BLOCKED; separate fix/decision required; no production change in audit.
 
+### Final approval evidence package (2026-12-18)
+- Added 20-final-approval-evidence-package.md: #392->#384 stack heads/CI links/evidence, #390 hardening, #391/#392 immutable bytes/TOCTOU, P0-09-1-R1 residual; #388 (head 37a0a9e5, base p0/infra-live-deps #372@0a9363f4) and #389 (head e7d86d88) independent evidence; approval statuses NOT_REQUESTED; P0-09 remains OPEN; #383 re-audit only after merged unified main.
+
 ## 8. Final approval PR list scope (grouped; all unmerged PRs at capture)
 
 The final approval list at freeze must include every still-unmerged PR in the P0 dependency chain and any P1/P2 PR included in the delivery scope. Current categories:
@@ -204,7 +207,7 @@ If any of #358/#359 are merged before freeze, remove them from the pending list 
 | #369 | feat(jobs): add read-only OutcomeV2/EvidenceBundle inspect and validate CLI (#355) | type:feat,priority:P0,module:jobs | 9cba3849 | p0/355-outcome-integrity@e08542c0 | captured in #362 CI snapshot | open |
 | #370 | feat(infra): persist provider request id, metadata and response hash in live entrypoints (#357) | module:infra,type:feat,priority:P0 | 81801c98 | p0/357-provider-metadata@25810f45 | captured in #362 CI snapshot | open |
 | #371 | feat(ai): persist safe provider metadata in scan guard authoring (#357) | module:ai,type:feat,priority:P0 | 61f0b7f1 | p0/356-guard-authoring@f2696d29 | captured in #362 CI snapshot | open |
-| #372 | chore(infra): declare analysis/ai dependencies for live orchestration entrypoints (governance) | module:infra,priority:P0,type:chore | 30a191e9 | main@db8c259d | captured in #362 CI snapshot | open |
+| #372 | chore(infra): declare analysis/ai dependencies for live orchestration entrypoints (governance) | module:infra,priority:P0,type:chore | 0a9363f4 | main@db8c259d | captured in #362 CI snapshot | open |
 | #373 | docs(infra): freeze read-only Live-AI orchestration boundaries and acceptance matrix (#353) | module:infra,type:docs,priority:P0 | 92bdf505 | main@db8c259d | captured in #362 CI snapshot | open |
 | #374 | docs(infra): add independent P1 capability lifecycle regression audit (#300) | module:infra,type:docs,priority:P1 | 83104d2d | main@db8c259d | captured in #362 CI snapshot | open |
 | #375 | fix(contract): fail closed on partial declared capability dependency snapshots (#300) | module:contract,type:fix,priority:P1 | 127206f1 | main@db8c259d | captured in #362 CI snapshot | open |
@@ -220,7 +223,7 @@ If any of #358/#359 are merged before freeze, remove them from the pending list 
 | #385 | test(gui): bind CLI parity execute-s1 call to persisted approval (P0-09-1) | module:gui,type:test,priority:P0 | 56837949 | p0/p0-09-runner-approval@46779f98 | captured in #362 CI snapshot | open |
 | #386 | fix(jobs): require validated approval at public execute-s1 boundary (P0-09-1) | type:fix,priority:P0,module:jobs | 522119db | p0/p0-09-gui-exec-approval@56837949 | captured in #362 CI snapshot | open |
 | #387 | docs(infra): add P0-09-2 verifier attestation threat model and M1 decision options | module:infra,type:docs,priority:P0 | a5f32e99 | main@db8c259d | captured in #362 CI snapshot | open |
-| #388 | fix(infra): isolate research/evidence scripts from formal artifact roots (P0-09-3) | module:infra,type:fix,priority:P0 | 0ba21086 | main@db8c259d | captured in #362 CI snapshot | open |
+| #388 | fix(infra): isolate research/evidence scripts from formal artifact roots (P0-09-3) | module:infra,type:fix,priority:P0 | 37a0a9e5 | main@db8c259d | captured in #362 CI snapshot | open |
 | #389 | test(gui): verify legacy replay never invokes model/provider transport (P0-09-4) | module:gui,type:test,priority:P0 | e7d86d88 | main@db8c259d | captured in #362 CI snapshot | open |
 | #390 | fix(jobs): validate persisted task approval and re-verify strategy CAS before apply (P0-09-1) | type:fix,priority:P0,module:jobs | f57477c2 | p0/p0-09-execute-approval@522119db | captured in #362 CI snapshot | open |
 | #391 | fix(repair): consume verified strategy_bytes instead of rereading Strategy CAS (P0-09-1) | module:repair,type:fix,priority:P0 | 084fcac6 | p0/p0-09-execute-hardening@f57477c2 | captured in #362 CI snapshot | open |
