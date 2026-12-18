@@ -4,7 +4,7 @@
 
 - Date: 2026-12-18 (Asia/Singapore).
 - Scope: structure, required evidence fields, current status placeholders, unresolved risks and approval-request draft for final P0 acceptance freeze. No implementation, no approval, no merge, no release.
-- Single source for current PR heads/dependencies/CI/status: docs/acceptance/p0-final-acceptance-2026-12-18/19-current-pr-dependency-and-approval-matrix.md (timestamped snapshot; refresh before freeze). Evidence package: #362. P0 package: P0-M1-Review-Package.md. External review: 17/18. P1 audits: p1-capability-lifecycle-regression-audit.md, p1-binary-facts-regression-audit.md, p1-e9-trampoline-research-audit.md, p1-scribe-research-audit.md (#374-#380); P0-09 trust-boundary audit: 16-p0-09-cross-module-audit.md (#383); parity audit #382.
+- Single source for current PR heads/dependencies/CI/status: docs/acceptance/p0-final-acceptance-2026-12-18/19-current-pr-dependency-and-approval-matrix.md (timestamped snapshot; refresh before freeze). Evidence package: #362. P0 package: P0-M1-Review-Package.md. External review: 17/18. P1 audits: p1-capability-lifecycle-regression-audit.md, p1-binary-facts-regression-audit.md, p1-e9-trampoline-research-audit.md, p1-scribe-research-audit.md (#374-#380); P0-09 trust-boundary audit: 16-p0-09-cross-module-audit.md (#383); threat model decision paper #387; parity audit #382.
 
 ## 0. Status vocabulary (only these values)
 
@@ -107,6 +107,7 @@ Freeze rule: no APPROVED until an authorized approver reviews the exact final he
 | Real over-read re-call (7 fixtures) | 18 readiness | Execute only after capture integration effective/merged; new cloud run/provenance; no old data reused | NOT_STARTED / BLOCKED |
 | #275 publication acceptance | #365/15 | M1 acceptance | BLOCKED pending M1 |
 | #350 M3 bootstrap gate | #350 | M3 governance approval | BLOCKED expected |
+| P0-09-2 verifier attestation threat model / M1 decision | #387 docs/security/verifier-attestation-threat-model.md | PENDING_M1_DECISION: choose threat-model scope (trusted store vs untrusted artifacts), signature binding schema/version, trust-root/key lifecycle, migration policy; then implementation PR | BLOCKED pending M1 |
 | P0-09-1 approval enforcement only at GUI /start; public Jobs execute-s1 / low-level apply helpers have no approval check | #383 P0-09 audit | Enforce approval at Jobs execution boundary or restrict execute-s1; add tests; separate PR/decision | OPEN / BLOCKED |
 | P0-09-2 verifier signature optional (require_signature default false); Outcome/GUI/CLI integrity path checks consistency not verifier authenticity; single-point local artifact forgery risk | #383 P0-09 audit | Require/verify verifier signature binding in persisted evidence/projection or explicit M1/security threat-model decision; separate PR/decision | OPEN / BLOCKED |
 | P0-09-4 replay-no-model dedicated transport assertion gap | #383 P0-09 audit | Add transport-not-invoked replay test | OPEN / audit gap |
