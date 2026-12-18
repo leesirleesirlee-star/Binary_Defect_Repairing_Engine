@@ -1,5 +1,8 @@
 # Binary Defect Repairing Engine
 
+> **CURRENT STATE UPDATE — 2026-12-19 (authoritative over the dated 2026-12-15 status below).**
+> Main is 7fce867309f47ba4b1079fe484271110d1422ff2 (merged #372/#394/#389/#362/#387). P0 remains OPEN; D1-D3 formally decided by M1 (2026-12-18), D4 PENDING_FORMAL_M1_D4, R1 OPEN, production sandbox NOT_CONFIRMED, Release NOT_REQUESTED. The 2026-12-19 execution supplement [Plan 44](docs/plan/44-p0-p1-p2-final-execution-plan-2026-12-19.md) is the DRAFT P0/P1/P2 execution plan with official P0-0..P0-10 / P1-1..P1-8 / P2-1..P2-5 numbering and M2 status map (pending M1/M3 review; not a charter amendment). Current acceptance evidence: [P0 reconciliation](docs/acceptance/p0-final-acceptance-2026-12-18/23-p0-full-clearance-reconciliation.md) and [M1 decision records](docs/acceptance/p0-final-acceptance-2026-12-18/30-m1-decision-records-2026-12-18.md); evidence denominators remain [plan/35](docs/plan/35-evidence-ledger.md). The dated status below is retained as history; re-check GitHub for live PR heads/CI/approvals and do not inherit old-head CI/approvals.
+>
 **Status — 2026-12-15. Audit baseline: `bc03639`; plan/34 and the WS1 evidence ledger are merged. Current evidence denominators and canonical paths are in [plan/35](docs/plan/35-evidence-ledger.md).**
 
 This repository is a research prototype for repairing known memory-safety
