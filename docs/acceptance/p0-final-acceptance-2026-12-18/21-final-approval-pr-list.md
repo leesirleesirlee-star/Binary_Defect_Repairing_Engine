@@ -1,19 +1,19 @@
-# Final Approval PR List (current open PRs; snapshot)
+# Final Approval PR List (current open PRs; refreshed snapshot)
 
-**Status: approval candidate list for authorized approvers. M2 does not approve or merge. Not a release approval. All 63 open PRs require exact current-head review/approval by authorized approvers (M1/M3/M4/M5 pools); heads/bases must be refreshed at approval time; old-head CI/approval is not reused.**
+**Status: approval candidate list for authorized approvers. M2 does not approve or merge. Not a release approval. All open PRs require exact current-head review/approval by authorized approvers; heads/bases must be refreshed at approval time; old-head CI/approval is not reused.**
 
-- Snapshot: 2026-12-18 22:25 Asia/Singapore; open PR count = 63.
-- Source: GitHub REST API /pulls?state=open&per_page=100 against leesirleesirlee-star/Binary_Defect_Repairing_Engine.
-- Pre-approval gate: #393 ea5c252d modules+test success; #362 f3c91bc0 modules+test success; #372 0a9363f4 green; #388 37a0a9e5 green; #389 e7d86d88 green; #387 a5f32e99 green; #381 bcba73ec green; #383 1baf5ed8 green.
+- Snapshot: 2026-12-18 22:35 Asia/Singapore; main 0d0ce564867de524786e58a65a846864cbe2137b; open PR count = 57.
+- Since prior 63-open snapshot: merged/closed #358, #359, #363, #365, #374, #375 (see 23 reconciliation).
+- P0 critical chain: #372 (head 509775cd, rebased on current main, CI rerun) -> #388; #393 -> #392 -> #391 -> #390 -> #386 -> #385 -> #384; #389 independent; #387 PENDING_M1_DECISION; #383 PRE-MERGE; #362/#381 baseline updated. P0 chain: 0 current-head approval at prior full check; refresh before approval.
 
-## Merge-order chains (must be respected; re-check after each merge)
+## Merge-order chains
 
-- Governance/research boundary: #372 -> #388
-- P0-09-1 Jobs/Apply approval stack: #393 -> #392 -> #391 -> #390 -> #386 -> #385 -> #384
-- Independent: #389; #387 waits for M1 signature-policy decision; #383 final audit only after unified main
-- Evidence/checklists: #362, #381 (update after merges with real main SHA)
+- Governance/research boundary: #372 -> #388 (after #372 merges, rebase #388 on merged main and rerun full modules+test).
+- P0-09-1 stack: #393 -> #392 -> #391 -> #390 -> #386 -> #385 -> #384.
+- Independent: #389; #387 waits for M1 D1 decision; #383 final audit only after unified main.
+- Evidence/checklists: #362, #381 (update after merges with real main/merge SHA).
 
-## All open PRs at snapshot (each requires authorized current-head approval if still open/in scope)
+## All open PRs at snapshot
 
 | PR | Title | Labels | Head | Base |
 |---|---|---|---|---|
@@ -44,24 +44,18 @@
 | #349 | Governance alignment 1/2: contract test compatibility for M3-exclusive CODEOWNERS paths (#348) | module:contract,type:test,priority:P1 | bf837e86 | main@db8c259d |
 | #350 | Governance alignment 2/2: M3 exclusive code owner for verification/guest paths (#348) | module:infra,type:docs,priority:P1 | e93b27ed | contract/m3-codeowners-test-compat@bf837e86 |
 | #351 | test(analysis): add P1-2 BinaryFactSet acceptance matrix and invariants (#310) | module:analysis,type:test,priority:P1 | 2405a40a | p1/unified-facts-all@c7dd9ffa |
-| #358 | refactor(infra): retire legacy gui_live_repair execution by default (#354) | module:infra,priority:P0,type:refactor | 70d72272 | main@db8c259d |
-| #359 | feat(gui): retire legacy live route and integrate capability binding view (#355) | module:gui,type:feat,priority:P0 | c97884d7 | p0/283-legacy-gui-retirement@70d72272 |
 | #360 | test(infra): P0 live-AI candidates and GitHub-cloud verifier acceptance (#356/#357) | module:infra,type:test,priority:P0 | 44bd6c7f | main@db8c259d |
 | #361 | feat(ai): add bounded-scan asm guard authoring helper (#356) | module:ai,type:feat,priority:P0 | f2696d29 | main@db8c259d |
-| #362 | docs(infra): add P0 final acceptance package with honest pending statuses (#287) | module:infra,type:docs,priority:P0 | f3c91bc0 | main@db8c259d |
-| #363 | docs(contract): record legacy GUI live driver retirement in ADR-0012/0013 (#355) | module:contract,type:docs,priority:P0 | ffb007e1 | main@db8c259d |
+| #362 | docs(infra): add P0 final acceptance package with honest pending statuses (#287) | module:infra,type:docs,priority:P0 | ee85ae02 | main@db8c259d |
 | #364 | feat(repair): explicit audited V3-guard to legacy EditManifestV1 adapter (#356) | module:repair,type:feat,priority:P0 | 3d47d74b | main@db8c259d |
-| #365 | docs(infra): publish reviewed Charter V2.0.1 PDF with cleaned citations and provenance (#275) | module:infra,type:docs,priority:P0 | e7ab2939 | main@db8c259d |
 | #366 | feat(ai): capture safe provider response metadata in run_plan (#357) | module:ai,type:feat,priority:P0 | 25810f45 | main@db8c259d |
-| #367 | feat(jobs): add read-only Candidate CAS integrity inspection for verified OutcomeV2 (#355) | type:feat,priority:P0,module:jobs | e08542c0 | p0/355-gui-route-capability@c97884d7 |
+| #367 | feat(jobs): add read-only Candidate CAS integrity inspection for verified OutcomeV2 (#355) | type:feat,priority:P0,module:jobs | e08542c0 | main@02f76139 |
 | #368 | feat(gui): revalidate Candidate CAS integrity before rendering verified claims (#355) | module:gui,type:feat,priority:P0 | 20093c63 | p0/355-outcome-integrity@e08542c0 |
 | #369 | feat(jobs): add read-only OutcomeV2/EvidenceBundle inspect and validate CLI (#355) | type:feat,priority:P0,module:jobs | 9cba3849 | p0/355-outcome-integrity@e08542c0 |
 | #370 | feat(infra): persist provider request id, metadata and response hash in live entrypoints (#357) | module:infra,type:feat,priority:P0 | 81801c98 | p0/357-provider-metadata@25810f45 |
 | #371 | feat(ai): persist safe provider metadata in scan guard authoring (#357) | module:ai,type:feat,priority:P0 | 61f0b7f1 | p0/356-guard-authoring@f2696d29 |
-| #372 | chore(infra): declare analysis/ai dependencies for live orchestration entrypoints (governance) | module:infra,priority:P0,type:chore | 0a9363f4 | main@db8c259d |
+| #372 | chore(infra): declare analysis/ai dependencies for live orchestration entrypoints (governance) | module:infra,priority:P0,type:chore | 509775cd | main@0d0ce564 |
 | #373 | docs(infra): freeze read-only Live-AI orchestration boundaries and acceptance matrix (#353) | module:infra,type:docs,priority:P0 | 92bdf505 | main@db8c259d |
-| #374 | docs(infra): add independent P1 capability lifecycle regression audit (#300) | module:infra,type:docs,priority:P1 | 83104d2d | main@db8c259d |
-| #375 | fix(contract): fail closed on partial declared capability dependency snapshots (#300) | module:contract,type:fix,priority:P1 | 127206f1 | main@db8c259d |
 | #376 | docs(infra): add independent P1-2 binary fact stack regression audit (#310) | module:infra,type:docs,priority:P1 | e24ccf07 | main@db8c259d |
 | #377 | fix(analysis): record capstone tool_versions in candidate and CFG facts (#310) | module:analysis,type:fix,priority:P1 | 59edadc8 | p1/unified-facts-all@c7dd9ffa |
 | #378 | docs(infra): add independent P1-3 E9 trampoline research PoC audit (#319) | module:infra,type:docs,priority:P1 | 9c439916 | main@db8c259d |
@@ -74,11 +68,11 @@
 | #385 | test(gui): bind CLI parity execute-s1 call to persisted approval (P0-09-1) | module:gui,type:test,priority:P0 | 56837949 | p0/p0-09-runner-approval@46779f98 |
 | #386 | fix(jobs): require validated approval at public execute-s1 boundary (P0-09-1) | type:fix,priority:P0,module:jobs | 522119db | p0/p0-09-gui-exec-approval@56837949 |
 | #387 | docs(infra): add P0-09-2 verifier attestation threat model and M1 decision options | module:infra,type:docs,priority:P0 | a5f32e99 | main@db8c259d |
-| #388 | fix(infra): isolate research/evidence scripts from formal artifact roots (P0-09-3) | module:infra,type:fix,priority:P0 | 37a0a9e5 | p0/infra-live-deps@0a9363f4 |
+| #388 | fix(infra): isolate research/evidence scripts from formal artifact roots (P0-09-3) | module:infra,type:fix,priority:P0 | 37a0a9e5 | p0/infra-live-deps@509775cd |
 | #389 | test(gui): verify legacy replay never invokes model/provider transport (P0-09-4) | module:gui,type:test,priority:P0 | e7d86d88 | main@db8c259d |
 | #390 | fix(jobs): validate persisted task approval and re-verify strategy CAS before apply (P0-09-1) | type:fix,priority:P0,module:jobs | f57477c2 | p0/p0-09-execute-approval@522119db |
 | #391 | fix(repair): consume verified strategy_bytes instead of rereading Strategy CAS (P0-09-1) | module:repair,type:fix,priority:P0 | 084fcac6 | p0/p0-09-execute-hardening@f57477c2 |
 | #392 | fix(jobs): pass verified strategy_bytes through prepare_context, verify pass and engine (P0-09-1) | type:fix,priority:P0,module:jobs | 181e5e6b | p0/p0-09-engine-strategy-bytes@084fcac6 |
 | #393 | test(infra): bind ws2d direct Jobs execute-s1 call to persisted approval (P0-09-1) | module:integration,type:test,priority:P0 | ea5c252d | p0/p0-09-service-strategy-bytes@181e5e6b |
 
-Note: snapshot count/heads are not permanent; the acceptance index 19-current-pr-dependency-and-approval-matrix.md Appendix A must be refreshed before final approval/merge. #387 remains blocked on M1 decision; P0-09 remains OPEN; P0-09-1-R1 revocation race residual remains; #275/Provider Capture deferred.
+Note: snapshot count/heads are not permanent; refresh 19 matrix before final approval/merge. #387 waits for M1; #275 publication/reference/provenance acceptance DEFERRED pending M1; P0-09 OPEN; P0-09-1-R1 residual; #275/Provider Capture feature work deferred; Release Approval NOT_REQUESTED.

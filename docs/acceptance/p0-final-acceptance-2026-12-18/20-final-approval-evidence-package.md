@@ -63,3 +63,11 @@ Merge order (must be respected): **#393 -> #392 -> #391 -> #390 -> #386 -> #385 
 
 ### Final approval PR list
 - See 21-final-approval-pr-list.md for all current open PRs (snapshot) and merge-order chains.
+
+
+### Baseline reconciliation (2026-12-18 22:35 SGT; main advanced)
+- main is now 0d0ce564867de524786e58a65a846864cbe2137b (merged #358/#359/#363/#365/#374/#375). Earlier CI/approval heads are stale for current-main integration; old-base CI/approval is not inherited.
+- #372 rebased onto current main: new head 509775cd (CI rerun); #388 waits for #372 merge, then rebase to merged main and rerun modules+test.
+- Open PR count refreshed to 57 (21 list); P0 key chain still 0 current-head approvals/0 merged at last full check; 19 PRs in P1/P2 stacks had an APPROVED review on older bases, requiring exact-head refresh.
+- P0-09-1 stack heads unchanged (#393 ea5c252d -> #392 181e5e6b -> #391 084fcac6 -> #390 f57477c2 -> #386 522119db -> #385 56837949 -> #384 46779f98); do not bulk-rebase; update in merge order. P0-09-1-R1 residual; #387 PENDING_M1_DECISION; #383 must be rerun on unified main.
+- Added 22-m1-governance-decision-request.md (D1-D4) and 23-p0-full-clearance-reconciliation.md (P0 issue/PR/theme reconciliation and M2 backlog). #275 publication/reference/provenance marked DEFERRED pending M1 confirmation; #268 issue closed but real-guest acceptance confirmation requested.

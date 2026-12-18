@@ -242,3 +242,10 @@ Captured open PR count: 63. Expected exceptions: #350 modules = M3 bootstrap gat
 ### Pre-approval gate / final PR list (2026-12-18 22:25 SGT)
 - #393 ea5c252d modules+test success (run 50298826492); #362 f3c91bc0 modules+test success before adding 21 list/package update; #372/#388/#389/#387/#381/#383 green links in 20 package.
 - 21-final-approval-pr-list.md lists all current open PRs (snapshot ' + str(len(prs)) + ') and merge-order chains; refresh heads before approval. P0-09 OPEN; #387 PENDING_M1_DECISION; P0-09-1-R1 residual; #275/Provider Capture deferred.
+
+
+### Baseline refresh (2026-12-18 22:35 SGT; main 0d0ce564867d)
+- Merged since prior snapshot: #358 (c2aa8a4539), #359 (02f7613942), #363 (2a2f54c6d4), #365 (81592b3a59), #374 (0d0ce56486), #375 (8ffe3d7502). Open PR count now 57 (Appendix A/21 list refreshed).
+- #372 rebased onto current main, new head 509775cd; #388 still based on prior #372 head and must wait for #372 merge then rebase; #388 CI green at prior head 37a0a9e5.
+- P0-09-1 stack unchanged: #393 ea5c252d -> #392 181e5e6b -> #391 084fcac6 -> #390 f57477c2 -> #386 522119db -> #385 56837949 -> #384 46779f98; merge order preserved; current-head approval required after rebase/merge.
+- P0 reconciliation: 22-m1-governance-decision-request.md and 23-p0-full-clearance-reconciliation.md; #275 publication acceptance DEFERRED; #268 issue closed but guest evidence confirmation requested; P0-09 OPEN; R1 residual; Release Approval NOT_REQUESTED.
