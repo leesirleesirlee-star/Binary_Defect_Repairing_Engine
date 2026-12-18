@@ -301,7 +301,15 @@ function renderBinaryFinding(view) {
     ]),
     el('h3', {}, 'Oracle Profile / Scope · Capability'),
     renderOracle(finding.oracle || {}),
-    kv([['capability available', String((finding.capability || {}).available)], ['capability version', (finding.capability || {}).version || '—'], ['capability note', (finding.capability || {}).note || '—']]),
+    kv([
+      ['capability available', String((finding.capability || {}).available)],
+      ['capability id', (finding.capability || {}).capability_id || '—'],
+      ['capability version', (finding.capability || {}).version || '—'],
+      ['capability profile sha256', (finding.capability || {}).profile_sha256 || '—'],
+      ['capability binding sha256', (finding.capability || {}).capability_profile_sha256 || '—'],
+      ['capability errors', ((finding.capability || {}).errors || []).join(', ') || '—'],
+      ['capability note', (finding.capability || {}).note || '—'],
+    ]),
   );
 }
 
@@ -433,7 +441,13 @@ function renderEvidenceRelease(view) {
   const approval = ev.approval || {};
   const verified = claim.status === 'verified';
   const scope = claim.verified_scope || {};
-  const label = claim.verification_label || VERIFICATION_LABELS[ev.artifact_kind] || null;
+  // Fail closed: a verification label is rendered only for a verified claim.
+  // The artifact-kind label is a fallback for a verified claim whose label was
+  // not copied into the projection; unverified/rejected/not_run claims never
+  // show BINARY_REPAIR_VERIFIED/MITIGATION_VERIFIED.
+  const label = verified
+    ? (claim.verification_label || VERIFICATION_LABELS[ev.artifact_kind] || null)
+    : null;
   const scopeBlock = verified ? el('div', {class: 'notice ok'},
     el('strong', {}, label || 'VERIFICATION_LABEL_MISSING'), ' · ', el('span', {}, scope.scope_label || 'VERIFIED within declared scope'),
     el('div', {}, 'artifact_kind: ', ev.artifact_kind || '—', ' · scope artifact_kind: ', scope.artifact_kind || '—'),
@@ -520,8 +534,11 @@ function renderEvidenceRelease(view) {
     kv([
       ['bindings', JSON.stringify(ev.bindings || {})],
       ['capability.available', String(Boolean((ev.capability || {}).available))],
+      ['capability.id', (ev.capability || {}).capability_id || '—'],
       ['capability.version', (ev.capability || {}).version || '—'],
       ['capability.artifact', (ev.capability || {}).capability_profile_sha256 || '—'],
+      ['capability.profile_sha256', (ev.capability || {}).profile_sha256 || '—'],
+      ['capability.errors', ((ev.capability || {}).errors || []).join(', ') || '—'],
     ]),
     pre(ev.bindings || {}),
     pre({candidate: ev.candidate || {}, manifest: (ev.manifest || {}).document || null}),
