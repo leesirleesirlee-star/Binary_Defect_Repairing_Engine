@@ -1,8 +1,9 @@
 {
   "schema_version": 1,
-  "captured_at_utc": "2026-12-18T08:02:29Z",
+  "captured_at_utc": "2026-12-18T08:17:27Z",
   "repository": "leesirleesirlee-star/Binary_Defect_Repairing_Engine",
   "main_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+  "self_reference_note": "PR #362 (this acceptance package) head changes whenever package docs are committed; its captured head is a pre-commit snapshot and the live PR #362 head is authoritative. All other heads are live captures at captured_at_utc.",
   "captured_prs": [
     "349",
     "350",
@@ -127,29 +128,29 @@
       "state": "open",
       "merged": false,
       "draft": false,
-      "head_sha": "3de6c2ac6ec9f4d875de33d4d4f4e016e7c8b72e",
+      "head_sha": "c97884d73d741bb0553fe76a15e6419c1422bcf1",
       "head_ref": "p0/355-gui-route-capability",
       "base_ref": "p0/283-legacy-gui-retirement",
       "base_sha": "70d72272504aba58641f79a7f61051d96ba1366f",
-      "changed_files": 8,
-      "commits": 1,
+      "changed_files": 12,
+      "commits": 3,
       "labels": [
         "module:gui",
         "type:feat",
         "priority:P0"
       ],
       "ci": {
-        "modules": {
-          "status": "completed",
-          "conclusion": "success",
-          "id": 154944740498,
-          "run_id": "50238372398"
-        },
         "test": {
           "status": "completed",
           "conclusion": "success",
-          "id": 154944740101,
-          "run_id": "50238372398"
+          "id": 154996695582,
+          "run_id": "50254220928"
+        },
+        "modules": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 154996695172,
+          "run_id": "50254220928"
         }
       },
       "reviews": [],
@@ -235,29 +236,29 @@
       "state": "open",
       "merged": false,
       "draft": false,
-      "head_sha": "aeb53c0e2ab4ef96afd89a1cac8c262571365499",
+      "head_sha": "1cbc53d1a12d0ff997ee7dca2d1dd6042e5a60c7",
       "head_ref": "p0/acceptance-package",
       "base_ref": "main",
       "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
       "changed_files": 22,
-      "commits": 9,
+      "commits": 11,
       "labels": [
         "module:infra",
         "type:docs",
         "priority:P0"
       ],
       "ci": {
-        "test": {
-          "status": "in_progress",
-          "conclusion": null,
-          "id": 154992620622,
-          "run_id": "50252982489"
-        },
         "modules": {
           "status": "completed",
           "conclusion": "success",
-          "id": 154992620018,
-          "run_id": "50252982489"
+          "id": 154996813575,
+          "run_id": "50254256029"
+        },
+        "test": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 154996813176,
+          "run_id": "50254256029"
         }
       },
       "reviews": [],
@@ -337,12 +338,12 @@
       "state": "open",
       "merged": false,
       "draft": false,
-      "head_sha": "53a4f9fff31f8e608b0fb3b34502f6516d4cbcdd",
+      "head_sha": "e7ab2939cef606435e855acaf6ec54ac33a20790",
       "head_ref": "p0/275-charter-publication",
       "base_ref": "main",
       "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
       "changed_files": 10,
-      "commits": 2,
+      "commits": 3,
       "labels": [
         "module:infra",
         "type:docs",
@@ -352,14 +353,14 @@
         "test": {
           "status": "in_progress",
           "conclusion": null,
-          "id": 154992778582,
-          "run_id": "50253030844"
+          "id": 154999619756,
+          "run_id": "50255112120"
         },
         "modules": {
           "status": "completed",
           "conclusion": "success",
-          "id": 154992778102,
-          "run_id": "50253030844"
+          "id": 154999619458,
+          "run_id": "50255112120"
         }
       },
       "reviews": [],
@@ -384,14 +385,14 @@
       ],
       "ci": {
         "modules": {
-          "status": "in_progress",
-          "conclusion": null,
+          "status": "completed",
+          "conclusion": "success",
           "id": 154992864341,
           "run_id": "50253049544"
         },
         "test": {
-          "status": "in_progress",
-          "conclusion": null,
+          "status": "completed",
+          "conclusion": "success",
           "id": 154992864083,
           "run_id": "50253049544"
         }
@@ -630,119 +631,9 @@
       "mergeable_state": "unstable"
     },
     "348": {
-      "url": "https://api.github.com/repos/leesirleesirlee-star/Binary_Defect_Repairing_Engine/issues/348",
-      "repository_url": "https://api.github.com/repos/leesirleesirlee-star/Binary_Defect_Repairing_Engine",
-      "labels_url": "https://api.github.com/repos/leesirleesirlee-star/Binary_Defect_Repairing_Engine/issues/348/labels{/name}",
-      "comments_url": "https://api.github.com/repos/leesirleesirlee-star/Binary_Defect_Repairing_Engine/issues/348/comments",
-      "events_url": "https://api.github.com/repos/leesirleesirlee-star/Binary_Defect_Repairing_Engine/issues/348/events",
-      "html_url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/issues/348",
-      "id": 7082677737,
-      "node_id": "I_kwDOV1Qc488AAAABpikV6Q",
-      "number": 348,
-      "title": "P1 governance: M3 exclusive code owner for independent verification/guest paths",
-      "user": {
-        "login": "huajinyao",
-        "id": 322751897,
-        "node_id": "U_kgDOEzzNmQ",
-        "avatar_url": "https://avatars.githubusercontent.com/u/322751897?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/huajinyao",
-        "html_url": "https://github.com/huajinyao",
-        "followers_url": "https://api.github.com/users/huajinyao/followers",
-        "following_url": "https://api.github.com/users/huajinyao/following{/other_user}",
-        "gists_url": "https://api.github.com/users/huajinyao/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/huajinyao/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/huajinyao/subscriptions",
-        "organizations_url": "https://api.github.com/users/huajinyao/orgs",
-        "repos_url": "https://api.github.com/users/huajinyao/repos",
-        "events_url": "https://api.github.com/users/huajinyao/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/huajinyao/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "labels": [
-        {
-          "id": 13155022618,
-          "node_id": "LA_kwDOV1Qc488AAAADEBm3Gg",
-          "url": "https://api.github.com/repos/leesirleesirlee-star/Binary_Defect_Repairing_Engine/labels/module:infra",
-          "name": "module:infra",
-          "color": "6a737d",
-          "default": false,
-          "description": "Write scope: CI, scripts, plans, archive",
-          "archived_at": null,
-          "archived_by": null
-        },
-        {
-          "id": 13155023594,
-          "node_id": "LA_kwDOV1Qc488AAAADEBm66g",
-          "url": "https://api.github.com/repos/leesirleesirlee-star/Binary_Defect_Repairing_Engine/labels/type:docs",
-          "name": "type:docs",
-          "color": "0075ca",
-          "default": false,
-          "description": "Documentation only",
-          "archived_at": null,
-          "archived_by": null
-        },
-        {
-          "id": 13155023923,
-          "node_id": "LA_kwDOV1Qc488AAAADEBm8Mw",
-          "url": "https://api.github.com/repos/leesirleesirlee-star/Binary_Defect_Repairing_Engine/labels/priority:P1",
-          "name": "priority:P1",
-          "color": "d93f0b",
-          "default": false,
-          "description": "Needed for the current gate",
-          "archived_at": null,
-          "archived_by": null
-        }
-      ],
       "state": "open",
-      "locked": false,
-      "assignees": [],
-      "milestone": null,
-      "comments": 1,
-      "created_at": "2026-12-17T16:25:28Z",
-      "updated_at": "2026-12-17T16:34:05Z",
-      "closed_at": null,
-      "assignee": null,
-      "author_association": "COLLABORATOR",
-      "issue_field_values": [],
-      "type": null,
-      "status": {
-        "id": 2,
-        "name": "Backlog",
-        "category": "backlog"
-      },
-      "active_lock_reason": null,
-      "sub_issues_summary": {
-        "total": 0,
-        "completed": 0,
-        "percent_completed": 0
-      },
-      "issue_dependencies_summary": {
-        "blocked_by": 0,
-        "total_blocked_by": 0,
-        "blocking": 0,
-        "total_blocking": 0
-      },
-      "body": "## Goal\nAlign formal approval authority with independent-verification responsibility: M3 (@chenfanaichifan) becomes the exclusive code owner / required formal approver for the independent verification and guest paths, while all other paths keep the four-person approval pool M1/M3/M4/M5.\n\n## Scope\n- CODEOWNERS: M3-exclusive rules for /pipeline/verify/, /tests/verify/, /guest/, /tests/guest/, /fixtures/; ordinary paths unchanged (M1/M3/M4/M5, any ONE APPROVED).\n- AGENTS.md, modules.json description, docs/plan/01-team-ownership.md (Amendment 2026-12-17); plan/37/43 authority notes remain unchanged.\n- Contract test compatibility: tests/contract/test_repair_job_schema.py accepts either the current four-owner lines or future M3-exclusive lines for those paths (separate module:contract PR because it touches tests/contract/).\n- M1/admin: confirm protect-main ruleset keeps Require review from Code Owners and stale-approval dismissal; this issue/PR does not weaken required test/modules checks.\n\n## Non-goals / boundary\nNo change to module write ownership, two-proof rule, capability/evidence claims, or acceptance. This is an approval-routing governance change only, raised from the 2026-12-17 assessment recommendation; it remains a proposal until reviewed/approved by the pool. M3 must review/approve the governance change itself (M2 cannot self-approve).\n\n## Suggested PR stack\n1. module:contract test compatibility PR (accept both CODEOWNERS layouts).\n2. module:infra governance PR (CODEOWNERS + AGENTS/modules/ownership/test) based on PR 1.\n",
-      "closed_by": null,
-      "reactions": {
-        "url": "https://api.github.com/repos/leesirleesirlee-star/Binary_Defect_Repairing_Engine/issues/348/reactions",
-        "total_count": 0,
-        "+1": 0,
-        "-1": 0,
-        "laugh": 0,
-        "hooray": 0,
-        "confused": 0,
-        "heart": 0,
-        "rocket": 0,
-        "eyes": 0
-      },
-      "timeline_url": "https://api.github.com/repos/leesirleesirlee-star/Binary_Defect_Repairing_Engine/issues/348/timeline",
-      "performed_via_github_app": null,
-      "state_reason": null,
-      "pinned_comment": null
+      "title": "P1 governance: M3 exclusive code owner for independent verification/guest paths",
+      "updated_at": "2026-12-17T16:34:05Z"
     }
   },
   "governance_issue_348": {
@@ -764,7 +655,7 @@
     "287": {
       "state": "open",
       "title": "[P0] BDRE Technical Charter V2.0 \u2014 execution coordination tracker",
-      "updated_at": "2026-12-18T07:57:18Z"
+      "updated_at": "2026-12-18T08:05:04Z"
     },
     "348": {
       "state": "open",
@@ -784,7 +675,7 @@
     "355": {
       "state": "open",
       "title": "[P0][283-B] Complete GUI capability/evidence integration and remove legacy live route from default product path",
-      "updated_at": "2026-12-18T07:49:48Z"
+      "updated_at": "2026-12-18T08:09:54Z"
     },
     "356": {
       "state": "open",
@@ -798,7 +689,7 @@
     }
   },
   "governance_observation": {
-    "350_modules_failure": "modules job 154916311895 on head e93b27ed failed with governance approval check failed: exclusive_paths_changed: .github/CODEOWNERS,.github/workflows/ci.yml,scripts/check_governance_approvals.py,tests/scripts/test_check_governance_approvals.py; base-branch has no governance checker yet -> bootstrap_trust_exception=manual_M3_review_required; no M3 current-head approval recorded yet. This is the expected M3 bootstrap approval gate, not a script defect.",
+    "350_modules_failure": "modules job 154916311895 on head e93b27ed failed with governance approval check failed: exclusive_paths_changed: .github/CODEOWNERS,.github/workflows/ci.yml,scripts/check_governance_approvals.py,tests/scripts/test_governance_approvals.py; base-branch has no governance checker yet -> bootstrap_trust_exception=manual_M3_review_required; no M3 current-head approval recorded yet. This is the expected M3 bootstrap approval gate, not a script defect.",
     "349": "contract compatibility tests; CI success; no review; base main db8c259dc290b633748c03aa71d0be6d4df63836",
     "approval_route": "Under current main CODEOWNERS M1/M3/M4/M5 any one may approve any path; after #350 merges, M3-exclusive paths require M3 current-head approval. Re-capture before any approval request."
   }

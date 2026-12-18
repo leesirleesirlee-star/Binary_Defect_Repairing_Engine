@@ -6,7 +6,7 @@
 
 - P0 implementation PRs #268-#274 and #288-#299 are merged to main db8c259dc290b633748c03aa71d0be6d4df63836.
 - 7/7 fixtures have real provider candidate evidence and verified on GitHub Ubuntu x86_64 by independent pipeline.verify.verdict out of the cloud-acceptance workflow: run 50246974972 on #360 head 6e3abcba (null-deref-01, over-read-01, format-string-01, double-free-01, use-after-free-01, heap-overflow-01, stack-overflow-01). heap/stack use live asm scan guards from #361; stack uses explicit audited legacy adapter #364 and legacy V4-boundary criterion.
-- #275 reviewed Charter PDF is delivered in #365 (64 pages; source/PDF SHA; provenance/QA/build script; clean citations); approved 73-page baseline unchanged. M1 publication acceptance pending.
+- #275 reviewed Charter PDF is delivered in #365 (fixed build: 61 pages, PDF SHA b358d38a..., source bd1168a9..., checker exit 0 / 0 anomalies; provenance/QA/build script; clean citations); initial 64-page export defects found and fixed; approved 73-page baseline unchanged. M1 publication acceptance pending.
 - All P0 closeout PRs currently have CI success (except governance PR #350 modules, which is the expected M3 bootstrap approval gate), no current-head formal reviews, and are open/unmerged.
 - P0 is NOT complete; P0 acceptance and closeout are NOT complete; no production SUPPORTED claim.
 
@@ -45,7 +45,7 @@
 ## 5. PR heads and CI (captured in 12-governance-baseline.json)
 
 See 12-governance-baseline.json for exact 40-char head/base SHA, changed files count, labels, per-workflow check runs and review records. Summary at capture time:
-- #358 70d72272 (base main); #359 3de6c2ac (base #358 head); #360 6e3abcba; #361 f2696d29; #362 83640570 (this package; changes on docs commits); #363 ffb007e1; #364 3d47d74b; #365 e7d59a34; #342 8ea294b4; #344 ebb27a47.
+- #358 70d72272 (base main); #359 c97884d7 (base #358 head; four-surface audit + fixes); #360 6e3abcba; #361 f2696d29; #362 this package (changes on docs commits; see 12 baseline for capture head); #363 ffb007e1; #364 3d47d74b; #365 e7ab2939 (fixed 61-page PDF); #366 25810f45 (provider metadata capture, module:ai); #342 8ea294b4; #344 ebb27a47.
 - #349 bf837e86 (base main, CI success); #350 e93b27ed (base #349, modules failure = expected M3 bootstrap gate; test success).
 - No current-head APPROVED reviews. M2 does not self-approve/merge.
 
@@ -64,13 +64,13 @@ See 12-governance-baseline.json for exact 40-char head/base SHA, changed files c
 - #353 product default live-AI path and GUI plan_origin=live_model display are not fully integrated; Cloud evidence alone does not close those requirements.
 - #355 four-surface audit not yet complete; scattered existing tests are not proof of all four surfaces.
 - Provider request ID and over-read response hash limits as in 14.
-- #275 PDF is 64-page re-typeset vs 73-page baseline; M1 publication acceptance pending.
+- #275 fixed PDF is a 61-page re-typeset vs 73-page baseline (checker pass, 0 anomalies; targeted visual QA); M1 publication acceptance pending.
 
 ## 8. Pre-approval checklist (must be complete and frozen before requesting approval)
 
 - [ ] Governance baseline re-captured at final heads; #349/#350 status and CODEOWNERS/ruleset confirmed.
-- [ ] 13 four-surface audit complete (or documented gaps with M1 scope decision).
-- [ ] 14 provider provenance closure/limitation formally recorded; 15 PDF content QA complete; 16 P0-09 pre-merge audit complete.
+- [x] 13 four-surface audit executed (20 tests + app suite 294 passed; explicit residual gaps listed; final merged-head rerun still required).
+- [ ] 14 provider provenance closure/limitation formally recorded (PR #366 capture code open; existing request IDs still not_captured; over-read hash limitation); [x] 15 PDF content QA complete (fixed build checker exit 0); 16 P0-09 pre-merge audit partially complete (clean-main baseline + invariant map; gaps listed).
 - [ ] #287 body, #283/#353/#275/#354-#357 issue bodies and #362/#342/#344 docs consistent with final heads.
 - [ ] No pending pushes; all PR CI green; #359 rebased after #358; final review package frozen with exact SHAs.
 - [ ] Then request M1 (or qualified approver per rules) for per-PR exact-head review; M2 does not self-approve/merge.

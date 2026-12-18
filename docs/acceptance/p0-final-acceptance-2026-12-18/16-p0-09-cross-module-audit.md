@@ -58,15 +58,15 @@ Executed on a clean detached worktree of origin/main (not the stale local main c
 
 | Invariant | Evidence | Status |
 |---|---|---|
-| Replay does not call the model | app/pipeline_replay.py imports no provider/AI module and replays recorded candidate/guest observation; architecture import boundary; replay tests in tests/app | source/architecture support; no dedicated mock-transport replay assertion found in this audit; recorded as audit gap to strengthen |
+| Replay does not call the model | Static import audit of app/pipeline_replay.py: imports only base64, binascii, hashlib, json, subprocess, uuid, pathlib, typing; no provider/AI module. pipeline.ai.strategy_authoring is only a public CLI token in app/workspaces.py; tests/app/test_read_only_boundary.py::test_gui_data_layer_has_no_pipeline_or_network_imports enforces no pipeline.ai/repair/verify imports/references in app/*.py; app/pipeline_replay.py replays recorded candidate/guest observation via limactl | source/architecture support; no dedicated mock-transport replay assertion found in this audit; recorded as audit gap to strengthen |
 | Model cannot directly write Candidate | deterministic apply_plan/apply_bypass_call; AI returns plan only; tests/ai/test_primitive_enforcement.py; import boundaries | supported by architecture/tests; #356 hardening open |
-| Candidate never executes on Host | tests/guest/test_s1_guest.py host_executed false; tests/guest/test_attestation.py isolation.candidate_executed_on_host false; guest workflow | supported (guest suite run in CI guest job; not in host -m not guest run) |
+| Candidate never executes on Host | tests/guest/test_s1_guest.py::test_... asserts host_executed false (tests/guest/test_s1_guest.py:280); tests/guest/test_attestation.py asserts isolation.candidate_executed_on_host false (lines ~162,297) and tests/guest/test_lima_backend.py lines ~384-406; guest workflow | supported (guest suite run in CI guest job; not in host -m not guest run) |
 | Manifest match != verifier pass | verifier adversarial tests; V0-V4 independent checks | supported; #360 cloud runs only pass on verdict |
 | Engine self-report != independent proof | pipeline.verify.verdict independent checks; tests/verify | supported; final verifier audit in 07/16 |
 | accepted != verified | tests/contract/test_repair_job_schema.py::test_accepted_example_is_traceable_and_never_verified; tests/jobs/test_ws2a_admission.py::test_general_accepted_job_is_traceable_and_never_verified | supported |
 | unsupported != failed repair | tests/contract/test_repair_job_schema.py states; tests/contract/test_ws2b0_contracts.py compliance unsupported unverified | supported |
 | not_run != passed | tests/app/test_honesty.py::test_not_run_is_rendered_verbatim; tests/app/test_console.py; outcome tests | supported; four-surface check pending |
-| GUI does not compute verdict | app/read-only boundary test; #359 architecture tests; GUI consumes persisted result; source/import audit | supported by architecture tests; final merged-head four-surface audit pending |
+| GUI does not compute verdict | tests/app/test_read_only_boundary.py::test_gui_data_layer_has_no_pipeline_or_network_imports forbids app/*.py pipeline.repair/verify/ai imports and network; #359 four-surface audit test_architecture_gui_boundaries_and_no_verdict_write + workspaces.mjs audit (no /verdict endpoint, no verdict assignment/imports); GUI consumes persisted verifier result | supported by architecture tests + #359 four-surface audit; final merged-head rerun pending |
 | Old approval invalid after Head change | tests/app/test_unified_workspaces.py stale_approval tests; tests/app/test_fixture_snapshot.py::test_stale_approval_is_rejected | supported |
 
 ### Remaining pre-merge audit gaps
