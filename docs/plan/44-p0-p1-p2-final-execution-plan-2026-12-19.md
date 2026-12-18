@@ -983,3 +983,12 @@ P0-8 + P0-10 --> Gate A-E
 - P1-5 #330 40cb3ca4 (tests 160 passed); P1-6 #329 81d8515b (157); P1-7 #328 672c19ed (154); P1-8 #327 15090cc7 (154); #341 95dd30df (13 benchmark tests); #345 e879c851 (157); #345 blind bundle validation not executed blind test.
 - P2-1 #336 454b5a32 (188); P2-2 #340 c4b0ec1b (191); P2-3 #338 515774b1 (191); rollback #343 e58912a8 (188); P2-4 #339 406343ee (8); P2-5 #337 8cac7eb7 (docs links OK); acceptance matrix docs #344 d09e2a1e; all research/open, no real evolution/training/pilot/rollback claim; #342 plan/37 refresh remains divergent and not claimed.
 - All refreshed PRs have old-head approvals invalidated by head changes; current-head CI/review is required; no M2 self-approval/merge and no production Verified/Release claim. Base refreshed = main 7fce867309f4.
+
+
+### 14.8 Research increment ledger 2026-12-19 (code/research only; not production/Verified)
+
+- P1-3 #320 f3e441aa: E8 rel32 call-target fix absorbed from closed #379; return-address/stack semantics review documented; 4 repair tests passed; CI green; research/open, no Go/No-Go.
+- P1-4 #322 e4616a1a: added pipeline/repair/scribe_retrofit.py (ScribeRetrofitPlanV1 validator: original/unmodified-recompiled/patched-recompiled/candidate hashes, toolchain, same-size function replacement, relocation/import, ABI, trace plan; plan_valid only; candidate_executed=false/verified=false/go_no_go=NOT_EVALUATED); 29 repair tests passed; CI green; footprint/validity PoC only, not complete SCRIBE.
+- P1-5 #330 9ea0f4fc: added pipeline/analyze/root_cause_confirmation.py (RootCauseConfirmationV1: falsification checks + independent reproduction, REFUTED/UNCERTAIN/CONFIRMED derived; validator only/no fuzz-symbolic execution); 26 analysis tests passed; CI green; research/open.
+- P2-1 #336 985d9116: added pipeline/evolve/preservation_replay.py (PreservationReplayV1: historical/new/boundary categories, lost/gained/preserved denominators, preservation_ok only if no baseline-pass loss; promotion_authorized=false); tests/evolve 207 passed; CI rerun; research/open, no real promotion/rollback claim.
+- All increments are research/validator scope; no M1 decision, approval, merge, production Verified/Release, or claim that P0/P1/P2 tasks are complete.
