@@ -72,7 +72,8 @@
         "repair",
         "verify",
         "analysis",
-        "ai"
+        "ai",
+        "evolve"
       ],
       "forbidden_paths": [],
       "interfaces": [],
