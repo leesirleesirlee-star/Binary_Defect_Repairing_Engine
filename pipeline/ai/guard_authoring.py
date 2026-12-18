@@ -23,7 +23,12 @@ from typing import Any
 import jsonschema
 
 from pipeline.ai import prompt as prompt_mod
-from pipeline.ai.provider import ProviderError, call_chat, load_fixplan_schema
+from pipeline.ai.provider import (
+    ProviderError,
+    call_chat,
+    extract_response_metadata,
+    load_fixplan_schema,
+)
 from pipeline.analyze import build_disassembly_view
 
 SCAN_GUARD_CLASSES = frozenset(
@@ -64,9 +69,7 @@ def build_scan_guard_prompt(
         )
     base = prompt_mod.build_prompt_v3_derived(finding, view, cases, localisation)
     payload = json.loads(base["user"])
-    payload["instruction"] = _SCAN_INSTRUCTION.replace(
-        "{capacity_parameter}", capacity_parameter
-    )
+    payload["instruction"] = _SCAN_INSTRUCTION.replace("{capacity_parameter}", capacity_parameter)
     payload["guard_class"] = finding.get("defect_class")
     user = json.dumps(payload, indent=2, sort_keys=True)
     return {
@@ -85,7 +88,7 @@ def _load_key(key_file: str | Path | None = None) -> str:
     path = Path(key_file)
     raw = path.read_bytes()
     if raw.startswith(b"BRKEY0\n"):
-        return base64.b64decode(raw[len(b"BRKEY0\n"):]).decode("utf-8").strip()
+        return base64.b64decode(raw[len(b"BRKEY0\n") :]).decode("utf-8").strip()
     return raw.decode("utf-8").strip()
 
 
@@ -152,6 +155,12 @@ def author_scan_guard(
     prompt = build_scan_guard_prompt(finding, view, cases, localisation)
     key = api_key or _load_key(key_file)
     response = chat_fn(prompt["system"], prompt["user"], key, model)
+    metadata = extract_response_metadata(response)
+    provider_fields: dict[str, Any] = {
+        "provider_request_id": metadata["provider_request_id"],
+        "request_id_status": metadata["request_id_status"],
+        "response_metadata": metadata,
+    }
     content = None
     try:
         content = response["choices"][0]["message"]["content"]
@@ -164,9 +173,10 @@ def author_scan_guard(
             "error": "malformed provider response",
             "prompt_sha256": prompt["prompt_sha256"],
             "response_sha256": None,
-            "model": None,
-            "usage": None,
+            "model": metadata["model"],
+            "usage": metadata["usage"],
             "raw": None,
+            **provider_fields,
         }
     response_sha = _sha256_text(content)
     record: dict[str, Any] = {
@@ -175,9 +185,10 @@ def author_scan_guard(
         "error": None,
         "prompt_sha256": prompt["prompt_sha256"],
         "response_sha256": response_sha,
-        "model": response.get("model") if isinstance(response, dict) else None,
-        "usage": response.get("usage") if isinstance(response, dict) else None,
+        "model": metadata["model"],
+        "usage": metadata["usage"],
         "raw": content,
+        **provider_fields,
     }
     try:
         plan = json.loads(content)
