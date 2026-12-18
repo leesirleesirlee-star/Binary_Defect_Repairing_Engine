@@ -2,7 +2,7 @@
 
 **Status: DRAFT pre-approval index. Captured 2026-12-18 from GitHub current heads; refresh and freeze again before any approval/merge. Not a request for approval. M2 does not self-approve or merge.**
 
-**Capture record:** 2026-12-18 21:30 Asia/Singapore (13:30 UTC), source: GitHub REST API /pulls?state=open&per_page=100. Point-in-time snapshot; open PR count refreshed in Appendix A. P0-09-1 stack #384/#385/#386, P0-09-2 threat model #387, P0-09-3 research scripts guard #388 added. Refresh after changes; all rows status open at capture.
+**Capture record:** 2026-12-18 21:40 Asia/Singapore (13:40 UTC), source: GitHub REST API /pulls?state=open&per_page=100. Point-in-time snapshot; open PR count refreshed in Appendix A. P0-09-1 stack #384/#385/#386, P0-09-2 #387, P0-09-3 #388, P0-09-4 #389 added. Refresh after changes; all rows status open at capture.
 
 
 
@@ -61,6 +61,8 @@ M2 may implement, test, push and open PRs; M2 must not self-approve or merge. Ap
 
 | #388 | P0-09-3 research/evidence script execution boundary guards | module:infra,type:fix,priority:P0 | 0ba21086 | main@db8c259d | open | modules/test refresh | READY_FOR_REVIEW; P0-09-3 OPEN residual; no product code |
 
+| #389 | P0-09-4 legacy replay transport-not-invoked isolation tests | module:gui,type:test,priority:P0 | e7d86d88 | main@db8c259d | open | modules/test refresh | READY_FOR_REVIEW; actual entry app/pipeline_replay (gui), not ai; 5 passed |
+
 ## 3. Strict dependency / merge order
 
 1. **#358 -> #359 -> #367 -> (#368, #369).** #359 bases on #358; #367 bases on #359; #368 and #369 both base on #367 branch. Merge #367 first, then #368/#369 (retarget/rebase to main as needed; rerun CI and re-review each final head).
@@ -117,6 +119,9 @@ M2 may implement, test, push and open PRs; M2 must not self-approve or merge. Ap
 ### P0 freeze readiness and parity audit (2026-12-18)
 - #381 added freeze checklist readiness structure (status vocabulary; all approvals NOT_REQUESTED; release approval NOT_REQUESTED; no item marked APPROVED/PASS).
 - #382 PRE-MERGE GUI/CLI four-surface parity audit: 33 app tests + 27 jobs tests passed; CLI job-mismatch probe invalid; S1/S2 PASS, S3 PASS with G-1 (no dedicated GUI job-id-mismatch test), S4 PASS with G-2 Oracle expiry policy/G-3 final merged-head/G-4 legacy policy; no demonstrated bypass; final merged-head parity EVIDENCE_PENDING.
+
+### P0-09-4 replay transport isolation (2026-12-18)
+- #389 module:gui test-only: actual replay entry app/pipeline_replay.py::run_replay (POST /api/pipeline/replay) replays frozen candidate/manifest; no pipeline.ai/provider imports. Tests: 5 passed; normal replay verified with transport sentinel 0 calls; DEEPSEEK_API_KEY/MODEL configured still 0; failing sentinel still completes; missing frozen candidate -> ReplayError fail-closed 0 calls; malformed cases JSON -> ValueError fail-closed 0 calls; static no transport tokens. No production behavior change; no model/Prompt/Memory/StrategyArtifact schema/Replay semantics change. Residual: legacy replay uses frozen candidate/manifest not Strategy Artifact; future frozen-strategy replay must use same sentinel; P0-09-4 OPEN until CI/approval.
 
 ### P0-09-3 research scripts boundary (2026-12-18)
 - #388 guards scripts/run_auto.py, live_evidence.py, evolve_corpus_run.py: reject formal roots var/artifacts|var/tasks|var/events|var/outcomes incl symlink; marker artifact_use=research_only/formal_verified=false/release_authorized=false; live_evidence/run_auto/evolve refuse formal --out and write nothing. Classification: run_auto=offline research/evidence orchestrator, live_evidence=offline evidence helper, mechanisms=research/evolve adapter only used by evolve+tests (no product imports, unchanged), evolve=offline corpus tool. Formal consumers/schemas exclude research outputs; tests 7 passed, tests/scripts+evolve 247 passed. Residual: markers advisory (P0-09-2 M1 pending), external formal stores outside repo root undetectable, mechanisms must not be imported by product.
@@ -184,7 +189,7 @@ If any of #358/#359 are merged before freeze, remove them from the pending list 
 | #359 | feat(gui): retire legacy live route and integrate capability binding view (#355) | module:gui,type:feat,priority:P0 | c97884d7 | p0/283-legacy-gui-retirement@70d72272 | captured in #362 CI snapshot | open |
 | #360 | test(infra): P0 live-AI candidates and GitHub-cloud verifier acceptance (#356/#357) | module:infra,type:test,priority:P0 | 44bd6c7f | main@db8c259d | captured in #362 CI snapshot | open |
 | #361 | feat(ai): add bounded-scan asm guard authoring helper (#356) | module:ai,type:feat,priority:P0 | f2696d29 | main@db8c259d | captured in #362 CI snapshot | open |
-| #362 | docs(infra): add P0 final acceptance package with honest pending statuses (#287) | module:infra,type:docs,priority:P0 | 0158894c | main@db8c259d | captured in #362 CI snapshot | open |
+| #362 | docs(infra): add P0 final acceptance package with honest pending statuses (#287) | module:infra,type:docs,priority:P0 | 2cceebbf | main@db8c259d | captured in #362 CI snapshot | open |
 | #363 | docs(contract): record legacy GUI live driver retirement in ADR-0012/0013 (#355) | module:contract,type:docs,priority:P0 | ffb007e1 | main@db8c259d | captured in #362 CI snapshot | open |
 | #364 | feat(repair): explicit audited V3-guard to legacy EditManifestV1 adapter (#356) | module:repair,type:feat,priority:P0 | 3d47d74b | main@db8c259d | captured in #362 CI snapshot | open |
 | #365 | docs(infra): publish reviewed Charter V2.0.1 PDF with cleaned citations and provenance (#275) | module:infra,type:docs,priority:P0 | e7ab2939 | main@db8c259d | captured in #362 CI snapshot | open |
@@ -211,5 +216,6 @@ If any of #358/#359 are merged before freeze, remove them from the pending list 
 | #386 | fix(jobs): require validated approval at public execute-s1 boundary (P0-09-1) | type:fix,priority:P0,module:jobs | 42bd6613 | p0/p0-09-gui-exec-approval@2bdf1fc8 | captured in #362 CI snapshot | open |
 | #387 | docs(infra): add P0-09-2 verifier attestation threat model and M1 decision options | module:infra,type:docs,priority:P0 | a5f32e99 | main@db8c259d | captured in #362 CI snapshot | open |
 | #388 | fix(infra): isolate research/evidence scripts from formal artifact roots (P0-09-3) | module:infra,type:fix,priority:P0 | 0ba21086 | main@db8c259d | captured in #362 CI snapshot | open |
+| #389 | test(gui): verify legacy replay never invokes model/provider transport (P0-09-4) | module:gui,type:test,priority:P0 | e7d86d88 | main@db8c259d | captured in #362 CI snapshot | open |
 
-Captured open PR count: 58. Expected exceptions: #350 modules = M3 bootstrap gate; #370 modules = pending governance #372; #384/#385 test red until #386 merged into stack; refresh in-progress tests.
+Captured open PR count: 59. Expected exceptions: #350 modules = M3 bootstrap gate; #370 modules = pending governance #372; #384/#385 test red until #386 merged into stack; refresh in-progress tests.
