@@ -33,10 +33,12 @@ evidence or a capability claim.
     8e50aa4a... identical under both applies; previous failed runs retained.
   - #361 (#356, head f2696d29, CI green): bounded-scan asm guard authoring helper (heap + stack)
     with legacy-contract finding class fallback; #364 (#356, head 3d47d74b, module:repair):
-    explicit fail-closed V3-guard -> legacy EditManifestV1 adapter; #362 (#287, head 712bb608,
-    docs-only acceptance package) records 7/7, run 50245428823 and remaining items.
-- **P0 acceptance/closeout is NOT complete.** Open P0 issues: #275 (F10 PDF re-export from
-  reviewed source + residual citation cleanup/provenance pending; no unverified PDF committed),
+    explicit fail-closed V3-guard -> legacy EditManifestV1 adapter; #362 (#287, head 83640570,
+    docs-only acceptance package) records 7/7, run 50245428823, provenance binding and
+    #275 publication delivery; #365 (#275, head e7d59a34, module:infra) publishes the reviewed
+    64-page PDF with clean citations, provenance/QA and build script; M1 publication acceptance pending.
+- **P0 acceptance/closeout is NOT complete.** Open P0 issues: #275 (reviewed publication PR #365:
+  citation cleanup, 64-page PDF b0f7cfb8..., provenance/QA/script; M1 publication acceptance pending),
   #283 (legacy retirement #354/#358 + GUI route/capability #355/#359 implemented pending approval;
   full parity/negative audit), #353 (7-fixture live AI #356/#361/#364; cloud/verifier evidence
   #357/#360 at 7/7), #287 (coordination tracker; acceptance package #362 updated).
@@ -157,7 +159,7 @@ declared-record scope and non-claims are unchanged.
 | #338 | #333 | cbae5e1f | evolve | P2-3 S6 training pre-registration/data isolation + declared training run record |
 | #339 | #334 | 3826b2c6 | infra | P2-4 WS7 partner-pilot package manifest validator + declared acceptance-record validator |
 | #337 | #335 | f56a4bae | infra | P2-5 docs link/index hygiene checker + CI docs-link & evidence-index steps |
-| #342 | #335 | a48b6dc4 | infra | P2-5 plan/37 current-status refresh + plan/39 merge state + authority alignment; restacked onto main db8c259 with refreshed current status (P1-1 complete, 27 open PRs, #349/#350/#351 statuses); fresh review requested |
+| #342 | #335 | 8ea294b4 | infra | P2-5 plan/37 current-status refresh + plan/39 merge state + authority alignment; restacked onto main db8c259 with refreshed current status (P1-1 complete, 27 open PRs, #349/#350/#351 statuses); fresh review requested |
 
 ### 2.5 Other follow-up/fix PRs (0 open; #347 merged)
 
