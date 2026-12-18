@@ -84,7 +84,8 @@ def test_fixture_metadata_and_region_decode_status() -> None:
     assert result["identity"]["class"] == "ELF64"
     assert result["identity"]["machine"] == "x86-64"
     assert result["identity"]["elf_type"] in (2, 3)
-    assert result["identity"]["stripped"] in (True, False, None)
+    assert result["identity"]["stripped_status"] == "unknown"
+    assert result["identity"]["full_symbol_table_absent"] is False
     for region in result["regions"]:
         assert region["kind"] in {"section", "segment"}
         assert region["size"] > 0

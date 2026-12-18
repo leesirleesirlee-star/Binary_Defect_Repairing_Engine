@@ -199,12 +199,22 @@ def extract_site_facts(
                 "complete": uncovered == 0,
             }
         )
-    complete = all(segment["complete"] for segment in segments)
+    if not segments:
+        # No executable file-backed PT_LOAD segment was available to decode:
+        # do not treat all([]) as complete; report unknown/not-applicable.
+        complete: bool | None = None
+        completeness = "unknown"
+    elif all(segment["complete"] for segment in segments):
+        complete = True
+        completeness = "high"
+    else:
+        complete = False
+        completeness = "partial"
     confidence = {
         "instruction_sites": "high"
-        if (sites and complete)
+        if (sites and complete is True)
         else ("partial" if sites else "unknown"),
-        "completeness": "high" if complete else "partial",
+        "completeness": completeness,
     }
     return {
         "schema_version": SITE_FACTS_SCHEMA_VERSION,
@@ -226,6 +236,9 @@ def extract_site_facts(
             "not inferred here.",
             "Capstone may stop at undecodable bytes; uncovered_bytes reports incomplete "
             "segments rather than guessing, and inline data may decode as instructions.",
+            "When the ELF has no executable file-backed PT_LOAD segment, segments is empty, "
+            "complete is null and completeness is unknown: no decode was performed and "
+            "completeness is never reported as high.",
         ],
         "resource_limits": {
             "max_bytes": facts["resource_limits"]["max_bytes"],

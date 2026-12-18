@@ -6,22 +6,30 @@ Owner: M4 analysis (implemented under project-owner lead direction by M2).
 
 `pipeline/analyze/elf_facts.py` is the first P1-2 expansion slice: it extracts
 deterministic header, program-header and section-header facts for Linux x86-64
-ELF64 `ET_EXEC` and PIE `ET_DYN` binaries, including stripped detection, so
-analysis and capability selection no longer depend on ad-hoc header parsing.
+ELF64 `ET_EXEC` and PIE `ET_DYN` binaries, including structural symbol-table
+presence facts (without claiming stripping history), so analysis and capability
+selection no longer depend on ad-hoc header parsing.
 
 ## API
 
 - `extract_elf_facts(data, max_bytes=None) -> BinaryFactsV1 dict`:
   - `source`: SHA-256 and byte length of the ELF bytes (no file path);
   - `identity`: format, class, endianness, machine, ELF type, PIE flag,
-    `stripped` (None when no section table exists), OS/ABI;
-  - `header`: entry, phoff/shoff, flags, header/entry sizes and counts;
+    `stripped_status` (always `"unknown"`: stripping history is not proved by
+    symbol-table absence), `full_symbol_table_absent` (deterministic structural
+    proxy: True when a parsed section table has no `SHT_SYMTAB` section, False
+    when it does, None when no section table exists), OS/ABI;
+  - `header`: entry, phoff/shoff, flags, header/entry sizes and counts
+    (`shnum` is the actual parsed count; `shnum_encoded` preserves the raw
+    header e_shnum value, e.g. 0 when extended numbering is used);
   - `program_headers` / `load_segments` with type, R/W/X flags, offset, vaddr,
     filesz/memsz, align;
   - `section_headers` with name, type, flags, addr, offset, size, link/info,
     alignment and entry size;
-  - `features`: has_interp, has_dynamic, has_symtab, has_dynsym,
-    has_debug_info, has_wx_segment, section_table_present, static_linking;
+  - `features`: has_interp, has_dynamic, `symtab_present`, `dynsym_present`
+    (determined from section types `SHT_SYMTAB`/`SHT_DYNSYM`, not section
+    names), has_debug_info, has_wx_segment, section_table_present,
+    `extended_section_numbering`, static_linking;
   - `confidence`: per-fact source confidence (high/unknown);
   - `limitations`: explicit scope limits;
   - `resource_limits`: max bytes/program headers/section headers.
@@ -31,15 +39,19 @@ analysis and capability selection no longer depend on ad-hoc header parsing.
 ## Supported scope and fail-closed errors
 
 Supported: ELF64, little-endian, machine x86-64, type `ET_EXEC` or `ET_DYN`
-(PIE). Resource limits: 64 MiB input, 1024 program headers, 4096 sections.
+(PIE). Resource limits: 64 MiB input, 1024 program headers, 65536 sections
+(SHN_LORESERVE=0xff00, 65280, is the ELF extended-numbering threshold; up to
+65536 is accepted, costing about 4 MiB of the input budget).
 
 Malformed/unsupported inputs raise `ElfFactsError` with stable codes:
 `elf_too_large`, `elf_truncated`, `elf_invalid_magic`,
 `elf_unsupported_class`, `elf_unsupported_endian`, `elf_unsupported_machine`,
 `elf_unsupported_type`, `elf_too_many_program_headers`, `elf_too_many_sections`,
-`elf_invalid_program_header_size`, `elf_invalid_section_header_size`,
+`elf_invalid_section_count`, `elf_invalid_program_header_size`, `elf_invalid_section_header_size`,
 `elf_program_header_table_truncated`, `elf_section_header_table_truncated`,
 `elf_segment_out_of_bounds`, `elf_invalid_shstrndx`,
+`elf_invalid_section_header_zero`, `elf_invalid_extended_section_count`,
+`elf_unsupported_pn_xnum`, `elf_unsupported_shn_xindex`,
 `elf_section_data_truncated`, `elf_unreadable`.
 
 ## Symbol-table facts (second P1-2 slice, #312)
@@ -144,7 +156,9 @@ syntactic instruction sites:
 - `extract_site_facts_from_file(path)`; ELF errors propagate; exceeding
   `max_instructions` raises `site_facts_too_many_instructions`.
 - Undecodable bytes are reported via `uncovered_bytes`/`complete=false` and
-  partial confidence rather than guessed.
+  partial confidence rather than guessed. When the ELF has no executable
+  file-backed `PT_LOAD` segment, `segments` is empty, `complete` is null and
+  completeness confidence is `unknown` (never reported complete/high).
 - Linear sweep only: no CFG, reachability, function attribution, ABI/argument
   recovery, dataflow or defect/format-string semantics; inline data may decode
   as instructions.
@@ -168,6 +182,12 @@ syntactic instruction sites:
   `elf_invalid_relocation_target`, `elf_invalid_relocation_symbol`.
 - No relocation tables (for example static binaries) return empty tables/counts
   with unknown confidence rather than guessing.
+- Unknown relocation type numbers are preserved with their raw numeric value
+  and a type such as `R_X86_64_0x...`; they are not mapped to guessed known
+  semantics and must not be treated as understood or safe for rewriting. A
+  repair backend that does not support such a type must refuse the
+  corresponding strategy. An explicitly recorded unknown fact is not a silent
+  guess and does not by itself fail the whole ELF parse.
 
 ## Boundaries and follow-up P1-2 slices
 
@@ -177,8 +197,30 @@ syntactic instruction sites:
   heuristic per-candidate CFG facts only; no cross-function recursive-descent
   CFG, symbol recovery, defect/format-string semantics or dataflow facts yet. No external toolchain (Ghidra, GTIRB/DDisasm, angr) is
   invoked in these slices; capstone is the pinned decoder.
-- `stripped` is derived only from absence of `.symtab`; when no section table
-  is present it is `None` with unknown confidence rather than guessed.
+- `full_symbol_table_absent` is derived only from section types (absence of
+  `SHT_SYMTAB` after a parsed section table); it is not proof of stripping
+  history and `stripped_status` remains `"unknown"`. Presence of `SHT_DYNSYM`
+  is reported separately, and a section merely named `.symtab` with another
+  type is not a symbol table in either ELF facts or symbol facts. When no
+  section table is present the proxy is `None` with unknown confidence.
+- ELF extended section numbering is supported within spec semantics: when the
+  actual section count is at least `SHN_LORESERVE` (`0xff00`, 65280),
+  `e_shnum == 0` and `e_shoff != 0`, section header 0 must be `SHT_NULL`
+  (type 0), and its `sh_size` provides the actual section count, bounded by
+  `MAX_SECTION_HEADERS` (65536). A non-null section header 0 fails with
+  `elf_invalid_section_header_zero`; extended encoding with a count below
+  `SHN_LORESERVE` fails with `elf_invalid_extended_section_count`; normal
+  `e_shnum >= SHN_LORESERVE` fails with `elf_invalid_section_count` (extended
+  encoding required); truncated, zero or over-limit tables fail closed. Per
+  the current scope, `PN_XNUM` (`e_phnum == 0xffff`) and `SHN_XINDEX`
+  (`e_shstrndx == 0xffff`) are explicitly unsupported and raise
+  `elf_unsupported_pn_xnum` / `elf_unsupported_shn_xindex` instead of being
+  reported as absent.
+- `e_shstrndx == SHN_UNDEF (0)` is allowed even when a section table exists:
+  there is no section-name string table, so all parsed section names remain
+  empty; a non-zero `e_shstrndx` must still point to an `SHT_STRTAB` section.
+  Extended section indices are not resolved through section header 0 here
+  (`SHN_XINDEX` is explicitly unsupported).
 - Tests use a synthetic ELF64 builder for positive/negative/attack cases and
   the read-only frozen fixture `fixtures/stack-overflow-01/vuln.elf` for a real
   binary; no fixture bytes or paths are embedded in returned facts.

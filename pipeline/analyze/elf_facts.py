@@ -20,7 +20,11 @@ FACTS_SCHEMA_VERSION = "BinaryFactsV1"
 FACTS_EXTRACTOR = "ElfFactsExtractorV1"
 MAX_ELF_BYTES = 64 * 1024 * 1024
 MAX_PROGRAM_HEADERS = 1024
-MAX_SECTION_HEADERS = 4096
+# ELF extended numbering is required once section headers reach SHN_LORESERVE
+# (0xff00, 65280). Keep a bounded, explicit cap above that threshold: 65536
+# sections cost about 4 MiB of the 64 MiB input budget.
+MAX_SECTION_HEADERS = 0x10000
+SHN_LORESERVE = 0xFF00
 
 _E_TYPE_NAMES = {1: "ET_REL", 2: "ET_EXEC", 3: "ET_DYN", 4: "ET_CORE"}
 _MACHINE_NAMES = {62: "x86-64", 183: "aarch64"}
@@ -134,6 +138,51 @@ def extract_elf_facts(data: bytes, *, max_bytes: int | None = None) -> dict:
         e_shstrndx,
     ) = struct.unpack_from("<16sHHIQQQIHHHHHH", data, 0)
 
+    if e_phnum == 0xFFFF:
+        raise ElfFactsError(
+            "elf_unsupported_pn_xnum",
+            "e_phnum=0xffff (PN_XNUM extended program-header numbering is not supported)",
+        )
+    if e_shstrndx == 0xFFFF:
+        raise ElfFactsError(
+            "elf_unsupported_shn_xindex",
+            "e_shstrndx=0xffff (SHN_XINDEX extended section-string index is not supported)",
+        )
+    encoded_shnum = e_shnum
+    extended_section_numbering = False
+    if e_shnum == 0 and e_shoff != 0:
+        # ELF extended section numbering: actual section count lives in the
+        # section header 0 sh_size field when e_shnum is zero and e_shoff is set.
+        if e_shentsize != 64:
+            raise ElfFactsError(
+                "elf_invalid_section_header_size", f"e_shentsize={e_shentsize}"
+            )
+        if e_shoff + 64 > len(data):
+            raise ElfFactsError("elf_section_header_table_truncated")
+        sh_type0 = struct.unpack_from("<I", data, e_shoff + 4)[0]
+        if sh_type0 != 0:
+            raise ElfFactsError(
+                "elf_invalid_section_header_zero",
+                f"sh_type={sh_type0} (section header 0 must be SHT_NULL for extended numbering)",
+            )
+        extended_count = struct.unpack_from("<Q", data, e_shoff + 32)[0]
+        if extended_count < SHN_LORESERVE:
+            raise ElfFactsError(
+                "elf_invalid_extended_section_count",
+                f"extended e_shnum={extended_count} is below SHN_LORESERVE (0xff00); "
+                "normal numbering must be used",
+            )
+        if extended_count > MAX_SECTION_HEADERS:
+            raise ElfFactsError(
+                "elf_too_many_sections", f"e_shnum(extended)={extended_count}"
+            )
+        e_shnum = extended_count
+        extended_section_numbering = True
+    if not extended_section_numbering and e_shnum >= SHN_LORESERVE:
+        raise ElfFactsError(
+            "elf_invalid_section_count",
+            f"e_shnum={e_shnum} >= SHN_LORESERVE (0xff00); extended numbering is required",
+        )
     if e_phnum > MAX_PROGRAM_HEADERS:
         raise ElfFactsError("elf_too_many_program_headers", f"e_phnum={e_phnum}")
     if e_shnum > MAX_SECTION_HEADERS:
@@ -224,13 +273,15 @@ def extract_elf_facts(data: bytes, *, max_bytes: int | None = None) -> dict:
         )
 
     strtab = b""
-    if e_shnum:
+    if e_shnum and e_shstrndx != 0:
         if e_shstrndx >= e_shnum:
             raise ElfFactsError("elf_invalid_shstrndx", f"e_shstrndx={e_shstrndx}")
         shstr = raw_sections[e_shstrndx]
         if shstr["type_value"] != 3:
             raise ElfFactsError("elf_invalid_shstrndx", "shstrndx is not a string table")
         strtab = data[shstr["offset"] : shstr["offset"] + shstr["size"]]
+    # e_shstrndx == SHN_UNDEF (0) is valid: the section table exists but has
+    # no section-name string table; all parsed section names remain empty.
     sections: list[dict] = []
     for section in raw_sections:
         name = _section_name(strtab, section["name_offset"])
@@ -252,14 +303,21 @@ def extract_elf_facts(data: bytes, *, max_bytes: int | None = None) -> dict:
         )
 
     section_names = {section["name"] for section in sections if section["name"]}
-    has_symtab = ".symtab" in section_names
-    has_dynsym = ".dynsym" in section_names
+    section_types = {section["type_value"] for section in sections}
+    # Match the symbol resolver: use ELF section types (SHT_SYMTAB=2,
+    # SHT_DYNSYM=11), never section names. A section merely named ".symtab"
+    # with another type is not a full symbol table.
+    symtab_present = 2 in section_types
+    dynsym_present = 11 in section_types
     has_interp = any(entry["type"] == "PT_INTERP" for entry in program_headers)
     has_dynamic = any(entry["type"] == "PT_DYNAMIC" for entry in program_headers) or (
-        ".dynamic" in section_names
+        6 in section_types
     )
     section_table_present = e_shnum > 0
-    stripped = (not has_symtab) if section_table_present else None
+    # Deterministic structural proxy: absence of an SHT_SYMTAB section after a
+    # parsed section table. It is NOT proof that the binary was stripped.
+    full_symbol_table_absent = (not symtab_present) if section_table_present else None
+    stripped_status = "unknown"
     osabi_value = data[7]
     facts = {
         "schema_version": FACTS_SCHEMA_VERSION,
@@ -278,7 +336,8 @@ def extract_elf_facts(data: bytes, *, max_bytes: int | None = None) -> dict:
             "elf_type": _E_TYPE_NAMES[e_type],
             "e_type": e_type,
             "pie": e_type == 3,
-            "stripped": stripped,
+            "stripped_status": stripped_status,
+            "full_symbol_table_absent": full_symbol_table_absent,
             "os_abi": _OSABI_NAMES.get(osabi_value, f"osabi_{osabi_value}"),
             "os_abi_value": osabi_value,
         },
@@ -293,6 +352,7 @@ def extract_elf_facts(data: bytes, *, max_bytes: int | None = None) -> dict:
             "phnum": e_phnum,
             "shentsize": e_shentsize,
             "shnum": e_shnum,
+            "shnum_encoded": encoded_shnum,
             "shstrndx": e_shstrndx,
         },
         "program_headers": program_headers,
@@ -301,25 +361,34 @@ def extract_elf_facts(data: bytes, *, max_bytes: int | None = None) -> dict:
         "features": {
             "has_interp": has_interp,
             "has_dynamic": has_dynamic,
-            "has_symtab": has_symtab,
-            "has_dynsym": has_dynsym,
+            "symtab_present": symtab_present,
+            "dynsym_present": dynsym_present,
             "has_debug_info": any(name.startswith(".debug") for name in section_names),
             "has_wx_segment": has_wx_segment,
             "section_table_present": section_table_present,
+            "extended_section_numbering": extended_section_numbering,
             "static_linking": not has_interp and not has_dynamic,
         },
         "confidence": {
             "header": "high",
             "program_headers": "high",
             "section_headers": "high" if section_table_present else "unknown",
-            "stripped": "high" if section_table_present else "unknown",
+            "full_symbol_table_absent": "high" if section_table_present else "unknown",
             "pie": "high",
         },
         "limitations": [
             "Header/program/section facts only; no instruction-level CFG, call/branch/load/"
             "store/format site facts, ABI inference or dataflow facts in this slice.",
             "Symbol recovery and external toolchains (Ghidra/GTIRB/DDisasm/angr) are later "
-            "P1-2 slices; stripped status is derived only from absence of .symtab.",
+            "P1-2 slices. full_symbol_table_absent is a structural proxy derived from "
+            "section types (absence of SHT_SYMTAB after a parsed section table); "
+            "stripped_status remains unknown because absence of a full symbol table does "
+            "not prove stripping history, and presence of .dynsym is reported separately.",
+            "ELF extended section numbering (e_shnum=0 with non-zero e_shoff, actual "
+            "section count in section header 0 sh_size) is supported within "
+            "MAX_SECTION_HEADERS; PN_XNUM (e_phnum=0xffff) and SHN_XINDEX "
+            "(e_shstrndx=0xffff) are explicitly unsupported and fail closed rather than "
+            "being reported as absent.",
         ],
         "resource_limits": {
             "max_bytes": limit,

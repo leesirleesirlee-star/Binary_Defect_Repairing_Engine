@@ -142,8 +142,11 @@ def extract_binary_facts(
             "incomplete/estimated and do not recover stripped symbols or CFG coverage.",
             "Site facts are syntactic linear-sweep classifications; inline data may "
             "decode as instructions and undecodable bytes are reported as incomplete.",
-            "Stripped binaries may lack symbol tables; absence of symbols is not proof "
-            "that no functions exist.",
+            "Decode completeness is unknown when no executable file-backed PT_LOAD "
+            "segment exists: complete/decode_complete is null and never true/high.",
+            "Absence of an SHT_SYMTAB section is structural (full_symbol_table_absent); "
+            "stripped_status stays unknown and is not proof of stripping history or that "
+            "no functions exist.",
         ],
         "resource_limits": {
             "max_bytes": elf["resource_limits"]["max_bytes"],
