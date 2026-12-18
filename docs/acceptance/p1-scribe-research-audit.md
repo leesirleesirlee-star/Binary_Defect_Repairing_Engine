@@ -62,3 +62,10 @@ Result: All checks passed!
 - No minimal code-fix PR is opened from this audit: tested footprint/argument logic is fail-closed and does not claim verified/semantic equivalence; D3/D5/D6 are promotion gates, not proof of production readiness.
 - Research-only boundary remains; no execution, no verifier/Outcome wiring; all candidate generation/recompilation remains later work.
 - #322 is open/unmerged; refresh baseline/CI/review after merge/rebase. M2 does not self-approve/merge.
+
+
+## Update 2026-12-19 (main 7fce8673; PRE-MERGE research audit)
+
+- Audit doc branch merged main 7fce8673 (merge 419c277e); original findings remain historical.
+- #322 (p1/scribe-backend-poc) merged main 7fce8673 and is now head 2e42647cca0b5bc056def0e199f8f5afe73c17ae (base main; tests/repair/test_scribe_backend_poc.py + test_scribe_validity_argument.py 6 passed; module:repair/import/ruff OK; CI rerun; 0 approvals).
+- Per Plan 44 P1-4, current #322 remains a footprint/validity-argument PoC, NOT a complete SCRIBE-style Binary-aware Recompile + function retrofit + trace-level differential validation pipeline; decompiler/recompile/retrofit/ABI/relocation/import/independent M3 verification and Go/No-Go remain OPEN/RESEARCH. D1-D3 M1 decisions do not make Scribe PoC verified. P1-4 stays RESEARCH/OPEN.
