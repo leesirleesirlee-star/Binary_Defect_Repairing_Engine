@@ -4,6 +4,8 @@
 
 ## 1. Executive summary
 
+- Current PR dependency, merge order, CI/approval, M1 decision and historical-evidence index: **19-current-pr-dependency-and-approval-matrix.md** (single source; refresh/freeze again before approval). See that file for the two separate gates (code merge vs product/policy).
+
 - P0 implementation PRs #268-#274 and #288-#299 are merged to main db8c259dc290b633748c03aa71d0be6d4df63836.
 - 7/7 fixtures have real provider candidate evidence and verified on GitHub Ubuntu x86_64 by independent pipeline.verify.verdict out of the cloud-acceptance workflow: run 50246974972 on #360 head 6e3abcba (null-deref-01, over-read-01, format-string-01, double-free-01, use-after-free-01, heap-overflow-01, stack-overflow-01). heap/stack use live asm scan guards from #361; stack uses explicit audited legacy adapter #364 and legacy V4-boundary criterion.
 - #275 reviewed Charter PDF is delivered in #365 (fixed build: 61 pages, PDF SHA b358d38a..., source bd1168a9..., checker exit 0 / 0 anomalies; provenance/QA/build script; clean citations); initial 64-page export defects found and fixed; approved 73-page baseline unchanged. M1 publication acceptance pending.

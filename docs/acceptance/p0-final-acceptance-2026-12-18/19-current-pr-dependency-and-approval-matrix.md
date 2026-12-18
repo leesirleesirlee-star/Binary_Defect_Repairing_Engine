@@ -1,0 +1,145 @@
+# Current PR Dependency and Approval Matrix (single acceptance index)
+
+**Status: DRAFT pre-approval index. Captured 2026-12-18 from GitHub current heads; refresh and freeze again before any approval/merge. Not a request for approval. M2 does not self-approve or merge.**
+
+## 1. Purpose and two separate gates
+
+This file is the single index for the current open PR stack, dependency order, CI/review/approval state, M1 policy decisions, post-merge follow-up, historical evidence validity and the final approval list. It separates:
+
+- **Code merge gate:** current-head CI green, current-head review/approval by an authorized approver, no unresolved blocking review threads, dependencies merged/rebased, no old-head approval reused.
+- **Product/policy gate (M1/authorized):** #353 live_model objective vs scope, Oracle expiry policy, historical evidence/legacy exceptions/residual risks, final P0 acceptance/release, publication acceptance (#365), and any production SUPPORTED claim. A code PR approval does NOT approve product policy.
+
+M2 may implement, test, push and open PRs; M2 must not self-approve or merge. Approval pools are per PR labels/module gates (M1/M3/M4/M5 as applicable).
+
+## 2. P0 closeout and current stack (exact current heads)
+
+| PR | Title | Labels | Head | Base | CI latest (head) | Gate/notes |
+|---|---|---|---|---|---|---|
+| #358 | refactor(infra): retire legacy gui_live_repair execution by default (#354) | module:infra,priority:P0,type:refactor | 70d72272 | main@db8c259d | modules:completed/success, test:completed/success | P0 base; module:infra; CI green; no current-head formal approval; merge first. |
+| #359 | feat(gui): retire legacy live route and integrate capability binding view (#355) | module:gui,type:feat,priority:P0 | c97884d7 | p0/283-legacy-gui-retirement@70d72272 | modules:completed/success, test:completed/success | Depends #358; module:gui; CI green; rebase/re-run/re-review after #358 merges. |
+| #360 | test(infra): P0 live-AI candidates and GitHub-cloud verifier acceptance (#356/#357) | module:infra,type:test,priority:P0 | 44bd6c7f | main@db8c259d | cloud native acceptance:completed/success, modules:completed/success, test:completed/success | P0 evidence; CI green incl cloud native acceptance; cloud run 50264568670 success on this head; merge independent. |
+| #361 | feat(ai): add bounded-scan asm guard authoring helper (#356) | module:ai,type:feat,priority:P0 | f2696d29 | main@db8c259d | modules:completed/success, test:completed/success | AI authoring stack base; module:ai; CI green; dependency of #371. |
+| #362 | docs(infra): add P0 final acceptance package with honest pending statuses (#287) | module:infra,type:docs,priority:P0 | f7aa048e | main@db8c259d | modules:completed/success, test:completed/success | This acceptance package; docs updates advance head; CI green at capture (refresh after this doc commit). |
+| #363 | docs(contract): record legacy GUI live driver retirement in ADR-0012/0013 (#355) | module:contract,type:docs,priority:P0 | ffb007e1 | main@db8c259d | modules:completed/success, test:completed/success | ADR/docs; module:contract; CI green; independent docs merge. |
+| #364 | feat(repair): explicit audited V3-guard to legacy EditManifestV1 adapter (#356) | module:repair,type:feat,priority:P0 | 3d47d74b | main@db8c259d | modules:completed/success, test:completed/success | Stack legacy adapter; module:repair; CI green; evidence bound in #360 provenance. |
+| #365 | docs(infra): publish reviewed Charter V2.0.1 PDF with cleaned citations and provenance (#275) | module:infra,type:docs,priority:P0 | e7ab2939 | main@db8c259d | modules:completed/success, test:completed/success | Charter fixed 61-page PDF; module:infra docs; CI green; M1 publication acceptance pending. |
+| #366 | feat(ai): capture safe provider response metadata in run_plan (#357) | module:ai,type:feat,priority:P0 | 25810f45 | main@db8c259d | modules:completed/success, test:completed/success | Provider metadata; module:ai; CI green; precedes #370/#371. |
+| #367 | feat(jobs): add read-only Candidate CAS integrity inspection for verified OutcomeV2 (#355) | type:feat,priority:P0,module:jobs | e08542c0 | p0/355-gui-route-capability@c97884d7 | modules:completed/success, test:completed/success | Outcome integrity; module:jobs; CI green; precedes #368/#369. |
+| #368 | feat(gui): revalidate Candidate CAS integrity before rendering verified claims (#355) | module:gui,type:feat,priority:P0 | 20093c63 | p0/355-outcome-integrity@e08542c0 | modules:completed/success, test:completed/success | GUI CAS revalidation; module:gui; base #367; CI green; rebase/re-run after #367 merges. |
+| #369 | feat(jobs): add read-only OutcomeV2/EvidenceBundle inspect and validate CLI (#355) | type:feat,priority:P0,module:jobs | 9cba3849 | p0/355-outcome-integrity@e08542c0 | modules:completed/success, test:completed/success | Outcome/Evidence CLI; module:jobs; base #367; CI green; TOCTOU-hardened head 9cba3849; rebase/re-run after #367 merges. |
+| #370 | feat(infra): persist provider request id, metadata and response hash in live entrypoints (#357) | module:infra,type:feat,priority:P0 | 81801c98 | p0/357-provider-metadata@25810f45 | modules:completed/failure, test:completed/success | Infra capture; CI modules FAILURE expected until governance PR #372 is approved/merged and #370 is rebased (pre-existing pipeline.ai/analyze imports); test green; no old-head approval reuse. |
+| #371 | feat(ai): persist safe provider metadata in scan guard authoring (#357) | module:ai,type:feat,priority:P0 | 61f0b7f1 | p0/356-guard-authoring@f2696d29 | modules:completed/success, test:completed/success | AI capture; base #361; branch includes #366 cherry-pick 60c876b; CI green; re-stack/rebase after #366/#361 merge; merge order #366 -> #361 -> #371. |
+| #372 | chore(infra): declare analysis/ai dependencies for live orchestration entrypoints (governance) | module:infra,priority:P0,type:chore | 30a191e9 | main@db8c259d | modules:completed/success, test:completed/success | Governance: infra may_depend_on += analysis, ai; CI green; must be approved/merged before #370 rebase/CI; not a runtime feature. |
+| #373 | docs(infra): freeze read-only Live-AI orchestration boundaries and acceptance matrix (#353) | module:infra,type:docs,priority:P0 | 8fd59a14 | main@db8c259d | modules:completed/success, test:completed/success | Docs-only #353 design + acceptance matrix; CI at capture (refresh); no runtime change; no Oracle/fixture scope decision. |
+
+## 3. Strict dependency / merge order
+
+1. **#358 -> #359 -> #367 -> (#368, #369).** #359 bases on #358; #367 bases on #359; #368 and #369 both base on #367 branch. Merge #367 first, then #368/#369 (retarget/rebase to main as needed; rerun CI and re-review each final head).
+2. **#366 -> #370; #366 -> #361 -> #371.** #370 bases on #366 branch. #371 bases on #361 and contains #366 cherry-pick 60c876b; after #366/#361 merge, rebase #371, verify duplicate commit/diff, rerun CI and re-review. No capture PR merges before its base.
+3. **#372 (governance) -> #370 (infra capture).** #370 CI modules is blocked on the infra dependency declaration. Do not merge #370 with an expected-failing modules job; merge #372 first, rebase #370 on merged main, rerun modules/test, re-review final head.
+4. **Independent P0 evidence/docs:** #360 (evidence+cloud run; do not advance its head without new cloud verification/provenance), #363 (ADRs), #364 (repair adapter), #365 (charter publication PDF), #362 (this index), #373 (#353 design). #373 does not start #353 implementation.
+5. **P1/P2 groups** (appendix) are separate open stacks pending approvals; do not merge them through P0 PRs or reuse P0 approvals.
+6. **After capture integration (#370/#371) is effective and merged:** execute the seven-fixture real over-read re-call per #362 doc 18 with new cloud run, request ID/metadata/response hash capture and not_returned/not_provided_by_provider rules; no old evidence backfill; update provenance-binding with new head run.
+
+## 4. Review / approval / unresolved-thread state
+
+- At capture, no current-head formal APPROVED review exists for any P0/current PR listed above; all approvals remain pending. M2 cannot self-approve.
+- Do not treat earlier-head CI, earlier reviews, or previous evidence as valid for a new head. Every push/rebase requires current-head CI and fresh review/approval.
+- Unresolved review threads: verify on GitHub at final approval capture; none are claimed resolved here. Any requested change requires new commit + CI + re-review.
+- Expected CI exceptions: #370 modules pending #372 governance; #350 modules expected M3 bootstrap gate (see appendix); all other listed P0 heads at capture are green or test-in-progress for #373 (refresh).
+
+## 5. M1 policy / scope decisions required (not code approvals)
+
+| Decision | Needed for | Current state |
+|---|---|---|
+| #353 default live_model objective vs scope adjustment | Product live-AI path/P0-07 completion | Pending M1; design #373 is read-only and does not decide it. |
+| Oracle expiry policy | Oracle/profile policy | Pending M1; not decided by M2; not changed by #373/#369. |
+| Historical evidence / legacy exceptions / residual risks | P0 acceptance and evidence claims | Pending M1; old request_id not captured/over-read limitations retained, not backfilled. |
+| #275 publication acceptance | P0-02/03 closeout | Pending M1; fixed 61-page PDF in #365 ready for acceptance. |
+| Final P0 acceptance/release approval and any SUPPORTED claim | P0 completion | Pending; production SUPPORTED must not be claimed. |
+| #350 M3 bootstrap/gate | Governance bootstrap | Expected modules failure requires M3 approval; not a script defect. |
+
+## 6. Post-merge mandatory actions / evidence reruns
+
+- Each stacked PR rebase: #359 after #358; #367 after #359; #368/#369 after #367; #370 after #372; #371 after #366/#361. Rerun full CI (test/modules/import boundaries/docs links) and obtain fresh final-head review/approval.
+- Recapture 12-governance-baseline.json and this matrix at final freeze; update PR bodies/bases/heads; do not reuse old approvals.
+- Cloud evidence: #360 cloud run 50264568670 on head 44bd6c7f (artifact/verification bound); if any evidence-affecting head changes, new cloud-acceptance run + provenance binding required.
+- Real over-read re-call: only after #366 + #370 + #371 effective/merged; new evidence files/cloud run; old limitations and historical runs retained as prior; no backfill.
+
+## 7. Historical evidence validity (as of this capture)
+
+| Evidence | Status | Notes |
+|---|---|---|
+| #360 7-fixture live candidates + cloud verification | VALID for current #360 head 44bd6c7f (cloud run 50264568670 success; prior 50246974972/50245428823 retained) | Bound to head/candidates; do not reuse as evidence for a different head or for new over-read metadata. |
+| provider request IDs / response metadata in old evidence | NOT CAPTURED (historical limitation) | Retained honestly; #366/#370/#371 apply to future calls only; no backfill. |
+| over-read-01 response_sha256 | NOT STORED by old run_auto (not_returned) | Replacement requires real re-call after capture integration; do not reconstruct from plan. |
+| #365 fixed 61-page PDF b358d38a... | CURRENT; supersedes old 64-page b0f7cfb8... | Source unchanged bd1168a9...; checker 0 anomalies; M1 publication acceptance pending. |
+| #359 four-surface audit on c97884d7 | VALID for #359 head; #367/#368/#369 add integrity/CLI and supersede gap 4 | Final merged-head rerun still required. |
+| #370/#371 capture integration | NOT YET EFFECTIVE (open PRs) | Do not treat any capture path as available until merged/approved; no real re-call executed. |
+| earlier failed/cloud dev runs | RETAINED history, not pass evidence | 50240827594/50241800825 failures, 50245145614 criterion-name failure, etc. remain honest history. |
+
+## 8. Final approval PR list scope (grouped; all unmerged PRs at capture)
+
+The final approval list at freeze must include every still-unmerged PR in the P0 dependency chain and any P1/P2 PR included in the delivery scope. Current categories:
+
+- **Base dependency stack:** #358, #359.
+- **Outcome / GUI / CLI:** #367, #368, #369.
+- **Provider metadata + capture integration:** #366, #370, #371.
+- **Original AI authoring stack:** #361.
+- **Acceptance docs / design:** #362, #363, #373 (and #365 publication).
+- **Evidence / adapters:** #360, #364.
+- **Governance / module dependency:** #372, #349, #350.
+- **P1/P2 open PRs (appendix; include in final list if still unmerged and in scope):** #311-#318, #320, #322, #327-#330, #336-#341, #342, #343-#345, #351.
+
+If any of #358/#359 are merged before freeze, remove them from the pending list and keep them only as baseline. #362/#373 docs do not substitute for code approvals. #372 must be approved/merged before #370 final head. M2 does not self-approve/merge.
+
+## Appendix A. All open PRs at capture (exact current heads; refresh at freeze)
+
+| PR | Title | Labels | Head | Base | CI latest (head) |
+|---|---|---|---|---|---|
+| #311 | feat(analysis): extract deterministic ELF64 facts for ET_EXEC/PIE/stripped analysis (#310) | module:analysis,type:feat,priority:P1 | 987f1a02 | main@db8c259d | modules:completed/success, test:completed/success |
+| #312 | feat(analysis): extract deterministic ELF64 symbol facts for P1-2 (#310) | module:analysis,type:feat,priority:P1 | c7f21730 | p1/binary-facts@987f1a02 | modules:completed/success, test:completed/success |
+| #313 | feat(analysis): extract deterministic ELF64 relocation facts for P1-2 (#310) | module:analysis,type:feat,priority:P1 | ad6bc080 | p1/site-facts@7e3a43ce | modules:completed/success, test:completed/success |
+| #314 | feat(analysis): aggregate unified ELF64 binary fact set for P1-2 (#310) | module:analysis,type:feat,priority:P1 | 41614a3d | p1/elf-symbols@c7f21730 | modules:completed/success, test:completed/success |
+| #315 | feat(analysis): infer x86-64 ABI facts and attach to unified facts for P1-2 (#310) | module:analysis,type:feat,priority:P1 | 22908d4b | p1/unified-binary-facts@41614a3d | modules:completed/success, test:completed/success |
+| #316 | feat(analysis): add symbol-derived function boundary facts for P1-2 (#310) | module:analysis,type:feat,priority:P1 | 88eb019f | p1/abi-facts@22908d4b | modules:completed/success, test:completed/success |
+| #317 | feat(analysis): extract x86-64 call/branch/load/store instruction site facts for P1-2 (#310) | module:analysis,type:feat,priority:P1 | 7e3a43ce | p1/function-boundaries@88eb019f | modules:completed/success, test:completed/success |
+| #318 | feat(analysis): aggregate relocations, boundaries and site facts into BinaryFactSetV1 (#310) | module:analysis,type:feat,priority:P1 | c7dd9ffa | p1/elf-relocations@ad6bc080 | modules:completed/success, test:completed/success |
+| #320 | feat(repair): add E9 trampoline binary rewriter backend PoC (#319) | module:repair,type:feat,priority:P1 | 23cb5e3d | main@aed7cb08 | modules:completed/success, test:completed/success |
+| #322 | feat(repair): add Scribe-style backend rewrite footprint PoC (#321) | module:repair,type:feat,priority:P1 | f9dab610 | main@aed7cb08 | modules:completed/success, test:completed/success |
+| #327 | feat(infra): add WS6 benchmark pre-registration validator (#326) | module:infra,type:feat,priority:P1 | 3de4b2d8 | main@6e0f8e3b | modules:completed/success, test:completed/success |
+| #328 | feat(evolve): add hash-bound S3 memory snapshot validation (#325) | type:feat,priority:P1,module:evolve | 6ca4dffa | main@6e0f8e3b | modules:completed/success, test:completed/success |
+| #329 | feat(analysis): extend S2 site candidate universe to call/branch/format sites (#324) | module:analysis,type:feat,priority:P1 | daf98ed0 | main@6e0f8e3b | modules:completed/success, test:completed/success |
+| #330 | feat(analysis): add evidence-bound root-cause hypothesis review (#323) | module:analysis,type:feat,priority:P1 | 6483877c | main@6e0f8e3b | modules:completed/success, test:completed/success |
+| #336 | feat(evolve): add offline evolution candidate and human promotion records (#331) | type:feat,priority:P2,module:evolve | a7a0d583 | main@6e0f8e3b | modules:completed/success, test:completed/success |
+| #337 | chore(infra): add docs link/index hygiene checker and refresh plan index (#335) | module:infra,type:feat,priority:P2 | f56a4bae | main@6e0f8e3b | modules:completed/success, test:completed/success |
+| #338 | feat(evolve): add training pre-registration and data-isolation validator (#333) | type:feat,priority:P2,module:evolve | cbae5e1f | main@6e0f8e3b | modules:completed/success, test:completed/success |
+| #339 | feat(infra): add WS7 partner-pilot package manifest validator (#334) | module:infra,type:feat,priority:P2 | 3826b2c6 | main@6e0f8e3b | modules:completed/success, test:completed/success |
+| #340 | feat(evolve): add bounded S5 population archive validation (#332) | type:feat,priority:P2,module:evolve | 364c8132 | main@6e0f8e3b | modules:completed/success, test:completed/success |
+| #341 | feat(infra): validate WS6 benchmark run records against pre-registration (#326) | module:infra,type:feat,priority:P1 | 445ca469 | main@6e0f8e3b | modules:completed/success, test:completed/success |
+| #342 | docs(infra): refresh plan/37 current status and plan/39 merge state (#335) | module:infra,type:docs,priority:P2 | 254bc8ac | main@db8c259d | modules:completed/success, test:completed/success |
+| #343 | feat(evolve): add human-authorized rollback record for S4 promotion (#331) | type:feat,priority:P2,module:evolve | fd94ce18 | main@6e0f8e3b | modules:completed/success, test:completed/success |
+| #344 | docs(infra): add P1/P2 acceptance matrix and batch-review guide (#287) | module:infra,type:docs,priority:P1 | 9a1fc1eb | main@db8c259d | modules:completed/success, test:completed/success |
+| #345 | feat(analysis): add frozen blind-localisation bundle and post-freeze scoring (#324) | module:analysis,type:feat,priority:P1 | b6905e9b | main@6e0f8e3b | modules:completed/success, test:completed/success |
+| #349 | Governance alignment 1/2: contract test compatibility for M3-exclusive CODEOWNERS paths (#348) | module:contract,type:test,priority:P1 | bf837e86 | main@db8c259d | modules:completed/success, test:completed/success |
+| #350 | Governance alignment 2/2: M3 exclusive code owner for verification/guest paths (#348) | module:infra,type:docs,priority:P1 | e93b27ed | contract/m3-codeowners-test-compat@bf837e86 | modules:completed/failure, test:completed/success |
+| #351 | test(analysis): add P1-2 BinaryFactSet acceptance matrix and invariants (#310) | module:analysis,type:test,priority:P1 | 2405a40a | p1/unified-facts-all@c7dd9ffa | modules:completed/success, test:completed/success |
+| #358 | refactor(infra): retire legacy gui_live_repair execution by default (#354) | module:infra,priority:P0,type:refactor | 70d72272 | main@db8c259d | modules:completed/success, test:completed/success |
+| #359 | feat(gui): retire legacy live route and integrate capability binding view (#355) | module:gui,type:feat,priority:P0 | c97884d7 | p0/283-legacy-gui-retirement@70d72272 | modules:completed/success, test:completed/success |
+| #360 | test(infra): P0 live-AI candidates and GitHub-cloud verifier acceptance (#356/#357) | module:infra,type:test,priority:P0 | 44bd6c7f | main@db8c259d | cloud native acceptance:completed/success, modules:completed/success, test:completed/success |
+| #361 | feat(ai): add bounded-scan asm guard authoring helper (#356) | module:ai,type:feat,priority:P0 | f2696d29 | main@db8c259d | modules:completed/success, test:completed/success |
+| #362 | docs(infra): add P0 final acceptance package with honest pending statuses (#287) | module:infra,type:docs,priority:P0 | f7aa048e | main@db8c259d | modules:completed/success, test:completed/success |
+| #363 | docs(contract): record legacy GUI live driver retirement in ADR-0012/0013 (#355) | module:contract,type:docs,priority:P0 | ffb007e1 | main@db8c259d | modules:completed/success, test:completed/success |
+| #364 | feat(repair): explicit audited V3-guard to legacy EditManifestV1 adapter (#356) | module:repair,type:feat,priority:P0 | 3d47d74b | main@db8c259d | modules:completed/success, test:completed/success |
+| #365 | docs(infra): publish reviewed Charter V2.0.1 PDF with cleaned citations and provenance (#275) | module:infra,type:docs,priority:P0 | e7ab2939 | main@db8c259d | modules:completed/success, test:completed/success |
+| #366 | feat(ai): capture safe provider response metadata in run_plan (#357) | module:ai,type:feat,priority:P0 | 25810f45 | main@db8c259d | modules:completed/success, test:completed/success |
+| #367 | feat(jobs): add read-only Candidate CAS integrity inspection for verified OutcomeV2 (#355) | type:feat,priority:P0,module:jobs | e08542c0 | p0/355-gui-route-capability@c97884d7 | modules:completed/success, test:completed/success |
+| #368 | feat(gui): revalidate Candidate CAS integrity before rendering verified claims (#355) | module:gui,type:feat,priority:P0 | 20093c63 | p0/355-outcome-integrity@e08542c0 | modules:completed/success, test:completed/success |
+| #369 | feat(jobs): add read-only OutcomeV2/EvidenceBundle inspect and validate CLI (#355) | type:feat,priority:P0,module:jobs | 9cba3849 | p0/355-outcome-integrity@e08542c0 | modules:completed/success, test:completed/success |
+| #370 | feat(infra): persist provider request id, metadata and response hash in live entrypoints (#357) | module:infra,type:feat,priority:P0 | 81801c98 | p0/357-provider-metadata@25810f45 | modules:completed/failure, test:completed/success |
+| #371 | feat(ai): persist safe provider metadata in scan guard authoring (#357) | module:ai,type:feat,priority:P0 | 61f0b7f1 | p0/356-guard-authoring@f2696d29 | modules:completed/success, test:completed/success |
+| #372 | chore(infra): declare analysis/ai dependencies for live orchestration entrypoints (governance) | module:infra,priority:P0,type:chore | 30a191e9 | main@db8c259d | modules:completed/success, test:completed/success |
+| #373 | docs(infra): freeze read-only Live-AI orchestration boundaries and acceptance matrix (#353) | module:infra,type:docs,priority:P0 | 8fd59a14 | main@db8c259d | modules:completed/success, test:completed/success |
+
+Expected exceptions: #350 modules = M3 bootstrap gate; #370 modules = pending governance #372. #373 test was in progress at capture; refresh.
+
