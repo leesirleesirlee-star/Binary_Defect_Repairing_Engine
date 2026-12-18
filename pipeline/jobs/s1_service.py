@@ -758,6 +758,7 @@ def execute_s1_job(
     *,
     root: str | Path,
     out_dir: str | Path | None = None,
+    strategy_bytes: bytes | None = None,
 ) -> dict[str, Any]:
     """Execute the fixed S1 orchestration path and return S1ExecutionResultV1.
 
@@ -785,13 +786,25 @@ def execute_s1_job(
 
     try:
         try:
-            strategy_bytes, _, _ = _read_artifact(
-                root_path,
-                ref=context["strategy"]["artifact_ref"],
-                sha=context["strategy"]["sha256"],
-                expected_size=context["strategy"]["size"],
-                label="strategy before engine",
-            )
+            if strategy_bytes is not None:
+                if not isinstance(strategy_bytes, (bytes, bytearray)):
+                    raise _IntegrityFailure("strategy bytes are not immutable bytes")
+                strategy_bytes = bytes(strategy_bytes)
+                if (
+                    len(strategy_bytes) != context["strategy"]["size"]
+                    or _sha256(strategy_bytes) != context["strategy"]["sha256"]
+                ):
+                    raise _IntegrityFailure(
+                        "strategy bytes disagree with approved CAS sha/size"
+                    )
+            else:
+                strategy_bytes, _, _ = _read_artifact(
+                    root_path,
+                    ref=context["strategy"]["artifact_ref"],
+                    sha=context["strategy"]["sha256"],
+                    expected_size=context["strategy"]["size"],
+                    label="strategy before engine",
+                )
             strategy_doc = _parse_json_object(strategy_bytes, "StrategyArtifactV1")
             engine_result = s1_engine.apply_strategy(
                 context, strategy_doc, work_path / "engine", artifact_root=root_path,
