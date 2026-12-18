@@ -29,6 +29,11 @@ Owned by M1 (`contract` module). JSON Schema 2020-12. Every schema has an
 | `RepairJobOutcomeV2` | M2 | GUI, Verify, Jobs | proposed (ADR-0015) |
 | `RepairVerificationEvidenceBundleV1` | M2/M3 | release, GUI, evidence | proposed (ADR-0015) |
 | `RepairReleaseEnvelopeV1` | M1/M2 | release, GUI | proposed (ADR-0015) |
+| `CapabilityDeclarationV1` | M2 | registry consumers, review | proposed (ADR-0016) |
+| `CapabilityEvidenceV1` | M2/M3 evidence assembly | registry consumers, GUI, audit | proposed (ADR-0016) |
+| `CapabilityProfileV1` | M2 certification | analysis, AI, repair, verify, Jobs, GUI, release | proposed (ADR-0016) |
+| `CapabilityTrustRootV1` | M1 / independent trust administrator (out of band) | contract verifier, future admission, audit | proposed (ADR-0016 follow-up) |
+| `CapabilityAttestationV1` | independent issuer/evaluator (future) | contract verifier, future admission, GUI, audit | proposed (ADR-0016 follow-up) |
 
 ## New in P0-5 (#279, ADR-0014/ADR-0015)
 
@@ -45,6 +50,47 @@ Owned by M1 (`contract` module). JSON Schema 2020-12. Every schema has an
   bundle is `RepairVerificationEvidenceBundleV1` and the release record is
   `RepairReleaseEnvelopeV1`; see ADR-0015 and
   `docs/interfaces/repair-job-outcome-v2.md`.
+
+## New in P1-1 (#300, ADR-0016)
+
+- `CapabilityDeclarationV1`, `CapabilityEvidenceV1` and
+  `CapabilityProfileV1` define the versioned capability source: declared scope,
+  hash-bound positive/negative/attack test evidence and derived certification.
+- `schemas/capability_ids.py` holds standard IDs (formats, architectures,
+  OS/ABI, site kinds, defect mechanisms, strategy atoms, backends, analysis
+  tools, proof types, oracle profiles, guest profiles, dependency keys and
+  recertification triggers).
+- `schemas/capability_semantics.py` derives the support level
+  (`EXPERIMENTAL`/`ANALYSIS_ONLY`/`UNSUPPORTED`/`BLOCKED`/`STALE` in this
+  self-declared slice; `SUPPORTED` is reserved for future independently
+  signed/artifact-verified evidence and is never derived here). A stored
+  `SUPPORTED` is rejected with `supported_requires_independent_attestation`;
+  revocation yields `BLOCKED`, actual-UTC expiry or dependency
+  change/missing/incomplete snapshot yields `STALE`, and execution request
+  completeness is validated with `missing_scope_fields:<path>`.
+- New capability schemas use self-identifying string `schema_version` constants
+  (for example `"CapabilityProfileV1"`), consistent with the ADR-0014/0015
+  contract family; see ADR-0016 and
+  `docs/interfaces/capability-profile-v1.md`.
+- `schemas/capabilities/` holds the initial versioned capability registry rows
+  (Linux x86-64 ET_EXEC EXPERIMENTAL; PIE/stripped UNSUPPORTED). No row claims
+  SUPPORTED: self-declared derivation caps at EXPERIMENTAL and stored SUPPORTED
+  is rejected; independent verifier/issuer signature and artifact verification
+  remain future work. See `schemas/capabilities/README.md` and
+  `tests/contract/test_capability_registry_data.py`.
+- `CapabilityTrustRootV1` and `CapabilityAttestationV1` define pinned
+  public-key trust material and independent evidence attestations;
+  `schemas/capability_attestation.py` verifies issuer-signed attestation
+  integrity and structural validation: canonical Ed25519 signature, safe
+  immutable-artifact SHA-256/size resolution (including parent-directory
+  symlink rejection) and the held-out/sealed evaluation standard. Trust-root
+  provenance pinning is a caller/admission precondition (not proved by the
+  verifier); independent verifier/evaluator signatures, recomputation of
+  evaluation results and admission wiring remain future work. No admission
+  decision is wired, `derive_capability_status` never returns `SUPPORTED`, and
+  the checked-in example uses ephemeral test keys; see
+  `docs/interfaces/capability-attestation-v1.md`.
+
 
 ## Rules
 
