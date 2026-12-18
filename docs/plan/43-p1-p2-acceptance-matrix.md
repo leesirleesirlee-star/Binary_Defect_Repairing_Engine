@@ -17,14 +17,26 @@ evidence or a capability claim.
 ## 1. P0/P1 closeout (P0 implementation merged; P0 acceptance/closeout pending; P1-1 core merged)
 
 - All P0 implementation PRs are merged: #268–#274, #288–#299 (including #292 facade, #297 GUI,
-  #299 WS2d E2E); each merged head carried a formal M1 APPROVED review and green CI. Open P0 PRs
-  were zero until P0 closeout work began; #358 (module:infra, reserved) is the first closeout PR.
-- **P0 acceptance/closeout is NOT complete.** Open P0 issues: #275 (M1 requires F10 PDF re-export
-  from reviewed source + residual citation cleanup/provenance), #283 (legacy GUI live repair
-  retirement #354 / PR #358; GUI capability/evidence integration #355), #353 (new 2026-12-18
-  P0: 7-fixture live AI authoring #356 and real provider/GitHub cloud evidence #357), #287
-  (coordination tracker; updated 2026-12-18 with P0 Final Acceptance checklist). Closed
-  completed: #276–#282, #284–#286. No production SUPPORTED claim.
+  #299 WS2d E2E); each merged head carried a formal M1 APPROVED review and green CI. P0 closeout
+  PRs now open (current-head approvals pending; M2 has not self-approved/merged):
+  - #358 (#354, head 70d72272, CI test+modules success): legacy gui_live_repair retired to shim,
+    reference isolated at tests/legacy, architecture tests + infra docs; #363 (#355 ADR wording,
+    head ffb007e1) records ADR-0012/0013 retirement notes.
+  - #359 (#355, head 3de6c2ac, stacked on #358, CI test+modules success): /api/pipeline/live ->
+    410 legacy_live_repair_retired; chat live/evolve action and g4 advertisement removed;
+    capability id/version/sha binding projection fail-closed + UI rendering.
+  - #360 (#356/#357, head 71580ef8, CI test+modules+cloud success): real provider candidates for
+    7 fixtures; GitHub cloud run 50243642363 verified 6/7 by independent verifier
+    (null-deref-01, over-read-01, format-string-01, double-free-01, use-after-free-01,
+    heap-overflow-01); stack-overflow-01 pending/xfailed (legacy EditManifestV1 + guard semantics).
+  - #361 (#356, head 5ecb5e79, CI green): bounded-scan asm guard authoring helper used to verify
+    heap-overflow-01; #362 (#287, docs-only acceptance package) tracks honest pending statuses.
+- **P0 acceptance/closeout is NOT complete.** Open P0 issues: #275 (F10 PDF re-export from
+  reviewed source + residual citation cleanup/provenance pending; no unverified PDF committed),
+  #283 (legacy retirement #354/#358 + GUI route/capability #355/#359 implemented pending approval;
+  full parity/negative audit), #353 (7-fixture live AI #356/#361; cloud/verifier evidence #357/#360
+  at 6/7; stack-overflow-01 pending), #287 (coordination tracker; acceptance package #362 updated).
+  Closed completed: #276–#282, #284–#286. No production SUPPORTED claim.
 - Clean main verification at `6e0f8e3b`: ruff clean; full host suite 2239 passed / 6 skipped /
   23 deselected / 123 subtests passed; scripts/check_evidence_index.py passes; docs link/index
   check OK (153 docs / 252 relative links / 4 authority plan links).
@@ -141,7 +153,7 @@ declared-record scope and non-claims are unchanged.
 | #338 | #333 | cbae5e1f | evolve | P2-3 S6 training pre-registration/data isolation + declared training run record |
 | #339 | #334 | 3826b2c6 | infra | P2-4 WS7 partner-pilot package manifest validator + declared acceptance-record validator |
 | #337 | #335 | f56a4bae | infra | P2-5 docs link/index hygiene checker + CI docs-link & evidence-index steps |
-| #342 | #335 | 48157639 | infra | P2-5 plan/37 current-status refresh + plan/39 merge state + authority alignment; restacked onto main db8c259 with refreshed current status (P1-1 complete, 27 open PRs, #349/#350/#351 statuses); fresh review requested |
+| #342 | #335 | 3cdd6858 | infra | P2-5 plan/37 current-status refresh + plan/39 merge state + authority alignment; restacked onto main db8c259 with refreshed current status (P1-1 complete, 27 open PRs, #349/#350/#351 statuses); fresh review requested |
 
 ### 2.5 Other follow-up/fix PRs (0 open; #347 merged)
 
