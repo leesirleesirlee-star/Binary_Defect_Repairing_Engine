@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "snapshot_at_utc": "2026-12-18T08:17:27Z",
+  "snapshot_at_utc": "2026-12-18T08:22:54Z",
   "main_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
   "note": "Live snapshot captured during pre-approval closeout; 12-governance-baseline.json is the full structured baseline. No current-head APPROVED reviews on any P0 closeout PR. PR #362 head is a pre-commit snapshot; live PR head authoritative.",
   "prs": [
@@ -51,12 +51,12 @@
     },
     {
       "pr": 362,
-      "head_sha": "1cbc53d1a12d0ff997ee7dca2d1dd6042e5a60c7",
+      "head_sha": "48a001400e9ed6e2b235cff6a06d817835c5b7e2",
       "base_ref": "main",
       "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
       "ci": {
         "modules": "success",
-        "test": "success"
+        "test": null
       },
       "reviews_current_head": []
     },
@@ -88,7 +88,7 @@
       "base_ref": "main",
       "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
       "ci": {
-        "test": null,
+        "test": "success",
         "modules": "success"
       },
       "reviews_current_head": []
@@ -106,18 +106,18 @@
     },
     {
       "pr": 342,
-      "head_sha": "8ea294b4e1bc061ca9f9bcaa4b67c5fbd956a2b5",
+      "head_sha": "254bc8acad04717e8ac760cf5730d28720c724c4",
       "base_ref": "main",
       "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
       "ci": {
-        "modules": "success",
-        "test": "success"
+        "test": "success",
+        "modules": "success"
       },
       "reviews_current_head": []
     },
     {
       "pr": 344,
-      "head_sha": "ebb27a470445f7f71b708b0a936109f6fb85cb02",
+      "head_sha": "9a1fc1eb7cf06126c72786bf49848d1c89494cd4",
       "base_ref": "main",
       "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
       "ci": {
