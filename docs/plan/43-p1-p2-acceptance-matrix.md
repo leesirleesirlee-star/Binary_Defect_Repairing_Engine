@@ -22,7 +22,7 @@ evidence or a capability claim.
   - #358 (#354, head 70d72272, CI test+modules success): legacy gui_live_repair retired to shim,
     reference isolated at tests/legacy, architecture tests + infra docs; #363 (#355 ADR wording,
     head ffb007e1) records ADR-0012/0013 retirement notes.
-  - #359 (#355, head 3de6c2ac, stacked on #358, CI test+modules success): /api/pipeline/live ->
+  - #359 (#355, head c97884d7, stacked on #358, CI test+modules success): /api/pipeline/live ->
     410 legacy_live_repair_retired; chat live/evolve action and g4 advertisement removed;
     capability id/version/sha binding projection fail-closed + UI rendering.
   - #360 (#356/#357, head a52adbc0, CI test+modules+cloud success): real provider candidates for
@@ -33,12 +33,15 @@ evidence or a capability claim.
     8e50aa4a... identical under both applies; previous failed runs retained.
   - #361 (#356, head f2696d29, CI green): bounded-scan asm guard authoring helper (heap + stack)
     with legacy-contract finding class fallback; #364 (#356, head 3d47d74b, module:repair):
-    explicit fail-closed V3-guard -> legacy EditManifestV1 adapter; #362 (#287, head 83640570,
-    docs-only acceptance package) records 7/7, run 50245428823, provenance binding and
-    #275 publication delivery; #365 (#275, head e7d59a34, module:infra) publishes the reviewed
-    64-page PDF with clean citations, provenance/QA and build script; M1 publication acceptance pending.
-- **P0 acceptance/closeout is NOT complete.** Open P0 issues: #275 (reviewed publication PR #365:
-  citation cleanup, 64-page PDF b0f7cfb8..., provenance/QA/script; M1 publication acceptance pending),
+    explicit fail-closed V3-guard -> legacy EditManifestV1 adapter; #366 (#357, head 25810f45,
+    module:ai) captures provider response metadata (request IDs/timestamps/usage; 20 tests);
+    #362 (#287, head b87bec47, docs) records 7/7, run 50246974972, provenance binding,
+    four-surface audit results, PDF QA and P0-09 baseline; #365 (#275, head e7ab2939, module:infra)
+    publishes the fixed 61-page reviewed PDF (b358d38a..., checker exit 0; initial 64-page export
+    defects fixed; source bd1168a9...); M1 publication acceptance pending.
+- **P0 acceptance/closeout is NOT complete.** Open P0 issues: #275 (fixed reviewed publication
+  PR #365: citation cleanup, 61-page PDF b358d38a..., checker exit 0, provenance/QA/script;
+  M1 publication acceptance pending),
   #283 (legacy retirement #354/#358 + GUI route/capability #355/#359 implemented pending approval;
   full parity/negative audit), #353 (7-fixture live AI #356/#361/#364; cloud/verifier evidence
   #357/#360 at 7/7), #287 (coordination tracker; acceptance package #362 updated).
@@ -159,7 +162,7 @@ declared-record scope and non-claims are unchanged.
 | #338 | #333 | cbae5e1f | evolve | P2-3 S6 training pre-registration/data isolation + declared training run record |
 | #339 | #334 | 3826b2c6 | infra | P2-4 WS7 partner-pilot package manifest validator + declared acceptance-record validator |
 | #337 | #335 | f56a4bae | infra | P2-5 docs link/index hygiene checker + CI docs-link & evidence-index steps |
-| #342 | #335 | 8ea294b4 | infra | P2-5 plan/37 current-status refresh + plan/39 merge state + authority alignment; restacked onto main db8c259 with refreshed current status (P1-1 complete, 27 open PRs, #349/#350/#351 statuses); fresh review requested |
+| #342 | #335 | see live PR #342 head (updated) | infra | P2-5 plan/37 current-status refresh + plan/39 merge state + authority alignment; restacked onto main db8c259 with refreshed current status (P1-1 complete, 27 open PRs, #349/#350/#351 statuses); fresh review requested |
 
 ### 2.5 Other follow-up/fix PRs (0 open; #347 merged)
 
