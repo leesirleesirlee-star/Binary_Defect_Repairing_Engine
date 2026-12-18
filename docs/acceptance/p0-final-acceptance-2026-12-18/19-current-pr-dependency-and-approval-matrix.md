@@ -2,7 +2,7 @@
 
 **Status: DRAFT pre-approval index. Captured 2026-12-18 from GitHub current heads; refresh and freeze again before any approval/merge. Not a request for approval. M2 does not self-approve or merge.**
 
-**Capture record:** 2026-12-18 19:25 Asia/Singapore (11:25 UTC), source: GitHub REST API /pulls?state=open&per_page=100 and per-head /commits/<sha>/check-runs?per_page=100 against origin repository leesirleesirlee-star/Binary_Defect_Repairing_Engine. This is a point-in-time snapshot: any subsequent push/merge/CI/review change must refresh this file; do not cite it as current after changes. All 35 rows in this snapshot have unique status open; at freeze/merge replace status explicitly with open / merged / closed and remove merged PRs from the pending list (keep only as baseline).
+**Capture record:** 2026-12-18 20:15 Asia/Singapore (12:15 UTC), source: GitHub REST API /pulls?state=open&per_page=100 and per-head /commits/<sha>/check-runs?per_page=100 against origin repository leesirleesirlee-star/Binary_Defect_Repairing_Engine. This is a point-in-time snapshot; refresh after any push/merge/CI/review change; all open rows have unique status open. At freeze/merge update status open/merged/closed and remove merged PRs from the pending list (keep only as baseline).
 
 
 
@@ -35,6 +35,18 @@ M2 may implement, test, push and open PRs; M2 must not self-approve or merge. Ap
 | #371 | feat(ai): persist safe provider metadata in scan guard authoring (#357) | module:ai,type:feat,priority:P0 | 61f0b7f1 | p0/356-guard-authoring@f2696d29 | modules:completed/success, test:completed/success | open | AI capture; base #361; branch includes #366 cherry-pick 60c876b; CI green; re-stack/rebase after #366/#361 merge; merge order #366 -> #361 -> #371. |
 | #372 | chore(infra): declare analysis/ai dependencies for live orchestration entrypoints (governance) | module:infra,priority:P0,type:chore | 30a191e9 | main@db8c259d | modules:completed/success, test:completed/success | open | Governance: infra may_depend_on += analysis, ai; CI green; must be approved/merged before #370 rebase/CI; not a runtime feature. |
 | #373 | docs(infra): freeze read-only Live-AI orchestration boundaries and acceptance matrix (#353) | module:infra,type:docs,priority:P0 | 8fd59a14 | main@db8c259d | modules:completed/success, test:completed/success | open | Docs-only #353 design + acceptance matrix; CI at capture (refresh); no runtime change; no Oracle/fixture scope decision. |
+
+## 2b. P1 audit/fix stack (current heads; all open at capture)
+
+| PR | Title | Labels | Head | Base | Status | CI latest (head) | Gate/notes |
+|---|---|---|---|---|---|---|---|
+| #374 | docs(infra): add independent P1 capability lifecycle regression audit (#300) | module:infra,type:docs,priority:P1 | 83104d2d | main@db8c259d | open | modules:completed/success, test:completed/success | P1 capability lifecycle audit; docs-only; CI modules/test green at prior capture; refresh. |
+| #375 | fix(contract): fail closed on partial declared capability dependency snapshots (#300) | module:contract,type:fix,priority:P1 | 127206f1 | main@db8c259d | open | modules:completed/success, test:completed/success | P1-1 fix: partial declared dependency snapshots fail closed + bidirectional key-set drift; CI green at prior capture; refresh. |
+| #376 | docs(infra): add independent P1-2 binary fact stack regression audit (#310) | module:infra,type:docs,priority:P1 | e24ccf07 | main@db8c259d | open | modules:completed/success, test:completed/success | P1-2 binary fact audit; docs-only; CI modules green/test refresh. |
+| #377 | fix(analysis): record capstone tool_versions in candidate and CFG facts (#310) | module:analysis,type:fix,priority:P1 | 59edadc8 | p1/unified-facts-all@c7dd9ffa | open | modules:completed/success, test:completed/success | P1-2-1 fix: capstone tool_versions in candidate/CFG facts; base #318 stack; CI modules green/test refresh. |
+| #378 | docs(infra): add independent P1-3 E9 trampoline research PoC audit (#319) | module:infra,type:docs,priority:P1 | 9c439916 | main@db8c259d | open | modules:completed/success, test:completed/success | P1-3 E9 trampoline audit; docs-only; P1-3-1 critical call-target defect; CI modules green/test refresh. |
+| #379 | fix(repair): re-encode displaced E8 call target in E9 trampoline PoC (#319) | module:repair,type:fix,priority:P1 | 8c0c3209 | p1/rewriter-backend-poc@23cb5e3d | open | modules:completed/success, test:completed/success | P1-3-1 fix: re-encode displaced E8 call target; base #320; CI modules green/test refresh. |
+| #380 | docs(infra): add independent P1-4 Scribe-style research PoC audit (#321) | module:infra,type:docs,priority:P1 | ec77b0bb | main@db8c259d | open | modules:completed/success, test:in_progress/None | P1-4 Scribe audit; docs-only; D3/D5/D6 promotion gates; CI pending at capture. |
 
 ## 3. Strict dependency / merge order
 
@@ -82,6 +94,13 @@ M2 may implement, test, push and open PRs; M2 must not self-approve or merge. Ap
 | #370/#371 capture integration | NOT YET EFFECTIVE (open PRs) | Do not treat any capture path as available until merged/approved; no real re-call executed. |
 | earlier failed/cloud dev runs | RETAINED history, not pass evidence | 50240827594/50241800825 failures, 50245145614 criterion-name failure, etc. remain honest history. |
 
+### P1 audit/fix results (2026-12-18)
+- P1-1 capability lifecycle audit #374: A1/A2/A4/A5/A6 PASS; A3 defect P1-1 fixed by #375 (partial non-empty declared dependency_versions fail closed; bidirectional key-set drift; explicit empty {} no-constraints retained; never SUPPORTED). Residual R1: capability_attestation.py not wired into production derivation; SUPPORTED unreachable; fail-closed.
+- P1-2 binary facts audit #376: B1/B2/B5/B6 PASS; B3 PASS with O1 (no explicit tri-state enum; confidence/null/empty/error semantics documented); B4 defect P1-2-1 fixed by #377 (capstone tool_versions in function_candidates/function_cfgs; site_facts already had capstone 5.0.7); P1-2 stack #311-#318/#351 remains unmerged; final merge/CI/review required.
+- P1-3 E9 trampoline audit #378: C1/C5 PASS; C2 G1 (caller-supplied site, no frozen Contract binding); C3 G2 (internal self-checks only, no independent verifier/behaviour proof); C4 P1-3-1 critical defect fixed by #379 (displaced E8 call target shifted by trampoline delta 0x3e6c; re-encode to original target + rel32 check; single/batch tests decode target); C6 G3 (explicit Go/No-go checklist missing). Research-only; no production wiring.
+- P1-4 Scribe audit #380: D1/D2 PASS; D3 PARTIAL/G-D3 (declared plan inputs only; no model/prompt/error/compiler invocation provenance/contract identity); D4 PASS for footprint/argument validation; D5 GAP/G-D5 (plan-declared ranges; structural slug/proof validation only; proofs_independently_verified=false/candidate_bytes_revalidated=false; no independent behaviour/two-proof verification); D6 PARTIAL/G-D6 (fail-closed codes pass; no explicit promotion Go/No-go). No critical code defect comparable to P1-3-1; no code-fix PR from this audit.
+- P2/Plan 37/Partner Pilot not started; no final release approval requested; research-only PoCs not wired into production.
+
 ## 8. Final approval PR list scope (grouped; all unmerged PRs at capture)
 
 The final approval list at freeze must include every still-unmerged PR in the P0 dependency chain and any P1/P2 PR included in the delivery scope. Current categories:
@@ -93,7 +112,9 @@ The final approval list at freeze must include every still-unmerged PR in the P0
 - **Acceptance docs / design:** #362, #363, #373 (and #365 publication).
 - **Evidence / adapters:** #360, #364.
 - **Governance / module dependency:** #372, #349, #350.
-- **P1/P2 open PRs (appendix; include in final list if still unmerged and in scope):** #311-#318, #320, #322, #327-#330, #336-#341, #342, #343-#345, #351.
+- **P1 audit/fix (this index update):** #374, #375, #376, #377, #378, #379, #380.
+- **P1 stacks open (appendix; include if still unmerged and in scope):** P1-2 #311-#318 + #351; P1-3 #320 + #379; P1-4 #322; other P1/P2 #327-#330, #336-#345, #342, #344.
+- **P1 audit residual/promotion gates:** P1-1 R1 (attestation not wired); P1-2 R1 (same); P1-3 G1/G2/G3; P1-4 G-D3/G-D5/G-D6.
 
 If any of #358/#359 are merged before freeze, remove them from the pending list and keep them only as baseline. #362/#373 docs do not substitute for code approvals. #372 must be approved/merged before #370 final head. M2 does not self-approve/merge.
 
@@ -132,7 +153,7 @@ If any of #358/#359 are merged before freeze, remove them from the pending list 
 | #359 | feat(gui): retire legacy live route and integrate capability binding view (#355) | module:gui,type:feat,priority:P0 | c97884d7 | p0/283-legacy-gui-retirement@70d72272 | modules:completed/success, test:completed/success | open |
 | #360 | test(infra): P0 live-AI candidates and GitHub-cloud verifier acceptance (#356/#357) | module:infra,type:test,priority:P0 | 44bd6c7f | main@db8c259d | cloud native acceptance:completed/success, modules:completed/success, test:completed/success | open |
 | #361 | feat(ai): add bounded-scan asm guard authoring helper (#356) | module:ai,type:feat,priority:P0 | f2696d29 | main@db8c259d | modules:completed/success, test:completed/success | open |
-| #362 | docs(infra): add P0 final acceptance package with honest pending statuses (#287) | module:infra,type:docs,priority:P0 | f7aa048e | main@db8c259d | modules:completed/success, test:completed/success | open |
+| #362 | docs(infra): add P0 final acceptance package with honest pending statuses (#287) | module:infra,type:docs,priority:P0 | 2c2733e1 | main@db8c259d | modules:completed/success, test:completed/success | open |
 | #363 | docs(contract): record legacy GUI live driver retirement in ADR-0012/0013 (#355) | module:contract,type:docs,priority:P0 | ffb007e1 | main@db8c259d | modules:completed/success, test:completed/success | open |
 | #364 | feat(repair): explicit audited V3-guard to legacy EditManifestV1 adapter (#356) | module:repair,type:feat,priority:P0 | 3d47d74b | main@db8c259d | modules:completed/success, test:completed/success | open |
 | #365 | docs(infra): publish reviewed Charter V2.0.1 PDF with cleaned citations and provenance (#275) | module:infra,type:docs,priority:P0 | e7ab2939 | main@db8c259d | modules:completed/success, test:completed/success | open |
@@ -143,7 +164,13 @@ If any of #358/#359 are merged before freeze, remove them from the pending list 
 | #370 | feat(infra): persist provider request id, metadata and response hash in live entrypoints (#357) | module:infra,type:feat,priority:P0 | 81801c98 | p0/357-provider-metadata@25810f45 | modules:completed/failure, test:completed/success | open |
 | #371 | feat(ai): persist safe provider metadata in scan guard authoring (#357) | module:ai,type:feat,priority:P0 | 61f0b7f1 | p0/356-guard-authoring@f2696d29 | modules:completed/success, test:completed/success | open |
 | #372 | chore(infra): declare analysis/ai dependencies for live orchestration entrypoints (governance) | module:infra,priority:P0,type:chore | 30a191e9 | main@db8c259d | modules:completed/success, test:completed/success | open |
-| #373 | docs(infra): freeze read-only Live-AI orchestration boundaries and acceptance matrix (#353) | module:infra,type:docs,priority:P0 | 8fd59a14 | main@db8c259d | modules:completed/success, test:completed/success | open |
+| #373 | docs(infra): freeze read-only Live-AI orchestration boundaries and acceptance matrix (#353) | module:infra,type:docs,priority:P0 | 92bdf505 | main@db8c259d | modules:completed/success, test:completed/success | open |
+| #374 | docs(infra): add independent P1 capability lifecycle regression audit (#300) | module:infra,type:docs,priority:P1 | 83104d2d | main@db8c259d | modules:completed/success, test:completed/success | open |
+| #375 | fix(contract): fail closed on partial declared capability dependency snapshots (#300) | module:contract,type:fix,priority:P1 | 127206f1 | main@db8c259d | modules:completed/success, test:completed/success | open |
+| #376 | docs(infra): add independent P1-2 binary fact stack regression audit (#310) | module:infra,type:docs,priority:P1 | e24ccf07 | main@db8c259d | modules:completed/success, test:completed/success | open |
+| #377 | fix(analysis): record capstone tool_versions in candidate and CFG facts (#310) | module:analysis,type:fix,priority:P1 | 59edadc8 | p1/unified-facts-all@c7dd9ffa | modules:completed/success, test:completed/success | open |
+| #378 | docs(infra): add independent P1-3 E9 trampoline research PoC audit (#319) | module:infra,type:docs,priority:P1 | 9c439916 | main@db8c259d | modules:completed/success, test:completed/success | open |
+| #379 | fix(repair): re-encode displaced E8 call target in E9 trampoline PoC (#319) | module:repair,type:fix,priority:P1 | 8c0c3209 | p1/rewriter-backend-poc@23cb5e3d | modules:completed/success, test:completed/success | open |
+| #380 | docs(infra): add independent P1-4 Scribe-style research PoC audit (#321) | module:infra,type:docs,priority:P1 | ec77b0bb | main@db8c259d | modules:completed/success, test:in_progress/None | open |
 
-Expected exceptions: #350 modules = M3 bootstrap gate; #370 modules = pending governance #372. #373 test was in progress at capture; refresh.
-
+Expected exceptions: #350 modules = M3 bootstrap gate; #370 modules = pending governance #372; refresh any test in-progress at capture.
