@@ -105,3 +105,20 @@ strength or root-cause confirmation; no execution, hidden truth, edit proposal
 or verdict; reviewed hypotheses remain unverified candidates.
 
 Tests: `tests/analysis/test_root_cause_pack.py`.
+
+## Independent confirmation/falsification follow-up (P1-5, 2026-12-19)
+
+pipeline/analyze/root_cause_confirmation.py adds a deterministic,
+fail-closed RootCauseConfirmationV1 validator. It binds case/finding/hypothesis,
+binary/root-cause-artifact/evidence-pack hashes, a minimal reproduction,
+declared falsification checks (static/dynamic/symbolic/differential outcomes)
+and an independent reproduction record (distinct reproducer, same minimal input
+and observed exit/signal). Status is derived only: any falsified check or
+not_reproduced => REFUTED; any not_run/inconclusive => UNCERTAIN; all
+not_falsified + reproduced => CONFIRMED (bounded to declared scope).
+
+Boundaries: validator only; it does not run fuzz/symbolic/dynamic tools, read
+evidence bytes or hidden truth, execute a candidate, or produce a repair
+verdict. root_cause_confirmed is not repair_verified; repair verification
+remains separate. P1-5 remains research/open. Tests:
+tests/analysis/test_root_cause_confirmation.py.
