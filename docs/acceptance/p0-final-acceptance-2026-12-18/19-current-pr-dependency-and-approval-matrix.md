@@ -2,7 +2,7 @@
 
 **Status: DRAFT pre-approval index. Captured 2026-12-18 from GitHub current heads; refresh and freeze again before any approval/merge. Not a request for approval. M2 does not self-approve or merge.**
 
-**Capture record:** 2026-12-18 20:30 Asia/Singapore (12:30 UTC), source: GitHub REST API /pulls?state=open&per_page=100 and per-head /commits/<sha>/check-runs?per_page=100. Point-in-time snapshot; open PR count refreshed in Appendix A. Refresh after any push/merge/CI/review change; all rows have unique status open; at freeze update open/merged/closed and remove merged PRs from pending list.
+**Capture record:** 2026-12-18 21:00 Asia/Singapore (13:00 UTC), source: GitHub REST API /pulls?state=open&per_page=100 and per-head /commits/<sha>/check-runs?per_page=100. Point-in-time snapshot; open PR count refreshed in Appendix A. Refresh after any push/merge/CI/review change; all rows status open; at freeze update open/merged/closed and remove merged PRs from pending list.
 
 
 
@@ -48,8 +48,10 @@ M2 may implement, test, push and open PRs; M2 must not self-approve or merge. Ap
 | #379 | fix(repair): re-encode displaced E8 call target in E9 trampoline PoC (#319) | module:repair,type:fix,priority:P1 | 8c0c3209 | p1/rewriter-backend-poc@23cb5e3d | open | modules:completed/success, test:completed/success | P1-3-1 fix: re-encode displaced E8 call target; base #320; CI modules green/test refresh. |
 | #380 | docs(infra): add independent P1-4 Scribe-style research PoC audit (#321) | module:infra,type:docs,priority:P1 | ec77b0bb | main@db8c259d | open | modules:completed/success, test:in_progress/None | P1-4 Scribe audit; docs-only; D3/D5/D6 promotion gates; CI pending at capture. |
 
-| #381 | P0 final acceptance freeze checklist (readiness structure) | module:infra,type:docs,priority:P0 | 4f019b72 | main@db8c259d | open | modules/test refresh | READY_FOR_REVIEW; not accepted/frozen; no release approval requested |
+| #381 | P0 final acceptance freeze checklist (readiness structure) | module:infra,type:docs,priority:P0 | 6cd916f3 | main@db8c259d | open | modules/test refresh | READY_FOR_REVIEW; not accepted/frozen; no release approval requested |
 | #382 | P0 GUI/CLI four-surface parity PRE-MERGE audit | module:infra,type:docs,priority:P0 | 1a8e9766 | main@db8c259d | open | modules/test refresh | READY_FOR_REVIEW; G-1/G-2/G-3/G-4 open; final merged-head parity EVIDENCE_PENDING |
+
+| #383 | P0-09 cross-module trust-boundary audit PRE-MERGE (16 canonical) | module:infra,type:docs,priority:P0 | 51cbc32b | p0/acceptance-package@1fc0a8ff | open | modules/test refresh | READY_FOR_REVIEW; P0-09-1/P0-09-2 OPEN, P0-09-3/4 open; findings not PASS |
 
 ## 3. Strict dependency / merge order
 
@@ -108,6 +110,11 @@ M2 may implement, test, push and open PRs; M2 must not self-approve or merge. Ap
 - #381 added freeze checklist readiness structure (status vocabulary; all approvals NOT_REQUESTED; release approval NOT_REQUESTED; no item marked APPROVED/PASS).
 - #382 PRE-MERGE GUI/CLI four-surface parity audit: 33 app tests + 27 jobs tests passed; CLI job-mismatch probe invalid; S1/S2 PASS, S3 PASS with G-1 (no dedicated GUI job-id-mismatch test), S4 PASS with G-2 Oracle expiry policy/G-3 final merged-head/G-4 legacy policy; no demonstrated bypass; final merged-head parity EVIDENCE_PENDING.
 
+### P0-09 trust-boundary audit (2026-12-18, PRE-MERGE)
+- #383 updated canonical 16-p0-09-cross-module-audit.md on open heads; 33 app tests + 27 jobs tests + 66 verify/contract tests + 21 Jobs S1/admission tests passed; no single tree with both sibling #368/#369; final merged-head EVIDENCE_PENDING.
+- Boundaries: Jobs->Apply PARTIAL (P0-09-1: approval enforced at GUI /start only; public Jobs execute-s1 and low-level apply_plan/apply_guard_plan no approval check; test_s1_cli invokes execute-s1 directly; scripts call apply directly); Apply->Verifier PASS; Verifier->Outcome PARTIAL (P0-09-2: verifier signature optional/default off, OutcomeV2/EvidenceBundle carry no verifier signature, integrity checks consistency not authenticity -> single-point local artifact forgery risk); Outcome->Evidence PASS pre-merge; Evidence->Release PASS boundary (release NOT_REQUESTED); GUI/CLI->Jobs PASS pre-merge.
+- P0-09-3: G-1/G-2/G-3/G-4/P1 gates; P0-09-4 replay transport assertion gap. Findings OPEN/BLOCKED; separate fix/decision required; no production change in audit.
+
 ## 8. Final approval PR list scope (grouped; all unmerged PRs at capture)
 
 The final approval list at freeze must include every still-unmerged PR in the P0 dependency chain and any P1/P2 PR included in the delivery scope. Current categories:
@@ -119,7 +126,7 @@ The final approval list at freeze must include every still-unmerged PR in the P0
 - **Acceptance docs / design:** #362, #363, #373 (and #365 publication).
 - **Evidence / adapters:** #360, #364.
 - **Governance / module dependency:** #372, #349, #350.
-- **P1 audit/fix (this index update):** #374, #375, #376, #377, #378, #379, #380.
+- **P1 audit/fix + P0 readiness/audits:** #374, #375, #376, #377, #378, #379, #380, #381, #382, #383.
 - **P1 stacks open (appendix; include if still unmerged and in scope):** P1-2 #311-#318 + #351; P1-3 #320 + #379; P1-4 #322; other P1/P2 #327-#330, #336-#345, #342, #344.
 - **P1 audit residual/promotion gates:** P1-1 R1 (attestation not wired); P1-2 R1 (same); P1-3 G1/G2/G3; P1-4 G-D3/G-D5/G-D6.
 
@@ -160,7 +167,7 @@ If any of #358/#359 are merged before freeze, remove them from the pending list 
 | #359 | feat(gui): retire legacy live route and integrate capability binding view (#355) | module:gui,type:feat,priority:P0 | c97884d7 | p0/283-legacy-gui-retirement@70d72272 | captured in #362 CI snapshot | open |
 | #360 | test(infra): P0 live-AI candidates and GitHub-cloud verifier acceptance (#356/#357) | module:infra,type:test,priority:P0 | 44bd6c7f | main@db8c259d | captured in #362 CI snapshot | open |
 | #361 | feat(ai): add bounded-scan asm guard authoring helper (#356) | module:ai,type:feat,priority:P0 | f2696d29 | main@db8c259d | captured in #362 CI snapshot | open |
-| #362 | docs(infra): add P0 final acceptance package with honest pending statuses (#287) | module:infra,type:docs,priority:P0 | b1c7bc46 | main@db8c259d | captured in #362 CI snapshot | open |
+| #362 | docs(infra): add P0 final acceptance package with honest pending statuses (#287) | module:infra,type:docs,priority:P0 | 1fc0a8ff | main@db8c259d | captured in #362 CI snapshot | open |
 | #363 | docs(contract): record legacy GUI live driver retirement in ADR-0012/0013 (#355) | module:contract,type:docs,priority:P0 | ffb007e1 | main@db8c259d | captured in #362 CI snapshot | open |
 | #364 | feat(repair): explicit audited V3-guard to legacy EditManifestV1 adapter (#356) | module:repair,type:feat,priority:P0 | 3d47d74b | main@db8c259d | captured in #362 CI snapshot | open |
 | #365 | docs(infra): publish reviewed Charter V2.0.1 PDF with cleaned citations and provenance (#275) | module:infra,type:docs,priority:P0 | e7ab2939 | main@db8c259d | captured in #362 CI snapshot | open |
@@ -179,7 +186,8 @@ If any of #358/#359 are merged before freeze, remove them from the pending list 
 | #378 | docs(infra): add independent P1-3 E9 trampoline research PoC audit (#319) | module:infra,type:docs,priority:P1 | 9c439916 | main@db8c259d | captured in #362 CI snapshot | open |
 | #379 | fix(repair): re-encode displaced E8 call target in E9 trampoline PoC (#319) | module:repair,type:fix,priority:P1 | 8c0c3209 | p1/rewriter-backend-poc@23cb5e3d | captured in #362 CI snapshot | open |
 | #380 | docs(infra): add independent P1-4 Scribe-style research PoC audit (#321) | module:infra,type:docs,priority:P1 | ec77b0bb | main@db8c259d | captured in #362 CI snapshot | open |
-| #381 | docs(infra): add P0 final acceptance freeze readiness checklist (#362) | module:infra,type:docs,priority:P0 | 4f019b72 | main@db8c259d | captured in #362 CI snapshot | open |
+| #381 | docs(infra): add P0 final acceptance freeze readiness checklist (#362) | module:infra,type:docs,priority:P0 | 6cd916f3 | main@db8c259d | captured in #362 CI snapshot | open |
 | #382 | docs(infra): add PRE-MERGE P0 GUI/CLI four-surface parity and negative audit (#355) | module:infra,type:docs,priority:P0 | 1a8e9766 | main@db8c259d | captured in #362 CI snapshot | open |
+| #383 | docs(infra): add PRE-MERGE P0-09 cross-module trust-boundary audit | module:infra,type:docs,priority:P0 | 51cbc32b | p0/acceptance-package@1fc0a8ff | captured in #362 CI snapshot | open |
 
-Captured open PR count: 52. Expected exceptions: #350 modules = M3 bootstrap gate; #370 modules = pending governance #372; refresh any test in-progress at capture. All rows status open at capture.
+Captured open PR count: 53. Expected exceptions: #350 modules = M3 bootstrap gate; #370 modules = pending governance #372; refresh any test in-progress at capture.
