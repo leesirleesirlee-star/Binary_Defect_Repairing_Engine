@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-18T06:31:54Z",
+  "generated_at": "2026-12-18T06:38:41Z",
   "main": "db8c259dc290b633748c03aa71d0be6d4df63836",
   "live_model_calls": true,
   "mock_transport": false,
@@ -30,26 +30,22 @@
       "live_model_call": true
     },
     "heap-overflow-01": {
-      "tool": "run_live_repair",
+      "tool": "run_auto",
       "model": "deepseek-flash",
-      "prompt_sha256": "76149d05463995b89bec19d0b6263aa5a171468cc2918a7a450f943490ec7de6",
-      "response_sha256": "07d9f3b7c523821bba9cf00157fb0494bbb3069a7d08489a61ce7696faaf2b18",
-      "plan_id": "handle-strcpy-capacity-guard-0x401451",
+      "prompt_sha256": "7cf5e35e648ae312fa5324100d37c237b37750a7f6faa3619db70bd0fc928b73",
+      "response_sha256": "31fcd3c4aa50bc7ba4a7a6f9b4f5149090831fdc75868c02d462ab3ba6b64ef8",
+      "plan_id": "plan-31fcd3c4aa50",
       "action": "site_guard",
       "original_sha256": "811b8b1f4a48fc50d8741d3dea667246346a1b848c6188a2f183d7af4ca23807",
-      "candidate_sha256": "ad4a28342109b485abdc8427e37d251801e87577ead305be0f157570ea65d378",
+      "candidate_sha256": "abdaa1085f0422c3136a9795017223d387b37bf2848febbb5dca7e07badb70f8",
       "manifest_schema_version": 2,
       "live_model_call": true
     },
     "over-read-01": {
       "failures": 3,
       "tool": "run_auto",
-      "model": {
-        "provider": "live",
-        "name": "deepseek-flash",
-        "prompt_sha256": "f587b1ce7a7f74b1986cbb12f5e1b71ac8b1f3c9ae19e2077ecef94bdb35fc8a"
-      },
-      "prompt_sha256": null,
+      "model": "deepseek-flash",
+      "prompt_sha256": "f587b1ce7a7f74b1986cbb12f5e1b71ac8b1f3c9ae19e2077ecef94bdb35fc8a",
       "response_sha256": null,
       "plan_id": "plan-635b1edbfc1a",
       "action": "site_guard",

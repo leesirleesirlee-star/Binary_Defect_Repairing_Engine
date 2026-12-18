@@ -1,0 +1,96 @@
+{
+  "prompt_sha256": "7cf5e35e648ae312fa5324100d37c237b37750a7f6faa3619db70bd0fc928b73",
+  "response_sha256": "31fcd3c4aa50bc7ba4a7a6f9b4f5149090831fdc75868c02d462ab3ba6b64ef8",
+  "model": "deepseek-flash",
+  "usage": {
+    "prompt_tokens": 9174,
+    "completion_tokens": 1259,
+    "total_tokens": 10433,
+    "prompt_tokens_details": {
+      "cached_tokens": 896
+    },
+    "prompt_cache_hit_tokens": 896,
+    "prompt_cache_miss_tokens": 8278
+  },
+  "schema_valid": true,
+  "plan": {
+    "schema_version": 3,
+    "plan_id": "plan-31fcd3c4aa50",
+    "fixture_id": "heap-overflow-01",
+    "defect_class": "heap-buffer-overflow",
+    "cwe": "CWE-122",
+    "contract_sha256": "abdf0144f112cf91b3e6827cc4e26e3a337d9baab76a1a185634b1d936ac8084",
+    "model": {
+      "provider": "deepseek",
+      "name": "deepseek-chat",
+      "prompt_sha256": "7cf5e35e648ae312fa5324100d37c237b37750a7f6faa3619db70bd0fc928b73"
+    },
+    "diagnosis": {
+      "function": "handle",
+      "address": "0x401451",
+      "instruction": "call strcpy@plt",
+      "cwe": "CWE-122",
+      "confidence": 0.95,
+      "evidence": [
+        "finding.address is 0x401451 and the disassembly shows call 0x401060 (strcpy@plt) at that address",
+        "the finding binds destination to rdi and source to rsi under SysV AMD64",
+        "the contract states capacity_bytes=32, capacity_includes_terminator=true, and max_valid_input_bytes=31"
+      ]
+    },
+    "root_cause": "At 0x401451, handle calls strcpy@plt with destination bound to rdi and source bound to rsi. The destination has a 32-byte capacity including the terminating NUL, but the call performs an unbounded copy. Any source of 32 or more bytes causes strcpy to write past buf[31], including the terminating NUL. The guard must reject before the call when the source length is not at most 31 bytes.",
+    "action": "site_guard",
+    "roles_used": [
+      "destination",
+      "source"
+    ],
+    "accept": "tail_jump_site_target",
+    "reject": {
+      "message_criterion": "write exactly the bytes of invalid_stderr to fd 2, write nothing to stdout, and exit with status 1",
+      "exit_code": 1
+    },
+    "guard": {
+      "language": "intent",
+      "source": "{\"op\":\"le\",\"lhs\":{\"kind\":\"memory\",\"base\":\"source\",\"offset\":31},\"rhs\":{\"kind\":\"constant\",\"value\":0}}",
+      "estimated_size_bytes": 32,
+      "reject": "terminate"
+    },
+    "valid_path": "For a source of length 0..31 with no NUL before its terminator, the predicate is true, the original strcpy call proceeds, and the program's existing valid-path output is unchanged.",
+    "invalid_path": "For a source of length 32 or more, the predicate is false, the guarded strcpy is not executed, the engine writes the contract error message to fd 2, writes nothing to stdout, and exits with status 1.",
+    "stated_criteria_coverage": [
+      {
+        "criterion": "forbidden_behavior: any write past buf[31], including the terminating NUL",
+        "how": "The predicate accepts only when source[31] is NUL, so the copied string including its terminator occupies at most 32 bytes and no write past buf[31] occurs."
+      },
+      {
+        "criterion": "invalid_response: write exactly the bytes of invalid_stderr to fd 2; exit 1; write nothing to stdout; do not crash",
+        "how": "A false predicate rejects before the strcpy call; guard.reject is terminate, so the engine emits the contract message to fd 2 and exits 1 without executing the overflowing copy."
+      },
+      {
+        "criterion": "valid_behavior: write the input followed by a single LF to stdout; exit 0",
+        "how": "A true predicate accepts and tail-jumps to the original strcpy call target, leaving the existing valid-path output unchanged."
+      },
+      {
+        "criterion": "valid_domain: printable ASCII, length 0..31, no NUL",
+        "how": "For every such input, source[31] is NUL, so the predicate is true and the original call proceeds."
+      }
+    ],
+    "assumptions": [
+      "The source operand is a NUL-terminated string, as required by the strcpy call at 0x401451.",
+      "The destination capacity is exactly 32 bytes including the terminating NUL, as stated by the contract.",
+      "The engine substitutes the semantic operands destination and source from the site's SysV AMD64 argument bindings."
+    ],
+    "uncertainties": [
+      "The contract_sha256 and model.prompt_sha256 values are placeholders because no contract hash or prompt hash was supplied in the input.",
+      "The guard checks source[31] directly; it relies on the source being readable through offset 31, which is expected for a NUL-terminated argv string but is not independently proven by the provided disassembly.",
+      "The exact engine-generated reject sequence is not visible here; the plan relies on the contract's terminate semantics for fd 2 output and exit status 1."
+    ],
+    "verification_proposal": [
+      "Compile the intent guard and confirm it emits a predicate equivalent to source[31] == 0.",
+      "Confirm the redirect is a single five-byte relative call at 0x401451 and that the accept path tail-jumps to the original strcpy@plt target.",
+      "Check that a 31-byte input is accepted and a 32-byte input is rejected before strcpy executes.",
+      "Check that rejection writes exactly the invalid_stderr bytes to fd 2, writes nothing to stdout, and exits with status 1."
+    ]
+  },
+  "raw": "{\n  \"schema_version\": 3,\n  \"plan_id\": \"heap-overflow-01-site-guard\",\n  \"fixture_id\": \"heap-overflow-01\",\n  \"defect_class\": \"heap-buffer-overflow\",\n  \"cwe\": \"CWE-122\",\n  \"contract_sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\",\n  \"model\": {\n    \"provider\": \"openai\",\n    \"name\": \"gpt-5\",\n    \"prompt_sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"\n  },\n  \"diagnosis\": {\n    \"function\": \"handle\",\n    \"address\": \"0x401451\",\n    \"instruction\": \"call strcpy@plt\",\n    \"cwe\": \"CWE-122\",\n    \"confidence\": 0.95,\n    \"evidence\": [\n      \"finding.address is 0x401451 and the disassembly shows call 0x401060 (strcpy@plt) at that address\",\n      \"the finding binds destination to rdi and source to rsi under SysV AMD64\",\n      \"the contract states capacity_bytes=32, capacity_includes_terminator=true, and max_valid_input_bytes=31\"\n    ]\n  },\n  \"root_cause\": \"At 0x401451, handle calls strcpy@plt with destination bound to rdi and source bound to rsi. The destination has a 32-byte capacity including the terminating NUL, but the call performs an unbounded copy. Any source of 32 or more bytes causes strcpy to write past buf[31], including the terminating NUL. The guard must reject before the call when the source length is not at most 31 bytes.\",\n  \"action\": \"site_guard\",\n  \"roles_used\": [\n    \"destination\",\n    \"source\"\n  ],\n  \"accept\": \"tail_jump_site_target\",\n  \"reject\": {\n    \"message_criterion\": \"write exactly the bytes of invalid_stderr to fd 2, write nothing to stdout, and exit with status 1\",\n    \"exit_code\": 1\n  },\n  \"guard\": {\n    \"language\": \"intent\",\n    \"source\": \"{\\\"op\\\":\\\"le\\\",\\\"lhs\\\":{\\\"kind\\\":\\\"memory\\\",\\\"base\\\":\\\"source\\\",\\\"offset\\\":31},\\\"rhs\\\":{\\\"kind\\\":\\\"constant\\\",\\\"value\\\":0}}\",\n    \"estimated_size_bytes\": 32,\n    \"reject\": \"terminate\"\n  },\n  \"valid_path\": \"For a source of length 0..31 with no NUL before its terminator, the predicate is true, the original strcpy call proceeds, and the program's existing valid-path output is unchanged.\",\n  \"invalid_path\": \"For a source of length 32 or more, the predicate is false, the guarded strcpy is not executed, the engine writes the contract error message to fd 2, writes nothing to stdout, and exits with status 1.\",\n  \"stated_criteria_coverage\": [\n    {\n      \"criterion\": \"forbidden_behavior: any write past buf[31], including the terminating NUL\",\n      \"how\": \"The predicate accepts only when source[31] is NUL, so the copied string including its terminator occupies at most 32 bytes and no write past buf[31] occurs.\"\n    },\n    {\n      \"criterion\": \"invalid_response: write exactly the bytes of invalid_stderr to fd 2; exit 1; write nothing to stdout; do not crash\",\n      \"how\": \"A false predicate rejects before the strcpy call; guard.reject is terminate, so the engine emits the contract message to fd 2 and exits 1 without executing the overflowing copy.\"\n    },\n    {\n      \"criterion\": \"valid_behavior: write the input followed by a single LF to stdout; exit 0\",\n      \"how\": \"A true predicate accepts and tail-jumps to the original strcpy call target, leaving the existing valid-path output unchanged.\"\n    },\n    {\n      \"criterion\": \"valid_domain: printable ASCII, length 0..31, no NUL\",\n      \"how\": \"For every such input, source[31] is NUL, so the predicate is true and the original call proceeds.\"\n    }\n  ],\n  \"assumptions\": [\n    \"The source operand is a NUL-terminated string, as required by the strcpy call at 0x401451.\",\n    \"The destination capacity is exactly 32 bytes including the terminating NUL, as stated by the contract.\",\n    \"The engine substitutes the semantic operands destination and source from the site's SysV AMD64 argument bindings.\"\n  ],\n  \"uncertainties\": [\n    \"The contract_sha256 and model.prompt_sha256 values are placeholders because no contract hash or prompt hash was supplied in the input.\",\n    \"The guard checks source[31] directly; it relies on the source being readable through offset 31, which is expected for a NUL-terminated argv string but is not independently proven by the provided disassembly.\",\n    \"The exact engine-generated reject sequence is not visible here; the plan relies on the contract's terminate semantics for fd 2 output and exit status 1.\"\n  ],\n  \"verification_proposal\": [\n    \"Compile the intent guard and confirm it emits a predicate equivalent to source[31] == 0.\",\n    \"Confirm the redirect is a single five-byte relative call at 0x401451 and that the accept path tail-jumps to the original strcpy@plt target.\",\n    \"Check that a 31-byte input is accepted and a 32-byte input is rejected before strcpy executes.\",\n    \"Check that rejection writes exactly the invalid_stderr bytes to fd 2, writes nothing to stdout, and exits with status 1.\"\n  ]\n}",
+  "error": null
+}

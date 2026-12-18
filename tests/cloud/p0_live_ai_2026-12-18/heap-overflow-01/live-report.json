@@ -1,55 +1,42 @@
 {
-  "action": "site_guard",
-  "attempts": [
-    {
-      "prompt_sha256": "76149d05463995b89bec19d0b6263aa5a171468cc2918a7a450f943490ec7de6",
-      "response_sha256": "07d9f3b7c523821bba9cf00157fb0494bbb3069a7d08489a61ce7696faaf2b18",
-      "round": 1,
-      "tokens": {
-        "completion": 1324,
-        "prompt": 9276,
-        "total": 10600
-      }
-    }
-  ],
-  "candidate_sha256": "ad4a28342109b485abdc8427e37d251801e87577ead305be0f157570ea65d378",
-  "case_dir": "fixtures/heap-overflow-01",
-  "case_id": "heap-overflow-01",
-  "cwe": "CWE-122",
-  "declared_literal_format": null,
-  "declared_primitives": [
-    "length_guard",
-    "length_guard"
-  ],
-  "defect_class": "heap-buffer-overflow",
-  "executed_on_host": false,
-  "expected_action": "site_guard",
-  "fixture_mode": true,
-  "manifest_sha256": "5aba8a65df9de036e8b6de4071277980723fd2176aa51ed000fc5e5ce76667c7",
-  "mechanism": "guard",
-  "mechanism_mismatch": false,
-  "model": "deepseek-flash",
-  "original_sha256": "811b8b1f4a48fc50d8741d3dea667246346a1b848c6188a2f183d7af4ca23807",
-  "plan_id": "handle-strcpy-capacity-guard-0x401451",
-  "prompt_builder": "build_prompt_v3_derived",
-  "prompt_sha256": "76149d05463995b89bec19d0b6263aa5a171468cc2918a7a450f943490ec7de6",
-  "response_sha256": "07d9f3b7c523821bba9cf00157fb0494bbb3069a7d08489a61ce7696faaf2b18",
-  "retries": 0,
+  "fixture_id": "heap-overflow-01",
+  "planner": "live",
+  "verify": "static",
+  "crash": {
+    "signal": "SIGSEGV",
+    "crash_pc": "0x2aaaab47da49",
+    "stack_base": "0x2aaaab2ab9d8"
+  },
+  "localisation": {
+    "primary_call_site": "0x401451",
+    "primary_target_symbol": "strcpy@plt",
+    "localized": true,
+    "reason": null
+  },
   "roles": {
     "destination": "rdi",
     "source": "rsi"
   },
-  "rounds": 1,
-  "schema_valid": true,
-  "schema_version": 1,
-  "site": "0x401451",
-  "site_kind": "call",
-  "status": "candidate_written",
-  "target": "0x401060",
-  "target_symbol": "strcpy@plt",
-  "tokens": {
-    "completion": 1324,
-    "prompt": 9276,
-    "total": 10600
-  }
+  "model": {
+    "provider": "live",
+    "name": "deepseek-flash",
+    "prompt_sha256": "7cf5e35e648ae312fa5324100d37c237b37750a7f6faa3619db70bd0fc928b73"
+  },
+  "plan_sha256": "d2957e5fc881c1726f6194b3c9cdcae91b7214c42ffa50aab8879f55725148b8",
+  "formal_status": "unsupported",
+  "formal_certificate_sha256": "ade7d61a75fadac445eac1cb858a442857fd2378cf277e9efca30008235dba01",
+  "candidate_sha256": "abdaa1085f0422c3136a9795017223d387b37bf2848febbb5dca7e07badb70f8",
+  "fixture_unchanged": true,
+  "reapply_sha256": "abdaa1085f0422c3136a9795017223d387b37bf2848febbb5dca7e07badb70f8",
+  "reapply_matches_candidate": true,
+  "static_criteria": {
+    "V0-identity": "pass",
+    "V1-structure": "pass",
+    "V2-valid-behaviour": "not_run",
+    "V3-invalid-response": "not_run",
+    "V4-static-certificate": "pass",
+    "V5-reapply": "pass"
+  },
+  "static_verdict": "unverified",
+  "status": "ok"
 }

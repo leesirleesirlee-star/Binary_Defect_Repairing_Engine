@@ -14,7 +14,7 @@
   "contract": {
     "sha256": "abdf0144f112cf91b3e6827cc4e26e3a337d9baab76a1a185634b1d936ac8084"
   },
-  "created_at": "2026-12-18T06:15:16Z",
+  "created_at": "2026-12-18T06:37:10Z",
   "defect_class": "heap-buffer-overflow",
   "dry_run": false,
   "edits": [
@@ -31,7 +31,7 @@
       "file_offset": "0x1c00",
       "name": "stub_code",
       "original_bytes": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
-      "patch_bytes": "807e20000f8c39000000bf02000000488d3532000000ba2e000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be918f4ffff4552524f523a206865617020636f707920657863656564732064657374696e6174696f6e2063617061636974790a",
+      "patch_bytes": "807e1f000f8e39000000bf02000000488d3532000000ba2e000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be918f4ffff4552524f523a206865617020636f707920657863656564732064657374696e6174696f6e2063617061636974790a",
       "purpose": "write the model-authored guard into the reserved range",
       "size": 118,
       "vaddr": "0x401c00"
@@ -43,7 +43,7 @@
       "destination": "rdi",
       "source": "rsi"
     },
-    "source": "{\"op\":\"lt\",\"lhs\":{\"kind\":\"memory\",\"base\":\"source\",\"offset\":32},\"rhs\":{\"kind\":\"constant\",\"value\":0}}"
+    "source": "{\"op\":\"le\",\"lhs\":{\"kind\":\"memory\",\"base\":\"source\",\"offset\":31},\"rhs\":{\"kind\":\"constant\",\"value\":0}}"
   },
   "invariants": {
     "entry_unchanged": true,
@@ -56,12 +56,12 @@
     "code_bytes": 72,
     "data_bytes": 46
   },
-  "manifest_sha256": "57b8dc69af9f67e677c1b6f29dafd319ff417491f47fe8061667b69851f255d2",
+  "manifest_sha256": "3eb9e2fef5d2b3086caa590068c2fdbb3c274ea5cc9b39b63e89cce2b7abb9d5",
   "original": {
     "class": "ELF64",
     "entry": "0x401090",
     "machine": "EM_X86_64",
-    "path": "fixtures/heap-overflow-01/vuln.elf",
+    "path": "/Users/huageorge/Desktop/AI\u9a71\u52a8\u7684\u4e8c\u8fdb\u5236\u6f0f\u6d1e\u81ea\u52a8\u4fee\u590d\u4e0e\u6b63\u786e\u6027\u9a8c\u8bc1/Binary_Defect_Repairing_Engine/fixtures/heap-overflow-01/vuln.elf",
     "sha256": "811b8b1f4a48fc50d8741d3dea667246346a1b848c6188a2f183d7af4ca23807",
     "size": 16016,
     "type": "ET_EXEC"
@@ -78,9 +78,9 @@
     "target_vaddr": "0x401060",
     "vaddr": "0x401451"
   },
-  "plan_id": "handle-strcpy-capacity-guard-0x401451",
+  "plan_id": "plan-31fcd3c4aa50",
   "preview": {
-    "candidate_sha256_if_applied": "ad4a28342109b485abdc8427e37d251801e87577ead305be0f157570ea65d378",
+    "candidate_sha256_if_applied": "abdaa1085f0422c3136a9795017223d387b37bf2848febbb5dca7e07badb70f8",
     "candidate_written": true
   },
   "primitive": "dsl_site_guard",
@@ -89,8 +89,8 @@
   },
   "schema_version": 2,
   "stub": {
-    "blob": "807e20000f8c39000000bf02000000488d3532000000ba2e000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be918f4ffff4552524f523a206865617020636f707920657863656564732064657374696e6174696f6e2063617061636974790a",
-    "blob_sha256": "9c17172edb2fe60b57d3f0661e7a825210d6ef9f79b80f1494f3acd8baebc866",
+    "blob": "807e1f000f8e39000000bf02000000488d3532000000ba2e000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be918f4ffff4552524f523a206865617020636f707920657863656564732064657374696e6174696f6e2063617061636974790a",
+    "blob_sha256": "fb8f0c957dd0c56a7bab1098df76c0c2469c1e2aed0c0b44831d91945b671567",
     "code_size": 72,
     "data_size": 46,
     "data_vaddr": "0x401c48",

@@ -17,7 +17,7 @@
   },
   "provider_request_id": null,
   "provider_request_id_note": "provider response id not exposed by existing benchmark tools; timestamps and hashes recorded",
-  "generated_at_utc": "2026-12-18T06:31:54Z",
+  "generated_at_utc": "2026-12-18T06:38:41Z",
   "action": "site_guard",
   "plan_id": "handle-strcpy-capacity-guard",
   "original_sha256": "705ab9290094218af7164fb6415cde14bd800b040d52f3fc1e9d1b766b3d9c26",

@@ -1,5 +1,19 @@
 {
+  "schema_version": 3,
+  "fixture_id": "heap-overflow-01",
+  "defect_class": "heap-buffer-overflow",
+  "cwe": "CWE-122",
+  "function": "handle",
   "address": "0x401451",
+  "instruction": "call strcpy@plt",
+  "confidence": 0.95,
+  "status": "confirmed_by_analysis",
+  "evidence": [
+    "the guest crash backtrace contains the return address of the call at 0x401451",
+    "the call target resolves to strcpy@plt",
+    "the role binding is derived from the SysV AMD64 calling convention"
+  ],
+  "view_sha256": "4f7705dd79e179d0f2a91ad84507f5f527581d911482d139cd681ce214b06a0d",
   "class_evidence": [
     {
       "label": "site",
@@ -7,32 +21,16 @@
     },
     {
       "label": "call target",
-      "value": "strcpy@plt (0x401060)"
+      "value": "strcpy@plt"
     },
     {
-      "label": "class",
-      "value": "heap-buffer-overflow"
-    },
-    {
-      "label": "capacity_bytes",
-      "value": "32"
+      "label": "derived from",
+      "value": "captured crash stack + disassembly"
     }
   ],
-  "confidence": 1.0,
-  "cwe": "CWE-122",
-  "defect_class": "heap-buffer-overflow",
-  "evidence": [
-    "the defect site is a 5-byte CALL at 0x401451 decoded from the disassembly view"
-  ],
-  "fixture_id": "heap-overflow-01",
-  "function": "handle",
-  "instruction": "call strcpy@plt",
-  "notes": "Synthesized by run_live_repair from the prepared case inputs; not a verdict.",
   "roles": {
     "destination": "rdi",
     "source": "rsi"
   },
-  "schema_version": 3,
-  "status": "confirmed_by_analysis",
-  "view_sha256": "3699f8dac73375623786164d335e9c81ab31f950c07580c461aaad3aaf8e8950"
+  "notes": "Located from the captured crash and the disassembly, not from a frozen site."
 }

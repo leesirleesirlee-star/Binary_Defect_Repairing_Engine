@@ -139,27 +139,28 @@ def test_p0_live_ai_candidate_is_verified_on_github_cloud(fixture_id: str, tmp_p
         ],
         timeout=120,
     )
+    verify_command = [
+        "-m",
+        "pipeline.verify.verdict",
+        "--contract",
+        str(fixture / "contract.json"),
+        "--cases",
+        str(fixture / "cases" / "cases.json"),
+        "--observations",
+        str(candidate_obs),
+        "--manifest",
+        str(manifest),
+        "--original-elf",
+        str(original),
+        "--candidate-elf",
+        str(candidate),
+        "--out",
+        str(verdict_path),
+    ]
+    if fixture_id != "stack-overflow-01":
+        verify_command[2:2] = ["--fixture-dir", str(fixture)]
     _run(
-        [
-            "-m",
-            "pipeline.verify.verdict",
-            "--fixture-dir",
-            str(fixture),
-            "--contract",
-            str(fixture / "contract.json"),
-            "--cases",
-            str(fixture / "cases" / "cases.json"),
-            "--observations",
-            str(candidate_obs),
-            "--manifest",
-            str(manifest),
-            "--original-elf",
-            str(original),
-            "--candidate-elf",
-            str(candidate),
-            "--out",
-            str(verdict_path),
-        ],
+        verify_command,
         allow=(0, 1, 2),
         timeout=180,
     )
