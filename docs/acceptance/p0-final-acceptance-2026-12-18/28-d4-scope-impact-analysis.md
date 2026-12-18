@@ -1,6 +1,6 @@
 # D4 Scope Impact Analysis (M1 decision support; candidate classifications only)
 
-**Status: docs-only M1 decision support; D4 decision record now in 30-m1-decision-records-2026-12-18.md (project-owner directed 2026-12-18 23:58 SGT; formal M1/authorized countersignature pending). Candidate classifications below are adopted in 30 for current P0 scope with deferred items ACCEPTED_BY/ACCEPTED_AT/RESIDUAL_RISK/REOPEN_TRIGGER; no production sandbox/live-AI/Release claim; P1/P2 tracked separately.**
+**Status: docs-only M1 decision support. D4 is NOT decided by M1 (M1 record explicitly: D4 scope/historical evidence is not decided by this record); current status is PROJECT_OWNER_DIRECTION_RECORDED / PENDING_FORMAL_M1_D4. Candidate classifications below are only candidates/project-owner direction, NOT formal M1 acceptance; no production sandbox/live-AI/Release claim; P1/P2 tracked separately.**
 
 - Date: 2026-12-18 23:15 Asia/Singapore; baseline main 0d0ce564867d.
 - Sources: 22 D4, 23 P0 reconciliation, 24 guest audit, 25 D3 analysis, 26 publication audit, 27 provider capture audit, #353/#355/#356/#357 issues, #360-#383 PRs, P1/P2 stacks.

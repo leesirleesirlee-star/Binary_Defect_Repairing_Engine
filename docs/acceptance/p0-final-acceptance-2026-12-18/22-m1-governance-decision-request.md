@@ -1,6 +1,6 @@
 # M1 Governance Decision Request - P0 Full Clearance
 
-**Status: REQUEST WITH DECISION RECORDS. D1-D4 decision records are now in 30-m1-decision-records-2026-12-18.md, recorded under project-owner direction 2026-12-18 23:58 SGT; formal M1/authorized-governance countersignature on PR current heads remains required. PENDING references below are the original request; 30 is the decision record.** Docs-only; no production implementation, key/signing scheme, schema change, permission change or CODEOWNERS change is made or implied by this document. M2 does not decide these items and does not self-approve/merge.**
+**Status: M1 FORMAL DECISIONS RECORDED for D1-D3 (M1 @leesirleesirlee-star, 2026-12-18; source #387 issuecomment-7843857469 / #362 issuecomment-7843858524); D4 is NOT decided by that record and remains PROJECT_OWNER_DIRECTION_RECORDED / PENDING_FORMAL_M1_D4. See 30-m1-decision-records-2026-12-18.md (authoritative verbatim decision record). PENDING references below are the original request.** Docs-only; no production implementation, key/signing scheme, schema change, permission change or CODEOWNERS change is made or implied by this document. M2 does not decide these items and does not self-approve/merge.**
 
 - Date: 2026-12-18 22:35 Asia/Singapore.
 - Baseline: main 0d0ce564867de524786e58a65a846864cbe2137b; open PRs 57 (snapshot); P0 critical chain 0 approvals / 0 merged; 6 PRs merged since prior snapshot (#358/#359/#363/#365/#374/#375).
