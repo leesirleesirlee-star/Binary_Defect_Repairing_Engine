@@ -63,17 +63,18 @@ Malformed/unsupported inputs raise `ElfFactsError` with stable codes:
   unknown confidence; dynamic-only symbols are reported as `dynsym` without
   being treated as complete function inventory.
 
-## Unified binary fact set (fourth P1-2 slice, #314)
+## Unified binary fact set (fourth P1-2 slice, #314; ABI attached in #315)
 
-`pipeline/analyze/binary_facts.py` aggregates positional ELF facts and symbol
-facts into one source-bound `BinaryFactSetV1` document:
+`pipeline/analyze/binary_facts.py` aggregates positional ELF facts, symbol
+facts and identity-derived ABI facts into one source-bound `BinaryFactSetV1`
+document:
 
 - `extract_binary_facts(data, max_bytes=None, max_symbols=100000)` returns
   `schema_version=BinaryFactSetV1`, `extractor=BinaryFactAggregatorV1`,
-  hash-bound `source`, `identity`, `features`, nested `facts.elf` and
-  `facts.symbols` (identical to the standalone extractors), a `summary`
-  (program/load/section/symbol-table/function counts), per-fact `confidence`,
-  explicit limitations and resource limits.
+  hash-bound `source`, `identity`, `features`, nested `facts.elf`,
+  `facts.symbols` and `facts.abi` (identical to the standalone extractors), a
+  `summary` (program/load/section/symbol-table/function counts), per-fact
+  `confidence`, explicit limitations and resource limits.
 - `extract_binary_facts_from_file(path)`; unreadable files raise
   `elf_unreadable`; malformed/unsupported inputs fail closed with the underlying
   ELF facts/symbol error codes (`binary_facts_source_mismatch` guards nested
@@ -82,12 +83,30 @@ facts into one source-bound `BinaryFactSetV1` document:
   to this fact set; the next P1-2 slice can add them without changing the
   identity/source binding.
 
+## ABI / calling-convention facts (fifth P1-2 slice, #315)
+
+`pipeline/analyze/abi_facts.py` infers System V AMD64 ABI facts from ELF
+identity only:
+
+- `infer_abi(identity)` / `infer_abi_from_facts(facts)` return
+  `schema_version=AbiFactsV1`, `extractor=AbiInferenceV1`, `source_identity`,
+  and `abi` (name/platform, pointer size, argument/return registers, stack
+  alignment/argument offsets, red zone, variadic save area, syscall registers),
+  plus confidence and limitations.
+- Supported platforms: x86-64 `sysv` and `gnu-linux` only. Unsupported
+  format/machine/OS or missing identity raise `AbiInferenceError` codes:
+  `abi_invalid_identity`, `abi_unsupported_format`, `abi_unsupported_machine`,
+  `abi_unsupported_os`.
+- ABI facts are inferred from identity only; they do not prove that any call
+  site or function follows the convention. Unified facts include them under
+  `facts.abi` and `confidence.abi`.
+
 ## Boundaries and follow-up P1-2 slices
 
-- Header/program/section and symbol-table facts only; no instruction decoding,
-  CFG, call/branch/load/store/format site facts, ABI inference, function
-  boundary recovery from disassembly or dataflow facts yet. No external
-  toolchain (Ghidra, GTIRB/DDisasm, angr) is invoked in these slices.
+- Header/program/section/symbol and identity-derived ABI facts only; no
+  instruction decoding, CFG, call/branch/load/store/format site facts,
+  disassembly-based function boundary recovery or dataflow facts yet. No
+  external toolchain (Ghidra, GTIRB/DDisasm, angr) is invoked in these slices.
 - `stripped` is derived only from absence of `.symtab`; when no section table
   is present it is `None` with unknown confidence rather than guessed.
 - Tests use a synthetic ELF64 builder for positive/negative/attack cases and

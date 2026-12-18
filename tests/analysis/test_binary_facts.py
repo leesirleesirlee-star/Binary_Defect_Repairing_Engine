@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from pipeline.analyze.abi_facts import infer_abi
 from pipeline.analyze.binary_facts import (
     FACT_SET_EXTRACTOR,
     FACT_SET_SCHEMA_VERSION,
@@ -33,6 +34,7 @@ def test_unified_facts_aggregate_nested_results() -> None:
     }
     assert facts["facts"]["elf"] == extract_elf_facts(data)
     assert facts["facts"]["symbols"] == extract_elf_symbols(data)
+    assert facts["facts"]["abi"] == infer_abi(facts["facts"]["elf"]["identity"])
     assert facts["identity"] == facts["facts"]["elf"]["identity"]
     assert facts["features"] == facts["facts"]["elf"]["features"]
     elf = facts["facts"]["elf"]
@@ -51,6 +53,7 @@ def test_unified_facts_aggregate_nested_results() -> None:
         "section_headers": "high",
         "symbol_tables": symbols["confidence"]["symbol_tables"],
         "functions": symbols["confidence"]["functions"],
+        "abi": "high",
     }
     assert facts["resource_limits"]["max_symbols_per_table"] == 100000
     assert facts["limitations"]
