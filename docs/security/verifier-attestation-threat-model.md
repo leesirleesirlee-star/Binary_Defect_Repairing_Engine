@@ -1,6 +1,6 @@
 # Verifier Attestation and Single-Point Forgery Threat Model (P0-09-2)
 
-**Status: DRAFT decision paper for M1 / authorized security governance. Decision state: PENDING_M1_DECISION. Docs-only; no production signature scheme, key storage architecture, schema change or implementation is decided or implemented here. This document is not a PASS and does not close P0-09-2.**
+**Status: DRAFT decision paper with D1 decision record. Decision state: DECIDED (project-owner directed 2026-12-18 23:58 SGT; formal M1/authorized-governance countersignature on PR current heads remains required; see 30-m1-decision-records-2026-12-18.md and the D1 decision record below). Docs-only; no production signature scheme, key storage architecture, schema change or implementation is implemented here. This document is not a PASS and does not close P0-09-2 or authorize production Verified/Release.**
 
 - Date: 2026-12-18 (Asia/Singapore).
 - Sources: P0-09 cross-module audit #383 (PRE-MERGE), 16-p0-09-cross-module-audit.md; two_proof_gate.py signature hooks/tests; OutcomeV2/EvidenceBundle/ReleaseEnvelope schemas; #367/#368/#369 integrity/GUI/CLI checks; #360 evidence limits; #374-#380 P1 audits; #382 parity audit.
@@ -84,3 +84,15 @@ Signature must cover the exact values used by GUI/CLI and release; partial signi
 - Decision state: **PENDING_M1_DECISION**.
 - Required M1/security governance decision: threat-model scope (A/B), whether signature binding requires OutcomeV2/EvidenceBundle schema/version change or a sibling signed record, trust-root/key lifecycle ownership, migration policy for existing evidence, and approval of implementation PR scope.
 - After decision: open implementation PR(s) per module (verify signing/verification, contract/schema version if needed, jobs persistence/integrity, gui projection, tests incl. local-artifact forgery negatives, key rotation/revocation/missing/invalid cases); update #367-#369/#374-#383/#362/#381 accordingly. Until then P0-09-2 remains OPEN and no production signature scheme is implemented.
+
+
+## M1 Decision Record - D1 (project-owner directed, 2026-12-18 23:58 SGT)
+
+- **DECISION**: Adopt signed verifier evidence (D-B) as the production target for Verified claims; independent verifier signature must bind Job/request, original, candidate, manifest, contract/contract freeze, caseSet/execution caseSet, strategy/capability/oracle/validation, verifier verdict, outcome claim/scope, evidence bundle/key id/version; signed_by_verify=true and metadata alone are not proof; missing/invalid/unknown/revoked/unavailable fail closed; require_signature=false not allowed for production Verified.
+- **DECIDED_BY**: project owner direction (M1 decision authority); formal M1/authorized countersignature on PR current heads required.
+- **DATE**: 2026-12-18.
+- **BOUNDARIES**: no production algorithm/key custody/trust root/schema change implemented by M2 without authorized D1 implementation PR; no production Verified/SUPPORTED/Release claim under current unsigned evidence; existing evidence remains bounded trusted-store/non-production scope.
+- **REQUIRED_PR**: D1 implementation PR(s) for schema/verifier signing, trust root/key lifecycle, Jobs/Outcome/Evidence persistence, GUI/CLI verification, forgery/unknown-key/revoked-key tests.
+- **EFFECT**: current P0 evidence limited to non-production scope; production Verified/Release blocked until D1 implementation + current-head approval + unified-main acceptance.
+- **RESIDUALS**: signing implementation, algorithm/key management, trust root/rotation/revocation, historical evidence migration.
+- Full D1-D4 records: docs/acceptance/p0-final-acceptance-2026-12-18/30-m1-decision-records-2026-12-18.md.
