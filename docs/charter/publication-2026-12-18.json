@@ -216,6 +216,994 @@
         "manual full-size review on representative pages; contact-sheet review on all pages",
         "M1 publication acceptance pending"
       ]
+    },
+    "content_consistency": {
+      "checker": "scripts/check_charter_pdf.py",
+      "command": "/tmp/charter-venv/bin/python scripts/check_charter_pdf.py --json",
+      "generated_at": "2026-12-18T07:59:58Z",
+      "status": "anomalies_found",
+      "exit_code": 1,
+      "anomaly_count": 5,
+      "verdict": "Content consistency QA FAILED with 5 anomalies: 2 corrupted body heading glyphs on page 60 (final-summary heading 该->根; final-goal heading missing 设), 1 TOC-only heading text mismatch on page 14 (artifactkind vs artifact_kind), 1 architecture-diagram subgraph label overlap on page 7 (Runtime Mitigation label partially obscured), and 1 lifecycle-diagram page-break split/clipping across pages 9-10. PDF and reviewed source bytes are unchanged; no PDF was regenerated. M1/owner publication acceptance remains pending.",
+      "artifact_hashes": {
+        "pdf_sha256": "b0f7cfb881d9ccd16586d2e2b87286aa299572a7a790a05b21b6350e134037c9",
+        "source_sha256": "bd1168a980d2030c504a56e909a3b83cb0ef72c7ef65df8b8cd70346bbe53f67",
+        "pdf_sha256_matches_provenance": true,
+        "source_sha256_matches_provenance": true,
+        "pdf_bytes_unchanged_during_qa": true,
+        "source_bytes_unchanged_during_qa": true
+      },
+      "environment": {
+        "python": "3.11.8 (/tmp/charter-venv/bin/python)",
+        "pymupdf": "2.2",
+        "markdown": "3.11.4 (optional full-text coverage check)",
+        "checker_external_deps": [
+          "pymupdf (required)",
+          "markdown (optional)"
+        ],
+        "lint_command": "/tmp/bdre-venv/bin/ruff check scripts/check_charter_pdf.py",
+        "lint_result": "All checks passed"
+      },
+      "results": {
+        "pdf_integrity": {
+          "path": "docs/charter/BDRE_Charter_V2.0.1_reviewed_2026-12-18.pdf",
+          "opens": true,
+          "sha256": "b0f7cfb881d9ccd16586d2e2b87286aa299572a7a790a05b21b6350e134037c9",
+          "size_bytes": 3490067,
+          "sha256_matches_provenance": true,
+          "sha256_matches_pinned": true,
+          "size_matches_provenance": true,
+          "page_count": 64,
+          "page_count_matches_provenance": true,
+          "page_count_matches_pinned": true,
+          "metadata": {
+            "title": "BDRE Technical Charter V2.0.1 (reviewed publication)",
+            "creator": "scripts/build_charter_pdf.py",
+            "producer": "Google Chrome headless + PyMuPDF"
+          }
+        },
+        "page_numbers": {
+          "expected_format": "Page N of 64",
+          "checked_pages": 64,
+          "present_and_correct": 64,
+          "bad_pages": []
+        },
+        "blank_pages": {
+          "empty_text_pages": [],
+          "min_text_chars": 335,
+          "min_text_page": 3,
+          "max_text_chars": 2927,
+          "all_pages_have_text": true
+        },
+        "toc": {
+          "toc_pages_reported": 3,
+          "toc_pages_with_entries": [
+            1,
+            2,
+            3
+          ],
+          "toc_title_line_present": true,
+          "parsed_entries": 137,
+          "provenance_entries": 137,
+          "entries_match_provenance_titles": true,
+          "entries_match_provenance_pages": true,
+          "title_mismatches_vs_provenance": [],
+          "page_mismatches_vs_provenance": [],
+          "parse_problems": [],
+          "source_headings": {
+            "total": 137,
+            "levels": {
+              "1": 22,
+              "2": 80,
+              "3": 35
+            },
+            "matches_provenance_heading_count": true
+          },
+          "toc_entries_without_body_heading": [
+            {
+              "index": 19,
+              "level": 2,
+              "source_line": 488,
+              "toc_title": "3.5 RepairJobOutcomeV2：状态域分离、artifactkind 与失败归因",
+              "source_heading": "3.5 RepairJobOutcomeV2：状态域分离、artifact_kind 与失败归因",
+              "listed_page": 14,
+              "toc_title_found_on_body_pages": []
+            },
+            {
+              "index": 128,
+              "level": 1,
+              "source_line": 2855,
+              "toc_title": "最终总结：BDRE 应该怎样持续推进",
+              "source_heading": "最终总结：BDRE 应该怎样持续推进",
+              "listed_page": 60,
+              "toc_title_found_on_body_pages": []
+            },
+            {
+              "index": 129,
+              "level": 1,
+              "source_line": 2859,
+              "toc_title": "BDRE 最终建设目标",
+              "source_heading": "BDRE 最终建设目标",
+              "listed_page": 60,
+              "toc_title_found_on_body_pages": []
+            }
+          ],
+          "body_headings_missing_from_toc": [
+            {
+              "index": 19,
+              "level": 2,
+              "source_line": 488,
+              "source_heading": "3.5 RepairJobOutcomeV2：状态域分离、artifact_kind 与失败归因",
+              "listed_page": 14
+            }
+          ],
+          "source_headings_missing_from_body": [
+            {
+              "index": 128,
+              "level": 1,
+              "source_line": 2855,
+              "source_heading": "最终总结：BDRE 应该怎样持续推进",
+              "toc_title": "最终总结：BDRE 应该怎样持续推进",
+              "listed_page": 60,
+              "longest_prefix_on_listed_page": "最终总结：BDRE应",
+              "prefix_len": 10,
+              "expected_next_char": "该",
+              "actual_next_text_extracted": "根怎样持续推",
+              "full_heading_found_on_pages": []
+            },
+            {
+              "index": 129,
+              "level": 1,
+              "source_line": 2859,
+              "source_heading": "BDRE 最终建设目标",
+              "toc_title": "BDRE 最终建设目标",
+              "listed_page": 60,
+              "longest_prefix_on_listed_page": "BDRE最终建",
+              "prefix_len": 7,
+              "expected_next_char": "设",
+              "actual_next_text_extracted": "º目标Uni",
+              "full_heading_found_on_pages": []
+            }
+          ],
+          "source_headings_missing_from_pdf_text": [],
+          "toc_text_mismatches": [
+            {
+              "index": 19,
+              "level": 2,
+              "source_line": 488,
+              "source_heading": "3.5 RepairJobOutcomeV2：状态域分离、artifact_kind 与失败归因",
+              "toc_title": "3.5 RepairJobOutcomeV2：状态域分离、artifactkind 与失败归因",
+              "listed_page": 14
+            }
+          ],
+          "toc_page_number_mismatches": [],
+          "headings_exact_in_body": 135,
+          "headings_prefix_only_on_listed_page": [
+            {
+              "index": 128,
+              "level": 1,
+              "source_line": 2855,
+              "source_heading": "最终总结：BDRE 应该怎样持续推进",
+              "toc_title": "最终总结：BDRE 应该怎样持续推进",
+              "listed_page": 60,
+              "longest_prefix_on_listed_page": "最终总结：BDRE应",
+              "prefix_len": 10,
+              "expected_next_char": "该",
+              "actual_next_text_extracted": "根怎样持续推",
+              "full_heading_found_on_pages": []
+            },
+            {
+              "index": 129,
+              "level": 1,
+              "source_line": 2859,
+              "source_heading": "BDRE 最终建设目标",
+              "toc_title": "BDRE 最终建设目标",
+              "listed_page": 60,
+              "longest_prefix_on_listed_page": "BDRE最终建",
+              "prefix_len": 7,
+              "expected_next_char": "设",
+              "actual_next_text_extracted": "º目标Uni",
+              "full_heading_found_on_pages": []
+            }
+          ],
+          "headings_found_anywhere_in_pdf": 137,
+          "toc_page_numbers_accurate": true,
+          "toc_entry_count_equals_heading_count": true,
+          "pages_with_headings_located": 137
+        },
+        "references": {
+          "tags_expected": 23,
+          "tags_present_in_source": 23,
+          "tags_present_in_pdf": 23,
+          "reference_section_found": true,
+          "reference_section_pages": [
+            62,
+            63,
+            64
+          ],
+          "reference_entries_present_in_section": 23,
+          "reference_entries_missing_in_section": [],
+          "occurrence_counts_match": true,
+          "occurrence_count_mismatches": {},
+          "source_counts": {
+            "INT-01": 1,
+            "INT-02": 1,
+            "INT-03": 1,
+            "INT-04": 1,
+            "INT-05": 1,
+            "INT-06": 11,
+            "REF-01": 2,
+            "REF-02": 2,
+            "REF-03": 2,
+            "REF-04": 2,
+            "REF-05": 2,
+            "REF-06": 2,
+            "REF-07": 2,
+            "REF-08": 2,
+            "REF-09": 1,
+            "REF-10": 2,
+            "REF-11": 2,
+            "REF-12": 3,
+            "REF-13": 2,
+            "REF-14": 2,
+            "REF-15": 3,
+            "REF-16": 3,
+            "REF-17": 2
+          },
+          "pdf_counts_normalized": {
+            "INT-01": 1,
+            "INT-02": 1,
+            "INT-03": 1,
+            "INT-04": 1,
+            "INT-05": 1,
+            "INT-06": 11,
+            "REF-01": 2,
+            "REF-02": 2,
+            "REF-03": 2,
+            "REF-04": 2,
+            "REF-05": 2,
+            "REF-06": 2,
+            "REF-07": 2,
+            "REF-08": 2,
+            "REF-09": 1,
+            "REF-10": 2,
+            "REF-11": 2,
+            "REF-12": 3,
+            "REF-13": 2,
+            "REF-14": 2,
+            "REF-15": 3,
+            "REF-16": 3,
+            "REF-17": 2
+          }
+        },
+        "semantic_tokens": {
+          "tokens_checked": 28,
+          "tokens_present_in_both": 28,
+          "missing_tokens": {},
+          "tokens": {
+            "Legacy V0–V5": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "BINARY_REPAIR_VERIFIED": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "MITIGATION_VERIFIED": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "NEEDS_REQUIREMENTS": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "ORACLE_INVALID": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "BUDGET_EXHAUSTED": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "UNVERIFIED": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "REJECTED": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "VERIFIED within declared scope": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "VR_macro": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "VR_micro": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "CapabilityProfileV1": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "RepairContractV1": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "RepairJobOutcomeV2": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "RepairEvidenceBundleV1": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "ReleaseEnvelopeV1": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "GuestBackend": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "Guest Attestation": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "artifact_kind": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "runtime_mitigation": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "binary_repair": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "CEGIS": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "in-toto Attestation Framework v1.2": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "SLSA Provenance v1.2": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "P0-0": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "P0-10": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "P1-8": {
+              "in_source": true,
+              "in_pdf": true
+            },
+            "P2-5": {
+              "in_source": true,
+              "in_pdf": true
+            }
+          }
+        },
+        "citation_cleanup": {
+          "int06_total_source": 11,
+          "int06_total_pdf_normalized": 11,
+          "cleaned_roadmap_citations_source": 10,
+          "cleaned_roadmap_citations_pdf": 10,
+          "cleaned_roadmap_citation_pages_pdf": [
+            6,
+            10,
+            13,
+            25,
+            31,
+            33,
+            37,
+            39,
+            47,
+            54
+          ],
+          "roadmap_reference_entries_source": 1,
+          "roadmap_filename_lines_source": 1,
+          "roadmap_filename_lines_pdf": 1,
+          "roadmap_filename_pages_pdf": [
+            62
+          ],
+          "bare_roadmap_filename_lines_source": 0,
+          "bare_roadmap_filename_lines_pdf": 0,
+          "bare_roadmap_filename_lines_pdf_detail": [],
+          "utm_source_present_source": false,
+          "utm_source_present_pdf": false,
+          "chatgpt_present_source": false,
+          "chatgpt_present_pdf": false,
+          "passed": true
+        },
+        "section_16_1_checklist": {
+          "heading": "16.1 现在必须完成",
+          "heading_in_toc": true,
+          "body_page": 58,
+          "source_checklist_items": 17,
+          "pdf_checklist_items": 17,
+          "phrases_present": {
+            "P0 执行追踪：0/17": true,
+            "打印版静态清单 · 非交互表单（本 PDF 不含可填写 AcroForm 字段）": true,
+            "重置本地勾选": true,
+            "此清单仅用于本次对话中的个人跟踪，不会修改 GitHub Issues 或仓库状态。": true
+          },
+          "static_non_interactive_marker": true,
+          "is_form_pdf": false,
+          "acroform_catalog_entry": [
+            "null",
+            "null"
+          ],
+          "widget_count": 0,
+          "no_acroform_fields": true,
+          "passed": true
+        },
+        "diagrams": {
+          "source_mermaid_blocks": 3,
+          "provenance_mermaid_diagrams": 3,
+          "diagram_results": [
+            {
+              "name": "architecture",
+              "expected_pages": [
+                7
+              ],
+              "anchor_label": "Unified Job Service",
+              "anchor_label_pages": [
+                7
+              ],
+              "labels_total": 32,
+              "labels_found_on_expected_pages": 32,
+              "missing_labels": [],
+              "pages": {
+                "7": {
+                  "vector_drawings": 130,
+                  "images": 0
+                }
+              }
+            },
+            {
+              "name": "lifecycle",
+              "expected_pages": [
+                9,
+                10
+              ],
+              "anchor_label": "Upload Binary",
+              "anchor_label_pages": [
+                9
+              ],
+              "labels_total": 51,
+              "labels_found_on_expected_pages": 51,
+              "missing_labels": [],
+              "pages": {
+                "9": {
+                  "vector_drawings": 143,
+                  "images": 0
+                },
+                "10": {
+                  "vector_drawings": 76,
+                  "images": 0
+                }
+              }
+            },
+            {
+              "name": "cegis",
+              "expected_pages": [
+                21
+              ],
+              "anchor_label": "Candidate Generator",
+              "anchor_label_pages": [
+                21
+              ],
+              "labels_total": 32,
+              "labels_found_on_expected_pages": 32,
+              "missing_labels": [],
+              "pages": {
+                "21": {
+                  "vector_drawings": 120,
+                  "images": 0
+                }
+              }
+            }
+          ],
+          "missing_diagram_labels": [],
+          "vector_drawing_count_total": 4152,
+          "image_count_total": 2,
+          "diagram_anchor_pages_have_vector_graphics": true,
+          "diagram_pages_have_no_raster_images": true
+        },
+        "formulas": {
+          "source_formula_blocks": 2,
+          "provenance_formulas": 2,
+          "source_contains_tex_macro": true,
+          "source_contains_tex_micro": true,
+          "images_total": 2,
+          "formula_images": [
+            {
+              "page": 36,
+              "xref": 506,
+              "width": 323,
+              "height": 85,
+              "ext": "png",
+              "bytes": 6481,
+              "bbox": [
+                183.0,
+                141.4,
+                412.9,
+                201.9
+              ]
+            },
+            {
+              "page": 36,
+              "xref": 508,
+              "width": 271,
+              "height": 94,
+              "ext": "png",
+              "bytes": 6179,
+              "bbox": [
+                201.5,
+                234.7,
+                394.4,
+                301.6
+              ]
+            }
+          ],
+          "formula_images_on_page_36": 2,
+          "formula_images_inside_page_36": true,
+          "formula_region_has_image": true,
+          "formula_prose_tokens_on_page_36": {
+            "VR_macro": true,
+            "VR_micro": true,
+            "Macro 每个程序家族权重相同": true,
+            "Micro 按任务数量加权": true,
+            "10.1 主指标": true
+          },
+          "raw_tex_tokens_checked": [
+            "VR_{macro}",
+            "VR_{micro}",
+            "VR_{",
+            "\\frac",
+            "\\sum",
+            "\\text{",
+            "\\mathrm{",
+            "$$",
+            "_{"
+          ],
+          "raw_tex_tokens_in_pdf": [],
+          "passed": true
+        },
+        "fonts_cjk_page_size": {
+          "distinct_base_fonts": [
+            "",
+            "Helvetica",
+            "LAAAAA+Menlo-Regular",
+            "MAAAAA+TrebuchetMS",
+            "NAAAAA+Menlo-Bold"
+          ],
+          "provenance_fonts": [
+            "",
+            "Helvetica",
+            "LAAAAA+Menlo-Regular",
+            "MAAAAA+TrebuchetMS",
+            "NAAAAA+Menlo-Bold"
+          ],
+          "fonts_match_provenance": true,
+          "font_inventory": [
+            {
+              "type": "Type0",
+              "basefont": "LAAAAA+Menlo-Regular",
+              "ext": "ttf",
+              "references": 46
+            },
+            {
+              "type": "Type0",
+              "basefont": "MAAAAA+TrebuchetMS",
+              "ext": "ttf",
+              "references": 4
+            },
+            {
+              "type": "Type0",
+              "basefont": "NAAAAA+Menlo-Bold",
+              "ext": "ttf",
+              "references": 2
+            },
+            {
+              "type": "Type1",
+              "basefont": "Helvetica",
+              "ext": "n/a",
+              "references": 64
+            },
+            {
+              "type": "Type3",
+              "basefont": "",
+              "ext": "n/a",
+              "references": 4059
+            }
+          ],
+          "font_reference_total": 4175,
+          "cjk_char_total": 22188,
+          "pages_with_cjk": 63,
+          "pages_without_cjk": [
+            9
+          ],
+          "cjk_min_nonzero_per_page": 40,
+          "cjk_max_per_page": 734,
+          "chinese_extraction_sample": "BDRE 项目总体建设说明书 V2.0.1",
+          "page_size_count": 1,
+          "page_sizes_pt": [
+            [
+              594.96,
+              841.92
+            ]
+          ],
+          "all_pages_same_size": true,
+          "a4_portrait": true,
+          "passed": true
+        },
+        "baseline_retypeset": {
+          "current_pages": 64,
+          "baseline_pages": 73,
+          "page_delta": -9,
+          "qa_record_mentions_baseline_73": true,
+          "qa_record_documents_retypeset": true,
+          "qa_record_mentions_baseline_sha_prefix": true,
+          "provenance_documents_retypeset": true,
+          "parts_expected": 17,
+          "parts_total": 17,
+          "parts_in_toc": 17,
+          "parts_in_body": 17,
+          "appendix_heading_total": 1,
+          "appendix_in_toc": true,
+          "appendix_in_body": true,
+          "references_heading_in_toc": true,
+          "references_heading_in_body": true,
+          "source_headings_total": 137,
+          "toc_entries_total": 137,
+          "source_headings_exact_in_body": 135,
+          "source_headings_with_body_text_defect": 2,
+          "no_omitted_sections": true,
+          "passed": true
+        },
+        "overflow": {
+          "text_blocks_outside_page_rect": [],
+          "text_overflow_count": 0,
+          "vector_drawings_outside_page_rect": [
+            {
+              "page": 9,
+              "bbox": [
+                42.8,
+                51.0,
+                553.2,
+                958.7
+              ],
+              "has_fill": true,
+              "has_stroke": false
+            },
+            {
+              "page": 10,
+              "bbox": [
+                42.8,
+                -683.7,
+                553.2,
+                224.0
+              ],
+              "has_fill": true,
+              "has_stroke": false
+            },
+            {
+              "page": 10,
+              "bbox": [
+                249.1,
+                -215.7,
+                327.4,
+                75.5
+              ],
+              "has_fill": false,
+              "has_stroke": true
+            }
+          ],
+          "vector_drawing_overflow_count": 3,
+          "page_rect_pt": [
+            0.0,
+            0.0,
+            595.0,
+            841.9
+          ],
+          "passed": false
+        },
+        "overlap": {
+          "same_colour_filled_overlap_anomalies": [
+            {
+              "page": 7,
+              "fill_colour": [
+                1.0,
+                1.0,
+                0.87
+              ],
+              "rects": [
+                [
+                  356.1,
+                  462.9,
+                  511.5,
+                  558.8
+                ],
+                [
+                  109.9,
+                  462.9,
+                  379.8,
+                  558.8
+                ]
+              ],
+              "overlap": [
+                356.1,
+                462.9,
+                379.8,
+                558.8
+              ],
+              "overlap_size_pt": [
+                23.7,
+                95.9
+              ],
+              "text_spans_in_overlap": [
+                "Runtime Mitigation - artifact_kind = runtime_mitigation, not a Candidate Binary",
+                "/ "
+              ]
+            }
+          ],
+          "passed": false
+        },
+        "source_text_coverage": {
+          "expected_chars": 56671,
+          "ngram_size": 8,
+          "uncovered_runs": 23,
+          "special_block_placeholders": 5,
+          "benign_list_numbering_runs": 16,
+          "benign_runs": [
+            "记录修改范围。",
+            "异常输入测试；ABI不变量；",
+            "函数替换范围；",
+            "能否执行；",
+            "有密封评估集；",
+            "同预算配对",
+            "统计效应量；置信区间；多重比较控制；家族级统计；失败原因分布；成本分析；",
+            "重新运行CI。",
+            "通过语义验证。",
+            "设计隔离镜像。",
+            "配置网络隔离。配置凭据隔离。",
+            "配置进程隔离。配置资源配额。配置输出限制。",
+            "生成重写候选。",
+            "识别目标函数。反编译。",
+            "重新编译。",
+            "引入符号执行。"
+          ],
+          "unexplained_runs": [
+            {
+              "expected": "该",
+              "context": "围。最终总结：BDRE应该怎样持续推进我将整个项目",
+              "actual_next_text": "根怎样持",
+              "page": 60
+            },
+            {
+              "expected": "设",
+              "context": "这条主线：BDRE最终建设目标UniversalA",
+              "actual_next_text": "º目标U",
+              "page": 60
+            }
+          ],
+          "unexplained_single_chars": [
+            "该",
+            "设"
+          ],
+          "matches_heading_defects": true,
+          "passed": true
+        }
+      },
+      "anomalies": [
+        {
+          "id": "diagram-subgraph-overlap-p7",
+          "severity": "medium",
+          "category": "diagram-layout",
+          "pages": [
+            7
+          ],
+          "summary": "Same-colour diagram subgraph backgrounds overlap and a text span lies in the overlap; on page 7 the Runtime Mitigation subgraph label starts inside the 23.7pt overlap with the Binary Repair subgraph. Visual confirmation required.",
+          "details": {
+            "overlaps": [
+              {
+                "page": 7,
+                "fill_colour": [
+                  1.0,
+                  1.0,
+                  0.87
+                ],
+                "rects": [
+                  [
+                    356.1,
+                    462.9,
+                    511.5,
+                    558.8
+                  ],
+                  [
+                    109.9,
+                    462.9,
+                    379.8,
+                    558.8
+                  ]
+                ],
+                "overlap": [
+                  356.1,
+                  462.9,
+                  379.8,
+                  558.8
+                ],
+                "overlap_size_pt": [
+                  23.7,
+                  95.9
+                ],
+                "text_spans_in_overlap": [
+                  "Runtime Mitigation - artifact_kind = runtime_mitigation, not a Candidate Binary",
+                  "/ "
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "diagram-pagebreak-clipping-p9-p10",
+          "severity": "medium",
+          "category": "diagram-layout",
+          "pages": [
+            9,
+            10
+          ],
+          "summary": "Vector drawing extents exceed the page rectangle on page(s) [9, 10]; the lifecycle Mermaid diagram spans pages 9-10 and is clipped at the page break (white background fill and a stroke path extend outside the page).",
+          "details": {
+            "vector_drawings_outside_page_rect": [
+              {
+                "page": 9,
+                "bbox": [
+                  42.8,
+                  51.0,
+                  553.2,
+                  958.7
+                ],
+                "has_fill": true,
+                "has_stroke": false
+              },
+              {
+                "page": 10,
+                "bbox": [
+                  42.8,
+                  -683.7,
+                  553.2,
+                  224.0
+                ],
+                "has_fill": true,
+                "has_stroke": false
+              },
+              {
+                "page": 10,
+                "bbox": [
+                  249.1,
+                  -215.7,
+                  327.4,
+                  75.5
+                ],
+                "has_fill": false,
+                "has_stroke": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "toc-text-mismatch-019",
+          "severity": "low",
+          "category": "toc-text-mismatch",
+          "pages": [
+            14
+          ],
+          "summary": "TOC entry text '3.5 RepairJobOutcomeV2：状态域分离、artifactkind 与失败归因' differs from the source/body heading '3.5 RepairJobOutcomeV2：状态域分离、artifact_kind 与失败归因' on page 14.",
+          "details": {
+            "index": 19,
+            "level": 2,
+            "source_line": 488,
+            "source_heading": "3.5 RepairJobOutcomeV2：状态域分离、artifact_kind 与失败归因",
+            "toc_title": "3.5 RepairJobOutcomeV2：状态域分离、artifactkind 与失败归因",
+            "listed_page": 14
+          }
+        },
+        {
+          "id": "body-heading-corrupt-128",
+          "severity": "high",
+          "category": "content-corruption",
+          "pages": [
+            60
+          ],
+          "summary": "Expected source heading '最终总结：BDRE 应该怎样持续推进' (line 2855) was not found on body page 60. Longest matching prefix on the page: '最终总结：BDRE应'; next expected char '该'; extracted text after the prefix: '根怎样持续推'.",
+          "details": {
+            "index": 128,
+            "level": 1,
+            "source_line": 2855,
+            "source_heading": "最终总结：BDRE 应该怎样持续推进",
+            "toc_title": "最终总结：BDRE 应该怎样持续推进",
+            "listed_page": 60,
+            "longest_prefix_on_listed_page": "最终总结：BDRE应",
+            "prefix_len": 10,
+            "expected_next_char": "该",
+            "actual_next_text_extracted": "根怎样持续推",
+            "full_heading_found_on_pages": []
+          }
+        },
+        {
+          "id": "body-heading-corrupt-129",
+          "severity": "high",
+          "category": "content-corruption",
+          "pages": [
+            60
+          ],
+          "summary": "Expected source heading 'BDRE 最终建设目标' (line 2859) was not found on body page 60. Longest matching prefix on the page: 'BDRE最终建'; next expected char '设'; extracted text after the prefix: 'º目标Uni'.",
+          "details": {
+            "index": 129,
+            "level": 1,
+            "source_line": 2859,
+            "source_heading": "BDRE 最终建设目标",
+            "toc_title": "BDRE 最终建设目标",
+            "listed_page": 60,
+            "longest_prefix_on_listed_page": "BDRE最终建",
+            "prefix_len": 7,
+            "expected_next_char": "设",
+            "actual_next_text_extracted": "º目标Uni",
+            "full_heading_found_on_pages": []
+          }
+        }
+      ],
+      "manual_visual_review": {
+        "method": "PyMuPDF page renders/crops at 120-500 dpi inspected as images",
+        "rendered_pages_inspected": [
+          3,
+          7,
+          9,
+          10,
+          14,
+          21,
+          36,
+          60
+        ],
+        "confirmed": [
+          "Page 60 final-summary heading visually renders glyph 根 where source/TOC have 该; TOC page 3 shows 该 correctly.",
+          "Page 60 final-goal heading visually has a blank gap where 设 should be; TOC page 3 shows 设 correctly.",
+          "Page 7 Runtime Mitigation subgraph label visibly starts at \"igation - artifact_kind = runtime_mitigation, not a Candidate Binary\"; leading \"Runtime Mit\" is obscured by the overlapping Binary Repair subgraph.",
+          "Pages 9-10 lifecycle diagram is cut at the page break; page 10 begins mid-diagram with cut connector fragments; page 9 has no CJK text.",
+          "Page 21 CEGIS diagram is complete on one page; page 36 formulas render with correct fractions/subscripts; page 14 body heading shows artifact_kind; page 3 TOC shows the correct 该/设 headings."
+        ],
+        "scope_note": "Targeted rendered-page inspection only; not a fresh contact-sheet review of all 64 pages."
+      },
+      "record_corrections": [
+        "Existing visual_qa.full_size_samples placed the architecture diagram on page 8; automated label/vector checks locate it on PDF page 7 (2.1 总体架构). The prior field is left intact as history.",
+        "Existing visual_qa findings \"no blank/cut-off pages\" and \"3 Mermaid diagrams legible\" are superseded by the page-7 label overlap and pages-9-10 diagram split/clipping findings; see qa.content_consistency."
+      ],
+      "limitations": [
+        "Read-only QA: the PDF and reviewed source bytes were not modified and no PDF was regenerated.",
+        "Automated checks use PDF text extraction and vector geometry; they cannot prove visual legibility. Targeted rendered-page crops inspected during this QA are recorded in docs/charter/publication-qa-2026-12-18.md.",
+        "The PDF embeds CJK glyphs as Type 3 fonts with an empty basefont; provenance fonts list matches only basefont names, so the actual system CJK typeface cannot be identified from PDF metadata.",
+        "The full-text 8-gram coverage comparison requires the optional markdown package; when absent it is reported as skipped. Ordered-list numbering inserted by the PDF renderer creates benign boundary runs, which are classified as list-numbering artifacts.",
+        "Page-level heading matching uses whitespace-normalized extracted text; the two page-60 headings required prefix matching because of detected glyph defects.",
+        "The same-colour overlap check reports geometric overlap of filled boxes containing text; paint order and legibility were confirmed only on rendered crops, not for every page.",
+        "M1/owner publication acceptance was not performed; no PR was opened, approved or merged.",
+        "Resolving the page-60 heading glyph defects and the page-7 / pages-9-10 diagram layout defects requires a new reviewed PDF build; the page-14 TOC underscore mismatch is a minor build-pipeline formatting issue.",
+        "Prior visual_qa sample-page statement for the architecture diagram is inaccurate (page 8 vs actual page 7); kept unchanged for history and corrected here.",
+        "M1/owner publication acceptance was not performed; no PR was opened, approved, or merged."
+      ]
     }
   },
   "citation_cleanup": {
