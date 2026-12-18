@@ -8,7 +8,7 @@ documents disagree, follow the order below.
 
 | Order | Document | Purpose |
 |---|---|---|
-| 0 | [charter/README.md](charter/README.md), [charter/BDRE_Charter_V2.0.1_source.md](charter/BDRE_Charter_V2.0.1_source.md) | **Approved Technical Charter V2.0.1:** overarching target architecture, unified object/state/proof/release semantics and governance direction. Its source, change log and [English crosswalk](charter/crosswalk.md) reconcile it with Plan 34–37 and the V1 schemas; it does **not** change Plan 35 evidence denominators or replace the delivery/evidence authority below. |
+| 0 | [charter/README.md](charter/README.md), [charter/BDRE_Charter_V2.0.1_source.md](charter/BDRE_Charter_V2.0.1_source.md) | **Approved Technical Charter V2.0.1 (reviewed 2026-12-18 publication in docs/charter/; revised 61 pages, provenance/QA recorded, final content-consistency QA clean with 0 anomalies; M1 publication acceptance pending):** overarching target architecture, unified object/state/proof/release semantics and governance direction. Its source, change log and [English crosswalk](charter/crosswalk.md) reconcile it with Plan 34–37 and the V1 schemas; it does **not** change Plan 35 evidence denominators or replace the delivery/evidence authority below. |
 | 1 | [plan/34-generality-delivery-plan.md](plan/34-generality-delivery-plan.md) | **Approved delivery plan:** one upload/task path, S1 core, two-proof gate, Scribe second backend, workstreams and exit criteria |
 | 2 | [plan/37-project-closeout-execution-backlog.md](plan/37-project-closeout-execution-backlog.md) | **Closeout execution backlog:** dated state snapshot, ordered P0/P1/P2 tasks, dependencies and release gates; a plan, not acceptance evidence |
 | 3 | [plan/36-legacy-api-compatibility-boundary.md](plan/36-legacy-api-compatibility-boundary.md) | Legacy S1.1 ContractV2 API, package-owned adapters and WS2c GUI/job handoff |
@@ -18,6 +18,7 @@ documents disagree, follow the order below.
 | 7 | [plan/32-independent-verification-redline.md](plan/32-independent-verification-redline.md) | Binding permanent rule for independent verification of edits |
 | 8 | [../AGENTS.md](../AGENTS.md) | Binding rules for coding agents and reviewers |
 | 9 | [../START-HERE.md](../START-HERE.md) and [../README.md](../README.md) | Onboarding and the one-page front door |
+| 10 | [acceptance/p0-final-acceptance-2026-12-18/00-executive-summary.md](acceptance/p0-final-acceptance-2026-12-18/00-executive-summary.md) | **P0 final acceptance package (in progress):** issue closure matrix, PR heads/CI, charter publication, GUI/evidence, 7-fixture matrix, provider/cloud provenance, verifier/failure/redline audits and claim boundary; pending items are marked explicitly. |
 
 ## Benchmark run records
 

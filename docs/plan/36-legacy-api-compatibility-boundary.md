@@ -5,6 +5,8 @@
 **Parent work:** [34 — Generality delivery plan](34-generality-delivery-plan.md), WS2b-4 / WS2c.  
 **Baseline inspected:** PR stack through #273 head `7b16539854d22f62b78c0c6a98078d353501c7a0` (2026-12-16).
 
+> **Retirement note (2026-12-18, #354 / #283-A):** scripts/gui_live_repair.py is now a retired shim that always returns legacy_gui_live_repair_retired (exit 3); the former independent live driver is retained only at tests/legacy/gui_live_repair_reference.py with explicit BDRE_ALLOW_LEGACY_GUI_LIVE_REPAIR=1 opt-in. Production repair must use RepairJobV1 through the unified Jobs Service. Historical descriptions below describe the pre-retirement state; removal of /api/pipeline/live and GUI capability/evidence integration are tracked in #355.
+
 ## 1. Purpose and non-negotiable boundary
 
 The old B-line S1.1 tools and the promoted generic S1 modules are **different APIs with different contracts**. The old tools are fixture/ContractV2-oriented and support behaviours that the generic S1 engine deliberately does not support. Replacing the old files with aliases to the generic modules would silently break existing S1.1 replay and the current GUI-live caller.

@@ -1,0 +1,51 @@
+{
+  "schema_version": "CapabilityEvidenceV1",
+  "capability_id": "elf-x86-64-et-exec-stack-buffer-overflow-s1",
+  "version": 1,
+  "tests": [
+    {
+      "test_id": "pos-guard-valid",
+      "kind": "positive",
+      "status": "passed",
+      "command": "python -m pytest -q tests/verify/test_two_proof_gate.py",
+      "evidence_sha256": "da906257adfca2aacc759dbd79dada79d03a8bb271fa60117ca128d38921052f",
+      "run_record_sha256": "da26f2f96a0cbd3a785d80d3b73893e7e95b26117e61d9f254f7746ba07eaeb5"
+    },
+    {
+      "test_id": "neg-guard-invalid",
+      "kind": "negative",
+      "status": "passed",
+      "command": "python -m pytest -q tests/verify/test_two_proof_gate.py",
+      "evidence_sha256": "ce665ce99b79fb70cdce434fe0b340f171a6db6f3a9586c820d119df683a4de7",
+      "run_record_sha256": "8e34cb5aac11abe39f315c53403a459051d56992e2323db4917c5db315d8a081"
+    },
+    {
+      "test_id": "atk-tamper-contract",
+      "kind": "attack",
+      "status": "passed",
+      "command": "python -m pytest -q tests/verify/test_two_proof_gate.py",
+      "evidence_sha256": "196f2387c798bdc77c56a1ebe8103d22f3ecf90b3cda1f07249ca95be2fd4708",
+      "run_record_sha256": "4c0ad129462619e02cc89dd69e9209aae548b4bf40ef59b8693304c88fcb802e"
+    }
+  ],
+  "evidence_refs": [
+    {
+      "ref_id": "ref-run",
+      "kind": "run_record",
+      "sha256": "9796d4d1c259bb78edf40b1cc8ec20bbc194a9f215d2ea4f3a1aee0f3a8751d5",
+      "path": "docs/guest/evidence/2026-12-16-production-guest-backend.json"
+    },
+    {
+      "ref_id": "ref-compliance",
+      "kind": "compliance_proof",
+      "sha256": "d8a9ac0c09134a540ff062d68b7ba01e8bc4f54f9af454e804269603a16497d0",
+      "path": "docs/e2e/2026-12-16-ws2d-acceptance.json"
+    },
+    {
+      "ref_id": "ref-behaviour",
+      "kind": "behaviour_proof",
+      "sha256": "34854cd04967a0810d93472f729f9bfeafb83e834b6ae2e8dcef83fa16b8b8b9",
+      "path": "docs/e2e/2026-12-16-ws2d-acceptance.json"
+    }
+  ]
+}

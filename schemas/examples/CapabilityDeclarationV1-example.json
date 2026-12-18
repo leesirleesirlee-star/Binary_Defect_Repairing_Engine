@@ -1,0 +1,66 @@
+{
+  "schema_version": "CapabilityDeclarationV1",
+  "capability_id": "elf-x86-64-et-exec-stack-buffer-overflow-s1",
+  "version": 1,
+  "format": "elf",
+  "architecture": {
+    "isa": "x86-64",
+    "bitness": 64,
+    "endianness": "little"
+  },
+  "environment": {
+    "os": "linux",
+    "abi": "sysv-amd64",
+    "loader": "ld-linux-x86-64.so.2",
+    "runtime": "native"
+  },
+  "binary_features": {
+    "elf_type": "ET_EXEC",
+    "pie": false,
+    "stripped": false,
+    "relocation": "none",
+    "linkage": "static"
+  },
+  "defect": {
+    "mechanism": "stack_buffer_overflow",
+    "site_kind": "memory_access",
+    "cwe": "CWE-121",
+    "description": "stack buffer overflow at a guarded memory access site"
+  },
+  "analysis": {
+    "toolchain": [
+      {
+        "tool_id": "objdump",
+        "tool_version": "2.40"
+      },
+      {
+        "tool_id": "capstone",
+        "tool_version": "5.0"
+      }
+    ],
+    "parser_version": "bdre-elf-1"
+  },
+  "repair": {
+    "backend_id": "s1-direct-patch",
+    "backend_version": "1.0.0",
+    "strategy_atoms": [
+      "write_stream",
+      "skip_site",
+      "branch_error_block"
+    ]
+  },
+  "verification": {
+    "verifier_id": "m3-verify",
+    "proof_types": [
+      "independent_compliance",
+      "behaviour"
+    ],
+    "oracle_profile_ids": [
+      "OracleExitV1"
+    ]
+  },
+  "guest": {
+    "profile_id": "lima-vz-aarch64-qemu-x86-64-config-record",
+    "guest_image_sha256": "508ceb86fc1e6de75d7b32d6e7f3a64687dc5f4f67880303208b260a970794eb"
+  }
+}

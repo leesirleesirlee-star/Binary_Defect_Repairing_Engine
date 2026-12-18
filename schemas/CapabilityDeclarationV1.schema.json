@@ -1,0 +1,330 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CapabilityDeclarationV1",
+  "description": "Declared capability scope for CapabilityProfileV1 (ADR-0016, issue #300). This records what an implementation claims to cover: format, architecture, environment, binary features, defect mechanism/site, analysis toolchain, repair backend/atoms, verification profile and guest profile. It does not assert SUPPORTED by itself; support status is derived from evidence and certification in CapabilityProfileV1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "capability_id",
+    "version",
+    "format",
+    "architecture",
+    "environment",
+    "binary_features",
+    "defect",
+    "analysis",
+    "repair",
+    "verification",
+    "guest"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "CapabilityDeclarationV1"
+    },
+    "capability_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,127}$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "format": {
+      "enum": [
+        "elf",
+        "pe",
+        "macho",
+        "wasm"
+      ]
+    },
+    "architecture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "isa",
+        "bitness",
+        "endianness"
+      ],
+      "properties": {
+        "isa": {
+          "enum": [
+            "x86-64",
+            "aarch64"
+          ]
+        },
+        "bitness": {
+          "enum": [
+            32,
+            64
+          ]
+        },
+        "endianness": {
+          "enum": [
+            "little",
+            "big"
+          ]
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "os",
+        "abi"
+      ],
+      "properties": {
+        "os": {
+          "enum": [
+            "linux",
+            "darwin",
+            "windows"
+          ]
+        },
+        "abi": {
+          "enum": [
+            "sysv-amd64",
+            "aarch64-linux",
+            "ms-x64",
+            "darwin-arm64"
+          ]
+        },
+        "loader": {
+          "type": "string",
+          "minLength": 1
+        },
+        "runtime": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "binary_features": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "elf_type",
+        "pie",
+        "stripped",
+        "relocation",
+        "linkage"
+      ],
+      "properties": {
+        "elf_type": {
+          "enum": [
+            "ET_EXEC",
+            "ET_DYN",
+            "ET_REL"
+          ]
+        },
+        "pie": {
+          "type": "boolean"
+        },
+        "stripped": {
+          "type": "boolean"
+        },
+        "relocation": {
+          "enum": [
+            "none",
+            "static",
+            "dynamic",
+            "pie"
+          ]
+        },
+        "linkage": {
+          "enum": [
+            "static",
+            "dynamic"
+          ]
+        }
+      }
+    },
+    "defect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mechanism",
+        "site_kind"
+      ],
+      "properties": {
+        "mechanism": {
+          "enum": [
+            "stack_buffer_overflow",
+            "heap_buffer_overflow",
+            "use_after_free",
+            "format_string",
+            "integer_overflow",
+            "null_deref"
+          ]
+        },
+        "site_kind": {
+          "enum": [
+            "memory_access",
+            "load_site",
+            "store_site",
+            "call_site",
+            "branch_site",
+            "format_site"
+          ]
+        },
+        "cwe": {
+          "type": "string",
+          "pattern": "^CWE-[0-9]+$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "analysis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "toolchain",
+        "parser_version"
+      ],
+      "properties": {
+        "toolchain": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "tool_id",
+              "tool_version"
+            ],
+            "properties": {
+              "tool_id": {
+                "enum": [
+                  "objdump",
+                  "ghidra",
+                  "capstone",
+                  "angr",
+                  "radare2"
+                ]
+              },
+              "tool_version": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "uniqueItems": true
+        },
+        "parser_version": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "repair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "backend_id",
+        "backend_version",
+        "strategy_atoms"
+      ],
+      "properties": {
+        "backend_id": {
+          "oneOf": [
+            {
+              "enum": [
+                "s1-direct-patch",
+                "binary-rewriter",
+                "scribe-style"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "backend_version": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "strategy_atoms": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "write_stream",
+              "skip_site",
+              "branch_error_block",
+              "exit"
+            ]
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verifier_id",
+        "proof_types",
+        "oracle_profile_ids"
+      ],
+      "properties": {
+        "verifier_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "proof_types": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "independent_compliance",
+              "behaviour",
+              "backend_specific"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "oracle_profile_ids": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "OracleExitV1",
+              "OracleOutputV1",
+              "OracleIOV1",
+              "OracleSideEffectV1",
+              "OracleDifferentialV1"
+            ]
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "guest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "profile_id",
+        "guest_image_sha256"
+      ],
+      "properties": {
+        "profile_id": {
+          "enum": [
+            "lima-vz-aarch64-qemu-x86-64-config-record",
+            "local-host-test"
+          ]
+        },
+        "guest_image_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}
