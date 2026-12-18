@@ -33,3 +33,7 @@
 | P0_SCOPE_ACCEPTANCE | PENDING_M1_D4 (does #275 publication acceptance belong to P0 completion; M1 decision) |
 
 No code/PDF/source changes in this audit; #275 is not declared P0-closed by merge or by this audit. P0 remains OPEN.
+
+
+## 4. Checker limitations cleanup follow-up (#394)
+- Follow-up PR #394 (module:infra; head 9e810da8) updates scripts/check_charter_pdf.py limitations to match the final reviewed publication: 0 Type3/Type0 STHeiti, page-57 historical defects fixed/137 exact matches, and removes the stale 'no PR was opened, approved or merged' claim (replaced by M1/owner publication acceptance has not been recorded; checker does not establish governance approval, publication acceptance, or release authorization). It adds tests/scripts/test_check_charter_pdf_limitations.py guarding those facts and the frozen PDF/source SHA-256. PDF/source/publication JSON are unchanged; no PDF regeneration. Note remains follow-up until #394 is authorized/merged; PUBLICATION_EVIDENCE_AUDIT stays COMPLETED_WITH_NOTES and P0 scope acceptance stays PENDING_M1_D4.
