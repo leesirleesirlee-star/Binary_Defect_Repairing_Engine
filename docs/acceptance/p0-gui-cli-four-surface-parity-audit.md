@@ -64,3 +64,14 @@ Probe (CLI, #369, EvidenceBundle bound to another job):
 - Pre-merge audit: covered negative scenarios have reproducible tests/probes; no demonstrated GUI/CLI bypass, no false verified/SUPPORTED display, no artifact mutation, no verifier re-execution, no Verified generation by GUI/CLI. Tests/evidence are against open heads 20093c63 (#368) and 9cba3849 (#369), not merged final heads.
 - GAPS: G-1 coverage; G-2 Oracle expiry policy; G-3 final merged-head parity; G-4 legacy policy. None are marked PASS.
 - No production code change in this PR; if a defect is found later, open a minimal fix PR separately. M2 does not self-approve/merge.
+
+
+## Update 2026-12-19 (main 7fce8673; PRE-MERGE evidence retained)
+
+- Base updated to main 7fce8673 (merge commit e6d83e39); #358/#359 are merged; D1-D3 formally DECIDED by M1 2026-12-18 (30 record); D4 PENDING_FORMAL_M1_D4; R1 OPEN. Original pre-merge audit snapshots above remain historical, not final.
+- Current stack heads: #367 308de64392ce071582711c7994c999216934a0f8 (updated to main; CI green; 0 approvals); #368 d5e7955353d8a1e8bd3181460bd3fc57e8e7c0a1 (head d5e79553; base #367 branch; CI green; 0 approvals; dedicated G-1 GUI job-mismatch/EvidenceBundle regression added); #369 9cba3849 (base #367 branch; CI green; 0 approvals). #367/#368/#369 remain unmerged; G-3 final unified-main parity still EVIDENCE_PENDING.
+- G-1: dedicated GUI regression test added in #368 (EvidenceBundle bound to another Job; assertions claim_preserved=False, verifier_executed=False, outcome_mutated=False); still requires unified-main rerun after merge. Not final PASS until then.
+- G-2: D3 decided by M1 2026-12-18: Oracle authority only declared criterion/profile; M3 verifier sole final claim writer; expired/invalid Oracle -> ORACLE_INVALID/NEEDS_REQUIREMENTS, never Verified; OracleProfileV1 currently has no expiry/valid_until field; expiry/revocation implementation and ADR/interface policy remain follow-up PRs. G-2 is a documented limitation/implementation follow-up, not an invented expiry PASS.
+- G-3: pending #367->#368/#369 merge and unified-main four-surface rerun (API/persisted/GUI/CLI same facts; no stale base CI).
+- G-4: legacy null-capability policy remains PENDING_FORMAL_M1_D4; M2 does not accept legacy risk; strict S1 mapped/authentic source requirements retained.
+- No production code changed; #382 remains PRE-MERGE audit, not final unified-main audit. P0 OPEN; Release NOT_REQUESTED; no production Verified/Release claim.
