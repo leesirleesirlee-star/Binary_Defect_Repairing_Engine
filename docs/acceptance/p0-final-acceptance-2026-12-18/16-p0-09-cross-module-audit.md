@@ -119,3 +119,7 @@ Executed on a clean detached worktree of origin/main (not the stale local main c
 | P0-09-4 | Replay-no-model dedicated transport assertion gap | Static import audit supports replay isolation; no direct invocation assertion | Add replay transport-not-invoked test in final audit | OPEN / audit gap |
 
 No production code change is made in this audit. Findings P0-09-1/P0-09-2 require separate minimal fix PRs or explicit M1/security decisions; they are not marked PASS. Final merged-head evidence remains EVIDENCE_PENDING until stack merge/rebase/CI/review.
+
+
+## PRE-MERGE historical audit notice (updated 2026-12-19)
+- This document remains the PRE-MERGE cross-module audit based on open PR heads at its capture time; it is NOT the unified-main final audit. It still contains older main/PR snapshots and must not be cited as final audit evidence. Final #383 audit must be re-executed on the unified main after required PRs merge, with current SHAs/CI/tests. D1-D3 M1 decisions are now recorded (30-m1-decision-records-2026-12-18.md): D1 Option B + D-E phased gating/Ed25519; D2 linearizable revocation required, R1 remains OPEN; D3 Oracle/verifier authority decided; D4 PENDING_FORMAL_M1_D4. P0 remains OPEN.
