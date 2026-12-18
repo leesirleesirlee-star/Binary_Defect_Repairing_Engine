@@ -1,5 +1,8 @@
 # START HERE — Binary Defect Repairing Engine
 
+> **CURRENT STATE UPDATE — 2026-12-19 (authoritative over the dated 2026-12-16 snapshot below).**
+> Main is 7fce867309f47ba4b1079fe484271110d1422ff2 (merged #372/#394/#389/#362/#387). P0 remains OPEN; D1-D3 are formally decided by M1 (2026-12-18, #387 comment 7843857469), D4 is PENDING_FORMAL_M1_D4, R1 is OPEN (linearizable authorization/permit implementation not done), production sandbox is NOT_CONFIRMED, Release is NOT_REQUESTED. Plan 44 (docs/plan/44-p0-p1-p2-final-execution-plan-2026-12-19.md) is the DRAFT 2026-12-19 execution supplement with official P0-0..P0-10/P1-1..P1-8/P2-1..P2-5 numbering and M2 repo status map; it is pending M1/M3 review and does not amend the Charter. Current P0 acceptance status/evidence are in docs/acceptance/p0-final-acceptance-2026-12-18/23-p0-full-clearance-reconciliation.md and 30-m1-decision-records-2026-12-18.md; evidence denominators remain plan/35. The 2026-12-16 snapshot below is retained as history and must not be used as current PR/approval status.
+>
 > **CURRENT STATE — 2026-12-16 18:39 SGT (read this first).** This page is the
 > onboarding/handoff guide. Main is `63264f1e50c6a5a05835848edde3289eaa5063d4`
 > (`docs(infra): WS2c prep - legacy S1.1 API compatibility boundary and GUI handoff (#273)`).
