@@ -1,20 +1,33 @@
 # CODEOWNERS for Binary_Defect_Repairing_Engine.
 #
-# Project-owner direction (2026-12-15; approval policy updated):
-# - Approval pool: M1 (@leesirleesirlee-star), M3 (@chenfanaichifan),
-#   M4 (@hxw64), M5 (@lyz200807). Any ONE APPROVED review from these four
-#   satisfies the formal approval gate for ANY content/path. Branch
-#   protection requires 1 approval + code-owner review, and every path
-#   lists all four, so any one of them can approve.
+# Project-owner direction (2026-12-15; approval policy amended 2026-12-17):
+# - Ordinary content/paths: approval pool M1 (@leesirleesirlee-star),
+#   M3 (@chenfanaichifan), M4 (@hxw64), M5 (@lyz200807). Any ONE APPROVED
+#   review from these four satisfies the formal approval gate for ordinary
+#   content/paths. Branch protection requires 1 approval + code-owner review.
+# - Independent verification/guest/fixture-test paths (/pipeline/verify/,
+#   /tests/verify/, /guest/, /tests/guest/, /fixtures/, /tests/fixture/):
+#   M3 (@chenfanaichifan) is the primary exclusive code owner. An M3 APPROVED
+#   review on the exact head is required for every PR NOT authored by M3.
+#   Because GitHub does not allow an author to approve their own PR and
+#   CODEOWNERS cannot be conditional on author, M1 (@leesirleesirlee-star) is
+#   listed only as the designated independent alternate: when the PR author is
+#   M3, an M1 APPROVED review on the exact head is required instead. The CI
+#   governance check (scripts/check_governance_approvals.py, modules job)
+#   enforces this author-conditional rule, so M1 cannot substitute for M3 on
+#   non-M3-authored PRs and M3 cannot self-approve. M4/M5 never satisfy these
+#   exclusive paths.
+# - /docs/fixture/ remains an ordinary documentation path under the four-person
+#   pool: approval routing here follows independent-verification risk, not the
+#   fixture module's write scope.
 # - M2 (@huajinyao) is lead/implementer for contract, infra, evolve, jobs
 #   and GUI/API; ordinary reviewer, NOT a code owner/approval gate.
-# - M4/M5 also retain analysis/repair interface ownership; M3 retains
-#   verification/guest ownership; no single seat has exclusive approval.
+# - M4/M5 also retain analysis/repair interface ownership.
 #
 *                                   @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
 
-# Explicit paths kept for readability/audit; all resolve to the same four
-# approval-pool code owners above (module ownership lives in modules.json).
+# Explicit paths kept for readability/audit; ordinary paths resolve to the
+# four-person approval pool (module ownership lives in modules.json).
 /.github/                          @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
 /AGENTS.md                         @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
 /modules.json                      @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
@@ -27,8 +40,25 @@
 /docs/jobs/                        @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
 /app/                              @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
 /tests/app/                        @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
-/pipeline/verify/                  @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
-/guest/                            @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
-/fixtures/                         @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
 /pipeline/analyze/                 @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
 /pipeline/repair/                  @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
+
+# Independent verification/guest/fixture-test paths and governance
+# control-plane paths: M3 primary, M1 designated alternate only for
+# M3-authored PRs (author-conditional rule enforced by the CI governance
+# check). These specific rules must stay after the default and ordinary path
+# rules so the last matching pattern selects these owners.
+/pipeline/verify/                  @chenfanaichifan @leesirleesirlee-star
+/tests/verify/                     @chenfanaichifan @leesirleesirlee-star
+/guest/                            @chenfanaichifan @leesirleesirlee-star
+/tests/guest/                      @chenfanaichifan @leesirleesirlee-star
+/fixtures/                         @chenfanaichifan @leesirleesirlee-star
+/tests/fixture/                    @chenfanaichifan @leesirleesirlee-star
+
+# Governance control plane: a PR must not be able to weaken the approval
+# checker, workflow or CODEOWNERS that constrain it. Changing any of these
+# paths requires the same author-conditional M3/M1 exclusive approval.
+/.github/CODEOWNERS                @chenfanaichifan @leesirleesirlee-star
+/.github/workflows/                @chenfanaichifan @leesirleesirlee-star
+/scripts/check_governance_approvals.py @chenfanaichifan @leesirleesirlee-star
+/tests/scripts/test_check_governance_approvals.py @chenfanaichifan @leesirleesirlee-star

@@ -3,19 +3,29 @@ name: ci
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
   push:
     branches: [main]
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # Isolate PR code runs from review-event runs. Both events use the same
+  # refs/pull/<n>/merge ref; sharing a group would let a review event cancel a
+  # running full test job.
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
   test:
-    name: test
+    # Never publish a skipped review-only run under the required "test" check
+    # name (GitHub reports skipped jobs as success). Code events and main pushes
+    # keep the canonical "test" check; review-only runs use a distinct name.
+    name: ${{ github.event_name == 'pull_request_review' && 'test (skipped on review)' || 'test' }}
+    if: github.event_name != 'pull_request_review'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +44,9 @@ jobs:
 
   modules:
     name: modules
-    if: github.event_name == 'pull_request'
+    if: >-
+      github.event_name == 'pull_request' ||
+      github.event_name == 'pull_request_review'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -44,12 +56,35 @@ jobs:
         with:
           python-version: "3.12"
       - name: Check module scope
+        if: github.event_name == 'pull_request'
         run: |
           python scripts/check_modules.py \
             --base "${{ github.event.pull_request.base.sha }}" \
             --labels "${{ join(github.event.pull_request.labels.*.name, ',') }}"
       - name: Check import boundaries
+        if: github.event_name == 'pull_request'
         run: |
           python scripts/check_import_boundaries.py \
             --base "${{ github.event.pull_request.base.sha }}" \
             --labels "${{ join(github.event.pull_request.labels.*.name, ',') }}"
+      - name: Check exclusive-path approval governance
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # Prefer the checker from the PR base branch, not the PR merge branch:
+          # a PR must not be able to modify the approval program that judges it.
+          # Bootstrap trust exception: when the base branch has no checker yet,
+          # the PR checker runs for first rollout only. This is NOT an
+          # independent trusted control plane; merging then requires manual M3
+          # review of the exact current head (workflow + checker + CODEOWNERS +
+          # tests) and confirmation that no bypass path exists.
+          base_checker="$RUNNER_TEMP/base_check_governance_approvals.py"
+          if git cat-file -e "${BASE_SHA}:scripts/check_governance_approvals.py" 2>/dev/null; then
+            git show "${BASE_SHA}:scripts/check_governance_approvals.py" > "$base_checker"
+            echo "Using base-branch governance checker from ${BASE_SHA}"
+            python "$base_checker" --event-path "$GITHUB_EVENT_PATH"
+          else
+            echo "Base branch has no governance checker yet; bootstrap_trust_exception=manual_M3_review_required; using PR checker for first rollout only"
+            python scripts/check_governance_approvals.py --event-path "$GITHUB_EVENT_PATH"
+          fi

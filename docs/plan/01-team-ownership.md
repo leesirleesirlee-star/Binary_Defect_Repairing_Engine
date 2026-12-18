@@ -1,6 +1,6 @@
 # Five-seat ownership: one owner per layer, no shared edit surfaces
 
-**Status:** proposal, 2026-11-20; amended 2026-12-15 by project-owner direction (approval pool M1/M3/M4/M5; any one approves)
+**Status:** proposal, 2026-11-20; amended 2026-12-15 by project-owner direction (approval pool M1/M3/M4/M5; any one approves for ordinary paths); amended 2026-12-17 (M3 primary code owner for independent verification/guest/fixture-test paths; M1 designated alternate only for M3-authored PRs, enforced by the CI governance check; still proposed governance, not acceptance/evidence)
 **Basis:** the reference report's separation of expectations, repair and
 verification; the v1.2.2 team roles; the MVP2 scope in `00-mvp2-roadmap.md`.
 
@@ -12,10 +12,12 @@ with it, this amendment and the updated registry/CODEOWNERS take precedence:
 
 - **Approval pool: M1 (@leesirleesirlee-star), M3 (@chenfanaichifan), M4
   (@hxw64), M5 (@lyz200807). Any ONE APPROVED review from these four satisfies
-  the formal approval gate for ANY content/path** (see `.github/CODEOWNERS`,
-  which lists all four on every path). Branch protection requires one approval
-  plus code-owner review (`require_code_owner_review = true`), so any one of
-  the four can approve. No single seat has exclusive approval authority.
+  the formal approval gate for ordinary content/paths** (see `.github/CODEOWNERS`,
+  which lists all four on ordinary paths). Branch protection requires one
+  approval plus code-owner review (`require_code_owner_review = true`). No
+  single seat has exclusive approval authority **except** the M3-exclusive
+  paths defined in Amendment 0.1 (2026-12-17), which supersede this paragraph
+  for those named paths only.
 - **M2 (@huajinyao)** is the implementation lead for contract, infra/plans,
   evolve, jobs and GUI/API (M1's former implementation paths are carried by
   M2) and is an ordinary reviewer, **not** a code owner/approval gate.
@@ -32,7 +34,109 @@ with it, this amendment and the updated registry/CODEOWNERS take precedence:
 - The original five-seat descriptions below remain the role baseline; the
   ownership table in section 3 is superseded for `.github/**`, `AGENTS.md`,
   `modules.json`, `schemas/**`, `docs/adr/**`, `docs/plan/**`, `scripts/**`
-  (M2 implementer; approval pool M1/M3/M4/M5, any one approves) and extended with the `jobs` module.
+  (M2 implementer; approval pool M1/M3/M4/M5 for ordinary paths; M3/M1
+  exclusive rules of Amendment 0.1 apply to the named verification/guest/
+  fixture-test paths) and extended with the `jobs` module.
+
+## 0.1 Amendment 2026-12-17 (M3 exclusive code owner for verification/guest paths)
+
+The project owner accepted the governance-alignment recommendation: formal
+approval authority must match the independent-verification responsibility. This
+amendment is limited to approval routing and does not change module ownership,
+write scope, the two-proof rule or any evidence/capability gate.
+
+- **M3 (@chenfanaichifan) is the primary exclusive code owner and required
+  formal approver** for the independent verification/guest/fixture-test paths:
+  `/pipeline/verify/`, `/tests/verify/`, `/guest/`, `/tests/guest/`,
+  `/fixtures/`, `/tests/fixture/`, and for the governance control-plane paths
+  `/.github/CODEOWNERS`, `/.github/workflows/`,
+  `scripts/check_governance_approvals.py` and
+  `tests/scripts/test_check_governance_approvals.py`. For every PR **not
+  authored by M3**, only an M3 APPROVED review on the exact head satisfies
+  code-owner approval; M1/M4/M5 remain approval-pool members for ordinary
+  content/paths but cannot substitute for M3 on these paths.
+- **M3-authored PRs (author-conditional alternate):** GitHub does not allow a
+  PR author to approve their own PR, and CODEOWNERS cannot be conditional on
+  author. M1 (@leesirleesirlee-star) is therefore listed on the exclusive rules
+  **only** as the designated independent alternate reviewer. When the PR author
+  is M3 (@chenfanaichifan), an M1 APPROVED review on the exact head satisfies
+  code-owner approval instead; M3 cannot self-approve, and M1's approval does
+  **not** satisfy the exclusive requirement for PRs authored by anyone else.
+- **Enforcement:** `scripts/check_governance_approvals.py` runs in the required
+  `modules` CI job (with `pull-requests: read`) and checks changed files and
+  each reviewer's latest effective review state on the current head:
+  exclusive paths changed and author != M3 requires an M3 APPROVED review on
+  the current head; exclusive paths changed and author == M3 requires an M1
+  APPROVED review on the current head. M2/M4/M5 approvals never satisfy
+  exclusive paths; M3 cannot self-approve. The check fails closed on
+  event/API errors. Before evaluating files/reviews it re-fetches the PR's
+  current head SHA and author from the GitHub API (not only the event payload),
+  so a review event racing with a new push still evaluates the current head;
+  it reads PR metadata a second time after files/reviews and fails closed with
+  `pull_request_head_changed_during_check` (or
+  `pull_request_author_changed_during_check`) if the head/author moved during
+  the check; API/metadata failures fail closed. The workflow listens to both
+  `pull_request` and `pull_request_review` (`submitted`, `edited`,
+  `dismissed`); the `modules` job runs the governance check for both event
+  types while the full `test` job stays on code events and main pushes. The
+  concurrency group includes `github.event_name`, so a review event cannot
+  cancel a running code CI; review-only runs use a distinct job name
+  (`test (skipped on review)`) so a skipped job never publishes success under
+  the required `test` check name. An approval, edit or dismissal therefore
+  re-evaluates the required `modules` check without changing code or requiring
+  a label toggle. It supplies the author-conditional rule; M1/admin should
+  keep `modules` required and confirm that the `protect-main` ruleset keeps
+  `require_code_owner_review = true`, required `test`/`modules` checks, stale
+  approval dismissal and squash-only merges — without weakening the ruleset.
+  When the base branch already contains
+  `scripts/check_governance_approvals.py`, the workflow extracts that
+  base-branch copy from `github.event.pull_request.base.sha` and runs it
+  instead of the PR merge-branch copy; the PR copy is used only for the initial
+  rollout when the base branch lacks the checker. Modifying the workflow or
+  checker remains protected by the M3/M1 exclusive control-plane paths. An
+  independent GitHub App required status check remains the recommended
+  longer-term hardening against workflow-level tampering.
+- **Governance control-plane paths are included** so a PR cannot weaken the
+  approval checker, workflow, CODEOWNERS or tests that judge it: changing any
+  of those paths requires the same author-conditional M3/M1 exclusive approval
+  and the CI governance check treats them as exclusive paths. Because GitHub
+  evaluates CODEOWNERS from the PR base branch, these protections apply to PRs
+  after this amendment lands; this governance PR itself still requires M3/M1
+  review. Longer-term hardening: move the authoritative approval decision to a
+  base-branch trusted workflow or a GitHub App required status check so the
+  judged PR never controls the sole approval program.
+- **Bootstrap trust exception (first rollout only):** when the PR base branch
+  has no `scripts/check_governance_approvals.py` yet, the workflow emits
+  `bootstrap_trust_exception=manual_M3_review_required` and falls back to the
+  PR copy of the checker. In that state the checker is not an independently
+  trusted control plane; merging requires M3 to manually review the exact
+  current head (workflow, checker, CODEOWNERS and tests) and confirm there is no
+  bypass path, recorded as an M3 APPROVED review on that head. The exception is
+  limited to the first rollout; once a base branch contains the checker,
+  subsequent PRs use the base-branch copy. Independent GitHub App / protected
+  required workflow checks remain the long-term hardening; until then, M3/M1
+  human review is the trust anchor.
+- **`tests/fixture/` is included** in the M3-exclusive paths because it holds
+  fixture ground-truth/regression tests; `/docs/fixture/` remains ordinary
+  documentation under the four-person pool (deliberate: approval routing
+  follows independent-verification risk, not module write scope).
+- **Approval routing is distinct from module write scope.** `modules.json`'s
+  top-level description and per-module notes are aligned: ordinary paths use
+  the four-person pool; the named exclusive paths use M3-primary/M1-alternate;
+  M2 remains implementer/ordinary reviewer, **not** a code owner.
+- **All other content/paths keep the 2026-12-15 four-person approval pool**
+  (M1/M3/M4/M5; any ONE APPROVED review satisfies the formal gate).
+- `.github/CODEOWNERS` places the exclusive rules after the default/ordinary
+  path rules so GitHub's last-matching-pattern rule selects those owners on the
+  named paths. Approval is still required on the exact head and old-head
+  reviews are never reused. Formal approval review bodies should state
+  "Reviewed head: <full 40-char SHA>"; GitHub's review commit_id is the binding
+  field, and a body/commit_id mismatch must be flagged for audit and
+  re-confirmed rather than assumed current.
+- This supersedes the 2026-12-15 sentence "No single seat has exclusive
+  approval authority" and the "all four on every path" statement **only** for
+  the six named paths. The 2026-12-15 amendment remains the baseline for all
+  other paths.
 
 ## 1. Principles
 
