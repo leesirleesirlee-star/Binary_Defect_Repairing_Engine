@@ -2,9 +2,9 @@
 
 **Status: reconciliation snapshot for M2 execution; not a closure or approval. Baseline main 0d0ce564867de524786e58a65a846864cbe2137b; open PRs 57; P0 critical chain 0 approvals / 0 merged. Items marked DEFERRED/BLOCKED require M1/governance confirmation or authorized approval/merge.**
 
-- Date: 2026-12-18 22:50 Asia/Singapore (baseline fields synced; #362 current PR head advances with this doc commit).
+- Date: 2026-12-18 23:00 Asia/Singapore (live snapshot; #362/#381/#383 document heads advance with this refresh; see PR metadata for exact post-refresh head).
 - Sources: GitHub REST API snapshot (PRs/issues/reviews/CI), #362 19/20/21, #381, #383 PRE-MERGE audit, #387 PENDING_M1 decision paper, M1 decision request 22.
-- Rule: old-base CI/approvals are not inherited; every approval binds the actual current Head SHA after rebase/merge. M2 implements/tests/docs/evidence; M1 owns D1-D4 decisions; authorized approvers approve/merge per CODEOWNERS.
+- Rule: old-base CI/approvals are not inherited; every approval binds the actual current Head SHA after rebase/merge. Current live snapshot in 19/20/21 (captured 23:00 SGT); 22 = M1 decisions; 23 = P0 reconciliation; 24 = guest evidence audit. M2 implements/tests/docs/evidence; M1 owns D1-D4 decisions; authorized approvers approve/merge per CODEOWNERS.
 
 ## 1. Baseline recovery state
 
@@ -18,8 +18,8 @@
 | P0-09-1 stack | #393 ea5c252d -> #392 181e5e6b -> #391 084fcac6 -> #390 f57477c2 -> #386 522119db -> #385 56837949 -> #384 46779f98; #393 green; others test red expected on stack bases | Merge/approve in order as authorized; after each merge update downstream base/CI/review; do not bulk-rebase |
 | #389 replay isolation | 998b792a, base main 0d0ce564, modules+test success; 5 tests passed; 0 approvals | Independent approval/merge; rerun on final head |
 | #387 threat model | 3a891689, base main 0d0ce564, modules+test success; PENDING_M1_DECISION; 0 approvals | M1 decision D1; no production signing implementation |
-| #362/#381 evidence | #362 head 32270204 (+ this 24/23/22 update; CI rerun); #381 head 31ca9bc5, base current main, modules+test success; both 0 approvals | Refresh baseline/PR list; CI rerun on final heads |
-| #383 audit | 80c5ad72 PRE-MERGE, base p0/acceptance-package; modules+test success at prior head; 0 approvals | Rebase/refresh after #362 changes; re-audit on unified main after relevant merges; no close from pre-merge |
+| #362/#381 evidence | snapshot before refresh: #362 8713d270 (base main, CI green), #381 9d3fee2e (base main; CI rerun), #383 499941fc (base p0/acceptance-package @ #362 8713d270); this refresh advances #362/#381/#383 heads; all 0 approvals | Refresh baseline/PR list; CI rerun on final heads |
+| #383 audit | 499941fc PRE-MERGE, base p0/acceptance-package (#362 branch); modules+test success at prior head; 0 approvals | Rebase/refresh after #362 changes; re-audit on unified main after relevant merges; no close from pre-merge |
 
 ## 2. P0 issue ↔ PR reconciliation
 
