@@ -58,7 +58,12 @@ from pipeline.ai.prompt import (  # noqa: E402
     build_prompt_from_sanitizer,
     build_prompt_v3_derived,
 )
-from pipeline.ai.provider import ProviderError, call_chat, load_fixplan_schema  # noqa: E402
+from pipeline.ai.provider import (  # noqa: E402
+    ProviderError,
+    call_chat,
+    extract_response_metadata,
+    load_fixplan_schema,
+)
 from pipeline.analyze.roles import RoleError, derive_roles  # noqa: E402
 from pipeline.analyze.view import build_disassembly_view  # noqa: E402
 from pipeline.repair.apply_plan import ApplyPlanError, apply_guard_plan  # noqa: E402
@@ -1162,6 +1167,60 @@ def _apply_inplace_replace(
     }
 
 
+def _provider_call_metadata(
+    response: Any,
+    *,
+    round_number: int,
+    prompt_sha256: str,
+    response_sha256: str | None,
+    error: str | None = None,
+) -> dict[str, Any]:
+    """Build safe per-call provider provenance for one real provider call."""
+    metadata = extract_response_metadata(response) if isinstance(response, dict) else None
+    return {
+        "round": round_number,
+        "prompt_sha256": prompt_sha256,
+        "response_sha256": response_sha256,
+        "provider_request_id": metadata["provider_request_id"] if metadata else None,
+        "request_id_status": (metadata["request_id_status"] if metadata else "not_returned"),
+        "response_metadata": metadata,
+        "error": error,
+    }
+
+
+def _write_provider_metadata(
+    out: Path,
+    *,
+    case_id: str,
+    model_requested: str,
+    calls: list[dict[str, Any]],
+    error: str | None = None,
+) -> dict[str, Any]:
+    final = calls[-1] if calls else None
+    document = {
+        "schema_version": 1,
+        "entrypoint": "benchmark/b-line/tools/run_live_repair.py",
+        "case_id": case_id,
+        "model_requested": model_requested,
+        "calls": calls,
+        "final": {
+            "round": final.get("round") if final else None,
+            "provider_request_id": final.get("provider_request_id") if final else None,
+            "request_id_status": (final.get("request_id_status") if final else "not_returned"),
+            "response_metadata": final.get("response_metadata") if final else None,
+            "response_sha256": final.get("response_sha256") if final else None,
+        },
+        "error": error,
+        "note": (
+            "Safe provider provenance only; no headers or credentials are stored. "
+            "request_id_status=not_provided_by_provider means a response was captured "
+            "without a provider id; not_returned means no response was captured."
+        ),
+    }
+    _write_json(out / "provider-metadata.json", document)
+    return document
+
+
 def run(args: argparse.Namespace) -> dict[str, Any]:
     case_dir = Path(args.case)
     case = load_case(case_dir)
@@ -1294,6 +1353,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     rounds = 0
     retries = 0
     last_schema_error = None
+    provider_calls: list[dict[str, Any]] = []
     while rounds <= schema_retry_limit:
         rounds += 1
         if rounds > 1:
@@ -1301,14 +1361,34 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         try:
             response = call_chat(prompt_state["system"], prompt_state["user"], api_key, model)
         except ProviderError as exc:
+            error_text = str(exc)[:500]
+            provider_calls.append(
+                _provider_call_metadata(
+                    None,
+                    round_number=rounds,
+                    prompt_sha256=prompt_state["prompt_sha256"],
+                    response_sha256=None,
+                    error=error_text,
+                )
+            )
+            _write_provider_metadata(
+                out,
+                case_id=case_id,
+                model_requested=model,
+                calls=provider_calls,
+                error=error_text,
+            )
             report.update(
                 {
                     "status": "provider_error",
-                    "error": str(exc)[:500],
+                    "error": error_text,
                     "model": model,
                     "rounds": rounds,
                     "retries": retries,
                     "attempts": attempts,
+                    "provider_request_id": None,
+                    "request_id_status": "not_returned",
+                    "response_metadata": None,
                 }
             )
             _write_json(out / "repair-report.json", report)
@@ -1328,6 +1408,9 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                     "retries": retries,
                     "attempts": attempts,
                     "guest_seconds": None,
+                    "provider_request_id": None,
+                    "request_id_status": "not_returned",
+                    "response_metadata": None,
                 },
             )
             print(json.dumps(report, indent=2, sort_keys=True))
@@ -1339,6 +1422,19 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         except (KeyError, IndexError, TypeError):
             content = None
         response_sha = _sha_text(content) if isinstance(content, str) else None
+        call_record = _provider_call_metadata(
+            response,
+            round_number=rounds,
+            prompt_sha256=prompt_state["prompt_sha256"],
+            response_sha256=response_sha,
+        )
+        provider_calls.append(call_record)
+        _write_provider_metadata(
+            out,
+            case_id=case_id,
+            model_requested=model,
+            calls=provider_calls,
+        )
         response_model = response.get("model") if isinstance(response, dict) else None
         if isinstance(usage, dict):
             for key in total_tokens:
@@ -1360,6 +1456,9 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                     else None,
                     "total": (usage or {}).get("total_tokens") if isinstance(usage, dict) else None,
                 },
+                "provider_request_id": call_record["provider_request_id"],
+                "request_id_status": call_record["request_id_status"],
+                "response_metadata": call_record["response_metadata"],
             }
         )
         (out / ("response-round" + str(rounds) + ".txt")).write_text(
@@ -1421,9 +1520,13 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 "prompt_sha256": _sha_text(prompt["system"] + chr(10) + chr(10) + correction_user),
             }
 
+    final_call = provider_calls[-1] if provider_calls else None
     report["rounds"] = rounds
     report["retries"] = retries
     report["attempts"] = attempts
+    report["provider_request_id"] = final_call["provider_request_id"] if final_call else None
+    report["request_id_status"] = final_call["request_id_status"] if final_call else "not_returned"
+    report["response_metadata"] = final_call["response_metadata"] if final_call else None
     report["tokens"] = (
         dict(total_tokens)
         if tokens_measured
@@ -1447,6 +1550,9 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             "retries": retries,
             "attempts": attempts,
             "guest_seconds": None,
+            "provider_request_id": report["provider_request_id"],
+            "request_id_status": report["request_id_status"],
+            "response_metadata": report["response_metadata"],
         },
     )
     if plan is None:
