@@ -30,29 +30,37 @@ def _read_ref(root: Path, ref: Any) -> tuple[bytes, str, str]:
         raise admission.AdmissionInputError("invalid_request")
     data = path.read_bytes()
     from pipeline.jobs import canonical
+
     return data, canonical.sha256_hex(data), ref
 
 
 def _build_general(payload: dict[str, Any], root: Path) -> dict[str, Any]:
-    binary_bytes, binary_sha, binary_ref = _read_ref(
-        root, payload.get("binary_ref"))
+    binary_bytes, binary_sha, binary_ref = _read_ref(root, payload.get("binary_ref"))
     if payload.get("binary_sha256") not in (None, binary_sha):
         raise admission.AdmissionInputError("invalid_request")
     case_files = []
     for item in payload.get("case_files") or []:
         data, sha, ref = _read_ref(root, item.get("artifact_ref"))
-        case_files.append({
-            "name": item.get("name"), "bytes": data,
-            "artifact_ref": ref, "sha256": sha,
-        })
+        case_files.append(
+            {
+                "name": item.get("name"),
+                "bytes": data,
+                "artifact_ref": ref,
+                "sha256": sha,
+            }
+        )
     evidence_files = []
     for item in payload.get("evidence_files") or []:
         data, sha, ref = _read_ref(root, item.get("artifact_ref"))
-        evidence_files.append({
-            "evidence_id": item.get("evidence_id"),
-            "kind": item.get("kind"),
-            "bytes": data, "artifact_ref": ref, "sha256": sha,
-        })
+        evidence_files.append(
+            {
+                "evidence_id": item.get("evidence_id"),
+                "kind": item.get("kind"),
+                "bytes": data,
+                "artifact_ref": ref,
+                "sha256": sha,
+            }
+        )
     contract_file = None
     if payload.get("contract_ref"):
         data, sha, ref = _read_ref(root, payload["contract_ref"])
@@ -72,18 +80,21 @@ def _build_general(payload: dict[str, Any], root: Path) -> dict[str, Any]:
 
 
 def _build_legacy(payload: dict[str, Any], root: Path) -> dict[str, Any]:
-    binary_bytes, binary_sha, binary_ref = _read_ref(
-        root, payload.get("binary_ref"))
+    binary_bytes, binary_sha, binary_ref = _read_ref(root, payload.get("binary_ref"))
     if payload.get("binary_sha256") not in (None, binary_sha):
         raise admission.AdmissionInputError("invalid_request")
     case_files = []
     for item in payload.get("case_files") or []:
         data, sha, ref = _read_ref(root, item.get("artifact_ref"))
-        case_files.append({
-            "name": item.get("name"), "bytes": data,
-            "artifact_ref": ref, "sha256": sha,
-            "format": item.get("format"),
-        })
+        case_files.append(
+            {
+                "name": item.get("name"),
+                "bytes": data,
+                "artifact_ref": ref,
+                "sha256": sha,
+                "format": item.get("format"),
+            }
+        )
     contract_bytes = None
     contract_ref = None
     if payload.get("contract_ref"):
@@ -112,23 +123,46 @@ def _verify(payload: dict[str, Any], root: Path) -> dict[str, Any]:
 
 
 def _execute_s1(payload: dict[str, Any], root: Path) -> dict[str, Any]:
-    """Execute one frozen S1 job; no caller-supplied backend/provider is accepted."""
-    allowed = {"root", "job", "strategy_artifact"}
-    if set(payload) != allowed:
+    """Execute one frozen approved S1 job; no caller-selected backend/provider is accepted.
+
+    The public CLI is an execution boundary: execute-s1 requires a valid
+    GeneralS1ApprovalV1 record bound to the Job and frozen StrategyArtifactV1
+    and validates it through the canonical public authoring CLI. Missing,
+    stale, mismatched or unverifiable approval fails closed before the Jobs
+    service is called.
+    """
+    allowed = {"root", "job", "strategy_artifact", "approval", "review_binding_digest", "var_root"}
+    if set(payload) - allowed:
         raise admission.AdmissionInputError("invalid_request")
     job = payload.get("job")
     strategy = payload.get("strategy_artifact")
     if not isinstance(job, dict) or not isinstance(strategy, dict):
         raise admission.AdmissionInputError("invalid_request")
-    from pipeline.jobs import s1_service
+    approval = payload.get("approval")
+    if not isinstance(approval, dict):
+        raise admission.AdmissionInputError("approval_required")
+    review_binding_digest = payload.get("review_binding_digest")
+    if review_binding_digest is not None and not isinstance(review_binding_digest, str):
+        raise admission.AdmissionInputError("invalid_request")
+    from pipeline.jobs import execution_approval, s1_service
+
+    decision = execution_approval.validate_execute_approval(
+        root,
+        job,
+        strategy,
+        approval,
+        review_binding_digest,
+    )
+    if not decision.get("valid"):
+        errors = list(decision.get("errors") or [])
+        code = "approval_required" if "approval_required" in errors else "approval_invalid"
+        raise admission.AdmissionInputError(code)
     return s1_service.execute_s1_job(job, strategy, root=root)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
-    if len(args) != 1 or args[0] not in {
-        "build-general", "build-legacy", "verify", "execute-s1"
-    }:
+    if len(args) != 1 or args[0] not in {"build-general", "build-legacy", "verify", "execute-s1"}:
         print(json.dumps({"error": "invalid_request"}))
         return 2
     try:

@@ -1,0 +1,8 @@
+# Approval enforcement at the Jobs execute-s1 execution boundary (P0-09-1)
+
+The public python -m pipeline.jobs execute-s1 CLI is an execution boundary: it requires a GeneralS1ApprovalV1 record bound to the Job, request fingerprint and frozen StrategyArtifactV1 descriptor. Missing, unapproved, stale, mismatched or unverifiable approval fails closed before the Jobs service is called.
+
+- pipeline/jobs/execution_approval.py validates the approval through the canonical public Strategy Authoring CLI (validate-approval --root ROOT) instead of copying the approval digest algorithm; it requires valid=true and cas_verified=true and fails closed on CLI/timeout/parse errors.
+- pipeline/jobs/__main__.py _execute_s1 accepts only root/job/strategy_artifact/approval/review_binding_digest; missing/invalid approval returns exit 2 with approval_required/approval_invalid; unknown fields (e.g. caller backend/provider) remain invalid_request. The Jobs service is never invoked without valid approval.
+- Caller updates (single-module stack): module:infra runner forwards persisted task approval + review_binding_digest; module:gui CLI parity test binds execute-s1 to the persisted task approval. Merge order: jobs PR into gui test branch, then gui test PR into infra runner PR, then infra runner PR. Final heads/CI/review must be rerun after each merge.
+- Not covered here: research/evidence scripts that call low-level apply_plan/apply_guard_plan directly (run_auto.py, live_evidence.py, pipeline/repair/mechanisms.py) remain non-product direct callers and are tracked under P0-09; no approval boolean shortcut is accepted by execute-s1.
