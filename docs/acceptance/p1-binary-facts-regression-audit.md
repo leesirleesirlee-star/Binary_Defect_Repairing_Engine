@@ -106,3 +106,10 @@ Result: PASS.
 - P1-2 stack #311-#318 (+ test PR #351) is unmerged; this audit is against captured open heads and must be refreshed after merge/rebase; final current-head CI/review/approval remain required.
 - O1 is an observation for a future schema version, not a blocking defect; no frozen contract was changed.
 - M2 does not self-approve/merge.
+
+
+## Update 2026-12-19 (main 7fce8673; PRE-MERGE stack)
+
+- This audit doc branch merged main 7fce8673 (local merge 6c6efaae); original audited tip and findings above remain historical/pre-merge.
+- Stack update status: #311 (p1/binary-facts) merged main 7fce8673 and is now head 644a820cd34e093e2074fb9f2f0200c44137feb1 (base main; module:analysis checks OK; tests/analysis 158 passed; CI rerun; 0 approvals). #312/#314/#315/#316/#317/#313/#318 and #351/#377 remain on old stack bases/tips and must be rebased/merged in dependency order (#311->#312->#314->#315->#316->#317->#313->#318->#351/#377) with fresh CI/current-head approvals.
+- Audit remains PRE-MERGE independent review, not merged-main acceptance; refresh after the stack is updated/merged. D1-D3 M1 decisions do not turn facts into proof or verdict; facts remain read-only context, not Repair Authority. P1-2 remains OPEN/RESEARCH.
