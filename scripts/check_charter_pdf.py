@@ -1477,17 +1477,20 @@ def run_checks(root: Path) -> dict[str, Any]:
         "Automated checks use PDF text extraction and vector geometry; they cannot prove visual "
         "legibility. Targeted rendered-page crops inspected during this QA are recorded in "
         "docs/charter/publication-qa-2026-12-18.md.",
-        "The PDF embeds CJK glyphs as Type 3 fonts with an empty basefont; provenance fonts list "
-        "matches only basefont names, so the actual system CJK typeface cannot be identified from "
-        "PDF metadata.",
+        "The final reviewed publication embeds CJK text with Type 0 STHeiti subsets (0 Type 3 "
+        "font references); the checker reports the observed font inventory. Provenance fonts list "
+        "matches basefont names, so the actual system CJK typeface cannot be identified from PDF "
+        "metadata alone.",
         "The full-text 8-gram coverage comparison requires the optional markdown package; when "
         "absent it is reported as skipped. Ordered-list numbering inserted by the PDF renderer "
         "creates benign boundary runs, which are classified as list-numbering artifacts.",
-        "Page-level heading matching uses whitespace-normalized extracted text; the two page-60 "
-        "headings required prefix matching because of detected glyph defects.",
+        "Page-level heading matching uses whitespace-normalized extracted text with prefix "
+        "matching fallback where detection needs it; the historical page-57 heading defects were "
+        "fixed in the reviewed publication and final QA reports 137/137 exact heading matches.",
         "The same-colour overlap check reports geometric overlap of filled boxes containing text; "
         "paint order and legibility were confirmed only on rendered crops, not for every page.",
-        "M1/owner publication acceptance was not performed; no PR was opened, approved or merged.",
+        "M1/owner publication acceptance has not been recorded; this checker does not establish "
+        "governance approval, publication acceptance, or release authorization.",
     ]
     report = {
         "schema_version": 1,
