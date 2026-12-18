@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "captured_at_utc": "2026-12-18T08:22:54Z",
+  "captured_at_utc": "2026-12-18T09:32:46Z",
   "repository": "leesirleesirlee-star/Binary_Defect_Repairing_Engine",
   "main_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
   "self_reference_note": "PR #362 (this acceptance package) head changes whenever package docs are committed; its captured head is a pre-commit snapshot and the live PR #362 head is authoritative. All other heads are live captures at captured_at_utc.",
@@ -162,35 +162,35 @@
       "state": "open",
       "merged": false,
       "draft": false,
-      "head_sha": "6e3abcbac90fa71fb329955f4bdf534d417086a0",
+      "head_sha": "44bd6c7fa9212570b76f9cda47c682ad94415b54",
       "head_ref": "p0/356-357-live-ai-evidence",
       "base_ref": "main",
       "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
-      "changed_files": 55,
-      "commits": 9,
+      "changed_files": 56,
+      "commits": 10,
       "labels": [
         "module:infra",
         "type:test",
         "priority:P0"
       ],
       "ci": {
-        "modules": {
-          "status": "completed",
-          "conclusion": "success",
-          "id": 154972842100,
-          "run_id": "50246974866"
-        },
         "test": {
           "status": "completed",
           "conclusion": "success",
-          "id": 154972841866,
-          "run_id": "50246974866"
+          "id": 155031262903,
+          "run_id": "50264568693"
         },
         "cloud native acceptance": {
           "status": "completed",
           "conclusion": "success",
-          "id": 154972842185,
-          "run_id": "50246974972"
+          "id": 155031263786,
+          "run_id": "50264568670"
+        },
+        "modules": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 155031262650,
+          "run_id": "50264568693"
         }
       },
       "reviews": [],
@@ -236,12 +236,12 @@
       "state": "open",
       "merged": false,
       "draft": false,
-      "head_sha": "48a001400e9ed6e2b235cff6a06d817835c5b7e2",
+      "head_sha": "d40e472653cda6bf83f2f2df4477d80889c3a065",
       "head_ref": "p0/acceptance-package",
       "base_ref": "main",
       "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
       "changed_files": 22,
-      "commits": 13,
+      "commits": 15,
       "labels": [
         "module:infra",
         "type:docs",
@@ -251,14 +251,14 @@
         "modules": {
           "status": "completed",
           "conclusion": "success",
-          "id": 155002582201,
-          "run_id": "50256004711"
+          "id": 155036529929,
+          "run_id": "50266143228"
         },
         "test": {
-          "status": "in_progress",
-          "conclusion": null,
-          "id": 155002582909,
-          "run_id": "50256004711"
+          "status": "completed",
+          "conclusion": "success",
+          "id": 155036529348,
+          "run_id": "50266143228"
         }
       },
       "reviews": [],
@@ -655,7 +655,7 @@
     "287": {
       "state": "open",
       "title": "[P0] BDRE Technical Charter V2.0 \u2014 execution coordination tracker",
-      "updated_at": "2026-12-18T08:18:00Z"
+      "updated_at": "2026-12-18T09:26:27Z"
     },
     "348": {
       "state": "open",
