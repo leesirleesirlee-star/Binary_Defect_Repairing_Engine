@@ -57,7 +57,7 @@ Open P0 issues at capture: #287 (tracker), #353, #355, #356, #357. Closed checke
 ## 4. M1 decision gates (PENDING_M1_DECISION)
 
 - D1 verifier signature authenticity (#387); D2 P0-09-1-R1 revocation race; D3 Oracle/Verifier authority (25 impact analysis; options A/B/C/D; failure states D3-N01..N18 + lease tests); D4 scope/#268/#275/#355/#356/#357/P1-P2. See 22. M2 prepares; M1 decides; no production signing/revocation lock/Oracle expiry before decision.
-- #275: PUBLICATION_DELIVERY MERGED; PUBLICATION_EVIDENCE_AUDIT PENDING; P0_SCOPE_ACCEPTANCE PENDING_M1_D4. Production Sandbox NOT CONFIRMED. P0 OPEN; R1 RESIDUAL_OPEN; Release NOT_REQUESTED.
+- #275: PUBLICATION_DELIVERY MERGED; PUBLICATION_EVIDENCE_AUDIT COMPLETED_WITH_NOTES (26; checker limitations wording follow-up); P0_SCOPE_ACCEPTANCE PENDING_M1_D4. Provider boundary PARTIAL/OPEN (27); D4 candidates PENDING_M1_DECISION (28). Production Sandbox NOT CONFIRMED. P0 OPEN; R1 RESIDUAL_OPEN; Release NOT_REQUESTED.
 
 ## 5. M2 next queue
 
