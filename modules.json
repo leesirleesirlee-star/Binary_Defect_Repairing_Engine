@@ -70,12 +70,14 @@
       "may_depend_on": [
         "contract",
         "repair",
-        "verify"
+        "verify",
+        "analysis",
+        "ai"
       ],
       "forbidden_paths": [],
       "interfaces": [],
       "gate": "G0",
-      "notes": "Catch-all for docs/ and tests/; repo, CI, governance and plans. Public orchestration and compatibility wrappers may import contract/repair/verify public interfaces (declared 2026-12-16, review comment 7769982459): scripts/evidence_release.py consumes canonical contract semantics; benchmark facades (#292) delegate to repair/verify. No lower module may import infra; production Python import boundaries are enforced by scripts/check_import_boundaries.py in the CI modules job (tests/ and module:integration are exempt). Implementation/lead by M2 (@huajinyao); approval pool M1/M3/M4/M5 (any ONE APPROVED review suffices)."
+      "notes": "Catch-all for docs/ and tests/; repo, CI, governance and plans. Public orchestration and compatibility wrappers may import contract/repair/verify public interfaces (declared 2026-12-16, review comment 7769982459): scripts/evidence_release.py consumes canonical contract semantics; benchmark facades (#292) delegate to repair/verify. Existing live orchestration/benchmark entrypoints under scripts/ and benchmark/ consume public analysis/ai interfaces; declared for capture integration (#357, PR #370) in docs/architecture/infra-live-orchestration-dependencies.md; governance PR requires current-head approval, M2 does not self-merge. No lower module may import infra; production Python import boundaries are enforced by scripts/check_import_boundaries.py in the CI modules job (tests/ and module:integration are exempt). Implementation/lead by M2 (@huajinyao); approval pool M1/M3/M4/M5 (any ONE APPROVED review suffices)."
     },
     {
       "id": "fixture",
