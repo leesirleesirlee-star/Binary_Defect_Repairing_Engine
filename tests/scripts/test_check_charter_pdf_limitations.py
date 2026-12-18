@@ -22,6 +22,8 @@ def test_checker_limitations_reflect_final_reviewed_publication() -> None:
     assert "page-57" in text
     assert "cannot prove visual" in text
     assert "M1/owner publication acceptance" in text
+    assert "governance approval, publication acceptance, or release authorization" in text
+    assert "no PR was opened, approved or merged" not in text
 
 
 def test_checker_cleanup_does_not_modify_frozen_publication_bytes() -> None:

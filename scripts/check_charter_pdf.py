@@ -1489,7 +1489,8 @@ def run_checks(root: Path) -> dict[str, Any]:
         "fixed in the reviewed publication and final QA reports 137/137 exact heading matches.",
         "The same-colour overlap check reports geometric overlap of filled boxes containing text; "
         "paint order and legibility were confirmed only on rendered crops, not for every page.",
-        "M1/owner publication acceptance was not performed; no PR was opened, approved or merged.",
+        "M1/owner publication acceptance has not been recorded; this checker does not establish "
+        "governance approval, publication acceptance, or release authorization.",
     ]
     report = {
         "schema_version": 1,
