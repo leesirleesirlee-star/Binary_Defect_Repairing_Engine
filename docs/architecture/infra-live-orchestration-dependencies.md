@@ -4,9 +4,9 @@
 
 ## Requested change
 
-- modules.json: infra may_depend_on += analysis, ai (in addition to contract, repair, verify).
+- modules.json: infra may_depend_on += analysis, ai, evolve (in addition to contract, repair, verify).
 - No lower module may import infra; dependency direction remains top-down and acyclic.
-- Scope: live orchestration/benchmark entrypoints under benchmark/ and scripts/ that already consume public pipeline.analyze and pipeline.ai interfaces (e.g. run_live_repair.py, run_auto.py, and existing run_blind_track.py, run_open_strategy.py, run_universality_sweep.py, auto_repair.py, evaluate_suite.py, localise_demo.py, run_benchmark.py).
+- Scope: live orchestration/benchmark entrypoints under benchmark/ and scripts/ that already consume public pipeline.analyze, pipeline.ai and pipeline.evolve interfaces (e.g. run_live_repair.py, run_auto.py, scripts/evolve_corpus_run.py, and existing run_blind_track.py, run_open_strategy.py, run_universality_sweep.py, auto_repair.py, evaluate_suite.py, localise_demo.py, run_benchmark.py). evolve is needed because scripts/evolve_corpus_run.py (research/evolve corpus loop) already imports pipeline.evolve.gate and pipeline.evolve.mechanism_proposer and is touched by the P0-09-3 research-boundary guard (#388); evolve is a research-only module, not a product path.
 - Forbidden paths unchanged; no new module paths; no interface additions; no runtime code in this PR.
 
 ## Why this is needed
@@ -22,7 +22,7 @@ A narrow path-scoped exception would require changing checker semantics/allowlis
 
 ## Dependency direction and DAG check
 
-- infra -> {contract, repair, verify, analysis, ai}; ai -> {contract, analysis}; analysis -> {contract}; repair -> ...; verify -> ...; no module may depend on infra.
+- infra -> {contract, repair, verify, analysis, ai, evolve}; ai -> {contract, analysis}; analysis -> {contract}; evolve -> {contract,...}; repair -> ...; verify -> ...; no module may depend on infra.
 - check_import_boundaries.py and JSON validation must pass with this change; no runtime code changes in this PR.
 
 ## Approval and follow-up
