@@ -1,5 +1,9 @@
 # 37 — Project closeout execution backlog and release gates
 
+> **CURRENT-STATE NOTE (2026-12-19):** This dated execution backlog is retained as history; it is not the current PR/decision status. Current main is 7fce867309f47ba4b1079fe484271110d1422ff2; P0 OPEN; D1-D3 formally decided by M1 2026-12-18; D4 PENDING_FORMAL_M1_D4; R1 OPEN; production sandbox NOT_CONFIRMED; Release NOT_REQUESTED. The 2026-12-19 execution supplement is [Plan 44](44-p0-p1-p2-final-execution-plan-2026-12-19.md) (DRAFT pending M1/M3 review) and current acceptance evidence is in [P0 acceptance 23](../acceptance/p0-final-acceptance-2026-12-18/23-p0-full-clearance-reconciliation.md) / [30](../acceptance/p0-final-acceptance-2026-12-18/30-m1-decision-records-2026-12-18.md); evidence denominators remain plan/35. Re-check GitHub for live heads/CI/approvals; old-head CI/approvals are not inherited.
+>
+
+
 **Status:** execution plan, 2026-12-16; current-state snapshot refreshed 2026-12-16 18:39 SGT. This document decomposes the approved direction in [plan/34](34-generality-delivery-plan.md) and records the P0 backlog and release gates; it remains a dated plan, not evidence that open work, production isolation, generality or a pilot exists, and it is **not** an acceptance claim.  
 **Execution lead:** M2 under the 2026-12-15 project-owner direction.  
 **Module ownership:** each implementation PR is owned by exactly one module/seat; cross-module integration is coordinated through public interfaces and M1 review.  

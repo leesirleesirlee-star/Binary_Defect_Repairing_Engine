@@ -1,5 +1,7 @@
 # MVP2 planning package
 
+> **Note (2026-12-19):** current authority map is [docs/README.md](../README.md); the 2026-12-19 execution supplement is [Plan 44](44-p0-p1-p2-final-execution-plan-2026-12-19.md) (DRAFT pending M1/M3 review, not a charter amendment).
+
 > **HISTORICAL planning package, not the current index.** The authoritative
 > index is [docs/README.md](../README.md). Start with
 > [34 — approved generality delivery plan](34-generality-delivery-plan.md),
