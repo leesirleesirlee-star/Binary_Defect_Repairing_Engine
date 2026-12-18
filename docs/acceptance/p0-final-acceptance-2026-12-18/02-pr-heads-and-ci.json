@@ -86,8 +86,21 @@
       "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
       "head": "ffb007e1a19340e55e9619af79cf319ba77e2f22",
       "ci": {
-        "modules": "success",
-        "test": "in_progress"
+        "test": "success",
+        "modules": "success"
+      },
+      "reviews_current_head": "none"
+    },
+    {
+      "pr": 365,
+      "issue": 275,
+      "module": "infra",
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "head": "e7d59a34cc4fdbe65c8e809efe426fb8a7f50c52",
+      "ci": {
+        "modules": "",
+        "test": ""
       },
       "reviews_current_head": "none"
     }

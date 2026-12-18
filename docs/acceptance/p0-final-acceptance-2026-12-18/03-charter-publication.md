@@ -7,3 +7,13 @@
 - Host tooling verified: LibreOffice 26.8.3.1 (soffice) present; no repository PDF pipeline, no Mermaid CLI, no LaTeX renderer; Mac has PingFang/STHeiti fonts.
 - No PDF or silent source change was committed because a partial/unverified export would violate provenance. PDF generation requires a pinned external toolchain (Mermaid + LaTeX capable), full visual QA (TOC, page numbers, tables, formulas, Mermaid, Chinese fonts, page breaks) and updated source/PDF SHA-256, tool versions, date and generation record.
 - Status: PENDING (#287 P0-02/P0-03); do not mark Charter publication complete.
+
+
+## Publication delivered (PR #365, 2026-12-18)
+
+- F10 non-semantic cleanup: ten bare roadmap tags -> [INT-06]; utm_source=chatgpt.com removed. No prose/table/heading/diagram/formula/reference entry changed.
+- Reviewed source SHA-256: bd1168a980d2030c504a56e909a3b83cb0ef72c7ef65df8b8cd70346bbe53f67.
+- Reviewed PDF: docs/charter/BDRE_Charter_V2.0.1_reviewed_2026-12-18.pdf, 64 pages, 3,490,067 bytes, SHA-256 b0f7cfb881d9ccd16586d2e2b87286aa299572a7a790a05b21b6350e134037c9. Approved 73-page PDF remains historical baseline.
+- Toolchain: Chrome headless 159.0.8154.108; mermaid-cli 11.17.1; matplotlib 3.11.2 mathtext; Python markdown 3.11.4; PyMuPDF 2.2/MuPDF 1.28.6; Python 3.11.8. Build script scripts/build_charter_pdf.py.
+- Provenance: docs/charter/publication-2026-12-18.json; QA: docs/charter/publication-qa-2026-12-18.md (3 TOC pages, 137 entries, 0 missing heading pages, 0 blank pages, 3 Mermaid diagrams, 2 formulas; 4 contact sheets covering all 64 pages + full-size samples of TOC/cover/diagrams/formulas/appendix).
+- Status: delivered for M1 publication acceptance; #275 remains open until M1 accepts. QA limitations: re-typeset 64 pages vs 73-page baseline; manual full-size review representative pages; contact-sheet review all pages.
