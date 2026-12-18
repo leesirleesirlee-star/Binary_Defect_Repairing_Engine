@@ -45,6 +45,6 @@
 - Policy gates: D1 signature (#387), D2 R1 revocation, D3 Oracle/Verifier (25, PENDING_M1_DECISION), D4 scope/#268/#275/#355/#356/#357 (28 candidate classifications, PENDING_M1_DECISION). No production signing/revocation lock/Oracle expiry implementation before M1.
 - G-1 test gap addressed (#368 d5e79553; claim_preserved/verifier_executed/outcome_mutated false; 13 tests pass); G-1 open until CI/approval/merge/unified tree; G-2/G-3/G-4 pending M1/unified main.
 - Guest audit 24: cloud confirmed (#360 open); generic confirmed (#268); production sandbox NOT CONFIRMED (M1 D1/D3/D4). Publication audit 26: PUBLICATION_DELIVERY MERGED; PUBLICATION_EVIDENCE_AUDIT COMPLETED_WITH_NOTES (checker limitations wording follow-up); P0_SCOPE_ACCEPTANCE PENDING_M1_D4. Provider audit 27: provider_request_id not_captured all 7, over-read response_sha256 not_captured; capture PRs open. P0 OPEN; R1 residual; Release NOT_REQUESTED.
-- Final approval names: 21 list (57 open at capture), 19 Appendix A; refresh approval_target_head before approval; post-merge update 19/20/21/23, sync 381, unified-main #383 audit; #275 not P0-closed.
+- Final approval names: 21 list (58 open at capture; #394 included), 19 Appendix A; refresh approval_target_head before approval; post-merge update 19/20/21/23, sync 381, unified-main #383 audit; #275 not P0-closed.
 
 - Unified-main audit plan: 29-unified-main-final-audit-plan.md (plan/template only; entry after authorized merges; nine-gate matrix + #383 final audit + P0 closure table; PENDING; not an audit result).
