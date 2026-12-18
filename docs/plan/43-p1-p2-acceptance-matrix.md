@@ -25,17 +25,21 @@ evidence or a capability claim.
   - #359 (#355, head 3de6c2ac, stacked on #358, CI test+modules success): /api/pipeline/live ->
     410 legacy_live_repair_retired; chat live/evolve action and g4 advertisement removed;
     capability id/version/sha binding projection fail-closed + UI rendering.
-  - #360 (#356/#357, head 71580ef8, CI test+modules+cloud success): real provider candidates for
-    7 fixtures; GitHub cloud run 50243642363 verified 6/7 by independent verifier
+  - #360 (#356/#357, head a52adbc0, CI test+modules+cloud success): real provider candidates for
+    7 fixtures; GitHub cloud run 50245428823 verified 7/7 by independent verifier
     (null-deref-01, over-read-01, format-string-01, double-free-01, use-after-free-01,
-    heap-overflow-01); stack-overflow-01 pending/xfailed (legacy EditManifestV1 + guard semantics).
-  - #361 (#356, head 5ecb5e79, CI green): bounded-scan asm guard authoring helper used to verify
-    heap-overflow-01; #362 (#287, docs-only acceptance package) tracks honest pending statuses.
+    heap-overflow-01, stack-overflow-01). stack-overflow-01 uses live asm scan guard + explicit
+    audited legacy EditManifestV1 adapter (#364); original V2 artifacts retained; candidate
+    8e50aa4a... identical under both applies; previous failed runs retained.
+  - #361 (#356, head f2696d29, CI green): bounded-scan asm guard authoring helper (heap + stack)
+    with legacy-contract finding class fallback; #364 (#356, head 3d47d74b, module:repair):
+    explicit fail-closed V3-guard -> legacy EditManifestV1 adapter; #362 (#287, head 712bb608,
+    docs-only acceptance package) records 7/7, run 50245428823 and remaining items.
 - **P0 acceptance/closeout is NOT complete.** Open P0 issues: #275 (F10 PDF re-export from
   reviewed source + residual citation cleanup/provenance pending; no unverified PDF committed),
   #283 (legacy retirement #354/#358 + GUI route/capability #355/#359 implemented pending approval;
-  full parity/negative audit), #353 (7-fixture live AI #356/#361; cloud/verifier evidence #357/#360
-  at 6/7; stack-overflow-01 pending), #287 (coordination tracker; acceptance package #362 updated).
+  full parity/negative audit), #353 (7-fixture live AI #356/#361/#364; cloud/verifier evidence
+  #357/#360 at 7/7), #287 (coordination tracker; acceptance package #362 updated).
   Closed completed: #276–#282, #284–#286. No production SUPPORTED claim.
 - Clean main verification at `6e0f8e3b`: ruff clean; full host suite 2239 passed / 6 skipped /
   23 deselected / 123 subtests passed; scripts/check_evidence_index.py passes; docs link/index
@@ -153,7 +157,7 @@ declared-record scope and non-claims are unchanged.
 | #338 | #333 | cbae5e1f | evolve | P2-3 S6 training pre-registration/data isolation + declared training run record |
 | #339 | #334 | 3826b2c6 | infra | P2-4 WS7 partner-pilot package manifest validator + declared acceptance-record validator |
 | #337 | #335 | f56a4bae | infra | P2-5 docs link/index hygiene checker + CI docs-link & evidence-index steps |
-| #342 | #335 | 3cdd6858 | infra | P2-5 plan/37 current-status refresh + plan/39 merge state + authority alignment; restacked onto main db8c259 with refreshed current status (P1-1 complete, 27 open PRs, #349/#350/#351 statuses); fresh review requested |
+| #342 | #335 | a48b6dc4 | infra | P2-5 plan/37 current-status refresh + plan/39 merge state + authority alignment; restacked onto main db8c259 with refreshed current status (P1-1 complete, 27 open PRs, #349/#350/#351 statuses); fresh review requested |
 
 ### 2.5 Other follow-up/fix PRs (0 open; #347 merged)
 
