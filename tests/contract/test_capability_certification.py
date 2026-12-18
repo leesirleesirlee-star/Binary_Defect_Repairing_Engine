@@ -345,3 +345,27 @@ def test_revocation_sets_blocked_and_requires_snapshot() -> None:
             current_dependency_versions=current,
         )
     assert bad_date.value.code == "invalid_revocation"
+
+
+def test_partial_declared_dependency_versions_fail_closed_in_workflow() -> None:
+    _declaration, _evidence, profile = _inputs()
+    current = _current(profile)
+    keys = list(profile["certification"]["dependency_versions"])
+    partial = {keys[0]: current[keys[0]]}
+    with pytest.raises(CapabilityCertificationError) as certify_error:
+        _certify(dependency_versions=partial, current_dependency_versions=current)
+    assert certify_error.value.code == "invalid_capability_profile"
+    assert any(
+        item.startswith("missing_dependency_version:") for item in certify_error.value.errors
+    )
+
+    mutated = copy.deepcopy(profile)
+    mutated["certification"]["dependency_versions"] = partial
+    with pytest.raises(CapabilityCertificationError) as refresh_error:
+        refresh_capability_status(mutated, now=NOW, current_dependency_versions=current)
+    assert refresh_error.value.code == "invalid_capability_profile"
+    assert any(
+        item.startswith("missing_dependency_version:") for item in refresh_error.value.errors
+    )
+    errors = capability_profile_errors(mutated, now=NOW, current_dependency_versions=current)
+    assert any(item.startswith("missing_dependency_version:") for item in errors)
