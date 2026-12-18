@@ -329,3 +329,46 @@ version that extension.
   the analysis/capability/budget provenance; see above.
 - The interface supports one strategy proposal per request; a new authoring
   request creates a new request fingerprint and artifact descriptor.
+
+## Capability context (P1-1, issue #300)
+
+`pipeline/ai/capability_context.py` consumes the contract-owned
+`CapabilityProfileV1` (ADR-0016) through the shared analysis matcher so AI
+authoring uses the same versioned capability source as analysis/repair/verify:
+
+- `authoring_capability_context(profile, request, now=...,
+  current_dependency_versions=..., require_supported=True,
+  require_complete_request=True)` builds a prompt-safe context: capability
+  id/version, canonical `capability_profile_sha256`, derived status, declared
+  scope summary (format/architecture/environment/binary features/defect/
+  analysis toolchain/repair backend+atoms/verification/guest), known
+  limitations, evidence counts and reference kinds, certification
+  version/rule/valid_until/revoked_at, `missing_scope_fields`,
+  `dependency_versions_provided`/`dependency_snapshot_complete`/
+  `dependency_snapshot_sha256`, `evidence_trust` (`self_declared`),
+  `independent_verification_required: true` and
+  `self_declared_evidence_only`.
+- Execution authoring is strict: `{}`, partial requests and empty required
+  lists raise `CapabilityContextError(code="missing_scope_fields", ...)`;
+  unknown fields/types raise `invalid_capability_request`; omitted dependency
+  snapshots fail with `invalid_capability_profile` carrying
+  `dependency_versions_missing`; omitted `now` uses actual UTC.
+- In this P1-1 slice self-assembled profiles are capped at `EXPERIMENTAL`, so
+  the default `require_supported=True` raises `capability_not_supported` and
+  no supported AI context can be produced. `require_supported=False` is
+  display-only and still requires a complete request by default
+  (`require_complete_request=False` is explicit display-only partial matching).
+- `authoring_context_from_registry(profiles, request, ...)` selects exactly one
+  scope-matching valid profile; missing scope fields return
+  `missing_scope_fields`; ambiguity/missing/invalid profiles fail closed.
+- `render_capability_prompt_block(context)` renders a deterministic prompt
+  block carrying the capability hash, status, `evidence_trust: self_declared`,
+  `independent_verification_required: True` and known limitations; it contains
+  no keys, private evidence payloads or source, and declared limitations are
+  marked as untrusted descriptive data.
+- The context does not change the model-output trust boundary: model output
+  remains untrusted data and cannot alter the contract, capability profile or
+  verdict. Wiring the block into the strategy-authoring prompt/provenance and
+  binding `capability_profile_sha256` through persisted outcomes remain
+  follow-up work under #300. Independent issuer signature/artifact verification
+  and held-out evaluation admission are future work (see ADR-0016).

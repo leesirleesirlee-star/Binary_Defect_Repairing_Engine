@@ -1,0 +1,29 @@
+{
+  "schema_version": "CapabilityTrustRootV1",
+  "keys": [
+    {
+      "key_id": "issuer-key-example",
+      "public_key_b64": "9HpT1Bymra2hYc+GMd8vbKU1Zk81RAjrRtiyq4yalkk=",
+      "identity": "independent-issuer-example",
+      "organization": "Independent Assurance Lab (example)",
+      "roles": [
+        "capability_attestation_issuer"
+      ],
+      "status": "active",
+      "not_before": "2026-01-01T00:00:00Z",
+      "not_after": "2027-01-01T00:00:00Z"
+    },
+    {
+      "key_id": "verifier-key-example",
+      "public_key_b64": "SfElGCMvpXgUh39W9gHRcTa2YR9uBrrrPSlfLHKNSX4=",
+      "identity": "independent-verifier-example",
+      "organization": "Independent Verification Lab (example)",
+      "roles": [
+        "capability_attestation_verifier"
+      ],
+      "status": "active",
+      "not_before": "2026-01-01T00:00:00Z",
+      "not_after": "2027-01-01T00:00:00Z"
+    }
+  ]
+}
