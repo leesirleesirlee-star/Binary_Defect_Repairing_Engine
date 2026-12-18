@@ -66,3 +66,10 @@ Open P0 issues at capture: #287 (tracker), #353, #355, #356, #357. Closed checke
 3. P0-09-1 stack in order; #389 independent; #387 waits D1. No bulk rebase.
 4. #275 Publication Evidence Audit; #356/#357 Provider Capture Evidence Boundary Audit; D4 Scope Impact Analysis (docs-only, candidates for M1; no provider fabrication).
 5. After relevant merges: record unified main/merge SHA; refresh 19/20/21/23; sync 381; rerun #383 on unified main; close P0 only with evidence + M1 decisions.
+
+
+## 6. Audit addenda (docs-only; M2)
+- 26-publication-evidence-audit.md: #365 merged 81592b3a59; source bd1168a9.../PDF b358d38a.../2,048,168 bytes/61 pages verified; provenance JSON, QA record, checker exit 0 status pass anomaly_count 0, links/index/crosswalk; PUBLICATION_DELIVERY MERGED / PUBLICATION_EVIDENCE_AUDIT COMPLETED_WITH_NOTES (checker limitations stale wording note) / P0_SCOPE_ACCEPTANCE PENDING_M1_D4.
+- 27-provider-capture-evidence-boundary-audit.md: #360 real 7/7 cloud evidence (open); provider_request_id not_captured all 7; over-read-01 response_sha256 not_captured; #366/#370/#371 capture code open/unmerged; not_provided_by_provider only after effective capture; no fabricated backfill; #389 replay not new provider call.
+- 28-d4-scope-impact-analysis.md: candidate classifications only (#268/#275 P0_NON_BLOCKING or deferred acceptance; #355 P0_BLOCKING; #356/#357/#353 DEFERRED_WITH_ACCEPTANCE; production sandbox deferred; P1/P2 OUT_OF_SCOPE for P0); PENDING_M1_DECISION.
+- Status unchanged: P0 OPEN; D1-D4 PENDING_M1_DECISION; R1 RESIDUAL_OPEN; PRODUCTION_SANDBOX NOT_CONFIRMED; Release NOT_REQUESTED; #275 not P0-closed.

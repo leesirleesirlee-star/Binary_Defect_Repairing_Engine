@@ -45,6 +45,8 @@ M1 must decide:
 
 ## D4. P0 Scope, Deferred Items and Historical Evidence (confirmation)
 
+Decision-support evidence: 26-publication-evidence-audit.md (#275), 27-provider-capture-evidence-boundary-audit.md (#356/#357), 28-d4-scope-impact-analysis.md (candidate classifications only; PENDING_M1_DECISION).
+
 M1/owner confirmation requested:
 1. #268 (generic guest runner/real Linux guest acceptance): issue is closed in GitHub; evidence audit 24-guest-sandbox-evidence-audit.md records GUEST_CLOUD_ACCEPTANCE_CONFIRMED (#360 cloud run 50264568670, 7/7, open PR) and GENERIC_GUEST_ACCEPTANCE_CONFIRMED (real root-guest cgroup + Lima/VZ backend evidence), while PRODUCTION_SANDBOX_ACCEPTANCE_CONFIRMED remains NOT CONFIRMED. Confirm whether existing evidence is sufficient for P0 closure of #268/generic guest, and what additional production sandbox/deployment evidence M1 requires.
 2. #275 (Charter V2.0.1 publication/reference/provenance): issue is closed and PR #365 is merged; publication/reference/provenance acceptance is marked DEFERRED pending M1 confirmation, not automatically CLOSED by merge. Confirm whether it affects this P0 completion definition.
