@@ -96,6 +96,6 @@ If M1 selects Option B (lease), also require: lease timeout; lease renewal failu
 
 - M1: ORACLE_AUTHORITY, EXPIRY_POLICY, CLOCK_TRUST_POLICY, SIGNER_TRUST_POLICY, EXECUTION_EXPIRY_POLICY, REPLAY_POLICY, BINDING_POLICY, FAILURE_STATE_POLICY, PRODUCTION_VERIFIED_GATE, RELEASE_GATE; coordination with D1/D2/D4.
 - M2: prepare analysis/options/test matrices and, after decision, scoped implementation PRs with module boundaries/tests; no schema/expiry/verified-semantics change before decision.
-- Oracle vs Independent Verifier: Oracle final authority for declared case expectations; Independent Verifier independently derives allowed edits/proofs and checks candidate/contract/caseSet; neither is self-certified by AI/Engine; human Release approval remains separate.
+- Proposed architectural distinction for M1 review: Oracle evaluates declared case expectations; the Independent Verifier independently derives and validates contract-bound edit constraints and candidate properties. The final authority relationship and conflict-resolution policy remain PENDING_M1_DECISION. Neither is self-certified by AI/Engine; human Release approval remains separate.
 - Non-decisions: no OracleProfileV1 expiry field/schema version chosen, no lease/lock implementation, no key algorithm/store selected, no historical evidence reclassification, no production Verified/SUPPORTED/Release claim.
 - Pending evidence: PRODUCTION_SANDBOX_ACCEPTANCE remains NOT CONFIRMED (24); G-2 Oracle expiry remains OPEN pending this D3; #275 publication acceptance DEFERRED.
