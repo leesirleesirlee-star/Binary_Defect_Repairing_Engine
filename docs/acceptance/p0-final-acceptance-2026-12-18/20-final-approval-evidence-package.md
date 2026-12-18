@@ -2,6 +2,7 @@
 
 **APPROVAL EVIDENCE PACKAGE FOR AUTHORIZED APPROVERS. NOT AN APPROVAL, NOT A MERGE, NOT A CLOSURE OF P0-09. M2 does not set APPROVED and does not merge. All heads/CI are a point-in-time capture; approval must bind the actual current Head SHA; old-head CI/approval is not inherited.**
 
+- Self-reference note: values captured from GitHub API before this docs commit; the doc-carrier heads #362/#381/#383 advance with the commit that updates this file; exact current heads are in PR metadata and must be refreshed before any approval/merge.
 - Captured: 2026-12-18 23:00 Asia/Singapore; main 0d0ce564867d; open PRs 57; merged this cycle: #358, #359, #363, #365, #374, #375.
 - Previous snapshots in earlier revisions are historical; this revision supersedes them. Refresh after every push/merge/rebase.
 
@@ -31,9 +32,9 @@
 | #384 | 46779f98 | main@db8c259d | modules:completed/success, test:completed/failure | 0 |
 | #389 | 998b792a | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
 | #387 | 3a891689 | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
-| #362 | 8713d270 | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
-| #381 | 9d3fee2e | main@0d0ce564 | modules:completed/success, test:in_progress/None | 0 |
-| #383 | 499941fc | p0/acceptance-package@8713d270 | modules:completed/success, test:in_progress/None | 0 |
+| #362 | 06526926 | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
+| #381 | 7894240d | main@0d0ce564 | modules:completed/success, test:in_progress/None | 0 |
+| #383 | ec9fc18d | p0/acceptance-package@06526926 | modules:completed/success, test:in_progress/None | 0 |
 | #368 | d5e79553 | p0/355-outcome-integrity@e08542c0 | modules:completed/success, test:completed/success | 0 |
 | #367 | e08542c0 | main@02f76139 | modules:completed/success, test:completed/success | 0 |
 | #369 | 9cba3849 | p0/355-outcome-integrity@e08542c0 | modules:completed/success, test:completed/success | 0 |
@@ -47,4 +48,4 @@
 - Guest evidence audit 24: GUEST_CLOUD_ACCEPTANCE_CONFIRMED (#360 cloud run 50264568670, head 44bd6c7f, 7/7; open PR; provider/ContractV1 limits); GENERIC_GUEST_ACCEPTANCE_CONFIRMED (#268 real root-guest/cgroup/Lima-VZ; aarch64+qemu-user, ephemeral harness keys); PRODUCTION_SANDBOX_ACCEPTANCE_CONFIRMED NOT CONFIRMED (M1 D1/D3/D4). #275 publication acceptance DEFERRED pending M1 D4; P0 remains OPEN; R1 residual; Release Approval NOT_REQUESTED.
 - Final approval PR names: 21-final-approval-pr-list.md (57 open at capture + merge chains); 19 matrix appendix A. Merge each authorized current Head, record actual merge/squash SHA, rerun downstream CI/approval; no self-approval/merge.
 
-- D3 Oracle decision support: 25-d3-oracle-authority-impact-analysis.md (PENDING_M1_DECISION; options A/B/C/D, issuer/trust root/clock skew/bindings/failure states/N01-N18 + lease tests; no schema/expiry/verified semantic change by M2). Guest audit 24 synced 23:00; production sandbox NOT confirmed; #275 publication acceptance DEFERRED.
+- D3 Oracle decision support: 25-d3-oracle-authority-impact-analysis.md (PENDING_M1_DECISION; options A/B/C/D; issuer/trust root/clock skew/bindings/failure states/N01-N18 + lease tests; no schema/expiry/verified semantics change). 24 guest audit: cloud confirmed (#360 open), generic confirmed (#268), production sandbox NOT CONFIRMED; #275 publication acceptance DEFERRED.

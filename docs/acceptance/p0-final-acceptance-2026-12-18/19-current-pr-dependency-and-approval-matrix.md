@@ -2,6 +2,7 @@
 
 **Point-in-time snapshot; not permanent. M2 does not approve or merge. Old-base CI/approval is not inherited. Approval must bind the actual current Head SHA.**
 
+- Self-reference note: values captured from GitHub API before this docs commit; the doc-carrier heads #362/#381/#383 advance with the commit that updates this file; exact current heads are in PR metadata and must be refreshed before any approval/merge.
 - Captured: 2026-12-18 23:00 Asia/Singapore; main 0d0ce564867d; open PRs 57; merged in this cycle: #358, #359, #363, #365, #374, #375.
 - Merged PRs (removed from pending list; merge SHAs): #358 merge c2aa8a4539f34104f6232d3c9a2e679988e109ff; #359 merge 02f761394234858f80c859fb5492daf279ce009d; #363 merge 2a2f54c6d4e4f434a6f1e41f194bec2e15099c96; #365 merge 81592b3a598eab8dd48543e2d6e076d0e6f9b688; #374 merge 0d0ce564867de524786e58a65a846864cbe2137b; #375 merge 8ffe3d75026a877412005a749cb0e3659edd0331.
 - P0 critical chains: 0 current-head approvals and 0 merged at capture. 19 P1/P2 PRs have 1 APPROVED review on their current heads/bases but are not merged and require exact-head approval/refresh.
@@ -61,7 +62,7 @@
 | #351 | test(analysis): add P1-2 BinaryFactSet acceptance matrix and invariants (#310) | module:analysis,type:test,priority:P1 | 2405a40a | p1/unified-facts-all@c7dd9ffa | modules:completed/success, test:completed/success | 0 |
 | #360 | test(infra): P0 live-AI candidates and GitHub-cloud verifier acceptance (#356/#357) | module:infra,type:test,priority:P0 | 44bd6c7f | main@db8c259d | cloud native acceptance:completed/success, modules:completed/success, test:completed/success | 0 |
 | #361 | feat(ai): add bounded-scan asm guard authoring helper (#356) | module:ai,type:feat,priority:P0 | f2696d29 | main@db8c259d | modules:completed/success, test:completed/success | 0 |
-| #362 | docs(infra): add P0 final acceptance package with honest pending statuses (#287) | module:infra,type:docs,priority:P0 | 8713d270 | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
+| #362 | docs(infra): add P0 final acceptance package with honest pending statuses (#287) | module:infra,type:docs,priority:P0 | 06526926 | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
 | #364 | feat(repair): explicit audited V3-guard to legacy EditManifestV1 adapter (#356) | module:repair,type:feat,priority:P0 | 3d47d74b | main@db8c259d | modules:completed/success, test:completed/success | 0 |
 | #366 | feat(ai): capture safe provider response metadata in run_plan (#357) | module:ai,type:feat,priority:P0 | 25810f45 | main@db8c259d | modules:completed/success, test:completed/success | 0 |
 | #367 | feat(jobs): add read-only Candidate CAS integrity inspection for verified OutcomeV2 (#355) | type:feat,priority:P0,module:jobs | e08542c0 | main@02f76139 | modules:completed/success, test:completed/success | 0 |
@@ -76,9 +77,9 @@
 | #378 | docs(infra): add independent P1-3 E9 trampoline research PoC audit (#319) | module:infra,type:docs,priority:P1 | 9c439916 | main@db8c259d | modules:completed/success, test:completed/success | 0 |
 | #379 | fix(repair): re-encode displaced E8 call target in E9 trampoline PoC (#319) | module:repair,type:fix,priority:P1 | 8c0c3209 | p1/rewriter-backend-poc@23cb5e3d | modules:completed/success, test:completed/success | 0 |
 | #380 | docs(infra): add independent P1-4 Scribe-style research PoC audit (#321) | module:infra,type:docs,priority:P1 | ec77b0bb | main@db8c259d | modules:completed/success, test:completed/success | 0 |
-| #381 | docs(infra): add P0 final acceptance freeze readiness checklist (#362) | module:infra,type:docs,priority:P0 | 9d3fee2e | main@0d0ce564 | modules:completed/success, test:in_progress/None | 0 |
+| #381 | docs(infra): add P0 final acceptance freeze readiness checklist (#362) | module:infra,type:docs,priority:P0 | 7894240d | main@0d0ce564 | modules:completed/success, test:in_progress/None | 0 |
 | #382 | docs(infra): add PRE-MERGE P0 GUI/CLI four-surface parity and negative audit (#355) | module:infra,type:docs,priority:P0 | 1a8e9766 | main@db8c259d | modules:completed/success, test:completed/success | 0 |
-| #383 | docs(infra): add PRE-MERGE P0-09 cross-module trust-boundary audit | module:infra,type:docs,priority:P0 | 499941fc | p0/acceptance-package@8713d270 | modules:completed/success, test:in_progress/None | 0 |
+| #383 | docs(infra): add PRE-MERGE P0-09 cross-module trust-boundary audit | module:infra,type:docs,priority:P0 | ec9fc18d | p0/acceptance-package@06526926 | modules:completed/success, test:in_progress/None | 0 |
 | #384 | fix(infra): forward persisted approval binding from task runner to Jobs execute-s1 (P0-09-1) | module:infra,type:fix,priority:P0 | 46779f98 | main@db8c259d | modules:completed/success, test:completed/failure | 0 |
 | #385 | test(gui): bind CLI parity execute-s1 call to persisted approval (P0-09-1) | module:gui,type:test,priority:P0 | 56837949 | p0/p0-09-runner-approval@46779f98 | modules:completed/success, test:completed/failure | 0 |
 | #386 | fix(jobs): require validated approval at public execute-s1 boundary (P0-09-1) | type:fix,priority:P0,module:jobs | 522119db | p0/p0-09-gui-exec-approval@56837949 | modules:completed/success, test:completed/failure | 0 |
