@@ -1,0 +1,107 @@
+{
+  "schema_version": "CapabilityProfileV1",
+  "capability_id": "elf-x86-64-et-exec-stack-buffer-overflow-s1",
+  "version": 1,
+  "declaration": {
+    "schema_version": "CapabilityDeclarationV1",
+    "capability_id": "elf-x86-64-et-exec-stack-buffer-overflow-s1",
+    "version": 1,
+    "format": "elf",
+    "architecture": {
+      "isa": "x86-64",
+      "bitness": 64,
+      "endianness": "little"
+    },
+    "environment": {
+      "os": "linux",
+      "abi": "sysv-amd64",
+      "loader": "ld-linux-x86-64.so.2",
+      "runtime": "native"
+    },
+    "binary_features": {
+      "elf_type": "ET_EXEC",
+      "pie": false,
+      "stripped": false,
+      "relocation": "none",
+      "linkage": "static"
+    },
+    "defect": {
+      "mechanism": "stack_buffer_overflow",
+      "site_kind": "memory_access",
+      "cwe": "CWE-121",
+      "description": "stack buffer overflow at a guarded memory access site"
+    },
+    "analysis": {
+      "toolchain": [
+        {
+          "tool_id": "objdump",
+          "tool_version": "2.40"
+        },
+        {
+          "tool_id": "capstone",
+          "tool_version": "5.0"
+        }
+      ],
+      "parser_version": "bdre-elf-1"
+    },
+    "repair": {
+      "backend_id": "s1-direct-patch",
+      "backend_version": "1.0.0",
+      "strategy_atoms": [
+        "write_stream",
+        "skip_site",
+        "branch_error_block"
+      ]
+    },
+    "verification": {
+      "verifier_id": "m3-verify",
+      "proof_types": [
+        "independent_compliance",
+        "behaviour"
+      ],
+      "oracle_profile_ids": [
+        "OracleExitV1"
+      ]
+    },
+    "guest": {
+      "profile_id": "lima-vz-aarch64-qemu-x86-64-config-record",
+      "guest_image_sha256": "508ceb86fc1e6de75d7b32d6e7f3a64687dc5f4f67880303208b260a970794eb"
+    }
+  },
+  "evidence": {
+    "schema_version": "CapabilityEvidenceV1",
+    "capability_id": "elf-x86-64-et-exec-stack-buffer-overflow-s1",
+    "version": 1,
+    "tests": [
+      {
+        "test_id": "pos-guard-valid",
+        "kind": "positive",
+        "status": "passed",
+        "command": "python -m pytest -q tests/verify/test_two_proof_gate.py",
+        "evidence_sha256": "da906257adfca2aacc759dbd79dada79d03a8bb271fa60117ca128d38921052f",
+        "run_record_sha256": "da26f2f96a0cbd3a785d80d3b73893e7e95b26117e61d9f254f7746ba07eaeb5"
+      }
+    ],
+    "evidence_refs": [
+      {
+        "ref_id": "ref-run",
+        "kind": "run_record",
+        "sha256": "cbac6570ffd6083e99b128959ca1786afb58f5af1e08b1af0be4250d86002ac4"
+      }
+    ]
+  },
+  "certification": {
+    "certification_version": 0,
+    "certification_rule_version": "CapabilityCertificationV1",
+    "certified_at": null,
+    "valid_until": null,
+    "revoked_at": null,
+    "revocation_reason": null,
+    "recertification_triggers": [],
+    "dependency_versions": {},
+    "derived_status": "EXPERIMENTAL"
+  },
+  "known_limitations": [
+    "Positive test only; negative and attack tests are still missing, so SUPPORTED is not allowed."
+  ]
+}
