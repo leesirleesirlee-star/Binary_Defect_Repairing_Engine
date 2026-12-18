@@ -38,3 +38,25 @@ SCOPE_ITEM, CANDIDATE_CLASSIFICATION, M1_DECISION, DECIDED_BY, DATE, RISK_ACCEPT
 
 ## Decision record link
 - See 30-m1-decision-records-2026-12-18.md D4; this analysis remains the M1 support material; P0 remains OPEN pending implementation/merges/unified-main audit; Release NOT_REQUESTED.
+
+## D4 formal decision input (prepared 2026-12-19; M1 decision still PENDING)
+
+This section is decision input for M1; it is not a D4 decision. Current status remains PROJECT_OWNER_DIRECTION_RECORDED / PENDING_FORMAL_M1_D4. M1 must record per item: SCOPE_ITEM, M1_DECISION, DECIDED_BY, DATE, BOUNDARIES, REQUIRED_EVIDENCE, EFFECT_ON_P0_CLOSURE, RESIDUALS; for every deferred item also ACCEPTED_BY, ACCEPTED_AT, RESIDUAL_RISK, REOPEN_TRIGGER.
+
+| SCOPE_ITEM | Candidate classification | Evidence/status at input | Key boundary / required M1 decision |
+|---|---|---|---|
+| P0-09-1 Approval/Strategy stack (#384-#393) | P0_BLOCKING | stack open; #393 green; rest expected propagation order | must merge in order #393->#392->#391->#390->#386->#385->#384; current-head approvals; strategy_bytes not R1 |
+| R1 linearizable revocation (D2) | P0_BLOCKING candidate | R1 OPEN; design 31; no atomic boundary/permit implementation yet | M1 D2 requires implementation/tests/approvals; separate PR after #384; cannot close R1 via stack |
+| #355 GUI/CLI/Evidence (#367/#368/#369) | P0_BLOCKING | #367 updated to main; #368/#369 base old #367; #382 G-1..G-4 pending | merge/order, unified-main four-surface parity, G-2/G-4 governance limits |
+| #388 Research Boundary | P0_BLOCKING or complete-on-merge | head 83a25d2e, base main 7fce8673, CI green, 0 approvals | merge current head; external formal stores limitation remains |
+| #389 Replay Isolation | COMPLETED | merged 1137ddc1e1 | legacy replay sentinel; future strategy replay still needs sentinel |
+| D1 Verifier signature (#387) | governance decided; implementation separate | #387 merged 7fce8673; Option B + D-E gating; Ed25519; M1/M3/M2 roles | production Verified/Release blocked until D1 implementation/approval; no production capability admitted |
+| #268 Generic Guest | P0_NON_BLOCKING candidate | real root-guest/cgroup/Lima-VZ evidence; issue closed | accept limited guest evidence; does not prove production sandbox |
+| Production Sandbox | DEFERRED_WITH_ACCEPTANCE candidate | NOT_CONFIRMED; trust root/hardware attestation absent | if deferred record accepted_by/at/risk/reopen; if blocking, implementation plan required |
+| #275 Charter Publication | P0_NON_BLOCKING / DEFERRED candidate | delivery #365 merged; audit COMPLETED; checker #394 merged | separate delivery/audit/P0 scope acceptance; do not auto-close P0 scope |
+| #353 Live-AI | DEFERRED_WITH_ACCEPTANCE or P0_BLOCKING | product default Live-AI not implemented; design #373 docs | decide whether product default Live-AI is in this P0; 7/7 cloud not enough for full scope |
+| #356 Guard Class | synchronized with #353 | partial capability/integration; #361 open | decide P0 scope with #353 |
+| #357 Provider Provenance | DEFERRED_WITH_ACCEPTANCE candidate | response_sha256 6/7; over-read-01 not_captured; provider_request_id 7/7 not_captured; #366/#370/#371 open | if deferred record risk/reopen; if P0, new real provider re-capture required (no backfill) |
+| #382 G-1..G-4 | part of #355; G-3 requires unified main | G-1 test added #368; G-2 Oracle expiry policy D3 decision but mechanism pending; G-4 legacy policy D4 | G-2/G-4 must be explicitly accepted or implemented; G-3 run on unified main |
+| P1/P2 tracks | OUT_OF_SCOPE candidate for P0 | open/separate approval track | keep tracked; not silently closed; M1 confirms P0 scope boundary |
+| Release | NOT_REQUESTED | independent human authorization | not part of P0 closure; no release approval granted |
