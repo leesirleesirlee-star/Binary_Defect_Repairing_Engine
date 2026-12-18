@@ -32,6 +32,8 @@ M1 must decide:
 
 ## D3. Verifier / Oracle Authority and Semantics
 
+Decision-support options, binding matrix, failure states and negative tests: 25-d3-oracle-authority-impact-analysis.md (PENDING_M1_DECISION).
+
 Context: P0-09/P1 audits and #387 identify unresolved governance semantics separate from code defects.
 
 M1 must decide:

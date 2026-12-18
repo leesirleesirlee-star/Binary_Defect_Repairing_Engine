@@ -61,3 +61,8 @@ Open P0 issues at capture: #287 (execution tracker), #353 (live AI generalisatio
 4. Prepare M1 sign-off sheet for D1-D4; do not implement production signing/revocation lock until decisions.
 5. After all relevant merges: record unified main SHA + merge/squash SHAs; refresh #362/#381; rerun #383 on unified main; produce per-P0-item closure table with evidence; only then request P0 closure/M1 final acceptance.
 6. No new feature PRs outside M1-approved scope; #275/Provider Capture feature work remains deferred; P2/Partner Pilot/Release Approval not started.
+
+
+### D3 Oracle analysis and final 23:00 sync
+- Added 25-d3-oracle-authority-impact-analysis.md (docs-only; PENDING_M1_DECISION): Option A strict point-in-time / B bounded lease / C start-only (not recommended) / D external trusted authority; issuer/trust-chain, clock/skew, binding matrix, failure-state matrix, D3-N01..N18 + lease negative tests, M1 decision fields; no OracleProfileV1 schema/expiry/Verified semantic change by M2.
+- Snapshot before this revision: #362 65c23dab, #381 7f2cf93d, #383 40ed0c2a; this revision advances #362/#381/#383; live PR metadata and 19/20/21 at capture authoritative. #368 d5e79553 (G-1 assertions; 13 GUI tests); #372 509775cd green; #388 37a0a9e5 waits #372; #389 998b792a; #387 3a891689; #393 ea5c252d; stack unchanged; P0 OPEN; R1; Release NOT_REQUESTED.

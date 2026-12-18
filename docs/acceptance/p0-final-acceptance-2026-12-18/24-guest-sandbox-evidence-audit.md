@@ -26,3 +26,7 @@
 - M2 may treat GUEST_CLOUD_ACCEPTANCE and GENERIC_GUEST_ACCEPTANCE as supported evidence for their scoped claims, with the limitations above; they are not production Verified/Release authorization and do not close P0.
 - PRODUCTION_SANDBOX_ACCEPTANCE remains OPEN; M1 decision request D1/D3/D4 in 22 covers trust root, attestation semantics, guest/production boundaries. #387 remains PENDING_M1_DECISION.
 - No production code, Guest/Sandbox implementation, keys, schema or contracts are changed by this audit. #360 remains OPEN; #268 closed issue does not by itself close P0; #275 publication acceptance remains DEFERRED pending M1 D4.
+
+
+## 4. Baseline sync
+- 23:00 SGT sync: main 0d0ce564867d; 57 open/6 merged; live snapshot 19/20/21 at #362 65c23dab; D3 Oracle analysis 25; GUEST_CLOUD_ACCEPTANCE_CONFIRMED (#360 open), GENERIC_GUEST_ACCEPTANCE_CONFIRMED (#268), PRODUCTION_SANDBOX_ACCEPTANCE_CONFIRMED NOT CONFIRMED; #275 publication acceptance DEFERRED.
