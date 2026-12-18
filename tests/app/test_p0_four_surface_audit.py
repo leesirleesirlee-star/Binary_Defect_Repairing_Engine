@@ -806,16 +806,6 @@ def test_b7_missing_capability_and_binding_mismatch_four_surfaces(
     # Xfail-documented policy gap lives in the dedicated test below.
 
 
-@pytest.mark.xfail(
-    reason=(
-        "B7 documented gap: the capability projection fails closed "
-        "(available=false/errors) but the GUI does not downgrade the persisted "
-        "OutcomeV2 claim label when capability_profile/binding are missing or "
-        "mismatched; OutcomeV2 allows capability_profile=null and #355's "
-        "existing tests expect the verifier claim to be rendered as persisted."
-    ),
-    strict=False,
-)
 def test_b7_capability_binding_mismatch_should_not_keep_verified_claim(
     client: TestClient,
 ) -> None:

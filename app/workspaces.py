@@ -1895,6 +1895,30 @@ def view(task_id: str, task: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(bundle_record, dict):
         bundle_record = None
     capability = _capability_view(outcome, bundle_record)
+    if (
+        isinstance(outcome, dict)
+        and claim.get("status") == "verified"
+        and capability.get("errors")
+    ):
+        # A verified persisted OutcomeV2 that carries a capability profile or
+        # binding SHA but fails the fail-closed capability projection must not
+        # keep a verified claim label. A legacy outcome with neither a profile
+        # nor a binding SHA remains allowed by the schema (capability_profile
+        # null) and is not downgraded here.
+        claim = dict(claim)
+        claim["status"] = "unverified"
+        claim["state"] = "UNVERIFIED"
+        claim["verification_label"] = None
+        claim["verified_scope"] = None
+        claim["reason_codes"] = list(claim.get("reason_codes") or []) + [
+            "capability_binding_invalid"
+        ]
+        integrity = claim.get("integrity") if isinstance(claim.get("integrity"), dict) else {}
+        claim["integrity"] = {
+            "consistent": False,
+            "issues": list(integrity.get("issues") or []) + ["capability_binding_invalid"],
+        }
+        claim_reasons = list(claim_reasons) + ["capability_binding_invalid"]
     artifact_bits = _artifacts_view(task_id, outcome, result)
     proofs = artifact_bits["proofs"]
     attestation = artifact_bits["attestation"]
