@@ -37,19 +37,17 @@
       "module": "infra",
       "base_ref": "main",
       "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
-      "head": "71580ef8a7b05ab5f6fdc732a328e8e4b6d68bd4",
+      "head": "6e3abcbac90fa71fb329955f4bdf534d417086a0",
       "ci": {
         "cloud-acceptance": "success",
         "modules": "success",
-        "test": "success"
+        "test": "in_progress"
       },
       "cloud_run": {
-        "id": 50243642363,
+        "id": 50246974972,
         "conclusion": "success",
-        "verified_fixtures": 6,
-        "pending_fixtures": [
-          "stack-overflow-01"
-        ]
+        "verified_fixtures": 7,
+        "pending_fixtures": []
       },
       "reviews_current_head": "none"
     },

@@ -7,12 +7,49 @@
   "provider_request_id_limitation": "not exposed by existing benchmark tools; prompt/response hashes, usage, timestamps and plan/candidate hashes recorded",
   "evidence_manifest": "tests/cloud/p0_live_ai_2026-12-18/evidence-matrix.json",
   "cloud_runs": [
-    {"id": 50240827594, "head": "443a9a6e", "conclusion": "failure", "note": "first run; stack/heap/over-read metadata failures retained as development history"},
-    {"id": 50241800825, "head": "f828a4d6", "conclusion": "failure", "note": "5/7 verified; heap rejected, stack unsupported"},
-    {"id": 50242470291, "head": "e8e946f3", "conclusion": "success", "note": "5/7 verified; heap/stack recorded pending/xfail"},
-    {"id": 50242810290, "head": "b15b7bea", "conclusion": "success", "note": "README/evidence documentation head; 5/7 verified"},
-    {"id": 50243642363, "head": "71580ef8", "conclusion": "success", "note": "6/7 verified including heap-overflow-01; stack-overflow-01 pending/xfail"}
+    {
+      "id": 50240827594,
+      "head": "443a9a6e",
+      "conclusion": "failure",
+      "note": "first run; stack/heap/over-read metadata failures retained as development history"
+    },
+    {
+      "id": 50241800825,
+      "head": "f828a4d6",
+      "conclusion": "failure",
+      "note": "5/7 verified; heap rejected, stack unsupported"
+    },
+    {
+      "id": 50242470291,
+      "head": "e8e946f3",
+      "conclusion": "success",
+      "note": "5/7 verified; heap/stack recorded pending/xfail"
+    },
+    {
+      "id": 50242810290,
+      "head": "b15b7bea",
+      "conclusion": "success",
+      "note": "README/evidence documentation head; 5/7 verified"
+    },
+    {
+      "id": 50243642363,
+      "head": "71580ef8",
+      "conclusion": "success",
+      "note": "6/7 verified including heap-overflow-01; stack-overflow-01 pending/xfail"
+    },
+    {
+      "id": 50246974972,
+      "head": "6e3abcba",
+      "conclusion": "success",
+      "note": "7/7 verified; provenance-binding.json added binding candidates to authoring implementation revisions; metadata-only commit; same candidates verified"
+    }
   ],
   "workflow": ".github/workflows/cloud-acceptance.yml",
-  "artifact": "var/cloud-acceptance/p0-live-ai (uploaded as cloud-acceptance-evidence)"
+  "artifact": "var/cloud-acceptance/p0-live-ai (uploaded as cloud-acceptance-evidence)",
+  "provenance_binding": "provenance-binding.json",
+  "authoring_revisions": {
+    "heap-overflow-01": "pipeline.ai.guard_authoring@5ecb5e7982aac8da6a4f8c17017b6a298649cd12",
+    "stack-overflow-01": "pipeline.ai.guard_authoring@f2696d29aa58012d5137c52390735b81c4503676 + pipeline.legacy_v1.guard_plan_adapter@3d47d74b6a1c749744590c859605e78d9a0303e0",
+    "others": "main db8c259dc290b633748c03aa71d0be6d4df63836"
+  }
 }

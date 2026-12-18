@@ -2,17 +2,95 @@
   "schema_version": 1,
   "evidence_dir": "tests/cloud/p0_live_ai_2026-12-18",
   "cloud_workflow": "cloud-acceptance",
-  "cloud_run_id": 50243642363,
+  "cloud_run_id": 50246974972,
   "cloud_conclusion": "success",
   "runner": "github-actions ubuntu-latest x86_64",
-  "note": "Verified means verified_against_stated_criteria with V0-V4 pass on the GitHub cloud runner via pipeline.verify.verdict; scope is each frozen fixture Contract/CaseSet/Oracle/proof scope.",
+  "note": "Verified means verified_against_stated_criteria with V0-V4 pass on the GitHub cloud runner via pipeline.verify.verdict; scope is each frozen fixture Contract/CaseSet/Oracle/proof scope. Authoring revision + source-file SHA-256 bindings are recorded in provenance-binding.json (heap guard_authoring@5ecb5e79; stack guard_authoring@f2696d29 + adapter@3d47d74b; other fixtures main db8c259).",
   "fixtures": {
-    "null-deref-01": {"live_model_call": true, "provider": "deepseek", "model": "deepseek-flash", "prompt_sha256": "d339...", "plan": true, "deterministic_apply": true, "original_cloud_run": true, "candidate_cloud_run": true, "verifier": "verified", "candidate_sha256": "293c9b8321793873ee83ca95754784c78f61c489df6f7bcaa3f9d27ef82a8769"},
-    "over-read-01": {"live_model_call": true, "provider": "deepseek", "model": "deepseek-flash", "response_sha256": null, "response_hash_limitation": "not stored by run_auto", "plan": true, "deterministic_apply": true, "original_cloud_run": true, "candidate_cloud_run": true, "verifier": "verified", "candidate_sha256": "d14377366437759b38aa478d76c14ea735d0f3c7ed4b9561a1660964a5355089"},
-    "format-string-01": {"live_model_call": true, "provider": "deepseek", "model": "deepseek-flash", "plan": true, "deterministic_apply": true, "original_cloud_run": true, "candidate_cloud_run": true, "verifier": "verified", "candidate_sha256": "a6daa409177dba6c90c020427e2f51169a2d76345228fea9f747d56684d40e80"},
-    "double-free-01": {"live_model_call": true, "provider": "deepseek", "model": "deepseek-flash", "plan": true, "deterministic_apply": true, "original_cloud_run": true, "candidate_cloud_run": true, "verifier": "verified", "candidate_sha256": "36b79e436a0aec698fc3d8c4a4f78f178dd68ecd2cb02ed212362b15bb323812"},
-    "use-after-free-01": {"live_model_call": true, "provider": "deepseek", "model": "deepseek-flash", "plan": true, "deterministic_apply": true, "original_cloud_run": true, "candidate_cloud_run": true, "verifier": "verified", "candidate_sha256": "471562fcc3b10333ff91581d5330cdaea2a1c98c761ce890ff761887d6479170"},
-    "heap-overflow-01": {"live_model_call": true, "provider": "deepseek", "model": "deepseek-flash", "plan": true, "deterministic_apply": true, "original_cloud_run": true, "candidate_cloud_run": true, "verifier": "verified", "candidate_sha256": "cefc7ff4e93db3a5a0629a140c3fd728e70465a0530dd929ca90689d0d604616", "prompt_sha256": "88846398f6a82e52549be22cc2ddc7526b2f4f11890e2d03cefd514c171501e7", "response_sha256": "241f28d547781be659b64210c9f2270d83be96c93339616e9fb6e958b24c8b53", "guard_authoring_pr": 361},
-    "stack-overflow-01": {"live_model_call": true, "provider": "deepseek", "model": "deepseek-flash", "plan": true, "deterministic_apply": "EditManifestV2 only; legacy ContractV1 verifier requires EditManifestV1", "original_cloud_run": false, "candidate_cloud_run": false, "verifier": "pending", "pending_reason": "legacy EditManifestV1 adapter and guard semantics", "candidate_sha256": "a9a500444e3f4bb650266eff1b02ba227b100d1b7f65a8ae67e1c5a0ffa764a6"}
-  }
+    "null-deref-01": {
+      "live_model_call": true,
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "prompt_sha256": "d339...",
+      "plan": true,
+      "deterministic_apply": true,
+      "original_cloud_run": true,
+      "candidate_cloud_run": true,
+      "verifier": "verified",
+      "candidate_sha256": "293c9b8321793873ee83ca95754784c78f61c489df6f7bcaa3f9d27ef82a8769"
+    },
+    "over-read-01": {
+      "live_model_call": true,
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "response_sha256": null,
+      "response_hash_limitation": "not stored by run_auto",
+      "plan": true,
+      "deterministic_apply": true,
+      "original_cloud_run": true,
+      "candidate_cloud_run": true,
+      "verifier": "verified",
+      "candidate_sha256": "d14377366437759b38aa478d76c14ea735d0f3c7ed4b9561a1660964a5355089"
+    },
+    "format-string-01": {
+      "live_model_call": true,
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "plan": true,
+      "deterministic_apply": true,
+      "original_cloud_run": true,
+      "candidate_cloud_run": true,
+      "verifier": "verified",
+      "candidate_sha256": "a6daa409177dba6c90c020427e2f51169a2d76345228fea9f747d56684d40e80"
+    },
+    "double-free-01": {
+      "live_model_call": true,
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "plan": true,
+      "deterministic_apply": true,
+      "original_cloud_run": true,
+      "candidate_cloud_run": true,
+      "verifier": "verified",
+      "candidate_sha256": "36b79e436a0aec698fc3d8c4a4f78f178dd68ecd2cb02ed212362b15bb323812"
+    },
+    "use-after-free-01": {
+      "live_model_call": true,
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "plan": true,
+      "deterministic_apply": true,
+      "original_cloud_run": true,
+      "candidate_cloud_run": true,
+      "verifier": "verified",
+      "candidate_sha256": "471562fcc3b10333ff91581d5330cdaea2a1c98c761ce890ff761887d6479170"
+    },
+    "heap-overflow-01": {
+      "live_model_call": true,
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "plan": true,
+      "deterministic_apply": true,
+      "original_cloud_run": true,
+      "candidate_cloud_run": true,
+      "verifier": "verified",
+      "candidate_sha256": "cefc7ff4e93db3a5a0629a140c3fd728e70465a0530dd929ca90689d0d604616",
+      "prompt_sha256": "88846398f6a82e52549be22cc2ddc7526b2f4f11890e2d03cefd514c171501e7",
+      "response_sha256": "241f28d547781be659b64210c9f2270d83be96c93339616e9fb6e958b24c8b53",
+      "guard_authoring_pr": 361
+    },
+    "stack-overflow-01": {
+      "live_model_call": true,
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "plan": true,
+      "deterministic_apply": "EditManifestV2 only; legacy ContractV1 verifier requires EditManifestV1",
+      "original_cloud_run": false,
+      "candidate_cloud_run": false,
+      "verifier": "pending",
+      "pending_reason": "legacy EditManifestV1 adapter and guard semantics",
+      "candidate_sha256": "a9a500444e3f4bb650266eff1b02ba227b100d1b7f65a8ae67e1c5a0ffa764a6"
+    }
+  },
+  "provenance_binding": "provenance-binding.json"
 }
