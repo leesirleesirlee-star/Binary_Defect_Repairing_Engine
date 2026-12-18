@@ -15,7 +15,7 @@
 | #388 research boundary | 37a0a9e5; base p0/infra-live-deps@509775cd; CI modules:completed/success, test:completed/success; approvals 0 | Wait #372 merge; rebase to merged main; rerun modules+test; approval |
 | #393 | ea5c252d; base p0/p0-09-service-strategy-bytes@181e5e6b; CI modules:completed/success, test:completed/success; approvals 0 | Stack top; merge first; then update #392 etc |
 | P0-09-1 stack | #392 181e5e6b (base #393), #391 084fcac6 (base #392), #390 f57477c2 (base #391), #386 522119db (base #390), #385 56837949 (base #386), #384 46779f98 (base main); modules green/test red expected at capture | Merge in order #393->#392->#391->#390->#386->#385->#384; update only next downstream; rerun CI/review |
-| #389 replay isolation | 998b792a; base main@0d0ce564; CI modules:completed/success, test:completed/success; approvals 0 | Independent approval/merge; keep 5 transport tests |
+| #389 replay isolation | merged 1137ddc1e1 (head 02e24943; approved 2026-12-18T17:17:29Z; merged 17:21:24Z); base main@0d0ce564; CI modules:completed/success, test:completed/success; approvals 0 | Independent approval/merge; keep 5 transport tests |
 | #387 threat model | 3a891689; base main@0d0ce564; CI modules:completed/success, test:completed/success; approvals 0; PENDING_M1_DECISION | M1 D1; no production signing implementation |
 | #362 evidence | 06f5166b (capture_parent_head; current_pr_head after this commit; approval_target_head at approval); base main@0d0ce564; CI modules:completed/success, test:completed/success; approvals 0 | Doc carrier advances with this revision; refresh before approval |
 | #381 checklist | 888f0360 (capture_parent_head; current_pr_head after this commit; approval_target_head at approval); base main@0d0ce564; CI modules:completed/success, test:completed/success; approvals 0 | Sync checklist after this revision; refresh before approval |
@@ -36,7 +36,7 @@ Open P0 issues at capture: #287 (tracker), #353, #355, #356, #357. Closed checke
 | #355 GUI capability/evidence | OPEN | #359 merged; #367/#368/#369/#382 open; #383 PRE-MERGE | PARTIAL/OPEN; G-1 test added (#368); G-2/G-3/G-4 open |
 | #357 provider/cloud/GUI evidence | OPEN | #360, #366, #370, #371 | OPEN/EVIDENCE_PENDING; provider capture deferred; real over-read re-call deferred |
 | #268 generic guest / real Linux guest | CLOSED | #281/#282/#284/#296 real guest/attestation evidence; #360 cloud run 50264568670 (7/7; open PR) | See 24: GUEST_CLOUD_ACCEPTANCE_CONFIRMED; GENERIC_GUEST_ACCEPTANCE_CONFIRMED; PRODUCTION_SANDBOX_ACCEPTANCE_CONFIRMED NOT CONFIRMED; D4 confirm P0 sufficiency |
-| #275 Charter publication | CLOSED; #365 merged 81592b3a59 | #365 | PUBLICATION_DELIVERY: MERGED; PUBLICATION_EVIDENCE_AUDIT: COMPLETED_WITH_NOTES (26; checker limitations wording follow-up); P0_SCOPE_ACCEPTANCE: PENDING_M1_D4; not auto-CLOSED |
+| #275 Charter publication | CLOSED; #365 merged 81592b3a59 | #365; #394 merged 8b02c8cf4b | PUBLICATION_DELIVERY: MERGED; PUBLICATION_EVIDENCE_AUDIT: COMPLETED (checker note resolved via #394); P0_SCOPE_ACCEPTANCE: PENDING_FORMAL_M1_D4; not auto-CLOSED |
 | #283 four-workspace GUI | CLOSED | #359 merged; #367/#368/#369 open | Historical issue closed; final P0 evidence still needs open stack + unified audit |
 | P1/P2 tracks | OPEN | #311-#318, #320/#322, #327-#330, #336-#345, #349-#351, #374-#380 | Tracked separately; do not silently drop (D4) |
 
@@ -57,7 +57,7 @@ Open P0 issues at capture: #287 (tracker), #353, #355, #356, #357. Closed checke
 ## 4. M1 decision gates (PENDING_M1_DECISION)
 
 - D1 verifier signature authenticity (#387); D2 P0-09-1-R1 revocation race; D3 Oracle/Verifier authority (25 impact analysis; options A/B/C/D; failure states D3-N01..N18 + lease tests); D4 scope/#268/#275/#355/#356/#357/P1-P2. See 22. M2 prepares; M1 decides; no production signing/revocation lock/Oracle expiry before decision.
-- #275: PUBLICATION_DELIVERY MERGED; PUBLICATION_EVIDENCE_AUDIT COMPLETED_WITH_NOTES (26; checker limitations wording follow-up); P0_SCOPE_ACCEPTANCE PENDING_M1_D4. Provider boundary PARTIAL/OPEN (27); D4 candidates PENDING_M1_DECISION (28). Production Sandbox NOT CONFIRMED. P0 OPEN; R1 RESIDUAL_OPEN; Release NOT_REQUESTED.
+- #275: PUBLICATION_DELIVERY MERGED; PUBLICATION_EVIDENCE_AUDIT COMPLETED (#394 merged 8b02c8cf4b; checker limitations note resolved); P0_SCOPE_ACCEPTANCE PENDING_FORMAL_M1_D4. Provider boundary PARTIAL/OPEN (27); D4 PENDING_FORMAL_M1_D4 (28). Production Sandbox NOT CONFIRMED. P0 OPEN; R1 RESIDUAL_OPEN; Release NOT_REQUESTED.
 
 ## 5. M2 next queue
 

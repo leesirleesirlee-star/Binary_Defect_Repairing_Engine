@@ -30,3 +30,7 @@
 
 ## 4. Baseline sync
 - 2026-12-18 23:02 Asia/Singapore: main 0d0ce564867d; open 57; live snapshot 19/20/21; D3 Oracle analysis 25; GUEST_CLOUD_ACCEPTANCE_CONFIRMED (#360 open); GENERIC_GUEST_ACCEPTANCE_CONFIRMED (#268); PRODUCTION_SANDBOX_ACCEPTANCE_CONFIRMED NOT CONFIRMED; #275 PUBLICATION_DELIVERY MERGED / PUBLICATION_EVIDENCE_AUDIT PENDING / P0_SCOPE_ACCEPTANCE PENDING_M1_D4.
+
+
+## 5. Merge updates
+- #389 replay isolation merged 2026-12-18T17:21:24Z (merge 1137ddc1e1; head 02e24943; approved by M1). #394 checker limitations cleanup merged 2026-12-18T17:17:35Z (merge 8b02c8cf4b). Current main 1137ddc1e1e...; cloud/Generic/Production statuses unchanged (PRODUCTION_SANDBOX NOT CONFIRMED).
