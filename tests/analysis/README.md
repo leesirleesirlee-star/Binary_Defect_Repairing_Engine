@@ -16,3 +16,6 @@ blocked/experimental/analysis-only/unsupported handling and support-matrix rows.
 P1-2 (#310): `test_elf_facts.py` covers synthetic ET_EXEC/PIE/stripped/WX ELF
 facts, the real frozen fixture, hash binding, resource limits and fail-closed
 error codes.
+`test_elf_symbols.py` covers symtab/dynsym parsing, defined/undefined/local/
+global/weak symbols, function listing, stripped/no-table behavior, real fixture
+hash binding and fail-closed symbol error codes.

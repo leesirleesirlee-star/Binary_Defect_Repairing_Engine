@@ -42,12 +42,33 @@ Malformed/unsupported inputs raise `ElfFactsError` with stable codes:
 `elf_segment_out_of_bounds`, `elf_invalid_shstrndx`,
 `elf_section_data_truncated`, `elf_unreadable`.
 
+## Symbol-table facts (second P1-2 slice, #312)
+
+`pipeline/analyze/elf_symbols.py` builds on the facts extractor to parse
+`SHT_SYMTAB` and `SHT_DYNSYM` tables and their linked string tables:
+
+- `extract_elf_symbols(data, max_bytes=None, max_symbols=100000)`: returns
+  `BinarySymbolsV1` with source SHA-256, `tables` (section name, kind, entry
+  size, symbol count, symbols with name/value/size/binding/type/visibility/
+  section/is_defined/is_function), `functions` (defined `STT_FUNC` symbols),
+  `function_count`, `symbol_table_present`, confidence, limitations and
+  resource limits.
+- `extract_elf_symbols_from_file(path)`: unreadable files raise
+  `elf_unreadable`.
+- Fail-closed symbol error codes on top of the ELF facts errors:
+  `elf_invalid_symbol_entry_size`, `elf_invalid_symbol_strtab`,
+  `elf_invalid_symbol_name`, `elf_symbol_table_truncated`,
+  `elf_too_many_symbols`.
+- Stripped binaries without symbol tables return empty tables/functions and
+  unknown confidence; dynamic-only symbols are reported as `dynsym` without
+  being treated as complete function inventory.
+
 ## Boundaries and follow-up P1-2 slices
 
-- Header/program/section facts only; no instruction decoding, CFG,
-  call/branch/load/store/format site facts, ABI inference, symbol recovery or
-  dataflow facts yet. No external toolchain (Ghidra, GTIRB/DDisasm, angr) is
-  invoked in this slice.
+- Header/program/section and symbol-table facts only; no instruction decoding,
+  CFG, call/branch/load/store/format site facts, ABI inference, function
+  boundary recovery from disassembly or dataflow facts yet. No external
+  toolchain (Ghidra, GTIRB/DDisasm, angr) is invoked in these slices.
 - `stripped` is derived only from absence of `.symtab`; when no section table
   is present it is `None` with unknown confidence rather than guessed.
 - Tests use a synthetic ELF64 builder for positive/negative/attack cases and
