@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "captured_at_utc": "2026-12-18T07:47:25Z",
+  "captured_at_utc": "2026-12-18T08:01:17Z",
   "repository": "leesirleesirlee-star/Binary_Defect_Repairing_Engine",
   "main_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
   "captured_prs": [
@@ -14,6 +14,7 @@
     "363",
     "364",
     "365",
+    "366",
     "342",
     "344",
     "351"
@@ -234,12 +235,12 @@
       "state": "open",
       "merged": false,
       "draft": false,
-      "head_sha": "83640570420621df1b628b6e04389de5ee197d86",
+      "head_sha": "3e03a6395314a0202988ddac79ddd03f0756e545",
       "head_ref": "p0/acceptance-package",
       "base_ref": "main",
       "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
-      "changed_files": 16,
-      "commits": 6,
+      "changed_files": 22,
+      "commits": 8,
       "labels": [
         "module:infra",
         "type:docs",
@@ -249,14 +250,14 @@
         "test": {
           "status": "completed",
           "conclusion": "success",
-          "id": 154979978380,
-          "run_id": "50249146373"
+          "id": 154990586589,
+          "run_id": "50252365916"
         },
         "modules": {
           "status": "completed",
           "conclusion": "success",
-          "id": 154979978038,
-          "run_id": "50249146373"
+          "id": 154990586836,
+          "run_id": "50252365916"
         }
       },
       "reviews": [],
@@ -359,6 +360,40 @@
           "conclusion": "success",
           "id": 154979791970,
           "run_id": "50249087189"
+        }
+      },
+      "reviews": [],
+      "mergeable": true,
+      "mergeable_state": "blocked"
+    },
+    "366": {
+      "title": "feat(ai): capture safe provider response metadata in run_plan (#357)",
+      "state": "open",
+      "merged": false,
+      "draft": false,
+      "head_sha": "25810f4542783ad22c65e825693b2a351d79816d",
+      "head_ref": "p0/357-provider-metadata",
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "changed_files": 3,
+      "commits": 1,
+      "labels": [
+        "module:ai",
+        "type:feat",
+        "priority:P0"
+      ],
+      "ci": {
+        "modules": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 154992044334,
+          "run_id": "50252796610"
+        },
+        "test": {
+          "status": "in_progress",
+          "conclusion": null,
+          "id": 154992044853,
+          "run_id": "50252796610"
         }
       },
       "reviews": [],
@@ -719,17 +754,17 @@
     "275": {
       "state": "open",
       "title": "[P0] Publish BDRE Technical Charter V2.0.1 implementation corrections",
-      "updated_at": "2026-12-18T07:33:28Z"
+      "updated_at": "2026-12-18T07:49:37Z"
     },
     "283": {
       "state": "open",
       "title": "[P0] M2: implement four-workspace GUI over the unified Jobs Service",
-      "updated_at": "2026-12-18T05:49:15Z"
+      "updated_at": "2026-12-18T07:49:40Z"
     },
     "287": {
       "state": "open",
       "title": "[P0] BDRE Technical Charter V2.0 \u2014 execution coordination tracker",
-      "updated_at": "2026-12-18T07:46:14Z"
+      "updated_at": "2026-12-18T07:57:18Z"
     },
     "348": {
       "state": "open",
@@ -739,27 +774,27 @@
     "353": {
       "state": "open",
       "title": "[ai] Generalise live AI guard authoring to all 7 runnable fixtures (AI + GitHub default)",
-      "updated_at": "2026-12-18T05:36:09Z"
+      "updated_at": "2026-12-18T07:49:42Z"
     },
     "354": {
       "state": "open",
       "title": "[P0][283-A] Retire or legacy-isolate scripts/gui_live_repair.py execution path",
-      "updated_at": "2026-12-18T05:49:16Z"
+      "updated_at": "2026-12-18T07:49:45Z"
     },
     "355": {
       "state": "open",
       "title": "[P0][283-B] Complete GUI capability/evidence integration and remove legacy live route from default product path",
-      "updated_at": "2026-12-18T07:16:48Z"
+      "updated_at": "2026-12-18T07:49:48Z"
     },
     "356": {
       "state": "open",
       "title": "[P0][353-A] Live AI authoring for all 7 runnable fixtures (generic input + guard classes + stack-overflow)",
-      "updated_at": "2026-12-18T07:11:46Z"
+      "updated_at": "2026-12-18T07:49:51Z"
     },
     "357": {
       "state": "open",
       "title": "[P0][353-B] Real provider calls, GitHub cloud execution, verifier verdicts and GUI plan_origin evidence for all 7 fixtures",
-      "updated_at": "2026-12-18T07:11:45Z"
+      "updated_at": "2026-12-18T07:59:49Z"
     }
   },
   "governance_observation": {

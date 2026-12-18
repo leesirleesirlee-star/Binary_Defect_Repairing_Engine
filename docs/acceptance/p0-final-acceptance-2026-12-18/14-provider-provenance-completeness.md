@@ -23,6 +23,12 @@ Exact hashes, provider/model/usage, plan_id, normalization boundary and authorin
 - Raw responses exist for five fixtures in local staging (response.txt, JSON-encoded content string); provider envelope metadata (request id) was not captured by the existing provider/benchmark tools.
 - Normalization boundary: contract_sha256, fixture_id, defect_class, cwe, model, plan_id, prompt/response hashes are injected by the deterministic engine; raw response fields are model-authored only; verifier does not read the live plan.
 
+## Provider metadata capture implementation (PR #366)
+
+- PR #366 (branch p0/357-provider-metadata, head 25810f4542783ad22c65e825693b2a351d79816d, module:ai, base main db8c259): adds pure extract_response_metadata(response) and extends run_plan with provider_request_id, request_id_status (available / not_provided_by_provider), response_metadata; recursive secret redaction; response_sha256 unchanged; call_chat signature unchanged; 20 new tests in tests/ai/test_provider_metadata.py; ruff/full host tests/module/import boundaries reported passing.
+- This code is NOT yet merged and does not retroactively change existing evidence. Existing 7 fixtures remain request_id not_captured; over-read-01 remains response hash not recorded. A future real provider re-call using the new capture path (with Cloud re-verification) is required to remove these limitations, or M1 must formally accept them as limitations.
+- Investigation note: inverse reconstruction of over-read raw content from the bound plan is possible, but it is derived from plan/candidate, not an independently persisted raw response; it is therefore NOT used as response_sha256 evidence. Raw over-read response remains unavailable.
+
 ## Explicit limitations and closure path
 
 1. Provider request ID: all existing evidence is not_captured because provider.call_chat/run_plan discards the provider response envelope id. Existing evidence must not be backfilled with guessed/unrelated IDs. Closure path: provider-boundary metadata capture (request_id, request_id_status available/not_provided_by_provider/not_captured, response metadata, secret redaction) with tests; then either real provider re-call for affected fixtures with Cloud re-verification, or a formal M1-accepted limitation. A code branch p0/357-provider-metadata is being reviewed/prepared; it is not yet merged or applied to existing evidence.
