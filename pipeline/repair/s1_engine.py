@@ -366,7 +366,11 @@ def compile_strategy_stub(
 
 
 def _load_context_inputs(
-    context: dict[str, Any], artifact: Any, *, artifact_root: Path,
+    context: dict[str, Any],
+    artifact: Any,
+    *,
+    artifact_root: Path,
+    strategy_bytes: bytes | None = None,
 ) -> tuple[bytes, dict[str, Any], dict[str, Any], str, str]:
     """Validate context/contract/artifact and load verified content-addressed bytes."""
     validate_context(context)
@@ -378,9 +382,18 @@ def _load_context_inputs(
     contract_bytes = _load_content_addressed(
         artifact_root, ref=context["contract"]["artifact_ref"],
         sha=context["contract"]["sha256"], size=context["contract"]["size"], label="contract")
-    strategy_bytes = _load_content_addressed(
-        artifact_root, ref=context["strategy"]["artifact_ref"],
-        sha=context["strategy"]["sha256"], size=context["strategy"]["size"], label="strategy")
+    if strategy_bytes is not None:
+        if not isinstance(strategy_bytes, (bytes, bytearray)):
+            raise StrategyError("strategy_bytes must be immutable bytes")
+        strategy_bytes = bytes(strategy_bytes)
+        if len(strategy_bytes) != context["strategy"]["size"]:
+            raise StrategyError("strategy_bytes length does not match context strategy size")
+        if _sha256(strategy_bytes) != context["strategy"]["sha256"]:
+            raise StrategyError("strategy_bytes SHA-256 does not match context strategy sha256")
+    else:
+        strategy_bytes = _load_content_addressed(
+            artifact_root, ref=context["strategy"]["artifact_ref"],
+            sha=context["strategy"]["sha256"], size=context["strategy"]["size"], label="strategy")
     try:
         contract = json.loads(contract_bytes.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -414,6 +427,7 @@ def apply_strategy(
     *,
     artifact_root: str | Path | None = None,
     parameters: dict[str, int] | None = None,
+    strategy_bytes: bytes | None = None,
 ) -> dict[str, Any]:
     """Validate, compile and apply one Strategy Artifact for an explicit context.
 
@@ -424,7 +438,9 @@ def apply_strategy(
     """
     root = Path(artifact_root) if artifact_root is not None else ROOT
     (binary_bytes, contract, summary, ctx_sha,
-     artifact_sha) = _load_context_inputs(context, artifact, artifact_root=root)
+     artifact_sha) = _load_context_inputs(
+        context, artifact, artifact_root=root, strategy_bytes=strategy_bytes,
+    )
     params = parameters or {}
     out = Path(out_dir)
     image = binary_bytes

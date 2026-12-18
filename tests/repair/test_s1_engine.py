@@ -466,3 +466,72 @@ def test_successor_prefix_must_be_complete_and_relocatable(tmp_path: Path) -> No
     with pytest.raises(s1_engine.StrategyError, match="absolute address"):
         s1_engine.validate_successor_prefix(bytes.fromhex("8b042500100000"))
     s1_engine.validate_successor_prefix(bytes.fromhex("4889c3"))  # mov rbx, rax is safe
+
+
+def _strategy_cas_path(root: Path, context: dict) -> Path:
+    return root / "var" / "artifacts" / "sha256" / context["strategy"]["sha256"]
+
+
+def test_apply_strategy_uses_passed_strategy_bytes_not_mutable_cas(tmp_path: Path) -> None:
+    context, artifact, root = _build_context(tmp_path)
+    cas_path = _strategy_cas_path(root, context)
+    original = cas_path.read_bytes()
+    # Replacing the CAS path with invalid JSON would fail if the engine re-read it.
+    cas_path.write_bytes(b"{}")
+    out = tmp_path / "out"
+    result = s1_engine.apply_strategy(
+        context, artifact, out, artifact_root=root, strategy_bytes=original,
+    )
+    assert result["status"] == "applied"
+    manifest = json.loads((out / "strategy-manifest.json").read_text(encoding="utf-8"))
+    assert manifest["strategy_sha256"] == context["strategy"]["sha256"]
+    assert (out / "strategy-artifact.json").read_bytes() == original
+
+
+def test_apply_strategy_rejects_wrong_strategy_bytes_length_or_sha(tmp_path: Path) -> None:
+    context, artifact, root = _build_context(tmp_path)
+    original = _strategy_cas_path(root, context).read_bytes()
+    with pytest.raises(s1_engine.StrategyError, match="length"):
+        s1_engine.apply_strategy(
+            context, artifact, tmp_path / "o1", artifact_root=root,
+            strategy_bytes=original[:-1],
+        )
+    mutated = bytearray(original)
+    mutated[-1] = (mutated[-1] + 1) % 256
+    with pytest.raises(s1_engine.StrategyError, match="SHA-256"):
+        s1_engine.apply_strategy(
+            context, artifact, tmp_path / "o2", artifact_root=root,
+            strategy_bytes=bytes(mutated),
+        )
+
+
+def test_apply_strategy_invalid_passed_strategy_bytes_fail_closed(tmp_path: Path) -> None:
+    context, artifact, root = _build_context(tmp_path)
+    bad_bytes = b"{not-json"
+    bad_sha = _sha(bad_bytes)
+    cas = root / "var" / "artifacts" / "sha256" / bad_sha
+    cas.write_bytes(bad_bytes)
+    bad_context = copy.deepcopy(context)
+    bad_context["strategy"].update({
+        "artifact_ref": "var/artifacts/sha256/" + bad_sha,
+        "sha256": bad_sha,
+        "size": len(bad_bytes),
+    })
+    with pytest.raises(s1_engine.StrategyError):
+        s1_engine.apply_strategy(
+            bad_context, artifact, tmp_path / "o1", artifact_root=root,
+            strategy_bytes=bad_bytes,
+        )
+    wrong_schema = b'{"schema_version":"NotStrategy"}'
+    wrong_sha = _sha(wrong_schema)
+    (root / "var" / "artifacts" / "sha256" / wrong_sha).write_bytes(wrong_schema)
+    bad_context["strategy"].update({
+        "artifact_ref": "var/artifacts/sha256/" + wrong_sha,
+        "sha256": wrong_sha,
+        "size": len(wrong_schema),
+    })
+    with pytest.raises(s1_engine.StrategyError):
+        s1_engine.apply_strategy(
+            bad_context, artifact, tmp_path / "o2", artifact_root=root,
+            strategy_bytes=wrong_schema,
+        )
