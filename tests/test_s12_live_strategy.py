@@ -172,18 +172,13 @@ def test_strategy_prompt_is_generic_and_records_previous_error(
     assert "verdict" in strategy_prompt.SYSTEM
 
 
-def test_live_ui_and_api_wiring():
-    task = (ROOT / "app/static/ui/chat/chat-task.mjs").read_text(encoding="utf-8")
-    view = (ROOT / "app/static/ui/chat/chat-view.mjs").read_text(encoding="utf-8")
-    api = (ROOT / "app/api.py").read_text(encoding="utf-8")
-    assert "/api/pipeline/live" in task
-    assert "strategy_discovery" in task and "strategy_reuse" in task
-    assert "STRATEGY_DISCOVERY_REQUIRED" in view
-    assert "strategy-artifact.json" in view
-    assert "declared_validation_plan" in view and "executed_checks" in view
-    assert "strategy-artifact.json" in api
-    assert "strategy-manifest.json" in api
-    assert "pathway" in api
+def test_legacy_live_reference_markers_and_retired_shim():
+    """Legacy reference markers only.
+
+    The default GUI route and chat UI legacy action retirement are asserted in
+    tests/app (module:gui) after #355 removes /api/pipeline/live; this infra
+    test must not require the retired product route to remain present.
+    """
     driver_src = (
         ROOT / "tests" / "legacy" / "gui_live_repair_reference.py"
     ).read_text(encoding="utf-8")
