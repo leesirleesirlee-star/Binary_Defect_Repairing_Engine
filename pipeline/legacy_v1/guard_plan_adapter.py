@@ -279,8 +279,9 @@ def convert_and_apply(
         ],
     }
     record_path = out / "conversion-record.json"
-    record_path.write_text(json.dumps(record, indent=2) + "
-", encoding="utf-8")
+    record_path.write_text(
+        json.dumps(record, indent=2) + "\n", encoding="utf-8"
+    )
     return record
 
 
