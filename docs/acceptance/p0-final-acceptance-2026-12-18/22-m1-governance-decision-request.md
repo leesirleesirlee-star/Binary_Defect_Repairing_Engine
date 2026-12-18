@@ -57,3 +57,7 @@ M1/owner confirmation requested:
 ## Requested decision format
 
 For each of D1, D2, D3, D4 record: DECISION (approved option/scope), DECIDED_BY (authorized role), DATE, BOUNDARIES (allowed/forbidden), REQUIRED IMPLEMENTATION PR(S), EFFECT ON P0/Verified/Release, RESIDUALS. Until recorded, status is PENDING_M1_DECISION and M2 does not implement or claim approval.
+
+
+## D5 follow-up / final acceptance
+- Unified-main final audit plan/template: 29-unified-main-final-audit-plan.md (PENDING after authorized merges; nine P0 gates + #383 final audit + closure table; M2 prepares/executes evidence, M1/approvers decide/approve).

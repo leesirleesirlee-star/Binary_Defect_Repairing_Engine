@@ -73,3 +73,7 @@ Open P0 issues at capture: #287 (tracker), #353, #355, #356, #357. Closed checke
 - 27-provider-capture-evidence-boundary-audit.md: #360 real 7/7 cloud evidence (open); provider_request_id not_captured all 7; over-read-01 response_sha256 not_captured; #366/#370/#371 capture code open/unmerged; not_provided_by_provider only after effective capture; no fabricated backfill; #389 replay not new provider call.
 - 28-d4-scope-impact-analysis.md: candidate classifications only (#268/#275 P0_NON_BLOCKING or deferred acceptance; #355 P0_BLOCKING; #356/#357/#353 DEFERRED_WITH_ACCEPTANCE; production sandbox deferred; P1/P2 OUT_OF_SCOPE for P0); PENDING_M1_DECISION.
 - Status unchanged: P0 OPEN; D1-D4 PENDING_M1_DECISION; R1 RESIDUAL_OPEN; PRODUCTION_SANDBOX NOT_CONFIRMED; Release NOT_REQUESTED; #275 not P0-closed.
+
+
+## 7. Unified-main audit plan
+- Added 29-unified-main-final-audit-plan.md (plan/template only): freeze steps, nine-gate unified-main verification matrix with commands, #383 final audit requirements, P0 issue closure table, post-merge closure procedure; PENDING until authorized merges; #383 remains PRE-MERGE; P0 OPEN.
