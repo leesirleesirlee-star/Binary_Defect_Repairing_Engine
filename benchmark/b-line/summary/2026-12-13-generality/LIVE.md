@@ -59,14 +59,16 @@ Live attempt status counts: `{"apply_failed": 9, "error": 1, "plan_rejected": 1,
 - **No candidate was produced in this batch, so there is no verified repair
   and no verdict.** Every live attempt fails before candidate bytes exist;
   nothing is invented.
-- The vocabulary/authoring adaptation works: every provider-called case now
-  routes the closed mechanism `replace` and the model correctly authors
-  `action=literalize_format` (the previous batch authored site_guard and was
-  rejected on primitive mismatch). The remaining failure is binary shape:
-  all ten Juliet targets have **no RX zero cave** (inspect_elf status
-  `needs_cave`), and the redirect-to-cave encoder needs one, so the
-  replace stub cannot be injected into these ELFs as compiled. Recorded as the
-  open blocker, not as a repair.
+- The vocabulary/authoring adaptation improved plan authoring, but not
+  uniformly: 10 provider-called cases; 9 recorded the expected action and stopped
+  for lack of an applicable patch site; 1 produced no valid plan. Action mismatch
+  down from 10 to 0; verified still 0/12.
+- The remaining failure for the nine applicable plans is binary shape, not
+  vocabulary: the nine Juliet targets have **no RX zero cave** (inspect_elf
+  status `needs_cave`), and the redirect-to-cave encoder needs one, so the
+  replace stub cannot be injected into these ELFs as compiled. The tenth
+  provider-called case produced no valid plan (`rejected_plan_invalid`).
+  Recorded as open blockers, not as a repair.
 - The fscanf index case is refused before the provider (`unsupported_site_kind`):
   its defect site is a store, and the non-call instruction-guard apply path is
   not wired into the live driver yet (0 tokens). CVE-2021-3156 is refused the
