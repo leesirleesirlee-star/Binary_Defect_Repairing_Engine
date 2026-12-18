@@ -41,7 +41,7 @@ FIXTURES = (
     "use-after-free-01",
 )
 #: Still pending live-AI cloud verification; actual outcome is recorded honestly.
-PENDING_FIXTURES = frozenset({"stack-overflow-01", "heap-overflow-01"})
+PENDING_FIXTURES = frozenset({"stack-overflow-01"})
 
 pytestmark = [
     pytest.mark.guest,

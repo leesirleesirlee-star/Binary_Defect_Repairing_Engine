@@ -13,7 +13,7 @@
   "usage": {},
   "provider_request_id": null,
   "provider_request_id_note": "provider response id not exposed by existing benchmark tools; timestamps and hashes recorded",
-  "generated_at_utc": "2026-12-18T06:38:41Z",
+  "generated_at_utc": "2026-12-18T06:52:53Z",
   "action": "site_guard",
   "plan_id": "plan-635b1edbfc1a",
   "original_sha256": "5e1429b2fbb894e458802a929a78857006ffc35cb3c1891149d35bb72e5edf1a",

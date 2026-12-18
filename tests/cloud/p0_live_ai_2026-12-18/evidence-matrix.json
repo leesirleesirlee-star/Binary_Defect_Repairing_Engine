@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-18T06:38:41Z",
+  "generated_at": "2026-12-18T06:52:53Z",
   "main": "db8c259dc290b633748c03aa71d0be6d4df63836",
   "live_model_calls": true,
   "mock_transport": false,
@@ -30,14 +30,14 @@
       "live_model_call": true
     },
     "heap-overflow-01": {
-      "tool": "run_auto",
+      "tool": "pipeline.ai.guard_authoring+apply_plan_v2",
       "model": "deepseek-flash",
-      "prompt_sha256": "7cf5e35e648ae312fa5324100d37c237b37750a7f6faa3619db70bd0fc928b73",
-      "response_sha256": "31fcd3c4aa50bc7ba4a7a6f9b4f5149090831fdc75868c02d462ab3ba6b64ef8",
-      "plan_id": "plan-31fcd3c4aa50",
+      "prompt_sha256": "88846398f6a82e52549be22cc2ddc7526b2f4f11890e2d03cefd514c171501e7",
+      "response_sha256": "241f28d547781be659b64210c9f2270d83be96c93339616e9fb6e958b24c8b53",
+      "plan_id": "heap-overflow-01-site-guard",
       "action": "site_guard",
       "original_sha256": "811b8b1f4a48fc50d8741d3dea667246346a1b848c6188a2f183d7af4ca23807",
-      "candidate_sha256": "abdaa1085f0422c3136a9795017223d387b37bf2848febbb5dca7e07badb70f8",
+      "candidate_sha256": "cefc7ff4e93db3a5a0629a140c3fd728e70465a0530dd929ca90689d0d604616",
       "manifest_schema_version": 2,
       "live_model_call": true
     },
