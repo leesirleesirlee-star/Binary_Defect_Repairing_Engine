@@ -1,8 +1,8 @@
 # Final Approval Evidence Package (live snapshot)
 
-**APPROVAL EVIDENCE PACKAGE; NOT approval/merge/P0 closure/release approval. M2 does not approve/merge. Approval_target_head must be re-read at approval; capture 2026-12-18 23:12 Asia/Singapore.**
+**APPROVAL EVIDENCE PACKAGE; NOT approval/merge/P0 closure/release approval. M2 does not approve/merge. Approval_target_head must be re-read at approval; capture 2026-12-18 23:19 Asia/Singapore.**
 
-- capture_time: 2026-12-18 23:12 Asia/Singapore; main 0d0ce564867d; open 57; merged: #358, #359, #363, #365, #374, #375.
+- capture_time: 2026-12-18 23:19 Asia/Singapore; main 0d0ce564867d; open 58; merged: #358, #359, #363, #365, #374, #375.
 - capture_parent_head = API head before this docs commit; current_pr_head = PR metadata after this commit; approval_target_head = read at approval; #362/#381/#383 advance with this commit. Old snapshots historical/superseded.
 
 ## Merged this cycle
@@ -31,9 +31,9 @@
 | #384 | 46779f98 | main@db8c259d | modules:completed/success, test:completed/failure | 0 |
 | #389 | 998b792a | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
 | #387 | 3a891689 | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
-| #362 | aedd448e (capture_parent_head; current_pr_head after this commit; approval_target_head at approval) | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
-| #381 | d8c0d60d (capture_parent_head; current_pr_head after this commit; approval_target_head at approval) | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
-| #383 | ae0a1018 (capture_parent_head; current_pr_head after this commit; approval_target_head at approval) | p0/acceptance-package@aedd448e | modules:completed/success, test:in_progress/None | 0 |
+| #362 | 401d0c83 (capture_parent_head; current_pr_head after this commit; approval_target_head at approval) | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
+| #381 | 8792eb14 (capture_parent_head; current_pr_head after this commit; approval_target_head at approval) | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
+| #383 | 5397e804 (capture_parent_head; current_pr_head after this commit; approval_target_head at approval) | p0/acceptance-package@401d0c83 | modules:completed/success, test:in_progress/None | 0 |
 | #368 | d5e79553 | p0/355-outcome-integrity@e08542c0 | modules:completed/success, test:completed/success | 0 |
 | #367 | e08542c0 | main@02f76139 | modules:completed/success, test:completed/success | 0 |
 | #369 | 9cba3849 | p0/355-outcome-integrity@e08542c0 | modules:completed/success, test:completed/success | 0 |
