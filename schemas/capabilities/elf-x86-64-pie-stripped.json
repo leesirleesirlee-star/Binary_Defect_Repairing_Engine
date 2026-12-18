@@ -1,0 +1,75 @@
+{
+  "schema_version": "CapabilityProfileV1",
+  "capability_id": "elf-x86-64-pie-stripped",
+  "version": 1,
+  "declaration": {
+    "schema_version": "CapabilityDeclarationV1",
+    "capability_id": "elf-x86-64-pie-stripped",
+    "version": 1,
+    "format": "elf",
+    "architecture": {
+      "isa": "x86-64",
+      "bitness": 64,
+      "endianness": "little"
+    },
+    "environment": {
+      "os": "linux",
+      "abi": "sysv-amd64",
+      "loader": "ld-linux-x86-64.so.2",
+      "runtime": "native"
+    },
+    "binary_features": {
+      "elf_type": "ET_DYN",
+      "pie": true,
+      "stripped": true,
+      "relocation": "pie",
+      "linkage": "dynamic"
+    },
+    "defect": {
+      "mechanism": "stack_buffer_overflow",
+      "site_kind": "memory_access",
+      "cwe": "CWE-121",
+      "description": "stack buffer overflow at a memory-access site"
+    },
+    "analysis": {
+      "toolchain": [],
+      "parser_version": "none"
+    },
+    "repair": {
+      "backend_id": null,
+      "backend_version": null,
+      "strategy_atoms": []
+    },
+    "verification": {
+      "verifier_id": "none",
+      "proof_types": [],
+      "oracle_profile_ids": []
+    },
+    "guest": {
+      "profile_id": "local-host-test",
+      "guest_image_sha256": "4e0c6d7788258fce8b0ec741367c87180587cef26c480dd1373c1a5343f32491"
+    }
+  },
+  "evidence": {
+    "schema_version": "CapabilityEvidenceV1",
+    "capability_id": "elf-x86-64-pie-stripped",
+    "version": 1,
+    "tests": [],
+    "evidence_refs": []
+  },
+  "certification": {
+    "certification_version": 0,
+    "certification_rule_version": "CapabilityCertificationV1",
+    "certified_at": null,
+    "valid_until": null,
+    "revoked_at": null,
+    "revocation_reason": null,
+    "recertification_triggers": [],
+    "dependency_versions": {},
+    "derived_status": "UNSUPPORTED"
+  },
+  "known_limitations": [
+    "PIE/ET_DYN and stripped binaries are not supported by the current General-repair v1 capability envelope; requests for this scope must be refused with an unsupported reason rather than treated as supported.",
+    "PIE/stripped support requires tested analysis, repair lowering and independent compliance rules before a future capability profile may be certified."
+  ]
+}

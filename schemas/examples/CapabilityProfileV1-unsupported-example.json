@@ -1,0 +1,74 @@
+{
+  "schema_version": "CapabilityProfileV1",
+  "capability_id": "elf-x86-64-et-exec-stack-buffer-overflow-s1",
+  "version": 1,
+  "declaration": {
+    "schema_version": "CapabilityDeclarationV1",
+    "capability_id": "elf-x86-64-et-exec-stack-buffer-overflow-s1",
+    "version": 1,
+    "format": "elf",
+    "architecture": {
+      "isa": "x86-64",
+      "bitness": 64,
+      "endianness": "little"
+    },
+    "environment": {
+      "os": "linux",
+      "abi": "sysv-amd64",
+      "loader": "ld-linux-x86-64.so.2",
+      "runtime": "native"
+    },
+    "binary_features": {
+      "elf_type": "ET_EXEC",
+      "pie": false,
+      "stripped": false,
+      "relocation": "none",
+      "linkage": "static"
+    },
+    "defect": {
+      "mechanism": "stack_buffer_overflow",
+      "site_kind": "memory_access",
+      "cwe": "CWE-121",
+      "description": "stack buffer overflow at a guarded memory access site"
+    },
+    "analysis": {
+      "toolchain": [],
+      "parser_version": "none"
+    },
+    "repair": {
+      "backend_id": null,
+      "backend_version": null,
+      "strategy_atoms": []
+    },
+    "verification": {
+      "verifier_id": "none",
+      "proof_types": [],
+      "oracle_profile_ids": []
+    },
+    "guest": {
+      "profile_id": "local-host-test",
+      "guest_image_sha256": "faa8ee592d40778e8465f6b058ec76884ba561a64bc4a647338a4af17f139bf3"
+    }
+  },
+  "evidence": {
+    "schema_version": "CapabilityEvidenceV1",
+    "capability_id": "elf-x86-64-et-exec-stack-buffer-overflow-s1",
+    "version": 1,
+    "tests": [],
+    "evidence_refs": []
+  },
+  "certification": {
+    "certification_version": 0,
+    "certification_rule_version": "CapabilityCertificationV1",
+    "certified_at": null,
+    "valid_until": null,
+    "revoked_at": null,
+    "revocation_reason": null,
+    "recertification_triggers": [],
+    "dependency_versions": {},
+    "derived_status": "UNSUPPORTED"
+  },
+  "known_limitations": [
+    "No supported analysis or repair capability is declared for this profile."
+  ]
+}

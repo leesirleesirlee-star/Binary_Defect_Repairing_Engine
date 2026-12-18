@@ -1031,22 +1031,48 @@ def _capability_view(
         scope = bundle["verified_scope"]
         if profile is None and isinstance(scope.get("capability_profile"), dict):
             profile = scope["capability_profile"]
+
+    errors: list[str] = []
+    capability_id = None
     version = None
+    profile_sha = profile.get("sha256") if isinstance(profile, dict) else None
+    binding_valid = _is_hex64(sha)
+    profile_sha_valid = _is_hex64(profile_sha)
     if isinstance(profile, dict):
+        capability_id = profile.get("capability_id")
+        if not isinstance(capability_id, str) or not capability_id:
+            errors.append("capability_id_missing")
         version = profile.get("version") or profile.get("capability_version")
+        if not isinstance(version, str) or not version:
+            errors.append("capability_version_missing")
+        if not profile_sha_valid:
+            errors.append("capability_profile_sha256_invalid")
+        if not binding_valid:
+            errors.append("capability_binding_sha256_missing_or_invalid")
+        elif profile_sha_valid and sha != profile_sha:
+            errors.append("capability_profile_binding_mismatch")
+    elif sha is not None:
+        errors.append("capability_profile_missing")
+
+    available = isinstance(profile, dict) and not errors
+    if available:
+        note = None
+    elif errors:
+        note = "CapabilityProfileV1 binding is missing or invalid: " + ", ".join(errors)
+    else:
+        note = (
+            "No CapabilityProfileV1 binding is persisted for this job; "
+            "capability id/version/sha are unknown (fail closed)."
+        )
     return {
-        "available": isinstance(profile, dict),
+        "available": available,
         "capability_profile": profile,
-        "capability_profile_sha256": sha if _is_hex64(sha) else None,
-        "version": version,
-        "note": (
-            None
-            if isinstance(profile, dict)
-            else (
-                "CapabilityProfileV1 is optional/nullable in this build "
-                "(WS4 capability registry not integrated)."
-            )
-        ),
+        "capability_id": capability_id if isinstance(capability_id, str) else None,
+        "capability_profile_sha256": sha if binding_valid else None,
+        "profile_sha256": profile_sha if profile_sha_valid else None,
+        "version": version if isinstance(version, str) else None,
+        "errors": errors,
+        "note": note,
     }
 
 
@@ -1869,6 +1895,30 @@ def view(task_id: str, task: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(bundle_record, dict):
         bundle_record = None
     capability = _capability_view(outcome, bundle_record)
+    if (
+        isinstance(outcome, dict)
+        and claim.get("status") == "verified"
+        and capability.get("errors")
+    ):
+        # A verified persisted OutcomeV2 that carries a capability profile or
+        # binding SHA but fails the fail-closed capability projection must not
+        # keep a verified claim label. A legacy outcome with neither a profile
+        # nor a binding SHA remains allowed by the schema (capability_profile
+        # null) and is not downgraded here.
+        claim = dict(claim)
+        claim["status"] = "unverified"
+        claim["state"] = "UNVERIFIED"
+        claim["verification_label"] = None
+        claim["verified_scope"] = None
+        claim["reason_codes"] = list(claim.get("reason_codes") or []) + [
+            "capability_binding_invalid"
+        ]
+        integrity = claim.get("integrity") if isinstance(claim.get("integrity"), dict) else {}
+        claim["integrity"] = {
+            "consistent": False,
+            "issues": list(integrity.get("issues") or []) + ["capability_binding_invalid"],
+        }
+        claim_reasons = list(claim_reasons) + ["capability_binding_invalid"]
     artifact_bits = _artifacts_view(task_id, outcome, result)
     proofs = artifact_bits["proofs"]
     attestation = artifact_bits["attestation"]

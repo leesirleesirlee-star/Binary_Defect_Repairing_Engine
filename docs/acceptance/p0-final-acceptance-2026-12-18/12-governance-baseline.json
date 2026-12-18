@@ -1,0 +1,696 @@
+{
+  "schema_version": 1,
+  "captured_at_utc": "2026-12-18T09:32:46Z",
+  "repository": "leesirleesirlee-star/Binary_Defect_Repairing_Engine",
+  "main_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+  "self_reference_note": "PR #362 (this acceptance package) head changes whenever package docs are committed; its captured head is a pre-commit snapshot and the live PR #362 head is authoritative. All other heads are live captures at captured_at_utc.",
+  "captured_prs": [
+    "349",
+    "350",
+    "358",
+    "359",
+    "360",
+    "361",
+    "362",
+    "363",
+    "364",
+    "365",
+    "366",
+    "342",
+    "344",
+    "351"
+  ],
+  "pull_requests": {
+    "349": {
+      "title": "Governance alignment 1/2: contract test compatibility for M3-exclusive CODEOWNERS paths (#348)",
+      "state": "open",
+      "merged": false,
+      "draft": false,
+      "head_sha": "bf837e866a1311ea6f8d13b24e8f0693ac59dee3",
+      "head_ref": "contract/m3-codeowners-test-compat",
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "changed_files": 1,
+      "commits": 3,
+      "labels": [
+        "module:contract",
+        "type:test",
+        "priority:P1"
+      ],
+      "ci": {
+        "test": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 154915015924,
+          "run_id": "50229228232"
+        },
+        "modules": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 154915015654,
+          "run_id": "50229228232"
+        }
+      },
+      "reviews": [],
+      "mergeable": true,
+      "mergeable_state": "blocked"
+    },
+    "350": {
+      "title": "Governance alignment 2/2: M3 exclusive code owner for verification/guest paths (#348)",
+      "state": "open",
+      "merged": false,
+      "draft": false,
+      "head_sha": "e93b27edb48dafd7ff8fa09b86476cf50a620818",
+      "head_ref": "infra/m3-verification-codeowner",
+      "base_ref": "contract/m3-codeowners-test-compat",
+      "base_sha": "bf837e866a1311ea6f8d13b24e8f0693ac59dee3",
+      "changed_files": 8,
+      "commits": 9,
+      "labels": [
+        "module:infra",
+        "type:docs",
+        "priority:P1"
+      ],
+      "ci": {
+        "test": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 154916311550,
+          "run_id": "50229627908"
+        },
+        "modules": {
+          "status": "completed",
+          "conclusion": "failure",
+          "id": 154916311895,
+          "run_id": "50229627908"
+        }
+      },
+      "reviews": [],
+      "mergeable": true,
+      "mergeable_state": "unstable"
+    },
+    "358": {
+      "title": "refactor(infra): retire legacy gui_live_repair execution by default (#354)",
+      "state": "open",
+      "merged": false,
+      "draft": false,
+      "head_sha": "70d72272504aba58641f79a7f61051d96ba1366f",
+      "head_ref": "p0/283-legacy-gui-retirement",
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "changed_files": 11,
+      "commits": 5,
+      "labels": [
+        "module:infra",
+        "priority:P0",
+        "type:refactor"
+      ],
+      "ci": {
+        "test": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 154944594069,
+          "run_id": "50238329147"
+        },
+        "modules": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 154944594432,
+          "run_id": "50238329147"
+        }
+      },
+      "reviews": [],
+      "mergeable": true,
+      "mergeable_state": "blocked"
+    },
+    "359": {
+      "title": "feat(gui): retire legacy live route and integrate capability binding view (#355)",
+      "state": "open",
+      "merged": false,
+      "draft": false,
+      "head_sha": "c97884d73d741bb0553fe76a15e6419c1422bcf1",
+      "head_ref": "p0/355-gui-route-capability",
+      "base_ref": "p0/283-legacy-gui-retirement",
+      "base_sha": "70d72272504aba58641f79a7f61051d96ba1366f",
+      "changed_files": 12,
+      "commits": 3,
+      "labels": [
+        "module:gui",
+        "type:feat",
+        "priority:P0"
+      ],
+      "ci": {
+        "test": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 154996695582,
+          "run_id": "50254220928"
+        },
+        "modules": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 154996695172,
+          "run_id": "50254220928"
+        }
+      },
+      "reviews": [],
+      "mergeable": true,
+      "mergeable_state": "clean"
+    },
+    "360": {
+      "title": "test(infra): P0 live-AI candidates and GitHub-cloud verifier acceptance (#356/#357)",
+      "state": "open",
+      "merged": false,
+      "draft": false,
+      "head_sha": "44bd6c7fa9212570b76f9cda47c682ad94415b54",
+      "head_ref": "p0/356-357-live-ai-evidence",
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "changed_files": 56,
+      "commits": 10,
+      "labels": [
+        "module:infra",
+        "type:test",
+        "priority:P0"
+      ],
+      "ci": {
+        "test": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 155031262903,
+          "run_id": "50264568693"
+        },
+        "cloud native acceptance": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 155031263786,
+          "run_id": "50264568670"
+        },
+        "modules": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 155031262650,
+          "run_id": "50264568693"
+        }
+      },
+      "reviews": [],
+      "mergeable": true,
+      "mergeable_state": "blocked"
+    },
+    "361": {
+      "title": "feat(ai): add bounded-scan asm guard authoring helper (#356)",
+      "state": "open",
+      "merged": false,
+      "draft": false,
+      "head_sha": "f2696d29aa58012d5137c52390735b81c4503676",
+      "head_ref": "p0/356-guard-authoring",
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "changed_files": 2,
+      "commits": 2,
+      "labels": [
+        "module:ai",
+        "type:feat",
+        "priority:P0"
+      ],
+      "ci": {
+        "test": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 154966032959,
+          "run_id": "50244886408"
+        },
+        "modules": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 154966033325,
+          "run_id": "50244886408"
+        }
+      },
+      "reviews": [],
+      "mergeable": true,
+      "mergeable_state": "blocked"
+    },
+    "362": {
+      "title": "docs(infra): add P0 final acceptance package with honest pending statuses (#287)",
+      "state": "open",
+      "merged": false,
+      "draft": false,
+      "head_sha": "d40e472653cda6bf83f2f2df4477d80889c3a065",
+      "head_ref": "p0/acceptance-package",
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "changed_files": 22,
+      "commits": 15,
+      "labels": [
+        "module:infra",
+        "type:docs",
+        "priority:P0"
+      ],
+      "ci": {
+        "modules": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 155036529929,
+          "run_id": "50266143228"
+        },
+        "test": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 155036529348,
+          "run_id": "50266143228"
+        }
+      },
+      "reviews": [],
+      "mergeable": true,
+      "mergeable_state": "blocked"
+    },
+    "363": {
+      "title": "docs(contract): record legacy GUI live driver retirement in ADR-0012/0013 (#355)",
+      "state": "open",
+      "merged": false,
+      "draft": false,
+      "head_sha": "ffb007e1a19340e55e9619af79cf319ba77e2f22",
+      "head_ref": "p0/adr-legacy-retirement",
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "changed_files": 2,
+      "commits": 1,
+      "labels": [
+        "module:contract",
+        "type:docs",
+        "priority:P0"
+      ],
+      "ci": {
+        "modules": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 154963429221,
+          "run_id": "50244095728"
+        },
+        "test": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 154963429424,
+          "run_id": "50244095728"
+        }
+      },
+      "reviews": [],
+      "mergeable": true,
+      "mergeable_state": "blocked"
+    },
+    "364": {
+      "title": "feat(repair): explicit audited V3-guard to legacy EditManifestV1 adapter (#356)",
+      "state": "open",
+      "merged": false,
+      "draft": false,
+      "head_sha": "3d47d74b6a1c749744590c859605e78d9a0303e0",
+      "head_ref": "p0/356-stack-legacy-adapter",
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "changed_files": 2,
+      "commits": 2,
+      "labels": [
+        "module:repair",
+        "type:feat",
+        "priority:P0"
+      ],
+      "ci": {
+        "test": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 154969239430,
+          "run_id": "50245862382"
+        },
+        "modules": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 154969239057,
+          "run_id": "50245862382"
+        }
+      },
+      "reviews": [],
+      "mergeable": true,
+      "mergeable_state": "blocked"
+    },
+    "365": {
+      "title": "docs(infra): publish reviewed Charter V2.0.1 PDF with cleaned citations and provenance (#275)",
+      "state": "open",
+      "merged": false,
+      "draft": false,
+      "head_sha": "e7ab2939cef606435e855acaf6ec54ac33a20790",
+      "head_ref": "p0/275-charter-publication",
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "changed_files": 10,
+      "commits": 3,
+      "labels": [
+        "module:infra",
+        "type:docs",
+        "priority:P0"
+      ],
+      "ci": {
+        "test": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 154999619756,
+          "run_id": "50255112120"
+        },
+        "modules": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 154999619458,
+          "run_id": "50255112120"
+        }
+      },
+      "reviews": [],
+      "mergeable": true,
+      "mergeable_state": "blocked"
+    },
+    "366": {
+      "title": "feat(ai): capture safe provider response metadata in run_plan (#357)",
+      "state": "open",
+      "merged": false,
+      "draft": false,
+      "head_sha": "25810f4542783ad22c65e825693b2a351d79816d",
+      "head_ref": "p0/357-provider-metadata",
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "changed_files": 3,
+      "commits": 1,
+      "labels": [
+        "module:ai",
+        "type:feat",
+        "priority:P0"
+      ],
+      "ci": {
+        "modules": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 154992864341,
+          "run_id": "50253049544"
+        },
+        "test": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 154992864083,
+          "run_id": "50253049544"
+        }
+      },
+      "reviews": [],
+      "mergeable": true,
+      "mergeable_state": "blocked"
+    },
+    "342": {
+      "title": "docs(infra): refresh plan/37 current status and plan/39 merge state (#335)",
+      "state": "open",
+      "merged": false,
+      "draft": false,
+      "head_sha": "254bc8acad04717e8ac760cf5730d28720c724c4",
+      "head_ref": "p2/plan37-status-refresh",
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "changed_files": 2,
+      "commits": 12,
+      "labels": [
+        "module:infra",
+        "type:docs",
+        "priority:P2"
+      ],
+      "ci": {
+        "test": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 155001255096,
+          "run_id": "50255605316"
+        },
+        "modules": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 155001255664,
+          "run_id": "50255605316"
+        }
+      },
+      "reviews": [
+        {
+          "user": "hxw64",
+          "state": "DISMISSED",
+          "commit_id": "746dbd0e1b855943a7a50b75cd57474531caebe7",
+          "submitted_at": "2026-12-17T14:13:43Z",
+          "current_head": false,
+          "body": "Approved (M4 batch review). CI green and the change is within its declared module, fail-closed and honest (verifier-only status, no model call or host execution where disallowed, no source leakage)."
+        }
+      ],
+      "mergeable": true,
+      "mergeable_state": "blocked"
+    },
+    "344": {
+      "title": "docs(infra): add P1/P2 acceptance matrix and batch-review guide (#287)",
+      "state": "open",
+      "merged": false,
+      "draft": false,
+      "head_sha": "9a1fc1eb7cf06126c72786bf49848d1c89494cd4",
+      "head_ref": "p2/p1p2-acceptance-matrix",
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "changed_files": 2,
+      "commits": 50,
+      "labels": [
+        "module:infra",
+        "type:docs",
+        "priority:P1"
+      ],
+      "ci": {
+        "test": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 155001299083,
+          "run_id": "50255618056"
+        },
+        "modules": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 155001298680,
+          "run_id": "50255618056"
+        }
+      },
+      "reviews": [
+        {
+          "user": "hxw64",
+          "state": "DISMISSED",
+          "commit_id": "d37892567cde143c275e87e85a7b24ad46fa20e4",
+          "submitted_at": "2026-12-17T14:01:11Z",
+          "current_head": false,
+          "body": "Approved (M4 batch review). CI green and the change is within its declared module with no honesty violation (fail-closed status/profile/gate, no model call or host execution where disallowed, no source leakage)."
+        }
+      ],
+      "mergeable": true,
+      "mergeable_state": "blocked"
+    },
+    "351": {
+      "title": "test(analysis): add P1-2 BinaryFactSet acceptance matrix and invariants (#310)",
+      "state": "open",
+      "merged": false,
+      "draft": false,
+      "head_sha": "2405a40a70d6e3ecfdc64b30bd44f437ad024c0f",
+      "head_ref": "analysis/p12-facts-acceptance",
+      "base_ref": "p1/unified-facts-all",
+      "base_sha": "c7dd9ffaaffd20301d8072cb55cb064feeaaae5f",
+      "changed_files": 12,
+      "commits": 5,
+      "labels": [
+        "module:analysis",
+        "type:test",
+        "priority:P1"
+      ],
+      "ci": {
+        "test": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 154918853616,
+          "run_id": "50230418646"
+        },
+        "modules": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 154918853186,
+          "run_id": "50230418646"
+        }
+      },
+      "reviews": [],
+      "mergeable": true,
+      "mergeable_state": "clean"
+    }
+  },
+  "codeowners": {
+    "path": ".github/CODEOWNERS",
+    "main_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+    "file_sha256": "4678fcb36a1cf58a656cef254dea1d0dd557a9f43b959002bda7e5421c9ff85a",
+    "approval_pool": [
+      "leesirleesirlee-star",
+      "chenfanaichifan",
+      "hxw64",
+      "lyz200807"
+    ],
+    "policy_summary": "Any ONE APPROVED from the four-person pool satisfies approval for any path on current main; M2 is not a code owner; branch protection requires 1 approval + code-owner review.",
+    "source_text_sha256_note": "computed from main CODEOWNERS bytes"
+  },
+  "branch_protection": {
+    "message": "Not Found",
+    "documentation_url": "https://docs.github.com/rest/branches/branch-protection#get-branch-protection",
+    "status": "404"
+  },
+  "rulesets": [
+    {
+      "id": 27712309,
+      "name": "protect-main",
+      "target": "branch",
+      "source_type": "Repository",
+      "source": "leesirleesirlee-star/Binary_Defect_Repairing_Engine",
+      "enforcement": "active",
+      "node_id": "RRS_lACqUmVwb3NpdG9yec5XVBzjzgGm2zU",
+      "_links": {
+        "self": {
+          "href": "https://api.github.com/repos/leesirleesirlee-star/Binary_Defect_Repairing_Engine/rulesets/27712309"
+        },
+        "html": {
+          "href": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/rules/27712309"
+        }
+      },
+      "created_at": "2026-11-20T16:42:24.622+08:00",
+      "updated_at": "2026-11-20T16:42:36.455+08:00"
+    }
+  ],
+  "governance_prs": {
+    "349": {
+      "title": "Governance alignment 1/2: contract test compatibility for M3-exclusive CODEOWNERS paths (#348)",
+      "state": "open",
+      "merged": false,
+      "draft": false,
+      "head_sha": "bf837e866a1311ea6f8d13b24e8f0693ac59dee3",
+      "head_ref": "contract/m3-codeowners-test-compat",
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "changed_files": 1,
+      "commits": 3,
+      "labels": [
+        "module:contract",
+        "type:test",
+        "priority:P1"
+      ],
+      "ci": {
+        "test": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 154915015924,
+          "run_id": "50229228232"
+        },
+        "modules": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 154915015654,
+          "run_id": "50229228232"
+        }
+      },
+      "reviews": [],
+      "mergeable": true,
+      "mergeable_state": "blocked"
+    },
+    "350": {
+      "title": "Governance alignment 2/2: M3 exclusive code owner for verification/guest paths (#348)",
+      "state": "open",
+      "merged": false,
+      "draft": false,
+      "head_sha": "e93b27edb48dafd7ff8fa09b86476cf50a620818",
+      "head_ref": "infra/m3-verification-codeowner",
+      "base_ref": "contract/m3-codeowners-test-compat",
+      "base_sha": "bf837e866a1311ea6f8d13b24e8f0693ac59dee3",
+      "changed_files": 8,
+      "commits": 9,
+      "labels": [
+        "module:infra",
+        "type:docs",
+        "priority:P1"
+      ],
+      "ci": {
+        "test": {
+          "status": "completed",
+          "conclusion": "success",
+          "id": 154916311550,
+          "run_id": "50229627908"
+        },
+        "modules": {
+          "status": "completed",
+          "conclusion": "failure",
+          "id": 154916311895,
+          "run_id": "50229627908"
+        }
+      },
+      "reviews": [],
+      "mergeable": true,
+      "mergeable_state": "unstable"
+    },
+    "348": {
+      "state": "open",
+      "title": "P1 governance: M3 exclusive code owner for independent verification/guest paths",
+      "updated_at": "2026-12-17T16:34:05Z"
+    }
+  },
+  "governance_issue_348": {
+    "state": "open",
+    "title": "P1 governance: M3 exclusive code owner for independent verification/guest paths",
+    "updated_at": "2026-12-17T16:34:05Z"
+  },
+  "issue_states": {
+    "275": {
+      "state": "open",
+      "title": "[P0] Publish BDRE Technical Charter V2.0.1 implementation corrections",
+      "updated_at": "2026-12-18T08:18:02Z"
+    },
+    "283": {
+      "state": "open",
+      "title": "[P0] M2: implement four-workspace GUI over the unified Jobs Service",
+      "updated_at": "2026-12-18T07:49:40Z"
+    },
+    "287": {
+      "state": "open",
+      "title": "[P0] BDRE Technical Charter V2.0 \u2014 execution coordination tracker",
+      "updated_at": "2026-12-18T09:26:27Z"
+    },
+    "348": {
+      "state": "open",
+      "title": "P1 governance: M3 exclusive code owner for independent verification/guest paths",
+      "updated_at": "2026-12-17T16:34:05Z"
+    },
+    "353": {
+      "state": "open",
+      "title": "[ai] Generalise live AI guard authoring to all 7 runnable fixtures (AI + GitHub default)",
+      "updated_at": "2026-12-18T08:18:09Z"
+    },
+    "354": {
+      "state": "open",
+      "title": "[P0][283-A] Retire or legacy-isolate scripts/gui_live_repair.py execution path",
+      "updated_at": "2026-12-18T07:49:45Z"
+    },
+    "355": {
+      "state": "open",
+      "title": "[P0][283-B] Complete GUI capability/evidence integration and remove legacy live route from default product path",
+      "updated_at": "2026-12-18T08:18:05Z"
+    },
+    "356": {
+      "state": "open",
+      "title": "[P0][353-A] Live AI authoring for all 7 runnable fixtures (generic input + guard classes + stack-overflow)",
+      "updated_at": "2026-12-18T07:49:51Z"
+    },
+    "357": {
+      "state": "open",
+      "title": "[P0][353-B] Real provider calls, GitHub cloud execution, verifier verdicts and GUI plan_origin evidence for all 7 fixtures",
+      "updated_at": "2026-12-18T08:18:06Z"
+    }
+  },
+  "governance_observation": {
+    "350_modules_failure": "modules job 154916311895 on head e93b27ed failed with governance approval check failed: exclusive_paths_changed: .github/CODEOWNERS,.github/workflows/ci.yml,scripts/check_governance_approvals.py,tests/scripts/test_governance_approvals.py; base-branch has no governance checker yet -> bootstrap_trust_exception=manual_M3_review_required; no M3 current-head approval recorded yet. This is the expected M3 bootstrap approval gate, not a script defect.",
+    "349": "contract compatibility tests; CI success; no review; base main db8c259dc290b633748c03aa71d0be6d4df63836",
+    "approval_route": "Under current main CODEOWNERS M1/M3/M4/M5 any one may approve any path; after #350 merges, M3-exclusive paths require M3 current-head approval. Re-capture before any approval request."
+  }
+}
