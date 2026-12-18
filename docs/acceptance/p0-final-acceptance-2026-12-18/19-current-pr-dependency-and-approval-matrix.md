@@ -237,3 +237,8 @@ Captured open PR count: 63. Expected exceptions: #350 modules = M3 bootstrap gat
 
 ### Final pre-approval CI snapshot (2026-12-18 22:20 SGT)
 - #372 0a9363f4 modules+test success (run 50297897835); #388 37a0a9e5 base p0/infra-live-deps modules+test success (run 50297969660); #389 e7d86d88 modules+test success (run 50294239363); #387 a5f32e99 modules+test success (run 50292672136); #381 bcba73ec modules+test success (run 50298126416); #383 1baf5ed8 modules+test success (run 50290765107); #393 ea5c252d module:integration+type:test CI rerunning; #392 181e5e6b modules success/test failure fixed by #393; #384-#386/#390/#391 test red until stack merged; #362 test in_progress.
+
+
+### Pre-approval gate / final PR list (2026-12-18 22:25 SGT)
+- #393 ea5c252d modules+test success (run 50298826492); #362 f3c91bc0 modules+test success before adding 21 list/package update; #372/#388/#389/#387/#381/#383 green links in 20 package.
+- 21-final-approval-pr-list.md lists all current open PRs (snapshot ' + str(len(prs)) + ') and merge-order chains; refresh heads before approval. P0-09 OPEN; #387 PENDING_M1_DECISION; P0-09-1-R1 residual; #275/Provider Capture deferred.

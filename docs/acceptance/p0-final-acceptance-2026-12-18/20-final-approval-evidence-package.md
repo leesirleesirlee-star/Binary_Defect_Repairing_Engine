@@ -53,3 +53,13 @@ Merge order (must be respected): **#393 -> #392 -> #391 -> #390 -> #386 -> #385 
 3. Independent approvals: #372 (governance, must precede #388), #388, #389; #387 only after M1 policy decision; #383 final audit after unified main.
 4. P0-09-1-R1 policy decision (revocation/concurrency semantics) remains with governance; no strong revocation claim before decision.
 5. Final release/acceptance decision belongs to M1 after all gates; this package is not a release approval.
+
+
+### Pre-approval CI gate update (2026-12-18 22:25 SGT)
+- #393 ea5c252dc36d5250c5019fdea59165a4f669b119 modules+test success: https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/50298826492 (modules job 155147360618; test job 155147360955).
+- #362 f3c91bc0698ae5e06f2370f95bd8ec07cc0c179d modules+test success: https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/50298916712 (modules job 155147655183; test job 155147654806).
+- #372 0a9363f4 green (run 50297897835); #388 37a0a9e5 green (run 50297969660); #389 e7d86d88 green (run 50294239363); #387 a5f32e99 green (run 50292672136); #381 bcba73ec green (run 50298126416); #383 1baf5ed8 green (run 50290765107).
+- Remaining pre-merge CI items are stack-order items only: after #393 merges into #392, re-run #392 (WS2D test fix expected green); then #391/#390/#386/#385/#384 as each base updates. No new feature PRs; authorized approval/merge next; #387 still PENDING_M1_DECISION; P0-09 OPEN.
+
+### Final approval PR list
+- See 21-final-approval-pr-list.md for all current open PRs (snapshot) and merge-order chains.
