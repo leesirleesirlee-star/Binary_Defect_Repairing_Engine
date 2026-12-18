@@ -39,7 +39,7 @@ Non-goals in this design round:
 
 ### Stage 4 - Approval (deterministic apply boundary)
 - **Owner:** module:gui/human review + module:jobs/repair apply boundary; authorized human approval only.
-- **Inputs:** reviewed diff/candidate/manifest binding, review binding digest, approval record, approval digest.
+- **Inputs:** reviewed diff/candidate/manifest binding, review binding digest, approval record, approval digest. Approval is atomically bound to the specific Job (job_id), Strategy/plan, Candidate (and candidate hash) and frozen Contract/CaseSet; any change to these inputs after approval invalidates the approval (stale_approval/refusal), and the old approval cannot be reused.
 - **Outputs:** approval record bound to exact candidate/plan/review digest; apply allowed only with valid current approval; stale/revoked approval => stale_approval/refusal.
 - **Failure handling:** no valid approval => apply refused; candidate/diff change after approval invalidates digest; approval never equals verification; M2 does not self-approve; formal CODEOWNER approvals are separate from product approval records.
 - **Tests:** review/approval/stale/revoked/tamper tests; deterministic apply tests; no apply from legacy live path.
@@ -68,17 +68,18 @@ Non-goals in this design round:
 ### Stage 8 - Projection
 - **Owner:** module:gui read-only workspaces + module:jobs public CLI (inspect/validate).
 - **Inputs:** persisted task state/OutcomeV2/bundle/release envelope.
-- **Outputs:** read-only API/DOM projections and CLI inspect/validate status (valid|invalid|incomplete|missing); verified label only when persisted claim is verified and read-only integrity passes; integrity failures/CLI unavailable downgrade display to unverified with issues; persisted outcome unchanged.
+- **Outputs:** read-only API/DOM projections and CLI inspect/validate status (valid|invalid|incomplete|missing); verified label only when persisted claim is verified and read-only integrity passes; integrity failures/CLI unavailable downgrade display to unverified with issues; persisted outcome unchanged. Verification must complete and form the formal persisted OutcomeV2/EvidenceBundle first; if persistence fails, projection must not show success/Verified. GUI/CLI read only authoritative persisted results (artifacts/outcome/bundle/release), never running progress state, logs, model responses or recomputed claims.
 - **Failure handling:** integrity failure/unavailable/malformed CLI => fail closed (unverified display, reason candidate_cas_integrity_failed/integrity_check_unavailable); no UI-computed Verified; no CLI-generated Verified; missing/incomplete never rendered valid.
 - **Tests:** four-surface audit, GUI DOM tests, CLI inspect/validate tests, path/IO/TOCTOU tests, read-only boundary tests.
 
 ## 3. Failure-state vocabulary (must map to existing states/reason codes)
 
 - Admission/authoring: admitted/queued, authoring failed/schema_invalid, provider_error/timeout (not_returned), invalid_plan/mechanism_mismatch, unsupported.
-- Approval: review required, stale_approval, revoked, not approved.
+- Approval: review required, blocked (mandatory dependency/approval missing), stale_approval, revoked, not approved.
 - Execution: backend_unavailable/timeout, guest_attestation_missing, execution not_run/failed.
 - Verification: verified, unverified, rejected, uncertain, not_run, needs_requirements, budget_exhausted, oracle_invalid, unsupported.
-- Persistence/integrity: integrity_error (candidate/manifest/bundle/contract/case-set/capability/legacy source mismatch), missing/incomplete.
+- Persistence/integrity: integrity_error (candidate/manifest/bundle/contract/case-set/capability/legacy source mismatch), missing, incomplete, invalid.
+- Distinction rule: rejected = verifier rejected a valid oracle outcome; blocked = prerequisite/approval/dependency missing; unsupported = out of declared scope/backend capability; failed = attempted stage error (provider/backend/execution); incomplete = object exists but required companion/binding missing; invalid = schema/hash/binding mismatch or malformed object; not_run = stage not executed. Projections must not collapse these into one generic failed state.
 - Projection: read-only status with explicit reason codes; never upgrade persisted state.
 
 ## 4. Red lines (must remain enforced)
