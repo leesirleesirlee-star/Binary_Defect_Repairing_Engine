@@ -124,5 +124,27 @@
     "candidate_sha256": "8e50aa4a1644108e14058a1556d313960b8428d01b99c55b2c58c70a3213ea58",
     "legacy_manifest": "edit-manifest.json",
     "v2_manifest": "v2-edit-manifest.json"
-  }
+  },
+  "cloud_verification": {
+    "status": "verified",
+    "verifier_verdict": "verified_against_stated_criteria",
+    "candidate_sha256": "8e50aa4a1644108e14058a1556d313960b8428d01b99c55b2c58c70a3213ea58",
+    "original_sha256": "705ab9290094218af7164fb6415cde14bd800b040d52f3fc1e9d1b766b3d9c26",
+    "prompt_sha256": "2629117f17a23742cfacf4d17a69270b0e69d8fe76eea8aa921186ea616d7314",
+    "response_sha256": "bfc9ab8f488c024562e73c48d85421b028214f2ee832e78a5347feea489dd429",
+    "criteria": {
+      "V0-identity": "pass",
+      "V1-structure": "pass",
+      "V2-valid-behaviour": "pass",
+      "V3-invalid-response": "pass",
+      "V4-boundary": "pass",
+      "V5-reapply": "pass"
+    },
+    "github_run_id": "50246974972",
+    "workflow": "cloud-acceptance",
+    "artifact_id": 17204596606,
+    "artifact_summary_sha256": "276d64331840bc00f0bcbae9ee0c8ef4fc7b61487e1f962958d8d9881ba5d1b5",
+    "verdict_json_sha256": "823658ad60823438923525c659bff48680f1b6d149159ce5ab9e0316a1c15f1b"
+  },
+  "cloud_verification_artifact_summary_sha256": "276d64331840bc00f0bcbae9ee0c8ef4fc7b61487e1f962958d8d9881ba5d1b5"
 }

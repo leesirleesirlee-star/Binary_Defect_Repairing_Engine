@@ -7,10 +7,17 @@ runner (cloud-acceptance workflow).
 
 ## Cloud verification status
 
-- Cloud-acceptance run 50245428823 (success) verified **7/7** fixtures on the
+- Cloud-acceptance run **50246974972** (success on head 6e3abcba, artifact
+  cloud-acceptance-evidence id 17204596606) verified **7/7** fixtures on the
   GitHub Ubuntu x86_64 runner through the independent pipeline.verify.verdict:
   null-deref-01, over-read-01, format-string-01, double-free-01,
   use-after-free-01, heap-overflow-01, stack-overflow-01.
+- Prior run 50245428823 (success on a52adbc0, before provenance-binding.json
+  was added) verified the same candidate SHAs 7/7. provenance-binding.json now
+  reflects the 50246974972 run (cloud_run_verified), retains
+  prior_cloud_run_verified, and records per-fixture verdict JSON SHA-256,
+  candidate/original SHA-256, criteria and artifact summary SHA-256 from the
+  downloaded artifact (retained as cloud-verification-artifact-summary-50246974972.json).
 - ContractV2 fixtures require V0-V4-static-certificate pass; stack-overflow-01
   uses the legacy ContractV1 verifier path and its V4 criterion is named
   V4-boundary (pass). All verified verdicts are verified_against_stated_criteria.
@@ -19,7 +26,10 @@ runner (cloud-acceptance workflow).
   criterion-name mismatch after the verifier itself passed) are retained as
   development history; failed candidates and over-read apply failures are kept.
 - This metadata/provenance commit changes only evidence documentation/JSON; the
-  cloud workflow rerun on this head verifies the same candidates.
+  cloud workflow rerun on this head verifies the same candidates. The artifact
+  binding clarifies that provenance-binding.json authoring metadata corresponds
+  to the 50246974972 run; the earlier 50245428823 run verified identical
+  candidate SHAs before that metadata file existed.
 
 ## Provenance and implementation binding
 

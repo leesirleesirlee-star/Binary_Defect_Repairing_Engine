@@ -102,5 +102,27 @@
     "candidate_sha256": "cefc7ff4e93db3a5a0629a140c3fd728e70465a0530dd929ca90689d0d604616",
     "live_model_call": true,
     "mock_transport": false
-  }
+  },
+  "cloud_verification": {
+    "status": "verified",
+    "verifier_verdict": "verified_against_stated_criteria",
+    "candidate_sha256": "cefc7ff4e93db3a5a0629a140c3fd728e70465a0530dd929ca90689d0d604616",
+    "original_sha256": "811b8b1f4a48fc50d8741d3dea667246346a1b848c6188a2f183d7af4ca23807",
+    "prompt_sha256": "88846398f6a82e52549be22cc2ddc7526b2f4f11890e2d03cefd514c171501e7",
+    "response_sha256": "241f28d547781be659b64210c9f2270d83be96c93339616e9fb6e958b24c8b53",
+    "criteria": {
+      "V0-identity": "pass",
+      "V1-structure": "pass",
+      "V2-valid-behaviour": "pass",
+      "V3-invalid-response": "pass",
+      "V4-static-certificate": "pass",
+      "V5-reapply": "not_run"
+    },
+    "github_run_id": "50246974972",
+    "workflow": "cloud-acceptance",
+    "artifact_id": 17204596606,
+    "artifact_summary_sha256": "276d64331840bc00f0bcbae9ee0c8ef4fc7b61487e1f962958d8d9881ba5d1b5",
+    "verdict_json_sha256": "e839f016e36fc32889d1e481e7049ea0ced260815487f0c56ae8f3cd127e572e"
+  },
+  "cloud_verification_artifact_summary_sha256": "276d64331840bc00f0bcbae9ee0c8ef4fc7b61487e1f962958d8d9881ba5d1b5"
 }

@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "github": {
+    "workflow": "cloud-acceptance",
+    "run_id": "50246974972",
+    "run_attempt": "1",
+    "sha": "42160cb82c16355c4dbc823e111daadb55160e1a",
+    "ref": "refs/pull/360/merge",
+    "repository": "leesirleesirlee-star/Binary_Defect_Repairing_Engine",
+    "run_url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/50246974972"
+  },
+  "generated_at_utc": "2026-12-18T07:18:50Z",
+  "fixtures": [
+    {
+      "fixture_id": "null-deref-01",
+      "status": "verified",
+      "candidate_sha256": "293c9b8321793873ee83ca95754784c78f61c489df6f7bcaa3f9d27ef82a8769",
+      "original_sha256": "8a6c077da79bbcf8e72761d694ff8af5205fbc1129cb9876ebedd9d6a7b1c5c0",
+      "verdict": "verified_against_stated_criteria",
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "live_model_call": true,
+      "prompt_sha256": "f02bba19fe6fc4f4af359641207fca6642e5ea1aa9abae297bd24cc806668b11",
+      "response_sha256": "d3391ce25e419df8150ce51ff81362cc2411f2a331ee6c766f7317666ae4f087",
+      "github_run_id": "50246974972",
+      "workflow": "cloud-acceptance"
+    },
+    {
+      "fixture_id": "stack-overflow-01",
+      "status": "verified",
+      "candidate_sha256": "8e50aa4a1644108e14058a1556d313960b8428d01b99c55b2c58c70a3213ea58",
+      "original_sha256": "705ab9290094218af7164fb6415cde14bd800b040d52f3fc1e9d1b766b3d9c26",
+      "verdict": "verified_against_stated_criteria",
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-boundary": "pass",
+        "V5-reapply": "pass"
+      },
+      "live_model_call": true,
+      "prompt_sha256": "2629117f17a23742cfacf4d17a69270b0e69d8fe76eea8aa921186ea616d7314",
+      "response_sha256": "bfc9ab8f488c024562e73c48d85421b028214f2ee832e78a5347feea489dd429",
+      "github_run_id": "50246974972",
+      "workflow": "cloud-acceptance"
+    },
+    {
+      "fixture_id": "heap-overflow-01",
+      "status": "verified",
+      "candidate_sha256": "cefc7ff4e93db3a5a0629a140c3fd728e70465a0530dd929ca90689d0d604616",
+      "original_sha256": "811b8b1f4a48fc50d8741d3dea667246346a1b848c6188a2f183d7af4ca23807",
+      "verdict": "verified_against_stated_criteria",
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "live_model_call": true,
+      "prompt_sha256": "88846398f6a82e52549be22cc2ddc7526b2f4f11890e2d03cefd514c171501e7",
+      "response_sha256": "241f28d547781be659b64210c9f2270d83be96c93339616e9fb6e958b24c8b53",
+      "github_run_id": "50246974972",
+      "workflow": "cloud-acceptance"
+    },
+    {
+      "fixture_id": "over-read-01",
+      "status": "verified",
+      "candidate_sha256": "d14377366437759b38aa478d76c14ea735d0f3c7ed4b9561a1660964a5355089",
+      "original_sha256": "5e1429b2fbb894e458802a929a78857006ffc35cb3c1891149d35bb72e5edf1a",
+      "verdict": "verified_against_stated_criteria",
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "live_model_call": true,
+      "prompt_sha256": "f587b1ce7a7f74b1986cbb12f5e1b71ac8b1f3c9ae19e2077ecef94bdb35fc8a",
+      "response_sha256": null,
+      "github_run_id": "50246974972",
+      "workflow": "cloud-acceptance"
+    },
+    {
+      "fixture_id": "format-string-01",
+      "status": "verified",
+      "candidate_sha256": "a6daa409177dba6c90c020427e2f51169a2d76345228fea9f747d56684d40e80",
+      "original_sha256": "fb75489c691fcc74510890c3ba13e0946703c66de5fad09caaa39501a1424f37",
+      "verdict": "verified_against_stated_criteria",
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "live_model_call": true,
+      "prompt_sha256": "be92787cf27aebcb2f445219d55621393cf2979965f05ca38348f865254777af",
+      "response_sha256": "cfb026e45a8318fdaea3001f0450f9170d0324e580e91bdd585352ca90d14f39",
+      "github_run_id": "50246974972",
+      "workflow": "cloud-acceptance"
+    },
+    {
+      "fixture_id": "double-free-01",
+      "status": "verified",
+      "candidate_sha256": "36b79e436a0aec698fc3d8c4a4f78f178dd68ecd2cb02ed212362b15bb323812",
+      "original_sha256": "bc599680eece749fc65eb9af3874ae6684caa3224b13c21d9d8f95d4893a4e57",
+      "verdict": "verified_against_stated_criteria",
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "live_model_call": true,
+      "prompt_sha256": "df8fce69594be63e32b5d9f03cb662beb423aeab9ffb7d2b635e736c2a47b3c1",
+      "response_sha256": "3185cb18b5a515641b6f1fd8a321398ecd3fe86a19b88e5e8e94c3b208ded05e",
+      "github_run_id": "50246974972",
+      "workflow": "cloud-acceptance"
+    },
+    {
+      "fixture_id": "use-after-free-01",
+      "status": "verified",
+      "candidate_sha256": "471562fcc3b10333ff91581d5330cdaea2a1c98c761ce890ff761887d6479170",
+      "original_sha256": "d03dd57e5b739cea0fcbfced275c7c309bfc484d2ad3866615a0f7e929e8fb5b",
+      "verdict": "verified_against_stated_criteria",
+      "criteria": {
+        "V0-identity": "pass",
+        "V1-structure": "pass",
+        "V2-valid-behaviour": "pass",
+        "V3-invalid-response": "pass",
+        "V4-static-certificate": "pass",
+        "V5-reapply": "not_run"
+      },
+      "live_model_call": true,
+      "prompt_sha256": "96343b345ba609c5c2c4e45a11146d1857ebb933a4995d98df701f2fbe4491a4",
+      "response_sha256": "d259edfa02a0713dc6681d74a5b6058701de61e112e96e58de7add130c3db82a",
+      "github_run_id": "50246974972",
+      "workflow": "cloud-acceptance"
+    }
+  ],
+  "verified_count": 7,
+  "pending_fixtures": [],
+  "all_verified": true,
+  "scope_note": "Verified only within each fixture's frozen Contract, CaseSet, Oracle and proof scope; not a whole-program or production SUPPORTED claim."
+}
