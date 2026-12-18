@@ -230,6 +230,9 @@ def test_engine_shim_reexports_package_api_and_has_no_second_implementation(
 
 def test_engine_shim_importlib_loading_matches_gui_and_script_callers(tmp_path: Path) -> None:
     out = tmp_path / "out"
+    gui_reference_driver = str(
+        ROOT / "tests" / "legacy" / "gui_live_repair_reference.py"
+    )
     script = "\n".join(
         [
             "import importlib.util, json",
@@ -267,7 +270,7 @@ def test_engine_shim_importlib_loading_matches_gui_and_script_callers(tmp_path: 
         [
             "import importlib.util, json",
             "spec = importlib.util.spec_from_file_location(",
-            f"    'gui_live_repair_probe', {str(ROOT / 'scripts/gui_live_repair.py')!r})",
+            f"    'gui_live_repair_probe', {gui_reference_driver!r})",
             "driver = importlib.util.module_from_spec(spec)",
             "spec.loader.exec_module(driver)",
             "engine = driver.load_tool('gui_strategy_engine', 'strategy_engine.py')",
