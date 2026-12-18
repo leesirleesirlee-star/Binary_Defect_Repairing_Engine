@@ -42,3 +42,36 @@
 ## Exit criteria
 
 Each invariant has a test or audit citation; failure states are not hidden; all conclusions cite commit/run/artifact; post-merge main rerun completed before closing #287/#283/#353/#275.
+
+
+
+## Pre-merge audit results (clean origin/main db8c259dc290b633748c03aa71d0be6d4df63836)
+
+Executed on a clean detached worktree of origin/main (not the stale local main checkout):
+- ruff check .: All checks passed.
+- Host suite: cd worktree && /tmp/bdre-venv/bin/python -m pytest -q -m "not guest" --disable-warnings. Progress log shows 2353 passed, 6 skipped, 0 failed, 0 errors (pytest config+CLI double-quiet suppresses the normal summary line; counts derived from the complete 100% progress markers in /tmp/audit-pytest.log for that run). Guest-marked tests are deselected by -m "not guest"; guest tests remain part of CI/guest workflow and were not relabelled as run here.
+- docs link/index check: OK: 157 docs, 256 relative links, 4 authority plan links.
+- evidence index: checksums {"files": 15, "active_dirs": 9}; final_11_5 superseded+banner; historical_markers 2; claim_line derived_from_index.
+- Per-PR CI (from 12-governance-baseline.json): all closeout PR test+modules success except #350 modules expected failure (M3 bootstrap approval gate). module ownership and import boundaries passed in each PR's modules workflow; #350 bootstrap check fails closed on exclusive_paths_changed as designed.
+
+### Invariant evidence mapping (current main + open PRs)
+
+| Invariant | Evidence | Status |
+|---|---|---|
+| Replay does not call the model | app/pipeline_replay.py imports no provider/AI module and replays recorded candidate/guest observation; architecture import boundary; replay tests in tests/app | source/architecture support; no dedicated mock-transport replay assertion found in this audit; recorded as audit gap to strengthen |
+| Model cannot directly write Candidate | deterministic apply_plan/apply_bypass_call; AI returns plan only; tests/ai/test_primitive_enforcement.py; import boundaries | supported by architecture/tests; #356 hardening open |
+| Candidate never executes on Host | tests/guest/test_s1_guest.py host_executed false; tests/guest/test_attestation.py isolation.candidate_executed_on_host false; guest workflow | supported (guest suite run in CI guest job; not in host -m not guest run) |
+| Manifest match != verifier pass | verifier adversarial tests; V0-V4 independent checks | supported; #360 cloud runs only pass on verdict |
+| Engine self-report != independent proof | pipeline.verify.verdict independent checks; tests/verify | supported; final verifier audit in 07/16 |
+| accepted != verified | tests/contract/test_repair_job_schema.py::test_accepted_example_is_traceable_and_never_verified; tests/jobs/test_ws2a_admission.py::test_general_accepted_job_is_traceable_and_never_verified | supported |
+| unsupported != failed repair | tests/contract/test_repair_job_schema.py states; tests/contract/test_ws2b0_contracts.py compliance unsupported unverified | supported |
+| not_run != passed | tests/app/test_honesty.py::test_not_run_is_rendered_verbatim; tests/app/test_console.py; outcome tests | supported; four-surface check pending |
+| GUI does not compute verdict | app/read-only boundary test; #359 architecture tests; GUI consumes persisted result; source/import audit | supported by architecture tests; final merged-head four-surface audit pending |
+| Old approval invalid after Head change | tests/app/test_unified_workspaces.py stale_approval tests; tests/app/test_fixture_snapshot.py::test_stale_approval_is_rejected | supported |
+
+### Remaining pre-merge audit gaps
+
+- Consolidated B6/B7 four-surface audit (API + persisted + GUI + CLI) in progress (13).
+- Dedicated replay-no-model assertion (transport not invoked during replay) to strengthen invariant 1.
+- Provider request ID/over-read response hash closure (14); detailed PDF content consistency QA (15).
+- Final audit must be re-run on merged main with merge SHAs and post-merge CI/cloud evidence before closing #287/#283/#353/#275.
