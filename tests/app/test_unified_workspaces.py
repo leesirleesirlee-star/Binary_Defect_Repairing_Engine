@@ -1120,10 +1120,13 @@ def test_real_gui_start_persists_unverified_result_and_matches_cli_parity(
         "backend_specific": "not_run",
     }
     # The same public Jobs CLI on the same frozen job emits the same claim/proofs/bindings.
+    stored = tasks.get(job_id)
     payload = {
         "root": str(ROOT),
         "job": prepared["job"],
         "strategy_artifact": prepared["descriptor"],
+        "approval": stored["approval"],
+        "review_binding_digest": stored["review_binding_digest"],
     }
     proc = subprocess.run(
         [sys.executable, "-m", "pipeline.jobs", "execute-s1"],
