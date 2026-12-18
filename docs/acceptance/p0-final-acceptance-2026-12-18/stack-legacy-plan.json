@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "plan_id": "stack-overflow-01-site-guard",
+  "fixture_id": "stack-overflow-01",
+  "contract_sha256": "856b6ad2dabf69b705836f3a7c6466b534034cb1a4770a43f3fb596a11ce578c",
+  "model": {
+    "provider": "deepseek",
+    "name": "deepseek-flash",
+    "prompt_sha256": "2629117f17a23742cfacf4d17a69270b0e69d8fe76eea8aa921186ea616d7314"
+  },
+  "diagnosis": {
+    "function": "handle",
+    "address": "0x401194",
+    "instruction": "call strcpy@plt",
+    "cwe": "CWE-121",
+    "confidence": 1.0,
+    "evidence": [
+      "the defect site is a 5-byte CALL at 0x401194 decoded from the disassembly view",
+      "call target is strcpy@plt (0x401060)",
+      "destination is a 32-byte stack buffer at [rbp-0x20] (lea rax,[rbp-0x20] at 0x40118a)",
+      "source is the argv[1] pointer passed into handle"
+    ]
+  },
+  "root_cause": "handle() copies the unbounded argv[1] string into a 32-byte stack buffer with strcpy at 0x401194, so any input of 32 or more bytes overflows the buffer and corrupts the saved frame/return address.",
+  "strategy": "trampoline_guard",
+  "edits": [
+    {
+      "kind": "redirect_call",
+      "address": "0x401194",
+      "original_bytes": "e8c7feffff",
+      "new_bytes": "e887000000",
+      "target": "strcpy@plt",
+      "reason": "redirect defect call to the live-authored guard"
+    },
+    {
+      "kind": "guard_stub",
+      "address": "0x401220",
+      "original_bytes": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "new_bytes": "31c0807c0600000f8449000000ffc083f8200f82eaffffffe900000000bf02000000488d3532000000ba2a000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be9e5fdffff",
+      "reason": "live AI guard code"
+    },
+    {
+      "kind": "data",
+      "address": "0x40127b",
+      "original_bytes": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "new_bytes": "4552524f523a20696e70757420657863656564732064657374696e6174696f6e2063617061636974790a",
+      "reason": "guard message/data"
+    }
+  ],
+  "stub": {
+    "language": "asm",
+    "source": "xor eax, eax\n.scan:\n  cmp byte ptr [{source}+rax], 0\n  je .valid\n  inc eax\n  cmp eax, 32\n  jb .scan\n  jmp .reject",
+    "estimated_size_bytes": 32
+  },
+  "valid_path": "If the source string contains a NUL byte within the first 32 bytes (length <= 31), the guard branches to .valid and the engine tail-jumps to the original strcpy@plt target, preserving the original output behavior.",
+  "invalid_path": "If no NUL byte is found in the first 32 bytes (length >= 32), the guard falls through to reject, which writes the contract error message to fd 2 and exits with status 1.",
+  "stated_criteria_coverage": [
+    {
+      "criterion": "valid inputs of length 0..31 must still produce the original stdout and exit 0",
+      "how": "The guard accepts when a NUL is found within the first 32 bytes and tail-jumps to the original strcpy target, leaving the valid path unchanged."
+    },
+    {
+      "criterion": "inputs of length >= 32 must be rejected with exit code 1 and the contract error message",
+      "how": "The scan loop runs at most 32 iterations; if no NUL is seen it jumps to .reject, which emits the contract message and exits 1."
+    },
+    {
+      "criterion": "no stack-buffer-overflow for oversized inputs",
+      "how": "The guard rejects before the strcpy call is reached whenever the source does not terminate within the 32-byte destination capacity."
+    }
+  ],
+  "assumptions": [
+    "The destination buffer capacity is 32 bytes as stated in the finding evidence.",
+    "The source operand is a NUL-terminated C string (argv[1]).",
+    "The engine substitutes {source} with the register holding the second argument at the site and owns the .valid/.reject labels."
+  ],
+  "uncertainties": [
+    "The exact contract_sha256 and model prompt hash were not provided in the input; placeholder values are used.",
+    "The guard checks only the source length; it does not verify that the destination pointer is valid, which is assumed from the original call context."
+  ],
+  "verification_proposal": [
+    "Compile the guard and confirm it fits within the edit budget and uses only allowed mnemonics.",
+    "Run the provided valid cases (length 0,1,5,31,punct) and confirm stdout/exit code match expected_original.",
+    "Run the provided invalid cases (length 32,33,64,128) and confirm exit code 1 with the contract error message on stderr and no crash."
+  ]
+}
