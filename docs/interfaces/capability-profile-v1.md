@@ -139,20 +139,25 @@ The contract module exposes the shared primitives
 and verifier-bind consumers must call these with the strict default; only
 explicit display-only views may pass `require_complete_request=False`.
 
-### Independent evidence trust boundary and SUPPORTED admission (future work)
+### Independent evidence trust boundary and SUPPORTED admission
 
-This slice has no independent verifier/issuer signatures, trust root or
-artifact resolution; therefore no `SUPPORTED` profile is admitted. Before a
-future slice may admit `SUPPORTED`, it must bind an independently signed
-evidence bundle to a pinned trust root, resolve and SHA-256 verify every
-immutable artifact (repository-relative paths only), and require an evaluation
-evidence standard that separates development tests from independent
-held-out/sealed evaluation and records evaluator/issuer identity, denominator,
-failure list, excluded samples and cross-environment/cross-sample results.
-A single synthetic ELF or single-suite pass is not generality/effectiveness
-evidence. See ADR-0016 for the ISO/IEC/IEEE 15026-2, SLSA, in-toto and NIST
-SP 800-218 mapping; provenance/assurance-case separation and independent
-verification remain mandatory before any `SUPPORTED` claim.
+This base slice has no independent verifier/issuer signatures, trust root or
+artifact resolution; therefore no `SUPPORTED` profile is admitted. The
+follow-up contract slice adds verification primitives
+(`CapabilityAttestationV1`, `CapabilityTrustRootV1`,
+`schemas/capability_attestation.py` — see
+[capability-attestation-v1.md](capability-attestation-v1.md)) that verify an
+independently signed evidence bundle against a pinned trust root, resolve and
+SHA-256 verify immutable artifacts (repository-relative paths only), and check
+an evaluation evidence standard separating development tests from independent
+held-out/sealed evaluation (evaluator/issuer/verifier identity, denominator,
+failure list, excluded samples and cross-environment/cross-sample results).
+Those are verification primitives only: no admission decision is wired,
+`derive_capability_status` still never returns `SUPPORTED`, and a single
+synthetic ELF or single-suite pass is not generality/effectiveness evidence.
+See ADR-0016 for the ISO/IEC/IEEE 15026-2, SLSA, in-toto and NIST SP 800-218
+mapping; provenance/assurance-case separation and independent verification
+remain mandatory before any `SUPPORTED` claim.
 
 ## Lifecycle and recertification
 
@@ -184,6 +189,42 @@ verification remain mandatory before any `SUPPORTED` claim.
   records and a certification window/dependencies exist; see
   `schemas/capabilities/README.md` and
   `tests/contract/test_capability_registry_data.py`.
+
+## Certification workflow helpers
+
+`schemas/capability_certification.py` operationalises the lifecycle rules
+without allowing hand-written support claims:
+
+- `certify_capability_profile(declaration, evidence, known_limitations=...,
+  certified_at=..., valid_until=..., dependency_versions=...,
+  recertification_triggers=..., now=..., current_dependency_versions=...)` —
+  validates inputs, builds `CapabilityProfileV1`, derives `derived_status` via
+  `derive_capability_status`, validates the resulting profile and fails closed
+  with `CapabilityCertificationError` (`invalid_declaration`,
+  `invalid_evidence`, `capability_mismatch`, `invalid_known_limitations`,
+  `invalid_capability_profile`, `dependency_versions_missing`). This slice is
+  self-declared only: the caller cannot supply SUPPORTED and the derived status
+  is capped at EXPERIMENTAL. `now` omitted uses actual current UTC and never
+  defaults to `certified_at`; an old window therefore yields STALE rather than
+  reviving support. A complete current dependency snapshot is required
+  explicitly; omitted snapshots raise `dependency_versions_missing`.
+- `refresh_capability_status(profile, now=..., current_dependency_versions=...)`
+  returns a copy with `derived_status` recomputed to STALE/BLOCKED/
+  EXPERIMENTAL/ANALYSIS_ONLY/UNSUPPORTED after expiry, dependency change or
+  revocation; the original profile is not mutated. It requires an explicit
+  dependency snapshot and raises `dependency_versions_missing` otherwise.
+- `invalidation_reasons(profile, now=..., current_dependency_versions=...)`
+  reports `revoked`, `certification_expired`,
+  `dependency_versions_missing` and/or `dependency_changed:<key>`.
+- `revoke_capability_profile(profile, revoked_at=..., revocation_reason=..., now=...,
+  current_dependency_versions=...)` records revocation and derives BLOCKED;
+  both timestamp and non-empty reason are required, and the dependency
+  snapshot is explicit.
+- `tests/contract/test_capability_certification.py` covers self-declared
+  profiles capped at EXPERIMENTAL, omitted-now old windows yielding STALE,
+  forged evidence never becoming SUPPORTED, explicit dependency snapshot
+  requirements, invalid input errors, STALE refresh, invalidation reasons and
+  revocation.
 
 ## Scope limitations of this contract slice
 

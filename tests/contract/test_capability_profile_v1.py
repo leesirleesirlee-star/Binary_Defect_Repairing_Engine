@@ -619,3 +619,48 @@ def test_capability_request_scope_mismatches_are_display_safe() -> None:
     assert "scope_mismatch:analysis.toolchain:ghidra" in mismatches
     assert capability_request_scope_mismatches(None, {}) == []
     assert capability_request_scope_mismatches({}, {}) == ["scope_mismatch:declaration"]
+
+
+def test_partial_declared_dependency_versions_rejected_and_drift_detected() -> None:
+    from schemas.capability_semantics import dependency_changes
+
+    profile = _complete_profile()
+    current = _current(profile)
+    keys = list(profile["certification"]["dependency_versions"])
+    partial = copy.deepcopy(profile)
+    partial["certification"]["dependency_versions"] = {keys[0]: current[keys[0]]}
+    errors = capability_profile_errors(partial, now=NOW, current_dependency_versions=current)
+    for key in keys[1:]:
+        assert f"missing_dependency_version:{key}" in errors
+    assert is_supported_within_scope(partial, now=NOW, current_dependency_versions=current) is False
+    assert set(dependency_changes(partial, current)) == set(keys[1:])
+    drifted = copy.deepcopy(current)
+    drifted[keys[-1]] = "9.9.9"
+    assert keys[-1] in dependency_changes(partial, drifted)
+    errors = capability_profile_errors(partial, now=NOW, current_dependency_versions=drifted)
+    assert f"missing_dependency_version:{keys[-1]}" in errors
+    assert (
+        derive_capability_status(partial, now=NOW, current_dependency_versions=drifted) == "STALE"
+    )
+
+    # Declared has a key that current lacks; and current has an undeclared extra key.
+    missing_current = copy.deepcopy(current)
+    missing_current.pop(keys[0])
+    assert keys[0] in dependency_changes(profile, missing_current)
+    errors = capability_profile_errors(
+        profile, now=NOW, current_dependency_versions=missing_current
+    )
+    assert f"missing_current_dependency_version:{keys[0]}" in errors
+    assert (
+        derive_capability_status(profile, now=NOW, current_dependency_versions=missing_current)
+        == "STALE"
+    )
+    extra_current = copy.deepcopy(current)
+    extra_current["unexpected_dependency"] = "1.0.0"
+    assert "unexpected_dependency" in dependency_changes(profile, extra_current)
+    errors = capability_profile_errors(profile, now=NOW, current_dependency_versions=extra_current)
+    assert "invalid_current_dependency_key:unexpected_dependency" in errors
+    assert (
+        derive_capability_status(profile, now=NOW, current_dependency_versions=extra_current)
+        == "STALE"
+    )

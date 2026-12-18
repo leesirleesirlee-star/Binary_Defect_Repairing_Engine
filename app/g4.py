@@ -1263,8 +1263,6 @@ def probe_binary(
         "unsupported_detail": analysis.get("unsupported_detail"),
         "next": "add_case_files",
         "pipeline_case_id": replay_case["case_id"] if replay_case else None,
-        "pipeline_live_supported": bool(replay_case and _pipeline_replay.live_supported(
-            replay_case["case_id"])),
     }
 
 

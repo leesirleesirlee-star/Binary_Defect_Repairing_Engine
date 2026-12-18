@@ -58,9 +58,10 @@ with support levels derived from evidence and with STALE/BLOCKED invalidation.
   config flag or fabricating self-assembled evidence cannot produce
   `SUPPORTED`: derivation caps self-assembled profiles at `EXPERIMENTAL` and
   rejects a stored `SUPPORTED`. This is a limitation, not a production
-  certification: the independent verifier/issuer trust boundary and artifact
-  verification are intentionally not implemented in P1-1, so no profile in this
-  slice is claimed as `SUPPORTED`.
+  certification: the base P1-1 contract slice contains no independent
+  verifier/issuer trust boundary; the follow-up verification primitives
+  (CapabilityAttestationV1/CapabilityTrustRootV1) still do not wire an admission
+  decision, so no profile in P1-1 is claimed as `SUPPORTED`.
 - Existing hard-coded mappings can migrate incrementally to the standard IDs;
   until that migration completes, old paths remain readable but cannot claim
   capability-registry compliance.
@@ -74,12 +75,12 @@ with support levels derived from evidence and with STALE/BLOCKED invalidation.
   x86-64 `config_record` HMAC attestation; hardware remote attestation is not
   claimed and will require its own profile ID and evidence.
 
-## Evidence trust boundary and SUPPORTED admission (future work)
+## Evidence trust boundary and SUPPORTED admission
 
 P1-1 intentionally separates untrusted evidence assembly from independent
-certification. The helpers in this slice build profiles from caller-supplied
-declaration/evidence and can only reach `EXPERIMENTAL`; they are not an
-issuer, a verifier signature check or an artifact resolver.
+certification. The capability certification helpers build profiles from
+caller-supplied declaration/evidence and can only reach `EXPERIMENTAL`; they
+are not an issuer, a verifier signature check or an artifact resolver.
 
 Before any `SUPPORTED` capability may be admitted, a future slice must add all
 of the following and bind them to an immutable evidence bundle:
@@ -110,6 +111,45 @@ of the following and bind them to an immutable evidence bundle:
    PR/review) may write the final `verified`/`SUPPORTED` state; M2 contract
    storage must never self-certify.
 
+### Implementation status (follow-up PR)
+
+The follow-up contract slice implements the **verification primitives** for
+items 1–3 without wiring admission:
+
+- `schemas/CapabilityTrustRootV1.schema.json` and
+  `schemas/CapabilityAttestationV1.schema.json` define the pinned public-key
+  trust root and the independent attestation/evaluation evidence bundle;
+- `schemas/capability_attestation.py` provides
+  `capability_attestation_errors(...)`, verifying the canonical
+  domain-separated Ed25519 signature against the caller-supplied trust root,
+  profile hash binding, safe immutable-artifact resolution with size/SHA-256
+  checks (all path components including parent directories checked for
+  symlinks), and the independent evaluation standard (distinct
+  development/held-out sealed data, evaluator/issuer/verifier identity,
+  denominator, failure/excluded lists, cross-environment and cross-sample
+  results, at least two distinct binaries and two environments, claim
+  assumptions/exclusions);
+- the checked-in example and tests use ephemeral test keys only, not a
+  production trust root or real evaluation evidence.
+
+This is **issuer-signed attestation integrity and structural validation**, not
+a complete independent multi-party certification chain. The verifier validates
+the schema/keys/roles/time windows of the supplied trust root but does not
+prove that the root is the project's pre-pinned root; verifier and evaluator
+identities are issuer-signed declarations without independent verifier receipts
+or evaluator signatures; and artifact hashes are not recomputed evaluation
+results. These are recorded as admission-wiring preconditions in H19
+(`docs/interfaces/capability-attestation-v1.md`), together with the hard rule
+that an empty error list must never be used by a caller to write `SUPPORTED`.
+
+No production trust root, independent issuer/verifier service, real
+held-out/sealed evaluation or admission decision exists yet. `derive_capability_status`
+is unchanged, so `SUPPORTED` remains unreachable and verification alone never
+upgrades a capability. Provisioning that trust boundary, independent
+verifier/evaluator proofs, artifact-role recomputation and wiring the verifier
+into a separate admission decision remain future work (see
+`docs/interfaces/capability-attestation-v1.md`).
+
 Until that boundary exists, the registry and GUI must show no production
 `SUPPORTED` rows; green CI and self-declared test records are not
 generalization, effectiveness or commercial-readiness evidence.
@@ -132,5 +172,6 @@ generalization, effectiveness or commercial-readiness evidence.
 - `schemas/CapabilityDeclarationV1.schema.json`
 - `schemas/CapabilityEvidenceV1.schema.json`
 - `schemas/capability_ids.py`, `schemas/capability_semantics.py`
-- `docs/interfaces/capability-profile-v1.md`
-- `tests/contract/test_capability_profile_v1.py`
+- `schemas/CapabilityAttestationV1.schema.json`, `schemas/CapabilityTrustRootV1.schema.json`, `schemas/capability_attestation.py`
+- `docs/interfaces/capability-profile-v1.md`, `docs/interfaces/capability-attestation-v1.md`
+- `tests/contract/test_capability_profile_v1.py`, `tests/contract/test_capability_attestation.py`
