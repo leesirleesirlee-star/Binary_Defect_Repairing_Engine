@@ -105,6 +105,6 @@
 | #391 | fix(repair): consume verified strategy_bytes instead of rereading Strategy CAS (P0-09-1) | module:repair,type:fix,priority:P0 | 084fcac6 | p0/p0-09-execute-hardening@f57477c2 | modules:completed/success, test:completed/failure | 0 |
 | #392 | fix(jobs): pass verified strategy_bytes through prepare_context, verify pass and engine (P0-09-1) | type:fix,priority:P0,module:jobs | 181e5e6b | p0/p0-09-engine-strategy-bytes@084fcac6 | modules:completed/success, test:completed/failure | 0 |
 | #393 | test(infra): bind ws2d direct Jobs execute-s1 call to persisted approval (P0-09-1) | module:integration,type:test,priority:P0 | ea5c252d | p0/p0-09-service-strategy-bytes@181e5e6b | modules:completed/success, test:completed/success | 0 |
-| #394 | fix(infra): align charter PDF checker limitations with final reviewed QA (#275 follow-up) | module:infra,type:fix,priority:P0 | 9e810da8 | main@0d0ce564 | no-ci | 0 |
+| #394 | fix(infra): align charter PDF checker limitations with final reviewed QA (#275 follow-up) | module:infra,type:fix,priority:P0 | 9e810da8 | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
 
 Open at capture: 58; merged: 6. Refresh 19/20/21 before approval; approval_target_head authoritative.
