@@ -1,4 +1,10 @@
-"""Live AI repair driver for the GUI (real provider call + guest + oracle).
+"""Legacy-only live AI repair driver for the GUI (real provider call + guest + oracle).
+
+LEGACY-ONLY / RETIRED BY DEFAULT (#283, #354): this independent S1.2 live
+repair driver is retained only as a legacy/demo reference. Production repair
+must use RepairJobV1 through the unified Jobs Service. Running this entry
+without explicit opt-in (BDRE_ALLOW_LEGACY_GUI_LIVE_REPAIR=1) is refused; this
+driver must never become a production repair admission, verdict or release path.
 
 S1.2 flow for one frozen case:
 
@@ -308,7 +314,27 @@ def verdict_case_rows(verdict_doc: Any) -> list[dict[str, Any]]:
 # Main live run
 # --------------------------------------------------------------------------
 
+LEGACY_LIVE_REPAIR_ENV = "BDRE_ALLOW_LEGACY_GUI_LIVE_REPAIR"
+LEGACY_RETIRED_CODE = "legacy_gui_live_repair_retired"
+
+
 def main() -> int:
+    if os.environ.get(LEGACY_LIVE_REPAIR_ENV) != "1":
+        payload = {
+            "status": "retired",
+            "error": LEGACY_RETIRED_CODE,
+            "legacy_only": True,
+            "production_path_allowed": False,
+            "executed": False,
+            "message": (
+                "scripts/gui_live_repair.py is a legacy-only reference path and is "
+                "retired by default; use RepairJobV1 through the unified Jobs Service. "
+                "Set " + LEGACY_LIVE_REPAIR_ENV + "=1 only for explicit legacy/demo "
+                "reproduction."
+            ),
+        }
+        print(json.dumps(payload, ensure_ascii=False))
+        return 3
     parser = argparse.ArgumentParser()
     parser.add_argument("--case-id", required=True)
     parser.add_argument("--mode", choices=("live", "evolve"), default="live")

@@ -188,11 +188,45 @@ def test_live_ui_and_api_wiring():
     for marker in ("strategy-history-reuse", "strategy-discovery-required",
                    "strategy-authoring", "strategy_history",
                    "legacy_rounds.append", "flatten_legacy_attempts",
-                   "provider_key_available", "legacy_summary"):
+                   "provider_key_available", "legacy_summary",
+                   "legacy_gui_live_repair_retired",
+                   "BDRE_ALLOW_LEGACY_GUI_LIVE_REPAIR"):
         assert marker in driver_src
     assert "legacy_attempts=" not in driver_src
     assert "legacy_attempts:" not in driver_src
     assert "attempts, accepted = run_gate" not in driver_src
+
+
+def test_legacy_driver_refuses_default_execution(tmp_path):
+    """#354/#283-A: the legacy live driver is retired by default.
+
+    It must refuse to execute without the explicit legacy/demo opt-in and must
+    not create artifacts or become a default production repair path.
+    """
+    import os
+    import subprocess
+
+    env = dict(os.environ)
+    env.pop("BDRE_ALLOW_LEGACY_GUI_LIVE_REPAIR", None)
+    env.pop("DEEPSEEK_API_KEY", None)
+    out = tmp_path / "retired"
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/gui_live_repair.py"),
+         "--case-id", "cwe476-null-deref-stderr-01", "--mode", "live",
+         "--out", str(out)],
+        cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=60,
+    )
+    assert proc.returncode == 3, (proc.stdout[-500:] + proc.stderr[-500:])
+    lines = [line for line in proc.stdout.splitlines() if line.strip()]
+    assert lines, proc.stderr
+    payload = json.loads(lines[-1])
+    assert payload["status"] == "retired"
+    assert payload["error"] == "legacy_gui_live_repair_retired"
+    assert payload["legacy_only"] is True
+    assert payload["production_path_allowed"] is False
+    assert payload["executed"] is False
+    assert not out.exists()
+
 
 def test_pipeline_live_api_reuses_saved_strategy():
     """Real API path: /api/pipeline/live -> driver -> history reuse -> downloads."""
@@ -355,6 +389,7 @@ def test_driver_reuses_strategy_without_provider_key(tmp_path):
     out = tmp_path / "nokey"
     env = dict(os.environ)
     env.pop("DEEPSEEK_API_KEY", None)
+    env["BDRE_ALLOW_LEGACY_GUI_LIVE_REPAIR"] = "1"
     proc = subprocess.run(
         [sys.executable, str(ROOT / "scripts/gui_live_repair.py"),
          "--case-id", "cwe476-null-deref-stderr-01", "--mode", "live",
