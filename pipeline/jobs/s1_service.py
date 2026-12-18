@@ -442,6 +442,7 @@ def prepare_context(
     strategy_artifact: dict[str, Any],
     *,
     root: str | Path,
+    strategy_bytes: bytes | None = None,
 ) -> dict[str, Any]:
     """Build and validate one S1InputContextV1 from frozen Job/CAS descriptors.
 
@@ -480,14 +481,27 @@ def prepare_context(
         if contract_doc.get("schema_version") != "RepairContractV1":
             raise S1ServiceInputError("bootstrap_invalid", "contract is not RepairContractV1")
 
-        strategy_bytes, _, _ = _read_artifact(
-            Path(root),
-            ref=strategy["artifact_ref"],
-            sha=strategy["sha256"],
-            verify_sha=False,
-            label="strategy bootstrap",
-        )
-        strategy_doc = _parse_json_object(strategy_bytes, "StrategyArtifactV1")
+        if strategy_bytes is not None:
+            if not isinstance(strategy_bytes, (bytes, bytearray)):
+                raise S1ServiceInputError("bootstrap_invalid", "strategy bytes must be bytes")
+            strategy_content = bytes(strategy_bytes)
+            if len(strategy_content) != strategy["size"]:
+                raise S1ServiceInputError(
+                    "bootstrap_invalid", "strategy bytes size does not match descriptor"
+                )
+            if _sha256(strategy_content) != strategy["sha256"]:
+                raise S1ServiceInputError(
+                    "bootstrap_invalid", "strategy bytes sha256 does not match descriptor"
+                )
+        else:
+            strategy_content, _, _ = _read_artifact(
+                Path(root),
+                ref=strategy["artifact_ref"],
+                sha=strategy["sha256"],
+                verify_sha=False,
+                label="strategy bootstrap",
+            )
+        strategy_doc = _parse_json_object(strategy_content, "StrategyArtifactV1")
         strategy_errors = _schema_errors(strategy_doc, "StrategyArtifactV1.schema.json")
         if strategy_errors:
             raise S1ServiceInputError(
@@ -598,7 +612,12 @@ def prepare_context(
         ) from exc
 
 
-def _verify_inputs(job: dict[str, Any], context: dict[str, Any], root: Path) -> None:
+def _verify_inputs(
+    job: dict[str, Any],
+    context: dict[str, Any],
+    root: Path,
+    strategy_bytes: bytes | None = None,
+) -> None:
     """Second pass: re-open every referenced artifact and compare exact metadata."""
     if _schema_errors(context, "S1InputContextV1.schema.json"):
         raise _IntegrityFailure("context schema invalid on second pass")
@@ -640,10 +659,17 @@ def _verify_inputs(job: dict[str, Any], context: dict[str, Any], root: Path) -> 
     strategy = context["strategy"]
     if not isinstance(strategy, dict):
         raise _IntegrityFailure("strategy descriptor is missing")
-    strategy_bytes, strategy_size, strategy_sha = _read_artifact(
-        root, ref=strategy["artifact_ref"], sha=strategy["sha256"],
-        expected_size=strategy["size"], label="strategy",
-    )
+    if strategy_bytes is not None:
+        if not isinstance(strategy_bytes, (bytes, bytearray)):
+            raise _IntegrityFailure("strategy bytes are not immutable bytes")
+        strategy_bytes = bytes(strategy_bytes)
+        strategy_size = len(strategy_bytes)
+        strategy_sha = _sha256(strategy_bytes)
+    else:
+        strategy_bytes, strategy_size, strategy_sha = _read_artifact(
+            root, ref=strategy["artifact_ref"], sha=strategy["sha256"],
+            expected_size=strategy["size"], label="strategy",
+        )
     strategy_doc = _parse_json_object(strategy_bytes, "StrategyArtifactV1")
     if (
         _schema_errors(strategy_doc, "StrategyArtifactV1.schema.json")
@@ -768,10 +794,12 @@ def execute_s1_job(
     """
     job = _validated_job(job)
     root_path = Path(root)
-    context = prepare_context(job, strategy_artifact, root=root_path)
+    context = prepare_context(
+        job, strategy_artifact, root=root_path, strategy_bytes=strategy_bytes,
+    )
 
     try:
-        _verify_inputs(job, context, root_path)
+        _verify_inputs(job, context, root_path, strategy_bytes=strategy_bytes)
     except (_IntegrityFailure, S1ServiceInputError, OSError, ValueError):
         return _input_integrity_result(context)
 
@@ -807,7 +835,11 @@ def execute_s1_job(
                 )
             strategy_doc = _parse_json_object(strategy_bytes, "StrategyArtifactV1")
             engine_result = s1_engine.apply_strategy(
-                context, strategy_doc, work_path / "engine", artifact_root=root_path,
+                context,
+                strategy_doc,
+                work_path / "engine",
+                artifact_root=root_path,
+                strategy_bytes=strategy_bytes,
             )
         except Exception:
             return _engine_failure_result(context, "strategy_failed")
