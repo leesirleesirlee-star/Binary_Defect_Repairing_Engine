@@ -1,9 +1,9 @@
 # P0-09-3 Research/Evidence Script Execution Boundary
 
-**Status: docs + minimal code guard PR (branch p0/p0-09-research-boundary). Classification and isolation audit; no product/Jobs/Apply/Verifier behavior or contract changed. Not a PASS for P0-09 overall; P0-09-1 stack, P0-09-2 M1 decision, P0-09-4 replay test remain separate.**
+**Status: docs + minimal code guard PR (branch p0/p0-09-research-boundary). Classification and isolation audit; no product/Jobs/Apply/Verifier behavior or contract changed. Not a PASS for P0-09 overall; P0-09-1 stack, P0-09-2 D1 decision (DECIDED by M1 2026-12-18; signed-verifier implementation pending), P0-09-4 replay test remain separate.**
 
 - Date: 2026-12-18 (Asia/Singapore).
-- Source audit: #383 P0-09 cross-module audit; #387 threat model (PENDING_M1_DECISION); ChatGPT P0-09-3 instruction.
+- Source audit: #383 P0-09 cross-module audit; #387 threat model (D1 DECIDED by M1 2026-12-18; Ed25519/domain-separated canonical payload; signing implementation pending); ChatGPT P0-09-3 instruction.
 - Scope: scripts/run_auto.py, scripts/live_evidence.py, pipeline/repair/mechanisms.py (plus its only consumer scripts/evolve_corpus_run.py).
 
 ## 1. Per-entry classification and call-chain evidence
@@ -26,7 +26,7 @@ Direct low-level apply call sites (grepped): scripts/run_auto.py (apply_guard_pl
 - scripts/run_auto.py: guard out_root (main and run; default var/run-auto or --out); adds research_marker fields to summary/auto-report; catches ResearchBoundaryError -> exit 2 error JSON.
 - scripts/live_evidence.py: guard args.out before apply; adds marker fields to apply-summary.json; catches -> exit 2.
 - scripts/evolve_corpus_run.py: guard --out and --ledger-out; adds marker fields to returned prints; catches -> exit 2.
-- No edits to pipeline/repair/mechanisms.py, Apply, Verifier, Jobs, app, schemas or contracts; no signature policy changes (P0-09-2 PENDING_M1_DECISION); no replay/model changes (P0-09-4); no #275/provider capture changes.
+- No edits to pipeline/repair/mechanisms.py, Apply, Verifier, Jobs, app, schemas or contracts; no signature policy changes (D1 decided; implementation pending); no replay/model changes (P0-09-4); no #275/provider capture changes.
 - docs-only plus guard code; research scripts keep existing experimental capability.
 
 ## 3. Negative tests (tests/scripts/test_research_boundary.py)
@@ -45,10 +45,10 @@ Run: ruff check (all passed); pytest tests/scripts/test_research_boundary.py -> 
 
 - Product execution entries: none of the three entries is a product path; they require no approval and cannot write formal roots after this guard. Research outputs are explicitly marked non-formal and cannot be upgraded by schema/formal consumers; formal GUI/CLI/Verifier/Release paths still consume only formal OutcomeV2/EvidenceBundle/ReleaseEnvelope under var/artifacts/var/tasks (P0-09-1 approval enforcement stack closes the Jobs execution boundary separately).
 - Residuals:
-  * Research markers are advisory fields on research artifacts; they are not a cryptographic authenticity mechanism (P0-09-2 PENDING_M1_DECISION).
+  * Research markers are advisory fields on research artifacts; they are not a cryptographic authenticity mechanism (D1 requires signed verifier evidence; implementation pending).
   * Guard protects formal roots under this repository; an operator pointing --out at an external deployment's formal store is not detectable; docs/deployment policy must restrict research tools to research output roots.
   * pipeline/repair/mechanisms.py remains a research-only library (no product imports); if future product code imports it, module/import boundary review plus a new boundary test are required.
   * scripts/demo_multiclass.py and other demo/evidence helpers not in this PR scope; no formal consumer found; follow-up classification if they remain in delivery scope.
-  * P0-09-1 stack (#384/#385/#386) not merged; P0-09-2 M1 decision pending; P0-09-4 replay transport test next; P0-09-3 remains OPEN until current-head CI/approval/final-head review.
+  * P0-09-1 stack (#384/#385/#386) not merged; P0-09-2 D1 decided by M1 2026-12-18, signed-verifier implementation pending; P0-09-4 replay transport test next; P0-09-3 remains OPEN until current-head CI/approval/final-head review.
 
 No self-approval/merge; no production Verified/SUPPORTED/Release claim.
