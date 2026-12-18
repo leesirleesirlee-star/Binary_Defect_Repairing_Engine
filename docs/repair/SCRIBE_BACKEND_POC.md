@@ -74,3 +74,24 @@ correctness or a verified verdict; the candidate still needs the two-proof gate
 and human review; larger/size-changing rewrites remain outside PoC scope.
 
 Tests: `tests/repair/test_scribe_validity_argument.py`.
+
+## Function-retrofit plan validation (P1-4 follow-up, 2026-12-19)
+
+pipeline/repair/scribe_retrofit.py adds a deterministic, fail-closed
+ScribeRetrofitPlanV1 validator for the Plan 44 P1-4 workflow direction:
+original binary + unmodified recompiled/retrofit artifact + patched
+recompiled artifact + candidate binding, toolchain declarations
+(decompiler/compiler/linker/patch name/version/digest), in-place same-size
+function replacement binding, relocation/import policy, ABI policy
+(calling convention, stack alignment, preserved registers, zero stack delta)
+and a declared trace-level differential plan with explicit case IDs and
+unmodified-vs-original equivalence requirement.
+
+Boundaries: this is plan validation only. It does not decompile,
+recompile, retrofit, execute or compare traces; it does not inspect object
+files for ABI/relocation claims; it returns plan_valid, candidate_executed=false,
+verified=false, go_no_go=NOT_EVALUATED. Independent M3 validation and
+runtime trace evidence remain required; this does not complete SCRIBE or
+P1-4. Tests: tests/repair/test_scribe_retrofit.py (valid/invalid bindings,
+same-size/no-change, relocation/import conflicts, ABI/stack, trace plan,
+toolchain, unknown/missing fields).
