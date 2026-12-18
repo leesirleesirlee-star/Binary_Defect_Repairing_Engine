@@ -126,7 +126,7 @@ BDRE 的“通用化”不能用一个笼统成功率代替。
 
 上述数字不能合并成一个“项目总成功率”。
 
-BDRE-Product-Roadmap(1).pdf
+[INT-06]
 
 
 
@@ -172,7 +172,7 @@ BDRE-Product-Roadmap(1).pdf
 
 ## **1.5 #268 的三个必须关闭项**
 
-[PR #268](https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/pull/268?utm_source=chatgpt.com) 当前有绿色 CI，但仍有三项技术验收要求：
+[PR #268](https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/pull/268) 当前有绿色 CI，但仍有三项技术验收要求：
 
 | 编号       | 必须完成的工作                           | 验收条件                                                                                     |
 | -------- | --------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -321,7 +321,7 @@ flowchart TD
 
 PDF 第 3 页的“五个决策”——Scope、Choose a route、Check the change、Review the result、Stage and restore——应当保留为第一版产品流程的基础。
 
-BDRE-Product-Roadmap(1).pdf
+[INT-06]
 
 
 
@@ -442,7 +442,7 @@ AI 可以帮助人类补充契约，但不能自行改变已冻结的正常行�
 
 PDF 第 4 页也明确建议使用统一能力注册表描述后端能接受什么、能承诺什么，以及需要哪些独立检查；每次只注册一个新能力，并保持核心系统不依赖特定 Benchmark ID。
 
-BDRE-Product-Roadmap(1).pdf
+[INT-06]
 
 
 
@@ -1068,7 +1068,7 @@ Independent Validation
 
 PDF 第 7 页列出了 SCRIBE 的 13/14 研究结果 `[REF-15]`，但同时要求 BDRE 对原程序、未修改重编译结果以及修复后的重编译结果进行公平对比，并且将 Reference-assisted 工作单独统计。论文结果只能作为研究背景，不是 BDRE 自身的能力证明。
 
-BDRE-Product-Roadmap(1).pdf
+[INT-06]
 
 
 
@@ -1365,7 +1365,7 @@ Verifier 签名与 Release 签名必须使用相互独立、最小权限的密�
 
 当前 S3 的 4-case 结果只属于探索性证据。跨程序相似度策略没有证明独立行为收益之前，不应该取代 binary-only 默认策略。
 
-BDRE-Product-Roadmap(1).pdf
+[INT-06]
 
 
 
@@ -1483,7 +1483,7 @@ AI 可以提出修改建议，但不能直接修改并自行晋级：
 
 PDF 第 3 页提出一个 Repair Service、一个 CLI 和一个 Review Console。这应当是第一版产品的基础，而不是同时建设大量互不连接的页面。
 
-BDRE-Product-Roadmap(1).pdf
+[INT-06]
 
 
 
@@ -1689,7 +1689,7 @@ BDRE 以程序家族而非 SHA-256 是否不同作为泛化单位，必须预先
 
 这只是筛选实验，不能证明普遍泛化，也不能证明产品优于所有其他方法。
 
-BDRE-Product-Roadmap(1).pdf
+[INT-06]
 
 
 
@@ -1754,7 +1754,7 @@ BDRE-Product-Roadmap(1).pdf
 
 PDF 第 7 页的 PatchBench `[REF-12]`、PROBE `[REF-13]`、MemDev-Bench `[REF-14]`、SCRIBE `[REF-15]`、VeriBin `[REF-16]` 可以作为研究背景；外部研究数字不能被计入 BDRE 自己的证据。所有外部研究结果须按文末参考文献核对原文，不能直接外推为 BDRE 的能力证明。
 
-BDRE-Product-Roadmap(1).pdf
+[INT-06]
 
 
 
@@ -2212,7 +2212,7 @@ GUI Evidence
 
 PDF 的首批产品客户应当保留：没有源码或无法及时获得厂商修复的 Linux 命令行工具维护者。系统给他们一个可以审核的候选补丁，或者一个有证据的停止原因。
 
-BDRE-Product-Roadmap(1).pdf
+[INT-06]
 
 
 
@@ -2543,7 +2543,7 @@ PDF 建议的首批商业场景仍然合理：源码不可用的 Linux x86-64 EL
 
 PDF 给出的时间划分是以兼职学生团队为假设的建议，不应被视为交付承诺。
 
-BDRE-Product-Roadmap(1).pdf
+[INT-06]
 
 
 
