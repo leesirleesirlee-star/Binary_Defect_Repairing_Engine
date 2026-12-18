@@ -1,0 +1,5 @@
+{
+  "manifest_version": "EditManifestV1",
+  "contract_schema": 1,
+  "note": "live FixPlanV3 asm guard converted to legacy EditManifestV1 via audited adapter; original V2 manifest retained as v2-edit-manifest.json; candidate SHA matches both applies"
+}

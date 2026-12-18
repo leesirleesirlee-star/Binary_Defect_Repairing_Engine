@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-18T06:52:53Z",
+  "generated_at": "2026-12-18T07:04:44Z",
   "main": "db8c259dc290b633748c03aa71d0be6d4df63836",
   "live_model_calls": true,
   "mock_transport": false,
@@ -18,15 +18,15 @@
       "live_model_call": true
     },
     "stack-overflow-01": {
-      "tool": "run_live_repair+legacy_adapter",
+      "tool": "pipeline.ai.guard_authoring+apply_plan_v2+legacy_manifest_adapter",
       "model": "deepseek-flash",
-      "prompt_sha256": "33c787fc110abba06532f60a6b00aa73914d80385c1cf002d3defe4b1048792e",
-      "response_sha256": "ab6a5e6f23888f2e0db574f115aefafd15349ef2d027e8b0673a61a35c057e61",
-      "plan_id": "handle-strcpy-capacity-guard",
+      "prompt_sha256": "2629117f17a23742cfacf4d17a69270b0e69d8fe76eea8aa921186ea616d7314",
+      "response_sha256": "bfc9ab8f488c024562e73c48d85421b028214f2ee832e78a5347feea489dd429",
+      "plan_id": "stack-overflow-01-site-guard",
       "action": "site_guard",
       "original_sha256": "705ab9290094218af7164fb6415cde14bd800b040d52f3fc1e9d1b766b3d9c26",
-      "candidate_sha256": "a9a500444e3f4bb650266eff1b02ba227b100d1b7f65a8ae67e1c5a0ffa764a6",
-      "manifest_schema_version": 2,
+      "candidate_sha256": "8e50aa4a1644108e14058a1556d313960b8428d01b99c55b2c58c70a3213ea58",
+      "manifest_schema_version": 1,
       "live_model_call": true
     },
     "heap-overflow-01": {

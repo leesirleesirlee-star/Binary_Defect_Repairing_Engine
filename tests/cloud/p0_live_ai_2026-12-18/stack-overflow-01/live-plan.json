@@ -1,75 +1,72 @@
 {
-  "accept": "tail_jump_site_target",
-  "action": "site_guard",
-  "assumptions": [
-    "The destination capacity is 32 bytes, inferred from the valid-31 and invalid-32 cases and the 0x30-byte stack frame in handle.",
-    "The source is a NUL-terminated argv string, as required by the original strcpy call.",
-    "The engine substitutes the semantic roles destination and source and compiles the intent predicate into the guard."
-  ],
-  "contract_sha256": "856b6ad2dabf69b705836f3a7c6466b534034cb1a4770a43f3fb596a11ce578c",
-  "cwe": "CWE-121",
-  "defect_class": "stack-buffer-overflow",
-  "diagnosis": {
-    "address": "0x401194",
-    "confidence": 0.98,
-    "cwe": "CWE-121",
-    "evidence": [
-      "The defect site is the 5-byte CALL at 0x401194 decoded from the disassembly view.",
-      "handle allocates a 0x30-byte stack frame and passes [rbp-0x20] as the destination to strcpy@plt at 0x401194.",
-      "The source is the argv[1] pointer passed into handle; no length check precedes the strcpy call.",
-      "The invalid cases show that inputs of 32 bytes or more exceed the destination capacity and cause undefined behavior or SIGSEGV in the original."
-    ],
-    "function": "handle",
-    "instruction": "call strcpy@plt"
-  },
+  "schema_version": 3,
+  "plan_id": "stack-overflow-01-site-guard",
   "fixture_id": "stack-overflow-01",
-  "guard": {
-    "estimated_size_bytes": 24,
-    "language": "intent",
-    "reject": "terminate",
-    "source": "{\"op\":\"lt\",\"lhs\":{\"kind\":\"memory\",\"base\":\"source\",\"offset\":32},\"rhs\":{\"kind\":\"constant\",\"value\":0}}"
-  },
-  "invalid_path": "If the source string length is greater than or equal to capacity_bytes (32), the guard rejects, writes the contract error message to fd 2, and exits with status 1.",
+  "defect_class": "stack-buffer-overflow",
+  "cwe": "CWE-121",
+  "contract_sha256": "856b6ad2dabf69b705836f3a7c6466b534034cb1a4770a43f3fb596a11ce578c",
   "model": {
-    "name": "deepseek-chat",
-    "prompt_sha256": "33c787fc110abba06532f60a6b00aa73914d80385c1cf002d3defe4b1048792e",
-    "provider": "deepseek"
+    "provider": "deepseek",
+    "name": "deepseek-flash",
+    "prompt_sha256": "2629117f17a23742cfacf4d17a69270b0e69d8fe76eea8aa921186ea616d7314"
   },
-  "plan_id": "handle-strcpy-capacity-guard",
-  "reject": {
-    "exit_code": 1,
-    "message_criterion": "Write exactly 'ERROR: input exceeds destination capacity\\n' to file descriptor 2 and exit with status 1."
+  "diagnosis": {
+    "function": "handle",
+    "address": "0x401194",
+    "instruction": "call strcpy@plt",
+    "cwe": "CWE-121",
+    "confidence": 1.0,
+    "evidence": [
+      "the defect site is a 5-byte CALL at 0x401194 decoded from the disassembly view",
+      "call target is strcpy@plt (0x401060)",
+      "destination is a 32-byte stack buffer at [rbp-0x20] (lea rax,[rbp-0x20] at 0x40118a)",
+      "source is the argv[1] pointer passed into handle"
+    ]
   },
+  "root_cause": "handle() copies the unbounded argv[1] string into a 32-byte stack buffer with strcpy at 0x401194, so any input of 32 or more bytes overflows the buffer and corrupts the saved frame/return address.",
+  "action": "site_guard",
   "roles_used": [
-    "destination",
     "source"
   ],
-  "root_cause": "handle copies the attacker-controlled argv[1] string into a fixed-size stack buffer at [rbp-0x20] using strcpy without checking the source length against the destination capacity. Inputs of 32 bytes or more overflow the stack buffer.",
-  "schema_version": 3,
+  "accept": "tail_jump_site_target",
+  "reject": {
+    "message_criterion": "ERROR: input exceeds destination capacity",
+    "exit_code": 1
+  },
+  "guard": {
+    "language": "asm",
+    "source": "xor eax, eax\n.scan:\n  cmp byte ptr [{source}+rax], 0\n  je .valid\n  inc eax\n  cmp eax, 32\n  jb .scan\n  jmp .reject",
+    "estimated_size_bytes": 32,
+    "reject": "terminate"
+  },
+  "valid_path": "If the source string contains a NUL byte within the first 32 bytes (length <= 31), the guard branches to .valid and the engine tail-jumps to the original strcpy@plt target, preserving the original output behavior.",
+  "invalid_path": "If no NUL byte is found in the first 32 bytes (length >= 32), the guard falls through to reject, which writes the contract error message to fd 2 and exits with status 1.",
   "stated_criteria_coverage": [
     {
-      "criterion": "Valid inputs of length 0 through 31 must be accepted and produce the original stdout.",
-      "how": "The predicate checks that the byte at source+32 is NUL, which is true exactly when the source string length is less than 32; accepted inputs proceed to the original strcpy and puts path."
+      "criterion": "valid inputs of length 0..31 must still produce the original stdout and exit 0",
+      "how": "The guard accepts when a NUL is found within the first 32 bytes and tail-jumps to the original strcpy target, leaving the valid path unchanged."
     },
     {
-      "criterion": "Inputs of length 32 or more must be rejected with exit code 1 and the exact stderr message.",
-      "how": "For length >= 32, the byte at source+32 is non-NUL, so the predicate is false and the engine-owned reject path writes the contract message to fd 2 and exits 1."
+      "criterion": "inputs of length >= 32 must be rejected with exit code 1 and the contract error message",
+      "how": "The scan loop runs at most 32 iterations; if no NUL is seen it jumps to .reject, which emits the contract message and exits 1."
     },
     {
-      "criterion": "The valid-path output must remain unchanged.",
-      "how": "The guard only gates the existing call at 0x401194; accepted inputs execute the original call target and subsequent puts path without modification."
+      "criterion": "no stack-buffer-overflow for oversized inputs",
+      "how": "The guard rejects before the strcpy call is reached whenever the source does not terminate within the 32-byte destination capacity."
     }
   ],
-  "uncertainties": [
-    "The exact destination capacity is not stated in a human contract; it is inferred from the provided cases and stack layout.",
-    "The guard predicate reads source+32; for strings shorter than 32 this is within the NUL-terminated argv allocation, but the engine's memory-safety model for that read is not independently verified here.",
-    "No binary execution, testing, or verification is claimed by this plan."
+  "assumptions": [
+    "The destination buffer capacity is 32 bytes as stated in the finding evidence.",
+    "The source operand is a NUL-terminated C string (argv[1]).",
+    "The engine substitutes {source} with the register holding the second argument at the site and owns the .valid/.reject labels."
   ],
-  "valid_path": "If the source string length is strictly less than capacity_bytes (32), the guard accepts and the original strcpy call proceeds unchanged.",
+  "uncertainties": [
+    "The exact contract_sha256 and model prompt hash were not provided in the input; placeholder values are used.",
+    "The guard checks only the source length; it does not verify that the destination pointer is valid, which is assumed from the original call context."
+  ],
   "verification_proposal": [
-    "Compile the intent guard and confirm it accepts argv lengths 0, 1, 5, 31, and punctuation-only valid inputs.",
-    "Confirm argv lengths 32, 33, 64, and 128 are rejected with exit code 1 and stderr exactly 'ERROR: input exceeds destination capacity\\n'.",
-    "Confirm accepted inputs still produce the original stdout and exit code 0.",
-    "Confirm the redirect remains within the one five-byte edit budget and does not alter the valid-path output."
+    "Compile the guard and confirm it fits within the edit budget and uses only allowed mnemonics.",
+    "Run the provided valid cases (length 0,1,5,31,punct) and confirm stdout/exit code match expected_original.",
+    "Run the provided invalid cases (length 32,33,64,128) and confirm exit code 1 with the contract error message on stderr and no crash."
   ]
 }

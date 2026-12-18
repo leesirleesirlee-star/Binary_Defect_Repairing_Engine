@@ -22,7 +22,7 @@
   },
   "provider_request_id": null,
   "provider_request_id_note": "provider response id not exposed by existing benchmark tools; timestamps and hashes recorded",
-  "generated_at_utc": "2026-12-18T06:52:53Z",
+  "generated_at_utc": "2026-12-18T07:04:44Z",
   "action": "site_guard",
   "plan_id": "heap-overflow-01-site-guard",
   "original_sha256": "811b8b1f4a48fc50d8741d3dea667246346a1b848c6188a2f183d7af4ca23807",

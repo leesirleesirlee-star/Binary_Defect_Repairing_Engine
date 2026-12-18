@@ -1,52 +1,90 @@
 {
-  "action": "site_guard",
-  "attempts": [
-    {
-      "prompt_sha256": "33c787fc110abba06532f60a6b00aa73914d80385c1cf002d3defe4b1048792e",
-      "response_sha256": "ab6a5e6f23888f2e0db574f115aefafd15349ef2d027e8b0673a61a35c057e61",
-      "round": 1,
-      "tokens": {
-        "completion": 1162,
-        "prompt": 8860,
-        "total": 10022
-      }
-    }
-  ],
-  "candidate_sha256": "a9a500444e3f4bb650266eff1b02ba227b100d1b7f65a8ae67e1c5a0ffa764a6",
-  "case_dir": "/tmp/fixtures/stack-overflow-01",
-  "case_id": "stack-overflow-01",
-  "cwe": "CWE-121",
-  "declared_literal_format": null,
-  "declared_primitives": [],
-  "defect_class": "stack-buffer-overflow",
-  "executed_on_host": false,
-  "expected_action": null,
-  "fixture_mode": true,
-  "manifest_sha256": "22a6345c98b5196903259b1d6edf5b313c5b0c6e87e9b29e00cda0ebcba2ea24",
-  "mechanism": null,
-  "mechanism_mismatch": false,
-  "model": "deepseek-flash",
-  "original_sha256": "705ab9290094218af7164fb6415cde14bd800b040d52f3fc1e9d1b766b3d9c26",
-  "plan_id": "handle-strcpy-capacity-guard",
-  "prompt_builder": "build_prompt_v3_derived",
-  "prompt_sha256": "33c787fc110abba06532f60a6b00aa73914d80385c1cf002d3defe4b1048792e",
-  "response_sha256": "ab6a5e6f23888f2e0db574f115aefafd15349ef2d027e8b0673a61a35c057e61",
-  "retries": 0,
-  "roles": {
-    "destination": "rdi",
-    "source": "rsi"
-  },
-  "rounds": 1,
   "schema_valid": true,
-  "schema_version": 1,
-  "site": "0x401194",
-  "site_kind": "call",
-  "status": "candidate_written",
-  "target": "0x401060",
-  "target_symbol": "strcpy@plt",
-  "tokens": {
-    "completion": 1162,
-    "prompt": 8860,
-    "total": 10022
-  }
+  "plan": {
+    "schema_version": 3,
+    "plan_id": "stack-overflow-01-site-guard",
+    "fixture_id": "stack-overflow-01",
+    "defect_class": "stack-buffer-overflow",
+    "cwe": "CWE-121",
+    "contract_sha256": "856b6ad2dabf69b705836f3a7c6466b534034cb1a4770a43f3fb596a11ce578c",
+    "model": {
+      "provider": "deepseek",
+      "name": "deepseek-flash",
+      "prompt_sha256": "2629117f17a23742cfacf4d17a69270b0e69d8fe76eea8aa921186ea616d7314"
+    },
+    "diagnosis": {
+      "function": "handle",
+      "address": "0x401194",
+      "instruction": "call strcpy@plt",
+      "cwe": "CWE-121",
+      "confidence": 1.0,
+      "evidence": [
+        "the defect site is a 5-byte CALL at 0x401194 decoded from the disassembly view",
+        "call target is strcpy@plt (0x401060)",
+        "destination is a 32-byte stack buffer at [rbp-0x20] (lea rax,[rbp-0x20] at 0x40118a)",
+        "source is the argv[1] pointer passed into handle"
+      ]
+    },
+    "root_cause": "handle() copies the unbounded argv[1] string into a 32-byte stack buffer with strcpy at 0x401194, so any input of 32 or more bytes overflows the buffer and corrupts the saved frame/return address.",
+    "action": "site_guard",
+    "roles_used": [
+      "source"
+    ],
+    "accept": "tail_jump_site_target",
+    "reject": {
+      "message_criterion": "ERROR: input exceeds destination capacity",
+      "exit_code": 1
+    },
+    "guard": {
+      "language": "asm",
+      "source": "xor eax, eax\n.scan:\n  cmp byte ptr [{source}+rax], 0\n  je .valid\n  inc eax\n  cmp eax, 32\n  jb .scan\n  jmp .reject",
+      "estimated_size_bytes": 32,
+      "reject": "terminate"
+    },
+    "valid_path": "If the source string contains a NUL byte within the first 32 bytes (length <= 31), the guard branches to .valid and the engine tail-jumps to the original strcpy@plt target, preserving the original output behavior.",
+    "invalid_path": "If no NUL byte is found in the first 32 bytes (length >= 32), the guard falls through to reject, which writes the contract error message to fd 2 and exits with status 1.",
+    "stated_criteria_coverage": [
+      {
+        "criterion": "valid inputs of length 0..31 must still produce the original stdout and exit 0",
+        "how": "The guard accepts when a NUL is found within the first 32 bytes and tail-jumps to the original strcpy target, leaving the valid path unchanged."
+      },
+      {
+        "criterion": "inputs of length >= 32 must be rejected with exit code 1 and the contract error message",
+        "how": "The scan loop runs at most 32 iterations; if no NUL is seen it jumps to .reject, which emits the contract message and exits 1."
+      },
+      {
+        "criterion": "no stack-buffer-overflow for oversized inputs",
+        "how": "The guard rejects before the strcpy call is reached whenever the source does not terminate within the 32-byte destination capacity."
+      }
+    ],
+    "assumptions": [
+      "The destination buffer capacity is 32 bytes as stated in the finding evidence.",
+      "The source operand is a NUL-terminated C string (argv[1]).",
+      "The engine substitutes {source} with the register holding the second argument at the site and owns the .valid/.reject labels."
+    ],
+    "uncertainties": [
+      "The exact contract_sha256 and model prompt hash were not provided in the input; placeholder values are used.",
+      "The guard checks only the source length; it does not verify that the destination pointer is valid, which is assumed from the original call context."
+    ],
+    "verification_proposal": [
+      "Compile the guard and confirm it fits within the edit budget and uses only allowed mnemonics.",
+      "Run the provided valid cases (length 0,1,5,31,punct) and confirm stdout/exit code match expected_original.",
+      "Run the provided invalid cases (length 32,33,64,128) and confirm exit code 1 with the contract error message on stderr and no crash."
+    ]
+  },
+  "error": null,
+  "prompt_sha256": "2629117f17a23742cfacf4d17a69270b0e69d8fe76eea8aa921186ea616d7314",
+  "response_sha256": "bfc9ab8f488c024562e73c48d85421b028214f2ee832e78a5347feea489dd429",
+  "model": "deepseek-flash",
+  "usage": {
+    "prompt_tokens": 8883,
+    "completion_tokens": 1065,
+    "total_tokens": 9948,
+    "prompt_tokens_details": {
+      "cached_tokens": 6400
+    },
+    "prompt_cache_hit_tokens": 6400,
+    "prompt_cache_miss_tokens": 2483
+  },
+  "raw": "{\n  \"schema_version\": 3,\n  \"plan_id\": \"stack-overflow-01-site-guard\",\n  \"fixture_id\": \"stack-overflow-01\",\n  \"defect_class\": \"stack-buffer-overflow\",\n  \"cwe\": \"CWE-121\",\n  \"contract_sha256\": \"705ab9290094218af7164fb6415cde14bd800b040d52f3fc1e9d1b766b3d9c26\",\n  \"model\": {\n    \"provider\": \"unknown\",\n    \"name\": \"model-authored\",\n    \"prompt_sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"\n  },\n  \"diagnosis\": {\n    \"function\": \"handle\",\n    \"address\": \"0x401194\",\n    \"instruction\": \"call strcpy@plt\",\n    \"cwe\": \"CWE-121\",\n    \"confidence\": 1.0,\n    \"evidence\": [\n      \"the defect site is a 5-byte CALL at 0x401194 decoded from the disassembly view\",\n      \"call target is strcpy@plt (0x401060)\",\n      \"destination is a 32-byte stack buffer at [rbp-0x20] (lea rax,[rbp-0x20] at 0x40118a)\",\n      \"source is the argv[1] pointer passed into handle\"\n    ]\n  },\n  \"root_cause\": \"handle() copies the unbounded argv[1] string into a 32-byte stack buffer with strcpy at 0x401194, so any input of 32 or more bytes overflows the buffer and corrupts the saved frame/return address.\",\n  \"action\": \"site_guard\",\n  \"roles_used\": [\n    \"source\"\n  ],\n  \"accept\": \"tail_jump_site_target\",\n  \"reject\": {\n    \"message_criterion\": \"ERROR: input exceeds destination capacity\",\n    \"exit_code\": 1\n  },\n  \"guard\": {\n    \"language\": \"asm\",\n    \"source\": \"xor eax, eax\\n.scan:\\n  cmp byte ptr [{source}+rax], 0\\n  je .valid\\n  inc eax\\n  cmp eax, 32\\n  jb .scan\\n  jmp .reject\",\n    \"estimated_size_bytes\": 32,\n    \"reject\": \"terminate\"\n  },\n  \"valid_path\": \"If the source string contains a NUL byte within the first 32 bytes (length <= 31), the guard branches to .valid and the engine tail-jumps to the original strcpy@plt target, preserving the original output behavior.\",\n  \"invalid_path\": \"If no NUL byte is found in the first 32 bytes (length >= 32), the guard falls through to reject, which writes the contract error message to fd 2 and exits with status 1.\",\n  \"stated_criteria_coverage\": [\n    {\n      \"criterion\": \"valid inputs of length 0..31 must still produce the original stdout and exit 0\",\n      \"how\": \"The guard accepts when a NUL is found within the first 32 bytes and tail-jumps to the original strcpy target, leaving the valid path unchanged.\"\n    },\n    {\n      \"criterion\": \"inputs of length >= 32 must be rejected with exit code 1 and the contract error message\",\n      \"how\": \"The scan loop runs at most 32 iterations; if no NUL is seen it jumps to .reject, which emits the contract message and exits 1.\"\n    },\n    {\n      \"criterion\": \"no stack-buffer-overflow for oversized inputs\",\n      \"how\": \"The guard rejects before the strcpy call is reached whenever the source does not terminate within the 32-byte destination capacity.\"\n    }\n  ],\n  \"assumptions\": [\n    \"The destination buffer capacity is 32 bytes as stated in the finding evidence.\",\n    \"The source operand is a NUL-terminated C string (argv[1]).\",\n    \"The engine substitutes {source} with the register holding the second argument at the site and owns the .valid/.reject labels.\"\n  ],\n  \"uncertainties\": [\n    \"The exact contract_sha256 and model prompt hash were not provided in the input; placeholder values are used.\",\n    \"The guard checks only the source length; it does not verify that the destination pointer is valid, which is assumed from the original call context.\"\n  ],\n  \"verification_proposal\": [\n    \"Compile the guard and confirm it fits within the edit budget and uses only allowed mnemonics.\",\n    \"Run the provided valid cases (length 0,1,5,31,punct) and confirm stdout/exit code match expected_original.\",\n    \"Run the provided invalid cases (length 32,33,64,128) and confirm exit code 1 with the contract error message on stderr and no crash.\"\n  ]\n}"
 }

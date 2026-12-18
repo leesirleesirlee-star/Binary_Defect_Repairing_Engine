@@ -17,7 +17,7 @@
   },
   "provider_request_id": null,
   "provider_request_id_note": "provider response id not exposed by existing benchmark tools; timestamps and hashes recorded",
-  "generated_at_utc": "2026-12-18T06:52:53Z",
+  "generated_at_utc": "2026-12-18T07:04:44Z",
   "action": "literalize_format",
   "plan_id": "cwe134-handle-literalize-format-0x401417",
   "original_sha256": "fb75489c691fcc74510890c3ba13e0946703c66de5fad09caaa39501a1424f37",

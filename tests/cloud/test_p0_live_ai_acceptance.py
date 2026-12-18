@@ -41,7 +41,7 @@ FIXTURES = (
     "use-after-free-01",
 )
 #: Still pending live-AI cloud verification; actual outcome is recorded honestly.
-PENDING_FIXTURES = frozenset({"stack-overflow-01"})
+PENDING_FIXTURES = frozenset()
 
 pytestmark = [
     pytest.mark.guest,
@@ -281,3 +281,4 @@ def test_p0_live_ai_cloud_summary() -> None:
     assert summary["verified_count"] + len(summary["pending_fixtures"]) == len(FIXTURES)
     assert summary["pending_fixtures"] == sorted(PENDING_FIXTURES)
     assert summary["verified_count"] == len(FIXTURES) - len(PENDING_FIXTURES)
+    assert summary["all_verified"] is True
