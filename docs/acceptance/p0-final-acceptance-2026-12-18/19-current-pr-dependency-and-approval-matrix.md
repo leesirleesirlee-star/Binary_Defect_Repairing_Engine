@@ -1,10 +1,10 @@
 # Current PR Dependency and Approval Matrix (live snapshot, regenerated)
 
-**Point-in-time approval matrix; not permanent; M2 does not approve/merge; old-base CI/approval is not inherited.**
+**Point-in-time; not permanent; M2 does not approve/merge; approval binds approval_target_head; old-base CI/approval not inherited.**
 
-- capture_time: 2026-12-18 23:02 Asia/Singapore; main 0d0ce564867d; open PRs 57; merged this cycle: #358, #359, #363, #365, #374, #375.
-- PR baseline semantics: **capture_parent_head** = head read from API before this docs commit; **current_pr_head** = query PR metadata after this commit; **approval_target_head** = re-read immediately before approval/merge. The doc-carrier PRs #362/#381/#383 advance with this update; their listed head is capture_parent_head, never a claim about the post-commit exact head.
-- Merge gates (code/CI/current-head approval) and M1 policy gates (D1-D4 in 22) are separate; P0 OPEN; R1 residual; Release Approval NOT_REQUESTED.
+- capture_time: 2026-12-18 23:12 Asia/Singapore; main 0d0ce564867d; open PRs 57; merged: #358, #359, #363, #365, #374, #375.
+- capture_parent_head = API head before this docs commit; current_pr_head = PR metadata after commit; approval_target_head = read immediately before approval; #362/#381/#383 are doc carriers and advance with this commit.
+- Merge gates and M1 policy gates (D1-D4 in 22) are separate; P0 OPEN; R1 residual; D4 candidates in 28; Release NOT_REQUESTED.
 
 ## Merged in this cycle
 
@@ -17,9 +17,9 @@
 | #374 | docs(infra): add independent P1 capability lifecycle regression audit (#300) | b37c5c8d | 0d0ce564867de524786e58a65a846864cbe2137b | 2026-12-18T13:50:41Z |
 | #375 | fix(contract): fail closed on partial declared capability dependency snapshots (#300) | 394e1fb6 | 8ffe3d75026a877412005a749cb0e3659edd0331 | 2026-12-18T13:46:47Z |
 
-## Key P0 chains
+## Key chains
 
-| Group | PR | capture_parent_head | Base@base_sha | CI at capture | Approvals |
+| Group | PR | capture_parent_head | Base@base_sha | CI | Approvals |
 |---|---|---|---|---|---|
 | governance | #372 | 509775cd | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
 | governance | #388 | 37a0a9e5 | p0/infra-live-deps@509775cd | modules:completed/success, test:completed/success | 0 |
@@ -32,17 +32,17 @@
 | P0-09-1 | #384 | 46779f98 | main@db8c259d | modules:completed/success, test:completed/failure | 0 |
 | independent | #389 | 998b792a | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
 | M1 D1 | #387 | 3a891689 | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
-| docs/evidence | #362 | 06f5166b (capture_parent_head; current_pr_head after this commit; approval_target_head at approval) | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
-| docs/evidence | #381 | 888f0360 (capture_parent_head; current_pr_head after this commit; approval_target_head at approval) | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
-| docs/evidence | #383 | effc78b9 (capture_parent_head; current_pr_head after this commit; approval_target_head at approval) | p0/acceptance-package@06f5166b | modules:completed/success, test:completed/success | 0 |
+| docs | #362 | aedd448e (capture_parent_head; current_pr_head after this commit; approval_target_head at approval) | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
+| docs | #381 | d8c0d60d (capture_parent_head; current_pr_head after this commit; approval_target_head at approval) | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
+| docs | #383 | ae0a1018 (capture_parent_head; current_pr_head after this commit; approval_target_head at approval) | p0/acceptance-package@aedd448e | modules:completed/success, test:in_progress/None | 0 |
 | P0 #355 | #368 | d5e79553 | p0/355-outcome-integrity@e08542c0 | modules:completed/success, test:completed/success | 0 |
 | P0 #355 | #367 | e08542c0 | main@02f76139 | modules:completed/success, test:completed/success | 0 |
 | P0 #355 | #369 | 9cba3849 | p0/355-outcome-integrity@e08542c0 | modules:completed/success, test:completed/success | 0 |
 | P0 capture | #370 | 81801c98 | p0/357-provider-metadata@25810f45 | modules:completed/failure, test:completed/success | 0 |
 
-- Merge order: #372 -> #388; #393 -> #392 -> #391 -> #390 -> #386 -> #385 -> #384; #389 independent; #387 waits M1 D1; #383 final audit only on unified main.
-- Expected red: #390/#391/#392/#385/#386/#384 test fail on stack bases (modules green); #370 modules fail pending #372 merged/rebase. #393/#372/#388/#368/#367/#369 green at capture.
-- Separate policy gates: D1-D4 PENDING_M1_DECISION (22); P0 reconciliation 23; guest audit 24; D3 analysis 25; approval package 20; approval list 21. #275 publication acceptance DEFERRED; production sandbox NOT CONFIRMED.
+- Merge order: #372->#388; #393->#392->#391->#390->#386->#385->#384; #389 independent; #387 waits M1 D1; #383 final audit only after unified main.
+- Expected red: #390/#391/#392/#385/#386/#384 test red on stack bases (modules green); #370 modules red pending #372; #393/#372/#388/#368/#367/#369 green at capture. #362/#381/#383 snapshot/CI refresh at approval.
+- Audits: 22 D1-D4; 23 reconciliation; 24 guest; 25 D3; 26 publication (COMPLETED_WITH_NOTES); 27 provider boundary (PARTIAL/OPEN); 28 D4 candidates. #275 delivery MERGED/audit COMPLETED_WITH_NOTES/P0 scope PENDING_M1_D4.
 
 ## Appendix A. All open PRs at capture
 
@@ -77,7 +77,7 @@
 | #351 | test(analysis): add P1-2 BinaryFactSet acceptance matrix and invariants (#310) | module:analysis,type:test,priority:P1 | 2405a40a | p1/unified-facts-all@c7dd9ffa | modules:completed/success, test:completed/success | 0 |
 | #360 | test(infra): P0 live-AI candidates and GitHub-cloud verifier acceptance (#356/#357) | module:infra,type:test,priority:P0 | 44bd6c7f | main@db8c259d | cloud native acceptance:completed/success, modules:completed/success, test:completed/success | 0 |
 | #361 | feat(ai): add bounded-scan asm guard authoring helper (#356) | module:ai,type:feat,priority:P0 | f2696d29 | main@db8c259d | modules:completed/success, test:completed/success | 0 |
-| #362 | docs(infra): add P0 final acceptance package with honest pending statuses (#287) | module:infra,type:docs,priority:P0 | 06f5166b (capture_parent_head; current_pr_head after this commit; approval_target_head at approval) | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
+| #362 | docs(infra): add P0 final acceptance package with honest pending statuses (#287) | module:infra,type:docs,priority:P0 | aedd448e (capture_parent_head; current_pr_head after this commit; approval_target_head at approval) | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
 | #364 | feat(repair): explicit audited V3-guard to legacy EditManifestV1 adapter (#356) | module:repair,type:feat,priority:P0 | 3d47d74b | main@db8c259d | modules:completed/success, test:completed/success | 0 |
 | #366 | feat(ai): capture safe provider response metadata in run_plan (#357) | module:ai,type:feat,priority:P0 | 25810f45 | main@db8c259d | modules:completed/success, test:completed/success | 0 |
 | #367 | feat(jobs): add read-only Candidate CAS integrity inspection for verified OutcomeV2 (#355) | type:feat,priority:P0,module:jobs | e08542c0 | main@02f76139 | modules:completed/success, test:completed/success | 0 |
@@ -92,9 +92,9 @@
 | #378 | docs(infra): add independent P1-3 E9 trampoline research PoC audit (#319) | module:infra,type:docs,priority:P1 | 9c439916 | main@db8c259d | modules:completed/success, test:completed/success | 0 |
 | #379 | fix(repair): re-encode displaced E8 call target in E9 trampoline PoC (#319) | module:repair,type:fix,priority:P1 | 8c0c3209 | p1/rewriter-backend-poc@23cb5e3d | modules:completed/success, test:completed/success | 0 |
 | #380 | docs(infra): add independent P1-4 Scribe-style research PoC audit (#321) | module:infra,type:docs,priority:P1 | ec77b0bb | main@db8c259d | modules:completed/success, test:completed/success | 0 |
-| #381 | docs(infra): add P0 final acceptance freeze readiness checklist (#362) | module:infra,type:docs,priority:P0 | 888f0360 (capture_parent_head; current_pr_head after this commit; approval_target_head at approval) | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
+| #381 | docs(infra): add P0 final acceptance freeze readiness checklist (#362) | module:infra,type:docs,priority:P0 | d8c0d60d (capture_parent_head; current_pr_head after this commit; approval_target_head at approval) | main@0d0ce564 | modules:completed/success, test:completed/success | 0 |
 | #382 | docs(infra): add PRE-MERGE P0 GUI/CLI four-surface parity and negative audit (#355) | module:infra,type:docs,priority:P0 | 1a8e9766 | main@db8c259d | modules:completed/success, test:completed/success | 0 |
-| #383 | docs(infra): add PRE-MERGE P0-09 cross-module trust-boundary audit | module:infra,type:docs,priority:P0 | effc78b9 (capture_parent_head; current_pr_head after this commit; approval_target_head at approval) | p0/acceptance-package@06f5166b | modules:completed/success, test:completed/success | 0 |
+| #383 | docs(infra): add PRE-MERGE P0-09 cross-module trust-boundary audit | module:infra,type:docs,priority:P0 | ae0a1018 (capture_parent_head; current_pr_head after this commit; approval_target_head at approval) | p0/acceptance-package@aedd448e | modules:completed/success, test:in_progress/None | 0 |
 | #384 | fix(infra): forward persisted approval binding from task runner to Jobs execute-s1 (P0-09-1) | module:infra,type:fix,priority:P0 | 46779f98 | main@db8c259d | modules:completed/success, test:completed/failure | 0 |
 | #385 | test(gui): bind CLI parity execute-s1 call to persisted approval (P0-09-1) | module:gui,type:test,priority:P0 | 56837949 | p0/p0-09-runner-approval@46779f98 | modules:completed/success, test:completed/failure | 0 |
 | #386 | fix(jobs): require validated approval at public execute-s1 boundary (P0-09-1) | type:fix,priority:P0,module:jobs | 522119db | p0/p0-09-gui-exec-approval@56837949 | modules:completed/success, test:completed/failure | 0 |
@@ -106,4 +106,4 @@
 | #392 | fix(jobs): pass verified strategy_bytes through prepare_context, verify pass and engine (P0-09-1) | type:fix,priority:P0,module:jobs | 181e5e6b | p0/p0-09-engine-strategy-bytes@084fcac6 | modules:completed/success, test:completed/failure | 0 |
 | #393 | test(infra): bind ws2d direct Jobs execute-s1 call to persisted approval (P0-09-1) | module:integration,type:test,priority:P0 | ea5c252d | p0/p0-09-service-strategy-bytes@181e5e6b | modules:completed/success, test:completed/success | 0 |
 
-Open at capture: 57; merged: 6. Refresh 19/20/21 before approval; approval_target_head is authoritative.
+Open at capture: 57; merged: 6. Refresh 19/20/21 before approval; approval_target_head authoritative.

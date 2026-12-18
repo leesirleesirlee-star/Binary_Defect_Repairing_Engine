@@ -36,7 +36,7 @@ Open P0 issues at capture: #287 (tracker), #353, #355, #356, #357. Closed checke
 | #355 GUI capability/evidence | OPEN | #359 merged; #367/#368/#369/#382 open; #383 PRE-MERGE | PARTIAL/OPEN; G-1 test added (#368); G-2/G-3/G-4 open |
 | #357 provider/cloud/GUI evidence | OPEN | #360, #366, #370, #371 | OPEN/EVIDENCE_PENDING; provider capture deferred; real over-read re-call deferred |
 | #268 generic guest / real Linux guest | CLOSED | #281/#282/#284/#296 real guest/attestation evidence; #360 cloud run 50264568670 (7/7; open PR) | See 24: GUEST_CLOUD_ACCEPTANCE_CONFIRMED; GENERIC_GUEST_ACCEPTANCE_CONFIRMED; PRODUCTION_SANDBOX_ACCEPTANCE_CONFIRMED NOT CONFIRMED; D4 confirm P0 sufficiency |
-| #275 Charter publication | CLOSED; #365 merged 81592b3a59 | #365 | PUBLICATION_DELIVERY: MERGED; PUBLICATION_EVIDENCE_AUDIT: PENDING; P0_SCOPE_ACCEPTANCE: PENDING_M1_D4; not auto-CLOSED |
+| #275 Charter publication | CLOSED; #365 merged 81592b3a59 | #365 | PUBLICATION_DELIVERY: MERGED; PUBLICATION_EVIDENCE_AUDIT: COMPLETED_WITH_NOTES (26; checker limitations wording follow-up); P0_SCOPE_ACCEPTANCE: PENDING_M1_D4; not auto-CLOSED |
 | #283 four-workspace GUI | CLOSED | #359 merged; #367/#368/#369 open | Historical issue closed; final P0 evidence still needs open stack + unified audit |
 | P1/P2 tracks | OPEN | #311-#318, #320/#322, #327-#330, #336-#345, #349-#351, #374-#380 | Tracked separately; do not silently drop (D4) |
 
@@ -64,7 +64,7 @@ Open P0 issues at capture: #287 (tracker), #353, #355, #356, #357. Closed checke
 1. Monitor #362/#381/#383 CI; refresh 19/20/21 and approval_target_head before approval; never claim in-progress CI green.
 2. #372 authorized merge -> rebase #388 to new main; rerun modules/test/import boundaries/write-negative tests; request approval.
 3. P0-09-1 stack in order; #389 independent; #387 waits D1. No bulk rebase.
-4. #275 Publication Evidence Audit; #356/#357 Provider Capture Evidence Boundary Audit; D4 Scope Impact Analysis (docs-only, candidates for M1; no provider fabrication).
+4. 26/27/28 audits completed (docs-only): #275 delivery MERGED/evidence audit COMPLETED_WITH_NOTES/P0 scope PENDING_M1_D4; provider boundary PARTIAL/OPEN (request id not_captured all 7, over-read response_sha256 not_captured; capture PRs open); D4 candidate classifications PENDING_M1_DECISION (accepted/deferred items require ACCEPTED_BY/ACCEPTED_AT/RESIDUAL_RISK/REOPEN_TRIGGER). Follow-ups: checker limitations wording cleanup (small module:infra PR); provider re-capture after #366/#370/#371 effective; no provider fabrication.
 5. After relevant merges: record unified main/merge SHA; refresh 19/20/21/23; sync 381; rerun #383 on unified main; close P0 only with evidence + M1 decisions.
 
 
