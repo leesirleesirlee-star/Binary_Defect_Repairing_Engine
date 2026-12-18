@@ -113,3 +113,10 @@ Result: PASS.
 - This audit doc branch merged main 7fce8673 (local merge 6c6efaae); original audited tip and findings above remain historical/pre-merge.
 - Stack update status: #311 (p1/binary-facts) merged main 7fce8673 and is now head 644a820cd34e093e2074fb9f2f0200c44137feb1 (base main; module:analysis checks OK; tests/analysis 158 passed; CI rerun; 0 approvals). #312/#314/#315/#316/#317/#313/#318 and #351/#377 remain on old stack bases/tips and must be rebased/merged in dependency order (#311->#312->#314->#315->#316->#317->#313->#318->#351/#377) with fresh CI/current-head approvals.
 - Audit remains PRE-MERGE independent review, not merged-main acceptance; refresh after the stack is updated/merged. D1-D3 M1 decisions do not turn facts into proof or verdict; facts remain read-only context, not Repair Authority. P1-2 remains OPEN/RESEARCH.
+
+
+## P1-2 stack refresh 2026-12-19 (all layers propagated from main 7fce8673)
+
+- Refresh chain (each layer merged its refreshed upstream; base branches updated; CI rerun; old approvals are stale and must be re-requested): #311 644a820c -> #312 eb980f55 -> #314 9c566e10 -> #315 387dbe5a -> #316 47e80bb2 -> #317 337f1358 -> #313 2ad51304 -> #318 45a2055f -> #351 f38d3383; #377 2f39308e also refreshed on #318.
+- Local tests/analysis results during refresh: #311 158 passed; #312 162 passed; #314 164 passed; #315 167 passed; #316 170 passed; #317 175 passed; #313 178 passed; #318 183 passed; #377 183 passed; #351 201 passed / 1 skipped (skip not counted as PASS). All check_modules/import boundaries module:analysis OK. Remote current-head CI and approvals required; previews are not acceptance.
+- Audit remains PRE-MERGE; must be refreshed/rerun after the stack is approved/merged to main. Facts remain read-only context, not proof/verdict; P1-2 OPEN/RESEARCH.
