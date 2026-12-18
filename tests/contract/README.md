@@ -9,5 +9,11 @@ versioned RepairContract/CaseSet/Oracle lifecycle, independent oracle
 recomputation and RepairJobOutcomeV2 mappings.
 
 P1-1 (#300, ADR-0016): `test_capability_profile_v1.py` covers schema validity,
-evidence-derived support levels, hand-written SUPPORTED rejection, expiry,
-revocation, dependency change, lifecycle field validation and canonical hashing.
+evidence-derived support levels, hand-written/forged SUPPORTED rejection,
+self-declared EXPERIMENTAL cap, actual-UTC expiry, revocation, dependency
+change/missing snapshot, strict request validation, lifecycle field validation
+and canonical hashing. `test_capability_certification.py` covers the
+evidence-derived certification workflow: self-declared profiles capped at
+EXPERIMENTAL, omitted-now old windows yielding STALE (never `certified_at`),
+forged evidence refusal, explicit dependency-snapshot requirements, refresh to
+STALE, explicit invalidation reasons and revocation to BLOCKED.
