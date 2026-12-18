@@ -32,5 +32,61 @@
     "live-report.json",
     "response-round1.txt",
     "response.txt"
-  ]
+  ],
+  "authoring": {
+    "entrypoint": "benchmark/b-line/tools/run_live_repair.py + pipeline.repair.apply_plan.apply_bypass_call",
+    "revision": "db8c259dc290b633748c03aa71d0be6d4df63836",
+    "source_files": [
+      {
+        "revision": "db8c259dc290b633748c03aa71d0be6d4df63836",
+        "path": "benchmark/b-line/tools/run_live_repair.py",
+        "sha256": "73c7cf2a04b3e99dde0bbb769ee92fe637255f67053d0b0235e32d7d15166e63"
+      },
+      {
+        "revision": "db8c259dc290b633748c03aa71d0be6d4df63836",
+        "path": "pipeline/repair/apply_plan.py",
+        "sha256": "d317452fb8e9fe7c9faee6f47c554c058501e5cbe328b355f400b8947d02c5c3"
+      }
+    ],
+    "pr": null
+  },
+  "normalization": {
+    "model_response_fields": [
+      "action",
+      "diagnosis",
+      "root_cause",
+      "guard",
+      "roles_used",
+      "accept",
+      "reject",
+      "valid_path",
+      "invalid_path",
+      "stated_criteria_coverage",
+      "assumptions",
+      "uncertainties",
+      "verification_proposal"
+    ],
+    "engine_injected_fields": [
+      "contract_sha256",
+      "fixture_id",
+      "defect_class",
+      "cwe",
+      "model",
+      "plan_id",
+      "prompt_sha256",
+      "response_sha256"
+    ],
+    "note": "The raw provider response contains only model-authored fields. Authoritative binding fields (contract/fixture/model/prompt/response) are deterministically injected by provider.run_plan / pipeline.ai.guard_authoring after parsing; placeholders in the raw response, if any, are not trusted and are overwritten before schema validation. The verifier does not read the live plan; it independently checks the manifest/candidate/contract/observations."
+  },
+  "candidate_generation": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "prompt_sha256": "df8fce69594be63e32b5d9f03cb662beb423aeab9ffb7d2b635e736c2a47b3c1",
+    "response_sha256": "3185cb18b5a515641b6f1fd8a321398ecd3fe86a19b88e5e8e94c3b208ded05e",
+    "plan_id": "handle-double-free-bypass-0x40128f",
+    "action": "bypass_call",
+    "candidate_sha256": "36b79e436a0aec698fc3d8c4a4f78f178dd68ecd2cb02ed212362b15bb323812",
+    "live_model_call": true,
+    "mock_transport": false
+  }
 }

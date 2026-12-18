@@ -90,5 +90,16 @@
       "manifest_schema_version": 2,
       "live_model_call": true
     }
-  }
+  },
+  "cloud_run_verified": 50245428823,
+  "verified_fixtures": [
+    "null-deref-01",
+    "over-read-01",
+    "format-string-01",
+    "double-free-01",
+    "use-after-free-01",
+    "heap-overflow-01",
+    "stack-overflow-01"
+  ],
+  "provenance_binding": "provenance-binding.json"
 }
