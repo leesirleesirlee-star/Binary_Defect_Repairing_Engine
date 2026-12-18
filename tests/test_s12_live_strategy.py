@@ -28,7 +28,7 @@ def replay():
 
 @pytest.fixture(scope="module")
 def driver():
-    return _load("gui_live_repair_s12", ROOT / "scripts" / "gui_live_repair.py")
+    return _load("gui_live_repair_s12", ROOT / "tests" / "legacy" / "gui_live_repair_reference.py")
 
 
 @pytest.fixture(scope="module")
@@ -172,72 +172,69 @@ def test_strategy_prompt_is_generic_and_records_previous_error(
     assert "verdict" in strategy_prompt.SYSTEM
 
 
-def test_live_ui_and_api_wiring():
-    task = (ROOT / "app/static/ui/chat/chat-task.mjs").read_text(encoding="utf-8")
-    view = (ROOT / "app/static/ui/chat/chat-view.mjs").read_text(encoding="utf-8")
-    api = (ROOT / "app/api.py").read_text(encoding="utf-8")
-    assert "/api/pipeline/live" in task
-    assert "strategy_discovery" in task and "strategy_reuse" in task
-    assert "STRATEGY_DISCOVERY_REQUIRED" in view
-    assert "strategy-artifact.json" in view
-    assert "declared_validation_plan" in view and "executed_checks" in view
-    assert "strategy-artifact.json" in api
-    assert "strategy-manifest.json" in api
-    assert "pathway" in api
-    driver_src = (ROOT / "scripts/gui_live_repair.py").read_text(encoding="utf-8")
+def test_legacy_live_reference_markers_and_retired_shim():
+    """Legacy reference markers only.
+
+    The default GUI route and chat UI legacy action retirement are asserted in
+    tests/app (module:gui) after #355 removes /api/pipeline/live; this infra
+    test must not require the retired product route to remain present.
+    """
+    driver_src = (
+        ROOT / "tests" / "legacy" / "gui_live_repair_reference.py"
+    ).read_text(encoding="utf-8")
+    shim_src = (ROOT / "scripts" / "gui_live_repair.py").read_text(encoding="utf-8")
+    for marker in ("legacy_gui_live_repair_retired", "tests/legacy/gui_live_repair_reference.py"):
+        assert marker in shim_src
+    assert "pipeline.ai" not in shim_src
     for marker in ("strategy-history-reuse", "strategy-discovery-required",
                    "strategy-authoring", "strategy_history",
                    "legacy_rounds.append", "flatten_legacy_attempts",
-                   "provider_key_available", "legacy_summary"):
+                   "provider_key_available", "legacy_summary",
+                   "legacy_gui_live_repair_retired",
+                   "BDRE_ALLOW_LEGACY_GUI_LIVE_REPAIR"):
         assert marker in driver_src
     assert "legacy_attempts=" not in driver_src
     assert "legacy_attempts:" not in driver_src
     assert "attempts, accepted = run_gate" not in driver_src
 
+
+def test_legacy_driver_refuses_default_execution(tmp_path):
+    """#354/#283-A: the legacy live driver is retired by default.
+
+    It must refuse to execute without the explicit legacy/demo opt-in and must
+    not create artifacts or become a default production repair path.
+    """
+    import os
+    import subprocess
+
+    env = dict(os.environ)
+    env.pop("BDRE_ALLOW_LEGACY_GUI_LIVE_REPAIR", None)
+    env.pop("DEEPSEEK_API_KEY", None)
+    out = tmp_path / "retired"
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/gui_live_repair.py"),
+         "--case-id", "cwe476-null-deref-stderr-01", "--mode", "live",
+         "--out", str(out)],
+        cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=60,
+    )
+    assert proc.returncode == 3, (proc.stdout[-500:] + proc.stderr[-500:])
+    lines = [line for line in proc.stdout.splitlines() if line.strip()]
+    assert lines, proc.stderr
+    payload = json.loads(lines[-1])
+    assert payload["status"] == "retired"
+    assert payload["error"] == "legacy_gui_live_repair_retired"
+    assert payload["legacy_only"] is True
+    assert payload["production_path_allowed"] is False
+    assert payload["executed"] is False
+    assert not out.exists()
+
+
 def test_pipeline_live_api_reuses_saved_strategy():
-    """Real API path: /api/pipeline/live -> driver -> history reuse -> downloads."""
-    import shutil
-
-    if shutil.which("limactl") is None:
-        pytest.skip("guest not available")
-    history = ROOT / "var/evolve/strategy_history/cwe476-null-deref-stderr-01.json"
-    if not history.is_file():
-        pytest.skip("no saved strategy history on this host")
-    from fastapi.testclient import TestClient
-
-    from app.main import app
-
-    with TestClient(app) as client:
-        session = client.get("/api/session")
-        assert session.status_code == 200
-        client.headers.update({"x-csrf-token": session.json()["csrf_token"]})
-        response = client.post(
-            "/api/pipeline/live",
-            json={"case_id": "cwe476-null-deref-stderr-01", "mode": "live"},
-        )
-        assert response.status_code == 200, response.text[:500]
-        data = response.json()
-        assert data["status"] == "verified"
-        assert data["pathway"] == "strategy_reuse"
-        assert data["strategy"]["reused_from_history"] is True
-        assert data["authoring_calls"] == 0
-        assert data["strategy_authoring_calls"] == 0
-        assert data["downloads"]["strategy_artifact"].endswith("strategy-artifact.json")
-        assert data["downloads"]["strategy_manifest"].endswith("strategy-manifest.json")
-        artifact = client.get(data["downloads"]["strategy_artifact"])
-        assert artifact.status_code == 200
-        assert artifact.json()["strategy_id"] == data["strategy"]["strategy_id"]
-        manifest = client.get(data["downloads"]["strategy_manifest"])
-        assert manifest.status_code == 200
-        assert manifest.json()["candidate_sha256"] == data["candidate_sha256"]
-        task_id = data["task_id"]
-        task_path = ROOT / "var" / "tasks" / (task_id + ".json")
-        assert task_path.is_file()
-        task_doc = json.loads(task_path.read_text(encoding="utf-8"))
-        assert task_doc["defect_class"] == "null-pointer-dereference"
-        assert (task_doc.get("pipeline") or {}).get("pathway") == "strategy_reuse"
-        assert (task_doc.get("pipeline") or {}).get("strategy_id") == (
-            data["strategy"]["strategy_id"])
+    """Legacy /api/pipeline/live route is retired by #354; removal tracked in #355."""
+    pytest.skip(
+        "legacy /api/pipeline/live route retired by #354 (283-A); "
+        "GUI route removal and Jobs capability/evidence integration tracked in #355"
+    )
 
 
 def test_legacy_facts_never_overstate_what_was_tried(driver):
@@ -355,8 +352,9 @@ def test_driver_reuses_strategy_without_provider_key(tmp_path):
     out = tmp_path / "nokey"
     env = dict(os.environ)
     env.pop("DEEPSEEK_API_KEY", None)
+    env["BDRE_ALLOW_LEGACY_GUI_LIVE_REPAIR"] = "1"
     proc = subprocess.run(
-        [sys.executable, str(ROOT / "scripts/gui_live_repair.py"),
+        [sys.executable, str(ROOT / "tests" / "legacy" / "gui_live_repair_reference.py"),
          "--case-id", "cwe476-null-deref-stderr-01", "--mode", "live",
          "--key-file", str(tmp_path / "no-such.key"), "--out", str(out)],
         cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=420,

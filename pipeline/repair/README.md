@@ -97,3 +97,35 @@ extension.
 See `docs/repair/guard-abi.md` for the guard byte layout and ABI review note, and
 `docs/repair/dryrun-tools.md` for assumptions, error codes and the preflight
 command.
+
+## Capability gate (P1-1, issue #300)
+
+`pipeline/repair/capability_gate.py` consumes the contract-owned
+`CapabilityProfileV1` (ADR-0016) through the shared analysis matcher
+(`pipeline.analyze.capability_support`) instead of duplicating scope/status
+rules:
+
+- `evaluate_repair_capability(profile, request, now=..., current_dependency_versions=...)`
+  returns `allowed`, shared `status`, fail-closed `reasons`, profile/request
+  errors, `missing_scope_fields`, `dependency_versions_provided`,
+  `dependency_snapshot_sha256`, scope mismatches,
+  `capability_profile_sha256`, and the declared
+  `backend_id`/`backend_version`/`strategy_atoms`.
+- Execution requests are strict: `{}`, partial requests and empty required
+  lists fail closed with `missing_scope_fields:<path>` and `allowed=false`.
+  Omitted dependency snapshots fail with `dependency_versions_missing`; omitted
+  `now` uses actual current UTC. Partial matching is never allowed at the gate.
+- In this P1-1 slice self-declared profiles are capped at `EXPERIMENTAL`, so
+  `allowed` is false for every self-declared profile (including the complete
+  example) with explicit `self_declared_evidence_only`/
+  `independent_verification_required` reasons. `allowed` could only become
+  true for a future, independently verified `SUPPORTED` profile, which this
+  slice never derives. Non-supported statuses, invalid/forged profiles, scope
+  mismatch (including backend/atoms mismatch), expiry, revocation and
+  dependency changes are denied.
+- `require_repair_capability(...)` raises `CapabilityGateError` carrying the
+  full decision and reasons instead of returning a weaker result.
+- The gate does not apply patches or write candidates; it is the repair-side
+  admission check to bind a repair request to a capability profile. It remains
+  library-only; wiring into CLI/Jobs/strategy execution is follow-up work under
+  #300 and existing repair behavior/frozen legacy path are unchanged.

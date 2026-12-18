@@ -1,0 +1,94 @@
+{
+  "schema_version": "CapabilityProfileV1",
+  "capability_id": "elf-x86-64-et-exec-s1",
+  "version": 1,
+  "declaration": {
+    "schema_version": "CapabilityDeclarationV1",
+    "capability_id": "elf-x86-64-et-exec-s1",
+    "version": 1,
+    "format": "elf",
+    "architecture": {
+      "isa": "x86-64",
+      "bitness": 64,
+      "endianness": "little"
+    },
+    "environment": {
+      "os": "linux",
+      "abi": "sysv-amd64",
+      "loader": "ld-linux-x86-64.so.2",
+      "runtime": "native"
+    },
+    "binary_features": {
+      "elf_type": "ET_EXEC",
+      "pie": false,
+      "stripped": false,
+      "relocation": "none",
+      "linkage": "static"
+    },
+    "defect": {
+      "mechanism": "stack_buffer_overflow",
+      "site_kind": "memory_access",
+      "cwe": "CWE-121",
+      "description": "stack buffer overflow at a memory-access site"
+    },
+    "analysis": {
+      "toolchain": [
+        {
+          "tool_id": "objdump",
+          "tool_version": "2.40"
+        },
+        {
+          "tool_id": "capstone",
+          "tool_version": "5.0"
+        }
+      ],
+      "parser_version": "bdre-elf-1"
+    },
+    "repair": {
+      "backend_id": "s1-direct-patch",
+      "backend_version": "1.0.0",
+      "strategy_atoms": [
+        "write_stream",
+        "skip_site",
+        "branch_error_block"
+      ]
+    },
+    "verification": {
+      "verifier_id": "m3-verify",
+      "proof_types": [
+        "independent_compliance",
+        "behaviour"
+      ],
+      "oracle_profile_ids": [
+        "OracleExitV1"
+      ]
+    },
+    "guest": {
+      "profile_id": "lima-vz-aarch64-qemu-x86-64-config-record",
+      "guest_image_sha256": "f5420ec6c24b1490bbd450ca6d0be40388a56c09e546fe4fe0e23b0f5b617f9d"
+    }
+  },
+  "evidence": {
+    "schema_version": "CapabilityEvidenceV1",
+    "capability_id": "elf-x86-64-et-exec-s1",
+    "version": 1,
+    "tests": [],
+    "evidence_refs": []
+  },
+  "certification": {
+    "certification_version": 0,
+    "certification_rule_version": "CapabilityCertificationV1",
+    "certified_at": null,
+    "valid_until": null,
+    "revoked_at": null,
+    "revocation_reason": null,
+    "recertification_triggers": [],
+    "dependency_versions": {},
+    "derived_status": "EXPERIMENTAL"
+  },
+  "known_limitations": [
+    "Implementation exists in P0 PRs but no production capability certification has been issued; positive/negative/attack evidence and independent proof records are not yet bound here, so status remains EXPERIMENTAL and cannot be presented as SUPPORTED.",
+    "Validated envelope is Linux x86-64 ELF ET_EXEC, static, non-PIE, non-stripped, stack-buffer-overflow/memory-access site only; PIE, stripped, other architectures and other defect classes are out of scope.",
+    "Guest profile describes aarch64 Lima with qemu-user x86-64 and config_record HMAC attestation; hardware remote attestation is not claimed."
+  ]
+}
