@@ -301,7 +301,15 @@ function renderBinaryFinding(view) {
     ]),
     el('h3', {}, 'Oracle Profile / Scope · Capability'),
     renderOracle(finding.oracle || {}),
-    kv([['capability available', String((finding.capability || {}).available)], ['capability version', (finding.capability || {}).version || '—'], ['capability note', (finding.capability || {}).note || '—']]),
+    kv([
+      ['capability available', String((finding.capability || {}).available)],
+      ['capability id', (finding.capability || {}).capability_id || '—'],
+      ['capability version', (finding.capability || {}).version || '—'],
+      ['capability profile sha256', (finding.capability || {}).profile_sha256 || '—'],
+      ['capability binding sha256', (finding.capability || {}).capability_profile_sha256 || '—'],
+      ['capability errors', ((finding.capability || {}).errors || []).join(', ') || '—'],
+      ['capability note', (finding.capability || {}).note || '—'],
+    ]),
   );
 }
 
@@ -520,8 +528,11 @@ function renderEvidenceRelease(view) {
     kv([
       ['bindings', JSON.stringify(ev.bindings || {})],
       ['capability.available', String(Boolean((ev.capability || {}).available))],
+      ['capability.id', (ev.capability || {}).capability_id || '—'],
       ['capability.version', (ev.capability || {}).version || '—'],
       ['capability.artifact', (ev.capability || {}).capability_profile_sha256 || '—'],
+      ['capability.profile_sha256', (ev.capability || {}).profile_sha256 || '—'],
+      ['capability.errors', ((ev.capability || {}).errors || []).join(', ') || '—'],
     ]),
     pre(ev.bindings || {}),
     pre({candidate: ev.candidate || {}, manifest: (ev.manifest || {}).document || null}),
