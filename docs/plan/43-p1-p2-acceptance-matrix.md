@@ -134,7 +134,7 @@ declared-record scope and non-claims are unchanged.
 | #338 | #333 | cbae5e1f | evolve | P2-3 S6 training pre-registration/data isolation + declared training run record |
 | #339 | #334 | 3826b2c6 | infra | P2-4 WS7 partner-pilot package manifest validator + declared acceptance-record validator |
 | #337 | #335 | f56a4bae | infra | P2-5 docs link/index hygiene checker + CI docs-link & evidence-index steps |
-| #342 | #335 | 4656eceb | infra | P2-5 plan/37 current-status refresh + plan/39 merge state + authority alignment; restacked onto main db8c259 with refreshed current status (P1-1 complete, 27 open PRs, #349/#350/#351 statuses); fresh review requested |
+| #342 | #335 | b4ea5288 | infra | P2-5 plan/37 current-status refresh + plan/39 merge state + authority alignment; restacked onto main db8c259 with refreshed current status (P1-1 complete, 27 open PRs, #349/#350/#351 statuses); fresh review requested |
 
 ### 2.5 Other follow-up/fix PRs (0 open; #347 merged)
 
@@ -146,8 +146,8 @@ db8c259. It adds no repair/capability claim. No other follow-up/fix PRs remain o
 
 | PR | Issue | Head | Base | Module | Slice |
 |---|---|---|---|---|---|
-| #349 | #348 | 1a165dba | main aed7cb08 (needs update to main db8c259 before merge) | contract | governance part 1/2: contract test compatibility for current four-owner, M3-only and M3-primary/M1-alternate layouts incl. /tests/fixture/ and governance control-plane paths; /docs/fixture/ ordinary |
-| #350 | #348 | 23eb2aef | contract/m3-codeowners-test-compat (#349 1a165dba) | infra | governance part 2/2: M3 primary exclusive code owner for /pipeline/verify/, /tests/verify/, /guest/, /tests/guest/, /fixtures/, /tests/fixture/ and governance control-plane paths (/.github/CODEOWNERS, /.github/workflows/, scripts/check_governance_approvals.py, tests/scripts/test_check_governance_approvals.py); M1 designated alternate only for M3-authored PRs; author-conditional CI check in required modules job; workflow extracts and runs the base-branch checker when available (PR copy only for first rollout); CODEOWNERS/AGENTS/modules/plan01/tests/workflow aligned; modules CI expected to fail until M3 approves current head (self-protection bootstrap) |
+| #349 | #348 | bf837e8 | main db8c259 | contract | governance part 1/2: contract test compatibility for current four-owner, M3-only and M3-primary/M1-alternate layouts incl. /tests/fixture/ and governance control-plane paths; /docs/fixture/ ordinary |
+| #350 | #348 | 4890db68 | contract/m3-codeowners-test-compat (#349 bf837e8) | infra | governance part 2/2: M3 primary exclusive code owner for /pipeline/verify/, /tests/verify/, /guest/, /tests/guest/, /fixtures/, /tests/fixture/ and governance control-plane paths (/.github/CODEOWNERS, /.github/workflows/, scripts/check_governance_approvals.py, tests/scripts/test_check_governance_approvals.py); M1 designated alternate only for M3-authored PRs; author-conditional CI check in required modules job; workflow extracts and runs the base-branch checker when available (PR copy only for first rollout); CODEOWNERS/AGENTS/modules/plan01/tests/workflow aligned; modules CI expected to fail until M3 approves current head (self-protection bootstrap) |
 
 #349/#350 implement the 2026-12-17 assessment recommendation to align formal approval authority
 with M3's independent-verification responsibility. They are split to respect one-PR-one-module;
@@ -192,7 +192,7 @@ test/modules checks, squash merge) when merging.
 | #346 attestation primitives | merged f225c34 incl. parent-directory symlink rejection and documented preconditions | 42 targeted contract tests at merge; CI green | M1 APPROVED on merged head | no admission wiring, no pinned production trust root, no independent verifier/evaluator signatures, no evaluation recomputation; no SUPPORTED |
 | #342/#344 docs/status | implemented | docs link + evidence index checks; CI green on current heads | current-head review pending (old approvals dismissed) | status snapshot only; not approval or capability claim |
 | #347 #198 narrative correction | merged db8c259 | evidence-index tests; CI green at merge | M1 APPROVED on merged head | no repair/generalisation claim; raw JSON untouched |
-| #349/#350 governance alignment | implemented (author-conditional M3/M1 rule, CI check, governance control-plane self-protection, base-branch checker execution, review-event trigger + concurrency isolation + distinct skipped-test name, API head double-check, tests/fixture scope, modules notes) | 73 targeted tests passed (20 governance incl. control-plane/event/mid-check race); module/docs checks OK; #349 1a165dba CI green; #350 23eb2aef test job success, modules expected failure pending M3 current-head approval | current-head pool/M3 review pending | approval routing only; #350 not merged, main CODEOWNERS unchanged |
+| #349/#350 governance alignment | implemented (author-conditional M3/M1 rule, CI check, governance control-plane self-protection, base-branch checker execution, review-event trigger + concurrency isolation + distinct skipped-test name, API head double-check, tests/fixture scope, modules notes) | 73 targeted tests passed (20 governance incl. control-plane/event/mid-check race); module/docs checks OK; #349 bf837e8 CI green; #350 4890db68 test job success, modules expected failure pending M3 current-head approval | current-head pool/M3 review pending | approval routing only; #350 not merged, main CODEOWNERS unchanged |
 
 ## 3. What these slices do not claim
 
