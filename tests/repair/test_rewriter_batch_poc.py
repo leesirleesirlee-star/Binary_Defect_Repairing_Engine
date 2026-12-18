@@ -90,9 +90,20 @@ def test_batch_rewrite_redirects_two_sites_deterministically() -> None:
         target = int(site["vaddr"], 16) + 5 + int.from_bytes(redirect[1:], "little", signed=True)
         trampoline = record["trampolines"][index]
         assert target == int(trampoline["vaddr"], 16)
-        assert bytes.fromhex(trampoline["displaced_call_bytes"]) == (
-            first_bytes if index == 0 else second_bytes
+        original_bytes = first_bytes if index == 0 else second_bytes
+        original_vaddr = first if index == 0 else second
+        original_target = (
+            original_vaddr + 5 + int.from_bytes(original_bytes[1:], "little", signed=True)
         )
+        assert trampoline["original_site_bytes"] == original_bytes.hex()
+        displaced_call = bytes.fromhex(trampoline["displaced_call_bytes"])
+        assert displaced_call[0] == 0xE8
+        assert trampoline["displaced_call_target"] == hex(original_target)
+        assert (
+            int(trampoline["vaddr"], 16)
+            + 5
+            + int.from_bytes(displaced_call[1:], "little", signed=True)
+        ) == original_target
         offset = int(trampoline["file_offset"])
         assert candidate[offset : offset + 10] == bytes.fromhex(trampoline["bytes"])
         assert candidate[int(site["file_offset"]) : int(site["file_offset"]) + 5] == redirect

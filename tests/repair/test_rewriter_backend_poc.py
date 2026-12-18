@@ -61,10 +61,14 @@ def test_trampoline_rewrite_on_frozen_fixture() -> None:
     trampoline = record["trampoline"]
     trampoline_vaddr = int(trampoline["vaddr"], 16)
     assert _rel32_target(redirect, site_vaddr) == trampoline_vaddr
-    assert trampoline["displaced_call_bytes"] == site_bytes.hex()
+    assert trampoline["original_site_bytes"] == site_bytes.hex()
+    displaced_call = bytes.fromhex(trampoline["displaced_call_bytes"])
+    assert len(displaced_call) == 5 and displaced_call[0] == 0xE8
+    assert trampoline["displaced_call_target"] == site["original_call_target"]
+    assert _rel32_target(displaced_call, trampoline_vaddr) == int(site["original_call_target"], 16)
     trampoline_bytes = bytes.fromhex(trampoline["bytes"])
     assert len(trampoline_bytes) == 10
-    assert trampoline_bytes[:5] == site_bytes
+    assert trampoline_bytes[:5] == displaced_call
     assert _rel32_target(trampoline_bytes[5:], trampoline_vaddr + 5) == site_vaddr + 5
     assert trampoline["jump_back_target"] == hex(site_vaddr + 5)
     assert int(site["original_call_target"], 16) == _rel32_target(site_bytes, site_vaddr)
@@ -76,9 +80,7 @@ def test_trampoline_rewrite_on_frozen_fixture() -> None:
     assert data[site_offset : site_offset + 5] == site_bytes
     phdr_start = original_elf.e_phoff
     phdr_end = phdr_start + original_elf.e_phnum * original_elf.e_phentsize
-    changed = [
-        index for index, (a, b) in enumerate(zip(data, candidate, strict=False)) if a != b
-    ]
+    changed = [index for index, (a, b) in enumerate(zip(data, candidate, strict=False)) if a != b]
     assert changed
     assert all(site_offset <= i < site_offset + 5 or phdr_start <= i < phdr_end for i in changed)
 

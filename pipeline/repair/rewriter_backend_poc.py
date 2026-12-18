@@ -4,8 +4,8 @@ This is a time-boxed, research-only backend PoC (never a verdict writer and
 never executed here). Given an ELF64 x86-64 ET_EXEC image and a 5-byte E8 call
 site, it appends an RX trampoline using the existing cave-free segment
 injection helper (PT_NOTE -> PT_LOAD or executable-PT_LOAD extension), rewrites
-the call site to an E9 jump into the trampoline, and re-emits the displaced
-call plus an E9 jump back to the instruction after the call site.
+the call site to an E9 jump into the trampoline, and re-encodes the displaced
+call to its original target plus an E9 jump back to the instruction after the call site.
 
 It returns candidate bytes and a deterministic rewrite record. It does not
 prove behavioural equivalence, does not run the candidate, and does not claim
@@ -103,7 +103,13 @@ def rewrite_call_site_with_trampoline(
             "rel32_out_of_range",
             f"trampoline 0x{trampoline_vaddr:x} cannot jump back to 0x{back_target:x}",
         )
-    trampoline = original_site + encode_rel32_branch(0xE9, trampoline_vaddr + 5, back_target)
+    if not fits_rel32(trampoline_vaddr + CALL_SITE_SIZE, original_target):
+        raise RewriterBackendError(
+            "rel32_out_of_range",
+            f"trampoline 0x{trampoline_vaddr:x} cannot call original target 0x{original_target:x}",
+        )
+    displaced_call = encode_rel32_branch(0xE8, trampoline_vaddr, original_target)
+    trampoline = displaced_call + encode_rel32_branch(0xE9, trampoline_vaddr + 5, back_target)
     if len(trampoline) != TRAMPOLINE_SIZE:
         raise RewriterBackendError("trampoline_size_invalid", str(len(trampoline)))
     if not fits_rel32(site_vaddr + CALL_SITE_SIZE, trampoline_vaddr):
@@ -158,7 +164,9 @@ def rewrite_call_site_with_trampoline(
             "vaddr": hex(trampoline_vaddr),
             "file_offset": trampoline_offset,
             "bytes": trampoline.hex(),
-            "displaced_call_bytes": original_site.hex(),
+            "original_site_bytes": original_site.hex(),
+            "displaced_call_bytes": displaced_call.hex(),
+            "displaced_call_target": hex(original_target),
             "jump_back_target": hex(back_target),
         },
         "injected_segment": {
@@ -203,7 +211,8 @@ def rewrite_call_site_with_trampoline(
             "CFG/relocation rewriting and no guarantee for other instruction shapes.",
             "Requires injectable executable space (dead PT_NOTE or EOF-adjacent executable "
             "PT_LOAD); otherwise fails closed.",
-            "The trampoline replays the displaced 5-byte call and jumps back; no execution, "
+            "The trampoline re-encodes the displaced E8 call to its original target (rel32 "
+            "checked from the trampoline address) and jumps back to site+5; no execution, "
             "behaviour equivalence proof, independent verification or verdict is claimed.",
             "Does not use or emit a capability profile, job or outcome record; integration "
             "with capability admission and independent validation remains later work.",
