@@ -2,7 +2,7 @@
 
 **Status: DRAFT pre-approval index. Captured 2026-12-18 from GitHub current heads; refresh and freeze again before any approval/merge. Not a request for approval. M2 does not self-approve or merge.**
 
-**Capture record:** 2026-12-18 21:10 Asia/Singapore (13:10 UTC), source: GitHub REST API /pulls?state=open&per_page=100 and per-head /commits/<sha>/check-runs?per_page=100. Point-in-time snapshot; open PR count refreshed in Appendix A. P0-09-1 stack #384/#385/#386 added; merge order #386 -> #385 -> #384. Refresh after changes; all rows status open at capture.
+**Capture record:** 2026-12-18 21:20 Asia/Singapore (13:20 UTC), source: GitHub REST API /pulls?state=open&per_page=100 and per-head /commits/<sha>/check-runs?per_page=100. Point-in-time snapshot; open PR count refreshed in Appendix A. P0-09-1 stack #384/#385/#386 and P0-09-2 threat model #387 added. Refresh after changes; all rows status open at capture.
 
 
 
@@ -56,6 +56,8 @@ M2 may implement, test, push and open PRs; M2 must not self-approve or merge. Ap
 | #384 | P0-09-1 runner forwards persisted approval to execute-s1 | module:infra,type:fix,priority:P0 | 13a40e17 | main@db8c259d | open | modules green/test red until #385/#386 merged | BLOCKED stack base; 4-line runner diff; merge last |
 | #385 | P0-09-1 gui CLI parity test binds persisted approval | module:gui,type:test,priority:P0 | 2bdf1fc8 | p0/p0-09-runner-approval@13a40e17 | open | modules green/test red until #386 merged | BLOCKED stack middle; merge after #386 |
 | #386 | P0-09-1 jobs execute-s1 approval enforcement | module:jobs,type:fix,priority:P0 | 42bd6613 | p0/p0-09-gui-exec-approval@2bdf1fc8 | open | combined target: 32 targeted/64 jobs+runner pass; CI running | BLOCKED stack top; merge first (into #385, then #384) |
+
+| #387 | P0-09-2 verifier attestation threat model (PENDING_M1_DECISION) | module:infra,type:docs,priority:P0 | a5f32e99 | main@db8c259d | open | modules/test refresh | READY_FOR_REVIEW; decision PENDING_M1_DECISION; P0-09-2 OPEN; no signature impl |
 
 ## 3. Strict dependency / merge order
 
@@ -113,6 +115,9 @@ M2 may implement, test, push and open PRs; M2 must not self-approve or merge. Ap
 ### P0 freeze readiness and parity audit (2026-12-18)
 - #381 added freeze checklist readiness structure (status vocabulary; all approvals NOT_REQUESTED; release approval NOT_REQUESTED; no item marked APPROVED/PASS).
 - #382 PRE-MERGE GUI/CLI four-surface parity audit: 33 app tests + 27 jobs tests passed; CLI job-mismatch probe invalid; S1/S2 PASS, S3 PASS with G-1 (no dedicated GUI job-id-mismatch test), S4 PASS with G-2 Oracle expiry policy/G-3 final merged-head/G-4 legacy policy; no demonstrated bypass; final merged-head parity EVIDENCE_PENDING.
+
+### P0-09-2 threat model (2026-12-18)
+- #387 docs-only docs/security/verifier-attestation-threat-model.md: seven M1 questions, scenarios S1-S5 (normal caller/local artifact modifier/Engine-AI compromised/GUI-CLI tampered/key compromise), options D-A trusted store/D-B signed verifier evidence (recommended target)/D-C release-only (insufficient)/D-D remote attested verifier/D-E phased gating; decision state PENDING_M1_DECISION; no production signature algorithm/key storage/schema/implementation chosen; current facts: require_signature default false, Outcome/Evidence no verifier signature, local artifact forgery risk OPEN.
 
 ### P0-09-1 approval-enforcement fix stack (2026-12-18)
 - #384 (module:infra runner payload) -> #385 (module:gui CLI parity test passes persisted approval) -> #386 (module:jobs execute-s1 requires canonical approval validation through public authoring CLI; missing -> approval_required; invalid/stale/mismatch/CAS tamper -> approval_invalid; service never invoked without approval). Merge order #386 -> #385 -> #384; each merge changes final head -> rerun CI/review. Combined branch tests: 32 targeted app/jobs/runner + 64 jobs/runner passed; ruff pass. Research scripts run_auto/live_evidence/mechanisms still call low-level apply directly (non-product residual under P0-09); no approved=true shortcut.
@@ -174,7 +179,7 @@ If any of #358/#359 are merged before freeze, remove them from the pending list 
 | #359 | feat(gui): retire legacy live route and integrate capability binding view (#355) | module:gui,type:feat,priority:P0 | c97884d7 | p0/283-legacy-gui-retirement@70d72272 | captured in #362 CI snapshot | open |
 | #360 | test(infra): P0 live-AI candidates and GitHub-cloud verifier acceptance (#356/#357) | module:infra,type:test,priority:P0 | 44bd6c7f | main@db8c259d | captured in #362 CI snapshot | open |
 | #361 | feat(ai): add bounded-scan asm guard authoring helper (#356) | module:ai,type:feat,priority:P0 | f2696d29 | main@db8c259d | captured in #362 CI snapshot | open |
-| #362 | docs(infra): add P0 final acceptance package with honest pending statuses (#287) | module:infra,type:docs,priority:P0 | 0f21624b | main@db8c259d | captured in #362 CI snapshot | open |
+| #362 | docs(infra): add P0 final acceptance package with honest pending statuses (#287) | module:infra,type:docs,priority:P0 | da44f5fa | main@db8c259d | captured in #362 CI snapshot | open |
 | #363 | docs(contract): record legacy GUI live driver retirement in ADR-0012/0013 (#355) | module:contract,type:docs,priority:P0 | ffb007e1 | main@db8c259d | captured in #362 CI snapshot | open |
 | #364 | feat(repair): explicit audited V3-guard to legacy EditManifestV1 adapter (#356) | module:repair,type:feat,priority:P0 | 3d47d74b | main@db8c259d | captured in #362 CI snapshot | open |
 | #365 | docs(infra): publish reviewed Charter V2.0.1 PDF with cleaned citations and provenance (#275) | module:infra,type:docs,priority:P0 | e7ab2939 | main@db8c259d | captured in #362 CI snapshot | open |
@@ -199,5 +204,6 @@ If any of #358/#359 are merged before freeze, remove them from the pending list 
 | #384 | fix(infra): forward persisted approval binding from task runner to Jobs execute-s1 (P0-09-1) | module:infra,type:fix,priority:P0 | 13a40e17 | main@db8c259d | captured in #362 CI snapshot | open |
 | #385 | test(gui): bind CLI parity execute-s1 call to persisted approval (P0-09-1) | module:gui,type:test,priority:P0 | 2bdf1fc8 | p0/p0-09-runner-approval@13a40e17 | captured in #362 CI snapshot | open |
 | #386 | fix(jobs): require validated approval at public execute-s1 boundary (P0-09-1) | type:fix,priority:P0,module:jobs | 42bd6613 | p0/p0-09-gui-exec-approval@2bdf1fc8 | captured in #362 CI snapshot | open |
+| #387 | docs(infra): add P0-09-2 verifier attestation threat model and M1 decision options | module:infra,type:docs,priority:P0 | a5f32e99 | main@db8c259d | captured in #362 CI snapshot | open |
 
-Captured open PR count: 56. Expected exceptions: #350 modules = M3 bootstrap gate; #370 modules = pending governance #372; #384/#385 test red until #386 merged into stack; refresh in-progress tests.
+Captured open PR count: 57. Expected exceptions: #350 modules = M3 bootstrap gate; #370 modules = pending governance #372; #384/#385 test red until #386 merged into stack; refresh in-progress tests.
