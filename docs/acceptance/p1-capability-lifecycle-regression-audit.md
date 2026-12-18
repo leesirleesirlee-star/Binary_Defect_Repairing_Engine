@@ -67,7 +67,7 @@ Result: PASS for the current dependency snapshot (the runtime input that lifecyc
 
 ### A3. Dependency snapshot binding and version-drift detection - DEFECT P1-1 (separate fix PR)
 
-Finding: certification.dependency_versions (the declared snapshot inside the profile) is not required to contain all DEPENDENCY_KEYS unless stored_status == SUPPORTED. _certification_complete_errors (schemas/capability_semantics.py:500-524) checks completeness only in the SUPPORTED branch at line 714; dependency_changes (526-541) iterates only keys present in declared. A certified profile (certification_version >= 1, valid dates) with a partial declared dependency_versions passes capability_profile_errors, derives EXPERIMENTAL, and a later drift in an undeclared dependency key is neither reported by dependency_changes nor detected by capability_profile_errors/derive/refresh.
+Finding: a non-empty but partial certification.dependency_versions (the declared snapshot inside the profile) is not required to contain all DEPENDENCY_KEYS unless stored_status == SUPPORTED. An explicitly empty dependency_versions {} is the existing "no declared lifecycle constraints, capped at EXPERIMENTAL" case (test_missing_lifecycle_fields_still_cap_at_experimental) and is not treated as this defect. _certification_complete_errors (schemas/capability_semantics.py:500-524) checks completeness only in the SUPPORTED branch at line 714; dependency_changes (526-541) iterates only keys present in declared. A certified profile (certification_version >= 1, valid dates) with a partial declared dependency_versions passes capability_profile_errors, derives EXPERIMENTAL, and a later drift in an undeclared dependency key is neither reported by dependency_changes nor detected by capability_profile_errors/derive/refresh.
 
 Reproduction on baseline (schemas/examples/CapabilityProfileV1-self-declared-complete-example.json):
     p2 = copy of complete example with certification.dependency_versions = {first key only}
@@ -85,8 +85,8 @@ Impact / severity:
 - Requirement "dependency snapshot bound to capability profile and version drift recognizable" is only partially met when declared snapshot is incomplete.
 
 Proposed minimal fix (separate module:contract PR, not in this audit PR):
-- In capability_profile_errors, when _requires_dependency_snapshot(profile), require every key in DEPENDENCY_KEYS to be a non-empty string in certification.dependency_versions (e.g. missing_dependency_version:<key>), reusing the same rule as _certification_complete_errors; keep current snapshot completeness/drift rules unchanged.
-- Add negative tests: certified profile with partial declared dependency_versions -> error; undeclared-key drift -> rejected/stale; refresh/certify with partial declared -> fail closed. Re-run capability suite and registry/example tests; verify no legacy uncertified (cert version 0, no dates/deps) example regresses.
+- In capability_profile_errors, when _requires_dependency_snapshot(profile) and certification.dependency_versions is non-empty, require every key in DEPENDENCY_KEYS to be a non-empty string (e.g. missing_dependency_version:<key>), reusing the same rule as _certification_complete_errors; keep explicit empty {} as the existing no-constraints EXPERIMENTAL case; in dependency_changes, for a non-empty declared snapshot report missing declared keys as changes; keep current snapshot completeness rules unchanged.
+- Add negative tests: certified profile with non-empty partial declared dependency_versions -> error; missing declared key drift -> reported/rejected; refresh/certify with partial declared -> fail closed; verify explicit empty {} and legacy uncertified examples do not regress.
 
 ### A4. Historical capability records not overwritten or reinterpreted - PASS
 
@@ -124,7 +124,7 @@ Result: PASS with R1 documented.
 |---|---|
 | A1 lifecycle missing/invalid/boundary time fail-closed | PASS |
 | A2 missing/incomplete current_dependency_versions rejects valid capability conclusion | PASS |
-| A3 declared dependency snapshot binding / drift detection | DEFECT P1-1 (separate minimal fix PR) |
+| A3 declared dependency snapshot binding / drift detection | DEFECT P1-1 for non-empty partial declared snapshot (separate minimal fix PR); empty {} no-constraints case retained as documented EXPERIMENTAL policy |
 | A4 historical records not overwritten/reinterpreted | PASS |
 | A5 failed/expired/unavailable/not_run distinct | PASS |
 | A6 bypass/direct modification entrypoints | PASS; residual R1 (attestation not wired; SUPPORTED unreachable) |
