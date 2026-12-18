@@ -19,8 +19,9 @@ error codes.
 `test_elf_symbols.py` covers symtab/dynsym parsing, defined/undefined/local/
 global/weak symbols, function listing, stripped/no-table behavior, real fixture
 hash binding and fail-closed symbol error codes.
-`test_binary_facts.py` covers unified fact aggregation, nested extractor parity,
-summary/confidence fields, deterministic hash binding and fail-closed errors.
+`test_binary_facts.py` covers unified fact aggregation across ELF/symbol/ABI/
+relocation/boundary/site extractors, nested parity, summary/confidence fields,
+deterministic hash binding and fail-closed errors.
 `test_abi_facts.py` covers x86-64 System V ABI inference from ELF identity,
 platform mapping, unsupported format/machine/OS and missing-identity fail-closed
 errors.
@@ -32,3 +33,8 @@ real fixture hash binding.
 `test_elf_relocations.py` covers RELA/REL parsing, type names/addends/symbol
 indexes, dynamic relocation counts, real fixture hash binding and fail-closed
 relocation error codes.
+`test_disasm_boundaries.py` covers heuristic disassembly function-start candidates
+(entry/direct-call targets, estimated ends, determinism, no path leakage and
+fail-closed refusal paths).
+`test_cfg_facts.py` covers bounded heuristic per-candidate CFGs (blocks, edges,
+call/external/unresolved successors, determinism, limits and fail-closed paths).

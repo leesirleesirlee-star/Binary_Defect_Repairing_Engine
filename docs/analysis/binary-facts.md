@@ -63,25 +63,33 @@ Malformed/unsupported inputs raise `ElfFactsError` with stable codes:
   unknown confidence; dynamic-only symbols are reported as `dynsym` without
   being treated as complete function inventory.
 
-## Unified binary fact set (fourth P1-2 slice, #314; ABI attached in #315)
+## Unified binary fact set (fourth P1-2 slice #314; extended in #315/#318)
 
-`pipeline/analyze/binary_facts.py` aggregates positional ELF facts, symbol
-facts and identity-derived ABI facts into one source-bound `BinaryFactSetV1`
-document:
+`pipeline/analyze/binary_facts.py` aggregates all P1-2 fact extractors into one
+source-bound `BinaryFactSetV1` document:
 
-- `extract_binary_facts(data, max_bytes=None, max_symbols=100000)` returns
+- `extract_binary_facts(data, max_bytes=None, max_symbols=100000,
+  max_relocations=200000, max_instructions=200000)` returns
   `schema_version=BinaryFactSetV1`, `extractor=BinaryFactAggregatorV1`,
   hash-bound `source`, `identity`, `features`, nested `facts.elf`,
-  `facts.symbols` and `facts.abi` (identical to the standalone extractors), a
-  `summary` (program/load/section/symbol-table/function counts), per-fact
-  `confidence`, explicit limitations and resource limits.
-- `extract_binary_facts_from_file(path)`; unreadable files raise
+  `facts.symbols`, `facts.abi`, `facts.relocations`, `facts.function_boundaries`,
+  `facts.sites`, `facts.function_candidates` and `facts.function_cfgs` (identical
+  to the standalone extractors), a `summary` (program/load/section/symbol-table/
+  function/relocation/boundary/instruction/site/decode/function-candidate/
+  disassembly-instruction/cfg-function/cfg-block/cfg-edge/cfg-instruction
+  counts), per-fact `confidence` including heuristic candidate and CFG
+  confidence, explicit limitations and resource limits.
+- `extract_binary_facts_from_file(path, ...)`; unreadable files raise
   `elf_unreadable`; malformed/unsupported inputs fail closed with the underlying
-  ELF facts/symbol error codes (`binary_facts_source_mismatch` guards nested
-  source consistency).
-- Relocation-table facts remain in `elf_relocations.py` and are not yet attached
-  to this fact set; the next P1-2 slice can add them without changing the
-  identity/source binding.
+  extractor error codes (`binary_facts_source_mismatch` guards nested source
+  consistency).
+- Unified facts remain static analysis facts only: no cross-function
+  recursive-descent CFG, symbol recovery, reachability, defect/format-string
+  semantics or dataflow; heuristic disassembly candidates are entry/direct-call
+  starts with estimated ends, not exact boundaries; CFG facts are bounded
+  per-candidate heuristic blocks/edges with estimated ranges and no
+  completeness/precision claim; each nested fact set keeps its own
+  confidence/limitations.
 
 ## ABI / calling-convention facts (fifth P1-2 slice, #315)
 
@@ -164,18 +172,78 @@ syntactic instruction sites:
 ## Boundaries and follow-up P1-2 slices
 
 - Header/program/section/symbol, identity-derived ABI, symbol-derived function
-  boundary facts and linear-sweep syntactic call/branch/load/store/return site
-  facts only; no CFG, defect/format-string semantics, disassembly-based function
-  boundary recovery or dataflow facts yet. No external toolchain (Ghidra,
-  GTIRB/DDisasm, angr) is invoked in these slices; capstone is the pinned decoder.
+  boundary facts, linear-sweep syntactic call/branch/load/store/return site
+  facts, heuristic disassembly-based function-start candidates and bounded
+  heuristic per-candidate CFG facts only; no cross-function recursive-descent
+  CFG, symbol recovery, defect/format-string semantics or dataflow facts yet. No external toolchain (Ghidra, GTIRB/DDisasm, angr) is
+  invoked in these slices; capstone is the pinned decoder.
 - `stripped` is derived only from absence of `.symtab`; when no section table
   is present it is `None` with unknown confidence rather than guessed.
 - Tests use a synthetic ELF64 builder for positive/negative/attack cases and
   the read-only frozen fixture `fixtures/stack-overflow-01/vuln.elf` for a real
   binary; no fixture bytes or paths are embedded in returned facts.
-- Next P1-2 slices: richer site extraction (call/branch/load/store/format),
-  symbol/function boundary recovery, ABI/calling-convention inference, toolchain
-  adapters and unified fact provenance/confidence for strategy generation.
+- Further P1-2 slices: richer semantic site extraction (format/memory
+  semantics), recursive-descent/indirect-call boundary recovery, external
+  toolchain adapters (Ghidra/GTIRB/angr) and multi-compiler validation.
 - Complements the P1-1 capability registry: analysis facts feed capability
   requests/scopes (`elf-x86-64-et-exec-s1` EXPERIMENTAL; PIE/stripped
   UNSUPPORTED) without claiming support.
+
+## Disassembly-based function candidates (P1-2 follow-up, same PR)
+
+`pipeline/analyze/disasm_boundaries.py` adds heuristic stripped-aware
+function-start candidate extraction:
+
+- `extract_function_candidates(data, *, max_instructions=200000)` validates
+  ELF64 x86-64 ET_EXEC/ET_DYN via `extract_elf_facts`, then linearly decodes
+  executable sections (or executable PT_LOAD segments when no section table is
+  present) with capstone;
+- candidates come from the ELF entry point and direct `call` immediate targets
+  that fall inside an executable region; each candidate records start, an
+  estimated end (next candidate or region end, `end_is_estimate=true`),
+  sources (`elf_entry`/`direct_call_target`), evidence vaddrs and region;
+- regions record decoded instruction counts, bytes covered, `decode_complete`
+  and direct call targets found; output includes source hash, identity,
+  candidate/source counts, `confidence.function_candidates=heuristic`,
+  `candidate_completeness=unknown`, resource limits and limitations;
+- **heuristic only**: no recursive descent, CFG, indirect-call/tail-call/
+  jump-table or symbol recovery; candidate ends are estimates; candidates may
+  be incomplete/imprecise or include non-entry/data targets; linear decoding
+  stops at undecodable bytes; no execution, semantics, ABI/defect facts or
+  verification; no fixture/source paths embedded.
+
+Fail-closed codes: `invalid_bytes`, `invalid_limit`, `invalid_elf`,
+`unsupported_elf_type`, `elf_invalid_section_range`, `too_many_instructions`.
+
+Tests: `tests/analysis/test_disasm_boundaries.py` (fixture candidates/entry/
+call-target/determinism/no-path, refusal paths, region decode metadata).
+
+## Bounded heuristic CFG facts (P1-2 follow-up, same PR)
+
+`pipeline/analyze/cfg_facts.py` builds per-candidate bounded CFGs:
+
+- `extract_function_cfgs(data, *, max_functions=256, max_blocks=256,
+  max_instructions=4096)` reuses `extract_function_candidates` and decodes
+  basic blocks within each candidate range (start to next candidate or region
+  end) with capstone;
+- each function records start, estimated end, sources, region, blocks (start,
+  estimated end, instruction count, last/terminator mnemonic, decode_stopped,
+  successors) and edges (jump/branch/fallthrough/call/external targets);
+- direct calls are recorded as `call` edges without descending; direct jumps
+  outside the range are `external_jump`/`external_branch`; indirect
+  calls/jumps are `unresolved_*`; returns/traps terminate blocks;
+- output includes source hash, identity, per-function and total block/edge/
+  instruction counts, `confidence.function_cfgs=heuristic`,
+  `cfg_completeness=unknown`, resource limits and limitations;
+- **heuristic only**: bounded per-candidate CFGs, no cross-function recursive
+  descent, no completeness/precision claim, no symbol/ABI/value semantics, no
+  dataflow, no execution and no defect/verification facts; ranges are
+  estimates; inline data may decode as instructions; `decode_stopped` marks
+  undecodable bytes; no fixture/source paths embedded.
+
+Fail-closed codes: `invalid_bytes`, `invalid_limit`, plus candidate errors
+(`invalid_elf`, `unsupported_elf_type`, `too_many_instructions`) and
+`too_many_functions`, `too_many_blocks`, `too_many_instructions`.
+
+Tests: `tests/analysis/test_cfg_facts.py` (fixture CFG determinism/limits/
+edges/no paths and refusal paths).
