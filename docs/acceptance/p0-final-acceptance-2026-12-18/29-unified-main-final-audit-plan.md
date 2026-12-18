@@ -66,3 +66,9 @@ Additional checks: ruff; check_modules/import_boundaries per changed files; docs
 
 ## Status update 2026-12-19 02:05 SGT
 - Merged: #372 (dfb859be0f2e), #394 (8b02c8cf4b), #389 (1137ddc1e101), #362 (16bdb41a7c6a), #387 (7fce867309f4); main 7fce867309f4. #367 updated to main (308de643) green; #393/#388/#381/#383 green 0 approvals. D1-D3 formally DECIDED; D4 PENDING_FORMAL_M1_D4; R1 OPEN with design/test matrix 31. Entry conditions still require P0-09-1 stack, #367-#369, R1 atomic authorization, D4 formal decision and unified-main nine-gate run. Plan remains pending; not an audit result.
+
+
+## Baseline host suite 2026-12-19 (main 7fce8673; pre-final baseline, not final acceptance)
+- Command: /tmp/bdre-venv/bin/python -m pytest -q -o addopts='' -m "not guest" on main 7fce8673 (worktree /tmp/bdre-p0-r1-d4): 2389 passed, 6 skipped, 23 deselected, 123 subtests passed, 1 warning in 172.09s, exit 0.
+- 6 skipped and 23 deselected (guest marker) are NOT counted as PASS; final unified-main audit must rerun and report skip/deselect reasons; guest evidence separate.
+- Baseline lint/docs/evidence: ruff check . All checks passed; docs link check OK (191 docs, 264 relative links, 4 authority plan links); evidence index checksums 15 files/9 active dirs OK. This baseline is not final acceptance because P0-09-1 stack/#367-#369/R1/D4 remain open.

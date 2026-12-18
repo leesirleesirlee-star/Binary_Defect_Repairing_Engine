@@ -90,3 +90,8 @@ Open P0 issues at capture: #287 (tracker), #353, #355, #356, #357. Closed checke
 
 ## 10. Snapshot refresh 2026-12-19
 - Live snapshot refreshed: main 7fce867309f4; open 53 PRs; merged #372/#394/#389/#362/#387; #367 updated to main and CI green; #393/#388/#381/#383 green 0 approvals; D1-D3 DECIDED; D4 PENDING_FORMAL_M1_D4; R1 OPEN; release NOT_REQUESTED. 19/20/21 updated.
+
+
+## 11. Baseline verification on main 7fce8673 (2026-12-19)
+- ruff check .: passed; docs links OK (191 docs/264 links); evidence index OK (15 files/9 dirs).
+- Full host suite (-m 'not guest'): 2389 passed, 6 skipped, 23 deselected, 123 subtests, exit 0 (172.09s). Skipped/deselected not counted as PASS; final rerun on unified main required; P0 OPEN.
