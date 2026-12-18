@@ -45,3 +45,12 @@ External review minimum closure: merge #366 capture capability first; only then 
 
 - M1/authorized decisions: keep #353 default live_model objective vs scope adjustment; Oracle validity policy; historical evidence/legacy exceptions/residual risks; final P0-09 and release approval.
 - Formal PR approvals: #366, #355, #353 dependency stack and all current PR heads require authorized current-head approval; M2 never self-approves; stacked PRs re-checked after rebase; stale approvals not reused.
+
+## Follow-up confirmation (ChatGPT, 2026-12-18)
+
+- A2/A3: ChatGPT confirms the original blockers are eliminated based on the recorded fixes (A2 new head 44bd6c7f binding + run 50264568670; A3 #365 fixed 61-page PDF description). It notes final truth remains subject to independent artifact/SHA recomputation.
+- Recommended next minimal PR: #355 Candidate CAS Integrity PR, not expanding #366 and not mixing real provider re-call.
+  - Scope: GUI verification display integrity only: add pipeline/jobs/outcome_integrity.py with inspect_verified_outcome_integrity(...) (candidate existence/SHA, OutcomeV2/Manifest/EvidenceBundle/Contract/CaseSet/Capability binding; no verifier re-execution, no verdict rewrite); app/workspaces.py calls it read-only for persisted Outcome; downgrade to unverified/integrity_error on mismatch; UI only displays backend state and never computes verified.
+  - Tests: candidate match keeps verified; candidate missing/replaced/SHA mismatch downgrades; manifest/outcome/evidence binding mismatch downgrades; contract/case set/capability missing/mismatch downgrades; original verifier verdict unchanged; no verifier internal imports/execution in GUI.
+  - Merge gate: tests + ruff + test/modules CI green; no second job/verification system; GUI only consumes integrity result; current-head authorized approval.
+- Full confirmation reply saved in workspace chatgpt-reply-confirm-2026-12-18.md.
