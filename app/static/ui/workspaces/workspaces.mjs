@@ -439,6 +439,7 @@ function renderEvidenceRelease(view) {
   const releaseEnv = ev.release_envelope || {};
   const release = ev.release || {};
   const approval = ev.approval || {};
+  const integrity = ev.integrity || {};
   const verified = claim.status === 'verified';
   const scope = claim.verified_scope || {};
   // Fail closed: a verification label is rendered only for a verified claim.
@@ -529,6 +530,28 @@ function renderEvidenceRelease(view) {
       ['approved_at', approval.approved_at || '—'],
       ['binding_digest', approval.binding_digest || '—'],
       ['revoked_reason', JSON.stringify(approval.revoked_reason || null)],
+    ]),
+    el('h3', {}, 'Candidate CAS Integrity / 候选完整性复核'),
+    integrity.ok === false
+      ? el('div', {class: 'notice bad'},
+          'Candidate CAS integrity failed (read-only inspection): ',
+          (integrity.issues || []).join(', ') || 'integrity_error',
+          integrity.claim_preserved === false ? ' · persisted verified claim not rendered as verified' : '')
+      : null,
+    kv([
+      ['integrity.status', badge(integrity.status || 'not_available', integrity.ok === false ? 'bad' : statusKind(integrity.status))],
+      ['integrity.applicable', String(Boolean(integrity.applicable))],
+      ['integrity.ok', String(Boolean(integrity.ok))],
+      ['integrity.claim_preserved', String(Boolean(integrity.claim_preserved))],
+      ['integrity.issues', (integrity.issues || []).join(', ') || '—'],
+      ['integrity.warnings', (integrity.warnings || []).join(', ') || '—'],
+      ['candidate.declared_sha256', ((integrity.candidate || {}).declared_sha256) || '—'],
+      ['candidate.actual_sha256', ((integrity.candidate || {}).actual_sha256) || '—'],
+      ['candidate.available', String(Boolean((integrity.candidate || {}).available))],
+      ['manifest.available', String(Boolean((integrity.manifest || {}).available))],
+      ['manifest.candidate_sha256', ((integrity.manifest || {}).candidate_sha256) || '—'],
+      ['verifier_executed', String(Boolean(integrity.verifier_executed))],
+      ['outcome_mutated', String(Boolean(integrity.outcome_mutated))],
     ]),
     el('h3', {}, 'Candidate / Manifest / Evidence bindings'),
     kv([
