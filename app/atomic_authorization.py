@@ -10,12 +10,17 @@ side effects occur here.
 
 from __future__ import annotations
 
-import fcntl
+import errno
 import json
 import os
 import re
 import secrets
 import tempfile
+
+try:
+    import fcntl
+except ImportError:  # pragma: no cover - Windows
+    fcntl = None
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
@@ -50,17 +55,49 @@ def _task_path(store: Path, task_id: str) -> Path:
     return store / f"{task_id}.json"
 
 
+def _safe_store(store: Path | str) -> Path:
+    root = Path(store)
+    if root.is_symlink():
+        raise AuthorizationError("symlink_refused", "store root must not be a symlink")
+    root.mkdir(parents=True, exist_ok=True)
+    if not root.is_dir():
+        raise AuthorizationError("invalid_store", "store root is not a directory")
+    return root
+
+
+def _open_nofollow(path: Path, flags: int, mode: int = 0o600) -> int:
+    if hasattr(os, "O_NOFOLLOW"):
+        flags |= os.O_NOFOLLOW
+    try:
+        return os.open(path, flags, mode)
+    except OSError as exc:
+        if exc.errno in (errno.ELOOP, errno.ENOTDIR):
+            raise AuthorizationError("symlink_refused", str(path)) from exc
+        raise
+
+
 @contextmanager
-def _job_lock(store: Path, task_id: str) -> Iterator[None]:
-    """Per-job cross-process lock; fails closed on any lock error."""
+def job_lock(store: Path | str, task_id: str) -> Iterator[None]:
+    """Public per-job lock for the authoritative task store.
+
+    All Task JSON writers must use this same lock/transaction binding; this
+    prototype itself only uses it for authorize/revoke/check/load.
+    """
     if not _TASK_ID.fullmatch(task_id):
         raise AuthorizationError("invalid_task_id", task_id)
-    store.mkdir(parents=True, exist_ok=True)
-    lock_path = store / f".{task_id}.auth.lock"
+    if fcntl is None:
+        raise AuthorizationError("lock_unavailable", "fcntl unavailable (fail-closed)")
+    root = _safe_store(store)
+    lock_path = root / f".{task_id}.auth.lock"
     handle = None
     try:
-        handle = open(lock_path, "a+", encoding="utf-8")
+        fd = _open_nofollow(lock_path, os.O_RDWR | os.O_CREAT | os.O_APPEND)
+        handle = os.fdopen(fd, "a+", encoding="utf-8")
         fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except AuthorizationError:
+        if handle is not None:
+            handle.close()
+        raise
     except OSError as exc:
         if handle is not None:
             handle.close()
@@ -74,13 +111,28 @@ def _job_lock(store: Path, task_id: str) -> Iterator[None]:
             handle.close()
 
 
+_job_lock = job_lock
+
+
 def _read_task(path: Path) -> dict[str, Any]:
+    fd = None
+    raw = b""
     try:
-        raw = path.read_bytes()
+        fd = _open_nofollow(path, os.O_RDONLY)
+        while True:
+            chunk = os.read(fd, 65536)
+            if not chunk:
+                break
+            raw += chunk
+            if len(raw) > _MAX_TASK_BYTES:
+                raise AuthorizationError("task_too_large", str(len(raw)))
+    except AuthorizationError:
+        raise
     except OSError as exc:
         raise AuthorizationError("task_unavailable", str(exc)) from exc
-    if len(raw) > _MAX_TASK_BYTES:
-        raise AuthorizationError("task_too_large", str(len(raw)))
+    finally:
+        if fd is not None:
+            os.close(fd)
     try:
         value = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -96,16 +148,44 @@ def _write_task(path: Path, task: dict[str, Any]) -> None:
     temporary = Path(name)
     try:
         try:
-            os.write(fd, payload)
+            view = memoryview(payload)
+            while view:
+                written = os.write(fd, view)
+                if written <= 0:
+                    raise OSError("short write")
+                view = view[written:]
             os.fsync(fd)
         finally:
             os.close(fd)
         os.replace(temporary, path)
+        dirfd = None
+        try:
+            dirfd = os.open(str(path.parent), os.O_RDONLY)
+            os.fsync(dirfd)
+        except OSError:
+            pass
+        finally:
+            if dirfd is not None:
+                os.close(dirfd)
     finally:
         try:
             temporary.unlink()
         except OSError:
             pass
+
+
+def _event(task: dict[str, Any], kind: str, at: datetime, **fields: Any) -> None:
+    events = task.get("authorization_events")
+    if not isinstance(events, list):
+        events = []
+        task["authorization_events"] = events
+    events.append({"event": kind, "at": _iso(at), **fields})
+
+
+def _text(value: Any, field: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise AuthorizationError("invalid_field", field)
+    return value
 
 
 def _check_hex(value: Any, field: str) -> str:
@@ -144,18 +224,33 @@ def authorize_execution(
     if not isinstance(permit_ttl_seconds, int) or not (1 <= permit_ttl_seconds <= 3600):
         raise AuthorizationError("invalid_field", "permit_ttl_seconds")
     current = _now(now)
-    path = _task_path(Path(store), task_id)
-    with _job_lock(Path(store), task_id):
+    path = _task_path(_safe_store(store), task_id)
+    with job_lock(Path(store), task_id):
         task = _read_task(path)
         if "id" in task and task.get("id") != task_id:
             raise AuthorizationError("task_id_mismatch", "task.id")
         approval = task.get("approval")
         if not isinstance(approval, dict) or approval.get("approved") is not True:
             raise AuthorizationError("approval_required", "not approved")
-        if approval.get("revoked") is True or task.get("revocation_epoch"):
-            if approval.get("revoked") is True:
-                raise AuthorizationError("revoked", "approval revoked")
-        if task.get("revocation", {}).get("revoked") is True:
+        approval_epoch = approval.get("approval_epoch", 1)
+        if (
+            isinstance(approval_epoch, bool)
+            or not isinstance(approval_epoch, int)
+            or approval_epoch < 1
+        ):
+            raise AuthorizationError("invalid_field", "approval_epoch")
+        existing = task.get("execution_authorization")
+        prev_epoch = 1
+        if isinstance(existing, dict):
+            raw_prev = existing.get("approval_epoch", 1)
+            prev_epoch = (
+                raw_prev if isinstance(raw_prev, int) and not isinstance(raw_prev, bool) else 1
+            )
+        revocation_epoch = int(task.get("revocation_epoch", 0) or 0)
+        newer_epoch = approval_epoch > prev_epoch and approval_epoch >= revocation_epoch
+        if approval.get("revoked") is True:
+            raise AuthorizationError("revoked", "approval revoked")
+        if task.get("revocation", {}).get("revoked") is True and not newer_epoch:
             raise AuthorizationError("revoked", "task revoked")
         if approval.get("binding_digest") != digest:
             raise AuthorizationError("approval_mismatch", "binding_digest")
@@ -165,14 +260,23 @@ def authorize_execution(
             raise AuthorizationError("strategy_mismatch", "strategy_sha256")
         if approval.get("job_request_fingerprint") != fingerprint:
             raise AuthorizationError("fingerprint_mismatch", "job_request_fingerprint")
-        existing = task.get("execution_authorization")
+        retry = False
         if isinstance(existing, dict):
             state = existing.get("state")
             if state in _STARTED_STATES or existing.get("permit_id"):
-                raise AuthorizationError("permit_consumed", str(state))
-            if state == "revoked":
+                if approval_epoch > prev_epoch and approval_epoch >= int(
+                    task.get("revocation_epoch", 0) or 0
+                ):
+                    retry = True
+                else:
+                    raise AuthorizationError("permit_consumed", str(state))
+            if state == "revoked" and not retry:
                 raise AuthorizationError("revoked", "execution authorization revoked")
         epoch = int(task.get("revocation_epoch", 0) or 0)
+        history = task.get("execution_authorization_history")
+        if not isinstance(history, list):
+            history = []
+            task["execution_authorization_history"] = history
         permit_id = "permit_" + secrets.token_hex(12)
         record = {
             "permit_id": permit_id,
@@ -182,12 +286,37 @@ def authorize_execution(
             "approval_binding_digest": digest,
             "strategy_sha256": strategy,
             "request_fingerprint": fingerprint,
+            "approval_epoch": approval_epoch,
+            "attempt": len(history) + 1,
             "revocation_epoch": epoch,
             "issued_at": _iso(current),
             "not_after": _iso(current + timedelta(seconds=permit_ttl_seconds)),
             "consumed_at": _iso(current),
             "consumed_by": execution,
         }
+        history.append(dict(record))
+        if retry and isinstance(task.get("quarantine"), dict):
+            quarantine = task.get("quarantine")
+            qhist = task.get("quarantine_history")
+            if not isinstance(qhist, list):
+                qhist = []
+                task["quarantine_history"] = qhist
+            qhist.append(quarantine)
+            task["quarantine"] = {
+                "status": "superseded_by_new_approval",
+                "at": _iso(current),
+                "previous_status": quarantine.get("status"),
+            }
+        _event(
+            task,
+            "retry_authorized" if retry else "authorize",
+            current,
+            permit_id=permit_id,
+            execution_id=execution,
+            approval_epoch=approval_epoch,
+            attempt=record["attempt"],
+            revocation_epoch=epoch,
+        )
         task["execution_authorization"] = record
         task["updated_at"] = _iso(current)
         _write_task(path, task)
@@ -196,6 +325,7 @@ def authorize_execution(
             "permit": record,
             "single_use": True,
             "lock": "per-job",
+            "retry": retry,
         }
 
 
@@ -210,8 +340,8 @@ def revoke_approval(
     if not isinstance(reason, str) or not reason.strip():
         raise AuthorizationError("invalid_field", "reason")
     current = _now(now)
-    path = _task_path(Path(store), task_id)
-    with _job_lock(Path(store), task_id):
+    path = _task_path(_safe_store(store), task_id)
+    with job_lock(Path(store), task_id):
         task = _read_task(path)
         approval = task.get("approval") if isinstance(task.get("approval"), dict) else {}
         epoch = int(task.get("revocation_epoch", 0) or 0) + 1
@@ -237,6 +367,7 @@ def revoke_approval(
             "epoch": epoch,
         }
         task["updated_at"] = _iso(current)
+        _event(task, "revoke", current, reason=reason[:200], epoch=epoch)
         if started:
             auth = dict(auth)
             auth["state"] = "revoked_after_start"
@@ -251,6 +382,13 @@ def revoke_approval(
                 "forbid_release": True,
             }
             state = "started_quarantined"
+            _event(
+                task,
+                "quarantine",
+                current,
+                permit_id=auth.get("permit_id"),
+                reason=reason[:200],
+            )
         else:
             if isinstance(auth, dict):
                 auth = dict(auth)
@@ -269,8 +407,8 @@ def revoke_approval(
 
 def load_authorization(store: Path | str, task_id: str) -> dict[str, Any]:
     """Read current authorization/revocation state under the same per-job lock."""
-    path = _task_path(Path(store), task_id)
-    with _job_lock(Path(store), task_id):
+    path = _task_path(_safe_store(store), task_id)
+    with job_lock(Path(store), task_id):
         task = _read_task(path)
         return {
             "task_id": task_id,
@@ -279,4 +417,64 @@ def load_authorization(store: Path | str, task_id: str) -> dict[str, Any]:
             "revocation_epoch": task.get("revocation_epoch", 0),
             "revocation": task.get("revocation"),
             "quarantine": task.get("quarantine"),
+            "authorization_events": list(task.get("authorization_events") or []),
+            "execution_authorization_history": list(
+                task.get("execution_authorization_history") or []
+            ),
+        }
+
+
+def check_execution_authorization(
+    store: Path | str,
+    task_id: str,
+    *,
+    permit_id: str,
+    execution_id: str,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Re-check a consumed permit under the same lock before Apply/Engine.
+
+    Enforces not_after (bounded lease), approval/revocation state, quarantine,
+    permit/execution binding and strategy/approval bindings. Fails closed.
+    """
+    permit_id = _text(permit_id, "permit_id")
+    execution_id = _text(execution_id, "execution_id")
+    current = _now(now)
+    path = _task_path(_safe_store(store), task_id)
+    with job_lock(store, task_id):
+        task = _read_task(path)
+        auth = task.get("execution_authorization")
+        if not isinstance(auth, dict):
+            raise AuthorizationError("not_authorized", "no execution authorization")
+        if task.get("quarantine", {}).get("status") == "quarantined":
+            raise AuthorizationError("quarantined", "task quarantined")
+        approval = task.get("approval") if isinstance(task.get("approval"), dict) else {}
+        if approval.get("revoked") is True:
+            raise AuthorizationError("revoked", "approval revoked")
+        if auth.get("state") != "consumed_execution_authorized":
+            raise AuthorizationError("permit_invalid", str(auth.get("state")))
+        if auth.get("permit_id") != permit_id:
+            raise AuthorizationError("permit_invalid", "permit mismatch")
+        if auth.get("execution_id") != execution_id:
+            raise AuthorizationError("execution_mismatch", "execution_id")
+        if approval.get("binding_digest") != auth.get("approval_binding_digest"):
+            raise AuthorizationError("approval_mismatch", "binding_digest")
+        if task.get("review_binding_digest") != auth.get("approval_binding_digest"):
+            raise AuthorizationError("approval_mismatch", "review_binding_digest")
+        if approval.get("strategy_sha256") != auth.get("strategy_sha256"):
+            raise AuthorizationError("strategy_mismatch", "strategy_sha256")
+        not_after = auth.get("not_after")
+        try:
+            expiry = datetime.fromisoformat(str(not_after).replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise AuthorizationError("permit_invalid", "not_after") from exc
+        if current > expiry:
+            raise AuthorizationError("permit_expired", str(not_after))
+        return {
+            "valid": True,
+            "permit_id": permit_id,
+            "execution_id": execution_id,
+            "not_after": not_after,
+            "approval_epoch": auth.get("approval_epoch", 1),
+            "attempt": auth.get("attempt", 1),
         }

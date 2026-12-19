@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -174,3 +175,108 @@ def test_concurrent_authorize_has_at_most_one_winner(tmp_path: Path) -> None:
     assert results.count("ok") == 1
     state = load_authorization(tmp_path, "tsk_test1")
     assert state["execution_authorization"]["state"] == "consumed_execution_authorized"
+
+
+def test_symlink_task_and_lock_are_refused(tmp_path: Path) -> None:
+    from app.atomic_authorization import check_execution_authorization  # noqa: F401
+
+    outside = tmp_path / "outside.json"
+    outside.write_text(json.dumps({"id": "tsk_test1"}), encoding="utf-8")
+    store = tmp_path / "store"
+    store.mkdir()
+    (store / "tsk_test1.json").symlink_to(outside)
+    with pytest.raises(AuthorizationError) as exc:
+        _auth(store)
+    assert exc.value.code == "symlink_refused"
+    (store / "tsk_test1.json").unlink()
+    _write_task(store)
+    (store / ".tsk_test1.auth.lock").unlink(missing_ok=True)
+    (store / ".tsk_test1.auth.lock").symlink_to(tmp_path / "lock-target")
+    with pytest.raises(AuthorizationError) as exc:
+        _auth(store)
+    assert exc.value.code == "symlink_refused"
+
+
+def test_new_explicit_approval_epoch_retries_without_reusing_old_permit(tmp_path: Path) -> None:
+    from app.atomic_authorization import check_execution_authorization
+
+    _write_task(tmp_path)
+    first = _auth(tmp_path, execution_id="exec-1")["permit"]
+    out = revoke_approval(tmp_path, "tsk_test1", reason="late revoke")
+    assert out["state"] == "started_quarantined"
+
+    path = tmp_path / "tsk_test1.json"
+    task = json.loads(path.read_text(encoding="utf-8"))
+    new_binding = "e" * 64
+    task["approval"] = {
+        "approved": True,
+        "approval_epoch": 2,
+        "binding_digest": new_binding,
+        "strategy_sha256": STRATEGY,
+        "job_request_fingerprint": FINGERPRINT,
+    }
+    task["review_binding_digest"] = new_binding
+    path.write_text(json.dumps(task), encoding="utf-8")
+
+    second = authorize_execution(
+        tmp_path,
+        "tsk_test1",
+        approval_binding_digest=new_binding,
+        strategy_sha256=STRATEGY,
+        request_fingerprint=FINGERPRINT,
+        execution_id="exec-2",
+    )
+    assert second["retry"] is True
+    assert second["permit"]["attempt"] == 2
+    assert second["permit"]["approval_epoch"] == 2
+    with pytest.raises(AuthorizationError) as exc:
+        check_execution_authorization(
+            tmp_path, "tsk_test1", permit_id=first["permit_id"], execution_id="exec-1"
+        )
+    assert exc.value.code == "permit_invalid"
+    valid = check_execution_authorization(
+        tmp_path,
+        "tsk_test1",
+        permit_id=second["permit"]["permit_id"],
+        execution_id="exec-2",
+        now=datetime(2026, 12, 19, 5, 0, 30, tzinfo=UTC),
+    )
+    assert valid["valid"] is True
+    assert valid["attempt"] == 2
+    state = load_authorization(tmp_path, "tsk_test1")
+    assert [e["event"] for e in state["authorization_events"]] == [
+        "authorize",
+        "revoke",
+        "quarantine",
+        "retry_authorized",
+    ]
+    assert len(state["execution_authorization_history"]) == 2
+
+
+def test_bounded_lease_is_enforced_and_audit_events_are_appended(tmp_path: Path) -> None:
+    from app.atomic_authorization import check_execution_authorization
+
+    _write_task(tmp_path)
+    t0 = datetime(2026, 12, 19, 5, 0, tzinfo=UTC)
+    out = _auth(tmp_path, now=t0, permit_ttl_seconds=10)
+    assert (
+        check_execution_authorization(
+            tmp_path,
+            "tsk_test1",
+            permit_id=out["permit"]["permit_id"],
+            execution_id="exec-1",
+            now=datetime(2026, 12, 19, 5, 0, 5, tzinfo=UTC),
+        )["valid"]
+        is True
+    )
+    with pytest.raises(AuthorizationError) as exc:
+        check_execution_authorization(
+            tmp_path,
+            "tsk_test1",
+            permit_id=out["permit"]["permit_id"],
+            execution_id="exec-1",
+            now=datetime(2026, 12, 19, 5, 0, 11, tzinfo=UTC),
+        )
+    assert exc.value.code == "permit_expired"
+    state = load_authorization(tmp_path, "tsk_test1")
+    assert [e["event"] for e in state["authorization_events"]] == ["authorize"]
