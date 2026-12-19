@@ -62,13 +62,15 @@ def _write_task(
     path = tmp_path / "var" / "tasks" / (job["job_id"] + ".json")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
-        json.dumps({
-            "id": job["job_id"],
-            "repair_job": job,
-            "strategy_artifact": descriptor,
-            "approval": approval,
-            "review_binding_digest": digest,
-        }),
+        json.dumps(
+            {
+                "id": job["job_id"],
+                "repair_job": job,
+                "strategy_artifact": descriptor,
+                "approval": approval,
+                "review_binding_digest": digest,
+            }
+        ),
         encoding="utf-8",
     )
     return path
@@ -140,9 +142,12 @@ def test_execute_s1_rejects_missing_or_invalid_approval_before_service(
 
     monkeypatch.setattr(s1_service, "execute_s1_job", forbidden)
     base = {"root": str(tmp_path), "job": job, "strategy_artifact": descriptor}
-
+    task_path = tmp_path / "var" / "tasks" / (job["job_id"] + ".json")
+    saved = task_path.read_text(encoding="utf-8")
+    task_path.unlink()
     assert _run_cli(base, monkeypatch, capsys) == 2
-    assert json.loads(capsys.readouterr().out) == {"error": "approval_required"}
+    assert json.loads(capsys.readouterr().out) == {"error": "approval_task_missing"}
+    task_path.write_text(saved, encoding="utf-8")
 
     bad = dict(base, approval=dict(approval, approved=False), review_binding_digest=digest)
     assert _run_cli(bad, monkeypatch, capsys) == 2
@@ -179,12 +184,14 @@ def test_execute_s1_runs_with_valid_approval(
     def fake_execute(
         job_arg: Any, strategy_arg: Any, *, root: Any, strategy_bytes: Any = None
     ) -> dict[str, Any]:
-        calls.update({
-            "job": job_arg,
-            "strategy": strategy_arg,
-            "root": root,
-            "strategy_bytes": strategy_bytes,
-        })
+        calls.update(
+            {
+                "job": job_arg,
+                "strategy": strategy_arg,
+                "root": root,
+                "strategy_bytes": strategy_bytes,
+            }
+        )
         return {"schema_version": "S1ExecutionResultV1", "claim_status": "unverified"}
 
     monkeypatch.setattr(s1_service, "execute_s1_job", fake_execute)
@@ -222,8 +229,13 @@ def test_approval_validator_unavailable_fails_closed(
     assert "approval_validation_unavailable" in result["errors"]
 
 
-def _payload(tmp_path: Path, job: dict[str, Any], descriptor: dict[str, Any],
-             approval: dict[str, Any], digest: str) -> dict[str, Any]:
+def _payload(
+    tmp_path: Path,
+    job: dict[str, Any],
+    descriptor: dict[str, Any],
+    approval: dict[str, Any],
+    digest: str,
+) -> dict[str, Any]:
     return {
         "root": str(tmp_path),
         "job": job,
@@ -271,8 +283,9 @@ def test_persisted_approval_changed_or_digest_mismatch_fails_closed(
     assert json.loads(capsys.readouterr().out) == {"error": "approval_task_mismatch"}
     task_path.write_text(json.dumps(task), encoding="utf-8")
 
-    wrong_digest = dict(_payload(tmp_path, job, descriptor, approval, digest),
-                        review_binding_digest="0" * 64)
+    wrong_digest = dict(
+        _payload(tmp_path, job, descriptor, approval, digest), review_binding_digest="0" * 64
+    )
     assert _run_cli(wrong_digest, monkeypatch, capsys) == 2
     assert json.loads(capsys.readouterr().out) == {"error": "approval_task_mismatch"}
 
@@ -321,8 +334,9 @@ def test_verified_strategy_bytes_are_used_after_cas_replacement(
     expected = STRATEGY.read_bytes()
     captured: dict[str, Any] = {}
 
-    def fake_execute(job_arg: Any, strategy_arg: Any, *, root: Any,
-                     strategy_bytes: Any = None, **kwargs: Any) -> dict[str, Any]:
+    def fake_execute(
+        job_arg: Any, strategy_arg: Any, *, root: Any, strategy_bytes: Any = None, **kwargs: Any
+    ) -> dict[str, Any]:
         cas_path = tmp_path / "var" / "artifacts" / "sha256" / descriptor["sha256"]
         cas_path.write_bytes(b"replaced-after-boundary-read")
         captured["strategy_bytes"] = strategy_bytes
@@ -381,9 +395,7 @@ def test_full_jobs_to_engine_uses_verified_bytes_after_cas_replacement(
     from tests.jobs.test_s1_service import _make_job
 
     job, descriptor, root = _make_job(tmp_path / "e2e")
-    digest = approval_digest(
-        job["job_id"], job["provenance"]["request_fingerprint"], descriptor
-    )
+    digest = approval_digest(job["job_id"], job["provenance"]["request_fingerprint"], descriptor)
     approval = {
         "approved": True,
         "binding_digest": digest,
@@ -396,13 +408,15 @@ def test_full_jobs_to_engine_uses_verified_bytes_after_cas_replacement(
     task_path = root / "var" / "tasks" / (job["job_id"] + ".json")
     task_path.parent.mkdir(parents=True, exist_ok=True)
     task_path.write_text(
-        json.dumps({
-            "id": job["job_id"],
-            "repair_job": job,
-            "strategy_artifact": descriptor,
-            "approval": approval,
-            "review_binding_digest": digest,
-        }),
+        json.dumps(
+            {
+                "id": job["job_id"],
+                "repair_job": job,
+                "strategy_artifact": descriptor,
+                "approval": approval,
+                "review_binding_digest": digest,
+            }
+        ),
         encoding="utf-8",
     )
     cas_path = root / "var" / "artifacts" / "sha256" / descriptor["sha256"]
@@ -427,7 +441,5 @@ def test_full_jobs_to_engine_uses_verified_bytes_after_cas_replacement(
     assert result["execution"]["status"] == "completed"
     assert result["proofs"]["compliance"]["status"] == "passed"
     assert cas_path.read_bytes() == b"{}"
-    out_artifact = (
-        tmp_path / "e2e" / "var" / "s1-work"
-    )
+    out_artifact = tmp_path / "e2e" / "var" / "s1-work"
     assert out_artifact.is_dir()

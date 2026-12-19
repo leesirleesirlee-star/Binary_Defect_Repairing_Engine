@@ -140,12 +140,16 @@ def validate_execute_approval(
         "binding_digest": parsed.get("binding_digest"),
     }
 
+
+_PERSISTED_ONLY = object()
+
+
 def validate_persisted_binding(
     var_root: str | Path | None,
     job: dict[str, Any],
     strategy: dict[str, Any],
-    approval: Any,
-    review_binding_digest: str | None,
+    approval: Any = _PERSISTED_ONLY,
+    review_binding_digest: str | None = None,
 ) -> tuple[Any, Any, list[str]]:
     """Read authoritative persisted task approval and require caller input to match.
 
@@ -185,9 +189,11 @@ def validate_persisted_binding(
         return None, None, ["approval_task_missing"]
     except (OSError, UnicodeDecodeError):
         return None, None, ["approval_task_invalid"]
-    if (
-        (after.st_ino, after.st_dev, after.st_size, after.st_mtime_ns)
-        != (info.st_ino, info.st_dev, info.st_size, info.st_mtime_ns)
+    if (after.st_ino, after.st_dev, after.st_size, after.st_mtime_ns) != (
+        info.st_ino,
+        info.st_dev,
+        info.st_size,
+        info.st_mtime_ns,
     ):
         return None, None, ["approval_task_invalid"]
     try:
@@ -208,9 +214,25 @@ def validate_persisted_binding(
         return None, None, ["approval_task_invalid"]
     if not _is_hex64(persisted_digest):
         return None, None, ["approval_task_invalid"]
-    if approval != persisted_approval or review_binding_digest != persisted_digest:
+    if approval is not _PERSISTED_ONLY and (
+        approval != persisted_approval or review_binding_digest != persisted_digest
+    ):
         return None, None, ["approval_task_mismatch"]
     return persisted_approval, persisted_digest, []
+
+
+def load_persisted_approval(
+    var_root: str | Path | None,
+    job: dict[str, Any],
+    strategy: dict[str, Any],
+) -> tuple[Any, Any, list[str]]:
+    """Read authoritative persisted approval without requiring caller fields.
+
+    Used only for backward-compatible old Runner payloads that omit the
+    redundant approval/digest fields; the persisted task remains the sole
+    authorization fact source and all job/strategy bindings are checked.
+    """
+    return validate_persisted_binding(var_root, job, strategy, _PERSISTED_ONLY, None)
 
 
 def read_verified_strategy(
@@ -231,7 +253,7 @@ def read_verified_strategy(
     root_path = Path(root).resolve()
     relative = ref
     if relative.startswith("var/artifacts/sha256/"):
-        relative = relative[len("var/artifacts/sha256/"):]
+        relative = relative[len("var/artifacts/sha256/") :]
     if "/" in relative or "." == relative or not relative:
         return None, ["strategy_cas_invalid"]
     base = root_path / "var" / "artifacts" / "sha256"

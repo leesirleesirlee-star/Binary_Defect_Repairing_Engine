@@ -138,30 +138,54 @@ def _execute_s1(payload: dict[str, Any], root: Path) -> dict[str, Any]:
     strategy = payload.get("strategy_artifact")
     if not isinstance(job, dict) or not isinstance(strategy, dict):
         raise admission.AdmissionInputError("invalid_request")
-    approval = payload.get("approval")
-    if not isinstance(approval, dict) or approval.get("approved") is not True:
-        raise admission.AdmissionInputError("approval_required")
-    review_binding_digest = payload.get("review_binding_digest")
-    if review_binding_digest is not None and not isinstance(review_binding_digest, str):
-        raise admission.AdmissionInputError("invalid_request")
     from pipeline.jobs import execution_approval, s1_service
 
+    canonical_var_root = (Path(root).resolve() / "var").resolve()
     var_root = payload.get("var_root")
-    if var_root is not None and not isinstance(var_root, str):
-        raise admission.AdmissionInputError("invalid_request")
-    persisted_approval, persisted_digest, binding_errors = (
-        execution_approval.validate_persisted_binding(
-            var_root if var_root is not None else str(Path(root).resolve() / "var"),
-            job,
-            strategy,
-            approval,
-            review_binding_digest,
+    if var_root is not None:
+        if not isinstance(var_root, str):
+            raise admission.AdmissionInputError("invalid_request")
+        candidate = Path(var_root)
+        if candidate.is_symlink():
+            raise admission.AdmissionInputError("approval_task_invalid")
+        if candidate.resolve() != canonical_var_root:
+            raise admission.AdmissionInputError("invalid_var_root")
+    effective_var_root = str(canonical_var_root)
+    has_caller_approval = "approval" in payload or "review_binding_digest" in payload
+    if not has_caller_approval:
+        # Backward compatibility for old Runner payloads: Jobs itself reads
+        # the authoritative persisted Task approval; no caller fact is trusted.
+        persisted_approval, persisted_digest, binding_errors = (
+            execution_approval.load_persisted_approval(
+                effective_var_root,
+                job,
+                strategy,
+            )
         )
-    )
+    else:
+        approval = payload.get("approval")
+        if not isinstance(approval, dict) or approval.get("approved") is not True:
+            raise admission.AdmissionInputError("approval_required")
+        review_binding_digest = payload.get("review_binding_digest")
+        if review_binding_digest is not None and not isinstance(review_binding_digest, str):
+            raise admission.AdmissionInputError("invalid_request")
+        persisted_approval, persisted_digest, binding_errors = (
+            execution_approval.validate_persisted_binding(
+                effective_var_root,
+                job,
+                strategy,
+                approval,
+                review_binding_digest,
+            )
+        )
     if binding_errors:
         raise admission.AdmissionInputError(binding_errors[0])
     decision = execution_approval.validate_execute_approval(
-        root, job, strategy, persisted_approval, persisted_digest,
+        root,
+        job,
+        strategy,
+        persisted_approval,
+        persisted_digest,
     )
     if not decision.get("valid"):
         errors = list(decision.get("errors") or [])
@@ -173,7 +197,10 @@ def _execute_s1(payload: dict[str, Any], root: Path) -> dict[str, Any]:
             strategy_errors[0] if strategy_errors else "strategy_cas_invalid"
         )
     return s1_service.execute_s1_job(
-        job, strategy, root=root, strategy_bytes=strategy_bytes,
+        job,
+        strategy,
+        root=root,
+        strategy_bytes=strategy_bytes,
     )
 
 
