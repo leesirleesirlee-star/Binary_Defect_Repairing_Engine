@@ -5,6 +5,8 @@ Commands read one JSON object on stdin and write one JSON object on stdout:
     build-legacy    -> RepairJobV1 (legacy_fixture_demo adapter)
     verify          -> {"errors": [...]} artifact integrity re-hash
     execute-s1      -> S1ExecutionResultV1 through the fixed Jobs service
+    inspect-outcome -> read-only Candidate/Manifest/Evidence binding integrity for a
+                       persisted verified OutcomeV2 (never runs the verifier)
 Errors write {"error": code} and exit 2 (transport/request shape errors).
 """
 
@@ -30,29 +32,37 @@ def _read_ref(root: Path, ref: Any) -> tuple[bytes, str, str]:
         raise admission.AdmissionInputError("invalid_request")
     data = path.read_bytes()
     from pipeline.jobs import canonical
+
     return data, canonical.sha256_hex(data), ref
 
 
 def _build_general(payload: dict[str, Any], root: Path) -> dict[str, Any]:
-    binary_bytes, binary_sha, binary_ref = _read_ref(
-        root, payload.get("binary_ref"))
+    binary_bytes, binary_sha, binary_ref = _read_ref(root, payload.get("binary_ref"))
     if payload.get("binary_sha256") not in (None, binary_sha):
         raise admission.AdmissionInputError("invalid_request")
     case_files = []
     for item in payload.get("case_files") or []:
         data, sha, ref = _read_ref(root, item.get("artifact_ref"))
-        case_files.append({
-            "name": item.get("name"), "bytes": data,
-            "artifact_ref": ref, "sha256": sha,
-        })
+        case_files.append(
+            {
+                "name": item.get("name"),
+                "bytes": data,
+                "artifact_ref": ref,
+                "sha256": sha,
+            }
+        )
     evidence_files = []
     for item in payload.get("evidence_files") or []:
         data, sha, ref = _read_ref(root, item.get("artifact_ref"))
-        evidence_files.append({
-            "evidence_id": item.get("evidence_id"),
-            "kind": item.get("kind"),
-            "bytes": data, "artifact_ref": ref, "sha256": sha,
-        })
+        evidence_files.append(
+            {
+                "evidence_id": item.get("evidence_id"),
+                "kind": item.get("kind"),
+                "bytes": data,
+                "artifact_ref": ref,
+                "sha256": sha,
+            }
+        )
     contract_file = None
     if payload.get("contract_ref"):
         data, sha, ref = _read_ref(root, payload["contract_ref"])
@@ -72,18 +82,21 @@ def _build_general(payload: dict[str, Any], root: Path) -> dict[str, Any]:
 
 
 def _build_legacy(payload: dict[str, Any], root: Path) -> dict[str, Any]:
-    binary_bytes, binary_sha, binary_ref = _read_ref(
-        root, payload.get("binary_ref"))
+    binary_bytes, binary_sha, binary_ref = _read_ref(root, payload.get("binary_ref"))
     if payload.get("binary_sha256") not in (None, binary_sha):
         raise admission.AdmissionInputError("invalid_request")
     case_files = []
     for item in payload.get("case_files") or []:
         data, sha, ref = _read_ref(root, item.get("artifact_ref"))
-        case_files.append({
-            "name": item.get("name"), "bytes": data,
-            "artifact_ref": ref, "sha256": sha,
-            "format": item.get("format"),
-        })
+        case_files.append(
+            {
+                "name": item.get("name"),
+                "bytes": data,
+                "artifact_ref": ref,
+                "sha256": sha,
+                "format": item.get("format"),
+            }
+        )
     contract_bytes = None
     contract_ref = None
     if payload.get("contract_ref"):
@@ -121,13 +134,34 @@ def _execute_s1(payload: dict[str, Any], root: Path) -> dict[str, Any]:
     if not isinstance(job, dict) or not isinstance(strategy, dict):
         raise admission.AdmissionInputError("invalid_request")
     from pipeline.jobs import s1_service
+
     return s1_service.execute_s1_job(job, strategy, root=root)
+
+
+def _inspect_outcome(payload: dict[str, Any], root: Path) -> dict[str, Any]:
+    outcome = payload.get("outcome")
+    bundle = payload.get("evidence_bundle")
+    if not isinstance(outcome, dict):
+        raise admission.AdmissionInputError("invalid_request")
+    if bundle is not None and not isinstance(bundle, dict):
+        raise admission.AdmissionInputError("invalid_request")
+    from pipeline.jobs.outcome_integrity import inspect_verified_outcome_integrity
+
+    return inspect_verified_outcome_integrity(
+        outcome,
+        root=root,
+        evidence_bundle=bundle,
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     if len(args) != 1 or args[0] not in {
-        "build-general", "build-legacy", "verify", "execute-s1"
+        "build-general",
+        "build-legacy",
+        "verify",
+        "execute-s1",
+        "inspect-outcome",
     }:
         print(json.dumps({"error": "invalid_request"}))
         return 2
@@ -142,6 +176,8 @@ def main(argv: list[str] | None = None) -> int:
             result = _build_legacy(payload, root)
         elif args[0] == "verify":
             result = _verify(payload, root)
+        elif args[0] == "inspect-outcome":
+            result = _inspect_outcome(payload, root)
         else:
             result = _execute_s1(payload, root)
         print(json.dumps(result, ensure_ascii=False))

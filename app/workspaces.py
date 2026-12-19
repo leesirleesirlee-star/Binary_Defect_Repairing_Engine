@@ -47,6 +47,7 @@ JOBS_CLI_MODULE = "pipeline.jobs"
 AUTHORING_CLI_MODULE = "pipeline.ai.strategy_authoring"
 
 AUTHORING_TIMEOUT_S = 600
+JOBS_INTEGRITY_TIMEOUT_S = 60
 RUNNER_BOOT_TIMEOUT_S = 30
 APPROVAL_SCHEMA_VERSION = "GeneralS1ApprovalV1"
 APPROVAL_POLICY_VERSION = "GeneralS1ApprovalV1"
@@ -313,6 +314,127 @@ def _run_authoring_author(
             str(result_path),
         ]
     )
+
+
+def _run_jobs_integrity_cli(
+    outcome: dict[str, Any], evidence_bundle: dict[str, Any] | None
+) -> dict[str, Any]:
+    """Invoke the public Jobs inspect-outcome CLI; never import pipeline internals."""
+    payload = {
+        "root": str(ROOT),
+        "outcome": outcome,
+        "evidence_bundle": evidence_bundle,
+    }
+    proc = subprocess.run(
+        [sys.executable, "-m", JOBS_CLI_MODULE, "inspect-outcome"],
+        cwd=ROOT,
+        input=json.dumps(payload, ensure_ascii=False),
+        capture_output=True,
+        text=True,
+        timeout=JOBS_INTEGRITY_TIMEOUT_S,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise WorkspaceError(502, "outcome_integrity_cli_failed", detail=_cli_error_detail(proc))
+    try:
+        result = json.loads(proc.stdout)
+    except json.JSONDecodeError as error:
+        raise WorkspaceError(502, "outcome_integrity_cli_invalid_output") from error
+    if not _valid_jobs_integrity_result(result):
+        raise WorkspaceError(502, "outcome_integrity_cli_invalid_output")
+    return result
+
+
+def _valid_jobs_integrity_result(result: Any) -> bool:
+    """Validate the complete read-only integrity result contract (fail closed)."""
+    if not isinstance(result, dict):
+        return False
+    if result.get("schema_version") != 1 or result.get("applicable") is not True:
+        return False
+    status = result.get("status")
+    if status not in {"verified", "integrity_error"}:
+        return False
+    ok = result.get("ok")
+    preserved = result.get("claim_preserved")
+    issues = result.get("issues")
+    if not isinstance(ok, bool) or not isinstance(preserved, bool):
+        return False
+    if not isinstance(issues, list) or any(not isinstance(item, str) for item in issues):
+        return False
+    if result.get("verifier_executed") is not False or result.get("outcome_mutated") is not False:
+        return False
+    for key in ("candidate", "manifest", "evidence_bundle"):
+        if key not in result:
+            return False
+    if ok:
+        return status == "verified" and preserved is True and issues == []
+    return status == "integrity_error" and preserved is False and bool(issues)
+
+
+def _outcome_integrity_unavailable(code: str) -> dict[str, Any]:
+    return {
+        "schema_version": 1,
+        "applicable": True,
+        "ok": False,
+        "status": "integrity_error",
+        "claim_preserved": False,
+        "issues": [code],
+        "warnings": [],
+        "checks": [],
+        "candidate": None,
+        "manifest": None,
+        "evidence_bundle": None,
+        "verifier_executed": False,
+        "outcome_mutated": False,
+        "note": (
+            "Candidate CAS integrity inspection is unavailable; "
+            "verified claim display fails closed."
+        ),
+    }
+
+
+def _outcome_integrity_view(
+    outcome: dict[str, Any] | None,
+    evidence_bundle: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Read-only Candidate CAS integrity view for a persisted verified OutcomeV2."""
+    if not isinstance(outcome, dict):
+        return {
+            "schema_version": 1,
+            "applicable": False,
+            "ok": True,
+            "status": "not_applicable",
+            "claim_preserved": True,
+            "issues": [],
+            "warnings": [],
+            "checks": [],
+            "candidate": None,
+            "manifest": None,
+            "evidence_bundle": None,
+            "verifier_executed": False,
+            "outcome_mutated": False,
+        }
+    claim = outcome.get("claim") if isinstance(outcome.get("claim"), dict) else {}
+    if claim.get("status") != "verified":
+        return {
+            "schema_version": 1,
+            "applicable": False,
+            "ok": True,
+            "status": "not_applicable",
+            "claim_preserved": True,
+            "issues": [],
+            "warnings": [],
+            "checks": [],
+            "candidate": None,
+            "manifest": None,
+            "evidence_bundle": None,
+            "verifier_executed": False,
+            "outcome_mutated": False,
+        }
+    try:
+        return _run_jobs_integrity_cli(outcome, evidence_bundle)
+    except (WorkspaceError, OSError, subprocess.TimeoutExpired, ValueError):
+        return _outcome_integrity_unavailable("integrity_check_unavailable")
 
 
 def approval_digest_for(job_id: str, request_fingerprint: str, descriptor: dict[str, Any]) -> str:
@@ -1895,11 +2017,7 @@ def view(task_id: str, task: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(bundle_record, dict):
         bundle_record = None
     capability = _capability_view(outcome, bundle_record)
-    if (
-        isinstance(outcome, dict)
-        and claim.get("status") == "verified"
-        and capability.get("errors")
-    ):
+    if isinstance(outcome, dict) and claim.get("status") == "verified" and capability.get("errors"):
         # A verified persisted OutcomeV2 that carries a capability profile or
         # binding SHA but fails the fail-closed capability projection must not
         # keep a verified claim label. A legacy outcome with neither a profile
@@ -1919,6 +2037,30 @@ def view(task_id: str, task: dict[str, Any]) -> dict[str, Any]:
             "issues": list(integrity.get("issues") or []) + ["capability_binding_invalid"],
         }
         claim_reasons = list(claim_reasons) + ["capability_binding_invalid"]
+    integrity = _outcome_integrity_view(outcome, bundle_record)
+    if (
+        isinstance(outcome, dict)
+        and claim.get("status") == "verified"
+        and integrity.get("applicable") is True
+        and integrity.get("ok") is not True
+    ):
+        integrity_issues = [str(item) for item in (integrity.get("issues") or [])]
+        claim = dict(claim)
+        claim["status"] = "unverified"
+        claim["state"] = "UNVERIFIED"
+        claim["verification_label"] = None
+        claim["verified_scope"] = None
+        claim["reason_codes"] = list(claim.get("reason_codes") or []) + [
+            "candidate_cas_integrity_failed"
+        ]
+        integrity_block = claim.get("integrity") if isinstance(claim.get("integrity"), dict) else {}
+        claim["integrity"] = {
+            "consistent": False,
+            "issues": list(integrity_block.get("issues") or [])
+            + ["candidate_cas_integrity_failed"]
+            + integrity_issues,
+        }
+        claim_reasons = list(claim_reasons) + ["candidate_cas_integrity_failed"] + integrity_issues
     artifact_bits = _artifacts_view(task_id, outcome, result)
     proofs = artifact_bits["proofs"]
     attestation = artifact_bits["attestation"]
@@ -2312,6 +2454,7 @@ def view(task_id: str, task: dict[str, Any]) -> dict[str, Any]:
             )
         ),
         "capability": capability,
+        "integrity": integrity,
         "verified_scope": claim.get("verified_scope"),
         "limitations": list(oracle.get("limitations") or []),
         "not_checked": list(oracle.get("not_checked") or []),

@@ -103,7 +103,9 @@ Test file prefix: `tests/app/test_p0_four_surface_audit.py::`.
 ## Executed results (HEAD 8885d96 + claim-downgrade fix)
 
 - tests/app/test_p0_four_surface_audit.py: 20 passed (no xfail), 1 warning.
-- tests/app full suite: 294 passed, 123 subtests passed, 1 warning.
+- tests/jobs/test_outcome_integrity.py: 15 passed (hardened EvidenceBundle/Legacy/manifest/runtime rules).
+- tests/app/test_verified_outcome_cas_revalidation.py: 12 passed (Candidate CAS integrity revalidation + legacy policy + malformed CLI output).
+- tests/app full suite after CAS integrity hardening: 306 passed, 123 subtests passed, 1 warning.
 - tests/app/test_unified_workspaces.py + test_legacy_live_route_retired.py baseline before changes: 29 passed.
 - ruff check on changed files: All checks passed.
 - module ownership: gui only relative to #358/#359 bases; base main check includes #358 stacked infra files (expected until #358 merges).
@@ -124,15 +126,7 @@ Test file prefix: `tests/app/test_p0_four_surface_audit.py::`.
    (`valid_until` -> `STALE`) and guest attestations (`expires_at`); no
    persisted expired-oracle record can reach the GUI/CLI four-surface path.
 3. **Capability invalid/partial binding now downgrades a persisted verified claim (fixed in #359).** The capability projection fails closed (available=false, errors, note, no fabricated id/version); when a persisted verified OutcomeV2 carries a capability profile or binding SHA but the projection reports errors, the API/view now downgrades claim status to unverified (state UNVERIFIED, label/scope removed, reason capability_binding_invalid) and appends the integrity issue. Regression: test_b7_capability_binding_mismatch_should_not_keep_verified_claim (no longer xfail) and the missing-capability binding case. A legacy verified outcome with neither capability_profile nor capability binding SHA (capability_profile=null, binding null; schema-allowed and the existing verified example) is still rendered as persisted verified; this legacy-null allowance is explicit and remains a policy note for owners.
-4. **Verified OutcomeV2 claim rendering trusts the persisted verifier claim
-   fields** (label, scope, proofs, oracle, writer/signed/verdict hash) and does
-   not re-validate candidate/manifest CAS integrity for a claim already marked
-   verified; the existing verified example has no candidate CAS and is expected
-   to render verified. Candidate/manifest mismatch fail-closed coverage
-   therefore uses real verifier-gate (unverified) outcomes; a tampered
-   *verified* OutcomeV2 with rewritten candidate bindings would still render
-   verified. This is documented residual risk (changing it would alter the
-   documented claim-integrity contract and existing tests).
+4. **Candidate CAS integrity for verified claims (hardened follow-up PRs).** A read-only Jobs integrity inspection (pipeline/jobs/outcome_integrity.py, public CLI python -m pipeline.jobs inspect-outcome) verifies the bound Candidate/Mitigation CAS object exists and its actual SHA-256 matches the OutcomeV2 binding; verifies the EditManifest CAS hash, schema-valid V1/V2 shape and all candidate binding fields (conflicts fail); requires a schema-valid, immutable EvidenceBundle whose outer hash and internal job/intake/request/artifact/label/scope/original/candidate/manifest/contract/case-set/oracle/plan/proof/verifier-record bindings match the OutcomeV2; and checks contract/contract-freeze/case-set/execution-case-set/capability bindings. GUI calls it via subprocess (never imports pipeline internals), validates the full CLI result contract (fail closed on malformed/incomplete JSON), downgrades the displayed claim from verified to unverified when inspection fails or is unavailable (reason candidate_cas_integrity_failed; issues rendered), and never executes the verifier or mutates the persisted OutcomeV2. Legacy null-capability is accepted only with an S1ExecutionResultV1 mapped_from source_status=verified marker and valid historical fields (policy LEGACY_S1_MAPPED_NULL_CAPABILITY_V1); other double-null capability claims fail closed. runtime_mitigation exempts only execution_case_set (contract/contract-freeze/case-set still required). Tests: tests/app/test_verified_outcome_cas_revalidation.py 12 passed; tests/jobs/test_outcome_integrity.py 15 passed; existing verified-example fixtures attach real candidate/manifest CAS and matching EvidenceBundle objects via test helpers.
 5. **Registered + supported ELF** cannot enter the unified workspace through
    the product upload API because registry SHA matches stay on the
    `legacy_fixture_demo` route, which the workspace API intentionally refuses;
