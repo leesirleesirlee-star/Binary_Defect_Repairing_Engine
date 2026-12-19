@@ -317,8 +317,73 @@ def test_replay_during_guest_case_mutation_is_rejected(
         "VERIFIED_CANDIDATES",
         {CASE_ID: pipeline_replay.VERIFIED_CANDIDATES[CASE_ID]},
     )
-    with pytest.raises(pipeline_replay.ReplayError, match="cases_sha256"):
+    with pytest.raises(pipeline_replay.ReplayError, match="changed during replay: cases"):
         pipeline_replay.run_replay(case_id=CASE_ID)
     assert guest_calls["calls"] == 2
     assert calls == []
     assert not list((tmp_path / "runs").rglob("verdict.json"))
+
+
+def test_replay_during_guest_candidate_or_original_mutation_rejected(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = _install_transport_sentinel(monkeypatch)
+    original_candidate_bytes = (ROOT / pipeline_replay.VERIFIED_CANDIDATES[CASE_ID]).read_bytes()
+    for target in ("candidate", "original"):
+        corpus = _copy_case(tmp_path / ("during-" + target))
+        candidate_copy = tmp_path / ("candidate-" + target + ".elf")
+        candidate_copy.write_bytes(original_candidate_bytes)
+        monkeypatch.setattr(pipeline_replay, "CORPUS", corpus)
+        monkeypatch.setattr(
+            pipeline_replay,
+            "VERIFIED_CANDIDATES",
+            {CASE_ID: str(candidate_copy)},
+        )
+        monkeypatch.setattr(pipeline_replay, "RUN_ROOT", tmp_path / ("runs-" + target))
+        guest_calls = {"calls": 0}
+
+        def mutating_guest(
+            *args: Any,
+            _target: str = target,
+            _candidate_copy: Path = candidate_copy,
+            _corpus: Path = corpus,
+            _guest_calls: dict[str, int] = guest_calls,
+            **kwargs: Any,
+        ) -> str:
+            _guest_calls["calls"] += 1
+            if _target == "candidate":
+                _candidate_copy.write_bytes(_candidate_copy.read_bytes() + b"x")
+            else:
+                target_elf = _corpus / CASE_ID / "vuln.elf"
+                target_elf.write_bytes(target_elf.read_bytes() + b"x")
+            return (
+                "BEGIN_OBS\n" + base64.b64encode(b'{"cases": []}').decode("ascii") + "\nEND_OBS\n"
+            )
+
+        monkeypatch.setattr(pipeline_replay, "_guest_sh", mutating_guest)
+        with pytest.raises(pipeline_replay.ReplayError, match="changed during replay: " + target):
+            pipeline_replay.run_replay(case_id=CASE_ID)
+        assert guest_calls["calls"] == 2
+        assert calls == []
+        assert not list((tmp_path / ("runs-" + target)).rglob("verdict.json"))
+
+
+def test_replay_incomplete_snapshot_input_rejected_without_guest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = _install_transport_sentinel(monkeypatch)
+    guest_calls = {"calls": 0}
+
+    def forbidden_guest(*args: Any, **kwargs: Any) -> str:
+        guest_calls["calls"] += 1
+        raise AssertionError("guest must not run when snapshot input is incomplete")
+
+    monkeypatch.setattr(pipeline_replay, "_guest_sh", forbidden_guest)
+    monkeypatch.setattr(pipeline_replay, "RUN_ROOT", tmp_path / "runs")
+    corpus = _copy_case(tmp_path)
+    (corpus / CASE_ID / "contract.json").unlink()
+    monkeypatch.setattr(pipeline_replay, "CORPUS", corpus)
+    with pytest.raises(pipeline_replay.ReplayError, match="frozen replay input missing: contract"):
+        pipeline_replay.run_replay(case_id=CASE_ID)
+    assert guest_calls["calls"] == 0
+    assert calls == []

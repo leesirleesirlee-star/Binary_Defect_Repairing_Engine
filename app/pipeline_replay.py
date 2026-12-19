@@ -14,7 +14,9 @@ import base64
 import binascii
 import hashlib
 import json
+import shutil
 import subprocess
+import tempfile
 import uuid
 from pathlib import Path
 from typing import Any
@@ -200,30 +202,89 @@ def _case_checks(expected: dict[str, Any], observed: dict[str, Any]) -> list[dic
     ]
 
 
-def _verify_frozen_bindings(case_id: str, case_dir: Path, candidate_path: Path) -> dict[str, Any]:
-    """Fail closed unless frozen replay files match the frozen edit manifest."""
+def _sha_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _read_frozen_snapshot(case_id: str, case_dir: Path, candidate_path: Path) -> dict[str, Any]:
+    """Read each frozen file exactly once and verify that same byte snapshot.
+
+    Verified bytes, parsed JSON, executed bytes and recorded bytes all come
+    from this one snapshot; later source-file changes cannot alter what the
+    replay parses, executes or records.
+    """
     manifest_rel = VERIFIED_MANIFESTS.get(case_id)
-    if not manifest_rel or not (ROOT / manifest_rel).is_file():
+    if not manifest_rel:
         raise ReplayError("frozen replay manifest missing")
-    manifest = json.loads((ROOT / manifest_rel).read_text(encoding="utf-8"))
-    if manifest.get("case_id") != case_id:
-        raise ReplayError("frozen replay binding mismatch: case_id")
-    if _sha_file(candidate_path) != manifest.get("candidate_sha256"):
-        raise ReplayError("frozen replay binding mismatch: candidate_sha256")
-    if _sha_file(case_dir / "vuln.elf") != manifest.get("original_sha256"):
-        raise ReplayError("frozen replay binding mismatch: original_sha256")
-    contract = case_dir / "contract.json"
-    if not contract.is_file() or _sha_file(contract) != manifest.get("contract_sha256"):
-        raise ReplayError("frozen replay binding mismatch: contract_sha256")
-    fixture_manifest = case_dir / "fixture-manifest.json"
-    if not fixture_manifest.is_file() or _sha_file(fixture_manifest) != manifest.get(
-        "fixture_manifest_sha256"
-    ):
-        raise ReplayError("frozen replay binding mismatch: fixture_manifest_sha256")
-    frozen_cases = json.loads(fixture_manifest.read_text(encoding="utf-8"))
-    if _sha_file(case_dir / "cases" / "cases.json") != frozen_cases.get("cases_sha256"):
-        raise ReplayError("frozen replay binding mismatch: cases_sha256")
-    return manifest
+    paths = {
+        "original": case_dir / "vuln.elf",
+        "candidate": candidate_path,
+        "contract": case_dir / "contract.json",
+        "fixture_manifest": case_dir / "fixture-manifest.json",
+        "cases": case_dir / "cases" / "cases.json",
+        "manifest": ROOT / manifest_rel,
+    }
+    raw: dict[str, bytes] = {}
+    # Parse cases first so corrupt JSON retains the existing ValueError contract.
+    try:
+        raw["cases"] = paths["cases"].read_bytes()
+    except OSError as exc:
+        raise ReplayError("frozen replay input missing: cases") from exc
+    frozen_cases = json.loads(raw["cases"].decode("utf-8"))
+    for name, path in paths.items():
+        if name == "cases":
+            continue
+        try:
+            raw[name] = path.read_bytes()
+        except OSError as exc:
+            raise ReplayError(f"frozen replay input missing: {name}") from exc
+    manifest = json.loads(raw["manifest"].decode("utf-8"))
+    fixture_manifest = json.loads(raw["fixture_manifest"].decode("utf-8"))
+    hashes = {name: _sha_bytes(data) for name, data in raw.items()}
+    checks = {
+        "case_id": manifest.get("case_id") == case_id,
+        "candidate_sha256": hashes["candidate"] == manifest.get("candidate_sha256"),
+        "original_sha256": hashes["original"] == manifest.get("original_sha256"),
+        "contract_sha256": hashes["contract"] == manifest.get("contract_sha256"),
+        "fixture_manifest_sha256": hashes["fixture_manifest"]
+        == manifest.get("fixture_manifest_sha256"),
+        "cases_sha256": hashes["cases"] == fixture_manifest.get("cases_sha256"),
+    }
+    for field, ok in checks.items():
+        if not ok:
+            raise ReplayError(f"frozen replay binding mismatch: {field}")
+    return {
+        "case_id": case_id,
+        "raw": raw,
+        "hashes": hashes,
+        "cases_json": frozen_cases,
+        "manifest_json": manifest,
+        "paths": paths,
+    }
+
+
+def _verify_snapshot_unchanged(snapshot: dict[str, Any]) -> None:
+    for name, path in snapshot["paths"].items():
+        try:
+            current = path.read_bytes()
+        except OSError as exc:
+            raise ReplayError(f"frozen replay input changed during replay: {name}") from exc
+        if _sha_bytes(current) != snapshot["hashes"][name]:
+            raise ReplayError(f"frozen replay input changed during replay: {name}")
+
+
+def _stage_snapshot(snapshot: dict[str, Any], run_id: str) -> Path:
+    RUN_ROOT.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix=".frozen-", dir=str(RUN_ROOT)))
+    (staging / "cases").mkdir()
+    raw = snapshot["raw"]
+    (staging / "vuln.elf").write_bytes(raw["original"])
+    (staging / "candidate.elf").write_bytes(raw["candidate"])
+    (staging / "contract.json").write_bytes(raw["contract"])
+    (staging / "fixture-manifest.json").write_bytes(raw["fixture_manifest"])
+    (staging / "cases" / "cases.json").write_bytes(raw["cases"])
+    (staging / "edit-manifest.json").write_bytes(raw["manifest"])
+    return staging
 
 
 def run_replay(
@@ -246,69 +307,85 @@ def run_replay(
         candidate_path = ROOT / candidate_rel
         if not (case_dir.is_dir() and candidate_path.is_file()):
             continue
-        frozen = json.loads((case_dir / "cases" / "cases.json").read_text(encoding="utf-8"))
-        _verify_frozen_bindings(case_id, case_dir, candidate_path)
-        original = _observation(
-            limactl, vm, case_dir, case_dir / "vuln.elf", "br-gui-orig-" + run_id, timeout
-        )
-        candidate = _observation(
-            limactl, vm, case_dir, candidate_path, "br-gui-cand-" + run_id, timeout
-        )
-        orig_by_id = {row.get("id"): row for row in original.get("cases", [])}
-        cand_by_id = {row.get("id"): row for row in candidate.get("cases", [])}
-        cases_payload: list[dict[str, Any]] = []
-        all_pass = True
-        for case in frozen.get("cases", []):
-            cid = case.get("id")
-            orig_checks = _case_checks(case.get("expected_original", {}), orig_by_id.get(cid, {}))
-            cand_checks = _case_checks(case.get("expected_candidate", {}), cand_by_id.get(cid, {}))
-            ok = all(c["passed"] for c in orig_checks + cand_checks)
-            all_pass = all_pass and ok
-            cases_payload.append(
-                {
-                    "id": cid,
-                    "kind": case.get("kind"),
-                    "status": "pass" if ok else "fail",
-                    "checks": [
-                        {"id": "original_" + check["id"], "passed": check["passed"]}
-                        for check in orig_checks
-                    ]
-                    + [
-                        {"id": "candidate_" + check["id"], "passed": check["passed"]}
-                        for check in cand_checks
-                    ],
-                }
+        snapshot = _read_frozen_snapshot(case_id, case_dir, candidate_path)
+        staging = _stage_snapshot(snapshot, run_id)
+        try:
+            original = _observation(
+                limactl,
+                vm,
+                staging,
+                staging / "vuln.elf",
+                "br-gui-orig-" + run_id,
+                timeout,
             )
-        _verify_frozen_bindings(case_id, case_dir, candidate_path)
-        candidate_bytes = candidate_path.read_bytes()
-        (run_dir / "candidate.elf").write_bytes(candidate_bytes)
-        manifest_rel = VERIFIED_MANIFESTS.get(case_id)
-        if manifest_rel and (ROOT / manifest_rel).is_file():
-            (run_dir / "edit-manifest.json").write_bytes((ROOT / manifest_rel).read_bytes())
-        verdict = {
-            "schema_version": 1,
-            "fixture_id": case_id,
-            "evidence_class": "legacy_replay_evidence",
-            "claim_status": "unverified",
-            "verdict": "verified" if all_pass else "rejected",
-            "cases": cases_payload,
-            "coverage": {
-                "original_executed": True,
-                "candidate_executed": True,
-                "guest": vm,
-                "cases": len(cases_payload),
-            },
-            "resources": {
-                "original_sha256": _sha_file(case_dir / "vuln.elf"),
-                "candidate_sha256": _sha_bytes(candidate_bytes),
-            },
-        }
-        canonical = json.dumps(verdict, sort_keys=True, separators=(",", ":"))
-        verdict["result_sha256"] = _sha_bytes(canonical.encode("utf-8"))
-        (run_dir / "verdict.json").write_text(
-            json.dumps(verdict, ensure_ascii=False, indent=1), encoding="utf-8"
-        )
-        return {"run_id": run_id, "verdict": verdict, "run_dir": str(run_dir)}
+            candidate = _observation(
+                limactl,
+                vm,
+                staging,
+                staging / "candidate.elf",
+                "br-gui-cand-" + run_id,
+                timeout,
+            )
+            _verify_snapshot_unchanged(snapshot)
+            frozen = snapshot["cases_json"]
+            orig_by_id = {row.get("id"): row for row in original.get("cases", [])}
+            cand_by_id = {row.get("id"): row for row in candidate.get("cases", [])}
+            cases_payload: list[dict[str, Any]] = []
+            all_pass = True
+            for case in frozen.get("cases", []):
+                cid = case.get("id")
+                orig_checks = _case_checks(
+                    case.get("expected_original", {}), orig_by_id.get(cid, {})
+                )
+                cand_checks = _case_checks(
+                    case.get("expected_candidate", {}), cand_by_id.get(cid, {})
+                )
+                ok = all(c["passed"] for c in orig_checks + cand_checks)
+                all_pass = all_pass and ok
+                cases_payload.append(
+                    {
+                        "id": cid,
+                        "kind": case.get("kind"),
+                        "status": "pass" if ok else "fail",
+                        "checks": [
+                            {"id": "original_" + check["id"], "passed": check["passed"]}
+                            for check in orig_checks
+                        ]
+                        + [
+                            {"id": "candidate_" + check["id"], "passed": check["passed"]}
+                            for check in cand_checks
+                        ],
+                    }
+                )
+            candidate_bytes = snapshot["raw"]["candidate"]
+            (run_dir / "candidate.elf").write_bytes(candidate_bytes)
+            (run_dir / "edit-manifest.json").write_bytes(snapshot["raw"]["manifest"])
+            verdict = {
+                "schema_version": 1,
+                "fixture_id": case_id,
+                "evidence_class": "legacy_replay_evidence",
+                "claim_status": "unverified",
+                "verdict": "verified" if all_pass else "rejected",
+                "cases": cases_payload,
+                "coverage": {
+                    "original_executed": True,
+                    "candidate_executed": True,
+                    "guest": vm,
+                    "cases": len(cases_payload),
+                },
+                "resources": {
+                    "original_sha256": snapshot["hashes"]["original"],
+                    "candidate_sha256": snapshot["hashes"]["candidate"],
+                },
+            }
+            canonical = json.dumps(verdict, sort_keys=True, separators=(",", ":"))
+            verdict["result_sha256"] = _sha_bytes(canonical.encode("utf-8"))
+            (run_dir / "verdict.json").write_text(
+                json.dumps(verdict, ensure_ascii=False, indent=1), encoding="utf-8"
+            )
+            return {"run_id": run_id, "verdict": verdict, "run_dir": str(run_dir)}
+        finally:
+            shutil.rmtree(staging, ignore_errors=True)
     raise ReplayError("no verified replay case is available")
 
 
