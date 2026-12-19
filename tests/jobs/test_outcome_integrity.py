@@ -1,0 +1,443 @@
+"""Read-only Candidate CAS integrity inspection tests (#355)."""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from pipeline.jobs.outcome_integrity import (
+    OutcomeIntegrityError,
+    inspect_verified_outcome_integrity,
+)
+from schemas import outcome_semantics as osem
+
+ROOT = Path(__file__).resolve().parents[2]
+EXAMPLES = ROOT / "schemas" / "examples"
+
+
+def _sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _world(tmp_path: Path) -> dict[str, Any]:
+    cas = tmp_path / "var" / "artifacts" / "sha256"
+    cas.mkdir(parents=True, exist_ok=True)
+    candidate = b"candidate-fixture-bytes"
+    candidate_sha = _sha(candidate)
+    (cas / candidate_sha).write_bytes(candidate)
+    manifest = json.loads(
+        (
+            ROOT
+            / "benchmark/protocol/smoke/manifest/cases/heap-overflow-01"
+            / "artifacts"
+            / "edit-manifest.json"
+        ).read_text(encoding="utf-8")
+    )
+    manifest["preview"]["candidate_sha256_if_applied"] = candidate_sha
+    manifest_bytes = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode()
+    manifest_sha = _sha(manifest_bytes)
+    (cas / manifest_sha).write_bytes(manifest_bytes)
+    outcome = json.loads(
+        (EXAMPLES / "RepairJobOutcomeV2-verified-example.json").read_text(encoding="utf-8")
+    )
+    outcome["bindings"]["candidate_sha256"] = candidate_sha
+    outcome["bindings"]["edit_manifest_sha256"] = manifest_sha
+    bundle = json.loads(
+        (EXAMPLES / "RepairVerificationEvidenceBundleV1-example.json").read_text(encoding="utf-8")
+    )
+    bundle["bindings"]["candidate_sha256"] = candidate_sha
+    bundle["bindings"]["edit_manifest_sha256"] = manifest_sha
+    outcome["bindings"]["verification_evidence_bundle_sha256"] = (
+        osem.verification_evidence_bundle_sha256(bundle)
+    )
+    job = outcome["job"]
+    source = {
+        "schema_version": "S1ExecutionResultV1",
+        "job_id": job["job_id"],
+        "intake_mode": job["intake_mode"],
+        "input_context_sha256": "1" * 64,
+        "bindings": {
+            "binary_sha256": outcome["bindings"]["binary_sha256"],
+            "case_set_sha256": outcome["bindings"]["case_set_sha256"],
+            "contract_sha256": outcome["bindings"]["contract_sha256"],
+            "strategy_sha256": outcome["bindings"]["strategy_sha256"],
+            "candidate_sha256": candidate_sha,
+            "edit_manifest_sha256": manifest_sha,
+            "compliance_record_sha256": "2" * 64,
+            "behaviour_proof_sha256": outcome["bindings"]["behaviour_proof_sha256"],
+        },
+        "execution": {
+            "backend": "github-linux",
+            "status": "completed",
+            "started_at": "2026-12-18T00:00:00Z",
+        },
+        "proofs": {
+            "behaviour": {"status": "passed"},
+            "compliance": {"status": "passed", "checker": "test-checker"},
+        },
+        "claim_status": "verified",
+        "verdict_reason_codes": ["both_proofs_passed"],
+    }
+    artifact_dir = tmp_path / "var" / "artifacts" / job["job_id"]
+    artifact_dir.mkdir(parents=True, exist_ok=True)
+    (artifact_dir / "s1-execution-result.json").write_text(
+        json.dumps(source, sort_keys=True), encoding="utf-8"
+    )
+    outcome["mapped_from"] = {
+        "source_schema": "S1ExecutionResultV1",
+        "source_sha256": osem.domain_sha256_for("S1ExecutionResultV1", source),
+        "source_status": "verified",
+    }
+    return {
+        "cas": cas,
+        "candidate": candidate,
+        "candidate_sha": candidate_sha,
+        "manifest": manifest,
+        "manifest_bytes": manifest_bytes,
+        "manifest_sha": manifest_sha,
+        "outcome": outcome,
+        "bundle": bundle,
+        "source": source,
+    }
+
+
+def test_verified_outcome_with_matching_cas_is_preserved(tmp_path: Path) -> None:
+    world = _world(tmp_path)
+    before = copy.deepcopy(world["outcome"])
+    result = inspect_verified_outcome_integrity(
+        world["outcome"], root=tmp_path, evidence_bundle=world["bundle"]
+    )
+    assert result["applicable"] is True
+    assert result["ok"] is True
+    assert result["status"] == "verified"
+    assert result["claim_preserved"] is True
+    assert result["issues"] == []
+    assert result["verifier_executed"] is False
+    assert result["outcome_mutated"] is False
+    assert result["candidate"]["available"] is True
+    assert result["candidate"]["actual_sha256"] == world["candidate_sha"]
+    assert result["manifest"]["available"] is True
+    assert result["manifest"]["candidate_sha256"] == world["candidate_sha"]
+    assert (
+        result["evidence_bundle"]["computed_sha256"] == result["evidence_bundle"]["binding_sha256"]
+    )
+    assert "legacy_null_capability_allowed" in result["warnings"]
+    assert result["capability_source"]["bundle_has_capability_fields"] is False
+    assert result["capability_source"]["bundle_independently_declares_capability"] is False
+    assert result["capability_source"]["outcome_binds_capability"] is True
+    assert "verified_scope.capability_profile" in result["capability_source"]["authority"]
+    assert result["legacy_source"]["canonical_domain_digest"] is True
+    assert "map_s1_execution_result_to_outcome_v2" in result["legacy_source"]["mapping_validator"]
+    assert world["outcome"] == before
+
+
+def test_missing_candidate_cas_downgrades(tmp_path: Path) -> None:
+    world = _world(tmp_path)
+    (world["cas"] / world["candidate_sha"]).unlink()
+    result = inspect_verified_outcome_integrity(world["outcome"], root=tmp_path)
+    assert result["ok"] is False
+    assert result["status"] == "integrity_error"
+    assert result["claim_preserved"] is False
+    assert "candidate_artifact_missing" in result["issues"]
+    assert result["candidate"]["available"] is False
+
+
+def test_replaced_candidate_downgrades(tmp_path: Path) -> None:
+    world = _world(tmp_path)
+    (world["cas"] / world["candidate_sha"]).write_bytes(b"tampered-candidate")
+    result = inspect_verified_outcome_integrity(world["outcome"], root=tmp_path)
+    assert result["ok"] is False
+    assert "candidate_artifact_sha_mismatch" in result["issues"]
+    assert result["candidate"]["actual_sha256"] != world["candidate_sha"]
+
+
+def test_missing_manifest_downgrades(tmp_path: Path) -> None:
+    world = _world(tmp_path)
+    (world["cas"] / world["manifest_sha"]).unlink()
+    result = inspect_verified_outcome_integrity(world["outcome"], root=tmp_path)
+    assert result["ok"] is False
+    assert "manifest_artifact_missing" in result["issues"]
+    assert result["manifest"]["available"] is False
+
+
+def test_manifest_candidate_mismatch_downgrades(tmp_path: Path) -> None:
+    world = _world(tmp_path)
+    manifest = dict(world["manifest"])
+    manifest["preview"] = dict(manifest["preview"])
+    manifest["preview"]["candidate_sha256_if_applied"] = "b" * 64
+    manifest_bytes = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode()
+    manifest_sha = _sha(manifest_bytes)
+    (world["cas"] / manifest_sha).write_bytes(manifest_bytes)
+    world["outcome"]["bindings"]["edit_manifest_sha256"] = manifest_sha
+    result = inspect_verified_outcome_integrity(world["outcome"], root=tmp_path)
+    assert result["ok"] is False
+    assert "manifest_candidate_mismatch" in result["issues"]
+    assert result["manifest"]["candidate_sha256"] == "b" * 64
+
+
+def test_manifest_invalid_json_downgrades(tmp_path: Path) -> None:
+    world = _world(tmp_path)
+    bad = b"not-json"
+    bad_sha = _sha(bad)
+    (world["cas"] / bad_sha).write_bytes(bad)
+    world["outcome"]["bindings"]["edit_manifest_sha256"] = bad_sha
+    result = inspect_verified_outcome_integrity(world["outcome"], root=tmp_path)
+    assert result["ok"] is False
+    assert "manifest_invalid_json" in result["issues"]
+
+
+def test_contract_case_set_and_capability_bindings_fail_closed(tmp_path: Path) -> None:
+    world = _world(tmp_path)
+    outcome = world["outcome"]
+    outcome["claim"]["verified_scope"]["contract_sha256"] = "c" * 64
+    result = inspect_verified_outcome_integrity(outcome, root=tmp_path)
+    assert "contract_binding_missing_or_mismatch" in result["issues"]
+
+    outcome = _world(tmp_path)["outcome"]
+    outcome["claim"]["verified_scope"]["case_set_sha256"] = "d" * 64
+    result = inspect_verified_outcome_integrity(outcome, root=tmp_path)
+    assert "case_set_binding_missing_or_mismatch" in result["issues"]
+
+    outcome = _world(tmp_path)["outcome"]
+    outcome["claim"]["verified_scope"]["capability_profile"] = {
+        "capability_id": "cap-x",
+        "version": "1",
+        "sha256": "e" * 64,
+    }
+    outcome["bindings"]["capability_profile_sha256"] = "f" * 64
+    result = inspect_verified_outcome_integrity(outcome, root=tmp_path)
+    assert "capability_binding_invalid" in result["issues"]
+
+    outcome = _world(tmp_path)["outcome"]
+    outcome["bindings"]["capability_profile_sha256"] = "f" * 64
+    result = inspect_verified_outcome_integrity(outcome, root=tmp_path)
+    assert "capability_binding_invalid" in result["issues"]
+    assert "capability_profile_missing" in result["capability"]["errors"]
+
+
+def test_evidence_bundle_binding_mismatch_downgrades(tmp_path: Path) -> None:
+    world = _world(tmp_path)
+    bundle = copy.deepcopy(world["bundle"])
+    bundle["frozen_at"] = "2026-01-01T00:00:00Z"
+    result = inspect_verified_outcome_integrity(
+        world["outcome"], root=tmp_path, evidence_bundle=bundle
+    )
+    assert result["ok"] is False
+    assert "evidence_bundle_binding_mismatch" in result["issues"]
+    assert result["evidence_bundle"]["supplied"] is True
+
+    outcome = copy.deepcopy(world["outcome"])
+    outcome["bindings"]["verification_evidence_bundle_sha256"] = None
+    result = inspect_verified_outcome_integrity(outcome, root=tmp_path)
+    assert "evidence_bundle_binding_missing_or_invalid" in result["issues"]
+
+
+def test_non_verified_outcome_is_not_applicable(tmp_path: Path) -> None:
+    outcome = json.loads(
+        (EXAMPLES / "RepairJobOutcomeV2-unverified-example.json").read_text(encoding="utf-8")
+    )
+    result = inspect_verified_outcome_integrity(outcome, root=tmp_path)
+    assert result["applicable"] is False
+    assert result["status"] == "not_applicable"
+    assert result["ok"] is True
+    assert result["claim_preserved"] is True
+
+
+def test_invalid_request_shape_raises(tmp_path: Path) -> None:
+    with pytest.raises(OutcomeIntegrityError):
+        inspect_verified_outcome_integrity({}, root=tmp_path)
+    with pytest.raises(OutcomeIntegrityError):
+        inspect_verified_outcome_integrity({"schema_version": "WrongSchema"}, root=tmp_path)
+    with pytest.raises(OutcomeIntegrityError):
+        inspect_verified_outcome_integrity(
+            {"schema_version": "RepairJobOutcomeV2"},
+            root=tmp_path,
+            evidence_bundle=[],
+        )
+
+
+def test_cli_inspect_outcome_reads_result_and_rejects_bad_input(tmp_path: Path) -> None:
+    world = _world(tmp_path)
+    payload = {
+        "root": str(tmp_path),
+        "outcome": world["outcome"],
+        "evidence_bundle": world["bundle"],
+    }
+    proc = subprocess.run(
+        [sys.executable, "-m", "pipeline.jobs", "inspect-outcome"],
+        cwd=ROOT,
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    parsed = json.loads(proc.stdout)
+    assert parsed["ok"] is True
+    assert parsed["status"] == "verified"
+    assert parsed["candidate"]["actual_sha256"] == world["candidate_sha"]
+
+    bad = subprocess.run(
+        [sys.executable, "-m", "pipeline.jobs", "inspect-outcome"],
+        cwd=ROOT,
+        input=json.dumps({"root": str(tmp_path), "outcome": None}),
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert bad.returncode == 2
+    assert json.loads(bad.stdout)["error"] == "invalid_request"
+
+
+def test_evidence_bundle_missing_schema_and_internal_mismatches(tmp_path: Path) -> None:
+    world = _world(tmp_path)
+    result = inspect_verified_outcome_integrity(world["outcome"], root=tmp_path)
+    assert result["ok"] is False
+    assert "evidence_bundle_missing" in result["issues"]
+
+    bad_schema = copy.deepcopy(world["bundle"])
+    bad_schema.pop("policy_version")
+    result = inspect_verified_outcome_integrity(
+        world["outcome"], root=tmp_path, evidence_bundle=bad_schema
+    )
+    assert "evidence_bundle_schema_invalid" in result["issues"]
+
+    for key, expected_issue in (
+        ("candidate_sha256", "evidence_bundle_candidate_mismatch"),
+        ("binary_sha256", "evidence_bundle_original_mismatch"),
+        ("contract_sha256", "evidence_bundle_contract_mismatch"),
+        ("case_set_sha256", "evidence_bundle_case_set_mismatch"),
+        ("verifier_verdict_sha256", "evidence_bundle_verifier_record_mismatch"),
+    ):
+        bundle = copy.deepcopy(world["bundle"])
+        bundle["bindings"][key] = "7" * 64
+        # Keep the outer bundle hash matching by rebinding the outcome to it.
+        outcome = copy.deepcopy(world["outcome"])
+        outcome["bindings"]["verification_evidence_bundle_sha256"] = (
+            osem.verification_evidence_bundle_sha256(bundle)
+        )
+        result = inspect_verified_outcome_integrity(outcome, root=tmp_path, evidence_bundle=bundle)
+        assert expected_issue in result["issues"], (key, expected_issue, result["issues"])
+
+
+def test_legacy_null_capability_requires_s1_mapped_marker(tmp_path: Path) -> None:
+    world = _world(tmp_path)
+    outcome = copy.deepcopy(world["outcome"])
+    outcome["mapped_from"] = None
+    result = inspect_verified_outcome_integrity(
+        outcome, root=tmp_path, evidence_bundle=world["bundle"]
+    )
+    assert result["ok"] is False
+    assert "capability_binding_missing_nonlegacy" in result["issues"]
+    assert result["legacy_policy"] is None
+
+    result = inspect_verified_outcome_integrity(
+        world["outcome"], root=tmp_path, evidence_bundle=world["bundle"]
+    )
+    assert result["ok"] is True
+    assert result["legacy_policy"] == "LEGACY_S1_MAPPED_NULL_CAPABILITY_V1"
+    assert "legacy_null_capability_allowed" in result["warnings"]
+
+
+def test_manifest_candidate_binding_conflict_is_rejected() -> None:
+    from pipeline.jobs.outcome_integrity import _manifest_candidate_sha
+
+    candidate = "a" * 64
+    document = {
+        "schema_version": 2,
+        "candidate_sha256": candidate,
+        "preview": {"candidate_sha256_if_applied": "b" * 64},
+    }
+    value, error = _manifest_candidate_sha(document)
+    assert value is None
+    assert error == "manifest_candidate_binding_conflict"
+
+
+def test_runtime_mitigation_requires_contract_but_allows_unbound_execution_case_set(
+    tmp_path: Path,
+) -> None:
+    cas = tmp_path / "var" / "artifacts" / "sha256"
+    cas.mkdir(parents=True, exist_ok=True)
+    outcome = json.loads(
+        (EXAMPLES / "RepairJobOutcomeV2-runtime-mitigation-example.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    outcome["job"]["job_id"] = "tsk_1234567890abcdef"
+    mitigation = b"mitigation-bytes"
+    mitigation_sha = _sha(mitigation)
+    (cas / mitigation_sha).write_bytes(mitigation)
+    outcome["bindings"]["mitigation_artifact_sha256"] = mitigation_sha
+    cap_sha = "a" * 64
+    outcome["claim"]["verified_scope"]["capability_profile"] = {
+        "capability_id": "cap-test",
+        "version": "1",
+        "sha256": cap_sha,
+    }
+    outcome["bindings"]["capability_profile_sha256"] = cap_sha
+    bundle = json.loads(
+        (EXAMPLES / "RepairVerificationEvidenceBundleV1-example.json").read_text(encoding="utf-8")
+    )
+    bundle["job_id"] = outcome["job"]["job_id"]
+    bundle["intake_mode"] = outcome["job"]["intake_mode"]
+    bundle["request_fingerprint"] = outcome["job"]["request_fingerprint"]
+    bundle["artifact_kind"] = "runtime_mitigation"
+    bundle["verification_label"] = outcome["claim"]["verification_label"]
+    bundle["verified_scope"] = copy.deepcopy(outcome["claim"]["verified_scope"])
+    for key, value in outcome["bindings"].items():
+        if key in bundle["bindings"]:
+            bundle["bindings"][key] = value
+    bundle["bindings"]["verifier_verdict_sha256"] = outcome["claim"]["verdict_record_sha256"]
+    bundle_sha = osem.verification_evidence_bundle_sha256(bundle)
+    outcome["bindings"]["verification_evidence_bundle_sha256"] = bundle_sha
+    result = inspect_verified_outcome_integrity(outcome, root=tmp_path, evidence_bundle=bundle)
+    assert result["ok"] is True, result["issues"]
+    assert "execution_case_set_not_bound" in result["warnings"]
+
+    broken = copy.deepcopy(outcome)
+    broken["claim"]["verified_scope"]["contract_sha256"] = "c" * 64
+    result = inspect_verified_outcome_integrity(broken, root=tmp_path, evidence_bundle=bundle)
+    assert "contract_binding_missing_or_mismatch" in result["issues"]
+
+
+def test_legacy_source_record_missing_or_tampered_downgrades(tmp_path: Path) -> None:
+    world = _world(tmp_path)
+    job = world["outcome"]["job"]
+    source_path = tmp_path / "var" / "artifacts" / job["job_id"] / "s1-execution-result.json"
+    original = source_path.read_text(encoding="utf-8")
+
+    source_path.unlink()
+    result = inspect_verified_outcome_integrity(
+        world["outcome"], root=tmp_path, evidence_bundle=world["bundle"]
+    )
+    assert "legacy_source_record_missing" in result["issues"]
+
+    source_path.write_text(original, encoding="utf-8")
+    tampered = json.loads(original)
+    tampered["bindings"]["candidate_sha256"] = "b" * 64
+    source_path.write_text(json.dumps(tampered), encoding="utf-8")
+    result = inspect_verified_outcome_integrity(
+        world["outcome"], root=tmp_path, evidence_bundle=world["bundle"]
+    )
+    assert "legacy_source_hash_mismatch" in result["issues"]
+
+    tampered = json.loads(original)
+    tampered["bindings"]["candidate_sha256"] = "b" * 64
+    # Rebind mapped_from to the tampered source so only binding equality fails.
+    world["outcome"]["mapped_from"]["source_sha256"] = osem.domain_sha256_for(
+        "S1ExecutionResultV1", tampered
+    )
+    source_path.write_text(json.dumps(tampered), encoding="utf-8")
+    result = inspect_verified_outcome_integrity(
+        world["outcome"], root=tmp_path, evidence_bundle=world["bundle"]
+    )
+    assert "legacy_source_binding_mismatch" in result["issues"]

@@ -1,0 +1,17 @@
+# Outcome V2 Candidate CAS integrity inspection
+
+Read-only trust-boundary check for persisted verified `RepairJobOutcomeV2` claims, owned by module:jobs.
+
+- Module: `pipeline/jobs/outcome_integrity.py`
+  - `inspect_verified_outcome_integrity(outcome, *, root, evidence_bundle=None, cas_root=None)`
+  - Verifies the bound Candidate/Mitigation artifact exists in the content-addressed store and its actual SHA-256 matches the OutcomeV2 binding; verifies the bound EditManifest CAS exists/hash-matches and binds the same candidate; checks OutcomeV2 contract, contract-freeze, case-set, execution-case-set, evidence-bundle and capability bindings for consistency.
+  - EvidenceBundle is required for a verified claim: missing, schema-invalid, non-immutable, bad policy version, or internally mismatched job/intake/request/artifact/label/scope/original/candidate/manifest/contract/case-set/oracle/plan/proof/verifier-record bindings fail closed.
+  - Legacy null-capability is accepted only for an S1ExecutionResultV1 mapped_from record with source_status=verified, AND the actual immutable var/artifacts/<job_id>/s1-execution-result.json record must exist, validate S1ExecutionResultV1.schema.json, hash under the S1ExecutionResultV1 domain to mapped_from.source_sha256, match the OutcomeV2 job_id, claim_status=verified, and agree on binary/candidate/edit-manifest/contract/case-set/strategy/behaviour-proof bindings (policy LEGACY_S1_MAPPED_NULL_CAPABILITY_V1). Any other double-null capability fails closed; runtime_mitigation null capability is not a legacy exception.
+  - Verifier-record binding authority: the historical S1ExecutionResultV1 record has no verifier-record field; the mapped OutcomeV2 claim.verdict_record_sha256 and the fail-closed mapping validator (never re-executed here) bind the signed Verify verdict, while the source record binds the original/candidate/contract/case-set/strategy/proofs. source_sha256 is the canonical S1ExecutionResultV1 domain digest (not an arbitrary JSON serialization), rehashed from the immutable artifact on read; mapping validator is schemas.outcome_semantics.map_s1_execution_result_to_outcome_v2; result legacy_source records digest domain, canonical/rehash flags and authority.
+  - Capability binding authority: RepairVerificationEvidenceBundleV1 schema has no capability fields and does not independently declare Capability; CapabilityProfile is bound by RepairJobOutcomeV2.claim.verified_scope.capability_profile + bindings.capability_profile_sha256 and checked by this inspection. The result exposes capability_source documenting this; a future Bundle-level capability proof requires a schema/version upgrade, not silent fields.
+  - runtime_mitigation may exempt only the execution_case_set binding; contract/contract-freeze/case-set remain required.
+  - EditManifest must be schema-valid V1/V2 and all present candidate binding fields must agree (conflicting fields fail).
+  - Never executes the verifier, never mutates the outcome or verdict; no verifier execution and no verdict rewrite.
+- Public Jobs CLI: `python -m pipeline.jobs inspect-outcome`; stdin `{"root": "...", "outcome": {...}, "evidence_bundle": {...}|null}`; stdout is the integrity result JSON; invalid requests exit 2 with `{"error": "invalid_request"}`.
+- The GUI (module:gui) calls this CLI as a subprocess and downgrades the displayed verified claim when the integrity result is not `verified`; the persisted OutcomeV2 is never modified.
+- Tests: tests/jobs/test_outcome_integrity.py (16 tests).

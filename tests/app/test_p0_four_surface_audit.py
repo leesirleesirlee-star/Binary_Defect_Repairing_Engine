@@ -250,16 +250,20 @@ def test_b6_unregistered_supported_elf_four_surfaces(
     assert result["proofs"]["behaviour"]["status"] == "not_run"
     assert result["proofs"]["compliance"]["status"] == "passed"
     assert supported_e2e["result_path"].is_file()
-    assert hashlib.sha256(supported_e2e["result_bytes"]).hexdigest() == (
-        view["evidence_release"]["provenance"]["result_sha256"]
+    assert (
+        hashlib.sha256(supported_e2e["result_bytes"]).hexdigest()
+        == (view["evidence_release"]["provenance"]["result_sha256"])
     )
     files = set(_job_artifact_hashes(job_id))
     assert "s1-execution-result.json" in files
-    assert not {
-        "outcome-v2.json",
-        "verification-evidence-bundle.json",
-        "release-envelope.json",
-    } & files
+    assert (
+        not {
+            "outcome-v2.json",
+            "verification-evidence-bundle.json",
+            "release-envelope.json",
+        }
+        & files
+    )
     assert ev["provenance"]["outcome_v2_persisted"] is False
     for key in (
         "candidate_sha256",
@@ -271,9 +275,7 @@ def test_b6_unregistered_supported_elf_four_surfaces(
         assert (ROOT / "var" / "artifacts" / "sha256" / sha).is_file(), key
     records = journal.read_records(job_id)
     assert [row["seq"] for row in records] == list(range(1, len(records) + 1))
-    kinds = [
-        row["payload"].get("kind") for row in records if row["type"] == "user_response"
-    ]
+    kinds = [row["payload"].get("kind") for row in records if row["type"] == "user_response"]
     assert "general_s1_approval" in kinds
     assert "general_s1_execution_requested" in kinds
     # (3) GUI: rendered DOM from the actual workspaces.mjs module.
@@ -422,9 +424,7 @@ def test_b6_missing_capability_four_surfaces(
     assert supported_e2e["cli_errors"] == []
 
 
-def test_b6_missing_proof_four_surfaces(
-    client: TestClient, supported_e2e: dict[str, Any]
-) -> None:
+def test_b6_missing_proof_four_surfaces(client: TestClient, supported_e2e: dict[str, Any]) -> None:
     job_id = supported_e2e["job_id"]
     result = supported_e2e["result"]
     cli_result = supported_e2e["cli_result"]
@@ -448,9 +448,7 @@ def test_b6_missing_proof_four_surfaces(
     assert result["proofs"]["compliance"]["status"] == "passed"
     assert "behaviour_missing" in result["verdict_reason_codes"]
     behaviour_sha = result["bindings"]["behaviour_proof_sha256"]
-    behaviour_record = support.read_json(
-        ROOT / "var" / "artifacts" / "sha256" / behaviour_sha
-    )
+    behaviour_record = support.read_json(ROOT / "var" / "artifacts" / "sha256" / behaviour_sha)
     assert behaviour_record["status"] == "not_run"
     assert behaviour_record["reasons"] == ["guest_backend_unavailable"]
     before = _bytes(supported_e2e["result_path"])
@@ -476,9 +474,7 @@ def test_b6_missing_proof_four_surfaces(
 # ---------------------------------------------------------------------------
 
 
-def test_b7_missing_oracle_four_surfaces(
-    client: TestClient, supported_e2e: dict[str, Any]
-) -> None:
+def test_b7_missing_oracle_four_surfaces(client: TestClient, supported_e2e: dict[str, Any]) -> None:
     # Subcase A: real S1 result row (no OracleProfileV1 persisted at all).
     job_id = supported_e2e["job_id"]
     result = supported_e2e["result"]
@@ -546,9 +542,7 @@ def test_b7_invalid_or_inconsistent_oracle_four_surfaces(client: TestClient) -> 
     job_id = body["job_id"]
     job = body["repair_job"]
     # Subcase A: persisted OutcomeV2 with oracle_validation_status=invalid.
-    outcome = support.outcome(
-        "RepairJobOutcomeV2-needs-requirements-example.json", job_id
-    )
+    outcome = support.outcome("RepairJobOutcomeV2-needs-requirements-example.json", job_id)
     path = _write_outcome(job_id, outcome)
     before = _bytes(path)
     view = support.workspace(client, job_id)
@@ -659,12 +653,13 @@ def test_b7_expired_oracle_model_gap_and_expiry_analogues_fail_closed(
     now = "2026-12-18T00:00:00Z"
     deps = stale["certification"]["dependency_versions"]
     assert stale["certification"]["valid_until"] < now
-    assert cap_sem.derive_capability_status(
-        stale, now=now, current_dependency_versions=deps
-    ) == "STALE"
-    assert cap_sem.is_supported_within_scope(
-        stale, now=now, current_dependency_versions=deps
-    ) is False
+    assert (
+        cap_sem.derive_capability_status(stale, now=now, current_dependency_versions=deps)
+        == "STALE"
+    )
+    assert (
+        cap_sem.is_supported_within_scope(stale, now=now, current_dependency_versions=deps) is False
+    )
     # The closest four-surface fail-closed state is ORACLE_INVALID; assert it is
     # reachable and never VERIFIED/REJECTED when the oracle is invalid.
     body = support.upload(client, support.general_payload())
@@ -1216,9 +1211,7 @@ def test_b7_tampered_verdict_four_surfaces(client: TestClient) -> None:
 
     _write_outcome(
         job_id,
-        support.outcome(
-            "RepairJobOutcomeV2-verified-example.json", job_id, mutate=forge_authority
-        ),
+        support.outcome("RepairJobOutcomeV2-verified-example.json", job_id, mutate=forge_authority),
     )
     assert_unverified("authority_forged", "verified_claim_incomplete")
 
@@ -1230,9 +1223,7 @@ def test_b7_tampered_verdict_four_surfaces(client: TestClient) -> None:
 
     _write_outcome(
         job_id,
-        support.outcome(
-            "RepairJobOutcomeV2-rejected-example.json", job_id, mutate=forge_rejected
-        ),
+        support.outcome("RepairJobOutcomeV2-rejected-example.json", job_id, mutate=forge_rejected),
     )
     before = _bytes(path)
     view = support.workspace(client, job_id)
@@ -1285,13 +1276,17 @@ def test_b7_tampered_verdict_four_surfaces(client: TestClient) -> None:
     # and declared scope (so the fail-closed fix does not hide valid labels).
     verified = support.outcome("RepairJobOutcomeV2-verified-example.json", job_id)
     bundle = json.loads(
-        (EXAMPLES / "RepairVerificationEvidenceBundleV1-example.json").read_text(encoding="utf-8")
+        (ROOT / "var" / "artifacts" / job_id / "verification-evidence-bundle.json").read_text(
+            encoding="utf-8"
+        )
     )
-    bundle["job_id"] = job_id
     release = json.loads(
         (EXAMPLES / "RepairReleaseEnvelopeV1-staged-example.json").read_text(encoding="utf-8")
     )
     release["job_id"] = job_id
+    release["verification_evidence_bundle_sha256"] = verified["bindings"][
+        "verification_evidence_bundle_sha256"
+    ]
     _write_outcome(job_id, verified)
     support.write_task_artifact(job_id, "verification-evidence-bundle.json", bundle)
     support.write_task_artifact(job_id, "release-envelope.json", release)
@@ -1350,13 +1345,19 @@ def test_b7_missing_evidence_bundle_and_release_envelope_four_surfaces(
     body = support.upload(client, support.general_payload())
     job_id = body["job_id"]
     job = body["repair_job"]
-    path = _write_outcome(
-        job_id, support.outcome("RepairJobOutcomeV2-verified-example.json", job_id)
-    )
+    outcome_missing_bundle = support.outcome("RepairJobOutcomeV2-verified-example.json", job_id)
+    path = _write_outcome(job_id, outcome_missing_bundle)
     before = _bytes(path)
+    # Remove the matching bundle fixture to exercise the fail-closed missing
+    # EvidenceBundle path: persisted verified OutcomeV2 must not render verified.
+    (ROOT / "var" / "artifacts" / job_id / "verification-evidence-bundle.json").unlink()
     view = support.workspace(client, job_id)
     ev = view["evidence_release"]
-    assert ev["claim"]["status"] == "verified"
+    assert ev["claim"]["status"] == "unverified"
+    assert ev["claim"]["persisted_status"] == "verified"
+    assert ev["claim"]["verification_label"] is None
+    assert "candidate_cas_integrity_failed" in ev["claim"]["reason_codes"]
+    assert "evidence_bundle_missing" in ev["integrity"]["issues"]
     assert ev["evidence_bundle"]["available"] is False
     assert ev["evidence_bundle"]["error"] == "missing"
     assert ev["evidence_bundle"]["expected_bundle_sha256_from_outcome"] is not None
@@ -1369,7 +1370,9 @@ def test_b7_missing_evidence_bundle_and_release_envelope_four_surfaces(
     assert "RepairVerificationEvidenceBundleV1" in evidence_text
     assert "RepairReleaseEnvelopeV1" in evidence_text
     assert "不可用：" in evidence_text
+    assert "evidence_bundle_missing" in evidence_text
     assert "release.statusnot_requested" in evidence_text
+    support.assert_no_verified_label(dom)
     assert _bytes(path) == before
     assert support.jobs_verify(job) == []
     assert support.jobs_build_general(job) == job
@@ -1518,8 +1521,9 @@ def test_architecture_gui_boundaries_and_no_verdict_write(
     assert cli_result["bindings"] == result["bindings"]
     assert cli_result["proofs"] == result["proofs"]
     assert cli_result["job_id"] == view["job_id"] == job_id
-    assert view["evidence_release"]["provenance"]["result_sha256"] == (
-        supported_e2e["result_sha_before_cli"]
+    assert (
+        view["evidence_release"]["provenance"]["result_sha256"]
+        == (supported_e2e["result_sha_before_cli"])
     )
     assert "state: UNVERIFIED" in support.tab_text(dom, "evidence")
     support.assert_no_verified_label(dom)
@@ -1570,9 +1574,7 @@ def test_gui_renders_verified_label_only_for_verified_claim(
     assert "verification_label—" in support.tab_text(dom, "evidence")
 
     # runtime_mitigation artifact kind must not leak MITIGATION_VERIFIED either.
-    mitigation = support.outcome(
-        "RepairJobOutcomeV2-runtime-mitigation-example.json", synthetic_id
-    )
+    mitigation = support.outcome("RepairJobOutcomeV2-runtime-mitigation-example.json", synthetic_id)
     mitigation["claim"]["verification_label"] = None
     mitigation["claim"]["verified_scope"] = None
     _write_outcome(synthetic_id, mitigation)
@@ -1587,4 +1589,3 @@ def test_gui_renders_verified_label_only_for_verified_claim(
     assert "BINARY_REPAIR_VERIFIED" in evidence_text
     assert "VERIFIED within declared scope" in evidence_text
     assert "state: VERIFIED" in evidence_text
-
