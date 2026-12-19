@@ -1086,3 +1086,10 @@ P0-8 + P0-10 --> Gate A-E
 
 - Pushed refreshed heads under M1-7 direction: #367 c8ca56e7 (base main 536f6736; 4 jobs files; test_outcome_integrity 16 passed); #368 9375262b (base refreshed #367; 7 gui files; verified-outcome CAS + four-surface 33 passed); #369 42d6273f (base refreshed #367; 4 jobs files; outcome-evidence CLI 11 passed). Observed immediately: #367/#368 modules success, tests in progress; #369 CI running; 0 approvals.
 - Coordination: #368 changes tests/app/test_p0_four_surface_audit.py, same GUI test file Option A M1-2 error-precedence migration touches; combine and retest when Option A refresh integrates. #382 refresh/final audit pending; #355 P0-blocking. Doc 39 on PR #395 (head 0c031f4c). No main/CI/allowlist/CODEOWNERS change; no approval/merge; production blocked.
+
+### 14.21 Replay cases_sha256 fix, R1 writer inventory and #400/#397 updates (2026-12-19)
+
+- #400 head 0b689b58: _verify_frozen_bindings now checks cases/cases.json sha vs fixture-manifest cases_sha256 before guest and again after guest; negative tests for cases.json tamper, fixture-manifest tamper and during-guest mutation; verdict marks evidence_class=legacy_replay_evidence and claim_status=unverified; tests 9 passed; CI rerun.
+- #397 head bae6ab89: parent-dir fsync failure raises persist_uncertain; unconditional quarantine gate; fstat regular-file/FIFO rejection; blocking per-job lock serialization; concurrent revoke/gate test; 22 tests passed. Doc 40 on PR #395 records Task Writer Inventory and R1-A/B/C/D migration plan; all real Task writers and real Verifier/Release wiring remain open; R1 OPEN.
+- #367-#369 refreshed heads CI green; 0 reviews/approvals; #382 final merged-head audit pending; #355 P0-blocking.
+- M1 decision request posted for Option A GUI test migration ownership (#399 comments 7861784508, #395 7861784723); no reply yet. No main/CI/allowlist/CODEOWNERS change; no approval/merge; production blocked; Release NOT_REQUESTED.
