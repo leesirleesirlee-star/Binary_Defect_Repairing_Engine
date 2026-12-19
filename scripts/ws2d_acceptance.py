@@ -979,6 +979,9 @@ def run_scenario_a_host(
         "root": str(ROOT),
         "job": job,
         "strategy_artifact": descriptor,
+        "approval": prepared["approval"],
+        "review_binding_digest": digest,
+        "var_root": str(ROOT / "var"),
     }
     with without_guest_env():
         cli_proc = subprocess.run(
