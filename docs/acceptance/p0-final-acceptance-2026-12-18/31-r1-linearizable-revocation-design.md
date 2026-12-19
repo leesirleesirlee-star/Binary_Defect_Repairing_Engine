@@ -87,7 +87,7 @@ Candidate test locations (after approved implementation): tests/jobs/test_r1_lin
 
 ## 7. Relation to D4 and other work
 
-- D4 is PENDING_FORMAL_M1_D4; R1 is proposed P0_BLOCKING candidate for M1's D4 input (M1 D2 already requires implementation).
+- D4 is COUNTERSIGNED by M1 for current non-production P0 scope (#387 comment 7848007416); D2 accepts R1 as a production residual for the current non-production P0 only. R1 remains OPEN and required before production Verified/Release, multi-tenant or untrusted-writer deployment. Formal R1 boundary decision request (A+C recommendation) is in 32.
 - #390-#393 and #367 GUi/CLI integrity work remain separate prerequisites; they do not satisfy R1.
 - Initial implementation should start after #384 merges to avoid conflicting jobs/apply edits; read-only analysis/test design can proceed now.
 
@@ -106,3 +106,10 @@ Candidate test locations (after approved implementation): tests/jobs/test_r1_lin
 - WIP branch p0/r1-auth-prototype (head 162a8185d93f77125e0251d4331f90885bb1662e) adds a standalone app/atomic_authorization.py prototype + tests/app/test_atomic_authorization.py: per-job fcntl file lock, authoritative task read, approval/revocation/strategy binding checks, single-use permit issued+consumed in one critical section with atomic temp+fsync+replace, revoke-before/after semantics (revoked vs started_quarantined with forbid_verified/forbid_release), load under same lock. 12 tests passed (replay/crash/revoke/race/mismatch); ruff passed. No PR/merge; not integrated.
 - Integration gap: scripts/run_task.py is module:infra and may_depend_on does not include gui/app or jobs; app/workspaces.py is module:gui and may import jobs. The runner must share the same per-job serialization primitive and authoritative task/permit state with app revocation and Jobs execute-s1 without creating a second state machine or violating module boundaries. Options for M1/M3 review: (a) expose a public authorization boundary owned by one module with an explicit dependency/contract change, (b) move the primitive into a shared contract/integration module with frozen schema, or (c) have runner call a public Jobs/app authorization CLI inside the same lock protocol. This module-boundary decision is a prerequisite for R1 integration; it must be approved, not silently bypassed by direct imports.
 - R1 remains OPEN; prototype does not close R1 and no production revocation claim is made. After #384 merged and the shared boundary is decided, integrate and run R1-T01..T15 on unified main.
+
+
+## 10. M1 D4/D2 status update and formal boundary request (2026-12-19)
+
+- M1 countersigned D1-D4 for current non-production P0 scope (#387 comment 7848007416; 2026-12-19 01:25 SGT). D2 accepts the limited disposition that no strong real-time revocation claim is made for current P0; R1 remains a tracked production residual, not a waiver for production. Production Verified/Release, multi-tenant or untrusted-writer deployment still require atomic authorization boundary, bounded one-time lease, same serialization primitive, pre-Apply/Engine re-check and quarantine semantics.
+- R1 prototype Draft PR #397 remains a draft technical prototype and is not integrated. Review found substantive gaps (safe write/fsync, symlink-safe locking/read, cross-platform lock, multi-attempt/permit lifecycle, enforced lease validity, immutable audit history, and one transaction covering all Task JSON writers). Checklist is tracked in #397 and summarized in 32.
+- Formal R1 boundary decision request: see 32-r1-authorization-boundary-decision-request.md (recommend module:jobs-owned A + infra runner calls public Jobs CLI C; contract defines schema only; R1-T16/T17 added).

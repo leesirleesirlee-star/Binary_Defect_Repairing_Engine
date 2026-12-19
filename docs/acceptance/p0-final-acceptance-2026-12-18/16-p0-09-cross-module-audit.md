@@ -1,5 +1,7 @@
 # P0-09 cross-module pre-merge audit framework
 
+> **MERGE STATUS (2026-12-19):** #383 audit file was merged to main as dff3cf90 after M1 approval. This document remains the PRE-MERGE audit snapshot; its findings remain OPEN. Merging the audit file is not final acceptance, does not close #383 findings, and does not close #355/P0-09; the final unified-main audit/rerun remains required.
+
 **Status: IN PROGRESS; framework established, pre-merge results to be filled with exact commands/evidence. Final audit must be re-run on merged main. Do NOT mark unexecuted checks PASS.**
 
 ## Audit dimensions and required evidence
