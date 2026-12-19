@@ -29,3 +29,10 @@
 ## 4. Boundary
 
 - P0, R1, #355, Gate A-E OPEN; P0-09-1/2/3 OPEN; P0-09-4 IN PROGRESS; Production Sandbox NOT_CONFIRMED; production verifier signing/trust root unimplemented; Production Verified/Release blocked; Release NOT_REQUESTED.
+
+## Round 58 addendum (2026-12-19)
+
+- #397 head 92fd8374: _PROTECTED_TASK_KEYS now includes minimum_next_approval_epoch and recovery; ordinary update cannot lower recovery epoch/delete recovery; revoke-before-begin sets state=revoked, no quarantine/no execution_started event, begin rejected, gate denied reason revoked; begin-before-revoke yields started_quarantined with execution_started before quarantine; begin_execution revalidates approval epoch/minimum/revocation epoch/bindings/expiry; gate denies revoked too. Tests 33 passed x5; ruff OK; CI rerun.
+- #400 head 002c76b7: guest script fails closed without passwordless sudo; fixture/runner/binaries 0444/0555 owned runner user; out dir chowned nobody; Runner+Candidate run via sudo -n -u nobody; real guest probe on Lima VM binaryrepair: nobody write rc=1, chmod rc=1, out write rc=0, fixture SHA unchanged. Benchmark ELF is x86_64 vs VM aarch64, so full adversarial ELF run still requires x86_64 guest/independent test; 14 tests passed; CI rerun.
+- M1 consolidated decision request posted (#399 comment 7862293574): #368 GUI ownership, order #367->#368->#369->#404->Jobs-only, reviewers for #400/#397/#404/#367-369, M3 alternate independent verification, #398/#399 superseded. #398 commented as old-plan artifact (7862293803); #399 not opened as new PR; Jobs-only branch a81f0fc1 remains reference only.
+- #402: M2 independent review recorded (COMMENTED) on exact head 05db7c3; M4 formal approval pending; #403 not rebased until #402 merges. No main/CI/allowlist/CODEOWNERS change; no approval/merge; P0/R1/#355/Gate A-E OPEN; Production Verified/Release blocked; Release NOT_REQUESTED.
