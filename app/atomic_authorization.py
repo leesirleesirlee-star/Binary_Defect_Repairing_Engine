@@ -17,6 +17,7 @@ import re
 import secrets
 import stat
 import tempfile
+import time
 
 try:
     import fcntl
@@ -78,7 +79,7 @@ def _open_nofollow(path: Path, flags: int, mode: int = 0o600) -> int:
 
 
 @contextmanager
-def job_lock(store: Path | str, task_id: str) -> Iterator[None]:
+def job_lock(store: Path | str, task_id: str, *, timeout_seconds: float = 5.0) -> Iterator[None]:
     """Public per-job lock for the authoritative task store.
 
     All Task JSON writers must use this same lock/transaction binding; this
@@ -92,9 +93,24 @@ def job_lock(store: Path | str, task_id: str) -> Iterator[None]:
     lock_path = root / f".{task_id}.auth.lock"
     handle = None
     try:
-        fd = _open_nofollow(lock_path, os.O_RDWR | os.O_CREAT | os.O_APPEND)
+        fd = _open_nofollow(
+            lock_path,
+            os.O_RDWR | os.O_CREAT | os.O_APPEND | getattr(os, "O_NONBLOCK", 0),
+        )
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode):
+            os.close(fd)
+            raise AuthorizationError("lock_unavailable", "lock is not a regular file")
         handle = os.fdopen(fd, "a+", encoding="utf-8")
-        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        deadline = time.monotonic() + max(0.0, timeout_seconds)
+        while True:
+            try:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    raise AuthorizationError("lock_timeout", "lock wait timed out") from None
+                time.sleep(0.005)
     except AuthorizationError:
         if handle is not None:
             handle.close()
@@ -230,10 +246,21 @@ def _write_task(path: Path, task: dict[str, Any], *, track_recovery: bool = True
 def _ensure_no_recovery(store: Path, task_id: str) -> None:
     root = _safe_store(store)
     marker = _recovery_marker_path(_task_path(root, task_id))
-    if marker.exists():
+    try:
+        info = os.lstat(marker)
+    except FileNotFoundError:
+        return
+    except OSError as exc:
         raise AuthorizationError(
-            "authorization_recovery_required", "persistence uncertain; recovery required"
+            "authorization_recovery_required", "recovery marker unreadable"
+        ) from exc
+    if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
+        raise AuthorizationError(
+            "authorization_recovery_required", "recovery marker is not a regular file"
         )
+    raise AuthorizationError(
+        "authorization_recovery_required", "persistence uncertain; recovery required"
+    )
 
 
 def _event(task: dict[str, Any], kind: str, at: datetime, **fields: Any) -> None:
@@ -310,7 +337,22 @@ def authorize_execution(
                 raw_prev if isinstance(raw_prev, int) and not isinstance(raw_prev, bool) else 1
             )
         revocation_epoch = int(task.get("revocation_epoch", 0) or 0)
-        newer_epoch = approval_epoch > prev_epoch and approval_epoch >= revocation_epoch
+        minimum_epoch = task.get("minimum_next_approval_epoch", 1)
+        if (
+            isinstance(minimum_epoch, bool)
+            or not isinstance(minimum_epoch, int)
+            or minimum_epoch < 1
+        ):
+            raise AuthorizationError("invalid_field", "minimum_next_approval_epoch")
+        if approval_epoch < minimum_epoch:
+            raise AuthorizationError(
+                "approval_epoch_stale", "approval epoch below recovery minimum"
+            )
+        newer_epoch = (
+            approval_epoch > prev_epoch
+            and approval_epoch >= revocation_epoch
+            and approval_epoch >= minimum_epoch
+        )
         if approval.get("revoked") is True:
             raise AuthorizationError("revoked", "approval revoked")
         if task.get("revocation", {}).get("revoked") is True and not newer_epoch:
@@ -489,6 +531,77 @@ def load_authorization(store: Path | str, task_id: str) -> dict[str, Any]:
         }
 
 
+def begin_execution(
+    store: Path | str,
+    task_id: str,
+    *,
+    permit_id: str,
+    execution_id: str,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Linearization point: validate under lock and persist execution_started.
+
+    Revoke and begin_execution serialize on the same per-job lock; either
+    begin precedes revoke (then revoke marks revoked_after_start/quarantine)
+    or revoke precedes begin (then begin fails closed as quarantined).
+    """
+    permit_id = _text(permit_id, "permit_id")
+    execution_id = _text(execution_id, "execution_id")
+    current = _now(now)
+    path = _task_path(_safe_store(store), task_id)
+    with job_lock(store, task_id):
+        _ensure_no_recovery(Path(store), task_id)
+        task = _read_task(path)
+        if task.get("quarantine", {}).get("status") == "quarantined":
+            raise AuthorizationError("quarantined", "task quarantined")
+        approval = task.get("approval") if isinstance(task.get("approval"), dict) else {}
+        if approval.get("revoked") is True:
+            raise AuthorizationError("revoked", "approval revoked")
+        auth = task.get("execution_authorization")
+        if not isinstance(auth, dict):
+            raise AuthorizationError("not_authorized", "no execution authorization")
+        if auth.get("state") != "consumed_execution_authorized":
+            raise AuthorizationError("permit_invalid", str(auth.get("state")))
+        if auth.get("permit_id") != permit_id:
+            raise AuthorizationError("permit_invalid", "permit mismatch")
+        if auth.get("execution_id") != execution_id:
+            raise AuthorizationError("execution_mismatch", "execution_id")
+        if approval.get("binding_digest") != auth.get("approval_binding_digest"):
+            raise AuthorizationError("approval_mismatch", "binding_digest")
+        if task.get("review_binding_digest") != auth.get("approval_binding_digest"):
+            raise AuthorizationError("approval_mismatch", "review_binding_digest")
+        if approval.get("strategy_sha256") != auth.get("strategy_sha256"):
+            raise AuthorizationError("strategy_mismatch", "strategy_sha256")
+        not_after = auth.get("not_after")
+        try:
+            expiry = datetime.fromisoformat(str(not_after).replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise AuthorizationError("permit_invalid", "not_after") from exc
+        if current > expiry:
+            raise AuthorizationError("permit_expired", str(not_after))
+        auth = dict(auth)
+        auth["state"] = "executing"
+        auth["execution_started_at"] = _iso(current)
+        task["execution_authorization"] = auth
+        _event(
+            task,
+            "execution_started",
+            current,
+            permit_id=permit_id,
+            execution_id=execution_id,
+            attempt=auth.get("attempt", 1),
+        )
+        task["updated_at"] = _iso(current)
+        _write_task(path, task)
+        return {
+            "state": "executing",
+            "permit_id": permit_id,
+            "execution_id": execution_id,
+            "execution_started_at": auth["execution_started_at"],
+            "linearization": "per-job-lock",
+        }
+
+
 def check_execution_authorization(
     store: Path | str,
     task_id: str,
@@ -517,7 +630,7 @@ def check_execution_authorization(
         approval = task.get("approval") if isinstance(task.get("approval"), dict) else {}
         if approval.get("revoked") is True:
             raise AuthorizationError("revoked", "approval revoked")
-        if auth.get("state") != "consumed_execution_authorized":
+        if auth.get("state") not in {"consumed_execution_authorized", "executing"}:
             raise AuthorizationError("permit_invalid", str(auth.get("state")))
         if auth.get("permit_id") != permit_id:
             raise AuthorizationError("permit_invalid", "permit mismatch")
@@ -627,12 +740,34 @@ def recover_authorization(
     path = _task_path(root, task_id)
     marker = _recovery_marker_path(path)
     with job_lock(store, task_id):
-        if not marker.exists():
-            raise AuthorizationError("recovery_not_required", "no recovery marker")
+        try:
+            marker_info = os.lstat(marker)
+        except FileNotFoundError as exc:
+            raise AuthorizationError("recovery_not_required", "no recovery marker") from exc
+        except OSError as exc:
+            raise AuthorizationError(
+                "authorization_recovery_required", "recovery marker unreadable"
+            ) from exc
+        if stat.S_ISLNK(marker_info.st_mode) or not stat.S_ISREG(marker_info.st_mode):
+            raise AuthorizationError(
+                "authorization_recovery_required", "recovery marker is not a regular file"
+            )
         task = _read_task(path)
-        epoch = int(task.get("revocation_epoch", 0) or 0) + 1
-        task["revocation_epoch"] = epoch
+        approval = task.get("approval") if isinstance(task.get("approval"), dict) else {}
+        prior_approval_epoch = approval.get("approval_epoch", 1)
+        if isinstance(prior_approval_epoch, bool) or not isinstance(prior_approval_epoch, int):
+            prior_approval_epoch = 1
         auth = task.get("execution_authorization")
+        prior_permit_epoch = 1
+        if isinstance(auth, dict):
+            raw_epoch = auth.get("approval_epoch", 1)
+            prior_permit_epoch = (
+                raw_epoch if isinstance(raw_epoch, int) and not isinstance(raw_epoch, bool) else 1
+            )
+        epoch = int(task.get("revocation_epoch", 0) or 0) + 1
+        minimum_next = max(prior_approval_epoch, prior_permit_epoch, epoch) + 1
+        task["revocation_epoch"] = epoch
+        task["minimum_next_approval_epoch"] = minimum_next
         if isinstance(auth, dict):
             auth = dict(auth)
             if auth.get("permit_id") or auth.get("state") in _STARTED_STATES:
@@ -677,5 +812,6 @@ def recover_authorization(
         return {
             "state": "recovered",
             "revocation_epoch": epoch,
+            "minimum_next_approval_epoch": minimum_next,
             "old_permit_revoked": True,
         }

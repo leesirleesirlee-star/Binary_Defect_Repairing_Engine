@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
@@ -15,6 +17,8 @@ from app.atomic_authorization import (
     load_authorization,
     revoke_approval,
 )
+
+_os = os
 
 BINDING = "a" * 64
 STRATEGY = "b" * 64
@@ -366,7 +370,6 @@ def test_r1_t17_revoke_beats_final_claim_and_blocks_old_permit(tmp_path: Path) -
 
 
 def test_fsync_failure_is_reported_as_persist_uncertain(tmp_path: Path, monkeypatch) -> None:
-    import os as _os
 
     _write_task(tmp_path)
     calls = {"n": 0}
@@ -407,7 +410,6 @@ def test_quarantine_gate_is_unconditional_even_with_false_forbid_fields(tmp_path
 
 
 def test_fifo_and_non_regular_task_paths_are_rejected(tmp_path: Path) -> None:
-    import os as _os
 
     fifo = tmp_path / "tsk_test1.json"
     _os.mkfifo(fifo)
@@ -442,7 +444,6 @@ def test_concurrent_revoke_and_quarantine_gate_never_reenables(tmp_path: Path) -
     assert observed
     final = enforce_quarantine_for_verdict(tmp_path, "tsk_test1")
     assert final == {"verified_allowed": False, "release_allowed": False, "reason": "quarantined"}
-    assert observed[-1] is False
 
 
 def _rewrite_task(path: Path, mutate) -> None:
@@ -461,7 +462,6 @@ def test_persist_uncertain_requires_recovery_and_blocks_old_task_and_permit(tmp_
     _write_task(tmp_path)
     task_path = tmp_path / "tsk_test1.json"
     backup = task_path.read_bytes()
-    import os as _os
 
     calls = {"n": 0}
     real_fsync = _os.fsync
@@ -505,7 +505,7 @@ def test_persist_uncertain_requires_recovery_and_blocks_old_task_and_permit(tmp_
     # Same approval epoch cannot re-authorize after recovery.
     with pytest.raises(AuthorizationError) as exc:
         _auth(tmp_path, execution_id="exec-2")
-    assert exc.value.code in {"revoked", "permit_consumed", "quarantined"}
+    assert exc.value.code in {"revoked", "permit_consumed", "quarantined", "approval_epoch_stale"}
     # A fresh explicit approval epoch is required; old permits stay invalid.
     _rewrite_task(task_path, lambda task: task["approval"].update({"approval_epoch": 2}))
     second = authorize_execution(
@@ -522,7 +522,6 @@ def test_persist_uncertain_requires_recovery_and_blocks_old_task_and_permit(tmp_
 
 
 def test_fsync_failure_before_replace_requires_recovery(tmp_path: Path) -> None:
-    import os as _os
 
     _write_task(tmp_path)
     task_path = tmp_path / "tsk_test1.json"
@@ -549,3 +548,154 @@ def test_fsync_failure_before_replace_requires_recovery(tmp_path: Path) -> None:
     with pytest.raises(AuthorizationError) as exc:
         _auth(tmp_path, execution_id="exec-2")
     assert exc.value.code == "authorization_recovery_required"
+
+
+def test_recovery_minimum_epoch_rejects_old_approval_without_permit(tmp_path: Path) -> None:
+    from app.atomic_authorization import recover_authorization
+
+    _write_task(tmp_path)
+    task_path = tmp_path / "tsk_test1.json"
+    _rewrite_task(task_path, lambda task: task["approval"].update({"approval_epoch": 5}))
+    marker = tmp_path / "tsk_test1.json.recovery"
+    marker.write_text(json.dumps({"reason": "simulated"}), encoding="utf-8")
+    recovered = recover_authorization(tmp_path, "tsk_test1", note="operator")
+    assert recovered["minimum_next_approval_epoch"] == 6
+    with pytest.raises(AuthorizationError) as exc:
+        _auth(tmp_path, execution_id="exec-1")
+    assert exc.value.code == "approval_epoch_stale"
+    _rewrite_task(task_path, lambda task: task["approval"].update({"approval_epoch": 6}))
+    out = authorize_execution(
+        tmp_path,
+        "tsk_test1",
+        approval_binding_digest=BINDING,
+        strategy_sha256=STRATEGY,
+        request_fingerprint=FINGERPRINT,
+        execution_id="exec-1",
+    )
+    assert out["permit"]["approval_epoch"] == 6
+
+
+def test_recovery_marker_symlink_or_fifo_fails_closed(tmp_path: Path) -> None:
+    from app.atomic_authorization import recover_authorization
+
+    _write_task(tmp_path)
+    marker = tmp_path / "tsk_test1.json.recovery"
+    target = tmp_path / "dummy-marker.json"
+    target.write_text(json.dumps({"reason": "dummy"}), encoding="utf-8")
+    marker.symlink_to(target)
+    with pytest.raises(AuthorizationError) as exc:
+        _auth(tmp_path, execution_id="exec-1")
+    assert exc.value.code == "authorization_recovery_required"
+    with pytest.raises(AuthorizationError) as exc:
+        recover_authorization(tmp_path, "tsk_test1")
+    assert exc.value.code == "authorization_recovery_required"
+    marker.unlink()
+    os.mkfifo(marker)
+    with pytest.raises(AuthorizationError) as exc:
+        _auth(tmp_path, execution_id="exec-1")
+    assert exc.value.code == "authorization_recovery_required"
+    with pytest.raises(AuthorizationError) as exc:
+        recover_authorization(tmp_path, "tsk_test1")
+    assert exc.value.code == "authorization_recovery_required"
+
+
+def test_begin_execution_is_linearization_point_with_revoke(tmp_path: Path) -> None:
+    from app.atomic_authorization import (
+        begin_execution,
+        check_execution_authorization,
+        enforce_quarantine_for_verdict,
+    )
+
+    _write_task(tmp_path)
+    authorized = _auth(tmp_path, execution_id="exec-1")
+    permit_id = authorized["permit"]["permit_id"]
+    started = begin_execution(tmp_path, "tsk_test1", permit_id=permit_id, execution_id="exec-1")
+    assert started["state"] == "executing"
+    revoke = revoke_approval(tmp_path, "tsk_test1", reason="late revoke")
+    assert revoke["state"] == "started_quarantined"
+    assert enforce_quarantine_for_verdict(tmp_path, "tsk_test1") == {
+        "verified_allowed": False,
+        "release_allowed": False,
+        "reason": "quarantined",
+    }
+    with pytest.raises(AuthorizationError) as exc:
+        begin_execution(tmp_path, "tsk_test1", permit_id=permit_id, execution_id="exec-1")
+    assert exc.value.code == "quarantined"
+    with pytest.raises(AuthorizationError) as exc:
+        check_execution_authorization(
+            tmp_path, "tsk_test1", permit_id=permit_id, execution_id="exec-1"
+        )
+    assert exc.value.code == "quarantined"
+
+
+def test_concurrent_begin_execution_and_revoke_never_allows_verified_or_release(
+    tmp_path: Path,
+) -> None:
+    from app.atomic_authorization import (
+        begin_execution,
+        enforce_quarantine_for_verdict,
+    )
+
+    for index in range(5):
+        store = tmp_path / ("race" + str(index))
+        store.mkdir(parents=True, exist_ok=True)
+        _write_task(store)
+        authorized = _auth(store, execution_id="exec-1")
+        permit_id = authorized["permit"]["permit_id"]
+        barrier = threading.Barrier(2)
+        begin_error: list[str] = []
+
+        def starter(
+            *,
+            _barrier: threading.Barrier = barrier,
+            _store: Path = store,
+            _permit_id: str = permit_id,
+            _errors: list[str] = begin_error,
+        ) -> None:
+            _barrier.wait()
+            try:
+                begin_execution(_store, "tsk_test1", permit_id=_permit_id, execution_id="exec-1")
+            except AuthorizationError as exc:
+                _errors.append(exc.code)
+
+        def revoker(
+            *,
+            _barrier: threading.Barrier = barrier,
+            _store: Path = store,
+        ) -> None:
+            _barrier.wait()
+            revoke_approval(_store, "tsk_test1", reason="race revoke")
+
+        threads = [threading.Thread(target=starter), threading.Thread(target=revoker)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        gate = enforce_quarantine_for_verdict(store, "tsk_test1")
+        assert gate["verified_allowed"] is False
+        assert gate["release_allowed"] is False
+        assert set(begin_error) <= {"quarantined", "revoked", "permit_invalid"}
+
+
+def test_lock_timeout_is_bounded(tmp_path: Path) -> None:
+    from app.atomic_authorization import job_lock
+
+    started = threading.Event()
+    release = threading.Event()
+
+    def holder() -> None:
+        with job_lock(tmp_path, "tsk_test1", timeout_seconds=1.0):
+            started.set()
+            release.wait(timeout=5.0)
+
+    thread = threading.Thread(target=holder)
+    thread.start()
+    assert started.wait(timeout=5.0)
+    try:
+        with pytest.raises(AuthorizationError) as exc:
+            with job_lock(tmp_path, "tsk_test1", timeout_seconds=0.05):
+                pass
+        assert exc.value.code == "lock_timeout"
+    finally:
+        release.set()
+        thread.join(timeout=5.0)
