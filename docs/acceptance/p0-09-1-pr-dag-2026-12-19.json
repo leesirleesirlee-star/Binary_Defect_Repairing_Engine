@@ -128,6 +128,21 @@
       "notes": "old-plan artifact per M1; do not merge; Option A supersedes split"
     },
     {
+      "id": "NEW-GUI-OPTIONA-TESTS",
+      "pr_number": null,
+      "module_label": "module:gui",
+      "head_sha": null,
+      "base_branch": "main",
+      "base_sha": "d38101c3eda150b9cc1800cf271c626cdcb215e5",
+      "parent_dependencies": [],
+      "target_merge_branch": "main",
+      "status": "READY_LOCAL_LOCAL_TEST_PASS; GUI_FIRST_RECOMMENDED",
+      "replaces": [
+        "385"
+      ],
+      "notes": "only tests/app/test_p0_four_surface_audit.py; gui module OK; tests/app passes standalone (dual-semantics migration compatible with both old and new behavior); no integration exception required; recommended first"
+    },
+    {
       "id": "NEW-JOBS-OPTIONA",
       "pr_number": null,
       "module_label": "module:jobs",
@@ -148,22 +163,7 @@
         "head": "23cff1c",
         "full_host_suite": "2456 passed, 6 skipped, 23 deselected, 123 subtests; exit 0"
       },
-      "notes": "8 jobs files (docs/jobs, pipeline/jobs x3, tests/jobs x4); optiona-jobs-only passes tests/jobs but 5 old tests/app fail; after GUI tests PR merged and rebase, full host 2456 passed (optiona-clean); no integration exception required"
-    },
-    {
-      "id": "NEW-GUI-OPTIONA-TESTS",
-      "pr_number": null,
-      "module_label": "module:gui",
-      "head_sha": null,
-      "base_branch": "main",
-      "base_sha": "d38101c3eda150b9cc1800cf271c626cdcb215e5",
-      "parent_dependencies": [],
-      "target_merge_branch": "main",
-      "status": "READY_LOCAL_LOCAL_TEST_PASS; GUI_FIRST_RECOMMENDED",
-      "replaces": [
-        "385"
-      ],
-      "notes": "only tests/app/test_p0_four_surface_audit.py; gui module OK; tests/app passes standalone (dual-semantics migration compatible with both old and new behavior); no integration exception required; recommended first"
+      "notes": "8 jobs files (docs/jobs, pipeline/jobs x3, tests/jobs x4); optiona-jobs-only passes tests/jobs but 6 old tests/app fail; after GUI tests PR merged and rebase, full host 2456 passed (optiona-clean); no integration exception required"
     },
     {
       "id": "NEW-JOBS-R1",
