@@ -1116,3 +1116,10 @@ P0-8 + P0-10 --> Gate A-E
 - New PR #404 head be55e544 (module:repair): immutable strategy_bytes prerequisite; 13 repair tests passed; base main 536f6736.
 - Jobs-only candidate branch p0/option-a-jobs-v1 a81f0fc1 atop #404: tests/jobs 54 passed, module:jobs OK; no PR opened because old main four-surface GUI tests fail 6 until #368 GUI test migration lands. Required order: #368 GUI migration (M1 ownership pending) -> #404 -> Jobs-only PR -> #384 refresh -> reassess #398/#399.
 - M3 handoff doc 42 awaiting M1 response; #367-#369 CI green 0 reviews; #382 final merged-head audit pending; #355 P0-blocking. No main/CI/allowlist/CODEOWNERS change; no approval/merge; production blocked; Release NOT_REQUESTED.
+
+### 14.25 Round 58: R1 protected recovery fields, revoke semantics, guest UID isolation and governance status (2026-12-19)
+
+- #397 head 92fd8374: minimum_next_approval_epoch/recovery protected; revoke-before-begin state=revoked/no quarantine/no execution_started; begin-before-revoke quarantined; begin revalidates epoch/bindings/revocation epoch; gate denies revoked; 33 tests x5.
+- #400 head 002c76b7: candidate runs as nobody with sudo fail-closed; fixture 0444/0555, out owned nobody; real Lima guest probe validated write/chmod denied and SHA unchanged; full adversarial ELF run needs x86_64 guest; 14 tests.
+- M1 consolidated request #399 7862293574 (#368 ownership, order, reviewers, M3 alternates, #398/#399 superseded); #398 marked old-plan (7862293803); Jobs-only branch a81f0fc1 reference only. #404 be55e544 CI green 0 reviews; #367-#369 CI green 0 reviews; #402 M2 review recorded (6421995909), M4 approval pending; #403 waits #402 merge.
+- No main/CI/allowlist/CODEOWNERS change; no approval/merge; P0/R1/#355/Gate A-E OPEN; Production Verified/Release blocked; Release NOT_REQUESTED.
