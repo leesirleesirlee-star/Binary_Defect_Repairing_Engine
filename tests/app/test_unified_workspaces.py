@@ -1640,7 +1640,10 @@ def test_verified_outcome_shows_bindings_capability_and_separate_release(
     assert ev["claim"]["status"] == "verified"
     assert ev["bindings"] == outcome["bindings"]
     assert ev["capability"]["available"] is False
-    assert "CapabilityProfileV1 is optional" in ev["capability"]["note"]
+    assert ev["capability"]["errors"] == []
+    assert ev["capability"]["capability_id"] is None
+    assert ev["capability"]["version"] is None
+    assert "No CapabilityProfileV1 binding is persisted" in ev["capability"]["note"]
     assert ev["verified_scope"] == outcome["claim"]["verified_scope"]
     assert ev["limitations"]
     assert ev["not_checked"]
@@ -1662,6 +1665,51 @@ def test_verified_outcome_shows_bindings_capability_and_separate_release(
     )
     assert ev["release"]["status"] == "not_requested"
     assert ev["claim"]["status"] == "verified"
+
+
+def test_capability_binding_projection_and_fail_closed(client: TestClient) -> None:
+    """#355: GUI reads persisted capability id/version/sha and fails closed on mismatch."""
+    body = _upload(client, _general_payload())
+    job_id = body["job_id"]
+    outcome = _outcome("RepairJobOutcomeV2-verified-example.json", job_id)
+    profile_sha = "c" * 64
+    capability_profile = {
+        "capability_id": "cap-elf64-x86-64-zero-cave",
+        "version": "1",
+        "sha256": profile_sha,
+    }
+    outcome["claim"]["verified_scope"]["capability_profile"] = capability_profile
+    outcome["bindings"]["capability_profile_sha256"] = profile_sha
+    _write_task_artifact(job_id, "outcome-v2.json", outcome)
+    view = _workspace(client, job_id)
+    for capability in (
+        view["binary_finding"]["capability"],
+        view["evidence_release"]["capability"],
+    ):
+        assert capability["available"] is True
+        assert capability["capability_id"] == capability_profile["capability_id"]
+        assert capability["version"] == "1"
+        assert capability["capability_profile_sha256"] == profile_sha
+        assert capability["profile_sha256"] == profile_sha
+        assert capability["errors"] == []
+        assert capability["note"] is None
+        assert capability["capability_profile"] == capability_profile
+
+    outcome["bindings"]["capability_profile_sha256"] = "d" * 64
+    _write_task_artifact(job_id, "outcome-v2.json", outcome)
+    mismatched = _workspace(client, job_id)["evidence_release"]["capability"]
+    assert mismatched["available"] is False
+    assert "capability_profile_binding_mismatch" in mismatched["errors"]
+    assert mismatched["capability_id"] == capability_profile["capability_id"]
+    assert mismatched["capability_profile_sha256"] == "d" * 64
+
+    outcome["claim"]["verified_scope"]["capability_profile"] = None
+    _write_task_artifact(job_id, "outcome-v2.json", outcome)
+    missing = _workspace(client, job_id)["binary_finding"]["capability"]
+    assert missing["available"] is False
+    assert missing["errors"] == ["capability_profile_missing"]
+    assert missing["capability_id"] is None
+    assert "CapabilityProfileV1 binding is missing or invalid" in missing["note"]
 
 
 def test_reauthoring_changes_strategy_and_clears_old_approval(
