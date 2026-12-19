@@ -1,0 +1,296 @@
+{
+  "schema_version": "p0-pr-dag/v1",
+  "generated_at": "2026-12-19T22:55:00+08:00",
+  "repository": "leesirleesirlee-star/Binary_Defect_Repairing_Engine",
+  "main_sha": "d38101c3eda150b9cc1800cf271c626cdcb215e5",
+  "authority": "M1 comment 7868961340 on #384 (M1-NOW-02) requesting a single machine-readable PR DAG; M1 Option A decision on #399 comment 7861555336; user two-person P0 boundary 2026-12-19",
+  "dag_status": "PROPOSED_FOR_M1_REVIEW; old stack heads remain unapproved; new single-module PRs not yet created",
+  "two_person_boundary": "P/M2 sole P0 implementer; M1 sole P0 technical reviewer, existing Code Owner approver, internal P0 acceptance; M3/M4/M5 have no P0 duties; no M3/M4/M5 review requested; Independent Verifier remains independent software; no third-party human audit claimed",
+  "nodes": [
+    {
+      "id": "369",
+      "pr_number": 369,
+      "module_label": "module:jobs",
+      "head_sha": "47dd469f373e8c74789ecf9ec6c548d853ed24df",
+      "base_branch": "main",
+      "base_sha": "d38101c3eda150b9cc1800cf271c626cdcb215e5",
+      "parent_dependencies": [],
+      "target_merge_branch": "main",
+      "status": "APPROVED_NOT_MERGED_MERGE_PERMISSION_PENDING",
+      "notes": "M1 APPROVED 2026-12-19T14:37:29Z review 6424231281; M1 does not merge; main revalidation not done; not part of #384-#391 stack"
+    },
+    {
+      "id": "382",
+      "pr_number": 382,
+      "module_label": "module:infra",
+      "head_sha": "fba690ee30f15a043aed48a01983e6059da261aa",
+      "base_branch": "main",
+      "base_sha": "d38101c3eda150b9cc1800cf271c626cdcb215e5",
+      "parent_dependencies": [],
+      "target_merge_branch": "main",
+      "status": "AWAITING_M1_DOCS_REVIEW",
+      "notes": "PRE-MERGE audit updated per M1 comment 7868961542; not final #355 acceptance; not part of #384-#391 stack"
+    },
+    {
+      "id": "384",
+      "pr_number": 384,
+      "module_label": "module:infra",
+      "head_sha": "0d07c8aced52b7d5ecce7ad2d4b0275a85b9a421",
+      "base_branch": "main",
+      "base_sha": "536f67364162817ea2da47d3dcf5670951a5337c",
+      "parent_dependencies": [],
+      "target_merge_branch": "main",
+      "status": "REJECTED_OLD_STACK_TEST_FAILURE",
+      "notes": "old base main 536f; test failure; rejected by M1 7868961340 and earlier 7861555336; not to be approved"
+    },
+    {
+      "id": "385",
+      "pr_number": 385,
+      "module_label": "module:gui",
+      "head_sha": "568379491544143033fc2806a874f8387de4fb5f",
+      "base_branch": "p0/p0-09-runner-approval",
+      "base_sha": "46779f984fb2e6a25b6f012bf60d00a9e02bf0a2",
+      "parent_dependencies": [
+        "384"
+      ],
+      "target_merge_branch": "main",
+      "status": "REJECTED_OLD_STACK_BROKEN_EDGE",
+      "notes": "intended parent #384; base 46779f98 is not #384 current head 0d07c8ac; old head rejected"
+    },
+    {
+      "id": "386",
+      "pr_number": 386,
+      "module_label": "module:jobs",
+      "head_sha": "522119db3f3a7ac84f70278514d5141f66f11cc9",
+      "base_branch": "p0/p0-09-gui-exec-approval",
+      "base_sha": "568379491544143033fc2806a874f8387de4fb5f",
+      "parent_dependencies": [
+        "385"
+      ],
+      "target_merge_branch": "main",
+      "status": "REJECTED_OLD_STACK_TEST_FAILURE",
+      "notes": "old stack; test failure; superseded by Option A jobs PR"
+    },
+    {
+      "id": "390",
+      "pr_number": 390,
+      "module_label": "module:jobs",
+      "head_sha": "f57477c27cab7366044073828aff79d9d9eeb9f8",
+      "base_branch": "p0/p0-09-execute-approval",
+      "base_sha": "522119db3f3a7ac84f70278514d5141f66f11cc9",
+      "parent_dependencies": [
+        "386"
+      ],
+      "target_merge_branch": "main",
+      "status": "REJECTED_OLD_STACK_TEST_FAILURE",
+      "notes": "old stack; test failure; superseded by Option A jobs PR"
+    },
+    {
+      "id": "391",
+      "pr_number": 391,
+      "module_label": "module:repair",
+      "head_sha": "084fcac656fa48e8cf4b22de5b983a355c095e6f",
+      "base_branch": "p0/p0-09-execute-hardening",
+      "base_sha": "f57477c27cab7366044073828aff79d9d9eeb9f8",
+      "parent_dependencies": [
+        "390"
+      ],
+      "target_merge_branch": "main",
+      "status": "REJECTED_OLD_STACK_SUPERSEDED_BY_404",
+      "notes": "old stack; repair strategy_bytes behavior is in main via merged #404; old head rejected; no new repair PR planned from this stack"
+    },
+    {
+      "id": "398",
+      "pr_number": 398,
+      "module_label": "module:integration",
+      "head_sha": "cca760854173acadbc4f6e56e90b415360b590ca",
+      "base_branch": "p0/p0-09-engine-strategy-bytes",
+      "base_sha": "084fcac656fa48e8cf4b22de5b983a355c095e6f",
+      "parent_dependencies": [
+        "391"
+      ],
+      "target_merge_branch": "main",
+      "status": "OLD_PLAN_ARTIFACT_NOT_MERGE_CANDIDATE",
+      "notes": "old-plan artifact per M1; do not merge; module:integration restricted"
+    },
+    {
+      "id": "399",
+      "pr_number": 399,
+      "module_label": "module:jobs",
+      "head_sha": "c2353889eaca1045a087635cd5324fb95d64b7df",
+      "base_branch": "p0/ws2d-approval-harness",
+      "base_sha": "cca760854173acadbc4f6e56e90b415360b590ca",
+      "parent_dependencies": [
+        "398"
+      ],
+      "target_merge_branch": "main",
+      "status": "OLD_PLAN_ARTIFACT_NOT_MERGE_CANDIDATE",
+      "notes": "old-plan artifact per M1; do not merge; Option A supersedes split"
+    },
+    {
+      "id": "NEW-JOBS-OPTIONA",
+      "pr_number": null,
+      "module_label": "module:jobs",
+      "head_sha": null,
+      "base_branch": "main",
+      "base_sha": "d38101c3eda150b9cc1800cf271c626cdcb215e5",
+      "parent_dependencies": [],
+      "target_merge_branch": "main",
+      "status": "PLANNED_BLOCKED_ON_M1_LANDING_DECISION",
+      "replaces": [
+        "386",
+        "390"
+      ],
+      "co_landing_group": "optiona-test-migration",
+      "local_scratch": {
+        "branch": "optiona-clean",
+        "head": "23cff1c",
+        "full_host_suite": "2456 passed, 6 skipped, 23 deselected, 123 subtests; exit 0"
+      },
+      "notes": "Jobs-owned authoritative Task Store Option A adapter; 8 jobs files in local branch; tests/app migration separate; CI cannot be green standalone without co-landing gui test migration; requires M1 landing decision; not created"
+    },
+    {
+      "id": "NEW-GUI-OPTIONA-TESTS",
+      "pr_number": null,
+      "module_label": "module:gui",
+      "head_sha": null,
+      "base_branch": "main",
+      "base_sha": "d38101c3eda150b9cc1800cf271c626cdcb215e5",
+      "parent_dependencies": [],
+      "target_merge_branch": "main",
+      "status": "PLANNED_BLOCKED_ON_M1_LANDING_DECISION",
+      "replaces": [
+        "385"
+      ],
+      "co_landing_group": "optiona-test-migration",
+      "notes": "tests/app/test_p0_four_surface_audit.py migration to M1-approved Option A error precedence; required for jobs PR green; gui-module path; requires M1 landing decision; not created"
+    },
+    {
+      "id": "NEW-JOBS-R1",
+      "pr_number": null,
+      "module_label": "module:jobs",
+      "head_sha": null,
+      "base_branch": "main",
+      "base_sha": "d38101c3eda150b9cc1800cf271c626cdcb215e5",
+      "parent_dependencies": [
+        "NEW-JOBS-OPTIONA"
+      ],
+      "target_merge_branch": "main",
+      "status": "PLANNED_R1_OPEN",
+      "notes": "M1 Option A+C R1 authorization state machine: permit, epoch, revocation, single-use consumption, concurrency/crash/replay; R1-T16/T17 mandatory; not started"
+    },
+    {
+      "id": "NEW-INFRA-RUNNER-OPTIONAL",
+      "pr_number": null,
+      "module_label": "module:infra",
+      "head_sha": null,
+      "base_branch": "main",
+      "base_sha": "d38101c3eda150b9cc1800cf271c626cdcb215e5",
+      "parent_dependencies": [],
+      "target_merge_branch": "main",
+      "status": "PENDING_M1_DECISION",
+      "replaces": [
+        "384"
+      ],
+      "notes": "Option A keeps old 3-field payload backed by Jobs-side persisted approval; whether runner forwarding for new payload is still required is a M1 decision; no new PR created"
+    }
+  ],
+  "broken_edges": [
+    {
+      "child": "385",
+      "intended_parent": "384",
+      "child_base_ref": "p0/p0-09-runner-approval",
+      "child_base_sha": "46779f984fb2e6a25b6f012bf60d00a9e02bf0a2",
+      "parent_head_sha": "0d07c8aced52b7d5ecce7ad2d4b0275a85b9a421",
+      "finding": "base is not parent head; DAG edge broken"
+    },
+    {
+      "child": "384",
+      "intended_parent": "main",
+      "child_base_sha": "536f67364162817ea2da47d3dcf5670951a5337c",
+      "current_main_sha": "d38101c3eda150b9cc1800cf271c626cdcb215e5",
+      "finding": "old base; needs rebuild on current main"
+    },
+    {
+      "child": "398",
+      "intended_parent": "391",
+      "note": "old-plan artifact; stack not merge candidate"
+    }
+  ],
+  "blockers": [
+    {
+      "id": "M1-LANDING-DECISION",
+      "description": "M1 decision required on jobs+gui Option A co-landing form under one-module-per-PR and module:integration restrictions"
+    },
+    {
+      "id": "369-MERGE-PERMISSION",
+      "description": "#369 M1 approved but not merged; merge permission pending; main revalidation not done"
+    },
+    {
+      "id": "OWNER-AUTH-ADR-0019",
+      "description": "project owner written authorization pending; #405 ADR-0019 proposed/blocked/not effective; cross-module writes blocked"
+    },
+    {
+      "id": "404-AUDIT",
+      "description": "#404 retrospective audit BLOCKED pending unconflicted authorized decision; not a repair precedent"
+    },
+    {
+      "id": "R1",
+      "description": "R1 authorization boundary OPEN; #397 Draft is not R1 closure"
+    },
+    {
+      "id": "T0-07",
+      "description": "T0-07 remains PARTIAL/NOT ACCEPTED; Stage 0 BLOCKED"
+    }
+  ],
+  "edges": [
+    {
+      "from": "384",
+      "to": "385",
+      "kind": "intended_parent",
+      "status": "BROKEN"
+    },
+    {
+      "from": "385",
+      "to": "386",
+      "kind": "parent",
+      "status": "OLD_HEAD_REJECTED"
+    },
+    {
+      "from": "386",
+      "to": "390",
+      "kind": "parent",
+      "status": "OLD_HEAD_REJECTED"
+    },
+    {
+      "from": "390",
+      "to": "391",
+      "kind": "parent",
+      "status": "OLD_HEAD_REJECTED"
+    },
+    {
+      "from": "391",
+      "to": "398",
+      "kind": "parent",
+      "status": "OLD_PLAN_ARTIFACT"
+    },
+    {
+      "from": "398",
+      "to": "399",
+      "kind": "parent",
+      "status": "OLD_PLAN_ARTIFACT"
+    },
+    {
+      "from": "NEW-JOBS-OPTIONA",
+      "to": "NEW-GUI-OPTIONA-TESTS",
+      "kind": "co_landing",
+      "status": "REQUIRES_M1_DECISION"
+    },
+    {
+      "from": "NEW-JOBS-OPTIONA",
+      "to": "NEW-JOBS-R1",
+      "kind": "parent",
+      "status": "PLANNED"
+    }
+  ]
+}
