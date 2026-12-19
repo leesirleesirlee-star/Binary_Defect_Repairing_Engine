@@ -14,6 +14,7 @@ from .provider import (
     ProviderError,
     ProviderTimeoutError,
     call_chat,
+    extract_response_metadata,
     load_fixplan_schema,
     run_plan,
 )
@@ -43,6 +44,7 @@ __all__ = [
     "authoring_request_fingerprint",
     "build_prompt",
     "call_chat",
+    "extract_response_metadata",
     "load_fixplan_schema",
     "load_system_prompt",
     "preflight_request",
