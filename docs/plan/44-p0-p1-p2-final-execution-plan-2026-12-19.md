@@ -1060,3 +1060,17 @@ P0-8 + P0-10 --> Gate A-E
 - Replay P0-09-4: independent PR #400 head 62b16016 (base main 536f6736) adds runtime no-provider proof, frozen binding fail-closed (candidate/original/contract/fixture manifest), read-only/no release-state tests; tests file 7 passed; CI modules+test green; 0 approvals; not merged. #389 prior isolation test remains; research/legacy replay evidence is not production Verified/Release authorization.
 - #395 head 9a865ac0 (CI re-triggered); #396 head 273211a5; #397 head 915f890a (Draft, CI green); #400 head 62b16016 (CI green); #398/#399 cumulative green only; #384 0d07c8ac red/unapproved; #392 closed.
 - M1/M3 have not yet replied to decision request (comments 7861421659/7861421888/7861422139 and 7861480287/7861480491/7861480699, plus 7861547217). No main/CI/allowlist/CODEOWNERS changes; no approvals/merges; no production claims.
+
+### 14.18 M1/M3 formal decisions and Option A contract migration (2026-12-19)
+
+- M1 formal response recorded at #399 comment 7861555336 and in PR #395 doc 37 (head 040ed7cd):
+  - M1-1 CONFIRMED protocol blocker; #384 0d07c8ac rejected for approval/merge.
+  - M1-2 Option A APPROVED as primary landing path (scratch first; no main/CI/allowlist/CODEOWNERS changes); Option B not authorized as blanket fallback. Jobs owns canonical Task Store; old 3-field payload compatible by default only with Jobs-side persisted approval validation; var_root omitted or exact canonical root (symlink rejected); caller facts consistency-only; unknown fields rejected; deterministic order schema/unknown fields -> task/approval authorization -> admission/service; unauthenticated old payload returns approval error, not job_not_accepted; unsupported-job job_not_accepted tests must use validly approved fixture and assert no Service call.
+  - M1-3 PR dispositions: #384 rejected; #392 closed; #398/#399 candidates to refresh under Option A; old #385/#386/#390/#391 heads unapproved.
+  - M1-4/5/6: R1 Option A+C APPROVED; R1-T16/T17 mandatory; R1 OPEN; #397 Draft prototype not completion.
+  - M1-7/8: #355 acceptance plan APPROVED (#367 then #368/#369; unified-main four-surface audit; #382 PRE-MERGE not final).
+  - M1-9: P0-09-1 M2 under M1 policy; P0-09-2 M3 signing/M2 integration/M1 policy; P0-09-3 M2 evidence integrity/M3 independent; P0-09-4 M2 replay/M3 no-provider check; closure only after merged-main evidence.
+  - M1-10: production signing responsibilities confirmed; no production trust root/signing approved; #387 policy baseline only.
+  - M1-11/12: Plan 44 accepted as review/execution supplement subject to blocker correction; Gate A-E definitions accepted; all gates OPEN; Release NOT_REQUESTED.
+- Option A prototype branch p0/jobs-authoritative-task-adapter head 23faa765 (scratch; based on cumulative c2353889 + main 536f6736) migrated four-surface tests to M1-2 error precedence (approved fixtures for supported execute paths; approval error for unauthenticated unsupported/legacy/analysis_only payloads). Broad targeted suite tests/jobs + tests/runner/test_run_task.py + tests/ws2d + tests/app/test_unified_workspaces.py + tests/app/test_p0_four_surface_audit.py -> 135 passed, 1 skipped, 0 failed.
+- Next: prepare refresh/rebased Option A PR plan for #398/#399 under M1 decisions; exact-head CI/approval required; continue #397 R1-T16/T17; #367-#369 local refresh; #400 replay PR review; keep findings matrix current. No self-approval/merge; no main/CI/allowlist/CODEOWNERS change; no production claims.
