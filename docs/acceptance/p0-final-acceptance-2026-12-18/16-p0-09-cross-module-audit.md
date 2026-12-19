@@ -1,6 +1,6 @@
 # P0-09 cross-module pre-merge audit framework
 
-> **MERGE STATUS (2026-12-19):** #383 audit file was merged to main as dff3cf90 after M1 approval. This document remains the PRE-MERGE audit snapshot; its findings remain OPEN. Merging the audit file is not final acceptance, does not close #383 findings, and does not close #355/P0-09; the final unified-main audit/rerun remains required.
+> **MERGE STATUS (2026-12-19):** #383 audit file was merged via dff3cf90 (main now 536f6736 after #388) after M1 approval. This document remains the PRE-MERGE audit snapshot; its findings remain OPEN. Merging the audit file is not final acceptance, does not close #383 findings, and does not close #355/P0-09; the final unified-main audit/rerun remains required.
 
 **Status: IN PROGRESS; framework established, pre-merge results to be filled with exact commands/evidence. Final audit must be re-run on merged main. Do NOT mark unexecuted checks PASS.**
 
@@ -124,4 +124,4 @@ No production code change is made in this audit. Findings P0-09-1/P0-09-2 requir
 
 
 ## PRE-MERGE historical audit notice (updated 2026-12-19)
-- This document remains the PRE-MERGE cross-module audit based on open PR heads at its capture time; it is NOT the unified-main final audit. It still contains older main/PR snapshots and must not be cited as final audit evidence. Final #383 audit must be re-executed on the unified main after required PRs merge, with current SHAs/CI/tests. D1-D3 M1 decisions are now recorded (30-m1-decision-records-2026-12-18.md): D1 Option B + D-E phased gating/Ed25519; D2 linearizable revocation required, R1 remains OPEN; D3 Oracle/verifier authority decided; D4 PENDING_FORMAL_M1_D4. P0 remains OPEN.
+- This document remains the PRE-MERGE cross-module audit based on open PR heads at its capture time; it is NOT the unified-main final audit. It still contains older main/PR snapshots and must not be cited as final audit evidence. Final #383 audit must be re-executed on the unified main after required PRs merge, with current SHAs/CI/tests. D1-D4 M1 decisions are now recorded/countersigned for current non-production P0 scope (30/28/32): D1 Option B + D-E phased gating/Ed25519; D2 linearizable revocation required before production, R1 remains OPEN as a production residual accepted only for current non-production P0; D3 Oracle/verifier authority decided; D4 countersigned (#387 comment 7848007416; #275 CLOSED completed; #355 remains P0-blocking). P0 remains OPEN; production Verified/Release blocked.

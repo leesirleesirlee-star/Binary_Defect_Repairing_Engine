@@ -38,7 +38,7 @@
 ## D4 - Scope / Historical Evidence (COUNTERSIGNED by M1 for current non-production P0 scope; comment 7848007416)
 
 - M1 countersigned D4 on 2026-12-19 01:25 SGT (#387 issue comment 7848007416) for the current non-production P0 scope with one mandatory correction. The countersign accepts the candidate classifications as recorded for #268, Production Sandbox, #355, Live-AI/provider, and P1/P2; deferred-with-acceptance items remain residual/open, not silently closed.
-- #355 remains P0-blocking until its required merged-head parity and G-1..G-4 evidence are complete. The #383 audit file merge (main dff3cf90) does not close #383 findings or #355.
+- #355 remains P0-blocking until its required merged-head parity and G-1..G-4 evidence are complete. The #383 audit file merge (main 536f6736) does not close #383 findings or #355.
 - Mandatory correction: #275 is already CLOSED completed by M1 on 2026-12-18 after independent verification of the reviewed 61-page PDF (b358d38a..., 2,048,168 bytes; #365 merged). Its authoritative status is: PUBLICATION_DELIVERY MERGED; PUBLICATION_EVIDENCE_AUDIT COMPLETED_WITH_NOTES; M1 ACCEPTANCE RECORDED; #275 CLOSED. The earlier Doc 30 pending-M1-countersign line is stale and superseded; #394 is the checker-limitations cleanup follow-up.
 - D4 is a scope decision for the current non-production P0 only: it is not approval of any PR head, not production Verified/Supported/Release approval, not capability admission. Production Verified/Supported/Release remain blocked. Exact-head approvals, implementation, unified-main acceptance and final #383 audit remain required.
 
@@ -47,4 +47,4 @@
 - D1-D4 are governance/scope decisions only; they do not approve #387/#362/#381/#384-#393 or any open PR, production Verified/Release, or capability. Implementation, tests, exact-head CODEOWNERS approvals, merged-head evidence and re-audits remain required.
 - D4: COUNTERSIGNED for current non-production P0 scope (comment 7848007416); #275 CLOSED completed with PUBLICATION_DELIVERY MERGED; PUBLICATION_EVIDENCE_AUDIT COMPLETED_WITH_NOTES; M1 ACCEPTANCE RECORDED; #355 remains P0-blocking.
 - R1: production residual accepted only for current non-production P0 (D2); no strong real-time revocation claim; R1 remains OPEN and required before production Verified/Release, multi-tenant or untrusted-writer deployment (atomic authorization, bounded single-use lease, same lock, pre-Apply re-check, quarantine).
-- P0-09-2: OPEN until D1 implementation/tests/approvals/audit. P0 OPEN; production Verified/Supported/Release blocked; Release NOT_REQUESTED. #383 is MERGED as dff3cf90; its audit findings remain OPEN pending unified-main final audit.
+- P0-09-2: OPEN until D1 implementation/tests/approvals/audit. P0 OPEN; production Verified/Supported/Release blocked; Release NOT_REQUESTED. #383 audit file merged via dff3cf90 (main now 536f6736 after #388); findings remain OPEN pending unified-main final audit.
