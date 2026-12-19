@@ -1029,3 +1029,10 @@ P0-8 + P0-10 --> Gate A-E
 - Draft #398 (harness fix): base p0/p0-09-engine-strategy-bytes (084fcac6); head cca76085; only scripts/ws2d_acceptance.py (+3 lines); module:integration + type:test + priority:P0; local tests/ws2d+tests/jobs 56 passed, 1 skipped; CI modules+test success; marked ready for review; no approval/merge.
 - Draft #399 (jobs-only split of #392): base #398 branch; head c2353889; only pipeline/jobs/s1_service.py + tests/jobs/test_execute_approval.py + tests/jobs/test_s1_service.py; module:jobs + type:fix + priority:P0; local tests/ws2d+tests/jobs 57 passed, 1 skipped; CI modules+test success; marked ready for review; no approval/merge.
 - Intended order: #384 -> #385 -> #386 -> #390 -> #391 bottom-up; then #398; then #399; #392 as-is (58365d0a, jobs+harness) must not be merged as-is and may be superseded/closed by M1. M2 has not force-pushed, changed workflow/allowlist/CODEOWNERS, or requested merge. Recorded in #392 comment 7861019047. Pending M1 confirmation.
+
+### 14.14 Dependency evidence after M1 split authorization (2026-12-19)
+
+- M1 authorized order #384 -> #385 -> #386 -> #390 -> #391 -> #398 -> #399 (comment 7861124009); #392 closed as superseded.
+- #384 refreshed onto main 536f6736 (head 0d07c8ac) has modules success but test failure: main pipeline/jobs execute-s1 accepts only {root,job,strategy_artifact}; #384 forwards approval/review_binding_digest/var_root so main rejects (invalid_request); failures in tests/app/test_unified_workspaces, tests/app/test_p0_four_surface_audit, tests/ws2d.
+- Scratch checks: main + #386 jobs diff + harness fix -> 66 passed/1 skipped/8 ws2d errors; main + #384 + #386 + harness -> 7 failed/107 passed/1 skipped/7 errors. Fully cumulative tree is green (#398 test green; #399 test green).
+- Conclusion: strict bottom-up single-layer green landing is not achievable without a governance-approved coupled landing arrangement or different order; #384 red head was not submitted for approval. Recorded in #384 comment 7861265787 and follow-up comment 7861339438 (approx; see #384 latest). M2 has not changed workflow/allowlist/CODEOWNERS or merged.
