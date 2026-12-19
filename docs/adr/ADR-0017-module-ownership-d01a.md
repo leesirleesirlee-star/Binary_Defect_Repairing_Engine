@@ -64,5 +64,5 @@ Repair must remain separate from the verifier and from frozen expectations. Movi
 ## Links
 
 - Issue: #401
-- PRs: contract ADR PR and stacked `module:infra` implementation PR (fill numbers on creation)
+- PRs: #402 (this `module:contract` ADR); the stacked `module:infra` registry/docs PR is linked under issue #401
 - Gate record: none; this is a governance ownership decision, not a product or evidence gate
