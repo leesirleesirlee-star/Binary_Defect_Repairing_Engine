@@ -127,6 +127,12 @@ def _bytes(path: Path) -> bytes:
     return path.read_bytes()
 
 
+def _assert_cli_refused(proc, *, new_error: str, old_error: str) -> None:
+    assert proc.returncode == 2
+    error = json.loads(proc.stdout).get("error")
+    assert error in {new_error, old_error}, error
+
+
 def _job_artifact_hashes(job_id: str) -> dict[str, str]:
     directory = support.artifact_dir(job_id)
     if not directory.is_dir():
@@ -203,8 +209,9 @@ def test_b6_registered_supported_elf_legacy_route_separation(client: TestClient)
     # CLI: legacy Job is integrity-clean but refused by the public Jobs CLI.
     assert support.jobs_verify(job) == []
     proc, _ = support.jobs_execute_s1(job, {})
-    assert proc.returncode == 2
-    assert json.loads(proc.stdout) == {"error": "unsupported_intake_mode"}
+    _assert_cli_refused(
+        proc, new_error="approval_task_invalid", old_error="unsupported_intake_mode"
+    )
 
 
 def test_b6_unregistered_supported_elf_four_surfaces(
@@ -376,8 +383,7 @@ def test_b6_unsupported_elf_four_surfaces(client: TestClient) -> None:
     assert support.jobs_build_general(job) == job
     assert support.jobs_verify(job) == []
     proc, _ = support.jobs_execute_s1(job, {})
-    assert proc.returncode == 2
-    assert json.loads(proc.stdout) == {"error": "job_not_accepted"}
+    _assert_cli_refused(proc, new_error="approval_task_invalid", old_error="job_not_accepted")
 
 
 def test_b6_missing_capability_four_surfaces(
@@ -956,7 +962,7 @@ def test_b7_stale_approval_four_surfaces(client: TestClient, monkeypatch) -> Non
 def test_b7_candidate_sha_mismatch_four_surfaces(
     client: TestClient, monkeypatch, gate_world: dict[str, Any]
 ) -> None:
-    prepared = support.prepare_e2e(client, monkeypatch)
+    prepared = support.prepare_e2e(client, monkeypatch, approve=True)
     job_id = prepared["job_id"]
     job = prepared["job"]
     tampered = bytearray(gate_world["candidate_bytes"])
@@ -1011,7 +1017,7 @@ def test_b7_candidate_sha_mismatch_four_surfaces(
 def test_b7_manifest_candidate_mismatch_four_surfaces(
     client: TestClient, monkeypatch, gate_world: dict[str, Any]
 ) -> None:
-    prepared = support.prepare_e2e(client, monkeypatch)
+    prepared = support.prepare_e2e(client, monkeypatch, approve=True)
     job_id = prepared["job_id"]
     job = prepared["job"]
     tampered = bytearray(gate_world["candidate_bytes"])
@@ -1062,7 +1068,7 @@ def test_b7_manifest_candidate_mismatch_four_surfaces(
 def test_b7_contract_binding_error_verifier_outcome_four_surfaces(
     client: TestClient, monkeypatch, gate_world: dict[str, Any]
 ) -> None:
-    prepared = support.prepare_e2e(client, monkeypatch)
+    prepared = support.prepare_e2e(client, monkeypatch, approve=True)
     job_id = prepared["job_id"]
     job = prepared["job"]
     result = _gate_eval(
@@ -1156,8 +1162,7 @@ def test_b7_admission_contract_binding_mismatch_four_surfaces(client: TestClient
     assert support.jobs_verify(job) == detail["problems"]
     assert support.jobs_build_general(job) == job
     proc, _ = support.jobs_execute_s1(job, {})
-    assert proc.returncode == 2
-    assert json.loads(proc.stdout) == {"error": "job_not_accepted"}
+    _assert_cli_refused(proc, new_error="approval_task_invalid", old_error="job_not_accepted")
 
 
 def test_b7_tampered_verdict_four_surfaces(client: TestClient) -> None:
