@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -36,6 +37,13 @@ _MANIFEST_SCHEMAS = {
     2: _SCHEMAS / "EditManifestV2.schema.json",
 }
 LEGACY_CAPABILITY_POLICY = "LEGACY_S1_MAPPED_NULL_CAPABILITY_V1"
+# M1 G-4 decision (comment 7869602331): the narrow legacy S1 null-capability
+# exception ends at the earlier of formal P0 acceptance or 2026-12-31 23:59:59
+# SGT. The boolean is flipped only by a reviewed P0 acceptance change; both
+# conditions are checked fail-closed here. After the stop, new verification
+# and acceptance must reject null capability; old records are archive-only.
+LEGACY_CAPABILITY_STOP_AT = datetime(2026, 12, 31, 23, 59, 59, tzinfo=timezone(timedelta(hours=8)))
+LEGACY_CAPABILITY_FORMAL_P0_ACCEPTED = False
 _BUNDLE_REQUIRED_BINDINGS = (
     "binary_sha256",
     "candidate_sha256",
@@ -144,6 +152,7 @@ def _legacy_null_capability_errors(
     scope: dict[str, Any],
     artifact_kind: Any,
     root: Path,
+    now: datetime | None = None,
 ) -> list[str]:
     """Historical S1-mapped records may keep capability null only with proof.
 
@@ -155,6 +164,9 @@ def _legacy_null_capability_errors(
     (mapping is fail-closed and never re-run here); the source record itself
     has no verifier-record field.
     """
+    now = now or datetime.now(UTC)
+    if LEGACY_CAPABILITY_FORMAL_P0_ACCEPTED or now > LEGACY_CAPABILITY_STOP_AT:
+        return ["legacy_null_capability_stop_reached"]
     if artifact_kind != "binary_repair":
         return ["capability_binding_missing_nonlegacy"]
     mapped = outcome.get("mapped_from")
@@ -248,6 +260,7 @@ def inspect_verified_outcome_integrity(
     root: str | Path,
     evidence_bundle: dict[str, Any] | None = None,
     cas_root: str | Path | None = None,
+    now: datetime | None = None,
 ) -> dict[str, Any]:
     """Inspect a persisted OutcomeV2 claim; never executes or writes the verifier."""
     if not isinstance(outcome, dict):
@@ -530,7 +543,7 @@ def inspect_verified_outcome_integrity(
     }
     if profile is None and capability_binding is None:
         legacy_errors = _legacy_null_capability_errors(
-            outcome, claim, bindings, scope, artifact_kind, Path(root)
+            outcome, claim, bindings, scope, artifact_kind, Path(root), now=now
         )
         if not legacy_errors:
             capability_view["legacy_null_allowed"] = True
