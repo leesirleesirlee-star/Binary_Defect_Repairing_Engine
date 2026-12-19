@@ -373,3 +373,61 @@ def test_symlink_var_root_is_rejected(
     payload["var_root"] = str(tmp_path / "var")
     assert _run_cli(payload, monkeypatch, capsys) == 2
     assert json.loads(capsys.readouterr().out) == {"error": "approval_task_invalid"}
+
+
+def test_full_jobs_to_engine_uses_verified_bytes_after_cas_replacement(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    from tests.jobs.test_s1_service import _make_job
+
+    job, descriptor, root = _make_job(tmp_path / "e2e")
+    digest = approval_digest(
+        job["job_id"], job["provenance"]["request_fingerprint"], descriptor
+    )
+    approval = {
+        "approved": True,
+        "binding_digest": digest,
+        "strategy_sha256": descriptor["sha256"],
+        "job_request_fingerprint": job["provenance"]["request_fingerprint"],
+        "job_id": job["job_id"],
+        "strategy_artifact": descriptor,
+        "schema_version": APPROVAL_SCHEMA_VERSION,
+    }
+    task_path = root / "var" / "tasks" / (job["job_id"] + ".json")
+    task_path.parent.mkdir(parents=True, exist_ok=True)
+    task_path.write_text(
+        json.dumps({
+            "id": job["job_id"],
+            "repair_job": job,
+            "strategy_artifact": descriptor,
+            "approval": approval,
+            "review_binding_digest": digest,
+        }),
+        encoding="utf-8",
+    )
+    cas_path = root / "var" / "artifacts" / "sha256" / descriptor["sha256"]
+    original_read = execution_approval.read_verified_strategy
+
+    def read_then_replace(*args: Any, **kwargs: Any) -> Any:
+        result = original_read(*args, **kwargs)
+        # Simulate replacement after Jobs verified the bytes and before service/engine.
+        cas_path.write_bytes(b"{}")
+        return result
+
+    monkeypatch.setattr(execution_approval, "read_verified_strategy", read_then_replace)
+    payload = {
+        "root": str(root),
+        "job": job,
+        "strategy_artifact": descriptor,
+        "approval": approval,
+        "review_binding_digest": digest,
+    }
+    assert _run_cli(payload, monkeypatch, capsys) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["execution"]["status"] == "completed"
+    assert result["proofs"]["compliance"]["status"] == "passed"
+    assert cas_path.read_bytes() == b"{}"
+    out_artifact = (
+        tmp_path / "e2e" / "var" / "s1-work"
+    )
+    assert out_artifact.is_dir()
