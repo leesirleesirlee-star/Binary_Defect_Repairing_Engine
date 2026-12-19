@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "description": "Single source of truth for module ownership, write scope and gates. Every path in the repository must match exactly one module by the longest-prefix rule. Project-owner direction (2026-12-15): M2 (@huajinyao) acts as lead/implementer for contract, infra, evolve, jobs and GUI/API; the approval pool is M1 (@leesirleesirlee-star), M3 (@chenfanaichifan), M4 (@hxw64) and M5 (@lyz200807) - any ONE APPROVED review from these four satisfies the formal approval gate for any content/path.",
+  "description": "Single source of truth for module ownership, write scope and gates. Every path in the repository must match exactly one module by the longest-prefix rule. Project-owner direction (2026-12-19, ADR-0017 / D-01A): M1 (@leesirleesirlee-star) owns fixture, guest and verify; M2 (@huajinyao) owns contract, infra, gui, jobs, evolve and repair; M4 (@hxw64) owns analysis, ai and audit. M3 (@chenfanaichifan) and M5 (@lyz200807) retain their seats and approval-pool eligibility without module-owner rows. The approval pool is M1 (@leesirleesirlee-star), M3 (@chenfanaichifan), M4 (@hxw64) and M5 (@lyz200807) - any ONE APPROVED review from these four satisfies the formal approval gate for any content/path. M2 is not a code owner.",
   "module_label_prefix": "module:",
   "integration_label": "module:integration",
   "seats": {
@@ -83,8 +83,8 @@
     {
       "id": "fixture",
       "title": "Vulnerable sample, PoC and corpus",
-      "seat": "M3",
-      "owner": "@chenfanaichifan",
+      "seat": "M1",
+      "owner": "@leesirleesirlee-star",
       "paths": [
         "fixtures/",
         "tests/fixture/",
@@ -99,13 +99,13 @@
         "CaseSetV1"
       ],
       "gate": "G1",
-      "notes": "Contains the build-only source. Analysis and AI code must never read fixtures/**/build/."
+      "notes": "Contains the build-only source. Analysis and AI code must never read fixtures/**/build/. Ownership moved from M3 to M1 by ADR-0017 (2026-12-19); the source-separation boundary is unchanged."
     },
     {
       "id": "guest",
       "title": "Isolated execution and observation",
-      "seat": "M3",
-      "owner": "@chenfanaichifan",
+      "seat": "M1",
+      "owner": "@leesirleesirlee-star",
       "paths": [
         "guest/",
         "tests/guest/",
@@ -122,13 +122,13 @@
         "ObservationV1"
       ],
       "gate": "G1",
-      "notes": "The only place a fixture or candidate executes. No network, no credentials, snapshot reset."
+      "notes": "The only place a fixture or candidate executes. No network, no credentials, snapshot reset. Ownership moved from M3 to M1 by ADR-0017 (2026-12-19); isolation rules are unchanged."
     },
     {
       "id": "verify",
       "title": "Deterministic checks and verdict writer",
-      "seat": "M3",
-      "owner": "@chenfanaichifan",
+      "seat": "M1",
+      "owner": "@leesirleesirlee-star",
       "paths": [
         "pipeline/verify/",
         "tests/verify/"
@@ -148,7 +148,7 @@
         "VerdictV1"
       ],
       "gate": "G3",
-      "notes": "Reads the candidate and the frozen corpus, never the AI plan or the repair source."
+      "notes": "Reads the candidate and the frozen corpus, never the AI plan or the repair source. Ownership moved from M3 to M1 by ADR-0017 (2026-12-19); verification remains independent of repair (M2) and AI/analysis/audit (M4)."
     },
     {
       "id": "analysis",
@@ -229,8 +229,8 @@
     {
       "id": "repair",
       "title": "Cave finder, patch writer and edit manifest",
-      "seat": "M5",
-      "owner": "@lyz200807",
+      "seat": "M2",
+      "owner": "@huajinyao",
       "paths": [
         "pipeline/repair/",
         "pipeline/legacy_v1/",
@@ -252,7 +252,7 @@
         "CandidateV1"
       ],
       "gate": "G3",
-      "notes": "Implements the approved plan. Must not read the verifier or the hidden corpus; must not apply a fix before G2. Also owns pipeline/legacy_v1/, the frozen single-fixture v1 implementation isolated from the autonomous path (issue #163)."
+      "notes": "Implements the approved plan. Must not read the verifier or the hidden corpus; must not apply a fix before G2. Also owns pipeline/legacy_v1/, the frozen single-fixture v1 implementation isolated from the autonomous path (issue #163). Ownership moved from M5 to M2 by ADR-0017 (2026-12-19); repair implementation remains separate from verification and frozen expectations owned by M1."
     },
     {
       "id": "gui",

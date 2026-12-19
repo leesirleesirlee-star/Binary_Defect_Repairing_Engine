@@ -242,15 +242,19 @@ cite its accepted verdict as MVP2's verdict.
 
 ---
 
-## 6. The five seats and the ten modules
+## 6. The five seats and the twelve modules
 
-| Seat | Modules | First deliverable |
-|---|---|---|
-| **M1** Lead / contracts / integration | `contract`, `infra` | protected repo, CI green, contract v0, module registry |
-| **M2** GUI / thin API | `gui` | minimal chat-first conversation console (v1.2.2 chat UI), T1–T6 against the frozen fixture |
-| **M3** Fixture / guest / verification | `fixture`, `guest`, `verify` | 32-byte C fixture, PoC, corpus, original observations |
-| **M4** Analysis / AI audit | `analysis`, `ai`, `audit` | disassembly view, prompt, 3 audit runs |
-| **M5** Repair | `repair` | cave finder and patch writer dry-run (no fixture fix before G2) |
+> **Current module ownership (D-01A, 2026-12-19; ADR-0017):** use this table
+> and `modules.json`. The original 2026-11-20 bootstrap roles and first
+> deliverables are history; see `docs/plan/01-team-ownership.md`.
+
+| Seat | Current modules |
+|---|---|
+| **M1** Lead / integration / verification | `fixture`, `guest`, `verify` |
+| **M2** Contracts / infra / jobs / GUI / repair | `contract`, `infra`, `gui`, `jobs`, `evolve`, `repair` |
+| **M3** Approval-pool seat | none; retains seat and approval-pool eligibility |
+| **M4** Analysis / AI / audit | `analysis`, `ai`, `audit` |
+| **M5** Approval-pool seat | none; retains seat and approval-pool eligibility |
 
 The full owner, path, dependency and gate table is in
 [`modules.json`](modules.json) and
@@ -259,6 +263,11 @@ The full owner, path, dependency and gate table is in
 **One owner per path.** If you need a change outside your module, open an issue;
 do not edit it. `scripts/check_modules.py` fails a PR whose files do not match its
 one `module:<id>` label.
+
+**Approval is separate from ownership.** The formal approval pool remains
+M1/M3/M4/M5, any ONE APPROVED review. M2 is an implementation owner and
+ordinary reviewer, not a code owner. Repair (M2) remains separate from
+verification/fixture/guest (M1) and analysis/AI/audit (M4).
 
 ---
 

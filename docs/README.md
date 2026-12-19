@@ -62,10 +62,10 @@ The current denominators and the exact limits of each layer are in
 | Folder | Owner | Contents |
 |---|---|---|
 | `charter/` | M2 / infra | Approved Charter V2.0.1 source, change log and English crosswalk/consistency checklist; imported Chinese body plus English reconciliation docs |
-| `fixture/` | M3 | Build recipe, provenance, corpus rationale |
+| `fixture/` | M1 | Build recipe, provenance, corpus rationale |
 | `analysis/` | M4 | Disassembly design and source-separation notes |
 | `audit/` | M4 | Audit reports, raw responses, rubric decisions |
-| `repair/` | M5 | Patch design, rejected alternatives, edit manifests |
+| `repair/` | M2 | Patch design, rejected alternatives, edit manifests |
 | `gui/` | M2 | Flow, copy deck, screenshots, reference assets |
 | `adr/` | M1 | Architecture decision records |
 | `interfaces/` | M1 | Frozen handoff artifacts |
