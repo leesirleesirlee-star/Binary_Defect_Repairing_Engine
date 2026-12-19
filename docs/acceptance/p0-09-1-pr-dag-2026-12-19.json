@@ -2,9 +2,9 @@
   "schema_version": "p0-pr-dag/v1",
   "generated_at": "2026-12-19T22:55:00+08:00",
   "repository": "leesirleesirlee-star/Binary_Defect_Repairing_Engine",
-  "main_sha": "d38101c3eda150b9cc1800cf271c626cdcb215e5",
+  "main_sha": "2be4aa37efd634ce6a43af0f09efc305ed1c90d1",
   "authority": "M1 comment 7868961340 on #384 (M1-NOW-02) requesting a single machine-readable PR DAG; M1 Option A decision on #399 comment 7861555336; user two-person P0 boundary 2026-12-19",
-  "dag_status": "PROPOSED_FOR_M1_REVIEW; GUI-first route approved conceptually; GUI-only PR #407 exists/awaiting M1 review; Jobs-only PR and R1 not yet created",
+  "dag_status": "REVISED_FOR_M1_REVIEW; GUI-only #407 merged; Jobs-only PR next (not created); old stack rejected; runner obsolete",
   "two_person_boundary": "P/M2 sole P0 implementer; M1 sole P0 technical reviewer, existing Code Owner approver, internal P0 acceptance; M3/M4/M5 have no P0 duties; no M3/M4/M5 review requested; Independent Verifier remains independent software; no third-party human audit claimed",
   "nodes": [
     {
@@ -16,8 +16,8 @@
       "base_sha": "d38101c3eda150b9cc1800cf271c626cdcb215e5",
       "parent_dependencies": [],
       "target_merge_branch": "main",
-      "status": "APPROVED_NOT_MERGED_MERGE_PERMISSION_PENDING",
-      "notes": "M1 APPROVED 2026-12-19T14:37:29Z review 6424231281; M1 does not merge; main revalidation not done; not part of #384-#391 stack"
+      "status": "MERGED_MAIN_REVALIDATION_PENDING",
+      "notes": "MERGED via squash 429e403b64a0f3c113d925cd86545d1404783d68; M1 approved review 6424231281; main revalidation pending; not part of #384-#391 stack"
     },
     {
       "id": "382",
@@ -28,8 +28,8 @@
       "base_sha": "d38101c3eda150b9cc1800cf271c626cdcb215e5",
       "parent_dependencies": [],
       "target_merge_branch": "main",
-      "status": "AWAITING_M1_DOCS_REVIEW",
-      "notes": "PRE-MERGE audit updated per M1 comment 7868961542; not final #355 acceptance; not part of #384-#391 stack"
+      "status": "MERGED_PRE_MERGE_AUDIT",
+      "notes": "Docs-only PRE-MERGE audit merged via 2be4aa37efd634ce6a43af0f09efc305ed1c90d1; #355 remains OPEN; not FINAL acceptance"
     },
     {
       "id": "384",
@@ -131,16 +131,17 @@
       "id": "NEW-GUI-OPTIONA-TESTS",
       "pr_number": 407,
       "module_label": "module:gui",
-      "head_sha": "becaf9f1d5e86fb27f460ea8f13731a5ef2be581",
+      "head_sha": "82be43a84f6be334b7f5ca965a653da273253eea",
       "base_branch": "main",
       "base_sha": "d38101c3eda150b9cc1800cf271c626cdcb215e5",
       "parent_dependencies": [],
       "target_merge_branch": "main",
-      "status": "OPEN_AWAITING_M1_REVIEW",
+      "status": "MERGED",
       "replaces": [
         "385"
       ],
-      "notes": "PR #407 created per M1 APPROVE_PAIR_GUI_THEN_JOBS; only tests/app/test_p0_four_surface_audit.py; CI test/modules success; no merge"
+      "notes": "#407 GUI-only tests merged via squash 156a0ebcc9ef38aca34f181d6971ef9cf737c506; exact-head test/modules success",
+      "merge_commit_sha": "156a0ebcc9ef38aca34f181d6971ef9cf737c506"
     },
     {
       "id": "NEW-JOBS-OPTIONA",
@@ -148,12 +149,12 @@
       "module_label": "module:jobs",
       "head_sha": null,
       "base_branch": "main",
-      "base_sha": "d38101c3eda150b9cc1800cf271c626cdcb215e5",
+      "base_sha": "2be4aa37efd634ce6a43af0f09efc305ed1c90d1",
       "parent_dependencies": [
         "NEW-GUI-OPTIONA-TESTS"
       ],
       "target_merge_branch": "main",
-      "status": "BLOCKED_ON_GUI_TESTS_PR; GUI_FIRST_RECOMMENDED",
+      "status": "NEXT_TO_CREATE_AFTER_GUI_MERGED",
       "replaces": [
         "386",
         "390"
@@ -163,7 +164,7 @@
         "head": "23cff1c",
         "full_host_suite": "2456 passed, 6 skipped, 23 deselected, 123 subtests; exit 0"
       },
-      "notes": "8 jobs files (docs/jobs, pipeline/jobs x3, tests/jobs x4); optiona-jobs-only passes tests/jobs but 6 old tests/app fail; after GUI tests PR merged and rebase, full host 2456 passed (optiona-clean); no integration exception required"
+      "notes": "GUI-only #407 merged; Jobs-only module:jobs PR is next after rebase on current main; not yet created; no module:integration"
     },
     {
       "id": "NEW-JOBS-R1",
@@ -171,7 +172,7 @@
       "module_label": "module:jobs",
       "head_sha": null,
       "base_branch": "main",
-      "base_sha": "d38101c3eda150b9cc1800cf271c626cdcb215e5",
+      "base_sha": "2be4aa37efd634ce6a43af0f09efc305ed1c90d1",
       "parent_dependencies": [
         "NEW-JOBS-OPTIONA"
       ],
@@ -185,7 +186,7 @@
       "module_label": "module:infra",
       "head_sha": null,
       "base_branch": "main",
-      "base_sha": "d38101c3eda150b9cc1800cf271c626cdcb215e5",
+      "base_sha": "2be4aa37efd634ce6a43af0f09efc305ed1c90d1",
       "parent_dependencies": [],
       "target_merge_branch": "main",
       "status": "OBSOLETE_NOT_REQUIRED_M1",
@@ -219,10 +220,6 @@
   ],
   "blockers": [
     {
-      "id": "369-MERGE-PERMISSION",
-      "description": "#369 M1 approved but not merged; merge permission pending; main revalidation not done"
-    },
-    {
       "id": "OWNER-AUTH-ADR-0019",
       "description": "project owner written authorization pending; #405 ADR-0019 proposed/blocked/not effective; cross-module writes blocked"
     },
@@ -239,8 +236,8 @@
       "description": "T0-07 remains PARTIAL/NOT ACCEPTED; Stage 0 BLOCKED"
     },
     {
-      "id": "M1-ORDER-DECISION",
-      "description": "M1 to confirm GUI tests PR first → Jobs PR after rebase (split validation shows no integration exception required); no push before decision"
+      "id": "JOBS-OPTIONA-NEXT",
+      "description": "GUI-only #407 merged; Jobs-only module:jobs PR is next (not yet created); no integration label"
     }
   ],
   "edges": [
@@ -290,12 +287,13 @@
       "from": "NEW-GUI-OPTIONA-TESTS",
       "to": "NEW-JOBS-OPTIONA",
       "kind": "parent",
-      "status": "PLANNED_GUI_FIRST_RECOMMENDED"
+      "status": "GUI_MERGED_JOBS_NEXT"
     }
   ],
   "m1_route_decisions": {
     "option_a_order": "APPROVE_PAIR_GUI_THEN_JOBS",
     "infra_runner": "NOT_REQUIRED for current P0-09-1 under Option A; historical/obsolete",
     "source_comment": "M1 #406 review 6424476117 / 2026-12-19T15:23:15Z"
-  }
+  },
+  "updated_at": "2026-12-20T01:10:00+08:00"
 }
