@@ -280,3 +280,86 @@ def test_bounded_lease_is_enforced_and_audit_events_are_appended(tmp_path: Path)
     assert exc.value.code == "permit_expired"
     state = load_authorization(tmp_path, "tsk_test1")
     assert [e["event"] for e in state["authorization_events"]] == ["authorize"]
+
+
+def test_r1_t16_ordinary_task_update_preserves_authorization_state(tmp_path: Path) -> None:
+    from app.atomic_authorization import check_execution_authorization, update_task_fields
+
+    _write_task(tmp_path)
+    authorized = _auth(tmp_path, execution_id="exec-1")
+    before = load_authorization(tmp_path, "tsk_test1")
+    outcome = update_task_fields(
+        tmp_path, "tsk_test1", updates={"note": "user edit", "stage": "review"}
+    )
+    assert outcome == {"updated": ["note", "stage"], "authorization_preserved": True}
+    after = load_authorization(tmp_path, "tsk_test1")
+    assert after["execution_authorization"] == before["execution_authorization"]
+    assert after["authorization_events"] == before["authorization_events"]
+    assert after["execution_authorization_history"] == before["execution_authorization_history"]
+    assert (
+        check_execution_authorization(
+            tmp_path,
+            "tsk_test1",
+            permit_id=authorized["permit"]["permit_id"],
+            execution_id="exec-1",
+        )["valid"]
+        is True
+    )
+    with pytest.raises(AuthorizationError) as exc:
+        update_task_fields(tmp_path, "tsk_test1", updates={"execution_authorization": {"x": 1}})
+    assert exc.value.code == "protected_field"
+    with pytest.raises(AuthorizationError) as exc:
+        update_task_fields(tmp_path, "tsk_test1", updates={"revocation_epoch": 99})
+    assert exc.value.code == "protected_field"
+
+
+def test_r1_t16_revoked_task_update_preserves_quarantine_and_gate(tmp_path: Path) -> None:
+    from app.atomic_authorization import enforce_quarantine_for_verdict, update_task_fields
+
+    _write_task(tmp_path)
+    _auth(tmp_path, execution_id="exec-1")
+    revoke_approval(tmp_path, "tsk_test1", reason="late revoke")
+    before = load_authorization(tmp_path, "tsk_test1")
+    update_task_fields(tmp_path, "tsk_test1", updates={"note": "still editing"})
+    after = load_authorization(tmp_path, "tsk_test1")
+    assert after["quarantine"] == before["quarantine"]
+    assert after["quarantine"]["status"] == "quarantined"
+    assert after["quarantine"]["forbid_verified"] is True
+    assert after["quarantine"]["forbid_release"] is True
+    assert after["authorization_events"] == before["authorization_events"]
+    gate = enforce_quarantine_for_verdict(tmp_path, "tsk_test1")
+    assert gate == {"verified_allowed": False, "release_allowed": False, "reason": "quarantined"}
+
+
+def test_r1_t17_revoke_beats_final_claim_and_blocks_old_permit(tmp_path: Path) -> None:
+    from app.atomic_authorization import (
+        check_execution_authorization,
+        enforce_quarantine_for_verdict,
+    )
+
+    _write_task(tmp_path)
+    authorized = _auth(tmp_path, execution_id="exec-1")
+    revoke_approval(tmp_path, "tsk_test1", reason="revoke-before-final-claim")
+    gate = enforce_quarantine_for_verdict(tmp_path, "tsk_test1")
+    assert gate["verified_allowed"] is False
+    assert gate["release_allowed"] is False
+    with pytest.raises(AuthorizationError) as exc:
+        check_execution_authorization(
+            tmp_path,
+            "tsk_test1",
+            permit_id=authorized["permit"]["permit_id"],
+            execution_id="exec-1",
+        )
+    assert exc.value.code == "quarantined"
+    # The old permit remains invalid even if an ordinary update happens after revoke.
+    from app.atomic_authorization import update_task_fields
+
+    update_task_fields(tmp_path, "tsk_test1", updates={"note": "post-revoke edit"})
+    with pytest.raises(AuthorizationError) as exc:
+        check_execution_authorization(
+            tmp_path,
+            "tsk_test1",
+            permit_id=authorized["permit"]["permit_id"],
+            execution_id="exec-1",
+        )
+    assert exc.value.code == "quarantined"

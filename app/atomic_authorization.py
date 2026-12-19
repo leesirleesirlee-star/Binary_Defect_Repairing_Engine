@@ -478,3 +478,62 @@ def check_execution_authorization(
             "approval_epoch": auth.get("approval_epoch", 1),
             "attempt": auth.get("attempt", 1),
         }
+
+
+_PROTECTED_TASK_KEYS = frozenset(
+    {
+        "id",
+        "approval",
+        "review_binding_digest",
+        "execution_authorization",
+        "execution_authorization_history",
+        "authorization_events",
+        "revocation",
+        "revocation_epoch",
+        "quarantine",
+        "quarantine_history",
+    }
+)
+
+
+def update_task_fields(
+    store: Path | str,
+    task_id: str,
+    *,
+    updates: dict[str, Any],
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Ordinary Task update under the same per-job transaction.
+
+    Only non-authorization fields may be updated; authorization state,
+    permits, epochs, revocation, quarantine and audit events are preserved and
+    cannot be overwritten by ordinary writers (R1-T16 prototype helper).
+    """
+    if not isinstance(updates, dict) or not updates:
+        raise AuthorizationError("invalid_field", "updates")
+    protected = sorted(set(updates) & _PROTECTED_TASK_KEYS)
+    if protected:
+        raise AuthorizationError("protected_field", ",".join(protected))
+    current = _now(now)
+    path = _task_path(_safe_store(store), task_id)
+    with job_lock(store, task_id):
+        task = _read_task(path)
+        task.update(updates)
+        task["updated_at"] = _iso(current)
+        _write_task(path, task)
+        return {"updated": sorted(updates), "authorization_preserved": True}
+
+
+def enforce_quarantine_for_verdict(store: Path | str, task_id: str) -> dict[str, Any]:
+    """Downstream verdict/release gate for quarantine flags (R1-T17 prototype)."""
+    path = _task_path(_safe_store(store), task_id)
+    with job_lock(store, task_id):
+        task = _read_task(path)
+        quarantine = task.get("quarantine")
+        if isinstance(quarantine, dict) and quarantine.get("status") == "quarantined":
+            return {
+                "verified_allowed": not bool(quarantine.get("forbid_verified", True)),
+                "release_allowed": not bool(quarantine.get("forbid_release", True)),
+                "reason": "quarantined",
+            }
+        return {"verified_allowed": True, "release_allowed": True, "reason": None}
