@@ -1026,6 +1026,6 @@ P0-8 + P0-10 --> Gate A-E
 
 ### 14.13 Prepared split Draft PRs for validated bottom-up order (2026-12-19)
 
-- Draft #398 (harness fix): base p0/p0-09-engine-strategy-bytes (084fcac6); head cca76085; only scripts/ws2d_acceptance.py (+3 lines); module:integration + type:test + priority:P0; local tests/ws2d+tests/jobs 56 passed, 1 skipped; no approval/merge.
-- Draft #399 (jobs-only split of #392): base #398 branch; head c2353889; only pipeline/jobs/s1_service.py + tests/jobs/test_execute_approval.py + tests/jobs/test_s1_service.py; module:jobs + type:fix + priority:P0; local tests/ws2d+tests/jobs 57 passed, 1 skipped; no approval/merge.
+- Draft #398 (harness fix): base p0/p0-09-engine-strategy-bytes (084fcac6); head cca76085; only scripts/ws2d_acceptance.py (+3 lines); module:integration + type:test + priority:P0; local tests/ws2d+tests/jobs 56 passed, 1 skipped; CI modules+test success; marked ready for review; no approval/merge.
+- Draft #399 (jobs-only split of #392): base #398 branch; head c2353889; only pipeline/jobs/s1_service.py + tests/jobs/test_execute_approval.py + tests/jobs/test_s1_service.py; module:jobs + type:fix + priority:P0; local tests/ws2d+tests/jobs 57 passed, 1 skipped; CI modules+test success; marked ready for review; no approval/merge.
 - Intended order: #384 -> #385 -> #386 -> #390 -> #391 bottom-up; then #398; then #399; #392 as-is (58365d0a, jobs+harness) must not be merged as-is and may be superseded/closed by M1. M2 has not force-pushed, changed workflow/allowlist/CODEOWNERS, or requested merge. Recorded in #392 comment 7861019047. Pending M1 confirmation.
