@@ -1036,3 +1036,11 @@ P0-8 + P0-10 --> Gate A-E
 - #384 refreshed onto main 536f6736 (head 0d07c8ac) has modules success but test failure: main pipeline/jobs execute-s1 accepts only {root,job,strategy_artifact}; #384 forwards approval/review_binding_digest/var_root so main rejects (invalid_request); failures in tests/app/test_unified_workspaces, tests/app/test_p0_four_surface_audit, tests/ws2d.
 - Scratch checks: main + #386 jobs diff + harness fix -> 66 passed/1 skipped/8 ws2d errors; main + #384 + #386 + harness -> 7 failed/107 passed/1 skipped/7 errors. Fully cumulative tree is green (#398 test green; #399 test green).
 - Conclusion: strict bottom-up single-layer green landing is not achievable without a governance-approved coupled landing arrangement or different order; #384 red head was not submitted for approval. Recorded in #384 comment 7861265787 and follow-up comment 7861315475. M2 has not changed workflow/allowlist/CODEOWNERS or merged.
+
+### 14.15 R1 prototype hardening update (2026-12-19, #397 head 915f890a)
+
+- #397 remains Draft/not integrated; R1 OPEN; A+C boundary decision pending.
+- Prototype hardening addressed: complete write loop + file/parent-dir fsync; O_NOFOLLOW + store-root symlink refusal; fcntl-unavailable fail-closed lock_unavailable (Windows msvcrt still open); approval_epoch/attempt retry with old-permit invalidation and quarantine supersede/history; check_execution_authorization enforces not_after bounded lease under same lock; authorization_events + execution_authorization_history appended (still in Task JSON); public job_lock exposed.
+- Still open: Windows lock implementation/tests; downstream forbid_verified/forbid_release enforcement (R1-T17); all-writer single transaction (R1-T16); app/runner/Jobs integration; production readiness.
+- Tests: tests/app/test_atomic_authorization.py 15 passed; ruff OK; module:gui/import checks OK; CI rerun (last observed modules success, test in progress). Not R1 closure.
+- Stack status unchanged: M1 authorized split order #384 -> #385 -> #386 -> #390 -> #391 -> #398 -> #399; #384 refreshed head 0d07c8ac failed test because main execute-s1 lacks #386/#390 acceptance; #392 closed as superseded; dependent ordering request pending M1 (comments 7861315475, 7861328246). #398/#399 ready with green CI on cumulative trees.
