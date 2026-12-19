@@ -12,6 +12,10 @@ import json
 from pathlib import Path
 
 from pipeline.repair.apply_plan import apply_guard_plan
+from scripts.research_boundary import (
+    ResearchBoundaryError,
+    ensure_research_output_path,
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -21,8 +25,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--finding", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args(argv)
+    root = Path(__file__).resolve().parents[1]
+    try:
+        out_dir = ensure_research_output_path(root, args.out)
+    except ResearchBoundaryError as exc:
+        print(json.dumps({"status": "error", "error": exc.code}))
+        return 2
 
-    result = apply_guard_plan(args.fixture, args.plan, args.finding, args.out)
+    result = apply_guard_plan(args.fixture, args.plan, args.finding, out_dir)
     summary = {
         "fixture_id": args.fixture.name,
         "plan_sha256": hashlib.sha256(args.plan.read_bytes()).hexdigest(),

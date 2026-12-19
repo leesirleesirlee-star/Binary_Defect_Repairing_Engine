@@ -42,6 +42,11 @@ from pipeline.evolve.mechanism_proposer import (  # noqa: E402
     evaluate_case_facts,
     propose,
 )
+from scripts.research_boundary import (  # noqa: E402, I001
+    ResearchBoundaryError,
+    ensure_research_output_path,
+    research_marker,
+)
 
 CORPUS = ROOT / "benchmark" / "b-line" / "cases"
 FROZEN_PLAN_DIR = ROOT / "benchmark" / "b-line" / "summary" / "2026-12-13-generality" / "cases"
@@ -714,6 +719,7 @@ def run(out_dir: Path, ledger_out: Path) -> dict[str, Any]:
         "rounds": len(rounds),
         "ledger_revision": ledger["revision"],
         "out": str(out_dir),
+        **research_marker(),
     }
     print(json.dumps(prints, sort_keys=True))
     return trajectory
@@ -828,6 +834,13 @@ def main(argv: list[str] | None = None) -> int:
         help="frozen CWE-134 corpus root (defaults to the branch corpus)",
     )
     args = parser.parse_args(argv)
+    root = Path(__file__).resolve().parents[1]
+    try:
+        ensure_research_output_path(root, args.out)
+        ensure_research_output_path(root, args.ledger_out)
+    except ResearchBoundaryError as exc:
+        print(json.dumps({"status": "error", "error": exc.code}))
+        return 2
     CORPUS = args.corpus.resolve()
     run(args.out, args.ledger_out)
     return 0
