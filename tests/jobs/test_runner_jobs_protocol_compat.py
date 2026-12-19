@@ -138,3 +138,21 @@ def test_unknown_provider_or_backend_fields_are_rejected(
         payload = dict(_payload(tmp_path, job, descriptor, approval, digest), **extra)
         assert _run_cli(payload, monkeypatch, capsys) == 2
         assert json.loads(capsys.readouterr().out) == {"error": "invalid_request"}
+
+
+def test_old_runner_payload_rejects_persisted_task_without_approval(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    job, descriptor, approval, digest = _world(tmp_path)
+    path = tmp_path / "var" / "tasks" / (job["job_id"] + ".json")
+    path.write_text(
+        json.dumps({"id": job["job_id"], "repair_job": job, "strategy_artifact": descriptor}),
+        encoding="utf-8",
+    )
+
+    def forbidden(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        raise AssertionError("service must not be called")
+
+    monkeypatch.setattr(s1_service, "execute_s1_job", forbidden)
+    assert _run_cli(_old_payload(tmp_path, job, descriptor), monkeypatch, capsys) == 2
+    assert json.loads(capsys.readouterr().out) == {"error": "approval_task_invalid"}
