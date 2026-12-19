@@ -1,15 +1,18 @@
 # CODEOWNERS for Binary_Defect_Repairing_Engine.
 #
-# Project-owner direction (2026-12-15; approval policy updated):
+# Project-owner direction (2026-12-15; approval policy updated; module
+# ownership updated 2026-12-19 by ADR-0017 / D-01A):
 # - Approval pool: M1 (@leesirleesirlee-star), M3 (@chenfanaichifan),
 #   M4 (@hxw64), M5 (@lyz200807). Any ONE APPROVED review from these four
 #   satisfies the formal approval gate for ANY content/path. Branch
 #   protection requires 1 approval + code-owner review, and every path
 #   lists all four, so any one of them can approve.
-# - M2 (@huajinyao) is lead/implementer for contract, infra, evolve, jobs
-#   and GUI/API; ordinary reviewer, NOT a code owner/approval gate.
-# - M4/M5 also retain analysis/repair interface ownership; M3 retains
-#   verification/guest ownership; no single seat has exclusive approval.
+# - Module ownership is M1: fixture/guest/verify; M2: contract/infra/gui/
+#   jobs/evolve/repair; M4: analysis/ai/audit. M3 and M5 retain seats and
+#   approval-pool eligibility without module-owner rows.
+# - M2 (@huajinyao) is an implementation owner and ordinary reviewer, NOT a
+#   code owner/approval gate. Approval routing is unchanged; no single seat
+#   has exclusive approval.
 #
 *                                   @leesirleesirlee-star @chenfanaichifan @hxw64 @lyz200807
 

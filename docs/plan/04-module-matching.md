@@ -1,5 +1,10 @@
 # GitHub project control and precise module matching
 
+> **Historical design note (2026-11-20).** Current machine-readable ownership
+> is in `modules.json`; see ADR-0017 and the 2026-12-19 amendment in
+> `docs/plan/01-team-ownership.md`. The seat and owner table below records the
+> original bootstrap design and is not the current module-owner assignment.
+
 **Status:** proposal, 2026-11-20
 **Used by:** `.github/CODEOWNERS`, `.github/workflows/ci.yml`, `modules.json`, `scripts/check_modules.py`, `docs/plan/02-github-workflow.md`
 
