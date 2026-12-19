@@ -1017,3 +1017,9 @@ P0-8 + P0-10 --> Gate A-E
   - module:integration requires type:test and the explicit allowlist excludes pipeline/jobs/s1_service.py and tests/jobs/test_*.py.
 - Recorded in #392 comment 7860892748. Needs M1/CI-governance decision (stack label rule/allowlist, merge order, or split). M2 did not edit workflow/allowlist/CODEOWNERS.
 - Lower stack PRs #391/#390/#386/#385/#384 remain red/test-failing from pre-propagation state until the #392 layer lands and they are rerun; those failures are not current-head acceptance evidence.
+
+### 14.12 Validated bottom-up resolution for P0-09-1 stack (2026-12-19, scratch test only)
+
+- Scratch test (no push): from lower-stack head 084fcac6 (#391, containing #384/#385/#386/#390), applying only #393's 3-line scripts/ws2d_acceptance.py fix -> tests/ws2d 10 passed, 1 skipped. Adding #392's jobs-only diff (pipeline/jobs/s1_service.py, tests/jobs/test_execute_approval.py, tests/jobs/test_s1_service.py) -> tests/ws2d + tests/jobs 57 passed, 1 skipped.
+- Validated order: (1) land lower stack bottom-up #384 -> #385 -> #386 -> #390 -> #391, each rebased/retargeted onto current main with its own single-module label and current-head approval; (2) separate integration PR for #393's 3-line harness fix onto main as module:integration + type:test (allowlist already covers scripts/ws2d_acceptance.py); (3) rebase #392's jobs-only files onto main + harness fix, module:jobs. No allowlist/CI-policy change needed.
+- Recorded in #392 comment 7860969789. Current #392 head 58365d0a (jobs+harness, module:integration/type:fix) must not be merged as-is. M2 has not force-pushed or changed workflow/allowlist/CODEOWNERS; M1 direction on merge order/base retargeting required.
