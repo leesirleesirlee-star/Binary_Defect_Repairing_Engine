@@ -28,6 +28,7 @@ from fastapi.testclient import TestClient
 
 from app import journal, tasks, workspaces
 from app.main import app
+from pipeline.ai.strategy_authoring import APPROVAL_SCHEMA_VERSION, approval_digest
 from pipeline.verify import two_proof_gate as gate
 from schemas import capability_semantics as cap_sem
 from schemas import outcome_semantics as osem
@@ -127,10 +128,55 @@ def _bytes(path: Path) -> bytes:
     return path.read_bytes()
 
 
-def _assert_cli_refused(proc, *, new_error: str, old_error: str) -> None:
-    assert proc.returncode == 2
-    error = json.loads(proc.stdout).get("error")
-    assert error in {new_error, old_error}, error
+_APPROVAL_STRATEGY = (
+    ROOT
+    / "benchmark/b-line/demo-kit/bline-verified"
+    / "cwe476-null-deref-stderr-01/strategy-artifact.json"
+)
+
+
+def _persist_test_only_approval_for_cli(job: dict[str, Any]) -> dict[str, Any]:
+    """Test-only fixture: persist a valid approval so Option A reaches admission refusal.
+
+    The public API intentionally refuses to approve unsupported, legacy or
+    admission-mismatch tasks. This fixture writes the persisted approval and
+    strategy CAS shape only after the API/persisted/GUI assertions; production
+    code is unchanged. It does not accept an approval rejection as a substitute
+    for the original admission/route refusal.
+    """
+    job_id = job["job_id"]
+    provenance = job.get("provenance") if isinstance(job.get("provenance"), dict) else {}
+    fingerprint = provenance.get("request_fingerprint")
+    if not isinstance(fingerprint, str):
+        raise AssertionError("test fixture requires job provenance request_fingerprint")
+    data = _APPROVAL_STRATEGY.read_bytes()
+    sha = hashlib.sha256(data).hexdigest()
+    cas = ROOT / "var" / "artifacts" / "sha256" / sha
+    cas.parent.mkdir(parents=True, exist_ok=True)
+    cas.write_bytes(data)
+    descriptor = {
+        "artifact_ref": f"var/artifacts/sha256/{sha}",
+        "size": len(data),
+        "sha256": sha,
+        "schema": "StrategyArtifactV1",
+    }
+    digest = approval_digest(job_id, fingerprint, descriptor)
+    approval = {
+        "approved": True,
+        "binding_digest": digest,
+        "strategy_sha256": sha,
+        "job_request_fingerprint": fingerprint,
+        "job_id": job_id,
+        "strategy_artifact": descriptor,
+        "schema_version": APPROVAL_SCHEMA_VERSION,
+    }
+    path = ROOT / "var" / "tasks" / f"{job_id}.json"
+    task = json.loads(path.read_text(encoding="utf-8"))
+    task["strategy_artifact"] = descriptor
+    task["approval"] = approval
+    task["review_binding_digest"] = digest
+    path.write_text(json.dumps(task, indent=2) + "\n", encoding="utf-8")
+    return descriptor
 
 
 def _job_artifact_hashes(job_id: str) -> dict[str, str]:
@@ -208,10 +254,10 @@ def test_b6_registered_supported_elf_legacy_route_separation(client: TestClient)
     assert "BINARY_REPAIR_VERIFIED" not in job_text
     # CLI: legacy Job is integrity-clean but refused by the public Jobs CLI.
     assert support.jobs_verify(job) == []
-    proc, _ = support.jobs_execute_s1(job, {})
-    _assert_cli_refused(
-        proc, new_error="approval_task_invalid", old_error="unsupported_intake_mode"
-    )
+    descriptor = _persist_test_only_approval_for_cli(job)
+    proc, _ = support.jobs_execute_s1(job, descriptor)
+    assert proc.returncode == 2
+    assert json.loads(proc.stdout) == {"error": "unsupported_intake_mode"}
 
 
 def test_b6_unregistered_supported_elf_four_surfaces(
@@ -382,8 +428,10 @@ def test_b6_unsupported_elf_four_surfaces(client: TestClient) -> None:
     # (4) CLI: Jobs CLI reproduces the admission; execute refuses; verify clean.
     assert support.jobs_build_general(job) == job
     assert support.jobs_verify(job) == []
-    proc, _ = support.jobs_execute_s1(job, {})
-    _assert_cli_refused(proc, new_error="approval_task_invalid", old_error="job_not_accepted")
+    descriptor = _persist_test_only_approval_for_cli(job)
+    proc, _ = support.jobs_execute_s1(job, descriptor)
+    assert proc.returncode == 2
+    assert json.loads(proc.stdout) == {"error": "job_not_accepted"}
 
 
 def test_b6_missing_capability_four_surfaces(
@@ -1161,8 +1209,10 @@ def test_b7_admission_contract_binding_mismatch_four_surfaces(client: TestClient
     # reproduces the admission; execute-s1 refuses the job.
     assert support.jobs_verify(job) == detail["problems"]
     assert support.jobs_build_general(job) == job
-    proc, _ = support.jobs_execute_s1(job, {})
-    _assert_cli_refused(proc, new_error="approval_task_invalid", old_error="job_not_accepted")
+    descriptor = _persist_test_only_approval_for_cli(job)
+    proc, _ = support.jobs_execute_s1(job, descriptor)
+    assert proc.returncode == 2
+    assert json.loads(proc.stdout) == {"error": "job_not_accepted"}
 
 
 def test_b7_tampered_verdict_four_surfaces(client: TestClient) -> None:
