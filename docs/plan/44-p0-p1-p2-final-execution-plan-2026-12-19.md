@@ -1093,3 +1093,10 @@ P0-8 + P0-10 --> Gate A-E
 - #397 head bae6ab89: parent-dir fsync failure raises persist_uncertain; unconditional quarantine gate; fstat regular-file/FIFO rejection; blocking per-job lock serialization; concurrent revoke/gate test; 22 tests passed. Doc 40 on PR #395 records Task Writer Inventory and R1-A/B/C/D migration plan; all real Task writers and real Verifier/Release wiring remain open; R1 OPEN.
 - #367-#369 refreshed heads CI green; 0 reviews/approvals; #382 final merged-head audit pending; #355 P0-blocking.
 - M1 decision request posted for Option A GUI test migration ownership (#399 comments 7861784508, #395 7861784723); no reply yet. No main/CI/allowlist/CODEOWNERS change; no approval/merge; production blocked; Release NOT_REQUESTED.
+
+### 14.22 Round 56: replay snapshot, R1 recovery and Option A GUI migration rehearsal (2026-12-19)
+
+- #400 head 816b7bef: immutable FrozenReplaySnapshotV1 (single read per frozen file; hash/parse/execute/record same bytes; staging from snapshot; post-guest source re-hash; changed-during-replay reject); tests 11 passed; M3 review requested.
+- #397 head b5b259b8: recovery marker tsk_*.json.recovery; file/dir/cleanup fsync failure -> persist_uncertain; authorization_recovery_required blocks load/authorize/revoke/check/update until explicit recover_authorization() with new revocation epoch/revocation/quarantine; 24 tests passed x3; R1 OPEN.
+- Option A GUI test migration rehearsal: migrated four-surface GUI tests pass on old main 536f6736 (20 passed), refreshed #368 9375262b (33 passed), and Option A prototype ce1dd622 new Jobs (20 passed); tests/jobs 54 passed; dual-semantics helper keeps GUI tests valid on old main while Jobs-only tests assert strict approval precedence. M1 GUI ownership decision still pending (comments 7861784508/7861784723).
+- #367-#369 exact heads CI green, reviews 0; #382 final merged-head audit pending; #355 P0-blocking. No main/CI/allowlist/CODEOWNERS changes; no approval/merge; production blocked; Release NOT_REQUESTED.
