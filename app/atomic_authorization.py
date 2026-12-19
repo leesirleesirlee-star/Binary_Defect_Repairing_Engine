@@ -94,7 +94,7 @@ def job_lock(store: Path | str, task_id: str) -> Iterator[None]:
     try:
         fd = _open_nofollow(lock_path, os.O_RDWR | os.O_CREAT | os.O_APPEND)
         handle = os.fdopen(fd, "a+", encoding="utf-8")
-        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
     except AuthorizationError:
         if handle is not None:
             handle.close()
