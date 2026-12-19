@@ -1,7 +1,7 @@
 # BDRE 最终项目任务与详细执行方案
 
 
-> **Repo integration record (M2, 2026-12-19):** This document is the execution supplement to the approved Technical Charter V2.0.1, integrated from the project owner's 2026-12-19 execution plan. It does NOT amend or replace the Charter; formal P0/P1/P2 numbering is P0-0..P0-10 (11), P1-1..P1-8 (8), P2-1..P2-5 (5); #243/#348/#352 are cross-phase specials, not P1-9/10/11; P3+ items are long-term, not formal P0-P2. Status: **DRAFT execution supplement pending M1/M3 review** (M1 for trust/scope/acceptance, M3 for verifier/guest/proof ownership); not an approval, not a PR approval, not a production Verified/Release claim, not a charter amendment. Current repo baseline: main dff3cf90c59b183649ccfae55c1ff0dbe14b0a93 (merged #372/#394/#389/#362/#387/#381/#383); D1-D4 formally decided/countersigned by M1 for the current non-production P0 scope (D4 comment 7848007416; #275 CLOSED completed); R1 is an accepted production residual for this non-production scope only and remains OPEN; P0 OPEN; #355 remains P0-blocking; production Verified/Supported/Release blocked; Release NOT_REQUESTED. A compact repo status map is appended at the end; it does not change any official status.
+> **Repo integration record (M2, 2026-12-19):** This document is the execution supplement to the approved Technical Charter V2.0.1, integrated from the project owner's 2026-12-19 execution plan. It does NOT amend or replace the Charter; formal P0/P1/P2 numbering is P0-0..P0-10 (11), P1-1..P1-8 (8), P2-1..P2-5 (5); #243/#348/#352 are cross-phase specials, not P1-9/10/11; P3+ items are long-term, not formal P0-P2. Status: **DRAFT execution supplement pending M1/M3 review** (M1 for trust/scope/acceptance, M3 for verifier/guest/proof ownership); not an approval, not a PR approval, not a production Verified/Release claim, not a charter amendment. Current repo baseline: main 536f67364162817ea2da47d3dcf5670951a5337c (merged #372/#394/#389/#362/#387/#381/#383/#388); D1-D4 formally decided/countersigned by M1 for the current non-production P0 scope (D4 comment 7848007416; #275 CLOSED completed); R1 is an accepted production residual for this non-production scope only and remains OPEN; P0 OPEN; #355 remains P0-blocking; production Verified/Supported/Release blocked; Release NOT_REQUESTED. A compact repo status map is appended at the end; it does not change any official status.
 
 
 **执行基准：** 2026-12-19  
@@ -60,7 +60,7 @@ V2.0.1 第十二部分的正式任务结构固定为：
 
 截至 2026-12-19，本次重新读取的 `main` 为：
 
-`dff3cf90c59b183649ccfae55c1ff0dbe14b0a93`
+`536f67364162817ea2da47d3dcf5670951a5337c`
 
 该提交包含 D1 威胁模型与 M1 决策记录，但提交说明也明确写出：**尚无生产级签名实现或 Release 授权**。当前公开状态仍为 P0 OPEN、Release NOT_REQUESTED；M1 已 countersign D1-D4（当前非生产 P0 范围；D4 见 #387 comment 7848007416），#275 已 CLOSED completed；R1 仅作为当前非生产范围的已接受残余风险，生产 Verified/Release 前必须实现，R1 仍 OPEN；#355 仍 P0-blocking。
 
@@ -784,7 +784,7 @@ P0-8 + P0-10 --> Gate A-E
 
 1. M1 已于 2026-12-19 正式 countersign D1-D4（当前非生产 P0 范围；D4 comment 7848007416）；下一步由 M1/M3 审查 32 的 R1 共享边界 A+C 建议并正式决定实施授权。
 2. 完成 #384–#393 P0-09-1 授权/不可变 Strategy 字节堆叠栈；每次合并后逐级重基、CI、最终 Head 审查。
-3. 收敛 #388 Research Boundary；保持实验输出不能进入正式 Artifact/Outcome/Release 根。
+3. #388 Research Boundary 已合并（536f6736）；保持实验输出不能进入正式 Artifact/Outcome/Release 根。
 4. 收敛 #354 Legacy 路径退役与 #355 GUI 证据/能力/Candidate CAS 校验。
 5. 收敛 #353/#356/#357：7/7 已有 Cloud 证据要映射到默认产品路径，GUI 和 Provider provenance 不能留在 demo evidence 目录外。
 6. 完成 P0-7 生产 Guest 真验收以及 P0-10 真实签名与密钥分离实现。
@@ -910,7 +910,7 @@ P0-8 + P0-10 --> Gate A-E
 
 ## 14. M2 repo status map and execution boundary (prepared 2026-12-19; not approval)
 
-**Authority/status:** This map is informational M2 preparation for M1/M3 review; it does not close any issue, change D1-D4, or authorize merges. Official numbering remains P0-0..P0-10, P1-1..P1-8, P2-1..P2-5. Current main baseline: dff3cf90c59b183649ccfae55c1ff0dbe14b0a93 (merged #372/#394/#389/#362/#387/#381/#383). P0 OPEN; D1-D4 decided/countersigned by M1 for current non-production P0 scope (D4 comment 7848007416); R1 is a production residual accepted for this non-production scope only and remains OPEN; production sandbox NOT_CONFIRMED; production Verified/Supported/Release blocked; Release NOT_REQUESTED; #355 remains P0-blocking.
+**Authority/status:** This map is informational M2 preparation for M1/M3 review; it does not close any issue, change D1-D4, or authorize merges. Official numbering remains P0-0..P0-10, P1-1..P1-8, P2-1..P2-5. Current main baseline: 536f67364162817ea2da47d3dcf5670951a5337c (merged #372/#394/#389/#362/#387/#381/#383/#388). P0 OPEN; D1-D4 decided/countersigned by M1 for current non-production P0 scope (D4 comment 7848007416); R1 is a production residual accepted for this non-production scope only and remains OPEN; production sandbox NOT_CONFIRMED; production Verified/Supported/Release blocked; Release NOT_REQUESTED; #355 remains P0-blocking.
 
 ### 14.1 P0 official task status map
 
@@ -919,13 +919,13 @@ P0-8 + P0-10 --> Gate A-E
 | P0-0 #268-#273 unified stack | Historical #268-#273 merged/closed evidence; #268 generic guest confirmed; #384-#393 stack is current execution-boundary continuation | PARTIAL / OPEN for production closure | Keep #268-#273 evidence bounded; do not re-open legacy paths; support P0-9 stack | P0 production closure still open; D4 countersigned for current non-production P0 scope |
 | P0-1 M5 Legacy Engine Adapter | Legacy adapter baseline merged; #358/#359/#363 legacy GUI retirement merged | EVIDENCE PRESENT; no production claim | No new legacy feature; ensure regressions on unified main | approvers/current-head verification |
 | P0-2 M3 Independent Legacy Compliance | Historical independent compliance evidence; current verifier tests; #387 threat model | PARTIAL; D1 signing implementation not done | D1 follow-up design only where authorized; no production signing by M2 | M1/M3 D1 implementation ownership |
-| P0-3 M2 Legacy Facade | Legacy facade/retirement merged; #388 research boundary open | EVIDENCE PRESENT; keep isolation | Merge #388 when approved; Gate 4 verification | current-head approval |
-| P0-4 M4 Strategy Authoring | #384-#393 P0-09-1 stack open; #395 R1 design/D4 sync (head 7907a523); #366/#370/#371 provider capture open; #360 7/7 cloud evidence open; #353/#356/#357 open | OPEN | Complete stack local preview (done); R1 design/test matrix (31) + boundary request (32); keep provider capture PRs | #393->#392->#391->#390->#386->#385->#384 approvals; R1 A+C boundary decision |
+| P0-3 M2 Legacy Facade | Legacy facade/retirement merged; #388 research boundary merged (536f6736) | EVIDENCE PRESENT; keep isolation | Keep research/evidence isolation; Gate 4 verification | no open merge for #388 |
+| P0-4 M4 Strategy Authoring | #384-#393 P0-09-1 stack: #393 merged into #392 branch; #392/#391/#390/#386/#385/#384 open; #395 R1 design/D4 sync (head 7907a523); #366/#370/#371 provider capture open; #360 7/7 cloud evidence open; #353/#356/#357 open | OPEN | Complete stack local preview (done); R1 design/test matrix (31) + boundary request (32); keep provider capture PRs | remaining stack #392->#391->#390->#386->#385->#384 approvals; R1 A+C boundary decision |
 | P0-5 Contract/Case/Oracle/Outcome | D3 role/authority/state semantics decided; OracleProfileV1 expiry/revocation implementation pending; #367-#369 evidence/CAS/CLI open; #382 parity audit open | PARTIAL / OPEN | Keep D3 state/binding tests; G-2 documented limitation; update final evidence | D3 implementation/ADR follow-up; #367-#369 approvals |
 | P0-6 GUI minimal vertical loop | #359 merged; #367/#368/#369 open; #382 parity audit open; #355 issue open; GUI no plan_origin=live_model path | OPEN / P0 BLOCKING | #368/#369 local integration preview done (33/11 tests); update after #367 merge; G-1..G-4 tracking | #367->#368/#369 approvals; G-2/G-4 decisions |
 | P0-7 Production Guest/Attestation | Generic guest #268 confirmed; cloud #360 7/7 evidence open; production sandbox NOT_CONFIRMED; tests/guest real files present | PARTIAL / NOT CONFIRMED | Keep scoped evidence; no hardware attestation fabrication; document guest run IDs | M1 D1/D3/D4 countersigned for non-production scope; production trust root/KMS policy; #360 merge decision |
-| P0-8 WS2d E2E/Attack | P0-09-1 stack includes #393 ws2d harness; attack matrix/current unified main audit pending; #383 audit file merged as dff3cf90 but findings OPEN | OPEN | Maintain E2E/attack test matrix in 29/31; run baseline host suite (2389 passed/6 skipped/23 deselected); full unified-main rerun after merges | approvals; #383 findings/final unified-main audit; #355 P0-blocking |
-| P0-9 Proof Gate/Compliance/Authorization | D1 decided (ed25519/domain-separated/D-E gating; implementation pending); D2 accepts R1 as production residual for current non-production P0 (no real-time revocation claim; production requires linearizable permit); R1 OPEN; #395 design/31 + 32 A+C request; #388 research boundary open | OPEN | R1 implementation only after #384 lands and M1/M3 approve A+C boundary; keep 31 matrix and add R1-T16/T17; no bypass | #384-#393 stack; R1 boundary decision + atomic boundary/permit implementation + M1/M3 review |
+| P0-8 WS2d E2E/Attack | P0-09-1 stack includes #393 ws2d harness; attack matrix/current unified main audit pending; #383 audit file merged as 536f6736 but findings OPEN | OPEN | Maintain E2E/attack test matrix in 29/31; run baseline host suite (2389 passed/6 skipped/23 deselected); full unified-main rerun after merges | approvals; #383 findings/final unified-main audit; #355 P0-blocking |
+| P0-9 Proof Gate/Compliance/Authorization | D1 decided (ed25519/domain-separated/D-E gating; implementation pending); D2 accepts R1 as production residual for current non-production P0 (no real-time revocation claim; production requires linearizable permit); R1 OPEN; #395 design/31 + 32 A+C request; #388 merged (536f6736) | OPEN | R1 implementation only after #384 lands and M1/M3 approve A+C boundary; keep 31 matrix and add R1-T16/T17; no bypass | #384-#393 stack; R1 boundary decision + atomic boundary/permit implementation + M1/M3 review |
 | P0-10 Trust root/supply chain | #387 merged D1 threat model/decision; no production signature implementation/trust root/key management; Release NOT_REQUESTED | OPEN | No production signing/key work by M2; keep evidence/Release separation; prepare interface requirements only | M1 trust policy/trust root; M3 verifier signing/keys; Release authorization |
 
 ### 14.2 P1 official task status map (research/experimental unless certified)
@@ -968,7 +968,7 @@ P0-8 + P0-10 --> Gate A-E
 
 ### 14.6 Immediate execution order from this plan (M2 view)
 
-1. M1 current-head review of open P0 PRs (#393/#392/#391/#390/#386/#385/#384 stack, #388, #367, #382, #395 head 7907a523, #396 current); #381 and #383 are already merged. Merge #393 into #392 branch then propagate stack one layer at a time with fresh CI and approvals.
+1. M1 current-head review of open P0 PRs (#392/#391/#390/#386/#385/#384 stack; #393 already merged into #392 branch; #367, #382, #395 head 7907a523, #396 current); #381 and #383 are already merged. Merge #393 into #392 branch then propagate stack one layer at a time with fresh CI and approvals.
 2. After #367 merge, update #368/#369 to main, rerun CI, request current-head approval; complete #382 G-1..G-4 on unified main.
 3. M1/M3 formal decision on R1 shared boundary (recommend A+C; 32) and implementation authorization. D4 is already countersigned for current non-production P0 scope; R1 remains OPEN and production Verified/Release require implementation of the atomic authorization/permit boundary after #384 unified main.
 4. After required merges: freeze unified main SHA, rerun nine P0 gates, baseline host suite and guest/cloud evidence, update #383 final audit and #362/#381; then request M1 P0 final acceptance. P0 Closed != production Verified/Release Approved.
@@ -976,13 +976,13 @@ P0-8 + P0-10 --> Gate A-E
 
 ### 14.7 M2 current-Head refresh ledger (2026-12-19; informational, not acceptance)
 
-- P0 remains blocked on M1 current-head approvals and R1 production-residual implementation; D4 is countersigned (#387 comment 7848007416). Main dff3cf90 includes #381 and #383 (audit file merged; findings OPEN). Open P0 PRs: stack #393/#392/#391/#390/#386/#385/#384, #388, #367, #382, #395 (head 7907a523), #396 current. All show 0 current-head approvals at last check; local P0-09-1 propagation preview 122 passed/1 skipped (guest env, not PASS).
+- P0 remains blocked on M1 current-head approvals and R1 production-residual implementation; D4 is countersigned (#387 comment 7848007416). Main 536f6736 includes #381, #383 (audit file merged; findings OPEN) and #388; #393 was merged into the #392 branch, not main. Open P0 PRs: stack #392/#391/#390/#386/#385/#384 (#393 merged into #392 branch), #367, #382, #395 (head 7907a523), #396 current. All show 0 current-head approvals at last check; local P0-09-1 propagation preview 122 passed/1 skipped (guest env, not PASS).
 - P1-2 stack refreshed onto chain #311 644a820c -> #312 eb980f55 -> #314 9c566e10 -> #315 387dbe5a -> #316 47e80bb2 -> #317 337f1358 -> #313 2ad51304 -> #318 45a2055f -> #351 f38d3383; #377 2f39308e; tests/analysis 158/162/164/167/170/175/178/183/201+1 skipped/183; module:analysis/import OK. Audit #376 db14143d records this and remains PRE-MERGE. Old hxw64 approvals are on old heads and are not valid for the refreshed heads.
 - P1-3 #320 f3e441aa: E8 rel32 call-target fix + return-address/stack review; tests 4 passed; CI green; research/open, no Go/No-Go.
 - P1-4 #322 2e42647c: main refresh; tests 6 passed; audit #380 033385bd; footprint/validity PoC only, not complete SCRIBE; research/open.
 - P1-5 #330 40cb3ca4 (tests 160 passed); P1-6 #329 81d8515b (157); P1-7 #328 672c19ed (154); P1-8 #327 15090cc7 (154); #341 95dd30df (13 benchmark tests); #345 e879c851 (157); #345 blind bundle validation not executed blind test.
 - P2-1 #336 454b5a32 (188); P2-2 #340 c4b0ec1b (191); P2-3 #338 515774b1 (191); rollback #343 e58912a8 (188); P2-4 #339 406343ee (8); P2-5 #337 8cac7eb7 (docs links OK); acceptance matrix docs #344 d09e2a1e; all research/open, no real evolution/training/pilot/rollback claim; #342 plan/37 refresh remains divergent and not claimed.
-- All refreshed PRs have old-head approvals invalidated by head changes; current-head CI/review is required; no M2 self-approval/merge and no production Verified/Release claim. Base refreshed = current main dff3cf90c59b183649ccfae55c1ff0dbe14b0a93.
+- All refreshed PRs have old-head approvals invalidated by head changes; current-head CI/review is required; no M2 self-approval/merge and no production Verified/Release claim. Base refreshed = current main 536f67364162817ea2da47d3dcf5670951a5337c.
 
 
 ### 14.8 Research increment ledger 2026-12-19 (code/research only; not production/Verified)
@@ -999,7 +999,7 @@ P0-8 + P0-10 --> Gate A-E
 
 ### 14.10 M1 D1-D4 countersign / #383 merge / #275 closure / R1 boundary status sync (2026-12-19)
 
-- **Main:** dff3cf90c59b183649ccfae55c1ff0dbe14b0a93. It includes merged #381 and #383 (PR #383 merged as dff3cf90 at 2026-12-19 12:17 SGT with M1 approval).
+- **Main:** 536f67364162817ea2da47d3dcf5670951a5337c. It includes merged #381 and #383 (PR #383 merged as 536f6736 at 2026-12-19 12:17 SGT with M1 approval).
 - **D1-D4:** M1 countersigned D1-D4 for the current non-production P0 scope in #387 comment 7848007416 (2026-12-19 01:25 SGT); D1-D3 full decisions in comment 7843857469. D4 no longer PENDING; earlier PENDING_FORMAL_M1_D4 statements are historical/superseded.
 - **D4 mandatory correction:** #275 is CLOSED completed by M1 on 2026-12-18 after independent verification of the reviewed 61-page PDF (b358d38a..., 2,048,168 bytes; #365 merged). Authoritative status: PUBLICATION_DELIVERY MERGED; PUBLICATION_EVIDENCE_AUDIT COMPLETED_WITH_NOTES; M1 ACCEPTANCE RECORDED; #275 CLOSED. #394 is the checker-limitations follow-up. #275 is P0_NON_BLOCKING/accepted per D4.
 - **#383:** audit file merged, but findings remain OPEN; merge is NOT final acceptance and does not close #355/P0-09. Final unified-main audit/rerun remains required.
@@ -1007,4 +1007,4 @@ P0-8 + P0-10 --> Gate A-E
 - **R1 / D2:** no strong real-time revocation claim for current non-production P0; R1 remains OPEN as a production residual. Before production Verified/Release, multi-tenant or untrusted-writer deployment: atomic authorization boundary, bounded one-time lease/permit, same per-job serialization for revocation and Apply, final authority re-check before Apply/Engine, immutable audit history, quarantine semantics. D2 is not a production waiver.
 - **R1 boundary recommendation (M2 technical, not formal approval):** Option A + C in 32-r1-authorization-boundary-decision-request.md: module:jobs owns the single authorization state machine on var/tasks/<job_id>.json; module:gui calls public Jobs services; module:infra runner calls public Jobs CLI (python -m pipeline.jobs execute-s1); module:contract freezes ExecutionAuthorizationV1 schema only. All Task JSON writers must share the same per-job transaction. R1-T16 (concurrent ordinary Task update must not lose Permit/Epoch/Revocation) and R1-T17 (revocation vs final Verifier claim/Release must never yield Verified/Release for a quarantined job).
 - **#397 prototype:** Draft, not integrated; 12 tests and branch host suite (2401 passed/6 skipped/23 deselected/123 subtests) are branch evidence only. Review required revisions: complete write loop + parent dir fsync; symlink-safe lock/read; cross-platform lock or documented fail-closed refusal; attempt/epoch/permit lifecycle (R1-T13); enforced bounded lease validity; immutable revocation/authorization event history; single transaction across all Task JSON writes; downstream enforcement/tests for forbid_verified/forbid_release. Do not merge #397 as R1 closure.
-- **PR bases:** #395/#396/#397 were refreshed onto current main dff3cf90; current-head CI and approvals must be re-checked after refresh; old-head tests/approvals are not inherited. #395 head 7907a523; #397 D4/R1 status sync and defect checklist tracked in #397 body.
+- **PR bases:** #395/#396/#397 were refreshed onto current main 536f6736; current-head CI and approvals must be re-checked after refresh; old-head tests/approvals are not inherited. #395 head 7907a523; #397 D4/R1 status sync and defect checklist tracked in #397 body.
