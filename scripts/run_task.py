@@ -1023,6 +1023,9 @@ def _run_general_s1_task(
             "root": str(repo_root.resolve()),
             "job": job,
             "strategy_artifact": strategy,
+            "approval": task.get("approval"),
+            "review_binding_digest": task.get("review_binding_digest"),
+            "var_root": str(var_root.resolve()),
         }
         journal.append("command", {
             "command_id": "s1-service-1", "label_code": "jobs",
