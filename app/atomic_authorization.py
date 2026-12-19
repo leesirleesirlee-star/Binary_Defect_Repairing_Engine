@@ -33,7 +33,7 @@ _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _TASK_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]*$")
 _SLUG = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]*$")
 _MAX_TASK_BYTES = 1_048_576
-_STARTED_STATES = {"consumed_execution_authorized", "executing", "completed", "failed"}
+_STARTED_STATES = {"executing", "completed", "failed"}
 
 
 class AuthorizationError(ValueError):
@@ -453,7 +453,7 @@ def revoke_approval(
         epoch = int(task.get("revocation_epoch", 0) or 0) + 1
         auth = task.get("execution_authorization")
         started = isinstance(auth, dict) and (
-            auth.get("state") in _STARTED_STATES or bool(auth.get("consumed_at"))
+            auth.get("state") in _STARTED_STATES or bool(auth.get("execution_started_at"))
         )
         approval = dict(approval)
         approval.update(
@@ -572,6 +572,29 @@ def begin_execution(
             raise AuthorizationError("approval_mismatch", "review_binding_digest")
         if approval.get("strategy_sha256") != auth.get("strategy_sha256"):
             raise AuthorizationError("strategy_mismatch", "strategy_sha256")
+        approval_epoch = approval.get("approval_epoch", 1)
+        minimum_epoch = task.get("minimum_next_approval_epoch", 1)
+        if (
+            isinstance(approval_epoch, bool)
+            or not isinstance(approval_epoch, int)
+            or approval_epoch < 1
+        ):
+            raise AuthorizationError("invalid_field", "approval_epoch")
+        if (
+            isinstance(minimum_epoch, bool)
+            or not isinstance(minimum_epoch, int)
+            or minimum_epoch < 1
+        ):
+            raise AuthorizationError("invalid_field", "minimum_next_approval_epoch")
+        if approval_epoch < minimum_epoch:
+            raise AuthorizationError(
+                "approval_epoch_stale", "approval epoch below recovery minimum"
+            )
+        if auth.get("approval_epoch", 1) != approval_epoch:
+            raise AuthorizationError("approval_mismatch", "approval_epoch")
+        task_revocation_epoch = int(task.get("revocation_epoch", 0) or 0)
+        if int(auth.get("revocation_epoch", 0) or 0) != task_revocation_epoch:
+            raise AuthorizationError("revoked", "revocation epoch changed")
         not_after = auth.get("not_after")
         try:
             expiry = datetime.fromisoformat(str(not_after).replace("Z", "+00:00"))
@@ -671,6 +694,8 @@ _PROTECTED_TASK_KEYS = frozenset(
         "revocation_epoch",
         "quarantine",
         "quarantine_history",
+        "minimum_next_approval_epoch",
+        "recovery",
     }
 )
 
@@ -719,6 +744,15 @@ def enforce_quarantine_for_verdict(store: Path | str, task_id: str) -> dict[str,
                 "release_allowed": False,
                 "reason": "quarantined",
             }
+        approval = task.get("approval") if isinstance(task.get("approval"), dict) else {}
+        auth = task.get("execution_authorization")
+        revocation = task.get("revocation")
+        if (
+            approval.get("revoked") is True
+            or (isinstance(revocation, dict) and revocation.get("revoked") is True)
+            or (isinstance(auth, dict) and auth.get("state") == "revoked")
+        ):
+            return {"verified_allowed": False, "release_allowed": False, "reason": "revoked"}
         return {"verified_allowed": True, "release_allowed": True, "reason": None}
 
 

@@ -14,6 +14,7 @@ import pytest
 from app.atomic_authorization import (
     AuthorizationError,
     authorize_execution,
+    begin_execution,
     load_authorization,
     revoke_approval,
 )
@@ -94,11 +95,10 @@ def test_crash_recovery_does_not_reauth_or_default_approved(tmp_path: Path) -> N
         _auth(tmp_path)
     assert exc.value.code == "permit_consumed"
     out = revoke_approval(tmp_path, "tsk_test1", reason="test")
-    assert out["state"] == "started_quarantined"
-    assert out["quarantined"] is True
+    assert out["state"] == "revoked"
+    assert out["quarantined"] is False
     state = load_authorization(tmp_path, "tsk_test1")
-    assert state["quarantine"]["status"] == "quarantined"
-    assert state["quarantine"]["forbid_verified"] is True
+    assert state["quarantine"] is None
 
 
 def test_revoke_before_authorize_fails_closed(tmp_path: Path) -> None:
@@ -115,6 +115,7 @@ def test_revoke_before_authorize_fails_closed(tmp_path: Path) -> None:
 def test_revoke_after_start_quarantines_and_forbids_new_execution(tmp_path: Path) -> None:
     _write_task(tmp_path)
     permit = _auth(tmp_path)["permit"]
+    begin_execution(tmp_path, "tsk_test1", permit_id=permit["permit_id"], execution_id="exec-1")
     out = revoke_approval(tmp_path, "tsk_test1", reason="late revoke")
     assert out["state"] == "started_quarantined"
     assert out["quarantined"] is True
@@ -206,6 +207,7 @@ def test_new_explicit_approval_epoch_retries_without_reusing_old_permit(tmp_path
 
     _write_task(tmp_path)
     first = _auth(tmp_path, execution_id="exec-1")["permit"]
+    begin_execution(tmp_path, "tsk_test1", permit_id=first["permit_id"], execution_id="exec-1")
     out = revoke_approval(tmp_path, "tsk_test1", reason="late revoke")
     assert out["state"] == "started_quarantined"
 
@@ -250,6 +252,7 @@ def test_new_explicit_approval_epoch_retries_without_reusing_old_permit(tmp_path
     state = load_authorization(tmp_path, "tsk_test1")
     assert [e["event"] for e in state["authorization_events"]] == [
         "authorize",
+        "execution_started",
         "revoke",
         "quarantine",
         "retry_authorized",
@@ -321,7 +324,13 @@ def test_r1_t16_revoked_task_update_preserves_quarantine_and_gate(tmp_path: Path
     from app.atomic_authorization import enforce_quarantine_for_verdict, update_task_fields
 
     _write_task(tmp_path)
-    _auth(tmp_path, execution_id="exec-1")
+    authorized = _auth(tmp_path, execution_id="exec-1")
+    begin_execution(
+        tmp_path,
+        "tsk_test1",
+        permit_id=authorized["permit"]["permit_id"],
+        execution_id="exec-1",
+    )
     revoke_approval(tmp_path, "tsk_test1", reason="late revoke")
     before = load_authorization(tmp_path, "tsk_test1")
     update_task_fields(tmp_path, "tsk_test1", updates={"note": "still editing"})
@@ -343,6 +352,12 @@ def test_r1_t17_revoke_beats_final_claim_and_blocks_old_permit(tmp_path: Path) -
 
     _write_task(tmp_path)
     authorized = _auth(tmp_path, execution_id="exec-1")
+    begin_execution(
+        tmp_path,
+        "tsk_test1",
+        permit_id=authorized["permit"]["permit_id"],
+        execution_id="exec-1",
+    )
     revoke_approval(tmp_path, "tsk_test1", reason="revoke-before-final-claim")
     gate = enforce_quarantine_for_verdict(tmp_path, "tsk_test1")
     assert gate["verified_allowed"] is False
@@ -398,7 +413,13 @@ def test_quarantine_gate_is_unconditional_even_with_false_forbid_fields(tmp_path
     from app.atomic_authorization import enforce_quarantine_for_verdict
 
     _write_task(tmp_path)
-    _auth(tmp_path, execution_id="exec-1")
+    authorized = _auth(tmp_path, execution_id="exec-1")
+    begin_execution(
+        tmp_path,
+        "tsk_test1",
+        permit_id=authorized["permit"]["permit_id"],
+        execution_id="exec-1",
+    )
     revoke_approval(tmp_path, "tsk_test1", reason="quarantine test")
     path = tmp_path / "tsk_test1.json"
     task = json.loads(path.read_text(encoding="utf-8"))
@@ -422,7 +443,13 @@ def test_concurrent_revoke_and_quarantine_gate_never_reenables(tmp_path: Path) -
     from app.atomic_authorization import enforce_quarantine_for_verdict
 
     _write_task(tmp_path)
-    _auth(tmp_path, execution_id="exec-1")
+    authorized = _auth(tmp_path, execution_id="exec-1")
+    begin_execution(
+        tmp_path,
+        "tsk_test1",
+        permit_id=authorized["permit"]["permit_id"],
+        execution_id="exec-1",
+    )
     observed: list[bool] = []
 
     def reader() -> None:
@@ -699,3 +726,84 @@ def test_lock_timeout_is_bounded(tmp_path: Path) -> None:
     finally:
         release.set()
         thread.join(timeout=5.0)
+
+
+def test_ordinary_update_cannot_modify_recovery_epoch_or_recovery_record(tmp_path: Path) -> None:
+    from app.atomic_authorization import recover_authorization, update_task_fields
+
+    _write_task(tmp_path)
+    marker = tmp_path / "tsk_test1.json.recovery"
+    marker.write_text(json.dumps({"reason": "simulated"}), encoding="utf-8")
+    recover_authorization(tmp_path, "tsk_test1", note="operator")
+    for updates in (
+        {"minimum_next_approval_epoch": 1},
+        {"recovery": {"status": "recovered"}},
+        {"minimum_next_approval_epoch": 1, "recovery": None},
+    ):
+        with pytest.raises(AuthorizationError) as exc:
+            update_task_fields(tmp_path, "tsk_test1", updates=updates)
+        assert exc.value.code == "protected_field"
+    task = json.loads((tmp_path / "tsk_test1.json").read_text(encoding="utf-8"))
+    assert task["minimum_next_approval_epoch"] == 2
+    assert task["recovery"]["status"] == "recovered"
+
+
+def test_revoke_before_begin_is_not_reported_as_execution_started(tmp_path: Path) -> None:
+    from app.atomic_authorization import (
+        begin_execution,
+        check_execution_authorization,
+        enforce_quarantine_for_verdict,
+    )
+
+    _write_task(tmp_path)
+    authorized = _auth(tmp_path, execution_id="exec-1")
+    permit_id = authorized["permit"]["permit_id"]
+    revoke = revoke_approval(tmp_path, "tsk_test1", reason="revoke-before-begin")
+    assert revoke["state"] == "revoked"
+    task = json.loads((tmp_path / "tsk_test1.json").read_text(encoding="utf-8"))
+    assert "quarantine" not in task
+    assert "execution_started" not in [
+        event["event"] for event in task.get("authorization_events", [])
+    ]
+    with pytest.raises(AuthorizationError) as exc:
+        begin_execution(tmp_path, "tsk_test1", permit_id=permit_id, execution_id="exec-1")
+    assert exc.value.code in {"revoked", "permit_invalid"}
+    with pytest.raises(AuthorizationError) as exc:
+        check_execution_authorization(
+            tmp_path, "tsk_test1", permit_id=permit_id, execution_id="exec-1"
+        )
+    assert exc.value.code in {"revoked", "permit_invalid"}
+    gate = enforce_quarantine_for_verdict(tmp_path, "tsk_test1")
+    assert gate["verified_allowed"] is False
+    assert gate["release_allowed"] is False
+    assert gate["reason"] == "revoked"
+
+
+def test_begin_before_revoke_reports_started_quarantine_and_event_order(tmp_path: Path) -> None:
+    from app.atomic_authorization import begin_execution, enforce_quarantine_for_verdict
+
+    _write_task(tmp_path)
+    authorized = _auth(tmp_path, execution_id="exec-1")
+    permit_id = authorized["permit"]["permit_id"]
+    begin_execution(tmp_path, "tsk_test1", permit_id=permit_id, execution_id="exec-1")
+    revoke = revoke_approval(tmp_path, "tsk_test1", reason="revoke-after-begin")
+    assert revoke["state"] == "started_quarantined"
+    task = json.loads((tmp_path / "tsk_test1.json").read_text(encoding="utf-8"))
+    events = [event["event"] for event in task.get("authorization_events", [])]
+    assert events.index("execution_started") < events.index("quarantine")
+    assert task["quarantine"]["status"] == "quarantined"
+    gate = enforce_quarantine_for_verdict(tmp_path, "tsk_test1")
+    assert gate == {"verified_allowed": False, "release_allowed": False, "reason": "quarantined"}
+
+
+def test_begin_execution_rechecks_epoch_and_permit_binding(tmp_path: Path) -> None:
+    from app.atomic_authorization import begin_execution
+
+    _write_task(tmp_path)
+    authorized = _auth(tmp_path, execution_id="exec-1")
+    permit_id = authorized["permit"]["permit_id"]
+    task_path = tmp_path / "tsk_test1.json"
+    _rewrite_task(task_path, lambda task: task.update({"minimum_next_approval_epoch": 2}))
+    with pytest.raises(AuthorizationError) as exc:
+        begin_execution(tmp_path, "tsk_test1", permit_id=permit_id, execution_id="exec-1")
+    assert exc.value.code == "approval_epoch_stale"
