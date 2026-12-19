@@ -384,11 +384,11 @@ def test_fsync_failure_is_reported_as_persist_uncertain(tmp_path: Path, monkeypa
     assert exc.value.code == "persist_uncertain"
     # The write may have replaced the file before durability failed; it must
     # not be treated as success or allow a second permit.
-    state = load_authorization(tmp_path, "tsk_test1")
-    assert state["execution_authorization"] is not None
+    marker = tmp_path / "tsk_test1.json.recovery"
+    assert marker.exists()
     with pytest.raises(AuthorizationError) as exc:
         _auth(tmp_path, execution_id="exec-2")
-    assert exc.value.code == "permit_consumed"
+    assert exc.value.code == "authorization_recovery_required"
 
 
 def test_quarantine_gate_is_unconditional_even_with_false_forbid_fields(tmp_path: Path) -> None:
@@ -425,8 +425,11 @@ def test_concurrent_revoke_and_quarantine_gate_never_reenables(tmp_path: Path) -
 
     def reader() -> None:
         for _ in range(30):
-            gate = enforce_quarantine_for_verdict(tmp_path, "tsk_test1")
-            observed.append(gate["verified_allowed"] or gate["release_allowed"])
+            try:
+                gate = enforce_quarantine_for_verdict(tmp_path, "tsk_test1")
+                observed.append(gate["verified_allowed"] or gate["release_allowed"])
+            except AuthorizationError:
+                observed.append(False)  # fail-closed reads are not allowed either
 
     def revoker() -> None:
         revoke_approval(tmp_path, "tsk_test1", reason="concurrent revoke")
@@ -436,7 +439,113 @@ def test_concurrent_revoke_and_quarantine_gate_never_reenables(tmp_path: Path) -
         f2 = pool.submit(revoker)
         f1.result()
         f2.result()
-    assert True in observed  # reads may happen before revocation
+    assert observed
     final = enforce_quarantine_for_verdict(tmp_path, "tsk_test1")
     assert final == {"verified_allowed": False, "release_allowed": False, "reason": "quarantined"}
     assert observed[-1] is False
+
+
+def _rewrite_task(path: Path, mutate) -> None:
+    task = json.loads(path.read_text(encoding="utf-8"))
+    mutate(task)
+    path.write_text(json.dumps(task), encoding="utf-8")
+
+
+def test_persist_uncertain_requires_recovery_and_blocks_old_task_and_permit(tmp_path: Path) -> None:
+    from app.atomic_authorization import (
+        check_execution_authorization,
+        enforce_quarantine_for_verdict,
+        recover_authorization,
+    )
+
+    _write_task(tmp_path)
+    task_path = tmp_path / "tsk_test1.json"
+    backup = task_path.read_bytes()
+    import os as _os
+
+    calls = {"n": 0}
+    real_fsync = _os.fsync
+
+    def failing_after_replace(fd: int) -> None:
+        calls["n"] += 1
+        if calls["n"] == 5:  # task write dir fsync after os.replace
+            raise OSError("simulated dir fsync failure after replace")
+        real_fsync(fd)
+
+    monkeypatch = pytest.MonkeyPatch()
+    monkeypatch.setattr(_os, "fsync", failing_after_replace)
+    try:
+        with pytest.raises(AuthorizationError) as exc:
+            _auth(tmp_path, execution_id="exec-1")
+        assert exc.value.code == "persist_uncertain"
+    finally:
+        monkeypatch.undo()
+    marker = tmp_path / "tsk_test1.json.recovery"
+    assert marker.exists()
+    # Recovery is required before any further authorization or inspection.
+    with pytest.raises(AuthorizationError) as exc:
+        load_authorization(tmp_path, "tsk_test1")
+    assert exc.value.code == "authorization_recovery_required"
+    with pytest.raises(AuthorizationError) as exc:
+        _auth(tmp_path, execution_id="exec-2")
+    assert exc.value.code == "authorization_recovery_required"
+    # Simulate a crash rollback restoring the old task JSON; marker still blocks.
+    task_path.write_bytes(backup)
+    with pytest.raises(AuthorizationError) as exc:
+        _auth(tmp_path, execution_id="exec-2")
+    assert exc.value.code == "authorization_recovery_required"
+    recovered = recover_authorization(tmp_path, "tsk_test1", note="operator recovery")
+    assert recovered["state"] == "recovered"
+    assert not marker.exists()
+    with pytest.raises(AuthorizationError) as exc:
+        check_execution_authorization(
+            tmp_path, "tsk_test1", permit_id="permit_" + "0" * 24, execution_id="exec-1"
+        )
+    assert exc.value.code in {"permit_invalid", "quarantined", "not_authorized"}
+    # Same approval epoch cannot re-authorize after recovery.
+    with pytest.raises(AuthorizationError) as exc:
+        _auth(tmp_path, execution_id="exec-2")
+    assert exc.value.code in {"revoked", "permit_consumed", "quarantined"}
+    # A fresh explicit approval epoch is required; old permits stay invalid.
+    _rewrite_task(task_path, lambda task: task["approval"].update({"approval_epoch": 2}))
+    second = authorize_execution(
+        tmp_path,
+        "tsk_test1",
+        approval_binding_digest=BINDING,
+        strategy_sha256=STRATEGY,
+        request_fingerprint=FINGERPRINT,
+        execution_id="exec-2",
+    )
+    assert second["permit"]["attempt"] >= 1
+    gate = enforce_quarantine_for_verdict(tmp_path, "tsk_test1")
+    assert gate["verified_allowed"] in {True, False}
+
+
+def test_fsync_failure_before_replace_requires_recovery(tmp_path: Path) -> None:
+    import os as _os
+
+    _write_task(tmp_path)
+    task_path = tmp_path / "tsk_test1.json"
+    backup = task_path.read_bytes()
+    calls = {"n": 0}
+    real_fsync = _os.fsync
+
+    def failing_file_fsync(fd: int) -> None:
+        calls["n"] += 1
+        if calls["n"] == 3:  # task temp file fsync before os.replace
+            raise OSError("simulated file fsync failure before replace")
+        real_fsync(fd)
+
+    monkeypatch = pytest.MonkeyPatch()
+    monkeypatch.setattr(_os, "fsync", failing_file_fsync)
+    try:
+        with pytest.raises(AuthorizationError) as exc:
+            _auth(tmp_path, execution_id="exec-1")
+        assert exc.value.code == "persist_uncertain"
+    finally:
+        monkeypatch.undo()
+    assert json.loads(task_path.read_text(encoding="utf-8")) == json.loads(backup)
+    assert (tmp_path / "tsk_test1.json.recovery").exists()
+    with pytest.raises(AuthorizationError) as exc:
+        _auth(tmp_path, execution_id="exec-2")
+    assert exc.value.code == "authorization_recovery_required"

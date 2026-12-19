@@ -148,7 +148,23 @@ def _read_task(path: Path) -> dict[str, Any]:
     return value
 
 
-def _write_task(path: Path, task: dict[str, Any]) -> None:
+def _recovery_marker_path(path: Path) -> Path:
+    return path.parent / (path.name + ".recovery")
+
+
+def _write_task(path: Path, task: dict[str, Any], *, track_recovery: bool = True) -> None:
+    track = track_recovery and path.name.startswith("tsk_") and path.suffix == ".json"
+    marker = _recovery_marker_path(path) if track else None
+    if marker is not None:
+        _write_task(
+            marker,
+            {
+                "task_id": task.get("id") if isinstance(task.get("id"), str) else path.stem,
+                "reason": "authorization_write_in_progress",
+                "at": _iso(_now()),
+            },
+            track_recovery=False,
+        )
     payload = (json.dumps(task, indent=2, ensure_ascii=True) + "\n").encode("utf-8")
     fd, name = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=str(path.parent))
     temporary = Path(name)
@@ -161,6 +177,10 @@ def _write_task(path: Path, task: dict[str, Any]) -> None:
                     raise OSError("short write")
                 view = view[written:]
             os.fsync(fd)
+        except OSError as exc:
+            raise AuthorizationError(
+                "persist_uncertain", f"file write/fsync failed: {exc}"
+            ) from exc
         finally:
             os.close(fd)
         os.replace(temporary, path)
@@ -180,6 +200,40 @@ def _write_task(path: Path, task: dict[str, Any]) -> None:
             temporary.unlink()
         except OSError:
             pass
+    if marker is not None:
+        try:
+            marker.unlink()
+            dirfd = os.open(str(path.parent), os.O_RDONLY)
+            try:
+                os.fsync(dirfd)
+            finally:
+                os.close(dirfd)
+        except OSError as exc:
+            # Keep fail-closed evidence visible after a failed cleanup fsync.
+            try:
+                _write_task(
+                    marker,
+                    {
+                        "task_id": task.get("id") if isinstance(task.get("id"), str) else path.stem,
+                        "reason": "recovery_marker_cleanup_uncertain",
+                        "at": _iso(_now()),
+                    },
+                    track_recovery=False,
+                )
+            except AuthorizationError:
+                pass
+            raise AuthorizationError(
+                "persist_uncertain", f"recovery marker cleanup failed: {exc}"
+            ) from exc
+
+
+def _ensure_no_recovery(store: Path, task_id: str) -> None:
+    root = _safe_store(store)
+    marker = _recovery_marker_path(_task_path(root, task_id))
+    if marker.exists():
+        raise AuthorizationError(
+            "authorization_recovery_required", "persistence uncertain; recovery required"
+        )
 
 
 def _event(task: dict[str, Any], kind: str, at: datetime, **fields: Any) -> None:
@@ -234,6 +288,7 @@ def authorize_execution(
     current = _now(now)
     path = _task_path(_safe_store(store), task_id)
     with job_lock(Path(store), task_id):
+        _ensure_no_recovery(Path(store), task_id)
         task = _read_task(path)
         if "id" in task and task.get("id") != task_id:
             raise AuthorizationError("task_id_mismatch", "task.id")
@@ -350,6 +405,7 @@ def revoke_approval(
     current = _now(now)
     path = _task_path(_safe_store(store), task_id)
     with job_lock(Path(store), task_id):
+        _ensure_no_recovery(Path(store), task_id)
         task = _read_task(path)
         approval = task.get("approval") if isinstance(task.get("approval"), dict) else {}
         epoch = int(task.get("revocation_epoch", 0) or 0) + 1
@@ -417,6 +473,7 @@ def load_authorization(store: Path | str, task_id: str) -> dict[str, Any]:
     """Read current authorization/revocation state under the same per-job lock."""
     path = _task_path(_safe_store(store), task_id)
     with job_lock(Path(store), task_id):
+        _ensure_no_recovery(Path(store), task_id)
         task = _read_task(path)
         return {
             "task_id": task_id,
@@ -450,6 +507,7 @@ def check_execution_authorization(
     current = _now(now)
     path = _task_path(_safe_store(store), task_id)
     with job_lock(store, task_id):
+        _ensure_no_recovery(Path(store), task_id)
         task = _read_task(path)
         auth = task.get("execution_authorization")
         if not isinstance(auth, dict):
@@ -525,6 +583,7 @@ def update_task_fields(
     current = _now(now)
     path = _task_path(_safe_store(store), task_id)
     with job_lock(store, task_id):
+        _ensure_no_recovery(Path(store), task_id)
         task = _read_task(path)
         task.update(updates)
         task["updated_at"] = _iso(current)
@@ -536,6 +595,7 @@ def enforce_quarantine_for_verdict(store: Path | str, task_id: str) -> dict[str,
     """Downstream verdict/release gate for quarantine flags (R1-T17 prototype)."""
     path = _task_path(_safe_store(store), task_id)
     with job_lock(store, task_id):
+        _ensure_no_recovery(Path(store), task_id)
         task = _read_task(path)
         quarantine = task.get("quarantine")
         if isinstance(quarantine, dict) and quarantine.get("status") == "quarantined":
@@ -547,3 +607,75 @@ def enforce_quarantine_for_verdict(store: Path | str, task_id: str) -> dict[str,
                 "reason": "quarantined",
             }
         return {"verified_allowed": True, "release_allowed": True, "reason": None}
+
+
+def recover_authorization(
+    store: Path | str,
+    task_id: str,
+    *,
+    note: str = "",
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Explicit operator recovery after PERSISTENCE_UNCERTAIN.
+
+    Clears the recovery marker only after writing a recovered task with a new
+    revocation epoch and revoked/quarantined previous authorization, so an old
+    rolled-back Task JSON or old Permit cannot be reused.
+    """
+    current = _now(now)
+    root = _safe_store(store)
+    path = _task_path(root, task_id)
+    marker = _recovery_marker_path(path)
+    with job_lock(store, task_id):
+        if not marker.exists():
+            raise AuthorizationError("recovery_not_required", "no recovery marker")
+        task = _read_task(path)
+        epoch = int(task.get("revocation_epoch", 0) or 0) + 1
+        task["revocation_epoch"] = epoch
+        auth = task.get("execution_authorization")
+        if isinstance(auth, dict):
+            auth = dict(auth)
+            if auth.get("permit_id") or auth.get("state") in _STARTED_STATES:
+                auth["state"] = "revoked_after_start"
+                auth["revoked_at"] = _iso(current)
+                task["quarantine"] = {
+                    "status": "quarantined",
+                    "reason": "authorization_recovery",
+                    "at": _iso(current),
+                    "permit_id": auth.get("permit_id"),
+                    "forbid_verified": True,
+                    "forbid_release": True,
+                }
+            else:
+                auth["state"] = "revoked"
+            task["execution_authorization"] = auth
+        task["recovery"] = {
+            "status": "recovered",
+            "at": _iso(current),
+            "note": str(note)[:200],
+            "revocation_epoch": epoch,
+        }
+        task["revocation"] = {
+            "revoked": True,
+            "reason": "authorization_recovery",
+            "at": _iso(current),
+        }
+        _event(task, "recovery", current, note=str(note)[:200], revocation_epoch=epoch)
+        task["updated_at"] = _iso(current)
+        _write_task(path, task, track_recovery=False)
+        try:
+            marker.unlink()
+            dirfd = os.open(str(path.parent), os.O_RDONLY)
+            try:
+                os.fsync(dirfd)
+            finally:
+                os.close(dirfd)
+        except OSError as exc:
+            raise AuthorizationError(
+                "persist_uncertain", f"recovery marker cleanup failed: {exc}"
+            ) from exc
+        return {
+            "state": "recovered",
+            "revocation_epoch": epoch,
+            "old_permit_revoked": True,
+        }
