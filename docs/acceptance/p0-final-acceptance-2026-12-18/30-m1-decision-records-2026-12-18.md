@@ -1,6 +1,6 @@
-# M1 Governance Decision Records (D1-D3 decided; D4 pending)
+# M1 Governance Decision Records (D1-D4 countersigned for current non-production P0 scope)
 
-**Status: D1-D3 are formally DECIDED by M1 (@leesirleesirlee-star) on 2026-12-18 (Asia/Singapore), recorded in #387 issue comment 7843857469 and posted to #362 comment 7843858524. D4 is NOT decided by that record and is only PROJECT_OWNER_DIRECTION_RECORDED / PENDING_FORMAL_M1_D4. These are governance decisions only, not PR approvals, not production Verified/Release approval, not capability admission. M2 does not self-approve/merge.**
+**Status: D1-D4 are formally DECIDED/countersigned by M1 (@leesirleesirlee-star) for the current non-production P0 scope. D1-D3 are recorded in #387 issue comment 7843857469 and #362 comment 7843858524 (2026-12-18). D4 is formally countersigned in #387 issue comment 7848007416 (2026-12-19 01:25 SGT) with one mandatory correction: #275 is already CLOSED completed by M1 on 2026-12-18; its status is PUBLICATION_DELIVERY MERGED; PUBLICATION_EVIDENCE_AUDIT COMPLETED_WITH_NOTES; M1 ACCEPTANCE RECORDED; #275 CLOSED. These are governance decisions for the current non-production P0 scope only: not approval of any PR head, not production Verified/Supported/Release approval, not capability admission. R1 remains a production residual; #355 remains P0-blocking until merged-head GUI/CLI parity and G-1..G-4 evidence are complete. M2 does not self-approve/merge.**
 
 - Baseline: main 0d0ce564867de524786e58a65a846864cbe2137b at decision time; current main dfb859be0f2e after #372 merge.
 - Authority: M1 (@leesirleesirlee-star); decision date 2026-12-18; source comment verbatim retained at https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/pull/387#issuecomment-7843857469 (and #362#issuecomment-7843858524).
@@ -35,13 +35,16 @@
 - Allowed production path scope: currently NONE for production Verified/Release. Only future independently certified SUPPORTED capability (independent attestation + real held-out/sealed evaluation) may enter production; until then S1 experimental paths, E9 trampoline, Scribe-style PoCs, legacy seven-fixture/live-AI evidence, legacy G4/replay remain research/acceptance or explicitly labelled legacy, never production Verified/Release or general-repair claims. Separate approval for scope expansion.
 - Follow-ups: ADR/interface policy update for Oracle expiry/state mapping; verifier tests for failed/unsupported/not_run/uncertain/budget/expired/missing-proof; capability admission wiring (#300); update #362/#381/audit records. No production capability/backend approved.
 
-## D4 - Scope / Historical Evidence (NOT DECIDED by M1; PROJECT_OWNER_DIRECTION_RECORDED / PENDING_FORMAL_M1_D4)
+## D4 - Scope / Historical Evidence (COUNTERSIGNED by M1 for current non-production P0 scope; comment 7848007416)
 
-- M1 record explicitly states: "D4 (scope/historical evidence) is not decided by this record."
-- M2/candidate classifications in 28 remain candidate/project-owner-direction only; formal status is PENDING_FORMAL_M1_D4. Do not treat candidate classifications as formal M1 acceptance.
-- Required formal D4 decision: per-item classification (#268 generic guest, production sandbox, #275 publication P0 scope, #355, #356/#357/#353 live-AI/provider, P1/P2) with P0_BLOCKING/P0_NON_BLOCKING/DEFERRED_WITH_ACCEPTANCE/OUT_OF_SCOPE, ACCEPTED_BY, ACCEPTED_AT, RESIDUAL_RISK, REOPEN_TRIGGER. Until recorded, PENDING_FORMAL_M1_D4.
+- M1 countersigned D4 on 2026-12-19 01:25 SGT (#387 issue comment 7848007416) for the current non-production P0 scope with one mandatory correction. The countersign accepts the candidate classifications as recorded for #268, Production Sandbox, #355, Live-AI/provider, and P1/P2; deferred-with-acceptance items remain residual/open, not silently closed.
+- #355 remains P0-blocking until its required merged-head parity and G-1..G-4 evidence are complete. The #383 audit file merge (main 536f6736) does not close #383 findings or #355.
+- Mandatory correction: #275 is already CLOSED completed by M1 on 2026-12-18 after independent verification of the reviewed 61-page PDF (b358d38a..., 2,048,168 bytes; #365 merged). Its authoritative status is: PUBLICATION_DELIVERY MERGED; PUBLICATION_EVIDENCE_AUDIT COMPLETED_WITH_NOTES; M1 ACCEPTANCE RECORDED; #275 CLOSED. The earlier Doc 30 pending-M1-countersign line is stale and superseded; #394 is the checker-limitations cleanup follow-up.
+- D4 is a scope decision for the current non-production P0 only: it is not approval of any PR head, not production Verified/Supported/Release approval, not capability admission. Production Verified/Supported/Release remain blocked. Exact-head approvals, implementation, unified-main acceptance and final #383 audit remain required.
 
 ## Approval/residual status
 
-- D1-D3 are governance decisions only; they do not approve #387/#362/#381/#384-#393 or any open PR, production Verified/Release, or capability. Implementation, tests, exact-head CODEOWNERS approvals, merged-head evidence and re-audits remain required.
-- D4: PENDING_FORMAL_M1_D4. R1: OPEN (linearizable authorization implementation required). P0-09-2: OPEN until D1 implementation/tests/approvals/audit. P0 OPEN; Release NOT_REQUESTED.
+- D1-D4 are governance/scope decisions only; they do not approve #387/#362/#381/#384-#393 or any open PR, production Verified/Release, or capability. Implementation, tests, exact-head CODEOWNERS approvals, merged-head evidence and re-audits remain required.
+- D4: COUNTERSIGNED for current non-production P0 scope (comment 7848007416); #275 CLOSED completed with PUBLICATION_DELIVERY MERGED; PUBLICATION_EVIDENCE_AUDIT COMPLETED_WITH_NOTES; M1 ACCEPTANCE RECORDED; #355 remains P0-blocking.
+- R1: production residual accepted only for current non-production P0 (D2); no strong real-time revocation claim; R1 remains OPEN and required before production Verified/Release, multi-tenant or untrusted-writer deployment (atomic authorization, bounded single-use lease, same lock, pre-Apply re-check, quarantine).
+- P0-09-2: OPEN until D1 implementation/tests/approvals/audit. P0 OPEN; production Verified/Supported/Release blocked; Release NOT_REQUESTED. #383 audit file merged via dff3cf90 (main now 536f6736 after #388); findings remain OPEN pending unified-main final audit.
