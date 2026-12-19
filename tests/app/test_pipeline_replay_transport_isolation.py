@@ -407,6 +407,12 @@ def test_guest_script_embeds_snapshot_and_verifies_hashes() -> None:
     assert "guest fixture changed during run" in script
     assert "SETUP_EOF" in script and "CHECK_EOF" in script
     assert "--fixture /tmp/guest-work" in script
+    assert "GUEST_ISOLATION_UNAVAILABLE" in script
+    assert "sudo -n -u nobody" in script
+    assert "chmod 0555 /tmp/guest-work" in script
+    assert "sudo -n chown nobody /tmp/guest-work/out" in script
+    assert "sudo -n chmod 0700 /tmp/guest-work/out" in script
+    assert "/out/observation.json" in script
     assert str(case_dir) not in script
     assert str(candidate_path) not in script
 

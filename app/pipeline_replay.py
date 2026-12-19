@@ -158,23 +158,42 @@ def _guest_script(snapshot: dict[str, Any], which: str, guest_dir: str) -> str:
         + chr(34)
         + ").read()).decode())' "
         + guest_dir
-        + "/observation.json"
+        + "/out/observation.json"
     )
     return chr(10).join(
         [
             "set -euo pipefail",
             "rm -rf " + guest_dir,
-            "mkdir -p " + guest_dir + "/cases",
+            "mkdir -p " + guest_dir + "/cases" + " " + guest_dir + "/out",
             "python3 - <<'SETUP_EOF'",
             setup,
             "SETUP_EOF",
-            "python3 "
+            "if ! command -v sudo >/dev/null 2>&1 || ! sudo -n true >/dev/null 2>&1; then",
+            "  echo GUEST_ISOLATION_UNAVAILABLE >&2",
+            "  exit 42",
+            "fi",
+            "chmod 0555 " + guest_dir + " " + guest_dir + "/cases",
+            "chmod 0444 "
+            + guest_dir
+            + "/runner.py "
+            + guest_dir
+            + "/cases/cases.json "
+            + guest_dir
+            + "/contract.json "
+            + guest_dir
+            + "/fixture-manifest.json "
+            + guest_dir
+            + "/edit-manifest.json",
+            "chmod 0555 " + guest_dir + "/vuln.elf " + guest_dir + "/candidate.elf",
+            "sudo -n chown nobody " + guest_dir + "/out",
+            "sudo -n chmod 0700 " + guest_dir + "/out",
+            "sudo -n -u nobody python3 "
             + guest_dir
             + "/runner.py --fixture "
             + guest_dir
             + " --out "
             + guest_dir
-            + "/observation.json --elf "
+            + "/out/observation.json --elf "
             + guest_dir
             + "/"
             + elf_name,
