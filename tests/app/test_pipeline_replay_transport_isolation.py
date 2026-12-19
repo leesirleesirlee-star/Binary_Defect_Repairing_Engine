@@ -387,3 +387,77 @@ def test_replay_incomplete_snapshot_input_rejected_without_guest(
         pipeline_replay.run_replay(case_id=CASE_ID)
     assert guest_calls["calls"] == 0
     assert calls == []
+
+
+def test_guest_script_embeds_snapshot_and_verifies_hashes() -> None:
+    case_dir = pipeline_replay.CORPUS / CASE_ID
+    candidate_path = ROOT / pipeline_replay.VERIFIED_CANDIDATES[CASE_ID]
+    snapshot = pipeline_replay._read_frozen_snapshot(CASE_ID, case_dir, candidate_path)
+    script = pipeline_replay._guest_script(snapshot, "original", "/tmp/guest-work")
+    for rel, raw_name in (
+        ("runner.py", "runner"),
+        ("cases/cases.json", "cases"),
+        ("vuln.elf", "original"),
+        ("candidate.elf", "candidate"),
+    ):
+        assert rel in script
+        assert base64.b64encode(snapshot["raw"][raw_name]).decode("ascii") in script
+    assert snapshot["hashes"]["runner"] in script
+    assert "guest snapshot hash mismatch" in script
+    assert "guest fixture changed during run" in script
+    assert "SETUP_EOF" in script and "CHECK_EOF" in script
+    assert "--fixture /tmp/guest-work" in script
+    assert str(case_dir) not in script
+    assert str(candidate_path) not in script
+
+
+def test_runner_change_during_replay_rejected(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = _install_transport_sentinel(monkeypatch)
+    runner_copy = tmp_path / "bline_guest_run.py"
+    runner_copy.write_bytes(pipeline_replay.GUEST_RUNNER.read_bytes())
+    monkeypatch.setattr(pipeline_replay, "GUEST_RUNNER", runner_copy)
+    monkeypatch.setattr(pipeline_replay, "RUN_ROOT", tmp_path / "runs")
+    guest_calls = {"calls": 0}
+
+    def mutating_guest(*args: Any, **kwargs: Any) -> str:
+        guest_calls["calls"] += 1
+        if guest_calls["calls"] == 1:
+            runner_copy.write_bytes(runner_copy.read_bytes() + b"x")
+        return "BEGIN_OBS\n" + base64.b64encode(b'{"cases": []}').decode("ascii") + "\nEND_OBS\n"
+
+    monkeypatch.setattr(pipeline_replay, "_guest_sh", mutating_guest)
+    with pytest.raises(pipeline_replay.ReplayError, match="changed during replay: runner"):
+        pipeline_replay.run_replay(case_id=CASE_ID)
+    assert guest_calls["calls"] == 2
+    assert calls == []
+    assert not list((tmp_path / "runs").rglob("verdict.json"))
+
+
+def test_replay_api_and_gui_surface_legacy_evidence_without_product_verified(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app import api
+
+    fake_result = {
+        "run_id": "abc123",
+        "verdict": {
+            "verdict": "verified",
+            "evidence_class": "legacy_replay_evidence",
+            "claim_status": "unverified",
+            "fixture_id": CASE_ID,
+            "cases": [],
+        },
+    }
+    monkeypatch.setattr(pipeline_replay, "run_replay", lambda: fake_result)
+    payload = api.run_pipeline_replay()
+    assert payload["evidence_class"] == "legacy_replay_evidence"
+    assert payload["claim_status"] == "unverified"
+    assert payload["verdict"]["verdict"] == "verified"
+    js = (ROOT / "app/static/ui/chat/chat-view.mjs").read_text(encoding="utf-8")
+    card = js[js.index("function pipelineReplayCard") : js.index("function julietReplayCard")]
+    assert "legacy_replay_evidence" in card
+    assert "claim_status === 'unverified'" in card
+    assert "非产品 Verified" in card
+    assert "BINARY_REPAIR_VERIFIED" not in card

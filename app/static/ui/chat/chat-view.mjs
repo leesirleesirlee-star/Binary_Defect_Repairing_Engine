@@ -309,9 +309,15 @@ function pipelineReplayCard(p, t) {
   const cases = v.cases || []
   const passed = cases.filter(c => c.status === 'pass').length
   const d = p.downloads || {}
+  const legacy = v.evidence_class === 'legacy_replay_evidence' || v.claim_status === 'unverified'
+  const heading = legacy
+    ? 'Legacy Replay 证据（claim_status=unverified，非产品 Verified）· '
+    : '新管线验证 · '
   return el('article', {class: 'message assistant'}, el('div', {class: 'reply-body'},
-    el('h3', {}, '新管线验证 · ' + (v.verdict || '?') + ' · ' + (v.fixture_id || '')),
-    el('p', {}, 'guest 真实重放：原程序与候选各执行一次，用例判定 ' + passed + '/' + cases.length + ' 通过'),
+    el('h3', {}, heading + (v.verdict || '?') + ' · ' + (v.fixture_id || '')),
+    el('p', {}, legacy
+      ? 'legacy replay 证据：原程序与候选各执行一次，用例判定 ' + passed + '/' + cases.length + ' 通过；不是生产 Verified/Release 授权。'
+      : 'guest 真实重放：原程序与候选各执行一次，用例判定 ' + passed + '/' + cases.length + ' 通过'),
     el('ul', {}, cases.map(c => el('li', {}, c.id + ' · ' + c.kind + ' · ' + c.status))),
     el('div', {class: 'inline-actions'},
       el('a', {class: 'control', href: d.candidate, download: 'candidate.elf'}, '下载修复后的程序 (.elf)'),

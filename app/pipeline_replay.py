@@ -14,9 +14,7 @@ import base64
 import binascii
 import hashlib
 import json
-import shutil
 import subprocess
-import tempfile
 import uuid
 from pathlib import Path
 from typing import Any
@@ -108,8 +106,51 @@ def _guest_sh(limactl: str, vm: str, script: str, timeout: float) -> str:
     return proc.stdout or ""
 
 
-def _guest_script(case_dir: Path, elf: Path, guest_dir: str) -> str:
-    runner = GUEST_RUNNER.read_text(encoding="utf-8")
+def _guest_script(snapshot: dict[str, Any], which: str, guest_dir: str) -> str:
+    """Build a guest-private script from snapshot bytes only.
+
+    The fixture, binaries, runner and manifests are embedded as base64 from
+    the single verified snapshot; nothing is read from a host-shared staging
+    path. Guest-side hash checks run before and after the runner.
+    """
+    raw = snapshot["raw"]
+    files = {
+        "runner.py": raw["runner"],
+        "cases/cases.json": raw["cases"],
+        "contract.json": raw["contract"],
+        "fixture-manifest.json": raw["fixture_manifest"],
+        "vuln.elf": raw["original"],
+        "candidate.elf": raw["candidate"],
+        "edit-manifest.json": raw["manifest"],
+    }
+    expected = {name: _sha_bytes(data) for name, data in files.items()}
+    payload = {name: base64.b64encode(data).decode("ascii") for name, data in files.items()}
+    setup = chr(10).join(
+        [
+            "import base64, hashlib, json, pathlib",
+            "FILES = " + repr(payload),
+            "HASHES = " + repr(expected),
+            "root = pathlib.Path(" + repr(guest_dir) + ")",
+            "for rel, b64 in FILES.items():",
+            "    data = base64.b64decode(b64)",
+            "    p = root / rel",
+            "    p.parent.mkdir(parents=True, exist_ok=True)",
+            "    p.write_bytes(data)",
+            "    if hashlib.sha256(p.read_bytes()).hexdigest() != HASHES[rel]:",
+            "        raise SystemExit('guest snapshot hash mismatch: ' + rel)",
+        ]
+    )
+    check = chr(10).join(
+        [
+            "import hashlib, json, pathlib, sys",
+            "HASHES = " + repr(expected),
+            "root = pathlib.Path(" + repr(guest_dir) + ")",
+            "for rel, digest in HASHES.items():",
+            "    if hashlib.sha256((root / rel).read_bytes()).hexdigest() != digest:",
+            "        sys.exit('guest fixture changed during run: ' + rel)",
+        ]
+    )
+    elf_name = "vuln.elf" if which == "original" else "candidate.elf"
     encode = (
         "python3 -c 'import base64,sys; print(base64.b64encode(open(sys.argv[1],"
         + chr(34)
@@ -119,35 +160,44 @@ def _guest_script(case_dir: Path, elf: Path, guest_dir: str) -> str:
         + guest_dir
         + "/observation.json"
     )
-    parts = [
-        "set -euo pipefail",
-        "rm -rf " + guest_dir,
-        "mkdir -p " + guest_dir,
-        "cat > " + guest_dir + "/runner.py <<'RUNNER_EOF'",
-        runner,
-        "RUNNER_EOF",
-        "cp " + str(elf) + " " + guest_dir + "/binary.elf",
-        "python3 "
-        + guest_dir
-        + "/runner.py --fixture "
-        + str(case_dir)
-        + " --out "
-        + guest_dir
-        + "/observation.json --elf "
-        + guest_dir
-        + "/binary.elf",
-        "echo BEGIN_OBS",
-        encode,
-        "echo END_OBS",
-    ]
-    return chr(10).join(parts)
+    return chr(10).join(
+        [
+            "set -euo pipefail",
+            "rm -rf " + guest_dir,
+            "mkdir -p " + guest_dir + "/cases",
+            "python3 - <<'SETUP_EOF'",
+            setup,
+            "SETUP_EOF",
+            "python3 "
+            + guest_dir
+            + "/runner.py --fixture "
+            + guest_dir
+            + " --out "
+            + guest_dir
+            + "/observation.json --elf "
+            + guest_dir
+            + "/"
+            + elf_name,
+            "python3 - <<'CHECK_EOF'",
+            check,
+            "CHECK_EOF",
+            "echo BEGIN_OBS",
+            encode,
+            "echo END_OBS",
+        ]
+    )
 
 
 def _observation(
-    limactl: str, vm: str, case_dir: Path, elf: Path, work: str, timeout: float
+    limactl: str,
+    vm: str,
+    snapshot: dict[str, Any],
+    which: str,
+    work: str,
+    timeout: float,
 ) -> dict[str, Any]:
     guest_dir = "/tmp/" + work
-    out = _guest_sh(limactl, vm, _guest_script(case_dir, elf, guest_dir), timeout)
+    out = _guest_sh(limactl, vm, _guest_script(snapshot, which, guest_dir), timeout)
     start = out.find("BEGIN_OBS")
     end = out.find("END_OBS", start)
     if start < 0 or end < 0:
@@ -223,6 +273,7 @@ def _read_frozen_snapshot(case_id: str, case_dir: Path, candidate_path: Path) ->
         "fixture_manifest": case_dir / "fixture-manifest.json",
         "cases": case_dir / "cases" / "cases.json",
         "manifest": ROOT / manifest_rel,
+        "runner": GUEST_RUNNER,
     }
     raw: dict[str, bytes] = {}
     # Parse cases first so corrupt JSON retains the existing ValueError contract.
@@ -273,20 +324,6 @@ def _verify_snapshot_unchanged(snapshot: dict[str, Any]) -> None:
             raise ReplayError(f"frozen replay input changed during replay: {name}")
 
 
-def _stage_snapshot(snapshot: dict[str, Any], run_id: str) -> Path:
-    RUN_ROOT.mkdir(parents=True, exist_ok=True)
-    staging = Path(tempfile.mkdtemp(prefix=".frozen-", dir=str(RUN_ROOT)))
-    (staging / "cases").mkdir()
-    raw = snapshot["raw"]
-    (staging / "vuln.elf").write_bytes(raw["original"])
-    (staging / "candidate.elf").write_bytes(raw["candidate"])
-    (staging / "contract.json").write_bytes(raw["contract"])
-    (staging / "fixture-manifest.json").write_bytes(raw["fixture_manifest"])
-    (staging / "cases" / "cases.json").write_bytes(raw["cases"])
-    (staging / "edit-manifest.json").write_bytes(raw["manifest"])
-    return staging
-
-
 def run_replay(
     limactl: str = "limactl",
     vm: str = "binaryrepair",
@@ -308,23 +345,12 @@ def run_replay(
         if not (case_dir.is_dir() and candidate_path.is_file()):
             continue
         snapshot = _read_frozen_snapshot(case_id, case_dir, candidate_path)
-        staging = _stage_snapshot(snapshot, run_id)
         try:
             original = _observation(
-                limactl,
-                vm,
-                staging,
-                staging / "vuln.elf",
-                "br-gui-orig-" + run_id,
-                timeout,
+                limactl, vm, snapshot, "original", "br-gui-orig-" + run_id, timeout
             )
             candidate = _observation(
-                limactl,
-                vm,
-                staging,
-                staging / "candidate.elf",
-                "br-gui-cand-" + run_id,
-                timeout,
+                limactl, vm, snapshot, "candidate", "br-gui-cand-" + run_id, timeout
             )
             _verify_snapshot_unchanged(snapshot)
             frozen = snapshot["cases_json"]
@@ -376,6 +402,10 @@ def run_replay(
                 "resources": {
                     "original_sha256": snapshot["hashes"]["original"],
                     "candidate_sha256": snapshot["hashes"]["candidate"],
+                    "contract_sha256": snapshot["hashes"]["contract"],
+                    "fixture_manifest_sha256": snapshot["hashes"]["fixture_manifest"],
+                    "cases_sha256": snapshot["hashes"]["cases"],
+                    "guest_runner_sha256": snapshot["hashes"]["runner"],
                 },
             }
             canonical = json.dumps(verdict, sort_keys=True, separators=(",", ":"))
@@ -385,7 +415,7 @@ def run_replay(
             )
             return {"run_id": run_id, "verdict": verdict, "run_dir": str(run_dir)}
         finally:
-            shutil.rmtree(staging, ignore_errors=True)
+            pass
     raise ReplayError("no verified replay case is available")
 
 
