@@ -248,5 +248,77 @@ def test_replay_is_read_only_and_writes_no_release_or_approval_state(
     assert not (tmp_path / "tasks").exists()
     verdict = json.loads((run_dir / "verdict.json").read_text(encoding="utf-8"))
     assert verdict["verdict"] == "verified"
+    assert verdict["evidence_class"] == "legacy_replay_evidence"
+    assert verdict["claim_status"] == "unverified"
     assert "release_envelope" not in verdict
     assert "approval" not in verdict
+
+
+def test_replay_cases_sha256_and_fixture_manifest_tamper_fail_closed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = _install_transport_sentinel(monkeypatch)
+    guest_calls = {"calls": 0}
+
+    def forbidden_guest(*args: Any, **kwargs: Any) -> str:
+        guest_calls["calls"] += 1
+        raise AssertionError("guest must not run when frozen binding is invalid")
+
+    monkeypatch.setattr(pipeline_replay, "_guest_sh", forbidden_guest)
+    monkeypatch.setattr(pipeline_replay, "RUN_ROOT", tmp_path / "runs")
+    corpus = _copy_case(tmp_path / "cases-tamper")
+    cases = corpus / CASE_ID / "cases/cases.json"
+    cases_doc = json.loads(cases.read_text(encoding="utf-8"))
+    cases_doc["cases"][0]["expected_original"]["exit_code"] = 7
+    cases.write_text(json.dumps(cases_doc), encoding="utf-8")
+    monkeypatch.setattr(pipeline_replay, "CORPUS", corpus)
+    monkeypatch.setattr(
+        pipeline_replay,
+        "VERIFIED_CANDIDATES",
+        {CASE_ID: pipeline_replay.VERIFIED_CANDIDATES[CASE_ID]},
+    )
+    with pytest.raises(pipeline_replay.ReplayError, match="cases_sha256"):
+        pipeline_replay.run_replay(case_id=CASE_ID)
+    assert guest_calls["calls"] == 0
+    assert calls == []
+
+    corpus2 = _copy_case(tmp_path / "manifest-tamper")
+    fixture_manifest = corpus2 / CASE_ID / "fixture-manifest.json"
+    fixture_manifest.write_text(
+        fixture_manifest.read_text(encoding="utf-8") + " ", encoding="utf-8"
+    )
+    monkeypatch.setattr(pipeline_replay, "CORPUS", corpus2)
+    with pytest.raises(pipeline_replay.ReplayError, match="fixture_manifest_sha256"):
+        pipeline_replay.run_replay(case_id=CASE_ID)
+    assert guest_calls["calls"] == 0
+    assert calls == []
+
+
+def test_replay_during_guest_case_mutation_is_rejected(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = _install_transport_sentinel(monkeypatch)
+    corpus = _copy_case(tmp_path / "during")
+    cases = corpus / CASE_ID / "cases/cases.json"
+    guest_calls = {"calls": 0}
+
+    def mutating_guest(*args: Any, **kwargs: Any) -> str:
+        guest_calls["calls"] += 1
+        cases_doc = json.loads(cases.read_text(encoding="utf-8"))
+        cases_doc["cases"][0]["expected_original"]["exit_code"] = 8
+        cases.write_text(json.dumps(cases_doc), encoding="utf-8")
+        return "BEGIN_OBS\n" + base64.b64encode(b'{"cases": []}').decode("ascii") + "\nEND_OBS\n"
+
+    monkeypatch.setattr(pipeline_replay, "_guest_sh", mutating_guest)
+    monkeypatch.setattr(pipeline_replay, "RUN_ROOT", tmp_path / "runs")
+    monkeypatch.setattr(pipeline_replay, "CORPUS", corpus)
+    monkeypatch.setattr(
+        pipeline_replay,
+        "VERIFIED_CANDIDATES",
+        {CASE_ID: pipeline_replay.VERIFIED_CANDIDATES[CASE_ID]},
+    )
+    with pytest.raises(pipeline_replay.ReplayError, match="cases_sha256"):
+        pipeline_replay.run_replay(case_id=CASE_ID)
+    assert guest_calls["calls"] == 2
+    assert calls == []
+    assert not list((tmp_path / "runs").rglob("verdict.json"))

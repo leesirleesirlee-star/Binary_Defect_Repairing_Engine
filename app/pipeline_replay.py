@@ -220,6 +220,9 @@ def _verify_frozen_bindings(case_id: str, case_dir: Path, candidate_path: Path) 
         "fixture_manifest_sha256"
     ):
         raise ReplayError("frozen replay binding mismatch: fixture_manifest_sha256")
+    frozen_cases = json.loads(fixture_manifest.read_text(encoding="utf-8"))
+    if _sha_file(case_dir / "cases" / "cases.json") != frozen_cases.get("cases_sha256"):
+        raise ReplayError("frozen replay binding mismatch: cases_sha256")
     return manifest
 
 
@@ -285,6 +288,8 @@ def run_replay(
         verdict = {
             "schema_version": 1,
             "fixture_id": case_id,
+            "evidence_class": "legacy_replay_evidence",
+            "claim_status": "unverified",
             "verdict": "verified" if all_pass else "rejected",
             "cases": cases_payload,
             "coverage": {
