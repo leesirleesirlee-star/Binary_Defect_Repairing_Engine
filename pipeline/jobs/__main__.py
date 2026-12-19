@@ -7,6 +7,12 @@ Commands read one JSON object on stdin and write one JSON object on stdout:
     execute-s1      -> S1ExecutionResultV1 through the fixed Jobs service
     inspect-outcome -> read-only Candidate/Manifest/Evidence binding integrity for a
                        persisted verified OutcomeV2 (never runs the verifier)
+    outcome-inspect / outcome-validate
+                    -> read-only OutcomeV2 inspect/validate from var/artifacts/<job_id>
+                       (status valid|invalid|incomplete|missing; never re-runs verifier)
+    evidence-inspect / evidence-validate
+                    -> read-only EvidenceBundle inspect/validate against the persisted
+                       OutcomeV2 (status valid|invalid|incomplete|missing)
 Errors write {"error": code} and exit 2 (transport/request shape errors).
 """
 
@@ -154,6 +160,23 @@ def _inspect_outcome(payload: dict[str, Any], root: Path) -> dict[str, Any]:
     )
 
 
+def _outcome_evidence_cli(command: str, payload: dict[str, Any], root: Path) -> dict[str, Any]:
+    if set(payload) - {"root", "job_id"} or "job_id" not in payload:
+        raise admission.AdmissionInputError("invalid_request")
+    job_id = payload.get("job_id")
+    if not isinstance(job_id, str):
+        raise admission.AdmissionInputError("invalid_request")
+    from pipeline.jobs import outcome_evidence_cli
+
+    if command.startswith("outcome-"):
+        document = outcome_evidence_cli.inspect_outcome_document(root, job_id)
+    else:
+        document = outcome_evidence_cli.inspect_evidence_document(root, job_id)
+    if command.endswith("-validate"):
+        return outcome_evidence_cli.validation_summary(document)
+    return document
+
+
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     if len(args) != 1 or args[0] not in {
@@ -162,6 +185,10 @@ def main(argv: list[str] | None = None) -> int:
         "verify",
         "execute-s1",
         "inspect-outcome",
+        "outcome-inspect",
+        "outcome-validate",
+        "evidence-inspect",
+        "evidence-validate",
     }:
         print(json.dumps({"error": "invalid_request"}))
         return 2
@@ -178,9 +205,18 @@ def main(argv: list[str] | None = None) -> int:
             result = _verify(payload, root)
         elif args[0] == "inspect-outcome":
             result = _inspect_outcome(payload, root)
+        elif args[0] in {
+            "outcome-inspect",
+            "outcome-validate",
+            "evidence-inspect",
+            "evidence-validate",
+        }:
+            result = _outcome_evidence_cli(args[0], payload, root)
         else:
             result = _execute_s1(payload, root)
         print(json.dumps(result, ensure_ascii=False))
+        if args[0].endswith("-validate") and not result.get("valid"):
+            return 1
         return 0
     except admission.AdmissionInputError as error:
         print(json.dumps({"error": error.code or "invalid_request"}))
