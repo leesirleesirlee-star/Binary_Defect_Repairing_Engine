@@ -1,0 +1,34 @@
+{
+  "address": "0x401432",
+  "class_evidence": [
+    {
+      "label": "site",
+      "value": "0x401432"
+    },
+    {
+      "label": "call target",
+      "value": "strcpy@plt (0x401060)"
+    },
+    {
+      "label": "class",
+      "value": "null-pointer-dereference"
+    }
+  ],
+  "confidence": 1.0,
+  "cwe": "CWE-476",
+  "defect_class": "null-pointer-dereference",
+  "evidence": [
+    "the defect site is a 5-byte CALL at 0x401432 decoded from the disassembly view"
+  ],
+  "fixture_id": "null-deref-01",
+  "function": "handle",
+  "instruction": "call strcpy@plt",
+  "notes": "Synthesized by run_live_repair from the prepared case inputs; not a verdict.",
+  "roles": {
+    "destination": "rdi",
+    "source": "rsi"
+  },
+  "schema_version": 3,
+  "status": "confirmed_by_analysis",
+  "view_sha256": "57965ebecc031b4b14bf1bf1cbd9b56991e982a7b05570a6d89eb52dca1750fe"
+}

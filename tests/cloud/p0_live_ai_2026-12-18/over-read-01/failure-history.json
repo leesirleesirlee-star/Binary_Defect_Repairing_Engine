@@ -1,0 +1,46 @@
+[
+  {
+    "source": "over-read-01-failure-1",
+    "status": "apply_failed",
+    "error": "cannot compile the guard: intent source is not valid JSON: Expecting ',' delimiter: line 1 column 4093 (char 4092)",
+    "prompt_sha256": "5332eaeb439dbe9447e83ce2368460bd793a0c4bb90c03f76117871f622bd363",
+    "response_sha256": "a0a254b1cabe5ac86bab194dfb8caf4a49adad253834a3d519a43080337ad7c8",
+    "model": "deepseek-flash",
+    "tokens": {
+      "completion": 2887,
+      "prompt": 9311,
+      "total": 12198
+    }
+  },
+  {
+    "source": "over-read-01-failure-2",
+    "status": "apply_failed",
+    "error": "cannot compile the guard: intent source is not valid JSON: Expecting ',' delimiter: line 1 column 4093 (char 4092)",
+    "prompt_sha256": "5332eaeb439dbe9447e83ce2368460bd793a0c4bb90c03f76117871f622bd363",
+    "response_sha256": "07b6bb5843abfba50110c0ccf73132bce11e55dd9117fe63945ac1cc203a9a4a",
+    "model": "deepseek-flash",
+    "tokens": {
+      "completion": 3214,
+      "prompt": 9311,
+      "total": 12525
+    }
+  },
+  {
+    "source": "over-read-provider",
+    "status": "apply_failed",
+    "error": "guard intent JSON unbalanced / too many nodes",
+    "prompt_sha256": "f587b1ce7a7f74b1986cbb12f5e1b71ac8b1f3c9ae19e2077ecef94bdb35fc8a",
+    "response_sha256": "c7484e7e2f2d25c883b0b9e53dfee39ff709e9fa48bb65e9bbe3cf9d4b3d5395",
+    "model": "deepseek-flash",
+    "usage": {
+      "prompt_tokens": 9195,
+      "completion_tokens": 3055,
+      "total_tokens": 12250,
+      "prompt_tokens_details": {
+        "cached_tokens": 8960
+      },
+      "prompt_cache_hit_tokens": 8960,
+      "prompt_cache_miss_tokens": 235
+    }
+  }
+]

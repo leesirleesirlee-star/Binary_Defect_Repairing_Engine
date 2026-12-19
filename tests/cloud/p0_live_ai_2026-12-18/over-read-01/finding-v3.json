@@ -1,0 +1,35 @@
+{
+  "schema_version": 3,
+  "fixture_id": "over-read-01",
+  "defect_class": "buffer-over-read",
+  "cwe": "CWE-125",
+  "function": "handle",
+  "address": "0x40145e",
+  "instruction": "call puts@plt",
+  "confidence": 0.95,
+  "status": "confirmed_by_analysis",
+  "evidence": [
+    "the guest crash backtrace contains the return address of the call at 0x40145e",
+    "the call target resolves to puts@plt",
+    "the role binding is derived from the SysV AMD64 calling convention"
+  ],
+  "view_sha256": "6f15c88e53e9f0a9f151e0e1743e3b15c24106bd85e41dda461376f2e172c9a6",
+  "class_evidence": [
+    {
+      "label": "site",
+      "value": "0x40145e"
+    },
+    {
+      "label": "call target",
+      "value": "puts@plt"
+    },
+    {
+      "label": "derived from",
+      "value": "captured crash stack + disassembly"
+    }
+  ],
+  "roles": {
+    "destination": "rdi"
+  },
+  "notes": "Located from the captured crash and the disassembly, not from a frozen site."
+}

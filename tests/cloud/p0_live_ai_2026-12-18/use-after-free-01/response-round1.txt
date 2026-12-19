@@ -1,0 +1,78 @@
+{
+  "schema_version": 3,
+  "plan_id": "bypass-0x401448-handle-release",
+  "fixture_id": "cwe416-handle-release",
+  "defect_class": "use-after-free",
+  "cwe": "CWE-416",
+  "contract_sha256": "d03dd57e5b739cea0fcbfced275c7c309bfc484d2ad3866615a0f7e929e8fb5b",
+  "model": {
+    "provider": "unknown",
+    "name": "binary-security-analyst",
+    "prompt_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "diagnosis": {
+    "function": "handle",
+    "address": "0x401448",
+    "instruction": "call release",
+    "cwe": "CWE-416",
+    "confidence": 0.6,
+    "evidence": [
+      "finding.address is 0x401448, a 5-byte CALL in handle decoded from the disassembly view",
+      "localisation.primary_call_site is 0x401448 and primary_target_symbol is release",
+      "the call at 0x401448 is followed by the bounded scan loop at 0x40144d..0x401460 that reads byte ptr [rbx + rcx]",
+      "the finding mechanism/primitive is skip, i.e. the defect is attributed to the deallocation/unsafe call itself"
+    ]
+  },
+  "root_cause": "handle() invokes the release routine at 0x401448 on the buffer it then continues to use in the bounded scan loop at 0x40144d..0x401460 (byte ptr [rbx + rcx]). The finding classifies this as a use-after-free with mechanism 'skip', so the proposed repair is to bypass the call at 0x401448 rather than to author a guard predicate. This is a proposal only; no execution, test or fix is claimed.",
+  "action": "bypass_call",
+  "roles_used": [
+    "destination"
+  ],
+  "accept": "tail_jump_site_target",
+  "reject": {
+    "message_criterion": "not applicable: bypass_call skips the defect call and continues at the next instruction; no reject message is emitted by this plan",
+    "exit_code": 1
+  },
+  "valid_path": "Execution continues at the instruction following 0x401448 (0x40144d) with the buffer still live, so the bounded scan loop and the subsequent puts path run unchanged and the valid-path output is preserved.",
+  "invalid_path": "Not applicable for bypass_call: the call at 0x401448 is skipped unconditionally, so there is no guard reject branch. The contract's invalid cases (32- and 64-byte arguments) are expected to follow the same continued path rather than the original SIGSEGV.",
+  "stated_criteria_coverage": [
+    {
+      "criterion": "action must be bypass_call and no guard program authored",
+      "how": "action is set to bypass_call and no guard object is supplied."
+    },
+    {
+      "criterion": "cite the defect site from finding.address",
+      "how": "diagnosis.address is 0x401448, taken verbatim from finding.address."
+    },
+    {
+      "criterion": "cite the crash from localisation.crash_pc",
+      "how": "localisation.crash_pc is absent from the supplied localisation record, so no crash_pc is cited; the call site 0x401448 from localisation.call_site is cited instead and the gap is recorded in uncertainties."
+    },
+    {
+      "criterion": "do not claim the binary was executed, tested or fixed",
+      "how": "root_cause, valid_path and invalid_path describe the proposal only and make no execution, test or fix claim."
+    },
+    {
+      "criterion": "stay inside the edit budget (one five-byte redirect, no new segment/import/relocation, no W+X, no entry-point or valid-path output change)",
+      "how": "the plan requests only a single five-byte redirect over the CALL at 0x401448; no segment, import, PLT/GOT entry, relocation, entry-point change or valid-path output change is proposed."
+    }
+  ],
+  "assumptions": [
+    "The CALL at 0x401448 is exactly five bytes, so a single five-byte redirect can replace it within the edit budget.",
+    "The release routine called at 0x401448 is the deallocation that the finding attributes the use-after-free to, and skipping it leaves the buffer valid for the scan loop at 0x40144d..0x401460.",
+    "The buffer referenced by rbx in the scan loop is the same object passed to the call at 0x401448.",
+    "Skipping the call does not leak memory in a way that changes the contract's observable stdout or exit status for the listed cases."
+  ],
+  "uncertainties": [
+    "localisation.crash_pc is not present in the supplied localisation record, so the crash PC could not be cited as instructed.",
+    "The disassembly view does not show a symbol or body for 'release'; the target at 0x401448 is taken from localisation.primary_target_symbol only.",
+    "Whether skipping the release call is semantically correct (versus fixing the later use) cannot be determined from the disassembly view alone; the finding's mechanism 'skip' is relied upon.",
+    "The contract's invalid cases expect exit_code 0 with duplicated stdout, which is not obviously the behaviour of the code path after 0x401448; this plan does not claim those expectations are met."
+  ],
+  "verification_proposal": [
+    "Confirm the CALL at 0x401448 is five bytes and that a five-byte redirect lands on the instruction at 0x40144d.",
+    "Confirm the redirect does not alter the entry point, any segment, import, PLT/GOT entry or relocation, and introduces no W+X mapping.",
+    "Run the contract's valid cases and check stdout and exit code are unchanged from the original.",
+    "Run the contract's invalid cases and record the observed behaviour; do not treat this plan's text as evidence of the result."
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "schema_version": 3,
+  "plan_id": "heap-overflow-01-site-guard",
+  "fixture_id": "heap-overflow-01",
+  "defect_class": "heap-buffer-overflow",
+  "cwe": "CWE-122",
+  "contract_sha256": "abdf0144f112cf91b3e6827cc4e26e3a337d9baab76a1a185634b1d936ac8084",
+  "model": {
+    "provider": "deepseek",
+    "name": "deepseek-flash",
+    "prompt_sha256": "88846398f6a82e52549be22cc2ddc7526b2f4f11890e2d03cefd514c171501e7"
+  },
+  "diagnosis": {
+    "function": "handle",
+    "address": "0x401451",
+    "instruction": "call strcpy@plt",
+    "cwe": "CWE-122",
+    "confidence": 1.0,
+    "evidence": [
+      "the defect site is a 5-byte CALL at 0x401451 decoded from the disassembly view",
+      "call target is strcpy@plt (0x401060)",
+      "class evidence records capacity_bytes = 32 for the destination buffer",
+      "the destination is formed as lea rdi, [r12 + 0xfe0] and the source is moved from rbx into rsi immediately before the call"
+    ]
+  },
+  "root_cause": "handle copies the caller-supplied source string into a fixed 32-byte destination region with an unbounded strcpy at 0x401451. A source string of 32 or more bytes (including its terminating NUL) overruns the destination capacity. The repair is a site guard that scans the source for a NUL within the 32-byte capacity and accepts only then; otherwise it rejects before the copy is performed.",
+  "action": "site_guard",
+  "roles_used": [
+    "source"
+  ],
+  "accept": "tail_jump_site_target",
+  "reject": {
+    "message_criterion": "The contract error message 'ERROR: heap copy exceeds destination capacity' is written to file descriptor 2 and the process exits with status 1.",
+    "exit_code": 1
+  },
+  "guard": {
+    "language": "asm",
+    "source": "xor eax, eax\n.scan:\n  cmp byte ptr [{source}+rax], 0\n  je .valid\n  inc eax\n  cmp eax, 32\n  jb .scan\n  jmp .reject",
+    "estimated_size_bytes": 24,
+    "reject": "terminate"
+  },
+  "valid_path": "When a NUL byte is found at an offset strictly less than 32 in the source string, the guard branches to the engine-owned accept label, which tail-jumps to the original strcpy@plt call target at 0x401060. The copy then proceeds exactly as before, so the valid-path output is unchanged.",
+  "invalid_path": "When no NUL byte is found in the first 32 bytes of the source, the scan loop falls through to the engine-owned reject path, which writes the contract error message to fd 2 and exits with status 1 before strcpy is invoked.",
+  "stated_criteria_coverage": [
+    {
+      "criterion": "Reject source strings whose length plus terminator exceeds the 32-byte destination capacity.",
+      "how": "The guard scans at most 32 bytes of {source}; if no NUL is seen within that bound it jumps to .reject, so a 32-byte or longer string is rejected before the copy."
+    },
+    {
+      "criterion": "Accept source strings of length 0 through 31, including empty and punctuation-only inputs.",
+      "how": "A NUL at any offset 0..31 causes an immediate branch to .valid, preserving the original copy and output for all valid cases."
+    },
+    {
+      "criterion": "Reject with exit code 1 and the contract error message on stderr.",
+      "how": "The guard falls through to the engine-owned reject block, which emits 'ERROR: heap copy exceeds destination capacity' to fd 2 and exits with status 1."
+    },
+    {
+      "criterion": "Do not alter the valid-path output or the entry point.",
+      "how": "The guard only adds a pre-call check at the defect site; accepted inputs still tail-jump to the original strcpy@plt target, and no entry-point or output-path change is proposed."
+    }
+  ],
+  "assumptions": [
+    "The destination capacity is exactly 32 bytes, as recorded in the finding's class evidence (capacity_bytes = 32).",
+    "The source operand is a NUL-terminated C string, consistent with the strcpy call at the defect site.",
+    "The engine substitutes {source} with the register holding the second argument at the site and owns the .valid and .reject labels.",
+    "The guard is placed at the defect site 0x401451 and the engine handles the five-byte redirect within the edit budget."
+  ],
+  "uncertainties": [
+    "The exact heap allocation size and whether the destination region at [r12 + 0xfe0] is exactly 32 bytes cannot be independently confirmed from the disassembly view alone; the plan relies on the finding's capacity_bytes value.",
+    "The contract_sha256 and model.prompt_sha256 values are placeholders because the frozen contract hash and prompt hash were not supplied in the input.",
+    "Whether the engine's guard placement requires a trampoline or can overwrite the five-byte call in place is an engine implementation detail not visible here."
+  ],
+  "verification_proposal": [
+    "Compile the guard and confirm it emits only allowed dsl-v1 instructions with no raw argument register names and no .valid/.reject label definitions.",
+    "Run the valid cases (empty, 'A', 'hello', 31-byte string, punctuation string) and confirm exit code 0 and unchanged stdout.",
+    "Run the invalid cases (32-byte and 64-byte strings) and confirm exit code 1 with the contract error message on stderr and no SIGSEGV.",
+    "Confirm the redirect stays within the one five-byte edit budget and does not modify the entry point or valid-path output."
+  ]
+}

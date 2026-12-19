@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "fixture_id": "use-after-free-01",
+  "live_model_call": true,
+  "mock_transport": false,
+  "tool": "run_live_repair+apply_bypass_call_v2",
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "model_requested": "deepseek-chat",
+  "prompt_sha256": "96343b345ba609c5c2c4e45a11146d1857ebb933a4995d98df701f2fbe4491a4",
+  "response_sha256": "d259edfa02a0713dc6681d74a5b6058701de61e112e96e58de7add130c3db82a",
+  "response_sha256_note": null,
+  "usage": {
+    "completion": 1379,
+    "prompt": 9386,
+    "total": 10765
+  },
+  "provider_request_id": null,
+  "provider_request_id_note": "provider response id not exposed by existing benchmark tools; timestamps and hashes recorded",
+  "generated_at_utc": "2026-12-18T07:04:44Z",
+  "action": "bypass_call",
+  "plan_id": "bypass-0x401448-handle-release",
+  "original_sha256": "d03dd57e5b739cea0fcbfced275c7c309bfc484d2ad3866615a0f7e929e8fb5b",
+  "candidate_sha256": "471562fcc3b10333ff91581d5330cdaea2a1c98c761ce890ff761887d6479170",
+  "live_driver_candidate_sha256": "471562fcc3b10333ff91581d5330cdaea2a1c98c761ce890ff761887d6479170",
+  "manifest_sha256": "c5402c93fd0919b8e5cae9bfc39814ce4bbbfe9aad0a295125ceb3946ca0b6ad",
+  "manifest_schema_version": 2,
+  "files": [
+    "candidate.elf",
+    "edit-manifest.json",
+    "live-plan.json",
+    "live-report.json",
+    "response-round1.txt",
+    "response.txt"
+  ],
+  "authoring": {
+    "entrypoint": "benchmark/b-line/tools/run_live_repair.py + pipeline.repair.apply_plan.apply_bypass_call",
+    "revision": "db8c259dc290b633748c03aa71d0be6d4df63836",
+    "source_files": [
+      {
+        "revision": "db8c259dc290b633748c03aa71d0be6d4df63836",
+        "path": "benchmark/b-line/tools/run_live_repair.py",
+        "sha256": "73c7cf2a04b3e99dde0bbb769ee92fe637255f67053d0b0235e32d7d15166e63"
+      },
+      {
+        "revision": "db8c259dc290b633748c03aa71d0be6d4df63836",
+        "path": "pipeline/repair/apply_plan.py",
+        "sha256": "d317452fb8e9fe7c9faee6f47c554c058501e5cbe328b355f400b8947d02c5c3"
+      }
+    ],
+    "pr": null
+  },
+  "normalization": {
+    "model_response_fields": [
+      "action",
+      "diagnosis",
+      "root_cause",
+      "guard",
+      "roles_used",
+      "accept",
+      "reject",
+      "valid_path",
+      "invalid_path",
+      "stated_criteria_coverage",
+      "assumptions",
+      "uncertainties",
+      "verification_proposal"
+    ],
+    "engine_injected_fields": [
+      "contract_sha256",
+      "fixture_id",
+      "defect_class",
+      "cwe",
+      "model",
+      "plan_id",
+      "prompt_sha256",
+      "response_sha256"
+    ],
+    "note": "The raw provider response contains only model-authored fields. Authoritative binding fields (contract/fixture/model/prompt/response) are deterministically injected by provider.run_plan / pipeline.ai.guard_authoring after parsing; placeholders in the raw response, if any, are not trusted and are overwritten before schema validation. The verifier does not read the live plan; it independently checks the manifest/candidate/contract/observations."
+  },
+  "candidate_generation": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "prompt_sha256": "96343b345ba609c5c2c4e45a11146d1857ebb933a4995d98df701f2fbe4491a4",
+    "response_sha256": "d259edfa02a0713dc6681d74a5b6058701de61e112e96e58de7add130c3db82a",
+    "plan_id": "bypass-0x401448-handle-release",
+    "action": "bypass_call",
+    "candidate_sha256": "471562fcc3b10333ff91581d5330cdaea2a1c98c761ce890ff761887d6479170",
+    "live_model_call": true,
+    "mock_transport": false
+  },
+  "cloud_verification": {
+    "status": "verified",
+    "verifier_verdict": "verified_against_stated_criteria",
+    "candidate_sha256": "471562fcc3b10333ff91581d5330cdaea2a1c98c761ce890ff761887d6479170",
+    "original_sha256": "d03dd57e5b739cea0fcbfced275c7c309bfc484d2ad3866615a0f7e929e8fb5b",
+    "prompt_sha256": "96343b345ba609c5c2c4e45a11146d1857ebb933a4995d98df701f2fbe4491a4",
+    "response_sha256": "d259edfa02a0713dc6681d74a5b6058701de61e112e96e58de7add130c3db82a",
+    "criteria": {
+      "V0-identity": "pass",
+      "V1-structure": "pass",
+      "V2-valid-behaviour": "pass",
+      "V3-invalid-response": "pass",
+      "V4-static-certificate": "pass",
+      "V5-reapply": "not_run"
+    },
+    "github_run_id": "50246974972",
+    "workflow": "cloud-acceptance",
+    "artifact_id": 17204596606,
+    "artifact_summary_sha256": "276d64331840bc00f0bcbae9ee0c8ef4fc7b61487e1f962958d8d9881ba5d1b5",
+    "verdict_json_sha256": "fabdaf65f165236c712496080b417ce01508efd50fc0c5bac8f6a2fe5b828661"
+  },
+  "cloud_verification_artifact_summary_sha256": "276d64331840bc00f0bcbae9ee0c8ef4fc7b61487e1f962958d8d9881ba5d1b5"
+}

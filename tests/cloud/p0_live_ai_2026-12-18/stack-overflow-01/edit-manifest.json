@@ -1,0 +1,137 @@
+{
+  "cave": {
+    "code_size": 91,
+    "file_offset": "0x1220",
+    "fill": "00",
+    "message_size": 42,
+    "message_vaddr": "0x40127b",
+    "reserved_end": "0x402000",
+    "segment_flags": "R-X",
+    "segment_index": 3,
+    "total_size": 133,
+    "vaddr": "0x401220"
+  },
+  "created_at": "2026-12-18T00:00:00Z",
+  "dry_run": true,
+  "edits": [
+    {
+      "file_offset": "0x1194",
+      "name": "redirect_call_0",
+      "original_bytes": "e8c7feffff",
+      "patch_bytes": "e887000000",
+      "purpose": "redirect call to live AI guard",
+      "size": 5,
+      "vaddr": "0x401194"
+    },
+    {
+      "file_offset": "0x1220",
+      "name": "guard_stub_1",
+      "original_bytes": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "patch_bytes": "31c0807c0600000f8449000000ffc083f8200f82eaffffffe900000000bf02000000488d3532000000ba2a000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be9e5fdffff",
+      "purpose": "live AI guard code",
+      "size": 91,
+      "vaddr": "0x401220"
+    },
+    {
+      "file_offset": "0x127b",
+      "name": "data_2",
+      "original_bytes": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "patch_bytes": "4552524f523a20696e70757420657863656564732064657374696e6174696f6e2063617061636974790a",
+      "purpose": "guard data",
+      "size": 42,
+      "vaddr": "0x40127b"
+    }
+  ],
+  "extensions": {
+    "g2_plan": {
+      "contract_sha256": "856b6ad2dabf69b705836f3a7c6466b534034cb1a4770a43f3fb596a11ce578c",
+      "plan_id": "stack-overflow-01-site-guard"
+    },
+    "reserved_range": {
+      "end": "0x402000",
+      "start": "0x401211"
+    }
+  },
+  "fixture_id": "stack-overflow-01",
+  "invariants": {
+    "changed_byte_count": 107,
+    "changed_bytes_covered": true,
+    "dynamic_sha256_after": "d53485901d440bc7178f16127b4b112d3ee59a7be432f821e6a4fc8272127ae2",
+    "dynamic_sha256_before": "d53485901d440bc7178f16127b4b112d3ee59a7be432f821e6a4fc8272127ae2",
+    "dynamic_unchanged": true,
+    "edit_count": 3,
+    "entry_after": "0x401090",
+    "entry_before": "0x401090",
+    "entry_unchanged": true,
+    "headers_sha256_after": "8a42e47350d95f72c7d3b92f77a0ce1057ee32021696a62fe5129faa2a4b5c7c",
+    "headers_sha256_before": "8a42e47350d95f72c7d3b92f77a0ce1057ee32021696a62fe5129faa2a4b5c7c",
+    "headers_unchanged": true,
+    "no_new_imports": true,
+    "no_new_segments": true,
+    "no_wx_segments": true,
+    "pt_load_count_after": 4,
+    "pt_load_count_before": 4,
+    "pt_load_count_unchanged": true,
+    "pt_load_flags_after": [
+      4,
+      5,
+      4,
+      6
+    ],
+    "pt_load_flags_before": [
+      4,
+      5,
+      4,
+      6
+    ],
+    "pt_load_flags_unchanged": true
+  },
+  "manifest_kind": "EditManifestV1",
+  "manifest_sha256": "f2c54904892a7ef56e4baba4a2fdc7c17bcfb6b92f6c87f925668d0d964ab237",
+  "original": {
+    "class": "ELF64",
+    "entry": "0x401090",
+    "machine": "EM_X86_64",
+    "path": "/Users/huageorge/Desktop/AI\u9a71\u52a8\u7684\u4e8c\u8fdb\u5236\u6f0f\u6d1e\u81ea\u52a8\u4fee\u590d\u4e0e\u6b63\u786e\u6027\u9a8c\u8bc1/Binary_Defect_Repairing_Engine/fixtures/stack-overflow-01/vuln.elf",
+    "sha256": "705ab9290094218af7164fb6415cde14bd800b040d52f3fc1e9d1b766b3d9c26",
+    "size": 16016,
+    "type": "ET_EXEC"
+  },
+  "patch_site": {
+    "call_rel32": 135,
+    "file_offset": "0x1194",
+    "original_bytes": "e8c7feffff",
+    "patch_bytes": "e887000000",
+    "purpose": "redirect call to live AI guard",
+    "segment_flags": "R-X",
+    "segment_index": 3,
+    "size": 5,
+    "target_cave_vaddr": "0x401220",
+    "vaddr": "0x401194"
+  },
+  "plan_id": "stack-overflow-01-site-guard",
+  "preview": {
+    "candidate_sha256_if_applied": "8e50aa4a1644108e14058a1556d313960b8428d01b99c55b2c58c70a3213ea58",
+    "candidate_written": false
+  },
+  "reversibility": {
+    "inverse_edit_count": 3,
+    "matches_original": true,
+    "method": "apply inverse edits to the in-memory preview",
+    "restored_sha256": "705ab9290094218af7164fb6415cde14bd800b040d52f3fc1e9d1b766b3d9c26"
+  },
+  "schema_version": 1,
+  "tool": "m5-apply-fixplan",
+  "tool_version": "0.1.0",
+  "trampoline": {
+    "blob": "31c0807c0600000f8449000000ffc083f8200f82eaffffffe900000000bf02000000488d3532000000ba2a000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be9e5fdffff4552524f523a20696e70757420657863656564732064657374696e6174696f6e2063617061636974790a",
+    "blob_sha256": "f54a1e91cf88380f31cea999abc89ceddbe557bc992477cb45cc1a98ff1c066e",
+    "code_size": 91,
+    "entry_vaddr": "0x401220",
+    "message_size": 42,
+    "strcpy_plt_vaddr": "0x401060",
+    "total_size": 133
+  },
+  "verdict": null,
+  "verdict_note": "M5 does not write or infer verdicts; M3 owns verification."
+}

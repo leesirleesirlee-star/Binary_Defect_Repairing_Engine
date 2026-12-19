@@ -1,0 +1,13 @@
+{
+  "defect_class": "stack-buffer-overflow",
+  "cwe": "CWE-121",
+  "site": "0x401194",
+  "target_symbol": "strcpy@plt",
+  "target_vaddr": "0x401060",
+  "function": "handle",
+  "site_kind": "call",
+  "roles": {
+    "destination": "rdi",
+    "source": "rsi"
+  }
+}

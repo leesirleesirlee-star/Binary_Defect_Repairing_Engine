@@ -1,0 +1,36 @@
+{
+  "schema_version": 3,
+  "fixture_id": "format-string-01",
+  "defect_class": "uncontrolled-format-string",
+  "cwe": "CWE-134",
+  "function": "handle",
+  "address": "0x401417",
+  "instruction": "call fprintf@plt",
+  "confidence": 0.95,
+  "status": "confirmed_by_analysis",
+  "evidence": [
+    "the guest crash backtrace contains the return address of the call at 0x401417",
+    "the call target resolves to fprintf@plt",
+    "the role binding is derived from the SysV AMD64 calling convention"
+  ],
+  "view_sha256": "518de17e105b3276f0b103b074a37f33c66c83cc1c50e10e24de529b12f00e2f",
+  "class_evidence": [
+    {
+      "label": "site",
+      "value": "0x401417"
+    },
+    {
+      "label": "call target",
+      "value": "fprintf@plt"
+    },
+    {
+      "label": "derived from",
+      "value": "captured crash stack + disassembly"
+    }
+  ],
+  "roles": {
+    "destination": "rdi",
+    "source": "rsi"
+  },
+  "notes": "Located from the captured crash and the disassembly, not from a frozen site."
+}

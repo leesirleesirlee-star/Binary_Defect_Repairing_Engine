@@ -1,0 +1,76 @@
+{
+  "schema_version": 3,
+  "plan_id": "plan-635b1edbfc1a",
+  "fixture_id": "over-read-01",
+  "defect_class": "buffer-over-read",
+  "cwe": "CWE-125",
+  "contract_sha256": "b989e67c20571f8faf5e4a50b3a710a7eb4fd0cc5380f10595a7eb027ce96d3c",
+  "model": {
+    "provider": "deepseek",
+    "name": "deepseek-chat",
+    "prompt_sha256": "f587b1ce7a7f74b1986cbb12f5e1b71ac8b1f3c9ae19e2077ecef94bdb35fc8a"
+  },
+  "diagnosis": {
+    "function": "handle",
+    "address": "0x40145e",
+    "instruction": "call puts@plt",
+    "cwe": "CWE-125",
+    "confidence": 0.95,
+    "evidence": [
+      "The finding locates the defect at 0x40145e, the call to puts@plt in handle.",
+      "The disassembly shows a 32-byte read into a buffer at r12+0x1fe0 followed by the puts call at 0x40145e.",
+      "The contract states capacity_bytes=32, capacity_includes_terminator=true, and max_valid_input_bytes=31."
+    ]
+  },
+  "root_cause": "handle passes a 32-byte stdin buffer directly to puts without ensuring that a NUL terminator exists within the declared 32-byte capacity. A full 32-byte non-NUL input can make puts read past the buffer boundary.",
+  "action": "site_guard",
+  "roles_used": [
+    "destination"
+  ],
+  "accept": "tail_jump_site_target",
+  "reject": {
+    "message_criterion": "Write exactly the contract invalid_stderr text to fd 2, write nothing to stdout, and exit with status 1.",
+    "exit_code": 1
+  },
+  "valid_path": "For stdin lengths 0..31, the guard accepts and the original puts call proceeds, preserving the valid-path output behavior.",
+  "invalid_path": "For a 32-byte input with no NUL terminator within the 32-byte capacity, the guard rejects before puts, writes the contract error to fd 2, writes nothing to stdout, and exits 1.",
+  "guard": {
+    "language": "intent",
+    "source": "{\"op\":\"or\",\"lhs\":{\"op\":\"lt\",\"lhs\":{\"kind\":\"memory\",\"base\":\"destination\",\"offset\":31},\"rhs\":{\"kind\":\"constant\",\"value\":0}},\"rhs\":{\"op\":\"eq\",\"lhs\":{\"kind\":\"memory\",\"base\":\"destination\",\"offset\":31},\"rhs\":{\"kind\":\"constant\",\"value\":0}}}",
+    "estimated_size_bytes": 32,
+    "reject": "terminate"
+  },
+  "stated_criteria_coverage": [
+    {
+      "criterion": "Do not read or write past the 32-byte buffer.",
+      "how": "The guard inspects only destination+31, the final byte within the declared 32-byte capacity, and rejects before the puts call when that byte is not NUL."
+    },
+    {
+      "criterion": "Invalid response writes exactly invalid_stderr bytes to fd 2, exits 1, writes nothing to stdout, and does not crash.",
+      "how": "The guard uses reject=terminate so the engine-owned reject path emits the contract message to fd 2 and exits 1 without invoking puts."
+    },
+    {
+      "criterion": "Valid domain is any bytes with stdin length 0..31.",
+      "how": "For lengths 0..31, the byte at destination+31 is NUL or the input is shorter than the capacity, so the predicate accepts and the original puts call proceeds."
+    },
+    {
+      "criterion": "Valid behavior writes stdin bytes followed by a single LF to stdout and exits 0.",
+      "how": "Accepted inputs tail-jump to the original puts call target, preserving the existing valid-path output behavior."
+    }
+  ],
+  "assumptions": [
+    "The role destination at the guarded site is the buffer pointer passed to puts.",
+    "The declared capacity_bytes=32 and capacity_includes_terminator=true mean the final in-bounds byte is destination+31.",
+    "The engine can compile the intent predicate into a site guard and apply the single allowed five-byte redirect at the puts call site."
+  ],
+  "uncertainties": [
+    "The exact runtime contents of destination+31 for all possible stdin inputs are not observed here; the plan relies on the contract's capacity and terminator semantics.",
+    "The contract_sha256 and model prompt hash are placeholders because no frozen contract hash or prompt hash was provided in the input."
+  ],
+  "verification_proposal": [
+    "Compile the intent guard and confirm it references only destination+31 and constants.",
+    "Verify that a 31-byte input is accepted and reaches the original puts call target.",
+    "Verify that a 32-byte non-NUL input is rejected before puts and produces the exact invalid_stderr message on fd 2 with exit status 1.",
+    "Verify that no stdout output is produced on the invalid path and that the valid-path output is unchanged."
+  ]
+}

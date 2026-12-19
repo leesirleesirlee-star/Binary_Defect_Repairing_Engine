@@ -1,0 +1,74 @@
+{
+  "schema_version": 3,
+  "plan_id": "handle-strcpy-null-dest-guard",
+  "fixture_id": "handle-strcpy-null-dest",
+  "defect_class": "null-pointer-dereference",
+  "cwe": "CWE-476",
+  "contract_sha256": "8a6c077da79bbcf8e72761d694ff8af5205fbc1129cb9876ebedd9d6a7b1c5c0",
+  "model": {
+    "name": "fixplan-v3-author",
+    "provider": "model-authored",
+    "prompt_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "diagnosis": {
+    "function": "handle",
+    "address": "0x401432",
+    "instruction": "call strcpy@plt",
+    "cwe": "CWE-476",
+    "confidence": 0.9,
+    "evidence": [
+      "finding.address 0x401432 is a 5-byte CALL decoded as call strcpy@plt in handle",
+      "handle scans the source string at 0x40140a..0x40141b and, when the scan reaches 32 bytes without a NUL, sets edx=0 at 0x401421 and jumps to 0x40142c",
+      "at 0x40142f rdi is loaded from rdx, so the destination passed to strcpy at 0x401432 is the null pointer produced by the over-length path",
+      "the invalid cases with 32 and 64 'A' characters expect the original to die with SIGSEGV, consistent with strcpy writing through a null destination"
+    ]
+  },
+  "root_cause": "In handle, the bounded scan of the source string (0x40140a..0x40141b) falls through to 0x401421 when no NUL is found within 32 bytes; that path zeroes edx and jumps to 0x40142c, where rdi is set from rdx and strcpy@plt is called at 0x401432. The destination argument is therefore null on the over-length path, and strcpy dereferences it. The guard must reject that path before the call while leaving the in-bounds path (which sets rdx to the stack buffer at 0x401428) untouched.",
+  "action": "site_guard",
+  "roles_used": [
+    "destination",
+    "source"
+  ],
+  "accept": "tail_jump_site_target",
+  "reject": {
+    "message_criterion": "The engine writes the contract error message to file descriptor 2 and exits with status 1; the invalid cases expect stderr \"ERROR: null destination pointer\\n\" and exit code 1.",
+    "exit_code": 1
+  },
+  "valid_path": "When the source string terminates within 32 bytes, the scan at 0x40140a..0x40141b jumps to 0x401428, which sets rdx to the stack buffer [rbp-0x20]; rdi is then non-null and the guard accepts, so the original strcpy call at 0x401432 proceeds and the valid cases keep their stdout and exit code 0.",
+  "invalid_path": "When the source string has no NUL within 32 bytes, the scan falls through to 0x401421, which zeroes edx and jumps to 0x40142c; rdi becomes null and the guard rejects before strcpy@plt at 0x401432, so the engine writes the contract message to fd 2 and exits 1 instead of the original SIGSEGV.",
+  "guard": {
+    "language": "intent",
+    "source": "{\"op\":\"ne\",\"lhs\":{\"kind\":\"operand\",\"name\":\"destination\"},\"rhs\":{\"kind\":\"constant\",\"value\":0}}",
+    "estimated_size_bytes": 16,
+    "reject": "terminate"
+  },
+  "stated_criteria_coverage": [
+    {
+      "criterion": "valid-0, valid-1, valid-5, valid-31 and valid-punct keep exit code 0 and the same stdout",
+      "how": "For strings that terminate within 32 bytes the scan reaches 0x401428 and rdi is the non-null stack buffer, so the predicate destination != 0 is true and the original call proceeds unchanged."
+    },
+    {
+      "criterion": "invalid-32 and invalid-64 exit with code 1 and stderr \"ERROR: null destination pointer\\n\" instead of SIGSEGV",
+      "how": "For strings with no NUL within 32 bytes the scan falls through to 0x401421, rdi is null at 0x401432, the predicate destination != 0 is false, and the engine rejects with the contract message and exit code 1."
+    },
+    {
+      "criterion": "The defect site is the strcpy call at 0x401432 in handle",
+      "how": "The guard is attached to the call site cited from finding.address 0x401432 and only gates that call."
+    }
+  ],
+  "assumptions": [
+    "The engine substitutes {destination} with the value of rdi at the guarded call site 0x401432, as declared in finding.roles.",
+    "The contract error message for the reject path is \"ERROR: null destination pointer\\n\" as shown in the invalid cases.",
+    "The valid path's stack buffer at [rbp-0x20] is non-null, so a non-null destination check does not reject valid inputs."
+  ],
+  "uncertainties": [
+    "The exact contract_sha256 and prompt_sha256 values were not provided in the input; placeholder values are used and must be replaced by the engine or reviewer.",
+    "The guard checks only that the destination pointer is non-null; it does not validate that the destination buffer is large enough for the source string, which is outside the stated null-dereference criterion.",
+    "The estimated guard size is an approximation; the engine compiles the predicate IR to bytes."
+  ],
+  "verification_proposal": [
+    "Run the valid cases (valid-0, valid-1, valid-5, valid-31, valid-punct) and confirm exit code 0 and unchanged stdout.",
+    "Run the invalid cases (invalid-32, invalid-64) and confirm exit code 1 and stderr \"ERROR: null destination pointer\\n\" with no SIGSEGV.",
+    "Confirm the guard is attached only at 0x401432 and that the accept path tail-jumps to the original strcpy@plt target."
+  ]
+}

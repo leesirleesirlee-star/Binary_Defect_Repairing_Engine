@@ -1,0 +1,72 @@
+{
+  "schema_version": 3,
+  "plan_id": "cwe134-handle-literalize-format-0x401417",
+  "fixture_id": "cwe134-uncontrolled-format-string",
+  "defect_class": "uncontrolled-format-string",
+  "cwe": "CWE-134",
+  "contract_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "model": {
+    "provider": "unknown",
+    "name": "unknown",
+    "prompt_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "diagnosis": {
+    "function": "handle",
+    "address": "0x401417",
+    "instruction": "call fprintf@plt",
+    "cwe": "CWE-134",
+    "confidence": 0.95,
+    "evidence": [
+      "finding.address is 0x401417, a 5-byte CALL decoded from the disassembly view",
+      "handle at 0x401400 moves rdi into rsi at 0x401404, sets rdx=1 at 0x401407, loads stderr into rdi at 0x40140e, and calls 0x401080 at 0x401417",
+      "the call target 0x401080 is the PLT stub used for the fprintf-style call, so the user-controlled argv[1] pointer is passed as the format argument"
+    ]
+  },
+  "root_cause": "handle passes the user-controlled argv[1] string directly as the format argument to the fprintf-style call at 0x401417. Format specifiers such as %s and %n are therefore interpreted by the library, causing the observed SIGSEGV behavior. The repair is to literalize the format argument so the user string is treated as data rather than as a format string.",
+  "action": "literalize_format",
+  "roles_used": [
+    "destination",
+    "source"
+  ],
+  "accept": "tail_jump_site_target",
+  "reject": {
+    "message_criterion": "No reject path is authored for literalize_format; the call site is rewritten to use a constant format string and the user-controlled source is passed as a non-format argument.",
+    "exit_code": 1
+  },
+  "valid_path": "The original call at 0x401417 is replaced so that the format argument is a constant literal (for example a fixed '%s' format) and the user-controlled source string is supplied as the corresponding data argument. Valid inputs such as empty, hello, 31 A characters, and a-b_c.9 are emitted unchanged to stderr with exit code 0.",
+  "invalid_path": "Inputs containing format specifiers such as %s and %n are no longer interpreted as format directives; they are emitted literally to stderr with exit code 0 instead of causing SIGSEGV.",
+  "stated_criteria_coverage": [
+    {
+      "criterion": "Replace the user-controlled format argument at finding.address with a constant format string.",
+      "how": "The plan action is literalize_format at 0x401417, rewriting the fprintf-style call so the format operand is a constant literal and the user-controlled source is passed as data."
+    },
+    {
+      "criterion": "Do not author a guard program.",
+      "how": "No guard object or guard source is included; the plan uses action=literalize_format."
+    },
+    {
+      "criterion": "Cite the defect site from finding.address.",
+      "how": "diagnosis.address is 0x401417, matching finding.address."
+    },
+    {
+      "criterion": "Do not claim the binary was executed, tested or fixed.",
+      "how": "The plan describes a proposed repair only and makes no execution, testing, or verification claim."
+    }
+  ],
+  "assumptions": [
+    "The call at 0x401417 is the fprintf-style call identified by the finding and localisation.",
+    "The user-controlled argv[1] pointer reaches the format argument through the register setup in handle.",
+    "A constant format string can be supplied within the existing edit budget without adding a new segment, import, PLT/GOT entry, text relocation, or W+X mapping."
+  ],
+  "uncertainties": [
+    "The exact constant format literal and the precise register/stack rewrite are not specified by the provided finding and must be chosen by the engine or human reviewer.",
+    "The contract_sha256 and model prompt hash were not supplied in the input and are placeholders in this proposal.",
+    "The disassembly view does not include the resolved symbol name for the call target at 0x401080, so the fprintf identification relies on the finding and localisation."
+  ],
+  "verification_proposal": [
+    "Compile the literalize_format rewrite and confirm the call at 0x401417 no longer receives the user-controlled pointer as its format argument.",
+    "Run the provided valid cases and confirm stderr output and exit code 0 are unchanged.",
+    "Run the provided invalid cases with %s and %n and confirm they are emitted literally with exit code 0 rather than SIGSEGV.",
+    "Confirm the edit stays within one five-byte redirect and introduces no new segment, import, PLT/GOT entry, text relocation, or W+X mapping."
+  ]
+}

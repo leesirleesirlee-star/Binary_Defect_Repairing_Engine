@@ -1,0 +1,111 @@
+{
+  "cave": {
+    "code_size": 91,
+    "data_size": 46,
+    "data_vaddr": "0x401c5b",
+    "file_offset": "0x1c00",
+    "fill": "00",
+    "reserved_end": "0x402000",
+    "segment_flags": "R-X",
+    "segment_index": 3,
+    "total_size": 137,
+    "vaddr": "0x401c00"
+  },
+  "contract": {
+    "sha256": "abdf0144f112cf91b3e6827cc4e26e3a337d9baab76a1a185634b1d936ac8084"
+  },
+  "created_at": "2026-12-18T06:52:45Z",
+  "defect_class": "heap-buffer-overflow",
+  "dry_run": false,
+  "edits": [
+    {
+      "file_offset": "0x1451",
+      "name": "patch_site",
+      "original_bytes": "e80afcffff",
+      "patch_bytes": "e8aa070000",
+      "purpose": "dsl_site_guard: redirect the defect call to the guard at 0x401c00",
+      "size": 5,
+      "vaddr": "0x401451"
+    },
+    {
+      "file_offset": "0x1c00",
+      "name": "stub_code",
+      "original_bytes": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "patch_bytes": "31c0807c0600000f8449000000ffc083f8200f82eaffffffe900000000bf02000000488d3532000000ba2e000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be905f4ffff4552524f523a206865617020636f707920657863656564732064657374696e6174696f6e2063617061636974790a",
+      "purpose": "write the model-authored guard into the reserved range",
+      "size": 137,
+      "vaddr": "0x401c00"
+    }
+  ],
+  "fixture_id": "heap-overflow-01",
+  "guard": {
+    "roles": {
+      "source": "rsi"
+    },
+    "source": "xor eax, eax\n.scan:\n  cmp byte ptr [{source}+rax], 0\n  je .valid\n  inc eax\n  cmp eax, 32\n  jb .scan\n  jmp .reject"
+  },
+  "invariants": {
+    "entry_unchanged": true,
+    "no_new_segment": true,
+    "no_wx": true,
+    "reserved_range_respected": true,
+    "rx_unchanged_outside_edits": true
+  },
+  "limits": {
+    "code_bytes": 91,
+    "data_bytes": 46
+  },
+  "manifest_sha256": "d9c910ca5586f34e1bda87463aedb5889a9607c54eef76312d1afd878277b0e9",
+  "original": {
+    "class": "ELF64",
+    "entry": "0x401090",
+    "machine": "EM_X86_64",
+    "path": "fixtures/heap-overflow-01/vuln.elf",
+    "sha256": "811b8b1f4a48fc50d8741d3dea667246346a1b848c6188a2f183d7af4ca23807",
+    "size": 16016,
+    "type": "ET_EXEC"
+  },
+  "patch_site": {
+    "file_offset": "0x1451",
+    "original_bytes": "e80afcffff",
+    "patch_bytes": "e8aa070000",
+    "purpose": "dsl_site_guard: redirect the defect call to the stub",
+    "segment_flags": "R-X",
+    "segment_index": 3,
+    "size": 5,
+    "target": "strcpy@plt",
+    "target_vaddr": "0x401060",
+    "vaddr": "0x401451"
+  },
+  "plan_id": "heap-overflow-01-site-guard",
+  "preview": {
+    "candidate_sha256_if_applied": "cefc7ff4e93db3a5a0629a140c3fd728e70465a0530dd929ca90689d0d604616",
+    "candidate_written": true
+  },
+  "primitive": "dsl_site_guard",
+  "reversibility": {
+    "reapply_matches": true
+  },
+  "schema_version": 2,
+  "stub": {
+    "blob": "31c0807c0600000f8449000000ffc083f8200f82eaffffffe900000000bf02000000488d3532000000ba2e000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf010000000f050f0be905f4ffff4552524f523a206865617020636f707920657863656564732064657374696e6174696f6e2063617061636974790a",
+    "blob_sha256": "30759a615d9cccdd99f44932f27f4c9802eee3d1f683c81ead63cb2df68ab0f0",
+    "code_size": 91,
+    "data_size": 46,
+    "data_vaddr": "0x401c5b",
+    "entry_vaddr": "0x401c00",
+    "labels": {
+      ".exit": "0x401c48",
+      ".reject": "0x401c1d",
+      ".scan": "0x401c02",
+      ".valid": "0x401c56",
+      ".write_loop": "0x401c2e",
+      "message": "0x401c5b"
+    }
+  },
+  "verdict": null,
+  "verdict_note": "M5 does not write or infer verdicts; M3 owns verification.",
+  "warnings": [
+    "Candidate not executed on this host: dynamic evidence is not_run and the verdict stays null."
+  ]
+}
