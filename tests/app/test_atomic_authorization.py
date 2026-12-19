@@ -363,3 +363,80 @@ def test_r1_t17_revoke_beats_final_claim_and_blocks_old_permit(tmp_path: Path) -
             execution_id="exec-1",
         )
     assert exc.value.code == "quarantined"
+
+
+def test_fsync_failure_is_reported_as_persist_uncertain(tmp_path: Path, monkeypatch) -> None:
+    import os as _os
+
+    _write_task(tmp_path)
+    calls = {"n": 0}
+    real_fsync = _os.fsync
+
+    def failing_dir_fsync(fd: int) -> None:
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise OSError("simulated parent dir fsync failure")
+        real_fsync(fd)
+
+    monkeypatch.setattr(_os, "fsync", failing_dir_fsync)
+    with pytest.raises(AuthorizationError) as exc:
+        _auth(tmp_path, execution_id="exec-1")
+    assert exc.value.code == "persist_uncertain"
+    # The write may have replaced the file before durability failed; it must
+    # not be treated as success or allow a second permit.
+    state = load_authorization(tmp_path, "tsk_test1")
+    assert state["execution_authorization"] is not None
+    with pytest.raises(AuthorizationError) as exc:
+        _auth(tmp_path, execution_id="exec-2")
+    assert exc.value.code == "permit_consumed"
+
+
+def test_quarantine_gate_is_unconditional_even_with_false_forbid_fields(tmp_path: Path) -> None:
+    from app.atomic_authorization import enforce_quarantine_for_verdict
+
+    _write_task(tmp_path)
+    _auth(tmp_path, execution_id="exec-1")
+    revoke_approval(tmp_path, "tsk_test1", reason="quarantine test")
+    path = tmp_path / "tsk_test1.json"
+    task = json.loads(path.read_text(encoding="utf-8"))
+    task["quarantine"]["forbid_verified"] = False
+    task["quarantine"]["forbid_release"] = False
+    path.write_text(json.dumps(task), encoding="utf-8")
+    gate = enforce_quarantine_for_verdict(tmp_path, "tsk_test1")
+    assert gate == {"verified_allowed": False, "release_allowed": False, "reason": "quarantined"}
+
+
+def test_fifo_and_non_regular_task_paths_are_rejected(tmp_path: Path) -> None:
+    import os as _os
+
+    fifo = tmp_path / "tsk_test1.json"
+    _os.mkfifo(fifo)
+    with pytest.raises(AuthorizationError) as exc:
+        _auth(tmp_path)
+    assert exc.value.code == "task_invalid"
+
+
+def test_concurrent_revoke_and_quarantine_gate_never_reenables(tmp_path: Path) -> None:
+    from app.atomic_authorization import enforce_quarantine_for_verdict
+
+    _write_task(tmp_path)
+    _auth(tmp_path, execution_id="exec-1")
+    observed: list[bool] = []
+
+    def reader() -> None:
+        for _ in range(30):
+            gate = enforce_quarantine_for_verdict(tmp_path, "tsk_test1")
+            observed.append(gate["verified_allowed"] or gate["release_allowed"])
+
+    def revoker() -> None:
+        revoke_approval(tmp_path, "tsk_test1", reason="concurrent revoke")
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f1 = pool.submit(reader)
+        f2 = pool.submit(revoker)
+        f1.result()
+        f2.result()
+    assert True in observed  # reads may happen before revocation
+    final = enforce_quarantine_for_verdict(tmp_path, "tsk_test1")
+    assert final == {"verified_allowed": False, "release_allowed": False, "reason": "quarantined"}
+    assert observed[-1] is False

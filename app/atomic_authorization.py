@@ -15,6 +15,7 @@ import json
 import os
 import re
 import secrets
+import stat
 import tempfile
 
 try:
@@ -118,7 +119,12 @@ def _read_task(path: Path) -> dict[str, Any]:
     fd = None
     raw = b""
     try:
-        fd = _open_nofollow(path, os.O_RDONLY)
+        fd = _open_nofollow(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode):
+            raise AuthorizationError("task_invalid", "task is not a regular file")
+        if info.st_size > _MAX_TASK_BYTES:
+            raise AuthorizationError("task_too_large", str(info.st_size))
         while True:
             chunk = os.read(fd, 65536)
             if not chunk:
@@ -162,8 +168,10 @@ def _write_task(path: Path, task: dict[str, Any]) -> None:
         try:
             dirfd = os.open(str(path.parent), os.O_RDONLY)
             os.fsync(dirfd)
-        except OSError:
-            pass
+        except OSError as exc:
+            raise AuthorizationError(
+                "persist_uncertain", f"parent directory fsync failed: {exc}"
+            ) from exc
         finally:
             if dirfd is not None:
                 os.close(dirfd)
@@ -531,9 +539,11 @@ def enforce_quarantine_for_verdict(store: Path | str, task_id: str) -> dict[str,
         task = _read_task(path)
         quarantine = task.get("quarantine")
         if isinstance(quarantine, dict) and quarantine.get("status") == "quarantined":
+            # Quarantined state is unconditional; malformed/false forbid flags
+            # must never re-enable Verified or Release.
             return {
-                "verified_allowed": not bool(quarantine.get("forbid_verified", True)),
-                "release_allowed": not bool(quarantine.get("forbid_release", True)),
+                "verified_allowed": False,
+                "release_allowed": False,
                 "reason": "quarantined",
             }
         return {"verified_allowed": True, "release_allowed": True, "reason": None}
