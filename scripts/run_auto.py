@@ -39,6 +39,11 @@ from pipeline.analyze.roles import RoleError, derive_roles  # noqa: E402
 from pipeline.repair.apply_plan import ApplyPlanError, apply_guard_plan  # noqa: E402
 from pipeline.verify.formal_guard import FormalError, prove_guard  # noqa: E402
 from pipeline.verify.multiclass import verify_candidate  # noqa: E402
+from scripts.research_boundary import (  # noqa: E402, I001
+    ResearchBoundaryError,
+    ensure_research_output_path,
+    research_marker,
+)
 
 #: Human template guards per defect class (only used when the fixture has no
 #: cases/template-guard.json). They are explicitly labelled templates, not AI.
@@ -269,6 +274,12 @@ def _lima_guest_verify(fixture_dir: Path, out_artifacts: Path, work: Path,
 
 def run(args: argparse.Namespace) -> dict:
     fixture_dir = Path(args.fixture).resolve()
+    out_root = (
+        Path(args.out).resolve()
+        if args.out
+        else ROOT / "var" / "run-auto" / fixture_dir.name
+    )
+    ensure_research_output_path(ROOT, out_root)
     fixture_id = fixture_dir.name
     contract_bytes = (fixture_dir / "contract.json").read_bytes()
     contract = json.loads(contract_bytes)
@@ -278,13 +289,17 @@ def run(args: argparse.Namespace) -> dict:
     crash = json.loads(Path(args.crash_context).read_text(encoding="utf-8"))
     view = build_disassembly_view(fixture_dir / "vuln.elf")
 
-    out_root = Path(args.out).resolve() if args.out else ROOT / "var" / "run-auto" / fixture_id
     if out_root.exists():
         shutil.rmtree(out_root)
     out_root.mkdir(parents=True, exist_ok=True)
     artifacts = out_root / "artifacts"
 
-    summary: dict = {"fixture_id": fixture_id, "planner": args.planner, "verify": args.verify}
+    summary: dict = {
+        "fixture_id": fixture_id,
+        "planner": args.planner,
+        "verify": args.verify,
+        **research_marker(),
+    }
     localised = localise_crash(original_bytes, crash)
     summary["crash"] = {"signal": localised["signal"], "crash_pc": localised["crash_pc"],
                         "stack_base": localised["stack_base"]}
@@ -429,6 +444,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         summary = run(args)
+    except ResearchBoundaryError as exc:
+        print(json.dumps({"status": "error", "error": exc.code}))
+        return 2
     except LocaliseError as exc:
         print(json.dumps({"status": "error", "reason": f"localisation failed: {exc}"}))
         return 2
