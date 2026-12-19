@@ -51,6 +51,7 @@ def _install_transport_sentinel(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         def _sentinel(*args: Any, **kwargs: Any) -> Any:
             calls.append(name)
             raise AssertionError("replay must not call model/provider transport: " + name)
+
         return _sentinel
 
     import pipeline.ai.provider as provider
@@ -59,17 +60,13 @@ def _install_transport_sentinel(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     monkeypatch.setenv("DEEPSEEK_API_KEY", "test-provider-key-configured")
     monkeypatch.setattr(provider, "call_chat", failing("provider.call_chat"))
     monkeypatch.setattr(provider, "run_plan", failing("provider.run_plan"))
-    monkeypatch.setattr(
-        authoring, "author_strategy", failing("strategy_authoring.author_strategy")
-    )
+    monkeypatch.setattr(authoring, "author_strategy", failing("strategy_authoring.author_strategy"))
     return calls
 
 
 def _fake_guest(monkeypatch: pytest.MonkeyPatch) -> tuple[dict[str, Any], dict[str, Any]]:
     cases_doc = json.loads(
-        (ROOT / "benchmark/b-line/cases" / CASE_ID / "cases/cases.json").read_text(
-            encoding="utf-8"
-        )
+        (ROOT / "benchmark/b-line/cases" / CASE_ID / "cases/cases.json").read_text(encoding="utf-8")
     )
     original = _expected_observation(cases_doc, "original")
     candidate = _expected_observation(cases_doc, "candidate")
@@ -144,9 +141,7 @@ def test_replay_invalid_frozen_case_artifact_fails_closed_without_live_fallback(
     candidate = tmp_path / "frozen-candidate.elf"
     candidate.write_bytes(b"frozen")
     monkeypatch.setattr(pipeline_replay, "CORPUS", corpus)
-    monkeypatch.setattr(
-        pipeline_replay, "VERIFIED_CANDIDATES", {CASE_ID: str(candidate)}
-    )
+    monkeypatch.setattr(pipeline_replay, "VERIFIED_CANDIDATES", {CASE_ID: str(candidate)})
     with pytest.raises(ValueError):
         pipeline_replay.run_replay(case_id=CASE_ID)
     assert calls == []
@@ -162,3 +157,96 @@ def test_replay_module_has_no_ai_provider_transport_imports() -> None:
         "run_plan",
     ):
         assert token not in source, token
+
+
+def _copy_case(tmp_path: Path) -> Path:
+    import shutil
+
+    src = ROOT / "benchmark/b-line/cases" / CASE_ID
+    dst = tmp_path / "corpus" / CASE_ID
+    shutil.copytree(src, dst)
+    return tmp_path / "corpus"
+
+
+def test_replay_binding_mismatch_fails_closed_without_provider_or_guest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = _install_transport_sentinel(monkeypatch)
+    guest_calls = {"calls": 0}
+
+    def forbidden_guest(*args: Any, **kwargs: Any) -> str:
+        guest_calls["calls"] += 1
+        raise AssertionError("guest must not run when frozen binding is invalid")
+
+    monkeypatch.setattr(pipeline_replay, "_guest_sh", forbidden_guest)
+    monkeypatch.setattr(pipeline_replay, "RUN_ROOT", tmp_path / "runs")
+    original = ROOT / "benchmark/b-line/cases" / CASE_ID
+    original_candidate_rel = pipeline_replay.VERIFIED_CANDIDATES[CASE_ID]
+    candidate_src = ROOT / original_candidate_rel
+    candidate = tmp_path / "frozen-candidate.elf"
+    candidate.write_bytes(candidate_src.read_bytes() + b"tampered")
+    monkeypatch.setattr(pipeline_replay, "CORPUS", original.parent)
+    monkeypatch.setattr(pipeline_replay, "VERIFIED_CANDIDATES", {CASE_ID: str(candidate)})
+    with pytest.raises(pipeline_replay.ReplayError, match="candidate_sha256"):
+        pipeline_replay.run_replay(case_id=CASE_ID)
+    assert guest_calls["calls"] == 0
+    assert calls == []
+
+    corpus = _copy_case(tmp_path)
+    (corpus / CASE_ID / "contract.json").write_text(
+        (corpus / CASE_ID / "contract.json").read_text(encoding="utf-8") + " ", encoding="utf-8"
+    )
+    monkeypatch.setattr(pipeline_replay, "CORPUS", corpus)
+    monkeypatch.setattr(
+        pipeline_replay,
+        "VERIFIED_CANDIDATES",
+        {CASE_ID: original_candidate_rel},
+    )
+    with pytest.raises(pipeline_replay.ReplayError, match="contract_sha256"):
+        pipeline_replay.run_replay(case_id=CASE_ID)
+    assert guest_calls["calls"] == 0
+    assert calls == []
+
+    corpus2 = _copy_case(tmp_path / "orig")
+    (corpus2 / CASE_ID / "vuln.elf").write_bytes(
+        (corpus2 / CASE_ID / "vuln.elf").read_bytes() + b"x"
+    )
+    monkeypatch.setattr(pipeline_replay, "CORPUS", corpus2)
+    with pytest.raises(pipeline_replay.ReplayError, match="original_sha256"):
+        pipeline_replay.run_replay(case_id=CASE_ID)
+    assert guest_calls["calls"] == 0
+    assert calls == []
+
+
+def test_replay_is_read_only_and_writes_no_release_or_approval_state(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = _install_transport_sentinel(monkeypatch)
+    _fake_guest(monkeypatch)
+    monkeypatch.setattr(pipeline_replay, "RUN_ROOT", tmp_path / "runs")
+    case_dir = ROOT / "benchmark/b-line/cases" / CASE_ID
+    frozen_files = [
+        case_dir / "vuln.elf",
+        case_dir / "contract.json",
+        case_dir / "fixture-manifest.json",
+        case_dir / "cases/cases.json",
+        ROOT / pipeline_replay.VERIFIED_CANDIDATES[CASE_ID],
+        ROOT / pipeline_replay.VERIFIED_MANIFESTS[CASE_ID],
+    ]
+    before = {str(p): p.read_bytes() for p in frozen_files}
+    result = pipeline_replay.run_replay(case_id=CASE_ID)
+    assert result["verdict"]["verdict"] == "verified"
+    assert calls == []
+    after = {str(p): p.read_bytes() for p in frozen_files}
+    assert after == before
+    run_dir = Path(result["run_dir"])
+    names = {p.name for p in run_dir.rglob("*") if p.is_file()}
+    assert names <= {"candidate.elf", "edit-manifest.json", "verdict.json"}
+    assert not any(
+        token in name.lower() for name in names for token in ("release", "approval", "outcome")
+    )
+    assert not (tmp_path / "tasks").exists()
+    verdict = json.loads((run_dir / "verdict.json").read_text(encoding="utf-8"))
+    assert verdict["verdict"] == "verified"
+    assert "release_envelope" not in verdict
+    assert "approval" not in verdict

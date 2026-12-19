@@ -88,6 +88,7 @@ def case_index() -> dict[str, dict[str, Any]]:
 def live_supported(case_id: str) -> bool:
     return case_id in LIVE_CASES
 
+
 def case_for_binary(sha256: str) -> dict[str, Any] | None:
     return case_index().get(sha256)
 
@@ -95,7 +96,10 @@ def case_for_binary(sha256: str) -> dict[str, Any] | None:
 def _guest_sh(limactl: str, vm: str, script: str, timeout: float) -> str:
     proc = subprocess.run(
         [limactl, "shell", vm, "--", "bash", "-lc", script],
-        capture_output=True, text=True, timeout=timeout, check=False,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        check=False,
     )
     if proc.returncode != 0:
         raise ReplayError("guest command failed: " + (proc.stderr or proc.stdout)[-400:])
@@ -106,7 +110,12 @@ def _guest_script(case_dir: Path, elf: Path, guest_dir: str) -> str:
     runner = GUEST_RUNNER.read_text(encoding="utf-8")
     encode = (
         "python3 -c 'import base64,sys; print(base64.b64encode(open(sys.argv[1],"
-        + chr(34) + "rb" + chr(34) + ").read()).decode())' " + guest_dir + "/observation.json"
+        + chr(34)
+        + "rb"
+        + chr(34)
+        + ").read()).decode())' "
+        + guest_dir
+        + "/observation.json"
     )
     parts = [
         "set -euo pipefail",
@@ -116,8 +125,15 @@ def _guest_script(case_dir: Path, elf: Path, guest_dir: str) -> str:
         runner,
         "RUNNER_EOF",
         "cp " + str(elf) + " " + guest_dir + "/binary.elf",
-        "python3 " + guest_dir + "/runner.py --fixture " + str(case_dir)
-        + " --out " + guest_dir + "/observation.json --elf " + guest_dir + "/binary.elf",
+        "python3 "
+        + guest_dir
+        + "/runner.py --fixture "
+        + str(case_dir)
+        + " --out "
+        + guest_dir
+        + "/observation.json --elf "
+        + guest_dir
+        + "/binary.elf",
         "echo BEGIN_OBS",
         encode,
         "echo END_OBS",
@@ -125,15 +141,16 @@ def _guest_script(case_dir: Path, elf: Path, guest_dir: str) -> str:
     return chr(10).join(parts)
 
 
-def _observation(limactl: str, vm: str, case_dir: Path, elf: Path, work: str,
-                 timeout: float) -> dict[str, Any]:
+def _observation(
+    limactl: str, vm: str, case_dir: Path, elf: Path, work: str, timeout: float
+) -> dict[str, Any]:
     guest_dir = "/tmp/" + work
     out = _guest_sh(limactl, vm, _guest_script(case_dir, elf, guest_dir), timeout)
     start = out.find("BEGIN_OBS")
     end = out.find("END_OBS", start)
     if start < 0 or end < 0:
         raise ReplayError("guest observation markers missing")
-    payload = "".join(out[start + len("BEGIN_OBS"):end].split())
+    payload = "".join(out[start + len("BEGIN_OBS") : end].split())
     try:
         return json.loads(base64.b64decode(payload, validate=True).decode("utf-8"))
     except (binascii.Error, ValueError) as exc:
@@ -149,43 +166,91 @@ def _case_checks(expected: dict[str, Any], observed: dict[str, Any]) -> list[dic
         # The frozen contract for a failing case says the original may crash or
         # behave undefined; any observation satisfies it. The candidate side is
         # still compared literally against its expected bytes.
-        return [{"id": "crash_or_undefined_accepted", "passed": True,
-                 "observed_exit_code": observed.get("exit_code")}]
+        return [
+            {
+                "id": "crash_or_undefined_accepted",
+                "passed": True,
+                "observed_exit_code": observed.get("exit_code"),
+            }
+        ]
     if expected.get("signal"):
         # A failing case may freeze a signal expectation (e.g. SIGSEGV).
         expected_signal = str(expected.get("signal"))
-        return [{"id": "signal_matches",
-                 "passed": (observed.get("signal") or "") == expected_signal,
-                 "expected_signal": expected_signal,
-                 "observed_signal": observed.get("signal")}]
+        return [
+            {
+                "id": "signal_matches",
+                "passed": (observed.get("signal") or "") == expected_signal,
+                "expected_signal": expected_signal,
+                "observed_signal": observed.get("signal"),
+            }
+        ]
     return [
-        {"id": "exit_code_matches", "passed": int(observed.get("exit_code", -999))
-         == int(expected.get("exit_code", -999))},
-        {"id": "stdout_matches", "passed": (observed.get("stdout_b64") or "")
-         == _b64(str(expected.get("stdout", "")))},
-        {"id": "stderr_matches", "passed": (observed.get("stderr_b64") or "")
-         == _b64(str(expected.get("stderr", "")))},
+        {
+            "id": "exit_code_matches",
+            "passed": int(observed.get("exit_code", -999)) == int(expected.get("exit_code", -999)),
+        },
+        {
+            "id": "stdout_matches",
+            "passed": (observed.get("stdout_b64") or "") == _b64(str(expected.get("stdout", ""))),
+        },
+        {
+            "id": "stderr_matches",
+            "passed": (observed.get("stderr_b64") or "") == _b64(str(expected.get("stderr", ""))),
+        },
     ]
 
 
-def run_replay(limactl: str = "limactl", vm: str = "binaryrepair",
-               timeout: float = 240.0, case_id: str | None = None) -> dict[str, Any]:
+def _verify_frozen_bindings(case_id: str, case_dir: Path, candidate_path: Path) -> dict[str, Any]:
+    """Fail closed unless frozen replay files match the frozen edit manifest."""
+    manifest_rel = VERIFIED_MANIFESTS.get(case_id)
+    if not manifest_rel or not (ROOT / manifest_rel).is_file():
+        raise ReplayError("frozen replay manifest missing")
+    manifest = json.loads((ROOT / manifest_rel).read_text(encoding="utf-8"))
+    if manifest.get("case_id") != case_id:
+        raise ReplayError("frozen replay binding mismatch: case_id")
+    if _sha_file(candidate_path) != manifest.get("candidate_sha256"):
+        raise ReplayError("frozen replay binding mismatch: candidate_sha256")
+    if _sha_file(case_dir / "vuln.elf") != manifest.get("original_sha256"):
+        raise ReplayError("frozen replay binding mismatch: original_sha256")
+    contract = case_dir / "contract.json"
+    if not contract.is_file() or _sha_file(contract) != manifest.get("contract_sha256"):
+        raise ReplayError("frozen replay binding mismatch: contract_sha256")
+    fixture_manifest = case_dir / "fixture-manifest.json"
+    if not fixture_manifest.is_file() or _sha_file(fixture_manifest) != manifest.get(
+        "fixture_manifest_sha256"
+    ):
+        raise ReplayError("frozen replay binding mismatch: fixture_manifest_sha256")
+    return manifest
+
+
+def run_replay(
+    limactl: str = "limactl",
+    vm: str = "binaryrepair",
+    timeout: float = 240.0,
+    case_id: str | None = None,
+) -> dict[str, Any]:
     RUN_ROOT.mkdir(parents=True, exist_ok=True)
     run_id = uuid.uuid4().hex[:12]
     run_dir = RUN_ROOT / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
-    selected = {case_id: VERIFIED_CANDIDATES[case_id]} if case_id in VERIFIED_CANDIDATES \
+    selected = (
+        {case_id: VERIFIED_CANDIDATES[case_id]}
+        if case_id in VERIFIED_CANDIDATES
         else VERIFIED_CANDIDATES
+    )
     for case_id, candidate_rel in selected.items():
         case_dir = CORPUS / case_id
         candidate_path = ROOT / candidate_rel
         if not (case_dir.is_dir() and candidate_path.is_file()):
             continue
         frozen = json.loads((case_dir / "cases" / "cases.json").read_text(encoding="utf-8"))
-        original = _observation(limactl, vm, case_dir, case_dir / "vuln.elf",
-                                "br-gui-orig-" + run_id, timeout)
-        candidate = _observation(limactl, vm, case_dir, candidate_path,
-                                 "br-gui-cand-" + run_id, timeout)
+        _verify_frozen_bindings(case_id, case_dir, candidate_path)
+        original = _observation(
+            limactl, vm, case_dir, case_dir / "vuln.elf", "br-gui-orig-" + run_id, timeout
+        )
+        candidate = _observation(
+            limactl, vm, case_dir, candidate_path, "br-gui-cand-" + run_id, timeout
+        )
         orig_by_id = {row.get("id"): row for row in original.get("cases", [])}
         cand_by_id = {row.get("id"): row for row in candidate.get("cases", [])}
         cases_payload: list[dict[str, Any]] = []
@@ -196,18 +261,22 @@ def run_replay(limactl: str = "limactl", vm: str = "binaryrepair",
             cand_checks = _case_checks(case.get("expected_candidate", {}), cand_by_id.get(cid, {}))
             ok = all(c["passed"] for c in orig_checks + cand_checks)
             all_pass = all_pass and ok
-            cases_payload.append({
-                "id": cid,
-                "kind": case.get("kind"),
-                "status": "pass" if ok else "fail",
-                "checks": [
-                    {"id": "original_" + check["id"], "passed": check["passed"]}
-                    for check in orig_checks
-                ] + [
-                    {"id": "candidate_" + check["id"], "passed": check["passed"]}
-                    for check in cand_checks
-                ],
-            })
+            cases_payload.append(
+                {
+                    "id": cid,
+                    "kind": case.get("kind"),
+                    "status": "pass" if ok else "fail",
+                    "checks": [
+                        {"id": "original_" + check["id"], "passed": check["passed"]}
+                        for check in orig_checks
+                    ]
+                    + [
+                        {"id": "candidate_" + check["id"], "passed": check["passed"]}
+                        for check in cand_checks
+                    ],
+                }
+            )
+        _verify_frozen_bindings(case_id, case_dir, candidate_path)
         candidate_bytes = candidate_path.read_bytes()
         (run_dir / "candidate.elf").write_bytes(candidate_bytes)
         manifest_rel = VERIFIED_MANIFESTS.get(case_id)
@@ -232,7 +301,8 @@ def run_replay(limactl: str = "limactl", vm: str = "binaryrepair",
         canonical = json.dumps(verdict, sort_keys=True, separators=(",", ":"))
         verdict["result_sha256"] = _sha_bytes(canonical.encode("utf-8"))
         (run_dir / "verdict.json").write_text(
-            json.dumps(verdict, ensure_ascii=False, indent=1), encoding="utf-8")
+            json.dumps(verdict, ensure_ascii=False, indent=1), encoding="utf-8"
+        )
         return {"run_id": run_id, "verdict": verdict, "run_dir": str(run_dir)}
     raise ReplayError("no verified replay case is available")
 
@@ -241,8 +311,11 @@ def artifact_path(run_id: str, name: str) -> Path | None:
     if not run_id or not run_id.isalnum():
         return None
     allowed = {
-        "candidate.elf", "edit-manifest.json", "verdict.json",
-        "strategy-artifact.json", "strategy-manifest.json",
+        "candidate.elf",
+        "edit-manifest.json",
+        "verdict.json",
+        "strategy-artifact.json",
+        "strategy-manifest.json",
     }
     if name not in allowed:
         return None
