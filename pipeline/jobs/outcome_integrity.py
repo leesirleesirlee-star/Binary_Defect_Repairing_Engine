@@ -153,6 +153,8 @@ def _legacy_null_capability_errors(
     artifact_kind: Any,
     root: Path,
     now: datetime | None = None,
+    p0_accepted_at: datetime | None = None,
+    production_mode: bool = False,
 ) -> list[str]:
     """Historical S1-mapped records may keep capability null only with proof.
 
@@ -164,8 +166,19 @@ def _legacy_null_capability_errors(
     (mapping is fail-closed and never re-run here); the source record itself
     has no verifier-record field.
     """
+    if now is not None and (not isinstance(now, datetime) or now.tzinfo is None):
+        return ["legacy_policy_clock_invalid"]
+    if p0_accepted_at is not None and (
+        not isinstance(p0_accepted_at, datetime) or p0_accepted_at.tzinfo is None
+    ):
+        return ["legacy_policy_clock_invalid"]
     now = now or datetime.now(UTC)
-    if LEGACY_CAPABILITY_FORMAL_P0_ACCEPTED or now > LEGACY_CAPABILITY_STOP_AT:
+    if production_mode:
+        return ["legacy_null_capability_production_forbidden"]
+    cutoff = LEGACY_CAPABILITY_STOP_AT
+    if p0_accepted_at is not None:
+        cutoff = min(cutoff, p0_accepted_at)
+    if LEGACY_CAPABILITY_FORMAL_P0_ACCEPTED or now >= cutoff:
         return ["legacy_null_capability_stop_reached"]
     if artifact_kind != "binary_repair":
         return ["capability_binding_missing_nonlegacy"]
@@ -261,6 +274,8 @@ def inspect_verified_outcome_integrity(
     evidence_bundle: dict[str, Any] | None = None,
     cas_root: str | Path | None = None,
     now: datetime | None = None,
+    p0_accepted_at: datetime | None = None,
+    production_mode: bool = False,
 ) -> dict[str, Any]:
     """Inspect a persisted OutcomeV2 claim; never executes or writes the verifier."""
     if not isinstance(outcome, dict):
@@ -543,7 +558,15 @@ def inspect_verified_outcome_integrity(
     }
     if profile is None and capability_binding is None:
         legacy_errors = _legacy_null_capability_errors(
-            outcome, claim, bindings, scope, artifact_kind, Path(root), now=now
+            outcome,
+            claim,
+            bindings,
+            scope,
+            artifact_kind,
+            Path(root),
+            now=now,
+            p0_accepted_at=p0_accepted_at,
+            production_mode=production_mode,
         )
         if not legacy_errors:
             capability_view["legacy_null_allowed"] = True
@@ -781,6 +804,11 @@ def inspect_verified_outcome_integrity(
         ),
         "legacy_policy": (
             LEGACY_CAPABILITY_POLICY if capability_view.get("legacy_null_allowed") else None
+        ),
+        "legacy_scope": (
+            "legacy_s1_historical_verified_within_p0_scope"
+            if capability_view.get("legacy_null_allowed")
+            else None
         ),
         "verifier_executed": False,
         "outcome_mutated": False,

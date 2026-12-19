@@ -352,7 +352,7 @@ def test_legacy_null_capability_requires_s1_mapped_marker(tmp_path: Path) -> Non
 def test_legacy_null_capability_stops_at_sunset_boundary(tmp_path: Path) -> None:
     world = _world(tmp_path)
     sgt = timezone(timedelta(hours=8))
-    last_allowed = datetime(2026, 12, 31, 23, 59, 59, tzinfo=sgt)
+    last_allowed = datetime(2026, 12, 31, 23, 59, 58, tzinfo=sgt)
     result = inspect_verified_outcome_integrity(
         world["outcome"],
         root=tmp_path,
@@ -361,6 +361,17 @@ def test_legacy_null_capability_stops_at_sunset_boundary(tmp_path: Path) -> None
     )
     assert result["ok"] is True
     assert result["legacy_policy"] == "LEGACY_S1_MAPPED_NULL_CAPABILITY_V1"
+    assert result["legacy_scope"] == "legacy_s1_historical_verified_within_p0_scope"
+
+    at_cutoff = datetime(2026, 12, 31, 23, 59, 59, tzinfo=sgt)
+    result = inspect_verified_outcome_integrity(
+        world["outcome"],
+        root=tmp_path,
+        evidence_bundle=world["bundle"],
+        now=at_cutoff,
+    )
+    assert result["ok"] is False
+    assert "legacy_null_capability_stop_reached" in result["issues"]
 
     after_stop = datetime(2027, 1, 1, 0, 0, 0, tzinfo=sgt)
     result = inspect_verified_outcome_integrity(
@@ -372,6 +383,7 @@ def test_legacy_null_capability_stops_at_sunset_boundary(tmp_path: Path) -> None
     assert result["ok"] is False
     assert "legacy_null_capability_stop_reached" in result["issues"]
     assert result["legacy_policy"] is None
+    assert result["legacy_scope"] is None
     assert "legacy_null_capability_allowed" not in result["warnings"]
 
 
@@ -388,6 +400,60 @@ def test_legacy_null_capability_stops_on_formal_p0_acceptance(
     assert result["ok"] is False
     assert "legacy_null_capability_stop_reached" in result["issues"]
     assert result["legacy_policy"] is None
+
+
+def test_legacy_null_capability_rejects_invalid_clock_and_production(tmp_path: Path) -> None:
+    world = _world(tmp_path)
+    result = inspect_verified_outcome_integrity(
+        world["outcome"],
+        root=tmp_path,
+        evidence_bundle=world["bundle"],
+        now="not-a-datetime",  # type: ignore[arg-type]
+    )
+    assert result["ok"] is False
+    assert "legacy_policy_clock_invalid" in result["issues"]
+
+    result = inspect_verified_outcome_integrity(
+        world["outcome"],
+        root=tmp_path,
+        evidence_bundle=world["bundle"],
+        now=datetime(2026, 12, 19, 16, 0),
+    )
+    assert result["ok"] is False
+    assert "legacy_policy_clock_invalid" in result["issues"]
+
+    result = inspect_verified_outcome_integrity(
+        world["outcome"],
+        root=tmp_path,
+        evidence_bundle=world["bundle"],
+        production_mode=True,
+    )
+    assert result["ok"] is False
+    assert "legacy_null_capability_production_forbidden" in result["issues"]
+    assert result["legacy_policy"] is None
+
+
+def test_legacy_null_capability_stops_at_p0_acceptance_time(tmp_path: Path) -> None:
+    world = _world(tmp_path)
+    sgt = timezone(timedelta(hours=8))
+    accepted = datetime(2026, 12, 20, 10, 0, 0, tzinfo=sgt)
+    result = inspect_verified_outcome_integrity(
+        world["outcome"],
+        root=tmp_path,
+        evidence_bundle=world["bundle"],
+        now=datetime(2026, 12, 20, 9, 59, 59, tzinfo=sgt),
+        p0_accepted_at=accepted,
+    )
+    assert result["ok"] is True
+    result = inspect_verified_outcome_integrity(
+        world["outcome"],
+        root=tmp_path,
+        evidence_bundle=world["bundle"],
+        now=accepted,
+        p0_accepted_at=accepted,
+    )
+    assert result["ok"] is False
+    assert "legacy_null_capability_stop_reached" in result["issues"]
 
 
 def test_manifest_candidate_binding_conflict_is_rejected() -> None:

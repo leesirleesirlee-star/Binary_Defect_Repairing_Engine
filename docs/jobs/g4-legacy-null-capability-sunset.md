@@ -14,15 +14,21 @@ The narrow legacy S1 compatibility exception (legacy S1 mapped, verified Outcome
 
 - file: pipeline/jobs/outcome_integrity.py
 - constants: LEGACY_CAPABILITY_POLICY, LEGACY_CAPABILITY_STOP_AT (2026-12-31T23:59:59+08:00), LEGACY_CAPABILITY_FORMAL_P0_ACCEPTED (flipped only by a reviewed P0 acceptance change).
-- inspect_verified_outcome_integrity and the internal legacy-null checker accept an optional now datetime for deterministic tests; default is current UTC time.
-- Fail-closed order: when the legacy path is evaluated, a stop (formal acceptance flag true OR now after 2026-12-31 23:59:59 SGT) returns legacy_null_capability_stop_reached before any legacy exception; legacy_policy is None and legacy_null_capability_allowed is not emitted.
-- 2026-12-31 23:59:59 SGT is the last allowed instant; any later instant rejects.
+- inspect_verified_outcome_integrity and the internal legacy-null checker accept an optional now datetime, p0_accepted_at datetime and production_mode flag for deterministic tests; default now is current UTC.
+- Fail-closed order: when the legacy path is evaluated, (a) malformed/naive now or p0_accepted_at returns legacy_policy_clock_invalid; (b) production_mode returns legacy_null_capability_production_forbidden; (c) cutoff = min(2026-12-31 23:59:59 SGT, p0_accepted_at when supplied); (d) formal acceptance flag true or now >= cutoff returns legacy_null_capability_stop_reached before any legacy exception; legacy_policy and legacy_scope are None and legacy_null_capability_allowed is not emitted.
+- 2026-12-31 23:59:59 SGT is the cutoff instant and is rejected (fail-closed); the last allowed instant is one second earlier (23:59:58 SGT).
+- Eligible legacy evidence result includes legacy_scope = legacy_s1_historical_verified_within_p0_scope; this is a bounded historical compatibility label, not general production VERIFIED.
 
 ## Tests
 
 tests/jobs/test_outcome_integrity.py:
-- test_legacy_null_capability_stops_at_sunset_boundary (allowed at last instant; rejected after 2026-12-31 23:59:59 SGT with legacy_null_capability_stop_reached; no allowed warning);
-- test_legacy_null_capability_stops_on_formal_p0_acceptance (formal flag rejects).
+- test_legacy_null_capability_stops_at_sunset_boundary (allowed at 23:59:58 SGT; rejected at 23:59:59 SGT cutoff and after; no allowed warning; legacy_scope bounded label);
+- test_legacy_null_capability_stops_on_formal_p0_acceptance (formal flag rejects);
+- test_legacy_null_capability_rejects_invalid_clock_and_production (malformed/naive clock; production_mode always rejects);
+- test_legacy_null_capability_stops_at_p0_acceptance_time (p0_accepted_at closes the exception at that instant);
+- existing strict legacy tests remain unchanged.
+
+GUI/CLI/API boundary: the Jobs public CLI/API result carries the same legacy_policy/legacy_scope and fail-closed issues; GUI must display the bounded label and must not recompute eligibility. A separate GUI-only PR is required if display text changes; no cross-module change is made here.
 
 ## Boundaries
 
