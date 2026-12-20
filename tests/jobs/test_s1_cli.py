@@ -8,11 +8,13 @@ import sys
 from pathlib import Path
 
 from pipeline.jobs import __main__ as jobs_cli
-from pipeline.jobs import s1_service
+from pipeline.jobs import execution_approval, s1_service
 
 
 def test_execute_s1_cli_calls_only_the_fixed_service(
-    tmp_path: Path, monkeypatch, capsys,
+    tmp_path: Path,
+    monkeypatch,
+    capsys,
 ) -> None:
     payload = {
         "root": str(tmp_path),
@@ -23,6 +25,8 @@ def test_execute_s1_cli_calls_only_the_fixed_service(
             "sha256": "a" * 64,
             "schema": "StrategyArtifactV1",
         },
+        "approval": {"approved": True, "binding_digest": "b" * 64},
+        "review_binding_digest": "b" * 64,
     }
     expected = {
         "schema_version": "S1ExecutionResultV1",
@@ -31,13 +35,28 @@ def test_execute_s1_cli_calls_only_the_fixed_service(
     }
     calls = {}
 
-    def execute(job, strategy, *, root):
+    def execute(job, strategy, *, root, **kwargs):
         calls["job"] = job
         calls["strategy"] = strategy
         calls["root"] = root
         return expected
 
     monkeypatch.setattr(s1_service, "execute_s1_job", execute)
+    monkeypatch.setattr(
+        execution_approval,
+        "validate_execute_approval",
+        lambda *args, **kwargs: {"valid": True, "errors": [], "binding_digest": "b" * 64},
+    )
+    monkeypatch.setattr(
+        execution_approval,
+        "validate_persisted_binding",
+        lambda *args, **kwargs: (payload["approval"], payload["review_binding_digest"], []),
+    )
+    monkeypatch.setattr(
+        execution_approval,
+        "read_verified_strategy",
+        lambda *args, **kwargs: (b"{}", []),
+    )
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
 
     assert jobs_cli.main(["execute-s1"]) == 0
@@ -50,7 +69,9 @@ def test_execute_s1_cli_calls_only_the_fixed_service(
 
 
 def test_execute_s1_cli_rejects_caller_backend_or_provider(
-    tmp_path: Path, monkeypatch, capsys,
+    tmp_path: Path,
+    monkeypatch,
+    capsys,
 ) -> None:
     payload = {
         "root": str(tmp_path),

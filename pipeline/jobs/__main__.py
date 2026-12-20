@@ -131,17 +131,86 @@ def _verify(payload: dict[str, Any], root: Path) -> dict[str, Any]:
 
 
 def _execute_s1(payload: dict[str, Any], root: Path) -> dict[str, Any]:
-    """Execute one frozen S1 job; no caller-supplied backend/provider is accepted."""
-    allowed = {"root", "job", "strategy_artifact"}
-    if set(payload) != allowed:
+    """Execute one frozen approved S1 job; no caller-selected backend/provider is accepted.
+
+    The public CLI is an execution boundary: execute-s1 requires a valid
+    GeneralS1ApprovalV1 record bound to the Job and frozen StrategyArtifactV1
+    and validates it through the canonical public authoring CLI. Missing,
+    stale, mismatched or unverifiable approval fails closed before the Jobs
+    service is called.
+    """
+    allowed = {"root", "job", "strategy_artifact", "approval", "review_binding_digest", "var_root"}
+    if set(payload) - allowed:
         raise admission.AdmissionInputError("invalid_request")
     job = payload.get("job")
     strategy = payload.get("strategy_artifact")
     if not isinstance(job, dict) or not isinstance(strategy, dict):
         raise admission.AdmissionInputError("invalid_request")
-    from pipeline.jobs import s1_service
 
-    return s1_service.execute_s1_job(job, strategy, root=root)
+    from pipeline.jobs import execution_approval, s1_service
+
+    canonical_var_root = (Path(root).resolve() / "var").resolve()
+    var_root = payload.get("var_root")
+    if var_root is not None:
+        if not isinstance(var_root, str):
+            raise admission.AdmissionInputError("invalid_request")
+        candidate = Path(var_root)
+        if candidate.is_symlink():
+            raise admission.AdmissionInputError("approval_task_invalid")
+        if candidate.resolve() != canonical_var_root:
+            raise admission.AdmissionInputError("invalid_var_root")
+    effective_var_root = str(canonical_var_root)
+    has_caller_approval = "approval" in payload or "review_binding_digest" in payload
+    if not has_caller_approval:
+        # Backward compatibility for old Runner payloads: Jobs itself reads
+        # the authoritative persisted Task approval; no caller fact is trusted.
+        persisted_approval, persisted_digest, binding_errors = (
+            execution_approval.load_persisted_approval(
+                effective_var_root,
+                job,
+                strategy,
+            )
+        )
+    else:
+        approval = payload.get("approval")
+        if not isinstance(approval, dict) or approval.get("approved") is not True:
+            raise admission.AdmissionInputError("approval_required")
+        review_binding_digest = payload.get("review_binding_digest")
+        if review_binding_digest is not None and not isinstance(review_binding_digest, str):
+            raise admission.AdmissionInputError("invalid_request")
+        persisted_approval, persisted_digest, binding_errors = (
+            execution_approval.validate_persisted_binding(
+                effective_var_root,
+                job,
+                strategy,
+                approval,
+                review_binding_digest,
+            )
+        )
+    if binding_errors:
+        raise admission.AdmissionInputError(binding_errors[0])
+    decision = execution_approval.validate_execute_approval(
+        root,
+        job,
+        strategy,
+        persisted_approval,
+        persisted_digest,
+    )
+    if not decision.get("valid"):
+        errors = list(decision.get("errors") or [])
+        code = "approval_required" if "approval_required" in errors else "approval_invalid"
+        raise admission.AdmissionInputError(code)
+    strategy_bytes, strategy_errors = execution_approval.read_verified_strategy(root, strategy)
+    if strategy_errors or strategy_bytes is None:
+        raise admission.AdmissionInputError(
+            strategy_errors[0] if strategy_errors else "strategy_cas_invalid"
+        )
+    return s1_service.execute_s1_job(
+        job,
+        strategy,
+        root=root,
+        strategy_bytes=strategy_bytes,
+    )
 
 
 def _inspect_outcome(payload: dict[str, Any], root: Path) -> dict[str, Any]:
@@ -183,6 +252,7 @@ def _outcome_evidence_cli(command: str, payload: dict[str, Any], root: Path) -> 
 
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
+
     if len(args) != 1 or args[0] not in {
         "build-general",
         "build-legacy",

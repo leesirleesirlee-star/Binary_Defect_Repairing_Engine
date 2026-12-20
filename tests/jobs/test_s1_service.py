@@ -296,8 +296,10 @@ def test_integrity_mismatch_returns_closed_result_before_any_downstream_call(
     job, strategy, root = _make_job(tmp_path / "tamper")
     original_prepare = s1_service.prepare_context
 
-    def prepare_then_tamper(job_arg, strategy_arg, *, root):
-        context = original_prepare(job_arg, strategy_arg, root=root)
+    def prepare_then_tamper(job_arg, strategy_arg, *, root, strategy_bytes=None):
+        context = original_prepare(
+            job_arg, strategy_arg, root=root, strategy_bytes=strategy_bytes
+        )
         binary_path = root / context["binary"]["artifact_ref"]
         binary_path.write_bytes(b"tampered but still at the declared CAS name")
         return context
