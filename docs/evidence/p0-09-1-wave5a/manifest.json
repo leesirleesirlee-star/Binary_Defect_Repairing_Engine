@@ -1,14 +1,41 @@
 {
-  "schema_version": "wave5a-evidence-manifest-v1",
+  "schema_version": "wave5a-evidence-manifest-v2",
+  "manifest_revision": 2,
   "generated_at_utc": "2026-12-20T16:25:00Z",
+  "manifest_revised_at_utc": "2026-12-20T17:09:37Z",
   "base_main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
-  "evidence_pr_head": "self-referential commit hash omitted; identify via PR head / git log for this bundle",
+  "archive_commit_base_main": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+  "evidence_snapshot_commit": "2b97fdd76115cdcef1b13de45a00cca31d850907",
+  "evidence_snapshot_commit_note": "Commit where the 112 content files of this evidence package were introduced (PR #417 initial evidence commit). This is NOT the final PR head; audit records must separately bind PR number, base SHA, final head SHA, CI run ID, manifest SHA and SHA256SUMS SHA. This avoids a self-referential hash cycle.",
   "source_commit_pr414": "0028c38d52dae7a6b8b07e7df403fbc73a83a519",
   "source_commit_pr409": "8d4d3244bbbbd768f2e17ec5cea2f4b983f06029",
   "environment": {
     "python": "3.11.8",
     "os": "macOS 13.5 arm64",
     "pymupdf_fitz": "available"
+  },
+  "coverage_rules": {
+    "manifest.files": "lists exactly the 112 content files (relative POSIX paths, lexicographic order); excludes manifest.json and SHA256SUMS",
+    "SHA256SUMS": "lists the 112 content files plus the final manifest.json (113 entries, lexicographic order); excludes SHA256SUMS itself",
+    "path_format": "relative POSIX paths using /; no absolute paths, no .., no symlinks, no duplicate paths",
+    "manifest_self_reference": "forbidden; SHA256SUMS never lists itself",
+    "hash_format": "sha256 lowercase 64-hex; bytes is exact file byte length"
+  },
+  "supersedes_manifest_sha256": "5c5c3ab001e52ae98134ba8da4344b930c260feabc4aae173cd976d9e5402eeb",
+  "correction_summary": {
+    "wave": "Wave 6C-0",
+    "resolves": [
+      "D-417-01",
+      "D-417-02"
+    ],
+    "raw_files_changed": 0,
+    "non_documentation_content_files_byte_identical_to_snapshot": 110,
+    "documentation_files_updated": [
+      "README.md",
+      "REPRODUCE.md"
+    ],
+    "note": "Manifest v2 removes the stale self-entry, excludes manifest.json and SHA256SUMS from files[], and regenerates SHA256SUMS over 112 content files + final manifest.json. Raw evidence and the 110 non-documentation content files are byte-identical to commit 2b97fdd76115cdcef1b13de45a00cca31d850907; README.md and REPRODUCE.md are updated to document manifest v2 coverage and evidence_snapshot_commit semantics. All 112 current content files match the bytes/SHA in this manifest v2.",
+    "audit_pr_head_note": "Final PR head is deliberately not stored inside this manifest; read it from GitHub PR metadata and record it in the external audit record."
   },
   "excluded": [
     "PDF binaries (V3.0.2 originals, candidates) - 54MB local workspace; not committed; verified by SHA/bytes and reproducible via scripts",
@@ -19,24 +46,17 @@
   "files": [
     {
       "path": "README.md",
-      "bytes": 3628,
-      "sha256": "afafe480147f113c237f1367d7b3eb935925a60f3c9fe291f0776631ba3761a7",
+      "bytes": 5699,
+      "sha256": "b34d3467e05c9016d6528af32e3558bb01d4e5a4bd056e04a982b59a5ae4c085",
       "layer": "index",
       "source": "generated in Wave 6A"
     },
     {
       "path": "REPRODUCE.md",
-      "bytes": 4371,
-      "sha256": "804e0597ba42fd9c63fd51d3c1c7b6644868b8a20a46fdf26160af9035f973f8",
+      "bytes": 4680,
+      "sha256": "b81f6f86ee46d208d4ae8901c458de88c505aaec85832752d35abe616eaec9fe",
       "layer": "index",
       "source": "generated in Wave 6A"
-    },
-    {
-      "path": "manifest.json",
-      "layer": "evidence",
-      "source": "manifest.json",
-      "bytes": 34089,
-      "sha256": "7c9e040305dd190c777fdda40c8c35597962442b76d948dd3cb0bd822d56e1d2"
     },
     {
       "path": "raw/legacy_recompute/ext_logs/n32_r0/apply-events.jsonl",
@@ -260,16 +280,14 @@
       "bytes": 382,
       "sha256": "1faf04c146145fa9f95349f373b53cee9570c6b76653f4b4df215df66b37d5f2",
       "layer": "raw-p0-8",
-      "source": "wave5/p0_8_execution/gui_02_route_probe.log",
-      "note": "original .log bytes preserved; renamed to .txt to respect repository .gitignore (*.log); see source"
+      "source": "wave5/p0_8_execution/gui_02_route_probe.log"
     },
     {
       "path": "raw/p0_8_execution/legacy_facades_tests_output.txt",
       "bytes": 110,
       "sha256": "4d40d96404f2f8c35ed777a1c25b46f67e4eeb0952abb55fbaae3eb43d4a2ae9",
       "layer": "raw-p0-8",
-      "source": "wave5/p0_audit_legacy_facades_tests.log",
-      "note": "original .log bytes preserved; renamed to .txt to respect repository .gitignore (*.log); see source"
+      "source": "wave5/p0_audit_legacy_facades_tests.log"
     },
     {
       "path": "raw/p0_8_execution/main_p0_5_revalidation_junit.xml",
@@ -283,8 +301,7 @@
       "bytes": 99,
       "sha256": "6229e5309138e0cd512980ed99cec74bcb78afd7da5e0ad7ea310008fb87082d",
       "layer": "raw-p0-8",
-      "source": "wave5/p0_8_execution/main_p0_5_revalidation_tests.log",
-      "note": "original .log bytes preserved; renamed to .txt to respect repository .gitignore (*.log); see source"
+      "source": "wave5/p0_8_execution/main_p0_5_revalidation_tests.log"
     },
     {
       "path": "raw/p0_8_execution/main_p0_8_junit.xml",
@@ -298,8 +315,7 @@
       "bytes": 112,
       "sha256": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
       "layer": "raw-p0-8",
-      "source": "wave5/p0_8_execution/main_p0_8_tests.log",
-      "note": "original .log bytes preserved; renamed to .txt to respect repository .gitignore (*.log); see source"
+      "source": "wave5/p0_8_execution/main_p0_8_tests.log"
     },
     {
       "path": "raw/p0_8_execution/p0_8_execution_records_v1.json",
@@ -320,8 +336,7 @@
       "bytes": 112,
       "sha256": "9829baa87fc19bb1ccabb8c7f5005bd4bea36dad4a296408eccbd16432ecd979",
       "layer": "raw-p0-8",
-      "source": "wave5/p0_8_execution/pr409_label_tests.log",
-      "note": "original .log bytes preserved; renamed to .txt to respect repository .gitignore (*.log); see source"
+      "source": "wave5/p0_8_execution/pr409_label_tests.log"
     },
     {
       "path": "raw/p0_8_execution/pr414_approval_junit.xml",
@@ -335,8 +350,7 @@
       "bytes": 112,
       "sha256": "d07d6b342bb888ca4766c5415d6aa0185d3cde47cf3ca43fcce91df8a9d80a2e",
       "layer": "raw-p0-8",
-      "source": "wave5/p0_8_execution/pr414_approval_tests.log",
-      "note": "original .log bytes preserved; renamed to .txt to respect repository .gitignore (*.log); see source"
+      "source": "wave5/p0_8_execution/pr414_approval_tests.log"
     },
     {
       "path": "raw/t0_07/WAVE5_T0_07_ENHANCED_VERIFICATION.md",
@@ -350,80 +364,70 @@
       "bytes": 11469,
       "sha256": "76ded0e33cff31fb9771e9508481fce21684ede74ede831859dc4d6c523e82ee",
       "layer": "raw-t0-07",
-      "source": "wave5/t0_07_workspace/BDRE项目总体建设说明书_V3.0.2_2026-12-19_provenance_FIX_CANDIDATE.json",
-      "note": "local T0-07 evidence copy; ASCII archive name; original source retained in manifest.source"
+      "source": "wave5/t0_07_workspace/BDRE项目总体建设说明书_V3.0.2_2026-12-19_provenance_FIX_CANDIDATE.json"
     },
     {
       "path": "raw/t0_07/original_provenance.json",
       "bytes": 11441,
       "sha256": "73cecb5949ae9a52dd978c4385f615261e6ab4c44392d60670bcc41c4944fd42",
       "layer": "raw-t0-07",
-      "source": "wave5/t0_07_workspace/BDRE项目总体建设说明书_V3.0.2_2026-12-19_provenance.json",
-      "note": "local T0-07 evidence copy; ASCII archive name; original source retained in manifest.source"
+      "source": "wave5/t0_07_workspace/BDRE项目总体建设说明书_V3.0.2_2026-12-19_provenance.json"
     },
     {
       "path": "raw/t0_07/renders/candidate_p12.png",
       "bytes": 71997,
       "sha256": "2e52cfe51875167e4d517288449999b1830d2386cf2130cec1a0593b4d251b91",
       "layer": "raw-t0-07",
-      "source": "wave5/t0_07_workspace/renders/BDRE_V3.0.2_双人执行任务台账_2026-12-19_FIX_CANDIDATE_p12.png",
-      "note": "local T0-07 evidence copy; ASCII archive name; original source retained in manifest.source"
+      "source": "wave5/t0_07_workspace/renders/BDRE_V3.0.2_双人执行任务台账_2026-12-19_FIX_CANDIDATE_p12.png"
     },
     {
       "path": "raw/t0_07/renders/candidate_p2.png",
       "bytes": 35468,
       "sha256": "9a1c580dc6ce888941824a05dea4d989093bfcc618086c4224d2b728c33e7b91",
       "layer": "raw-t0-07",
-      "source": "wave5/t0_07_workspace/renders/BDRE_V3.0.2_双人执行任务台账_2026-12-19_FIX_CANDIDATE_p2.png",
-      "note": "local T0-07 evidence copy; ASCII archive name; original source retained in manifest.source"
+      "source": "wave5/t0_07_workspace/renders/BDRE_V3.0.2_双人执行任务台账_2026-12-19_FIX_CANDIDATE_p2.png"
     },
     {
       "path": "raw/t0_07/renders/candidate_p6.png",
       "bytes": 170107,
       "sha256": "d58df723985d24c925b7c1d9b323c34c3c45fa93bde7a0433b00d6b23ee64cc3",
       "layer": "raw-t0-07",
-      "source": "wave5/t0_07_workspace/renders/BDRE_V3.0.2_双人执行任务台账_2026-12-19_FIX_CANDIDATE_p6.png",
-      "note": "local T0-07 evidence copy; ASCII archive name; original source retained in manifest.source"
+      "source": "wave5/t0_07_workspace/renders/BDRE_V3.0.2_双人执行任务台账_2026-12-19_FIX_CANDIDATE_p6.png"
     },
     {
       "path": "raw/t0_07/renders/main_p1.png",
       "bytes": 112067,
       "sha256": "4e69ff4d455485b78fab16aa9268901ec4a3df86980a99f926a2e3f2fa4adc08",
       "layer": "raw-t0-07",
-      "source": "wave5/t0_07_workspace/renders/BDRE项目总体建设说明书_V3.0.2_2026-12-19_p1.png",
-      "note": "local T0-07 evidence copy; ASCII archive name; original source retained in manifest.source"
+      "source": "wave5/t0_07_workspace/renders/BDRE项目总体建设说明书_V3.0.2_2026-12-19_p1.png"
     },
     {
       "path": "raw/t0_07/renders/main_p148.png",
       "bytes": 66145,
       "sha256": "679c9cdbf2aadb47532ac3c625e26456e3de57c6fe5edfba359a5badd17563c5",
       "layer": "raw-t0-07",
-      "source": "wave5/t0_07_workspace/renders/BDRE项目总体建设说明书_V3.0.2_2026-12-19_p148.png",
-      "note": "local T0-07 evidence copy; ASCII archive name; original source retained in manifest.source"
+      "source": "wave5/t0_07_workspace/renders/BDRE项目总体建设说明书_V3.0.2_2026-12-19_p148.png"
     },
     {
       "path": "raw/t0_07/renders/original_p12.png",
       "bytes": 71972,
       "sha256": "2ab8d589365b484e9cee5ef7673ab69f840d4225a5a94cdb905c7f0fd9caf583",
       "layer": "raw-t0-07",
-      "source": "wave5/t0_07_workspace/renders/BDRE_V3.0.2_双人执行任务台账_2026-12-19_p12.png",
-      "note": "local T0-07 evidence copy; ASCII archive name; original source retained in manifest.source"
+      "source": "wave5/t0_07_workspace/renders/BDRE_V3.0.2_双人执行任务台账_2026-12-19_p12.png"
     },
     {
       "path": "raw/t0_07/renders/original_p2.png",
       "bytes": 35435,
       "sha256": "d36e07b8e23813de9fb5cc5ee8634ebc841c761fc4390850e9f86799bbb7c8c0",
       "layer": "raw-t0-07",
-      "source": "wave5/t0_07_workspace/renders/BDRE_V3.0.2_双人执行任务台账_2026-12-19_p2.png",
-      "note": "local T0-07 evidence copy; ASCII archive name; original source retained in manifest.source"
+      "source": "wave5/t0_07_workspace/renders/BDRE_V3.0.2_双人执行任务台账_2026-12-19_p2.png"
     },
     {
       "path": "raw/t0_07/renders/original_p6.png",
       "bytes": 170082,
       "sha256": "a5784d55bbf1dcd39b79673155f867c510612e7e0c761e36eb7515cc9b696bea",
       "layer": "raw-t0-07",
-      "source": "wave5/t0_07_workspace/renders/BDRE_V3.0.2_双人执行任务台账_2026-12-19_p6.png",
-      "note": "local T0-07 evidence copy; ASCII archive name; original source retained in manifest.source"
+      "source": "wave5/t0_07_workspace/renders/BDRE_V3.0.2_双人执行任务台账_2026-12-19_p6.png"
     },
     {
       "path": "raw/t0_07/t0_07_reference_results.json",
@@ -451,8 +455,7 @@
       "bytes": 1158,
       "sha256": "22caaaeb49aa46dcd891ea79155a2d2eb2a2068afd59a18cf367147b619890dc",
       "layer": "raw-telemetry",
-      "source": "wave5/rw201_integrity_tests.log",
-      "note": "original .log bytes preserved; renamed to .txt to respect repository .gitignore (*.log); see source"
+      "source": "wave5/rw201_integrity_tests.log"
     },
     {
       "path": "raw/telemetry/integrity_negative_tests_results.json",
@@ -473,8 +476,7 @@
       "bytes": 3922,
       "sha256": "544794a6561f55673eef822f82225b432b2b72a4facfe7d0e51687e395397180",
       "layer": "raw-telemetry",
-      "source": "wave5/rw201_telemetry/run.log",
-      "note": "original .log bytes preserved; renamed to .txt to respect repository .gitignore (*.log); see source"
+      "source": "wave5/rw201_telemetry/run.log"
     },
     {
       "path": "raw/telemetry/rw201_logs/control_missing_task/apply-events.jsonl",
@@ -670,8 +672,7 @@
       "bytes": 3473,
       "sha256": "7a9493ab772f657aadb54e8fd7d7cdf155ac7c7e2ea1cf2a3ff4045e1f461b91",
       "layer": "scripts",
-      "source": "wave5/rw201_telemetry/rw201_cli_wrapper.py",
-      "note": "archived local harness script; renamed .py.example to avoid static import-boundary scan in module:infra docs; requires local checkout of PR #414 to run"
+      "source": "wave5/rw201_telemetry/rw201_cli_wrapper.py"
     },
     {
       "path": "scripts/rw201_integrity_tests.py",
@@ -692,8 +693,7 @@
       "bytes": 8138,
       "sha256": "bab79ec22cec33b2777cd91a187ea010eff072ee918d79b50c7eeb4446ab0ae6",
       "layer": "scripts",
-      "source": "wave5/rw201_telemetry/rw201_repro.py",
-      "note": "archived local harness script; renamed .py.example to avoid static import-boundary scan in module:infra docs; requires local checkout of PR #414 to run"
+      "source": "wave5/rw201_telemetry/rw201_repro.py"
     },
     {
       "path": "scripts/t0_07_verify_reference.py",
@@ -828,6 +828,5 @@
       "layer": "summary",
       "source": "wave6/summary/WAVE6_T0_07_INDEPENDENT_REPRO_PACK.md"
     }
-  ],
-  "archive_commit_base_main": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+  ]
 }

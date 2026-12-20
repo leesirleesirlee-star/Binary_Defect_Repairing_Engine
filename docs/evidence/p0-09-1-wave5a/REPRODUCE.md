@@ -60,7 +60,7 @@ python3 t0_07_verify_reference.py --source-dir <dir> --candidate-dir <dir> --out
 shasum -a 256 -c SHA256SUMS   # macOS; Linux 可用 sha256sum -c SHA256SUMS
 ~~~
 
-在证据包根目录执行；SHA256SUMS 含 manifest.json 与所有内容文件，不含自身。
+在证据包根目录执行；SHA256SUMS 列出 112 个内容文件 + 最终 manifest.json（共 113 项），不含自身。manifest.json（v2）的 files[] 只列 112 个内容文件，不含 manifest.json/SHA256SUMS；evidence_snapshot_commit=2b97fdd76115cdcef1b13de45a00cca31d850907 是内容快照提交，最终 PR head 由 GitHub 元数据与外部审计记录绑定，不在 manifest 内自引用。
 
 ## 7. 不应错误推断的内容
 
