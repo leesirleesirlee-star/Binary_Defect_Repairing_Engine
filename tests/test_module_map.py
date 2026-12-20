@@ -153,3 +153,41 @@ def test_project_owner_governance_baseline() -> None:
     assert "approval pool" in modules
     assert "any ONE APPROVED review" in modules
     assert "sole formal PR approver" not in modules
+
+
+def test_d01a_active_three_module_ownership() -> None:
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    expected = {
+        "contract": ("M2", "@huajinyao"),
+        "infra": ("M2", "@huajinyao"),
+        "fixture": ("M1", "@leesirleesirlee-star"),
+        "guest": ("M1", "@leesirleesirlee-star"),
+        "verify": ("M1", "@leesirleesirlee-star"),
+        "analysis": ("M4", "@hxw64"),
+        "ai": ("M4", "@hxw64"),
+        "audit": ("M4", "@hxw64"),
+        "repair": ("M2", "@huajinyao"),
+        "gui": ("M2", "@huajinyao"),
+        "jobs": ("M2", "@huajinyao"),
+        "evolve": ("M2", "@huajinyao"),
+    }
+    actual = {module.id: (module.seat, module.owner) for module in REGISTRY.modules}
+    assert actual == expected
+    assert len(actual) == 12
+    assert {owner for _, owner in actual.values()} == {
+        "@leesirleesirlee-star", "@huajinyao", "@hxw64"}
+    assert sum(seat == "M1" for seat, _ in actual.values()) == 3
+    assert sum(seat == "M2" for seat, _ in actual.values()) == 6
+    assert sum(seat == "M4" for seat, _ in actual.values()) == 3
+    assert set(REGISTRY.seats) == {"M1", "M2", "M3", "M4", "M5"}
+    assert REGISTRY.seats["M3"] == "@chenfanaichifan"
+    assert REGISTRY.seats["M5"] == "@lyz200807"
+
+    agents = (root / "AGENTS.md").read_text(encoding="utf-8")
+    ownership = (root / "docs" / "plan" / "01-team-ownership.md").read_text(
+        encoding="utf-8")
+    assert "ADR-0017" in agents
+    assert "Amendment 2026-12-19" in ownership
+    assert "ADR-0017" in ownership and "D-01A" in ownership
