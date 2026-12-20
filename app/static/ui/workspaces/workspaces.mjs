@@ -1,8 +1,16 @@
 // Unified four-workspace product UI (issue #283).
-// Renders only persisted workspace projections returned by /api/workspaces;
+// The same controller now also backs Chat's default general-repair view.
+// It renders only persisted workspace projections returned by /api/workspaces;
 // never derives a verdict, never executes an ELF and never calls internals.
-const app = document.getElementById('app');
-const state = {csrf: '', tasks: [], taskId: null, view: null, tab: 'job', busy: false, error: null};
+let app = document.getElementById('app');
+let embedded = false;
+let mountedInChat = false;
+let showSidebar = true;
+let onChange = null;
+let headless = false;
+let pollTimer = 0;
+let headlessSignature = '';
+const state = {csrf: '', tasks: [], taskId: null, view: null, tab: 'job', busy: false, error: null, defect: ''};
 
 function el(tag, attrs, ...children) {
   const node = document.createElement(tag);
@@ -96,9 +104,22 @@ async function refreshTasks() {
 }
 
 async function loadView() {
-  if (!state.taskId) { state.view = null; render(); return; }
+  if (!state.taskId) { state.view = null; clearTimeout(pollTimer); render(); return; }
   state.view = await api('/api/workspaces/jobs/' + encodeURIComponent(state.taskId));
   render();
+  scheduleRefresh();
+}
+
+function scheduleRefresh() {
+  clearTimeout(pollTimer);
+  const execution = (((state.view && state.view.patch_review) || {}).start || {}).execution || {};
+  if (state.taskId && !execution.terminal
+      && ['queued', 'running', 'cancel_requested'].includes(execution.status)) {
+    pollTimer = setTimeout(async () => {
+      try { if (state.taskId) await loadView(); }
+      catch (error) { state.error = error.message; render(); }
+    }, 900);
+  }
 }
 
 async function act(path, options = {}) {
@@ -146,6 +167,7 @@ async function uploadJob() {
     }
     const response = await api('/api/tasks/upload', {method: 'POST', body: payload});
     state.taskId = response.job_id || (response.task && response.task.id) || null;
+    state.defect = '';
     await refreshTasks();
     if (state.taskId) await loadView();
   } catch (error) {
@@ -203,9 +225,9 @@ async function cancelExecution() {
 
 function renderHeader() {
   return el('header', {class: 'top'},
-    el('div', {}, el('h1', {}, 'BinaryRepair · 统一工作台'), el('div', {class: 'muted'}, '四个工作区共享同一个公开 Jobs Service / 持久化结果')),
+    el('div', {}, el('h1', {}, 'BinaryRepair · 修复详情'), el('div', {class: 'muted'}, '四个阶段的完整记录与操作入口 · 与 Chat 共用同一份持久化结果')),
     el('nav', {},
-      el('a', {href: '/ui/chat/index.html'}, '对话 / Conversation'),
+      el('a', {href: '/ui/chat/'}, '通用修复 / General repair'),
       el('a', {href: '/ui/index.html'}, '归档 / Archive'),
       el('a', {href: '/welcome'}, '欢迎页 / Welcome'),
     ),
@@ -221,7 +243,7 @@ function renderSidebar() {
            el('div', {}, badge(job.claim_status || 'not_run', statusKind(job.claim_status)))))));
   return el('aside', {class: 'panel'},
     el('h2', {}, 'Job Workspace · 任务工作区'),
-    el('p', {class: 'muted'}, '仅列出 general_upload 统一路径；旧 G4/演示任务保留在独立入口，不会混入通用 S1。'),
+    el('p', {class: 'muted'}, '这里只列 general_upload 通用任务；旧版对话与固定样例演示留在兼容入口，不会混入通用 S1。'),
     el('h3', {}, '上传未注册 ELF（公开 upload / RepairJob 路径）'),
     el('label', {for: 'upload-binary'}, 'ELF 文件（binary）'),
     el('input', {id: 'upload-binary', type: 'file', accept: '.elf,.bin,.o'}),
@@ -230,7 +252,8 @@ function renderSidebar() {
     el('label', {for: 'upload-contract'}, '冻结合同 RepairContractV1（JSON，可选）'),
     el('input', {id: 'upload-contract', type: 'file', accept: '.json'}),
     el('label', {for: 'upload-defect'}, '任务目标 / 已知缺陷说明（可选）'),
-    el('input', {id: 'upload-defect', type: 'text', value: ''}),
+    el('input', {id: 'upload-defect', type: 'text', value: state.defect || '',
+      oninput: event => { state.defect = event.currentTarget.value; }}),
     el('div', {class: 'row', style: 'margin-top:10px'},
       el('button', {type: 'button', class: 'primary', disabled: state.busy, onclick: uploadJob}, state.busy ? '提交中…' : '上传并创建 Job')),
     el('h3', {}, '通用任务列表'),
@@ -252,12 +275,14 @@ function renderJobWorkspace(job, view) {
       ['admission', badge(job.admission && job.admission.status)],
       ['admission reason_codes', (job.admission && job.admission.reason_codes || []).join(', ') || '—'],
       ['refusal', job.refusal ? job.refusal.message : '—'],
-      ['execution', badge(execution.status || 'idle') + (execution.timed_out ? ' · timed_out' : '') + (execution.reason_code ? ' · ' + execution.reason_code : '')],
+      ['execution', [badge(execution.status || 'idle'), execution.timed_out ? ' · timed_out' : '', execution.reason_code ? ' · ' + execution.reason_code : '']],
     ]),
     el('h3', {}, 'Requirements / 需求与拒绝原因'),
     el('ul', {}, ...(job.requirements || []).map(row => el('li', {class: row.satisfied ? 'req-ok' : 'req-missing'}, row.code + ' — ' + row.message))),
     el('h3', {}, 'Frozen contract / 冻结合同'),
-    contract.available ? pre(contract.document) : el('div', {class: 'notice bad'}, 'contract unavailable: ' + (contract.error || 'missing')),
+    contract.available
+      ? el('details', {class: 'gw-more'}, el('summary', {}, '查看冻结合同原文（技术 JSON）'), pre(contract.document))
+      : el('div', {class: 'notice bad'}, 'contract unavailable: ' + (contract.error || 'missing')),
     el('h3', {}, 'Case set / 冻结用例集'),
     kv([['case_set_sha256', cases.case_set_sha256], ['case_bundle_sha256', cases.case_bundle_sha256], ['counts', JSON.stringify(cases.counts || {})]]),
     el('table', {}, el('thead', {}, el('tr', {}, ...['case_id', 'kind', 'validation_status', 'expectation'].map(h => el('th', {}, h)))),
@@ -611,12 +636,63 @@ function renderWorkspaceTabs() {
   }, text)));
 }
 
+function renderOverview(view) {
+  const job = view.job_workspace || {};
+  const patch = view.patch_review || {};
+  const claim = (view.evidence_release || {}).claim || {};
+  const review = patch.review || {};
+  const execution = ((patch.start || {}).execution) || {};
+  const admission = job.admission && job.admission.status;
+  const lines = [
+    '准入：' + (admission === 'accepted' ? '通过静态检查' : String(admission || '待处理')),
+    '策略：' + (patch.strategy && patch.strategy.status === 'authored' ? 'AI 已生成可审阅的修复策略' : String((patch.strategy || {}).status || '尚未生成')),
+    '审批：' + (review.approved ? '已由 ' + (review.reviewer_label || '人工') + ' 批准' : review.status === 'pending_review' ? '等待人工审阅与批准' : String(review.status || '未开始')),
+    '执行：' + (execution.status === 'completed' ? '已完成' : execution.status === 'failed' ? '失败' : ['queued', 'running', 'cancel_requested'].includes(execution.status) ? '正在进行' : '尚未开始'),
+    '证据：' + (claim.status === 'verified' ? '行为与合规证明均通过，已验证' : claim.status === 'unverified' ? '未验证（缺少必需的行为证明）' : String(claim.status || '未运行')),
+  ];
+  let next = '按顺序完成策略、审批与执行；每一步以持久化记录为准。';
+  if (review.status === 'pending_review') next = '下一步：在 Patch Review · 补丁审查里核对策略，填写审批人并批准，然后点击 Start。';
+  else if (review.approved && (!execution.status || execution.status === 'idle')) next = '你已批准策略。下一步：在 Patch Review · 补丁审查里点击 Start。';
+  else if (['queued', 'running', 'cancel_requested'].includes(execution.status)) next = '执行正在进行，页面会自动刷新状态。';
+  else if (execution.status === 'completed' && claim.status === 'unverified') next = '执行和合规检查已经完成，但缺少真实 guest 的行为证明；当前结论只是未验证，不是通过。';
+  else if (execution.status === 'failed') next = '执行失败：请查看任务时间线与 Evidence & Release，确认失败原因。';
+  else if (claim.status === 'verified') next = '行为证明和独立合规证明均已通过，结论为已验证。';
+  return el('section', {class: 'gw-overview', 'aria-label': '当前情况摘要'},
+    el('h2', {}, '现在是什么情况？'),
+    el('ul', {}, ...lines.map(line => el('li', {}, line))),
+    el('p', {class: 'gw-overview-next'}, next),
+    el('p', {class: 'muted'}, '下方保留完整记录、原文和操作控件；界面只展示持久化结果，不自行判定通过。'));
+}
+
 function render() {
   if (!app) return;
+  if (headless) {
+    const view = state.view || {};
+    const patch = view.patch_review || {};
+    const execution = ((patch.start || {}).execution) || {};
+    const claim = (view.evidence_release || {}).claim || {};
+    const signature = JSON.stringify([
+      state.taskId, state.busy, state.error,
+      state.tasks.map(job => [job.job_id, job.phase, job.binary_name, job.claim_status]),
+      (view.job_workspace || {}).lifecycle_state,
+      ((view.job_workspace || {}).admission || {}).status,
+      (patch.strategy || {}).status,
+      (patch.review || {}).status, (patch.review || {}).approved,
+      (patch.review || {}).reviewer_label,
+      execution.status, execution.run_id, execution.reason_code, execution.terminal,
+      (patch.candidate || {}).available, (patch.candidate || {}).sha256,
+      claim.status, claim.reason_codes,
+    ]);
+    if (signature === headlessSignature) return;
+    headlessSignature = signature;
+    if (typeof onChange === 'function') queueMicrotask(() => onChange(state));
+    return;
+  }
   const view = state.view;
   let body;
   if (!state.taskId || !view) {
-    body = el('section', {class: 'panel'}, el('h2', {}, '统一工作台'), el('p', {class: 'muted'}, '请从左侧上传未注册 ELF 或选择一个 general_upload Job。'));
+    body = el('section', {class: 'panel'}, el('h2', {}, '修复详情'),
+      el('p', {class: 'muted'}, '请从 Chat 的“打开完整详情”进入一个通用任务。四个阶段共享同一份持久化结果，页面本身不计算裁决。'));
   } else {
     let content;
     if (state.tab === 'job') content = renderJobWorkspace(view.job_workspace || {}, view);
@@ -625,15 +701,34 @@ function render() {
     else content = renderEvidenceRelease(view);
     body = el('section', {class: 'panel'},
       state.error ? el('div', {class: 'notice bad'}, state.error) : null,
+      renderOverview(view),
       renderWorkspaceTabs(), content);
   }
-  app.replaceChildren(renderHeader(), el('main', {id: 'main'}, renderSidebar(), body));
+  if (embedded) {
+    const parts = [];
+    if (showSidebar) parts.push(renderSidebar());
+    if (!(state.taskId && view) && state.error) parts.push(el('div', {class: 'notice bad'}, state.error));
+    parts.push(body);
+    app.replaceChildren(el('div', {class: 'gw-root' + (showSidebar ? '' : ' gw-panel-only')},
+      el('div', {class: 'gw-layout' + (showSidebar ? '' : ' gw-single')}, parts)));
+  } else {
+    app.replaceChildren(renderHeader(), el('main', {id: 'main', class: 'main-full'}, body));
+  }
+  if (typeof onChange === 'function') queueMicrotask(() => onChange(state));
 }
 
 async function boot() {
+  const standalonePage = typeof location === 'undefined'
+    || location.pathname === '/workspaces'
+    || location.pathname.startsWith('/ui/workspaces');
+  if (!mountedInChat && !standalonePage) return;
   try {
     const session = await api('/api/session');
     state.csrf = session.csrf_token;
+    if (!mountedInChat) {
+      const wanted = new URLSearchParams(location.search).get('job');
+      if (wanted) state.taskId = wanted;
+    }
     await refreshTasks();
     if (!state.taskId && state.tasks.length) state.taskId = state.tasks[0].job_id;
     if (state.taskId) await loadView();
@@ -641,6 +736,52 @@ async function boot() {
     state.error = 'session_unavailable: ' + error.message;
   }
   render();
+}
+
+export async function mountWorkspace(target, options = {}) {
+  app = target;
+  embedded = true;
+  mountedInChat = true;
+  showSidebar = options.showSidebar !== false;
+  onChange = typeof options.onChange === 'function' ? options.onChange : null;
+  headless = Boolean(options.headless);
+  headlessSignature = '';
+  state.error = null;
+  state.busy = false;
+  state.tab = 'job';
+  if (typeof options.defect === 'string') state.defect = options.defect;
+  if (options.jobId) state.taskId = options.jobId;
+  await boot();
+}
+
+export async function resetWorkspace() {
+  clearTimeout(pollTimer);
+  state.taskId = null;
+  state.view = null;
+  state.error = null;
+  state.busy = false;
+  state.tab = 'job';
+  state.defect = '';
+  try {
+    await refreshTasks();
+  } catch (error) {
+    state.error = error.message;
+  }
+  render();
+}
+
+export async function openWorkspaceJob(jobId) {
+  state.taskId = jobId;
+  state.tab = 'job';
+  state.error = null;
+  try {
+    await refreshTasks();
+    await loadView();
+  } catch (error) {
+    state.error = error.message + (error.detail ? ' · ' + JSON.stringify(error.detail) : '');
+    state.view = null;
+    render();
+  }
 }
 
 boot();

@@ -1,0 +1,919 @@
+// Default Chat entry for the general S1 workflow. It keeps the old Chat
+// implementation pattern: rail, conversation column with composer, and an
+// execution/details pane on the right. General S1's four stages replace the
+// old v1–v4 cards in that right pane; the legacy engine is never loaded here.
+import {el} from '../shared/dom.mjs?v=20261120au';
+import {icon} from '../shared/icons.mjs?v=20261213a-mc10';
+import {getTheme, setTheme} from '../shared/theme.mjs?v=20261120au';
+import {takeDraft} from '../shared/handoff.mjs?v=20261120au';
+import {
+  mountWorkspace, openWorkspaceJob, resetWorkspace,
+} from '../workspaces/workspaces.mjs?v=20261220d';
+import {label} from './chat-copy.mjs?v=20261213a-mc10';
+import {openGitHub, openModel} from './chat-dialogs.mjs?v=20261213a-mc10';
+import {appMark} from './chat-nav.mjs?v=20261213a-mc10';
+
+const app = document.getElementById('app');
+const params = new URLSearchParams(location.search);
+const requestedJob = params.get('job');
+const handoffDraft = takeDraft();
+const storedLanguage = (() => {
+  try { return localStorage.getItem('binaryrepair.chat.language'); } catch { return null; }
+})();
+const locale = ['en', 'zh-Hans'].includes(storedLanguage) ? storedLanguage : 'zh-Hans';
+const text = (zh, en) => locale === 'en' ? en : zh;
+const t = (key, count) => label(locale, key, count);
+let model = 'default';
+try { model = localStorage.getItem('binaryrepair.chat.model') || 'default'; } catch { /* default */ }
+
+document.documentElement.lang = locale;
+document.title = 'BinaryRepair · ' + text('通用修复', 'General repair');
+getTheme();
+
+let csrf = '';
+let workspace = null;
+let chat = [];
+let lastJobId = null;
+let lastLifecycle = null;
+let waitingReply = false;
+let binaryFile = null;
+let caseFiles = [];
+let contractFile = null;
+let busy = false;
+
+function preference(key, value) {
+  if (key === 'theme') { setTheme(value); return; }
+  if (key === 'model') {
+    model = value;
+    try { localStorage.setItem('binaryrepair.chat.model', value); } catch { /* retain for this tab */ }
+  }
+}
+
+function errorText(error) {
+  const detail = error?.detail;
+  return (detail && (detail.code || detail.error || detail.message)) || error?.message || String(error);
+}
+
+async function apiFetch(path, options = {}) {
+  const headers = {'x-csrf-token': csrf, ...(options.headers || {})};
+  let body = options.body;
+  if (body !== undefined && typeof body !== 'string') {
+    headers['content-type'] = 'application/json';
+    body = JSON.stringify(body);
+  }
+  const response = await fetch(path, {credentials: 'same-origin', cache: 'no-store', ...options, headers, body});
+  let payload = null;
+  try { payload = await response.json(); } catch { payload = null; }
+  if (!response.ok) {
+    const error = new Error('http_' + response.status);
+    error.status = response.status;
+    error.detail = payload?.detail ?? payload;
+    throw error;
+  }
+  return payload;
+}
+
+function fileBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+    reader.onerror = () => reject(reader.error || new Error('file_read_failed'));
+    reader.readAsDataURL(file);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Sidebar rail — same classes and spring behaviour as the old conversation UI.
+// ---------------------------------------------------------------------------
+const status = el('span', {class: 'general-connection', 'data-state': 'checking', role: 'status'},
+  el('span', {class: 'general-dot', 'aria-hidden': 'true'}),
+  el('span', {class: 'general-connection-text'}, text('正在检查连接…', 'Checking connections…')));
+
+const railButton = (title, glyph, onclick, extraClass = '') => el('button', {
+  type: 'button', class: 'control nav-control ' + extraClass, title, 'aria-label': title, onclick,
+}, icon(glyph, 17), el('span', {}, title));
+
+const railLink = (title, glyph, href, extraClass = '') => el('a', {
+  class: 'control nav-control ' + extraClass, href, title, 'aria-label': title,
+}, icon(glyph, 17), el('span', {}, title));
+
+const headerMark = appMark('brand-icon');
+const headerLogo = el('button', {
+  type: 'button', class: 'control general-header-logo', 'aria-controls': 'general-rail',
+  'aria-expanded': 'false', 'aria-label': text('展开侧栏', 'Open sidebar'),
+  title: text('展开侧栏', 'Open sidebar'),
+}, headerMark);
+const railMark = appMark('brand-icon');
+const railLogo = el('button', {
+  type: 'button', class: 'brand-home general-rail-brand',
+  'aria-label': text('收起侧栏', 'Collapse sidebar'),
+  title: text('收起侧栏', 'Collapse sidebar'),
+}, railMark, el('strong', {}, 'BinaryRepair'));
+
+const motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+const motionReduced = () => Boolean(motionQuery && motionQuery.matches);
+const RAIL_EASE = 'cubic-bezier(.32, .72, 0, 1)';
+const RAIL_OPEN_MS = 460;
+const RAIL_CLOSE_MS = 420;
+let railOpen = false;
+let railMotion = null;
+let logoMotion = null;
+let logoGhost = null;
+let railToken = 0;
+let rail = null;
+let shell = null;
+
+function cancelLogoFlight() {
+  if (logoMotion) {
+    logoMotion.onfinish = null;
+    logoMotion.oncancel = null;
+    logoMotion.cancel();
+  }
+  logoMotion = null;
+  if (logoGhost) logoGhost.remove();
+  logoGhost = null;
+}
+
+function cancelRailMotion() {
+  if (!railMotion) return;
+  railMotion.onfinish = null;
+  railMotion.oncancel = null;
+  railMotion.cancel();
+  railMotion = null;
+}
+
+function flyLogoRect(from, to, token, duration) {
+  if (motionReduced() || !from.width || !to.width) return;
+  const ghost = el('div', {class: 'general-logo-fly', 'aria-hidden': 'true'}, appMark('brand-icon'));
+  ghost.style.left = from.left + 'px';
+  ghost.style.top = from.top + 'px';
+  ghost.style.width = from.width + 'px';
+  ghost.style.height = from.height + 'px';
+  document.body.append(ghost);
+  logoGhost = ghost;
+  const dx = to.left - from.left + (to.width - from.width) / 2;
+  const dy = to.top - from.top + (to.height - from.height) / 2;
+  logoMotion = ghost.animate([
+    {transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1},
+    {transform: `translate3d(${dx}px, ${dy}px, 0) scale(${to.width / from.width}, ${to.height / from.height})`, opacity: 1},
+  ], {duration, easing: RAIL_EASE, fill: 'both'});
+  /* Keep the landed ghost in place until the rail motion also finishes, so
+   * the hand-off to the real rail logo is atomic (no one-frame logo gap). */
+  logoMotion.onfinish = () => {
+    if (token !== railToken) return;
+    logoMotion = null;
+  };
+  logoMotion.oncancel = () => ghost.remove();
+}
+
+function openRail() {
+  if (railOpen || railMotion || logoMotion) return;
+  railOpen = true;
+  const token = ++railToken;
+  cancelLogoFlight();
+  cancelRailMotion();
+  const fromRect = headerMark.getBoundingClientRect();
+  const fromCols = getComputedStyle(shell).gridTemplateColumns;
+  headerLogo.setAttribute('aria-expanded', 'true');
+  rail.inert = true;
+  rail.setAttribute('aria-hidden', 'true');
+  shell.classList.add('rail-open', 'rail-logo-pending');
+  const toCols = getComputedStyle(shell).gridTemplateColumns;
+  const toRect = railMark.getBoundingClientRect();
+  const finish = () => {
+    if (token !== railToken) return;
+    cancelLogoFlight();
+    shell.classList.remove('rail-logo-pending');
+    rail.inert = false;
+    rail.removeAttribute('aria-hidden');
+    try { railLogo.focus({preventScroll: true}); } catch { /* focus is best effort */ }
+  };
+  if (motionReduced()) { finish(); return; }
+  flyLogoRect(fromRect, toRect, token, RAIL_OPEN_MS);
+  railMotion = shell.animate([
+    {gridTemplateColumns: fromCols},
+    {gridTemplateColumns: toCols},
+  ], {duration: RAIL_OPEN_MS, easing: RAIL_EASE, fill: 'both'});
+  railMotion.onfinish = () => {
+    if (token !== railToken) return;
+    cancelRailMotion();
+    finish();
+  };
+}
+
+function closeRail(restoreFocus = false) {
+  if (!railOpen || railMotion || logoMotion) return;
+  railOpen = false;
+  const token = ++railToken;
+  cancelLogoFlight();
+  cancelRailMotion();
+  const fromRect = railMark.getBoundingClientRect();
+  const fromCols = getComputedStyle(shell).gridTemplateColumns;
+  rail.inert = true;
+  shell.classList.add('rail-logo-pending', 'rail-closing');
+  shell.classList.remove('rail-open');
+  const toCols = getComputedStyle(shell).gridTemplateColumns;
+  const toRect = headerMark.getBoundingClientRect();
+  const finish = () => {
+    if (token !== railToken) return;
+    cancelLogoFlight();
+    shell.classList.remove('rail-logo-pending', 'rail-closing');
+    rail.inert = true;
+    rail.setAttribute('aria-hidden', 'true');
+    headerLogo.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) {
+      try { headerLogo.focus({preventScroll: true}); } catch { /* focus is best effort */ }
+    }
+  };
+  if (motionReduced()) { finish(); return; }
+  flyLogoRect(fromRect, toRect, token, RAIL_CLOSE_MS);
+  railMotion = shell.animate([
+    {gridTemplateColumns: fromCols},
+    {gridTemplateColumns: toCols},
+  ], {duration: RAIL_CLOSE_MS, easing: RAIL_EASE, fill: 'both'});
+  railMotion.onfinish = () => {
+    if (token !== railToken) return;
+    cancelRailMotion();
+    finish();
+  };
+}
+
+headerLogo.addEventListener('click', () => openRail());
+railLogo.addEventListener('click', () => closeRail(true));
+document.addEventListener('pointerdown', event => {
+  if (!railOpen) return;
+  if (rail.contains(event.target) || settingsMenu.contains(event.target)) return;
+  if (event.target.closest && event.target.closest('dialog, .popup')) return;
+  closeRail(false);
+}, true);
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !railOpen) return;
+  if (!settingsMenu.hidden || document.querySelector('dialog[open]')) return;
+  closeRail(true);
+});
+
+let newRepair = () => {};
+let railJobList = null;
+let railSignature = '';
+function cycleTheme() {
+  const order = ['system', 'light', 'dark'];
+  setTheme(order[(order.indexOf(getTheme()) + 1) % order.length]);
+}
+
+const settingsMenu = el('div', {
+  id: 'general-settings-menu', class: 'general-settings-menu', role: 'menu', hidden: true,
+  'aria-label': text('设置与更多', 'Settings and more'),
+});
+const settingsTrigger = el('button', {
+  type: 'button', class: 'control nav-control general-settings-trigger',
+  'aria-haspopup': 'menu', 'aria-controls': 'general-settings-menu', 'aria-expanded': 'false',
+  title: text('设置与更多', 'Settings and more'),
+  'aria-label': text('设置与更多', 'Settings and more'),
+}, icon('menu', 17), el('span', {}, text('设置', 'Settings')));
+
+function settingsAction(label, glyph, action, role = 'menuitem') {
+  return el('button', {type: 'button', class: 'general-settings-item', role,
+    onclick: event => { closeSettingsMenu(); action(event); }}, icon(glyph, 16), el('span', {}, label));
+}
+
+function closeSettingsMenu() {
+  if (!settingsMenu || settingsMenu.hidden) return;
+  settingsMenu.hidden = true;
+  settingsTrigger.setAttribute('aria-expanded', 'false');
+}
+
+function openSettingsMenu() {
+  settingsMenu.hidden = false;
+  settingsTrigger.setAttribute('aria-expanded', 'true');
+  const rect = settingsTrigger.getBoundingClientRect();
+  const width = settingsMenu.offsetWidth || 13.2 * 16;
+  settingsMenu.style.left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.right + 8)) + 'px';
+  settingsMenu.style.bottom = Math.max(8, window.innerHeight - rect.bottom) + 'px';
+}
+
+settingsTrigger.addEventListener('click', () => {
+  if (settingsMenu.hidden) openSettingsMenu(); else closeSettingsMenu();
+});
+document.addEventListener('pointerdown', event => {
+  if (settingsMenu.hidden) return;
+  if (!settingsMenu.contains(event.target) && !settingsTrigger.contains(event.target)) closeSettingsMenu();
+}, true);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !settingsMenu.hidden) { closeSettingsMenu(); settingsTrigger.focus(); }
+});
+window.addEventListener('resize', closeSettingsMenu, {passive: true});
+
+settingsMenu.append(
+  settingsAction(text('GitHub 云端', 'GitHub cloud'), 'branch', () => openGitHub({t})),
+  settingsAction(text('AI 模型', 'AI model'), 'model', () => openModel({t, model, preference})),
+  settingsAction(t('theme'), 'circle', cycleTheme),
+  el('a', {class: 'general-settings-item', role: 'menuitem', href: '/ui/chat/?mode=legacy',
+    onclick: () => closeSettingsMenu()},
+  icon('chat', 16), el('span', {}, t('legacyConversation'))),
+);
+document.body.append(settingsMenu);
+
+rail = el('aside', {class: 'desktop-nav glass', id: 'general-rail', 'aria-label': text('导航', 'Navigation')},
+  el('div', {class: 'source-list'},
+    el('header', {class: 'source-head'},
+      railLogo),
+    el('div', {class: 'source-actions'},
+      (() => {
+        const active = railButton(t('general'), 'layers', () => closeRail(true));
+        active.setAttribute('aria-current', 'page');
+        return active;
+      })(),
+      railButton(t('newRepair'), 'plus', () => { void newRepair(); closeRail(false); }, 'new-chat'),
+      railLink(t('archive'), 'tasks', '/ui/'),
+    ),
+    el('nav', {'aria-label': text('最近通用任务', 'Recent general tasks')},
+      el('div', {class: 'source-label'}, text('最近通用任务', 'Recent general tasks')),
+      railJobList = el('div', {class: 'conversation-list'})),
+    el('footer', {}, settingsTrigger)));
+rail.inert = true;
+rail.setAttribute('aria-hidden', 'true');
+const railScrim = el('div', {class: 'general-rail-scrim', 'aria-hidden': 'true'});
+
+// ---------------------------------------------------------------------------
+// Conversation column: hero -> transcript -> old-style composer.
+// ---------------------------------------------------------------------------
+const hero = el('section', {class: 'empty-chat', id: 'general-hero'},
+  appMark('hero-mark'),
+  el('h2', {}, text('开始通用修复', 'Start general repair')),
+  el('p', {}, text('添加 ELF、正确用例与错误用例，发送后在同一对话里查看四个阶段。', 'Attach the ELF, valid case and failing case; the four stages stay beside this conversation.')),
+  el('div', {class: 'hero-actions'},
+    el('button', {type: 'button', class: 'control primary hero-attach', onclick: () => binaryInput.click()},
+      icon('file', 16), text('添加二进制', 'Attach binary')),
+    el('button', {type: 'button', class: 'control sample', onclick: () => casesInput.click()},
+      icon('file', 16), text('添加用例 JSON', 'Attach case JSON'))));
+
+const transcript = el('div', {class: 'transcript general-transcript', role: 'log', 'aria-live': 'polite'});
+const chatScroll = el('div', {class: 'chat-scroll general-scroll', tabindex: '0'}, hero, transcript);
+
+const binaryInput = el('input', {type: 'file', hidden: true, accept: '.elf,.bin', onchange: () => {
+  binaryFile = binaryInput.files[0] || null;
+  binaryInput.value = '';
+  paintComposer();
+}});
+const casesInput = el('input', {type: 'file', hidden: true, multiple: true, accept: '.json', onchange: () => {
+  caseFiles = [...casesInput.files];
+  casesInput.value = '';
+  paintComposer();
+}});
+const contractInput = el('input', {type: 'file', hidden: true, accept: '.json', onchange: () => {
+  contractFile = contractInput.files[0] || null;
+  contractInput.value = '';
+  paintComposer();
+}});
+
+const attached = el('div', {class: 'attached general-attached', hidden: true});
+const feedback = el('p', {class: 'composer-feedback', role: 'status'});
+const input = el('textarea', {rows: '1', maxlength: '6000', 'aria-label': text('描述漏洞或向修复助手提问', 'Describe the defect or ask the repair assistant'),
+  oninput: () => paintComposer(),
+  onkeydown: event => {
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    event.currentTarget.form.requestSubmit();
+  }});
+if (handoffDraft) input.value = handoffDraft;
+
+const attachBinary = el('button', {type: 'button', class: 'control', onclick: () => binaryInput.click()},
+  icon('plus', 16), text('二进制', 'Binary'));
+const attachCases = el('button', {type: 'button', class: 'control', onclick: () => casesInput.click()},
+  icon('plus', 16), text('用例', 'Cases'));
+const attachContract = el('button', {type: 'button', class: 'control', onclick: () => contractInput.click()},
+  icon('plus', 16), text('合同', 'Contract'));
+const sendButton = el('button', {type: 'submit', class: 'control primary send-button', title: text('发送', 'Send'), 'aria-label': text('发送', 'Send')},
+  icon('up', 18));
+const composer = el('form', {class: 'composer', onsubmit: event => {
+  event.preventDefault();
+  submitComposer();
+}},
+  attached, input, feedback,
+  el('div', {class: 'composer-tools'},
+    binaryInput, casesInput, contractInput,
+    attachBinary, attachCases, attachContract,
+    el('span', {class: 'spacer'}),
+    sendButton));
+
+// ---------------------------------------------------------------------------
+// Right execution pane: old Chat-style compact progress. The full four-stage
+// technical record lives on its own page; this pane stays light and calm.
+// ---------------------------------------------------------------------------
+const workspaceRoot = el('div', {id: 'workspace-root', hidden: true});
+const runSummary = el('div', {id: 'run-summary', class: 'general-run-summary', 'aria-live': 'polite'});
+let summaryExpanded = false;
+let summaryToggleBusy = false;
+const summaryToggle = el('button', {type: 'button', class: 'control general-summary-toggle',
+  'aria-expanded': 'false', 'aria-controls': 'run-summary', hidden: true}, text('详情', 'Details'));
+function applySummaryExpanded(next) {
+  summaryExpanded = next;
+  renderRunSummary();
+}
+function finishSummaryTransition(next) {
+  if (!shell) return;
+  shell.classList.remove('summary-transitioning');
+  if (next) {
+    const heading = executionPane.querySelector('.execution-head .panel-heading');
+    if (heading && !motionReduced()) {
+      heading.animate([{opacity: 0}, {opacity: 1}], {duration: 180, easing: RAIL_EASE, fill: 'both'});
+    }
+    const foot = runSummary.querySelector('.general-run-foot');
+    if (foot && !motionReduced()) {
+      foot.animate([
+        {opacity: 0, transform: 'translateY(6px)'},
+        {opacity: 1, transform: 'translateY(0)'},
+      ], {duration: 220, easing: RAIL_EASE, fill: 'both'});
+    }
+  }
+  summaryToggleBusy = false;
+}
+function toggleSummaryExpanded() {
+  if (summaryToggleBusy) return;
+  const next = !summaryExpanded;
+  const workspaceEl = executionPane.closest('.workspace');
+  if (!workspaceEl || motionReduced()) {
+    applySummaryExpanded(next);
+    return;
+  }
+  summaryToggleBusy = true;
+  if (shell) {
+    shell.classList.add('summary-transitioning');
+    void shell.offsetWidth;
+  }
+  const fromColumns = getComputedStyle(workspaceEl).gridTemplateColumns;
+  const fromHeight = executionPane.getBoundingClientRect().height;
+  let toColumns;
+  let toHeight;
+  if (next) {
+    /* Expanding: the compact rail layout keeps fitting at every intermediate
+     * width, so measure the expanded target, come back to the rail, grow the
+     * frame, and only then swap in the expanded rows + details. */
+    applySummaryExpanded(true);
+    toColumns = getComputedStyle(workspaceEl).gridTemplateColumns;
+    toHeight = executionPane.getBoundingClientRect().height;
+    applySummaryExpanded(false);
+  } else {
+    /* Collapsing: the compact layout fits wide and narrow alike, so switch
+     * the content first (details are already hidden) and shrink the frame. */
+    applySummaryExpanded(false);
+    toColumns = getComputedStyle(workspaceEl).gridTemplateColumns;
+    toHeight = executionPane.getBoundingClientRect().height;
+  }
+  if (!workspaceEl.animate || !executionPane.animate) {
+    if (next) applySummaryExpanded(true);
+    finishSummaryTransition(next);
+    return;
+  }
+  /* Real DOM, real layout properties, no page snapshots: the grid track and
+   * the pane height tween through the same Apple-style curve, so there is no
+   * thumbnail, no full-page crossfade and no sudden reveal of the body. */
+  const motions = [
+    workspaceEl.animate(
+      [{gridTemplateColumns: fromColumns}, {gridTemplateColumns: toColumns}],
+      {duration: 440, easing: RAIL_EASE, fill: 'both'}),
+    executionPane.animate(
+      [{height: fromHeight + 'px'}, {height: toHeight + 'px'}],
+      {duration: 440, easing: RAIL_EASE, fill: 'both'}),
+  ];
+  Promise.all(motions.map(motion => motion.finished.catch(() => {}))).finally(() => {
+    if (next) applySummaryExpanded(true);
+    for (const motion of motions) motion.cancel();
+    finishSummaryTransition(next);
+  });
+}
+summaryToggle.addEventListener('click', toggleSummaryExpanded);
+const executionPane = el('aside', {class: 'execution-pane glass general-execution'},
+  el('header', {class: 'execution-head'},
+    el('div', {class: 'panel-heading'}, icon('terminal', 17), el('h2', {}, text('执行详情', 'Run details'))),
+    summaryToggle),
+  el('div', {class: 'execution-scroll', id: 'general-execution-scroll'}, runSummary, workspaceRoot));
+
+const main = el('section', {class: 'chat-main glass'},
+  el('header', {class: 'chat-header'},
+    headerLogo,
+    el('h1', {class: 'chat-title'}, text('通用修复', 'General repair')),
+    status),
+  chatScroll,
+  el('footer', {class: 'composer-wrap'}, el('div', {class: 'general-composer-wrap'}, composer)));
+
+shell = el('div', {class: 'chat-shell general-chat'}, railScrim, rail,
+  el('main', {id: 'conversation', tabindex: '-1', class: 'workspace general-workspace'}, main, executionPane));
+app.replaceChildren(shell);
+
+// ---------------------------------------------------------------------------
+// Rendering helpers.
+// ---------------------------------------------------------------------------
+function viewExecution(view) {
+  return (((view?.patch_review || {}).start || {}).execution || {});
+}
+
+function liveLifecycle(state) {
+  const view = state?.view;
+  if (view) return view.job_workspace?.lifecycle_state || view.job_workspace?.phase || null;
+  return null;
+}
+
+function progressNarrative(state) {
+  const view = state?.view || {};
+  const patch = view.patch_review || {};
+  const review = patch.review || {};
+  const strategy = patch.strategy || {};
+  const execution = viewExecution(view);
+  const claim = (view.evidence_release || {}).claim || {};
+  if (review.status === 'pending_review') {
+    return text('AI 已经生成修复策略，正在等你人工审阅和批准。可以继续问我，或打开右侧“完整详情”操作。',
+      'AI authored a repair strategy and is waiting for your review and approval. Ask me here, or open full details on the right.');
+  }
+  if (review.status === 'approved' && (!execution.status || execution.status === 'idle')) {
+    return text('策略已通过你的批准，下一步可以打开完整详情启动执行。',
+      'The strategy is approved; open full details to start execution.');
+  }
+  if (['queued', 'running', 'cancel_requested'].includes(execution.status)) {
+    return text('执行已经开始，进度会自动更新；最终结论只以持久化的 verifier 证据为准。',
+      'Execution has started and updates automatically; only persisted verifier evidence decides the final claim.');
+  }
+  if (execution.status === 'completed') {
+    if (claim.status === 'verified') return text('执行完成，行为证明与独立合规证明均已通过，结论为已验证。', 'Execution completed with both proofs passed; the claim is verified.');
+    return text('执行完成并生成了候选程序与证据。行为证明尚未运行，所以当前结论是未验证（UNVERIFIED）。',
+      'Execution completed with a candidate and evidence. Behaviour proof did not run, so the current claim is UNVERIFIED.');
+  }
+  if (execution.status === 'failed') {
+    return text('执行失败；可以在完整详情里查看失败原因和已保存的证据。', 'Execution failed; open full details to inspect the reason and saved evidence.');
+  }
+  if (!strategy.status || strategy.status === 'none') {
+    return text('任务已通过静态准入。下一步可以在完整详情里准备并生成 AI 修复策略。',
+      'The task passed static admission. Prepare and author an AI strategy in full details.');
+  }
+  return text(`当前阶段：${liveLifecycle(state) || '处理中'}。`, `Current stage: ${liveLifecycle(state) || 'working'}.`);
+}
+
+function milestoneModel(state) {
+  const view = state.view || {};
+  const job = view.job_workspace || {};
+  const patch = view.patch_review || {};
+  const admission = job.admission?.status;
+  const strategy = patch.strategy?.status || 'none';
+  const review = patch.review?.status || 'no_strategy';
+  const execution = viewExecution(view);
+  const claim = (view.evidence_release || {}).claim || {};
+  const admissionOk = admission === 'accepted';
+  const admissionBad = Boolean(job.refusal) || ['invalid', 'refused', 'unsupported'].includes(admission);
+  const strategyBad = ['failed', 'invalid', 'rejected'].includes(strategy);
+  const executionBad = ['failed', 'blocked', 'stale', 'timed_out'].includes(execution.status);
+  const verdictBad = ['rejected', 'unsupported'].includes(claim.status);
+  const verdictWarn = ['unverified', 'uncertain', 'budget_exhausted'].includes(claim.status);
+  return [
+    {name: text('准入', 'Admission'), where: text('静态检查', 'static check'), status: admissionOk ? 'completed' : (admissionBad ? 'failed' : 'pending'), label: admissionOk ? text('通过', 'passed') : (admissionBad ? text('未通过', 'refused') : text('待处理', 'pending'))},
+    {name: text('策略', 'Strategy'), where: text('AI 编写', 'AI authoring'), status: strategy === 'authored' ? 'completed' : (strategyBad ? 'failed' : ['authoring', 'running'].includes(strategy) ? 'in_progress' : 'pending'), label: strategy === 'authored' ? text('已生成', 'authored') : (strategyBad ? text('失败', 'failed') : ['authoring', 'running'].includes(strategy) ? text('生成中', 'authoring') : text('未生成', 'pending'))},
+    {name: text('审批', 'Approval'), where: text('人工', 'human'), status: ['approved'].includes(review) ? 'completed' : (review === 'revoked' ? 'failed' : (review === 'pending_review' ? 'in_progress' : 'pending')), label: ['approved'].includes(review) ? text('已批准', 'approved') : (review === 'revoked' ? text('需重审', 'revoked') : (review === 'pending_review' ? text('待审批', 'pending') : text('未开始', 'not yet')))},
+    {name: text('执行', 'Execution'), where: text('本机任务', 'local job'), status: execution.status === 'completed' ? 'completed' : (executionBad ? 'failed' : (['queued', 'running', 'cancel_requested'].includes(execution.status) ? 'in_progress' : 'pending')), label: execution.status === 'completed' ? text('完成', 'done') : (executionBad ? text('失败', 'failed') : (['queued', 'running', 'cancel_requested'].includes(execution.status) ? text('运行中', 'running') : text('未开始', 'not started')))},
+    {name: text('证据', 'Evidence'), where: text('行为 + 合规', 'behaviour + compliance'), status: claim.status === 'verified' ? 'completed' : (verdictBad ? 'failed' : (['unverified', 'uncertain', 'budget_exhausted'].includes(claim.status) ? 'completed' : 'pending')), tone: verdictWarn ? 'warn' : '', label: claim.status === 'verified' ? text('已验证', 'verified') : (verdictBad ? text('未通过', 'rejected') : (claim.status === 'unverified' ? text('未验证', 'unverified') : (claim.status === 'uncertain' ? text('不确定', 'uncertain') : (claim.status === 'budget_exhausted' ? text('预算耗尽', 'budget exhausted') : text('未运行', 'not run')))))},
+  ];
+}
+
+function renderRunSummary() {
+  if (!workspace?.taskId) {
+    summaryToggle.hidden = true;
+    summaryToggle.setAttribute('aria-expanded', 'false');
+    runSummary.dataset.expanded = 'false';
+    executionPane.classList.remove('summary-collapsed');
+    if (shell) shell.classList.remove('summary-collapsed');
+    runSummary.replaceChildren(el('div', {class: 'general-run-empty'},
+      icon('terminal', 20),
+      el('p', {}, text('选择或新建一个通用任务后，这里显示当前步骤。', 'Pick or start a general task to see its current steps here.'))));
+    return;
+  }
+  if (!workspace.view) {
+    summaryToggle.hidden = true;
+    executionPane.classList.toggle('summary-collapsed', !summaryExpanded);
+    if (shell) shell.classList.toggle('summary-collapsed', !summaryExpanded);
+    runSummary.replaceChildren(el('div', {class: 'general-run-empty'}, el('p', {}, text('正在读取任务状态…', 'Loading task state…'))));
+    return;
+  }
+  const view = workspace.view;
+  const stages = milestoneModel(workspace);
+  const patch = view.patch_review || {};
+  const strategy = patch.strategy || {};
+  const review = patch.review || {};
+  const execution = viewExecution(view);
+  const proofs = (view.evidence_release || {}).proofs || {};
+  const claim = (view.evidence_release || {}).claim || {};
+  const candidate = patch.candidate || {};
+  const provenance = strategy.artifact?.provenance || {};
+  const shortHash = value => value ? String(value).slice(0, 12) + '…' : '—';
+  const notes = [el('p', {class: 'general-run-next'}, progressNarrative(workspace))];
+  if (candidate.available) {
+    notes.push(el('p', {class: 'general-run-candidate'}, text('候选程序已生成 · ', 'Candidate generated · ') + String(candidate.sha256 || '').slice(0, 12) + '…'));
+  }
+  if (claim.status === 'unverified') notes.push(el('p', {class: 'general-run-caveat'}, text('未验证 ≠ 修复失败；只是缺少真实 guest 的行为证明。', 'UNVERIFIED is not a failed repair; it means real guest behaviour evidence is missing.')));
+  const reviewer = review.approval?.reviewer_label || review.approval?.approver || '—';
+  const facts = [
+    [text('AI 模型', 'Model'), provenance.model || provenance.provider_response_model || '—'],
+    [text('策略 SHA', 'Strategy SHA'), shortHash(strategy.descriptor?.sha256)],
+    [text('审批', 'Approval'), review.approved ? reviewer + ' · ' + (review.approval?.approved_at || '') : (review.status || '—')],
+    [text('运行', 'Run'), (execution.status || 'idle') + (execution.run_id ? ' · ' + shortHash(execution.run_id) : '')],
+    [text('行为证明', 'Behaviour proof'), proofs.behaviour?.status || 'not_run'],
+    [text('合规检查', 'Compliance'), proofs.compliance?.status || 'not_run'],
+    [text('候选 SHA', 'Candidate SHA'), candidate.available ? shortHash(candidate.sha256) : '—'],
+  ];
+  summaryToggle.hidden = false;
+  summaryToggle.textContent = summaryExpanded ? text('收起', 'Collapse') : text('详情', 'Details');
+  summaryToggle.setAttribute('aria-expanded', String(summaryExpanded));
+  summaryToggle.setAttribute('aria-label', summaryExpanded ? text('收起执行详情', 'Collapse run details') : text('展开执行详情', 'Expand run details'));
+  runSummary.dataset.expanded = String(summaryExpanded);
+  executionPane.classList.toggle('summary-collapsed', !summaryExpanded);
+  if (shell) shell.classList.toggle('summary-collapsed', !summaryExpanded);
+  const completedCount = stages.filter(stage => stage.status === 'completed' && !stage.tone).length;
+  const children = [
+    el('section', {class: 'general-progress-card'},
+      el('header', {class: 'general-progress-head'},
+        el('span', {class: 'general-progress-title'}, text('修复进度', 'Repair progress')),
+        el('span', {class: 'general-progress-count'}, completedCount + ' / ' + stages.length)),
+      el('div', {class: 'general-milestones'}, ...stages.map((stage, index) => {
+        const previous = index > 0 ? stages[index - 1] : null;
+        const linkState = !previous ? 'pending'
+          : (previous.status === 'completed' && !previous.tone ? 'done' : 'pending');
+        return el('div', {
+          class: 'pipeline-stage' + (stage.tone ? ' general-stage-warn' : ''),
+          'data-status': stage.status,
+        },
+        index > 0 ? el('span', {
+          class: 'pipeline-link', 'aria-hidden': 'true', 'data-link': linkState,
+        }) : null,
+        el('span', {class: 'pipeline-order'}, String(index + 1)),
+        el('span', {class: 'pipeline-name'}, stage.name),
+        el('span', {class: 'pipeline-where'}, stage.where),
+        el('span', {class: 'pipeline-status'}, stage.label));
+      })),
+    ),
+  ];
+  if (summaryExpanded) {
+    children.push(el('div', {class: 'general-run-foot'}, ...notes,
+      el('dl', {class: 'general-run-facts'}, ...facts.flatMap(([label, value]) => [
+        el('dt', {}, label), el('dd', {}, String(value)),
+      ])),
+      el('a', {class: 'control primary general-details-link',
+        href: '/workspaces?job=' + encodeURIComponent(workspace.taskId),
+        target: '_blank', rel: 'noopener'},
+      icon('expand', 16), text('打开完整详情', 'Open full details'))));
+  }
+  runSummary.replaceChildren(...children);
+}
+
+function renderTranscript() {
+  if (!workspace?.taskId) {
+    transcript.replaceChildren();
+    return;
+  }
+  const rows = chat.map(item => item.role === 'user'
+    ? el('div', {class: 'message user'}, el('div', {class: 'message-body'}, item.text))
+    : el('div', {class: 'message assistant general-assistant-reply'},
+      el('div', {}, item.text),
+      item.mode ? el('span', {class: 'general-reply-mode'}, item.mode) : null));
+  if (waitingReply) {
+    rows.push(el('div', {class: 'message assistant general-typing', role: 'status', 'aria-label': text('AI 正在回复', 'AI is replying')},
+      el('span', {class: 'general-typing-dot'}), el('span', {class: 'general-typing-dot'}),
+      el('span', {class: 'general-typing-dot'}),
+      el('span', {class: 'general-typing-label'}, text('正在思考…', 'Thinking…'))));
+  }
+  transcript.replaceChildren(...rows);
+}
+
+function syncJobs() {
+  const tasks = workspace?.tasks || [];
+  const nextSignature = tasks.map(job => [job.job_id, job.binary_name, job.phase, job.claim_status,
+    job.job_id === workspace?.taskId].join(':')).join('|');
+  if (nextSignature === railSignature) return;
+  railSignature = nextSignature;
+  railJobList.replaceChildren(...(tasks.length ? tasks.map(job => {
+    const button = el('button', {type: 'button', class: 'source-item',
+      'aria-current': job.job_id === workspace?.taskId ? 'page' : null,
+      title: (job.binary_name || job.job_id) + ' · ' + (job.phase || ''),
+      onclick: () => { void openJob(job.job_id); closeRail(true); }},
+    icon('chat', 16), el('span', {class: 'source-title'}, job.binary_name || job.job_id),
+    el('span', {class: 'source-status'}, job.claim_status || job.phase || '—'));
+    return button;
+  }) : [el('p', {class: 'general-rail-note'}, text('还没有通用任务。', 'No general tasks yet.'))]));
+}
+
+function paintAttachments() {
+  const rows = [];
+  if (binaryFile) rows.push(el('span', {class: 'general-chip'}, icon('file', 14),
+    el('span', {}, binaryFile.name),
+    el('button', {type: 'button', class: 'general-chip-remove', title: text('移除', 'Remove'), 'aria-label': text('移除', 'Remove'),
+      onclick: () => { binaryFile = null; paintComposer(); }}, icon('x', 12))));
+  if (caseFiles.length) rows.push(el('span', {class: 'general-chip'}, icon('file', 14),
+    el('span', {}, text(`${caseFiles.length} 个用例文件`, `${caseFiles.length} case files`)),
+    el('button', {type: 'button', class: 'general-chip-remove', title: text('移除', 'Remove'), 'aria-label': text('移除', 'Remove'),
+      onclick: () => { caseFiles = []; paintComposer(); }}, icon('x', 12))));
+  if (contractFile) rows.push(el('span', {class: 'general-chip'}, icon('file', 14),
+    el('span', {}, contractFile.name),
+    el('button', {type: 'button', class: 'general-chip-remove', title: text('移除', 'Remove'), 'aria-label': text('移除', 'Remove'),
+      onclick: () => { contractFile = null; paintComposer(); }}, icon('x', 12))));
+  attached.replaceChildren(...rows);
+  attached.hidden = rows.length === 0;
+}
+
+function paintComposer() {
+  const hasTask = Boolean(workspace?.taskId);
+  const hasFiles = Boolean(binaryFile);
+  hero.hidden = hasTask;
+  input.placeholder = hasTask
+    ? text('向修复助手追问当前任务，或添加新文件创建新任务…', 'Ask the repair assistant about this task, or attach new files to start another…')
+    : text('补充缺陷说明（可选），或先添加二进制和用例…', 'Add a defect note (optional), or first attach the binary and cases…');
+  sendButton.disabled = busy || !(input.value.trim() || hasFiles || hasTask);
+  binaryInput.disabled = casesInput.disabled = contractInput.disabled = busy;
+  attachBinary.disabled = attachCases.disabled = attachContract.disabled = busy;
+  hero.querySelectorAll('button').forEach(button => { button.disabled = busy; });
+  if (!busy) {
+    if (hasFiles) feedback.textContent = caseFiles.length
+      ? text('已就绪：发送会创建新的通用任务。', 'Ready: sending creates a new general task.')
+      : text('已添加二进制，可继续添加正确/错误用例 JSON。', 'Binary attached; add the valid and failing case JSON files.');
+    else if (hasTask) feedback.textContent = text('可继续向助手提问；右侧详情不会写入裁决，除非 verifier 持久化结果。', 'Ask the assistant; the right pane only renders persisted verifier results.');
+    else feedback.textContent = text('第 1 步：先添加二进制文件（.elf）。', 'Step 1: attach the ELF binary (.elf).');
+  }
+  paintAttachments();
+}
+
+async function askAssistant(message) {
+  const jobId = workspace.taskId;
+  busy = true;
+  waitingReply = true;
+  chat.push({role: 'user', text: message});
+  input.value = '';
+  feedback.textContent = text('AI 正在回复…', 'AI is replying…');
+  renderTranscript();
+  paintComposer();
+  try {
+    const reply = await apiFetch(`/api/tasks/${encodeURIComponent(jobId)}/assistant`, {method: 'POST', body: {
+      message, locale, model: model === 'default' ? null : model,
+    }});
+    const mode = reply?.mode || 'deterministic';
+    const answer = mode === 'llm' && reply?.reply
+      ? reply.reply
+      : text('本次没有取得可用的模型回答，已回退为状态摘要：', 'No usable model reply was returned; showing a status summary instead:')
+        + '\n' + progressNarrative(workspace);
+    chat.push({role: 'assistant', text: answer, mode});
+  } catch (error) {
+    chat.push({role: 'assistant', text: text('请求失败：', 'Request failed: ') + errorText(error), mode: 'error'});
+  } finally {
+    busy = false;
+    waitingReply = false;
+    feedback.textContent = '';
+    renderTranscript();
+    paintComposer();
+  }
+}
+
+async function uploadGeneralTask() {
+  if (!binaryFile) { feedback.textContent = text('请先添加 ELF 二进制文件。', 'Attach the ELF binary first.'); return; }
+  busy = true;
+  feedback.textContent = text('正在创建通用任务并做静态准入…', 'Creating the general task and running static admission…');
+  paintComposer();
+  try {
+    const casePayload = [];
+    for (const file of caseFiles) casePayload.push({name: file.name, content_base64: await fileBase64(file)});
+    const payload = {
+      binary_name: binaryFile.name,
+      binary_base64: await fileBase64(binaryFile),
+      case_files: casePayload,
+      defect: input.value.trim(),
+      repair_backend: 's1',
+      execution_backend: 'github-linux',
+      idempotency_key: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random()),
+    };
+    if (contractFile) {
+      payload.contract_name = contractFile.name || 'contract.json';
+      payload.contract_base64 = await fileBase64(contractFile);
+    }
+    const response = await apiFetch('/api/tasks/upload', {method: 'POST', body: payload});
+    const job = response?.task?.repair_job || response?.repair_job;
+    const jobId = response?.job_id || response?.task?.id || response?.id;
+    if (!jobId) throw new Error('upload_missing_job_id');
+    if (job && job.intake_mode !== 'general_upload') {
+      throw new Error(text('这个文件命中旧版固定样例，未进入通用 S1；请在旧版兼容入口处理。', 'This file matched a legacy fixture and did not enter general S1.'));
+    }
+    binaryFile = null;
+    caseFiles = [];
+    contractFile = null;
+    input.value = '';
+    chat = [];
+    await openWorkspaceJob(jobId);
+    params.set('job', jobId);
+    history.replaceState(null, '', location.pathname + '?' + params.toString());
+    feedback.textContent = text('通用任务已创建。', 'General task created.');
+  } catch (error) {
+    feedback.textContent = text('创建失败：', 'Create failed: ') + errorText(error);
+  } finally {
+    busy = false;
+    renderTranscript();
+    paintComposer();
+  }
+}
+
+async function submitComposer() {
+  if (busy) return;
+  const message = input.value.trim();
+  if (binaryFile) { await uploadGeneralTask(); return; }
+  if (!workspace?.taskId) {
+    feedback.textContent = text('第 1 步：请先添加二进制文件（.elf）。', 'Step 1: attach the ELF binary (.elf).');
+    input.focus();
+    return;
+  }
+  if (!message) {
+    feedback.textContent = text('请输入要发送给修复助手的问题。', 'Type a message for the repair assistant.');
+    input.focus();
+    return;
+  }
+  await askAssistant(message);
+}
+
+async function openJob(jobId) {
+  if (!jobId || jobId === workspace?.taskId) return;
+  chat = [];
+  await openWorkspaceJob(jobId);
+  params.set('job', jobId);
+  history.replaceState(null, '', location.pathname + '?' + params.toString());
+  renderTranscript();
+  paintComposer();
+}
+
+newRepair = async () => {
+  params.delete('job');
+  history.replaceState(null, '', location.pathname);
+  chat = [];
+  binaryFile = null;
+  caseFiles = [];
+  contractFile = null;
+  input.value = '';
+  feedback.textContent = '';
+  await resetWorkspace();
+  renderTranscript();
+  paintComposer();
+  input.focus();
+};
+
+function onWorkspaceChange(state) {
+  workspace = state;
+  if (state.taskId !== lastJobId) {
+    lastJobId = state.taskId;
+    chat = [];
+    lastLifecycle = null;
+    summaryExpanded = false;
+  }
+  const lifecycle = liveLifecycle(state);
+  if (lifecycle && lifecycle !== lastLifecycle) {
+    chat.push({role: 'assistant', text: progressNarrative(state), mode: text('进度同步', 'progress')});
+    lastLifecycle = lifecycle;
+  }
+  syncJobs();
+  renderRunSummary();
+  renderTranscript();
+  paintComposer();
+}
+
+async function refreshConnectionStatus() {
+  try {
+    const [githubResponse, assistantResponse] = await Promise.all([
+      fetch('/api/github/status', {credentials: 'same-origin', cache: 'no-store'}),
+      fetch('/api/assistant/key', {credentials: 'same-origin', cache: 'no-store'}),
+    ]);
+    const github = githubResponse.ok ? await githubResponse.json() : null;
+    const assistant = assistantResponse.ok ? await assistantResponse.json() : null;
+    const githubOn = Boolean(github?.configured);
+    const aiOn = Boolean(assistant?.assistant?.available);
+    status.dataset.state = githubOn && aiOn ? 'ok' : (githubOn || aiOn ? 'partial' : 'missing');
+    status.querySelector('.general-connection-text').textContent =
+      text('GitHub ', 'GitHub ') + (githubOn ? text('已连接', 'connected') : text('未连接', 'offline'))
+      + ' · ' + text('AI ', 'AI ') + (aiOn ? text('已连接', 'connected') : text('未连接', 'offline'));
+  } catch {
+    status.dataset.state = 'error';
+    status.querySelector('.general-connection-text').textContent = text('连接状态读取失败', 'Could not read connection status');
+  }
+}
+
+async function boot() {
+  try {
+    const session = await apiFetch('/api/session');
+    csrf = session.csrf_token || '';
+    paintComposer();
+    renderRunSummary();
+    await mountWorkspace(workspaceRoot, {
+      jobId: requestedJob || undefined,
+      defect: handoffDraft,
+      showSidebar: false,
+      headless: true,
+      onChange: onWorkspaceChange,
+    });
+    if (requestedJob) params.set('job', requestedJob);
+    renderTranscript();
+    renderRunSummary();
+    paintComposer();
+    void refreshConnectionStatus();
+  } catch (error) {
+    feedback.textContent = text('页面初始化失败：', 'Page init failed: ') + errorText(error);
+  }
+}
+
+void boot();
