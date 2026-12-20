@@ -53,13 +53,17 @@
   commercial readiness or whole-program correctness. Never claim a class,
   corpus or capability outside the stated evidence.
 - **Team:** five seats, M1-M5. One owner per module. Per project-owner
-  direction (2026-12-15), M2 (@huajinyao) acts as lead/implementer for
-  contract, infra, evolve, jobs and GUI/API; the **approval pool** is M1
-  (@leesirleesirlee-star), M3 (@chenfanaichifan), M4 (@hxw64) and M5
-  (@lyz200807) - **any ONE APPROVED review from these four satisfies the formal
-  approval gate for any content/path** (CODEOWNERS lists all four). M2 is
-  implementer/ordinary reviewer, not a code owner; M4/M5 also retain analysis
-  and repair interface ownership. See `modules.json` and
+  direction (2026-12-19, ADR-0017 / D-01A), the current module owners are:
+  M1 (@leesirleesirlee-star) - fixture, guest, verify; M2 (@huajinyao) -
+  contract, infra, gui, jobs, evolve, repair; M4 (@hxw64) - analysis, ai,
+  audit. M3 (@chenfanaichifan) and M5 (@lyz200807) retain their seats and
+  approval-pool eligibility, but no longer own module rows. The **approval
+  pool** remains M1 (@leesirleesirlee-star), M3 (@chenfanaichifan), M4
+  (@hxw64) and M5 (@lyz200807) - **any ONE APPROVED review from these four
+  satisfies the formal approval gate for any content/path** (CODEOWNERS lists
+  all four). M2 is implementer/ordinary reviewer, not a code owner.
+  Verification/fixture/guest ownership (M1) is separate from repair (M2) and
+  analysis/AI/audit (M4). See `modules.json`, ADR-0017 and
   `docs/plan/01-team-ownership.md`.
 
 ## Language
@@ -99,9 +103,10 @@ Do not edit another seat's module. Changes to `modules.json`,
 from the approval pool: **any ONE APPROVED review from M1
 (@leesirleesirlee-star), M3 (@chenfanaichifan), M4 (@hxw64) or M5
 (@lyz200807)** satisfies the formal gate for any content/path. Under the
-project-owner direction (2026-12-15), M2 (@huajinyao) implements contract,
-infra, evolve, jobs and GUI/API changes; M2 is implementer/ordinary reviewer,
-not a code owner.
+project-owner direction (2026-12-19, ADR-0017 / D-01A), M2 (@huajinyao)
+implements its owned modules; M2 is implementer/ordinary reviewer, not a code
+owner. The approval pool, CODEOWNERS approval lines, branch protection and
+required checks are unchanged.
 
 ## Commands
 

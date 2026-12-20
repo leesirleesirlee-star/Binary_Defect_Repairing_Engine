@@ -1,10 +1,14 @@
 # Five-seat ownership: one owner per layer, no shared edit surfaces
 
-**Status:** proposal, 2026-11-20; amended 2026-12-15 by project-owner direction (approval pool M1/M3/M4/M5; any one approves)
+**Status:** proposal, 2026-11-20; amended 2026-12-15 by project-owner direction (approval pool M1/M3/M4/M5; any one approves); amended 2026-12-19 for module ownership D-01A (ADR-0017)
 **Basis:** the reference report's separation of expectations, repair and
 verification; the v1.2.2 team roles; the MVP2 scope in `00-mvp2-roadmap.md`.
 
 ## 0. Amendment 2026-12-15 (project-owner direction)
+
+> Historical record as adopted on 2026-12-15. Section 0A supersedes its
+> module-owner assignments; its approval-pool and CODEOWNERS statements remain
+> in force.
 
 The project owner set a temporary execution baseline on 2026-12-15. Where this
 document and `modules.json` / `AGENTS.md` / `CODEOWNERS` previously conflicted
@@ -33,6 +37,36 @@ with it, this amendment and the updated registry/CODEOWNERS take precedence:
   ownership table in section 3 is superseded for `.github/**`, `AGENTS.md`,
   `modules.json`, `schemas/**`, `docs/adr/**`, `docs/plan/**`, `scripts/**`
   (M2 implementer; approval pool M1/M3/M4/M5, any one approves) and extended with the `jobs` module.
+
+## 0A. Amendment 2026-12-19 — module ownership D-01A (project-owner direction)
+
+**Status:** accepted, 2026-12-19 (project-owner direction; ADR-0017). This
+amendment supersedes the module-owner assignments in section 0 and the section
+3 ownership matrix for the four modules moved by D-01A. The 2026-12-15 record
+and the earlier role history remain below as history. `modules.json` remains the
+machine-readable source of truth.
+
+- **Current module owners:** M1 (@leesirleesirlee-star) owns `fixture`, `guest`
+  and `verify`; M2 (@huajinyao) owns `contract`, `infra`, `gui`, `jobs`,
+  `evolve` and `repair`; M4 (@hxw64) owns `analysis`, `ai` and `audit`.
+- **Seats and approvals unchanged:** M3 (@chenfanaichifan) and M5
+  (@lyz200807) keep their seats and formal approval-pool eligibility, but no
+  longer own module rows. The approval pool remains M1/M3/M4/M5, any ONE
+  APPROVED review satisfies the documented formal gate. M2 remains an
+  implementation owner and ordinary reviewer, **not** a code owner.
+  `CODEOWNERS` approval routing, branch protection and required checks are
+  unchanged.
+- **Separation of duties:** M1's verification/fixture/guest ownership is
+  separate from M2's repair ownership and M4's analysis/AI/audit ownership.
+  For one behaviour claim, repair implementation and verification/expected
+  result changes remain separate module PRs and must not have one person as
+  sole author or sole decision source on both sides. The frozen
+  contract/corpus rule and the independent-verification red line remain in
+  force.
+- **Transition:** the project owner confirmed the active three (M1, M2, M4)
+  and authorised the owner-change route D-01A on 2026-12-19. Target ownership
+  takes effect when ADR-0017 and the accompanying registry/docs change merge to
+  `main`; until then the previous registry remains authoritative.
 
 ## 1. Principles
 
@@ -225,6 +259,9 @@ not apply a repair to the fixture before the audit gate.
 assembler and its boundary tests, without touching the fixture.
 
 ## 3. File ownership matrix
+
+> Historical ownership table (2026-11-20, amended 2026-12-15). Superseded for
+> module ownership by section 0A and `modules.json`; retained for history.
 
 `CODEOWNERS` is the enforcement. This table is the human-readable version.
 
