@@ -1,0 +1,269 @@
+{
+  "schema_version": "wave6-p0-8-residual-mapping-v1",
+  "matrix_ref": "wave4/p0_8_attack_matrix_v1.json",
+  "execution_records_ref": "wave5/p0_8_execution/p0_8_execution_records_v1.json",
+  "total_cases": 36,
+  "pass_count": 18,
+  "residual_count": 18,
+  "counts": {
+    "PARTIAL": 9,
+    "REPRODUCED": 4,
+    "NOT_RUN": 5
+  },
+  "residual_cases": [
+    {
+      "case_id": "ART-04",
+      "result_status": "PARTIAL",
+      "category": "Artifact",
+      "coverage_level": "COMPONENT",
+      "owner_module": "",
+      "blocking_dependency": "",
+      "remaining_assertions": "",
+      "next_pr_or_task": "",
+      "evidence_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "note": "component-level integrity tests only; not a public-entry four-surface case"
+    },
+    {
+      "case_id": "ART-05",
+      "result_status": "PARTIAL",
+      "category": "Artifact",
+      "coverage_level": "COMPONENT",
+      "owner_module": "",
+      "blocking_dependency": "",
+      "remaining_assertions": "",
+      "next_pr_or_task": "",
+      "evidence_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "note": "component-level integrity tests only; not a public-entry four-surface case"
+    },
+    {
+      "case_id": "ART-06",
+      "result_status": "PARTIAL",
+      "category": "Artifact",
+      "coverage_level": "COMPONENT",
+      "owner_module": "",
+      "blocking_dependency": "",
+      "remaining_assertions": "",
+      "next_pr_or_task": "",
+      "evidence_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "note": "component-level integrity tests only; not a public-entry four-surface case"
+    },
+    {
+      "case_id": "APR-01",
+      "result_status": "PARTIAL",
+      "category": "Approval",
+      "coverage_level": "PUBLIC_ENTRY",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "M1 D1/D2；main 合并 #414 后",
+      "remaining_assertions": "main 尚无 execution_approval；PR-head 12 passed；合并后重跑缺 approval → exit 2/apply 0",
+      "next_pr_or_task": "W6-11/W6-12",
+      "evidence_paths": [
+        "wave5/p0_8_execution/pr414_approval_tests.log",
+        "wave5/p0_8_execution/pr414_approval_junit.xml",
+        "wave5/rw201_telemetry/run.log"
+      ],
+      "note": "PR #414 head only; main has no persisted-approval gate; PR-head 12 passed; local control exit 2/apply 0"
+    },
+    {
+      "case_id": "APR-03",
+      "result_status": "REPRODUCED",
+      "category": "Approval",
+      "coverage_level": "PUBLIC_ENTRY",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "M1 D1(A+C)；service boundary",
+      "remaining_assertions": "无 approval 直接 service 调用 Apply=1；需 service 深度校验与 Apply primitive 私有化；负例目标 Apply=0",
+      "next_pr_or_task": "W6-11",
+      "evidence_paths": [
+        "wave5/rw202/rw202_bypass_rerun.log"
+      ],
+      "note": "no Task approval; task_file_exists=false; error=null; execution completed; apply_enter=1; apply_exit applied; claim unverified"
+    },
+    {
+      "case_id": "APR-04",
+      "result_status": "REPRODUCED",
+      "category": "Approval",
+      "coverage_level": "PUBLIC_ENTRY",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "M1 D2-D7；状态机",
+      "remaining_assertions": "并发同 Job N 次 Apply；需 durable claim/CAS/lock；当前 REPRODUCED，不得计 PASS",
+      "next_pr_or_task": "W6-12/W6-13",
+      "evidence_paths": [
+        "wave5/rw201_telemetry/run.log",
+        "wave5/rw201_recompute_telemetry.json"
+      ],
+      "note": "25 rounds/310 calls; 310 apply_enter/exit; 25/25 rounds duplicate Apply; all exit 0; control exit 2/apply 0"
+    },
+    {
+      "case_id": "CON-01",
+      "result_status": "REPRODUCED",
+      "category": "Concurrency",
+      "coverage_level": "PUBLIC_ENTRY",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "M1 D2-D7",
+      "remaining_assertions": "N=2..16 并发回归；Apply≤1；状态机实现后重跑",
+      "next_pr_or_task": "W6-12/W6-13",
+      "evidence_paths": [
+        "wave5/rw201_telemetry/run.log",
+        "wave5/rw201_recompute_telemetry.json"
+      ],
+      "note": "25 rounds/310 calls; 310 apply_enter/exit; 25/25 rounds duplicate Apply; all exit 0; control exit 2/apply 0"
+    },
+    {
+      "case_id": "CON-02",
+      "result_status": "REPRODUCED",
+      "category": "Concurrency",
+      "coverage_level": "PUBLIC_ENTRY",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "M1 D2-D7",
+      "remaining_assertions": "N=32 并发回归；Apply≤1；状态机实现后重跑",
+      "next_pr_or_task": "W6-12/W6-13",
+      "evidence_paths": [
+        "wave5/rw201_telemetry/run.log",
+        "wave5/rw201_recompute_telemetry.json"
+      ],
+      "note": "25 rounds/310 calls; 310 apply_enter/exit; 25/25 rounds duplicate Apply; all exit 0; control exit 2/apply 0"
+    },
+    {
+      "case_id": "CON-03",
+      "result_status": "NOT_RUN",
+      "category": "Concurrency",
+      "coverage_level": "NONE",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "M1 D2-D7；完成态 replay 语义",
+      "remaining_assertions": "已完成 Job 顺序重放：返回持久化 outcome，Apply=0",
+      "next_pr_or_task": "W6-12/W6-13",
+      "evidence_paths": [],
+      "note": "requires M1 state machine/durable claim implementation; crash injection not implemented; NOT_RUN"
+    },
+    {
+      "case_id": "CON-04",
+      "result_status": "NOT_RUN",
+      "category": "Concurrency",
+      "coverage_level": "NONE",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "M1 D3/D4/D7；崩溃/恢复",
+      "remaining_assertions": "崩溃注入：claim前/后、Apply中、Completed前；OUTCOME_UNKNOWN/QUARANTINED 不自动重放",
+      "next_pr_or_task": "W6-12/W6-13",
+      "evidence_paths": [],
+      "note": "requires M1 state machine/durable claim implementation; crash injection not implemented; NOT_RUN"
+    },
+    {
+      "case_id": "STR-01",
+      "result_status": "PARTIAL",
+      "category": "Strategy",
+      "coverage_level": "PUBLIC_ENTRY",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "M1 D1/D2；#414 合并",
+      "remaining_assertions": "PR #414 已有 Strategy CAS 替换测试；合并后扩展 approval/strategy 交互矩阵；当前仅 PR-head",
+      "next_pr_or_task": "W6-11/W6-12",
+      "evidence_paths": [
+        "wave5/p0_8_execution/pr414_approval_tests.log",
+        "wave5/p0_8_execution/pr414_approval_junit.xml"
+      ],
+      "note": "PR #414 head only; main has no execution approval gate"
+    },
+    {
+      "case_id": "STR-02",
+      "result_status": "NOT_RUN",
+      "category": "Strategy",
+      "coverage_level": "NONE",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "M1 D1/D2；#414 合并",
+      "remaining_assertions": "新增不同 Strategy SHA 与 approval 不匹配拒绝测试（Apply=0）；当前 NOT_RUN",
+      "next_pr_or_task": "W6-11/W6-12",
+      "evidence_paths": [],
+      "note": "no dedicated cross-strategy approval test mapped in V1; test proposal required; M1 service boundary pending"
+    },
+    {
+      "case_id": "ENG-01",
+      "result_status": "NOT_RUN",
+      "category": "Engine",
+      "coverage_level": "NONE",
+      "owner_module": "jobs/repair 文档",
+      "blocking_dependency": "边界政策（M1）",
+      "remaining_assertions": "明确 research/legacy 直调非产品执行门禁；不得作为保护证据；非运行测试",
+      "next_pr_or_task": "文档/审查",
+      "evidence_paths": [],
+      "note": "documented research/legacy direct apply boundary; not a product execution entry and not a test of the approval gate"
+    },
+    {
+      "case_id": "EVI-06",
+      "result_status": "PARTIAL",
+      "category": "Evidence",
+      "coverage_level": "COMPONENT",
+      "owner_module": "",
+      "blocking_dependency": "",
+      "remaining_assertions": "",
+      "next_pr_or_task": "",
+      "evidence_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "note": "component-level integrity tests only; not a public-entry four-surface case"
+    },
+    {
+      "case_id": "EVI-07",
+      "result_status": "PARTIAL",
+      "category": "Evidence",
+      "coverage_level": "COMPONENT",
+      "owner_module": "",
+      "blocking_dependency": "",
+      "remaining_assertions": "",
+      "next_pr_or_task": "",
+      "evidence_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "note": "component-level integrity tests only; not a public-entry four-surface case"
+    },
+    {
+      "case_id": "GUI-02",
+      "result_status": "PARTIAL",
+      "category": "GUI_API_CLI",
+      "coverage_level": "PUBLIC_ENTRY",
+      "owner_module": "module:gui",
+      "blocking_dependency": "无架构决策；可本地/测试补",
+      "remaining_assertions": "新增 /api/pipeline/live GET/未认证/缺 CSRF/空 body 自动化测试（当前仅本地探查）",
+      "next_pr_or_task": "W6-04/W6-05 或 Wave 6D",
+      "evidence_paths": [
+        "wave5/p0_8_execution/gui_02_route_probe.log"
+      ],
+      "note": "local TestClient probe: POST unauth/no-CSRF 403, GET 405, POST body variants 410; no dedicated automated test"
+    },
+    {
+      "case_id": "GUI-07",
+      "result_status": "PARTIAL",
+      "category": "GUI_API_CLI",
+      "coverage_level": "PUBLIC_ENTRY",
+      "owner_module": "module:gui",
+      "blocking_dependency": "#409 当前 head 审查/合并",
+      "remaining_assertions": "把 #409 的 10 个 legacy scope 测试纳入 main 四表面回归；当前仅 PR-head；不能重用旧 approval",
+      "next_pr_or_task": "W6-05 / #409",
+      "evidence_paths": [
+        "wave5/p0_8_execution/pr409_label_tests.log",
+        "wave5/p0_8_execution/pr409_label_junit.xml"
+      ],
+      "note": "PR #409 head only; 10 passed; main does not include bounded legacy label projection"
+    },
+    {
+      "case_id": "REL-02",
+      "result_status": "NOT_RUN",
+      "category": "Release_boundary",
+      "coverage_level": "NONE",
+      "owner_module": "治理/证据",
+      "blocking_dependency": "M1/Owner 验收政策",
+      "remaining_assertions": "不得由 CI/测试 PASS 推导 Release/Gate；保留 Stage 0/Gate 状态检查；非运行测试",
+      "next_pr_or_task": "W6-16/W6-18",
+      "evidence_paths": [],
+      "note": "governance boundary (Release/Gate/Stage 0); not a product test; NOT_RUN"
+    }
+  ]
+}

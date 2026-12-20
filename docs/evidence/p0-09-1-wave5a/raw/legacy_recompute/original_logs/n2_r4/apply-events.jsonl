@@ -1,0 +1,4 @@
+{"attempt_id": "n2_r4_a0", "event": {"event": "apply_enter", "job_id": null}, "pid": 93310, "time_ns": 1797779411605970000}
+{"attempt_id": "n2_r4_a0", "event": {"event": "apply_exit", "status": "applied"}, "pid": 93310, "time_ns": 1797779411610666000}
+{"attempt_id": "n2_r4_a1", "event": {"event": "apply_enter", "job_id": null}, "pid": 93311, "time_ns": 1797779411803801000}
+{"attempt_id": "n2_r4_a1", "event": {"event": "apply_exit", "status": "applied"}, "pid": 93311, "time_ns": 1797779411808528000}

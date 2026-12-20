@@ -1,0 +1,56 @@
+{
+  "all_negative_detected": true,
+  "baseline_clean": true,
+  "cases": [
+    {
+      "case": "missing_event",
+      "detected": true,
+      "problems": [
+        "unbalanced_apply_events:n2_r0_a1"
+      ]
+    },
+    {
+      "case": "duplicate_event_id",
+      "detected": true,
+      "problems": [
+        "duplicate_event_id:n2_r0_a0:0001",
+        "result_returned_not_last:n2_r0_a0",
+        "time_reversal:n2_r0_a0"
+      ]
+    },
+    {
+      "case": "time_reversal",
+      "detected": true,
+      "problems": [
+        "time_reversal:n2_r0_a1"
+      ]
+    },
+    {
+      "case": "missing_attempt_id",
+      "detected": true,
+      "problems": [
+        "missing_attempt_id",
+        "missing_event:invoke_started:n2_r0_a0"
+      ]
+    },
+    {
+      "case": "count_mismatch",
+      "detected": true,
+      "problems": [
+        "attempt_count_mismatch:observed=2:declared=3"
+      ]
+    },
+    {
+      "case": "truncated_log",
+      "detected": true,
+      "problems": [
+        "truncated_or_malformed_line:17:JSONDecodeError"
+      ]
+    },
+    {
+      "case": "valid_baseline_must_be_clean",
+      "detected": true,
+      "problems": []
+    }
+  ]
+}

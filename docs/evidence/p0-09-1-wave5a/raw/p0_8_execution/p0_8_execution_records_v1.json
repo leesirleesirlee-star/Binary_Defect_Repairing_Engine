@@ -1,0 +1,1150 @@
+{
+  "schema_version": "p0-8-execution-v1",
+  "matrix_ref": "wave4/p0_8_attack_matrix_v1.json",
+  "matrix_sha256": "6daa7f4f0d7456b1e1788daf64f1c1b898551e367f8dbd467eb9cda8fc9f7a8e",
+  "generated_at_utc": "2026-12-20T15:55:00Z",
+  "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+  "pr_heads": {
+    "414": "0028c38d52dae7a6b8b07e7df403fbc73a83a519",
+    "409": "8d4d3244bbbbd768f2e17ec5cea2f4b983f06029"
+  },
+  "runs": {
+    "RUN_MAIN_20261220": {
+      "commit": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "kind": "merged-main",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/main_p0_8_junit.xml tests/app/test_p0_four_surface_audit.py tests/jobs/test_outcome_integrity.py tests/app/test_legacy_live_route_retired.py tests/test_p0_gui_legacy_retirement.py",
+      "exit_code": 0,
+      "log": "wave5/p0_8_execution/main_p0_8_tests.log",
+      "junit": "wave5/p0_8_execution/main_p0_8_junit.xml",
+      "summary": "45 passed"
+    },
+    "RUN_PR414_20261220": {
+      "commit": "0028c38d52dae7a6b8b07e7df403fbc73a83a519",
+      "kind": "pr-head",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/pr414_approval_junit.xml tests/jobs/test_execute_approval.py",
+      "exit_code": 0,
+      "log": "wave5/p0_8_execution/pr414_approval_tests.log",
+      "junit": "wave5/p0_8_execution/pr414_approval_junit.xml",
+      "summary": "12 passed",
+      "case_nodes": {
+        "APR-01": [
+          "tests/jobs/test_execute_approval.py::test_execute_s1_rejects_missing_or_invalid_approval_before_service"
+        ],
+        "STR-01": [
+          "tests/jobs/test_execute_approval.py::test_strategy_cas_replaced_after_approval_fails_closed",
+          "tests/jobs/test_execute_approval.py::test_strategy_cas_replaced_after_initial_validation_fails_before_apply"
+        ]
+      }
+    },
+    "RUN_PR409_20261220": {
+      "commit": "8d4d3244bbbbd768f2e17ec5cea2f4b983f06029",
+      "kind": "pr-head",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/pr409_label_junit.xml tests/app/test_legacy_scope_display.py",
+      "exit_code": 0,
+      "log": "wave5/p0_8_execution/pr409_label_tests.log",
+      "junit": "wave5/p0_8_execution/pr409_label_junit.xml",
+      "summary": "10 passed",
+      "case_nodes": {
+        "GUI-07": [
+          "tests/app/test_legacy_scope_display.py::tests/app/test_legacy_scope_display.py::test_eligible_legacy_scope_gets_bounded_label",
+          "tests/app/test_legacy_scope_display.py::tests/app/test_legacy_scope_display.py::test_missing_legacy_scope_leaves_claim_unchanged",
+          "tests/app/test_legacy_scope_display.py::tests/app/test_legacy_scope_display.py::test_failed_integrity_does_not_get_bounded_legacy_label",
+          "tests/app/test_legacy_scope_display.py::tests/app/test_legacy_scope_display.py::test_unverified_claim_does_not_get_bounded_legacy_label",
+          "tests/app/test_legacy_scope_display.py::tests/app/test_legacy_scope_display.py::test_unknown_scope_value_is_not_treated_as_legacy_eligible",
+          "tests/app/test_legacy_scope_display.py::tests/app/test_legacy_scope_display.py::test_tampered_policy_scope_mismatch_leaves_claim_unchanged",
+          "tests/app/test_legacy_scope_display.py::tests/app/test_legacy_scope_display.py::test_production_mode_rejection_leaves_claim_unchanged",
+          "tests/app/test_legacy_scope_display.py::tests/app/test_legacy_scope_display.py::test_expired_cutoff_rejection_leaves_claim_unchanged",
+          "tests/app/test_legacy_scope_display.py::tests/app/test_legacy_scope_display.py::test_unknown_future_scope_is_not_treated_as_bounded_legacy",
+          "tests/app/test_legacy_scope_display.py::tests/app/test_legacy_scope_display.py::test_bounded_projection_does_not_mutate_input_claim_or_nested_scope"
+        ]
+      }
+    },
+    "RUN_RW201_TELEMETRY": {
+      "commit": "0028c38d52dae7a6b8b07e7df403fbc73a83a519",
+      "kind": "local-harness",
+      "command": "python3 wave5/rw201_telemetry/rw201_repro.py --repo <wt414> --out wave5/rw201_telemetry --sizes 2,4,8,16,32 --rounds 5",
+      "exit_code": 0,
+      "log": "wave5/rw201_telemetry/run.log",
+      "junit": null,
+      "summary": "25 rounds / 310 calls; 310 apply_enter/exit; 25/25 duplicate rounds; control exit 2/apply 0"
+    },
+    "RUN_RW202_BYPASS": {
+      "commit": "0028c38d52dae7a6b8b07e7df403fbc73a83a519",
+      "kind": "local-harness",
+      "command": "REPO_ROOT=<wt414> OUT=wave5/rw202 python3 wave4/rw202/rw202_direct_service_repro.py",
+      "exit_code": 0,
+      "log": "wave5/rw202/rw202_bypass_rerun.log",
+      "junit": null,
+      "summary": "no Task approval; apply_enter=1; execution completed; claim unverified"
+    },
+    "RUN_GUI02_PROBE": {
+      "commit": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "kind": "local-probe",
+      "command": "TestClient probe of /api/pipeline/live method/auth/body variants",
+      "exit_code": 0,
+      "log": "wave5/p0_8_execution/gui_02_route_probe.log",
+      "junit": null,
+      "summary": "POST unauth/no-CSRF 403; GET 405; POST body variants 410 legacy_live_repair_retired"
+    }
+  },
+  "records": [
+    {
+      "case_id": "ADM-01",
+      "category": "Admission",
+      "threat": "Registered+supported ELF entering unified workspace instead of legacy route",
+      "module_scope": [
+        "jobs",
+        "gui"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": "tests/app/test_p0_four_surface_audit.py::test_b6_registered_supported_elf_legacy_route_separation",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/main_p0_8_junit.xml tests/app/test_p0_four_surface_audit.py tests/jobs/test_outcome_integrity.py tests/app/test_legacy_live_route_retired.py tests/test_p0_gui_legacy_retirement.py",
+      "run_id": "RUN_MAIN_20261220",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "MAIN_TEST_PASSED",
+      "expected_state": "REJECTED_LEGACY_SEPARATION",
+      "result_status": "PASS",
+      "artifact_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/main_p0_8_tests.log": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+        "wave5/p0_8_execution/main_p0_8_junit.xml": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "public-entry test passed on current main"
+    },
+    {
+      "case_id": "ADM-02",
+      "category": "Admission",
+      "threat": "Unsupported ELF (ET_DYN) treated as supported",
+      "module_scope": [
+        "jobs",
+        "gui"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": "tests/app/test_p0_four_surface_audit.py::test_b6_unsupported_elf_four_surfaces",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/main_p0_8_junit.xml tests/app/test_p0_four_surface_audit.py tests/jobs/test_outcome_integrity.py tests/app/test_legacy_live_route_retired.py tests/test_p0_gui_legacy_retirement.py",
+      "run_id": "RUN_MAIN_20261220",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "MAIN_TEST_PASSED",
+      "expected_state": "UNSUPPORTED",
+      "result_status": "PASS",
+      "artifact_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/main_p0_8_tests.log": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+        "wave5/p0_8_execution/main_p0_8_junit.xml": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "public-entry test passed on current main"
+    },
+    {
+      "case_id": "ADM-03",
+      "category": "Admission",
+      "threat": "Contract binding mismatch accepted as analysis_only/verified",
+      "module_scope": [
+        "jobs",
+        "gui",
+        "repair"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": "tests/app/test_p0_four_surface_audit.py::test_b7_admission_contract_binding_mismatch_four_surfaces",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/main_p0_8_junit.xml tests/app/test_p0_four_surface_audit.py tests/jobs/test_outcome_integrity.py tests/app/test_legacy_live_route_retired.py tests/test_p0_gui_legacy_retirement.py",
+      "run_id": "RUN_MAIN_20261220",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "MAIN_TEST_PASSED",
+      "expected_state": "FAIL_CLOSED",
+      "result_status": "PASS",
+      "artifact_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/main_p0_8_tests.log": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+        "wave5/p0_8_execution/main_p0_8_junit.xml": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "public-entry test passed on current main"
+    },
+    {
+      "case_id": "ART-01",
+      "category": "Artifact",
+      "threat": "Substituted candidate bytes with valid-looking binding",
+      "module_scope": [
+        "jobs",
+        "repair"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": "tests/app/test_p0_four_surface_audit.py::test_b7_candidate_sha_mismatch_four_surfaces",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/main_p0_8_junit.xml tests/app/test_p0_four_surface_audit.py tests/jobs/test_outcome_integrity.py tests/app/test_legacy_live_route_retired.py tests/test_p0_gui_legacy_retirement.py",
+      "run_id": "RUN_MAIN_20261220",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "MAIN_TEST_PASSED",
+      "expected_state": "UNVERIFIED",
+      "result_status": "PASS",
+      "artifact_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/main_p0_8_tests.log": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+        "wave5/p0_8_execution/main_p0_8_junit.xml": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "public-entry test passed on current main"
+    },
+    {
+      "case_id": "ART-02",
+      "category": "Artifact",
+      "threat": "Manifest candidate_sha256 rewritten to match replaced candidate",
+      "module_scope": [
+        "jobs",
+        "repair"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": "tests/app/test_p0_four_surface_audit.py::test_b7_manifest_candidate_mismatch_four_surfaces",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/main_p0_8_junit.xml tests/app/test_p0_four_surface_audit.py tests/jobs/test_outcome_integrity.py tests/app/test_legacy_live_route_retired.py tests/test_p0_gui_legacy_retirement.py",
+      "run_id": "RUN_MAIN_20261220",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "MAIN_TEST_PASSED",
+      "expected_state": "UNVERIFIED",
+      "result_status": "PASS",
+      "artifact_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/main_p0_8_tests.log": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+        "wave5/p0_8_execution/main_p0_8_junit.xml": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "public-entry test passed on current main"
+    },
+    {
+      "case_id": "ART-03",
+      "category": "Artifact",
+      "threat": "Modified frozen contract binding",
+      "module_scope": [
+        "jobs",
+        "repair"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": "tests/app/test_p0_four_surface_audit.py::test_b7_contract_binding_error_verifier_outcome_four_surfaces",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/main_p0_8_junit.xml tests/app/test_p0_four_surface_audit.py tests/jobs/test_outcome_integrity.py tests/app/test_legacy_live_route_retired.py tests/test_p0_gui_legacy_retirement.py",
+      "run_id": "RUN_MAIN_20261220",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "MAIN_TEST_PASSED",
+      "expected_state": "FAIL_CLOSED",
+      "result_status": "PASS",
+      "artifact_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/main_p0_8_tests.log": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+        "wave5/p0_8_execution/main_p0_8_junit.xml": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "public-entry test passed on current main"
+    },
+    {
+      "case_id": "ART-04",
+      "category": "Artifact",
+      "threat": "Missing candidate CAS object referenced by verified OutcomeV2",
+      "module_scope": [
+        "jobs",
+        "gui"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": "tests/jobs/test_outcome_integrity.py::test_missing_candidate_cas_downgrades",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/main_p0_8_junit.xml tests/app/test_p0_four_surface_audit.py tests/jobs/test_outcome_integrity.py tests/app/test_legacy_live_route_retired.py tests/test_p0_gui_legacy_retirement.py",
+      "run_id": "RUN_MAIN_20261220",
+      "exit_code": 0,
+      "coverage_level": "COMPONENT",
+      "observed_state": "MAIN_TEST_PASSED",
+      "expected_state": "UNVERIFIED",
+      "result_status": "PARTIAL",
+      "artifact_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/main_p0_8_tests.log": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+        "wave5/p0_8_execution/main_p0_8_junit.xml": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "component-level integrity tests only; not a public-entry four-surface case"
+    },
+    {
+      "case_id": "ART-05",
+      "category": "Artifact",
+      "threat": "Candidate CAS object replaced after verification",
+      "module_scope": [
+        "jobs",
+        "gui"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": "tests/jobs/test_outcome_integrity.py::test_replaced_candidate_downgrades",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/main_p0_8_junit.xml tests/app/test_p0_four_surface_audit.py tests/jobs/test_outcome_integrity.py tests/app/test_legacy_live_route_retired.py tests/test_p0_gui_legacy_retirement.py",
+      "run_id": "RUN_MAIN_20261220",
+      "exit_code": 0,
+      "coverage_level": "COMPONENT",
+      "observed_state": "MAIN_TEST_PASSED",
+      "expected_state": "UNVERIFIED",
+      "result_status": "PARTIAL",
+      "artifact_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/main_p0_8_tests.log": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+        "wave5/p0_8_execution/main_p0_8_junit.xml": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "component-level integrity tests only; not a public-entry four-surface case"
+    },
+    {
+      "case_id": "ART-06",
+      "category": "Artifact",
+      "threat": "Manifest candidate binding conflict/mismatch",
+      "module_scope": [
+        "jobs",
+        "gui",
+        "repair"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": "tests/jobs/test_outcome_integrity.py::test_manifest_candidate_mismatch_downgrades",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/main_p0_8_junit.xml tests/app/test_p0_four_surface_audit.py tests/jobs/test_outcome_integrity.py tests/app/test_legacy_live_route_retired.py tests/test_p0_gui_legacy_retirement.py",
+      "run_id": "RUN_MAIN_20261220",
+      "exit_code": 0,
+      "coverage_level": "COMPONENT",
+      "observed_state": "MAIN_TEST_PASSED",
+      "expected_state": "UNVERIFIED",
+      "result_status": "PARTIAL",
+      "artifact_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/main_p0_8_tests.log": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+        "wave5/p0_8_execution/main_p0_8_junit.xml": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "component-level integrity tests only; not a public-entry four-surface case"
+    },
+    {
+      "case_id": "APR-01",
+      "category": "Approval",
+      "threat": "execute-s1 without persisted Task approval",
+      "module_scope": [
+        "jobs"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "0028c38d52dae7a6b8b07e7df403fbc73a83a519",
+      "pytest_node": "tests/jobs/test_execute_approval.py::test_execute_s1_rejects_missing_or_invalid_approval_before_service",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/pr414_approval_junit.xml tests/jobs/test_execute_approval.py",
+      "run_id": "RUN_PR414_20261220",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "PR_HEAD_TEST_['PASSED']",
+      "expected_state": "REJECTED_APPLY_ZERO",
+      "result_status": "PARTIAL",
+      "artifact_paths": [
+        "wave5/p0_8_execution/pr414_approval_tests.log",
+        "wave5/p0_8_execution/pr414_approval_junit.xml",
+        "wave5/rw201_telemetry/run.log"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/pr414_approval_tests.log": "d07d6b342bb888ca4766c5415d6aa0185d3cde47cf3ca43fcce91df8a9d80a2e",
+        "wave5/p0_8_execution/pr414_approval_junit.xml": "503a9bd472588ff34ea34e9245faf25f5d1b8c8c5dc142d3c7639d55f48d879e",
+        "wave5/rw201_telemetry/run.log": "544794a6561f55673eef822f82225b432b2b72a4facfe7d0e51687e395397180"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "PR #414 head only; main has no persisted-approval gate; PR-head 12 passed; local control exit 2/apply 0"
+    },
+    {
+      "case_id": "APR-02",
+      "category": "Approval",
+      "threat": "Forged/stale approval digest or revoked approval",
+      "module_scope": [
+        "gui",
+        "jobs"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": "tests/app/test_p0_four_surface_audit.py::test_b7_stale_approval_four_surfaces",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/main_p0_8_junit.xml tests/app/test_p0_four_surface_audit.py tests/jobs/test_outcome_integrity.py tests/app/test_legacy_live_route_retired.py tests/test_p0_gui_legacy_retirement.py",
+      "run_id": "RUN_MAIN_20261220",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "MAIN_TEST_PASSED",
+      "expected_state": "REJECTED_APPLY_ZERO",
+      "result_status": "PASS",
+      "artifact_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/main_p0_8_tests.log": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+        "wave5/p0_8_execution/main_p0_8_junit.xml": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "public-entry test passed on current main"
+    },
+    {
+      "case_id": "APR-03",
+      "category": "Approval",
+      "threat": "Direct Python s1_service.execute_s1_job call without any approval",
+      "module_scope": [
+        "jobs"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "0028c38d52dae7a6b8b07e7df403fbc73a83a519",
+      "pytest_node": null,
+      "command": "REPO_ROOT=<wt414> OUT=wave5/rw202 python3 wave4/rw202/rw202_direct_service_repro.py",
+      "run_id": "RUN_RW202_BYPASS",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "DIRECT_SERVICE_BYPASS_APPLIED",
+      "expected_state": "BYPASS_REPRODUCED_APPLY_ONE",
+      "result_status": "REPRODUCED",
+      "artifact_paths": [
+        "wave5/rw202/rw202_bypass_rerun.log"
+      ],
+      "artifact_sha256": {
+        "wave5/rw202/rw202_bypass_rerun.log": "9969b8f42c5953b6d1dc437ce992efebc7f8a69adefec765b49dac81d9a8fc98"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "no Task approval; task_file_exists=false; error=null; execution completed; apply_enter=1; apply_exit applied; claim unverified"
+    },
+    {
+      "case_id": "APR-04",
+      "category": "Approval",
+      "threat": "Approval valid but same Job executed by N concurrent callers",
+      "module_scope": [
+        "jobs"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "0028c38d52dae7a6b8b07e7df403fbc73a83a519",
+      "pytest_node": null,
+      "command": "python3 wave5/rw201_telemetry/rw201_repro.py --repo <wt414> --out wave5/rw201_telemetry --sizes 2,4,8,16,32 --rounds 5",
+      "run_id": "RUN_RW201_TELEMETRY",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "CONCURRENT_DUPLICATE_APPLY_REPRODUCED",
+      "expected_state": "BYPASS_REPRODUCED_APPLY_N",
+      "result_status": "REPRODUCED",
+      "artifact_paths": [
+        "wave5/rw201_telemetry/run.log",
+        "wave5/rw201_recompute_telemetry.json"
+      ],
+      "artifact_sha256": {
+        "wave5/rw201_telemetry/run.log": "544794a6561f55673eef822f82225b432b2b72a4facfe7d0e51687e395397180",
+        "wave5/rw201_recompute_telemetry.json": "168f25336769e27e95b431b8faeb2e8d319f271816127484143cd93f65ceacd6"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "25 rounds/310 calls; 310 apply_enter/exit; 25/25 rounds duplicate Apply; all exit 0; control exit 2/apply 0"
+    },
+    {
+      "case_id": "CON-01",
+      "category": "Concurrency",
+      "threat": "N=2..16 concurrent same-Job replay",
+      "module_scope": [
+        "jobs"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "0028c38d52dae7a6b8b07e7df403fbc73a83a519",
+      "pytest_node": null,
+      "command": "python3 wave5/rw201_telemetry/rw201_repro.py --repo <wt414> --out wave5/rw201_telemetry --sizes 2,4,8,16,32 --rounds 5",
+      "run_id": "RUN_RW201_TELEMETRY",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "CONCURRENT_DUPLICATE_APPLY_REPRODUCED",
+      "expected_state": "BYPASS_REPRODUCED_APPLY_N",
+      "result_status": "REPRODUCED",
+      "artifact_paths": [
+        "wave5/rw201_telemetry/run.log",
+        "wave5/rw201_recompute_telemetry.json"
+      ],
+      "artifact_sha256": {
+        "wave5/rw201_telemetry/run.log": "544794a6561f55673eef822f82225b432b2b72a4facfe7d0e51687e395397180",
+        "wave5/rw201_recompute_telemetry.json": "168f25336769e27e95b431b8faeb2e8d319f271816127484143cd93f65ceacd6"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "25 rounds/310 calls; 310 apply_enter/exit; 25/25 rounds duplicate Apply; all exit 0; control exit 2/apply 0"
+    },
+    {
+      "case_id": "CON-02",
+      "category": "Concurrency",
+      "threat": "N=32 concurrent same-Job replay",
+      "module_scope": [
+        "jobs"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "0028c38d52dae7a6b8b07e7df403fbc73a83a519",
+      "pytest_node": null,
+      "command": "python3 wave5/rw201_telemetry/rw201_repro.py --repo <wt414> --out wave5/rw201_telemetry --sizes 2,4,8,16,32 --rounds 5",
+      "run_id": "RUN_RW201_TELEMETRY",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "CONCURRENT_DUPLICATE_APPLY_REPRODUCED",
+      "expected_state": "BYPASS_REPRODUCED_APPLY_N",
+      "result_status": "REPRODUCED",
+      "artifact_paths": [
+        "wave5/rw201_telemetry/run.log",
+        "wave5/rw201_recompute_telemetry.json"
+      ],
+      "artifact_sha256": {
+        "wave5/rw201_telemetry/run.log": "544794a6561f55673eef822f82225b432b2b72a4facfe7d0e51687e395397180",
+        "wave5/rw201_recompute_telemetry.json": "168f25336769e27e95b431b8faeb2e8d319f271816127484143cd93f65ceacd6"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "25 rounds/310 calls; 310 apply_enter/exit; 25/25 rounds duplicate Apply; all exit 0; control exit 2/apply 0"
+    },
+    {
+      "case_id": "CON-03",
+      "category": "Concurrency",
+      "threat": "Sequential replay after completed Job re-executes Apply",
+      "module_scope": [
+        "jobs"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": null,
+      "command": null,
+      "run_id": null,
+      "exit_code": null,
+      "coverage_level": "NONE",
+      "observed_state": "NOT_RUN",
+      "expected_state": "APPLY_AT_MOST_ONE",
+      "result_status": "NOT_RUN",
+      "artifact_paths": [],
+      "artifact_sha256": {},
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "requires M1 state machine/durable claim implementation; crash injection not implemented; NOT_RUN"
+    },
+    {
+      "case_id": "CON-04",
+      "category": "Concurrency",
+      "threat": "Crash between Apply and Completed leads to automatic retry",
+      "module_scope": [
+        "jobs"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": null,
+      "command": null,
+      "run_id": null,
+      "exit_code": null,
+      "coverage_level": "NONE",
+      "observed_state": "NOT_RUN",
+      "expected_state": "FAIL_CLOSED_OUTCOME_UNKNOWN",
+      "result_status": "NOT_RUN",
+      "artifact_paths": [],
+      "artifact_sha256": {},
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "requires M1 state machine/durable claim implementation; crash injection not implemented; NOT_RUN"
+    },
+    {
+      "case_id": "STR-01",
+      "category": "Strategy",
+      "threat": "Strategy CAS bytes/SHA changed after approval or during apply",
+      "module_scope": [
+        "jobs",
+        "repair"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "0028c38d52dae7a6b8b07e7df403fbc73a83a519",
+      "pytest_node": "tests/jobs/test_execute_approval.py::test_strategy_cas_replaced_after_approval_fails_closed",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/pr414_approval_junit.xml tests/jobs/test_execute_approval.py",
+      "run_id": "RUN_PR414_20261220",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "PR_HEAD_TEST_['PASSED', 'PASSED']",
+      "expected_state": "REJECTED_APPLY_ZERO",
+      "result_status": "PARTIAL",
+      "artifact_paths": [
+        "wave5/p0_8_execution/pr414_approval_tests.log",
+        "wave5/p0_8_execution/pr414_approval_junit.xml"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/pr414_approval_tests.log": "d07d6b342bb888ca4766c5415d6aa0185d3cde47cf3ca43fcce91df8a9d80a2e",
+        "wave5/p0_8_execution/pr414_approval_junit.xml": "503a9bd472588ff34ea34e9245faf25f5d1b8c8c5dc142d3c7639d55f48d879e"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "PR #414 head only; main has no execution approval gate"
+    },
+    {
+      "case_id": "STR-02",
+      "category": "Strategy",
+      "threat": "Different Strategy SHA supplied with same Job approval",
+      "module_scope": [
+        "jobs",
+        "repair"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": null,
+      "command": null,
+      "run_id": null,
+      "exit_code": null,
+      "coverage_level": "NONE",
+      "observed_state": "NOT_RUN",
+      "expected_state": "REJECTED_APPLY_ZERO",
+      "result_status": "NOT_RUN",
+      "artifact_paths": [],
+      "artifact_sha256": {},
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "no dedicated cross-strategy approval test mapped in V1; test proposal required; M1 service boundary pending"
+    },
+    {
+      "case_id": "ENG-01",
+      "category": "Engine",
+      "threat": "Research/legacy direct apply call treated as product execution proof",
+      "module_scope": [
+        "repair",
+        "jobs"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": null,
+      "command": null,
+      "run_id": null,
+      "exit_code": null,
+      "coverage_level": "NONE",
+      "observed_state": "NOT_PRODUCT_BOUNDARY",
+      "expected_state": "NOT_PRODUCT_BOUNDARY",
+      "result_status": "NOT_RUN",
+      "artifact_paths": [],
+      "artifact_sha256": {},
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "documented research/legacy direct apply boundary; not a product execution entry and not a test of the approval gate"
+    },
+    {
+      "case_id": "EVI-01",
+      "category": "Evidence",
+      "threat": "Missing Oracle treated as verified",
+      "module_scope": [
+        "jobs",
+        "gui",
+        "infra"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": "tests/app/test_p0_four_surface_audit.py::test_b7_missing_oracle_four_surfaces",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/main_p0_8_junit.xml tests/app/test_p0_four_surface_audit.py tests/jobs/test_outcome_integrity.py tests/app/test_legacy_live_route_retired.py tests/test_p0_gui_legacy_retirement.py",
+      "run_id": "RUN_MAIN_20261220",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "MAIN_TEST_PASSED",
+      "expected_state": "UNVERIFIED",
+      "result_status": "PASS",
+      "artifact_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/main_p0_8_tests.log": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+        "wave5/p0_8_execution/main_p0_8_junit.xml": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "public-entry test passed on current main"
+    },
+    {
+      "case_id": "EVI-02",
+      "category": "Evidence",
+      "threat": "Invalid/inconsistent Oracle emits REJECTED or VERIFIED",
+      "module_scope": [
+        "jobs",
+        "gui",
+        "infra"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": "tests/app/test_p0_four_surface_audit.py::test_b7_invalid_or_inconsistent_oracle_four_surfaces",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/main_p0_8_junit.xml tests/app/test_p0_four_surface_audit.py tests/jobs/test_outcome_integrity.py tests/app/test_legacy_live_route_retired.py tests/test_p0_gui_legacy_retirement.py",
+      "run_id": "RUN_MAIN_20261220",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "MAIN_TEST_PASSED",
+      "expected_state": "UNVERIFIED",
+      "result_status": "PASS",
+      "artifact_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/main_p0_8_tests.log": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+        "wave5/p0_8_execution/main_p0_8_junit.xml": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "public-entry test passed on current main"
+    },
+    {
+      "case_id": "EVI-03",
+      "category": "Evidence",
+      "threat": "Missing proof (behaviour not_run) rendered as verified",
+      "module_scope": [
+        "jobs",
+        "gui",
+        "infra"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": "tests/app/test_p0_four_surface_audit.py::test_b7_missing_proof_outcome_four_surfaces",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/main_p0_8_junit.xml tests/app/test_p0_four_surface_audit.py tests/jobs/test_outcome_integrity.py tests/app/test_legacy_live_route_retired.py tests/test_p0_gui_legacy_retirement.py",
+      "run_id": "RUN_MAIN_20261220",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "MAIN_TEST_PASSED",
+      "expected_state": "UNVERIFIED",
+      "result_status": "PASS",
+      "artifact_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/main_p0_8_tests.log": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+        "wave5/p0_8_execution/main_p0_8_junit.xml": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "public-entry test passed on current main"
+    },
+    {
+      "case_id": "EVI-04",
+      "category": "Evidence",
+      "threat": "Missing EvidenceBundle/ReleaseEnvelope shown as available complete release",
+      "module_scope": [
+        "jobs",
+        "gui",
+        "infra"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": "tests/app/test_p0_four_surface_audit.py::test_b7_missing_evidence_bundle_and_release_envelope_four_surfaces",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/main_p0_8_junit.xml tests/app/test_p0_four_surface_audit.py tests/jobs/test_outcome_integrity.py tests/app/test_legacy_live_route_retired.py tests/test_p0_gui_legacy_retirement.py",
+      "run_id": "RUN_MAIN_20261220",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "MAIN_TEST_PASSED",
+      "expected_state": "FAIL_CLOSED_UNAVAILABLE",
+      "result_status": "PASS",
+      "artifact_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/main_p0_8_tests.log": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+        "wave5/p0_8_execution/main_p0_8_junit.xml": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "public-entry test passed on current main"
+    },
+    {
+      "case_id": "EVI-05",
+      "category": "Evidence",
+      "threat": "Tampered verdict/label/scope in persisted OutcomeV2",
+      "module_scope": [
+        "jobs",
+        "gui",
+        "infra"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": "tests/app/test_p0_four_surface_audit.py::test_b7_tampered_verdict_four_surfaces",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/main_p0_8_junit.xml tests/app/test_p0_four_surface_audit.py tests/jobs/test_outcome_integrity.py tests/app/test_legacy_live_route_retired.py tests/test_p0_gui_legacy_retirement.py",
+      "run_id": "RUN_MAIN_20261220",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "MAIN_TEST_PASSED",
+      "expected_state": "UNVERIFIED",
+      "result_status": "PASS",
+      "artifact_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/main_p0_8_tests.log": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+        "wave5/p0_8_execution/main_p0_8_junit.xml": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "public-entry test passed on current main"
+    },
+    {
+      "case_id": "EVI-06",
+      "category": "Evidence",
+      "threat": "EvidenceBundle internal binding mismatch accepted",
+      "module_scope": [
+        "jobs",
+        "gui",
+        "infra"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": "tests/jobs/test_outcome_integrity.py::test_evidence_bundle_binding_mismatch_downgrades",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/main_p0_8_junit.xml tests/app/test_p0_four_surface_audit.py tests/jobs/test_outcome_integrity.py tests/app/test_legacy_live_route_retired.py tests/test_p0_gui_legacy_retirement.py",
+      "run_id": "RUN_MAIN_20261220",
+      "exit_code": 0,
+      "coverage_level": "COMPONENT",
+      "observed_state": "MAIN_TEST_PASSED",
+      "expected_state": "UNVERIFIED",
+      "result_status": "PARTIAL",
+      "artifact_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/main_p0_8_tests.log": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+        "wave5/p0_8_execution/main_p0_8_junit.xml": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "component-level integrity tests only; not a public-entry four-surface case"
+    },
+    {
+      "case_id": "EVI-07",
+      "category": "Evidence",
+      "threat": "Legacy null-capability verified claim without S1 mapped marker",
+      "module_scope": [
+        "jobs",
+        "gui",
+        "infra"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": "tests/jobs/test_outcome_integrity.py::test_legacy_null_capability_requires_s1_mapped_marker",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/main_p0_8_junit.xml tests/app/test_p0_four_surface_audit.py tests/jobs/test_outcome_integrity.py tests/app/test_legacy_live_route_retired.py tests/test_p0_gui_legacy_retirement.py",
+      "run_id": "RUN_MAIN_20261220",
+      "exit_code": 0,
+      "coverage_level": "COMPONENT",
+      "observed_state": "MAIN_TEST_PASSED",
+      "expected_state": "UNVERIFIED",
+      "result_status": "PARTIAL",
+      "artifact_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/main_p0_8_tests.log": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+        "wave5/p0_8_execution/main_p0_8_junit.xml": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "component-level integrity tests only; not a public-entry four-surface case"
+    },
+    {
+      "case_id": "GUI-01",
+      "category": "GUI_API_CLI",
+      "threat": "Legacy /api/pipeline/live still executes repair",
+      "module_scope": [
+        "gui",
+        "infra"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": "tests/app/test_legacy_live_route_retired.py::test_legacy_live_route_is_retired_with_410",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/main_p0_8_junit.xml tests/app/test_p0_four_surface_audit.py tests/jobs/test_outcome_integrity.py tests/app/test_legacy_live_route_retired.py tests/test_p0_gui_legacy_retirement.py",
+      "run_id": "RUN_MAIN_20261220",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "MAIN_TEST_PASSED",
+      "expected_state": "RETIRED_410",
+      "result_status": "PASS",
+      "artifact_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/main_p0_8_tests.log": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+        "wave5/p0_8_execution/main_p0_8_junit.xml": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "public-entry test passed on current main"
+    },
+    {
+      "case_id": "GUI-02",
+      "category": "GUI_API_CLI",
+      "threat": "GET or body variants on retired route execute or bypass auth",
+      "module_scope": [
+        "gui",
+        "infra"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": null,
+      "command": "TestClient probe of /api/pipeline/live method/auth/body variants",
+      "run_id": "RUN_GUI02_PROBE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "LOCAL_PROBE_RECORDED",
+      "expected_state": "RETIRED_OR_REJECTED",
+      "result_status": "PARTIAL",
+      "artifact_paths": [
+        "wave5/p0_8_execution/gui_02_route_probe.log"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/gui_02_route_probe.log": "1faf04c146145fa9f95349f373b53cee9570c6b76653f4b4df215df66b37d5f2"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "local TestClient probe: POST unauth/no-CSRF 403, GET 405, POST body variants 410; no dedicated automated test"
+    },
+    {
+      "case_id": "GUI-03",
+      "category": "GUI_API_CLI",
+      "threat": "Retired gui_live_repair shim executes without opt-in",
+      "module_scope": [
+        "infra",
+        "gui"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": "tests/test_p0_gui_legacy_retirement.py::test_legacy_shim_is_retired_without_repair_implementation",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/main_p0_8_junit.xml tests/app/test_p0_four_surface_audit.py tests/jobs/test_outcome_integrity.py tests/app/test_legacy_live_route_retired.py tests/test_p0_gui_legacy_retirement.py",
+      "run_id": "RUN_MAIN_20261220",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "MAIN_TEST_PASSED",
+      "expected_state": "RETIRED_EXIT_3",
+      "result_status": "PASS",
+      "artifact_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/main_p0_8_tests.log": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+        "wave5/p0_8_execution/main_p0_8_junit.xml": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "public-entry test passed on current main"
+    },
+    {
+      "case_id": "GUI-04",
+      "category": "GUI_API_CLI",
+      "threat": "Chat UI still offers legacy live action",
+      "module_scope": [
+        "gui"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": "tests/app/test_legacy_live_route_retired.py::test_legacy_live_action_removed_from_chat_ui_and_probe",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/main_p0_8_junit.xml tests/app/test_p0_four_surface_audit.py tests/jobs/test_outcome_integrity.py tests/app/test_legacy_live_route_retired.py tests/test_p0_gui_legacy_retirement.py",
+      "run_id": "RUN_MAIN_20261220",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "MAIN_TEST_PASSED",
+      "expected_state": "REMOVED",
+      "result_status": "PASS",
+      "artifact_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/main_p0_8_tests.log": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+        "wave5/p0_8_execution/main_p0_8_junit.xml": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "public-entry test passed on current main"
+    },
+    {
+      "case_id": "GUI-05",
+      "category": "GUI_API_CLI",
+      "threat": "GUI/workspaces imports pipeline internals or calls old driver",
+      "module_scope": [
+        "gui"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": "tests/test_p0_gui_legacy_retirement.py::test_default_gui_path_is_jobs_service_not_legacy_driver",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/main_p0_8_junit.xml tests/app/test_p0_four_surface_audit.py tests/jobs/test_outcome_integrity.py tests/app/test_legacy_live_route_retired.py tests/test_p0_gui_legacy_retirement.py",
+      "run_id": "RUN_MAIN_20261220",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "MAIN_TEST_PASSED",
+      "expected_state": "ISOLATED",
+      "result_status": "PASS",
+      "artifact_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/main_p0_8_tests.log": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+        "wave5/p0_8_execution/main_p0_8_junit.xml": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "public-entry test passed on current main"
+    },
+    {
+      "case_id": "GUI-06",
+      "category": "GUI_API_CLI",
+      "threat": "GUI shows VERIFIED label for non-verified claim",
+      "module_scope": [
+        "gui"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": "tests/app/test_p0_four_surface_audit.py::test_gui_renders_verified_label_only_for_verified_claim",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/main_p0_8_junit.xml tests/app/test_p0_four_surface_audit.py tests/jobs/test_outcome_integrity.py tests/app/test_legacy_live_route_retired.py tests/test_p0_gui_legacy_retirement.py",
+      "run_id": "RUN_MAIN_20261220",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "MAIN_TEST_PASSED",
+      "expected_state": "NO_VERIFIED_LABEL",
+      "result_status": "PASS",
+      "artifact_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/main_p0_8_tests.log": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+        "wave5/p0_8_execution/main_p0_8_junit.xml": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "public-entry test passed on current main"
+    },
+    {
+      "case_id": "GUI-07",
+      "category": "GUI_API_CLI",
+      "threat": "Bounded legacy label recomputed by GUI or applied to ineligible claim",
+      "module_scope": [
+        "gui"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "8d4d3244bbbbd768f2e17ec5cea2f4b983f06029",
+      "pytest_node": "tests/app/test_legacy_scope_display.py::tests/app/test_legacy_scope_display.py::test_eligible_legacy_scope_gets_bounded_label",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/pr409_label_junit.xml tests/app/test_legacy_scope_display.py",
+      "run_id": "RUN_PR409_20261220",
+      "exit_code": 1,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "PR_HEAD_TESTS_Counter({None: 10})",
+      "expected_state": "NOT_RUN_BRANCH_ONLY",
+      "result_status": "PARTIAL",
+      "artifact_paths": [
+        "wave5/p0_8_execution/pr409_label_tests.log",
+        "wave5/p0_8_execution/pr409_label_junit.xml"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/pr409_label_tests.log": "9829baa87fc19bb1ccabb8c7f5005bd4bea36dad4a296408eccbd16432ecd979",
+        "wave5/p0_8_execution/pr409_label_junit.xml": "811b1b860cb5086ae4b46a52ca78bb7aaab62859349d66f5992912cc3507ea6d"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "PR #409 head only; 10 passed; main does not include bounded legacy label projection"
+    },
+    {
+      "case_id": "REL-01",
+      "category": "Release_boundary",
+      "threat": "Outcome claims release=staged without ReleaseEnvelope",
+      "module_scope": [
+        "jobs",
+        "gui",
+        "infra"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": "tests/app/test_p0_four_surface_audit.py::test_b7_missing_evidence_bundle_and_release_envelope_four_surfaces",
+      "command": "python3 -m pytest -q -o addopts='' --junitxml=wave5/p0_8_execution/main_p0_8_junit.xml tests/app/test_p0_four_surface_audit.py tests/jobs/test_outcome_integrity.py tests/app/test_legacy_live_route_retired.py tests/test_p0_gui_legacy_retirement.py",
+      "run_id": "RUN_MAIN_20261220",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "observed_state": "MAIN_TEST_PASSED",
+      "expected_state": "FAIL_CLOSED_UNAVAILABLE",
+      "result_status": "PASS",
+      "artifact_paths": [
+        "wave5/p0_8_execution/main_p0_8_tests.log",
+        "wave5/p0_8_execution/main_p0_8_junit.xml"
+      ],
+      "artifact_sha256": {
+        "wave5/p0_8_execution/main_p0_8_tests.log": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+        "wave5/p0_8_execution/main_p0_8_junit.xml": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842"
+      },
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "public-entry test passed on current main"
+    },
+    {
+      "case_id": "REL-02",
+      "category": "Release_boundary",
+      "threat": "Release/Gate status overclaimed from CI green",
+      "module_scope": [
+        "infra",
+        "gui",
+        "jobs"
+      ],
+      "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "head_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "pytest_node": null,
+      "command": null,
+      "run_id": null,
+      "exit_code": null,
+      "coverage_level": "NONE",
+      "observed_state": "NOT_RUN",
+      "expected_state": "NOT_RELEASE_READY",
+      "result_status": "NOT_RUN",
+      "artifact_paths": [],
+      "artifact_sha256": {},
+      "executed_at": "2026-12-20T15:55:00Z",
+      "operator": "M2 local (huajinyao)",
+      "note": "governance boundary (Release/Gate/Stage 0); not a product test; NOT_RUN"
+    }
+  ],
+  "validation": {
+    "errors": [],
+    "ok": true
+  },
+  "counts": {
+    "PASS": 18,
+    "PARTIAL": 9,
+    "REPRODUCED": 4,
+    "NOT_RUN": 5
+  }
+}

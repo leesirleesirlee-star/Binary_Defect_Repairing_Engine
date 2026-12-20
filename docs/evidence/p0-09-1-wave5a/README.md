@@ -1,0 +1,39 @@
+# P0-09-1 Wave 5A 证据包（R-W2-01 / R-W2-02）
+
+**性质：** 证据归档与独立复算入口；不是产品代码、不是 Review/APPROVED、不改变任何 P0/Gate/Stage 0/T0-07/Release 状态。  
+**归档时间：** 2026-12-20  
+**基准 main：** cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0  
+**被测 PR head：** #414 0028c38d52dae7a6b8b07e7df403fbc73a83a519；#409 8d4d3244bbbbd768f2e17ec5cea2f4b983f06029
+
+## 为什么有这个证据包
+
+Wave 5A 的 R-W2-01/R-W2-02 证据此前只保存在本地工作区，M1/独立复核方无法直接取得原始文件。本目录把 Wave 5A 原始 telemetry、复算脚本、摘要、P0-8 执行记录与 T0-07 核验结果按分层归档并附 SHA-256 manifest，供独立复算与审查。
+
+**重要结论不变：** R-W2-01 已复现未修复（25 轮/310 次调用，310 次进入 Apply，25/25 轮重复 Apply）；R-W2-02 已复现未修复（无 approval 直接调用 service 仍 Apply）。#414 仅覆盖 public CLI approval 边界；M1 的 D1–D7 决策仍未回答；Wave 6B/6C 运行时代码保持 BLOCKED。
+
+## 分层结构
+
+- raw/telemetry/：Wave 5 全事件遥测 35 轮原始 apply-events.jsonl（310 attempts / 1860 events）、rw201_results.json、control、run.log、完整性负例结果。
+- raw/legacy_recompute/：Wave 3/4 原始 310 次结果与 JSONL（用于独立复算 150+160、20/20+5/5 重复轮）及复算摘要。
+- raw/p0_8_execution/：36-case 执行记录（18 PASS / 9 PARTIAL / 4 REPRODUCED / 5 NOT_RUN）、三表报告、测试提案、main/#414/#409 JUnit/日志、GUI-02 探查、P0-5 CAS 13 passed、legacy facade 44 passed/2 skipped 日志。
+- raw/t0_07/：T0-07 加强核验 JSON/报告、参数化复算结果、原始/候选 provenance JSON、p2/p6/p12 等渲染图；**不包含 PDF 二进制**（原件与候选在本地只读保存，按 manifest/脚本复算）。
+- summary/：M1 交叉核对、一页决策书、决策索引、P0-8 残余映射、G-2/G-4 语义同步、#409 审查包、#415 变更清单、T0-07 独立复核包、P0-1/P0-3 replay 协议、Wave 5 决策包/transition table/C01–C20/调用图。
+- scripts/：只读复算脚本（rw201_recompute.py、rw201_integrity_tests.py、t0_07_verify_reference.py）。仓库版 rw201_recompute.py 仅增加相对 log 路径 fallback，逻辑与 Wave 5 一致。telemetry repro/wrapper 归档为 .py.example（避免在 module:infra docs 中静态 import pipeline/tests）；从 raw/ 复算不需要运行它们。
+- manifest.json / SHA256SUMS / REPRODUCE.md。
+
+## 独立复算快速入口
+
+~~~
+python3 scripts/rw201_recompute.py --root raw/telemetry --out /tmp/recomputed-telemetry.json
+~~~
+
+详细命令与预期值见 REPRODUCE.md；脚本会写输出文件，请复制到 /tmp 后运行。
+
+## 已知限制 / 不作为
+
+- 本证据包只归档 Wave 5A 本地实测，不替代 M1/独立方在独立环境复算；本地通过不构成独立验收。
+- T0-07 仍 PARTIAL / NOT ACCEPTED，候选 PDF 未替换/未上传/未获独立确认；本包不提交 PDF 二进制，不宣称独立验收。
+- P0-8 的 18 个非 PASS（9 PARTIAL/4 REPRODUCED/5 NOT_RUN）保持原状；REPRODUCED 不是 PASS，PR-head 结果不是 merged-main。
+- raw JSON 中保留本地路径（/Users/...、/private/tmp/...）以便追溯；未包含凭据/token/私钥；详见 manifest.excluded。
+- 本包未修改任何产品代码/测试/schema；未合并/未批准；不改变 P0/Gate/Stage 0/T0-07/Release/D-01A-EX-01/G-2/G-4/P0-4。
+- M1 七个决策问题（D1–D7）仍待回答，证据见 summary/WAVE6_M1_DECISION_ONE_PAGER.md 与 WAVE6_M1_DECISION_CROSSCHECK.md。

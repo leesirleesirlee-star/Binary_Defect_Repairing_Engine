@@ -1,0 +1,1388 @@
+{
+  "generated_at_unix": 1797779409.0908349,
+  "sizes": [
+    2,
+    4,
+    8,
+    16
+  ],
+  "rounds": 5,
+  "groups": [
+    {
+      "n": 2,
+      "rounds": [
+        {
+          "round": 0,
+          "job_id": "tsk_0123456789abcdef",
+          "root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n2_r0",
+          "returncodes": [
+            0,
+            0
+          ],
+          "apply_enter_count": 2,
+          "apply_exit_count": 2,
+          "apply_error_count": 0,
+          "parsed": [
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            }
+          ],
+          "apply_event_log": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n2_r0/apply-events.jsonl"
+        },
+        {
+          "round": 1,
+          "job_id": "tsk_0123456789abcdef",
+          "root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n2_r1",
+          "returncodes": [
+            0,
+            0
+          ],
+          "apply_enter_count": 2,
+          "apply_exit_count": 2,
+          "apply_error_count": 0,
+          "parsed": [
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            }
+          ],
+          "apply_event_log": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n2_r1/apply-events.jsonl"
+        },
+        {
+          "round": 2,
+          "job_id": "tsk_0123456789abcdef",
+          "root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n2_r2",
+          "returncodes": [
+            0,
+            0
+          ],
+          "apply_enter_count": 2,
+          "apply_exit_count": 2,
+          "apply_error_count": 0,
+          "parsed": [
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            }
+          ],
+          "apply_event_log": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n2_r2/apply-events.jsonl"
+        },
+        {
+          "round": 3,
+          "job_id": "tsk_0123456789abcdef",
+          "root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n2_r3",
+          "returncodes": [
+            0,
+            0
+          ],
+          "apply_enter_count": 2,
+          "apply_exit_count": 2,
+          "apply_error_count": 0,
+          "parsed": [
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            }
+          ],
+          "apply_event_log": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n2_r3/apply-events.jsonl"
+        },
+        {
+          "round": 4,
+          "job_id": "tsk_0123456789abcdef",
+          "root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n2_r4",
+          "returncodes": [
+            0,
+            0
+          ],
+          "apply_enter_count": 2,
+          "apply_exit_count": 2,
+          "apply_error_count": 0,
+          "parsed": [
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            }
+          ],
+          "apply_event_log": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n2_r4/apply-events.jsonl"
+        }
+      ],
+      "apply_enter_counts": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "max_apply_enters": 2,
+      "min_apply_enters": 2,
+      "duplicate_apply_rounds": 5
+    },
+    {
+      "n": 4,
+      "rounds": [
+        {
+          "round": 0,
+          "job_id": "tsk_0123456789abcdef",
+          "root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n4_r0",
+          "returncodes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "apply_enter_count": 4,
+          "apply_exit_count": 4,
+          "apply_error_count": 0,
+          "parsed": [
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            }
+          ],
+          "apply_event_log": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n4_r0/apply-events.jsonl"
+        },
+        {
+          "round": 1,
+          "job_id": "tsk_0123456789abcdef",
+          "root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n4_r1",
+          "returncodes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "apply_enter_count": 4,
+          "apply_exit_count": 4,
+          "apply_error_count": 0,
+          "parsed": [
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            }
+          ],
+          "apply_event_log": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n4_r1/apply-events.jsonl"
+        },
+        {
+          "round": 2,
+          "job_id": "tsk_0123456789abcdef",
+          "root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n4_r2",
+          "returncodes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "apply_enter_count": 4,
+          "apply_exit_count": 4,
+          "apply_error_count": 0,
+          "parsed": [
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            }
+          ],
+          "apply_event_log": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n4_r2/apply-events.jsonl"
+        },
+        {
+          "round": 3,
+          "job_id": "tsk_0123456789abcdef",
+          "root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n4_r3",
+          "returncodes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "apply_enter_count": 4,
+          "apply_exit_count": 4,
+          "apply_error_count": 0,
+          "parsed": [
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            }
+          ],
+          "apply_event_log": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n4_r3/apply-events.jsonl"
+        },
+        {
+          "round": 4,
+          "job_id": "tsk_0123456789abcdef",
+          "root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n4_r4",
+          "returncodes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "apply_enter_count": 4,
+          "apply_exit_count": 4,
+          "apply_error_count": 0,
+          "parsed": [
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            }
+          ],
+          "apply_event_log": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n4_r4/apply-events.jsonl"
+        }
+      ],
+      "apply_enter_counts": [
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "max_apply_enters": 4,
+      "min_apply_enters": 4,
+      "duplicate_apply_rounds": 5
+    },
+    {
+      "n": 8,
+      "rounds": [
+        {
+          "round": 0,
+          "job_id": "tsk_0123456789abcdef",
+          "root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n8_r0",
+          "returncodes": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "apply_enter_count": 8,
+          "apply_exit_count": 8,
+          "apply_error_count": 0,
+          "parsed": [
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            }
+          ],
+          "apply_event_log": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n8_r0/apply-events.jsonl"
+        },
+        {
+          "round": 1,
+          "job_id": "tsk_0123456789abcdef",
+          "root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n8_r1",
+          "returncodes": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "apply_enter_count": 8,
+          "apply_exit_count": 8,
+          "apply_error_count": 0,
+          "parsed": [
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            }
+          ],
+          "apply_event_log": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n8_r1/apply-events.jsonl"
+        },
+        {
+          "round": 2,
+          "job_id": "tsk_0123456789abcdef",
+          "root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n8_r2",
+          "returncodes": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "apply_enter_count": 8,
+          "apply_exit_count": 8,
+          "apply_error_count": 0,
+          "parsed": [
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            }
+          ],
+          "apply_event_log": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n8_r2/apply-events.jsonl"
+        },
+        {
+          "round": 3,
+          "job_id": "tsk_0123456789abcdef",
+          "root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n8_r3",
+          "returncodes": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "apply_enter_count": 8,
+          "apply_exit_count": 8,
+          "apply_error_count": 0,
+          "parsed": [
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            }
+          ],
+          "apply_event_log": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n8_r3/apply-events.jsonl"
+        },
+        {
+          "round": 4,
+          "job_id": "tsk_0123456789abcdef",
+          "root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n8_r4",
+          "returncodes": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "apply_enter_count": 8,
+          "apply_exit_count": 8,
+          "apply_error_count": 0,
+          "parsed": [
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            }
+          ],
+          "apply_event_log": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n8_r4/apply-events.jsonl"
+        }
+      ],
+      "apply_enter_counts": [
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "max_apply_enters": 8,
+      "min_apply_enters": 8,
+      "duplicate_apply_rounds": 5
+    },
+    {
+      "n": 16,
+      "rounds": [
+        {
+          "round": 0,
+          "job_id": "tsk_0123456789abcdef",
+          "root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n16_r0",
+          "returncodes": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "apply_enter_count": 16,
+          "apply_exit_count": 16,
+          "apply_error_count": 0,
+          "parsed": [
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            }
+          ],
+          "apply_event_log": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n16_r0/apply-events.jsonl"
+        },
+        {
+          "round": 1,
+          "job_id": "tsk_0123456789abcdef",
+          "root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n16_r1",
+          "returncodes": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "apply_enter_count": 16,
+          "apply_exit_count": 16,
+          "apply_error_count": 0,
+          "parsed": [
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            }
+          ],
+          "apply_event_log": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n16_r1/apply-events.jsonl"
+        },
+        {
+          "round": 2,
+          "job_id": "tsk_0123456789abcdef",
+          "root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n16_r2",
+          "returncodes": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "apply_enter_count": 16,
+          "apply_exit_count": 16,
+          "apply_error_count": 0,
+          "parsed": [
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            }
+          ],
+          "apply_event_log": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n16_r2/apply-events.jsonl"
+        },
+        {
+          "round": 3,
+          "job_id": "tsk_0123456789abcdef",
+          "root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n16_r3",
+          "returncodes": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "apply_enter_count": 16,
+          "apply_exit_count": 16,
+          "apply_error_count": 0,
+          "parsed": [
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            }
+          ],
+          "apply_event_log": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n16_r3/apply-events.jsonl"
+        },
+        {
+          "round": 4,
+          "job_id": "tsk_0123456789abcdef",
+          "root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n16_r4",
+          "returncodes": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "apply_enter_count": 16,
+          "apply_exit_count": 16,
+          "apply_error_count": 0,
+          "parsed": [
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            }
+          ],
+          "apply_event_log": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave3/rw201_logs/n16_r4/apply-events.jsonl"
+        }
+      ],
+      "apply_enter_counts": [
+        16,
+        16,
+        16,
+        16,
+        16
+      ],
+      "max_apply_enters": 16,
+      "min_apply_enters": 16,
+      "duplicate_apply_rounds": 5
+    }
+  ],
+  "control": {
+    "returncode": 2,
+    "stdout": "{\"error\": \"approval_task_missing\"}\n",
+    "stderr": "",
+    "apply_enter_count": 0
+  }
+}

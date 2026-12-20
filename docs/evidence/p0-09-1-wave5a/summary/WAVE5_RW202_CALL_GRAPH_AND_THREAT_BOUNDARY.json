@@ -1,0 +1,107 @@
+{
+  "schema_version": "rw202-call-graph-v1",
+  "generated_at_utc": "2026-12-20T16:00:00Z",
+  "base_commit": "0028c38d52dae7a6b8b07e7df403fbc73a83a519",
+  "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+  "bypass_repro": {
+    "task_file_exists": false,
+    "approval_validation_invoked": false,
+    "result_present": true,
+    "error": null,
+    "execution_status": "completed",
+    "claim_status": "unverified",
+    "apply_enter": 1,
+    "apply_exit_status": "applied",
+    "log": "wave5/rw202/rw202_bypass_rerun.log"
+  },
+  "entries": [
+    {
+      "entry": "GUI start (app -> scripts/run_task.py)",
+      "kind": "product",
+      "reaches_service": "via public CLI execute-s1",
+      "approval_enforced": "yes (CLI execution_approval)",
+      "apply_possible": "yes after approval",
+      "evidence": "Wave 3A R-W2-02 audit; scripts/run_task.py"
+    },
+    {
+      "entry": "ws2d execution (scripts/ws2d_acceptance.py)",
+      "kind": "product",
+      "reaches_service": "via public CLI execute-s1",
+      "approval_enforced": "yes (CLI execution_approval)",
+      "apply_possible": "yes after approval",
+      "evidence": "Wave 3A R-W2-02 audit"
+    },
+    {
+      "entry": "app/g4.py upload/start boundary",
+      "kind": "product-adjacent",
+      "reaches_service": "persists RepairJobV1; does not call execute-s1",
+      "approval_enforced": "n/a (no Apply)",
+      "apply_possible": "no",
+      "evidence": "Wave 3A R-W2-02 audit"
+    },
+    {
+      "entry": "public CLI python -m pipeline.jobs execute-s1",
+      "kind": "product",
+      "reaches_service": "validate_execute_approval -> s1_service.execute_s1_job",
+      "approval_enforced": "yes at CLI boundary (#414 head)",
+      "apply_possible": "yes after approval",
+      "evidence": "pipeline/jobs/__main__.py:150-210; docs/jobs/execute-approval.md"
+    },
+    {
+      "entry": "pipeline.jobs.s1_service.execute_s1_job() direct Python call",
+      "kind": "internal API",
+      "reaches_service": "direct Apply",
+      "approval_enforced": "NO",
+      "apply_possible": "yes without approval",
+      "evidence": "wave5/rw202/rw202_bypass_rerun.log; pipeline/jobs/s1_service.py:755-800"
+    },
+    {
+      "entry": "pipeline.repair.s1_engine.apply_strategy direct",
+      "kind": "research/test/engine primitive",
+      "reaches_service": "Apply primitive",
+      "approval_enforced": "no (not product boundary)",
+      "apply_possible": "yes (tests/research)",
+      "evidence": "tests/repair/test_s1_engine.py; benchmark/b-line/tools/run_blind_track.py etc."
+    },
+    {
+      "entry": "scripts/run_auto.py / scripts/live_evidence.py / legacy_s1_cli",
+      "kind": "legacy/research",
+      "reaches_service": "apply_guard_plan/apply_strategy direct",
+      "approval_enforced": "no (explicit non-product path)",
+      "apply_possible": "yes",
+      "evidence": "Wave 3A R-W2-02 static inventory"
+    },
+    {
+      "entry": "benchmark/b-line/tools/run_universality_sweep.py etc.",
+      "kind": "benchmark/research",
+      "reaches_service": "local apply_guard_plan/apply_strategy",
+      "approval_enforced": "no (not product boundary)",
+      "apply_possible": "yes",
+      "evidence": "Wave 3A R-W2-02 static inventory"
+    },
+    {
+      "entry": "tests directly calling execute_s1_job/apply_strategy",
+      "kind": "test fixtures",
+      "reaches_service": "direct",
+      "approval_enforced": "no (test context)",
+      "apply_possible": "yes in fixtures",
+      "evidence": "tests/jobs/test_s1_service.py; tests/repair/test_s1_engine.py"
+    },
+    {
+      "entry": "scripts/gui_live_repair.py retired shim",
+      "kind": "retired non-product",
+      "reaches_service": "none (exit 3, executed=false)",
+      "approval_enforced": "n/a",
+      "apply_possible": "no",
+      "evidence": "tests/test_p0_gui_legacy_retirement.py; wave5/audit_354_no_side_effect.json"
+    },
+    {
+      "entry": "POST /api/pipeline/live retired route",
+      "kind": "retired product route",
+      "reaches_service": "none (410 legacy_live_repair_retired)",
+      "approval_enforced": "n/a",
+      "apply_possible": "no",
+      "evidence": "app/api.py:1386-1401; wave5/audit_354_no_side_effect.log"
+    }
+  ]
+}
