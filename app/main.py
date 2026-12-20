@@ -56,7 +56,7 @@ def welcome() -> FileResponse:
 
 @app.get("/workspaces", include_in_schema=False)
 def workspaces_page() -> FileResponse:
-    """Unified four-workspace surface; conversation/archive/G4 routes stay separate."""
+    """Detailed four-stage repair view linked from Chat's compact summary."""
     return FileResponse(UI_ROOT / "workspaces" / "index.html")
 
 
@@ -69,5 +69,3 @@ def index() -> RedirectResponse:
 def fixture_snapshot() -> dict:
     """Read-only S2 data: frozen fixture, contract and corpus (no verdict)."""
     return snapshot()
-
-
