@@ -156,7 +156,7 @@ Test file prefix: `tests/app/test_p0_four_surface_audit.py::`.
 
 ## Update 2026-12-21: GUI-02 route-security automation and four-surface coverage matrix
 
-**Scope:** this update adds tests/app/test_gui02_pipeline_live_route.py (new file) and records the existing field/negative coverage on current main. No production code was changed. This is not a final merged-head acceptance, not an M1 approval, and does not change P0/Gate/Stage 0/T0-07/Release status.
+**Scope:** this update adds tests/app/test_gui02_pipeline_live_route.py (new file), including Apply-boundary spies with a positive control, and records the existing field/negative coverage on current main. No production code was changed. This is not a final merged-head acceptance, not an M1 approval, and does not change P0/Gate/Stage 0/T0-07/Release status.
 
 ### GUI-02 retired route automation
 
@@ -167,6 +167,7 @@ tests/app/test_gui02_pipeline_live_route.py now covers the retired /api/pipeline
 - Session-only POST or wrong x-csrf-token -> 403 request_forbidden.
 - Session + valid CSRF with no body, empty object, live-mode body, legacy payload and replay-mode body -> 410 legacy_live_repair_retired, with /api/pipeline/live and RepairJobV1 in problems.
 - Malformed JSON -> 422; no variant returns 2xx and the /api/tasks and /api/workspaces/jobs snapshots are unchanged before/after (apply_count stays 0; no legacy task or workspace job is created).
+- Apply=0 is now directly observed, not inferred only from snapshots: test spies replace the real execution boundaries app.workspaces._spawn_runner, pipeline.jobs.s1_service.execute_s1_job, pipeline.repair.s1_engine.apply_strategy and pipeline.repair.apply_plan.apply_guard_plan; every request asserts the spy call count stays zero. A positive-control test calls a spied boundary directly and proves the spy captures and counts it.
 
 The committed Wave 5 probe recorded POST-without-auth as 403; the current main contract returns 401 session_required because require_session runs before require_csrf. The automated test asserts the current implementation contract (401 anonymous, 403 missing/wrong CSRF) and does not copy the historical probe value blindly.
 

@@ -10,7 +10,10 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app import workspaces
 from app.main import app
+from pipeline.jobs import s1_service
+from pipeline.repair import apply_plan, s1_engine
 from schemas import outcome_semantics as osem
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -26,6 +29,39 @@ ROUTE = "/api/pipeline/live"
 LEGACY_BODY = {"case_id": "cwe476-null-deref-stderr-01", "mode": "live"}
 
 
+class ApplySpy:
+    """Spy on the real GUI runner / Jobs service / Apply boundaries."""
+
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+
+    @property
+    def count(self) -> int:
+        return len(self.calls)
+
+    def reset(self) -> None:
+        self.calls.clear()
+
+    def handler(self, name: str):
+        def spy(*args: Any, **kwargs: Any) -> Any:
+            self.calls.append(name)
+            raise AssertionError("Apply/runner boundary invoked: " + name)
+
+        return spy
+
+
+@pytest.fixture()
+def apply_spy(monkeypatch: pytest.MonkeyPatch) -> ApplySpy:
+    spy = ApplySpy()
+    monkeypatch.setattr(workspaces, "_spawn_runner", spy.handler("workspaces._spawn_runner"))
+    monkeypatch.setattr(s1_service, "execute_s1_job", spy.handler("s1_service.execute_s1_job"))
+    monkeypatch.setattr(s1_engine, "apply_strategy", spy.handler("s1_engine.apply_strategy"))
+    monkeypatch.setattr(
+        apply_plan, "apply_guard_plan", spy.handler("apply_plan.apply_guard_plan")
+    )
+    return spy
+
+
 @pytest.fixture()
 def session_client() -> TestClient:
     with TestClient(app) as client:
@@ -35,31 +71,46 @@ def session_client() -> TestClient:
         yield client
 
 
-def test_pipeline_live_get_is_method_not_allowed_without_or_with_session() -> None:
+def test_apply_spy_positive_control(apply_spy: ApplySpy) -> None:
+    with pytest.raises(AssertionError, match="Apply/runner boundary invoked"):
+        s1_service.execute_s1_job(None, None)
+    assert apply_spy.calls == ["s1_service.execute_s1_job"]
+    assert apply_spy.count == 1
+    apply_spy.reset()
+    assert apply_spy.count == 0
+
+
+def test_pipeline_live_get_is_method_not_allowed_without_or_with_session(
+    apply_spy: ApplySpy,
+) -> None:
     with TestClient(app) as anonymous:
         response = anonymous.get(ROUTE)
         assert response.status_code == 405, response.text
         assert response.status_code != 200
+        assert apply_spy.count == 0, apply_spy.calls
     with TestClient(app) as session_only:
         assert session_only.get("/api/session").status_code == 200
         response = session_only.get(ROUTE)
         assert response.status_code == 405, response.text
         assert response.status_code != 200
+        assert apply_spy.count == 0, apply_spy.calls
 
 
-def test_pipeline_live_post_requires_session_and_csrf() -> None:
+def test_pipeline_live_post_requires_session_and_csrf(apply_spy: ApplySpy) -> None:
     with TestClient(app) as anonymous:
         for body in (None, {}, LEGACY_BODY):
             kwargs = {} if body is None else {"json": body}
             response = anonymous.post(ROUTE, **kwargs)
             assert response.status_code == 401, response.text
             assert response.json()["detail"]["code"] == "session_required"
+            assert apply_spy.count == 0, apply_spy.calls
 
     with TestClient(app) as session_only:
         assert session_only.get("/api/session").status_code == 200
         response = session_only.post(ROUTE, json=LEGACY_BODY)
         assert response.status_code == 403, response.text
         assert response.json()["detail"]["code"] == "request_forbidden"
+        assert apply_spy.count == 0, apply_spy.calls
 
         wrong = session_only.post(
             ROUTE,
@@ -68,10 +119,12 @@ def test_pipeline_live_post_requires_session_and_csrf() -> None:
         )
         assert wrong.status_code == 403, wrong.text
         assert wrong.json()["detail"]["code"] == "request_forbidden"
+        assert apply_spy.count == 0, apply_spy.calls
 
 
 def test_pipeline_live_post_body_variants_are_retired_and_side_effect_free(
     session_client: TestClient,
+    apply_spy: ApplySpy,
 ) -> None:
     tasks_before = session_client.get("/api/tasks")
     jobs_before = session_client.get("/api/workspaces/jobs")
@@ -79,6 +132,7 @@ def test_pipeline_live_post_body_variants_are_retired_and_side_effect_free(
     assert jobs_before.status_code == 200, jobs_before.text
     tasks_snapshot = tasks_before.json()
     jobs_snapshot = jobs_before.json()
+    assert apply_spy.count == 0, apply_spy.calls
 
     variants: list[tuple[str, dict]] = [
         ("no_body", {}),
@@ -94,6 +148,7 @@ def test_pipeline_live_post_body_variants_are_retired_and_side_effect_free(
         assert detail["code"] == "legacy_live_repair_retired", name
         assert any(ROUTE in item for item in detail["problems"]), name
         assert any("RepairJobV1" in item for item in detail["problems"]), name
+        assert apply_spy.count == 0, (name, apply_spy.calls)
 
     malformed = session_client.post(
         ROUTE,
@@ -102,18 +157,22 @@ def test_pipeline_live_post_body_variants_are_retired_and_side_effect_free(
     )
     assert malformed.status_code == 422, malformed.text
     assert malformed.status_code != 200
+    assert apply_spy.count == 0, apply_spy.calls
 
     assert session_client.get("/api/tasks").json() == tasks_snapshot
     assert session_client.get("/api/workspaces/jobs").json() == jobs_snapshot
+    assert apply_spy.count == 0, apply_spy.calls
 
 
 def test_pipeline_live_other_methods_are_method_not_allowed(
     session_client: TestClient,
+    apply_spy: ApplySpy,
 ) -> None:
     for method in ("put", "patch", "delete"):
         response = getattr(session_client, method)(ROUTE)
         assert response.status_code == 405, (method, response.text)
         assert response.status_code != 200
+        assert apply_spy.count == 0, (method, apply_spy.calls)
 
 
 def _write_outcome(client: TestClient, mutate=None) -> tuple[str, Path]:
@@ -128,11 +187,13 @@ def _write_outcome(client: TestClient, mutate=None) -> tuple[str, Path]:
 
 def test_unknown_scope_claim_is_downgraded_without_verified_label(
     session_client: TestClient,
+    apply_spy: ApplySpy,
 ) -> None:
     def mutate(document: dict[str, Any]) -> None:
         document["claim"]["verified_scope"]["scope_label"] = "UNKNOWN SCOPE"
 
     job_id, path = _write_outcome(session_client, mutate=mutate)
+    assert apply_spy.count == 0, apply_spy.calls
     before = path.read_bytes()
     view = support.workspace(session_client, job_id)
     ev = view["evidence_release"]
@@ -142,10 +203,12 @@ def test_unknown_scope_claim_is_downgraded_without_verified_label(
     _, _, dom = support.gui_for(session_client, job_id)
     support.assert_no_verified_label(dom)
     assert path.read_bytes() == before
+    assert apply_spy.count == 0, apply_spy.calls
 
 
 def test_cross_binary_evidence_bundle_binding_is_downgraded(
     session_client: TestClient,
+    apply_spy: ApplySpy,
 ) -> None:
     body = support.upload(session_client, support.general_payload())
     job_id = body["job_id"]
@@ -179,3 +242,4 @@ def test_cross_binary_evidence_bundle_binding_is_downgraded(
     support.assert_no_verified_label(dom)
     assert bundle_path.read_bytes() == bundle_before
     assert outcome_path.read_bytes() == outcome_before
+    assert apply_spy.count == 0, apply_spy.calls
