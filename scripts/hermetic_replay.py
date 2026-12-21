@@ -14,6 +14,7 @@ import argparse
 import hashlib
 import json
 import os
+import platform
 import re
 import shutil
 import signal
@@ -1409,6 +1410,57 @@ def _collect_evidence(out: Path) -> list[dict[str, str]]:
     return entries
 
 
+def _dependency_fingerprint(repo: Path) -> tuple[str, str | None]:
+    lines: list[str] = []
+    try:
+        import importlib.metadata as metadata
+
+        for dist in metadata.distributions():
+            name = dist.metadata.get("Name") if dist.metadata else None
+            if name:
+                lines.append(f"{name}=={dist.version}")
+    except Exception:  # noqa: BLE001
+        lines.append("metadata_unavailable")
+    lines = sorted(set(lines))
+    requirements = repo / "requirements.txt"
+    requirements_sha = _sha_file(requirements) if requirements.is_file() else None
+    return _sha_bytes("\n".join(lines).encode("utf-8")), requirements_sha
+
+
+def _provenance(repo: Path, tested_code_sha: str, evidence_commit_sha: str) -> dict[str, Any]:
+    fp, req_sha = _dependency_fingerprint(repo)
+    artifact_hashes = {}
+    for name, path in (
+        ("s1_engine", repo / "pipeline/repair/s1_engine.py"),
+        ("s1_service", repo / "pipeline/jobs/s1_service.py"),
+        ("replay", repo / "pipeline/jobs/replay.py"),
+        ("requirements", repo / "requirements.txt"),
+    ):
+        artifact_hashes[name] = _sha_file(path) if path.is_file() else None
+    return {
+        "manifest_schema_version": "HermeticReplayRunManifestV2",
+        "filesystem_policy_version": "HermeticFilesystemPolicyV1",
+        "resource_policy_version": "HermeticResourcePolicyV1",
+        "network_policy_version": "HermeticNetworkCoverageV1",
+        "guard_version": "wave6d-guard-v1",
+        "runner_sha256": _sha_file(Path(__file__).resolve()),
+        "guard_sha256": _sha_file(GUARD_SOURCE),
+        "probe_sha256": _sha_file(NETPROBE_SOURCE),
+        "replay_sha256": _sha_file(repo / "pipeline/jobs/replay.py"),
+        "os": platform.platform(),
+        "kernel": platform.release(),
+        "python": platform.python_version(),
+        "dependency_fingerprint": fp,
+        "requirements_txt_sha256": req_sha,
+        "artifact_hashes": artifact_hashes,
+        "tested_code_sha": tested_code_sha,
+        "evidence_commit_sha": evidence_commit_sha,
+        "evidence_commit_note": (
+            "same as tested_code_sha unless a separate evidence commit was supplied"
+        ),
+    }
+
+
 def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
     repo = Path(args.repo).resolve()
     fixture = Path(args.fixture).resolve()
@@ -1425,6 +1477,11 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
     dirty = _git(repo, "status", "--porcelain")
     if tested_code_sha is None or dirty is None or dirty != "":
         return 1, {"status": "dirty_worktree", "detail": "clean git checkout required"}
+    evidence_commit_sha = args.evidence_commit_sha or tested_code_sha
+    if len(evidence_commit_sha) != 40 or any(
+        c not in "0123456789abcdef" for c in evidence_commit_sha
+    ):
+        return 2, {"status": "invalid_evidence_commit_sha", "detail": "40-hex commit SHA required"}
     out.mkdir(parents=True, exist_ok=False)
     failure_path = out / "runner_failure.json"
     work = Path(tempfile.mkdtemp(prefix="hermetic-replay-runner-")).resolve()
@@ -1509,7 +1566,15 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
                     "filesystem canary/read-only controls did not match the strict policy",
                     {"filesystem": filesystem},
                 )
-        network = None
+        network: dict[str, Any] = {
+            "schema": "HermeticNetworkMatrixV1",
+            "policy_version": "HermeticNetworkCoverageV1",
+            "mode": "off",
+            "classes": {},
+            "counts": {"network_attempt_count": 0, "network_syscall_count": None},
+            "limitations": ["network_matrix_disabled"],
+            "trace_raw": {"counted_syscalls": list(TRACE_COUNTED_SYSCALLS), "strace_version": None},
+        }
         if args.network_matrix != "off":
             network = _network_matrix(
                 out,
@@ -1522,6 +1587,7 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
                 args.timeout,
                 resource,
             )
+            network["mode"] = args.network_matrix
             if args.network_matrix == "strict":
                 incomplete = [
                     name
@@ -1708,10 +1774,13 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
                 "sensitive environment names observed",
                 {"names": forbidden_present},
             )
+        provenance = _provenance(repo, tested_code_sha, evidence_commit_sha)
+        network_attempt_count = int(network["counts"]["network_attempt_count"]) + network_events
         observation = {
-            "schema": "HermeticReplayObservationV1",
+            "schema": "HermeticReplayObservationV2",
             "main_sha": main_sha,
             "tested_code_sha": tested_code_sha,
+            "evidence_commit_sha": evidence_commit_sha,
             "working_tree_clean": True,
             "isolation": {
                 "backend": backend["name"],
@@ -1788,6 +1857,9 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
             },
             "provider_call_count": provider_calls,
             "network_events": network_events,
+            "network_attempt_count": network_attempt_count,
+            "network_syscall_count": syscall_trace.get("network_syscall_count"),
+            "provenance": provenance,
             "child_processes": {
                 "count": child_count,
                 "popen_events": popen_events,
@@ -1837,6 +1909,25 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
             detail = (manifest_proc.stdout + manifest_proc.stderr)[-2000:]
             return fail(status, detail, {"returncode": manifest_proc.returncode})
         manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+        if manifest.get("schema") != "HermeticReplayRunManifestV2":
+            return fail("manifest_invalid", "jobs core did not emit Manifest V2")
+        check = json.loads(json.dumps(manifest))
+        content_hash = (check.get("hashes") or {}).pop("manifest_content_sha256", None)
+        if content_hash != _json_sha(check):
+            return fail("manifest_invalid", "manifest_content_sha256 mismatch")
+        manifest_paths = {
+            entry["path"]: entry["sha256"] for entry in manifest.get("evidence_files", [])
+        }
+        current_files = {
+            path.relative_to(out).as_posix(): _sha_file(path)
+            for path in sorted(out.rglob("*"))
+            if path.is_file() and path.relative_to(out).as_posix() not in EVIDENCE_EXCLUDE
+        }
+        if set(manifest_paths) != set(current_files):
+            return fail("manifest_invalid", "evidence file set differs from manifest")
+        for relative, digest in current_files.items():
+            if manifest_paths.get(relative) != digest:
+                return fail("manifest_invalid", f"evidence hash mismatch: {relative}")
         if _tree_hashes(fixture) != fixture_before:
             return fail("fixture_mutated", "fixture changed during replay")
         forbidden_files = [
@@ -1877,6 +1968,7 @@ def main(argv: list[str] | None = None) -> int:
     run_parser.add_argument("--out", required=True)
     run_parser.add_argument("--repo", default=str(ROOT))
     run_parser.add_argument("--main-sha", default=None)
+    run_parser.add_argument("--evidence-commit-sha", default=None)
     run_parser.add_argument("--historical-outcome", default=None)
     run_parser.add_argument(
         "--isolation",
