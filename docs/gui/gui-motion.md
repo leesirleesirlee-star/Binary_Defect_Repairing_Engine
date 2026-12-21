@@ -16,18 +16,25 @@ Date: 2026-12-21. Scope: module:gui. Base: #424 / Wave 6C-5.
   `translate3d` + `opacity` (200 ms), with scrim, focus trap, `role=dialog` and
   `aria-modal`. Rapid overlay toggles cancel via a token; desktop push ignores a
   second toggle until its frame tween completes.
-- **Run details**: `toggleSummaryExpanded()` no longer reads `offsetWidth`, measures
-  grid tracks or execution-pane height, or animates `gridTemplateColumns`/`height`.
-  It swaps content once and fades/slides only the new footer (180 ms, transform +
-  opacity). Buttons still update `aria-expanded`, and no `summary-transitioning` state
-  remains.
+- **Run details**: opening `详情` restores the explicit WAAPI frame tween. The
+  destination DOM is rendered first, then the real workspace `grid-template-columns`
+  and execution-pane `height` are tweened for 440 ms on the same curve, while the
+  scroll side padding is tweened from the compact `.28rem` to `.8rem`. Both states
+  use the same header/progress-head/row heights, so the five badges stay on one Y
+  and glide horizontally from the compact rail into the expanded pane. A
+  `summary-transitioning` state hides reflow-prone text during the slide; at the
+  landing heading, progress title, row subtitles/status pills and footer fade in
+  (180 ms, footer 220 ms with a 6px rise). Closing runs the frame tween in reverse
+  and returns to compact labels. `summaryToggleBusy` prevents overlapping toggles.
 - **Reduced motion**: all JS decisions use the shared `motionReduced()`; the shared
   preferences module now emits `binaryrepair:settings` when the OS
   `prefers-reduced-motion` changes too. In-flight rail motion settles immediately and
-  the summary reveal is cancelled when reduce motion becomes active. CSS still applies
-  `html[data-motion="reduce"]` and `prefers-reduced-motion: reduce`.
+  any summary slide/fade is cancelled to its already-decided final state when reduce
+  motion becomes active. CSS still applies `html[data-motion="reduce"]` and
+  `prefers-reduced-motion: reduce`.
 - Durations: desktop push 460 ms open / 420 ms close, overlay drawer 200 ms, details
-  reveal 180 ms. The details toggle never animates layout properties.
+  frame slide 440 ms, landed details fade 180–220 ms. Details layout motion is an
+  explicit click-triggered WAAPI tween; CSS never runs a layout transition.
 
 ## What did not change
 

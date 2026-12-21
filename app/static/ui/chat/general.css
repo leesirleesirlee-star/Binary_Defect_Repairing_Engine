@@ -78,6 +78,37 @@ html, body { height: 100%; }
 }
 .general-run-empty { display: grid; place-items: center; gap: .65rem; min-height: 45vh; padding: 1rem; color: var(--muted); text-align: center; font-size: .85rem; }
 .general-run-foot { display: grid; gap: .6rem; margin-top: .2rem; }
+/* During the details grow/shrink only the five-node diagram travels. Heading,
+ * progress title, row subtitles/status pills and the footer would otherwise
+ * reflow at in-between widths; hide them until the frame reaches its target and
+ * fade them in after the nodes have landed. */
+.general-chat.summary-transitioning .execution-head { flex-wrap: nowrap; }
+.general-chat.summary-transitioning .execution-head .panel-heading {
+  opacity: 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.general-chat.summary-transitioning .execution-scroll { overflow: hidden; }
+.general-chat.summary-transitioning .general-progress-head {
+  flex: none;
+  height: 1.96rem;
+  padding: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.general-chat.summary-transitioning .general-milestones .pipeline-where,
+.general-chat.summary-transitioning .general-milestones .pipeline-status { display: none; }
+.general-chat.summary-transitioning .general-milestones .pipeline-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.general-chat.summary-transitioning .general-run-foot {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none;
+}
 .general-run-next { color: var(--text); font-size: .82rem; line-height: 1.65; }
 .general-run-candidate { color: var(--muted); font-size: .72rem; }
 .general-run-caveat { padding: .45rem .55rem; border-inline-start: 2px solid var(--warn); color: var(--warn); font-size: .75rem; line-height: 1.55; }
