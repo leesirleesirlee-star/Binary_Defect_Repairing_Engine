@@ -78,9 +78,6 @@ html, body { height: 100%; }
 }
 .general-run-empty { display: grid; place-items: center; gap: .65rem; min-height: 45vh; padding: 1rem; color: var(--muted); text-align: center; font-size: .85rem; }
 .general-run-foot { display: grid; gap: .6rem; margin-top: .2rem; }
-.general-chat.summary-transitioning .general-run-foot { opacity: 0 !important; visibility: hidden !important; pointer-events: none; }
-.general-chat.summary-transitioning .execution-head { flex-wrap: nowrap; }
-.general-chat.summary-transitioning .execution-head .panel-heading { opacity: 0; min-width: 0; overflow: hidden; white-space: nowrap; }
 .general-run-next { color: var(--text); font-size: .82rem; line-height: 1.65; }
 .general-run-candidate { color: var(--muted); font-size: .72rem; }
 .general-run-caveat { padding: .45rem .55rem; border-inline-start: 2px solid var(--warn); color: var(--warn); font-size: .75rem; line-height: 1.55; }

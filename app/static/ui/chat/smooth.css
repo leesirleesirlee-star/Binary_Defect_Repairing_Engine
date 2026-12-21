@@ -135,12 +135,11 @@ dialog::backdrop { background: rgba(8, 7, 18, .58); }
 
 .general-chat .execution-head { flex-wrap: wrap; row-gap: .25rem; padding-inline: .75rem; }
 
-/* General Chat's rail is a real layout column, not an overlay drawer. While
- * closed it is a 0px track. Opening grows that track from the left, pushing
- * the chat column right; the fixed-width rail content is clipped by the track
- * and therefore reveals left-to-right without reflowing. The header logo
- * glides on top as a short-lived fixed-position ghost and hands off to the
- * reserved (empty) logo slot in the rail at the end of the same curve. */
+/* General Chat's rail owns a static layout column (0px while closed). The
+ * column switches once per open/close; the rail itself is a separate paint
+ * layer that only animates opacity and translateX. The chat column is never
+ * re-laid-out frame by frame. The header logo glides on top as a short-lived
+ * fixed-position ghost and hands off to the rail logo at the end. */
 .general-chat {
   --general-rail-w: clamp(14rem, 16.2vw, 16rem);
   grid-template-columns: 0px minmax(0, 1fr);
@@ -224,9 +223,9 @@ dialog::backdrop { background: rgba(8, 7, 18, .58); }
 }
 .general-logo-fly .brand-icon { display: block; width: 100% !important; height: 100% !important; }
 
-/* The details toggle animates real DOM layout properties with WAAPI in
- * chat-general.mjs. It intentionally creates no page snapshots and assigns
- * no view-transition names, so no full-page thumbnail can ever be painted. */
+/* The details toggle swaps its content once and fades/slides only the newly
+ * revealed footer on its own layer. It never tweens grid tracks or height and
+ * assigns no view-transition names. */
 
 /* -------------------------------------------------------------------------
  * Legacy repair progress: four nodes become a compact vertical timeline.

@@ -72,18 +72,36 @@ def test_general_chat_only_uses_general_upload_and_not_legacy_probe() -> None:
         "general-header-logo",
         "general-rail-scrim",
         "closeRail(true)",
-        "gridTemplateColumns: fromColumns",
-        "height: fromHeight + 'px'",
-        "summary-transitioning",
         "rail-logo-pending",
         "rail-closing",
-        "gridTemplateColumns: fromCols",
+        "function animateRail(opening, token)",
+        "translate3d(-0.75rem, 0, 0)",
+        "const RAIL_MS = 200;",
+        "const SUMMARY_MS = 180;",
+        "railMotion = animateRail(true, token)",
+        "railMotion = animateRail(false, token)",
+        "opacity: 0, transform: 'translate3d(0, 6px, 0)'",
+        "settleRailMotion()",
+        "cancelSummaryMotion()",
+        "binaryrepair:settings",
         "general-progress-card",
         "general-progress-head",
         "data-link",
     ):
         assert marker in source, marker
     assert "general-header-hint" not in source
+    # Wave 6C-6: rail and details transitions must stay off layout properties.
+    for forbidden in (
+        "gridTemplateColumns",
+        "void shell.offsetWidth",
+        "shell.offsetWidth",
+        "summary-transitioning",
+        "fromHeight",
+        "shell.animate",
+        "executionPane.animate",
+        "summaryToggleBusy",
+    ):
+        assert forbidden not in source, forbidden
 
 
 def test_welcome_primary_entry_is_general_chat_not_separate_workspaces_page() -> None:
