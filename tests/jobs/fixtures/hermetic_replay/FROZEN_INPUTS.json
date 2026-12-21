@@ -1,0 +1,67 @@
+{
+  "bindings": {
+    "binary_sha256": "81a92b59767181aa5837cb66d4b91099173aa25550bf719cdd5e6460382a2759",
+    "case_set_sha256": "41020b39af7eac74224bd6257e3284b67b35b81df6daa313b25f4b3cc9c078e1",
+    "context_sha256": "35d8942f318b100a0376ec242ee0c6a4f9cdb99bd37e6b09362b25392d636c16",
+    "contract_sha256": "e6ba3c11b640bd49395ce518d109d48230d68cc653302975eb0f649202185b2a",
+    "job_id": "tsk_0123456789abcdef",
+    "strategy_sha256": "41f3439f5b35089d46e9806a34e8579d6b3d3ecb37f6482d181ea6159fac8f59"
+  },
+  "evidence_bundle_created": false,
+  "expected": {
+    "candidate_sha256": "9407dad2f5483e197895db9c6ba536b5ded3058e6b63049ec0c2cdb4a2a4d569",
+    "edit_manifest_sha256": "074d6315ea755c4ae0a39616bd9a6ea121b93162f10f4c241f89a8ad65891599",
+    "replay_outcome_sha256": "8bcaac8218b3137933af87fba123cf690bdb5abc651dc5424e3fe9a810dbfeeb",
+    "strategy_artifact_sha256": "41f3439f5b35089d46e9806a34e8579d6b3d3ecb37f6482d181ea6159fac8f59"
+  },
+  "fixture_id": "hermetic-replay-fixture-cwe476-synthetic-v1",
+  "historical_outcome": {
+    "binding_fields": [
+      "job_id",
+      "binary_sha256",
+      "contract_sha256",
+      "case_set_sha256",
+      "strategy_sha256",
+      "candidate_sha256",
+      "edit_manifest_sha256"
+    ],
+    "sha256": null,
+    "status": "not_supplied"
+  },
+  "job": {
+    "canonical_sha256": "9c9207febaa57e13cf885ed5816f75a41ba6ea013e34e8b0a3ee5b7bb388c8e8",
+    "file_sha256": "c3969e1ffedc90ae9b36ce0bbb7c635008804bef595b0a7862878a860a17b94c",
+    "path": "job.json"
+  },
+  "provenance": {
+    "derivation": "reject_plan replaced with contract.reject_message write + exit 0; frozen; synthetic ELF/contract/cases built via public admission",
+    "historical_outcome_status": "not_supplied",
+    "kind": "fixture_only",
+    "notes": [
+      "No production persisted RepairJobV1/OutcomeV2 exists in the repo at this commit.",
+      "This fixture proves frozen-input replay mechanics, not a historical production outcome."
+    ],
+    "strategy_source": "benchmark/b-line/demo-kit/bline-verified/cwe476-null-deref-stderr-01/strategy-artifact.json",
+    "strategy_source_sha256": "ae79e84d2ed2e4a9ce082d78c79507f4ac32ab7106cbef0d9a09f2928f8261a6"
+  },
+  "release_envelope_created": false,
+  "schema": "HermeticReplayFixtureV1",
+  "strategy": {
+    "descriptor": {
+      "artifact_ref": "var/artifacts/sha256/41f3439f5b35089d46e9806a34e8579d6b3d3ecb37f6482d181ea6159fac8f59",
+      "schema": "StrategyArtifactV1",
+      "sha256": "41f3439f5b35089d46e9806a34e8579d6b3d3ecb37f6482d181ea6159fac8f59",
+      "size": 2585
+    },
+    "file_sha256": "41f3439f5b35089d46e9806a34e8579d6b3d3ecb37f6482d181ea6159fac8f59",
+    "path": "strategy-artifact.json"
+  },
+  "toolchain_snapshot": {
+    "jsonschema": "4.26.0",
+    "platform": "darwin-arm64",
+    "python": "3.11.8",
+    "replay_sha256": "f8ce99a523597c0217f1bae1c9755e7c5c9a12f2353ad00a3847c77b7083a603",
+    "s1_engine_sha256": "267414ca5bc0ffe35015f816a199ba4076f6e69a9f818d6e83a1901fe4f47d04",
+    "s1_service_sha256": "2cca19cf136cc114f09f1ae49dcd42aa07c254593d7b960769b65e436a63e2d4"
+  }
+}
