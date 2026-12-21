@@ -77,6 +77,10 @@ def test_general_chat_only_uses_general_upload_and_not_legacy_probe() -> None:
         "function animateRail(opening, token)",
         "translate3d(-0.75rem, 0, 0)",
         "const RAIL_MS = 200;",
+        "const RAIL_PUSH_OPEN_MS = 460;",
+        "const RAIL_PUSH_CLOSE_MS = 420;",
+        "shell.animate([",
+        "gridTemplateColumns: toCols",
         "const SUMMARY_MS = 180;",
         "railMotion = animateRail(true, token)",
         "railMotion = animateRail(false, token)",
@@ -90,14 +94,13 @@ def test_general_chat_only_uses_general_upload_and_not_legacy_probe() -> None:
     ):
         assert marker in source, marker
     assert "general-header-hint" not in source
-    # Wave 6C-6: rail and details transitions must stay off layout properties.
+    # Desktop rail intentionally keeps the tuned grid-track push; the details
+    # toggle still must stay off layout properties.
     for forbidden in (
-        "gridTemplateColumns",
         "void shell.offsetWidth",
         "shell.offsetWidth",
         "summary-transitioning",
         "fromHeight",
-        "shell.animate",
         "executionPane.animate",
         "summaryToggleBusy",
     ):

@@ -131,6 +131,8 @@ const railLogo = el('button', {
 
 const RAIL_EASE = 'cubic-bezier(.32, .72, 0, 1)';
 const RAIL_MS = 200;
+const RAIL_PUSH_OPEN_MS = 460;
+const RAIL_PUSH_CLOSE_MS = 420;
 const SUMMARY_MS = 180;
 let railOpen = false;
 let railMotion = null;
@@ -253,6 +255,7 @@ function openRail() {
   cancelRailMotion();
   shell.classList.remove('rail-closing', 'rail-logo-pending');
   const fromRect = headerMark.getBoundingClientRect();
+  const fromCols = overlay ? '' : getComputedStyle(shell).gridTemplateColumns;
   headerLogo.setAttribute('aria-expanded', 'true');
   rail.inert = overlay ? false : true;
   if (overlay) rail.removeAttribute('aria-hidden');
@@ -273,8 +276,23 @@ function openRail() {
   };
   if (motionReduced() || !rail || !rail.animate) { finish(); return; }
   railFinish = finish;
-  if (animateLogo) flyLogoRect(fromRect, toRect, token, RAIL_MS);
-  railMotion = animateRail(true, token);
+  if (overlay) {
+    /* Below 1280px the rail is a modal overlay: only transform + opacity
+     * animate, and the chat column stays put. */
+    if (animateLogo) flyLogoRect(fromRect, toRect, token, RAIL_MS);
+    railMotion = animateRail(true, token);
+  } else {
+    /* Desktop keeps the final tuned choreography: the real grid track grows
+     * from 0 to the rail width (revealing fixed-width content left-to-right
+     * and pushing the chat column right), while the logo ghost is carried on
+     * the same 460ms curve into the reserved, still-empty rail logo slot. */
+    const toCols = getComputedStyle(shell).gridTemplateColumns;
+    if (animateLogo) flyLogoRect(fromRect, toRect, token, RAIL_PUSH_OPEN_MS);
+    railMotion = shell.animate([
+      {gridTemplateColumns: fromCols},
+      {gridTemplateColumns: toCols},
+    ], {duration: RAIL_PUSH_OPEN_MS, easing: RAIL_EASE, fill: 'both'});
+  }
   if (!railMotion) { finish(); return; }
   railMotion.onfinish = () => {
     if (token !== railToken) return;
@@ -286,15 +304,19 @@ function openRail() {
 
 function closeRail(restoreFocus = false) {
   if (!railOpen) return;
+  if (!railIsOverlay() && (railMotion || logoMotion)) return;
   railOpen = false;
+  const overlay = railIsOverlay();
   const wasModal = railModal;
   const token = ++railToken;
   cancelLogoFlight();
   cancelRailMotion();
   shell.classList.remove('rail-logo-pending');
   const fromRect = railMark.getBoundingClientRect();
+  const fromCols = overlay ? '' : getComputedStyle(shell).gridTemplateColumns;
   rail.inert = true;
   shell.classList.add('rail-logo-pending', 'rail-closing');
+  if (!overlay) shell.classList.remove('rail-open');
   const toRect = headerMark.getBoundingClientRect();
   const animateLogo = !motionReduced() && Boolean(fromRect.width && toRect.width);
   if (!animateLogo) shell.classList.remove('rail-logo-pending');
@@ -316,8 +338,17 @@ function closeRail(restoreFocus = false) {
   };
   if (motionReduced() || !rail || !rail.animate) { finish(); return; }
   railFinish = finish;
-  if (animateLogo) flyLogoRect(fromRect, toRect, token, RAIL_MS);
-  railMotion = animateRail(false, token);
+  if (overlay) {
+    if (animateLogo) flyLogoRect(fromRect, toRect, token, RAIL_MS);
+    railMotion = animateRail(false, token);
+  } else {
+    const toCols = getComputedStyle(shell).gridTemplateColumns;
+    if (animateLogo) flyLogoRect(fromRect, toRect, token, RAIL_PUSH_CLOSE_MS);
+    railMotion = shell.animate([
+      {gridTemplateColumns: fromCols},
+      {gridTemplateColumns: toCols},
+    ], {duration: RAIL_PUSH_CLOSE_MS, easing: RAIL_EASE, fill: 'both'});
+  }
   if (!railMotion) { finish(); return; }
   railMotion.onfinish = () => {
     if (token !== railToken) return;
