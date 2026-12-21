@@ -78,8 +78,7 @@ def test_detects_candidate_written_claim(tmp_path: Path) -> None:
     report = check_manifest(path, tampered)
     assert report["status"] == "checks_failed"
     assert any(
-        failure.startswith("no_candidate_written_by_manifest")
-        for failure in report["failures"]
+        failure.startswith("no_candidate_written_by_manifest") for failure in report["failures"]
     )
 
 

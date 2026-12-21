@@ -69,7 +69,9 @@ def load_prepared(case_dir: str | Path) -> dict[str, Any]:
     try:
         fixture = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        raise PreparedApplyError("prepared-mode-unsupported", "invalid fixture-manifest: " + str(exc)) from exc  # noqa: E501
+        raise PreparedApplyError(
+            "prepared-mode-unsupported", "invalid fixture-manifest: " + str(exc)
+        ) from exc  # noqa: E501
     if not isinstance(fixture, dict):
         raise PreparedApplyError("prepared-mode-unsupported", "fixture-manifest is not an object")
     defect = fixture.get("defect_site")
@@ -78,18 +80,24 @@ def load_prepared(case_dir: str | Path) -> dict[str, Any]:
     try:
         site_vaddr = int(str(defect.get("address")), 16)
     except (TypeError, ValueError) as exc:
-        raise PreparedApplyError("prepared-mode-unsupported", "defect_site.address is not a hex address") from exc  # noqa: E501
+        raise PreparedApplyError(
+            "prepared-mode-unsupported", "defect_site.address is not a hex address"
+        ) from exc  # noqa: E501
     site_bytes = b""
     declared = defect.get("bytes")
     if isinstance(declared, str):
         try:
             site_bytes = bytes.fromhex(declared)
         except ValueError as exc:
-            raise PreparedApplyError("prepared-mode-unsupported", "defect_site.bytes is not hex") from exc  # noqa: E501
+            raise PreparedApplyError(
+                "prepared-mode-unsupported", "defect_site.bytes is not hex"
+            ) from exc  # noqa: E501
     try:
         elf = ELF64(data, source=str(binary))
     except (ELFError, TypeError) as exc:
-        raise PreparedApplyError("prepared-mode-unsupported", "vuln.elf is not ELF64: " + str(exc)) from exc  # noqa: E501
+        raise PreparedApplyError(
+            "prepared-mode-unsupported", "vuln.elf is not ELF64: " + str(exc)
+        ) from exc  # noqa: E501
     cases_doc = None
     cases_path = directory / "cases" / "cases.json"
     if cases_path.is_file():
@@ -131,7 +139,9 @@ def _plan_guard_inputs(
         try:
             plan = json.loads(Path(plan_path).read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
-            raise PreparedApplyError("precondition-unsupported", "cannot read plan: " + str(exc)) from exc  # noqa: E501
+            raise PreparedApplyError(
+                "precondition-unsupported", "cannot read plan: " + str(exc)
+            ) from exc  # noqa: E501
         diagnosis = plan.get("diagnosis") or {}
         address = diagnosis.get("address")
         if address is not None and int(str(address), 16) != case["site_vaddr"]:
@@ -145,7 +155,9 @@ def _plan_guard_inputs(
         try:
             finding = json.loads(Path(finding_path).read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
-            raise PreparedApplyError("precondition-unsupported", "cannot read finding: " + str(exc)) from exc  # noqa: E501
+            raise PreparedApplyError(
+                "precondition-unsupported", "cannot read finding: " + str(exc)
+            ) from exc  # noqa: E501
     guard_source = params.get("guard_source")
     if guard_source is None and isinstance(plan, dict):
         guard = plan.get("guard")
@@ -176,7 +188,9 @@ def _validate_instruction(case: dict[str, Any], params: dict[str, Any]) -> bytes
         try:
             instruction = bytes.fromhex(declared)
         except ValueError as exc:
-            raise PreparedApplyError("precondition-unsupported", "instruction_bytes is not hex") from exc  # noqa: E501
+            raise PreparedApplyError(
+                "precondition-unsupported", "instruction_bytes is not hex"
+            ) from exc  # noqa: E501
     else:
         instruction = case["site_bytes"]
     if not instruction:
@@ -185,7 +199,7 @@ def _validate_instruction(case: dict[str, Any], params: dict[str, Any]) -> bytes
             "fixture defect_site.bytes is missing; no displaced instruction",
         )
     offset = case["elf"].vaddr_to_offset(case["site_vaddr"], len(instruction))
-    if case["data"][offset:offset + len(instruction)] != instruction:
+    if case["data"][offset : offset + len(instruction)] != instruction:
         raise PreparedApplyError(
             "precondition-unsupported",
             "defect_site.bytes do not match the binary at defect_site.address",
@@ -193,7 +207,9 @@ def _validate_instruction(case: dict[str, Any], params: dict[str, Any]) -> bytes
     return instruction
 
 
-def apply_prepared_guard(case_dir: str | Path, out_dir: str | Path, params: dict[str, Any]) -> dict[str, Any]:  # noqa: E501
+def apply_prepared_guard(
+    case_dir: str | Path, out_dir: str | Path, params: dict[str, Any]
+) -> dict[str, Any]:  # noqa: E501
     """guard-redirect-stub on a prepared non-call (store/load) instruction."""
     case = load_prepared(case_dir)
     if case["kind"] == "call":
@@ -252,20 +268,22 @@ def apply_prepared_guard(case_dir: str | Path, out_dir: str | Path, params: dict
     return envelope
 
 
-def apply_prepared_skip(case_dir: str | Path, out_dir: str | Path, params: dict[str, Any]) -> dict[str, Any]:  # noqa: E501
+def apply_prepared_skip(
+    case_dir: str | Path, out_dir: str | Path, params: dict[str, Any]
+) -> dict[str, Any]:  # noqa: E501
     """skip-nop5 on a prepared 5-byte direct call."""
     case = load_prepared(case_dir)
     if case["kind"] != "call":
         raise PreparedApplyError("precondition-unsupported", "skip-nop5 requires a call-site case")
     offset = case["elf"].vaddr_to_offset(case["site_vaddr"], 5)
-    preimage = case["data"][offset:offset + 5]
+    preimage = case["data"][offset : offset + 5]
     if len(preimage) != 5 or preimage[0] != 0xE8:
         raise PreparedApplyError(
             "precondition-unsupported",
             "defect site is not a 5-byte direct CALL (E8 rel32)",
         )
     candidate = bytearray(case["data"])
-    candidate[offset:offset + 5] = NOP5
+    candidate[offset : offset + 5] = NOP5
     candidate_bytes = bytes(candidate)
     manifest = _edits_manifest(
         case=case,
@@ -305,7 +323,7 @@ def _plt_targets(elf: ELF64) -> dict[str, int]:
     dynstr = elf.section_by_name(".dynstr")
     if not (rela and dynsym and dynstr) or not (plt or plt_sec):
         return {}
-    dynstr_data = elf.data[dynstr.sh_offset:dynstr.sh_offset + dynstr.sh_size]
+    dynstr_data = elf.data[dynstr.sh_offset : dynstr.sh_offset + dynstr.sh_size]
     targets: dict[str, int] = {}
     count = rela.sh_size // rela.sh_entsize
     for index in range(count):
@@ -349,7 +367,7 @@ def _pick_constant_slot(
         section = elf.section_by_name(name)
         if section is None:
             continue
-        data = elf.data[section.sh_offset:section.sh_offset + section.sh_size]
+        data = elf.data[section.sh_offset : section.sh_offset + section.sh_size]
         index = 0
         while index < len(data):
             start = index
@@ -365,7 +383,7 @@ def _pick_constant_slot(
         (item for item in elf.sections if (item.name or "").startswith(".rodata")),
         key=lambda item: item.sh_addr,
     ):
-        data = elf.data[section.sh_offset:section.sh_offset + section.sh_size]
+        data = elf.data[section.sh_offset : section.sh_offset + section.sh_size]
         index = 0
         while index < len(data):
             start = index
@@ -385,7 +403,9 @@ def _pick_constant_slot(
     return None
 
 
-def apply_prepared_replace(case_dir: str | Path, out_dir: str | Path, params: dict[str, Any]) -> dict[str, Any]:  # noqa: E501
+def apply_prepared_replace(
+    case_dir: str | Path, out_dir: str | Path, params: dict[str, Any]
+) -> dict[str, Any]:  # noqa: E501
     """replace-inplace: #206 derived in-place literalize on a prepared case."""
     case = load_prepared(case_dir)
     target_symbol = str(params.get("target_symbol") or case["target_symbol"] or "")
@@ -397,7 +417,7 @@ def apply_prepared_replace(case_dir: str | Path, out_dir: str | Path, params: di
         )
     literal_format = params.get("literal_format")
     if not isinstance(literal_format, str) or not literal_format:
-        repair = (case["fixture"].get("repair") or {})
+        repair = case["fixture"].get("repair") or {}
         literal_format = repair.get("literal_format") or "%s"
     literal_bytes = literal_format.encode("utf-8") + b"\x00"
     constant_vaddr = params.get("constant_vaddr")
@@ -439,7 +459,7 @@ def apply_prepared_replace(case_dir: str | Path, out_dir: str | Path, params: di
     candidate = bytearray(case["data"])
     edits = []
     literal_offset = plan.literal_offset
-    candidate[literal_offset:literal_offset + len(plan.literal_old)] = plan.literal_new
+    candidate[literal_offset : literal_offset + len(plan.literal_old)] = plan.literal_new
     edits.append(
         {
             "offset": literal_offset,
@@ -451,7 +471,7 @@ def apply_prepared_replace(case_dir: str | Path, out_dir: str | Path, params: di
     )
     if plan.window_edit is not None:
         window_vaddr, window_offset, window_old, window_new = plan.window_edit
-        candidate[window_offset:window_offset + len(window_old)] = window_new
+        candidate[window_offset : window_offset + len(window_old)] = window_new
         edits.append(
             {
                 "offset": window_offset,
@@ -463,7 +483,7 @@ def apply_prepared_replace(case_dir: str | Path, out_dir: str | Path, params: di
         )
     if plan.call_edit is not None:
         call_vaddr, call_offset, call_old, call_new = plan.call_edit
-        candidate[call_offset:call_offset + 5] = call_new
+        candidate[call_offset : call_offset + 5] = call_new
         edits.append(
             {
                 "offset": call_offset,
@@ -481,11 +501,7 @@ def apply_prepared_replace(case_dir: str | Path, out_dir: str | Path, params: di
         site_vaddr=case["site_vaddr"],
     )
     if not certificate.get("all_passed"):
-        failed = [
-            row.get("id")
-            for row in certificate.get("checks", [])
-            if not row.get("passed")
-        ]
+        failed = [row.get("id") for row in certificate.get("checks", []) if not row.get("passed")]
         raise PreparedApplyError(
             "apply-failed",
             "in-place certificate failed: " + ", ".join(str(item) for item in failed),
@@ -507,9 +523,7 @@ def apply_prepared_replace(case_dir: str | Path, out_dir: str | Path, params: di
                 "format_register": plan.format_register,
                 "input_register": plan.input_register,
                 "variadic_register": plan.variadic_register,
-                "call_target_vaddr": (
-                    None if plan.call_edit is None else hex(plan.call_edit[0])
-                ),
+                "call_target_vaddr": (None if plan.call_edit is None else hex(plan.call_edit[0])),
             },
         },
     )

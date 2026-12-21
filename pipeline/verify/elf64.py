@@ -117,8 +117,22 @@ class ELF64:
         if data[6] != EV_CURRENT:
             raise ELFError(f"{source}: unsupported ELF version {data[6]}")
         header = _HEADER.unpack_from(data, 0)
-        (_, e_type, e_machine, e_version, e_entry, e_phoff, e_shoff, e_flags,
-         e_ehsize, e_phentsize, e_phnum, e_shentsize, e_shnum, e_shstrndx) = header
+        (
+            _,
+            e_type,
+            e_machine,
+            e_version,
+            e_entry,
+            e_phoff,
+            e_shoff,
+            e_flags,
+            e_ehsize,
+            e_phentsize,
+            e_phnum,
+            e_shentsize,
+            e_shnum,
+            e_shstrndx,
+        ) = header
         if e_version != EV_CURRENT:
             raise ELFError(f"{source}: unsupported header version {e_version}")
         if e_ehsize != ELF_HEADER_SIZE:
@@ -142,8 +156,7 @@ class ELF64:
             for index in range(e_phnum)
         )
         raw_sections = [
-            _SHDR.unpack_from(data, e_shoff + index * e_shentsize)
-            for index in range(e_shnum)
+            _SHDR.unpack_from(data, e_shoff + index * e_shentsize) for index in range(e_shnum)
         ]
         shstr = b""
         if e_shnum:
@@ -152,20 +165,44 @@ class ELF64:
                 raise ELFError(f"{source}: section name table is not a string table")
             if sh_offset + sh_size > len(data):
                 raise ELFError(f"{source}: section name table out of bounds")
-            shstr = data[sh_offset:sh_offset + sh_size]
+            shstr = data[sh_offset : sh_offset + sh_size]
         sections = []
         for index, raw in enumerate(raw_sections):
             sh_name, sh_type, sh_flags, sh_addr, sh_offset, sh_size, _, _, _, sh_entsize = raw
             if sh_type != SHT_NOBITS and sh_offset + sh_size > len(data):
                 raise ELFError(f"{source}: section {index} out of bounds")
-            sections.append(Section(index, _cstring(shstr, sh_name), sh_type, sh_flags,
-                                    sh_addr, sh_offset, sh_size, sh_entsize))
+            sections.append(
+                Section(
+                    index,
+                    _cstring(shstr, sh_name),
+                    sh_type,
+                    sh_flags,
+                    sh_addr,
+                    sh_offset,
+                    sh_size,
+                    sh_entsize,
+                )
+            )
         for segment in program_headers:
             if segment.p_filesz and segment.p_offset + segment.p_filesz > len(data):
                 raise ELFError(f"{source}: segment {segment.index} out of bounds")
-        return cls(data, source, e_type, e_machine, e_entry, e_flags, e_phoff,
-                   e_phentsize, e_phnum, e_shoff, e_shentsize, e_shnum, e_shstrndx,
-                   program_headers, tuple(sections))
+        return cls(
+            data,
+            source,
+            e_type,
+            e_machine,
+            e_entry,
+            e_flags,
+            e_phoff,
+            e_phentsize,
+            e_phnum,
+            e_shoff,
+            e_shentsize,
+            e_shnum,
+            e_shstrndx,
+            program_headers,
+            tuple(sections),
+        )
 
     # --- raw views ----------------------------------------------------
     def sha256(self) -> str:
@@ -175,16 +212,16 @@ class ELF64:
     def header_without_entry(self) -> bytes:
         """Return the ELF header with ``e_entry`` zeroed for identity comparison."""
         header = bytearray(self.data[:ELF_HEADER_SIZE])
-        header[E_ENTRY_OFFSET:E_ENTRY_OFFSET + 8] = bytes(8)
+        header[E_ENTRY_OFFSET : E_ENTRY_OFFSET + 8] = bytes(8)
         return bytes(header)
 
     def program_header_bytes(self) -> bytes:
         """Return the raw program header table bytes."""
-        return self.data[self.e_phoff:self.e_phoff + self.e_phnum * self.e_phentsize]
+        return self.data[self.e_phoff : self.e_phoff + self.e_phnum * self.e_phentsize]
 
     def section_header_bytes(self) -> bytes:
         """Return the raw section header table bytes."""
-        return self.data[self.e_shoff:self.e_shoff + self.e_shnum * self.e_shentsize]
+        return self.data[self.e_shoff : self.e_shoff + self.e_shnum * self.e_shentsize]
 
     # --- segments -----------------------------------------------------
     def load_segments(self) -> tuple[ProgramHeader, ...]:
@@ -205,8 +242,7 @@ class ELF64:
     def segment_for_file_range(self, offset: int, size: int) -> ProgramHeader | None:
         """Return the first PT_LOAD whose file range contains ``[offset, offset+size)``."""
         for segment in self.load_segments():
-            if (segment.p_offset <= offset
-                    and offset + size <= segment.p_offset + segment.p_filesz):
+            if segment.p_offset <= offset and offset + size <= segment.p_offset + segment.p_filesz:
                 return segment
         return None
 
@@ -230,7 +266,7 @@ class ELF64:
     def read_vaddr(self, vaddr: int, size: int) -> bytes:
         """Return the file bytes mapped at ``vaddr``."""
         offset = self.vaddr_to_offset(vaddr, size)
-        return self.data[offset:offset + size]
+        return self.data[offset : offset + size]
 
     # --- sections -----------------------------------------------------
     def section_by_name(self, name: str) -> Section | None:
@@ -246,7 +282,7 @@ class ELF64:
             return None
         if section.sh_type == SHT_NOBITS:
             return b""
-        return self.data[section.sh_offset:section.sh_offset + section.sh_size]
+        return self.data[section.sh_offset : section.sh_offset + section.sh_size]
 
     def dynamic_needed(self) -> tuple[str, ...]:
         """Return the DT_NEEDED strings from ``.dynamic`` in table order."""

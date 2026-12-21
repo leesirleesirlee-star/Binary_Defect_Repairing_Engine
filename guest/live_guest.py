@@ -61,9 +61,7 @@ def _wsl_path(path: Path) -> str:
     if not drive or len(drive) != 2 or drive[1] != ":":
         raise ValueError(f"cannot map a non-Windows path into WSL: {path}")
     parts = [part for part in resolved.parts[1:] if part not in ("", "\\")]
-    return "/mnt/" + drive[0].lower() + "/" + "/".join(
-        part.replace("\\", "/") for part in parts
-    )
+    return "/mnt/" + drive[0].lower() + "/" + "/".join(part.replace("\\", "/") for part in parts)
 
 
 def _run(
@@ -284,8 +282,7 @@ def run_live_guest(
         env_path = out_dir / "guest-environment.json"
         env_path.write_text(json.dumps(environment, indent=2) + "\n", encoding="utf-8")
         observations = {
-            label: out_dir / f"observations-{label}.json"
-            for label in ("original", "candidate")
+            label: out_dir / f"observations-{label}.json" for label in ("original", "candidate")
         }
         return {
             "ok": True,
@@ -297,9 +294,9 @@ def run_live_guest(
                 label: {
                     "path": str(path),
                     "sha256": _sha256(path),
-                    "candidate_sha256": json.loads(path.read_text(encoding="utf-8"))[
-                        "binary"
-                    ]["sha256"],
+                    "candidate_sha256": json.loads(path.read_text(encoding="utf-8"))["binary"][
+                        "sha256"
+                    ],
                 }
                 for label, path in observations.items()
             },
@@ -319,9 +316,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--candidate", required=True, type=Path)
     parser.add_argument("--cases", required=True, type=Path)
     parser.add_argument("--out-dir", required=True, type=Path)
-    parser.add_argument(
-        "--distro", default=os.environ.get("BINARYREPAIR_WSL_DISTRO", "Ubuntu")
-    )
+    parser.add_argument("--distro", default=os.environ.get("BINARYREPAIR_WSL_DISTRO", "Ubuntu"))
     parser.add_argument("--timeout", type=float, default=120.0)
     parser.add_argument("--keep", action="store_true")
     return parser.parse_args(argv)

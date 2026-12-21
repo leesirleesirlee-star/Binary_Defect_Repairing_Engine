@@ -319,7 +319,10 @@ def _compile(source: str, base: Path, name: str) -> Path:
     c_path.write_text(source, encoding="utf-8")
     proc = subprocess.run(
         [compiler, "-O2", "-no-pie", "-static", str(c_path), "-o", str(elf_path)],
-        capture_output=True, text=True, check=False)
+        capture_output=True,
+        text=True,
+        check=False,
+    )
     if proc.returncode != 0:
         raise RuntimeError(f"compiling {name} failed: {proc.stderr[:400]}")
     return elf_path
@@ -355,15 +358,18 @@ def _obs_lines(observation: dict) -> dict[str, str]:
 def _probe(mode: str) -> dict:
     proc = subprocess.run(
         [sys.executable, str(ROOT / "guest" / "guest_probe.py"), "--mode", mode],
-        capture_output=True, text=True, timeout=30, check=False)
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
     if proc.returncode != 0:
         raise RuntimeError(f"guest_probe --mode {mode} failed: {proc.stderr[:300]}")
     return json.loads(proc.stdout.split("BDRE_PROBE_JSON:", 1)[1])
 
 
 def _cgroups_left_by_runner() -> list[str]:
-    return sorted(
-        p.name for p in run_cases.CGROUP_ROOT.glob("binaryrepair-s1-*") if p.is_dir())
+    return sorted(p.name for p in run_cases.CGROUP_ROOT.glob("binaryrepair-s1-*") if p.is_dir())
 
 
 def test_real_guest_probe_reports_pinned_isolated_environment() -> dict:
@@ -426,10 +432,20 @@ def test_real_runner_network_namespace_isolates_candidate() -> dict:
         elf = _compile(NETWORK_PROBE_C, base, "network-probe")
         manifest = base / "guest-input.json"
         cases = [
-            {"case_id": "net-1", "argv": [str(elf), str(manifest)],
-             "env": {"ONLY": "net"}, "stdin_path": None, "stdin_sha256": None},
-            {"case_id": "net-2", "argv": [str(elf), str(manifest)],
-             "env": {"ONLY": "net"}, "stdin_path": None, "stdin_sha256": None},
+            {
+                "case_id": "net-1",
+                "argv": [str(elf), str(manifest)],
+                "env": {"ONLY": "net"},
+                "stdin_path": None,
+                "stdin_sha256": None,
+            },
+            {
+                "case_id": "net-2",
+                "argv": [str(elf), str(manifest)],
+                "env": {"ONLY": "net"},
+                "stdin_path": None,
+                "stdin_sha256": None,
+            },
         ]
         summary, payload = _run_cases(base, elf, cases, timeout=8.0)
         evidence: dict = {"runner_summary": summary, "cases": {}}
@@ -472,10 +488,20 @@ def test_real_runner_per_case_state_and_immutable_inputs() -> dict:
         elf = _compile(STATE_PROBE_C, base, "state-probe")
         manifest = base / "guest-input.json"
         cases = [
-            {"case_id": "state-1", "argv": [str(elf), str(manifest)],
-             "env": {"ONLY": "state"}, "stdin_path": None, "stdin_sha256": None},
-            {"case_id": "state-2", "argv": [str(elf), str(manifest)],
-             "env": {"ONLY": "state"}, "stdin_path": None, "stdin_sha256": None},
+            {
+                "case_id": "state-1",
+                "argv": [str(elf), str(manifest)],
+                "env": {"ONLY": "state"},
+                "stdin_path": None,
+                "stdin_sha256": None,
+            },
+            {
+                "case_id": "state-2",
+                "argv": [str(elf), str(manifest)],
+                "env": {"ONLY": "state"},
+                "stdin_path": None,
+                "stdin_sha256": None,
+            },
         ]
         summary, payload = _run_cases(base, elf, cases, timeout=8.0)
         evidence: dict = {"runner_summary": summary, "cases": {}}
@@ -519,8 +545,15 @@ def test_real_runner_aggregate_memory_quota_enforced() -> dict:
     base = _new_base()
     try:
         elf = _compile(MEMORY_WORKLOAD_C, base, "memory-workload")
-        cases = [{"case_id": "joint-memory", "argv": ["mem"], "env": {},
-                  "stdin_path": None, "stdin_sha256": None}]
+        cases = [
+            {
+                "case_id": "joint-memory",
+                "argv": ["mem"],
+                "env": {},
+                "stdin_path": None,
+                "stdin_sha256": None,
+            }
+        ]
         started = time.monotonic()
         summary, payload = _run_cases(base, elf, cases, timeout=10.0)
         elapsed = round(time.monotonic() - started, 3)
@@ -552,8 +585,15 @@ def test_real_runner_aggregate_pids_quota_enforced() -> dict:
     base = _new_base()
     try:
         elf = _compile(PIDS_WORKLOAD_C, base, "pids-workload")
-        cases = [{"case_id": "pids", "argv": ["pids"], "env": {},
-                  "stdin_path": None, "stdin_sha256": None}]
+        cases = [
+            {
+                "case_id": "pids",
+                "argv": ["pids"],
+                "env": {},
+                "stdin_path": None,
+                "stdin_sha256": None,
+            }
+        ]
         summary, payload = _run_cases(base, elf, cases, timeout=10.0)
         obs = payload["cases"][0]
         values = _obs_lines(obs)
@@ -593,11 +633,21 @@ def test_real_runner_dynamic_x86_64_elf_executes() -> dict:
         c_path.write_text(DYNAMIC_PROBE_C, encoding="utf-8")
         proc = subprocess.run(
             [compiler, "-O2", "-no-pie", str(c_path), "-o", str(elf)],
-            capture_output=True, text=True, check=False)
+            capture_output=True,
+            text=True,
+            check=False,
+        )
         if proc.returncode != 0:
             raise RuntimeError(f"compiling dynamic probe failed: {proc.stderr[:400]}")
-        cases = [{"case_id": "dyn", "argv": ["dyn"], "env": {"ONLY": "dyn"},
-                  "stdin_path": None, "stdin_sha256": None}]
+        cases = [
+            {
+                "case_id": "dyn",
+                "argv": ["dyn"],
+                "env": {"ONLY": "dyn"},
+                "stdin_path": None,
+                "stdin_sha256": None,
+            }
+        ]
         summary, payload = _run_cases(base, elf, cases, timeout=8.0)
         obs = payload["cases"][0]
         values = _obs_lines(obs)
@@ -622,18 +672,24 @@ def test_real_runner_dynamic_x86_64_elf_executes() -> dict:
 
 
 TESTS = [
-    ("real_guest_probe_reports_pinned_isolated_environment",
-     test_real_guest_probe_reports_pinned_isolated_environment),
-    ("real_runner_dynamic_x86_64_elf_executes",
-     test_real_runner_dynamic_x86_64_elf_executes),
-    ("real_runner_network_namespace_isolates_candidate",
-     test_real_runner_network_namespace_isolates_candidate),
-    ("real_runner_per_case_state_and_immutable_inputs",
-     test_real_runner_per_case_state_and_immutable_inputs),
-    ("real_runner_aggregate_memory_quota_enforced",
-     test_real_runner_aggregate_memory_quota_enforced),
-    ("real_runner_aggregate_pids_quota_enforced",
-     test_real_runner_aggregate_pids_quota_enforced),
+    (
+        "real_guest_probe_reports_pinned_isolated_environment",
+        test_real_guest_probe_reports_pinned_isolated_environment,
+    ),
+    ("real_runner_dynamic_x86_64_elf_executes", test_real_runner_dynamic_x86_64_elf_executes),
+    (
+        "real_runner_network_namespace_isolates_candidate",
+        test_real_runner_network_namespace_isolates_candidate,
+    ),
+    (
+        "real_runner_per_case_state_and_immutable_inputs",
+        test_real_runner_per_case_state_and_immutable_inputs,
+    ),
+    (
+        "real_runner_aggregate_memory_quota_enforced",
+        test_real_runner_aggregate_memory_quota_enforced,
+    ),
+    ("real_runner_aggregate_pids_quota_enforced", test_real_runner_aggregate_pids_quota_enforced),
 ]
 
 
@@ -661,15 +717,25 @@ def main(argv: list[str] | None = None) -> int:
         }
         print(f"PASS {name}: {json.dumps(evidence, sort_keys=True)}")
     report["leftover_cgroups"] = _cgroups_left_by_runner()
-    report["leftover_work_dirs"] = sorted(
-        str(path) for path in BASE_ROOT.rglob(".s1-work") if path.is_dir()
-    ) if BASE_ROOT.is_dir() else []
+    report["leftover_work_dirs"] = (
+        sorted(str(path) for path in BASE_ROOT.rglob(".s1-work") if path.is_dir())
+        if BASE_ROOT.is_dir()
+        else []
+    )
     if args.json_out is not None:
-        args.json_out.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n",
-                                 encoding="utf-8")
-    print(json.dumps({"status": "passed", "tests": len(TESTS),
-                      "leftover_cgroups": report["leftover_cgroups"],
-                      "leftover_work_dirs": report["leftover_work_dirs"]}))
+        args.json_out.write_text(
+            json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+    print(
+        json.dumps(
+            {
+                "status": "passed",
+                "tests": len(TESTS),
+                "leftover_cgroups": report["leftover_cgroups"],
+                "leftover_work_dirs": report["leftover_work_dirs"],
+            }
+        )
+    )
     return 0
 
 

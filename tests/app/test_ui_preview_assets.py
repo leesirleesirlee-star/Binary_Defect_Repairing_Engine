@@ -59,6 +59,7 @@ class PreviewAssetsTest(unittest.TestCase):
     def test_archive_assets_are_present(self):
         for path in ("workbench.html", "workbench/workbench.css", "workbench/workbench.mjs"):
             self.assert_local_file(UI_ROOT, path)
+
     def test_s2_guided_intake_assets_are_present(self):
         for path in ("chat/guided.css", "chat/guided-intake.mjs"):
             self.assert_local_file(UI_ROOT, path)
@@ -90,6 +91,3 @@ class PreviewAssetsTest(unittest.TestCase):
         page = (UI_ROOT / "index.html").read_text(encoding="utf-8")
         self.assertNotIn("archive-bridge.css", page)
         self.assertNotIn("archive-bridge.mjs", page)
-
-
-

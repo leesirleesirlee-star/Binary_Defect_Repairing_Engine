@@ -43,9 +43,7 @@ def _registry_entry(registry: dict[str, Any], fixture_id: str) -> dict[str, Any]
     raise UnsupportedInput(f"fixture {fixture_id!r} is not listed in the fixture registry")
 
 
-def _fixture_finding(
-    view: dict, contract: dict, manifest: dict, entry: dict
-) -> dict[str, Any]:
+def _fixture_finding(view: dict, contract: dict, manifest: dict, entry: dict) -> dict[str, Any]:
     """Dispatch on the declared schema, never on the fixture id."""
     fixture_id = manifest.get("fixture_id")
     if not isinstance(fixture_id, str) or not fixture_id:
@@ -72,10 +70,9 @@ def _fixture_finding(
             raise UnsupportedInput("a schema-2 contract requires a schema-2 manifest")
         if entry.get("manifest_schema") != 2:
             raise UnsupportedInput("registry does not mark this fixture as schema 2")
-        if (
-            entry.get("defect_class") != contract.get("defect_class")
-            or entry.get("cwe") != contract.get("cwe")
-        ):
+        if entry.get("defect_class") != contract.get("defect_class") or entry.get(
+            "cwe"
+        ) != contract.get("cwe"):
             raise UnsupportedInput("registry class metadata disagrees with the frozen contract")
         return build_class_finding(view, contract, manifest)
 
@@ -109,12 +106,8 @@ def _fixture_mode(fixture_dir: Path, out_dir: Path) -> int:
     finding = _fixture_finding(view, contract, manifest, entry)
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "disassembly.json").write_text(
-        json.dumps(view, indent=2) + "\n", encoding="utf-8"
-    )
-    (out_dir / "finding.json").write_text(
-        json.dumps(finding, indent=2) + "\n", encoding="utf-8"
-    )
+    (out_dir / "disassembly.json").write_text(json.dumps(view, indent=2) + "\n", encoding="utf-8")
+    (out_dir / "finding.json").write_text(json.dumps(finding, indent=2) + "\n", encoding="utf-8")
 
     summary = {
         "fixture_id": finding["fixture_id"],
@@ -156,14 +149,10 @@ def main(argv: list[str] | None = None) -> int:
     out.mkdir(parents=True, exist_ok=True)
 
     view = build_disassembly_view(args.elf)
-    (out / "disassembly.json").write_text(
-        json.dumps(view, indent=2) + "\n", encoding="utf-8"
-    )
+    (out / "disassembly.json").write_text(json.dumps(view, indent=2) + "\n", encoding="utf-8")
 
     finding = build_finding(view, args.fixture_id)
-    (out / "finding.json").write_text(
-        json.dumps(finding, indent=2) + "\n", encoding="utf-8"
-    )
+    (out / "finding.json").write_text(json.dumps(finding, indent=2) + "\n", encoding="utf-8")
 
     print(json.dumps(finding, indent=2))
     return 0

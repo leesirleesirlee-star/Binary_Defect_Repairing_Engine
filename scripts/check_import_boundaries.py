@@ -60,6 +60,8 @@ def _is_allowed_integration_path(path: str) -> bool:
         normalized == rule if not rule.endswith("/") else normalized.startswith(rule)
         for rule in INTEGRATION_ALLOWED_PATHS
     )
+
+
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
@@ -182,34 +184,37 @@ def collect_imports(tree: ast.AST, rel_path: str) -> list[ImportRef]:
                 refs.append(ImportRef(node.lineno, f"{base}.{alias.name}" if base else alias.name))
         elif isinstance(node, ast.Call):
             is_dynamic_import = (
-                isinstance(node.func, ast.Name)
-                and (
-                    node.func.id == "__import__"
-                    or node.func.id in import_module_aliases
-                    or node.func.id in builtin_import_aliases
+                (
+                    isinstance(node.func, ast.Name)
+                    and (
+                        node.func.id == "__import__"
+                        or node.func.id in import_module_aliases
+                        or node.func.id in builtin_import_aliases
+                    )
                 )
-            ) or (
-                isinstance(node.func, ast.Attribute)
-                and node.func.attr == "import_module"
-                and isinstance(node.func.value, ast.Name)
-                and node.func.value.id in importlib_aliases
-            ) or (
-                isinstance(node.func, ast.Attribute)
-                and node.func.attr == "__import__"
-                and isinstance(node.func.value, ast.Name)
-                and node.func.value.id in builtins_aliases
+                or (
+                    isinstance(node.func, ast.Attribute)
+                    and node.func.attr == "import_module"
+                    and isinstance(node.func.value, ast.Name)
+                    and node.func.value.id in importlib_aliases
+                )
+                or (
+                    isinstance(node.func, ast.Attribute)
+                    and node.func.attr == "__import__"
+                    and isinstance(node.func.value, ast.Name)
+                    and node.func.value.id in builtins_aliases
+                )
             )
             if is_dynamic_import:
-                if node.args and isinstance(node.args[0], ast.Constant) and isinstance(
-                    node.args[0].value, str
+                if (
+                    node.args
+                    and isinstance(node.args[0], ast.Constant)
+                    and isinstance(node.args[0].value, str)
                 ):
                     import_name = node.args[0].value
                     is_builtin_import = (
                         isinstance(node.func, ast.Name)
-                        and (
-                            node.func.id == "__import__"
-                            or node.func.id in builtin_import_aliases
-                        )
+                        and (node.func.id == "__import__" or node.func.id in builtin_import_aliases)
                     ) or (
                         isinstance(node.func, ast.Attribute)
                         and node.func.attr == "__import__"
@@ -319,38 +324,27 @@ def main(argv: list[str] | None = None) -> int:
     if args.labels is not None:
         prefix = registry.module_label_prefix
         module_labels = [
-            label.strip()
-            for label in args.labels.split(",")
-            if label.strip().startswith(prefix)
+            label.strip() for label in args.labels.split(",") if label.strip().startswith(prefix)
         ]
         if len(module_labels) != 1:
             print(
-                f"exactly one {prefix}<id> label is required; "
-                f"found {module_labels or 'none'}",
+                f"exactly one {prefix}<id> label is required; found {module_labels or 'none'}",
                 file=sys.stderr,
             )
             return 1
         declared = module_labels[0][len(prefix) :]
         if declared == "integration":
-            labels = {
-                label.strip()
-                for label in args.labels.split(",")
-                if label.strip()
-            }
+            labels = {label.strip() for label in args.labels.split(",") if label.strip()}
             integration_errors: list[str] = []
             if "type:test" not in labels:
-                integration_errors.append(
-                    "module:integration requires the type:test label"
-                )
+                integration_errors.append("module:integration requires the type:test label")
             if not files:
                 integration_errors.append(
                     "module:integration requires at least one changed acceptance-harness file"
                 )
             for rel in files:
                 if not _is_allowed_integration_path(rel):
-                    integration_errors.append(
-                        f"module:integration path is not allowlisted: {rel}"
-                    )
+                    integration_errors.append(f"module:integration path is not allowlisted: {rel}")
             if integration_errors:
                 for error in integration_errors:
                     print(f"ERROR: {error}", file=sys.stderr)

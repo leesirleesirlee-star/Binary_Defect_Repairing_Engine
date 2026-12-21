@@ -64,9 +64,7 @@ def _elf_one_load() -> bytes:
         ),
     ]
     ident = b"\x7fELF" + bytes([2, 1, 1]) + b"\x00" * 9
-    header = _ELF_HEADER.pack(
-        ident, 2, 62, 1, SITE, 64, 0, 0, 64, 56, len(phdrs), 0, 0, 0
-    )
+    header = _ELF_HEADER.pack(ident, 2, 62, 1, SITE, 64, 0, 0, 64, 56, len(phdrs), 0, 0, 0)
     body = bytearray(b"\x90" * BODY)
     site_in_body = SITE - 0x400000 - (64 + 56)
     body[site_in_body : site_in_body + 5] = bytes.fromhex("8903909090")
@@ -85,9 +83,7 @@ def test_allow_cave_free_emits_declared_injection(tmp_path) -> None:
         instruction=bytes.fromhex("8903"),
     )
     assert result["candidate_written"] is True
-    manifest = json.loads(
-        (tmp_path / "out" / "edit-manifest.json").read_text(encoding="utf-8")
-    )
+    manifest = json.loads((tmp_path / "out" / "edit-manifest.json").read_text(encoding="utf-8"))
     injection = manifest["injection"]
     assert injection["kind"] == "new_pt_load"
     assert injection["phdr_index"] >= 0
@@ -129,9 +125,7 @@ def test_segment_extension_declares_the_old_end_as_the_stub(tmp_path) -> None:
         instruction=bytes.fromhex("8903"),
     )
     assert result["candidate_written"] is True
-    manifest = json.loads(
-        (tmp_path / "out" / "edit-manifest.json").read_text(encoding="utf-8")
-    )
+    manifest = json.loads((tmp_path / "out" / "edit-manifest.json").read_text(encoding="utf-8"))
     injection = manifest["injection"]
     candidate = (tmp_path / "out" / "candidate.elf").read_bytes()
     assert injection["kind"] == "extend_pt_load"

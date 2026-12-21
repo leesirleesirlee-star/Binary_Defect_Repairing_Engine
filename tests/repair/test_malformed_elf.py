@@ -115,6 +115,7 @@ def test_huge_shnum(tmp_path: Path) -> None:
 
 def test_segment_file_range_past_eof(tmp_path: Path) -> None:
     """A PT_LOAD whose file range exceeds the file is rejected."""
+
     def mutate(data: bytearray) -> None:
         struct.pack_into("<Q", data, RX_P_FILESZ, 0x2000)
 
@@ -123,6 +124,7 @@ def test_segment_file_range_past_eof(tmp_path: Path) -> None:
 
 def test_segment_vaddr_offset_misaligned(tmp_path: Path) -> None:
     """A PT_LOAD whose vaddr/offset congruence breaks p_align is rejected."""
+
     def mutate(data: bytearray) -> None:
         struct.pack_into("<Q", data, RX_P_OFFSET, 0x2100)
 
@@ -131,6 +133,7 @@ def test_segment_vaddr_offset_misaligned(tmp_path: Path) -> None:
 
 def test_zero_length_rx_segment_is_unsupported(tmp_path: Path) -> None:
     """A zero-length R-X segment is structurally unusable, not a cave."""
+
     def mutate(data: bytearray) -> None:
         struct.pack_into("<Q", data, RX_P_FILESZ, 0)
         struct.pack_into("<Q", data, RX_P_MEMSZ, 0)
@@ -152,6 +155,7 @@ def test_zero_length_rx_segment_is_unsupported(tmp_path: Path) -> None:
 
 def test_invalid_segment_permissions(tmp_path: Path) -> None:
     """A non-executable R-X segment is unsupported, not silently used."""
+
     def mutate(data: bytearray) -> None:
         struct.pack_into("<I", data, RX_P_FLAGS, 0)
 
@@ -170,6 +174,7 @@ def test_invalid_segment_permissions(tmp_path: Path) -> None:
 
 def test_overlapping_ptload_yields_no_candidate(tmp_path: Path) -> None:
     """An overlapping second PT_LOAD invalidates the candidate, not the parser."""
+
     def mutate(data: bytearray) -> None:
         struct.pack_into("<Q", data, SECOND_P_VADDR, 0x401200)
         struct.pack_into("<Q", data, SECOND_P_OFFSET, 0x1200)

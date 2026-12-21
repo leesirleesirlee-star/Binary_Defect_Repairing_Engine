@@ -131,13 +131,15 @@ needed.
 ## 5. Compiler contract
 
 ```python
-def compile_guard(source: str, *,
-                  roles: dict[str, str],
-                  parameters: dict[str, int],
-                  target_vaddr: int,
-                  entry_vaddr: int,
-                  message: bytes) -> StubPlan:
-    ...
+def compile_guard(
+    source: str,
+    *,
+    roles: dict[str, str],
+    parameters: dict[str, int],
+    target_vaddr: int,
+    entry_vaddr: int,
+    message: bytes,
+) -> StubPlan: ...
 ```
 
 Steps, in order:

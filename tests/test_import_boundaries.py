@@ -62,9 +62,7 @@ def _make_root(
     return tmp_path
 
 
-def test_declared_infra_to_contract_import_is_allowed(
-    tmp_path: Path, capsys: object
-) -> None:
+def test_declared_infra_to_contract_import_is_allowed(tmp_path: Path, capsys: object) -> None:
     root = _make_root(
         tmp_path,
         {
@@ -83,9 +81,7 @@ def test_undeclared_verify_to_repair_import_is_rejected(tmp_path: Path, capsys: 
         tmp_path,
         {
             "pipeline/repair/engine.py": "def run():\n    return 1\n",
-            "pipeline/verify/check.py": (
-                "from pipeline.repair.engine import run\n"
-            ),
+            "pipeline/verify/check.py": ("from pipeline.repair.engine import run\n"),
         },
         modules=[
             _module("contract", "M2", ["schemas/"]),
@@ -112,9 +108,7 @@ def test_same_module_relative_and_stdlib_imports_are_allowed(
         },
         modules=[
             _module("contract", "M2", ["schemas/"]),
-            _module(
-                "infra", "M2", ["scripts/", "tests/", "modules.json"], ["contract"]
-            ),
+            _module("infra", "M2", ["scripts/", "tests/", "modules.json"], ["contract"]),
             _module("verify", "M3", ["pipeline/verify/", "tests/verify/"], []),
         ],
     )
@@ -133,9 +127,7 @@ def test_relative_cross_module_import_is_rejected(tmp_path: Path, capsys: object
         },
         modules=[
             _module("contract", "M2", ["schemas/"]),
-            _module(
-                "infra", "M2", ["scripts/", "tests/", "modules.json"], ["contract"]
-            ),
+            _module("infra", "M2", ["scripts/", "tests/", "modules.json"], ["contract"]),
             _module("repair", "M5", ["pipeline/repair/"], ["contract"]),
             _module("verify", "M3", ["pipeline/verify/", "tests/verify/"], ["contract"]),
         ],
@@ -146,9 +138,7 @@ def test_relative_cross_module_import_is_rejected(tmp_path: Path, capsys: object
     assert "pipeline.repair" in err
 
 
-def test_test_files_are_exempt_from_import_boundary_check(
-    tmp_path: Path, capsys: object
-) -> None:
+def test_test_files_are_exempt_from_import_boundary_check(tmp_path: Path, capsys: object) -> None:
     root = _make_root(
         tmp_path,
         {
@@ -162,15 +152,11 @@ def test_test_files_are_exempt_from_import_boundary_check(
     assert "exempt test files: 1" in out
 
 
-def test_integration_label_allows_cross_module_harness(
-    tmp_path: Path, capsys: object
-) -> None:
+def test_integration_label_allows_cross_module_harness(tmp_path: Path, capsys: object) -> None:
     root = _make_root(
         tmp_path,
         {
-            "scripts/ws2d_acceptance.py": (
-                "from pipeline.verify.check import main\n"
-            ),
+            "scripts/ws2d_acceptance.py": ("from pipeline.verify.check import main\n"),
             "tests/ws2d/test_harness.py": "def test_smoke(): pass\n",
             "docs/e2e/evidence.md": "acceptance evidence\n",
             "docs/plan/39-ws2d-acceptance.md": "acceptance plan\n",
@@ -221,9 +207,7 @@ def test_integration_label_rejects_paths_outside_harness_allowlist(
     assert "not allowlisted" in err
 
 
-def test_integration_label_requires_type_test(
-    tmp_path: Path, capsys: object
-) -> None:
+def test_integration_label_requires_type_test(tmp_path: Path, capsys: object) -> None:
     root = _make_root(
         tmp_path,
         {"scripts/ws2d_acceptance.py": "def run(): pass\n"},
@@ -264,9 +248,7 @@ def test_importlib_import_module_cross_module_dependency_is_rejected(
     assert "may_depend_on" in err
 
 
-def test_computed_dynamic_import_is_rejected_fail_closed(
-    tmp_path: Path, capsys: object
-) -> None:
+def test_computed_dynamic_import_is_rejected_fail_closed(tmp_path: Path, capsys: object) -> None:
     root = _make_root(
         tmp_path,
         {
@@ -283,9 +265,7 @@ def test_computed_dynamic_import_is_rejected_fail_closed(
     assert "dynamic import target is not a static string" in err
 
 
-def test_relative_dynamic_imports_are_rejected_fail_closed(
-    tmp_path: Path, capsys: object
-) -> None:
+def test_relative_dynamic_imports_are_rejected_fail_closed(tmp_path: Path, capsys: object) -> None:
     root = _make_root(
         tmp_path,
         {

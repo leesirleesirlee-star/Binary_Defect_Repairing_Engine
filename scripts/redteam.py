@@ -63,9 +63,7 @@ def chat_from_env() -> ChatCallback:
         )
         if completed.returncode != 0:
             detail = (completed.stderr or "").strip()[:200]
-            raise RedteamError(
-                f"chat command exited {completed.returncode}: {detail}"
-            )
+            raise RedteamError(f"chat command exited {completed.returncode}: {detail}")
         return completed.stdout
 
     return chat
@@ -122,11 +120,7 @@ def run_round(
         max_probes=max_probes,
         generated_on=generated_on,
     )
-    out = (
-        Path(out_dir)
-        if out_dir
-        else Path(candidate_observations_path).resolve().parent
-    )
+    out = Path(out_dir) if out_dir else Path(candidate_observations_path).resolve().parent
     record_path = out / RECORD_FILENAME
     record_path.write_text(
         json.dumps(result["record"], indent=2, sort_keys=True) + "\n",
@@ -148,13 +142,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--cases", required=True, help="CaseSetV1 JSON path")
     parser.add_argument("--original-observations", required=True)
     parser.add_argument("--candidate-observations", required=True)
-    parser.add_argument(
-        "--out", default="", help="record directory (default: candidate dir)"
-    )
+    parser.add_argument("--out", default="", help="record directory (default: candidate dir)")
     parser.add_argument("--round", type=int, default=1)
-    parser.add_argument(
-        "--max-probes", type=int, default=DEFAULT_MAX_PROBES_PER_ROUND
-    )
+    parser.add_argument("--max-probes", type=int, default=DEFAULT_MAX_PROBES_PER_ROUND)
     parser.add_argument("--generated-on", default="")
     args = parser.parse_args(argv)
     try:

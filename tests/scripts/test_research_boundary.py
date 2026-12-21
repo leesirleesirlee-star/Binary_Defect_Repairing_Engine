@@ -61,12 +61,18 @@ def test_live_evidence_refuses_formal_output_root(tmp_path: Path, capsys) -> Non
     finding = tmp_path / "finding.json"
     plan.write_text("{}")
     finding.write_text("{}")
-    rc = live_evidence.main([
-        "--fixture", str(fixture),
-        "--plan", str(plan),
-        "--finding", str(finding),
-        "--out", str(out),
-    ])
+    rc = live_evidence.main(
+        [
+            "--fixture",
+            str(fixture),
+            "--plan",
+            str(plan),
+            "--finding",
+            str(finding),
+            "--out",
+            str(out),
+        ]
+    )
     assert rc == 2
     assert json.loads(capsys.readouterr().out)["error"] == "research_output_inside_formal_root"
     assert not out.exists()
@@ -77,11 +83,16 @@ def test_run_auto_refuses_formal_output_root(capsys) -> None:
 
     root = Path(__file__).resolve().parents[2]
     out = root / "var" / "artifacts" / "tsk_0123456789abcdef"
-    rc = run_auto.main([
-        "--fixture", "fixtures/stack-overflow-01",
-        "--crash-context", "does-not-exist.json",
-        "--out", str(out),
-    ])
+    rc = run_auto.main(
+        [
+            "--fixture",
+            "fixtures/stack-overflow-01",
+            "--crash-context",
+            "does-not-exist.json",
+            "--out",
+            str(out),
+        ]
+    )
     assert rc == 2
     assert json.loads(capsys.readouterr().out)["error"] == "research_output_inside_formal_root"
     assert not (out / "auto-report.json").exists()

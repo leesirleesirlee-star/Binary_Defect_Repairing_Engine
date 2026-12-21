@@ -1,4 +1,5 @@
 """S2 frozen-fixture snapshot and approval binding tests (no pipeline imports)."""
+
 from __future__ import annotations
 
 import hashlib
@@ -27,8 +28,15 @@ def test_snapshot_is_the_frozen_g1_fixture() -> None:
     assert data["corpus"]["total"] == 9
     assert data["corpus"]["counts"] == {"valid": 5, "invalid": 4, "poc": 0}
     assert [item["id"] for item in data["corpus"]["cases"]] == [
-        "valid-0", "valid-1", "valid-5", "valid-31", "valid-punct",
-        "invalid-32", "invalid-33", "invalid-64", "invalid-128",
+        "valid-0",
+        "valid-1",
+        "valid-5",
+        "valid-31",
+        "valid-punct",
+        "invalid-32",
+        "invalid-33",
+        "invalid-64",
+        "invalid-128",
     ]
     assert data["frozen"] is True
     assert data["contract_revision"] == 1

@@ -150,9 +150,8 @@ def _boundary_value(operand: str, parameters: dict[str, Any]) -> dict[str, Any] 
         "hole_key": f"param:{name}",
     }
 
-def extract_guard_boundaries(
-    guard_source: str, parameters: dict[str, Any]
-) -> list[dict[str, Any]]:
+
+def extract_guard_boundaries(guard_source: str, parameters: dict[str, Any]) -> list[dict[str, Any]]:
     """Deterministically extract the guard comparison boundaries (the holes).
 
     A hole is a register-vs-immediate ``cmp``/``test`` boundary: an integer
@@ -187,11 +186,7 @@ def extract_guard_boundaries(
             if boundary["parameter"] is not None:
                 description = (
                     f"{mnemonic} against contract parameter {{{boundary['parameter']}}}"
-                    + (
-                        f" = {boundary['constant']}"
-                        if boundary["constant"] is not None
-                        else ""
-                    )
+                    + (f" = {boundary['constant']}" if boundary["constant"] is not None else "")
                 )
             else:
                 description = f"{mnemonic} immediate {boundary['constant']}"
@@ -241,9 +236,7 @@ def _record_digest(record: dict[str, Any]) -> str:
 
 
 def _observation_map(observations: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    if not isinstance(observations, dict) or not isinstance(
-        observations.get("cases"), list
-    ):
+    if not isinstance(observations, dict) or not isinstance(observations.get("cases"), list):
         raise RedteamError("original observations have no cases list")
     result: dict[str, dict[str, Any]] = {}
     for observed in observations["cases"]:
@@ -253,6 +246,7 @@ def _observation_map(observations: dict[str, Any]) -> dict[str, dict[str, Any]]:
             raise RedteamError(f"duplicate observation id {observed['id']!r}")
         result[observed["id"]] = observed
     return result
+
 
 def propose_probes(
     contract: dict[str, Any],
@@ -330,8 +324,10 @@ def propose_probes(
                 " choose inputs for parser-extracted boundaries",
             )
         argv = raw.get("argv")
-        if not isinstance(argv, list) or not argv or not all(
-            isinstance(item, str) for item in argv
+        if (
+            not isinstance(argv, list)
+            or not argv
+            or not all(isinstance(item, str) for item in argv)
         ):
             raise RedteamError(f"probe for hole {hole_key!r} has no string argv list")
         stdin = raw.get("stdin")
@@ -383,14 +379,12 @@ def propose_probes(
         "round": round_no,
         "generated_at": generated,
         "contract_sha256": _sha256_json(contract),
-        "guard_source_sha256": hashlib.sha256(
-            guard_source.encode("utf-8")
-        ).hexdigest(),
+        "guard_source_sha256": hashlib.sha256(guard_source.encode("utf-8")).hexdigest(),
         "input_domain": valid_domain,
         "holes": holes,
         "writer_role": (
             "independent red-team probe author (separate context from the repair",
-            " agent); the deterministic verifier remains the only judge"
+            " agent); the deterministic verifier remains the only judge",
         ),
         "probes": probes,
         "deduplicated_holes": sorted(set(deduplicated)),
@@ -405,6 +399,7 @@ def propose_probes(
     }
     record["record_sha256"] = _record_digest(record)
     return record
+
 
 def filter_discriminating(
     record: dict[str, Any], original_observations: dict[str, Any]
@@ -433,9 +428,7 @@ def filter_discriminating(
                 " discriminating power is unproven",
             )
         if observed.get("argv_sha256") != _argv_sha256(probe["argv"]):
-            raise RedteamError(
-                f"probe {probe_id!r} argv hash does not match the recorded run"
-            )
+            raise RedteamError(f"probe {probe_id!r} argv hash does not match the recorded run")
         failed = not (
             observed.get("exit_code") == 0
             and observed.get("signal") is None
@@ -506,7 +499,6 @@ def offline_placeholder_writer(context: ProbeContext) -> list[dict[str, Any]]:
     return probes
 
 
-
 ChatCallback = Callable[[str], str]
 
 
@@ -559,8 +551,7 @@ class ProviderProbeWriter:
                 },
                 "rules": [
                     "use only the listed hole_key values",
-                    "argv entries must be strings within reach of the declared"
-                    " input domain",
+                    "argv entries must be strings within reach of the declared input domain",
                     "return exactly one JSON object, no prose",
                 ],
             },
@@ -568,18 +559,14 @@ class ProviderProbeWriter:
             sort_keys=True,
         )
 
-    def _parse(
-        self, response_text: str, context: ProbeContext
-    ) -> list[dict[str, Any]]:
+    def _parse(self, response_text: str, context: ProbeContext) -> list[dict[str, Any]]:
         if not isinstance(response_text, str):
             raise RedteamError("chat callback did not return a string")
         try:
             parsed = json.loads(response_text)
         except json.JSONDecodeError as exc:
             raise RedteamError("writer response is not valid JSON") from exc
-        if not isinstance(parsed, dict) or not isinstance(
-            parsed.get("probes"), list
-        ):
+        if not isinstance(parsed, dict) or not isinstance(parsed.get("probes"), list):
             raise RedteamError("writer response must be an object with a probes list")
         known = {hole["hole_key"] for hole in context.holes}
         normalized: list[dict[str, Any]] = []
@@ -590,22 +577,18 @@ class ProviderProbeWriter:
             if not isinstance(hole_key, str) or hole_key not in known:
                 raise RedteamError(f"writer names an unknown hole {hole_key!r}")
             argv = item.get("argv")
-            if not isinstance(argv, list) or not argv or not all(
-                isinstance(argument, str) for argument in argv
+            if (
+                not isinstance(argv, list)
+                or not argv
+                or not all(isinstance(argument, str) for argument in argv)
             ):
-                raise RedteamError(
-                    f"writer probe for hole {hole_key!r} has no string argv list"
-                )
+                raise RedteamError(f"writer probe for hole {hole_key!r} has no string argv list")
             stdin = item.get("stdin")
             if stdin is not None and not isinstance(stdin, str):
-                raise RedteamError(
-                    f"writer probe for hole {hole_key!r} stdin is not a string"
-                )
+                raise RedteamError(f"writer probe for hole {hole_key!r} stdin is not a string")
             rationale = item.get("rationale")
             if rationale is not None and not isinstance(rationale, str):
-                raise RedteamError(
-                    f"writer probe for hole {hole_key!r} rationale is not a string"
-                )
+                raise RedteamError(f"writer probe for hole {hole_key!r} rationale is not a string")
             entry: dict[str, Any] = {
                 "hole_key": hole_key,
                 "argv": list(argv),
@@ -634,9 +617,7 @@ def _document_ids(document: dict[str, Any], label: str) -> set[str]:
     return ids
 
 
-def _prune_observations(
-    observations: dict[str, Any], keep_ids: set[str]
-) -> dict[str, Any]:
+def _prune_observations(observations: dict[str, Any], keep_ids: set[str]) -> dict[str, Any]:
     """Keep only the observation rows relevant to this round.
 
     Dropped (non-discriminating) probes left observation rows behind;
@@ -645,9 +626,7 @@ def _prune_observations(
     probe set before verify_cases_only runs.
     """
     kept = [
-        row
-        for row in observations["cases"]
-        if isinstance(row, dict) and row.get("id") in keep_ids
+        row for row in observations["cases"] if isinstance(row, dict) and row.get("id") in keep_ids
     ]
     return {"cases": kept}
 

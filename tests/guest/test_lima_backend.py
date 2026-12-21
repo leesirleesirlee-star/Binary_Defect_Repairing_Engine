@@ -112,14 +112,17 @@ def test_resolve_backend_absent_and_configuration_errors(monkeypatch) -> None:
     assert isinstance(missing, UnavailableGuestBackend)
     assert missing.health()["failure_codes"] == ["attestation_key_missing"]
     # Weak key.
-    weak = resolve_guest_backend({
-        BACKEND_ENV_VAR: "lima-vz", ATTESTATION_KEY_ENV_VAR: "too-short"})
+    weak = resolve_guest_backend({BACKEND_ENV_VAR: "lima-vz", ATTESTATION_KEY_ENV_VAR: "too-short"})
     assert weak.health()["failure_codes"] == ["attestation_key_weak"]
     # Reserved / prefix-conflicting template names are rejected.
     for template in ("binaryrepair", "bdre-s1-run-abc"):
-        bad = resolve_guest_backend({
-            BACKEND_ENV_VAR: "lima-vz", ATTESTATION_KEY_ENV_VAR: KEY_TEXT,
-            TEMPLATE_ENV_VAR: template})
+        bad = resolve_guest_backend(
+            {
+                BACKEND_ENV_VAR: "lima-vz",
+                ATTESTATION_KEY_ENV_VAR: KEY_TEXT,
+                TEMPLATE_ENV_VAR: template,
+            }
+        )
         assert isinstance(bad, UnavailableGuestBackend)
         assert bad.health()["failure_codes"] == ["invalid_template_name"]
     # Valid configuration resolves to a real backend whose public output never
@@ -136,10 +139,12 @@ def test_resolve_backend_absent_and_configuration_errors(monkeypatch) -> None:
     assert KEY_TEXT not in json.dumps(public)
     assert KEY_TEXT not in repr(backend.config)
     # hex: key material is accepted and hashed for the key id.
-    hex_backend = resolve_guest_backend({
-        BACKEND_ENV_VAR: "lima-vz",
-        ATTESTATION_KEY_ENV_VAR: "hex:" + "ab" * 32,
-    })
+    hex_backend = resolve_guest_backend(
+        {
+            BACKEND_ENV_VAR: "lima-vz",
+            ATTESTATION_KEY_ENV_VAR: "hex:" + "ab" * 32,
+        }
+    )
     assert isinstance(hex_backend, LimaGuestBackend)
     assert hex_backend.config.attestation_key_id.startswith("hmac-")
 
@@ -149,15 +154,20 @@ def test_unavailable_backend_maps_to_not_run_at_guest_layer(tmp_path: Path) -> N
     backend = UnavailableGuestBackend("attestation_key_missing", "no key")
     with pytest.raises(s1_guest.S1GuestError) as exc:
         s1_guest.run_s1_observations(
-            context=state["context"], candidate_path=state["candidate_path"],
-            candidate_sha256=state["candidate_sha"], artifact_root=state["root"],
-            out_dir=tmp_path / "out", backend=backend)
+            context=state["context"],
+            candidate_path=state["candidate_path"],
+            candidate_sha256=state["candidate_sha"],
+            artifact_root=state["root"],
+            out_dir=tmp_path / "out",
+            backend=backend,
+        )
     assert exc.value.code == "backend_unavailable"
     assert not (tmp_path / "out" / "s1-guest-record.json").exists()
 
 
 def test_preflight_health_ok_and_cli_sanitized(
-        fake_lima: dict, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+    fake_lima: dict, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
     config = _config_from_env(fake_lima)
     backend = LimaGuestBackend(config)
     report = backend.health()
@@ -165,10 +175,19 @@ def test_preflight_health_ok_and_cli_sanitized(
     assert report["ok"] is True, report["failure_codes"]
     assert report["failure_codes"] == []
     ids = {item["id"] for item in report["checks"]}
-    for expected in ("config", "host_platform", "host_arch", "limactl_available",
-                     "limactl_version", "template_present", "template_stopped",
-                     "template_no_host_mounts", "template_config", "image_digest",
-                     "runner"):
+    for expected in (
+        "config",
+        "host_platform",
+        "host_arch",
+        "limactl_available",
+        "limactl_version",
+        "template_present",
+        "template_stopped",
+        "template_no_host_mounts",
+        "template_config",
+        "image_digest",
+        "runner",
+    ):
         assert expected in ids, expected
     assert all(item["passed"] for item in report["checks"])
     assert report["config"]["attestation_key"] == "configured"
@@ -194,7 +213,12 @@ def test_preflight_health_ok_and_cli_sanitized(
     # never leaks the key.
     proc = subprocess.run(
         [sys.executable, "-m", "guest.lima_backend", "--health"],
-        cwd=ROOT, env=_cli_env(fake_lima), capture_output=True, text=True, timeout=60)
+        cwd=ROOT,
+        env=_cli_env(fake_lima),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
     assert proc.returncode == 2
     payload = json.loads(proc.stdout)
     assert payload["ok"] is False
@@ -205,14 +229,24 @@ def test_preflight_health_ok_and_cli_sanitized(
     env.pop(BACKEND_ENV_VAR)
     proc3 = subprocess.run(
         [sys.executable, "-m", "guest.lima_backend", "--health"],
-        cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
     assert proc3.returncode == 2
     assert json.loads(proc3.stdout)["failure_codes"] == ["backend_not_configured"]
     # Configured but missing key -> exit 2 with attestation_key_missing.
     env = _cli_env(fake_lima, key=None)
     proc4 = subprocess.run(
         [sys.executable, "-m", "guest.lima_backend", "--health"],
-        cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
     assert proc4.returncode == 2
     assert json.loads(proc4.stdout)["failure_codes"] == ["attestation_key_missing"]
 
@@ -229,6 +263,7 @@ def test_preflight_failure_codes_and_stale_cleanup(fake_lima: dict, tmp_path: Pa
     # Template missing.
     def drop_template(state: dict) -> None:
         state["instances"].pop("bdre-s1-template", None)
+
     report = health_with(drop_template)
     assert "template_missing" in report["failure_codes"]
     assert report["ok"] is False
@@ -253,7 +288,8 @@ def test_preflight_failure_codes_and_stale_cleanup(fake_lima: dict, tmp_path: Pa
     state = _load(fake_lima)
     state["instances"]["bdre-s1-template"]["status"] = "Stopped"
     state["instances"]["bdre-s1-template"]["config"]["mounts"] = [
-        {"location": "~", "writable": False}]
+        {"location": "~", "writable": False}
+    ]
     _save(fake_lima, state)
     report = LimaGuestBackend(config).health()
     assert "template_mounts_not_empty" in report["failure_codes"]
@@ -292,27 +328,42 @@ def test_preflight_failure_codes_and_stale_cleanup(fake_lima: dict, tmp_path: Pa
 
     # Missing attestation key / host platform / limactl binary.
     no_key_config = LimaBackendConfig(
-        template=config.template, limactl=config.limactl,
-        attestation_key=None, attestation_key_id=None,
-        image_location=config.image_location, image_digest=config.image_digest,
-        host_platform="darwin", host_arch="arm64",
-        lima_cache_dir=config.lima_cache_dir)
+        template=config.template,
+        limactl=config.limactl,
+        attestation_key=None,
+        attestation_key_id=None,
+        image_location=config.image_location,
+        image_digest=config.image_digest,
+        host_platform="darwin",
+        host_arch="arm64",
+        lima_cache_dir=config.lima_cache_dir,
+    )
     assert "attestation_key_missing" in LimaGuestBackend(no_key_config).health()["failure_codes"]
     linux_config = LimaBackendConfig(
-        template=config.template, limactl=config.limactl,
-        attestation_key=config.attestation_key, attestation_key_id=config.attestation_key_id,
-        image_location=config.image_location, image_digest=config.image_digest,
-        host_platform="linux", host_arch="x86_64",
-        lima_cache_dir=config.lima_cache_dir)
+        template=config.template,
+        limactl=config.limactl,
+        attestation_key=config.attestation_key,
+        attestation_key_id=config.attestation_key_id,
+        image_location=config.image_location,
+        image_digest=config.image_digest,
+        host_platform="linux",
+        host_arch="x86_64",
+        lima_cache_dir=config.lima_cache_dir,
+    )
     report = LimaGuestBackend(linux_config).health()
     assert "host_platform_unsupported" in report["failure_codes"]
     assert "host_arch_unsupported" in report["failure_codes"]
     bad_bin_config = LimaBackendConfig(
-        template=config.template, limactl="/nonexistent/limactl",
-        attestation_key=config.attestation_key, attestation_key_id=config.attestation_key_id,
-        image_location=config.image_location, image_digest=config.image_digest,
-        host_platform="darwin", host_arch="arm64",
-        lima_cache_dir=config.lima_cache_dir)
+        template=config.template,
+        limactl="/nonexistent/limactl",
+        attestation_key=config.attestation_key,
+        attestation_key_id=config.attestation_key_id,
+        image_location=config.image_location,
+        image_digest=config.image_digest,
+        host_platform="darwin",
+        host_arch="arm64",
+        lima_cache_dir=config.lima_cache_dir,
+    )
     assert "limactl_unavailable" in LimaGuestBackend(bad_bin_config).health()["failure_codes"]
 
     # Stale instances are warned about and cleanup removes only our prefix.
@@ -320,11 +371,23 @@ def test_preflight_failure_codes_and_stale_cleanup(fake_lima: dict, tmp_path: Pa
     stale_dir = tmp_path / "lima" / "bdre-s1-run-stale"
     stale_dir.mkdir(parents=True, exist_ok=True)
     state["instances"]["bdre-s1-run-stale"] = {
-        "name": "bdre-s1-run-stale", "status": "Stopped", "dir": str(stale_dir),
-        "cpus": 2, "memory": 2 * 1024 ** 3, "disk": 10 * 1024 ** 3, "config": {}}
+        "name": "bdre-s1-run-stale",
+        "status": "Stopped",
+        "dir": str(stale_dir),
+        "cpus": 2,
+        "memory": 2 * 1024**3,
+        "disk": 10 * 1024**3,
+        "config": {},
+    }
     state["instances"]["binaryrepair"] = {
-        "name": "binaryrepair", "status": "Running", "dir": str(tmp_path / "lima" / "binaryrepair"),
-        "cpus": 4, "memory": 6 * 1024 ** 3, "disk": 30 * 1024 ** 3, "config": {}}
+        "name": "binaryrepair",
+        "status": "Running",
+        "dir": str(tmp_path / "lima" / "binaryrepair"),
+        "cpus": 4,
+        "memory": 6 * 1024**3,
+        "disk": 30 * 1024**3,
+        "config": {},
+    }
     _save(fake_lima, state)
     backend = LimaGuestBackend(config)
     report = backend.health()
@@ -344,7 +407,12 @@ def test_preflight_failure_codes_and_stale_cleanup(fake_lima: dict, tmp_path: Pa
     # CLI --cleanup-stale works and is sanitized.
     proc = subprocess.run(
         [sys.executable, "-m", "guest.lima_backend", "--cleanup-stale"],
-        cwd=ROOT, env=_cli_env(fake_lima), capture_output=True, text=True, timeout=60)
+        cwd=ROOT,
+        env=_cli_env(fake_lima),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
     assert proc.returncode == 0, proc.stderr
     assert KEY_TEXT not in proc.stdout
 
@@ -355,17 +423,29 @@ def test_end_to_end_fresh_snapshots_and_signed_attestation(fake_lima: dict, tmp_
     state = make_s1_state(tmp_path)
     out_dir = tmp_path / "out"
     record = s1_guest.run_s1_observations(
-        context=state["context"], candidate_path=state["candidate_path"],
-        candidate_sha256=state["candidate_sha"], artifact_root=state["root"],
-        out_dir=out_dir, backend=backend, timeout=60.0, case_timeout=2.0)
+        context=state["context"],
+        candidate_path=state["candidate_path"],
+        candidate_sha256=state["candidate_sha"],
+        artifact_root=state["root"],
+        out_dir=out_dir,
+        backend=backend,
+        timeout=60.0,
+        case_timeout=2.0,
+    )
     assert record["schema_version"] == "S1GuestRecordV1"
     assert record["attestation_level"] == "config_record"
     att = record["attestation"]
     assert isinstance(att, dict)
     assert record["attestation_sha256"] == ga.sha_obj(att)
-    assert ga.validate_attestation(
-        att, key=config.attestation_key, expected_key_id=config.attestation_key_id,
-        record=record) == []
+    assert (
+        ga.validate_attestation(
+            att,
+            key=config.attestation_key,
+            expected_key_id=config.attestation_key_id,
+            record=record,
+        )
+        == []
+    )
     assert backend.verify_attestation(att) == []
     # Record file on disk equals the returned record and carries the attestation.
     on_disk = json.loads((out_dir / "s1-guest-record.json").read_text(encoding="utf-8"))
@@ -391,8 +471,7 @@ def test_end_to_end_fresh_snapshots_and_signed_attestation(fake_lima: dict, tmp_
     assert calls.count("start") == 2
     assert calls.count("stop") == 2
     assert calls.count("delete") == 2
-    assert [item["side"] for item in fake_state["runner_invocations"]] == [
-        "original", "candidate"]
+    assert [item["side"] for item in fake_state["runner_invocations"]] == ["original", "candidate"]
     assert len({item["instance"] for item in fake_state["runner_invocations"]}) == 2
     assert len(fake_state["copied"]) >= 8
     assert set(fake_state["instances"]) == {"bdre-s1-template"}
@@ -410,8 +489,7 @@ def test_end_to_end_fresh_snapshots_and_signed_attestation(fake_lima: dict, tmp_
     assert att["quotas"]["case_timeout_seconds"] == 2.0
     assert att["quotas"]["overall_timeout_seconds"] == 60.0
     assert att["cleanup"]["per_case_cleanup_confirmed"] is True
-    assert att["cleanup"]["session_teardown_confirmed"] == {
-        "original": True, "candidate": True}
+    assert att["cleanup"]["session_teardown_confirmed"] == {"original": True, "candidate": True}
     for side in ("original", "candidate"):
         session = att["sessions"][side]
         assert session["teardown"]["confirmed"] is True
@@ -423,13 +501,15 @@ def test_end_to_end_fresh_snapshots_and_signed_attestation(fake_lima: dict, tmp_
     assert att["bindings"]["context_sha256"] == record["context_sha256"]
     assert att["bindings"]["candidate_sha256"] == record["candidate_sha256"]
     assert att["bindings"]["observations_sha256"] == {
-        side: record["observations"][side]["sha256"] for side in ("original", "candidate")}
+        side: record["observations"][side]["sha256"] for side in ("original", "candidate")
+    }
     # Tampered attestation copy fails verification.
     bad = copy.deepcopy(att)
     bad["isolation"]["network_disabled"] = False
     assert "authentication.signature_invalid" in backend.verify_attestation(bad)
     assert "authentication.signature_invalid" in ga.validate_attestation(
-        bad, key=config.attestation_key, expected_key_id=config.attestation_key_id)
+        bad, key=config.attestation_key, expected_key_id=config.attestation_key_id
+    )
 
 
 def test_provision_failure_paths_and_cleanup(fake_lima: dict, tmp_path: Path) -> None:
@@ -495,16 +575,26 @@ def test_provision_failure_paths_and_cleanup(fake_lima: dict, tmp_path: Path) ->
 
     # 5. Environment facts that violate the pinned isolation profile fail closed.
     probe_mutations = [
-        ("host_mounts", lambda p: p["mounts"].update(
-            host_mounts_present=True,
-            host_mount_entries=[{"mount_point": "/Users/x", "fstype": "virtiofs"}]),
-         "host_mounts_detected"),
-        ("binfmt", lambda p: p["binfmt"].update(qemu_x86_64_enabled=False),
-         "binfmt_qemu_x86_64_unavailable"),
+        (
+            "host_mounts",
+            lambda p: p["mounts"].update(
+                host_mounts_present=True,
+                host_mount_entries=[{"mount_point": "/Users/x", "fstype": "virtiofs"}],
+            ),
+            "host_mounts_detected",
+        ),
+        (
+            "binfmt",
+            lambda p: p["binfmt"].update(qemu_x86_64_enabled=False),
+            "binfmt_qemu_x86_64_unavailable",
+        ),
         ("cgroup", lambda p: p["cgroup"].update(available=False), "cgroup_v2_unavailable"),
         ("kernel", lambda p: p.update(kernel="6.8.0-other"), "guest_kernel_mismatch"),
-        ("image", lambda p: p["profile"].update(image_digest="sha256:" + "0" * 64),
-         "guest_profile_image_digest_mismatch"),
+        (
+            "image",
+            lambda p: p["profile"].update(image_digest="sha256:" + "0" * 64),
+            "guest_profile_image_digest_mismatch",
+        ),
         ("runtime", lambda p: p.update(python_version="3.11.0"), "guest_runtime_mismatch"),
         ("nobody", lambda p: p["identity"].update(nobody_uid=0), "nobody_uid_invalid"),
     ]
@@ -546,9 +636,15 @@ def test_session_failures_teardown_and_cleanup_uncertainty(fake_lima: dict, tmp_
         _save(fake_lima, state)
         backend = LimaGuestBackend(config)
         s1_guest.run_s1_observations(
-            context=state_data["context"], candidate_path=state_data["candidate_path"],
-            candidate_sha256=state_data["candidate_sha"], artifact_root=state_data["root"],
-            out_dir=out_dir, backend=backend, timeout=30.0, case_timeout=2.0)
+            context=state_data["context"],
+            candidate_path=state_data["candidate_path"],
+            candidate_sha256=state_data["candidate_sha"],
+            artifact_root=state_data["root"],
+            out_dir=out_dir,
+            backend=backend,
+            timeout=30.0,
+            case_timeout=2.0,
+        )
 
     # copy_in failure -> guest_failure, but both sessions still torn down.
     with pytest.raises(s1_guest.S1GuestError) as exc:
@@ -559,8 +655,7 @@ def test_session_failures_teardown_and_cleanup_uncertainty(fake_lima: dict, tmp_
 
     # Guest runner non-zero -> guest_command_failed, teardown confirmed.
     with pytest.raises(s1_guest.S1GuestError) as exc:
-        run_with(lambda s: s.update(runner={"returncode": 3, "default_exit": 0,
-                                             "exit_codes": {}}))
+        run_with(lambda s: s.update(runner={"returncode": 3, "default_exit": 0, "exit_codes": {}}))
     assert exc.value.code == "guest_command_failed"
     assert set(_load(fake_lima)["instances"]) == {"bdre-s1-template"}
     state = _load(fake_lima)
@@ -568,8 +663,13 @@ def test_session_failures_teardown_and_cleanup_uncertainty(fake_lima: dict, tmp_
 
     # Leftover case cgroup reported by cleanup probe -> cleanup_unconfirmed.
     with pytest.raises(s1_guest.S1GuestError) as exc:
-        run_with(lambda s: s["probes"].update(cleanup=make_probe_cleanup(
-            cleanup_confirmed=False, leftover_runner_cgroups=["binaryrepair-s1-x"])))
+        run_with(
+            lambda s: s["probes"].update(
+                cleanup=make_probe_cleanup(
+                    cleanup_confirmed=False, leftover_runner_cgroups=["binaryrepair-s1-x"]
+                )
+            )
+        )
     assert exc.value.code == "cleanup_unconfirmed"
     assert set(_load(fake_lima)["instances"]) == {"bdre-s1-template"}
 
@@ -634,14 +734,16 @@ def test_session_path_and_argv_validation(fake_lima: dict, tmp_path: Path) -> No
         source = tmp_path / "src.bin"
         source.write_bytes(b"x")
         base = "/var/lib/bdre-s1/s1-guest-" + "a" * 32
-        for bad in ("/etc/passwd",
-                    "/tmp/s1-guest-" + "a" * 32 + "/vuln.elf",
-                    "/run/bdre-s1/s1-guest-" + "a" * 32 + "/vuln.elf",
-                    "/var/lib/bdre-s1/s1-guest-abc/vuln.elf",
-                    base + "/../escape",
-                    base + "/sub/../../escape",
-                    base + "/sub/../../../etc/passwd",
-                    "relative/path"):
+        for bad in (
+            "/etc/passwd",
+            "/tmp/s1-guest-" + "a" * 32 + "/vuln.elf",
+            "/run/bdre-s1/s1-guest-" + "a" * 32 + "/vuln.elf",
+            "/var/lib/bdre-s1/s1-guest-abc/vuln.elf",
+            base + "/../escape",
+            base + "/sub/../../escape",
+            base + "/sub/../../../etc/passwd",
+            "relative/path",
+        ):
             with pytest.raises(s1_guest.S1GuestError) as exc:
                 session.copy_in(source, bad)
             assert exc.value.code == "guest_failure", bad
@@ -653,9 +755,18 @@ def test_session_path_and_argv_validation(fake_lima: dict, tmp_path: Path) -> No
         with pytest.raises(s1_guest.S1GuestError) as exc:
             session.run(["sh", "-c", "id"], timeout=5.0)
         assert exc.value.code == "guest_failure"
-        tampered = ["python3", f"{guest_dir}/run_cases.py",
-                    "--s1-input", "/etc/passwd", "--elf", f"{guest_dir}/vuln.elf",
-                    "--out", f"{guest_dir}/observations.json", "--timeout", "2.0"]
+        tampered = [
+            "python3",
+            f"{guest_dir}/run_cases.py",
+            "--s1-input",
+            "/etc/passwd",
+            "--elf",
+            f"{guest_dir}/vuln.elf",
+            "--out",
+            f"{guest_dir}/observations.json",
+            "--timeout",
+            "2.0",
+        ]
         with pytest.raises(s1_guest.S1GuestError):
             session.run(tampered, timeout=5.0)
         # A second copy_in into a different session directory is rejected.
@@ -676,6 +787,12 @@ def test_attestation_record_cross_check_uses_record_helper() -> None:
     # Guard against drift between the production builder and the shared
     # validator used by tests: a valid synthetic record still verifies.
     record = build_attested_record(Path("."))
-    assert ga.validate_attestation(
-        record["attestation"], key=b"unit-test-orchestrator-key-0123456789",
-        expected_key_id="test-key-1", record=record) == []
+    assert (
+        ga.validate_attestation(
+            record["attestation"],
+            key=b"unit-test-orchestrator-key-0123456789",
+            expected_key_id="test-key-1",
+            record=record,
+        )
+        == []
+    )

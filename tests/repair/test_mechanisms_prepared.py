@@ -37,9 +37,7 @@ def test_prepared_mechanism_table_is_closed() -> None:
 
 def test_prepared_replace_inplace_on_format_fixture(tmp_path: Path) -> None:
     out = tmp_path / "replace"
-    envelope = apply_mechanism(
-        FORMAT_FIXTURE, out, mechanism="replace-inplace", mode="prepared"
-    )
+    envelope = apply_mechanism(FORMAT_FIXTURE, out, mechanism="replace-inplace", mode="prepared")
     assert envelope["mode"] == "prepared"
     assert envelope["mechanism"] == "replace-inplace"
     assert envelope["candidate_sha256"]
@@ -51,9 +49,7 @@ def test_prepared_replace_inplace_on_format_fixture(tmp_path: Path) -> None:
 
 def test_prepared_skip_nop5_on_format_fixture(tmp_path: Path) -> None:
     out = tmp_path / "skip"
-    envelope = apply_mechanism(
-        FORMAT_FIXTURE, out, mechanism="skip-nop5", mode="prepared"
-    )
+    envelope = apply_mechanism(FORMAT_FIXTURE, out, mechanism="skip-nop5", mode="prepared")
     candidate = (out / "candidate.elf").read_bytes()
     original = (FORMAT_FIXTURE / "vuln.elf").read_bytes()
     assert len(candidate) == len(original)
@@ -69,8 +65,11 @@ def test_prepared_guard_on_store_kind_uses_real_instruction_guard(tmp_path: Path
         out,
         mechanism="guard-redirect-stub",
         mode="prepared",
-        guard_source="test {destination}, {destination}" + chr(10)
-        + "jnz .valid" + chr(10) + "jmp .reject",
+        guard_source="test {destination}, {destination}"
+        + chr(10)
+        + "jnz .valid"
+        + chr(10)
+        + "jmp .reject",
         roles={"destination": "rax"},
     )
     assert envelope["mechanism"] == "guard-redirect-stub"

@@ -144,9 +144,7 @@ def _candidate_case_check(
     return problems
 
 
-def _probe_map(
-    probe_cases: list[dict[str, Any]], existing: set[str]
-) -> dict[str, dict[str, Any]]:
+def _probe_map(probe_cases: list[dict[str, Any]], existing: set[str]) -> dict[str, dict[str, Any]]:
     """Validate the additive fail-to-pass probe rows (evolve P0-A, #129).
 
     A probe row must declare ``id`` (unique against the corpus cases and the
@@ -173,9 +171,7 @@ def _probe_map(
         if not isinstance(argv, list) or not all(isinstance(a, str) for a in argv):
             raise CaseOracleError(f"probe case {probe_id!r} has no string argv list")
         if not isinstance(probe.get("expected_candidate", {}), dict):
-            raise CaseOracleError(
-                f"probe case {probe_id!r} expected_candidate is not an object"
-            )
+            raise CaseOracleError(f"probe case {probe_id!r} expected_candidate is not an object")
         if not isinstance(probe.get("expected_original", {}), dict):
             raise CaseOracleError(f"probe case {probe_id!r} expected_original is not an object")
         result[probe_id] = probe
@@ -223,13 +219,9 @@ def verify_cases_only(
     if probe_ids - candidate_ids:
         problems.append(f"candidate missing probe cases: {sorted(probe_ids - candidate_ids)}")
     if original_ids - case_ids - probe_ids:
-        problems.append(
-            f"original unknown cases: {sorted(original_ids - case_ids - probe_ids)}"
-        )
+        problems.append(f"original unknown cases: {sorted(original_ids - case_ids - probe_ids)}")
     if candidate_ids - case_ids - probe_ids:
-        problems.append(
-            f"candidate unknown cases: {sorted(candidate_ids - case_ids - probe_ids)}"
-        )
+        problems.append(f"candidate unknown cases: {sorted(candidate_ids - case_ids - probe_ids)}")
     for case_id in sorted(cases):
         case = cases[case_id]
         row: dict[str, Any] = {
@@ -304,9 +296,7 @@ def verify_cases_only(
                 "id": "original_fails_for_probe",
                 "passed": original_failed,
                 "problems": (
-                    []
-                    if original_failed
-                    else ["original did not fail the fail-to-pass input"]
+                    [] if original_failed else ["original did not fail the fail-to-pass input"]
                 ),
             }
         )
@@ -335,9 +325,7 @@ def verify_cases_only(
                     f"{row['id']}: original did not fail the fail-to-pass input"
                 )
             else:
-                integrity_problems.append(
-                    f"{row['id']}: original does not match expected_original"
-                )
+                integrity_problems.append(f"{row['id']}: original does not match expected_original")
     integrity_ok = bool(rows) and not integrity_problems
     if integrity_problems:
         problems.extend(integrity_problems)
@@ -357,9 +345,7 @@ def verify_cases_only(
             "candidate_probe_covered": len(candidate_ids & probe_ids),
             "all_covered": (
                 len(original_ids & case_ids) == len(cases) == len(candidate_ids & case_ids)
-                and len(original_ids & probe_ids)
-                == len(probes)
-                == len(candidate_ids & probe_ids)
+                and len(original_ids & probe_ids) == len(probes) == len(candidate_ids & probe_ids)
             ),
         }
     else:
@@ -372,8 +358,7 @@ def verify_cases_only(
             ),
         }
     limitations = [
-        "The case set, not a prose contract, is the oracle; held-out cases are "
-        "not covered.",
+        "The case set, not a prose contract, is the oracle; held-out cases are not covered.",
         "The expected_candidate field is part of the frozen CaseSetV1 and was "
         "reviewed before the model.",
         "This prototype does not change the V0-V5 verdict; it demonstrates the "

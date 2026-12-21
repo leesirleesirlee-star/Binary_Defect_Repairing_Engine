@@ -71,16 +71,18 @@ def test_signature_detects_tampering_wrong_key_and_key_id() -> None:
     assert "authentication.signature_invalid" in errors
     # Wrong key and wrong key id.
     assert "authentication.signature_invalid" in ga.verify_attestation_signature(
-        att, key=b"another-key-with-at-least-32-bytes-000")
+        att, key=b"another-key-with-at-least-32-bytes-000"
+    )
     assert "authentication.key_id_mismatch" in ga.verify_attestation_signature(
-        att, key=KEY, expected_key_id="other-key")
+        att, key=KEY, expected_key_id="other-key"
+    )
     # Missing key cannot authenticate a signature.
     assert "authentication.key_missing" in ga.verify_attestation_signature(att, key=None)
     # Weak key rejected both when signing and verifying.
     with pytest.raises(ValueError, match="at least 32 bytes"):
         ga.sign_attestation(
-            {k: v for k, v in att.items() if k != "authentication"},
-            key=b"short", key_id="k")
+            {k: v for k, v in att.items() if k != "authentication"}, key=b"short", key_id="k"
+        )
     assert "authentication.key_weak" in ga.verify_attestation_signature(att, key=b"short")
     # Double signing is rejected.
     with pytest.raises(ValueError, match="already authenticated"):
@@ -88,8 +90,7 @@ def test_signature_detects_tampering_wrong_key_and_key_id() -> None:
     # Malformed signature value.
     malformed = copy.deepcopy(att)
     malformed["authentication"]["value"] = "not-hex"
-    assert "authentication.value_malformed" in ga.verify_attestation_signature(
-        malformed, key=KEY)
+    assert "authentication.value_malformed" in ga.verify_attestation_signature(malformed, key=KEY)
     # Missing authentication fails when required.
     unsigned = {k: v for k, v in att.items() if k != "authentication"}
     assert "authentication.missing" in ga.validate_attestation(unsigned, key=KEY)
@@ -106,87 +107,178 @@ def test_structure_rejects_missing_or_contradictory_declarations() -> None:
 
     cases: list[tuple[str, object, str]] = [
         ("not_object", None, "attestation.not_object"),
-        ("schema", lambda a: a.update(schema_version="GuestAttestationV0"),
-         "schema_version.invalid"),
-        ("level_unknown", lambda a: a.update(attestation_level="hardware_attestation"),
-         "attestation_level.unsupported"),
-        ("level_meaning", lambda a: a.update(attestation_level_meaning="trust me"),
-         "attestation_level_meaning.mismatch"),
+        (
+            "schema",
+            lambda a: a.update(schema_version="GuestAttestationV0"),
+            "schema_version.invalid",
+        ),
+        (
+            "level_unknown",
+            lambda a: a.update(attestation_level="hardware_attestation"),
+            "attestation_level.unsupported",
+        ),
+        (
+            "level_meaning",
+            lambda a: a.update(attestation_level_meaning="trust me"),
+            "attestation_level_meaning.mismatch",
+        ),
         ("trust_root", lambda a: a.update(trust_root=""), "trust_root.missing"),
         ("created_at", lambda a: a.update(created_at="yesterday"), "created_at.invalid"),
-        ("claim_hw", lambda a: a["scope"].update(hardware_remote_attestation=True),
-         "scope.must_not_claim_hardware_remote_attestation"),
-        ("claim_proof", lambda a: a["scope"].update(full_security_proof=True),
-         "scope.must_not_claim_full_security_proof"),
-        ("producer", lambda a: a["producer"].update(role="candidate"),
-         "producer.role.invalid"),
-        ("host_missing", lambda a: a["execution_host"].pop("host_id"),
-         "execution_host.host_id.missing"),
-        ("backend_arch", lambda a: a["guest_backend"].update(arch="x86_64"),
-         "guest_backend.arch.unsupported"),
-        ("backend_vm", lambda a: a["guest_backend"].update(vm_type="wsl2"),
-         "guest_backend.vm_type.unsupported"),
-        ("env_net", lambda a: a["environment"].update(network_disabled=False),
-         "environment.network_disabled.must_be_true"),
-        ("env_creds", lambda a: a["environment"].update(credentials_isolated=False),
-         "environment.credentials_isolated.must_be_true"),
-        ("env_mount", lambda a: a["environment"].update(host_mounts=True),
-         "environment.host_mounts.must_be_false"),
-        ("env_process", lambda a: a["environment"].update(process_isolation="process"),
-         "environment.process_isolation.must_be_cgroup_v2"),
-        ("snapshot_reuse",
-         lambda a: a["sessions"]["candidate"].update(
-             snapshot_id=a["sessions"]["original"]["snapshot_id"]),
-         "sessions.snapshot_id_reused"),
-        ("boot_reuse",
-         lambda a: a["sessions"]["candidate"].update(
-             boot_id=a["sessions"]["original"]["boot_id"]),
-         "sessions.boot_id_reused"),
-        ("instance_reuse",
-         lambda a: a["sessions"]["candidate"].update(
-             instance_name=a["sessions"]["original"]["instance_name"]),
-         "sessions.instance_name_reused"),
-        ("fresh_snapshot", lambda a: a["sessions"]["candidate"].update(fresh_snapshot=False),
-         "sessions.candidate.fresh_snapshot.must_be_true"),
-        ("teardown_false",
-         lambda a: a["sessions"]["original"]["teardown"].update(confirmed=False),
-         "sessions.original.teardown_not_confirmed"),
-        ("iso_mounts", lambda a: a["isolation"].update(host_mounts=True),
-         "isolation.host_mounts.must_be_false"),
-        ("iso_mount_evidence",
-         lambda a: a["isolation"].update(
-             host_mount_evidence={"checked": True, "detected": [{"fstype": "virtiofs"}]}),
-         "isolation.host_mount_evidence_invalid"),
-        ("iso_uid", lambda a: a["isolation"].update(candidate_uid=0),
-         "isolation.candidate_uid.must_be_non_root"),
-        ("iso_host_exec", lambda a: a["isolation"].update(candidate_executed_on_host=True),
-         "isolation.candidate_executed_on_host.must_be_false"),
-        ("quota_mem", lambda a: a["quotas"].update(memory_max_bytes=1024),
-         "quotas.memory_max_bytes.mismatch"),
-        ("quota_pids", lambda a: a["quotas"].update(pids_max=9999),
-         "quotas.pids_max.mismatch"),
-        ("quota_cpu", lambda a: a["quotas"].update(cpu_max="100000 100000"),
-         "quotas.cpu_max.mismatch"),
-        ("quota_output", lambda a: a["quotas"].update(output_cap_bytes_per_stream=1),
-         "quotas.output_cap_bytes_per_stream.mismatch"),
-        ("quota_timeout", lambda a: a["quotas"].update(case_timeout_seconds=0),
-         "quotas.case_timeout_seconds.invalid"),
-        ("quota_overall", lambda a: a["quotas"].update(
-            case_timeout_seconds=5.0, overall_timeout_seconds=1.0),
-         "quotas.overall_timeout_seconds.invalid"),
-        ("quota_rlimit", lambda a: a["quotas"]["rlimits"].update(RLIMIT_AS=1),
-         "quotas.rlimits.RLIMIT_AS.mismatch"),
-        ("binding_missing", lambda a: a["bindings"].pop("context_sha256"),
-         "bindings.context_sha256.malformed"),
-        ("binding_obs_missing", lambda a: a["bindings"]["observations_sha256"].pop("candidate"),
-         "bindings.observations_sha256.malformed"),
-        ("cleanup_per_case", lambda a: a["cleanup"].update(per_case_cleanup_confirmed=False),
-         "cleanup.per_case_cleanup_confirmed.must_be_true"),
-        ("cleanup_teardown",
-         lambda a: a["cleanup"]["session_teardown_confirmed"].update(candidate=False),
-         "cleanup.session_teardown_confirmed.must_be_true"),
-        ("limitations_missing", lambda a: a["limitations"].remove("not_a_full_security_proof"),
-         "limitations.missing_not_a_full_security_proof"),
+        (
+            "claim_hw",
+            lambda a: a["scope"].update(hardware_remote_attestation=True),
+            "scope.must_not_claim_hardware_remote_attestation",
+        ),
+        (
+            "claim_proof",
+            lambda a: a["scope"].update(full_security_proof=True),
+            "scope.must_not_claim_full_security_proof",
+        ),
+        ("producer", lambda a: a["producer"].update(role="candidate"), "producer.role.invalid"),
+        (
+            "host_missing",
+            lambda a: a["execution_host"].pop("host_id"),
+            "execution_host.host_id.missing",
+        ),
+        (
+            "backend_arch",
+            lambda a: a["guest_backend"].update(arch="x86_64"),
+            "guest_backend.arch.unsupported",
+        ),
+        (
+            "backend_vm",
+            lambda a: a["guest_backend"].update(vm_type="wsl2"),
+            "guest_backend.vm_type.unsupported",
+        ),
+        (
+            "env_net",
+            lambda a: a["environment"].update(network_disabled=False),
+            "environment.network_disabled.must_be_true",
+        ),
+        (
+            "env_creds",
+            lambda a: a["environment"].update(credentials_isolated=False),
+            "environment.credentials_isolated.must_be_true",
+        ),
+        (
+            "env_mount",
+            lambda a: a["environment"].update(host_mounts=True),
+            "environment.host_mounts.must_be_false",
+        ),
+        (
+            "env_process",
+            lambda a: a["environment"].update(process_isolation="process"),
+            "environment.process_isolation.must_be_cgroup_v2",
+        ),
+        (
+            "snapshot_reuse",
+            lambda a: a["sessions"]["candidate"].update(
+                snapshot_id=a["sessions"]["original"]["snapshot_id"]
+            ),
+            "sessions.snapshot_id_reused",
+        ),
+        (
+            "boot_reuse",
+            lambda a: a["sessions"]["candidate"].update(
+                boot_id=a["sessions"]["original"]["boot_id"]
+            ),
+            "sessions.boot_id_reused",
+        ),
+        (
+            "instance_reuse",
+            lambda a: a["sessions"]["candidate"].update(
+                instance_name=a["sessions"]["original"]["instance_name"]
+            ),
+            "sessions.instance_name_reused",
+        ),
+        (
+            "fresh_snapshot",
+            lambda a: a["sessions"]["candidate"].update(fresh_snapshot=False),
+            "sessions.candidate.fresh_snapshot.must_be_true",
+        ),
+        (
+            "teardown_false",
+            lambda a: a["sessions"]["original"]["teardown"].update(confirmed=False),
+            "sessions.original.teardown_not_confirmed",
+        ),
+        (
+            "iso_mounts",
+            lambda a: a["isolation"].update(host_mounts=True),
+            "isolation.host_mounts.must_be_false",
+        ),
+        (
+            "iso_mount_evidence",
+            lambda a: a["isolation"].update(
+                host_mount_evidence={"checked": True, "detected": [{"fstype": "virtiofs"}]}
+            ),
+            "isolation.host_mount_evidence_invalid",
+        ),
+        (
+            "iso_uid",
+            lambda a: a["isolation"].update(candidate_uid=0),
+            "isolation.candidate_uid.must_be_non_root",
+        ),
+        (
+            "iso_host_exec",
+            lambda a: a["isolation"].update(candidate_executed_on_host=True),
+            "isolation.candidate_executed_on_host.must_be_false",
+        ),
+        (
+            "quota_mem",
+            lambda a: a["quotas"].update(memory_max_bytes=1024),
+            "quotas.memory_max_bytes.mismatch",
+        ),
+        ("quota_pids", lambda a: a["quotas"].update(pids_max=9999), "quotas.pids_max.mismatch"),
+        (
+            "quota_cpu",
+            lambda a: a["quotas"].update(cpu_max="100000 100000"),
+            "quotas.cpu_max.mismatch",
+        ),
+        (
+            "quota_output",
+            lambda a: a["quotas"].update(output_cap_bytes_per_stream=1),
+            "quotas.output_cap_bytes_per_stream.mismatch",
+        ),
+        (
+            "quota_timeout",
+            lambda a: a["quotas"].update(case_timeout_seconds=0),
+            "quotas.case_timeout_seconds.invalid",
+        ),
+        (
+            "quota_overall",
+            lambda a: a["quotas"].update(case_timeout_seconds=5.0, overall_timeout_seconds=1.0),
+            "quotas.overall_timeout_seconds.invalid",
+        ),
+        (
+            "quota_rlimit",
+            lambda a: a["quotas"]["rlimits"].update(RLIMIT_AS=1),
+            "quotas.rlimits.RLIMIT_AS.mismatch",
+        ),
+        (
+            "binding_missing",
+            lambda a: a["bindings"].pop("context_sha256"),
+            "bindings.context_sha256.malformed",
+        ),
+        (
+            "binding_obs_missing",
+            lambda a: a["bindings"]["observations_sha256"].pop("candidate"),
+            "bindings.observations_sha256.malformed",
+        ),
+        (
+            "cleanup_per_case",
+            lambda a: a["cleanup"].update(per_case_cleanup_confirmed=False),
+            "cleanup.per_case_cleanup_confirmed.must_be_true",
+        ),
+        (
+            "cleanup_teardown",
+            lambda a: a["cleanup"]["session_teardown_confirmed"].update(candidate=False),
+            "cleanup.session_teardown_confirmed.must_be_true",
+        ),
+        (
+            "limitations_missing",
+            lambda a: a["limitations"].remove("not_a_full_security_proof"),
+            "limitations.missing_not_a_full_security_proof",
+        ),
         ("scope_missing", lambda a: a.pop("scope"), "scope.missing"),
     ]
     assert _structure(base) == []
@@ -216,14 +308,29 @@ def test_unsupported_levels_require_matching_evidence() -> None:
         with pytest.raises(ValueError, match="can only emit"):
             ga.build_guest_attestation(
                 created_at="2026-12-16T00:00:00Z",
-                execution_host={}, guest_backend={}, environment={}, sessions={},
-                isolation={}, quotas={}, bindings={}, cleanup={}, attestation_level=level)
+                execution_host={},
+                guest_backend={},
+                environment={},
+                sessions={},
+                isolation={},
+                quotas={},
+                bindings={},
+                cleanup={},
+                attestation_level=level,
+            )
     # Builder rejects structurally invalid payloads too.
     with pytest.raises(ValueError, match="invalid GuestAttestationV1 payload"):
         ga.build_guest_attestation(
             created_at="2026-12-16T00:00:00Z",
-            execution_host={"host_id": "h"}, guest_backend={}, environment={},
-            sessions={}, isolation={}, quotas={}, bindings={}, cleanup={})
+            execution_host={"host_id": "h"},
+            guest_backend={},
+            environment={},
+            sessions={},
+            isolation={},
+            quotas={},
+            bindings={},
+            cleanup={},
+        )
 
 
 def test_record_cross_checks_reject_tampered_records() -> None:
@@ -237,27 +344,35 @@ def test_record_cross_checks_reject_tampered_records() -> None:
 
     assert ga.validate_attestation_against_record(att, base_record) == []
     assert "bindings.binary_sha256.record_mismatch" in check(
-        lambda r: r.update(binary_sha256="e" * 64))
+        lambda r: r.update(binary_sha256="e" * 64)
+    )
     assert "bindings.observations_sha256.record_mismatch" in check(
-        lambda r: r["observations"]["candidate"].update(sha256="f" * 64))
+        lambda r: r["observations"]["candidate"].update(sha256="f" * 64)
+    )
     assert "bindings.environment_sha256.record_mismatch" in check(
-        lambda r: r.update(environment_sha256="f" * 64))
+        lambda r: r.update(environment_sha256="f" * 64)
+    )
     assert "sessions.candidate.snapshot_id.record_mismatch" in check(
-        lambda r: r["environment"]["sessions"]["candidate"].update(snapshot_id="other"))
+        lambda r: r["environment"]["sessions"]["candidate"].update(snapshot_id="other")
+    )
     assert "sessions.original.environment_sha256.record_mismatch" in check(
-        lambda r: r["environment"]["sessions"]["original"]["environment"].update(kernel="x"))
+        lambda r: r["environment"]["sessions"]["original"]["environment"].update(kernel="x")
+    )
     assert "environment.network_disabled.record_mismatch" in check(
-        lambda r: r["environment"].update(network_disabled=False))
+        lambda r: r["environment"].update(network_disabled=False)
+    )
     assert "record.attestation_sha256_mismatch" in check(
-        lambda r: r.update(attestation_sha256="0" * 64))
+        lambda r: r.update(attestation_sha256="0" * 64)
+    )
     assert "record.attestation_level_mismatch" in check(
-        lambda r: r.update(attestation_level="rooted_measurement"))
+        lambda r: r.update(attestation_level="rooted_measurement")
+    )
     # Record tamper detected through the combined validator.
     tampered_record = copy.deepcopy(base_record)
     tampered_record["binary_sha256"] = "e" * 64
     errors = ga.validate_attestation(
-        tampered_record["attestation"], key=KEY, expected_key_id=KEY_ID,
-        record=tampered_record)
+        tampered_record["attestation"], key=KEY, expected_key_id=KEY_ID, record=tampered_record
+    )
     assert "bindings.binary_sha256.record_mismatch" in errors
     # A record whose attestation was replaced by another signed valid attestation
     # must fail the equality and sha bindings.
@@ -269,17 +384,17 @@ def test_record_cross_checks_reject_tampered_records() -> None:
     assert "record.attestation_mismatch" in errors
     assert "record.attestation_sha256_mismatch" in errors
     # Host-mount contradiction in a re-signed attestation is still rejected.
-    mount_record = build_attested_record(Path("."), key=KEY, key_id=KEY_ID,
-                                         tamper="host_mounts")
+    mount_record = build_attested_record(Path("."), key=KEY, key_id=KEY_ID, tamper="host_mounts")
     errors = ga.validate_attestation(
-        mount_record["attestation"], key=KEY, expected_key_id=KEY_ID, record=mount_record)
+        mount_record["attestation"], key=KEY, expected_key_id=KEY_ID, record=mount_record
+    )
     assert "isolation.host_mounts.must_be_false" in errors
     assert "isolation.host_mount_evidence_invalid" in errors
     # Signature tamper on a record whose attestation_sha256 was recomputed.
-    sig_record = build_attested_record(Path("."), key=KEY, key_id=KEY_ID,
-                                       tamper="signature")
+    sig_record = build_attested_record(Path("."), key=KEY, key_id=KEY_ID, tamper="signature")
     errors = ga.validate_attestation(
-        sig_record["attestation"], key=KEY, expected_key_id=KEY_ID, record=sig_record)
+        sig_record["attestation"], key=KEY, expected_key_id=KEY_ID, record=sig_record
+    )
     assert "authentication.signature_invalid" in errors
 
 
@@ -296,6 +411,8 @@ def test_attestation_binds_runner_limits_and_snapshot_ids() -> None:
     assert att["isolation"]["candidate_uid"] == 65534
     assert att["isolation"]["candidate_executed_on_host"] is False
     # Original/candidate must not share snapshot ids, boot ids or instances.
-    assert att["sessions"]["original"]["environment_sha256"] != \
-        att["sessions"]["candidate"]["environment_sha256"]
+    assert (
+        att["sessions"]["original"]["environment_sha256"]
+        != att["sessions"]["candidate"]["environment_sha256"]
+    )
     assert ga.sha_obj(att) == record["attestation_sha256"]

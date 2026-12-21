@@ -120,9 +120,7 @@ def _documents(fixture_id: str) -> dict[str, Any]:
     return {
         "contract": json.loads(contract_bytes),
         "cases": json.loads((directory / "cases" / "cases.json").read_bytes()),
-        "fixture_manifest": json.loads(
-            (directory / "fixture-manifest.json").read_bytes()
-        ),
+        "fixture_manifest": json.loads((directory / "fixture-manifest.json").read_bytes()),
         "original_bytes": (directory / "vuln.elf").read_bytes(),
         "contract_sha256": sha256_hex(contract_bytes),
     }
@@ -130,10 +128,7 @@ def _documents(fixture_id: str) -> dict[str, Any]:
 
 def _offset_to_vaddr(elf: ELF64, offset: int, size: int) -> int:
     for segment in elf.load_segments():
-        if (
-            segment.p_offset <= offset
-            and offset + size <= segment.p_offset + segment.p_filesz
-        ):
+        if segment.p_offset <= offset and offset + size <= segment.p_offset + segment.p_filesz:
             return segment.p_vaddr + (offset - segment.p_offset)
     raise AssertionError(f"offset 0x{offset:x} is not file-backed")
 
@@ -170,7 +165,7 @@ def _assemble(
     site_vaddr = int(fixture["defect_site"]["address"], 16)
     site_offset = elf.vaddr_to_offset(site_vaddr, 5)
     candidate = bytearray(original)
-    candidate[site_offset:site_offset + 5] = bytes.fromhex(actual_site_hex)
+    candidate[site_offset : site_offset + 5] = bytes.fromhex(actual_site_hex)
     edits = [
         {
             "name": "patch_site",
@@ -178,7 +173,7 @@ def _assemble(
             "vaddr": f"0x{site_vaddr:x}",
             "file_offset": f"0x{site_offset:x}",
             "size": 5,
-            "original_bytes": original[site_offset:site_offset + 5].hex(),
+            "original_bytes": original[site_offset : site_offset + 5].hex(),
             "patch_bytes": declared_site_hex,
         }
     ]
@@ -190,7 +185,7 @@ def _assemble(
     if code:
         blob = code + data
         cave_offset = elf.vaddr_to_offset(CAVE_VADDR, len(blob))
-        candidate[cave_offset:cave_offset + len(blob)] = blob
+        candidate[cave_offset : cave_offset + len(blob)] = blob
         data_vaddr = CAVE_VADDR + len(code)
         cave = {
             "vaddr": f"0x{CAVE_VADDR:x}",
@@ -220,7 +215,7 @@ def _assemble(
                 "vaddr": f"0x{CAVE_VADDR:x}",
                 "file_offset": f"0x{cave_offset:x}",
                 "size": len(blob),
-                "original_bytes": original[cave_offset:cave_offset + len(blob)].hex(),
+                "original_bytes": original[cave_offset : cave_offset + len(blob)].hex(),
                 "patch_bytes": blob.hex(),
             }
         )
@@ -228,7 +223,7 @@ def _assemble(
         raise AssertionError("test stub data requires test stub code")
 
     for offset, payload in extra_edits or []:
-        candidate[offset:offset + len(payload)] = payload
+        candidate[offset : offset + len(payload)] = payload
         vaddr = _offset_to_vaddr(elf, offset, len(payload))
         edits.append(
             {
@@ -237,7 +232,7 @@ def _assemble(
                 "vaddr": f"0x{vaddr:x}",
                 "file_offset": f"0x{offset:x}",
                 "size": len(payload),
-                "original_bytes": original[offset:offset + len(payload)].hex(),
+                "original_bytes": original[offset : offset + len(payload)].hex(),
                 "patch_bytes": payload.hex(),
             }
         )
@@ -268,7 +263,7 @@ def _assemble(
             "size": 5,
             "segment_index": 1,
             "segment_flags": "R-X",
-            "original_bytes": original[site_offset:site_offset + 5].hex(),
+            "original_bytes": original[site_offset : site_offset + 5].hex(),
             "patch_bytes": declared_site_hex,
             "target": spec["target_symbol"],
             "target_vaddr": f"0x{spec['target']:x}",
@@ -340,12 +335,12 @@ def _observations(
             "argv_sha256": argv_sha256(case["argv"]),
             "exit_code": expected.get("exit_code"),
             "signal": expected.get("signal"),
-            "stdout_b64": base64.b64encode(
-                expected.get("stdout", "").encode("utf-8")
-            ).decode("ascii"),
-            "stderr_b64": base64.b64encode(
-                expected.get("stderr", "").encode("utf-8")
-            ).decode("ascii"),
+            "stdout_b64": base64.b64encode(expected.get("stdout", "").encode("utf-8")).decode(
+                "ascii"
+            ),
+            "stderr_b64": base64.b64encode(expected.get("stderr", "").encode("utf-8")).decode(
+                "ascii"
+            ),
             "duration_ms": 1,
             "timed_out": False,
         }
@@ -434,9 +429,7 @@ def test_correct_candidate_without_observations_is_unverified(fixture_id: str) -
     verdict = _verify(kwargs)
     _assert_schema_valid(verdict)
     assert verdict["verdict"] == "unverified"
-    assert {
-        row["id"]: row["status"] for row in verdict["criteria"]
-    } == {
+    assert {row["id"]: row["status"] for row in verdict["criteria"]} == {
         "V0-identity": PASS,
         "V1-structure": PASS,
         "V2-valid-behaviour": NOT_RUN,
@@ -650,11 +643,9 @@ def test_guard_less_candidate_with_zeroed_cave_is_rejected() -> None:
     kwargs = _assemble("heap-overflow-01")
     candidate = bytearray(kwargs["candidate_bytes"])
     cave = kwargs["manifest"]["cave"]
-    blob_size = kwargs["manifest"]["stub"]["code_size"] + kwargs["manifest"]["stub"][
-        "data_size"
-    ]
+    blob_size = kwargs["manifest"]["stub"]["code_size"] + kwargs["manifest"]["stub"]["data_size"]
     offset = int(cave["file_offset"], 16)
-    candidate[offset:offset + blob_size] = bytes(blob_size)
+    candidate[offset : offset + blob_size] = bytes(blob_size)
     kwargs = _rebind(kwargs, bytes(candidate))
     verdict = _verify(kwargs)
     assert _status(verdict, "V1-structure") == FAIL
@@ -683,9 +674,7 @@ def test_wx_segment_change_is_rejected() -> None:
     # PT_LOAD 3 is the R-X text segment; p_flags lives at offset 4 of a
     # 56-byte ELF64 program header.
     text_load = next(
-        segment
-        for segment in elf.load_segments()
-        if segment.executable and not segment.writable
+        segment for segment in elf.load_segments() if segment.executable and not segment.writable
     )
     flags_offset = elf.e_phoff + text_load.index * 56 + 4
     candidate[flags_offset] = text_load.p_flags | 0x02
@@ -725,7 +714,7 @@ def test_manifest_edit_that_does_not_replay_is_rejected() -> None:
     kwargs = _assemble("heap-overflow-01")
     manifest = json.loads(json.dumps(kwargs["manifest"]))
     blob_hex = manifest["edits"][-1]["patch_bytes"]
-    manifest["edits"][-1]["patch_bytes"] = ("00" + blob_hex[2:])
+    manifest["edits"][-1]["patch_bytes"] = "00" + blob_hex[2:]
     kwargs = dict(kwargs)
     kwargs["manifest"] = manifest
     verdict = _verify(kwargs)
@@ -756,9 +745,7 @@ def test_length_guard_without_capacity_compare_is_v4_fail() -> None:
         "invalid_stderr"
     ].encode("utf-8")
     code = b"\x90" * 10 + b"\xe9" + _rel32(CAVE_VADDR + 15, 0x401060)
-    kwargs = _assemble(
-        "heap-overflow-01", code_hex=code.hex(), data_hex=message.hex()
-    )
+    kwargs = _assemble("heap-overflow-01", code_hex=code.hex(), data_hex=message.hex())
     kwargs = _with_observations("heap-overflow-01", kwargs)
     verdict = _verify(kwargs)
     assert _status(verdict, "V4-static-certificate") == FAIL
@@ -767,9 +754,9 @@ def test_length_guard_without_capacity_compare_is_v4_fail() -> None:
 
 
 def test_null_guard_without_test_rdi_is_v4_fail() -> None:
-    message = _documents("null-deref-01")["contract"]["stated_criteria"][
-        "invalid_stderr"
-    ].encode("utf-8")
+    message = _documents("null-deref-01")["contract"]["stated_criteria"]["invalid_stderr"].encode(
+        "utf-8"
+    )
     code = b"\xe9" + _rel32(CAVE_VADDR + 5, 0x401060)
     kwargs = _assemble("null-deref-01", code_hex=code.hex(), data_hex=message.hex())
     kwargs = _with_observations("null-deref-01", kwargs)
@@ -789,9 +776,9 @@ def test_v4_fails_without_a_readable_candidate() -> None:
 
 def test_length_guard_message_mismatch_is_rejected() -> None:
     message = bytearray(
-        _documents("heap-overflow-01")["contract"]["stated_criteria"][
-            "invalid_stderr"
-        ].encode("utf-8")
+        _documents("heap-overflow-01")["contract"]["stated_criteria"]["invalid_stderr"].encode(
+            "utf-8"
+        )
     )
     message[0] = ord("B")
     kwargs = _assemble("heap-overflow-01", data_hex=bytes(message).hex())
@@ -810,9 +797,7 @@ def test_format_literal_mismatch_is_rejected() -> None:
 
 
 def test_bypass_call_that_still_calls_release_is_rejected() -> None:
-    original_site = _documents("use-after-free-01")["fixture_manifest"]["defect_site"][
-        "bytes"
-    ]
+    original_site = _documents("use-after-free-01")["fixture_manifest"]["defect_site"]["bytes"]
     kwargs = _assemble("use-after-free-01", site_patch_hex=original_site)
     verdict = _verify(kwargs)
     assert _status(verdict, "V1-structure") == PASS
@@ -859,9 +844,7 @@ def test_valid_stdout_mismatch_rejects_in_v2() -> None:
 def test_invalid_stderr_mismatch_rejects_in_v3() -> None:
     def mutate(case_id: str, observed: dict[str, Any]) -> None:
         if case_id == "invalid-32":
-            observed["stderr_b64"] = base64.b64encode(b"not the message\n").decode(
-                "ascii"
-            )
+            observed["stderr_b64"] = base64.b64encode(b"not the message\n").decode("ascii")
 
     kwargs = _assemble("heap-overflow-01")
     kwargs = _with_observations("heap-overflow-01", kwargs, mutate=mutate)
@@ -887,9 +870,7 @@ def test_use_after_free_invalid_case_must_match_expected_candidate() -> None:
 
 def test_missing_observation_case_makes_v3_not_run_and_unverified() -> None:
     kwargs = _assemble("heap-overflow-01")
-    kwargs = _with_observations(
-        "heap-overflow-01", kwargs, drop=("invalid-64",)
-    )
+    kwargs = _with_observations("heap-overflow-01", kwargs, drop=("invalid-64",))
     verdict = _verify(kwargs)
     assert _status(verdict, "V3-invalid-response") == NOT_RUN
     assert verdict["verdict"] == "unverified"
@@ -982,13 +963,20 @@ def _cli_args(
     candidate = tmp_path / "candidate.elf"
     candidate.write_bytes(kwargs["candidate_bytes"])
     args = [
-        "--contract", str(FIXTURES / fixture_id / "contract.json"),
-        "--cases", str(FIXTURES / fixture_id / "cases" / "cases.json"),
-        "--manifest", str(manifest),
-        "--original-elf", str(FIXTURES / fixture_id / "vuln.elf"),
-        "--candidate-elf", str(candidate),
-        "--now", NOW,
-        "--out", str(tmp_path / "verdict.json"),
+        "--contract",
+        str(FIXTURES / fixture_id / "contract.json"),
+        "--cases",
+        str(FIXTURES / fixture_id / "cases" / "cases.json"),
+        "--manifest",
+        str(manifest),
+        "--original-elf",
+        str(FIXTURES / fixture_id / "vuln.elf"),
+        "--candidate-elf",
+        str(candidate),
+        "--now",
+        NOW,
+        "--out",
+        str(tmp_path / "verdict.json"),
     ]
     if with_fixture_dir:
         args.extend(["--fixture-dir", str(FIXTURES / fixture_id)])
@@ -1033,9 +1021,7 @@ def test_cli_multiclass_with_synthetic_observations_exits_zero(
 def test_cli_dispatches_on_contract_schema_two_without_fixture_dir(
     tmp_path: Path,
 ) -> None:
-    args = _cli_args(
-        tmp_path, "heap-overflow-01", with_observations=False, with_fixture_dir=False
-    )
+    args = _cli_args(tmp_path, "heap-overflow-01", with_observations=False, with_fixture_dir=False)
     assert main(args) == 1
     verdict = json.loads((tmp_path / "verdict.json").read_text(encoding="utf-8"))
     assert verdict["produced_by"] == "pipeline.verify.multiclass"
@@ -1056,9 +1042,7 @@ def test_cli_write_boundary_emits_a_separate_error_document(
         "original_sha256": "0" * 64,
         "criteria": [],
     }
-    monkeypatch.setattr(
-        multiclass_module, "verify_candidate", lambda *args, **kwargs: malformed
-    )
+    monkeypatch.setattr(multiclass_module, "verify_candidate", lambda *args, **kwargs: malformed)
     args = _cli_args(tmp_path, "null-deref-01", with_observations=False)
     assert main(args) == 2
     payload = json.loads((tmp_path / "verdict.json").read_text(encoding="utf-8"))
@@ -1073,9 +1057,12 @@ def test_cli_legacy_path_still_requires_observations(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     args = [
-        "--contract", str(FIXTURES / "stack-overflow-01" / "contract.json"),
-        "--cases", str(FIXTURES / "stack-overflow-01" / "cases" / "cases.json"),
-        "--out", str(tmp_path / "verdict.json"),
+        "--contract",
+        str(FIXTURES / "stack-overflow-01" / "contract.json"),
+        "--cases",
+        str(FIXTURES / "stack-overflow-01" / "cases" / "cases.json"),
+        "--out",
+        str(tmp_path / "verdict.json"),
     ]
     with pytest.raises(SystemExit) as excinfo:
         main(args)

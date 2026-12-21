@@ -179,9 +179,7 @@ def _source_headings(markdown_module: Any | None, source: str) -> list[dict[str,
             continue
         visible = _render_inline_text(markdown_module, match.group(2).strip())
         if visible:
-            headings.append(
-                {"line": lineno, "level": level, "raw": stripped, "title": visible}
-            )
+            headings.append({"line": lineno, "level": level, "raw": stripped, "title": visible})
     return headings
 
 
@@ -581,9 +579,7 @@ def run_checks(root: Path) -> dict[str, Any]:
         )
 
     toc_entries = parsed_toc if parsed_toc else prov_entries
-    toc_content_pages = sorted(
-        {entry["toc_page"] for entry in parsed_toc if "toc_page" in entry}
-    )
+    toc_content_pages = sorted({entry["toc_page"] for entry in parsed_toc if "toc_page" in entry})
     toc_checks: dict[str, Any] = {
         "toc_pages_reported": toc_pages_reported,
         "toc_pages_with_entries": toc_content_pages,
@@ -874,9 +870,7 @@ def run_checks(root: Path) -> dict[str, Any]:
             if "BDRE-Product-Roadmap(1).pdf" in stripped:
                 pdf_roadmap_filename_pages.append(page_index + 1)
                 if "[INT-06]" not in stripped:
-                    pdf_bare_roadmap_lines.append(
-                        {"page": page_index + 1, "line": stripped[:160]}
-                    )
+                    pdf_bare_roadmap_lines.append({"page": page_index + 1, "line": stripped[:160]})
     source_roadmap_lines = [
         {"line": lineno, "text": line.strip()}
         for lineno, line in enumerate(source_lines, start=1)
@@ -1211,9 +1205,7 @@ def run_checks(root: Path) -> dict[str, Any]:
         for (font_type, basefont, ext), count in sorted(font_counter.items())
     ]
     distinct_fonts = sorted({basefont for (_type, basefont, _ext) in font_counter})
-    cjk_counts = [
-        sum(1 for char in text if "\u4e00" <= char <= "\u9fff") for text in page_texts
-    ]
+    cjk_counts = [sum(1 for char in text if "\u4e00" <= char <= "\u9fff") for text in page_texts]
     zero_cjk_pages = [index + 1 for index, count in enumerate(cjk_counts) if count == 0]
     page_sizes = sorted(
         {(round(float(page.rect.width), 2), round(float(page.rect.height), 2)) for page in doc}
@@ -1592,8 +1584,7 @@ def _print_human(report: dict[str, Any]) -> None:
         for anomaly in report["anomalies"]:
             pages = ",".join(str(page) for page in anomaly["pages"]) or "-"
             print(
-                f"  [{anomaly['severity']}] {anomaly['id']} (pages {pages}): "
-                f"{anomaly['summary']}"
+                f"  [{anomaly['severity']}] {anomaly['id']} (pages {pages}): {anomaly['summary']}"
             )
 
 

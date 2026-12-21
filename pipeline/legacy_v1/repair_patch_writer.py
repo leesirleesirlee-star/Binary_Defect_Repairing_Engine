@@ -110,8 +110,7 @@ def _invariants(elf: ELF64, preview: ELF64, edits: list[Edit]) -> dict[str, Any]
     before_flags = [(segment.index, segment.p_flags) for segment in elf.pt_load_segments()]
     after_flags = [(segment.index, segment.p_flags) for segment in preview.pt_load_segments()]
     no_wx = all(
-        (segment.p_flags & (PF_W | PF_X)) != (PF_W | PF_X)
-        for segment in elf.pt_load_segments()
+        (segment.p_flags & (PF_W | PF_X)) != (PF_W | PF_X) for segment in elf.pt_load_segments()
     )
     changed = _changed_offsets(elf.data, preview.data)
     dynamic_before = _dynamic_hash(elf)
@@ -281,9 +280,7 @@ def build_manifest(
                 relocation.vaddr,
                 relocation.vaddr + relocation.width,
             ):
-                raise PatchWriterError(
-                    f"cave overlaps relocation in {relocation.section!r}"
-                )
+                raise PatchWriterError(f"cave overlaps relocation in {relocation.section!r}")
     except ELFError as exc:
         raise PatchWriterError(f"cannot inspect relocations: {exc}") from exc
 
@@ -416,9 +413,7 @@ def build_manifest(
             "message_size": guard.message_size,
             "message_vaddr": f"0x{guard.message_vaddr:x}",
             "fill": "00",
-            "reserved_end": (
-                f"0x{cave_limit_vaddr:x}" if cave_limit_vaddr is not None else None
-            ),
+            "reserved_end": (f"0x{cave_limit_vaddr:x}" if cave_limit_vaddr is not None else None),
         },
         "trampoline": {
             "entry_vaddr": f"0x{cave_vaddr:x}",
@@ -437,9 +432,7 @@ def build_manifest(
                 "name": edit.name,
                 "purpose": edit.purpose,
                 "vaddr": (
-                    f"0x{patch_site_vaddr:x}"
-                    if edit.name == "patch_site"
-                    else f"0x{cave_vaddr:x}"
+                    f"0x{patch_site_vaddr:x}" if edit.name == "patch_site" else f"0x{cave_vaddr:x}"
                 ),
                 "file_offset": f"0x{edit.offset:x}",
                 "size": edit.size,
@@ -512,9 +505,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--plan-id is required with --manifest-version v1")
 
     expected = (
-        bytes.fromhex(args.expected_site_bytes)
-        if args.expected_site_bytes is not None
-        else None
+        bytes.fromhex(args.expected_site_bytes) if args.expected_site_bytes is not None else None
     )
     try:
         builder = build_manifest_v1 if args.manifest_version == "v1" else build_manifest

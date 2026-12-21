@@ -37,12 +37,9 @@ class MechanismSpec:
 MECHANISM_VOCABULARY: tuple[MechanismSpec, ...] = (
     MechanismSpec(
         id="guard-redirect-stub",
-        behavior_change=(
-            "place a guard stub in an RX cave and redirect the defect call to it"
-        ),
+        behavior_change=("place a guard stub in an RX cave and redirect the defect call to it"),
         precondition=(
-            "defect site is a 5-byte call and an RX zero-filled cave of the "
-            "required size exists"
+            "defect site is a 5-byte call and an RX zero-filled cave of the required size exists"
         ),
         apply_entry="pipeline.repair.apply_plan:guard",
         requires=("rx_cave", "call_site_coverable"),
@@ -50,21 +47,17 @@ MECHANISM_VOCABULARY: tuple[MechanismSpec, ...] = (
     MechanismSpec(
         id="skip-nop5",
         behavior_change="replace the defect call with five NOP bytes (skip it)",
-        precondition=(
-            "defect site is a 5-byte call that may be covered by NOPs"
-        ),
+        precondition=("defect site is a 5-byte call that may be covered by NOPs"),
         apply_entry="pipeline.repair.apply_plan:bypass_call",
         requires=("call_site_coverable",),
     ),
     MechanismSpec(
         id="literalize-stub",
         behavior_change=(
-            "redirect the format call into a stub that replaces the format with "
-            "a frozen constant"
+            "redirect the format call into a stub that replaces the format with a frozen constant"
         ),
         precondition=(
-            "defect site is a 5-byte call and an RX zero-filled cave holds the "
-            "literalize stub"
+            "defect site is a 5-byte call and an RX zero-filled cave holds the literalize stub"
         ),
         apply_entry="pipeline.repair.apply_plan:literalize",
         requires=("rx_cave", "call_site_coverable"),
@@ -127,12 +120,12 @@ def _plt_names(elf: Any) -> dict[str, int]:
     dynstr_data = elf.section_bytes(dynstr) or b""
     got_to_name: dict[int, str] = {}
     for index in range(0, len(rela_data) - 23, 24):
-        r_offset = int.from_bytes(rela_data[index:index + 8], "little")
-        r_info = int.from_bytes(rela_data[index + 8:index + 16], "little")
+        r_offset = int.from_bytes(rela_data[index : index + 8], "little")
+        r_info = int.from_bytes(rela_data[index + 8 : index + 16], "little")
         sym = r_info >> 32
         if sym * 24 + 4 > len(dynsym_data):
             continue
-        name_off = int.from_bytes(dynsym_data[sym * 24:sym * 24 + 4], "little")
+        name_off = int.from_bytes(dynsym_data[sym * 24 : sym * 24 + 4], "little")
         if name_off >= len(dynstr_data):
             continue
         end = dynstr_data.find(b"\x00", name_off)
@@ -149,7 +142,7 @@ def _plt_names(elf: Any) -> dict[str, int]:
         for index in range(0, len(data) - 5, 16):
             if data[index] != 0xFF or data[index + 1] != 0x25:
                 continue
-            disp = int.from_bytes(data[index + 2:index + 6], "little", signed=True)
+            disp = int.from_bytes(data[index + 2 : index + 6], "little", signed=True)
             vaddr = section.sh_addr + index
             got = vaddr + 6 + disp
             name = got_to_name.get(got)
@@ -180,19 +173,17 @@ def _plt_imports(elf: Any) -> dict[str, int]:
     dynstr_data = elf.section_bytes(dynstr) or b""
     names: list[str] = []
     for index in range(0, len(rela_data) - 23, 24):
-        r_info = int.from_bytes(rela_data[index + 8:index + 16], "little")
+        r_info = int.from_bytes(rela_data[index + 8 : index + 16], "little")
         sym = r_info >> 32
         if sym * 24 + 4 > len(dynsym_data):
             names.append("")
             continue
-        name_off = int.from_bytes(dynsym_data[sym * 24:sym * 24 + 4], "little")
+        name_off = int.from_bytes(dynsym_data[sym * 24 : sym * 24 + 4], "little")
         if name_off >= len(dynstr_data):
             names.append("")
             continue
         end = dynstr_data.find(b"\x00", name_off)
-        names.append(
-            dynstr_data[name_off:end].decode("ascii", "replace") if end >= 0 else ""
-        )
+        names.append(dynstr_data[name_off:end].decode("ascii", "replace") if end >= 0 else "")
     imports: dict[str, int] = {}
     plt_sec = elf.section_by_name(".plt.sec")
     if plt_sec is not None and plt_sec.sh_entsize:
@@ -260,12 +251,7 @@ def evaluate_prepared_case_facts(case_dir: str | Any) -> dict[str, Any] | None:
     }
     call_site = kind == "call"
     non_call_site = kind in ("store", "load", "instruction")
-    skip_ok = bool(
-        call_site
-        and len(site_bytes) == 5
-        and site_bytes
-        and site_bytes[0] == 0xE8
-    )
+    skip_ok = bool(call_site and len(site_bytes) == 5 and site_bytes and site_bytes[0] == 0xE8)
     guard_ok = bool(non_call_site and len(site_bytes) > 0)
     format_family = base_symbol in (
         "printf",
@@ -325,7 +311,9 @@ def evaluate_prepared_case_facts(case_dir: str | Any) -> dict[str, Any] | None:
     return facts
 
 
-def evaluate_case_facts(case_dir: str | Any, *, literal_format: str | None = None) -> dict[str, Any]:  # noqa: E501
+def evaluate_case_facts(
+    case_dir: str | Any, *, literal_format: str | None = None
+) -> dict[str, Any]:  # noqa: E501
     """Derive the precondition facts of one corpus case from its frozen bytes.
 
     This is the only function that imports pipeline.repair (lazily); it reads
@@ -379,7 +367,7 @@ def evaluate_case_facts(case_dir: str | Any, *, literal_format: str | None = Non
         for segment in verify_elf.load_segments():
             if not segment.executable:
                 continue
-            blob = data[segment.p_offset:segment.p_offset + segment.p_filesz]
+            blob = data[segment.p_offset : segment.p_offset + segment.p_filesz]
             if b"\x00" * 64 in blob:
                 cave_ok = True
                 cave_reason = "RX zero-filled cave candidate found"
@@ -424,7 +412,7 @@ def evaluate_case_facts(case_dir: str | Any, *, literal_format: str | None = Non
                 continue
             if segment.p_vaddr < 0x401000:
                 continue
-            blob = data[segment.p_offset:segment.p_offset + segment.p_filesz]
+            blob = data[segment.p_offset : segment.p_offset + segment.p_filesz]
             # Existing read-only "%s" literals are the sanctioned explicit slot
             # source on this corpus (the #206 default proof-gap discovery finds
             # none because every .rodata padding lives inside an alloc section).
@@ -483,8 +471,10 @@ def evaluate_case_facts(case_dir: str | Any, *, literal_format: str | None = Non
             window_reason = (
                 "in-place window planning succeeded with format_register="
                 + str(config["format_register"])
-                + " input_register=" + str(config["input_register"])
-                + " window_size=" + str(config["window_size"])
+                + " input_register="
+                + str(config["input_register"])
+                + " window_size="
+                + str(config["window_size"])
             )
         except (LiteralizeError, ApplyPlanError, ValueError) as exc:
             window_reason = "in-place window rejected: " + str(exc)
@@ -522,9 +512,7 @@ def evaluate_case_facts(case_dir: str | Any, *, literal_format: str | None = Non
                         input_register=input_register,
                         variadic_register=variadic_register,
                         literal_format=(
-                            literal_format
-                            if literal_format is not None
-                            else fixture.literal_format
+                            literal_format if literal_format is not None else fixture.literal_format
                         ),
                         constant_vaddr=constant_vaddr,
                         replacement_window=rebuilt,
@@ -541,8 +529,7 @@ def evaluate_case_facts(case_dir: str | Any, *, literal_format: str | None = Non
                     window_ok = True
                     window_reason = (
                         "in-place window rebuilt by the repair-side generic "
-                        "replacement with constant_vaddr="
-                        + hex(constant_vaddr)
+                        "replacement with constant_vaddr=" + hex(constant_vaddr)
                     )
                 except (LiteralizeError, ApplyPlanError, ValueError) as exc:
                     window_reason = "in-place window rebuild rejected: " + str(exc)
@@ -570,17 +557,14 @@ def evaluate_case_facts(case_dir: str | Any, *, literal_format: str | None = Non
             )
             derived_configs.append({"derived": True, "constant_vaddr": constant_vaddr})
             window_ok = True
-            window_reason = (
-                "repair-side derived in-place plan with explicit slot "
-                + hex(constant_vaddr)
+            window_reason = "repair-side derived in-place plan with explicit slot " + hex(
+                constant_vaddr
             )
         except (LiteralizeError, ApplyPlanError, ValueError) as exc:
             window_reason = "derived in-place plan rejected: " + str(exc)
     _target_base = str(fixture.target_name or "").split("@", 1)[0]
     _target_base = (
-        _target_base[1:]
-        if _target_base.startswith("v") and len(_target_base) > 1
-        else _target_base
+        _target_base[1:] if _target_base.startswith("v") and len(_target_base) > 1 else _target_base
     )
     if _target_base == "snprintf":
         compiled_configs = derived_configs + compiled_configs
@@ -625,7 +609,9 @@ def evaluate_case_facts(case_dir: str | Any, *, literal_format: str | None = Non
                 normalized = (
                     first
                     if first in ("rax", "rdi", "rsi", "rdx", "rcx")
-                    else {"edi": "rdi", "esi": "rsi", "edx": "rdx", "ecx": "rcx", "eax": "rax"}.get(first)  # noqa: E501
+                    else {"edi": "rdi", "esi": "rsi", "edx": "rdx", "ecx": "rcx", "eax": "rax"}.get(
+                        first
+                    )  # noqa: E501
                 )
                 if normalized == fmt_reg and insn.mnemonic == "mov":
                     second = insn.op_str.split(",", 1)[1].strip()
@@ -640,9 +626,7 @@ def evaluate_case_facts(case_dir: str | Any, *, literal_format: str | None = Non
         if "rax" not in variadic_candidates:
             variadic_candidates.append("rax")
         try:
-            cw_vaddr, cw_size = _derive_format_window(
-                repair_elf, fixture.site_vaddr, fmt_reg
-            )
+            cw_vaddr, cw_size = _derive_format_window(repair_elf, fixture.site_vaddr, fmt_reg)
             cw_window = repair_elf.read_vaddr(cw_vaddr, cw_size)
         except (LiteralizeError, ValueError):
             cw_window = b""
@@ -717,7 +701,9 @@ def evaluate_case_facts(case_dir: str | Any, *, literal_format: str | None = Non
         },
         "skip-nop5": {
             "ok": call_coverable,
-            "reason": "call site is not a 5-byte call" if not call_coverable else "call site coverable",  # noqa: E501
+            "reason": "call site is not a 5-byte call"
+            if not call_coverable
+            else "call site coverable",  # noqa: E501
         },
         "literalize-stub": {
             "ok": cave_ok and call_coverable,
@@ -780,7 +766,8 @@ def propose(
             {
                 "id": "mechanism-" + spec.id,
                 "mechanism": spec.id,
-                "defect_class": _dominant_class(failure_set, facts_by_id) or "uncontrolled-format-string",  # noqa: E501
+                "defect_class": _dominant_class(failure_set, facts_by_id)
+                or "uncontrolled-format-string",  # noqa: E501
                 "precondition": spec.precondition,
                 "behavior_change": spec.behavior_change,
                 "apply_entry": spec.apply_entry,

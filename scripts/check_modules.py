@@ -111,9 +111,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.labels is not None:
         prefix = registry.module_label_prefix
         module_labels = [
-            label.strip()
-            for label in args.labels.split(",")
-            if label.strip().startswith(prefix)
+            label.strip() for label in args.labels.split(",") if label.strip().startswith(prefix)
         ]
         if len(module_labels) != 1:
             errors.append(
@@ -129,9 +127,7 @@ def main(argv: list[str] | None = None) -> int:
                     if module is not None and module != declared:
                         errors.append(f"outside module {declared}: {path} -> {module}")
                 if declared not in touched:
-                    errors.append(
-                        f"declared module {declared} but no changed file belongs to it"
-                    )
+                    errors.append(f"declared module {declared} but no changed file belongs to it")
 
     if args.json:
         print(

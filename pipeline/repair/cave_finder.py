@@ -93,18 +93,14 @@ def _check_sections(elf: ELF64, vaddr: int, size: int) -> None:
         # NOBITS occupies memory but has no file bytes; it is still not a safe
         # cave because a later loader may write there.
         if _overlaps(vaddr, size, section.sh_addr, section.sh_size):
-            raise CaveFinderError(
-                f"candidate overlaps section {section.name or section.index}"
-            )
+            raise CaveFinderError(f"candidate overlaps section {section.name or section.index}")
 
 
 def _check_relocations(elf: ELF64, vaddr: int, size: int) -> None:
     """Reject a candidate that overlaps a relocation target."""
     for relocation in elf.relocations():
         if _overlaps(vaddr, size, relocation.vaddr, relocation.width):
-            raise CaveFinderError(
-                f"candidate overlaps relocation in {relocation.section!r}"
-            )
+            raise CaveFinderError(f"candidate overlaps relocation in {relocation.section!r}")
 
 
 def _check_other_segments(
@@ -205,9 +201,7 @@ def find_caves(
             # cave.  Skip it and keep looking; do not abort the whole scan.
             continue
 
-        reachable = tuple(
-            site for site in sites if fits_rel32(site + 5, candidate_start)
-        )
+        reachable = tuple(site for site in sites if fits_rel32(site + 5, candidate_start))
         candidates.append(
             CaveCandidate(
                 vaddr=candidate_start,

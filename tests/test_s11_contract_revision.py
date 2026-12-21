@@ -60,9 +60,11 @@ def _artifact() -> dict:
         "preconditions": {"defect_class": "null-pointer-dereference"},
         "guard": {
             "site": "defect_site",
-            "predicate_ir": {"op": "ne",
-                             "lhs": {"kind": "operand", "name": "destination"},
-                             "rhs": {"kind": "constant", "value": 0}},
+            "predicate_ir": {
+                "op": "ne",
+                "lhs": {"kind": "operand", "name": "destination"},
+                "rhs": {"kind": "constant", "value": 0},
+            },
         },
         "reject_plan": [
             {"action": "write_stream", "fd": 2, "message_ref": "contract.reject_message"},
@@ -71,8 +73,12 @@ def _artifact() -> dict:
         "patch_intent": {"kind": "instruction_guard", "site_role": "defect_site"},
         "validation_plan": [{"name": "valid-default", "inputs": {"argv": []}}],
         "expected_invariants": ["valid path unchanged"],
-        "provenance": {"author": "model", "model": "deepseek-flash",
-                       "prompt_sha256": "0" * 64, "response_sha256": "1" * 64},
+        "provenance": {
+            "author": "model",
+            "model": "deepseek-flash",
+            "prompt_sha256": "0" * 64,
+            "response_sha256": "1" * 64,
+        },
     }
 
 
@@ -121,10 +127,14 @@ def test_manifest_tamper_is_detected(compliance, engine, tmp_path):
     out = tmp_path / "apply"
     engine.apply_strategy(_artifact(), case_dir=case, out_dir=out, parameters={})
     original_manifest = json.loads((out / "strategy-manifest.json").read_text(encoding="utf-8"))
-    assert compliance.check_candidate(
-        case_dir=case, candidate_path=out / "candidate.elf",
-        manifest_path=out / "strategy-manifest.json",
-    )["compliant"] is True
+    assert (
+        compliance.check_candidate(
+            case_dir=case,
+            candidate_path=out / "candidate.elf",
+            manifest_path=out / "strategy-manifest.json",
+        )["compliant"]
+        is True
+    )
 
     tampered = json.loads(json.dumps(original_manifest))
     tampered["injection"]["appended_range"]["sha256"] = "0" * 64
@@ -197,9 +207,11 @@ def _base_artifact() -> dict:
         "preconditions": {"defect_class": "null-pointer-dereference"},
         "guard": {
             "site": "defect_site",
-            "predicate_ir": {"op": "ne",
-                             "lhs": {"kind": "operand", "name": "destination"},
-                             "rhs": {"kind": "constant", "value": 0}},
+            "predicate_ir": {
+                "op": "ne",
+                "lhs": {"kind": "operand", "name": "destination"},
+                "rhs": {"kind": "constant", "value": 0},
+            },
         },
         "reject_plan": [
             {"action": "write_stream", "fd": 2, "message_ref": "contract.reject_message"},
@@ -208,16 +220,23 @@ def _base_artifact() -> dict:
         "patch_intent": {"kind": "instruction_guard", "site_role": "defect_site"},
         "validation_plan": [{"name": "valid-default", "inputs": {"argv": []}}],
         "expected_invariants": ["valid path unchanged"],
-        "provenance": {"author": "model", "model": "deepseek-flash",
-                       "prompt_sha256": "0" * 64, "response_sha256": "1" * 64},
+        "provenance": {
+            "author": "model",
+            "model": "deepseek-flash",
+            "prompt_sha256": "0" * 64,
+            "response_sha256": "1" * 64,
+        },
     }
 
 
 def test_artifact_rejects_inline_special_casing(engine, compliance):
     # A malicious Artifact must be rejected by schema/semantic validation: no
     # special-case inputs, literal expected outputs, or override payloads.
-    fixture = json.loads((CASES / "cwe476-null-deref-stderr-01" /
-                          "fixture-manifest.json").read_text(encoding="utf-8"))
+    fixture = json.loads(
+        (CASES / "cwe476-null-deref-stderr-01" / "fixture-manifest.json").read_text(
+            encoding="utf-8"
+        )
+    )
     bad_variants = [
         {"special_cases": [{"argv": ["null"], "expect": "NULL-GUARDED"}]},
         {"expected_output": {"stdout": "NULL-GUARDED\n"}},
@@ -260,10 +279,15 @@ def test_compliance_rejects_unlisted_edit_region(compliance, engine, tmp_path):
     tampered = tmp_path / "candidate.elf"
     tampered.write_bytes(bytes(candidate))
     bad = json.loads(json.dumps(manifest))
-    bad["edits"].append({
-        "name": "extra_patch", "offset": target, "length": 1,
-        "preimage": bytes([pre_byte]).hex(), "postimage": bytes([pre_byte ^ 0x5A]).hex(),
-    })
+    bad["edits"].append(
+        {
+            "name": "extra_patch",
+            "offset": target,
+            "length": 1,
+            "preimage": bytes([pre_byte]).hex(),
+            "postimage": bytes([pre_byte ^ 0x5A]).hex(),
+        }
+    )
     original_len = len(original)
     bad["candidate_sha256"] = __import__("hashlib").sha256(bytes(candidate)).hexdigest()
     path = tmp_path / "bad-manifest.json"
@@ -302,7 +326,8 @@ def test_compliance_checks_contract_binary_sha(compliance, engine, tmp_path):
     contract["binary_sha256"] = "0" * 64
     (case / "contract.json").write_text(json.dumps(contract, indent=2), encoding="utf-8")
     result = compliance.check_candidate(
-        case_dir=case, candidate_path=out / "candidate.elf",
+        case_dir=case,
+        candidate_path=out / "candidate.elf",
         manifest_path=out / "strategy-manifest.json",
     )
     assert result["compliant"] is False
@@ -322,7 +347,8 @@ def test_compliance_checks_p_align(compliance, engine, tmp_path):
     except Exception:
         return
     result = compliance.check_candidate(
-        case_dir=case, candidate_path=out / "candidate.elf",
+        case_dir=case,
+        candidate_path=out / "candidate.elf",
         manifest_path=out / "strategy-manifest.json",
     )
     assert result["compliant"] is False
@@ -347,8 +373,9 @@ def test_zero_cave_path_uses_same_stub_limits(engine):
         engine.enforce_stub_bounds(bare, 100000, 0)
 
 
-def _build_zero_cave_case(tmp_path, *, cave_kind: str, stub_len: int, data_len: int,
-                          contract_patch=None):
+def _build_zero_cave_case(
+    tmp_path, *, cave_kind: str, stub_len: int, data_len: int, contract_patch=None
+):
     """Build a synthetic zero-cave candidate + manifest for compliance tests."""
     sys.path.insert(0, str(ROOT))
     from pipeline.repair.elf64 import ELF64, PF_W, PF_X, PT_LOAD
@@ -370,17 +397,20 @@ def _build_zero_cave_case(tmp_path, *, cave_kind: str, stub_len: int, data_len: 
         struct.pack_into("<Q", original, phdr_off + 32, rx.p_filesz + 0x100)
         struct.pack_into("<Q", original, phdr_off + 40, rx.p_memsz + 0x100)
         cave_off = (rx.p_offset + rx.p_filesz + 15) // 16 * 16
-        assert all(b == 0 for b in original[cave_off:cave_off + stub_len])
+        assert all(b == 0 for b in original[cave_off : cave_off + stub_len])
         cave_vaddr = rx.p_vaddr + (cave_off - rx.p_offset)
         binary_changed = True
     else:
-        rw = next(s for s in elf0.segments
-                  if s.p_type == PT_LOAD and s.p_flags & PF_W and not s.p_flags & PF_X)
-        seg = bytes(original[rw.p_offset:rw.p_offset + rw.p_filesz])
+        rw = next(
+            s
+            for s in elf0.segments
+            if s.p_type == PT_LOAD and s.p_flags & PF_W and not s.p_flags & PF_X
+        )
+        seg = bytes(original[rw.p_offset : rw.p_offset + rw.p_filesz])
         run_start = None
         i = 0
         while i <= len(seg) - stub_len:
-            if all(b == 0 for b in seg[i:i + stub_len]):
+            if all(b == 0 for b in seg[i : i + stub_len]):
                 run_start = i
                 break
             i += 1
@@ -390,8 +420,7 @@ def _build_zero_cave_case(tmp_path, *, cave_kind: str, stub_len: int, data_len: 
     if binary_changed:
         (case / "vuln.elf").write_bytes(bytes(original))
         fixture["binary"]["sha256"] = hashlib.sha256(bytes(original)).hexdigest()
-        (case / "fixture-manifest.json").write_text(
-            json.dumps(fixture, indent=2), encoding="utf-8")
+        (case / "fixture-manifest.json").write_text(json.dumps(fixture, indent=2), encoding="utf-8")
         contract["binary_sha256"] = hashlib.sha256(bytes(original)).hexdigest()
     if contract_patch:
         contract_patch(contract)
@@ -400,9 +429,9 @@ def _build_zero_cave_case(tmp_path, *, cave_kind: str, stub_len: int, data_len: 
     contract_bytes = (case / "contract.json").read_bytes()
     candidate = bytearray(original)
     redirect = b"\xe9" + (cave_vaddr - (site_vaddr + 5)).to_bytes(4, "little", signed=True)
-    candidate[site_off:site_off + 5] = redirect
+    candidate[site_off : site_off + 5] = redirect
     stub = bytes([0x90]) * stub_len
-    candidate[cave_off:cave_off + stub_len] = stub
+    candidate[cave_off : cave_off + stub_len] = stub
     cand_path = tmp_path / "candidate.elf"
     cand_path.write_bytes(bytes(candidate))
     instruction = bytes.fromhex(str(site["bytes"]))
@@ -421,12 +450,20 @@ def _build_zero_cave_case(tmp_path, *, cave_kind: str, stub_len: int, data_len: 
         "stub_code_len": stub_len - data_len,
         "stub_data_len": data_len,
         "edits": [
-            {"name": "patch_site", "offset": site_off, "length": 5,
-             "preimage": bytes(original[site_off:site_off + 5]).hex(),
-             "postimage": redirect.hex()},
-            {"name": "stub_code", "offset": cave_off, "length": stub_len,
-             "preimage": bytes(original[cave_off:cave_off + stub_len]).hex(),
-             "postimage": stub.hex()},
+            {
+                "name": "patch_site",
+                "offset": site_off,
+                "length": 5,
+                "preimage": bytes(original[site_off : site_off + 5]).hex(),
+                "postimage": redirect.hex(),
+            },
+            {
+                "name": "stub_code",
+                "offset": cave_off,
+                "length": stub_len,
+                "preimage": bytes(original[cave_off : cave_off + stub_len]).hex(),
+                "postimage": stub.hex(),
+            },
         ],
         "original_sha256": hashlib.sha256(bytes(original)).hexdigest(),
         "candidate_sha256": hashlib.sha256(bytes(candidate)).hexdigest(),
@@ -440,20 +477,19 @@ def _build_zero_cave_case(tmp_path, *, cave_kind: str, stub_len: int, data_len: 
 
 
 def test_compliance_zero_cave_positive(compliance, tmp_path):
-    case, cand, man = _build_zero_cave_case(
-        tmp_path, cave_kind="rx", stub_len=16, data_len=0)
-    result = compliance.check_candidate(
-        case_dir=case, candidate_path=cand, manifest_path=man)
+    case, cand, man = _build_zero_cave_case(tmp_path, cave_kind="rx", stub_len=16, data_len=0)
+    result = compliance.check_candidate(case_dir=case, candidate_path=cand, manifest_path=man)
     assert result["compliant"] is True, result["failed"]
 
 
 def test_compliance_zero_cave_stub_over_cap_rejected(compliance, tmp_path):
     def patch(contract):
         contract["allowed_edits"]["injection"]["max_stub_bytes"] = 8
+
     case, cand, man = _build_zero_cave_case(
-        tmp_path, cave_kind="rx", stub_len=16, data_len=0, contract_patch=patch)
-    result = compliance.check_candidate(
-        case_dir=case, candidate_path=cand, manifest_path=man)
+        tmp_path, cave_kind="rx", stub_len=16, data_len=0, contract_patch=patch
+    )
+    result = compliance.check_candidate(case_dir=case, candidate_path=cand, manifest_path=man)
     assert result["compliant"] is False
     assert "stub_within_contract_bounds" in result["failed"]
     assert "stub_data_within_contract_bounds" not in result["failed"]
@@ -462,20 +498,19 @@ def test_compliance_zero_cave_stub_over_cap_rejected(compliance, tmp_path):
 def test_compliance_zero_cave_data_over_cap_rejected(compliance, tmp_path):
     def patch(contract):
         contract["allowed_edits"]["injection"]["max_data_bytes"] = 0
+
     case, cand, man = _build_zero_cave_case(
-        tmp_path, cave_kind="rx", stub_len=25, data_len=5, contract_patch=patch)
-    result = compliance.check_candidate(
-        case_dir=case, candidate_path=cand, manifest_path=man)
+        tmp_path, cave_kind="rx", stub_len=25, data_len=5, contract_patch=patch
+    )
+    result = compliance.check_candidate(case_dir=case, candidate_path=cand, manifest_path=man)
     assert result["compliant"] is False
     assert "stub_data_within_contract_bounds" in result["failed"]
     assert "stub_within_contract_bounds" not in result["failed"]
 
 
 def test_compliance_zero_cave_must_be_executable_nonwritable(compliance, tmp_path):
-    case, cand, man = _build_zero_cave_case(
-        tmp_path, cave_kind="rw", stub_len=16, data_len=0)
-    result = compliance.check_candidate(
-        case_dir=case, candidate_path=cand, manifest_path=man)
+    case, cand, man = _build_zero_cave_case(tmp_path, cave_kind="rw", stub_len=16, data_len=0)
+    result = compliance.check_candidate(case_dir=case, candidate_path=cand, manifest_path=man)
     assert result["compliant"] is False
     assert "zero_cave_inside_original_executable_nonwritable_pt_load" in result["failed"]
     assert "stub_within_contract_bounds" not in result["failed"]

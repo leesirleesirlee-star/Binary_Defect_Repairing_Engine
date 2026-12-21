@@ -20,9 +20,7 @@ ALL_IDS = sorted(IDS_A + IDS_B)
 
 
 def _two_class_heldout() -> dict:
-    cases = [
-        {"id": case_id, "defect_class": "cls-A"} for case_id in IDS_A
-    ] + [
+    cases = [{"id": case_id, "defect_class": "cls-A"} for case_id in IDS_A] + [
         {"id": case_id, "defect_class": "cls-B"} for case_id in IDS_B
     ]
     return {"heldout_id": "two-class", "cases": cases}
@@ -33,9 +31,7 @@ def _heldout(cases: list[dict]) -> dict:
 
 
 def _results(ids: list[str], repaired: set[str]) -> dict:
-    return {
-        "cases": [{"id": case_id, "repaired": case_id in repaired} for case_id in ids]
-    }
+    return {"cases": [{"id": case_id, "repaired": case_id in repaired} for case_id in ids]}
 
 
 def _sweep() -> dict:
@@ -95,10 +91,7 @@ def test_e1_mixed_class_a_up_class_b_down_is_rejected_with_reason() -> None:
     assert class_b["n"] == 4 and class_b["negative_diffs"] == 4
     assert class_b["delta"] == -1.0
     assert class_b["ci_lower"] == -1.0 and class_b["ci_upper"] == -1.0
-    assert any(
-        "cls-B" in reason and "non-inferiority" in reason
-        for reason in gate.reasons
-    )
+    assert any("cls-B" in reason and "non-inferiority" in reason for reason in gate.reasons)
 
 
 def test_e1_true_improvement_is_accepted() -> None:
@@ -119,9 +112,7 @@ def test_e1_true_improvement_is_accepted() -> None:
 
 
 def test_below_minimum_sample_is_not_applicable_and_never_guessed() -> None:
-    heldout = _heldout(
-        [{"id": f"c-{index}", "defect_class": "cls-A"} for index in range(3)]
-    )
+    heldout = _heldout([{"id": f"c-{index}", "defect_class": "cls-A"} for index in range(3)])
     ids = [f"c-{index}" for index in range(3)]
     gate = _gate(
         set(),
@@ -172,9 +163,7 @@ def test_bootstrap_ci_is_deterministic_and_seed_is_recorded() -> None:
     assert first.evidence == second.evidence
     assert first.evidence["bootstrap_seed"] == 139
     assert first.evidence["bootstrap_replicates"] == 400
-    other = _gate(
-        set(IDS_B), set(ALL_IDS), evidence_mode=True, bootstrap_seed=7
-    )
+    other = _gate(set(IDS_B), set(ALL_IDS), evidence_mode=True, bootstrap_seed=7)
     assert other.evidence["bootstrap_seed"] == 7
 
 
@@ -200,9 +189,7 @@ def test_evidence_configuration_validation_fails_closed() -> None:
 def test_non_inferiority_eps_controls_the_bound() -> None:
     # cls-B regresses fully (delta -1); eps=1.0 makes the bound unreachable
     # only for the mixed scenario, so it still violates with any eps <= 1.
-    gate = _gate(
-        set(IDS_B), set(IDS_A), evidence_mode=True, non_inferiority_eps=0.0
-    )
+    gate = _gate(set(IDS_B), set(IDS_A), evidence_mode=True, non_inferiority_eps=0.0)
     assert gate.accepted is False
     assert gate.evidence["eps"] == 0.0
 

@@ -120,9 +120,7 @@ def _stage_corpus(case_ids: list[str]) -> tuple[Path, list[dict[str, Any]]]:
         if isinstance(reserved, dict) and "start_vaddr" in reserved and "end_vaddr" in reserved:
             continue
         elf = ELF64.from_bytes((dest / "vuln.elf").read_bytes())
-        segment = next(
-            (item for item in elf.load_segments() if item.executable), None
-        )
+        segment = next((item for item in elf.load_segments() if item.executable), None)
         if segment is None:
             raise SystemExit("corpus case has no executable PT_LOAD: " + case_id)
         start = segment.p_vaddr
@@ -210,7 +208,8 @@ def _split(case_ids: list[str]) -> dict[str, Any]:
     fit = [case_id for case_id in ids if case_id not in set(holdout)]
     return {
         "rule": (
-            "sorted case ids; the last " + str(holdout_count)
+            "sorted case ids; the last "
+            + str(holdout_count)
             + " are held out, the rest form the fit set"
         ),
         "fit": fit,
@@ -232,7 +231,9 @@ def _inputs(case_ids: list[str]) -> list[dict[str, Any]]:
         if plan.is_file():
             row["frozen_fix_plan"] = str(plan.relative_to(ROOT))
             row["frozen_fix_plan_sha256"] = _sha256_file(plan)
-            row["frozen_fix_plan_action"] = json.loads(plan.read_text(encoding="utf-8")).get("action")  # noqa: E501
+            row["frozen_fix_plan_action"] = json.loads(plan.read_text(encoding="utf-8")).get(
+                "action"
+            )  # noqa: E501
         rows.append(row)
     return rows
 
@@ -502,9 +503,7 @@ def run(out_dir: Path, ledger_out: Path) -> dict[str, Any]:
     for case_id in case_ids:
         facts = evaluate_case_facts(staged_corpus / case_id)
         facts["case_id"] = case_id
-        facts["defect_class"] = (
-            raw_manifests[case_id].get("defect_class") or DEFECT_CLASS
-        )
+        facts["defect_class"] = raw_manifests[case_id].get("defect_class") or DEFECT_CLASS
         reserved = raw_manifests[case_id].get("reserved_range")
         if (
             not prepared_corpus
@@ -549,8 +548,11 @@ def run(out_dir: Path, ledger_out: Path) -> dict[str, Any]:
         }
         accepted_this_round = False
         for hypothesis in proposal["hypotheses"]:
-            attempt_dir = VAR / "corpus-run" / "attempts" / (
-                "round" + str(round_index + 1) + "-" + hypothesis["mechanism"]
+            attempt_dir = (
+                VAR
+                / "corpus-run"
+                / "attempts"
+                / ("round" + str(round_index + 1) + "-" + hypothesis["mechanism"])
             )
             attempt = _run_attempt(
                 hypothesis,
@@ -586,17 +588,14 @@ def run(out_dir: Path, ledger_out: Path) -> dict[str, Any]:
                 mandatory_results=None,
                 evidence_mode=True,
                 min_sample_per_class=4,
-                per_class_min_sample={
-                    value: 4 for value in sorted(set(case_classes.values()))
-                },
+                per_class_min_sample={value: 4 for value in sorted(set(case_classes.values()))},
                 min_improvement_cases=1,
                 min_improvement_rate=0.1,
             )
             proposal_doc = {
                 "schema_version": 1,
-                "proposal_id": "gate-" + _sha256_json(
-                    {"round": round_index + 1, "hypothesis": hypothesis["id"]}
-                )[:16],
+                "proposal_id": "gate-"
+                + _sha256_json({"round": round_index + 1, "hypothesis": hypothesis["id"]})[:16],
                 "hypotheses": [hypothesis],
             }
             ledger = apply_gate(
@@ -690,7 +689,9 @@ def run(out_dir: Path, ledger_out: Path) -> dict[str, Any]:
         "attempts": attempts,
         "accepted_mechanisms": accepted_mechanisms,
         "final": {
-            "verified_cases": sorted(case_id for case_id, value in accepted_outcomes.items() if value),  # noqa: E501
+            "verified_cases": sorted(
+                case_id for case_id, value in accepted_outcomes.items() if value
+            ),  # noqa: E501
             "verified": verified,
             "cases": len(case_ids),
             "ledger_revision": ledger["revision"],
@@ -706,9 +707,7 @@ def run(out_dir: Path, ledger_out: Path) -> dict[str, Any]:
     _dump(out_dir / "gate-result.json", {"schema_version": 1, "attempts": attempts})
     _dump(out_dir / "ledger.json", ledger)
     _dump(ledger_out, ledger)
-    (out_dir / "summary.md").write_text(
-        _summary_markdown(trajectory, split), encoding="utf-8"
-    )
+    (out_dir / "summary.md").write_text(_summary_markdown(trajectory, split), encoding="utf-8")
     _write_checksums(out_dir)
     trajectory["elapsed_seconds"] = round(time.time() - started, 3)
     prints = {
@@ -770,14 +769,25 @@ def _summary_markdown(trajectory: dict[str, Any], split: dict[str, Any]) -> str:
             "-",
         )
         lines.append(
-            "| " + str(round_row["round"]) + " | " + str(len(round_row["failures"]))
-            + " | " + attempted + " | " + accepted + " |"
+            "| "
+            + str(round_row["round"])
+            + " | "
+            + str(len(round_row["failures"]))
+            + " | "
+            + attempted
+            + " | "
+            + accepted
+            + " |"
         )
     lines += [
         "",
-        "Final end-to-end verified: **" + str(trajectory["final"]["verified"]) + "/"
-        + str(trajectory["final"]["cases"]) + "** ("
-        + ", ".join(trajectory["final"]["verified_cases"]) + ")",
+        "Final end-to-end verified: **"
+        + str(trajectory["final"]["verified"])
+        + "/"
+        + str(trajectory["final"]["cases"])
+        + "** ("
+        + ", ".join(trajectory["final"]["verified_cases"])
+        + ")",
         "",
         "Accepted mechanisms: "
         + (", ".join(row["mechanism"] for row in trajectory["accepted_mechanisms"]) or "none"),
@@ -806,8 +816,11 @@ def _summary_markdown(trajectory: dict[str, Any], split: dict[str, Any]) -> str:
         "- Operators whose input (authored guard source / FixPlanV2 bypass plan) is",
         "  absent from the frozen corpus fail closed as apply_error; no answer is",
         "  invented to make them pass.",
-        "- Split is fixed before the loop: fit cases " + ", ".join(split["fit"])
-        + "; held-out " + ", ".join(split["holdout"]) + ".",
+        "- Split is fixed before the loop: fit cases "
+        + ", ".join(split["fit"])
+        + "; held-out "
+        + ", ".join(split["holdout"])
+        + ".",
         "- The verified count is what the guest/case-oracle measured on this run;",
         "  if the corpus lacks a later refreeze, in-place operators may verify only",
         "  a subset and the loop reports that subset, never a fabricated 10/10.",

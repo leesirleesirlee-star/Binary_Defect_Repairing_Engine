@@ -201,9 +201,7 @@ def _build_once(fixture_dir: Path) -> tuple[bytes, dict, dict]:
             }
             for segment in check.segments
         ],
-        "functions": {
-            function: {"address": hex(code_vaddr), "size": assembled.size}
-        },
+        "functions": {function: {"address": hex(code_vaddr), "size": assembled.size}},
         "symbols": {
             name: hex(check.symbols[name][1])
             for name in (function, "main")
@@ -258,9 +256,7 @@ def build(fixture_dir: str | Path, *, check_only: bool = False) -> dict:
         return manifest
 
     (fixture / "vuln.elf").write_bytes(first)
-    manifest_bytes = (
-        json.dumps(manifest, indent=2, sort_keys=False) + "\n"
-    ).encode("utf-8")
+    manifest_bytes = (json.dumps(manifest, indent=2, sort_keys=False) + "\n").encode("utf-8")
     (fixture / "fixture-manifest.json").write_bytes(manifest_bytes)
 
     sums = [

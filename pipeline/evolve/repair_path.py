@@ -52,9 +52,7 @@ def active_skills_for(ledger: dict[str, Any], defect_class: str) -> list[dict[st
     return sorted(routed, key=lambda skill: str(skill.get("id") or ""))
 
 
-def attention_points_for(
-    ledger: dict[str, Any], defect_class: str
-) -> list[dict[str, Any]]:
+def attention_points_for(ledger: dict[str, Any], defect_class: str) -> list[dict[str, Any]]:
     """Map the routed active skills to prompt attention points (deterministic order)."""
     points: list[dict[str, Any]] = []
     for skill in active_skills_for(ledger, defect_class):
@@ -130,9 +128,7 @@ def injected_skill_ids_for(
     """
     if not isinstance(defect_class, str):
         raise EvolveError("defect_class is not a string")
-    injected, _skipped = budgeted_attention_points(
-        ledger, defect_class, max_points=max_points
-    )
+    injected, _skipped = budgeted_attention_points(ledger, defect_class, max_points=max_points)
     return [str(point.get("skill_id")) for point in injected]
 
 
@@ -173,6 +169,7 @@ def record_participation(
         raise EvolveError(f"participation log entry for {case_id!r} is malformed")
     merged = sorted(set(existing["skills"]) | set(entry["skills"]))
     existing["skills"] = merged
+
 
 def assemble_expert_prompt(
     finding: dict,
@@ -300,9 +297,7 @@ def assemble_probe_set(
     existing = {case.get("id") for case in merged["cases"] if isinstance(case, dict)}
     for row in rows:
         if row["id"] in existing:
-            raise EvolveError(
-                f"probe case id {row['id']!r} collides with a corpus case"
-            )
+            raise EvolveError(f"probe case id {row['id']!r} collides with a corpus case")
         merged["cases"].append(row)
     return merged
 

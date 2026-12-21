@@ -20,8 +20,11 @@ NOP_SLED = b"\x90" * 5
 def test_prepared_bypass_nops_the_call_site(tmp_path) -> None:
     out = tmp_path / "bypass"
     result = apply_bypass_call(
-        str(CALL_BINARY), out, site_vaddr=CALL_SITE,
-        fixture_id="smoke", defect_class="format-string",
+        str(CALL_BINARY),
+        out,
+        site_vaddr=CALL_SITE,
+        fixture_id="smoke",
+        defect_class="format-string",
     )
     assert result["verdict"] is None
     candidate = (out / "candidate.elf").read_bytes()
@@ -40,8 +43,11 @@ def test_prepared_bypass_nops_the_call_site(tmp_path) -> None:
 def test_prepared_bypass_rejects_non_call_site(tmp_path) -> None:
     with pytest.raises(ApplyPlanError) as excinfo:
         apply_bypass_call(
-            str(CALL_BINARY), tmp_path / "x", site_vaddr=CALL_SITE - 1,
-            fixture_id="smoke", defect_class="format-string",
+            str(CALL_BINARY),
+            tmp_path / "x",
+            site_vaddr=CALL_SITE - 1,
+            fixture_id="smoke",
+            defect_class="format-string",
         )
     assert excinfo.value.unsupported_reason == "bypass-site-not-5-byte-call"
 
@@ -49,16 +55,19 @@ def test_prepared_bypass_rejects_non_call_site(tmp_path) -> None:
 @pytest.mark.skipif(not CALL_BINARY.exists(), reason="B-line binary not present")
 def test_mechanism_skip_prepared_envelope(tmp_path) -> None:
     env = apply_mechanism(
-        "unused", tmp_path / "m", mechanism="skip-nop5",
-        binary=str(CALL_BINARY), site_vaddr=CALL_SITE,
-        fixture_id="smoke", defect_class="format-string",
+        "unused",
+        tmp_path / "m",
+        mechanism="skip-nop5",
+        binary=str(CALL_BINARY),
+        site_vaddr=CALL_SITE,
+        fixture_id="smoke",
+        defect_class="format-string",
     )
     assert env["mechanism"] == "skip-nop5"
     assert env["verdict"] is None
     assert env["executed_on_host"] is False
     candidate = (tmp_path / "m" / "candidate.elf").read_bytes()
     assert candidate[int("0x13ca", 16) : int("0x13ca", 16) + 5] == NOP_SLED
-
 
 
 @pytest.mark.skipif(

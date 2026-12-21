@@ -50,9 +50,7 @@ def test_et_dyn_store_site_is_patchable_when_gated_on(tmp_path) -> None:
     result = _apply(binary, tmp_path / "out", allow_et_dyn=True)
     assert result["candidate_written"] is True
     assert result["certificate_all_passed"] is True
-    manifest = json.loads(
-        (tmp_path / "out" / "edit-manifest.json").read_text(encoding="utf-8")
-    )
+    manifest = json.loads((tmp_path / "out" / "edit-manifest.json").read_text(encoding="utf-8"))
     assert manifest["instruction_form"] == "mov"
     assert any("P2 ET_DYN scope" in note for note in manifest["limitations"])
 

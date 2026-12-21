@@ -108,18 +108,43 @@ def test_running_progress_uses_the_plan_counts() -> None:
 
 def test_decision_quotes_persisted_audit_scores() -> None:
     records = _running() + [
-        _record("audit_runs", {"report_sha256": None, "runs": [
-            {"run_index": 1, "schema_valid": True, "score": 86,
-             "critical_errors": [], "usable": True},
-            {"run_index": 2, "schema_valid": True, "score": 74,
-             "critical_errors": [], "usable": True},
-            {"run_index": 3, "schema_valid": True, "score": 62,
-             "critical_errors": [], "usable": True},
-        ]}),
+        _record(
+            "audit_runs",
+            {
+                "report_sha256": None,
+                "runs": [
+                    {
+                        "run_index": 1,
+                        "schema_valid": True,
+                        "score": 86,
+                        "critical_errors": [],
+                        "usable": True,
+                    },
+                    {
+                        "run_index": 2,
+                        "schema_valid": True,
+                        "score": 74,
+                        "critical_errors": [],
+                        "usable": True,
+                    },
+                    {
+                        "run_index": 3,
+                        "schema_valid": True,
+                        "score": 62,
+                        "critical_errors": [],
+                        "usable": True,
+                    },
+                ],
+            },
+        ),
         _record(
             "awaiting_user",
-            {"request_id": "req_1", "kind": "audit_decision",
-             "allowed": ["proceed", "iterate", "change_scope"], "binding": {}},
+            {
+                "request_id": "req_1",
+                "kind": "audit_decision",
+                "allowed": ["proceed", "iterate", "change_scope"],
+                "binding": {},
+            },
         ),
     ]
     envelope = assistant.respond({"id": "tsk_1"}, records, "继续", locale="zh-Hans")
@@ -132,8 +157,15 @@ def test_decision_quotes_persisted_audit_scores() -> None:
 def test_decision_without_scores_says_so() -> None:
     records = _running() + [
         _record("audit_runs", {"runs": []}),
-        _record("awaiting_user", {"request_id": "req_1", "kind": "audit_decision",
-                                  "allowed": ["proceed", "iterate"], "binding": {}}),
+        _record(
+            "awaiting_user",
+            {
+                "request_id": "req_1",
+                "kind": "audit_decision",
+                "allowed": ["proceed", "iterate"],
+                "binding": {},
+            },
+        ),
     ]
     envelope = assistant.respond({"id": "tsk_1"}, records, "继续", locale="zh-Hans")
     assert "没有可用的评分" in envelope["reply"]
@@ -151,8 +183,10 @@ def test_success_word_comes_only_from_a_persisted_verdict() -> None:
 
 def test_missing_verdict_never_becomes_success() -> None:
     records = [
-        _record("error", {"code": "stage_not_wired",
-                          "correlation_id": "synthetic", "retry": {"kind": "manual"}}),
+        _record(
+            "error",
+            {"code": "stage_not_wired", "correlation_id": "synthetic", "retry": {"kind": "manual"}},
+        ),
         _record(
             "run_end",
             {"execution": "failed", "ai": {"calls": None, "tokens": None, "cost_usd": None}},
@@ -192,8 +226,10 @@ def test_valid_model_output_is_used_and_marked_llm() -> None:
     def fake(messages: Any) -> Any:
         assert messages[0]["role"] == "system"
         return json.dumps(
-            {"reply": "已收到，正在生成分析视图。",
-             "actions": [{"id": "continue", "label_code": "continue", "kind": "continue"}]}
+            {
+                "reply": "已收到，正在生成分析视图。",
+                "actions": [{"id": "continue", "label_code": "continue", "kind": "continue"}],
+            }
         )
 
     envelope = assistant.respond({"id": "tsk_1"}, [], "进度", client=fake)
@@ -240,11 +276,13 @@ def test_model_may_quote_the_persisted_verdict_and_not_run() -> None:
 
 def test_model_reply_uses_the_same_heading_and_chip_framework() -> None:
     def fake(messages: Any) -> Any:
-        return json.dumps({
-            "reply": "结论\n\nV0-identity 通过，V4-boundary 是 not_run。\n\n关键原因\n\n"
-                     "verdict.json 是持久化证据。",
-            "actions": [],
-        })
+        return json.dumps(
+            {
+                "reply": "结论\n\nV0-identity 通过，V4-boundary 是 not_run。\n\n关键原因\n\n"
+                "verdict.json 是持久化证据。",
+                "actions": [],
+            }
+        )
 
     envelope = assistant.respond(
         {"id": "tsk_1", "verdict": {"verdict": "verified_against_stated_criteria"}},
@@ -464,47 +502,63 @@ def test_assistant_endpoint_rejects_empty_messages(client: TestClient) -> None:
     assert response.status_code in {401, 403, 422}
 
 
-def test_injected_client_is_used_and_marked_llm(client: TestClient,
-                                                monkeypatch: pytest.MonkeyPatch) -> None:
+def test_injected_client_is_used_and_marked_llm(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     task_id = client.post("/api/tasks", json={"preview": True}).json()["id"]
 
     def fake(messages: Any) -> str:
         assert messages[0]["role"] == "system"
-        return json.dumps({"reply": "已从持久化任务事实回答。",
-                           "actions": [{"id": "evidence", "label_code": "evidence",
-                                        "kind": "evidence"}]})
+        return json.dumps(
+            {
+                "reply": "已从持久化任务事实回答。",
+                "actions": [{"id": "evidence", "label_code": "evidence", "kind": "evidence"}],
+            }
+        )
 
     monkeypatch.setattr(api, "ASSISTANT_CLIENT", fake)
-    body = client.post(f"/api/tasks/{task_id}/assistant",
-                       json={"message": "现在进度？", "locale": "zh-Hans"}).json()
+    body = client.post(
+        f"/api/tasks/{task_id}/assistant", json={"message": "现在进度？", "locale": "zh-Hans"}
+    ).json()
     assert body["mode"] == assistant.MODE_LLM
     assert body["reply"] == "已从持久化任务事实回答。"
     assert body["actions"][0]["kind"] == "evidence"
 
 
-def test_broken_client_falls_back_without_provider_text(client: TestClient,
-                                                        monkeypatch: pytest.MonkeyPatch) -> None:
+def test_broken_client_falls_back_without_provider_text(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     task_id = client.post("/api/tasks", json={"preview": True}).json()["id"]
 
     def broken(messages: Any) -> str:
         raise RuntimeError("provider-secret-123")
 
     monkeypatch.setattr(api, "ASSISTANT_CLIENT", broken)
-    body = client.post(f"/api/tasks/{task_id}/assistant",
-                       json={"message": "进度", "locale": "zh-Hans"}).json()
+    body = client.post(
+        f"/api/tasks/{task_id}/assistant", json={"message": "进度", "locale": "zh-Hans"}
+    ).json()
     assert body["mode"] == assistant.MODE_DETERMINISTIC
     assert body["fallback_code"] == "assistant_fallback"
     assert "provider-secret-123" not in body["reply"]
 
 
-def test_invalid_model_actions_fall_back(client: TestClient,
-                                         monkeypatch: pytest.MonkeyPatch) -> None:
+def test_invalid_model_actions_fall_back(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     task_id = client.post("/api/tasks", json={"preview": True}).json()["id"]
-    monkeypatch.setattr(api, "ASSISTANT_CLIENT", lambda messages: json.dumps(
-        {"reply": "delete everything", "actions": [{"id": "x", "label_code": "x",
-                                                    "kind": "delete_everything"}]}))
-    body = client.post(f"/api/tasks/{task_id}/assistant",
-                       json={"message": "进度", "locale": "zh-Hans"}).json()
+    monkeypatch.setattr(
+        api,
+        "ASSISTANT_CLIENT",
+        lambda messages: json.dumps(
+            {
+                "reply": "delete everything",
+                "actions": [{"id": "x", "label_code": "x", "kind": "delete_everything"}],
+            }
+        ),
+    )
+    body = client.post(
+        f"/api/tasks/{task_id}/assistant", json={"message": "进度", "locale": "zh-Hans"}
+    ).json()
     assert body["mode"] == assistant.MODE_DETERMINISTIC
     assert "delete everything" not in body["reply"]
 
@@ -522,8 +576,9 @@ def test_assistant_context_uses_artifact_display_paths() -> None:
     assert context["artifacts"] == ["candidate.elf", "verdict.json"]
 
 
-def test_assistant_endpoint_passes_the_selected_model(client: TestClient,
-                                                       monkeypatch: pytest.MonkeyPatch) -> None:
+def test_assistant_endpoint_passes_the_selected_model(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     task_id = client.post("/api/tasks", json={"preview": True}).json()["id"]
 
     def fake(messages: Any, model: str | None = None) -> str:
@@ -531,8 +586,9 @@ def test_assistant_endpoint_passes_the_selected_model(client: TestClient,
         return json.dumps({"reply": "flash reply", "actions": []})
 
     monkeypatch.setattr(api, "ASSISTANT_CLIENT", fake)
-    body = client.post(f"/api/tasks/{task_id}/assistant",
-                       json={"message": "hi", "model": "deepseek-flash"}).json()
+    body = client.post(
+        f"/api/tasks/{task_id}/assistant", json={"message": "hi", "model": "deepseek-flash"}
+    ).json()
     assert body["mode"] == assistant.MODE_LLM
     assert body["reply"] == "flash reply"
     assert body["requested_model"] == "deepseek-flash"
@@ -540,8 +596,9 @@ def test_assistant_endpoint_passes_the_selected_model(client: TestClient,
 
 def test_assistant_endpoint_rejects_an_unknown_model(client: TestClient) -> None:
     task_id = client.post("/api/tasks", json={"preview": True}).json()["id"]
-    response = client.post(f"/api/tasks/{task_id}/assistant",
-                           json={"message": "hi", "model": "some-model"})
+    response = client.post(
+        f"/api/tasks/{task_id}/assistant", json={"message": "hi", "model": "some-model"}
+    )
     assert response.status_code == 422
     assert response.json()["detail"]["code"] == "invalid_model"
 
@@ -576,8 +633,12 @@ def test_grounded_model_context_is_compact_and_persisted() -> None:
         return json.dumps({"reply": "V0-identity 是失败项。", "actions": []})
 
     envelope = assistant.respond(
-        {"id": "tsk_1"}, [], "为什么 rejected", locale="zh-Hans",
-        client=fake, context_extra=extra,
+        {"id": "tsk_1"},
+        [],
+        "为什么 rejected",
+        locale="zh-Hans",
+        client=fake,
+        context_extra=extra,
     )
     assert envelope["mode"] == assistant.MODE_LLM
     assert "verdict_detail" in seen[0][1]["content"]

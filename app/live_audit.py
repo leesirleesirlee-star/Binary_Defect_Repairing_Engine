@@ -54,8 +54,14 @@ def _audit_dir(task_id: str) -> Path:
 
 
 def empty_state() -> dict[str, Any]:
-    return {"status": "idle", "model": MODEL, "started_at": None, "finished_at": None,
-            "error": None, "runs": []}
+    return {
+        "status": "idle",
+        "model": MODEL,
+        "started_at": None,
+        "finished_at": None,
+        "error": None,
+        "runs": [],
+    }
 
 
 def supports_task(task: dict[str, Any]) -> bool:
@@ -192,8 +198,12 @@ def _validate_against_task(task: dict[str, Any], plan: Any) -> dict[str, Any]:
 
 def _spawn(command: list[str], env: dict[str, str]) -> subprocess.Popen[bytes]:
     return subprocess.Popen(
-        command, cwd=ROOT, env=env, start_new_session=True,
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        command,
+        cwd=ROOT,
+        env=env,
+        start_new_session=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
     )
 
 
@@ -235,8 +245,7 @@ def _clean_run_for_state(run: dict[str, Any], index: int) -> dict[str, Any]:
         "usage": run.get("usage") if isinstance(run.get("usage"), dict) else {},
         "critical_errors": run.get("critical_errors") or [],
         "score": run.get("score"),
-        "canonical_sha256": (canonical_plan_sha256(plan)
-                             if isinstance(plan, dict) else None),
+        "canonical_sha256": (canonical_plan_sha256(plan) if isinstance(plan, dict) else None),
     }
 
 
@@ -245,17 +254,20 @@ def _set_progress(task_id: str, rows: list[dict[str, Any]]) -> None:
     if live.get("status") != "running":
         return
     live = dict(live)
-    live["runs"] = [_clean_run_for_state(row, index)
-                    for index, row in enumerate(rows, start=1)]
+    live["runs"] = [_clean_run_for_state(row, index) for index, row in enumerate(rows, start=1)]
     _set_state(task_id, live)
 
 
 class _Fanout:
     """Wait for three independent audit CLI runs and combine their summaries."""
 
-    def __init__(self, processes: list[subprocess.Popen[bytes]],
-                 summaries: list[Path], final_summary: Path,
-                 progress: Any = None) -> None:
+    def __init__(
+        self,
+        processes: list[subprocess.Popen[bytes]],
+        summaries: list[Path],
+        final_summary: Path,
+        progress: Any = None,
+    ) -> None:
         self.processes = processes
         self.summaries = summaries
         self.final_summary = final_summary
@@ -265,7 +277,8 @@ class _Fanout:
         deadline = time.time() + (timeout or TIMEOUT_S)
         rows: list[dict[str, Any]] = []
         for index, (process, path) in enumerate(
-                zip(self.processes, self.summaries, strict=True), start=1):
+            zip(self.processes, self.summaries, strict=True), start=1
+        ):
             remaining = max(1.0, deadline - time.time())
             returncode = process.wait(timeout=remaining)
             if returncode != 0:
@@ -301,10 +314,20 @@ class _Fanout:
             row["run_index"] = index
             runs.append(row)
         self.final_summary.parent.mkdir(parents=True, exist_ok=True)
-        self.final_summary.write_text(json.dumps({
-            "model": model, "prompt_sha256": prompt_sha,
-            "contract_sha256": contract_sha, "runs": runs,
-        }, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        self.final_summary.write_text(
+            json.dumps(
+                {
+                    "model": model,
+                    "prompt_sha256": prompt_sha,
+                    "contract_sha256": contract_sha,
+                    "runs": runs,
+                },
+                indent=2,
+                ensure_ascii=False,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
         return 0
 
     def terminate(self) -> None:
@@ -336,8 +359,7 @@ def _watch(task_id: str, process: subprocess.Popen[bytes], summary_path: Path) -
             raise LiveAuditError(409, "audit_failed", detail="timeout") from None
         live = state(task_id)
         if returncode != 0:
-            live.update({"status": "failed", "finished_at": _now(),
-                         "error": "audit_failed"})
+            live.update({"status": "failed", "finished_at": _now(), "error": "audit_failed"})
             _set_state(task_id, live)
             return
         try:
@@ -346,15 +368,17 @@ def _watch(task_id: str, process: subprocess.Popen[bytes], summary_path: Path) -
         except (OSError, ValueError):
             runs = None
         if not isinstance(runs, list) or len(runs) != 3:
-            live.update({"status": "failed", "finished_at": _now(),
-                         "error": "audit_summary_invalid"})
+            live.update(
+                {"status": "failed", "finished_at": _now(), "error": "audit_summary_invalid"}
+            )
             _set_state(task_id, live)
             return
         clean_runs: list[dict[str, Any]] = []
         for index, run in enumerate(runs):
             if not isinstance(run, dict):
-                live.update({"status": "failed", "finished_at": _now(),
-                             "error": "audit_summary_invalid"})
+                live.update(
+                    {"status": "failed", "finished_at": _now(), "error": "audit_summary_invalid"}
+                )
                 _set_state(task_id, live)
                 return
             plan = run.get("plan")
@@ -368,10 +392,18 @@ def _watch(task_id: str, process: subprocess.Popen[bytes], summary_path: Path) -
                 "usage": run.get("usage") if isinstance(run.get("usage"), dict) else {},
                 "critical_errors": run.get("critical_errors") or [],
                 "score": run.get("score"),
-                "canonical_sha256": (canonical_plan_sha256(clean_plan)
-                                     if isinstance((clean_plan := (run.get("plan")
-                                         if isinstance(run.get("plan"), dict) else None)), dict)
-                                     else None),
+                "canonical_sha256": (
+                    canonical_plan_sha256(clean_plan)
+                    if isinstance(
+                        (
+                            clean_plan := (
+                                run.get("plan") if isinstance(run.get("plan"), dict) else None
+                            )
+                        ),
+                        dict,
+                    )
+                    else None
+                ),
             }
             if clean["plan"] is None and isinstance(plan_path, str):
                 try:
@@ -385,16 +417,28 @@ def _watch(task_id: str, process: subprocess.Popen[bytes], summary_path: Path) -
             clean["selectable"] = selectable
             clean["select_reason"] = reason
             clean_runs.append(clean)
-        live.update({"status": "completed", "finished_at": _now(), "error": None,
-                     "model": summary.get("model") or MODEL,
-                     "prompt_sha256": summary.get("prompt_sha256"),
-                     "contract_sha256": summary.get("contract_sha256"),
-                     "runs": clean_runs})
+        live.update(
+            {
+                "status": "completed",
+                "finished_at": _now(),
+                "error": None,
+                "model": summary.get("model") or MODEL,
+                "prompt_sha256": summary.get("prompt_sha256"),
+                "contract_sha256": summary.get("contract_sha256"),
+                "runs": clean_runs,
+            }
+        )
         _set_state(task_id, live)
     except LiveAuditError as error:
         live = state(task_id)
-        live.update({"status": "failed", "finished_at": _now(), "error": error.code,
-                     "detail": error.extra.get("detail")})
+        live.update(
+            {
+                "status": "failed",
+                "finished_at": _now(),
+                "error": error.code,
+                "detail": error.extra.get("detail"),
+            }
+        )
         _set_state(task_id, live)
     except Exception:
         live = state(task_id)
@@ -420,8 +464,14 @@ def start(task_id: str, *, rerun: bool = False) -> dict[str, Any]:
             raise LiveAuditError(409, "audit_running")
         # A server restart (or a dead child) can leave a persisted "running"
         # state with no process; recover it instead of bricking live mode.
-        live.update({"status": "failed", "finished_at": _now(),
-                     "error": "audit_failed", "detail": "stale_run"})
+        live.update(
+            {
+                "status": "failed",
+                "finished_at": _now(),
+                "error": "audit_failed",
+                "detail": "stale_run",
+            }
+        )
         _set_state(task_id, live)
     if live.get("status") == "completed" and not rerun:
         return {"status": "completed", "live_audit": live}
@@ -463,12 +513,19 @@ def start(task_id: str, *, rerun: bool = False) -> dict[str, Any]:
             run_summary = directory / f"summary-run-{index}.json"
             run_raw = raw_dir / f"run-{index}"
             command = [
-                sys.executable, "-m", "pipeline.audit",
-                "--fixture-dir", str(FIXTURE_DIR.relative_to(ROOT)),
-                "--runs", "1",
-                "--raw-dir", str(run_raw.relative_to(ROOT)),
-                "--summary-out", str(run_summary.relative_to(ROOT)),
-                "--model", MODEL,
+                sys.executable,
+                "-m",
+                "pipeline.audit",
+                "--fixture-dir",
+                str(FIXTURE_DIR.relative_to(ROOT)),
+                "--runs",
+                "1",
+                "--raw-dir",
+                str(run_raw.relative_to(ROOT)),
+                "--summary-out",
+                str(run_summary.relative_to(ROOT)),
+                "--model",
+                MODEL,
             ]
             processes.append(_spawn(command, env))
             summaries.append(run_summary)
@@ -481,12 +538,17 @@ def start(task_id: str, *, rerun: bool = False) -> dict[str, Any]:
         live.update({"status": "failed", "finished_at": _now(), "error": "audit_failed"})
         _set_state(task_id, live)
         raise LiveAuditError(409, "audit_failed") from error
-    fanout = _Fanout(processes, summaries, summary_path,
-                     progress=lambda rows: _set_progress(task_id, rows))
+    fanout = _Fanout(
+        processes, summaries, summary_path, progress=lambda rows: _set_progress(task_id, rows)
+    )
     with _LOCK:
         _RUNNING[task_id] = fanout
-    threading.Thread(target=_watch, args=(task_id, fanout, summary_path),
-                     name="live-audit-" + task_id, daemon=True).start()
+    threading.Thread(
+        target=_watch,
+        args=(task_id, fanout, summary_path),
+        name="live-audit-" + task_id,
+        daemon=True,
+    ).start()
     return {"status": "running"}
 
 
@@ -561,7 +623,6 @@ def select_plan(task_id: str, body: dict[str, Any]) -> dict[str, Any]:
     return {"selected_plan": selected}
 
 
-
 def reset_signed(task_id: str) -> dict[str, Any]:
     """Leave live mode (cancelling any running audit) and restore signed replay."""
     task = tasks.get(task_id)
@@ -588,8 +649,12 @@ def reset_signed(task_id: str) -> dict[str, Any]:
     task["approval"] = {"approved": False}
     task["phase"] = "plans_ready"
     tasks.update(task)
-    return {"audit_mode": "signed", "live_audit": task["live_audit"],
-            "live_guest": bool(task.get("live_guest")), "selected_plan": None}
+    return {
+        "audit_mode": "signed",
+        "live_audit": task["live_audit"],
+        "live_guest": bool(task.get("live_guest")),
+        "selected_plan": None,
+    }
 
 
 def set_guest(task_id: str, enabled: Any) -> dict[str, Any]:

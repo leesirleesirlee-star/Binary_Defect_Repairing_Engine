@@ -41,11 +41,13 @@ def _make_release_registry(
 def _new_key(tmp_path: Path, name: str) -> tuple[Path, str]:
     private_key = Ed25519PrivateKey.generate()
     path = tmp_path / f"{name}.pem"
-    path.write_bytes(private_key.private_bytes(
-        serialization.Encoding.PEM,
-        serialization.PrivateFormat.PKCS8,
-        serialization.NoEncryption(),
-    ))
+    path.write_bytes(
+        private_key.private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption(),
+        )
+    )
     public = private_key.public_key().public_bytes(
         serialization.Encoding.Raw, serialization.PublicFormat.Raw
     )
@@ -57,8 +59,9 @@ def _new_key(tmp_path: Path, name: str) -> tuple[Path, str]:
 # ---------------------------------------------------------------------------
 
 
-def test_staged_release_positive_and_binding(release_env: dict, stage_factory,
-                                              verify_kwargs) -> None:
+def test_staged_release_positive_and_binding(
+    release_env: dict, stage_factory, verify_kwargs
+) -> None:
     env = release_env
     staged = stage_factory(env)
     artifacts = staged["artifacts"]
@@ -69,9 +72,10 @@ def test_staged_release_positive_and_binding(release_env: dict, stage_factory,
     assert envelope["verification_evidence_bundle_sha256"] == env["bundle_sha256"]
     assert envelope["verification_verdict_record_sha256"] == env["verdict_sha256"]
     assert envelope["deployment"]["status"] == "staged"
-    assert envelope["deployment"]["deployment_record_sha256"] == hashlib.sha256(
-        artifacts.deployment_record_bytes
-    ).hexdigest()
+    assert (
+        envelope["deployment"]["deployment_record_sha256"]
+        == hashlib.sha256(artifacts.deployment_record_bytes).hexdigest()
+    )
     assert envelope["rollback"] == env["rollback"]
     assert envelope["human_approval"]["approver"] == env["approver"]
     assert envelope["human_approval"]["scope"] == "release_only"
@@ -79,32 +83,40 @@ def test_staged_release_positive_and_binding(release_env: dict, stage_factory,
     assert envelope["release_signature"]["algorithm"] == "ed25519"
     assert envelope["release_signature"]["key_id"] == env["key_ids"]["release"]
     assert envelope["release_signature"]["signer"] == "release-signer:bob"
-    assert envelope["human_approval"]["approval_record_sha256"] == hashlib.sha256(
-        env["approval_record_bytes"]
-    ).hexdigest()
+    assert (
+        envelope["human_approval"]["approval_record_sha256"]
+        == hashlib.sha256(env["approval_record_bytes"]).hexdigest()
+    )
     # Envelope never contains proof/candidate data and bundle never contains
     # release metadata.
     for forbidden in ("bindings", "verified_scope", "candidate_sha256"):
         assert forbidden not in envelope
     for forbidden in (
-        "human_approval", "release_signature", "deployment", "rollback",
-        "release_status", "release_envelope_sha256",
+        "human_approval",
+        "release_signature",
+        "deployment",
+        "rollback",
+        "release_status",
+        "release_envelope_sha256",
     ):
         assert forbidden not in env["bundle"]
     # Original outcome is not mutated; the staged outcome is a new revision.
     assert env["outcome"]["release"] == {
-        "status": "not_requested", "release_envelope_sha256": None, "reason_codes": []
+        "status": "not_requested",
+        "release_envelope_sha256": None,
+        "reason_codes": [],
     }
     assert outcome["claim"] == env["outcome"]["claim"]
     assert outcome["bindings"] == env["outcome"]["bindings"]
     assert outcome["release"]["status"] == "staged"
-    assert outcome["release"]["release_envelope_sha256"] == (
-        artifacts.envelope_sha256
-    )
+    assert outcome["release"]["release_envelope_sha256"] == (artifacts.envelope_sha256)
     report = er.verify_release(
         envelope,
         **verify_kwargs(
-            env, envelope, artifacts.release_signature, outcome,
+            env,
+            envelope,
+            artifacts.release_signature,
+            outcome,
             artifacts.deployment_record_bytes,
             expected_envelope_sha256=artifacts.envelope_sha256,
         ),
@@ -123,9 +135,9 @@ def test_staged_release_positive_and_binding(release_env: dict, stage_factory,
     assert report["deployment_record"]["target"] == env["target"]
 
 
-def test_approval_pending_staging_and_order_enforcement(release_env: dict,
-                                                        stage_factory,
-                                                        verify_kwargs) -> None:
+def test_approval_pending_staging_and_order_enforcement(
+    release_env: dict, stage_factory, verify_kwargs
+) -> None:
     env = release_env
     pending = er.create_release(
         env["bundle"],
@@ -154,9 +166,7 @@ def test_approval_pending_staging_and_order_enforcement(release_env: dict,
     pending_outcome = er.bind_outcome_release(env["outcome"], pending.envelope)
     report = er.verify_release(
         pending.envelope,
-        **verify_kwargs(
-            env, pending.envelope, pending.release_signature, pending_outcome, None
-        ),
+        **verify_kwargs(env, pending.envelope, pending.release_signature, pending_outcome, None),
     )
     assert report["ok"] is True
     assert report["deployment_record"] is None
@@ -181,7 +191,8 @@ def test_approval_pending_staging_and_order_enforcement(release_env: dict,
             created_by=env["created_by"],
         )
     assert exc.value.code in (
-        "package_requires_staged_release", "deployment_record_invalid",
+        "package_requires_staged_release",
+        "deployment_record_invalid",
         "deployment_record_not_allowed_for_approval_pending",
     )
 
@@ -256,8 +267,9 @@ def test_approval_pending_staging_and_order_enforcement(release_env: dict,
     assert transitioned.new_outcome["release"]["status"] == "staged"
 
 
-def test_transitions_released_rolled_back_are_new_envelopes(release_env: dict,
-                                                            stage_factory) -> None:
+def test_transitions_released_rolled_back_are_new_envelopes(
+    release_env: dict, stage_factory
+) -> None:
     env = release_env
     staged = stage_factory(env)
     old_artifacts = staged["artifacts"]
@@ -291,9 +303,10 @@ def test_transitions_released_rolled_back_are_new_envelopes(release_env: dict,
     assert new_env["release_status"] == "released"
     assert new_env["deployment"]["status"] == "deployed"
     assert new_env["deployment"]["deployed_at"] == "2026-12-16T10:10:00Z"
-    assert new_env["deployment"]["deployment_record_sha256"] == hashlib.sha256(
-        released.artifacts.deployment_record_bytes
-    ).hexdigest()
+    assert (
+        new_env["deployment"]["deployment_record_sha256"]
+        == hashlib.sha256(released.artifacts.deployment_record_bytes).hexdigest()
+    )
     assert new_env["rollback"] == env["rollback"]
     assert new_env["verification_evidence_bundle_sha256"] == env["bundle_sha256"]
     assert released.artifacts.envelope_sha256 != old_artifacts.envelope_sha256
@@ -310,19 +323,22 @@ def test_transitions_released_rolled_back_are_new_envelopes(release_env: dict,
     assert er.canonical_bytes(env["outcome"]["claim"]) == claim_before
     assert er.canonical_bytes(env["outcome"]["bindings"]) == bindings_before
     # Old staged envelope only verifies with the old staged outcome.
-    assert er.verify_release(
-        old_envelope,
-        bundle=env["bundle"],
-        outcome=old_outcome,
-        verdict_record_bytes=env["verdict_bytes"],
-        verifier_signature=env["verifier_signature"],
-        approval_record_bytes=env["approval_record_bytes"],
-        approval_signature=env["approval_signature"],
-        release_signature=old_artifacts.release_signature,
-        registry=env["registry"],
-        now=env["now"],
-        deployment_record_bytes=old_artifacts.deployment_record_bytes,
-    )["release_status"] == "staged"
+    assert (
+        er.verify_release(
+            old_envelope,
+            bundle=env["bundle"],
+            outcome=old_outcome,
+            verdict_record_bytes=env["verdict_bytes"],
+            verifier_signature=env["verifier_signature"],
+            approval_record_bytes=env["approval_record_bytes"],
+            approval_signature=env["approval_signature"],
+            release_signature=old_artifacts.release_signature,
+            registry=env["registry"],
+            now=env["now"],
+            deployment_record_bytes=old_artifacts.deployment_record_bytes,
+        )["release_status"]
+        == "staged"
+    )
     with pytest.raises(er.EvidenceReleaseError):
         er.verify_release(
             new_env,
@@ -364,7 +380,8 @@ def test_transitions_released_rolled_back_are_new_envelopes(release_env: dict,
     assert rolled_env["rollback"] == env["rollback"]
     assert rolled.new_outcome["release"]["status"] == "rolled_back"
     assert rolled.artifacts.envelope_sha256 not in (
-        old_artifacts.envelope_sha256, released.artifacts.envelope_sha256
+        old_artifacts.envelope_sha256,
+        released.artifacts.envelope_sha256,
     )
     assert new_env["release_status"] == "released"  # previous record untouched
     report = er.verify_release(
@@ -488,14 +505,17 @@ def _assert(exc_info, code: str) -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_modified_or_rehashed_bundle_and_envelope_tampering(release_env: dict,
-                                                            stage_factory,
-                                                            verify_kwargs) -> None:
+def test_modified_or_rehashed_bundle_and_envelope_tampering(
+    release_env: dict, stage_factory, verify_kwargs
+) -> None:
     env = release_env
     staged = stage_factory(env)
     artifacts = staged["artifacts"]
     kwargs = verify_kwargs(
-        env, artifacts.envelope, artifacts.release_signature, staged["outcome"],
+        env,
+        artifacts.envelope,
+        artifacts.release_signature,
+        staged["outcome"],
         artifacts.deployment_record_bytes,
     )
 
@@ -511,19 +531,20 @@ def test_modified_or_rehashed_bundle_and_envelope_tampering(release_env: dict,
     with pytest.raises(er.EvidenceReleaseError) as exc:
         er.verify_release(artifacts.envelope, **{**kwargs, "bundle": rehashed})
     assert exc.value.code in (
-        "envelope_bundle_sha256_mismatch", "bundle_semantic_invalid",
-        "release_outcome_bundle_sha256_mismatch", "bundle_outcome_binding_mismatch",
+        "envelope_bundle_sha256_mismatch",
+        "bundle_semantic_invalid",
+        "release_outcome_bundle_sha256_mismatch",
+        "bundle_outcome_binding_mismatch",
     )
     # Even updating envelope bundle hash without re-signing fails signature.
     forged_envelope = copy.deepcopy(artifacts.envelope)
-    forged_envelope["verification_evidence_bundle_sha256"] = (
-        er.verification_evidence_bundle_sha256(rehashed)
+    forged_envelope["verification_evidence_bundle_sha256"] = er.verification_evidence_bundle_sha256(
+        rehashed
     )
     with pytest.raises(er.EvidenceReleaseError):
         er.verify_release(
             forged_envelope,
-            **{**kwargs, "bundle": rehashed, "outcome": None,
-               "expected_envelope_sha256": None},
+            **{**kwargs, "bundle": rehashed, "outcome": None, "expected_envelope_sha256": None},
         )
 
     # Modified envelope fields break schema/semantics/signature.
@@ -569,9 +590,7 @@ def test_modified_or_rehashed_bundle_and_envelope_tampering(release_env: dict,
             **{**kwargs, "deployment_record_bytes": er.canonical_bytes(bad_dep)},
         )
     with pytest.raises(er.EvidenceReleaseError) as exc:
-        er.verify_release(
-            artifacts.envelope, **{**kwargs, "deployment_record_bytes": None}
-        )
+        er.verify_release(artifacts.envelope, **{**kwargs, "deployment_record_bytes": None})
     _assert(exc, "deployment_record_missing")
 
     # Tampered signatures and verdicts.
@@ -603,20 +622,17 @@ def test_modified_or_rehashed_bundle_and_envelope_tampering(release_env: dict,
             **{**kwargs, "outcome": env["outcome"]},
         )
     assert exc.value.code in (
-        "release_outcome_status_mismatch", "release_outcome_envelope_sha256_mismatch",
+        "release_outcome_status_mismatch",
+        "release_outcome_envelope_sha256_mismatch",
         "envelope_semantic_invalid",
     )
     stale_outcome = copy.deepcopy(staged["outcome"])
     stale_outcome["release"]["release_envelope_sha256"] = "0" * 64
     with pytest.raises(er.EvidenceReleaseError):
-        er.verify_release(
-            artifacts.envelope, **{**kwargs, "outcome": stale_outcome}
-        )
+        er.verify_release(artifacts.envelope, **{**kwargs, "outcome": stale_outcome})
     nonverified = _example("RepairJobOutcomeV2-unverified-example.json")
     with pytest.raises(er.EvidenceReleaseError):
-        er.verify_release(
-            artifacts.envelope, **{**kwargs, "outcome": nonverified}
-        )
+        er.verify_release(artifacts.envelope, **{**kwargs, "outcome": nonverified})
     # create_release refuses a non-verified outcome outright.
     with pytest.raises(er.EvidenceReleaseError):
         er.create_release(
@@ -659,9 +675,7 @@ def test_revoked_expired_rotated_keys_and_unauthorized_signers_block_release(
     }
 
     def verify_with(registry) -> dict:
-        return er.verify_release(
-            artifacts.envelope, registry=registry, **base_verify
-        )
+        return er.verify_release(artifacts.envelope, registry=registry, **base_verify)
 
     # Revoked release/verifier/approval keys block verification.
     for index, _key_id, code in (
@@ -669,12 +683,16 @@ def test_revoked_expired_rotated_keys_and_unauthorized_signers_block_release(
         (1, "release-key-1", "key_revoked"),
         (2, "approval-key-1", "key_revoked"),
     ):
+
         def revoke(doc, idx=index):
-            doc["keys"][idx].update({
-                "status": "revoked",
-                "revoked_at": "2026-12-16T11:00:00Z",
-                "revocation_reason": "compromise",
-            })
+            doc["keys"][idx].update(
+                {
+                    "status": "revoked",
+                    "revoked_at": "2026-12-16T11:00:00Z",
+                    "revocation_reason": "compromise",
+                }
+            )
+
         _, registry = _make_release_registry(env, tmp_path, mutate=revoke)
         with pytest.raises(er.EvidenceReleaseError) as exc:
             verify_with(registry)
@@ -683,6 +701,7 @@ def test_revoked_expired_rotated_keys_and_unauthorized_signers_block_release(
     # Expired release key blocks verification and new signing.
     def expire_release(doc):
         doc["keys"][1]["not_after"] = "2026-12-16T11:00:00Z"
+
     _, expired_registry = _make_release_registry(env, tmp_path, mutate=expire_release)
     with pytest.raises(er.EvidenceReleaseError) as exc:
         verify_with(expired_registry)
@@ -712,25 +731,30 @@ def test_revoked_expired_rotated_keys_and_unauthorized_signers_block_release(
 
     def rotate(doc):
         doc["keys"][1]["status"] = "retired"
-        doc["keys"].append({
-            "key_id": "release-key-2",
-            "algorithm": "ed25519",
-            "public_key_b64": new_pub,
-            "purposes": ["release"],
-            "signer": "release-signer:bob",
-            "status": "active",
-            "not_before": "2026-12-01T00:00:00Z",
-            "not_after": "2027-06-01T00:00:00Z",
-            "rotated_from": "release-key-1",
-            "revoked_at": None,
-            "revocation_reason": None,
-        })
+        doc["keys"].append(
+            {
+                "key_id": "release-key-2",
+                "algorithm": "ed25519",
+                "public_key_b64": new_pub,
+                "purposes": ["release"],
+                "signer": "release-signer:bob",
+                "status": "active",
+                "not_before": "2026-12-01T00:00:00Z",
+                "not_after": "2027-06-01T00:00:00Z",
+                "rotated_from": "release-key-1",
+                "revoked_at": None,
+                "revocation_reason": None,
+            }
+        )
+
     _, rotated_registry = _make_release_registry(env, tmp_path, mutate=rotate)
     with pytest.raises(er.EvidenceReleaseError) as exc:
         verify_with(rotated_registry)
     _assert(exc, "key_retired")
     new_artifacts = stage_factory(
-        env, registry=rotated_registry, release_key_id="release-key-2",
+        env,
+        registry=rotated_registry,
+        release_key_id="release-key-2",
         release_key_path=new_path,
     )["artifacts"]
     new_bound = er.bind_outcome_release(env["outcome"], new_artifacts.envelope)
@@ -754,22 +778,23 @@ def test_revoked_expired_rotated_keys_and_unauthorized_signers_block_release(
 
     def rotate_verifier(doc):
         doc["keys"][0]["status"] = "retired"
-        doc["keys"].append({
-            "key_id": "verifier-key-2",
-            "algorithm": "ed25519",
-            "public_key_b64": verifier_new_pub,
-            "purposes": ["verification"],
-            "signer": "verifier:alice",
-            "status": "active",
-            "not_before": "2026-12-01T00:00:00Z",
-            "not_after": "2027-06-01T00:00:00Z",
-            "rotated_from": "verifier-key-1",
-            "revoked_at": None,
-            "revocation_reason": None,
-        })
-    _, verifier_rotated = _make_release_registry(
-        env, tmp_path, mutate=rotate_verifier
-    )
+        doc["keys"].append(
+            {
+                "key_id": "verifier-key-2",
+                "algorithm": "ed25519",
+                "public_key_b64": verifier_new_pub,
+                "purposes": ["verification"],
+                "signer": "verifier:alice",
+                "status": "active",
+                "not_before": "2026-12-01T00:00:00Z",
+                "not_after": "2027-06-01T00:00:00Z",
+                "rotated_from": "verifier-key-1",
+                "revoked_at": None,
+                "revocation_reason": None,
+            }
+        )
+
+    _, verifier_rotated = _make_release_registry(env, tmp_path, mutate=rotate_verifier)
     with pytest.raises(er.EvidenceReleaseError) as exc:
         er.verify_release(
             artifacts.envelope,
@@ -807,6 +832,7 @@ def test_revoked_expired_rotated_keys_and_unauthorized_signers_block_release(
     # Authorization narrowing: remove verifier signer -> failed verification.
     def drop_verifier(doc):
         doc["authorization"]["verification_signers"] = ["verifier:other"]
+
     _, narrowed = _make_release_registry(env, tmp_path, mutate=drop_verifier)
     with pytest.raises(er.EvidenceReleaseError) as exc:
         er.verify_bundle(
@@ -919,9 +945,9 @@ def _build_pkg(env: dict, staged: dict, package_dir: Path, **overrides) -> dict:
     return er.build_release_package(package_dir, **kwargs)
 
 
-def test_package_build_verify_integrity_and_tamper(release_env: dict,
-                                                   stage_factory,
-                                                   tmp_path: Path) -> None:
+def test_package_build_verify_integrity_and_tamper(
+    release_env: dict, stage_factory, tmp_path: Path
+) -> None:
     env = release_env
     staged = stage_factory(env)
     pkg = tmp_path / "release-pkg"
@@ -937,10 +963,15 @@ def test_package_build_verify_integrity_and_tamper(release_env: dict,
         er.release_envelope_sha256(staged["artifacts"].envelope)
     )
     expected_files = {
-        "artifact.bin", "evidence-bundle.json", "outcome-v2.json",
-        "verifier-verdict.bin", "verifier-signature.json",
-        "release-approval.json", "approval-signature.json",
-        "release-envelope.json", "release-signature.json",
+        "artifact.bin",
+        "evidence-bundle.json",
+        "outcome-v2.json",
+        "verifier-verdict.bin",
+        "verifier-signature.json",
+        "release-approval.json",
+        "approval-signature.json",
+        "release-envelope.json",
+        "release-signature.json",
         "deployment-record.json",
     }
     assert {entry["path"] for entry in manifest["files"]} == expected_files
@@ -953,9 +984,10 @@ def test_package_build_verify_integrity_and_tamper(release_env: dict,
     verified = er.verify_release_package(pkg, env["registry"], now=env["now"])
     assert verified["ok"] is True
     assert verified["release_status"] == "staged"
-    assert verified["package_manifest_sha256"] == hashlib.sha256(
-        (pkg / "package-manifest.json").read_bytes()
-    ).hexdigest()
+    assert (
+        verified["package_manifest_sha256"]
+        == hashlib.sha256((pkg / "package-manifest.json").read_bytes()).hexdigest()
+    )
 
     # Tampered artifact/evidence files are caught by checksum or parser.
     original_artifact = (pkg / "artifact.bin").read_bytes()
@@ -994,7 +1026,8 @@ def test_package_build_verify_integrity_and_tamper(release_env: dict,
     with pytest.raises(er.EvidenceReleaseError) as exc:
         er.verify_release_package(pkg, env["registry"], now=env["now"])
     assert exc.value.code in (
-        "package_file_set_mismatch", "package_symlink_or_nonregular_forbidden",
+        "package_file_set_mismatch",
+        "package_symlink_or_nonregular_forbidden",
         "package_symlink_forbidden",
     )
     link.unlink()
@@ -1014,7 +1047,8 @@ def test_package_build_verify_integrity_and_tamper(release_env: dict,
     with pytest.raises(er.EvidenceReleaseError) as exc:
         er.verify_release_package(pkg, env["registry"], now=env["now"])
     assert exc.value.code in (
-        "package_manifest_release_status_mismatch", "release_outcome_status_mismatch",
+        "package_manifest_release_status_mismatch",
+        "release_outcome_status_mismatch",
         "envelope_semantic_invalid",
     )
     manifest = json.loads(original_manifest)
@@ -1034,15 +1068,21 @@ def test_package_build_verify_integrity_and_tamper(release_env: dict,
         _build_pkg(env, staged, reused)
     _assert(exc, "package_dir_not_empty")
     with pytest.raises(er.EvidenceReleaseError) as exc:
-        _build_pkg(env, staged, tmp_path / "pkg-bad-artifact",
-                   artifact_bytes=b"wrong-artifact")
+        _build_pkg(env, staged, tmp_path / "pkg-bad-artifact", artifact_bytes=b"wrong-artifact")
     assert exc.value.code in ("artifact_hash_mismatch", "artifact_read_failed")
     with pytest.raises(er.EvidenceReleaseError) as exc:
-        _build_pkg(env, staged, tmp_path / "pkg-bad-outcome",
-                   outcome=_example("RepairJobOutcomeV2-unverified-example.json"))
+        _build_pkg(
+            env,
+            staged,
+            tmp_path / "pkg-bad-outcome",
+            outcome=_example("RepairJobOutcomeV2-unverified-example.json"),
+        )
     assert exc.value.code in (
-        "outcome_invalid", "outcome_not_verified", "release_outcome_not_verified",
-        "bundle_outcome_binding_mismatch", "bundle_semantic_invalid",
+        "outcome_invalid",
+        "outcome_not_verified",
+        "release_outcome_not_verified",
+        "bundle_outcome_binding_mismatch",
+        "bundle_semantic_invalid",
     )
 
     # Approval freshness is enforced at package verification as well.
@@ -1051,9 +1091,9 @@ def test_package_build_verify_integrity_and_tamper(release_env: dict,
     _assert(exc, "approval_stale")
 
 
-def test_package_private_key_marker_and_legacy_domains(release_env: dict,
-                                                       stage_factory,
-                                                       tmp_path: Path) -> None:
+def test_package_private_key_marker_and_legacy_domains(
+    release_env: dict, stage_factory, tmp_path: Path
+) -> None:
     env = release_env
     staged = stage_factory(env)
     pkg = tmp_path / "release-pkg"
@@ -1066,8 +1106,11 @@ def test_package_private_key_marker_and_legacy_domains(release_env: dict,
             for marker in pem_markers:
                 assert marker not in data, path.name
     for value in (
-        env["bundle"], staged["artifacts"].envelope, env["verifier_signature"],
-        staged["artifacts"].release_signature, env["approval_record"],
+        env["bundle"],
+        staged["artifacts"].envelope,
+        env["verifier_signature"],
+        staged["artifacts"].release_signature,
+        env["approval_record"],
     ):
         blob = er.canonical_bytes(value)
         for marker in pem_markers:
@@ -1091,7 +1134,8 @@ def test_package_private_key_marker_and_legacy_domains(release_env: dict,
     with pytest.raises(er.EvidenceReleaseError) as exc:
         er.verify_release_package(pkg, env["registry"], now=env["now"])
     assert exc.value.code in (
-        "private_key_material_in_package", "approval_record_not_canonical",
+        "private_key_material_in_package",
+        "approval_record_not_canonical",
         "approval_record_invalid_json",
     )
 
@@ -1103,18 +1147,12 @@ def test_package_private_key_marker_and_legacy_domains(release_env: dict,
     input_domain_hash = domain_sha256("RepairEvidenceBundleV1", bundle)
     assert input_domain_hash != env["bundle_sha256"]
     release_schema = json.loads(
-        (ROOT / "schemas" / "RepairReleaseEnvelopeV1.schema.json").read_text(
-            encoding="utf-8"
-        )
+        (ROOT / "schemas" / "RepairReleaseEnvelopeV1.schema.json").read_text(encoding="utf-8")
     )
     assert release_schema["title"] == "RepairReleaseEnvelopeV1"
-    assert release_schema["properties"]["schema_version"]["const"] == (
-        "RepairReleaseEnvelopeV1"
-    )
+    assert release_schema["properties"]["schema_version"]["const"] == ("RepairReleaseEnvelopeV1")
     legacy = json.loads(
-        (ROOT / "schemas" / "EvidenceBundleV1.schema.json").read_text(
-            encoding="utf-8"
-        )
+        (ROOT / "schemas" / "EvidenceBundleV1.schema.json").read_text(encoding="utf-8")
     )
     assert legacy["title"] == "EvidenceBundleV1"
     legacy_example = _example("EvidenceBundleV1.example.json")
@@ -1124,9 +1162,7 @@ def test_package_private_key_marker_and_legacy_domains(release_env: dict,
     job_schema = json.loads(
         (ROOT / "schemas" / "RepairJobV1.schema.json").read_text(encoding="utf-8")
     )
-    assert "evidence_bundle_sha256" in job_schema["properties"]["provenance"][
-        "properties"
-    ]
+    assert "evidence_bundle_sha256" in job_schema["properties"]["provenance"]["properties"]
 
 
 # ---------------------------------------------------------------------------
@@ -1143,9 +1179,7 @@ def test_bind_outcome_release_rules(release_env: dict, stage_factory) -> None:
     bound = er.bind_outcome_release(base, envelope)
     assert base["release"]["status"] == "not_requested"
     assert bound["release"]["status"] == "staged"
-    assert bound["release"]["release_envelope_sha256"] == (
-        er.release_envelope_sha256(envelope)
-    )
+    assert bound["release"]["release_envelope_sha256"] == (er.release_envelope_sha256(envelope))
     assert bound is not base
     assert bound["claim"] == base["claim"]
     assert bound["bindings"] == base["bindings"]
@@ -1186,20 +1220,16 @@ def test_bind_outcome_release_rules(release_env: dict, stage_factory) -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_weakened_contract_checks_still_fail_closed(release_env: dict,
-                                                    stage_factory,
-                                                    monkeypatch) -> None:
+def test_weakened_contract_checks_still_fail_closed(
+    release_env: dict, stage_factory, monkeypatch
+) -> None:
     env = release_env
     staged = stage_factory(env)
     artifacts = staged["artifacts"]
     # Simulate a weakened/mutated dependency where contract semantic validators
     # were disabled; the infra tool's own checks must still reject tampering.
-    monkeypatch.setattr(
-        er, "validate_verification_evidence_bundle_semantics", lambda *a, **k: []
-    )
-    monkeypatch.setattr(
-        er, "validate_release_envelope_semantics", lambda *a, **k: []
-    )
+    monkeypatch.setattr(er, "validate_verification_evidence_bundle_semantics", lambda *a, **k: [])
+    monkeypatch.setattr(er, "validate_release_envelope_semantics", lambda *a, **k: [])
 
     outcome_only_mutations = [
         lambda b: b["bindings"].__setitem__("candidate_sha256", "0" * 64),
@@ -1304,8 +1334,7 @@ def _cli(args: list[str], *, env_extra: dict | None = None) -> subprocess.Comple
     )
 
 
-def test_cli_full_flow_and_fail_closed_without_keys(release_env: dict,
-                                                    tmp_path: Path) -> None:
+def test_cli_full_flow_and_fail_closed_without_keys(release_env: dict, tmp_path: Path) -> None:
     env = release_env
     work = tmp_path / "cli"
     work.mkdir()
@@ -1329,66 +1358,109 @@ def test_cli_full_flow_and_fail_closed_without_keys(release_env: dict,
 
     # build-bundle CLI produces the same frozen bundle/hash as the library.
     bundle_path = work / "bundle.json"
-    proc = _cli([
-        "build-bundle",
-        "--outcome", str(outcome_path),
-        "--verdict-record", str(verdict_path),
-        "--out", str(bundle_path),
-        "--frozen-at", "2026-12-16T09:40:00Z",
-        "--verifier-id", "verifier:contract-reference",
-        "--verifier-version", "OracleSemanticsV1",
-        "--guest-attestation-sha256", env["guest_attestation_sha256"],
-        "--toolchain-sha256", env["toolchain_sha256"],
-        "--analysis-facts-sha256", env["analysis_facts_sha256"],
-        "--model-prompt-provenance-sha256", env["model_prompt_provenance_sha256"],
-    ])
+    proc = _cli(
+        [
+            "build-bundle",
+            "--outcome",
+            str(outcome_path),
+            "--verdict-record",
+            str(verdict_path),
+            "--out",
+            str(bundle_path),
+            "--frozen-at",
+            "2026-12-16T09:40:00Z",
+            "--verifier-id",
+            "verifier:contract-reference",
+            "--verifier-version",
+            "OracleSemanticsV1",
+            "--guest-attestation-sha256",
+            env["guest_attestation_sha256"],
+            "--toolchain-sha256",
+            env["toolchain_sha256"],
+            "--analysis-facts-sha256",
+            env["analysis_facts_sha256"],
+            "--model-prompt-provenance-sha256",
+            env["model_prompt_provenance_sha256"],
+        ]
+    )
     assert proc.returncode == 0, proc.stderr
     assert json.loads(proc.stdout)["bundle_sha256"] == env["bundle_sha256"]
     assert json.loads(bundle_path.read_text()) == env["bundle"]
 
     # sign-verdict + verify-bundle
     vsig_path = work / "verifier-signature.json"
-    proc = _cli([
-        "sign-verdict",
-        "--verdict-record", str(verdict_path),
-        "--key-id", env["key_ids"]["verification"],
-        "--key-file", str(env["key_paths"]["verification"]),
-        "--key-registry", str(registry_path),
-        "--signed-at", "2026-12-16T09:30:00Z",
-        "--out", str(vsig_path),
-        "--now", now,
-    ])
+    proc = _cli(
+        [
+            "sign-verdict",
+            "--verdict-record",
+            str(verdict_path),
+            "--key-id",
+            env["key_ids"]["verification"],
+            "--key-file",
+            str(env["key_paths"]["verification"]),
+            "--key-registry",
+            str(registry_path),
+            "--signed-at",
+            "2026-12-16T09:30:00Z",
+            "--out",
+            str(vsig_path),
+            "--now",
+            now,
+        ]
+    )
     assert proc.returncode == 0, proc.stderr
-    proc = _cli([
-        "verify-bundle",
-        "--bundle", str(bundle_path),
-        "--outcome", str(outcome_path),
-        "--verdict-record", str(verdict_path),
-        "--verifier-signature", str(vsig_path),
-        "--key-registry", str(registry_path),
-        "--expected-bundle-sha256", env["bundle_sha256"],
-        "--now", now,
-    ])
+    proc = _cli(
+        [
+            "verify-bundle",
+            "--bundle",
+            str(bundle_path),
+            "--outcome",
+            str(outcome_path),
+            "--verdict-record",
+            str(verdict_path),
+            "--verifier-signature",
+            str(vsig_path),
+            "--key-registry",
+            str(registry_path),
+            "--expected-bundle-sha256",
+            env["bundle_sha256"],
+            "--now",
+            now,
+        ]
+    )
     assert proc.returncode == 0, proc.stderr
     assert json.loads(proc.stdout)["ok"] is True
 
     # create-approval
     approval_path = work / "approval.json"
     approval_sig_path = work / "approval-signature.json"
-    proc = _cli([
-        "create-approval",
-        "--bundle", str(bundle_path),
-        "--verdict-record", str(verdict_path),
-        "--approver", env["approver"],
-        "--approved-at", "2026-12-16T09:50:00Z",
-        "--target", env["target"],
-        "--key-id", env["key_ids"]["approval"],
-        "--key-file", str(env["key_paths"]["approval"]),
-        "--key-registry", str(registry_path),
-        "--out-record", str(approval_path),
-        "--out-signature", str(approval_sig_path),
-        "--now", now,
-    ])
+    proc = _cli(
+        [
+            "create-approval",
+            "--bundle",
+            str(bundle_path),
+            "--verdict-record",
+            str(verdict_path),
+            "--approver",
+            env["approver"],
+            "--approved-at",
+            "2026-12-16T09:50:00Z",
+            "--target",
+            env["target"],
+            "--key-id",
+            env["key_ids"]["approval"],
+            "--key-file",
+            str(env["key_paths"]["approval"]),
+            "--key-registry",
+            str(registry_path),
+            "--out-record",
+            str(approval_path),
+            "--out-signature",
+            str(approval_sig_path),
+            "--now",
+            now,
+        ]
+    )
     assert proc.returncode == 0, proc.stderr
     assert approval_path.read_bytes() == env["approval_record_bytes"]
     assert json.loads(approval_sig_path.read_text()) == env["approval_signature"]
@@ -1397,102 +1469,180 @@ def test_cli_full_flow_and_fail_closed_without_keys(release_env: dict,
     envelope_path = work / "envelope.json"
     release_sig_path = work / "release-signature.json"
     dep_path = work / "deployment-record.json"
-    proc = _cli([
-        "create-release",
-        "--bundle", str(bundle_path),
-        "--verdict-record", str(verdict_path),
-        "--verifier-signature", str(vsig_path),
-        "--approval-record", str(approval_path),
-        "--approval-signature", str(approval_sig_path),
-        "--release-status", "staged",
-        "--release-key-id", env["key_ids"]["release"],
-        "--release-key-file", str(env["key_paths"]["release"]),
-        "--key-registry", str(registry_path),
-        "--created-at", env["created_at_staged"],
-        "--created-by", env["created_by"],
-        "--target", env["target"],
-        "--deployment-record-out", str(dep_path),
-        "--rollback-reference", env["rollback"]["reference"],
-        "--rollback-artifact-sha256", env["rollback"]["artifact_sha256"],
-        "--out-envelope", str(envelope_path),
-        "--out-signature", str(release_sig_path),
-        "--now", now,
-    ])
+    proc = _cli(
+        [
+            "create-release",
+            "--bundle",
+            str(bundle_path),
+            "--verdict-record",
+            str(verdict_path),
+            "--verifier-signature",
+            str(vsig_path),
+            "--approval-record",
+            str(approval_path),
+            "--approval-signature",
+            str(approval_sig_path),
+            "--release-status",
+            "staged",
+            "--release-key-id",
+            env["key_ids"]["release"],
+            "--release-key-file",
+            str(env["key_paths"]["release"]),
+            "--key-registry",
+            str(registry_path),
+            "--created-at",
+            env["created_at_staged"],
+            "--created-by",
+            env["created_by"],
+            "--target",
+            env["target"],
+            "--deployment-record-out",
+            str(dep_path),
+            "--rollback-reference",
+            env["rollback"]["reference"],
+            "--rollback-artifact-sha256",
+            env["rollback"]["artifact_sha256"],
+            "--out-envelope",
+            str(envelope_path),
+            "--out-signature",
+            str(release_sig_path),
+            "--now",
+            now,
+        ]
+    )
     assert proc.returncode == 0, proc.stderr
     out = json.loads(proc.stdout)
     assert out["release_status"] == "staged"
 
     # bind-outcome + verify-release
     staged_outcome_path = work / "outcome-staged.json"
-    proc = _cli([
-        "bind-outcome", "--outcome", str(outcome_path),
-        "--envelope", str(envelope_path), "--out", str(staged_outcome_path),
-    ])
+    proc = _cli(
+        [
+            "bind-outcome",
+            "--outcome",
+            str(outcome_path),
+            "--envelope",
+            str(envelope_path),
+            "--out",
+            str(staged_outcome_path),
+        ]
+    )
     assert proc.returncode == 0, proc.stderr
-    proc = _cli([
-        "verify-release",
-        "--envelope", str(envelope_path),
-        "--bundle", str(bundle_path),
-        "--outcome", str(staged_outcome_path),
-        "--verdict-record", str(verdict_path),
-        "--verifier-signature", str(vsig_path),
-        "--approval-record", str(approval_path),
-        "--approval-signature", str(approval_sig_path),
-        "--release-signature", str(release_sig_path),
-        "--deployment-record", str(dep_path),
-        "--key-registry", str(registry_path),
-        "--now", now,
-    ])
+    proc = _cli(
+        [
+            "verify-release",
+            "--envelope",
+            str(envelope_path),
+            "--bundle",
+            str(bundle_path),
+            "--outcome",
+            str(staged_outcome_path),
+            "--verdict-record",
+            str(verdict_path),
+            "--verifier-signature",
+            str(vsig_path),
+            "--approval-record",
+            str(approval_path),
+            "--approval-signature",
+            str(approval_sig_path),
+            "--release-signature",
+            str(release_sig_path),
+            "--deployment-record",
+            str(dep_path),
+            "--key-registry",
+            str(registry_path),
+            "--now",
+            now,
+        ]
+    )
     assert proc.returncode == 0, proc.stderr
     assert json.loads(proc.stdout)["release_status"] == "staged"
 
     # verify-release with the unbound pre-release outcome fails.
-    proc = _cli([
-        "verify-release",
-        "--envelope", str(envelope_path),
-        "--bundle", str(bundle_path),
-        "--outcome", str(outcome_path),
-        "--verdict-record", str(verdict_path),
-        "--verifier-signature", str(vsig_path),
-        "--approval-record", str(approval_path),
-        "--approval-signature", str(approval_sig_path),
-        "--release-signature", str(release_sig_path),
-        "--deployment-record", str(dep_path),
-        "--key-registry", str(registry_path),
-        "--now", now,
-    ])
+    proc = _cli(
+        [
+            "verify-release",
+            "--envelope",
+            str(envelope_path),
+            "--bundle",
+            str(bundle_path),
+            "--outcome",
+            str(outcome_path),
+            "--verdict-record",
+            str(verdict_path),
+            "--verifier-signature",
+            str(vsig_path),
+            "--approval-record",
+            str(approval_path),
+            "--approval-signature",
+            str(approval_sig_path),
+            "--release-signature",
+            str(release_sig_path),
+            "--deployment-record",
+            str(dep_path),
+            "--key-registry",
+            str(registry_path),
+            "--now",
+            now,
+        ]
+    )
     assert proc.returncode != 0
     error = json.loads(proc.stderr)
     assert error["error"] in (
-        "release_outcome_status_mismatch", "release_outcome_envelope_sha256_mismatch",
+        "release_outcome_status_mismatch",
+        "release_outcome_envelope_sha256_mismatch",
         "envelope_semantic_invalid",
     )
 
     # build-package + verify-package
     pkg = work / "release-pkg"
-    proc = _cli([
-        "build-package",
-        "--package-dir", str(pkg),
-        "--bundle", str(bundle_path),
-        "--outcome", str(staged_outcome_path),
-        "--verdict-record", str(verdict_path),
-        "--verifier-signature", str(vsig_path),
-        "--approval-record", str(approval_path),
-        "--approval-signature", str(approval_sig_path),
-        "--envelope", str(envelope_path),
-        "--release-signature", str(release_sig_path),
-        "--deployment-record", str(dep_path),
-        "--artifact", str(artifact_path),
-        "--key-registry", str(registry_path),
-        "--created-at", "2026-12-16T10:05:00Z",
-        "--created-by", env["created_by"],
-        "--now", now,
-    ])
+    proc = _cli(
+        [
+            "build-package",
+            "--package-dir",
+            str(pkg),
+            "--bundle",
+            str(bundle_path),
+            "--outcome",
+            str(staged_outcome_path),
+            "--verdict-record",
+            str(verdict_path),
+            "--verifier-signature",
+            str(vsig_path),
+            "--approval-record",
+            str(approval_path),
+            "--approval-signature",
+            str(approval_sig_path),
+            "--envelope",
+            str(envelope_path),
+            "--release-signature",
+            str(release_sig_path),
+            "--deployment-record",
+            str(dep_path),
+            "--artifact",
+            str(artifact_path),
+            "--key-registry",
+            str(registry_path),
+            "--created-at",
+            "2026-12-16T10:05:00Z",
+            "--created-by",
+            env["created_by"],
+            "--now",
+            now,
+        ]
+    )
     assert proc.returncode == 0, proc.stderr
-    proc = _cli([
-        "verify-package", "--package-dir", str(pkg),
-        "--key-registry", str(registry_path), "--now", now,
-    ])
+    proc = _cli(
+        [
+            "verify-package",
+            "--package-dir",
+            str(pkg),
+            "--key-registry",
+            str(registry_path),
+            "--now",
+            now,
+        ]
+    )
     assert proc.returncode == 0, proc.stderr
     assert json.loads(proc.stdout)["ok"] is True
 
@@ -1501,32 +1651,57 @@ def test_cli_full_flow_and_fail_closed_without_keys(release_env: dict,
     released_env = work / "envelope-released.json"
     released_sig = work / "release-signature-released.json"
     released_dep = work / "deployment-record-released.json"
-    proc = _cli([
-        "transition-release",
-        "--previous-envelope", str(envelope_path),
-        "--previous-release-signature", str(release_sig_path),
-        "--previous-deployment-record", str(dep_path),
-        "--new-status", "released",
-        "--bundle", str(bundle_path),
-        "--outcome", str(staged_outcome_path),
-        "--verdict-record", str(verdict_path),
-        "--verifier-signature", str(vsig_path),
-        "--approval-record", str(approval_path),
-        "--approval-signature", str(approval_sig_path),
-        "--release-key-id", env["key_ids"]["release"],
-        "--release-key-file", str(env["key_paths"]["release"]),
-        "--key-registry", str(registry_path),
-        "--created-at", "2026-12-16T10:10:00Z",
-        "--created-by", env["created_by"],
-        "--target", env["target"],
-        "--deployment-record-out", str(released_dep),
-        "--rollback-reference", env["rollback"]["reference"],
-        "--rollback-artifact-sha256", env["rollback"]["artifact_sha256"],
-        "--out-envelope", str(released_env),
-        "--out-signature", str(released_sig),
-        "--out-outcome", str(released_outcome),
-        "--now", now,
-    ])
+    proc = _cli(
+        [
+            "transition-release",
+            "--previous-envelope",
+            str(envelope_path),
+            "--previous-release-signature",
+            str(release_sig_path),
+            "--previous-deployment-record",
+            str(dep_path),
+            "--new-status",
+            "released",
+            "--bundle",
+            str(bundle_path),
+            "--outcome",
+            str(staged_outcome_path),
+            "--verdict-record",
+            str(verdict_path),
+            "--verifier-signature",
+            str(vsig_path),
+            "--approval-record",
+            str(approval_path),
+            "--approval-signature",
+            str(approval_sig_path),
+            "--release-key-id",
+            env["key_ids"]["release"],
+            "--release-key-file",
+            str(env["key_paths"]["release"]),
+            "--key-registry",
+            str(registry_path),
+            "--created-at",
+            "2026-12-16T10:10:00Z",
+            "--created-by",
+            env["created_by"],
+            "--target",
+            env["target"],
+            "--deployment-record-out",
+            str(released_dep),
+            "--rollback-reference",
+            env["rollback"]["reference"],
+            "--rollback-artifact-sha256",
+            env["rollback"]["artifact_sha256"],
+            "--out-envelope",
+            str(released_env),
+            "--out-signature",
+            str(released_sig),
+            "--out-outcome",
+            str(released_outcome),
+            "--now",
+            now,
+        ]
+    )
     assert proc.returncode == 0, proc.stderr
     released = json.loads(proc.stdout)
     assert released["new_status"] == "released"
@@ -1534,64 +1709,115 @@ def test_cli_full_flow_and_fail_closed_without_keys(release_env: dict,
     rolled_env = work / "envelope-rolled.json"
     rolled_sig = work / "release-signature-rolled.json"
     rolled_dep = work / "deployment-record-rolled.json"
-    proc = _cli([
-        "transition-release",
-        "--previous-envelope", str(released_env),
-        "--previous-release-signature", str(released_sig),
-        "--previous-deployment-record", str(released_dep),
-        "--new-status", "rolled_back",
-        "--bundle", str(bundle_path),
-        "--outcome", str(released_outcome),
-        "--verdict-record", str(verdict_path),
-        "--verifier-signature", str(vsig_path),
-        "--approval-record", str(approval_path),
-        "--approval-signature", str(approval_sig_path),
-        "--release-key-id", env["key_ids"]["release"],
-        "--release-key-file", str(env["key_paths"]["release"]),
-        "--key-registry", str(registry_path),
-        "--created-at", "2026-12-16T10:20:00Z",
-        "--created-by", env["created_by"],
-        "--target", env["target"],
-        "--deployment-record-out", str(rolled_dep),
-        "--rollback-reference", env["rollback"]["reference"],
-        "--rollback-artifact-sha256", env["rollback"]["artifact_sha256"],
-        "--out-envelope", str(rolled_env),
-        "--out-signature", str(rolled_sig),
-        "--out-outcome", str(rolled_outcome),
-        "--now", now,
-    ])
+    proc = _cli(
+        [
+            "transition-release",
+            "--previous-envelope",
+            str(released_env),
+            "--previous-release-signature",
+            str(released_sig),
+            "--previous-deployment-record",
+            str(released_dep),
+            "--new-status",
+            "rolled_back",
+            "--bundle",
+            str(bundle_path),
+            "--outcome",
+            str(released_outcome),
+            "--verdict-record",
+            str(verdict_path),
+            "--verifier-signature",
+            str(vsig_path),
+            "--approval-record",
+            str(approval_path),
+            "--approval-signature",
+            str(approval_sig_path),
+            "--release-key-id",
+            env["key_ids"]["release"],
+            "--release-key-file",
+            str(env["key_paths"]["release"]),
+            "--key-registry",
+            str(registry_path),
+            "--created-at",
+            "2026-12-16T10:20:00Z",
+            "--created-by",
+            env["created_by"],
+            "--target",
+            env["target"],
+            "--deployment-record-out",
+            str(rolled_dep),
+            "--rollback-reference",
+            env["rollback"]["reference"],
+            "--rollback-artifact-sha256",
+            env["rollback"]["artifact_sha256"],
+            "--out-envelope",
+            str(rolled_env),
+            "--out-signature",
+            str(rolled_sig),
+            "--out-outcome",
+            str(rolled_outcome),
+            "--now",
+            now,
+        ]
+    )
     assert proc.returncode == 0, proc.stderr
     assert json.loads(proc.stdout)["new_status"] == "rolled_back"
 
     # Fail closed when a release signing key is not configured: no --key-file
     # and no BDRE_RELEASE_SIGNING_KEY_FILE -> no unsigned fallback.
     failing_out = work / "should-not-exist-envelope.json"
-    proc = _cli([
-        "create-release",
-        "--bundle", str(bundle_path),
-        "--verdict-record", str(verdict_path),
-        "--verifier-signature", str(vsig_path),
-        "--approval-record", str(approval_path),
-        "--approval-signature", str(approval_sig_path),
-        "--release-status", "approval_pending",
-        "--release-key-id", env["key_ids"]["release"],
-        "--key-registry", str(registry_path),
-        "--created-at", "2026-12-16T10:30:00Z",
-        "--created-by", env["created_by"],
-        "--target", env["target"],
-        "--out-envelope", str(failing_out),
-        "--out-signature", str(work / "should-not-exist-sig.json"),
-        "--now", now,
-    ])
+    proc = _cli(
+        [
+            "create-release",
+            "--bundle",
+            str(bundle_path),
+            "--verdict-record",
+            str(verdict_path),
+            "--verifier-signature",
+            str(vsig_path),
+            "--approval-record",
+            str(approval_path),
+            "--approval-signature",
+            str(approval_sig_path),
+            "--release-status",
+            "approval_pending",
+            "--release-key-id",
+            env["key_ids"]["release"],
+            "--key-registry",
+            str(registry_path),
+            "--created-at",
+            "2026-12-16T10:30:00Z",
+            "--created-by",
+            env["created_by"],
+            "--target",
+            env["target"],
+            "--out-envelope",
+            str(failing_out),
+            "--out-signature",
+            str(work / "should-not-exist-sig.json"),
+            "--now",
+            now,
+        ]
+    )
     assert proc.returncode != 0
     assert json.loads(proc.stderr)["error"] == "signing_key_not_configured"
     assert not failing_out.exists()
 
     # No private key material leaked into any CLI output or generated file.
-    stdout_stderr = "".join(path.read_text(encoding="utf-8", errors="ignore") for path in (
-        work / "outcome.json", work / "bundle.json", work / "envelope.json",
-        work / "approval.json", work / "release-signature.json",
-    )).encode("utf-8") + proc.stdout.encode() + proc.stderr.encode()
+    stdout_stderr = (
+        "".join(
+            path.read_text(encoding="utf-8", errors="ignore")
+            for path in (
+                work / "outcome.json",
+                work / "bundle.json",
+                work / "envelope.json",
+                work / "approval.json",
+                work / "release-signature.json",
+            )
+        ).encode("utf-8")
+        + proc.stdout.encode()
+        + proc.stderr.encode()
+    )
     for pem in pem_files:
         assert pem not in stdout_stderr
         assert b"PRIVATE KEY" in pem  # PEM key fixture, never in artifacts
@@ -1605,15 +1831,15 @@ def test_cli_full_flow_and_fail_closed_without_keys(release_env: dict,
 def test_runtime_mitigation_bundle_artifact_kind(release_env: dict) -> None:
     """artifact_kind=runtime_mitigation is supported and separated from binary_repair."""
     env = release_env
-    verdict_bytes = er.canonical_bytes({
-        "schema_version": "VerifierVerdictRecordV1",
-        "job_id": "tsk_0123456789abcdef",
-        "claim": "mitigation_verified",
-    })
-    verdict_sha = hashlib.sha256(verdict_bytes).hexdigest()
-    outcome = copy.deepcopy(
-        _example("RepairJobOutcomeV2-runtime-mitigation-example.json")
+    verdict_bytes = er.canonical_bytes(
+        {
+            "schema_version": "VerifierVerdictRecordV1",
+            "job_id": "tsk_0123456789abcdef",
+            "claim": "mitigation_verified",
+        }
     )
+    verdict_sha = hashlib.sha256(verdict_bytes).hexdigest()
+    outcome = copy.deepcopy(_example("RepairJobOutcomeV2-runtime-mitigation-example.json"))
     outcome["claim"]["verdict_record_sha256"] = verdict_sha
     outcome["bindings"]["verification_evidence_bundle_sha256"] = "e" * 64
     outcome["bindings"]["mitigation_artifact_sha256"] = "b" * 64
@@ -1682,34 +1908,56 @@ def test_cli_loads_keys_registry_and_now_from_environment(
         "BDRE_APPROVAL_SIGNING_KEY_FILE": str(env["key_paths"]["approval"]),
         "BDRE_RELEASE_NOW": env["now"],
     }
-    proc = _cli([
-        "create-approval",
-        "--bundle", str(bundle_path),
-        "--verdict-record", str(verdict_path),
-        "--approver", env["approver"],
-        "--approved-at", "2026-12-16T09:50:00Z",
-        "--target", env["target"],
-        "--key-id", env["key_ids"]["approval"],
-        "--out-record", str(record_path),
-        "--out-signature", str(sig_path),
-    ], env_extra=env_vars)
+    proc = _cli(
+        [
+            "create-approval",
+            "--bundle",
+            str(bundle_path),
+            "--verdict-record",
+            str(verdict_path),
+            "--approver",
+            env["approver"],
+            "--approved-at",
+            "2026-12-16T09:50:00Z",
+            "--target",
+            env["target"],
+            "--key-id",
+            env["key_ids"]["approval"],
+            "--out-record",
+            str(record_path),
+            "--out-signature",
+            str(sig_path),
+        ],
+        env_extra=env_vars,
+    )
     assert proc.returncode == 0, proc.stderr
     assert record_path.read_bytes() == env["approval_record_bytes"]
     assert json.loads(sig_path.read_text()) == env["approval_signature"]
     # Missing key env and no --key-file fails closed.
-    proc = _cli([
-        "create-approval",
-        "--bundle", str(bundle_path),
-        "--verdict-record", str(verdict_path),
-        "--approver", env["approver"],
-        "--approved-at", "2026-12-16T09:50:00Z",
-        "--target", env["target"],
-        "--key-id", env["key_ids"]["approval"],
-        "--out-record", str(work / "approval-2.json"),
-        "--out-signature", str(work / "approval-sig-2.json"),
-    ], env_extra={
-        "BDRE_KEY_REGISTRY": str(registry_path),
-        "BDRE_RELEASE_NOW": env["now"],
-    })
+    proc = _cli(
+        [
+            "create-approval",
+            "--bundle",
+            str(bundle_path),
+            "--verdict-record",
+            str(verdict_path),
+            "--approver",
+            env["approver"],
+            "--approved-at",
+            "2026-12-16T09:50:00Z",
+            "--target",
+            env["target"],
+            "--key-id",
+            env["key_ids"]["approval"],
+            "--out-record",
+            str(work / "approval-2.json"),
+            "--out-signature",
+            str(work / "approval-sig-2.json"),
+        ],
+        env_extra={
+            "BDRE_KEY_REGISTRY": str(registry_path),
+            "BDRE_RELEASE_NOW": env["now"],
+        },
+    )
     assert proc.returncode != 0
     assert json.loads(proc.stderr)["error"] == "signing_key_not_configured"

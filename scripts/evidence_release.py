@@ -125,19 +125,21 @@ ALLOWED_RELEASE_TRANSITIONS = {
     "released": ("rolled_back",),
     "rolled_back": (),
 }
-FORBIDDEN_BUNDLE_KEYS = frozenset({
-    "human_approval",
-    "release_signature",
-    "release_status",
-    "release_envelope_sha256",
-    "release_envelope",
-    "deployment",
-    "deployment_record",
-    "deployment_record_sha256",
-    "rollback",
-    "release_package",
-    "release_approval",
-})
+FORBIDDEN_BUNDLE_KEYS = frozenset(
+    {
+        "human_approval",
+        "release_signature",
+        "release_status",
+        "release_envelope_sha256",
+        "release_envelope",
+        "deployment",
+        "deployment_record",
+        "deployment_record_sha256",
+        "rollback",
+        "release_package",
+        "release_approval",
+    }
+)
 FORBIDDEN_PACKAGE_TEXT = (
     b"PRIVATE KEY",
     b"BEGIN PRIVATE",
@@ -371,11 +373,7 @@ def parse_key_registry(doc: Any, *, source_path: str | None = None) -> KeyRegist
             _fail("registry_invalid", f"{key_id}: duplicate public key material")
         seen_public.add(public_key)
         purposes = raw.get("purposes")
-        if (
-            not isinstance(purposes, list)
-            or len(purposes) != 1
-            or purposes[0] not in PURPOSES
-        ):
+        if not isinstance(purposes, list) or len(purposes) != 1 or purposes[0] not in PURPOSES:
             _fail(
                 "registry_invalid",
                 f"{key_id}: exactly one purpose from {PURPOSES} is required",
@@ -414,9 +412,7 @@ def parse_key_registry(doc: Any, *, source_path: str | None = None) -> KeyRegist
         ):
             _fail("registry_invalid", f"{key_id}: revocation_reason invalid")
         rotated_from = raw.get("rotated_from")
-        if rotated_from is not None and (
-            not isinstance(rotated_from, str) or not rotated_from
-        ):
+        if rotated_from is not None and (not isinstance(rotated_from, str) or not rotated_from):
             _fail("registry_invalid", f"{key_id}: rotated_from must be key_id or null")
         keys[key_id] = KeyRecord(
             key_id=key_id,
@@ -460,7 +456,7 @@ def parse_key_registry(doc: Any, *, source_path: str | None = None) -> KeyRegist
         for field in ALL_AUTH_FIELDS
     }
     for index, first in enumerate(ALL_AUTH_FIELDS):
-        for second in ALL_AUTH_FIELDS[index + 1:]:
+        for second in ALL_AUTH_FIELDS[index + 1 :]:
             overlap = set(lists[first]) & set(lists[second])
             if overlap:
                 _fail(
@@ -558,9 +554,7 @@ def _public_raw_bytes(key: Ed25519PrivateKey | Ed25519PublicKey) -> bytes:
     )
 
 
-def _resolve_signing_key_path(
-    explicit: str | Path | None, purpose: str
-) -> Path:
+def _resolve_signing_key_path(explicit: str | Path | None, purpose: str) -> Path:
     path = _resolve_env_path(explicit, SIGNING_KEY_ENV[purpose])
     if path is None:
         _fail(
@@ -579,9 +573,7 @@ def _load_signing_identity(
     now: datetime,
     signed_at: datetime | None = None,
 ) -> tuple[KeyRecord, Ed25519PrivateKey]:
-    key = _check_key_usable(
-        registry, key_id, purpose, now=now, signed_at=signed_at
-    )
+    key = _check_key_usable(registry, key_id, purpose, now=now, signed_at=signed_at)
     path = _resolve_signing_key_path(key_path, purpose)
     private_key = _load_private_key(path, key_id)
     if _public_raw_bytes(private_key) != key.public_key:
@@ -692,9 +684,7 @@ def verify_detached(
         _fail("signature_signer_mismatch", f"{signer} != {signer_expected}")
     now_dt = parse_now(now)
     signed_dt = parse_timestamp(signature_doc.get("signed_at"), "signed_at")
-    key = _check_key_usable(
-        registry, key_id, purpose, now=now_dt, signed_at=signed_dt
-    )
+    key = _check_key_usable(registry, key_id, purpose, now=now_dt, signed_at=signed_dt)
     if key.signer != signer:
         _fail("signature_signer_mismatch", f"{signer} != {key.signer}")
     signed = signing_payload_bytes(purpose, payload_bytes)
@@ -884,19 +874,16 @@ def validate_bundle_document(bundle: Any, *, outcome: dict | None = None) -> str
     ):
         _fail("bundle_scope_oracle_profile_mismatch")
     expected_profiles = (
-        ["behaviour", "compliance"]
-        if artifact_kind == "binary_repair"
-        else ["backend_specific"]
+        ["behaviour", "compliance"] if artifact_kind == "binary_repair" else ["backend_specific"]
     )
-    if artifact_kind == "binary_repair" and bindings.get(
-        "backend_specific_proof_sha256"
-    ) is not None:
+    if (
+        artifact_kind == "binary_repair"
+        and bindings.get("backend_specific_proof_sha256") is not None
+    ):
         expected_profiles.append("backend_specific")
     if sorted(scope.get("verification_profiles", [])) != sorted(expected_profiles):
         _fail("bundle_verification_profiles_mismatch")
-    semantic_errors = validate_verification_evidence_bundle_semantics(
-        bundle, outcome=outcome
-    )
+    semantic_errors = validate_verification_evidence_bundle_semantics(bundle, outcome=outcome)
     if semantic_errors:
         _fail("bundle_semantic_invalid", _join_errors(semantic_errors))
     bundle_hash = verification_evidence_bundle_sha256(bundle)
@@ -909,9 +896,7 @@ def validate_bundle_document(bundle: Any, *, outcome: dict | None = None) -> str
             _fail("outcome_not_verified", str(claim.get("status")))
         if claim.get("writer") != "verify" or claim.get("signed_by_verify") is not True:
             _fail("outcome_claim_not_verified_by_verify")
-        if outcome.get("bindings", {}).get(
-            "verification_evidence_bundle_sha256"
-        ) != bundle_hash:
+        if outcome.get("bindings", {}).get("verification_evidence_bundle_sha256") != bundle_hash:
             _fail("bundle_outcome_binding_mismatch", "verification_evidence_bundle_sha256")
         if claim.get("verdict_record_sha256") != bindings.get("verifier_verdict_sha256"):
             _fail("bundle_verdict_hash_mismatch")
@@ -926,9 +911,7 @@ def validate_bundle_document(bundle: Any, *, outcome: dict | None = None) -> str
             _fail("bundle_outcome_artifact_kind_mismatch")
         if outcome.get("job", {}).get("job_id") != bundle.get("job_id"):
             _fail("bundle_outcome_job_id_mismatch")
-        if outcome.get("job", {}).get("request_fingerprint") != bundle.get(
-            "request_fingerprint"
-        ):
+        if outcome.get("job", {}).get("request_fingerprint") != bundle.get("request_fingerprint"):
             _fail("bundle_outcome_request_fingerprint_mismatch")
         for field in (
             "binary_sha256",
@@ -1057,12 +1040,12 @@ def build_bundle(
     if sha256_bytes(verdict_record_bytes) != claim["verdict_record_sha256"]:
         _fail("verifier_verdict_hash_mismatch")
     guest_sha = resolve_hash(
-        "guest_attestation", guest_attestation_sha256, guest_attestation_path,
+        "guest_attestation",
+        guest_attestation_sha256,
+        guest_attestation_path,
         required=True,
     )
-    toolchain_sha = resolve_hash(
-        "toolchain", toolchain_sha256, toolchain_path, required=True
-    )
+    toolchain_sha = resolve_hash("toolchain", toolchain_sha256, toolchain_path, required=True)
     analysis_sha = resolve_hash(
         "analysis_facts", analysis_facts_sha256, analysis_facts_path, required=False
     )
@@ -1086,9 +1069,7 @@ def build_bundle(
     except OutcomeMappingError as exc:
         _fail("bundle_build_failed", str(exc))
     bundle_hash = verification_evidence_bundle_sha256(bundle)
-    outcome_binding = outcome.get("bindings", {}).get(
-        "verification_evidence_bundle_sha256"
-    )
+    outcome_binding = outcome.get("bindings", {}).get("verification_evidence_bundle_sha256")
     if outcome_binding != bundle_hash:
         _fail(
             "outcome_bundle_binding_mismatch",
@@ -1123,9 +1104,7 @@ def build_approval_record(
         _fail("approval_target_invalid")
     parse_timestamp(approved_at, "approved_at")
     if expires_at is not None:
-        if parse_timestamp(expires_at, "expires_at") <= parse_timestamp(
-            approved_at, "approved_at"
-        ):
+        if parse_timestamp(expires_at, "expires_at") <= parse_timestamp(approved_at, "approved_at"):
             _fail("approval_expiry_before_approval")
     record = {
         "schema_version": APPROVAL_RECORD_SCHEMA,
@@ -1135,12 +1114,8 @@ def build_approval_record(
         "job_id": bundle["job_id"],
         "intake_mode": bundle["intake_mode"],
         "artifact_kind": bundle["artifact_kind"],
-        "verification_evidence_bundle_sha256": verification_evidence_bundle_sha256(
-            bundle
-        ),
-        "verification_verdict_record_sha256": bundle["bindings"][
-            "verifier_verdict_sha256"
-        ],
+        "verification_evidence_bundle_sha256": verification_evidence_bundle_sha256(bundle),
+        "verification_verdict_record_sha256": bundle["bindings"]["verifier_verdict_sha256"],
         "artifact_sha256": artifact_sha256_from_bundle(bundle),
         "release_target": target,
         "expires_at": expires_at,
@@ -1217,9 +1192,10 @@ def validate_approval_record_bytes(
         verification_evidence_bundle_sha256(bundle)
     ):
         _fail("approval_bundle_sha256_mismatch")
-    if record.get("verification_verdict_record_sha256") != bundle["bindings"][
-        "verifier_verdict_sha256"
-    ]:
+    if (
+        record.get("verification_verdict_record_sha256")
+        != bundle["bindings"]["verifier_verdict_sha256"]
+    ):
         _fail("approval_verdict_sha256_mismatch")
     if record.get("artifact_sha256") != artifact_sha256_from_bundle(bundle):
         _fail("approval_artifact_sha256_mismatch")
@@ -1265,9 +1241,7 @@ def build_deployment_record(
         "schema_version": DEPLOYMENT_RECORD_SCHEMA,
         "job_id": bundle["job_id"],
         "artifact_kind": bundle["artifact_kind"],
-        "verification_evidence_bundle_sha256": verification_evidence_bundle_sha256(
-            bundle
-        ),
+        "verification_evidence_bundle_sha256": verification_evidence_bundle_sha256(bundle),
         "release_status": release_status,
         "deployment_status": RELEASE_STATUS_DEPLOYMENT[release_status],
         "target": target,
@@ -1322,9 +1296,7 @@ def validate_deployment_record_bytes(
     deployment = envelope.get("deployment", {})
     if deployment.get("status") != record.get("deployment_status"):
         _fail("deployment_record_envelope_status_mismatch")
-    if sha256_bytes(bytes(deployment_record_bytes)) != deployment.get(
-        "deployment_record_sha256"
-    ):
+    if sha256_bytes(bytes(deployment_record_bytes)) != deployment.get("deployment_record_sha256"):
         _fail("deployment_record_hash_mismatch")
     if record.get("verification_evidence_bundle_sha256") != (
         verification_evidence_bundle_sha256(bundle)
@@ -1439,9 +1411,7 @@ def validate_envelope_document(
     else:
         if not _is_sha(deployment.get("deployment_record_sha256")):
             _fail("envelope_deployment_record_hash_missing")
-        if not isinstance(deployment.get("deployed_at"), str) or not deployment[
-            "deployed_at"
-        ]:
+        if not isinstance(deployment.get("deployed_at"), str) or not deployment["deployed_at"]:
             _fail("envelope_deployed_at_missing")
         parse_timestamp(deployment["deployed_at"], "deployment.deployed_at")
         _validate_rollback(envelope.get("rollback"), required=True)
@@ -1475,9 +1445,7 @@ def validate_envelope_document(
     parse_timestamp(envelope.get("created_at"), "created_at")
     if not isinstance(envelope.get("created_by"), str) or not envelope["created_by"]:
         _fail("envelope_created_by_invalid")
-    semantic_errors = validate_release_envelope_semantics(
-        envelope, bundle=bundle, outcome=outcome
-    )
+    semantic_errors = validate_release_envelope_semantics(envelope, bundle=bundle, outcome=outcome)
     if semantic_errors:
         _fail("envelope_semantic_invalid", _join_errors(semantic_errors))
     if outcome is not None:
@@ -1487,9 +1455,7 @@ def validate_envelope_document(
         claim = outcome.get("claim", {})
         if claim.get("status") != "verified":
             _fail("release_outcome_not_verified", str(claim.get("status")))
-        if outcome.get("bindings", {}).get(
-            "verification_evidence_bundle_sha256"
-        ) != bundle_hash:
+        if outcome.get("bindings", {}).get("verification_evidence_bundle_sha256") != bundle_hash:
             _fail("release_outcome_bundle_sha256_mismatch")
         if claim.get("verdict_record_sha256") != verdict_sha:
             _fail("release_outcome_verdict_sha256_mismatch")
@@ -1673,9 +1639,7 @@ def _create_release_core(
         "artifact_kind": bundle["artifact_kind"],
         "job_id": bundle["job_id"],
         "verification_evidence_bundle_sha256": bundle_hash,
-        "verification_verdict_record_sha256": bundle["bindings"][
-            "verifier_verdict_sha256"
-        ],
+        "verification_verdict_record_sha256": bundle["bindings"]["verifier_verdict_sha256"],
         "release_status": release_status,
         "human_approval": {
             "approver": approval_record["approver"],
@@ -1709,9 +1673,7 @@ def _create_release_core(
         approval_key=approval_key,
         approver=approval_record["approver"],
     )
-    envelope_hash = validate_envelope_document(
-        envelope, bundle=bundle, outcome=outcome
-    )
+    envelope_hash = validate_envelope_document(envelope, bundle=bundle, outcome=outcome)
     if envelope_hash != release_envelope_sha256(envelope):  # pragma: no cover
         _fail("envelope_hash_inconsistent")
     artifacts = ReleaseArtifacts(
@@ -1776,13 +1738,9 @@ def create_release(
         if outcome.get("claim", {}).get("status") != "verified":
             _fail("outcome_not_verified", str(outcome.get("claim", {}).get("status")))
         bundle_hash = verification_evidence_bundle_sha256(bundle)
-        if outcome.get("bindings", {}).get(
-            "verification_evidence_bundle_sha256"
-        ) != bundle_hash:
+        if outcome.get("bindings", {}).get("verification_evidence_bundle_sha256") != bundle_hash:
             _fail("bundle_outcome_binding_mismatch")
-        if outcome.get("release", {}).get("status") not in (
-            "not_requested", release_status
-        ):
+        if outcome.get("release", {}).get("status") not in ("not_requested", release_status):
             _fail("release_outcome_inconsistent", "outcome already binds another release status")
         if outcome.get("release", {}).get("release_envelope_sha256") not in (None,):
             current_release_sha = outcome["release"]["release_envelope_sha256"]
@@ -1874,9 +1832,10 @@ def verify_release(
         _fail("release_signature_payload_hash_mismatch")
     if release_signature.get("algorithm") != "ed25519":
         _fail("release_signature_algorithm_invalid")
-    if _detached_signature_sha256(release_signature) != envelope["release_signature"][
-        "signature_sha256"
-    ]:
+    if (
+        _detached_signature_sha256(release_signature)
+        != envelope["release_signature"]["signature_sha256"]
+    ):
         _fail("envelope_release_signature_hash_mismatch")
     if parse_timestamp(release_signature.get("signed_at"), "signed_at") != parse_timestamp(
         envelope.get("created_at"), "created_at"
@@ -1901,9 +1860,10 @@ def verify_release(
         _fail("envelope_approver_mismatch")
     if human.get("approved_at") != approval_record["approved_at"]:
         _fail("envelope_approval_time_mismatch")
-    if human.get("scope") != "release_only" or approval_record.get(
-        "release_scope"
-    ) != "release_only":
+    if (
+        human.get("scope") != "release_only"
+        or approval_record.get("release_scope") != "release_only"
+    ):
         _fail("envelope_approval_scope_mismatch")
     _check_role_separation(
         verifier_key=verifier_key,
@@ -1934,9 +1894,7 @@ def verify_release(
             _fail("release_outcome_envelope_sha256_mismatch")
         if outcome.get("claim", {}).get("verdict_record_sha256") != verdict_hash:
             _fail("release_outcome_verdict_sha256_mismatch")
-        if outcome.get("bindings", {}).get(
-            "verification_evidence_bundle_sha256"
-        ) != bundle_hash:
+        if outcome.get("bindings", {}).get("verification_evidence_bundle_sha256") != bundle_hash:
             _fail("release_outcome_bundle_sha256_mismatch")
     report = {
         "ok": True,
@@ -1975,13 +1933,15 @@ def bind_outcome_release(outcome: dict, envelope: dict) -> dict:
         _fail("outcome_job_id_mismatch")
     if envelope.get("artifact_kind") != outcome["artifact_kind"]:
         _fail("outcome_artifact_kind_mismatch")
-    if envelope.get("verification_evidence_bundle_sha256") != outcome["bindings"][
-        "verification_evidence_bundle_sha256"
-    ]:
+    if (
+        envelope.get("verification_evidence_bundle_sha256")
+        != outcome["bindings"]["verification_evidence_bundle_sha256"]
+    ):
         _fail("outcome_bundle_binding_mismatch")
-    if envelope.get("verification_verdict_record_sha256") != outcome["claim"][
-        "verdict_record_sha256"
-    ]:
+    if (
+        envelope.get("verification_verdict_record_sha256")
+        != outcome["claim"]["verdict_record_sha256"]
+    ):
         _fail("outcome_verdict_binding_mismatch")
     new_outcome = copy.deepcopy(outcome)
     new_outcome["release"] = {
@@ -2156,9 +2116,10 @@ def build_release_package(
     artifact_sha = artifact_sha256_from_bundle(bundle)
     if sha256_bytes(artifact_bytes) != artifact_sha:
         _fail("artifact_hash_mismatch")
-    if approval_record_sha_from_bytes(approval_record_bytes) != envelope["human_approval"][
-        "approval_record_sha256"
-    ]:  # pragma: no cover - verify_release already checks
+    if (
+        approval_record_sha_from_bytes(approval_record_bytes)
+        != envelope["human_approval"]["approval_record_sha256"]
+    ):  # pragma: no cover - verify_release already checks
         _fail("approval_record_hash_mismatch")
     base = {
         "artifact.bin": bytes(artifact_bytes),
@@ -2173,9 +2134,7 @@ def build_release_package(
         "deployment-record.json": bytes(deployment_record_bytes),
     }
     for name, data in base.items():
-        if name != "artifact.bin" and any(
-            marker in data for marker in FORBIDDEN_PACKAGE_TEXT
-        ):
+        if name != "artifact.bin" and any(marker in data for marker in FORBIDDEN_PACKAGE_TEXT):
             _fail("private_key_material_in_package", name)
     target_dir = Path(package_dir)
     if target_dir.exists() and (target_dir.is_symlink() or not target_dir.is_dir()):
@@ -2192,9 +2151,7 @@ def build_release_package(
         "artifact_kind": outcome["artifact_kind"],
         "release_status": envelope["release_status"],
         "verification_evidence_bundle_sha256": report["bundle_sha256"],
-        "verification_verdict_record_sha256": report[
-            "verification_verdict_record_sha256"
-        ],
+        "verification_verdict_record_sha256": report["verification_verdict_record_sha256"],
         "release_envelope_sha256": report["envelope_sha256"],
         "artifact_sha256": artifact_sha,
         "release_target": report["release_target"],
@@ -2335,9 +2292,7 @@ def verify_release_package(
         data = _read_bytes(root / path, f"package_file:{path}")
         if len(data) != entry["size"] or sha256_bytes(data) != entry["sha256"]:
             _fail("package_checksum_mismatch", path)
-        if path != "artifact.bin" and any(
-            marker in data for marker in FORBIDDEN_PACKAGE_TEXT
-        ):
+        if path != "artifact.bin" and any(marker in data for marker in FORBIDDEN_PACKAGE_TEXT):
             _fail("private_key_material_in_package", path)
     required = {
         "artifact.bin",
@@ -2394,9 +2349,10 @@ def verify_release_package(
         _fail("package_manifest_artifact_sha256_mismatch")
     if report["bundle_sha256"] != manifest["verification_evidence_bundle_sha256"]:
         _fail("package_manifest_bundle_sha256_mismatch")
-    if report["verification_verdict_record_sha256"] != manifest[
-        "verification_verdict_record_sha256"
-    ]:
+    if (
+        report["verification_verdict_record_sha256"]
+        != manifest["verification_verdict_record_sha256"]
+    ):
         _fail("package_manifest_verdict_sha256_mismatch")
     if report["release_status"] != manifest["release_status"]:
         _fail("package_manifest_release_status_mismatch")
@@ -2453,33 +2409,37 @@ def _cmd_validate_registry(args: argparse.Namespace) -> int:
         except EvidenceReleaseError as exc:
             usable = False
             reason = exc.code
-        keys.append({
-            "key_id": key.key_id,
-            "purpose": key.purpose,
-            "signer": key.signer,
-            "status": key.status,
-            "not_before": None if key.not_before is None else _format_timestamp(key.not_before),
-            "not_after": None if key.not_after is None else _format_timestamp(key.not_after),
-            "rotated_from": key.rotated_from,
-            "usable": usable,
-            "reason": reason,
-        })
-    return _json_out({
-        "ok": True,
-        "schema_version": KEY_REGISTRY_SCHEMA,
-        "source": registry.source_path,
-        "authorization": {
-            "verification_signers": list(registry.verification_signers),
-            "release_signers": list(registry.release_signers),
-            "approval_signers": list(registry.approval_signers),
-            "release_approvers": list(registry.release_approvers),
-        },
-        "policy": {
-            "max_approval_age_seconds": registry.max_approval_age_seconds,
-            "future_clock_skew_seconds": registry.future_clock_skew_seconds,
-        },
-        "keys": keys,
-    })
+        keys.append(
+            {
+                "key_id": key.key_id,
+                "purpose": key.purpose,
+                "signer": key.signer,
+                "status": key.status,
+                "not_before": None if key.not_before is None else _format_timestamp(key.not_before),
+                "not_after": None if key.not_after is None else _format_timestamp(key.not_after),
+                "rotated_from": key.rotated_from,
+                "usable": usable,
+                "reason": reason,
+            }
+        )
+    return _json_out(
+        {
+            "ok": True,
+            "schema_version": KEY_REGISTRY_SCHEMA,
+            "source": registry.source_path,
+            "authorization": {
+                "verification_signers": list(registry.verification_signers),
+                "release_signers": list(registry.release_signers),
+                "approval_signers": list(registry.approval_signers),
+                "release_approvers": list(registry.release_approvers),
+            },
+            "policy": {
+                "max_approval_age_seconds": registry.max_approval_age_seconds,
+                "future_clock_skew_seconds": registry.future_clock_skew_seconds,
+            },
+            "keys": keys,
+        }
+    )
 
 
 def _cmd_build_bundle(args: argparse.Namespace) -> int:
@@ -2501,21 +2461,21 @@ def _cmd_build_bundle(args: argparse.Namespace) -> int:
         model_prompt_provenance_path=args.model_prompt_provenance,
     )
     written = write_immutable_json(args.out, bundle)
-    return _json_out({
-        "ok": True,
-        "bundle_sha256": verification_evidence_bundle_sha256(bundle),
-        "out": args.out,
-        "written": written,
-    })
+    return _json_out(
+        {
+            "ok": True,
+            "bundle_sha256": verification_evidence_bundle_sha256(bundle),
+            "out": args.out,
+            "written": written,
+        }
+    )
 
 
 def _cmd_verify_bundle(args: argparse.Namespace) -> int:
     bundle = _read_json(args.bundle, "bundle")
     outcome = _read_json(args.outcome, "outcome") if args.outcome else None
     verdict_bytes = (
-        _read_bytes(args.verdict_record, "verdict_record")
-        if args.verdict_record
-        else None
+        _read_bytes(args.verdict_record, "verdict_record") if args.verdict_record else None
     )
     verifier_signature = (
         _read_json(args.verifier_signature, "verifier_signature")
@@ -2554,16 +2514,18 @@ def _cmd_sign_verdict(args: argparse.Namespace) -> int:
         now=now,
     )
     written = write_immutable_json(args.out, signature)
-    return _json_out({
-        "ok": True,
-        "purpose": "verification",
-        "key_id": signature["key_id"],
-        "signer": signature["signer"],
-        "signed_sha256": signature["signed_sha256"],
-        "verdict_record_sha256": sha256_bytes(verdict_bytes),
-        "out": args.out,
-        "written": written,
-    })
+    return _json_out(
+        {
+            "ok": True,
+            "purpose": "verification",
+            "key_id": signature["key_id"],
+            "signer": signature["signer"],
+            "signed_sha256": signature["signed_sha256"],
+            "verdict_record_sha256": sha256_bytes(verdict_bytes),
+            "out": args.out,
+            "written": written,
+        }
+    )
 
 
 def _cmd_create_approval(args: argparse.Namespace) -> int:
@@ -2604,17 +2566,19 @@ def _cmd_create_approval(args: argparse.Namespace) -> int:
     )
     wrote_record = write_immutable_bytes(args.out_record, record_bytes)
     wrote_sig = write_immutable_json(args.out_signature, signature)
-    return _json_out({
-        "ok": True,
-        "approval_record_sha256": sha256_bytes(record_bytes),
-        "approver": record["approver"],
-        "release_target": record["release_target"],
-        "approval_key_id": signature["key_id"],
-        "approval_signer": signature["signer"],
-        "out_record": args.out_record,
-        "out_signature": args.out_signature,
-        "written": [wrote_record, wrote_sig],
-    })
+    return _json_out(
+        {
+            "ok": True,
+            "approval_record_sha256": sha256_bytes(record_bytes),
+            "approver": record["approver"],
+            "release_target": record["release_target"],
+            "approval_key_id": signature["key_id"],
+            "approval_signer": signature["signer"],
+            "out_record": args.out_record,
+            "out_signature": args.out_signature,
+            "written": [wrote_record, wrote_sig],
+        }
+    )
 
 
 def _rollback_from_args(args: argparse.Namespace) -> dict | None:
@@ -2663,32 +2627,32 @@ def _cmd_create_release(args: argparse.Namespace) -> int:
     if args.release_status == "approval_pending" and args.deployment_record_out:
         _fail("deployment_record_not_allowed_for_approval_pending")
     wrote_envelope = write_immutable_json(args.out_envelope, artifacts.envelope)
-    wrote_signature = write_immutable_json(
-        args.out_signature, artifacts.release_signature
-    )
+    wrote_signature = write_immutable_json(args.out_signature, artifacts.release_signature)
     wrote_dep = None
     if args.deployment_record_out is not None and artifacts.deployment_record_bytes is not None:
         wrote_dep = write_immutable_bytes(
             args.deployment_record_out, artifacts.deployment_record_bytes
         )
-    return _json_out({
-        "ok": True,
-        "release_status": artifacts.envelope["release_status"],
-        "bundle_sha256": artifacts.bundle_sha256,
-        "envelope_sha256": artifacts.envelope_sha256,
-        "deployment_record_sha256": (
-            artifacts.envelope["deployment"]["deployment_record_sha256"]
-        ),
-        "release_key_id": artifacts.release_key_id,
-        "out_envelope": args.out_envelope,
-        "out_signature": args.out_signature,
-        "out_deployment_record": args.deployment_record_out,
-        "written": {
-            "envelope": wrote_envelope,
-            "signature": wrote_signature,
-            "deployment_record": wrote_dep,
-        },
-    })
+    return _json_out(
+        {
+            "ok": True,
+            "release_status": artifacts.envelope["release_status"],
+            "bundle_sha256": artifacts.bundle_sha256,
+            "envelope_sha256": artifacts.envelope_sha256,
+            "deployment_record_sha256": (
+                artifacts.envelope["deployment"]["deployment_record_sha256"]
+            ),
+            "release_key_id": artifacts.release_key_id,
+            "out_envelope": args.out_envelope,
+            "out_signature": args.out_signature,
+            "out_deployment_record": args.deployment_record_out,
+            "written": {
+                "envelope": wrote_envelope,
+                "signature": wrote_signature,
+                "deployment_record": wrote_dep,
+            },
+        }
+    )
 
 
 def _cmd_transition_release(args: argparse.Namespace) -> int:
@@ -2701,9 +2665,7 @@ def _cmd_transition_release(args: argparse.Namespace) -> int:
     approval_bytes = _read_bytes(args.approval_record, "approval_record")
     approval_signature = _read_json(args.approval_signature, "approval_signature")
     previous_envelope = _read_json(args.previous_envelope, "previous_envelope")
-    previous_signature = _read_json(
-        args.previous_release_signature, "previous_release_signature"
-    )
+    previous_signature = _read_json(args.previous_release_signature, "previous_release_signature")
     previous_dep = (
         _read_bytes(args.previous_deployment_record, "previous_deployment_record")
         if args.previous_deployment_record
@@ -2737,32 +2699,30 @@ def _cmd_transition_release(args: argparse.Namespace) -> int:
     if not args.out_outcome:
         _fail("out_outcome_required_for_transition")
     wrote_envelope = write_immutable_json(args.out_envelope, artifacts.envelope)
-    wrote_signature = write_immutable_json(
-        args.out_signature, artifacts.release_signature
-    )
-    wrote_dep = write_immutable_bytes(
-        args.deployment_record_out, artifacts.deployment_record_bytes
-    )
+    wrote_signature = write_immutable_json(args.out_signature, artifacts.release_signature)
+    wrote_dep = write_immutable_bytes(args.deployment_record_out, artifacts.deployment_record_bytes)
     wrote_outcome = write_immutable_json(args.out_outcome, result.new_outcome)
-    return _json_out({
-        "ok": True,
-        "previous_envelope_sha256": result.previous_envelope_sha256,
-        "new_envelope_sha256": result.new_envelope_sha256,
-        "new_status": artifacts.envelope["release_status"],
-        "deployment_record_sha256": artifacts.envelope["deployment"][
-            "deployment_record_sha256"
-        ],
-        "out_envelope": args.out_envelope,
-        "out_signature": args.out_signature,
-        "out_deployment_record": args.deployment_record_out,
-        "out_outcome": args.out_outcome,
-        "written": {
-            "envelope": wrote_envelope,
-            "signature": wrote_signature,
-            "deployment_record": wrote_dep,
-            "outcome": wrote_outcome,
-        },
-    })
+    return _json_out(
+        {
+            "ok": True,
+            "previous_envelope_sha256": result.previous_envelope_sha256,
+            "new_envelope_sha256": result.new_envelope_sha256,
+            "new_status": artifacts.envelope["release_status"],
+            "deployment_record_sha256": artifacts.envelope["deployment"][
+                "deployment_record_sha256"
+            ],
+            "out_envelope": args.out_envelope,
+            "out_signature": args.out_signature,
+            "out_deployment_record": args.deployment_record_out,
+            "out_outcome": args.out_outcome,
+            "written": {
+                "envelope": wrote_envelope,
+                "signature": wrote_signature,
+                "deployment_record": wrote_dep,
+                "outcome": wrote_outcome,
+            },
+        }
+    )
 
 
 def _cmd_bind_outcome(args: argparse.Namespace) -> int:
@@ -2770,13 +2730,15 @@ def _cmd_bind_outcome(args: argparse.Namespace) -> int:
     envelope = _read_json(args.envelope, "envelope")
     new_outcome = bind_outcome_release(outcome, envelope)
     written = write_immutable_json(args.out, new_outcome)
-    return _json_out({
-        "ok": True,
-        "release_status": new_outcome["release"]["status"],
-        "release_envelope_sha256": new_outcome["release"]["release_envelope_sha256"],
-        "out": args.out,
-        "written": written,
-    })
+    return _json_out(
+        {
+            "ok": True,
+            "release_status": new_outcome["release"]["status"],
+            "release_envelope_sha256": new_outcome["release"]["release_envelope_sha256"],
+            "out": args.out,
+            "written": written,
+        }
+    )
 
 
 def _cmd_verify_release(args: argparse.Namespace) -> int:
@@ -2791,9 +2753,7 @@ def _cmd_verify_release(args: argparse.Namespace) -> int:
     approval_signature = _read_json(args.approval_signature, "approval_signature")
     release_signature = _read_json(args.release_signature, "release_signature")
     deployment_bytes = (
-        _read_bytes(args.deployment_record, "deployment_record")
-        if args.deployment_record
-        else None
+        _read_bytes(args.deployment_record, "deployment_record") if args.deployment_record else None
     )
     report = verify_release(
         envelope,

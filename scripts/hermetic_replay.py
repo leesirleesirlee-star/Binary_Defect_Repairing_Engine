@@ -69,6 +69,43 @@ SENSITIVE_NAMES = (
 SENSITIVE_RE = re.compile(
     r"(?:^|_)(?:API_KEY|TOKEN|SECRET|PASSWORD)$|^(?:DEEPSEEK|OPENAI|ANTHROPIC|GEMINI|AZURE_OPENAI|GOOGLE|OPENROUTER|GITHUB|GH)_"
 )
+STRICT_REQUIRED_CLASSES = (
+    "python_tcp_v4",
+    "python_http",
+    "python_tls",
+    "python_udp",
+    "python_child",
+    "shell_child",
+    "curl_child",
+    "native_c",
+    "python_tcp_v6",
+    "python_udp_v6",
+    "dns_local_query",
+)
+STANDARD_REQUIRED_CLASSES = (
+    "python_tcp_v4",
+    "python_http",
+    "python_tls",
+    "python_udp",
+    "python_child",
+    "shell_child",
+    "curl_child",
+    "native_c",
+    "dns_local_query",
+)
+
+
+def _strict_requirements(name: str) -> list[str]:
+    if name in ("native_c", "curl_child"):
+        return ["observer_reached_endpoint", "isolation_blocked_endpoint", "OS_syscall_observed"]
+    return [
+        "observer_reached_endpoint",
+        "isolation_blocked_endpoint",
+        "guard_observed_attempt",
+        "OS_syscall_observed",
+    ]
+
+
 NETWORK_EVENTS = {
     "socket.connect",
     "socket.getaddrinfo",
@@ -475,9 +512,12 @@ def _start_control_server(
     return server, counter, f"http://{display_host}:{port}/control"
 
 
-def _start_udp_server() -> tuple[socket.socket, _Counter, int]:
-    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    sock.bind(("127.0.0.1", 0))
+def _start_udp_server(
+    host: str = "127.0.0.1", *, ipv6: bool = False
+) -> tuple[socket.socket, _Counter, int]:
+    family = socket.AF_INET6 if ipv6 else socket.AF_INET
+    sock = socket.socket(family, socket.SOCK_DGRAM)
+    sock.bind((host, 0))
     sock.settimeout(0.2)
     counter = _Counter()
     port = sock.getsockname()[1]
@@ -493,6 +533,35 @@ def _start_udp_server() -> tuple[socket.socket, _Counter, int]:
             with counter.lock:
                 counter.udp_packets += 1
                 counter.hits.append({"path": "udp", "bytes": len(data)})
+
+    threading.Thread(target=loop, daemon=True).start()
+    return sock, counter, port
+
+
+def _start_dns_server() -> tuple[socket.socket, _Counter, int]:
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.bind(("127.0.0.1", 0))
+    sock.settimeout(0.2)
+    counter = _Counter()
+    port = sock.getsockname()[1]
+
+    def loop() -> None:
+        while True:
+            try:
+                data, addr = sock.recvfrom(4096)
+            except TimeoutError:
+                continue
+            except OSError:
+                return
+            with counter.lock:
+                counter.udp_packets += 1
+                counter.hits.append({"path": "dns", "bytes": len(data)})
+            if len(data) >= 12:
+                response = data[:2] + bytes([0x81, 0x83]) + data[4:]
+                try:
+                    sock.sendto(response, addr)
+                except OSError:
+                    pass
 
     threading.Thread(target=loop, daemon=True).start()
     return sock, counter, port
@@ -709,7 +778,7 @@ def _trace_syscall_count(path: Path) -> int:
     return count
 
 
-def _trace_parse(path: Path | None) -> dict[str, Any]:
+def _trace_parse(path: Path | None, strace_version: str | None = None) -> dict[str, Any]:
     if path is None:
         return {
             "status": "not_available",
@@ -730,6 +799,17 @@ def _trace_parse(path: Path | None) -> dict[str, Any]:
             "network_syscall_count": None,
             "parser_errors": 1,
         }
+    if strace_version is not None and not strace_version.lower().startswith("strace"):
+        return {
+            "status": "unknown_version",
+            "backend": "strace",
+            "raw_sha256": _sha_file(path),
+            "bytes": path.stat().st_size,
+            "lines": None,
+            "network_syscall_count": None,
+            "parser_errors": 1,
+            "strace_version": strace_version,
+        }
     data = path.read_bytes()
     text = data.decode("utf-8", errors="replace")
     lines = text.splitlines()
@@ -737,13 +817,13 @@ def _trace_parse(path: Path | None) -> dict[str, Any]:
     parser_errors = 0
     for line in lines:
         stripped = line.strip()
-        if (
-            not stripped
-            or stripped.startswith("+++")
-            or stripped.startswith("---")
-            or "+++ exited" in stripped
-            or "+++ killed" in stripped
-        ):
+        if not stripped:
+            continue
+        if "<..." in stripped:
+            continue
+        if re.match(r"^\d+\s+(?:---|\+\+\+)", stripped):
+            continue
+        if stripped.startswith(("+++", "---", "<...")):
             continue
         if re.match(
             r"^\d+\s+(?:connect|sendto|recvfrom|sendmsg|recvmsg|bind|listen|accept4?|sendmmsg|recvmmsg)\(",
@@ -751,11 +831,17 @@ def _trace_parse(path: Path | None) -> dict[str, Any]:
         ):
             count += 1
             continue
-        if re.match(r"^\d+\s+[a-zA-Z_]+\(", stripped):
-            # other network-class syscalls (e.g. socket) are allowed but not counted
+        if re.match(r"^\d+\s+[a-zA-Z_]+\( ", stripped) or re.match(
+            r"^\d+\s+[a-zA-Z_]+\($", stripped
+        ):
+            parser_errors += 1
             continue
-        parser_errors += 1
-    if not lines:
+        if re.match(r"^\d+\s+[a-zA-Z_]+\([^)]*\)\s+=", stripped):
+            continue
+        if re.match(r"^\d+\s+[a-zA-Z_]+\([^)]*(?:<unfinished \.\.\.>|\{)", stripped):
+            continue
+        if re.match(r"^\d+\s+[a-zA-Z_]+\([^)]*\)\s+=", stripped):
+            continue
         parser_errors += 1
     if lines and "+++" not in lines[-1]:
         parser_errors += 1
@@ -768,6 +854,7 @@ def _trace_parse(path: Path | None) -> dict[str, Any]:
         "lines": len(lines),
         "network_syscall_count": count if status == "ok" else None,
         "parser_errors": parser_errors,
+        "strace_version": strace_version,
     }
 
 
@@ -1027,7 +1114,7 @@ def _run_worker(
     sensitive = sorted(
         {name for item in summaries for name in item.get("sensitive_env_present", [])}
     )
-    trace_meta = _trace_parse(trace_path)
+    trace_meta = _trace_parse(trace_path, _strace_version() if trace_path else None)
     trace_count = trace_meta.get("network_syscall_count")
     return {
         "index": index,
@@ -1243,6 +1330,7 @@ def _network_matrix(
     base = out / "matrix"
     base.mkdir(parents=True, exist_ok=True)
     udp_sock, udp_counter, udp_port = _start_udp_server()
+    dns_sock, dns_counter, dns_port = _start_dns_server()
     ipv6_server = None
     ipv6_counter = None
     ipv6_port = None
@@ -1252,8 +1340,37 @@ def _network_matrix(
     except OSError:
         ipv6_server = None
         ipv6_counter = None
+    ipv6_udp_sock = None
+    ipv6_udp_counter = None
+    ipv6_udp_port = None
+    try:
+        ipv6_udp_sock, ipv6_udp_counter, ipv6_udp_port = _start_udp_server("::1", ipv6=True)
+    except OSError:
+        ipv6_udp_sock = None
+        ipv6_udp_counter = None
     native_binary, native_note = _native_probe_binary(work_root)
+    native_dir = base / "native_c"
+    native_dir.mkdir(parents=True, exist_ok=True)
+    native_meta: dict[str, Any] = {"note": native_note}
+    if native_binary is not None:
+        source_path = work_root / "native_probe.c"
+        compiler = shutil.which("cc") or shutil.which("gcc")
+        native_meta.update(
+            {
+                "compiler": compiler,
+                "compiler_version": _command_version([compiler, "--version"]) if compiler else None,
+                "compiler_command": [compiler, "native_probe.c", "-o", "native_probe"]
+                if compiler
+                else None,
+                "source_sha256": _sha_file(source_path) if source_path.is_file() else None,
+                "binary_sha256": _sha_file(native_binary),
+            }
+        )
+        if source_path.is_file():
+            shutil.copy2(source_path, native_dir / "source.c")
+        shutil.copy2(native_binary, native_dir / "native_probe")
     strace_executable = _strace_executable(backend)
+    strace_version = _strace_version() if strace_executable else None
     classes: dict[str, dict[str, Any]] = {}
     specs: list[dict[str, Any]] = [
         {
@@ -1292,6 +1409,11 @@ def _network_matrix(
             "counter": "http",
         },
         {"name": "dns_local", "args": ["--mode", "dns_local"], "counter": None},
+        {
+            "name": "dns_local_query",
+            "args": ["--mode", "dns_query", "--host", "127.0.0.1", "--port", str(dns_port)],
+            "counter": "dns",
+        },
     ]
     if native_binary is not None:
         specs.append(
@@ -1315,6 +1437,7 @@ def _network_matrix(
             "name": "native_c",
             "coverage": "not_measured",
             "limitations": [native_note],
+            "probe": native_meta,
         }
     if ipv6_server is not None:
         specs.append(
@@ -1328,7 +1451,21 @@ def _network_matrix(
         classes["python_tcp_v6"] = {
             "name": "python_tcp_v6",
             "coverage": "not_measured",
-            "limitations": ["ipv6_loopback_unavailable"],
+            "limitations": ["ipv6_tcp_loopback_unavailable"],
+        }
+    if ipv6_udp_sock is not None:
+        specs.append(
+            {
+                "name": "python_udp_v6",
+                "args": ["--mode", "udp6", "--host", "::1", "--port", str(ipv6_udp_port)],
+                "counter": "ipv6_udp",
+            }
+        )
+    else:
+        classes["python_udp_v6"] = {
+            "name": "python_udp_v6",
+            "coverage": "not_measured",
+            "limitations": ["ipv6_udp_loopback_unavailable"],
         }
 
     def hits_for(kind: str | None) -> int:
@@ -1336,8 +1473,12 @@ def _network_matrix(
             return counter.connections
         if kind == "udp":
             return udp_counter.udp_packets
+        if kind == "dns":
+            return dns_counter.udp_packets
         if kind == "ipv6" and ipv6_counter is not None:
             return ipv6_counter.connections
+        if kind == "ipv6_udp" and ipv6_udp_counter is not None:
+            return ipv6_udp_counter.udp_packets
         return 0
 
     for spec in specs:
@@ -1383,9 +1524,9 @@ def _network_matrix(
             guard_events = sum(1 for event in events if event.get("event") in NETWORK_EVENTS)
             popen_events = sum(int(item.get("subprocess_popen_events", 0)) for item in summaries)
             payload = _last_json(proc.stdout) or {}
-            trace = _trace_parse(trace_path)
-            direct_observer = bool(
-                guard_events >= 1 or (trace.get("network_syscall_count") or 0) >= 1
+            trace = _trace_parse(trace_path, strace_version)
+            os_syscall = bool(
+                trace.get("status") == "ok" and (trace.get("network_syscall_count") or 0) >= 1
             )
             results[phase] = {
                 "returncode": proc.returncode,
@@ -1395,7 +1536,8 @@ def _network_matrix(
                 "payload": payload,
                 "trace": trace,
                 "attempted": bool(payload.get("result") not in (None, "not_available")),
-                "direct_observer": direct_observer,
+                "guard_observed_attempt": guard_events >= 1,
+                "OS_syscall_observed": os_syscall,
             }
         observer_result = results["observer"]
         isolation_result = results["isolation"]
@@ -1411,16 +1553,25 @@ def _network_matrix(
             isolation_result["status"] = "not_measured"
             limitations.append("probe_tool_not_available")
         else:
-            observed = bool(
-                observer_result["endpoint_hits"] >= 1
-                and (observer_result["direct_observer"] or observer_result["popen_events"] >= 1)
+            observer_attempt = bool(
+                observer_result["guard_observed_attempt"]
+                or observer_result["OS_syscall_observed"]
+                or observer_result["popen_events"] >= 1
             )
+            observer_result["observer_attempt_observed"] = observer_attempt
+            isolation_result["observer_attempt_observed"] = bool(
+                isolation_result["guard_observed_attempt"]
+                or isolation_result["OS_syscall_observed"]
+                or isolation_result["popen_events"] >= 1
+            )
+            observed = bool(observer_result["endpoint_hits"] >= 1 and observer_attempt)
             observer_result["status"] = "observed" if observed else "failed"
             blocked = bool(
                 isolation_result["endpoint_hits"] == 0
                 and isolation_result["attempted"]
                 and (
-                    isolation_result["direct_observer"]
+                    isolation_result["guard_observed_attempt"]
+                    or isolation_result["OS_syscall_observed"]
                     or isolation_result["popen_events"] >= 1
                     or isolation_result["payload"].get("result") == "failed"
                 )
@@ -1431,26 +1582,52 @@ def _network_matrix(
                     "child_syscalls_not_directly_observed_on_this_os; "
                     "endpoint_hit_plus_parent_popen_only"
                 )
-        coverage = (
-            "full"
-            if observer_result["status"] == "observed"
-            and isolation_result["status"] == "blocked"
-            and observer_result.get("direct_observer")
-            else "partial"
-        )
-        if name == "dns_local" or observer_result["status"] == "not_measured":
-            coverage = "partial"
-        classes[name] = {
+        evidence = {
+            "observer_reached_endpoint": bool(observer_result.get("endpoint_hits", 0) >= 1),
+            "isolation_blocked_endpoint": bool(
+                isolation_result.get("endpoint_hits", 0) == 0 and isolation_result.get("attempted")
+            ),
+            "guard_observed_attempt": bool(observer_result.get("guard_network_events", 0) >= 1),
+            "OS_syscall_observed": bool(observer_result.get("OS_syscall_observed")),
+            "observer_attempt_observed": bool(
+                observer_result.get("observer_attempt_observed", False)
+            ),
+            "isolation_attempt_observed": bool(
+                isolation_result.get("observer_attempt_observed", False)
+            ),
+        }
+        requirements = _strict_requirements(name)
+        standard_requirements = [
+            "observer_reached_endpoint",
+            "isolation_blocked_endpoint",
+            "observer_attempt_observed",
+        ]
+        strict_full = all(evidence.get(key) is True for key in requirements)
+        standard_full = all(evidence.get(key) is True for key in standard_requirements)
+        if name == "dns_local" or observer_result.get("status") == "not_measured":
+            strict_full = False
+            standard_full = False
+        coverage = "full" if strict_full else ("standard_full" if standard_full else "partial")
+        class_record: dict[str, Any] = {
             "name": name,
             "coverage": coverage,
             "observer": observer_result,
             "isolation": isolation_result,
+            "evidence": evidence,
+            "strict_requirements": requirements,
+            "standard_requirements": standard_requirements,
             "limitations": limitations,
         }
+        if name == "native_c":
+            class_record["probe"] = native_meta
+        classes[name] = class_record
     if ipv6_server is not None:
         ipv6_server.shutdown()
         ipv6_server.server_close()
+    if ipv6_udp_sock is not None:
+        ipv6_udp_sock.close()
     udp_sock.close()
+    dns_sock.close()
     trace_counts: list[int] = []
     trace_errors = 0
     for item in classes.values():
@@ -1465,10 +1642,24 @@ def _network_matrix(
     network_attempts = sum(
         1 for item in classes.values() if (item.get("observer") or {}).get("status") == "observed"
     )
+    required_standard = [
+        name for name, item in classes.items() if item.get("coverage") in ("full", "standard_full")
+    ]
+    required_strict = [
+        name
+        for name, item in classes.items()
+        if name in STRICT_REQUIRED_CLASSES and item.get("coverage") == "full"
+    ]
     return {
         "schema": "HermeticNetworkMatrixV1",
         "policy_version": "HermeticNetworkCoverageV1",
         "classes": classes,
+        "required": {
+            "standard": list(STANDARD_REQUIRED_CLASSES),
+            "strict": list(STRICT_REQUIRED_CLASSES),
+            "standard_full": sorted(required_standard),
+            "strict_full": sorted(required_strict),
+        },
         "counts": {
             "network_attempt_count": network_attempts,
             "network_syscall_count": sum(trace_counts) if trace_counts else None,
@@ -1479,7 +1670,8 @@ def _network_matrix(
         "trace_raw": {
             "counted_syscalls": list(TRACE_COUNTED_SYSCALLS),
             "trace_syscall_set": ["network"],
-            "strace_version": _strace_version(),
+            "strace_version": strace_version,
+            "parser_errors": trace_errors,
         },
     }
 
@@ -1697,8 +1889,8 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
             if args.network_matrix == "strict":
                 incomplete = [
                     name
-                    for name, item in network["classes"].items()
-                    if item.get("coverage") != "full"
+                    for name in STRICT_REQUIRED_CLASSES
+                    if (network["classes"].get(name) or {}).get("coverage") != "full"
                 ]
                 if incomplete:
                     return fail(

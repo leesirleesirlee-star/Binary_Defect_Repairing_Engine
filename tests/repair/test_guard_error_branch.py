@@ -29,9 +29,14 @@ MSG121 = b"ERROR: Array index is out-of-bounds.\n"
 
 def test_error_branch_single_jump_without_message_or_syscalls() -> None:
     stub = compile_guard(
-        GUARD, roles=ROLES, parameters={}, entry_vaddr=ENTRY,
-        target_vaddr=TARGET, message=MESSAGE,
-        reject_mode="error_branch", error_block_vaddr=ERROR_BLOCK,
+        GUARD,
+        roles=ROLES,
+        parameters={},
+        entry_vaddr=ENTRY,
+        target_vaddr=TARGET,
+        message=MESSAGE,
+        reject_mode="error_branch",
+        error_block_vaddr=ERROR_BLOCK,
     )
     assert stub.data_size == 0
     assert b"\x0f\x05" not in stub.blob and b"\x0f\x0b" not in stub.blob
@@ -41,7 +46,9 @@ def test_error_branch_single_jump_without_message_or_syscalls() -> None:
     target = int.from_bytes(jmp[1:5], "little", signed=True)
     assert target == ERROR_BLOCK - (stub.labels[".reject"] + 5)
     cert = reject_mode_certificate(
-        stub=stub, reject_mode="error_branch", site_vaddr=SITE,
+        stub=stub,
+        reject_mode="error_branch",
+        site_vaddr=SITE,
         error_block_vaddr=ERROR_BLOCK,
     )
     assert cert["all_passed"] is True
@@ -55,20 +62,32 @@ def test_error_branch_requires_target_and_detects_tampering() -> None:
 
     with pytest.raises(DslError, match="requires error_block_vaddr"):
         compile_guard(
-            GUARD, roles=ROLES, parameters={}, entry_vaddr=ENTRY,
-            target_vaddr=TARGET, message=MESSAGE, reject_mode="error_branch",
+            GUARD,
+            roles=ROLES,
+            parameters={},
+            entry_vaddr=ENTRY,
+            target_vaddr=TARGET,
+            message=MESSAGE,
+            reject_mode="error_branch",
         )
     stub = compile_guard(
-        GUARD, roles=ROLES, parameters={}, entry_vaddr=ENTRY,
-        target_vaddr=TARGET, message=MESSAGE,
-        reject_mode="error_branch", error_block_vaddr=ERROR_BLOCK,
+        GUARD,
+        roles=ROLES,
+        parameters={},
+        entry_vaddr=ENTRY,
+        target_vaddr=TARGET,
+        message=MESSAGE,
+        reject_mode="error_branch",
+        error_block_vaddr=ERROR_BLOCK,
     )
     blob = bytearray(stub.blob)
     offset = stub.labels[".reject"] - stub.entry_vaddr
     blob[offset + 1 : offset + 5] = b"\x00\x00\x00\x00"
     tampered = dataclasses.replace(stub, blob=bytes(blob))
     cert = reject_mode_certificate(
-        stub=tampered, reject_mode="error_branch", site_vaddr=SITE,
+        stub=tampered,
+        reject_mode="error_branch",
+        site_vaddr=SITE,
         error_block_vaddr=ERROR_BLOCK,
     )
     assert cert["all_passed"] is False
@@ -81,13 +100,20 @@ def test_intent_error_branch_compiles() -> None:
         "rhs": {"kind": "constant", "value": 0},
     }
     stub = compile_guard_intent(
-        intent, operand_map={"dst": "rdi"}, parameters={}, entry_vaddr=ENTRY,
-        target_vaddr=TARGET, message=MESSAGE,
-        reject_mode="error_branch", error_block_vaddr=ERROR_BLOCK,
+        intent,
+        operand_map={"dst": "rdi"},
+        parameters={},
+        entry_vaddr=ENTRY,
+        target_vaddr=TARGET,
+        message=MESSAGE,
+        reject_mode="error_branch",
+        error_block_vaddr=ERROR_BLOCK,
     )
     assert stub.data_size == 0
     cert = reject_mode_certificate(
-        stub=stub, reject_mode="error_branch", site_vaddr=SITE,
+        stub=stub,
+        reject_mode="error_branch",
+        site_vaddr=SITE,
         error_block_vaddr=ERROR_BLOCK,
     )
     assert cert["all_passed"] is True
@@ -107,7 +133,9 @@ def test_instruction_guard_error_branch_compiles() -> None:
     )
     assert stub.data_size == 0
     cert = reject_mode_certificate(
-        stub=stub, reject_mode="error_branch", site_vaddr=SITE,
+        stub=stub,
+        reject_mode="error_branch",
+        site_vaddr=SITE,
         error_block_vaddr=ERROR_BLOCK,
     )
     assert cert["all_passed"] is True

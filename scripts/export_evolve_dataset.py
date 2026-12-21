@@ -65,8 +65,7 @@ def collect(roots: list[Path]) -> list[dict[str, Any]]:
                     else None,
                     "response_sha256": sha256_file(response) if response.is_file() else None,
                     "plan": plan,
-                    "model": (authoring or {}).get("model")
-                    or (authoring or {}).get("live_model"),
+                    "model": (authoring or {}).get("model") or (authoring or {}).get("live_model"),
                     "tokens": (authoring or {}).get("tokens"),
                     "outcome": outcome,
                     "verdict_sha256": verdict_sha,
@@ -108,9 +107,11 @@ def main() -> int:
         "",
         "| file | rows | meaning |",
         "|---|---|---|",
-        "| sft-positive.jsonl | " + str(len(positive))
+        "| sft-positive.jsonl | "
+        + str(len(positive))
         + " | plans whose guest verdict was verified |",
-        "| dpo-negative.jsonl | " + str(len(negative))
+        "| dpo-negative.jsonl | "
+        + str(len(negative))
         + " | plans rejected/errors with their outcome |",
         "| all.jsonl | " + str(len(rows)) + " | complete record |",
         "",
@@ -142,8 +143,12 @@ def main() -> int:
     (args.out / "DATA-CARD.md").write_text("\n".join(card), encoding="utf-8")
     print(
         json.dumps(
-            {"rows": len(rows), "positive": len(positive), "negative": len(negative),
-             "out": str(args.out)}
+            {
+                "rows": len(rows),
+                "positive": len(positive),
+                "negative": len(negative),
+                "out": str(args.out),
+            }
         )
     )
     return 0

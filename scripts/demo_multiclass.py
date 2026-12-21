@@ -240,9 +240,7 @@ def build_template_plan(
     ]
     for key in ("capacity_bytes", "max_valid_input_bytes", "invalid_threshold_bytes"):
         if key in parameters:
-            coverage.append(
-                {"criterion": key, "how": f"frozen parameter {key}={parameters[key]}"}
-            )
+            coverage.append({"criterion": key, "how": f"frozen parameter {key}={parameters[key]}"})
     return {
         "schema_version": 3,
         "plan_id": f"plan-template-{fixture_id}",
@@ -295,10 +293,7 @@ def build_template_plan(
         ],
         "uncertainties": [
             "No guest observation exists on this host, so V2/V3 are not_run.",
-            (
-                "The static certificate proves guard shape and effects, never "
-                "semantic correctness."
-            ),
+            ("The static certificate proves guard shape and effects, never semantic correctness."),
         ],
         "verification_proposal": [
             "V0 identity, V1 structure and the V4 static certificate offline",
@@ -425,9 +420,7 @@ def run_fixture(
         finding_v3 = build_template_finding(fixture_id, contract, finding, template, view)
         plan_path.write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
         finding_path = out / "finding-v3.json"
-        finding_path.write_text(
-            json.dumps(finding_v3, indent=2) + "\n", encoding="utf-8"
-        )
+        finding_path.write_text(json.dumps(finding_v3, indent=2) + "\n", encoding="utf-8")
         apply_command.extend(["--finding", str(finding_path)])
         plan_format = 3
     else:
@@ -440,9 +433,7 @@ def run_fixture(
         allow=(0, 1),
     )
     verdict = json.loads(verdict_path.read_text(encoding="utf-8"))
-    edit_manifest = json.loads(
-        (artifacts / "edit-manifest.json").read_text(encoding="utf-8")
-    )
+    edit_manifest = json.loads((artifacts / "edit-manifest.json").read_text(encoding="utf-8"))
     statuses = {row["id"]: row["status"] for row in verdict["criteria"]}
     row = {
         "fixture_id": fixture_id,
@@ -543,9 +534,7 @@ def main(argv: list[str] | None = None) -> int:
         "failures": failures,
     }
     (args.out / "summary.json").parent.mkdir(parents=True, exist_ok=True)
-    (args.out / "summary.json").write_text(
-        json.dumps(summary, indent=2) + "\n", encoding="utf-8"
-    )
+    (args.out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     if failures:
         print("\nfailures:")
         for failure in failures:

@@ -198,16 +198,10 @@ def _validate_manifest(manifest: dict) -> None:
 
 def _changed_offsets(before: bytes, after: bytes) -> set[int]:
     assert len(before) == len(after)
-    return {
-        index
-        for index, (old, new) in enumerate(zip(before, after, strict=True))
-        if old != new
-    }
+    return {index for index, (old, new) in enumerate(zip(before, after, strict=True)) if old != new}
 
 
-def _assert_only_recorded_edits(
-    original: bytes, candidate: bytes, manifest: dict
-) -> None:
+def _assert_only_recorded_edits(original: bytes, candidate: bytes, manifest: dict) -> None:
     changed = _changed_offsets(original, candidate)
     covered: set[int] = set()
     for edit in manifest["edits"]:
@@ -354,14 +348,17 @@ def test_length_guard_layout_and_message() -> None:
     assert stub.blob[stub.code_size :] == HEAP_MESSAGE
     assert stub.labels["message"] == stub.data_vaddr
     assert stub.total_size == stub.code_size + stub.data_size
-    assert stub.blob == build_stub(
-        "length_guard",
-        entry_vaddr=ENTRY,
-        site_vaddr=0x401451,
-        target_vaddr=TARGET,
-        parameters={"capacity_bytes": 32},
-        message=HEAP_MESSAGE,
-    ).blob
+    assert (
+        stub.blob
+        == build_stub(
+            "length_guard",
+            entry_vaddr=ENTRY,
+            site_vaddr=0x401451,
+            target_vaddr=TARGET,
+            parameters={"capacity_bytes": 32},
+            message=HEAP_MESSAGE,
+        ).blob
+    )
 
 
 def test_length_guard_decodes_with_capacity_compare() -> None:
@@ -586,12 +583,8 @@ def test_apply_plan_v2_fixture(tmp_path: Path, fixture_id: str) -> None:
     assert result["fixture_sha256"] == _sha256(original)
     assert result["candidate_sha256"] == _sha256(candidate)
     assert result["manifest_sha256"] == manifest["manifest_sha256"]
-    assert result["manifest_file_sha256"] == _sha256(
-        (out / "edit-manifest.json").read_bytes()
-    )
-    assert result["candidate_record_sha256"] == _sha256(
-        (out / "candidate-v2.json").read_bytes()
-    )
+    assert result["manifest_file_sha256"] == _sha256((out / "edit-manifest.json").read_bytes())
+    assert result["candidate_record_sha256"] == _sha256((out / "candidate-v2.json").read_bytes())
     assert sorted(path.name for path in out.iterdir()) == [
         "candidate-v2.json",
         "candidate.elf",
@@ -599,9 +592,7 @@ def test_apply_plan_v2_fixture(tmp_path: Path, fixture_id: str) -> None:
     ]
 
     _assert_manifest(manifest, result, fixture_id, case["primitive"], candidate, original)
-    _assert_site_and_stub(
-        original, candidate, manifest, case["primitive"], case["target"]
-    )
+    _assert_site_and_stub(original, candidate, manifest, case["primitive"], case["target"])
     _assert_only_recorded_edits(original, candidate, manifest)
 
     assert set(record) == RECORD_KEYS
@@ -610,8 +601,10 @@ def test_apply_plan_v2_fixture(tmp_path: Path, fixture_id: str) -> None:
     assert record["original_sha256"] == result["fixture_sha256"]
     assert record["candidate_sha256"] == result["candidate_sha256"]
     assert record["manifest_sha256"] == manifest["manifest_sha256"]
-    assert record["manifest_file_sha256"] == result["manifest_file_sha256"] == _sha256(
-        (out / "edit-manifest.json").read_bytes()
+    assert (
+        record["manifest_file_sha256"]
+        == result["manifest_file_sha256"]
+        == _sha256((out / "edit-manifest.json").read_bytes())
     )
     assert record["manifest_file_sha256"] != record["manifest_sha256"]
     assert record["created_at"] == NOW
@@ -659,9 +652,7 @@ def test_apply_plan_legacy_stack_fixture(tmp_path: Path) -> None:
     result, manifest, record, candidate, original, _out = _apply(
         "stack-overflow-01", _plan("stack-overflow-01"), tmp_path
     )
-    _assert_manifest(
-        manifest, result, "stack-overflow-01", "length_guard", candidate, original
-    )
+    _assert_manifest(manifest, result, "stack-overflow-01", "length_guard", candidate, original)
     _validate_manifest(manifest)
     assert manifest["defect_class"] == "stack-buffer-overflow"
     # The v1 reserved range starts at 0x401211; the stub is placed at the first
@@ -740,9 +731,7 @@ def test_binding_refusals(tmp_path: Path, mutate, pattern: str) -> None:
     plan_path = _write_plan(tmp_path / "bad.plan.json", plan)
     out = tmp_path / "out"
     with pytest.raises(ApplyPlanError, match=pattern):
-        apply_plan(
-            FIXTURES / "heap-overflow-01", plan_path, out, now=NOW
-        )
+        apply_plan(FIXTURES / "heap-overflow-01", plan_path, out, now=NOW)
     assert not (out / "candidate.elf").exists()
     assert not (out / "edit-manifest.json").exists()
 
@@ -772,9 +761,7 @@ def test_tampered_fixture_binary_is_refused(tmp_path: Path) -> None:
         apply_plan(fixture_dir, plan_path, tmp_path / "out", now=NOW)
 
 
-def _write_plan_with_fixture(
-    fixture_id: str, tmp_path: Path, fixture_dir: Path
-) -> Path:
+def _write_plan_with_fixture(fixture_id: str, tmp_path: Path, fixture_dir: Path) -> Path:
     """Write a plan whose contract hash matches a copied fixture directory."""
     plan = _plan(fixture_id)
     plan["contract_sha256"] = _sha256((fixture_dir / "contract.json").read_bytes())
@@ -782,9 +769,7 @@ def _write_plan_with_fixture(
 
 
 @pytest.mark.parametrize("side", ["contract", "manifest"])
-def test_primitive_must_be_allowed_by_both_documents(
-    tmp_path: Path, side: str
-) -> None:
+def test_primitive_must_be_allowed_by_both_documents(tmp_path: Path, side: str) -> None:
     fixture_dir = _copy_fixture("heap-overflow-01", tmp_path / "heap")
     if side == "contract":
         path = fixture_dir / "contract.json"
@@ -832,12 +817,8 @@ def test_reapply_gives_identical_candidate_and_refuses_overwrite(
     tmp_path: Path,
 ) -> None:
     plan_path = _write_plan(tmp_path / "plan.json", _plan("format-string-01"))
-    first = apply_plan(
-        FIXTURES / "format-string-01", plan_path, tmp_path / "first", now=NOW
-    )
-    second = apply_plan(
-        FIXTURES / "format-string-01", plan_path, tmp_path / "second", now=NOW
-    )
+    first = apply_plan(FIXTURES / "format-string-01", plan_path, tmp_path / "first", now=NOW)
+    second = apply_plan(FIXTURES / "format-string-01", plan_path, tmp_path / "second", now=NOW)
     assert first["candidate_sha256"] == second["candidate_sha256"]
     assert first["manifest_sha256"] == second["manifest_sha256"]
     assert first["manifest_file_sha256"] == second["manifest_file_sha256"]
@@ -849,9 +830,7 @@ def test_reapply_gives_identical_candidate_and_refuses_overwrite(
         tmp_path / "second" / "edit-manifest.json"
     ).read_bytes()
     with pytest.raises(ApplyPlanError, match="refusing to overwrite"):
-        apply_plan(
-            FIXTURES / "format-string-01", plan_path, tmp_path / "first", now=NOW
-        )
+        apply_plan(FIXTURES / "format-string-01", plan_path, tmp_path / "first", now=NOW)
 
 
 # ---------------------------------------------------------------------------

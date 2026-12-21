@@ -117,9 +117,7 @@ def _write_program_header(out: bytearray, elf: ELF64, index: int, entry: bytes) 
     out[offset : offset + PROGRAM_HEADER_SIZE] = entry
 
 
-def _convert_note(
-    image: bytes, code: bytes, note: Segment, elf: ELF64
-) -> tuple[bytes, Segment]:
+def _convert_note(image: bytes, code: bytes, note: Segment, elf: ELF64) -> tuple[bytes, Segment]:
     out, append_offset = _append_page_aligned(image, code)
     # Do NOT reuse the PT_NOTE's page: on normal binaries the note lives inside
     # an existing R--/R-X PT_LOAD, so that page is already mapped.
@@ -139,9 +137,7 @@ def _convert_note(
     return bytes(out), new_segment
 
 
-def _extend_segment(
-    image: bytes, code: bytes, seg: Segment, elf: ELF64
-) -> tuple[bytes, Segment]:
+def _extend_segment(image: bytes, code: bytes, seg: Segment, elf: ELF64) -> tuple[bytes, Segment]:
     # The segment reaches EOF, so the appended code sits exactly after its file
     # image: no padding gap, and p_vaddr continues contiguously.
     code_vaddr = seg.p_vaddr + seg.p_filesz
@@ -155,12 +151,25 @@ def _extend_segment(
         elf,
         seg.index,
         _PROGRAM_HEADER.pack(
-            seg.p_type, seg.p_flags, seg.p_offset, seg.p_vaddr, seg.p_paddr,
-            new_filesz, new_memsz, seg.p_align,
+            seg.p_type,
+            seg.p_flags,
+            seg.p_offset,
+            seg.p_vaddr,
+            seg.p_paddr,
+            new_filesz,
+            new_memsz,
+            seg.p_align,
         ),
     )
     new_segment = Segment(
-        seg.index, seg.p_type, seg.p_flags, seg.p_offset, seg.p_vaddr, seg.p_paddr,
-        new_filesz, new_memsz, seg.p_align,
+        seg.index,
+        seg.p_type,
+        seg.p_flags,
+        seg.p_offset,
+        seg.p_vaddr,
+        seg.p_paddr,
+        new_filesz,
+        new_memsz,
+        seg.p_align,
     )
     return bytes(out), new_segment

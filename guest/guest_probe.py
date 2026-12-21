@@ -30,9 +30,17 @@ SCHEMA_VERSION = "GuestProbeV1"
 PROFILE_PATH = Path("/etc/bdre-s1/profile.txt")
 CGROUP_ROOT = Path("/sys/fs/cgroup")
 BINFMT_ROOT = Path("/proc/sys/fs/binfmt_misc")
-HOST_MOUNT_FSTYPES = frozenset({
-    "virtiofs", "9p", "sshfs", "fuse.sshfs", "drvfs", "vboxsf", "vmhgfs",
-})
+HOST_MOUNT_FSTYPES = frozenset(
+    {
+        "virtiofs",
+        "9p",
+        "sshfs",
+        "fuse.sshfs",
+        "drvfs",
+        "vboxsf",
+        "vmhgfs",
+    }
+)
 RUNNER_CGROUP_PREFIX = "binaryrepair-s1-"
 S1_WORK_SUFFIX = ".s1-work"
 
@@ -82,16 +90,19 @@ def _read_binfmt() -> dict:
 
 def _read_tools() -> dict:
     tools: dict = {}
-    for name, binary in (("qemu_x86_64", "/usr/bin/qemu-x86_64-static"),
-                         ("gcc_x86_64", "/usr/bin/x86_64-linux-gnu-gcc")):
+    for name, binary in (
+        ("qemu_x86_64", "/usr/bin/qemu-x86_64-static"),
+        ("gcc_x86_64", "/usr/bin/x86_64-linux-gnu-gcc"),
+    ):
         path = Path(binary)
         if not path.is_file():
             tools[name] = None
             continue
         version_line = None
         try:
-            proc = subprocess.run([str(path), "--version"], capture_output=True,
-                                  text=True, timeout=10, check=False)
+            proc = subprocess.run(
+                [str(path), "--version"], capture_output=True, text=True, timeout=10, check=False
+            )
             version_line = (proc.stdout or "").splitlines()[0].strip() if proc.stdout else None
         except (OSError, subprocess.SubprocessError):
             version_line = None
@@ -123,12 +134,14 @@ def _read_mounts() -> dict:
         fstypes.add(fstype)
         source_is_host_path = source.startswith("/Users/") or source.startswith("/home/")
         if fstype in HOST_MOUNT_FSTYPES or source_is_host_path:
-            suspicious.append({
-                "mount_point": mount_point,
-                "fstype": fstype,
-                "source": source,
-                "readonly": "ro" in left_fields[5].split(","),
-            })
+            suspicious.append(
+                {
+                    "mount_point": mount_point,
+                    "fstype": fstype,
+                    "source": source,
+                    "readonly": "ro" in left_fields[5].split(","),
+                }
+            )
     return {
         "host_mounts_present": bool(suspicious),
         "host_mount_entries": suspicious,
@@ -138,8 +151,11 @@ def _read_mounts() -> dict:
 
 
 def _read_network() -> dict:
-    interfaces = sorted(p.name for p in Path("/sys/class/net").iterdir()) if Path(
-        "/sys/class/net").is_dir() else []
+    interfaces = (
+        sorted(p.name for p in Path("/sys/class/net").iterdir())
+        if Path("/sys/class/net").is_dir()
+        else []
+    )
     routes: list[str] = []
     text = _read_text(Path("/proc/net/route")) or ""
     for line in text.splitlines()[1:]:
@@ -154,6 +170,7 @@ def _read_identity() -> dict:
     nobody_gid = 65534
     try:
         import pwd
+
         entry = pwd.getpwnam("nobody")
         nobody_uid, nobody_gid = entry.pw_uid, entry.pw_gid
     except (ImportError, KeyError):
@@ -175,8 +192,11 @@ def _cgroup_info() -> dict:
         "controllers": sorted(controllers),
         "subtree_control": sorted(subtree),
         "root_writable": bool(mounted and os.access(root, os.W_OK)),
-        "available": bool(mounted and os.access(root, os.W_OK)
-                         and all(c in controllers for c in ("memory", "pids", "cpu"))),
+        "available": bool(
+            mounted
+            and os.access(root, os.W_OK)
+            and all(c in controllers for c in ("memory", "pids", "cpu"))
+        ),
     }
 
 
@@ -243,18 +263,22 @@ def _nobody_processes(nobody_uid: int) -> list[dict]:
             continue
         uids = {int(uid_match.group(i)) for i in range(1, 5)}
         if nobody_uid in uids:
-            found.append({
-                "pid": pid,
-                "state": state_match.group(1) if state_match else None,
-            })
+            found.append(
+                {
+                    "pid": pid,
+                    "state": state_match.group(1) if state_match else None,
+                }
+            )
     return sorted(found, key=lambda item: item["pid"])
 
 
 def collect_cleanup() -> dict:
     identity = _read_identity()
-    leftover_cgroups = sorted(
-        p.name for p in CGROUP_ROOT.glob(RUNNER_CGROUP_PREFIX + "*") if p.is_dir()
-    ) if CGROUP_ROOT.is_dir() else []
+    leftover_cgroups = (
+        sorted(p.name for p in CGROUP_ROOT.glob(RUNNER_CGROUP_PREFIX + "*") if p.is_dir())
+        if CGROUP_ROOT.is_dir()
+        else []
+    )
     leftover_work: list[str] = []
     for parent in (Path("/var/lib/bdre-s1"), Path("/tmp")):
         if not parent.is_dir():

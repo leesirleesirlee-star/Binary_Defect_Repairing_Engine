@@ -94,9 +94,7 @@ def test_bind_rejects_overlapping_roles() -> None:
 
 def test_bind_rejects_empty_or_duplicate_lists() -> None:
     with pytest.raises(EvolveError, match="must not be empty"):
-        bind_holdouts(
-            {"cases": []}, gate_ids=[], measurement_ids=MEASUREMENT_IDS, reserve_ids=[]
-        )
+        bind_holdouts({"cases": []}, gate_ids=[], measurement_ids=MEASUREMENT_IDS, reserve_ids=[])
     with pytest.raises(EvolveError, match="duplicate"):
         bind_holdouts(
             {"cases": []},

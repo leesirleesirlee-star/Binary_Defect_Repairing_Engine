@@ -216,9 +216,7 @@ class _Assembler:
             out += bytes([(sib_index & 7) << 3 | (base & 7)])
         return out + disp_bytes
 
-    def _mem(
-        self, mem: _Memory, reg: int, *, opcode: list[int], w: bool
-    ) -> None:
+    def _mem(self, mem: _Memory, reg: int, *, opcode: list[int], w: bool) -> None:
         """Emit an instruction whose r/m operand is ``mem`` and reg is ``reg``."""
         if mem.rip:
             self.emit(self._rex(w, reg, 0, 0) + bytes(opcode))
@@ -384,20 +382,14 @@ class _Assembler:
             if dst_size == 4:
                 if not -(2**31) <= value < 2**32:
                     raise AsmError("imm32 out of range")
-                self.emit(
-                    (b"\x41" if dst_code >= 8 else b"") + bytes([0xB8 + (dst_code & 7)])
-                )
+                self.emit((b"\x41" if dst_code >= 8 else b"") + bytes([0xB8 + (dst_code & 7)]))
                 self.emit(struct.pack("<I", value & 0xFFFFFFFF))
                 return
             if -(2**31) <= value < 2**31:
-                self.emit(
-                    self._rex(True, 0, 0, dst_code) + b"\xc7" + self._modrm(3, 0, dst_code)
-                )
+                self.emit(self._rex(True, 0, 0, dst_code) + b"\xc7" + self._modrm(3, 0, dst_code))
                 self.emit(struct.pack("<i", value))
             else:
-                self.emit(
-                    self._rex(True, 0, 0, dst_code) + bytes([0xB8 + (dst_code & 7)])
-                )
+                self.emit(self._rex(True, 0, 0, dst_code) + bytes([0xB8 + (dst_code & 7)]))
                 self.emit(struct.pack("<q", value))
             return
         if _is_memory(dst):
@@ -415,9 +407,7 @@ class _Assembler:
         if dst_size != src_size:
             raise AsmError("operand sizes differ")
         self.emit(
-            self._rex(dst_size == 8, src, 0, dst)
-            + bytes([opcode])
-            + self._modrm(3, src, dst)
+            self._rex(dst_size == 8, src, 0, dst) + bytes([opcode]) + self._modrm(3, src, dst)
         )
 
     def _add_sub(self, ops: list[str], *, add: bool) -> None:
@@ -428,25 +418,19 @@ class _Assembler:
                 raise AsmError("operand sizes differ")
             opcode = 0x01 if add else 0x29
             self.emit(
-                self._rex(dst_size == 8, src, 0, dst)
-                + bytes([opcode])
-                + self._modrm(3, src, dst)
+                self._rex(dst_size == 8, src, 0, dst) + bytes([opcode]) + self._modrm(3, src, dst)
             )
             return
         value = self._imm(ops[1])
         if dst_size != 8:
             raise AsmError("imm form needs a 64-bit register")
         if -128 <= value <= 127:
-            self.emit(
-                self._rex(True, 0, 0, dst) + b"\x83" + self._modrm(3, 0 if add else 5, dst)
-            )
+            self.emit(self._rex(True, 0, 0, dst) + b"\x83" + self._modrm(3, 0 if add else 5, dst))
             self.emit(struct.pack("<b", value))
             return
         if not -(2**31) <= value < 2**31:
             raise AsmError("add/sub immediate out of range")
-        self.emit(
-            self._rex(True, 0, 0, dst) + b"\x81" + self._modrm(3, 0 if add else 5, dst)
-        )
+        self.emit(self._rex(True, 0, 0, dst) + b"\x81" + self._modrm(3, 0 if add else 5, dst))
         self.emit(struct.pack("<i", value))
 
     def _cmp(self, ops: list[str]) -> None:
@@ -486,9 +470,7 @@ class _Assembler:
                 # compare set for relational guards (#224).  Sizes must match
                 # exactly; anything else is an explicit error, never a guess.
                 if size not in (4, 8):
-                    raise AsmError(
-                        "memory-vs-register compare needs a dword/qword size hint"
-                    )
+                    raise AsmError("memory-vs-register compare needs a dword/qword size hint")
                 if right_size != size:
                     raise AsmError("memory-vs-register compare sizes differ")
                 self._mem(mem, right_reg, opcode=[[0x39], [0x3B]][size == 8], w=size == 8)
@@ -517,9 +499,7 @@ class _Assembler:
                 # x86-64 ground truth: a 64-bit constant must fit imm32
                 # sign-extended; larger constants need a register.
                 if not -(2**31) <= value < 2**31:
-                    raise AsmError(
-                        "qword compare immediate must fit sign-extended imm32"
-                    )
+                    raise AsmError("qword compare immediate must fit sign-extended imm32")
                 self._mem(mem, 7, opcode=[0x81], w=True)
                 self.emit(struct.pack("<i", value))
                 return
@@ -527,9 +507,7 @@ class _Assembler:
         reg, size = self._reg(left)
         value = self._imm(right)
         if size == 4 and -128 <= value <= 127:
-            self.emit(
-                self._rex(False, 0, 0, reg) + b"\x83" + self._modrm(3, 7, reg)
-            )
+            self.emit(self._rex(False, 0, 0, reg) + b"\x83" + self._modrm(3, 7, reg))
             self.emit(struct.pack("<b", value))
             return
         self.emit(self._rex(size == 8, 0, 0, reg) + b"\x81" + self._modrm(3, 7, reg))
@@ -540,19 +518,11 @@ class _Assembler:
         src, src_size = self._reg(ops[1])
         if dst_size != src_size:
             raise AsmError("operand sizes differ")
-        self.emit(
-            self._rex(dst_size == 8, src, 0, dst)
-            + b"\x85"
-            + self._modrm(3, src, dst)
-        )
+        self.emit(self._rex(dst_size == 8, src, 0, dst) + b"\x85" + self._modrm(3, src, dst))
 
     def _incdec(self, ops: list[str], *, dec: bool) -> None:
         reg, size = self._reg(ops[0])
-        self.emit(
-            (b"\x48" if size == 8 else b"")
-            + b"\xff"
-            + self._modrm(3, 1 if dec else 0, reg)
-        )
+        self.emit((b"\x48" if size == 8 else b"") + b"\xff" + self._modrm(3, 1 if dec else 0, reg))
 
 
 def _is_memory(token: str) -> bool:
@@ -725,8 +695,21 @@ _POP64 = {
     "rax": b"\x58",
 }
 _SAVE_ORDER = (
-    "r15", "r14", "r13", "r12", "r11", "r10", "r9", "r8",
-    "rdi", "rsi", "rbp", "rbx", "rdx", "rcx", "rax",
+    "r15",
+    "r14",
+    "r13",
+    "r12",
+    "r11",
+    "r10",
+    "r9",
+    "r8",
+    "rdi",
+    "rsi",
+    "rbp",
+    "rbx",
+    "rdx",
+    "rcx",
+    "rax",
 )
 
 

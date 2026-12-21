@@ -187,9 +187,7 @@ def _draft_content_errors(draft: dict) -> list[str]:
             errors.append(f"requirements_contradictory:duplicate_requirement_id:{rid}")
         req_ids.add(rid)
         if item.get("authority") != "user_requirement":
-            errors.append(
-                f"unapproved_expectation_source:requirement_authority:{rid}"
-            )
+            errors.append(f"unapproved_expectation_source:requirement_authority:{rid}")
         for field in ("statement", "submitted_by", "submitted_at"):
             if not isinstance(item.get(field), str) or not item.get(field):
                 errors.append(f"requirements_contradictory:{rid}:{field}_missing")
@@ -246,7 +244,8 @@ def _draft_content_errors(draft: dict) -> list[str]:
                 errors.append(f"requirements_contradictory:{eid}:{field}_missing")
         derived = item.get("derived_from")
         if not isinstance(derived, dict) or derived.get("kind") not in (
-            "user_requirement", "ai_suggestion"
+            "user_requirement",
+            "ai_suggestion",
         ):
             errors.append(f"unapproved_expectation_source:{eid}:derived_from_invalid")
         else:
@@ -254,15 +253,11 @@ def _draft_content_errors(draft: dict) -> list[str]:
             source_id = derived.get("id")
             if kind == "user_requirement":
                 if source_id not in req_ids:
-                    errors.append(
-                        f"unapproved_expectation_source:{eid}:unknown_user_requirement"
-                    )
+                    errors.append(f"unapproved_expectation_source:{eid}:unknown_user_requirement")
                 else:
                     referenced_reqs.add(str(source_id))
             elif source_id not in sug_ids:
-                errors.append(
-                    f"unapproved_expectation_source:{eid}:unknown_ai_suggestion"
-                )
+                errors.append(f"unapproved_expectation_source:{eid}:unknown_ai_suggestion")
         if criterion in criteria_seen:
             if criteria_seen[criterion] != statement:
                 errors.append(f"requirements_contradictory:criterion:{criterion}")
@@ -309,9 +304,7 @@ def validate_contract_draft_semantics(draft: dict) -> list[str]:
             errors.append("requirements_contradictory:reviewer_decision_invalid")
         else:
             decisions.append(decision)
-        if not isinstance(reviewer.get("reviewed_at"), str) or not reviewer.get(
-            "reviewed_at"
-        ):
+        if not isinstance(reviewer.get("reviewed_at"), str) or not reviewer.get("reviewed_at"):
             errors.append("requirements_contradictory:reviewed_at_missing")
     if status == "approved_for_freeze":
         if not _sha(record_sha):
@@ -414,8 +407,12 @@ def validate_contract_freeze_semantics(
         freeze.get("contract_id", "")
     ):
         errors.append("contract_invalid:contract_id")
-    for field in ("contract_sha256", "binary_sha256", "case_set_sha256",
-                  "execution_case_set_sha256"):
+    for field in (
+        "contract_sha256",
+        "binary_sha256",
+        "case_set_sha256",
+        "execution_case_set_sha256",
+    ):
         if not _sha(freeze.get(field)):
             errors.append(f"contract_invalid:{field}")
     supersedes_sha = freeze.get("supersedes_contract_sha256")
@@ -504,14 +501,9 @@ def validate_contract_freeze_semantics(
             if contract.get("case_set_sha256") != freeze.get("execution_case_set_sha256"):
                 errors.append("artifact_binding_mismatch:contract_case_set_sha256")
             errors.extend(
-                f"contract_invalid:{err}"
-                for err in validate_repair_contract_semantics(contract)
+                f"contract_invalid:{err}" for err in validate_repair_contract_semantics(contract)
             )
-            required = (
-                closure_checks(oracle_profile)
-                if isinstance(oracle_profile, dict)
-                else []
-            )
+            required = closure_checks(oracle_profile) if isinstance(oracle_profile, dict) else []
             excluded = freeze.get("excluded_criteria")
             if not isinstance(excluded, list):
                 errors.append("contract_invalid:excluded_criteria_invalid")
@@ -561,9 +553,7 @@ def validate_contract_freeze_semantics(
                 errors.append("oracle_binding_mismatch:profile_id")
             if profile_ref.get("profile_version") != oracle_profile.get("profile_version"):
                 errors.append("oracle_binding_mismatch:profile_version")
-            if profile_sha is not None and profile_sha != oracle_profile_sha256(
-                oracle_profile
-            ):
+            if profile_sha is not None and profile_sha != oracle_profile_sha256(oracle_profile):
                 errors.append("oracle_binding_mismatch:profile_sha256")
     elif isinstance(profile_ref, dict) and profile_ref.get("profile_id") in PROFILE_IDS:
         try:
@@ -607,9 +597,9 @@ def validate_contract_freeze_semantics(
             if case_set.get("binary_sha256") != freeze.get("binary_sha256"):
                 errors.append("artifact_binding_mismatch:case_set_binary_sha256")
             if isinstance(oracle_profile, dict):
-                if case_set_execution_sha256(
-                    case_set, oracle_profile
-                ) != freeze.get("execution_case_set_sha256"):
+                if case_set_execution_sha256(case_set, oracle_profile) != freeze.get(
+                    "execution_case_set_sha256"
+                ):
                     errors.append("case_set_stale:execution_case_set_sha256_mismatch")
                 else:
                     try:
@@ -675,8 +665,7 @@ def invalidate_contract_freeze(
         raise ValueError(f"unknown invalidation reason code: {reason_code}")
     if _INVALIDATION_PAIRS[reason_code] != changed_artifact:
         raise ValueError(
-            f"reason {reason_code} requires changed_artifact "
-            f"{_INVALIDATION_PAIRS[reason_code]!r}"
+            f"reason {reason_code} requires changed_artifact {_INVALIDATION_PAIRS[reason_code]!r}"
         )
     if replacement_contract_sha256 is not None and not _sha(replacement_contract_sha256):
         raise ValueError("replacement_contract_sha256 must be a sha256 or null")
@@ -821,9 +810,7 @@ def validate_case_set_semantics(
         if normative is None:
             errors.append("oracle_profile_missing:unknown_profile_version")
         elif profile_ref.get("profile_sha256") != oracle_profile_sha256(normative):
-            errors.append(
-                "oracle_profile_missing:profile_document_required_for_non_normative_hash"
-            )
+            errors.append("oracle_profile_missing:profile_document_required_for_non_normative_hash")
         else:
             profile_for_checks = normative
     cases = case_set.get("cases")
@@ -859,24 +846,18 @@ def validate_case_set_semantics(
                 allowed_sources.add("legacy_frozen_human_approved")
             if source not in allowed_sources:
                 errors.append(f"unapproved_expectation_source:{cid}:{source}")
-            if not isinstance(exp_prov.get("reference"), str) or not exp_prov.get(
-                "reference"
-            ):
+            if not isinstance(exp_prov.get("reference"), str) or not exp_prov.get("reference"):
                 errors.append(f"unapproved_expectation_source:{cid}:reference_missing")
             if source == "human_approved" or source == "legacy_frozen_human_approved":
                 if source == "human_approved":
                     if not isinstance(exp_prov.get("approved_by"), str) or not exp_prov.get(
                         "approved_by"
                     ):
-                        errors.append(
-                            f"unapproved_expectation_source:{cid}:approved_by_missing"
-                        )
+                        errors.append(f"unapproved_expectation_source:{cid}:approved_by_missing")
                     if not isinstance(exp_prov.get("approved_at"), str) or not exp_prov.get(
                         "approved_at"
                     ):
-                        errors.append(
-                            f"unapproved_expectation_source:{cid}:approved_at_missing"
-                        )
+                        errors.append(f"unapproved_expectation_source:{cid}:approved_at_missing")
             elif source == "user_supplied":
                 if (
                     exp_prov.get("approved_by") is not None
@@ -898,9 +879,11 @@ def validate_case_set_semantics(
                 stdin.get("artifact_ref"), stdin.get("sha256")
             ):
                 errors.append(f"case_set_invalid:{cid}:stdin_binding")
-            elif isinstance(stdin.get("size"), bool) or not isinstance(
-                stdin.get("size"), int
-            ) or stdin.get("size") < 0:
+            elif (
+                isinstance(stdin.get("size"), bool)
+                or not isinstance(stdin.get("size"), int)
+                or stdin.get("size") < 0
+            ):
                 errors.append(f"case_set_invalid:{cid}:stdin_size")
         env = inp.get("env")
         if not isinstance(env, dict):
@@ -928,25 +911,27 @@ def validate_case_set_semantics(
             seen_paths.add(str(path))
             if not _artifact_ref_matches(record.get("artifact_ref"), record.get("sha256")):
                 errors.append(f"case_set_invalid:{cid}:input_file_binding")
-            if isinstance(record.get("size"), bool) or not isinstance(
-                record.get("size"), int
-            ) or record.get("size") < 0:
+            if (
+                isinstance(record.get("size"), bool)
+                or not isinstance(record.get("size"), int)
+                or record.get("size") < 0
+            ):
                 errors.append(f"case_set_invalid:{cid}:input_file_size")
         stdin_sha = stdin.get("sha256") if isinstance(stdin, dict) else None
-        input_key = "\x00".join([
-            "\x01".join(str(a) for a in (argv if isinstance(argv, list) else [])),
-            str(stdin_sha),
-            (
-                "\x01".join(f"{k}={v}" for k, v in sorted(env.items()))
-                if isinstance(env, dict)
-                else ""
-            ),
-            "\x01".join(
-                f"{r.get('path')}={r.get('sha256')}"
-                for r in files
-                if isinstance(r, dict)
-            ),
-        ])
+        input_key = "\x00".join(
+            [
+                "\x01".join(str(a) for a in (argv if isinstance(argv, list) else [])),
+                str(stdin_sha),
+                (
+                    "\x01".join(f"{k}={v}" for k, v in sorted(env.items()))
+                    if isinstance(env, dict)
+                    else ""
+                ),
+                "\x01".join(
+                    f"{r.get('path')}={r.get('sha256')}" for r in files if isinstance(r, dict)
+                ),
+            ]
+        )
         candidate_expected = case.get("expected_candidate")
         try:
             canonical_expected = json.dumps(
@@ -1065,9 +1050,7 @@ def migrate_legacy_case_set_v1(
         has_stderr = "stderr" in expected
         if (has_stdout or has_stderr) and not (checks_stdout and checks_stderr):
             reason_codes.append("legacy_stdout_stderr_requires_output_oracle")
-            errors.append(
-                f"{cid}:{side}:legacy_stdout_stderr_requires_output_oracle"
-            )
+            errors.append(f"{cid}:{side}:legacy_stdout_stderr_requires_output_oracle")
             return None
         termination: dict[str, Any]
         if expected.get("signal") is not None:
@@ -1090,16 +1073,12 @@ def migrate_legacy_case_set_v1(
             if not isinstance(expected.get("stdout"), str):
                 errors.append(f"{cid}:{side}:legacy_stdout_expectation_missing")
                 return None
-            out["stdout_b64"] = base64.b64encode(
-                expected["stdout"].encode("utf-8")
-            ).decode("ascii")
+            out["stdout_b64"] = base64.b64encode(expected["stdout"].encode("utf-8")).decode("ascii")
         if checks_stderr:
             if not isinstance(expected.get("stderr"), str):
                 errors.append(f"{cid}:{side}:legacy_stderr_expectation_missing")
                 return None
-            out["stderr_b64"] = base64.b64encode(
-                expected["stderr"].encode("utf-8")
-            ).decode("ascii")
+            out["stderr_b64"] = base64.b64encode(expected["stderr"].encode("utf-8")).decode("ascii")
         return out
 
     cases: list[dict] = []
@@ -1115,9 +1094,7 @@ def migrate_legacy_case_set_v1(
             errors.append(f"{cid}:legacy_kind_invalid")
             continue
         argv = legacy_case.get("argv")
-        if not isinstance(argv, list) or not argv or not all(
-            isinstance(a, str) for a in argv
-        ):
+        if not isinstance(argv, list) or not argv or not all(isinstance(a, str) for a in argv):
             errors.append(f"{cid}:legacy_argv_invalid")
             continue
         stdin_text = legacy_case.get("stdin", "")
@@ -1139,24 +1116,26 @@ def migrate_legacy_case_set_v1(
         )
         if exp_orig is None or exp_cand is None:
             continue
-        cases.append({
-            "case_id": cid,
-            "category": legacy_case["kind"],
-            "input": {
-                "argv": list(argv),
-                "stdin": stdin_obj,
-                "env": {},
-                "files": [],
-            },
-            "expectation_provenance": {
-                "source": "legacy_frozen_human_approved",
-                "reference": f"{legacy_reference}:{cid}",
-                "approved_by": None,
-                "approved_at": None,
-            },
-            "expected_original": exp_orig,
-            "expected_candidate": exp_cand,
-        })
+        cases.append(
+            {
+                "case_id": cid,
+                "category": legacy_case["kind"],
+                "input": {
+                    "argv": list(argv),
+                    "stdin": stdin_obj,
+                    "env": {},
+                    "files": [],
+                },
+                "expectation_provenance": {
+                    "source": "legacy_frozen_human_approved",
+                    "reference": f"{legacy_reference}:{cid}",
+                    "approved_by": None,
+                    "approved_at": None,
+                },
+                "expected_original": exp_orig,
+                "expected_candidate": exp_cand,
+            }
+        )
     if errors:
         return {
             "ok": False,
@@ -1192,9 +1171,7 @@ def migrate_legacy_case_set_v1(
             "ok": False,
             "case_set": None,
             "errors": _dedupe(semantic_errors),
-            "reason_codes": _dedupe(
-                reason_codes + ["case_set_invalid"]
-            ),
+            "reason_codes": _dedupe(reason_codes + ["case_set_invalid"]),
         }
     return {
         "ok": True,
@@ -1291,9 +1268,13 @@ def project_case_set_execution_records(case_set: dict, profile: dict) -> list[di
 def _reasons_from_errors(errors: list[str], default: str) -> list[str]:
     reasons: list[str] = []
     for err in errors:
-        if err.startswith("oracle_invalid") or "oracle_profile" in err or (
-            "expected_but_oracle_profile_does_not_check" in err
-        ) or "different_oracle_profile" in err or "differential_scope_vacuous" in err:
+        if (
+            err.startswith("oracle_invalid")
+            or "oracle_profile" in err
+            or ("expected_but_oracle_profile_does_not_check" in err)
+            or "different_oracle_profile" in err
+            or "differential_scope_vacuous" in err
+        ):
             reasons.append("oracle_invalid")
             if "expected_but_oracle_profile_does_not_check" in err or (
                 "different_oracle_profile" in err
@@ -1323,9 +1304,7 @@ def _reasons_from_errors(errors: list[str], default: str) -> list[str]:
         if err.startswith("oracle_validation_missing"):
             reasons.append("oracle_validation_missing")
             continue
-        if err.startswith(
-            ("case_expectation_missing", "case_expectation_contradictory")
-        ):
+        if err.startswith(("case_expectation_missing", "case_expectation_contradictory")):
             reasons.append(err.split(":", 1)[0])
             continue
         if err.startswith("case_set_"):
@@ -1395,9 +1374,10 @@ def validate_oracle_validation_record_bindings(
     for field, want in expected.items():
         if bindings.get(field) != want:
             errors.append(f"oracle_binding_mismatch:{field}")
-    if job_request_fingerprint is not None and bindings.get(
-        "job_request_fingerprint"
-    ) != job_request_fingerprint:
+    if (
+        job_request_fingerprint is not None
+        and bindings.get("job_request_fingerprint") != job_request_fingerprint
+    ):
         errors.append("oracle_binding_mismatch:job_request_fingerprint")
     return _dedupe(errors)
 
@@ -1426,6 +1406,7 @@ def evaluate_execution_gate(
     Only state=approved with executable=True permits execution. A job admitted
     with ContractBindingV1 stays admitted_static and is never promoted.
     """
+
     def result(
         state: str,
         *,
@@ -1612,9 +1593,7 @@ def evaluate_execution_gate(
         )
         if binding_errors:
             reasons = ["oracle_invalid"]
-            reasons.extend(
-                code for code in _reasons_from_errors(binding_errors, "oracle_invalid")
-            )
+            reasons.extend(code for code in _reasons_from_errors(binding_errors, "oracle_invalid"))
             reasons.append("oracle_binding_mismatch")
             return result(
                 "needs_requirements",

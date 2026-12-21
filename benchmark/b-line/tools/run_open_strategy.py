@@ -87,9 +87,12 @@ def _sha256_file(path: Path) -> str:
 
 
 def bind_provenance(
-    artifact: dict[str, Any], *,
-    requested_model: str, provider_model: str | None,
-    prompt_sha256: str, response_sha256: str,
+    artifact: dict[str, Any],
+    *,
+    requested_model: str,
+    provider_model: str | None,
+    prompt_sha256: str,
+    response_sha256: str,
 ) -> dict[str, Any]:
     """Bind model provenance from the runner side; never trust the model string."""
     raw = artifact.get("provenance") if isinstance(artifact.get("provenance"), dict) else {}
@@ -107,11 +110,15 @@ def bind_provenance(
 
 
 def _load_key(explicit: Path | None) -> tuple[str, Path] | tuple[None, None]:
-    candidates = [explicit] if explicit else [
-        ROOT / "var" / "assistant.key",
-        ROOT.parent / "var" / "assistant.key",
-        Path("/Users/huageorge/Desktop/二进制2/var/assistant.key"),
-    ]
+    candidates = (
+        [explicit]
+        if explicit
+        else [
+            ROOT / "var" / "assistant.key",
+            ROOT.parent / "var" / "assistant.key",
+            Path("/Users/huageorge/Desktop/二进制2/var/assistant.key"),
+        ]
+    )
     for path in candidates:
         if path and path.is_file():
             lines = path.read_text(encoding="utf-8").splitlines()
@@ -137,10 +144,13 @@ def build_user_prompt(
     valid_cases = []
     for item in cases_doc.get("cases") or []:
         if item.get("kind") == "valid":
-            valid_cases.append({
-                "argv": item.get("argv"), "stdin": item.get("stdin"),
-                "expected": item.get("expected_candidate"),
-            })
+            valid_cases.append(
+                {
+                    "argv": item.get("argv"),
+                    "stdin": item.get("stdin"),
+                    "expected": item.get("expected_candidate"),
+                }
+            )
     invalid = [c for c in cases_doc.get("cases") or [] if c.get("kind") == "invalid"]
     facts = {
         "case_id": case["case_id"],
@@ -157,7 +167,8 @@ def build_user_prompt(
         "valid_cases": valid_cases,
         "invalid_cases": [
             {
-                "argv": c.get("argv"), "stdin": c.get("stdin"),
+                "argv": c.get("argv"),
+                "stdin": c.get("stdin"),
                 "expected_original": c.get("expected_original"),
                 "expected_candidate": c.get("expected_candidate"),
             }
@@ -197,9 +208,13 @@ def legacy_baseline(
     instruction = bytes.fromhex(str(site.get("bytes")))
     message = str(reject.get("message_literal") or "").encode("utf-8")
     error_block = int(str(reject["skip_target"]), 16) if reject.get("skip_target") else None
-    intent = {"op": "ne", "lhs": {"kind": "operand", "name": "destination"},
-              "rhs": {"kind": "constant", "value": 0}}
+    intent = {
+        "op": "ne",
+        "lhs": {"kind": "operand", "name": "destination"},
+        "rhs": {"kind": "constant", "value": 0},
+    }
     from pipeline.repair.guard_intent import lower_intent_to_lines
+
     guard_source = chr(10).join(
         lower_intent_to_lines(intent, operand_map={"destination": "rax"}, parameters=PARAMETERS)
     )
@@ -211,18 +226,28 @@ def legacy_baseline(
         entry = {"mechanism": mode}
         try:
             applied = apply_instruction_guard(
-                case_dir / "vuln.elf", out, site_vaddr=site_vaddr, guard_source=guard_source,
-                instruction=instruction, roles={}, parameters=PARAMETERS, message=message,
-                plan_id="open-strategy-legacy-" + mode, now=U.NOW, allow_cave_free=True,
-                reject_mode=mode, error_block_vaddr=error_block,
+                case_dir / "vuln.elf",
+                out,
+                site_vaddr=site_vaddr,
+                guard_source=guard_source,
+                instruction=instruction,
+                roles={},
+                parameters=PARAMETERS,
+                message=message,
+                plan_id="open-strategy-legacy-" + mode,
+                now=U.NOW,
+                allow_cave_free=True,
+                reject_mode=mode,
+                error_block_vaddr=error_block,
             )
         except (ApplyPlanError, TypeError) as exc:
             entry.update({"apply": "failed", "reason": str(exc)[:220]})
             results.append(entry)
             continue
         entry["apply"] = "applied"
-        verified = U.guest_verify(tools, case, ctx_global, Path(str(applied["candidate"])),
-                                  out / "guest")
+        verified = U.guest_verify(
+            tools, case, ctx_global, Path(str(applied["candidate"])), out / "guest"
+        )
         entry["verdict"] = verified.get("verdict") or "error"
         entry["problems"] = (verified.get("problems") or [])[:2]
         results.append(entry)
@@ -260,11 +285,21 @@ def main() -> int:
     if not key:
         raise SystemExit("provider key unavailable")
     ctx = {
-        "limactl": "limactl", "vm": "binaryrepair", "python": sys.executable,
-        "now": U.NOW, "planner": "live", "sanitizer_mode": "native-rebuild",
-        "live_model": args.model, "live_key_file": str(key_path), "live_dry_run": False,
-        "report_file": None, "timeout": 10.0, "guest_timeout": 300.0,
-        "host_timeout": 900.0, "skip_guest": False, "out_dir": out,
+        "limactl": "limactl",
+        "vm": "binaryrepair",
+        "python": sys.executable,
+        "now": U.NOW,
+        "planner": "live",
+        "sanitizer_mode": "native-rebuild",
+        "live_model": args.model,
+        "live_key_file": str(key_path),
+        "live_dry_run": False,
+        "report_file": None,
+        "timeout": 10.0,
+        "guest_timeout": 300.0,
+        "host_timeout": 900.0,
+        "skip_guest": False,
+        "out_dir": out,
         "stage_run": Path.home() / ".bline-stage" / "gui-live",
     }
     ctx["guest"] = tools.guest_preflight(ctx)
@@ -311,8 +346,11 @@ def main() -> int:
         )
         declared_model = artifact["provenance"]["model_declared_by_model"]
         (out / f"response-meta-{attempt_no}.json").write_text(
-            json.dumps({"model": provider_model, "usage": response.get("usage"),
-                        "id": response.get("id")}, ensure_ascii=False, indent=1),
+            json.dumps(
+                {"model": provider_model, "usage": response.get("usage"), "id": response.get("id")},
+                ensure_ascii=False,
+                indent=1,
+            ),
             encoding="utf-8",
         )
         entry["provider_response_model"] = provider_model
@@ -362,8 +400,9 @@ def main() -> int:
         "attempts": attempts,
         "strategy": {
             "strategy_id": final_artifact.get("strategy_id") if final_artifact else None,
-            "atoms": ([a["action"] for a in final_artifact["reject_plan"]]
-                      if final_artifact else None),
+            "atoms": (
+                [a["action"] for a in final_artifact["reject_plan"]] if final_artifact else None
+            ),
             "declared_validation_plan": (
                 final_artifact.get("validation_plan") if final_artifact else None
             ),
@@ -387,7 +426,7 @@ def main() -> int:
     )
 
     if result["outcome"] == "verified" and final_artifact is not None:
-        evidence = (ROOT / "benchmark/b-line/summary/2026-12-14-s11/cases" / args.case_id)
+        evidence = ROOT / "benchmark/b-line/summary/2026-12-14-s11/cases" / args.case_id
         if evidence.exists():
             shutil.rmtree(evidence)
         evidence.mkdir(parents=True)
@@ -405,9 +444,15 @@ def main() -> int:
         (evidence / "result.json").write_text(
             json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8"
         )
-    print(json.dumps({k: result[k] for k in (
-        "case_id", "outcome", "verdict_sha256", "candidate_sha256", "elapsed_ms"
-    )}, ensure_ascii=False))
+    print(
+        json.dumps(
+            {
+                k: result[k]
+                for k in ("case_id", "outcome", "verdict_sha256", "candidate_sha256", "elapsed_ms")
+            },
+            ensure_ascii=False,
+        )
+    )
     print("attempts:", [(a["attempt"], a.get("valid"), a.get("verdict")) for a in attempts])
     print("legacy:", [(x["mechanism"], x.get("apply"), x.get("verdict")) for x in legacy])
     return 0

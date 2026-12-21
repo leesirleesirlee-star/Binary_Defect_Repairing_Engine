@@ -102,13 +102,20 @@ def _load_key(args: argparse.Namespace) -> str:
             continue
         raw = path.read_bytes()
         if raw.startswith(b"BRKEY0\n"):
-            return base64.b64decode(raw[len(b"BRKEY0\n"):]).decode("utf-8").strip()
+            return base64.b64decode(raw[len(b"BRKEY0\n") :]).decode("utf-8").strip()
         return raw.decode("utf-8").strip()
     raise ProviderError("no DEEPSEEK_API_KEY / var/assistant.key for --planner live")
 
 
-def _finding_v3(fixture_id: str, contract: dict, manifest: dict, view: dict,
-                site: int, target_symbol: str, roles: dict[str, str]) -> dict:
+def _finding_v3(
+    fixture_id: str,
+    contract: dict,
+    manifest: dict,
+    view: dict,
+    site: int,
+    target_symbol: str,
+    roles: dict[str, str],
+) -> dict:
     view_sha = hashlib.sha256(json.dumps(view, sort_keys=True).encode("utf-8")).hexdigest()
     site_hex = f"0x{site:x}"
     function = manifest.get("function") or contract.get("target_function") or "handle"
@@ -152,8 +159,14 @@ def _template_guard(fixture_dir: Path, contract: dict) -> tuple[str, list[str]]:
     return entry["source"], list(entry["roles_used"])
 
 
-def _build_template_plan(fixture_id: str, contract: dict, contract_sha: str,
-                         finding: dict, guard_source: str, roles_used: list[str]) -> dict:
+def _build_template_plan(
+    fixture_id: str,
+    contract: dict,
+    contract_sha: str,
+    finding: dict,
+    guard_source: str,
+    roles_used: list[str],
+) -> dict:
     site_hex = finding["address"]
     template_sha = _sha256_bytes(b"run-auto-human-template-v1")
     return {
@@ -208,9 +221,14 @@ def _build_template_plan(fixture_id: str, contract: dict, contract_sha: str,
     }
 
 
-def _static_verdict(fixture_dir: Path, contract: dict, contract_sha: str,
-                    manifest: dict, out_artifacts: Path,
-                    reapply_bytes: bytes | None = None) -> dict:
+def _static_verdict(
+    fixture_dir: Path,
+    contract: dict,
+    contract_sha: str,
+    manifest: dict,
+    out_artifacts: Path,
+    reapply_bytes: bytes | None = None,
+) -> dict:
     cases = json.loads((fixture_dir / "cases" / "cases.json").read_text(encoding="utf-8"))
     kwargs = {
         "contract": contract,
@@ -227,8 +245,13 @@ def _static_verdict(fixture_dir: Path, contract: dict, contract_sha: str,
     return verify_candidate(kwargs, now="2026-12-12T12:30:00Z")
 
 
-def _lima_guest_verify(fixture_dir: Path, out_artifacts: Path, work: Path,
-                       vm: str, reapply_candidate: Path | None = None) -> dict:
+def _lima_guest_verify(
+    fixture_dir: Path,
+    out_artifacts: Path,
+    work: Path,
+    vm: str,
+    reapply_candidate: Path | None = None,
+) -> dict:
     """Run original + candidate in the disposable Lima guest and verify."""
     if shutil.which("limactl") is None:
         raise RuntimeError("limactl not found; --verify guest needs the Lima VM")
@@ -252,32 +275,45 @@ def _lima_guest_verify(fixture_dir: Path, out_artifacts: Path, work: Path,
     for name in ("original.json", "candidate.json"):
         subprocess.run(["limactl", "copy", f"{vm}:{remote}/{name}", str(work / name)], check=True)
     verdict_path = work / "verdict.json"
-    subprocess.run([
-        sys.executable, "-m", "pipeline.verify.verdict",
-        "--fixture-dir", str(fixture_dir),
-        "--contract", str(fixture_dir / "contract.json"),
-        "--cases", str(fixture_dir / "cases" / "cases.json"),
-        "--observations", str(work / "candidate.json"),
-        "--manifest", str(out_artifacts / "edit-manifest.json"),
-        "--original-elf", str(fixture_dir / "vuln.elf"),
-        "--candidate-elf", str(out_artifacts / "candidate.elf"),
-        "--now", "2026-12-12T12:30:00Z",
-        "--out", str(verdict_path),
-        *(
-            ["--reapply-candidate", str(reapply_candidate)]
-            if reapply_candidate is not None
-            else []
-        ),
-    ], check=False, cwd=ROOT)
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pipeline.verify.verdict",
+            "--fixture-dir",
+            str(fixture_dir),
+            "--contract",
+            str(fixture_dir / "contract.json"),
+            "--cases",
+            str(fixture_dir / "cases" / "cases.json"),
+            "--observations",
+            str(work / "candidate.json"),
+            "--manifest",
+            str(out_artifacts / "edit-manifest.json"),
+            "--original-elf",
+            str(fixture_dir / "vuln.elf"),
+            "--candidate-elf",
+            str(out_artifacts / "candidate.elf"),
+            "--now",
+            "2026-12-12T12:30:00Z",
+            "--out",
+            str(verdict_path),
+            *(
+                ["--reapply-candidate", str(reapply_candidate)]
+                if reapply_candidate is not None
+                else []
+            ),
+        ],
+        check=False,
+        cwd=ROOT,
+    )
     return json.loads(verdict_path.read_text(encoding="utf-8"))
 
 
 def run(args: argparse.Namespace) -> dict:
     fixture_dir = Path(args.fixture).resolve()
     out_root = (
-        Path(args.out).resolve()
-        if args.out
-        else ROOT / "var" / "run-auto" / fixture_dir.name
+        Path(args.out).resolve() if args.out else ROOT / "var" / "run-auto" / fixture_dir.name
     )
     ensure_research_output_path(ROOT, out_root)
     fixture_id = fixture_dir.name
@@ -301,8 +337,11 @@ def run(args: argparse.Namespace) -> dict:
         **research_marker(),
     }
     localised = localise_crash(original_bytes, crash)
-    summary["crash"] = {"signal": localised["signal"], "crash_pc": localised["crash_pc"],
-                        "stack_base": localised["stack_base"]}
+    summary["crash"] = {
+        "signal": localised["signal"],
+        "crash_pc": localised["crash_pc"],
+        "stack_base": localised["stack_base"],
+    }
     summary["localisation"] = {
         "primary_call_site": localised["primary_call_site"],
         "primary_target_symbol": localised["primary_target_symbol"],
@@ -344,12 +383,21 @@ def run(args: argparse.Namespace) -> dict:
     try:
         if args.planner == "live":
             poc_rel = manifest["poc"]["path"]
-            poc = {"input": (fixture_dir / poc_rel).read_text(encoding="utf-8"),
-                   "observed_output": {"status": "not_run"}}
-            record = run_plan(contract, view, poc, api_key=_load_key(args),
-                              model=args.model, contract_sha256=contract_sha,
-                              fixture_id=fixture_id, finding=finding,
-                              plan_schema_version=3)
+            poc = {
+                "input": (fixture_dir / poc_rel).read_text(encoding="utf-8"),
+                "observed_output": {"status": "not_run"},
+            }
+            record = run_plan(
+                contract,
+                view,
+                poc,
+                api_key=_load_key(args),
+                model=args.model,
+                contract_sha256=contract_sha,
+                fixture_id=fixture_id,
+                finding=finding,
+                plan_schema_version=3,
+            )
             if not record["schema_valid"] or not isinstance(record.get("plan"), dict):
                 summary["status"] = "error"
                 summary["reason"] = "the live model did not return a schema-valid FixPlanV3"
@@ -362,8 +410,9 @@ def run(args: argparse.Namespace) -> dict:
             }
         else:
             guard_source, roles_used = _template_guard(fixture_dir, contract)
-            plan = _build_template_plan(fixture_id, contract, contract_sha, finding,
-                                        guard_source, roles_used)
+            plan = _build_template_plan(
+                fixture_id, contract, contract_sha, finding, guard_source, roles_used
+            )
             summary["model"] = {
                 "provider": "human-authored-template",
                 "name": "run-auto-template-v1",
@@ -379,9 +428,7 @@ def run(args: argparse.Namespace) -> dict:
     # Formal sidecar: prove the recognised guard's safety implication. This is
     # not part of the V0-V5 verdict and never turns an unverified run into one.
     try:
-        formal = prove_guard(
-            plan=plan, contract=contract, fixture_id=fixture_id, manifest=manifest
-        )
+        formal = prove_guard(plan=plan, contract=contract, fixture_id=fixture_id, manifest=manifest)
     except FormalError as exc:
         formal = {
             "schema_version": 1,
@@ -409,9 +456,7 @@ def run(args: argparse.Namespace) -> dict:
     apply_guard_plan(fixture_dir, plan_path, finding_path, reapply_artifacts)
     reapply_bytes = (reapply_artifacts / "candidate.elf").read_bytes()
     summary["reapply_sha256"] = result.get("candidate_sha256") and _sha256_bytes(reapply_bytes)
-    summary["reapply_matches_candidate"] = (
-        summary["reapply_sha256"] == summary["candidate_sha256"]
-    )
+    summary["reapply_matches_candidate"] = summary["reapply_sha256"] == summary["candidate_sha256"]
     static = _static_verdict(
         fixture_dir, contract, contract_sha, manifest, artifacts, reapply_bytes
     )
@@ -419,7 +464,10 @@ def run(args: argparse.Namespace) -> dict:
     summary["static_verdict"] = static["verdict"]
     if args.verify == "guest":
         guest = _lima_guest_verify(
-            fixture_dir, artifacts, out_root, args.lima_vm,
+            fixture_dir,
+            artifacts,
+            out_root,
+            args.lima_vm,
             reapply_artifacts / "candidate.elf",
         )
         summary["guest_criteria"] = {row["id"]: row["status"] for row in guest["criteria"]}

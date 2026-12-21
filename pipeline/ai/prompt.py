@@ -153,9 +153,7 @@ def build_prompt_v2(contract: dict, finding: dict, view: dict, poc: dict) -> dic
     fixplan_schema = json.loads(_FIXPLAN_SCHEMA_V2.read_text(encoding="utf-8"))
 
     allowed_edits = contract.get("allowed_edits", {})
-    primitives = (
-        allowed_edits.get("primitives", []) if isinstance(allowed_edits, dict) else []
-    )
+    primitives = allowed_edits.get("primitives", []) if isinstance(allowed_edits, dict) else []
     allowed_primitives = list(primitives) if isinstance(primitives, list) else []
 
     user_payload = {
@@ -224,17 +222,17 @@ def build_prompt_v3(contract: dict, finding: dict, view: dict, poc: dict) -> dic
         "output_schema": fixplan_schema,
         "instruction": (
             "Author exactly one repair with action=site_guard. Write the guard as a "
-            "predicate-IR intent: set guard.language to \"intent\" and put in "
+            'predicate-IR intent: set guard.language to "intent" and put in '
             "guard.source a JSON predicate over semantic operands. Operands are "
             "referenced by role name only ({destination}, {source}, {size}) or by the "
             "declared parameter names; never write a register name, a raw byte "
-            "string, a syscall, a call or a ret. A relation node is {\"op\": "
-            "\"lt\"|\"le\"|\"eq\"|\"ne\"|\"ge\"|\"gt\", \"lhs\": <operand>, \"rhs\": "
-            "<operand>}; combine nodes with {\"op\": \"and\"|\"or\", \"lhs\": ..., "
-            "\"rhs\": ...} and {\"op\": \"not\", \"child\": ...}. Operands are {\"kind\": "
-            "\"operand\", \"name\": \"destination\"}, {\"kind\": \"constant\", "
-            "\"value\": N}, {\"kind\": \"parameter\", \"name\": \"capacity_bytes\"} or "
-            "{\"kind\": \"memory\", \"base\": \"source\", \"offset\": N}. A true "
+            'string, a syscall, a call or a ret. A relation node is {"op": '
+            '"lt"|"le"|"eq"|"ne"|"ge"|"gt", "lhs": <operand>, "rhs": '
+            '<operand>}; combine nodes with {"op": "and"|"or", "lhs": ..., '
+            '"rhs": ...} and {"op": "not", "child": ...}. Operands are {"kind": '
+            '"operand", "name": "destination"}, {"kind": "constant", '
+            '"value": N}, {"kind": "parameter", "name": "capacity_bytes"} or '
+            '{"kind": "memory", "base": "source", "offset": N}. A true '
             "predicate accepts (the original call proceeds); a false predicate rejects "
             "(the engine writes the contract message to fd 2 and exits 1). Fill in "
             "Set guard.reject to 'error_branch' when the contract expects the program's own "
@@ -273,19 +271,19 @@ def _derived_instruction(action: str) -> str:
         )
     return (
         "Author exactly one repair with action=site_guard. Write the guard as a "
-        "predicate-IR intent: set guard.language to \"intent\" and put in "
+        'predicate-IR intent: set guard.language to "intent" and put in '
         "guard.source a JSON predicate over semantic operands. Use only the "
         "derived roles ({destination}, {source}, {size}), the localisation and "
         "the cases below; no human contract is provided. Operands are referenced "
         "by role name only or by the declared parameter names; never write a "
         "register name, a raw byte string, a syscall, a call or a ret. A relation "
-        "node is {\"op\": \"lt\"|\"le\"|\"eq\"|\"ne\"|\"ge\"|\"gt\", \"lhs\": "
-        "<operand>, \"rhs\": <operand>}; combine nodes with {\"op\": \"and\"|\"or\", "
-        "\"lhs\": ..., \"rhs\": ...} and {\"op\": \"not\", \"child\": ...}. Operands "
-        "are {\"kind\": \"operand\", \"name\": \"destination\"}, {\"kind\": "
-        "\"constant\", \"value\": N}, {\"kind\": \"parameter\", \"name\": "
-        "\"capacity_bytes\"} or {\"kind\": \"memory\", \"base\": \"source\", "
-        "\"offset\": N}. A true predicate accepts (the original call proceeds); a "
+        'node is {"op": "lt"|"le"|"eq"|"ne"|"ge"|"gt", "lhs": '
+        '<operand>, "rhs": <operand>}; combine nodes with {"op": "and"|"or", '
+        '"lhs": ..., "rhs": ...} and {"op": "not", "child": ...}. Operands '
+        'are {"kind": "operand", "name": "destination"}, {"kind": '
+        '"constant", "value": N}, {"kind": "parameter", "name": '
+        '"capacity_bytes"} or {"kind": "memory", "base": "source", '
+        '"offset": N}. A true predicate accepts (the original call proceeds); a '
         "false predicate rejects (the engine writes the contract message to fd 2 "
         "and exits 1). Fill in guard, roles_used, accept and reject. Cite the "
         "defect site from finding.address and the crash from localisation.crash_pc. "
@@ -348,8 +346,6 @@ def build_prompt_v3_derived(
     _assert_no_source(system + user)
     prompt_sha256 = hashlib.sha256((system + "\n\n" + user).encode("utf-8")).hexdigest()
     return {"system": system, "user": user, "prompt_sha256": prompt_sha256}
-
-
 
 
 def build_prompt_from_sanitizer(
@@ -442,4 +438,3 @@ def build_prompt_from_sanitizer(
         "prompt_sha256": prompt_sha256,
         "sanitizer_finding": finding,
     }
-

@@ -712,21 +712,33 @@ def author_bypass(
     view = build_disassembly_view(case["case_dir"] / "vuln.elf")
     instructions = list(view.get("instructions") or [])
     site_addr = int(str(row.get("site_address") or "0x0"), 16)
-    index = next((i for i, insn in enumerate(instructions) if int(str(insn.get("address")), 16) >= site_addr), len(instructions) // 2)
+    index = next(
+        (
+            i
+            for i, insn in enumerate(instructions)
+            if int(str(insn.get("address")), 16) >= site_addr
+        ),
+        len(instructions) // 2,
+    )
     trimmed = dict(view)
-    trimmed["instructions"] = instructions[max(0, index - 40): min(len(instructions), index + 16)]
+    trimmed["instructions"] = instructions[max(0, index - 40) : min(len(instructions), index + 16)]
     cases_list = list((case.get("cases_doc") or {}).get("cases") or [])
     finding = {
         "defect_class": row["defect_class"],
         "cwe": row["cwe"],
-        "function": ((case.get("fixture_manifest") or {}).get("defect_site") or {}).get("function") or "handle",
+        "function": ((case.get("fixture_manifest") or {}).get("defect_site") or {}).get("function")
+        or "handle",
         "address": row["site_address"],
         "instruction": row.get("instruction") or "",
         "primitive": "skip",
         "roles": {},
         "parameters": {},
         "status": "confirmed_by_analysis",
-        "evidence": ["defect site is a direct call at " + str(row["site_address"]) + " decoded from the disassembly view"],
+        "evidence": [
+            "defect site is a direct call at "
+            + str(row["site_address"])
+            + " decoded from the disassembly view"
+        ],
     }
     localisation = {
         "primary_call_site": row["site_address"],
@@ -744,8 +756,17 @@ def author_bypass(
             plan = json.loads(saved_plan.read_text(encoding="utf-8"))
             try:
                 jsonschema.validate(plan, load_fixplan_schema(3))
-                write_json(out_dir / "prompt.json", {"system": prompt["system"], "user": prompt["user"]})
-                return {"prompt": prompt, "plan": plan, "error": None, "tokens": saved.get("tokens"), "plan_path": saved_plan, "reused": True}
+                write_json(
+                    out_dir / "prompt.json", {"system": prompt["system"], "user": prompt["user"]}
+                )
+                return {
+                    "prompt": prompt,
+                    "plan": plan,
+                    "error": None,
+                    "tokens": saved.get("tokens"),
+                    "plan_path": saved_plan,
+                    "reused": True,
+                }
             except jsonschema.ValidationError:
                 pass
     write_json(out_dir / "prompt.json", {"system": prompt["system"], "user": prompt["user"]})
@@ -763,7 +784,10 @@ def author_bypass(
         "completion": (usage or {}).get("completion_tokens"),
         "total": (usage or {}).get("total_tokens"),
     }
-    write_json(out_dir / "cost.json", {"model": model, "wall_seconds": wall, "llm_tokens": tokens, "rounds": 1, "retries": 0})
+    write_json(
+        out_dir / "cost.json",
+        {"model": model, "wall_seconds": wall, "llm_tokens": tokens, "rounds": 1, "retries": 0},
+    )
     plan = None
     error = None
     try:
@@ -796,16 +820,31 @@ def author_bypass(
     )
     if plan is not None:
         write_json(out_dir / "fix-plan.json", plan)
-    return {"prompt": prompt, "plan": plan, "error": error, "tokens": tokens, "plan_path": out_dir / "fix-plan.json", "reused": False}
+    return {
+        "prompt": prompt,
+        "plan": plan,
+        "error": error,
+        "tokens": tokens,
+        "plan_path": out_dir / "fix-plan.json",
+        "reused": False,
+    }
 
 
 def apply_bypass_plan(case: dict, row: dict, plan: dict, out_dir: Path, plan_path: Path) -> dict:
     if plan.get("action") != "bypass_call":
-        return {"status": "rejected", "code": "mechanism-mismatch", "reason": "plan action " + repr(plan.get("action")) + " is not bypass_call"}
+        return {
+            "status": "rejected",
+            "code": "mechanism-mismatch",
+            "reason": "plan action " + repr(plan.get("action")) + " is not bypass_call",
+        }
     diagnosis = plan.get("diagnosis") if isinstance(plan.get("diagnosis"), dict) else {}
     declared_site = diagnosis.get("address")
     if isinstance(declared_site, str) and declared_site.lower() != str(row["site_address"]).lower():
-        return {"status": "rejected", "code": "site-mismatch", "reason": "plan site " + declared_site + " != corpus site " + row["site_address"]}
+        return {
+            "status": "rejected",
+            "code": "site-mismatch",
+            "reason": "plan site " + declared_site + " != corpus site " + row["site_address"],
+        }
     from pipeline.repair.prepared_apply import PreparedApplyError, apply_prepared_skip
 
     if out_dir.exists():
@@ -814,11 +853,20 @@ def apply_bypass_plan(case: dict, row: dict, plan: dict, out_dir: Path, plan_pat
         result = apply_prepared_skip(
             case["case_dir"],
             out_dir,
-            {"plan_id": str(plan.get("plan_id") or "universality-bypass"), "plan_path": str(plan_path)},
+            {
+                "plan_id": str(plan.get("plan_id") or "universality-bypass"),
+                "plan_path": str(plan_path),
+            },
         )
     except PreparedApplyError as exc:
-        code = "unsupported-with-reason" if exc.code == "precondition-unsupported" else "apply-failed"
-        return {"status": "unsupported", "code": code, "reason": (exc.code + ": " + exc.reason)[:400]}
+        code = (
+            "unsupported-with-reason" if exc.code == "precondition-unsupported" else "apply-failed"
+        )
+        return {
+            "status": "unsupported",
+            "code": code,
+            "reason": (exc.code + ": " + exc.reason)[:400],
+        }
     write_json(
         out_dir / "apply-result.json",
         {
@@ -826,15 +874,37 @@ def apply_bypass_plan(case: dict, row: dict, plan: dict, out_dir: Path, plan_pat
             "candidate_sha256": result.get("candidate_sha256"),
             "manifest_sha256": result.get("manifest_sha256"),
             "site_vaddr": result.get("site_vaddr") or row["site_address"],
-            "edits": (json.loads(Path(result["manifest"]).read_text(encoding="utf-8")).get("edits") if isinstance(result.get("manifest"), str) else None),
+            "edits": (
+                json.loads(Path(result["manifest"]).read_text(encoding="utf-8")).get("edits")
+                if isinstance(result.get("manifest"), str)
+                else None
+            ),
         },
     )
-    candidate = Path(str(result.get("candidate"))) if result.get("candidate") else out_dir / "candidate.elf"
-    return {"status": "applied", "mechanism": "skip-nop5", "action": "bypass_call", "candidate": candidate, "candidate_sha256": result.get("candidate_sha256"), "manifest": result.get("manifest"), "site_vaddr": result.get("site_vaddr") or row["site_address"]}
+    candidate = (
+        Path(str(result.get("candidate"))) if result.get("candidate") else out_dir / "candidate.elf"
+    )
+    return {
+        "status": "applied",
+        "mechanism": "skip-nop5",
+        "action": "bypass_call",
+        "candidate": candidate,
+        "candidate_sha256": result.get("candidate_sha256"),
+        "manifest": result.get("manifest"),
+        "site_vaddr": result.get("site_vaddr") or row["site_address"],
+    }
 
 
 def run_bypass_case(
-    tools: Any, case: dict, row: dict, ctx: dict, out_root: Path, *, api_key: str | None, model: str, reuse_authoring: bool = False
+    tools: Any,
+    case: dict,
+    row: dict,
+    ctx: dict,
+    out_root: Path,
+    *,
+    api_key: str | None,
+    model: str,
+    reuse_authoring: bool = False,
 ) -> dict:
     out_dir = out_root / "cases" / row["case_id"]
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -857,13 +927,28 @@ def run_bypass_case(
         "provider_plan_reused": False,
     }
     if api_key is None and not reuse_authoring:
-        result.update({"outcome": "unsupported", "reject_reason": "provider key unavailable; authoring skipped"})
+        result.update(
+            {
+                "outcome": "unsupported",
+                "reject_reason": "provider key unavailable; authoring skipped",
+            }
+        )
         write_json(out_dir / "case-result.json", result)
         return result
     try:
-        authored = author_bypass(case, row, api_key=api_key, model=model, out_dir=authoring_dir, reuse=reuse_authoring)
+        authored = author_bypass(
+            case, row, api_key=api_key, model=model, out_dir=authoring_dir, reuse=reuse_authoring
+        )
     except Exception as exc:  # noqa: BLE001 - provider failure is an honest outcome
-        result.update({"outcome": "unsupported", "reject_reason": "authoring unavailable: " + type(exc).__name__ + ": " + str(exc)[:200]})
+        result.update(
+            {
+                "outcome": "unsupported",
+                "reject_reason": "authoring unavailable: "
+                + type(exc).__name__
+                + ": "
+                + str(exc)[:200],
+            }
+        )
         write_json(out_dir / "case-result.json", result)
         return result
     result["new_provider_calls"] = 0 if authored.get("reused") else 1
@@ -871,13 +956,22 @@ def run_bypass_case(
     result["llm_tokens"] = authored["tokens"]
     result["authoring"] = {"plan_valid": authored["plan"] is not None, "error": authored["error"]}
     if authored["plan"] is None:
-        result.update({"outcome": "rejected", "reject_reason": "authoring: " + str(authored["error"])[:220]})
+        result.update(
+            {"outcome": "rejected", "reject_reason": "authoring: " + str(authored["error"])[:220]}
+        )
         write_json(out_dir / "case-result.json", result)
         return result
-    applied = apply_bypass_plan(case, row, authored["plan"], out_dir / "apply", authored["plan_path"])
+    applied = apply_bypass_plan(
+        case, row, authored["plan"], out_dir / "apply", authored["plan_path"]
+    )
     result["apply"] = {k: v for k, v in applied.items() if k != "candidate"}
     if applied["status"] != "applied":
-        result.update({"outcome": "rejected" if applied["status"] == "rejected" else "unsupported", "reject_reason": str(applied.get("code")) + ": " + str(applied.get("reason"))[:260]})
+        result.update(
+            {
+                "outcome": "rejected" if applied["status"] == "rejected" else "unsupported",
+                "reject_reason": str(applied.get("code")) + ": " + str(applied.get("reason"))[:260],
+            }
+        )
         write_json(out_dir / "case-result.json", result)
         return result
     verified = guest_verify(tools, case, ctx, applied.get("candidate"), out_dir / "guest")
@@ -891,7 +985,9 @@ def run_bypass_case(
     elif verified.get("status") == "ok":
         result["outcome"] = "rejected"
         problems = verified.get("problems") or []
-        result["reject_reason"] = "case-oracle: " + ("; ".join(problems)[:300] if problems else "verdict rejected")
+        result["reject_reason"] = "case-oracle: " + (
+            "; ".join(problems)[:300] if problems else "verdict rejected"
+        )
         result["candidate_sha256"] = verified.get("candidate_sha256")
         result["verdict_sha256"] = verified.get("verdict_sha256")
     else:

@@ -83,9 +83,7 @@ def _decoded(value: str) -> bytes:
     return base64.b64decode(value)
 
 
-def decide(
-    contract: dict, corpus: dict, observations: dict, role: str = "candidate"
-) -> dict:
+def decide(contract: dict, corpus: dict, observations: dict, role: str = "candidate") -> dict:
     """Compare observations with the corpus expectations (G1 original check)."""
     if observations.get("binary", {}).get("sha256") != contract.get("binary_sha256"):
         return {"outcome": "rejected", "reason": "binary_sha256_mismatch"}
@@ -135,13 +133,9 @@ def _base_limitations(rows: list[dict[str, Any]], notes: list[str]) -> list[str]
     """Assemble the deterministic limitations list in a fixed order."""
     limitations = [SCOPE_LIMITATION, OPTIONAL_LIMITATION, STATIC_LIMITATION]
     limitations.extend(notes)
-    optional_failed = [
-        row["id"] for row in rows if not row["required"] and row["status"] == FAIL
-    ]
+    optional_failed = [row["id"] for row in rows if not row["required"] and row["status"] == FAIL]
     if optional_failed:
-        limitations.append(
-            "optional check(s) failed: " + ", ".join(optional_failed)
-        )
+        limitations.append("optional check(s) failed: " + ", ".join(optional_failed))
     return limitations
 
 
@@ -168,9 +162,7 @@ def _run_checks(inputs: Inputs, now: str | None) -> dict[str, Any]:
     row, invalid_notes = check_invalid(inputs, observed)
     rows.append(row)
     notes.extend(invalid_notes)
-    row, boundary_notes = check_boundary(
-        inputs, candidate, candidate_error, observed
-    )
+    row, boundary_notes = check_boundary(inputs, candidate, candidate_error, observed)
     rows.append(row)
     notes.extend(boundary_notes)
     candidate_sha = sha256_hex(inputs.candidate_bytes)
@@ -180,8 +172,7 @@ def _run_checks(inputs: Inputs, now: str | None) -> dict[str, Any]:
 
     verdict = _decide(rows, bound=bound)
     if verdict == VERIFIED and not (
-        bound
-        and all(row["status"] == PASS for row in rows if row["required"])
+        bound and all(row["status"] == PASS for row in rows if row["required"])
     ):
         raise VerifierError("refusing success without bound hashes and passing checks")
     return {
@@ -241,9 +232,7 @@ def _assert_verdict_valid(verdict: dict[str, Any]) -> None:
     if verdict.get("verdict") == VERIFIED:
         required = [row for row in verdict.get("criteria", []) if row.get("required")]
         if not required or any(row.get("status") != PASS for row in required):
-            raise VerifierError(
-                "refusing to write success without every required check passing"
-            )
+            raise VerifierError("refusing to write success without every required check passing")
     schema = json.loads(_VERDICT_SCHEMA.read_text(encoding="utf-8"))
     errors = sorted(Draft202012Validator(schema).iter_errors(verdict), key=str)
     if errors:
@@ -286,9 +275,7 @@ def verify_candidate(
     try:
         verdict = _run_checks(inputs, now)
     except UnsupportedInput as exc:
-        verdict = _not_computed(
-            inputs, original_sha, candidate_sha, "unsupported", str(exc), now
-        )
+        verdict = _not_computed(inputs, original_sha, candidate_sha, "unsupported", str(exc), now)
     except Exception as exc:  # noqa: BLE001 - the verdict envelope must never leak
         verdict = _not_computed(
             inputs,
@@ -370,8 +357,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--fixture-dir",
         type=Path,
-        help="fixture directory holding fixture-manifest.json; selects the "
-        "multi-class verifier",
+        help="fixture directory holding fixture-manifest.json; selects the multi-class verifier",
     )
     parser.add_argument(
         "--reapply-candidate",
@@ -401,9 +387,7 @@ def _verify_multiclass(
 ) -> dict[str, Any]:
     """Load the v2 documents and dispatch to the multi-class verifier."""
     fixture_dir = args.fixture_dir if args.fixture_dir is not None else args.contract.parent
-    fixture_manifest, _ = _read_json(
-        fixture_dir / "fixture-manifest.json", "fixture manifest"
-    )
+    fixture_manifest, _ = _read_json(fixture_dir / "fixture-manifest.json", "fixture manifest")
     manifest, _ = _read_json(args.manifest, "manifest")
     original_bytes = _read_bytes(args.original_elf, "original ELF")
     candidate_bytes = _read_bytes(args.candidate_elf, "candidate ELF")

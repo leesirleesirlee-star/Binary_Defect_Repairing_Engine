@@ -87,7 +87,11 @@ def _event_address(event: str, args: tuple[Any, ...]) -> Any:
 
 def _is_loopback(address: Any) -> bool:
     if isinstance(address, str):
-        if address.startswith("/") or address.startswith("localhost"):
+        if (
+            address.startswith("/")
+            or address.startswith("localhost")
+            or address in ("::1", "127.0.0.1")
+        ):
             return True
         match = re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://([^/]+)", address)
         host = match.group(1) if match else address

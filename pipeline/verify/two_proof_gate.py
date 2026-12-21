@@ -100,8 +100,7 @@ COMPLIANCE_RECORD_SCHEMA_VERSION = "ContractComplianceRecordV1"
 COMPLIANCE_CHECKER_ID = contract_compliance.CHECKER_ID
 ATTESTATION_SCHEMA_VERSION = "GuestAttestationV1"
 ATTESTATION_LEVELS = ("config_record", "signed_runner_claim", "rooted_measurement")
-DEFAULT_ALLOWED_ATTESTATION_LEVELS = ("config_record", "signed_runner_claim",
-                                      "rooted_measurement")
+DEFAULT_ALLOWED_ATTESTATION_LEVELS = ("config_record", "signed_runner_claim", "rooted_measurement")
 SIGNING_PURPOSE = "verification"
 SIGNING_ALGORITHM = "Ed25519"
 ARTIFACT_PREFIX = "var/artifacts/sha256/"
@@ -136,29 +135,59 @@ _CRITICAL_BEHAVIOUR_CHECKS = (
 )
 _CANDIDATE_FAILURE_CHECK_PREFIX = "case:"
 _CANDIDATE_FAILURE_CHECK_SUFFIXES = (
-    ":candidate_no_timeout", ":candidate_no_signal", ":candidate_exit_code",
+    ":candidate_no_timeout",
+    ":candidate_no_signal",
+    ":candidate_exit_code",
 )
 _PROOF_BINDING_FIELDS = (
-    "context_sha256", "binary_sha256", "contract_sha256", "case_set_sha256",
-    "strategy_sha256", "candidate_sha256",
+    "context_sha256",
+    "binary_sha256",
+    "contract_sha256",
+    "case_set_sha256",
+    "strategy_sha256",
+    "candidate_sha256",
 )
 _BEHAVIOUR_BINDING_FIELDS = _PROOF_BINDING_FIELDS + (
-    "job_id", "intake_mode", "request_fingerprint", "original_sha256",
-    "oracle_profile_id", "oracle_profile_version", "oracle_profile_sha256",
-    "attestation_sha256", "attestation_level", "backend_id",
+    "job_id",
+    "intake_mode",
+    "request_fingerprint",
+    "original_sha256",
+    "oracle_profile_id",
+    "oracle_profile_version",
+    "oracle_profile_sha256",
+    "attestation_sha256",
+    "attestation_level",
+    "backend_id",
 )
 _S1_CONTEXT_REQUIRED = (
-    "schema_version", "job_id", "intake_mode", "binary", "cases", "contract",
-    "strategy", "execution", "provenance",
+    "schema_version",
+    "job_id",
+    "intake_mode",
+    "binary",
+    "cases",
+    "contract",
+    "strategy",
+    "execution",
+    "provenance",
 )
 _BINDING_FIELDS = (
-    "binary_sha256", "input_evidence_bundle_sha256", "contract_sha256",
-    "contract_freeze_sha256", "requirements_draft_sha256",
-    "verification_evidence_bundle_sha256", "case_set_sha256",
-    "execution_case_set_sha256", "oracle_profile_sha256",
-    "oracle_validation_record_sha256", "strategy_sha256", "candidate_sha256",
-    "mitigation_artifact_sha256", "edit_manifest_sha256", "behaviour_proof_sha256",
-    "compliance_proof_sha256", "backend_specific_proof_sha256",
+    "binary_sha256",
+    "input_evidence_bundle_sha256",
+    "contract_sha256",
+    "contract_freeze_sha256",
+    "requirements_draft_sha256",
+    "verification_evidence_bundle_sha256",
+    "case_set_sha256",
+    "execution_case_set_sha256",
+    "oracle_profile_sha256",
+    "oracle_validation_record_sha256",
+    "strategy_sha256",
+    "candidate_sha256",
+    "mitigation_artifact_sha256",
+    "edit_manifest_sha256",
+    "behaviour_proof_sha256",
+    "compliance_proof_sha256",
+    "backend_specific_proof_sha256",
     "capability_profile_sha256",
 )
 
@@ -179,8 +208,7 @@ def _is_sha(value: Any) -> bool:
     return isinstance(value, str) and bool(_SHA_RE.match(value))
 
 
-def _check(checks: list[dict[str, Any]], check_id: str, passed: bool,
-           evidence: Any = "") -> bool:
+def _check(checks: list[dict[str, Any]], check_id: str, passed: bool, evidence: Any = "") -> bool:
     checks.append({"id": check_id, "passed": bool(passed), "evidence": evidence})
     return bool(passed)
 
@@ -193,12 +221,20 @@ def _dedupe(items: list[str]) -> list[str]:
     return out
 
 
-_ORACLE_REASON_CODES = frozenset({
-    "oracle_valid", "oracle_invalid", "oracle_original_mismatch",
-    "oracle_contradictory", "oracle_unsupported_check", "oracle_binding_mismatch",
-    "oracle_validation_missing", "oracle_scope_insufficient",
-    "input_integrity_failed", "infrastructure_failure",
-})
+_ORACLE_REASON_CODES = frozenset(
+    {
+        "oracle_valid",
+        "oracle_invalid",
+        "oracle_original_mismatch",
+        "oracle_contradictory",
+        "oracle_unsupported_check",
+        "oracle_binding_mismatch",
+        "oracle_validation_missing",
+        "oracle_scope_insufficient",
+        "input_integrity_failed",
+        "infrastructure_failure",
+    }
+)
 
 
 def _reason_codes(items: list[str]) -> list[str]:
@@ -211,10 +247,13 @@ def _oracle_reason_codes(items: list[str]) -> list[str]:
 
 def _schema_errors(doc: Any, schema_path: Path, label: str) -> list[str]:
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
-    errors = sorted(jsonschema.Draft202012Validator(schema).iter_errors(doc),
-                    key=lambda error: list(error.path))
-    return [f"{label} at {'.'.join(str(p) for p in err.path) or '<root>'}: {err.message}"
-            for err in errors]
+    errors = sorted(
+        jsonschema.Draft202012Validator(schema).iter_errors(doc), key=lambda error: list(error.path)
+    )
+    return [
+        f"{label} at {'.'.join(str(p) for p in err.path) or '<root>'}: {err.message}"
+        for err in errors
+    ]
 
 
 def _read_optional_bytes(*sources: Any) -> tuple[bytes | None, str | None]:
@@ -287,9 +326,7 @@ def _parse_json_bytes(data: bytes, label: str) -> dict[str, Any]:
 
 def verifier_verdict_record_payload(record: dict[str, Any]) -> bytes:
     """Deterministic signing payload for one verifier verdict record."""
-    return (
-        VERDICT_RECORD_DOMAIN + "\n" + canonical_json(record)
-    ).encode("utf-8")
+    return (VERDICT_RECORD_DOMAIN + "\n" + canonical_json(record)).encode("utf-8")
 
 
 def verifier_verdict_record_sha256(record: dict[str, Any]) -> str:
@@ -352,7 +389,8 @@ def build_verifier_verdict_record(
 
 
 def validate_verifier_verdict_record(
-    record: Any, outcome: dict[str, Any] | None = None,
+    record: Any,
+    outcome: dict[str, Any] | None = None,
 ) -> list[str]:
     """Tightly validate one VerifierVerdictRecordV1 (and optional outcome)."""
     errors: list[str] = []
@@ -394,8 +432,14 @@ def validate_verifier_verdict_record(
         if claim.get("signed_by_verify") is not True:
             errors.append("verdict_record_claim_not_signed_by_verify")
         if claim.get("status") not in (
-            "verified", "rejected", "unverified", "unsupported", "not_run",
-            "uncertain", "budget_exhausted", "needs_requirements",
+            "verified",
+            "rejected",
+            "unverified",
+            "unsupported",
+            "not_run",
+            "uncertain",
+            "budget_exhausted",
+            "needs_requirements",
         ):
             errors.append("verdict_record_claim_status_invalid")
     if not isinstance(record.get("verification"), dict):
@@ -447,7 +491,9 @@ def validate_verifier_verdict_record(
 
 
 def _validate_signature_metadata(
-    signature: Any, *, record_sha256: str | None,
+    signature: Any,
+    *,
+    record_sha256: str | None,
 ) -> list[str]:
     errors: list[str] = []
     if not isinstance(signature, dict):
@@ -562,7 +608,9 @@ def map_legacy_verdict_to_outcome_v2(
 ) -> dict[str, Any]:
     """Explicit legacy VerdictV1 -> OutcomeV2 mapping; never yields verified."""
     outcome = osem.map_legacy_verdict_v1_to_outcome_v2(
-        verdict, job_id=job_id, request_fingerprint=request_fingerprint,
+        verdict,
+        job_id=job_id,
+        request_fingerprint=request_fingerprint,
         lifecycle_state=lifecycle_state,
     )
     errors = osem.validate_outcome_semantics(outcome)
@@ -601,7 +649,8 @@ def resolve_production_attestation_validator(
     from pipeline.verify import attestation as verify_attestation  # noqa: PLC0415
 
     return verify_attestation.make_gate_attestation_validator(
-        key=key, expected_key_id=expected_key_id,
+        key=key,
+        expected_key_id=expected_key_id,
         require_authentication=require_authentication,
     )
 
@@ -634,9 +683,7 @@ def _structural_attestation_errors(
         errors.append("attestation_level_invalid")
     elif level not in allowed_levels:
         errors.append("attestation_level_not_accepted")
-    if not isinstance(attestation.get("trust_root"), str) or not attestation.get(
-        "trust_root"
-    ):
+    if not isinstance(attestation.get("trust_root"), str) or not attestation.get("trust_root"):
         errors.append("attestation_trust_root_missing")
     created_raw = attestation.get("created_at", attestation.get("issued_at"))
     created = _parse_iso_z(created_raw)
@@ -707,8 +754,13 @@ def _structural_attestation_errors(
         errors.append("attestation_bindings_missing")
     else:
         required = (
-            "context_sha256", "binary_sha256", "candidate_sha256", "environment_sha256",
-            "case_plan_sha256", "runner_script_sha256", "input_manifest_sha256",
+            "context_sha256",
+            "binary_sha256",
+            "candidate_sha256",
+            "environment_sha256",
+            "case_plan_sha256",
+            "runner_script_sha256",
+            "input_manifest_sha256",
         )
         for field in required:
             if bindings.get(field) != expected_bindings.get(field):
@@ -718,8 +770,14 @@ def _structural_attestation_errors(
             "candidate": expected_bindings.get("candidate_observations_sha256"),
         }:
             errors.append("attestation_binding_mismatch:observations_sha256")
-        for field in ("guest_record_sha256", "behaviour_proof_sha256", "job_id",
-                      "contract_sha256", "case_set_sha256", "strategy_sha256"):
+        for field in (
+            "guest_record_sha256",
+            "behaviour_proof_sha256",
+            "job_id",
+            "contract_sha256",
+            "case_set_sha256",
+            "strategy_sha256",
+        ):
             if field in bindings and bindings.get(field) != expected_bindings.get(field):
                 errors.append(f"attestation_binding_mismatch:{field}")
     return _dedupe(errors)
@@ -739,64 +797,109 @@ def _evaluate_attestation(
     """Return {trusted, sha256, level, errors} without trusting self-reports."""
     if attestation is None:
         _check(checks, "guest_attestation_present", False, "attestation record missing")
-        return {"trusted": False, "sha256": None, "level": None,
-                "errors": ["guest_attestation_untrusted"]}
+        return {
+            "trusted": False,
+            "sha256": None,
+            "level": None,
+            "errors": ["guest_attestation_untrusted"],
+        }
     if not isinstance(attestation, dict):
         _check(checks, "guest_attestation_structure_valid", False, "attestation not object")
-        return {"trusted": False, "sha256": None, "level": None,
-                "errors": ["guest_attestation_untrusted"]}
+        return {
+            "trusted": False,
+            "sha256": None,
+            "level": None,
+            "errors": ["guest_attestation_untrusted"],
+        }
     structural_errors = _structural_attestation_errors(
-        attestation, expected_bindings=expected_bindings,
-        expected_environment=expected_environment, now=now,
-        max_age_seconds=max_age_seconds, allowed_levels=allowed_levels,
+        attestation,
+        expected_bindings=expected_bindings,
+        expected_environment=expected_environment,
+        now=now,
+        max_age_seconds=max_age_seconds,
+        allowed_levels=allowed_levels,
     )
-    _check(checks, "guest_attestation_structure_valid", not structural_errors,
-           structural_errors[:6] if structural_errors else "structure/bindings/freshness")
+    _check(
+        checks,
+        "guest_attestation_structure_valid",
+        not structural_errors,
+        structural_errors[:6] if structural_errors else "structure/bindings/freshness",
+    )
     sha = guest_attestation_sha256(attestation)
-    _check(checks, "guest_attestation_binding_consistent", not structural_errors,
-           sha[:16])
+    _check(checks, "guest_attestation_binding_consistent", not structural_errors, sha[:16])
     if structural_errors:
-        return {"trusted": False, "sha256": sha,
-                "level": attestation.get("attestation_level"),
-                "errors": ["guest_attestation_untrusted"]}
+        return {
+            "trusted": False,
+            "sha256": sha,
+            "level": attestation.get("attestation_level"),
+            "errors": ["guest_attestation_untrusted"],
+        }
     if validator is None:
-        _check(checks, "guest_attestation_validator_trusted", False,
-               "no attestation validator configured")
-        return {"trusted": False, "sha256": sha,
-                "level": attestation.get("attestation_level"),
-                "errors": ["guest_attestation_untrusted"]}
+        _check(
+            checks,
+            "guest_attestation_validator_trusted",
+            False,
+            "no attestation validator configured",
+        )
+        return {
+            "trusted": False,
+            "sha256": sha,
+            "level": attestation.get("attestation_level"),
+            "errors": ["guest_attestation_untrusted"],
+        }
     try:
         verdict = validator(
-            attestation, bindings=expected_bindings,
+            attestation,
+            bindings=expected_bindings,
             expected=expected_environment or {},
         )
     except Exception as exc:  # noqa: BLE001 - fail closed
-        _check(checks, "guest_attestation_validator_trusted", False,
-               f"validator failed: {type(exc).__name__}: {exc}"[:160])
-        return {"trusted": False, "sha256": sha,
-                "level": attestation.get("attestation_level"),
-                "errors": ["guest_attestation_untrusted"]}
+        _check(
+            checks,
+            "guest_attestation_validator_trusted",
+            False,
+            f"validator failed: {type(exc).__name__}: {exc}"[:160],
+        )
+        return {
+            "trusted": False,
+            "sha256": sha,
+            "level": attestation.get("attestation_level"),
+            "errors": ["guest_attestation_untrusted"],
+        }
     if not isinstance(verdict, dict):
-        _check(checks, "guest_attestation_validator_trusted", False,
-               "validator result is not an object")
-        return {"trusted": False, "sha256": sha,
-                "level": attestation.get("attestation_level"),
-                "errors": ["guest_attestation_untrusted"]}
+        _check(
+            checks,
+            "guest_attestation_validator_trusted",
+            False,
+            "validator result is not an object",
+        )
+        return {
+            "trusted": False,
+            "sha256": sha,
+            "level": attestation.get("attestation_level"),
+            "errors": ["guest_attestation_untrusted"],
+        }
     trusted = verdict.get("trusted") is True
     level = verdict.get("attestation_level", attestation.get("attestation_level"))
     if level != attestation.get("attestation_level") or level not in allowed_levels:
         trusted = False
-    if verdict.get("attestation_sha256") is not None and (
-        verdict.get("attestation_sha256") != sha
-    ):
+    if verdict.get("attestation_sha256") is not None and (verdict.get("attestation_sha256") != sha):
         trusted = False
     if verdict.get("reason_codes"):
         trusted = False
-    _check(checks, "guest_attestation_validator_trusted", trusted,
-           verdict.get("errors") or verdict.get("reason_codes") or "trusted")
+    _check(
+        checks,
+        "guest_attestation_validator_trusted",
+        trusted,
+        verdict.get("errors") or verdict.get("reason_codes") or "trusted",
+    )
     if not trusted:
-        return {"trusted": False, "sha256": sha, "level": level,
-                "errors": ["guest_attestation_untrusted"]}
+        return {
+            "trusted": False,
+            "sha256": sha,
+            "level": level,
+            "errors": ["guest_attestation_untrusted"],
+        }
     return {"trusted": True, "sha256": sha, "level": level, "errors": []}
 
 
@@ -806,7 +909,9 @@ def _evaluate_attestation(
 
 
 def _proof_binding_errors(
-    record: dict[str, Any], *, expected: dict[str, Any],
+    record: dict[str, Any],
+    *,
+    expected: dict[str, Any],
     fields: tuple[str, ...] = _PROOF_BINDING_FIELDS,
 ) -> list[str]:
     bindings = record.get("bindings")
@@ -823,8 +928,7 @@ def _checked_failure_ids(checks: Any) -> set[str]:
     if not isinstance(checks, list):
         return set()
     return {
-        item.get("id") for item in checks
-        if isinstance(item, dict) and item.get("passed") is False
+        item.get("id") for item in checks if isinstance(item, dict) and item.get("passed") is False
     }
 
 
@@ -844,9 +948,13 @@ def _evaluate_behaviour_proof(
     if proof_bytes is None:
         _check(checks, "behaviour_proof_present", False, proof_error or "missing")
         return {
-            "status": "not_run", "hash": None, "reasons": ["behaviour_missing"],
-            "binding_error": False, "guest_failure": False,
-            "trusted_failure": False, "record": None,
+            "status": "not_run",
+            "hash": None,
+            "reasons": ["behaviour_missing"],
+            "binding_error": False,
+            "guest_failure": False,
+            "trusted_failure": False,
+            "record": None,
         }
     proof_sha = _sha256(proof_bytes)
     try:
@@ -854,9 +962,13 @@ def _evaluate_behaviour_proof(
     except ValueError as exc:
         _check(checks, "behaviour_proof_structure_valid", False, str(exc)[:160])
         return {
-            "status": "uncertain", "hash": proof_sha,
-            "reasons": ["proof_binding_mismatch"], "binding_error": True,
-            "guest_failure": False, "trusted_failure": False, "record": None,
+            "status": "uncertain",
+            "hash": proof_sha,
+            "reasons": ["proof_binding_mismatch"],
+            "binding_error": True,
+            "guest_failure": False,
+            "trusted_failure": False,
+            "record": None,
         }
     structural: list[str] = []
     if record.get("schema_version") != BEHAVIOUR_PROOF_SCHEMA_VERSION:
@@ -867,7 +979,8 @@ def _evaluate_behaviour_proof(
     if status not in ("passed", "failed", "not_run"):
         structural.append("status")
     binding_errors = _proof_binding_errors(
-        record, expected=expected, fields=_BEHAVIOUR_BINDING_FIELDS)
+        record, expected=expected, fields=_BEHAVIOUR_BINDING_FIELDS
+    )
     if binding_errors:
         structural.extend(f"binding:{field}" for field in binding_errors)
     scope_errors: list[str] = []
@@ -913,25 +1026,25 @@ def _evaluate_behaviour_proof(
                 and att_scope.get("verified") is True
             ):
                 scope_errors.append("scope_attestation_not_verified")
-            elif (
-                att_scope.get("attestation_sha256") != expected.get("attestation_sha256")
-                or att_scope.get("attestation_level") != expected.get("attestation_level")
-            ):
+            elif att_scope.get("attestation_sha256") != expected.get(
+                "attestation_sha256"
+            ) or att_scope.get("attestation_level") != expected.get("attestation_level"):
                 scope_errors.append("scope_attestation_binding_mismatch")
     if scope_errors:
         structural.extend(scope_errors)
     proof_checks = record.get("checks")
     failed_ids = _checked_failure_ids(proof_checks)
     declared_failed = record.get("failed")
-    failed_consistent = (
-        isinstance(declared_failed, list)
-        and sorted(str(item) for item in declared_failed) == sorted(failed_ids)
-    )
+    failed_consistent = isinstance(declared_failed, list) and sorted(
+        str(item) for item in declared_failed
+    ) == sorted(failed_ids)
     if not failed_consistent:
         structural.append("failed_list_inconsistent")
-    check_ids = {
-        item.get("id") for item in proof_checks or [] if isinstance(item, dict)
-    } if isinstance(proof_checks, list) else set()
+    check_ids = (
+        {item.get("id") for item in proof_checks or [] if isinstance(item, dict)}
+        if isinstance(proof_checks, list)
+        else set()
+    )
     if status == "passed" and not _CRITICAL_BEHAVIOUR_CHECKS_SET <= check_ids:
         structural.append("missing_critical_checks")
     if status == "failed" and not failed_ids:
@@ -968,23 +1081,37 @@ def _evaluate_behaviour_proof(
             structural.append("case_results_coverage_mismatch")
     elif status == "passed":
         structural.append("case_results_missing")
-    _check(checks, "behaviour_proof_structure_valid", not structural,
-           structural[:6] if structural else "structure/bindings/case-results")
+    _check(
+        checks,
+        "behaviour_proof_structure_valid",
+        not structural,
+        structural[:6] if structural else "structure/bindings/case-results",
+    )
     if structural:
         return {
-            "status": "uncertain", "hash": proof_sha,
-            "reasons": ["proof_binding_mismatch"], "binding_error": True,
-            "guest_failure": False, "trusted_failure": False, "record": record,
+            "status": "uncertain",
+            "hash": proof_sha,
+            "reasons": ["proof_binding_mismatch"],
+            "binding_error": True,
+            "guest_failure": False,
+            "trusted_failure": False,
+            "record": record,
         }
     if status == "not_run":
-        reasons_raw = [
-            r for r in (record.get("reasons") or []) if isinstance(r, str)
-        ] if isinstance(record.get("reasons"), list) else []
+        reasons_raw = (
+            [r for r in (record.get("reasons") or []) if isinstance(r, str)]
+            if isinstance(record.get("reasons"), list)
+            else []
+        )
         if any("unsupported_expectation" in r for r in reasons_raw):
             return {
-                "status": "unsupported", "hash": None,
-                "reasons": ["behaviour_unsupported"], "binding_error": False,
-                "guest_failure": False, "trusted_failure": False, "record": record,
+                "status": "unsupported",
+                "hash": None,
+                "reasons": ["behaviour_unsupported"],
+                "binding_error": False,
+                "guest_failure": False,
+                "trusted_failure": False,
+                "record": record,
             }
         mapped: list[str] = []
         guest_failure = False
@@ -992,7 +1119,8 @@ def _evaluate_behaviour_proof(
             mapped.append("guest_attestation_untrusted")
             guest_failure = True
         if any(
-            token in r for r in reasons_raw
+            token in r
+            for r in reasons_raw
             for token in ("guest_error", "cleanup", "guest_record", "snapshot")
         ):
             mapped.append(
@@ -1009,34 +1137,52 @@ def _evaluate_behaviour_proof(
         if not mapped:
             mapped = ["behaviour_missing"]
         return {
-            "status": "not_run", "hash": None,
+            "status": "not_run",
+            "hash": None,
             "reasons": list(dict.fromkeys(mapped)),
-            "binding_error": False, "guest_failure": guest_failure,
-            "trusted_failure": False, "record": record,
+            "binding_error": False,
+            "guest_failure": guest_failure,
+            "trusted_failure": False,
+            "record": record,
         }
     # Passed/failed: behaviour evidence is only trusted with a trusted attestation.
     att = attestation or {"trusted": False, "sha256": None, "level": None, "errors": []}
     if not att.get("trusted"):
-        _check(checks, "behaviour_proof_attestation_trusted", False,
-               att.get("errors") or ["guest_attestation_untrusted"])
+        _check(
+            checks,
+            "behaviour_proof_attestation_trusted",
+            False,
+            att.get("errors") or ["guest_attestation_untrusted"],
+        )
         return {
-            "status": "uncertain", "hash": None,
-            "reasons": ["guest_attestation_untrusted"], "binding_error": False,
-            "guest_failure": True, "trusted_failure": False, "record": record,
+            "status": "uncertain",
+            "hash": None,
+            "reasons": ["guest_attestation_untrusted"],
+            "binding_error": False,
+            "guest_failure": True,
+            "trusted_failure": False,
+            "record": record,
         }
-    _check(checks, "behaviour_proof_attestation_trusted", True,
-           str(att.get("sha256", ""))[:16])
+    _check(checks, "behaviour_proof_attestation_trusted", True, str(att.get("sha256", ""))[:16])
     if not oracle_valid:
         return {
-            "status": "uncertain", "hash": proof_sha,
-            "reasons": ["oracle_validation_missing"], "binding_error": False,
-            "guest_failure": False, "trusted_failure": False, "record": record,
+            "status": "uncertain",
+            "hash": proof_sha,
+            "reasons": ["oracle_validation_missing"],
+            "binding_error": False,
+            "guest_failure": False,
+            "trusted_failure": False,
+            "record": record,
         }
     if status == "passed":
         return {
-            "status": "passed", "hash": proof_sha, "reasons": [],
-            "binding_error": False, "guest_failure": False,
-            "trusted_failure": False, "record": record,
+            "status": "passed",
+            "hash": proof_sha,
+            "reasons": [],
+            "binding_error": False,
+            "guest_failure": False,
+            "trusted_failure": False,
+            "record": record,
         }
     # Determine whether a failed proof is candidate evidence or infra/guest failure.
     prereq_ok = all(
@@ -1057,20 +1203,29 @@ def _evaluate_behaviour_proof(
         )
     if candidate_only_failure:
         return {
-            "status": "failed", "hash": proof_sha, "reasons": ["behaviour_failed"],
-            "binding_error": False, "guest_failure": False,
-            "trusted_failure": True, "record": record,
+            "status": "failed",
+            "hash": proof_sha,
+            "reasons": ["behaviour_failed"],
+            "binding_error": False,
+            "guest_failure": False,
+            "trusted_failure": True,
+            "record": record,
         }
-    _check(checks, "behaviour_proof_failure_is_candidate_evidence", False,
-           sorted(failed_ids)[:4])
+    _check(checks, "behaviour_proof_failure_is_candidate_evidence", False, sorted(failed_ids)[:4])
     guest_checks = ("guest_execution_completed", "guest_record_integrity")
-    reason = "guest_unavailable" if any(
-        check_id in failed_ids for check_id in guest_checks
-    ) else "infrastructure_failure"
+    reason = (
+        "guest_unavailable"
+        if any(check_id in failed_ids for check_id in guest_checks)
+        else "infrastructure_failure"
+    )
     return {
-        "status": "uncertain", "hash": proof_sha,
-        "reasons": [reason], "binding_error": False, "guest_failure": True,
-        "trusted_failure": False, "record": record,
+        "status": "uncertain",
+        "hash": proof_sha,
+        "reasons": [reason],
+        "binding_error": False,
+        "guest_failure": True,
+        "trusted_failure": False,
+        "record": record,
     }
 
 
@@ -1092,8 +1247,12 @@ def _evaluate_compliance_proof(
     if record_bytes is None:
         _check(checks, "compliance_record_present", False, record_error or "missing")
         return {
-            "status": "not_run", "hash": None, "reasons": ["compliance_missing"],
-            "binding_error": False, "trusted_failure": False, "record": None,
+            "status": "not_run",
+            "hash": None,
+            "reasons": ["compliance_missing"],
+            "binding_error": False,
+            "trusted_failure": False,
+            "record": None,
         }
     record_sha = _sha256(record_bytes)
     try:
@@ -1101,9 +1260,12 @@ def _evaluate_compliance_proof(
     except ValueError as exc:
         _check(checks, "compliance_record_structure_valid", False, str(exc)[:160])
         return {
-            "status": "uncertain", "hash": record_sha,
-            "reasons": ["proof_binding_mismatch"], "binding_error": True,
-            "trusted_failure": False, "record": None,
+            "status": "uncertain",
+            "hash": record_sha,
+            "reasons": ["proof_binding_mismatch"],
+            "binding_error": True,
+            "trusted_failure": False,
+            "record": None,
         }
     structural: list[str] = []
     if record.get("schema_version") != COMPLIANCE_RECORD_SCHEMA_VERSION:
@@ -1138,8 +1300,10 @@ def _evaluate_compliance_proof(
     recompute_error = ""
     recomputed_matches = False
     if (
-        candidate_bytes is not None and manifest_bytes is not None
-        and binary_bytes is not None and contract_bytes is not None
+        candidate_bytes is not None
+        and manifest_bytes is not None
+        and binary_bytes is not None
+        and contract_bytes is not None
     ):
         try:
             import tempfile
@@ -1167,46 +1331,79 @@ def _evaluate_compliance_proof(
             recompute_error = f"{type(exc).__name__}: {exc}"[:160]
     else:
         recompute_error = "candidate/manifest/original/contract bytes unavailable"
-    _check(checks, "compliance_record_structure_valid", not structural,
-           structural[:6] if structural else "structure/bindings")
+    _check(
+        checks,
+        "compliance_record_structure_valid",
+        not structural,
+        structural[:6] if structural else "structure/bindings",
+    )
     if structural:
         return {
-            "status": "uncertain", "hash": record_sha,
-            "reasons": ["proof_binding_mismatch"], "binding_error": True,
-            "trusted_failure": False, "record": record,
+            "status": "uncertain",
+            "hash": record_sha,
+            "reasons": ["proof_binding_mismatch"],
+            "binding_error": True,
+            "trusted_failure": False,
+            "record": record,
         }
-    _check(checks, "compliance_recomputed_from_artifacts",
-           recomputed is not None and not recompute_error,
-           recompute_error or (recomputed or {}).get("status", ""))
-    _check(checks, "compliance_record_matches_recomputation", recomputed_matches,
-           "exact canonical record match")
+    _check(
+        checks,
+        "compliance_recomputed_from_artifacts",
+        recomputed is not None and not recompute_error,
+        recompute_error or (recomputed or {}).get("status", ""),
+    )
+    _check(
+        checks,
+        "compliance_record_matches_recomputation",
+        recomputed_matches,
+        "exact canonical record match",
+    )
     if recomputed is None or not recomputed_matches:
         return {
-            "status": "uncertain", "hash": record_sha,
-            "reasons": ["proof_forgery_suspected" if recomputed is not None else
-                        "proof_binding_mismatch"],
-            "binding_error": True, "trusted_failure": False, "record": record,
+            "status": "uncertain",
+            "hash": record_sha,
+            "reasons": [
+                "proof_forgery_suspected" if recomputed is not None else "proof_binding_mismatch"
+            ],
+            "binding_error": True,
+            "trusted_failure": False,
+            "record": record,
         }
     recomputed_status = recomputed.get("status")
     if recomputed_status == "passed":
         return {
-            "status": "passed", "hash": record_sha, "reasons": [],
-            "binding_error": False, "trusted_failure": False, "record": record,
+            "status": "passed",
+            "hash": record_sha,
+            "reasons": [],
+            "binding_error": False,
+            "trusted_failure": False,
+            "record": record,
         }
     if recomputed_status == "failed":
         return {
-            "status": "failed", "hash": record_sha, "reasons": ["compliance_failed"],
-            "binding_error": False, "trusted_failure": True, "record": record,
+            "status": "failed",
+            "hash": record_sha,
+            "reasons": ["compliance_failed"],
+            "binding_error": False,
+            "trusted_failure": True,
+            "record": record,
         }
     if recomputed_status == "unsupported":
         return {
-            "status": "unsupported", "hash": record_sha,
-            "reasons": ["compliance_unsupported"], "binding_error": False,
-            "trusted_failure": False, "record": record,
+            "status": "unsupported",
+            "hash": record_sha,
+            "reasons": ["compliance_unsupported"],
+            "binding_error": False,
+            "trusted_failure": False,
+            "record": record,
         }
     return {
-        "status": "not_run", "hash": None, "reasons": ["compliance_missing"],
-        "binding_error": False, "trusted_failure": False, "record": record,
+        "status": "not_run",
+        "hash": None,
+        "reasons": ["compliance_missing"],
+        "binding_error": False,
+        "trusted_failure": False,
+        "record": record,
     }
 
 
@@ -1335,7 +1532,8 @@ def _verification_block(
 
 
 def _normalize_proofs_entries(
-    behaviour: dict[str, Any] | None, compliance: dict[str, Any] | None,
+    behaviour: dict[str, Any] | None,
+    compliance: dict[str, Any] | None,
 ) -> dict[str, dict[str, Any]]:
     proofs = _empty_proofs()
     if behaviour is not None:
@@ -1350,8 +1548,10 @@ def _proof_statuses_from(proofs: dict[str, dict[str, Any]]) -> tuple[str, str]:
 
 
 def _apply_proof_hashes(
-    bindings: dict[str, Any], proofs: dict[str, dict[str, Any]],
-    behaviour_hash: str | None, compliance_hash: str | None,
+    bindings: dict[str, Any],
+    proofs: dict[str, dict[str, Any]],
+    behaviour_hash: str | None,
+    compliance_hash: str | None,
 ) -> None:
     b_status = proofs["behaviour"]["status"]
     c_status = proofs["compliance"]["status"]
@@ -1384,8 +1584,13 @@ def _build_validation_context(
     """Build the contract context used to self-check the produced outcome."""
     if not isinstance(frozen_context, dict) or contract_bytes is None:
         return None
-    required_frozen = ("contract_freeze", "requirements_draft", "case_set",
-                       "oracle_profile", "original_observation")
+    required_frozen = (
+        "contract_freeze",
+        "requirements_draft",
+        "case_set",
+        "oracle_profile",
+        "original_observation",
+    )
     if not all(isinstance(frozen_context.get(key), dict) for key in required_frozen):
         return None
     out: dict[str, Any] = {
@@ -1410,16 +1615,17 @@ def _build_validation_context(
     if bundle is None:
         out.pop("verification_evidence_bundle", None)
     for key in (
-        "strategy_sha256", "candidate_sha256", "edit_manifest_sha256",
-        "behaviour_proof_sha256", "compliance_proof_sha256",
+        "strategy_sha256",
+        "candidate_sha256",
+        "edit_manifest_sha256",
+        "behaviour_proof_sha256",
+        "compliance_proof_sha256",
     ):
         value = outcome["bindings"].get(key)
         if value is not None:
             out[key] = value
     if outcome["bindings"].get("input_evidence_bundle_sha256") is not None:
-        out["input_evidence_bundle_sha256"] = outcome["bindings"][
-            "input_evidence_bundle_sha256"
-        ]
+        out["input_evidence_bundle_sha256"] = outcome["bindings"]["input_evidence_bundle_sha256"]
     if outcome["bindings"].get("capability_profile_sha256") is not None:
         out["capability_profile"] = frozen_context.get("capability_profile")
     return out
@@ -1446,17 +1652,22 @@ def _finalize_outcome(
 
     def _bind_record(outcome_doc: dict[str, Any]) -> tuple[dict[str, Any], str]:
         record = build_verifier_verdict_record(
-            outcome_doc, verifier_id=verifier_id, verifier_version=verifier_version,
-            guest_attestation_sha256=attestation_sha, issued_at=issued_at,
+            outcome_doc,
+            verifier_id=verifier_id,
+            verifier_version=verifier_version,
+            guest_attestation_sha256=attestation_sha,
+            issued_at=issued_at,
         )
         record_sha = verifier_verdict_record_sha256(record)
         outcome_doc["claim"]["verdict_record_sha256"] = record_sha
         return record, record_sha
 
     if outcome["claim"]["status"] == "verified":
-        metadata = frozen_context.get("evidence_metadata") if isinstance(
-            frozen_context.get("evidence_metadata"), dict
-        ) else {}
+        metadata = (
+            frozen_context.get("evidence_metadata")
+            if isinstance(frozen_context.get("evidence_metadata"), dict)
+            else {}
+        )
         guest_sha = attestation_sha
         toolchain_sha = frozen_context.get("toolchain_sha256", metadata.get("toolchain_sha256"))
         frozen_at = frozen_context.get("frozen_at", metadata.get("frozen_at"))
@@ -1467,8 +1678,10 @@ def _finalize_outcome(
             "model_prompt_provenance_sha256", metadata.get("model_prompt_provenance_sha256")
         )
         bundle_possible = (
-            _is_sha(guest_sha) and _is_sha(toolchain_sha)
-            and isinstance(frozen_at, str) and bool(frozen_at)
+            _is_sha(guest_sha)
+            and _is_sha(toolchain_sha)
+            and isinstance(frozen_at, str)
+            and bool(frozen_at)
         )
         if bundle_possible:
             outcome["bindings"]["verification_evidence_bundle_sha256"] = "0" * 64
@@ -1484,23 +1697,41 @@ def _finalize_outcome(
                         _check(checks, "claim_signature_valid", False, sign_errors[:4])
                     else:
                         signature = result
-                        _check(checks, "claim_signature_valid", True,
-                               str(result.get("key_id", ""))[:32])
+                        _check(
+                            checks,
+                            "claim_signature_valid",
+                            True,
+                            str(result.get("key_id", ""))[:32],
+                        )
                 except Exception as exc:  # noqa: BLE001 - fail closed
                     sign_failure_reason = "claim_not_signed_by_verify"
-                    _check(checks, "claim_signature_valid", False,
-                           f"signer failed: {type(exc).__name__}: {exc}"[:160])
+                    _check(
+                        checks,
+                        "claim_signature_valid",
+                        False,
+                        f"signer failed: {type(exc).__name__}: {exc}"[:160],
+                    )
             elif require_signature:
                 sign_failure_reason = "claim_not_signed_by_verify"
-                _check(checks, "claim_signature_valid", False,
-                       "signature required but no signer was injected")
+                _check(
+                    checks,
+                    "claim_signature_valid",
+                    False,
+                    "signature required but no signer was injected",
+                )
             if sign_failure_reason is not None:
                 return _downgrade_verified(
-                    outcome=outcome, reason=sign_failure_reason,
-                    verifier_id=verifier_id, verifier_version=verifier_version,
-                    attestation_sha=attestation_sha, issued_at=issued_at, checks=checks,
-                    frozen_context=frozen_context, context_doc=context_doc,
-                    oracle_record=oracle_record, binary_bytes=binary_bytes,
+                    outcome=outcome,
+                    reason=sign_failure_reason,
+                    verifier_id=verifier_id,
+                    verifier_version=verifier_version,
+                    attestation_sha=attestation_sha,
+                    issued_at=issued_at,
+                    checks=checks,
+                    frozen_context=frozen_context,
+                    context_doc=context_doc,
+                    oracle_record=oracle_record,
+                    binary_bytes=binary_bytes,
                     contract_bytes=contract_bytes,
                 )
             try:
@@ -1517,46 +1748,81 @@ def _finalize_outcome(
                 bundle_sha = osem.verification_evidence_bundle_sha256(bundle)
                 outcome["bindings"]["verification_evidence_bundle_sha256"] = bundle_sha
                 bundle_errors = osem.validate_verification_evidence_bundle_semantics(
-                    bundle, outcome=outcome,
+                    bundle,
+                    outcome=outcome,
                 )
-                _check(checks, "verification_evidence_bundle_valid", not bundle_errors,
-                       bundle_errors[:4] if bundle_errors else bundle_sha[:16])
+                _check(
+                    checks,
+                    "verification_evidence_bundle_valid",
+                    not bundle_errors,
+                    bundle_errors[:4] if bundle_errors else bundle_sha[:16],
+                )
                 if bundle_errors:
                     raise TwoProofGateError("; ".join(bundle_errors[:4]))
             except Exception as exc:  # noqa: BLE001 - fail closed
                 _check(checks, "verification_evidence_bundle_valid", False, str(exc)[:160])
                 return _downgrade_verified(
-                    outcome=outcome, reason="evidence_bundle_missing",
-                    verifier_id=verifier_id, verifier_version=verifier_version,
-                    attestation_sha=attestation_sha, issued_at=issued_at, checks=checks,
-                    frozen_context=frozen_context, context_doc=context_doc,
-                    oracle_record=oracle_record, binary_bytes=binary_bytes,
+                    outcome=outcome,
+                    reason="evidence_bundle_missing",
+                    verifier_id=verifier_id,
+                    verifier_version=verifier_version,
+                    attestation_sha=attestation_sha,
+                    issued_at=issued_at,
+                    checks=checks,
+                    frozen_context=frozen_context,
+                    context_doc=context_doc,
+                    oracle_record=oracle_record,
+                    binary_bytes=binary_bytes,
                     contract_bytes=contract_bytes,
                 )
             return _validate_and_return(
-                outcome=outcome, record=record, record_sha=record_sha,
-                signature=signature, checks=checks, frozen_context=frozen_context,
-                context_doc=context_doc, oracle_record=oracle_record,
-                binary_bytes=binary_bytes, contract_bytes=contract_bytes, bundle=bundle,
+                outcome=outcome,
+                record=record,
+                record_sha=record_sha,
+                signature=signature,
+                checks=checks,
+                frozen_context=frozen_context,
+                context_doc=context_doc,
+                oracle_record=oracle_record,
+                binary_bytes=binary_bytes,
+                contract_bytes=contract_bytes,
+                bundle=bundle,
             )
         else:
-            _check(checks, "verification_evidence_bundle_inputs_present", False,
-                   "guest attestation/toolchain/frozen_at metadata missing")
+            _check(
+                checks,
+                "verification_evidence_bundle_inputs_present",
+                False,
+                "guest attestation/toolchain/frozen_at metadata missing",
+            )
             return _downgrade_verified(
-                outcome=outcome, reason="evidence_bundle_missing",
-                verifier_id=verifier_id, verifier_version=verifier_version,
-                attestation_sha=attestation_sha, issued_at=issued_at, checks=checks,
-                frozen_context=frozen_context, context_doc=context_doc,
-                oracle_record=oracle_record, binary_bytes=binary_bytes,
+                outcome=outcome,
+                reason="evidence_bundle_missing",
+                verifier_id=verifier_id,
+                verifier_version=verifier_version,
+                attestation_sha=attestation_sha,
+                issued_at=issued_at,
+                checks=checks,
+                frozen_context=frozen_context,
+                context_doc=context_doc,
+                oracle_record=oracle_record,
+                binary_bytes=binary_bytes,
                 contract_bytes=contract_bytes,
             )
     else:
         record, record_sha = _bind_record(outcome)
     return _validate_and_return(
-        outcome=outcome, record=record, record_sha=record_sha, signature=signature,
-        checks=checks, frozen_context=frozen_context, context_doc=context_doc,
-        oracle_record=oracle_record, binary_bytes=binary_bytes,
-        contract_bytes=contract_bytes, bundle=None,
+        outcome=outcome,
+        record=record,
+        record_sha=record_sha,
+        signature=signature,
+        checks=checks,
+        frozen_context=frozen_context,
+        context_doc=context_doc,
+        oracle_record=oracle_record,
+        binary_bytes=binary_bytes,
+        contract_bytes=contract_bytes,
+        bundle=None,
     )
 
 
@@ -1588,11 +1854,19 @@ def _downgrade_verified(
     if downgraded["repair"]["status"] == "not_started":
         downgraded["repair"]["status"] = "candidate_generated"
     return _finalize_outcome(
-        outcome=downgraded, verifier_id=verifier_id, verifier_version=verifier_version,
-        attestation_sha=attestation_sha, issued_at=issued_at, checks=checks,
-        frozen_context=frozen_context, context_doc=context_doc,
-        oracle_record=oracle_record, binary_bytes=binary_bytes,
-        contract_bytes=contract_bytes, signer=None, require_signature=False,
+        outcome=downgraded,
+        verifier_id=verifier_id,
+        verifier_version=verifier_version,
+        attestation_sha=attestation_sha,
+        issued_at=issued_at,
+        checks=checks,
+        frozen_context=frozen_context,
+        context_doc=context_doc,
+        oracle_record=oracle_record,
+        binary_bytes=binary_bytes,
+        contract_bytes=contract_bytes,
+        signer=None,
+        require_signature=False,
     )
 
 
@@ -1619,8 +1893,7 @@ def _validate_and_return(
     record_errors = validate_verifier_verdict_record(record, outcome)
     if record_errors:
         raise TwoProofGateError(
-            "two-proof gate produced an invalid verdict record: "
-            + "; ".join(record_errors[:8])
+            "two-proof gate produced an invalid verdict record: " + "; ".join(record_errors[:8])
         )
     bundle_sha = None
     if outcome["claim"]["status"] == "verified":
@@ -1628,24 +1901,33 @@ def _validate_and_return(
         if not _is_sha(bundle_sha) or not isinstance(bundle, dict):
             raise TwoProofGateError("verified outcome missing evidence bundle binding")
         bundle_errors = osem.validate_verification_evidence_bundle_semantics(
-            bundle, outcome=outcome,
+            bundle,
+            outcome=outcome,
         )
         if bundle_errors:
             raise TwoProofGateError(
-                "verified outcome failed bundle validation: "
-                + "; ".join(bundle_errors[:8])
+                "verified outcome failed bundle validation: " + "; ".join(bundle_errors[:8])
             )
     validation_context = _build_validation_context(
-        frozen_context=frozen_context, context_doc=context_doc, outcome=outcome,
-        record_sha=record_sha, bundle=bundle, bundle_sha=bundle_sha,
-        oracle_record=oracle_record, binary_bytes=binary_bytes,
+        frozen_context=frozen_context,
+        context_doc=context_doc,
+        outcome=outcome,
+        record_sha=record_sha,
+        bundle=bundle,
+        bundle_sha=bundle_sha,
+        oracle_record=oracle_record,
+        binary_bytes=binary_bytes,
         contract_bytes=contract_bytes,
     )
     context_errors: list[str] = []
     if validation_context is not None:
         context_errors = osem.validate_outcome_against_context(outcome, validation_context)
-        _check(checks, "contract_outcome_against_context_valid", not context_errors,
-               context_errors[:6] if context_errors else "context recomputed cleanly")
+        _check(
+            checks,
+            "contract_outcome_against_context_valid",
+            not context_errors,
+            context_errors[:6] if context_errors else "context recomputed cleanly",
+        )
         if outcome["claim"]["status"] == "verified" and context_errors:
             raise TwoProofGateError(
                 "verified outcome failed contract context validation: "
@@ -1660,6 +1942,7 @@ def _validate_and_return(
         "checks": checks,
         "context_errors": context_errors,
     }
+
 
 # ---------------------------------------------------------------------------
 # Two-proof gate entry point
@@ -1678,13 +1961,18 @@ def _parse_now(now: Any) -> datetime:
 
 
 def _job_terminal_state(
-    frozen: dict[str, Any], *, default: str = "completed",
+    frozen: dict[str, Any],
+    *,
+    default: str = "completed",
 ) -> tuple[str, str]:
     status = frozen.get("job_status", default)
     lifecycle = frozen.get("lifecycle_state", status)
     allowed = {
-        "queued": "queued", "running": "running", "completed": "completed",
-        "failed": "failed", "cancelled": "cancelled",
+        "queued": "queued",
+        "running": "running",
+        "completed": "completed",
+        "failed": "failed",
+        "cancelled": "cancelled",
     }
     if status not in allowed:
         raise TwoProofGateInputError("job_status is invalid")
@@ -1696,10 +1984,16 @@ def _job_terminal_state(
 
 
 def _trusted_failure_check(
-    checks: list[dict[str, Any]], kind: str, record: dict[str, Any] | None,
+    checks: list[dict[str, Any]],
+    kind: str,
+    record: dict[str, Any] | None,
 ) -> None:
-    _check(checks, f"{kind}_proof_failure_is_trusted_candidate_evidence", True,
-           "valid oracle, bound hash, trusted execution")
+    _check(
+        checks,
+        f"{kind}_proof_failure_is_trusted_candidate_evidence",
+        True,
+        "valid oracle, bound hash, trusted execution",
+    )
 
 
 def evaluate_two_proof_gate(
@@ -1757,8 +2051,9 @@ def evaluate_two_proof_gate(
     cases_block = context["cases"]
     strategy_desc = context["strategy"]
     job_status_default, lifecycle_default = _job_terminal_state(frozen)
-    request_fingerprint = frozen.get("request_fingerprint",
-                                     context["provenance"].get("job_request_fingerprint"))
+    request_fingerprint = frozen.get(
+        "request_fingerprint", context["provenance"].get("job_request_fingerprint")
+    )
     if not _is_sha(request_fingerprint):
         artifact_errors.append("v2_binding_incomplete")
     if frozen.get("job_id") not in (None, job_id):
@@ -1766,8 +2061,10 @@ def evaluate_two_proof_gate(
     if frozen.get("intake_mode") not in (None, intake_mode):
         artifact_errors.append("artifact_binding_mismatch")
     ctx_fp = context["provenance"].get("job_request_fingerprint")
-    if frozen.get("request_fingerprint") is not None and ctx_fp is not None and (
-        frozen.get("request_fingerprint") != ctx_fp
+    if (
+        frozen.get("request_fingerprint") is not None
+        and ctx_fp is not None
+        and (frozen.get("request_fingerprint") != ctx_fp)
     ):
         artifact_errors.append("artifact_binding_mismatch")
     if frozen.get("artifact_kind") not in (None, "binary_repair"):
@@ -1785,7 +2082,9 @@ def evaluate_two_proof_gate(
     )
 
     def _frozen_bytes(
-        *keys: str, descriptor: dict[str, Any], label: str,
+        *keys: str,
+        descriptor: dict[str, Any],
+        label: str,
     ) -> bytes | None:
         for key in keys:
             data, err = _read_optional_bytes(frozen.get(key))
@@ -1802,14 +2101,18 @@ def evaluate_two_proof_gate(
 
     binary_data = _frozen_bytes("binary_bytes", descriptor=binary_desc, label="binary")
     contract_data = _frozen_bytes(
-        "contract_bytes", "contract_artifact_bytes",
-        descriptor=contract_desc, label="contract",
+        "contract_bytes",
+        "contract_artifact_bytes",
+        descriptor=contract_desc,
+        label="contract",
     )
     strategy_desc_ok = isinstance(strategy_desc, dict)
     strategy_data = None
     if strategy_desc_ok:
         strategy_data = _frozen_bytes(
-            "strategy_bytes", descriptor=strategy_desc, label="strategy",
+            "strategy_bytes",
+            descriptor=strategy_desc,
+            label="strategy",
         )
     binary_sha_actual = _sha256(binary_data) if binary_data is not None else None
     contract_sha_actual = _sha256(contract_data) if contract_data is not None else None
@@ -1822,21 +2125,31 @@ def evaluate_two_proof_gate(
     contract_ok = contract_sha_actual is not None and (
         contract_sha_actual == contract_desc["sha256"]
     )
-    strategy_expected_sha = (
-        strategy_desc.get("sha256") if strategy_desc_ok else None
-    )
+    strategy_expected_sha = strategy_desc.get("sha256") if strategy_desc_ok else None
     if strategy_desc_ok:
         strategy_ok = (
             strategy_sha_actual is not None and strategy_sha_actual == strategy_expected_sha
         )
     else:
         strategy_ok = False
-    _check(checks, "original_binary_bytes_integrity", binary_ok,
-           binary_sha_actual[:16] if binary_sha_actual else "binary bytes missing")
-    _check(checks, "contract_artifact_bytes_integrity", contract_ok,
-           contract_sha_actual[:16] if contract_sha_actual else "contract bytes missing")
-    _check(checks, "strategy_artifact_bytes_integrity", strategy_ok,
-           strategy_sha_actual[:16] if strategy_sha_actual else "strategy bytes missing")
+    _check(
+        checks,
+        "original_binary_bytes_integrity",
+        binary_ok,
+        binary_sha_actual[:16] if binary_sha_actual else "binary bytes missing",
+    )
+    _check(
+        checks,
+        "contract_artifact_bytes_integrity",
+        contract_ok,
+        contract_sha_actual[:16] if contract_sha_actual else "contract bytes missing",
+    )
+    _check(
+        checks,
+        "strategy_artifact_bytes_integrity",
+        strategy_ok,
+        strategy_sha_actual[:16] if strategy_sha_actual else "strategy bytes missing",
+    )
     if not binary_ok or not contract_ok or not strategy_ok:
         artifact_errors.append("artifact_binding_mismatch")
 
@@ -1856,7 +2169,8 @@ def evaluate_two_proof_gate(
             for key in ("binary_sha256", "case_set_sha256", "contract_id", "defect_class"):
                 if key in ("binary_sha256", "case_set_sha256"):
                     expected = (
-                        binary_desc["sha256"] if key == "binary_sha256"
+                        binary_desc["sha256"]
+                        if key == "binary_sha256"
                         else cases_block["case_set_sha256"]
                     )
                 else:
@@ -1878,32 +2192,42 @@ def evaluate_two_proof_gate(
                 artifact_errors.append("artifact_binding_mismatch")
             else:
                 strategy_schema_errors = _schema_errors(
-                    strategy_doc, STRATEGY_SCHEMA_PATH, "strategy")
+                    strategy_doc, STRATEGY_SCHEMA_PATH, "strategy"
+                )
                 version = strategy_doc.get("schema_version")
-                if (strategy_schema_errors
-                        or not isinstance(version, int) or isinstance(version, bool)
-                        or version != 1):
+                if (
+                    strategy_schema_errors
+                    or not isinstance(version, int)
+                    or isinstance(version, bool)
+                    or version != 1
+                ):
                     artifact_errors.append("artifact_binding_mismatch")
         except ValueError:
             artifact_errors.append("artifact_binding_mismatch")
 
     # ---- validate frozen V2 artifacts independent of manifest/proof claims
-    freeze_doc = frozen.get("contract_freeze") if isinstance(
-        frozen.get("contract_freeze"), dict
-    ) else None
-    draft_doc = frozen.get("requirements_draft") if isinstance(
-        frozen.get("requirements_draft"), dict
-    ) else None
+    freeze_doc = (
+        frozen.get("contract_freeze") if isinstance(frozen.get("contract_freeze"), dict) else None
+    )
+    draft_doc = (
+        frozen.get("requirements_draft")
+        if isinstance(frozen.get("requirements_draft"), dict)
+        else None
+    )
     case_set_doc = frozen.get("case_set") if isinstance(frozen.get("case_set"), dict) else None
-    profile_doc = frozen.get("oracle_profile") if isinstance(
-        frozen.get("oracle_profile"), dict
-    ) else None
-    original_obs = frozen.get("original_observation") if isinstance(
-        frozen.get("original_observation"), dict
-    ) else None
-    supplied_oracle_record = frozen.get("oracle_validation_record") if isinstance(
-        frozen.get("oracle_validation_record"), dict
-    ) else None
+    profile_doc = (
+        frozen.get("oracle_profile") if isinstance(frozen.get("oracle_profile"), dict) else None
+    )
+    original_obs = (
+        frozen.get("original_observation")
+        if isinstance(frozen.get("original_observation"), dict)
+        else None
+    )
+    supplied_oracle_record = (
+        frozen.get("oracle_validation_record")
+        if isinstance(frozen.get("oracle_validation_record"), dict)
+        else None
+    )
     freeze_sha = contract_freeze_sha256(freeze_doc) if freeze_doc is not None else None
     draft_sha = contract_draft_sha256(draft_doc) if draft_doc is not None else None
     case_set_sha_full = None
@@ -1951,8 +2275,12 @@ def evaluate_two_proof_gate(
     if freeze_doc is not None and contract_doc is not None and contract_data is not None:
         v2_errors.extend(
             validate_contract_freeze_semantics(
-                freeze_doc, contract_artifact_bytes=contract_data, contract=contract_doc,
-                draft=draft_doc, case_set=case_set_doc, oracle_profile=profile_doc,
+                freeze_doc,
+                contract_artifact_bytes=contract_data,
+                contract=contract_doc,
+                draft=draft_doc,
+                case_set=case_set_doc,
+                oracle_profile=profile_doc,
             )
         )
     if draft_doc is not None:
@@ -2021,9 +2349,12 @@ def evaluate_two_proof_gate(
     v2_errors = _dedupe(v2_errors)
     _check(checks, "v2_frozen_artifacts_valid", not v2_errors, v2_errors[:6])
     binding_v2_codes = {
-        "artifact_binding_mismatch", "contract_freeze_missing",
-        "requirements_draft_missing", "case_set_missing",
-        "oracle_profile_missing", "original_observation_missing",
+        "artifact_binding_mismatch",
+        "contract_freeze_missing",
+        "requirements_draft_missing",
+        "case_set_missing",
+        "oracle_profile_missing",
+        "original_observation_missing",
     }
     binding_v2_failed = bool(profile_errors) or any(
         error in binding_v2_codes for error in v2_errors
@@ -2053,12 +2384,17 @@ def evaluate_two_proof_gate(
             oracle_verifier_id = supplied_verifier.get("verifier_id", "?")
             oracle_verifier_version = supplied_verifier.get("verifier_version", "?")
     if (
-        contract_doc is not None and case_set_doc is not None
-        and profile_doc is not None and contract_sha_actual is not None
+        contract_doc is not None
+        and case_set_doc is not None
+        and profile_doc is not None
+        and contract_sha_actual is not None
     ):
         try:
             recomputed_record = recompute_oracle_validation(
-                profile_doc, contract_doc, case_set_doc, original_obs,
+                profile_doc,
+                contract_doc,
+                case_set_doc,
+                original_obs,
                 contract_sha256=contract_sha_actual,
                 contract_freeze_sha256=freeze_sha,
                 job_request_fingerprint=request_fingerprint,
@@ -2070,11 +2406,16 @@ def evaluate_two_proof_gate(
             oracle_recompute_error = f"{type(exc).__name__}: {exc}"[:160]
     else:
         oracle_recompute_error = "frozen artifacts incomplete for oracle recomputation"
-    _check(checks, "oracle_validation_recomputed", recomputed_record is not None,
-           oracle_recompute_error or (recomputed_record or {}).get("status", ""))
+    _check(
+        checks,
+        "oracle_validation_recomputed",
+        recomputed_record is not None,
+        oracle_recompute_error or (recomputed_record or {}).get("status", ""),
+    )
     oracle_status = recomputed_record["status"] if recomputed_record is not None else "not_run"
     oracle_reasons = (
-        list(recomputed_record.get("reason_codes", [])) if recomputed_record is not None
+        list(recomputed_record.get("reason_codes", []))
+        if recomputed_record is not None
         else ["oracle_validation_missing"]
     )
     # Case/expectation contradictions with a valid profile are an invalid Oracle
@@ -2084,12 +2425,16 @@ def evaluate_two_proof_gate(
         artifact_errors.extend(semantic_v2_errors)
     supplied_record_matches = True
     if supplied_oracle_record is not None and recomputed_record is not None:
-        supplied_record_matches = (
-            canonical_json(supplied_oracle_record) == canonical_json(recomputed_record)
+        supplied_record_matches = canonical_json(supplied_oracle_record) == canonical_json(
+            recomputed_record
         )
     if supplied_oracle_record is not None and recomputed_record is not None:
-        _check(checks, "oracle_validation_record_matches_recomputation",
-               supplied_record_matches, "canonical record match")
+        _check(
+            checks,
+            "oracle_validation_record_matches_recomputation",
+            supplied_record_matches,
+            "canonical record match",
+        )
         if not supplied_record_matches and oracle_status != "invalid":
             artifact_errors.append("oracle_binding_mismatch")
     elif supplied_oracle_record is not None and recomputed_record is None:
@@ -2100,7 +2445,8 @@ def evaluate_two_proof_gate(
     bindings["binary_sha256"] = binary_sha_actual or binary_desc["sha256"]
     bindings["input_evidence_bundle_sha256"] = (
         frozen.get("input_evidence_bundle_sha256")
-        if _is_sha(frozen.get("input_evidence_bundle_sha256")) else None
+        if _is_sha(frozen.get("input_evidence_bundle_sha256"))
+        else None
     )
     bindings["contract_sha256"] = contract_sha_actual or contract_desc["sha256"]
     bindings["contract_freeze_sha256"] = freeze_sha
@@ -2152,29 +2498,44 @@ def evaluate_two_proof_gate(
         attestation_sha: str | None = None,
     ) -> dict[str, Any]:
         verification = _verification_block(
-            status=verification_status, oracle_profile=oracle_profile_out,
+            status=verification_status,
+            oracle_profile=oracle_profile_out,
             oracle_validation_status=oracle_status_out,
             oracle_reason_codes=_oracle_reason_codes(oracle_reasons_out),
             required_checks=required_checks_out,
             unsupported_checks=unsupported_checks_out,
-            not_checked=not_checked_out, proofs=proofs_out,
+            not_checked=not_checked_out,
+            proofs=proofs_out,
         )
         outcome = _build_outcome(
-            job_id=job_id, intake_mode=intake_mode,
+            job_id=job_id,
+            intake_mode=intake_mode,
             request_fingerprint=request_fingerprint,
-            job_status=job_status, lifecycle_state=lifecycle_state,
-            bindings=bindings_out, claim_status=claim_status,
+            job_status=job_status,
+            lifecycle_state=lifecycle_state,
+            bindings=bindings_out,
+            claim_status=claim_status,
             claim_reasons=_reason_codes(claim_reasons),
-            verification=verification, proofs=proofs_out,
-            finding_status=finding_status, repair_status=repair_status,
-            verified_scope=verified_scope, label=label,
+            verification=verification,
+            proofs=proofs_out,
+            finding_status=finding_status,
+            repair_status=repair_status,
+            verified_scope=verified_scope,
+            label=label,
         )
         finalized = _finalize_outcome(
-            outcome=outcome, verifier_id=verifier_id, verifier_version=verifier_version,
-            attestation_sha=attestation_sha, issued_at=issued_at, checks=checks,
-            frozen_context=frozen_validation, context_doc=context,
-            oracle_record=recomputed_record, binary_bytes=binary_data,
-            contract_bytes=contract_data, signer=signer,
+            outcome=outcome,
+            verifier_id=verifier_id,
+            verifier_version=verifier_version,
+            attestation_sha=attestation_sha,
+            issued_at=issued_at,
+            checks=checks,
+            frozen_context=frozen_validation,
+            context_doc=context,
+            oracle_record=recomputed_record,
+            binary_bytes=binary_data,
+            contract_bytes=contract_data,
+            signer=signer,
             require_signature=require_signature,
         )
         outcome_final = finalized["outcome"]
@@ -2199,7 +2560,8 @@ def evaluate_two_proof_gate(
                 "against_context_valid": (
                     not finalized.get("context_errors", [])
                     if frozen_validation.get("contract_freeze") is not None
-                    and contract_data is not None else None
+                    and contract_data is not None
+                    else None
                 ),
             },
         }
@@ -2227,9 +2589,11 @@ def evaluate_two_proof_gate(
         else:
             reasons.append("artifact_binding_mismatch")
         return _emit(
-            claim_status="unverified", claim_reasons=reasons,
+            claim_status="unverified",
+            claim_reasons=reasons,
             verification_status="not_run",
-            oracle_status_out="not_run", oracle_reasons_out=[],
+            oracle_status_out="not_run",
+            oracle_reasons_out=[],
             oracle_profile_out=profile_out,
             required_checks_out=required_checks if profile_out else [],
             unsupported_checks_out=[],
@@ -2253,9 +2617,11 @@ def evaluate_two_proof_gate(
         bound["behaviour_proof_sha256"] = None
         bound["compliance_proof_sha256"] = None
         return _emit(
-            claim_status="needs_requirements", claim_reasons=bad_reasons,
+            claim_status="needs_requirements",
+            claim_reasons=bad_reasons,
             verification_status="not_run",
-            oracle_status_out="invalid", oracle_reasons_out=oracle_reasons,
+            oracle_status_out="invalid",
+            oracle_reasons_out=oracle_reasons,
             oracle_profile_out=_oracle_profile_out(),
             required_checks_out=required_checks,
             unsupported_checks_out=[],
@@ -2271,7 +2637,8 @@ def evaluate_two_proof_gate(
     if oracle_status == "unsupported":
         unsupported_record_checks = (
             recomputed_record.get("unsupported_checks")
-            if isinstance(recomputed_record.get("unsupported_checks"), list) else []
+            if isinstance(recomputed_record.get("unsupported_checks"), list)
+            else []
         )
         unsupported_record_checks = [
             check for check in unsupported_record_checks if check in required_checks
@@ -2282,9 +2649,11 @@ def evaluate_two_proof_gate(
         bound["behaviour_proof_sha256"] = None
         bound["compliance_proof_sha256"] = None
         return _emit(
-            claim_status="unsupported", claim_reasons=["oracle_unsupported_check"],
+            claim_status="unsupported",
+            claim_reasons=["oracle_unsupported_check"],
             verification_status="unsupported",
-            oracle_status_out="unsupported", oracle_reasons_out=oracle_reasons,
+            oracle_status_out="unsupported",
+            oracle_reasons_out=oracle_reasons,
             oracle_profile_out=_oracle_profile_out(),
             required_checks_out=required_checks,
             unsupported_checks_out=unsupported_record_checks,
@@ -2300,15 +2669,15 @@ def evaluate_two_proof_gate(
         bound["verification_evidence_bundle_sha256"] = None
         bound["behaviour_proof_sha256"] = None
         bound["compliance_proof_sha256"] = None
-        reasons = _reason_codes(
-            list(oracle_reasons) + ["behaviour_missing", "compliance_missing"]
-        )
+        reasons = _reason_codes(list(oracle_reasons) + ["behaviour_missing", "compliance_missing"])
         if not set(reasons) & osem.UNVERIFIED_REASONS:
             reasons.append("oracle_validation_missing")
         return _emit(
-            claim_status="unverified", claim_reasons=reasons,
+            claim_status="unverified",
+            claim_reasons=reasons,
             verification_status="not_run",
-            oracle_status_out="not_run", oracle_reasons_out=oracle_reasons,
+            oracle_status_out="not_run",
+            oracle_reasons_out=oracle_reasons,
             oracle_profile_out=_oracle_profile_out(),
             required_checks_out=required_checks,
             unsupported_checks_out=[],
@@ -2324,13 +2693,22 @@ def evaluate_two_proof_gate(
 
     # (5) Budget exhaustion => budget_exhausted.
     if budget_exhausted:
-        budget_code = budget_reason if budget_reason in {
-            "budget_exhausted", "repair_budget_exhausted", "verification_budget_exhausted",
-        } else "budget_exhausted"
+        budget_code = (
+            budget_reason
+            if budget_reason
+            in {
+                "budget_exhausted",
+                "repair_budget_exhausted",
+                "verification_budget_exhausted",
+            }
+            else "budget_exhausted"
+        )
         return _emit(
-            claim_status="budget_exhausted", claim_reasons=[budget_code],
+            claim_status="budget_exhausted",
+            claim_reasons=[budget_code],
             verification_status="not_run",
-            oracle_status_out="valid", oracle_reasons_out=oracle_reasons,
+            oracle_status_out="valid",
+            oracle_reasons_out=oracle_reasons,
             oracle_profile_out=_oracle_profile_out(),
             required_checks_out=required_checks,
             unsupported_checks_out=[],
@@ -2341,22 +2719,31 @@ def evaluate_two_proof_gate(
 
     # (6) Verifier/infrastructure failure => uncertain.
     if verifier_error is not None:
-        error_code = verifier_error if verifier_error in {
-            "verifier_crash", "infrastructure_failure", "guest_unavailable",
-        } else "verifier_crash"
+        error_code = (
+            verifier_error
+            if verifier_error
+            in {
+                "verifier_crash",
+                "infrastructure_failure",
+                "guest_unavailable",
+            }
+            else "verifier_crash"
+        )
         uncertain_proofs = _normalize_proofs_entries("uncertain", "uncertain")
         return _emit(
             claim_status="uncertain",
             claim_reasons=[error_code, "verification_uncertain"],
             verification_status="uncertain",
-            oracle_status_out="valid", oracle_reasons_out=oracle_reasons,
+            oracle_status_out="valid",
+            oracle_reasons_out=oracle_reasons,
             oracle_profile_out=_oracle_profile_out(),
             required_checks_out=required_checks,
             unsupported_checks_out=[],
             not_checked_out=not_checked,
             proofs_out=uncertain_proofs,
             bindings_out=bound_valid,
-            job_status="failed", lifecycle_state="failed",
+            job_status="failed",
+            lifecycle_state="failed",
         )
 
     # (7) Evaluate proof records with independent recomputation.
@@ -2375,16 +2762,13 @@ def evaluate_two_proof_gate(
         except (TypeError, ValueError):
             oracle_expected_sha = None
     attestation_expected_sha = (
-        guest_attestation_sha256(guest_attestation)
-        if isinstance(guest_attestation, dict) else None
+        guest_attestation_sha256(guest_attestation) if isinstance(guest_attestation, dict) else None
     )
     attestation_expected_level = (
-        guest_attestation.get("attestation_level")
-        if isinstance(guest_attestation, dict) else None
+        guest_attestation.get("attestation_level") if isinstance(guest_attestation, dict) else None
     )
     att_backend = (
-        guest_attestation.get("guest_backend")
-        if isinstance(guest_attestation, dict) else None
+        guest_attestation.get("guest_backend") if isinstance(guest_attestation, dict) else None
     )
     attestation_expected_backend = (
         att_backend.get("backend_id") if isinstance(att_backend, dict) else None
@@ -2425,8 +2809,9 @@ def evaluate_two_proof_gate(
         if isinstance(exit_code, int) and not isinstance(exit_code, bool):
             candidate_expectations[record["case_id"]] = exit_code
     proof_pre_bindings = (
-        proof_pre.get("bindings") if isinstance(proof_pre, dict)
-        and isinstance(proof_pre.get("bindings"), dict) else {}
+        proof_pre.get("bindings")
+        if isinstance(proof_pre, dict) and isinstance(proof_pre.get("bindings"), dict)
+        else {}
     )
     expected_att_bindings = {
         "job_id": job_id,
@@ -2442,12 +2827,8 @@ def evaluate_two_proof_gate(
         "case_plan_sha256": proof_pre_bindings.get("case_plan_sha256"),
         "runner_script_sha256": proof_pre_bindings.get("runner_script_sha256"),
         "input_manifest_sha256": proof_pre_bindings.get("input_manifest_sha256"),
-        "original_observations_sha256": proof_pre_bindings.get(
-            "original_observations_sha256"
-        ),
-        "candidate_observations_sha256": proof_pre_bindings.get(
-            "candidate_observations_sha256"
-        ),
+        "original_observations_sha256": proof_pre_bindings.get("original_observations_sha256"),
+        "candidate_observations_sha256": proof_pre_bindings.get("candidate_observations_sha256"),
     }
     now_dt = _parse_now(now)
     validator = attestation_validator
@@ -2457,51 +2838,65 @@ def evaluate_two_proof_gate(
             expected_key_id=attestation_expected_key_id,
             require_authentication=require_attestation_authentication,
         )
-    att_needed = (
-        isinstance(proof_pre, dict)
-        and proof_pre.get("status") in ("passed", "failed")
-    )
+    att_needed = isinstance(proof_pre, dict) and proof_pre.get("status") in ("passed", "failed")
     if att_needed:
         attestation_result = _evaluate_attestation(
             attestation=guest_attestation,
             expected_bindings=expected_att_bindings,
             expected_environment=(
                 frozen.get("expected_guest_environment")
-                if isinstance(frozen.get("expected_guest_environment"), dict) else None
+                if isinstance(frozen.get("expected_guest_environment"), dict)
+                else None
             ),
-            validator=validator, now=now_dt,
+            validator=validator,
+            now=now_dt,
             max_age_seconds=max_attestation_age_seconds,
-            allowed_levels=tuple(allowed_attestation_levels), checks=checks,
+            allowed_levels=tuple(allowed_attestation_levels),
+            checks=checks,
         )
     else:
-        attestation_result = {"trusted": False, "sha256": None, "level": None,
-                              "errors": []}
+        attestation_result = {"trusted": False, "sha256": None, "level": None, "errors": []}
     attestation_sha = attestation_result.get("sha256")
 
     attestation_failed = bool(att_needed and not attestation_result.get("trusted"))
     attestation_binding_only = False
-    if attestation_failed and isinstance(proof_pre, dict) and isinstance(
-        proof_pre.get("bindings"), dict
+    if (
+        attestation_failed
+        and isinstance(proof_pre, dict)
+        and isinstance(proof_pre.get("bindings"), dict)
     ):
         mismatched = [
-            field for field in _BEHAVIOUR_BINDING_FIELDS
+            field
+            for field in _BEHAVIOUR_BINDING_FIELDS
             if proof_pre["bindings"].get(field) != expected_proof_bindings.get(field)
         ]
         attestation_binding_only = set(mismatched) <= {
-            "attestation_sha256", "attestation_level", "backend_id",
+            "attestation_sha256",
+            "attestation_level",
+            "backend_id",
         }
     behaviour_proof = _evaluate_behaviour_proof(
-        proof_bytes=behaviour_data, proof_error=behaviour_err, context=context,
-        expected=expected_proof_bindings, candidate_expectations=candidate_expectations,
-        case_ids=case_ids, oracle_valid=True, checks=checks,
+        proof_bytes=behaviour_data,
+        proof_error=behaviour_err,
+        context=context,
+        expected=expected_proof_bindings,
+        candidate_expectations=candidate_expectations,
+        case_ids=case_ids,
+        oracle_valid=True,
+        checks=checks,
         attestation=attestation_result,
     )
     compliance_proof = _evaluate_compliance_proof(
-        record_bytes=compliance_data, record_error=compliance_err,
-        context=context, expected=expected_proof_bindings,
-        candidate_path=None, manifest_path=None,
-        binary_bytes=binary_data, contract_bytes=contract_data,
-        candidate_bytes=candidate_data, manifest_bytes=manifest_data,
+        record_bytes=compliance_data,
+        record_error=compliance_err,
+        context=context,
+        expected=expected_proof_bindings,
+        candidate_path=None,
+        manifest_path=None,
+        binary_bytes=binary_data,
+        contract_bytes=contract_data,
+        candidate_bytes=candidate_data,
+        manifest_bytes=manifest_data,
         checks=checks,
     )
 
@@ -2509,38 +2904,44 @@ def evaluate_two_proof_gate(
     # Exception: a missing/untrusted guest attestation is a guest/infrastructure
     # failure and must map to uncertain (never unverified rejection semantics)
     # even when its absence also causes attestation proof-binding mismatches.
-    if (
-        behaviour_proof["binding_error"] or compliance_proof["binding_error"]
-    ) and not (
+    if (behaviour_proof["binding_error"] or compliance_proof["binding_error"]) and not (
         attestation_binding_only and not compliance_proof["binding_error"]
     ):
-        b_status = behaviour_proof["status"] if behaviour_proof["status"] in (
-            "uncertain", "unsupported", "not_run"
-        ) else "uncertain"
-        c_status = compliance_proof["status"] if compliance_proof["status"] in (
-            "uncertain", "unsupported", "not_run"
-        ) else "uncertain"
+        b_status = (
+            behaviour_proof["status"]
+            if behaviour_proof["status"] in ("uncertain", "unsupported", "not_run")
+            else "uncertain"
+        )
+        c_status = (
+            compliance_proof["status"]
+            if compliance_proof["status"] in ("uncertain", "unsupported", "not_run")
+            else "uncertain"
+        )
         proofs_bad = _normalize_proofs_entries(b_status, c_status)
         bound_bad = dict(bound_valid)
-        _apply_proof_hashes(bound_bad, proofs_bad, behaviour_proof["hash"],
-                            compliance_proof["hash"])
-        derived = osem.derive_verification_status(
-            "binary_repair", "valid", proofs_bad, []
+        _apply_proof_hashes(
+            bound_bad, proofs_bad, behaviour_proof["hash"], compliance_proof["hash"]
         )
-        reasons = ["proof_binding_mismatch"] + list(behaviour_proof["reasons"]) + list(
-            compliance_proof["reasons"]
+        derived = osem.derive_verification_status("binary_repair", "valid", proofs_bad, [])
+        reasons = (
+            ["proof_binding_mismatch"]
+            + list(behaviour_proof["reasons"])
+            + list(compliance_proof["reasons"])
         )
         if "proof_forgery_suspected" in reasons:
             pass
         return _emit(
-            claim_status="unverified", claim_reasons=reasons,
+            claim_status="unverified",
+            claim_reasons=reasons,
             verification_status=derived,
-            oracle_status_out="valid", oracle_reasons_out=oracle_reasons,
+            oracle_status_out="valid",
+            oracle_reasons_out=oracle_reasons,
             oracle_profile_out=_oracle_profile_out(),
             required_checks_out=required_checks,
             unsupported_checks_out=[],
             not_checked_out=not_checked,
-            proofs_out=proofs_bad, bindings_out=bound_bad,
+            proofs_out=proofs_bad,
+            bindings_out=bound_bad,
             attestation_sha=attestation_sha,
         )
 
@@ -2558,16 +2959,16 @@ def evaluate_two_proof_gate(
             c_status = "uncertain"
         proofs_guest = _normalize_proofs_entries(b_status, c_status)
         bound_guest = dict(bound_valid)
-        _apply_proof_hashes(bound_guest, proofs_guest, behaviour_proof["hash"],
-                            compliance_proof["hash"])
-        derived = osem.derive_verification_status(
-            "binary_repair", "valid", proofs_guest, []
+        _apply_proof_hashes(
+            bound_guest, proofs_guest, behaviour_proof["hash"], compliance_proof["hash"]
         )
+        derived = osem.derive_verification_status("binary_repair", "valid", proofs_guest, [])
         if derived != "uncertain":
             proofs_guest = _normalize_proofs_entries("uncertain", "uncertain")
             bound_guest = dict(bound_valid)
-            _apply_proof_hashes(bound_guest, proofs_guest, behaviour_proof["hash"],
-                                compliance_proof["hash"])
+            _apply_proof_hashes(
+                bound_guest, proofs_guest, behaviour_proof["hash"], compliance_proof["hash"]
+            )
             derived = "uncertain"
         reasons = _reason_codes(
             list(behaviour_proof["reasons"]) + list(compliance_proof["reasons"])
@@ -2580,13 +2981,16 @@ def evaluate_two_proof_gate(
             claim_status="uncertain",
             claim_reasons=_dedupe(reasons),
             verification_status="uncertain",
-            oracle_status_out="valid", oracle_reasons_out=oracle_reasons,
+            oracle_status_out="valid",
+            oracle_reasons_out=oracle_reasons,
             oracle_profile_out=_oracle_profile_out(),
             required_checks_out=required_checks,
             unsupported_checks_out=[],
             not_checked_out=not_checked,
-            proofs_out=proofs_guest, bindings_out=bound_guest,
-            job_status="failed", lifecycle_state="failed",
+            proofs_out=proofs_guest,
+            bindings_out=bound_guest,
+            job_status="failed",
+            lifecycle_state="failed",
             attestation_sha=attestation_sha,
         )
 
@@ -2596,8 +3000,9 @@ def evaluate_two_proof_gate(
     if b_status == "failed" or c_status == "failed":
         proofs_failed = _normalize_proofs_entries(b_status, c_status)
         bound_failed = dict(bound_valid)
-        _apply_proof_hashes(bound_failed, proofs_failed, behaviour_proof["hash"],
-                            compliance_proof["hash"])
+        _apply_proof_hashes(
+            bound_failed, proofs_failed, behaviour_proof["hash"], compliance_proof["hash"]
+        )
         failed_reasons = ["candidate_generated"] if bound_failed.get("candidate_sha256") else []
         if b_status == "failed":
             failed_reasons.append("behaviour_failed")
@@ -2605,20 +3010,21 @@ def evaluate_two_proof_gate(
         if c_status == "failed":
             failed_reasons.append("compliance_failed")
             _trusted_failure_check(checks, "compliance", compliance_proof["record"])
-        derived = osem.derive_verification_status(
-            "binary_repair", "valid", proofs_failed, []
-        )
+        derived = osem.derive_verification_status("binary_repair", "valid", proofs_failed, [])
         if derived != "failed":
             raise TwoProofGateError("internal failure attribution mismatch")
         return _emit(
-            claim_status="rejected", claim_reasons=_dedupe(failed_reasons),
+            claim_status="rejected",
+            claim_reasons=_dedupe(failed_reasons),
             verification_status="failed",
-            oracle_status_out="valid", oracle_reasons_out=oracle_reasons,
+            oracle_status_out="valid",
+            oracle_reasons_out=oracle_reasons,
             oracle_profile_out=_oracle_profile_out(),
             required_checks_out=required_checks,
             unsupported_checks_out=[],
             not_checked_out=not_checked,
-            proofs_out=proofs_failed, bindings_out=bound_failed,
+            proofs_out=proofs_failed,
+            bindings_out=bound_failed,
             attestation_sha=attestation_sha,
         )
 
@@ -2626,27 +3032,29 @@ def evaluate_two_proof_gate(
     if b_status == "unsupported" or c_status == "unsupported":
         proofs_unsup = _normalize_proofs_entries(b_status, c_status)
         bound_unsup = dict(bound_valid)
-        _apply_proof_hashes(bound_unsup, proofs_unsup, behaviour_proof["hash"],
-                            compliance_proof["hash"])
+        _apply_proof_hashes(
+            bound_unsup, proofs_unsup, behaviour_proof["hash"], compliance_proof["hash"]
+        )
         unsupported_reasons = []
         if b_status == "unsupported":
             unsupported_reasons.append("behaviour_unsupported")
         if c_status == "unsupported":
             unsupported_reasons.append("compliance_unsupported")
-        derived = osem.derive_verification_status(
-            "binary_repair", "valid", proofs_unsup, []
-        )
+        derived = osem.derive_verification_status("binary_repair", "valid", proofs_unsup, [])
         if derived != "unsupported":
             raise TwoProofGateError("internal unsupported attribution mismatch")
         return _emit(
-            claim_status="unsupported", claim_reasons=_dedupe(unsupported_reasons),
+            claim_status="unsupported",
+            claim_reasons=_dedupe(unsupported_reasons),
             verification_status="unsupported",
-            oracle_status_out="valid", oracle_reasons_out=oracle_reasons,
+            oracle_status_out="valid",
+            oracle_reasons_out=oracle_reasons,
             oracle_profile_out=_oracle_profile_out(),
             required_checks_out=required_checks,
             unsupported_checks_out=[],
             not_checked_out=not_checked,
-            proofs_out=proofs_unsup, bindings_out=bound_unsup,
+            proofs_out=proofs_unsup,
+            bindings_out=bound_unsup,
             attestation_sha=attestation_sha,
         )
 
@@ -2656,14 +3064,16 @@ def evaluate_two_proof_gate(
             raise TwoProofGateError("passed behaviour proof without trusted attestation")
         proofs_passed = _normalize_proofs_entries("passed", "passed")
         bound_passed = dict(bound_valid)
-        _apply_proof_hashes(bound_passed, proofs_passed, behaviour_proof["hash"],
-                            compliance_proof["hash"])
+        _apply_proof_hashes(
+            bound_passed, proofs_passed, behaviour_proof["hash"], compliance_proof["hash"]
+        )
         if profile_norm is None:
             raise TwoProofGateError("valid oracle without normative profile")
         excluded_criteria: list[str] = []
         if freeze_doc is not None and isinstance(freeze_doc.get("excluded_criteria"), list):
             excluded_criteria = [
-                item["criterion"] for item in freeze_doc["excluded_criteria"]
+                item["criterion"]
+                for item in freeze_doc["excluded_criteria"]
                 if isinstance(item, dict) and isinstance(item.get("criterion"), str)
             ]
         limitations = [
@@ -2672,9 +3082,7 @@ def evaluate_two_proof_gate(
             f"{', '.join(not_checked) if not_checked else 'none'}."
         ]
         if excluded_criteria:
-            limitations.append(
-                "Human-approved excluded criteria: " + ", ".join(excluded_criteria)
-            )
+            limitations.append("Human-approved excluded criteria: " + ", ".join(excluded_criteria))
         verified_scope = {
             "scope_label": "VERIFIED within declared scope",
             "artifact_kind": "binary_repair",
@@ -2697,28 +3105,41 @@ def evaluate_two_proof_gate(
         }
         # Build a provisional verified outcome so finalize can bind record/bundle.
         provisional = _build_outcome(
-            job_id=job_id, intake_mode=intake_mode,
+            job_id=job_id,
+            intake_mode=intake_mode,
             request_fingerprint=request_fingerprint,
-            job_status=job_status_default, lifecycle_state=lifecycle_default,
-            bindings=bound_passed, claim_status="verified",
+            job_status=job_status_default,
+            lifecycle_state=lifecycle_default,
+            bindings=bound_passed,
+            claim_status="verified",
             claim_reasons=["candidate_generated", "both_proofs_passed"],
             verification=_verification_block(
-                status="passed", oracle_profile=_oracle_profile_out(),
+                status="passed",
+                oracle_profile=_oracle_profile_out(),
                 oracle_validation_status="valid",
                 oracle_reason_codes=_oracle_reason_codes(oracle_reasons),
-                required_checks=required_checks, unsupported_checks=[],
-                not_checked=not_checked, proofs=proofs_passed,
+                required_checks=required_checks,
+                unsupported_checks=[],
+                not_checked=not_checked,
+                proofs=proofs_passed,
             ),
-            proofs=proofs_passed, verified_scope=verified_scope,
+            proofs=proofs_passed,
+            verified_scope=verified_scope,
             label="BINARY_REPAIR_VERIFIED",
         )
         finalized = _finalize_outcome(
-            outcome=provisional, verifier_id=verifier_id,
-            verifier_version=verifier_version, attestation_sha=attestation_sha,
-            issued_at=issued_at, checks=checks,
-            frozen_context=frozen_validation, context_doc=context,
-            oracle_record=recomputed_record, binary_bytes=binary_data,
-            contract_bytes=contract_data, signer=signer,
+            outcome=provisional,
+            verifier_id=verifier_id,
+            verifier_version=verifier_version,
+            attestation_sha=attestation_sha,
+            issued_at=issued_at,
+            checks=checks,
+            frozen_context=frozen_validation,
+            context_doc=context,
+            oracle_record=recomputed_record,
+            binary_bytes=binary_data,
+            contract_bytes=contract_data,
+            signer=signer,
             require_signature=require_signature,
         )
         outcome_final = finalized["outcome"]
@@ -2743,7 +3164,8 @@ def evaluate_two_proof_gate(
                 "against_context_valid": (
                     not finalized.get("context_errors", [])
                     if frozen_validation.get("contract_freeze") is not None
-                    and contract_data is not None else None
+                    and contract_data is not None
+                    else None
                 ),
             },
         }
@@ -2751,11 +3173,10 @@ def evaluate_two_proof_gate(
     # (13) Missing/partial proofs with a valid oracle => unverified.
     proofs_missing = _normalize_proofs_entries(b_status, c_status)
     bound_missing = dict(bound_valid)
-    _apply_proof_hashes(bound_missing, proofs_missing, behaviour_proof["hash"],
-                        compliance_proof["hash"])
-    derived = osem.derive_verification_status(
-        "binary_repair", "valid", proofs_missing, []
+    _apply_proof_hashes(
+        bound_missing, proofs_missing, behaviour_proof["hash"], compliance_proof["hash"]
     )
+    derived = osem.derive_verification_status("binary_repair", "valid", proofs_missing, [])
     if derived not in ("not_run", "uncertain"):
         raise TwoProofGateError(f"internal missing-proof status mismatch: {derived}")
     reasons: list[str] = []
@@ -2769,14 +3190,16 @@ def evaluate_two_proof_gate(
     if not set(reasons) & osem.UNVERIFIED_REASONS:
         reasons.append("behaviour_missing")
     return _emit(
-        claim_status="unverified", claim_reasons=reasons,
+        claim_status="unverified",
+        claim_reasons=reasons,
         verification_status=derived,
-        oracle_status_out="valid", oracle_reasons_out=oracle_reasons,
+        oracle_status_out="valid",
+        oracle_reasons_out=oracle_reasons,
         oracle_profile_out=_oracle_profile_out(),
         required_checks_out=required_checks,
         unsupported_checks_out=[],
         not_checked_out=not_checked,
-        proofs_out=proofs_missing, bindings_out=bound_missing,
+        proofs_out=proofs_missing,
+        bindings_out=bound_missing,
         attestation_sha=attestation_sha,
     )
-

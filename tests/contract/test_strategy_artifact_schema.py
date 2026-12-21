@@ -23,15 +23,27 @@ def test_strategy_artifact_schema_is_valid_and_frozen_in_contract_module() -> No
     assert schema["type"] == "object"
     assert schema["additionalProperties"] is False
     assert schema["required"] == [
-        "schema_version", "strategy_id", "strategy_version", "preconditions",
-        "guard", "reject_plan", "patch_intent", "validation_plan",
-        "expected_invariants", "provenance",
+        "schema_version",
+        "strategy_id",
+        "strategy_version",
+        "preconditions",
+        "guard",
+        "reject_plan",
+        "patch_intent",
+        "validation_plan",
+        "expected_invariants",
+        "provenance",
     ]
     assert schema["properties"]["schema_version"] == {"const": 1}
     # A strategy artifact never carries a verdict/oracle/test override field.
     for forbidden in (
-        "verdict", "oracle", "oracle_edit", "test_override", "expected_candidate",
-        "expected_output_override", "skip_verification",
+        "verdict",
+        "oracle",
+        "oracle_edit",
+        "test_override",
+        "expected_candidate",
+        "expected_output_override",
+        "skip_verification",
     ):
         assert forbidden not in schema["properties"], forbidden
     pre = schema["properties"]["preconditions"]

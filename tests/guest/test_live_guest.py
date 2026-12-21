@@ -113,10 +113,7 @@ def test_success_uses_argv_and_returns_hashes(tmp_path: Path) -> None:
     commands = [call for call in recorder.calls if call[:3] == ["wsl.exe", "-d", "Ubuntu"]]
     assert commands
     assert all(isinstance(call, list) for call in commands)
-    assert any(
-        call[4:6] == ["cp", (FIXTURE / "vuln.elf").as_posix()]
-        for call in commands
-    )
+    assert any(call[4:6] == ["cp", (FIXTURE / "vuln.elf").as_posix()] for call in commands)
     assert all(call[0] == "wsl.exe" for call in commands)
 
 

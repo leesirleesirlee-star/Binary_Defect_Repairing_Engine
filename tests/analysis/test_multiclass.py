@@ -97,9 +97,7 @@ def test_view_lists_handle_and_main(fixture_id: str, views: dict) -> None:
 
 
 @pytest.mark.parametrize("fixture_id", MULTICLASS)
-def test_handle_is_disassembled_through_the_segment_mapping(
-    fixture_id: str, views: dict
-) -> None:
+def test_handle_is_disassembled_through_the_segment_mapping(fixture_id: str, views: dict) -> None:
     view = views[fixture_id]
     text = next(section for section in view["sections"] if section["name"] == ".text")
     text_end = int(text["vaddr"], 16) + text["size"]
@@ -126,10 +124,7 @@ def test_view_contains_the_defect_site(fixture_id: str, views: dict) -> None:
         site = manifest_doc["defect_site"]["address"]
         assert site in instructions
         assert instructions[site]["mnemonic"] == "call"
-        assert (
-            instructions[site]["bytes"].replace(" ", "")
-            == manifest_doc["defect_site"]["bytes"]
-        )
+        assert instructions[site]["bytes"].replace(" ", "") == manifest_doc["defect_site"]["bytes"]
     else:
         site = manifest_doc["strcpy_call"]["address"]
         assert site in instructions
@@ -149,11 +144,7 @@ def test_finding_matches_the_frozen_metadata(fixture_id: str, views: dict) -> No
         assert finding["schema_version"] == 2
         assert finding["address"] == manifest_doc["defect_site"]["address"]
         assert finding["defect_class"] == manifest_doc["defect_class"]
-        assert (
-            finding["defect_class"]
-            == contract_doc["defect_class"]
-            == entry["defect_class"]
-        )
+        assert finding["defect_class"] == contract_doc["defect_class"] == entry["defect_class"]
         assert finding["cwe"] == contract_doc["cwe"] == entry["cwe"]
     else:
         assert finding["schema_version"] == 1
@@ -246,10 +237,7 @@ def test_cli_fixture_dir_writes_finding_v2(out_dir: Path) -> None:
 
 def test_cli_fixture_dir_resolves_the_legacy_fixture(out_dir: Path) -> None:
     out = out_dir / "analysis"
-    assert (
-        main(["--fixture-dir", str(FIXTURES / "stack-overflow-01"), "--out-dir", str(out)])
-        == 0
-    )
+    assert main(["--fixture-dir", str(FIXTURES / "stack-overflow-01"), "--out-dir", str(out)]) == 0
     finding = _load_json(out / "finding.json")
     assert finding["schema_version"] == 1
     assert finding["address"] == "0x401194"

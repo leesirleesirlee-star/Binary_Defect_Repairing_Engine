@@ -80,10 +80,6 @@ def _write(task: dict[str, Any]) -> dict[str, Any]:
     return task
 
 
-
-
-
-
 def _write_all(fd: int, payload: bytes) -> None:
     """Write every byte to fd (os.write may legally return short writes)."""
     view = memoryview(payload)
@@ -137,8 +133,8 @@ def _write_idempotency(data: dict[str, Any]) -> None:
     _IDEMPOTENCY_PATH.parent.mkdir(parents=True, exist_ok=True)
     payload = (json.dumps(data, indent=2, ensure_ascii=True) + "\n").encode("utf-8")
     fd, name = tempfile.mkstemp(
-        prefix=_IDEMPOTENCY_PATH.name + ".", suffix=".tmp",
-        dir=str(_IDEMPOTENCY_PATH.parent))
+        prefix=_IDEMPOTENCY_PATH.name + ".", suffix=".tmp", dir=str(_IDEMPOTENCY_PATH.parent)
+    )
     temporary = Path(name)
     try:
         try:
@@ -206,7 +202,11 @@ def _record_locked(key: str, task_id: str, request_fingerprint: str) -> None:
 
 
 def idempotency_record(
-    key: str, task_id: str, request_fingerprint: str, *, locked: bool = False,
+    key: str,
+    task_id: str,
+    request_fingerprint: str,
+    *,
+    locked: bool = False,
 ) -> None:
     if locked:
         _record_locked(key, task_id, request_fingerprint)
@@ -218,8 +218,7 @@ def idempotency_record(
 def _forget_locked(task_id: str) -> None:
     index = _read_idempotency()
     changed = False
-    for key in [k for k, v in index.items()
-                if isinstance(v, dict) and v.get("job_id") == task_id]:
+    for key in [k for k, v in index.items() if isinstance(v, dict) and v.get("job_id") == task_id]:
         index.pop(key, None)
         changed = True
     if changed:
@@ -268,22 +267,29 @@ def list_tasks(limit: int = 50) -> list[dict[str, Any]]:
             task = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             continue
-        fallback = datetime.fromtimestamp(
-            path.stat().st_mtime, UTC
-        ).isoformat().replace("+00:00", "Z")
+        fallback = (
+            datetime.fromtimestamp(path.stat().st_mtime, UTC).isoformat().replace("+00:00", "Z")
+        )
         live = task.get("live_audit") if isinstance(task.get("live_audit"), dict) else {}
         execution = task.get("execution") if isinstance(task.get("execution"), dict) else {}
         g4 = task.get("g4") if isinstance(task.get("g4"), dict) else {}
         tasks.append(
-            {key: task.get(key) for key in ("id", "fixture_id", "defect_class", "phase",
-                                            "created_at")}
-            | {"updated_at": task.get("updated_at") or fallback,
-               "verdict": task.get("verdict"), "demo": bool(task.get("demo")),
-               "execution": {key: execution.get(key) for key in
-                             ("run_id", "status", "terminal", "pid")},
-               "live_audit": {key: live.get(key) for key in
-                              ("status", "started_at", "finished_at", "error")},
-               "g4": {"binary_name": g4.get("binary_name")}}
+            {
+                key: task.get(key)
+                for key in ("id", "fixture_id", "defect_class", "phase", "created_at")
+            }
+            | {
+                "updated_at": task.get("updated_at") or fallback,
+                "verdict": task.get("verdict"),
+                "demo": bool(task.get("demo")),
+                "execution": {
+                    key: execution.get(key) for key in ("run_id", "status", "terminal", "pid")
+                },
+                "live_audit": {
+                    key: live.get(key) for key in ("status", "started_at", "finished_at", "error")
+                },
+                "g4": {"binary_name": g4.get("binary_name")},
+            }
         )
         if len(tasks) >= min(max(1, limit), 200):
             break
@@ -308,8 +314,11 @@ def update(task: dict[str, Any]) -> dict[str, Any]:
 
 
 def approve(
-    task_id: str, expected_binding_digest: str, reviewer_label: str = "M2",
-    plan_sha256: str | None = None, approval_mode: str | None = None,
+    task_id: str,
+    expected_binding_digest: str,
+    reviewer_label: str = "M2",
+    plan_sha256: str | None = None,
+    approval_mode: str | None = None,
 ) -> dict[str, Any]:
     task = _read(task_id)
     if expected_binding_digest != task["review_binding_digest"]:

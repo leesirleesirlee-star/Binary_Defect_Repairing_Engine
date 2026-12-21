@@ -82,11 +82,7 @@ class FixtureMeta:
     @property
     def repair_primitives(self) -> tuple[str, ...]:
         """Return the primitives both the contract and the fixture allow."""
-        return tuple(
-            name
-            for name in self.contract_primitives
-            if name in self.manifest_primitives
-        )
+        return tuple(name for name in self.contract_primitives if name in self.manifest_primitives)
 
 
 @dataclass(frozen=True)
@@ -135,8 +131,7 @@ def _range_bounds(reserved: object, label: str) -> tuple[int, int]:
     end = _address(reserved, end_key, f"{label}.reserved_range")
     if end <= start:
         raise PlanV2Error(
-            f"{label}.reserved_range must satisfy start < end "
-            f"(got 0x{start:x}..0x{end:x})"
+            f"{label}.reserved_range must satisfy start < end (got 0x{start:x}..0x{end:x})"
         )
     return start, end
 
@@ -187,8 +182,7 @@ def load_fixture(fixture_dir: str | Path) -> FixtureMeta:
     contract_schema = contract.get("schema_version")
     if manifest_schema not in (1, 2):
         raise PlanV2Error(
-            f"fixture manifest {manifest_path} has unsupported schema_version "
-            f"{manifest_schema!r}"
+            f"fixture manifest {manifest_path} has unsupported schema_version {manifest_schema!r}"
         )
     if contract_schema != manifest_schema:
         raise PlanV2Error(
@@ -216,14 +210,11 @@ def load_fixture(fixture_dir: str | Path) -> FixtureMeta:
         raise PlanV2Error(f"fixture binary {elf_path} does not exist")
     if contract.get("binary_sha256") != binary_sha256:
         raise PlanV2Error(
-            "fixture contract binary_sha256 does not match the manifest "
-            "binary.sha256"
+            "fixture contract binary_sha256 does not match the manifest binary.sha256"
         )
 
     contract_sha256 = hashlib.sha256(contract_bytes).hexdigest()
-    reserved_start, reserved_end = _range_bounds(
-        manifest.get("reserved_range"), "fixture manifest"
-    )
+    reserved_start, reserved_end = _range_bounds(manifest.get("reserved_range"), "fixture manifest")
 
     if manifest_schema == 2:
         return _load_v2_fixture(
@@ -282,17 +273,14 @@ def _load_v2_fixture(
         )
     if contract.get("cwe") != cwe:
         raise PlanV2Error(
-            f"fixture {fixture_id!r} manifest cwe {cwe!r} != contract cwe "
-            f"{contract.get('cwe')!r}"
+            f"fixture {fixture_id!r} manifest cwe {cwe!r} != contract cwe {contract.get('cwe')!r}"
         )
 
     defect_site = manifest.get("defect_site")
     if not isinstance(defect_site, dict):
         raise PlanV2Error(f"fixture {fixture_id!r} manifest has no defect_site")
     if defect_site.get("kind") != "call":
-        raise PlanV2Error(
-            f"fixture {fixture_id!r} defect_site.kind must be 'call'"
-        )
+        raise PlanV2Error(f"fixture {fixture_id!r} defect_site.kind must be 'call'")
     site_vaddr = _address(defect_site, "address", f"fixture {fixture_id!r} defect_site")
     site_declared = defect_site.get("bytes")
     site_bytes_declared: bytes | None
@@ -325,16 +313,12 @@ def _load_v2_fixture(
     contract_primitives = _primitives(
         contract.get("allowed_edits"), f"fixture {fixture_id!r} contract.allowed_edits"
     )
-    manifest_primitives = _primitives(
-        repair, f"fixture {fixture_id!r} manifest.repair"
-    )
+    manifest_primitives = _primitives(repair, f"fixture {fixture_id!r} manifest.repair")
 
     error_message = _message_value(repair.get("error_message"), fixture_id)
     literal_format = repair.get("literal_format")
     if literal_format is not None and not isinstance(literal_format, str):
-        raise PlanV2Error(
-            f"fixture {fixture_id!r} repair.literal_format must be a string"
-        )
+        raise PlanV2Error(f"fixture {fixture_id!r} repair.literal_format must be a string")
     return FixtureMeta(
         fixture_dir=directory,
         manifest_path=manifest_path,
@@ -404,18 +388,14 @@ def _load_v1_fixture(
     defect_class = row.get("defect_class")
     cwe = row.get("cwe")
     if not isinstance(defect_class, str) or not defect_class:
-        raise PlanV2Error(
-            f"fixture registry row {fixture_id!r} has no defect_class"
-        )
+        raise PlanV2Error(f"fixture registry row {fixture_id!r} has no defect_class")
     if not isinstance(cwe, str) or not cwe:
         raise PlanV2Error(f"fixture registry row {fixture_id!r} has no cwe")
     primitives = _primitives(row, f"fixture registry row {fixture_id!r}")
 
     call = _legacy_defect_call(manifest)
     if not isinstance(call, dict):
-        raise PlanV2Error(
-            f"legacy fixture {fixture_id!r} has no defect-call object"
-        )
+        raise PlanV2Error(f"legacy fixture {fixture_id!r} has no defect-call object")
     site_vaddr = _address(call, "address", f"legacy fixture {fixture_id!r} defect-call")
     site_declared = call.get("bytes")
     site_bytes_declared: bytes | None
@@ -429,20 +409,14 @@ def _load_v1_fixture(
     elif site_declared is None:
         site_bytes_declared = None
     else:
-        raise PlanV2Error(
-            f"legacy fixture {fixture_id!r} defect-call.bytes must be a string"
-        )
+        raise PlanV2Error(f"legacy fixture {fixture_id!r} defect-call.bytes must be a string")
     target_name = call.get("target")
     if not isinstance(target_name, str) or not target_name:
-        raise PlanV2Error(
-            f"legacy fixture {fixture_id!r} defect-call.target is missing"
-        )
+        raise PlanV2Error(f"legacy fixture {fixture_id!r} defect-call.target is missing")
 
     criteria = contract.get("stated_criteria")
     if not isinstance(criteria, dict):
-        raise PlanV2Error(
-            f"legacy fixture {fixture_id!r} contract has no stated_criteria object"
-        )
+        raise PlanV2Error(f"legacy fixture {fixture_id!r} contract has no stated_criteria object")
     raw_parameters = criteria.get("parameters")
     if not isinstance(raw_parameters, dict):
         # ContractV1 stores the class parameters directly under stated_criteria.
@@ -525,8 +499,7 @@ def _check_parameters(plan: dict[str, Any], fixture: FixtureMeta) -> None:
         expected = fixture.parameters.get(key)
         if expected is None:
             raise PlanV2Error(
-                f"plan sets {key} but fixture {fixture.fixture_id!r} does not "
-                f"declare it"
+                f"plan sets {key} but fixture {fixture.fixture_id!r} does not declare it"
             )
         if parameters[key] != expected:
             raise PlanV2Error(
@@ -555,9 +528,7 @@ def bind_plan(plan: dict[str, Any], fixture: FixtureMeta) -> BoundPlan:
             f"defect_class {fixture.defect_class!r}"
         )
     if plan.get("cwe") != fixture.cwe:
-        raise PlanV2Error(
-            f"plan cwe {plan.get('cwe')!r} != fixture cwe {fixture.cwe!r}"
-        )
+        raise PlanV2Error(f"plan cwe {plan.get('cwe')!r} != fixture cwe {fixture.cwe!r}")
     if plan.get("contract_sha256") != fixture.contract_sha256:
         raise PlanV2Error(
             "plan contract_sha256 does not match the frozen contract.json bytes "

@@ -116,9 +116,7 @@ def compiled_stub_facts(stub: Any) -> dict[str, Any]:
     disassembly = stub.get("disassembly")
     if not isinstance(bytes_hex, str) or not bytes_hex:
         bytes_hex = MISSING
-    if not isinstance(disassembly, list) or not all(
-        isinstance(line, str) for line in disassembly
-    ):
+    if not isinstance(disassembly, list) or not all(isinstance(line, str) for line in disassembly):
         disassembly = MISSING
     else:
         disassembly = "\n".join(disassembly) or MISSING

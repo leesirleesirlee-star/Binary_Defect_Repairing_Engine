@@ -72,8 +72,13 @@ CONTEXT_SCHEMA_PATH = ROOT / "schemas/S1InputContextV1.schema.json"
 ATOMS = ("write_stream", "skip_site", "branch_error_block", "exit")
 TERMINAL_ATOMS = ("skip_site", "branch_error_block", "exit")
 FORBIDDEN_KEYS = {
-    "verdict", "oracle", "oracle_edit", "test_override", "expected_candidate",
-    "expected_output_override", "skip_verification",
+    "verdict",
+    "oracle",
+    "oracle_edit",
+    "test_override",
+    "expected_candidate",
+    "expected_output_override",
+    "skip_verification",
 }
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _ARTIFACT_PREFIX = "var/artifacts/sha256/"
@@ -89,8 +94,9 @@ def _sha256(data: bytes) -> str:
 
 def _validate_schema(doc: Any, schema_path: Path, label: str) -> None:
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
-    errors = sorted(jsonschema.Draft202012Validator(schema).iter_errors(doc),
-                    key=lambda e: list(e.path))
+    errors = sorted(
+        jsonschema.Draft202012Validator(schema).iter_errors(doc), key=lambda e: list(e.path)
+    )
     if errors:
         first = errors[0]
         where = ".".join(str(p) for p in first.path) or "<root>"
@@ -98,7 +104,12 @@ def _validate_schema(doc: Any, schema_path: Path, label: str) -> None:
 
 
 def _load_content_addressed(
-    artifact_root: Path, *, ref: Any, sha: Any, size: Any, label: str,
+    artifact_root: Path,
+    *,
+    ref: Any,
+    sha: Any,
+    size: Any,
+    label: str,
 ) -> bytes:
     """Load one artifact_ref with full path containment, size and SHA-256 checks.
 
@@ -112,8 +123,11 @@ def _load_content_addressed(
         raise StrategyError(f"{label}: artifact_ref/sha256 is malformed")
     if ref != _ARTIFACT_PREFIX + sha:
         raise StrategyError(f"{label}: artifact_ref must be {_ARTIFACT_PREFIX}<sha256>")
-    if len(PurePosixPath(ref).parts) != 4 or PurePosixPath(ref).parts[:3] != (
-            "var", "artifacts", "sha256") or PurePosixPath(ref).parts[3] != sha:
+    if (
+        len(PurePosixPath(ref).parts) != 4
+        or PurePosixPath(ref).parts[:3] != ("var", "artifacts", "sha256")
+        or PurePosixPath(ref).parts[3] != sha
+    ):
         raise StrategyError(f"{label}: artifact_ref must be var/artifacts/sha256/<sha256>")
     if not isinstance(size, int) or isinstance(size, bool) or size < 0:
         raise StrategyError(f"{label}: declared size is missing or invalid")
@@ -136,8 +150,7 @@ def _load_content_addressed(
         raise StrategyError(f"{label}: artifact is not a regular file")
     data = resolved.read_bytes()
     if len(data) != size:
-        raise StrategyError(
-            f"{label}: actual size {len(data)} != declared size {size}")
+        raise StrategyError(f"{label}: actual size {len(data)} != declared size {size}")
     if _sha256(data) != sha:
         raise StrategyError(f"{label}: actual SHA-256 != declared sha256")
     return data
@@ -182,8 +195,7 @@ def validate_artifact(artifact: Any, *, contract: dict[str, Any]) -> dict[str, A
     scan(artifact)
     pre = artifact["preconditions"]
     if pre.get("defect_class") != contract["defect_class"]:
-        raise StrategyError(
-            "preconditions.defect_class does not match contract.defect_class")
+        raise StrategyError("preconditions.defect_class does not match contract.defect_class")
     if artifact["guard"].get("site") != "defect_site":
         raise StrategyError("guard.site must be 'defect_site'")
     try:
@@ -207,7 +219,8 @@ def validate_artifact(artifact: Any, *, contract: dict[str, Any]) -> dict[str, A
             seen_terminal = True
     if not seen_terminal:
         raise StrategyError(
-            "reject_plan must end with a terminal atom (skip_site/branch_error_block/exit)")
+            "reject_plan must end with a terminal atom (skip_site/branch_error_block/exit)"
+        )
     provenance = artifact["provenance"]
     for key in ("prompt_sha256", "response_sha256"):
         if not _HEX64.match(str(provenance.get(key) or "")):
@@ -224,8 +237,7 @@ def _zero_cave_usable(elf: ELF64, vaddr: int, size: int) -> bool:
     for segment in elf.segments:
         if segment.p_type != PT_LOAD:
             continue
-        if (segment.p_vaddr <= vaddr
-                and vaddr + size <= segment.p_vaddr + segment.p_filesz):
+        if segment.p_vaddr <= vaddr and vaddr + size <= segment.p_vaddr + segment.p_filesz:
             return bool(segment.p_flags & PF_X) and not bool(segment.p_flags & PF_W)
     return False
 
@@ -284,7 +296,8 @@ def compile_strategy_stub(
     site_bytes = elf.read_vaddr(site_vaddr, length)
     if site_bytes != instruction:
         raise StrategyError(
-            "instruction bytes do not match the contract site_binding at its address")
+            "instruction bytes do not match the contract site_binding at its address"
+        )
     if length > _SITE_PATCH_SIZE:
         replay = instruction
         return_target = site_vaddr + length
@@ -300,8 +313,9 @@ def compile_strategy_stub(
 
     predicate = artifact["guard"]["predicate_ir"]
     try:
-        guard_lines = lower_intent_to_lines(predicate, operand_map=operand_map,
-                                            parameters=parameters)
+        guard_lines = lower_intent_to_lines(
+            predicate, operand_map=operand_map, parameters=parameters
+        )
     except (IntentError, ValueError) as exc:
         raise StrategyError(f"predicate lower failed: {exc}") from exc
 
@@ -319,7 +333,8 @@ def compile_strategy_stub(
             if not message:
                 raise StrategyError(
                     "write_stream needs a non-empty contract "
-                    "stated_criteria.expected_invalid_stderr")
+                    "stated_criteria.expected_invalid_stderr"
+                )
             lines.extend(_write_lines(atom["fd"], len(message), write_atoms))
             write_atoms += 1
         elif action == "skip_site":
@@ -327,7 +342,8 @@ def compile_strategy_stub(
         elif action == "branch_error_block":
             if error_block_vaddr is None:
                 raise StrategyError(
-                    "branch_error_block requires a recoverable frozen error block target")
+                    "branch_error_block requires a recoverable frozen error block target"
+                )
             externals[_ERROR_BLOCK_TARGET] = error_block_vaddr
             error_block_used = True
             lines.append(f"jmp {_ERROR_BLOCK_TARGET}")
@@ -377,11 +393,19 @@ def _load_context_inputs(
     if context["strategy"] is None:
         raise StrategyError("apply_strategy requires a frozen strategy artifact in the context")
     binary_bytes = _load_content_addressed(
-        artifact_root, ref=context["binary"]["artifact_ref"],
-        sha=context["binary"]["sha256"], size=context["binary"]["size"], label="binary")
+        artifact_root,
+        ref=context["binary"]["artifact_ref"],
+        sha=context["binary"]["sha256"],
+        size=context["binary"]["size"],
+        label="binary",
+    )
     contract_bytes = _load_content_addressed(
-        artifact_root, ref=context["contract"]["artifact_ref"],
-        sha=context["contract"]["sha256"], size=context["contract"]["size"], label="contract")
+        artifact_root,
+        ref=context["contract"]["artifact_ref"],
+        sha=context["contract"]["sha256"],
+        size=context["contract"]["size"],
+        label="contract",
+    )
     if strategy_bytes is not None:
         if not isinstance(strategy_bytes, (bytes, bytearray)):
             raise StrategyError("strategy_bytes must be immutable bytes")
@@ -392,8 +416,12 @@ def _load_context_inputs(
             raise StrategyError("strategy_bytes SHA-256 does not match context strategy sha256")
     else:
         strategy_bytes = _load_content_addressed(
-            artifact_root, ref=context["strategy"]["artifact_ref"],
-            sha=context["strategy"]["sha256"], size=context["strategy"]["size"], label="strategy")
+            artifact_root,
+            ref=context["strategy"]["artifact_ref"],
+            sha=context["strategy"]["sha256"],
+            size=context["strategy"]["size"],
+            label="strategy",
+        )
     try:
         contract = json.loads(contract_bytes.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -416,8 +444,13 @@ def _load_context_inputs(
     if loaded_artifact != artifact:
         raise StrategyError("artifact argument does not equal the frozen artifact bytes in context")
     summary_artifact = validate_artifact(artifact, contract=contract)
-    return (binary_bytes, contract, summary_artifact, context_sha(context),
-            context["strategy"]["sha256"])
+    return (
+        binary_bytes,
+        contract,
+        summary_artifact,
+        context_sha(context),
+        context["strategy"]["sha256"],
+    )
 
 
 def apply_strategy(
@@ -437,9 +470,11 @@ def apply_strategy(
     out_dir. Never executes candidate and never emits a verdict.
     """
     root = Path(artifact_root) if artifact_root is not None else ROOT
-    (binary_bytes, contract, summary, ctx_sha,
-     artifact_sha) = _load_context_inputs(
-        context, artifact, artifact_root=root, strategy_bytes=strategy_bytes,
+    (binary_bytes, contract, summary, ctx_sha, artifact_sha) = _load_context_inputs(
+        context,
+        artifact,
+        artifact_root=root,
+        strategy_bytes=strategy_bytes,
     )
     params = parameters or {}
     out = Path(out_dir)
@@ -452,10 +487,12 @@ def apply_strategy(
     edit_names = set(allowed["edit_names"])
     if edit_names != {"patch_site", "stub_code"}:
         raise StrategyError(
-            "RepairContractV1 allowed_edits must authorize exactly patch_site and stub_code")
+            "RepairContractV1 allowed_edits must authorize exactly patch_site and stub_code"
+        )
     if not (allowed["min_edits"] <= 2 <= allowed["max_edits"]):
         raise StrategyError(
-            "RepairContractV1 allowed_edits bounds do not contain the two edits the engine emits")
+            "RepairContractV1 allowed_edits bounds do not contain the two edits the engine emits"
+        )
 
     stub_policy = contract["repair_policy"]["stub"]
     if stub_policy["arch"] != "x86-64" or stub_policy["relocation"] != "rip_relative":
@@ -469,9 +506,13 @@ def apply_strategy(
     instruction = bytes.fromhex(site_binding["instruction_hex"])
     if not instruction:
         raise StrategyError("contract site_binding.instruction_hex is empty")
-    operand_map = dict(site_binding.get("operand_map") or {
-        "destination": "eax", "source": "rbp",
-    })
+    operand_map = dict(
+        site_binding.get("operand_map")
+        or {
+            "destination": "eax",
+            "source": "rbp",
+        }
+    )
     if not operand_map:
         raise StrategyError("contract site_binding.operand_map must not be empty")
     site_source = site_binding["source"]
@@ -494,14 +535,17 @@ def apply_strategy(
     uses_write = any(atom["action"] == "write_stream" for atom in artifact["reject_plan"])
     if uses_write and not message:
         raise StrategyError(
-            "write_stream requires contract.stated_criteria.expected_invalid_stderr")
+            "write_stream requires contract.stated_criteria.expected_invalid_stderr"
+        )
     error_block_vaddr = None
     if any(atom["action"] == "branch_error_block" for atom in artifact["reject_plan"]):
         if not message:
             raise StrategyError(
-                "branch_error_block requires contract.stated_criteria.expected_invalid_stderr")
+                "branch_error_block requires contract.stated_criteria.expected_invalid_stderr"
+            )
         try:
             from pipeline.repair.dsl import _recover_error_block
+
             error_block_vaddr = _recover_error_block(original_elf, message)
         except Exception:  # noqa: BLE001 - recovery is optional; atom fails closed
             error_block_vaddr = None
@@ -511,31 +555,40 @@ def apply_strategy(
     # Zero-cave path only (WS2b-1 declares no new-segment/injection support).
     needed = stub_max
     candidates = find_caves_in_segments(
-        original_elf, min_size=needed, alignment=16, patch_sites=(site_vaddr,))
+        original_elf, min_size=needed, alignment=16, patch_sites=(site_vaddr,)
+    )
     reachable = [
-        cave for cave in candidates
+        cave
+        for cave in candidates
         if fits_rel32(site_vaddr + _SITE_PATCH_SIZE, cave.vaddr)
         and _zero_cave_usable(original_elf, align_up(cave.vaddr, 16), needed)
     ]
     if not reachable:
         raise StrategyError(
             "no usable zero cave large enough for the contract stub budget; "
-            "WS2b-1 supports zero-cave strategies only and refuses new segments/injection")
+            "WS2b-1 supports zero-cave strategies only and refuses new segments/injection"
+        )
     entry_vaddr = align_up(reachable[0].vaddr, 16)
 
     try:
         stub = compile_strategy_stub(
-            artifact, elf=original_elf, instruction=instruction,
-            site_vaddr=site_vaddr, message=message,
-            error_block_vaddr=error_block_vaddr, operand_map=operand_map,
-            parameters=params, entry_vaddr=entry_vaddr,
+            artifact,
+            elf=original_elf,
+            instruction=instruction,
+            site_vaddr=site_vaddr,
+            message=message,
+            error_block_vaddr=error_block_vaddr,
+            operand_map=operand_map,
+            parameters=params,
+            entry_vaddr=entry_vaddr,
         )
     except DslError as exc:
         raise StrategyError(f"strategy compile failed: {exc}") from exc
     blob = stub["blob"]
     if len(blob) > stub_max:
         raise StrategyError(
-            f"stub blob {len(blob)} bytes exceeds contract repair_policy.stub.max_bytes {stub_max}")
+            f"stub blob {len(blob)} bytes exceeds contract repair_policy.stub.max_bytes {stub_max}"
+        )
 
     cave_offset = original_elf.vaddr_to_offset(entry_vaddr, len(blob))
     cave_original = original_elf.read_vaddr(entry_vaddr, len(blob))
@@ -557,21 +610,31 @@ def apply_strategy(
         raise StrategyError("site redirect self-check failed")
 
     edits: list[dict[str, Any]] = [
-        {"name": "patch_site", "offset": site_offset, "length": len(redirect),
-         "preimage": bytes(original_elf.read_vaddr(site_vaddr, len(redirect))).hex(),
-         "postimage": redirect.hex()},
-        {"name": "stub_code", "offset": cave_offset, "length": len(blob),
-         "preimage": bytes(cave_original).hex(), "postimage": blob.hex()},
+        {
+            "name": "patch_site",
+            "offset": site_offset,
+            "length": len(redirect),
+            "preimage": bytes(original_elf.read_vaddr(site_vaddr, len(redirect))).hex(),
+            "postimage": redirect.hex(),
+        },
+        {
+            "name": "stub_code",
+            "offset": cave_offset,
+            "length": len(blob),
+            "preimage": bytes(cave_original).hex(),
+            "postimage": blob.hex(),
+        },
     ]
-    allowed_ranges = [(site_offset, site_offset + len(redirect)),
-                      (cave_offset, cave_offset + len(blob))]
+    allowed_ranges = [
+        (site_offset, site_offset + len(redirect)),
+        (cave_offset, cave_offset + len(blob)),
+    ]
     outside = 0
     for offset, (old_byte, new_byte) in enumerate(zip(image, candidate, strict=False)):
         if old_byte != new_byte and not any(lo <= offset < hi for lo, hi in allowed_ranges):
             outside += 1
     if outside:
-        raise StrategyError(
-            f"candidate changes {outside} bytes outside the declared edit ranges")
+        raise StrategyError(f"candidate changes {outside} bytes outside the declared edit ranges")
     original_site = original_elf.read_vaddr(site_vaddr, len(instruction))
     if original_site != instruction:
         raise StrategyError("displaced instruction bytes do not match contract site_binding")
@@ -579,10 +642,16 @@ def apply_strategy(
     # Segment permission checks: no W+X, no new segments, entry unchanged.
     if candidate_elf.e_entry != original_elf.e_entry:
         raise StrategyError("candidate changed the entry point")
-    orig_loads = [(s.index, s.p_offset, s.p_vaddr, s.p_filesz, s.p_memsz, s.p_flags)
-                  for s in original_elf.segments if s.p_type == PT_LOAD]
-    cand_loads = [(s.index, s.p_offset, s.p_vaddr, s.p_filesz, s.p_memsz, s.p_flags)
-                  for s in candidate_elf.segments if s.p_type == PT_LOAD]
+    orig_loads = [
+        (s.index, s.p_offset, s.p_vaddr, s.p_filesz, s.p_memsz, s.p_flags)
+        for s in original_elf.segments
+        if s.p_type == PT_LOAD
+    ]
+    cand_loads = [
+        (s.index, s.p_offset, s.p_vaddr, s.p_filesz, s.p_memsz, s.p_flags)
+        for s in candidate_elf.segments
+        if s.p_type == PT_LOAD
+    ]
     if orig_loads != cand_loads:
         raise StrategyError("candidate changed the PT_LOAD layout")
     for segment in candidate_elf.segments:
@@ -591,12 +660,15 @@ def apply_strategy(
 
     checks = {
         "site_redirect_is_e9_to_cave": (
-            candidate[site_offset] == 0xE9 and site_vaddr + 5 + disp == entry_vaddr),
+            candidate[site_offset] == 0xE9 and site_vaddr + 5 + disp == entry_vaddr
+        ),
         "displaced_instruction_replayed_verbatim": (
-            stub["replay"][: len(instruction)] == instruction),
+            stub["replay"][: len(instruction)] == instruction
+        ),
         "return_target_is_after_instruction": stub["return_target"] == site_vaddr + patch_size,
         "message_data_present": (
-            len(blob) - stub["code_size"] == (len(message) if stub["uses_message_data"] else 0)),
+            len(blob) - stub["code_size"] == (len(message) if stub["uses_message_data"] else 0)
+        ),
         "no_model_bytes_outside_declared_edits": outside == 0,
         "successor_prefix_safe_to_replay": True,
         "no_new_segments_and_no_wx": True,
@@ -644,9 +716,11 @@ def apply_strategy(
     out.mkdir(parents=True, exist_ok=True)
     (out / "candidate.elf").write_bytes(candidate)
     (out / "strategy-manifest.json").write_text(
-        json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
     (out / "strategy-artifact.json").write_text(
-        json.dumps(artifact, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        json.dumps(artifact, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
     return {
         "status": "applied",
         "candidate": str(out / "candidate.elf"),
@@ -667,7 +741,8 @@ def apply_strategy(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="apply one frozen StrategyArtifactV1 to an explicit S1InputContextV1")
+        description="apply one frozen StrategyArtifactV1 to an explicit S1InputContextV1"
+    )
     parser.add_argument("--context", type=Path, required=True)
     parser.add_argument("--artifact", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
@@ -677,8 +752,12 @@ def main(argv: list[str] | None = None) -> int:
     context = json.loads(args.context.read_text(encoding="utf-8"))
     artifact = json.loads(args.artifact.read_text(encoding="utf-8"))
     result = apply_strategy(
-        context, artifact, args.out, artifact_root=args.artifact_root,
-        parameters=json.loads(args.parameters))
+        context,
+        artifact,
+        args.out,
+        artifact_root=args.artifact_root,
+        parameters=json.loads(args.parameters),
+    )
     print(json.dumps(result, indent=2))
     return 0
 

@@ -287,8 +287,9 @@ class _ProviderHTTP(RuntimeError):
         self.status = status
 
 
-def chat_completion(messages: list[dict[str, str]], model: Any = None,
-                    max_tokens: int = 1600) -> dict[str, Any]:
+def chat_completion(
+    messages: list[dict[str, str]], model: Any = None, max_tokens: int = 1600
+) -> dict[str, Any]:
     """One chat-completions call for the assistant client seam.
 
     The key travels only in a 0600 curl config file; the returned dict never

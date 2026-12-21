@@ -14,9 +14,7 @@ from pipeline.ai.prompt import build_prompt_v3, load_system_prompt_v3
 from pipeline.ai.provider import run_plan
 
 ROOT = Path(__file__).resolve().parents[2]
-OUTPUT_SCHEMA = json.loads(
-    (ROOT / "schemas" / "FixPlanV3.schema.json").read_text(encoding="utf-8")
-)
+OUTPUT_SCHEMA = json.loads((ROOT / "schemas" / "FixPlanV3.schema.json").read_text(encoding="utf-8"))
 
 CONTRACT = {
     "defect_class": "null-pointer-dereference",

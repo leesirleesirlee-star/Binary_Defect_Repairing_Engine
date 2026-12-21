@@ -108,26 +108,28 @@ def _sha256(data: bytes) -> str:
 
 
 def _canonical_json(value: object) -> str:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"),
-                      ensure_ascii=False, allow_nan=False)
+    return json.dumps(
+        value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+    )
 
 
 def _sha_obj(value: object) -> str:
     return _sha256(_canonical_json(value).encode("utf-8"))
 
 
-def _check(checks: list[dict[str, Any]], check_id: str, passed: bool,
-           evidence: Any = "") -> bool:
+def _check(checks: list[dict[str, Any]], check_id: str, passed: bool, evidence: Any = "") -> bool:
     checks.append({"id": check_id, "passed": bool(passed), "evidence": evidence})
     return bool(passed)
 
 
 def _validate_schema(doc: Any, schema_path: Path, label: str) -> list[str]:
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
-    errors = sorted(jsonschema.Draft202012Validator(schema).iter_errors(doc),
-                    key=lambda e: list(e.path))
-    return [f"{label} at {'.'.join(str(p) for p in e.path) or '<root>'}: {e.message}"
-            for e in errors]
+    errors = sorted(
+        jsonschema.Draft202012Validator(schema).iter_errors(doc), key=lambda e: list(e.path)
+    )
+    return [
+        f"{label} at {'.'.join(str(p) for p in e.path) or '<root>'}: {e.message}" for e in errors
+    ]
 
 
 def _read_regular_nofollow(path: Path, label: str) -> bytes:
@@ -186,7 +188,8 @@ def _load_artifact(root: Path, *, ref: Any, sha: Any, size: Any, label: str) -> 
 
 
 def _validated_job_bindings(
-    context: dict[str, Any], expected_request_fingerprint: str | None,
+    context: dict[str, Any],
+    expected_request_fingerprint: str | None,
 ) -> dict[str, str]:
     job_id = context.get("job_id")
     intake_mode = context.get("intake_mode")
@@ -199,15 +202,14 @@ def _validated_job_bindings(
     if not isinstance(intake_mode, str) or not intake_mode:
         raise _Invalid("context intake_mode is missing")
     if (
-        not isinstance(request_fingerprint, str) or len(request_fingerprint) != 64
+        not isinstance(request_fingerprint, str)
+        or len(request_fingerprint) != 64
         or any(char not in "0123456789abcdef" for char in request_fingerprint)
     ):
-        raise _Invalid(
-            "context provenance.job_request_fingerprint is missing or malformed")
+        raise _Invalid("context provenance.job_request_fingerprint is missing or malformed")
     if expected_request_fingerprint is not None:
         if expected_request_fingerprint != request_fingerprint:
-            raise _Invalid(
-                "caller job_request_fingerprint does not match the frozen context")
+            raise _Invalid("caller job_request_fingerprint does not match the frozen context")
     return {
         "job_id": job_id,
         "intake_mode": intake_mode,
@@ -216,9 +218,13 @@ def _validated_job_bindings(
 
 
 def _validate_inputs(
-    *, context: Any, candidate_path: str | Path | None,
-    candidate_sha256: str | None, artifact_root: str | Path,
-    out_dir: str | Path, expected_request_fingerprint: str | None = None,
+    *,
+    context: Any,
+    candidate_path: str | Path | None,
+    candidate_sha256: str | None,
+    artifact_root: str | Path,
+    out_dir: str | Path,
+    expected_request_fingerprint: str | None = None,
 ) -> dict[str, Any]:
     """Independently validate context, contract, strategy and all inputs."""
     if not isinstance(context, dict):
@@ -235,16 +241,24 @@ def _validate_inputs(
     root = Path(artifact_root)
 
     binary = _load_artifact(
-        root, ref=context["binary"]["artifact_ref"], sha=context["binary"]["sha256"],
-        size=context["binary"]["size"], label="binary")
+        root,
+        ref=context["binary"]["artifact_ref"],
+        sha=context["binary"]["sha256"],
+        size=context["binary"]["size"],
+        label="binary",
+    )
     try:
         ELF64.from_bytes(binary, source="<original>")
     except (ELFError, ValueError) as exc:
         raise _Invalid(f"original binary ELF invalid: {exc}") from exc
 
     contract_bytes = _load_artifact(
-        root, ref=context["contract"]["artifact_ref"], sha=context["contract"]["sha256"],
-        size=context["contract"]["size"], label="contract")
+        root,
+        ref=context["contract"]["artifact_ref"],
+        sha=context["contract"]["sha256"],
+        size=context["contract"]["size"],
+        label="contract",
+    )
     try:
         contract = json.loads(contract_bytes.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -255,8 +269,10 @@ def _validate_inputs(
     contract_sem = wsem.validate_repair_contract_semantics(contract)
     if contract_sem:
         raise _Invalid("; ".join(contract_sem[:2]))
-    if any(contract[key] != context["contract"][key]
-           for key in ("contract_id", "defect_class", "binary_sha256", "case_set_sha256")):
+    if any(
+        contract[key] != context["contract"][key]
+        for key in ("contract_id", "defect_class", "binary_sha256", "case_set_sha256")
+    ):
         raise _Invalid("loaded contract summary does not match context")
     if contract["binary_sha256"] != context["binary"]["sha256"]:
         raise _Invalid("contract binary_sha256 does not match context binary")
@@ -264,8 +280,12 @@ def _validate_inputs(
         raise _Invalid("contract case_set_sha256 does not match context case-set")
 
     strategy_bytes = _load_artifact(
-        root, ref=context["strategy"]["artifact_ref"], sha=context["strategy"]["sha256"],
-        size=context["strategy"]["size"], label="strategy")
+        root,
+        ref=context["strategy"]["artifact_ref"],
+        sha=context["strategy"]["sha256"],
+        size=context["strategy"]["size"],
+        label="strategy",
+    )
     try:
         strategy = json.loads(strategy_bytes.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -284,8 +304,7 @@ def _validate_inputs(
     except OSError as exc:
         raise _Missing("candidate file is missing") from exc
     controlled_roots = (Path(artifact_root).resolve(), Path(out_dir).resolve())
-    if not any(candidate_resolved.is_relative_to(root)
-               for root in controlled_roots):
+    if not any(candidate_resolved.is_relative_to(root) for root in controlled_roots):
         raise _Invalid("candidate path escapes controlled roots (artifact_root/out_dir)")
     if not candidate_resolved.is_file():
         raise _Invalid("candidate path is not a regular file")
@@ -306,20 +325,27 @@ def _validate_inputs(
         if not isinstance(expected_exit, int) or isinstance(expected_exit, bool):
             raise _Unsupported(f"case {case_id}: expectation.exit_code is not an integer")
         raw = _load_artifact(
-            root, ref=record["raw_artifact"]["artifact_ref"],
-            sha=record["raw_artifact"]["sha256"], size=record["raw_artifact"]["size"],
-            label=f"case {case_id} raw_artifact")
+            root,
+            ref=record["raw_artifact"]["artifact_ref"],
+            sha=record["raw_artifact"]["sha256"],
+            size=record["raw_artifact"]["size"],
+            label=f"case {case_id} raw_artifact",
+        )
         inp = record["input"]
         stdin_sha = inp.get("stdin_sha256")
         if inp.get("stdin_artifact_ref") is not None:
             _load_artifact(
-                root, ref=inp["stdin_artifact_ref"], sha=stdin_sha,
-                size=inp.get("stdin_size"), label=f"case {case_id} stdin")
+                root,
+                ref=inp["stdin_artifact_ref"],
+                sha=stdin_sha,
+                size=inp.get("stdin_size"),
+                label=f"case {case_id} stdin",
+            )
         elif stdin_sha is not None or inp.get("stdin_size") is not None:
             raise _Invalid(f"case {case_id}: stdin hash/size without ref")
         stdin_path = (
-            f"stdin/stdin-{len(plan)}.bin" if inp.get("stdin_artifact_ref") is not None
-            else None)
+            f"stdin/stdin-{len(plan)}.bin" if inp.get("stdin_artifact_ref") is not None else None
+        )
         plan[case_id] = {
             "expected_exit_code": expected_exit,
             "argv_sha256": _sha_obj(list(inp["argv"])),
@@ -372,15 +398,15 @@ def _backend_has_attestation_hook(backend: Any) -> bool:
 
 def _oracle_profile_facts(oracle_profile: dict[str, Any] | None) -> dict[str, Any]:
     normative = oracle_semantics.get_normative_profile(
-        SUPPORTED_ORACLE_PROFILE_ID, SUPPORTED_ORACLE_PROFILE_VERSION)
+        SUPPORTED_ORACLE_PROFILE_ID, SUPPORTED_ORACLE_PROFILE_VERSION
+    )
     if oracle_profile is not None:
         if not isinstance(oracle_profile, dict):
             raise _Unsupported("oracle_profile must be a JSON object")
         if oracle_semantics.canonical_json(oracle_profile) != (
             oracle_semantics.canonical_json(normative)
         ):
-            raise _Unsupported(
-                "oracle_profile is not the supported normative OracleExitV1 profile")
+            raise _Unsupported("oracle_profile is not the supported normative OracleExitV1 profile")
     return {
         "oracle_profile_id": SUPPORTED_ORACLE_PROFILE_ID,
         "oracle_profile_version": SUPPORTED_ORACLE_PROFILE_VERSION,
@@ -392,7 +418,9 @@ def _oracle_profile_facts(oracle_profile: dict[str, Any] | None) -> dict[str, An
 
 
 def _scope(
-    *, oracle_facts: dict[str, Any], attestation_summary: dict[str, Any],
+    *,
+    oracle_facts: dict[str, Any],
+    attestation_summary: dict[str, Any],
     backend: dict[str, Any],
 ) -> dict[str, Any]:
     return {
@@ -416,10 +444,12 @@ def _scope(
         "backend": dict(backend),
         "guest_input_manifest_file_sha256": "diagnostic_only_not_independently_verified",
         "general_equivalence": False,
-        "note": ("Behaviour proof covers candidate exit-code/signal/timeout expectations "
-                 "for the frozen case-set under OracleExitV1 in two independently attested "
-                 "fresh guest snapshots; stdout/stderr raw bytes are recorded but NOT judged "
-                 "because case expectations carry exit_code only."),
+        "note": (
+            "Behaviour proof covers candidate exit-code/signal/timeout expectations "
+            "for the frozen case-set under OracleExitV1 in two independently attested "
+            "fresh guest snapshots; stdout/stderr raw bytes are recorded but NOT judged "
+            "because case expectations carry exit_code only."
+        ),
     }
 
 
@@ -452,8 +482,12 @@ def _empty_bindings() -> dict[str, Any]:
 
 
 def _proof(
-    *, status: str, checks: list[dict[str, Any]], bindings: dict[str, Any],
-    reasons: list[str], case_results: list[dict[str, Any]],
+    *,
+    status: str,
+    checks: list[dict[str, Any]],
+    bindings: dict[str, Any],
+    reasons: list[str],
+    case_results: list[dict[str, Any]],
     oracle_facts: dict[str, Any] | None = None,
     attestation_summary: dict[str, Any] | None = None,
     backend: dict[str, Any] | None = None,
@@ -467,9 +501,13 @@ def _proof(
         "not_checked": [],
     }
     att = attestation_summary or {
-        "required": False, "verified": False, "mode": "unattested",
-        "attestation_level": None, "attestation_sha256": None,
-        "trust_root": None, "hardware_remote_attestation": False,
+        "required": False,
+        "verified": False,
+        "mode": "unattested",
+        "attestation_level": None,
+        "attestation_sha256": None,
+        "trust_root": None,
+        "hardware_remote_attestation": False,
         "full_security_proof": False,
     }
     backend_info = backend or {}
@@ -477,8 +515,7 @@ def _proof(
         "schema_version": PROOF_SCHEMA_VERSION,
         "checker": CHECKER_ID,
         "status": status,
-        "scope": _scope(
-            oracle_facts=oracle, attestation_summary=att, backend=backend_info),
+        "scope": _scope(oracle_facts=oracle, attestation_summary=att, backend=backend_info),
         "bindings": bindings,
         "checks": checks,
         "failed": failed,
@@ -499,7 +536,8 @@ def _proof(
 def _write_proof(out_dir: Path, proof: dict[str, Any]) -> dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "behaviour-proof.json").write_text(
-        json.dumps(proof, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        json.dumps(proof, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
     return proof
 
 
@@ -514,7 +552,10 @@ def _base64_ok(value: Any) -> bool:
 
 
 def _validate_observation_payload(
-    payload: Any, *, side: str, expected: dict[str, Any],
+    payload: Any,
+    *,
+    side: str,
+    expected: dict[str, Any],
 ) -> list[str]:
     errors: list[str] = []
     if not isinstance(payload, dict):
@@ -561,8 +602,13 @@ def _validate_observation_payload(
 
 def _unattested_backend_identity(backend: Any) -> dict[str, Any]:
     if backend is None:
-        return {"backend_id": None, "kind": "unavailable", "implementation": None,
-                "implementation_version": None, "attestation_level": None}
+        return {
+            "backend_id": None,
+            "kind": "unavailable",
+            "implementation": None,
+            "implementation_version": None,
+            "attestation_level": None,
+        }
     cls = type(backend)
     return {
         "backend_id": None,
@@ -574,7 +620,10 @@ def _unattested_backend_identity(backend: Any) -> dict[str, Any]:
 
 
 def _attestation_summary(
-    *, required: bool, mode: str, verification: dict[str, Any] | None = None,
+    *,
+    required: bool,
+    mode: str,
+    verification: dict[str, Any] | None = None,
     extra_errors: list[str] | None = None,
 ) -> dict[str, Any]:
     backend = (verification or {}).get("backend") or {}
@@ -596,8 +645,11 @@ def _attestation_summary(
 
 
 def _expected_attestation_bindings(
-    *, facts: dict[str, Any], expected_plan_sha: str,
-    expected_manifests: dict[str, str], bindings: dict[str, Any],
+    *,
+    facts: dict[str, Any],
+    expected_plan_sha: str,
+    expected_manifests: dict[str, str],
+    bindings: dict[str, Any],
 ) -> dict[str, Any]:
     return {
         "context_sha256": facts["context_sha256"],
@@ -614,8 +666,7 @@ def _expected_attestation_bindings(
     }
 
 
-def _scope_binding_check(checks: list[dict[str, Any]], *,
-                         oracle_facts: dict[str, Any]) -> bool:
+def _scope_binding_check(checks: list[dict[str, Any]], *, oracle_facts: dict[str, Any]) -> bool:
     scope = _scope(
         oracle_facts=oracle_facts,
         attestation_summary={"required": False, "verified": False},
@@ -640,8 +691,12 @@ def _scope_binding_check(checks: list[dict[str, Any]], *,
         and "stderr_bytes" in scope["not_checked"]
         and set(scope["required_checks"]) == {"exit_code", "signal", "timeout"}
     )
-    _check(checks, "oracle_profile_scope_explicit", ok,
-           f"{oracle_facts['oracle_profile_id']}@{oracle_facts['oracle_profile_version']}")
+    _check(
+        checks,
+        "oracle_profile_scope_explicit",
+        ok,
+        f"{oracle_facts['oracle_profile_id']}@{oracle_facts['oracle_profile_version']}",
+    )
     return ok
 
 
@@ -665,9 +720,7 @@ def run_s1_behaviour_check(
     allowed_attestation_levels: tuple[str, ...] = (
         attestation_verify.DEFAULT_ALLOWED_ATTESTATION_LEVELS
     ),
-    max_attestation_age_seconds: int = (
-        attestation_verify.DEFAULT_MAX_ATTESTATION_AGE_SECONDS
-    ),
+    max_attestation_age_seconds: int = (attestation_verify.DEFAULT_MAX_ATTESTATION_AGE_SECONDS),
     require_attestation: bool | None = None,
     oracle_profile: dict[str, Any] | None = None,
     job_request_fingerprint: str | None = None,
@@ -697,45 +750,84 @@ def run_s1_behaviour_check(
         oracle_facts = _oracle_profile_facts(oracle_profile)
     except _Unsupported as exc:
         reasons.append(f"unsupported_expectation: {exc}")
-        return _write_proof(out, _proof(
-            status="not_run", checks=checks, bindings=bindings,
-            reasons=reasons, case_results=case_results))
+        return _write_proof(
+            out,
+            _proof(
+                status="not_run",
+                checks=checks,
+                bindings=bindings,
+                reasons=reasons,
+                case_results=case_results,
+            ),
+        )
     bindings["oracle_profile_id"] = oracle_facts["oracle_profile_id"]
     bindings["oracle_profile_version"] = oracle_facts["oracle_profile_version"]
     bindings["oracle_profile_sha256"] = oracle_facts["oracle_profile_sha256"]
     _scope_binding_check(checks, oracle_facts=oracle_facts)
     try:
         facts = _validate_inputs(
-            context=context, candidate_path=candidate_path,
-            candidate_sha256=candidate_sha256, artifact_root=artifact_root,
-            out_dir=out, expected_request_fingerprint=job_request_fingerprint)
+            context=context,
+            candidate_path=candidate_path,
+            candidate_sha256=candidate_sha256,
+            artifact_root=artifact_root,
+            out_dir=out,
+            expected_request_fingerprint=job_request_fingerprint,
+        )
     except _Missing as exc:
         reasons.append(f"input_missing: {exc}")
-        return _write_proof(out, _proof(
-            status="not_run", checks=checks, bindings=bindings,
-            reasons=reasons, case_results=case_results, oracle_facts=oracle_facts))
+        return _write_proof(
+            out,
+            _proof(
+                status="not_run",
+                checks=checks,
+                bindings=bindings,
+                reasons=reasons,
+                case_results=case_results,
+                oracle_facts=oracle_facts,
+            ),
+        )
     except _Unsupported as exc:
         reasons.append(f"unsupported_expectation: {exc}")
-        return _write_proof(out, _proof(
-            status="not_run", checks=checks, bindings=bindings,
-            reasons=reasons, case_results=case_results, oracle_facts=oracle_facts))
+        return _write_proof(
+            out,
+            _proof(
+                status="not_run",
+                checks=checks,
+                bindings=bindings,
+                reasons=reasons,
+                case_results=case_results,
+                oracle_facts=oracle_facts,
+            ),
+        )
     except _Invalid as exc:
         _check(checks, "inputs_independently_validated", False, str(exc)[:200])
         reasons.append(f"input_invalid: {exc}")
-        return _write_proof(out, _proof(
-            status="not_run", checks=checks, bindings=bindings,
-            reasons=reasons, case_results=case_results, oracle_facts=oracle_facts))
-    _check(checks, "inputs_independently_validated", True,
-           f"cases={len(facts['case_ids'])}")
-    bindings.update({
-        "job_id": facts["job_id"],
-        "intake_mode": facts["intake_mode"],
-        "request_fingerprint": facts["request_fingerprint"],
-    })
-    _check(checks, "job_request_binding_recomputed",
-           bindings["job_id"] == facts["job_id"]
-           and bindings["request_fingerprint"] == facts["request_fingerprint"],
-           facts["request_fingerprint"][:16])
+        return _write_proof(
+            out,
+            _proof(
+                status="not_run",
+                checks=checks,
+                bindings=bindings,
+                reasons=reasons,
+                case_results=case_results,
+                oracle_facts=oracle_facts,
+            ),
+        )
+    _check(checks, "inputs_independently_validated", True, f"cases={len(facts['case_ids'])}")
+    bindings.update(
+        {
+            "job_id": facts["job_id"],
+            "intake_mode": facts["intake_mode"],
+            "request_fingerprint": facts["request_fingerprint"],
+        }
+    )
+    _check(
+        checks,
+        "job_request_binding_recomputed",
+        bindings["job_id"] == facts["job_id"]
+        and bindings["request_fingerprint"] == facts["request_fingerprint"],
+        facts["request_fingerprint"][:16],
+    )
     expected_plan = [
         {
             "case_id": case_id,
@@ -749,8 +841,10 @@ def run_s1_behaviour_check(
     ]
     expected_plan_sha = _sha_obj(expected_plan)
     expected_manifests = {}
-    for side, side_sha in (("original", facts["binary_sha256"]),
-                           ("candidate", facts["candidate_sha256"])):
+    for side, side_sha in (
+        ("original", facts["binary_sha256"]),
+        ("candidate", facts["candidate_sha256"]),
+    ):
         manifest = {
             "schema_version": "S1GuestInputV1",
             "side": side,
@@ -771,59 +865,85 @@ def run_s1_behaviour_check(
             ],
         }
         expected_manifests[side] = _sha_obj(manifest)
-    bindings.update({
-        "context_sha256": facts["context_sha256"],
-        "binary_sha256": facts["binary_sha256"],
-        "original_sha256": facts["binary_sha256"],
-        "contract_sha256": facts["contract_sha256"],
-        "case_set_sha256": facts["case_set_sha256"],
-        "strategy_sha256": facts["strategy_sha256"],
-        "candidate_sha256": facts["candidate_sha256"],
-        "case_plan_sha256": expected_plan_sha,
-        "input_manifest_sha256": expected_manifests,
-        "runner_script_sha256": _sha256(RUNNER_SCRIPT.read_bytes()),
-    })
+    bindings.update(
+        {
+            "context_sha256": facts["context_sha256"],
+            "binary_sha256": facts["binary_sha256"],
+            "original_sha256": facts["binary_sha256"],
+            "contract_sha256": facts["contract_sha256"],
+            "case_set_sha256": facts["case_set_sha256"],
+            "strategy_sha256": facts["strategy_sha256"],
+            "candidate_sha256": facts["candidate_sha256"],
+            "case_plan_sha256": expected_plan_sha,
+            "input_manifest_sha256": expected_manifests,
+            "runner_script_sha256": _sha256(RUNNER_SCRIPT.read_bytes()),
+        }
+    )
     backend = _resolve_backend()
     if backend is None:
-        _check(checks, "guest_execution_completed", False,
-               "guest backend not configured")
+        _check(checks, "guest_execution_completed", False, "guest backend not configured")
         reasons.append("guest_backend_unavailable")
-        return _write_proof(out, _proof(
-            status="not_run", checks=checks, bindings=bindings,
-            reasons=reasons, case_results=case_results,
-            oracle_facts=oracle_facts,
-            attestation_summary=_attestation_summary(
-                required=True, mode="backend_unavailable"),
-            backend=_unattested_backend_identity(None)))
+        return _write_proof(
+            out,
+            _proof(
+                status="not_run",
+                checks=checks,
+                bindings=bindings,
+                reasons=reasons,
+                case_results=case_results,
+                oracle_facts=oracle_facts,
+                attestation_summary=_attestation_summary(required=True, mode="backend_unavailable"),
+                backend=_unattested_backend_identity(None),
+            ),
+        )
     attestation_required = (
-        require_attestation if require_attestation is not None
+        require_attestation
+        if require_attestation is not None
         else _backend_has_attestation_hook(backend)
     )
     fallback_backend = _unattested_backend_identity(backend)
     guest_out = out / "guest"
     try:
         record = s1_guest.run_s1_observations(
-            context=context, candidate_path=candidate_path,
-            candidate_sha256=candidate_sha256, artifact_root=artifact_root,
-            out_dir=guest_out, backend=backend, timeout=timeout,
-            case_timeout=case_timeout)
+            context=context,
+            candidate_path=candidate_path,
+            candidate_sha256=candidate_sha256,
+            artifact_root=artifact_root,
+            out_dir=guest_out,
+            backend=backend,
+            timeout=timeout,
+            case_timeout=case_timeout,
+        )
     except s1_guest.S1GuestError as exc:
         if exc.code == "backend_unavailable":
-            _check(checks, "guest_execution_completed", False,
-                   f"backend_unavailable: {exc.detail}"[:200])
+            _check(
+                checks,
+                "guest_execution_completed",
+                False,
+                f"backend_unavailable: {exc.detail}"[:200],
+            )
             reasons.append(f"guest_backend_unavailable: {exc.detail}")
-            return _write_proof(out, _proof(
-                status="not_run", checks=checks, bindings=bindings,
-                reasons=reasons, case_results=case_results,
-                oracle_facts=oracle_facts,
-                attestation_summary=_attestation_summary(
-                    required=attestation_required, mode="backend_unavailable"),
-                backend=fallback_backend))
-        _check(checks, "guest_execution_completed", False,
-               f"{exc.code}: {exc.detail}"[:200])
+            return _write_proof(
+                out,
+                _proof(
+                    status="not_run",
+                    checks=checks,
+                    bindings=bindings,
+                    reasons=reasons,
+                    case_results=case_results,
+                    oracle_facts=oracle_facts,
+                    attestation_summary=_attestation_summary(
+                        required=attestation_required, mode="backend_unavailable"
+                    ),
+                    backend=fallback_backend,
+                ),
+            )
+        _check(checks, "guest_execution_completed", False, f"{exc.code}: {exc.detail}"[:200])
         reasons.append(f"guest_error: {exc.code}")
         if exc.code in (
-            "attestation_invalid", "attestation_failed", "isolation_unattested",
+            "attestation_invalid",
+            "attestation_failed",
+            "isolation_unattested",
             "attestation_verifier_missing",
         ):
             reasons.append("guest_attestation_untrusted")
@@ -831,13 +951,21 @@ def run_s1_behaviour_check(
             reasons.append("guest_cleanup_unconfirmed")
         if exc.code == "snapshot_reused":
             reasons.append("guest_snapshot_reused")
-        return _write_proof(out, _proof(
-            status="not_run", checks=checks, bindings=bindings,
-            reasons=reasons, case_results=case_results,
-            oracle_facts=oracle_facts,
-            attestation_summary=_attestation_summary(
-                required=attestation_required, mode="guest_error"),
-            backend=fallback_backend))
+        return _write_proof(
+            out,
+            _proof(
+                status="not_run",
+                checks=checks,
+                bindings=bindings,
+                reasons=reasons,
+                case_results=case_results,
+                oracle_facts=oracle_facts,
+                attestation_summary=_attestation_summary(
+                    required=attestation_required, mode="guest_error"
+                ),
+                backend=fallback_backend,
+            ),
+        )
     _check(checks, "guest_execution_completed", True, "S1GuestRecordV1")
 
     guest_dir = out / "guest"
@@ -849,23 +977,39 @@ def run_s1_behaviour_check(
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         _check(checks, "guest_record_integrity", False, f"record unreadable: {exc}"[:160])
         reasons.append("guest_record_unreadable")
-        return _write_proof(out, _proof(
-            status="not_run", checks=checks, bindings=bindings,
-            reasons=reasons, case_results=case_results,
-            oracle_facts=oracle_facts,
-            attestation_summary=_attestation_summary(
-                required=attestation_required, mode="guest_record_unreadable"),
-            backend=fallback_backend))
+        return _write_proof(
+            out,
+            _proof(
+                status="not_run",
+                checks=checks,
+                bindings=bindings,
+                reasons=reasons,
+                case_results=case_results,
+                oracle_facts=oracle_facts,
+                attestation_summary=_attestation_summary(
+                    required=attestation_required, mode="guest_record_unreadable"
+                ),
+                backend=fallback_backend,
+            ),
+        )
     if parsed_record != record:
         _check(checks, "guest_record_integrity", False, "record file != returned record")
         reasons.append("guest_record_mismatch")
-        return _write_proof(out, _proof(
-            status="not_run", checks=checks, bindings=bindings,
-            reasons=reasons, case_results=case_results,
-            oracle_facts=oracle_facts,
-            attestation_summary=_attestation_summary(
-                required=attestation_required, mode="guest_record_mismatch"),
-            backend=fallback_backend))
+        return _write_proof(
+            out,
+            _proof(
+                status="not_run",
+                checks=checks,
+                bindings=bindings,
+                reasons=reasons,
+                case_results=case_results,
+                oracle_facts=oracle_facts,
+                attestation_summary=_attestation_summary(
+                    required=attestation_required, mode="guest_record_mismatch"
+                ),
+                backend=fallback_backend,
+            ),
+        )
     bindings["guest_record_sha256"] = record_sha
     env = record.get("environment")
     env_sha = env.get("sha256") if isinstance(env, dict) else None
@@ -878,7 +1022,8 @@ def run_s1_behaviour_check(
         if isinstance(obs, dict):
             bindings[f"{side}_observations_sha256"] = obs.get("sha256")
     record_integrity_ok = (
-        isinstance(env, dict) and env_sha == record.get("environment_sha256")
+        isinstance(env, dict)
+        and env_sha == record.get("environment_sha256")
         and record.get("schema_version") == "S1GuestRecordV1"
         and record.get("context_sha256") == facts["context_sha256"]
         and record.get("binary_sha256") == facts["binary_sha256"]
@@ -890,26 +1035,39 @@ def run_s1_behaviour_check(
         and record.get("defines_verdict") is False
         and record.get("verdict") is None
     )
-    _check(checks, "guest_record_integrity", record_integrity_ok,
-           "bindings/isolation declaration")
+    _check(checks, "guest_record_integrity", record_integrity_ok, "bindings/isolation declaration")
     if not record_integrity_ok:
         reasons.append("guest_record_integrity")
-        return _write_proof(out, _proof(
-            status="not_run", checks=checks, bindings=bindings,
-            reasons=reasons, case_results=case_results,
-            oracle_facts=oracle_facts,
-            attestation_summary=_attestation_summary(
-                required=attestation_required, mode="guest_record_integrity"),
-            backend=fallback_backend))
+        return _write_proof(
+            out,
+            _proof(
+                status="not_run",
+                checks=checks,
+                bindings=bindings,
+                reasons=reasons,
+                case_results=case_results,
+                oracle_facts=oracle_facts,
+                attestation_summary=_attestation_summary(
+                    required=attestation_required, mode="guest_record_integrity"
+                ),
+                backend=fallback_backend,
+            ),
+        )
 
-    _check(checks, "guest_case_plan_recomputed",
-           record.get("case_plan_sha256") == expected_plan_sha
-           and record.get("case_plan") == expected_plan,
-           expected_plan_sha[:16])
-    _check(checks, "guest_input_manifests_recomputed",
-           record.get("input_manifest_sha256") == expected_manifests
-           and isinstance(record.get("input_manifest_sha256"), dict),
-           {k: v[:16] for k, v in expected_manifests.items()})
+    _check(
+        checks,
+        "guest_case_plan_recomputed",
+        record.get("case_plan_sha256") == expected_plan_sha
+        and record.get("case_plan") == expected_plan,
+        expected_plan_sha[:16],
+    )
+    _check(
+        checks,
+        "guest_input_manifests_recomputed",
+        record.get("input_manifest_sha256") == expected_manifests
+        and isinstance(record.get("input_manifest_sha256"), dict),
+        {k: v[:16] for k, v in expected_manifests.items()},
+    )
 
     # Environment declarations (shared by attesting and test-double paths).
     env_ok = False
@@ -925,8 +1083,10 @@ def run_s1_behaviour_check(
             and env.get("credentials_isolated") is True
             and env.get("host_mounts") is False
             and env.get("process_isolation") == "cgroup_v2"
-            and all(isinstance(env.get(k), str) and env.get(k)
-                    for k in ("image_digest", "kernel", "runtime", "runner_version"))
+            and all(
+                isinstance(env.get(k), str) and env.get(k)
+                for k in ("image_digest", "kernel", "runtime", "runner_version")
+            )
             and env_o.get("fresh_snapshot") is True
             and env_c.get("fresh_snapshot") is True
             and env_o.get("network_disabled") is True
@@ -935,23 +1095,34 @@ def run_s1_behaviour_check(
             and env_c.get("credentials_isolated") is True
             and env_o.get("host_mounts") is False
             and env_c.get("host_mounts") is False
-            and all(env_o.get(k) == env_c.get(k) == env.get(k)
-                    for k in ("image_digest", "kernel", "runtime", "runner_version"))
+            and all(
+                env_o.get(k) == env_c.get(k) == env.get(k)
+                for k in ("image_digest", "kernel", "runtime", "runner_version")
+            )
         )
         snapshot_ok = (
-            isinstance(orig.get("snapshot_id"), str) and bool(orig.get("snapshot_id"))
-            and isinstance(cand.get("snapshot_id"), str) and bool(cand.get("snapshot_id"))
-            and orig.get("snapshot_id") != cand.get("snapshot_id"))
-    _check(checks, "guest_environment_attested", env_ok,
-           "fresh/network/credentials/host_mounts/shared env")
-    _check(checks, "guest_snapshots_independent", snapshot_ok,
-           "original/candidate snapshot ids differ")
+            isinstance(orig.get("snapshot_id"), str)
+            and bool(orig.get("snapshot_id"))
+            and isinstance(cand.get("snapshot_id"), str)
+            and bool(cand.get("snapshot_id"))
+            and orig.get("snapshot_id") != cand.get("snapshot_id")
+        )
+    _check(
+        checks,
+        "guest_environment_attested",
+        env_ok,
+        "fresh/network/credentials/host_mounts/shared env",
+    )
+    _check(
+        checks, "guest_snapshots_independent", snapshot_ok, "original/candidate snapshot ids differ"
+    )
 
     # Guest attestation: production/attesting backends must present an
     # authenticated, fresh, pinned-environment attestation bound to the record.
     backend_info = fallback_backend
     attestation_summary = _attestation_summary(
-        required=attestation_required, mode="test_double_unattested")
+        required=attestation_required, mode="test_double_unattested"
+    )
     record_has_attestation = (
         record.get("attestation") is not None
         or record.get("attestation_sha256") is not None
@@ -959,17 +1130,24 @@ def run_s1_behaviour_check(
     )
     if attestation_required or record_has_attestation:
         expected_att_bindings = _expected_attestation_bindings(
-            facts=facts, expected_plan_sha=expected_plan_sha,
-            expected_manifests=expected_manifests, bindings=bindings)
+            facts=facts,
+            expected_plan_sha=expected_plan_sha,
+            expected_manifests=expected_manifests,
+            bindings=bindings,
+        )
         verification = attestation_verify.verify_guest_attestation(
-            record.get("attestation"), record=record,
+            record.get("attestation"),
+            record=record,
             expected_bindings=expected_att_bindings,
             expected_environment=expected_guest_environment,
-            key=attestation_key, expected_key_id=attestation_key_id,
+            key=attestation_key,
+            expected_key_id=attestation_key_id,
             expected_trust_root=expected_trust_root,
             expected_attestation_level=expected_attestation_level,
             allowed_attestation_levels=allowed_attestation_levels,
-            now=now, max_age_seconds=max_attestation_age_seconds)
+            now=now,
+            max_age_seconds=max_attestation_age_seconds,
+        )
         checks.extend(verification["checks"])
         backend_errors: list[str] = []
         verifier = getattr(backend, "verify_attestation", None)
@@ -985,22 +1163,38 @@ def run_s1_behaviour_check(
                     backend_errors.append("backend_verify_invalid_result")
         else:
             backend_errors.append("attestation_verifier_missing")
-        _check(checks, "guest_attestation_backend_verified", not backend_errors,
-               backend_errors[:6] if backend_errors else "backend.verify_attestation ok")
-        all_att_errors = list(dict.fromkeys(
-            list(verification.get("errors") or []) + backend_errors))
+        _check(
+            checks,
+            "guest_attestation_backend_verified",
+            not backend_errors,
+            backend_errors[:6] if backend_errors else "backend.verify_attestation ok",
+        )
+        all_att_errors = list(
+            dict.fromkeys(list(verification.get("errors") or []) + backend_errors)
+        )
         backend_info = verification.get("backend") or fallback_backend
         attestation_summary = _attestation_summary(
-            required=True, mode="production_attestation",
-            verification=verification, extra_errors=backend_errors)
+            required=True,
+            mode="production_attestation",
+            verification=verification,
+            extra_errors=backend_errors,
+        )
         if all_att_errors:
             reasons.append("guest_attestation_untrusted")
             reasons.extend(f"attestation: {item}" for item in all_att_errors[:12])
-            return _write_proof(out, _proof(
-                status="not_run", checks=checks, bindings=bindings,
-                reasons=reasons, case_results=case_results,
-                oracle_facts=oracle_facts, attestation_summary=attestation_summary,
-                backend=backend_info))
+            return _write_proof(
+                out,
+                _proof(
+                    status="not_run",
+                    checks=checks,
+                    bindings=bindings,
+                    reasons=reasons,
+                    case_results=case_results,
+                    oracle_facts=oracle_facts,
+                    attestation_summary=attestation_summary,
+                    backend=backend_info,
+                ),
+            )
         bindings["attestation_sha256"] = verification["attestation_sha256"]
         bindings["attestation_level"] = verification["attestation_level"]
         bindings["backend_id"] = backend_info.get("backend_id")
@@ -1019,10 +1213,13 @@ def run_s1_behaviour_check(
         except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             _check(checks, f"{side}_observations_integrity", False, str(exc)[:160])
             continue
-        _check(checks, f"{side}_observations_integrity",
-               _sha256(obs_bytes) == obs_meta.get("sha256"), obs_meta.get("sha256", "")[:16])
-        obs_errors = _validate_observation_payload(
-            payload, side=side, expected=facts)
+        _check(
+            checks,
+            f"{side}_observations_integrity",
+            _sha256(obs_bytes) == obs_meta.get("sha256"),
+            obs_meta.get("sha256", "")[:16],
+        )
+        obs_errors = _validate_observation_payload(payload, side=side, expected=facts)
         _check(checks, f"{side}_observations_structure", not obs_errors, obs_errors[:3])
         if isinstance(payload, dict):
             observations[side] = payload
@@ -1031,6 +1228,7 @@ def run_s1_behaviour_check(
     inputs_ok = False
     case_ids = facts["case_ids"]
     if len(observations) == 2:
+
         def by_id(payload: dict[str, Any]) -> dict[str, dict[str, Any]] | None:
             items = payload.get("cases")
             if not isinstance(items, list):
@@ -1047,20 +1245,29 @@ def run_s1_behaviour_check(
         o_map = by_id(observations["original"])
         c_map = by_id(observations["candidate"])
         if o_map is not None and c_map is not None:
-            coverage_ok = (set(o_map) == set(case_ids) == set(c_map)
-                           and len(o_map) == len(case_ids) and len(c_map) == len(case_ids))
+            coverage_ok = (
+                set(o_map) == set(case_ids) == set(c_map)
+                and len(o_map) == len(case_ids)
+                and len(c_map) == len(case_ids)
+            )
             inputs_ok = True
             for case_id in case_ids:
                 plan = facts["plan"][case_id]
                 for side_map in (o_map, c_map):
                     item = side_map.get(case_id) or {}
-                    if (item.get("argv_sha256") != plan["argv_sha256"]
-                            or item.get("env_sha256") != plan["env_sha256"]
-                            or item.get("stdin_sha256") != plan["stdin_sha256"]):
+                    if (
+                        item.get("argv_sha256") != plan["argv_sha256"]
+                        or item.get("env_sha256") != plan["env_sha256"]
+                        or item.get("stdin_sha256") != plan["stdin_sha256"]
+                    ):
                         inputs_ok = False
     _check(checks, "observations_cover_frozen_case_set_exactly_once", coverage_ok, case_ids)
-    _check(checks, "observations_match_frozen_input_hashes", inputs_ok,
-           "argv/env/stdin hashes for both sides")
+    _check(
+        checks,
+        "observations_match_frozen_input_hashes",
+        inputs_ok,
+        "argv/env/stdin hashes for both sides",
+    )
 
     candidate_ok_overall = True
     if coverage_ok and len(observations) == 2:
@@ -1078,28 +1285,40 @@ def run_s1_behaviour_check(
             no_signal = signal_name is None and isinstance(exit_code, int) and exit_code >= 0
             exit_ok = exit_code == expected_exit
             passed = bool(no_timeout and no_signal and exit_ok)
-            _check(checks, f"case:{case_id}:candidate_no_timeout", no_timeout,
-                   f"timed_out={timed_out}")
-            _check(checks, f"case:{case_id}:candidate_no_signal", no_signal,
-                   f"signal={signal_name}")
-            _check(checks, f"case:{case_id}:candidate_exit_code", exit_ok,
-                   f"expected={expected_exit} actual={exit_code}")
+            _check(
+                checks, f"case:{case_id}:candidate_no_timeout", no_timeout, f"timed_out={timed_out}"
+            )
+            _check(
+                checks, f"case:{case_id}:candidate_no_signal", no_signal, f"signal={signal_name}"
+            )
+            _check(
+                checks,
+                f"case:{case_id}:candidate_exit_code",
+                exit_ok,
+                f"expected={expected_exit} actual={exit_code}",
+            )
             candidate_ok_overall = candidate_ok_overall and passed
-            case_results.append({
-                "case_id": case_id,
-                "expected_exit_code": expected_exit,
-                "candidate_exit_code": exit_code,
-                "candidate_signal": signal_name,
-                "candidate_timed_out": timed_out,
-                "original_exit_code": o_item.get("exit_code"),
-                "original_signal": o_item.get("signal"),
-                "original_timed_out": o_item.get("timed_out"),
-                "passed": passed,
-            })
+            case_results.append(
+                {
+                    "case_id": case_id,
+                    "expected_exit_code": expected_exit,
+                    "candidate_exit_code": exit_code,
+                    "candidate_signal": signal_name,
+                    "candidate_timed_out": timed_out,
+                    "original_exit_code": o_item.get("exit_code"),
+                    "original_signal": o_item.get("signal"),
+                    "original_timed_out": o_item.get("timed_out"),
+                    "passed": passed,
+                }
+            )
     else:
         candidate_ok_overall = False
-    _check(checks, "candidate_cases_satisfy_exit_code_oracle", candidate_ok_overall,
-           f"cases={len(case_results)}")
+    _check(
+        checks,
+        "candidate_cases_satisfy_exit_code_oracle",
+        candidate_ok_overall,
+        f"cases={len(case_results)}",
+    )
 
     failed = [item["id"] for item in checks if not item["passed"]]
     if failed:
@@ -1109,9 +1328,9 @@ def run_s1_behaviour_check(
         "candidate_cases_satisfy_exit_code_oracle",
     }
     non_candidate_failed = [
-        item_id for item_id in failed
-        if item_id not in candidate_check_ids
-        and not item_id.startswith(candidate_prefixes)
+        item_id
+        for item_id in failed
+        if item_id not in candidate_check_ids and not item_id.startswith(candidate_prefixes)
     ]
     candidate_only_failure = (
         bool(failed)
@@ -1125,11 +1344,19 @@ def run_s1_behaviour_check(
     else:
         status = "not_run"
         reasons.append("guest_or_verifier_failure")
-    return _write_proof(out, _proof(
-        status=status, checks=checks, bindings=bindings,
-        reasons=reasons, case_results=case_results,
-        oracle_facts=oracle_facts, attestation_summary=attestation_summary,
-        backend=backend_info))
+    return _write_proof(
+        out,
+        _proof(
+            status=status,
+            checks=checks,
+            bindings=bindings,
+            reasons=reasons,
+            case_results=case_results,
+            oracle_facts=oracle_facts,
+            attestation_summary=attestation_summary,
+            backend=backend_info,
+        ),
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1148,9 +1375,14 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"status": "failed", "reasons": [f"context unreadable: {exc}"]}))
         return 1
     proof = run_s1_behaviour_check(
-        context=context, candidate_path=args.candidate,
-        candidate_sha256=args.candidate_sha256, artifact_root=args.artifact_root,
-        out_dir=args.out_dir, timeout=args.timeout, case_timeout=args.case_timeout)
+        context=context,
+        candidate_path=args.candidate,
+        candidate_sha256=args.candidate_sha256,
+        artifact_root=args.artifact_root,
+        out_dir=args.out_dir,
+        timeout=args.timeout,
+        case_timeout=args.case_timeout,
+    )
     print(json.dumps(proof, indent=2, sort_keys=True))
     return 0 if proof["status"] == "passed" else 1
 

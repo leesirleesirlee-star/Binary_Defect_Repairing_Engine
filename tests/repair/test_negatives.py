@@ -270,6 +270,4 @@ def test_self_check_detects_manifest_hash_tamper(tmp_path: Path) -> None:
     manifest["fixture_id"] = "tampered"
     report = check_manifest(path, manifest)
     assert report["status"] == "checks_failed"
-    assert any(
-        failure.startswith("manifest_sha256_matches") for failure in report["failures"]
-    )
+    assert any(failure.startswith("manifest_sha256_matches") for failure in report["failures"])

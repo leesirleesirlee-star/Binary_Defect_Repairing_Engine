@@ -26,17 +26,13 @@ def _example(name: str) -> dict:
 
 def test_fixplan_v3_schema_and_example() -> None:
     Draft202012Validator.check_schema(_schema("FixPlanV3"))
-    errors = list(
-        Draft202012Validator(_schema("FixPlanV3")).iter_errors(_example("FixPlanV3"))
-    )
+    errors = list(Draft202012Validator(_schema("FixPlanV3")).iter_errors(_example("FixPlanV3")))
     assert not errors, [str(error) for error in errors]
 
 
 def test_finding_v3_schema_and_example() -> None:
     Draft202012Validator.check_schema(_schema("FindingV3"))
-    errors = list(
-        Draft202012Validator(_schema("FindingV3")).iter_errors(_example("FindingV3"))
-    )
+    errors = list(Draft202012Validator(_schema("FindingV3")).iter_errors(_example("FindingV3")))
     assert not errors, [str(error) for error in errors]
 
 

@@ -171,12 +171,8 @@ def test_legacy_cli_main_keeps_uncaught_strategy_error_semantics(tmp_path: Path)
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    "scenario", _golden()["cases"], ids=lambda scenario: scenario["id"]
-)
-def test_structured_cli_matches_golden_for_all_scenarios(
-    scenario: dict, tmp_path: Path
-) -> None:
+@pytest.mark.parametrize("scenario", _golden()["cases"], ids=lambda scenario: scenario["id"])
+def test_structured_cli_matches_golden_for_all_scenarios(scenario: dict, tmp_path: Path) -> None:
     case = _copy_case(scenario["input_case"], tmp_path)
     out = tmp_path / "out"
     args = [
@@ -308,13 +304,25 @@ def test_structured_cli_request_errors_emit_json_and_exit_2(tmp_path: Path) -> N
             None,  # null is accepted like None by legacy apply_strategy
         ),
         (
-            ["--artifact", str(tmp_path / "missing-artifact.json"), "--case-dir", str(case),
-             "--out", str(tmp_path / "out-missing-artifact")],
+            [
+                "--artifact",
+                str(tmp_path / "missing-artifact.json"),
+                "--case-dir",
+                str(case),
+                "--out",
+                str(tmp_path / "out-missing-artifact"),
+            ],
             "io_error",
         ),
         (
-            ["--artifact", artifact, "--case-dir", str(tmp_path / "missing-case"),
-             "--out", str(tmp_path / "out-missing-case")],
+            [
+                "--artifact",
+                artifact,
+                "--case-dir",
+                str(tmp_path / "missing-case"),
+                "--out",
+                str(tmp_path / "out-missing-case"),
+            ],
             "io_error",
         ),
         (

@@ -71,23 +71,21 @@ def _artifacts() -> dict:
         "requirements_draft": _example("RepairContractDraftV1-example.json"),
         "case_set": _example("CaseSetV2-example.json"),
         "oracle_profile": _example("OracleProfileV1-OracleExitV1-example.json"),
-        "oracle_validation_record": _example(
-            "OracleValidationRecordV1-valid-example.json"
-        ),
-        "original_observation": _example(
-            "OracleObservationV1-original-example.json"
-        ),
+        "oracle_validation_record": _example("OracleValidationRecordV1-valid-example.json"),
+        "original_observation": _example("OracleObservationV1-original-example.json"),
     }
 
 
 def _migration(bundle_sha: str = "e" * 64) -> dict:
     migration = _artifacts()
-    migration.update({
-        "request_fingerprint": "7" * 64,
-        "verification_evidence_bundle_sha256": bundle_sha,
-        "input_evidence_bundle_sha256": "99" * 32,
-        "capability_profile": None,
-    })
+    migration.update(
+        {
+            "request_fingerprint": "7" * 64,
+            "verification_evidence_bundle_sha256": bundle_sha,
+            "input_evidence_bundle_sha256": "99" * 32,
+            "capability_profile": None,
+        }
+    )
     return migration
 
 
@@ -98,13 +96,9 @@ def _map_verified() -> tuple[dict, dict]:
     )
     bundle = build_verification_evidence_bundle(
         outcome,
-        guest_attestation_sha256=_example(BUNDLE_EXAMPLE)["bindings"][
-            "guest_attestation_sha256"
-        ],
+        guest_attestation_sha256=_example(BUNDLE_EXAMPLE)["bindings"]["guest_attestation_sha256"],
         toolchain_sha256=_example(BUNDLE_EXAMPLE)["bindings"]["toolchain_sha256"],
-        analysis_facts_sha256=_example(BUNDLE_EXAMPLE)["bindings"][
-            "analysis_facts_sha256"
-        ],
+        analysis_facts_sha256=_example(BUNDLE_EXAMPLE)["bindings"]["analysis_facts_sha256"],
         model_prompt_provenance_sha256=_example(BUNDLE_EXAMPLE)["bindings"][
             "model_prompt_provenance_sha256"
         ],
@@ -122,28 +116,26 @@ def _map_verified() -> tuple[dict, dict]:
 def _context(outcome: dict, bundle: dict) -> dict:
     s1 = _example("S1ExecutionResultV1-verified.json")
     context = _artifacts()
-    context.update({
-        "job_id": outcome["job"]["job_id"],
-        "intake_mode": outcome["job"]["intake_mode"],
-        "request_fingerprint": outcome["job"]["request_fingerprint"],
-        "artifact_kind": outcome["artifact_kind"],
-        "binary_sha256": outcome["bindings"]["binary_sha256"],
-        "candidate_observation": _example(
-            "OracleObservationV1-candidate-example.json"
-        ),
-        "strategy_sha256": s1["bindings"]["strategy_sha256"],
-        "candidate_sha256": s1["bindings"]["candidate_sha256"],
-        "edit_manifest_sha256": s1["bindings"]["edit_manifest_sha256"],
-        "behaviour_proof_sha256": s1["bindings"]["behaviour_proof_sha256"],
-        "compliance_proof_sha256": s1["bindings"]["compliance_record_sha256"],
-        "verifier_verdict_sha256": "f" * 64,
-        "verification_evidence_bundle_sha256": verification_evidence_bundle_sha256(
-            bundle
-        ),
-        "verification_evidence_bundle": bundle,
-        "input_evidence_bundle_sha256": "99" * 32,
-        "capability_profile": None,
-    })
+    context.update(
+        {
+            "job_id": outcome["job"]["job_id"],
+            "intake_mode": outcome["job"]["intake_mode"],
+            "request_fingerprint": outcome["job"]["request_fingerprint"],
+            "artifact_kind": outcome["artifact_kind"],
+            "binary_sha256": outcome["bindings"]["binary_sha256"],
+            "candidate_observation": _example("OracleObservationV1-candidate-example.json"),
+            "strategy_sha256": s1["bindings"]["strategy_sha256"],
+            "candidate_sha256": s1["bindings"]["candidate_sha256"],
+            "edit_manifest_sha256": s1["bindings"]["edit_manifest_sha256"],
+            "behaviour_proof_sha256": s1["bindings"]["behaviour_proof_sha256"],
+            "compliance_proof_sha256": s1["bindings"]["compliance_record_sha256"],
+            "verifier_verdict_sha256": "f" * 64,
+            "verification_evidence_bundle_sha256": verification_evidence_bundle_sha256(bundle),
+            "verification_evidence_bundle": bundle,
+            "input_evidence_bundle_sha256": "99" * 32,
+            "capability_profile": None,
+        }
+    )
     return context
 
 
@@ -199,11 +191,19 @@ def test_verified_example_binds_complete_scope_and_hashes() -> None:
     assert outcome["verification"]["oracle_validation_status"] == "valid"
     bindings = outcome["bindings"]
     for field in (
-        "binary_sha256", "contract_sha256", "contract_freeze_sha256",
-        "requirements_draft_sha256", "case_set_sha256", "execution_case_set_sha256",
-        "oracle_profile_sha256", "oracle_validation_record_sha256",
-        "strategy_sha256", "candidate_sha256", "edit_manifest_sha256",
-        "behaviour_proof_sha256", "compliance_proof_sha256",
+        "binary_sha256",
+        "contract_sha256",
+        "contract_freeze_sha256",
+        "requirements_draft_sha256",
+        "case_set_sha256",
+        "execution_case_set_sha256",
+        "oracle_profile_sha256",
+        "oracle_validation_record_sha256",
+        "strategy_sha256",
+        "candidate_sha256",
+        "edit_manifest_sha256",
+        "behaviour_proof_sha256",
+        "compliance_proof_sha256",
         "verification_evidence_bundle_sha256",
     ):
         assert bindings[field] is not None, field
@@ -263,16 +263,10 @@ def test_verified_claim_rejects_authority_label_proof_and_scope_tampering() -> N
 
     bad = copy.deepcopy(base)
     bad["claim"]["signed_by_verify"] = False
-    assert any(
-        "verified_requires_verify_signature" in e
-        for e in validate_outcome_semantics(bad)
-    )
+    assert any("verified_requires_verify_signature" in e for e in validate_outcome_semantics(bad))
     bad = copy.deepcopy(base)
     bad["claim"]["verdict_record_sha256"] = None
-    assert any(
-        "verified_requires_verify_signature" in e
-        for e in validate_outcome_semantics(bad)
-    )
+    assert any("verified_requires_verify_signature" in e for e in validate_outcome_semantics(bad))
 
     bad = copy.deepcopy(base)
     bad["claim"]["verification_label"] = "MITIGATION_VERIFIED"
@@ -287,8 +281,7 @@ def test_verified_claim_rejects_authority_label_proof_and_scope_tampering() -> N
     bad = copy.deepcopy(base)
     bad["claim"]["reason_codes"] = ["candidate_generated"]
     assert any(
-        "verified_requires_both_proofs_passed_reason" in e
-        for e in validate_outcome_semantics(bad)
+        "verified_requires_both_proofs_passed_reason" in e for e in validate_outcome_semantics(bad)
     )
 
     bad = copy.deepcopy(base)
@@ -365,9 +358,7 @@ def test_runtime_mitigation_is_separated_from_binary_repair() -> None:
     bad = copy.deepcopy(binary)
     bad["bindings"]["mitigation_artifact_sha256"] = "b" * 64
     errors = validate_outcome_semantics(bad)
-    assert any(
-        "binary_repair_verified_cannot_carry_mitigation_artifact" in e for e in errors
-    )
+    assert any("binary_repair_verified_cannot_carry_mitigation_artifact" in e for e in errors)
 
 
 # ---------------------------------------------------------------------------
@@ -385,9 +376,7 @@ def test_rejected_unverified_and_needs_requirements_attribution_rules() -> None:
     bad = copy.deepcopy(rejected)
     bad["claim"]["status"] = "unverified"
     errors = validate_outcome_semantics(bad)
-    assert any(
-        "unverified_cannot_hide_failed_proof_with_valid_oracle" in e for e in errors
-    )
+    assert any("unverified_cannot_hide_failed_proof_with_valid_oracle" in e for e in errors)
 
     # Rejected requires a valid oracle; an invalid oracle is NEEDS_REQUIREMENTS.
     bad = copy.deepcopy(rejected)
@@ -443,17 +432,19 @@ def test_rejected_unverified_and_needs_requirements_attribution_rules() -> None:
     pre = copy.deepcopy(needs)
     pre["verification"]["oracle_validation_status"] = "not_run"
     pre["verification"]["oracle_validation_reason_codes"] = []
-    pre["bindings"].update({
-        "oracle_validation_record_sha256": None,
-        "contract_freeze_sha256": None,
-        "requirements_draft_sha256": None,
-        "case_set_sha256": None,
-        "execution_case_set_sha256": None,
-        "oracle_profile_sha256": None,
-        "candidate_sha256": None,
-        "edit_manifest_sha256": None,
-        "strategy_sha256": None,
-    })
+    pre["bindings"].update(
+        {
+            "oracle_validation_record_sha256": None,
+            "contract_freeze_sha256": None,
+            "requirements_draft_sha256": None,
+            "case_set_sha256": None,
+            "execution_case_set_sha256": None,
+            "oracle_profile_sha256": None,
+            "candidate_sha256": None,
+            "edit_manifest_sha256": None,
+            "strategy_sha256": None,
+        }
+    )
     pre["claim"]["reason_codes"] = ["requirements_contradictory"]
     pre["job"]["status"] = "queued"
     pre["job"]["lifecycle_state"] = "needs_requirements"
@@ -463,8 +454,14 @@ def test_rejected_unverified_and_needs_requirements_attribution_rules() -> None:
     pre["verification"]["required_checks"] = []
     pre["verification"]["unsupported_checks"] = []
     pre["verification"]["not_checked"] = [
-        "exit_code", "signal", "timeout", "stdout_bytes", "stderr_bytes",
-        "file_outputs", "side_effects", "differential",
+        "exit_code",
+        "signal",
+        "timeout",
+        "stdout_bytes",
+        "stderr_bytes",
+        "file_outputs",
+        "side_effects",
+        "differential",
     ]
     assert validate_outcome_semantics(pre) == [], validate_outcome_semantics(pre)
 
@@ -488,7 +485,8 @@ def test_not_run_uncertain_budget_and_release_rules() -> None:
 
     bad = copy.deepcopy(notrun)
     bad["verification"]["proofs"]["behaviour"] = {
-        "required": True, "status": "passed",
+        "required": True,
+        "status": "passed",
     }
     bad["bindings"]["behaviour_proof_sha256"] = "d" * 64
     assert validate_outcome_semantics(bad) != []
@@ -543,9 +541,7 @@ def test_not_run_uncertain_budget_and_release_rules() -> None:
         "reason_codes": [],
     }
     assert _errors("RepairJobOutcomeV2", bad) != []
-    assert any(
-        "release_requires_verified_claim" in e for e in validate_outcome_semantics(bad)
-    )
+    assert any("release_requires_verified_claim" in e for e in validate_outcome_semantics(bad))
 
 
 # ---------------------------------------------------------------------------
@@ -570,9 +566,7 @@ def test_evidence_bundle_and_release_envelope_are_distinct_versioned_artifacts()
     assert validate_verification_evidence_bundle_semantics(bundle, outcome=outcome) == []
     assert validate_verification_evidence_bundle_semantics(bundle, outcome=staged) == []
     assert validate_release_envelope_semantics(envelope, bundle=bundle) == []
-    assert validate_release_envelope_semantics(
-        envelope, bundle=bundle, outcome=staged
-    ) == []
+    assert validate_release_envelope_semantics(envelope, bundle=bundle, outcome=staged) == []
     assert envelope["verification_evidence_bundle_sha256"] == BUNDLE_HASH
     assert staged["release"]["release_envelope_sha256"] == ENVELOPE_HASH
     assert staged["bindings"]["verification_evidence_bundle_sha256"] == BUNDLE_HASH
@@ -636,9 +630,7 @@ def test_evidence_bundle_and_release_envelope_are_distinct_versioned_artifacts()
     bad_outcome = copy.deepcopy(staged)
     bad_outcome["release"]["status"] = "released"
     bad_outcome["release"]["release_envelope_sha256"] = "4" * 64
-    assert validate_release_envelope_semantics(
-        envelope, bundle=bundle, outcome=bad_outcome
-    ) != []
+    assert validate_release_envelope_semantics(envelope, bundle=bundle, outcome=bad_outcome) != []
     bad_outcome = copy.deepcopy(staged)
     bad_outcome["release"]["release_envelope_sha256"] = "4" * 64
     assert "release_outcome_envelope_sha256_mismatch" in (
@@ -739,16 +731,12 @@ def test_verified_context_validation_is_independently_recomputed() -> None:
     assert "context_candidate_observation_not_passed:failed" in errors
 
     tampered = copy.deepcopy(context)
-    tampered["verification_evidence_bundle"]["bindings"]["guest_attestation_sha256"] = (
-        "2" * 64
-    )
+    tampered["verification_evidence_bundle"]["bindings"]["guest_attestation_sha256"] = "2" * 64
     errors = validate_outcome_against_context(outcome, tampered)
     assert "context_verification_evidence_bundle_sha256_mismatch" in errors
 
     tampered = copy.deepcopy(context)
-    tampered["verification_evidence_bundle"]["bindings"]["candidate_sha256"] = (
-        "2" * 64
-    )
+    tampered["verification_evidence_bundle"]["bindings"]["candidate_sha256"] = "2" * 64
     errors = validate_outcome_against_context(outcome, tampered)
     assert any(e.startswith("context_bundle:") for e in errors)
 
@@ -770,13 +758,9 @@ def test_s1_verified_maps_to_verified_only_with_complete_v2_evidence_and_verdict
     assert outcome["bindings"]["contract_sha256"] == s1["bindings"]["contract_sha256"]
     assert outcome["bindings"]["execution_case_set_sha256"] == s1["bindings"]["case_set_sha256"]
     assert outcome["bindings"]["candidate_sha256"] == s1["bindings"]["candidate_sha256"]
+    assert outcome["bindings"]["behaviour_proof_sha256"] == s1["bindings"]["behaviour_proof_sha256"]
     assert (
-        outcome["bindings"]["behaviour_proof_sha256"]
-        == s1["bindings"]["behaviour_proof_sha256"]
-    )
-    assert (
-        outcome["bindings"]["compliance_proof_sha256"]
-        == s1["bindings"]["compliance_record_sha256"]
+        outcome["bindings"]["compliance_proof_sha256"] == s1["bindings"]["compliance_record_sha256"]
     )
     assert outcome["mapped_from"]["source_schema"] == "S1ExecutionResultV1"
     assert outcome["mapped_from"]["source_status"] == "verified"
@@ -860,20 +844,18 @@ def test_s1_verified_without_v2_bindings_or_signature_is_never_verified() -> Non
     with pytest.raises(OutcomeMappingError):
         map_s1_execution_result_to_outcome_v2(bad_s1, migration=_migration())
     with pytest.raises(OutcomeMappingError):
-        map_s1_execution_result_to_outcome_v2(
-            s1, migration={"artifact_kind": "runtime_mitigation"}
-        )
+        map_s1_execution_result_to_outcome_v2(s1, migration={"artifact_kind": "runtime_mitigation"})
 
 
 def test_s1_unverified_failed_and_not_run_mappings() -> None:
     s1_unverified = _example("S1ExecutionResultV1-unverified.json")
-    outcome = map_s1_execution_result_to_outcome_v2(
-        s1_unverified, migration=_migration("e" * 64)
-    )
+    outcome = map_s1_execution_result_to_outcome_v2(s1_unverified, migration=_migration("e" * 64))
     assert outcome["claim"]["status"] == "unverified"
     assert outcome["verification"]["status"] == "not_run"
     assert outcome["claim"]["reason_codes"] == [
-        "candidate_generated", "behaviour_missing", "compliance_missing",
+        "candidate_generated",
+        "behaviour_missing",
+        "compliance_missing",
     ]
     assert validate_outcome_semantics(outcome) == []
 
@@ -937,11 +919,11 @@ def test_s1_unverified_failed_and_not_run_mappings() -> None:
     s1_unsupported = copy.deepcopy(s1_unverified)
     s1_unsupported["proofs"]["compliance"]["status"] = "unsupported"
     s1_unsupported["verdict_reason_codes"] = [
-        "candidate_generated", "behaviour_missing", "compliance_unsupported",
+        "candidate_generated",
+        "behaviour_missing",
+        "compliance_unsupported",
     ]
-    outcome = map_s1_execution_result_to_outcome_v2(
-        s1_unsupported, migration=_migration("e" * 64)
-    )
+    outcome = map_s1_execution_result_to_outcome_v2(s1_unsupported, migration=_migration("e" * 64))
     assert outcome["claim"]["status"] == "unsupported"
     assert "compliance_unsupported" in outcome["claim"]["reason_codes"]
     assert validate_outcome_semantics(outcome) == []
@@ -953,9 +935,7 @@ def test_s1_unverified_failed_and_not_run_mappings() -> None:
     assert outcome["job"]["status"] == "queued"
     assert outcome["job"]["lifecycle_state"] == "admitted_static"
     assert validate_outcome_semantics(outcome) == []
-    outcome_ctx = map_s1_execution_result_to_outcome_v2(
-        s1_not_run, migration=_migration("e" * 64)
-    )
+    outcome_ctx = map_s1_execution_result_to_outcome_v2(s1_not_run, migration=_migration("e" * 64))
     assert outcome_ctx["claim"]["status"] == "not_run"
     assert outcome_ctx["bindings"]["oracle_validation_record_sha256"] is None
     assert validate_outcome_semantics(outcome_ctx) == []
@@ -1018,7 +998,8 @@ def test_legacy_verdict_v1_maps_to_legacy_labelled_non_verified_outcomes() -> No
         assert mapped["claim"]["verification_label"] is None
         assert mapped["mapped_from"]["source_status"] == verdict_value
         assert validate_outcome_semantics(mapped) == [], (
-            verdict_value, validate_outcome_semantics(mapped),
+            verdict_value,
+            validate_outcome_semantics(mapped),
         )
 
     for _bad, overrides in (
@@ -1072,16 +1053,22 @@ def test_bundle_and_release_examples_round_trip_through_recompute() -> None:
         "reason_codes": [],
     }
     assert validate_outcome_semantics(staged) == []
-    assert validate_release_envelope_semantics(
-        envelope, bundle=bundle, outcome=staged
-    ) == []
+    assert validate_release_envelope_semantics(envelope, bundle=bundle, outcome=staged) == []
     context = _context(staged, bundle)
     context["release_envelope"] = envelope
     for key in (
-        "contract_sha256", "contract_freeze_sha256", "requirements_draft_sha256",
-        "case_set_sha256", "execution_case_set_sha256", "oracle_profile_sha256",
-        "oracle_validation_record_sha256", "strategy_sha256", "candidate_sha256",
-        "edit_manifest_sha256", "behaviour_proof_sha256", "compliance_proof_sha256",
+        "contract_sha256",
+        "contract_freeze_sha256",
+        "requirements_draft_sha256",
+        "case_set_sha256",
+        "execution_case_set_sha256",
+        "oracle_profile_sha256",
+        "oracle_validation_record_sha256",
+        "strategy_sha256",
+        "candidate_sha256",
+        "edit_manifest_sha256",
+        "behaviour_proof_sha256",
+        "compliance_proof_sha256",
     ):
         assert outcome["bindings"][key] == staged["bindings"][key]
     assert validate_outcome_against_context(staged, context) == []

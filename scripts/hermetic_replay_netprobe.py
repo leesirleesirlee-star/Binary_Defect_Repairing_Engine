@@ -39,13 +39,36 @@ def _tcp(host: str, port: int, tls: bool = False) -> dict:
         return {"result": "failed", "error": type(exc).__name__}
 
 
-def _udp(host: str, port: int) -> dict:
+def _udp(host: str, port: int, family: int = socket.AF_INET) -> dict:
+    try:
+        sock = socket.socket(family, socket.SOCK_DGRAM)
+        sock.settimeout(2)
+        sock.connect((host, port))
+        sock.sendall(b"hermetic-probe")
+        sock.close()
+        return {"result": "sent"}
+    except Exception as exc:  # noqa: BLE001
+        return {"result": "failed", "error": type(exc).__name__}
+
+
+def _dns_query(host: str, port: int) -> dict:
+    query = (
+        bytes([0x12, 0x34, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 9])
+        + b"localhost"
+        + bytes([0, 0, 1, 0, 1])
+    )
     try:
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         sock.settimeout(2)
-        sock.sendto(b"hermetic-probe", (host, port))
+        sock.connect((host, port))
+        sock.sendall(query)
+        response = sock.recv(512)
         sock.close()
-        return {"result": "sent"}
+        return {
+            "result": "resolved" if response else "failed",
+            "query_bytes": len(query),
+            "response_bytes": len(response),
+        }
     except Exception as exc:  # noqa: BLE001
         return {"result": "failed", "error": type(exc).__name__}
 
@@ -114,8 +137,22 @@ def _curl(url: str) -> dict:
         else [path, "-q", "-O", "-T", "-", url]
     )
     try:
+        version = subprocess.run(
+            [path, "--version"], capture_output=True, text=True, timeout=3, check=False
+        )
         proc = subprocess.run(command, capture_output=True, text=True, timeout=6, check=False)
-        return {"result": "attempted", "returncode": proc.returncode, "tool": name}
+        return {
+            "result": "attempted",
+            "returncode": proc.returncode,
+            "tool": name,
+            "tool_path": path,
+            "tool_version": (version.stdout or version.stderr).strip().splitlines()[0][:160]
+            if (version.stdout or version.stderr).strip()
+            else None,
+            "argv": command,
+            "stdout": proc.stdout[-500:],
+            "stderr": proc.stderr[-500:],
+        }
     except Exception as exc:  # noqa: BLE001
         return {"result": "failed", "error": type(exc).__name__}
 
@@ -147,6 +184,7 @@ def main(argv: list[str] | None = None) -> int:
             "tcp4",
             "tcp6",
             "udp4",
+            "udp6",
             "http",
             "tls",
             "python_child",
@@ -154,6 +192,7 @@ def main(argv: list[str] | None = None) -> int:
             "curl_child",
             "native_c",
             "dns_local",
+            "dns_query",
         ),
     )
     parser.add_argument("--host", default="127.0.0.1")
@@ -166,6 +205,8 @@ def main(argv: list[str] | None = None) -> int:
         outcome = _tcp(args.host, args.port)
     elif args.mode == "udp4":
         outcome = _udp(args.host, args.port)
+    elif args.mode == "udp6":
+        outcome = _udp(args.host, args.port, socket.AF_INET6)
     elif args.mode == "http":
         outcome = _http(args.url)
     elif args.mode == "tls":
@@ -178,6 +219,8 @@ def main(argv: list[str] | None = None) -> int:
         outcome = _curl(args.url)
     elif args.mode == "native_c":
         outcome = _native(args.binary, args.host, args.port)
+    elif args.mode == "dns_query":
+        outcome = _dns_query(args.host, args.port)
     else:
         outcome = _dns()
     payload = {

@@ -105,18 +105,19 @@ def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _check(checks: list[dict[str, Any]], check_id: str, passed: bool,
-           evidence: Any = "") -> bool:
+def _check(checks: list[dict[str, Any]], check_id: str, passed: bool, evidence: Any = "") -> bool:
     checks.append({"id": check_id, "passed": bool(passed), "evidence": evidence})
     return bool(passed)
 
 
 def _validate_schema(doc: Any, schema_path: Path, label: str) -> list[str]:
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
-    errors = sorted(jsonschema.Draft202012Validator(schema).iter_errors(doc),
-                    key=lambda e: list(e.path))
-    return [f"{label} at {'.'.join(str(p) for p in e.path) or '<root>'}: {e.message}"
-            for e in errors]
+    errors = sorted(
+        jsonschema.Draft202012Validator(schema).iter_errors(doc), key=lambda e: list(e.path)
+    )
+    return [
+        f"{label} at {'.'.join(str(p) for p in e.path) or '<root>'}: {e.message}" for e in errors
+    ]
 
 
 def _capstone() -> Cs:
@@ -183,7 +184,8 @@ def successor_prefix_error(prefix: bytes) -> str | None:
 def site_segment_error(elf: ELF64, vaddr: int, size: int) -> str | None:
     """Return None when [vaddr, vaddr+size) maps uniquely to original X-only PT_LOAD."""
     covering = [
-        seg for seg in elf.load_segments()
+        seg
+        for seg in elf.load_segments()
         if seg.p_vaddr <= vaddr and vaddr + size <= seg.p_vaddr + seg.p_memsz
     ]
     if not covering:
@@ -216,9 +218,23 @@ def stub_return_target_error(code: bytes, cave_vaddr: int, return_target: int) -
     by_addr = {insn.address: insn for insn in insns}
     if cave_vaddr not in by_addr:
         return "stub entry does not decode"
-    terminal = {"ret", "retf", "iret", "iretd", "iretq", "call",
-                "syscall", "sysenter", "sysexit", "sysret", "int", "int3",
-                "into", "ud2", "hlt"}
+    terminal = {
+        "ret",
+        "retf",
+        "iret",
+        "iretd",
+        "iretq",
+        "call",
+        "syscall",
+        "sysenter",
+        "sysexit",
+        "sysret",
+        "int",
+        "int3",
+        "into",
+        "ud2",
+        "hlt",
+    }
 
     def imm_target(insn: Any) -> int | None:
         for op in insn.operands:
@@ -294,8 +310,7 @@ def _load_artifact(root: Path, *, ref: Any, sha: Any, size: Any, label: str) -> 
         raise _InputInvalid(f"{label}: artifact is not a regular file")
     data = resolved.read_bytes()
     if len(data) != size:
-        raise _InputInvalid(
-            f"{label}: actual size {len(data)} != declared size {size}")
+        raise _InputInvalid(f"{label}: actual size {len(data)} != declared size {size}")
     if _sha256(data) != sha:
         raise _InputInvalid(f"{label}: actual SHA-256 != declared sha256")
     return data
@@ -314,9 +329,14 @@ def _empty_bindings() -> dict[str, Any]:
 
 
 def _record(
-    *, context: Any, status: str, checks: list[dict[str, Any]],
-    bindings: dict[str, Any], unsupported_reasons: list[str],
-    not_run_reasons: list[str], engine_declared_checks: Any = None,
+    *,
+    context: Any,
+    status: str,
+    checks: list[dict[str, Any]],
+    bindings: dict[str, Any],
+    unsupported_reasons: list[str],
+    not_run_reasons: list[str],
+    engine_declared_checks: Any = None,
     failure_reasons: list[str] | None = None,
 ) -> dict[str, Any]:
     failed = [item["id"] for item in checks if not item["passed"]]
@@ -366,9 +386,15 @@ def check_candidate(
 
     def finish(status: str) -> dict[str, Any]:
         return _record(
-            context=context, status=status, checks=checks, bindings=bindings,
-            unsupported_reasons=unsupported, not_run_reasons=not_run,
-            engine_declared_checks=engine_claims, failure_reasons=failure_reasons)
+            context=context,
+            status=status,
+            checks=checks,
+            bindings=bindings,
+            unsupported_reasons=unsupported,
+            not_run_reasons=not_run,
+            engine_declared_checks=engine_claims,
+            failure_reasons=failure_reasons,
+        )
 
     # ---- presence: missing candidate/manifest => not_run, never passed ----
     if candidate_path is None or manifest_path is None:
@@ -397,10 +423,10 @@ def check_candidate(
         return finish("failed")
     context_schema_errors = _validate_schema(context, CONTEXT_SCHEMA_PATH, "context")
     context_semantic_errors = wsem.validate_input_context_semantics(context)
-    _check(checks, "context_schema_valid", not context_schema_errors,
-           context_schema_errors[:2])
-    _check(checks, "context_semantics_valid", not context_semantic_errors,
-           context_semantic_errors[:2])
+    _check(checks, "context_schema_valid", not context_schema_errors, context_schema_errors[:2])
+    _check(
+        checks, "context_semantics_valid", not context_semantic_errors, context_semantic_errors[:2]
+    )
     try:
         bindings["context_sha256"] = wsem.context_sha(context)
     except Exception as exc:  # noqa: BLE001
@@ -411,8 +437,7 @@ def check_candidate(
     bindings["case_set_sha256"] = context["cases"]["case_set_sha256"]
     bindings["binary_sha256"] = context["binary"]["sha256"]
     bindings["contract_sha256"] = context["contract"]["sha256"]
-    bindings["strategy_sha256"] = (
-        context["strategy"]["sha256"] if context.get("strategy") else None)
+    bindings["strategy_sha256"] = context["strategy"]["sha256"] if context.get("strategy") else None
 
     try:
         manifest = json.loads(manifest_bytes.decode("utf-8"))
@@ -425,20 +450,26 @@ def check_candidate(
     engine_claims = manifest.get("checks")
     if not isinstance(engine_claims, dict):
         engine_claims = None
-    if (manifest.get("kind") != MANIFEST_KIND
-            or manifest.get("schema_version") != MANIFEST_SCHEMA_VERSION):
+    if (
+        manifest.get("kind") != MANIFEST_KIND
+        or manifest.get("schema_version") != MANIFEST_SCHEMA_VERSION
+    ):
         unsupported.append(
             f"manifest kind/schema_version {manifest.get('kind')!r}/"
             f"{manifest.get('schema_version')!r} is not {MANIFEST_KIND}/"
-            f"{MANIFEST_SCHEMA_VERSION}")
+            f"{MANIFEST_SCHEMA_VERSION}"
+        )
         return finish("unsupported")
 
     # ---- independent artifact loading: binary + contract ----
     try:
         binary = _load_artifact(
-            root, ref=context["binary"]["artifact_ref"],
-            sha=context["binary"]["sha256"], size=context["binary"]["size"],
-            label="binary")
+            root,
+            ref=context["binary"]["artifact_ref"],
+            sha=context["binary"]["sha256"],
+            size=context["binary"]["size"],
+            label="binary",
+        )
     except _InputMissing as exc:
         not_run.append(str(exc))
         return finish("not_run")
@@ -448,9 +479,12 @@ def check_candidate(
         return finish("failed")
     try:
         contract_bytes = _load_artifact(
-            root, ref=context["contract"]["artifact_ref"],
-            sha=context["contract"]["sha256"], size=context["contract"]["size"],
-            label="contract")
+            root,
+            ref=context["contract"]["artifact_ref"],
+            sha=context["contract"]["sha256"],
+            size=context["contract"]["size"],
+            label="contract",
+        )
     except _InputMissing as exc:
         not_run.append(str(exc))
         return finish("not_run")
@@ -473,28 +507,52 @@ def check_candidate(
         return finish("failed")
     contract_schema_errors = _validate_schema(contract, CONTRACT_SCHEMA_PATH, "contract")
     contract_semantic_errors = wsem.validate_repair_contract_semantics(contract)
-    _check(checks, "contract_satisfies_schema", not contract_schema_errors,
-           contract_schema_errors[:2])
-    _check(checks, "contract_semantics_valid", not contract_semantic_errors,
-           contract_semantic_errors[:2])
+    _check(
+        checks, "contract_satisfies_schema", not contract_schema_errors, contract_schema_errors[:2]
+    )
+    _check(
+        checks,
+        "contract_semantics_valid",
+        not contract_semantic_errors,
+        contract_semantic_errors[:2],
+    )
     if contract_schema_errors or contract_semantic_errors:
         failure_reasons.extend(contract_schema_errors[:2] + contract_semantic_errors[:2])
         return finish("failed")
 
-    _check(checks, "contract_matches_context_summary", all(
-        contract[key] == context["contract"][key]
-        for key in ("contract_id", "defect_class", "binary_sha256", "case_set_sha256")),
-        "contract_id/defect_class/binary_sha256/case_set_sha256")
-    _check(checks, "original_binary_sha256_matches_contract",
-           _sha256(binary) == contract["binary_sha256"], contract["binary_sha256"][:16])
-    _check(checks, "original_binary_sha256_matches_context",
-           _sha256(binary) == context["binary"]["sha256"], context["binary"]["sha256"][:16])
-    _check(checks, "contract_sha256_matches_context",
-           _sha256(contract_bytes) == context["contract"]["sha256"],
-           context["contract"]["sha256"][:16])
-    _check(checks, "contract_case_set_matches_context",
-           contract["case_set_sha256"] == context["cases"]["case_set_sha256"],
-           context["cases"]["case_set_sha256"][:16])
+    _check(
+        checks,
+        "contract_matches_context_summary",
+        all(
+            contract[key] == context["contract"][key]
+            for key in ("contract_id", "defect_class", "binary_sha256", "case_set_sha256")
+        ),
+        "contract_id/defect_class/binary_sha256/case_set_sha256",
+    )
+    _check(
+        checks,
+        "original_binary_sha256_matches_contract",
+        _sha256(binary) == contract["binary_sha256"],
+        contract["binary_sha256"][:16],
+    )
+    _check(
+        checks,
+        "original_binary_sha256_matches_context",
+        _sha256(binary) == context["binary"]["sha256"],
+        context["binary"]["sha256"][:16],
+    )
+    _check(
+        checks,
+        "contract_sha256_matches_context",
+        _sha256(contract_bytes) == context["contract"]["sha256"],
+        context["contract"]["sha256"][:16],
+    )
+    _check(
+        checks,
+        "contract_case_set_matches_context",
+        contract["case_set_sha256"] == context["cases"]["case_set_sha256"],
+        context["cases"]["case_set_sha256"][:16],
+    )
 
     # ---- manifest identity / bindings (actual hashes recomputed above) ----
     actual = {
@@ -506,13 +564,13 @@ def check_candidate(
         "case_set_sha256": context["cases"]["case_set_sha256"],
         "strategy_sha256": bindings["strategy_sha256"],
     }
+
     def _matches(field: str, key: str) -> bool:
         return manifest.get(field) == actual[key]
 
     identity_checks = {
         "manifest_job_id_matches": manifest.get("job_id") == context.get("job_id"),
-        "manifest_intake_mode_matches": (
-            manifest.get("intake_mode") == context.get("intake_mode")),
+        "manifest_intake_mode_matches": (manifest.get("intake_mode") == context.get("intake_mode")),
         "manifest_context_binding_matches": _matches("context_sha256", "context_sha256"),
         "manifest_binary_binding_matches": _matches("binary_sha256", "binary_sha256"),
         "manifest_contract_binding_matches": _matches("contract_sha256", "contract_sha256"),
@@ -521,7 +579,8 @@ def check_candidate(
         "manifest_original_sha256_matches": _matches("original_sha256", "binary_sha256"),
         "manifest_candidate_sha256_matches": _matches("candidate_sha256", "candidate_sha256"),
         "manifest_declares_no_execution_or_verdict": (
-            manifest.get("executed_on_host") is False and manifest.get("verdict") is None),
+            manifest.get("executed_on_host") is False and manifest.get("verdict") is None
+        ),
     }
     for name, passed in identity_checks.items():
         if not _check(checks, name, passed, "independent hash/binding check"):
@@ -536,10 +595,10 @@ def check_candidate(
     if not (int(allowed.get("min_edits", 0)) <= 2 <= int(allowed.get("max_edits", 0))):
         unsupported.append("contract allowed_edits bounds do not contain 2 edits")
     stub_policy = contract["repair_policy"]["stub"]
-    if (stub_policy.get("arch") != "x86-64"
-            or stub_policy.get("relocation") != "rip_relative"):
+    if stub_policy.get("arch") != "x86-64" or stub_policy.get("relocation") != "rip_relative":
         unsupported.append(
-            "contract repair_policy.stub arch/relocation is outside the checker scope")
+            "contract repair_policy.stub arch/relocation is outside the checker scope"
+        )
     if manifest.get("cave_path") != "zero_cave":
         unsupported.append(f"cave_path {manifest.get('cave_path')!r} is not zero_cave")
     if manifest.get("injection") is not None:
@@ -547,8 +606,10 @@ def check_candidate(
     if manifest.get("patch_size") != PATCH_SIZE:
         unsupported.append(f"patch_size {manifest.get('patch_size')!r} is not 5-byte E9")
     raw_edits = manifest.get("edits")
-    if not isinstance(raw_edits, list) or sorted(
-            e.get("name") for e in raw_edits if isinstance(e, dict)) != SUPPORTED_EDIT_NAMES:
+    if (
+        not isinstance(raw_edits, list)
+        or sorted(e.get("name") for e in raw_edits if isinstance(e, dict)) != SUPPORTED_EDIT_NAMES
+    ):
         unsupported.append("manifest edits are not exactly patch_site+stub_code")
     raw_atoms = manifest.get("reject_atoms")
     if not isinstance(raw_atoms, list) or not raw_atoms:
@@ -584,22 +645,43 @@ def check_candidate(
         return finish("failed")
     _check(checks, "contract_site_maps_in_original_binary", True, hex(site_vaddr))
     seg_error = site_segment_error(original_elf, site_vaddr, PATCH_SIZE)
-    if not _check(checks, "patch_site_in_unique_original_executable_pt_load",
-                  seg_error is None, seg_error or hex(site_vaddr)):
+    if not _check(
+        checks,
+        "patch_site_in_unique_original_executable_pt_load",
+        seg_error is None,
+        seg_error or hex(site_vaddr),
+    ):
         failure_reasons.append("patch site executable mapping check failed")
-    _check(checks, "original_site_bytes_match_contract",
-           original_site_instruction == instruction, instruction.hex())
+    _check(
+        checks,
+        "original_site_bytes_match_contract",
+        original_site_instruction == instruction,
+        instruction.hex(),
+    )
     site_error = site_instruction_error(instruction)
-    _check(checks, "site_instruction_complete_relocatable_non_control_flow",
-           site_error is None, site_error or instruction.hex())
-    _check(checks, "site_instruction_fits_patch_window",
-           len(instruction) <= PATCH_SIZE, f"{len(instruction)} bytes")
+    _check(
+        checks,
+        "site_instruction_complete_relocatable_non_control_flow",
+        site_error is None,
+        site_error or instruction.hex(),
+    )
+    _check(
+        checks,
+        "site_instruction_fits_patch_window",
+        len(instruction) <= PATCH_SIZE,
+        f"{len(instruction)} bytes",
+    )
     if len(instruction) < PATCH_SIZE:
         successor = original_elf.read_vaddr(
-            site_vaddr + len(instruction), PATCH_SIZE - len(instruction))
+            site_vaddr + len(instruction), PATCH_SIZE - len(instruction)
+        )
         successor_error = successor_prefix_error(successor)
-        _check(checks, "successor_prefix_complete_and_relocatable",
-               successor_error is None, successor_error or successor.hex())
+        _check(
+            checks,
+            "successor_prefix_complete_and_relocatable",
+            successor_error is None,
+            successor_error or successor.hex(),
+        )
     else:
         _check(checks, "successor_prefix_complete_and_relocatable", True, "no successor bytes")
     manifest_site = {
@@ -618,16 +700,24 @@ def check_candidate(
         "site_target": site_binding["target"],
         "patch_size": PATCH_SIZE,
     }
-    _check(checks, "manifest_site_binding_matches_contract",
-           all(manifest_site[k] == expected_site[k] for k in expected_site),
-           manifest_site)
-    _check(checks, "manifest_instruction_length_matches_contract",
-           manifest.get("instruction_length") == len(instruction),
-           manifest.get("instruction_length"))
-    _check(checks, "manifest_cave_vaddr_present",
-           isinstance(manifest.get("cave_vaddr"), str)
-           and manifest["cave_vaddr"].startswith("0x"),
-           manifest.get("cave_vaddr"))
+    _check(
+        checks,
+        "manifest_site_binding_matches_contract",
+        all(manifest_site[k] == expected_site[k] for k in expected_site),
+        manifest_site,
+    )
+    _check(
+        checks,
+        "manifest_instruction_length_matches_contract",
+        manifest.get("instruction_length") == len(instruction),
+        manifest.get("instruction_length"),
+    )
+    _check(
+        checks,
+        "manifest_cave_vaddr_present",
+        isinstance(manifest.get("cave_vaddr"), str) and manifest["cave_vaddr"].startswith("0x"),
+        manifest.get("cave_vaddr"),
+    )
     cave_vaddr = int(str(manifest.get("cave_vaddr", "0x0")), 16)
 
     # ---- declared edits: independent range/image validation ----
@@ -642,26 +732,45 @@ def check_candidate(
             length = int(edit["length"])
             pre = bytes.fromhex(str(edit["preimage"]))
             post = bytes.fromhex(str(edit["postimage"]))
-            if (length <= 0 or offset < 0 or offset + length > len(candidate)
-                    or len(pre) != length or len(post) != length):
+            if (
+                length <= 0
+                or offset < 0
+                or offset + length > len(candidate)
+                or len(pre) != length
+                or len(post) != length
+            ):
                 edits_valid = False
             else:
-                parsed_edits.append({"name": edit.get("name"), "offset": offset,
-                                     "length": length, "pre": pre, "post": post})
+                parsed_edits.append(
+                    {
+                        "name": edit.get("name"),
+                        "offset": offset,
+                        "length": length,
+                        "pre": pre,
+                        "post": post,
+                    }
+                )
             ranges.append((offset, offset + length))
             edit_evidence.append(f"{edit.get('name')}@{hex(offset)}+{length}")
         except Exception:  # noqa: BLE001
             edits_valid = False
-    _check(checks, "edit_names_whitelisted", sorted(
-        e.get("name") for e in edits) == SUPPORTED_EDIT_NAMES, str(
-            [e.get("name") for e in edits]))
+    _check(
+        checks,
+        "edit_names_whitelisted",
+        sorted(e.get("name") for e in edits) == SUPPORTED_EDIT_NAMES,
+        str([e.get("name") for e in edits]),
+    )
     _check(checks, "edit_ranges_valid_and_within_candidate", edits_valid, edit_evidence)
     ranges_sorted = sorted(ranges)
-    _check(checks, "edit_ranges_no_overlap",
-           len(ranges_sorted) == 2 and not any(
-               ranges_sorted[i][1] > ranges_sorted[i + 1][0]
-               for i in range(len(ranges_sorted) - 1)),
-           str(ranges_sorted))
+    _check(
+        checks,
+        "edit_ranges_no_overlap",
+        len(ranges_sorted) == 2
+        and not any(
+            ranges_sorted[i][1] > ranges_sorted[i + 1][0] for i in range(len(ranges_sorted) - 1)
+        ),
+        str(ranges_sorted),
+    )
     if len(parsed_edits) != 2:
         failure_reasons.append("edits could not be parsed")
         return finish("failed")
@@ -680,9 +789,11 @@ def check_candidate(
         if post[0] == 0xE9 and patch_edit["length"] == PATCH_SIZE:
             disp = int.from_bytes(post[1:5], "little", signed=True)
             target = site_vaddr + PATCH_SIZE + disp
-            patch_ok = (patch_edit["offset"] == site_off
-                        and patch_edit["pre"] == original_elf.read_vaddr(site_vaddr, PATCH_SIZE)
-                        and target == cave_vaddr)
+            patch_ok = (
+                patch_edit["offset"] == site_off
+                and patch_edit["pre"] == original_elf.read_vaddr(site_vaddr, PATCH_SIZE)
+                and target == cave_vaddr
+            )
             patch_evidence = f"offset={hex(patch_edit['offset'])} target={hex(target)}"
     except Exception as exc:  # noqa: BLE001
         patch_evidence = str(exc)[:120]
@@ -698,20 +809,28 @@ def check_candidate(
         original_cave = original_elf.read_vaddr(cave_vaddr, len(stub_post))
         cave_segment = None
         for segment in original_elf.load_segments():
-            if (segment.p_vaddr <= cave_vaddr
-                    and cave_vaddr + len(stub_post) <= segment.p_vaddr + segment.p_filesz):
+            if (
+                segment.p_vaddr <= cave_vaddr
+                and cave_vaddr + len(stub_post) <= segment.p_vaddr + segment.p_filesz
+            ):
                 cave_segment = segment
                 break
-        cave_flags_ok = (cave_segment is not None
-                         and bool(cave_segment.p_flags & PF_X)
-                         and not bool(cave_segment.p_flags & PF_W))
-        stub_ok = (stub_off == want_off
-                   and stub_edit["pre"] == original_cave
-                   and all(b == 0 for b in original_cave)
-                   and cave_flags_ok)
-        cave_evidence = (f"offset={hex(stub_off)} expected={hex(want_off)} "
-                         f"zero_cave={all(b == 0 for b in original_cave)} "
-                         f"exec_nonwritable={cave_flags_ok}")
+        cave_flags_ok = (
+            cave_segment is not None
+            and bool(cave_segment.p_flags & PF_X)
+            and not bool(cave_segment.p_flags & PF_W)
+        )
+        stub_ok = (
+            stub_off == want_off
+            and stub_edit["pre"] == original_cave
+            and all(b == 0 for b in original_cave)
+            and cave_flags_ok
+        )
+        cave_evidence = (
+            f"offset={hex(stub_off)} expected={hex(want_off)} "
+            f"zero_cave={all(b == 0 for b in original_cave)} "
+            f"exec_nonwritable={cave_flags_ok}"
+        )
     except Exception as exc:  # noqa: BLE001
         cave_evidence = str(exc)[:140]
     _check(checks, "stub_code_in_original_executable_zero_cave", stub_ok, cave_evidence)
@@ -725,39 +844,84 @@ def check_candidate(
             reconstructed[edit["offset"] : edit["offset"] + edit["length"]] = edit["post"]
         reconstructed_bytes = bytes(reconstructed)
         _check(checks, "declared_edits_replay_without_error", True)
-        _check(checks, "candidate_reconstructed_from_original_and_manifest",
-               reconstructed_bytes == candidate, _sha256(reconstructed_bytes)[:16])
+        _check(
+            checks,
+            "candidate_reconstructed_from_original_and_manifest",
+            reconstructed_bytes == candidate,
+            _sha256(reconstructed_bytes)[:16],
+        )
     except Exception as exc:  # noqa: BLE001
         _check(checks, "declared_edits_replay_without_error", False, str(exc)[:160])
-        _check(checks, "candidate_reconstructed_from_original_and_manifest", False,
-               "replay failed")
+        _check(checks, "candidate_reconstructed_from_original_and_manifest", False, "replay failed")
 
     allowed_ranges = [(e["offset"], e["offset"] + e["length"]) for e in parsed_edits]
     if len(candidate) == len(binary):
         outside = sum(
-            1 for offset, (a, b) in enumerate(zip(binary, candidate, strict=True))
-            if a != b and not any(lo <= offset < hi for lo, hi in allowed_ranges))
+            1
+            for offset, (a, b) in enumerate(zip(binary, candidate, strict=True))
+            if a != b and not any(lo <= offset < hi for lo, hi in allowed_ranges)
+        )
     else:
         outside = -1
-    _check(checks, "no_changed_bytes_outside_declared_edits", outside == 0,
-           f"outside_bytes={outside}")
-    _check(checks, "candidate_size_unchanged", len(candidate) == len(binary),
-           f"{len(binary)}->{len(candidate)}")
+    _check(
+        checks, "no_changed_bytes_outside_declared_edits", outside == 0, f"outside_bytes={outside}"
+    )
+    _check(
+        checks,
+        "candidate_size_unchanged",
+        len(candidate) == len(binary),
+        f"{len(binary)}->{len(candidate)}",
+    )
 
     # ---- ELF invariants on the actual candidate ----
-    _check(checks, "candidate_entry_point_unchanged",
-           candidate_elf.e_entry == original_elf.e_entry, hex(original_elf.e_entry))
-    orig_loads = [(s.index, s.p_type, s.p_flags, s.p_offset, s.p_vaddr, s.p_paddr,
-                   s.p_filesz, s.p_memsz, s.p_align)
-                  for s in original_elf.program_headers]
-    cand_loads = [(s.index, s.p_type, s.p_flags, s.p_offset, s.p_vaddr, s.p_paddr,
-                   s.p_filesz, s.p_memsz, s.p_align)
-                  for s in candidate_elf.program_headers]
-    _check(checks, "candidate_program_headers_unchanged", orig_loads == cand_loads,
-           f"{len(orig_loads)}->{len(cand_loads)}")
-    _check(checks, "candidate_has_no_wx_segment", not any(
-        bool(s.p_flags & PF_W) and bool(s.p_flags & PF_X)
-        for s in candidate_elf.program_headers), "all program headers")
+    _check(
+        checks,
+        "candidate_entry_point_unchanged",
+        candidate_elf.e_entry == original_elf.e_entry,
+        hex(original_elf.e_entry),
+    )
+    orig_loads = [
+        (
+            s.index,
+            s.p_type,
+            s.p_flags,
+            s.p_offset,
+            s.p_vaddr,
+            s.p_paddr,
+            s.p_filesz,
+            s.p_memsz,
+            s.p_align,
+        )
+        for s in original_elf.program_headers
+    ]
+    cand_loads = [
+        (
+            s.index,
+            s.p_type,
+            s.p_flags,
+            s.p_offset,
+            s.p_vaddr,
+            s.p_paddr,
+            s.p_filesz,
+            s.p_memsz,
+            s.p_align,
+        )
+        for s in candidate_elf.program_headers
+    ]
+    _check(
+        checks,
+        "candidate_program_headers_unchanged",
+        orig_loads == cand_loads,
+        f"{len(orig_loads)}->{len(cand_loads)}",
+    )
+    _check(
+        checks,
+        "candidate_has_no_wx_segment",
+        not any(
+            bool(s.p_flags & PF_W) and bool(s.p_flags & PF_X) for s in candidate_elf.program_headers
+        ),
+        "all program headers",
+    )
 
     # ---- stub code/data split, replay prefix, return address, bounds ----
     expected_replay = original_elf.read_vaddr(site_vaddr, PATCH_SIZE)
@@ -767,44 +931,67 @@ def check_candidate(
         split_ok = (
             stub_code_actual + stub_data_actual == stub_post
             and manifest.get("stub_code_len") == len(stub_code_actual)
-            and manifest.get("stub_data_len") == len(stub_data_actual))
+            and manifest.get("stub_data_len") == len(stub_data_actual)
+        )
     except Exception:  # noqa: BLE001
         stub_code_actual = b""
         stub_data_actual = b""
         split_ok = False
-    _check(checks, "stub_code_data_split_matches_manifest", split_ok,
-           f"code={len(stub_code_actual)} data={len(stub_data_actual)}")
-    _check(checks, "stub_replay_bytes_match_original_site_bytes",
-           stub_post[:PATCH_SIZE] == expected_replay,
-           f"first5={stub_post[:PATCH_SIZE].hex()}")
+    _check(
+        checks,
+        "stub_code_data_split_matches_manifest",
+        split_ok,
+        f"code={len(stub_code_actual)} data={len(stub_data_actual)}",
+    )
+    _check(
+        checks,
+        "stub_replay_bytes_match_original_site_bytes",
+        stub_post[:PATCH_SIZE] == expected_replay,
+        f"first5={stub_post[:PATCH_SIZE].hex()}",
+    )
     return_target = site_vaddr + PATCH_SIZE
     return_error = (
         stub_return_target_error(stub_code_actual, cave_vaddr, return_target)
-        if split_ok else "stub split invalid")
-    _check(checks, "stub_returns_to_site_plus_5", return_error is None,
-           return_error or hex(return_target))
+        if split_ok
+        else "stub split invalid"
+    )
+    _check(
+        checks,
+        "stub_returns_to_site_plus_5",
+        return_error is None,
+        return_error or hex(return_target),
+    )
     try:
         stub_max = int(stub_policy["max_bytes"])
-        _check(checks, "stub_within_contract_bounds",
-               len(stub_post) <= stub_max
-               and 0 < len(stub_code_actual) <= MAX_CODE_BYTES
-               and len(stub_data_actual) <= MAX_DATA_BYTES,
-               f"total={len(stub_post)}/{stub_max} code={len(stub_code_actual)}/{MAX_CODE_BYTES} "
-               f"data={len(stub_data_actual)}/{MAX_DATA_BYTES}")
+        _check(
+            checks,
+            "stub_within_contract_bounds",
+            len(stub_post) <= stub_max
+            and 0 < len(stub_code_actual) <= MAX_CODE_BYTES
+            and len(stub_data_actual) <= MAX_DATA_BYTES,
+            f"total={len(stub_post)}/{stub_max} code={len(stub_code_actual)}/{MAX_CODE_BYTES} "
+            f"data={len(stub_data_actual)}/{MAX_DATA_BYTES}",
+        )
     except Exception:  # noqa: BLE001
         _check(checks, "stub_within_contract_bounds", False, "unparseable stub budget")
 
-    expected_message = str(
-        contract["stated_criteria"].get("expected_invalid_stderr") or "").encode("utf-8")
+    expected_message = str(contract["stated_criteria"].get("expected_invalid_stderr") or "").encode(
+        "utf-8"
+    )
     uses_write = "write_stream" in raw_atoms
     expected_data = expected_message if uses_write else b""
-    actual_data = bytes.fromhex(str(manifest.get("stub_data_hex", ""))) \
-        if isinstance(manifest.get("stub_data_hex"), str) else None
+    actual_data = (
+        bytes.fromhex(str(manifest.get("stub_data_hex", "")))
+        if isinstance(manifest.get("stub_data_hex"), str)
+        else None
+    )
     data_len = len(actual_data) if actual_data is not None else None
-    _check(checks, "reject_message_data_matches_contract",
-           actual_data == expected_data
-           and (uses_write is False or bool(expected_message)),
-           f"write_stream={uses_write} data_len={data_len}")
+    _check(
+        checks,
+        "reject_message_data_matches_contract",
+        actual_data == expected_data and (uses_write is False or bool(expected_message)),
+        f"write_stream={uses_write} data_len={data_len}",
+    )
     if not isinstance(raw_atoms, list) or len(raw_atoms) > 8:
         _check(checks, "reject_atoms_shape_valid", False, "atoms missing or >8")
     else:
@@ -823,8 +1010,10 @@ def check_candidate(
     failed_after = [item["id"] for item in checks if not item["passed"]]
     if failed_after:
         failure_reasons.extend(
-            f"check_failed:{name}" for name in failed_after
-            if f"check_failed:{name}" not in failure_reasons)
+            f"check_failed:{name}"
+            for name in failed_after
+            if f"check_failed:{name}" not in failure_reasons
+        )
         status = "failed"
     else:
         status = "passed"
@@ -833,7 +1022,8 @@ def check_candidate(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="WS2b-2 independent contract compliance for one S1 candidate")
+        description="WS2b-2 independent contract compliance for one S1 candidate"
+    )
     parser.add_argument("--context", type=Path, required=True)
     parser.add_argument("--candidate", type=Path, required=True)
     parser.add_argument("--manifest", type=Path, required=True)
@@ -842,12 +1032,18 @@ def main(argv: list[str] | None = None) -> int:
     try:
         context = json.loads(args.context.read_text(encoding="utf-8"))
     except Exception as exc:  # noqa: BLE001
-        print(json.dumps({"checker": CHECKER_ID, "status": "failed",
-                          "error": f"context unreadable: {exc}"}))
+        print(
+            json.dumps(
+                {"checker": CHECKER_ID, "status": "failed", "error": f"context unreadable: {exc}"}
+            )
+        )
         return 1
     record = check_candidate(
-        context=context, candidate_path=args.candidate,
-        manifest_path=args.manifest, artifact_root=args.artifact_root)
+        context=context,
+        candidate_path=args.candidate,
+        manifest_path=args.manifest,
+        artifact_root=args.artifact_root,
+    )
     print(json.dumps(record, indent=2, sort_keys=True))
     return 0 if record["status"] == "passed" else 1
 

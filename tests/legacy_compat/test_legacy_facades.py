@@ -230,9 +230,7 @@ def test_engine_shim_reexports_package_api_and_has_no_second_implementation(
 
 def test_engine_shim_importlib_loading_matches_gui_and_script_callers(tmp_path: Path) -> None:
     out = tmp_path / "out"
-    gui_reference_driver = str(
-        ROOT / "tests" / "legacy" / "gui_live_repair_reference.py"
-    )
+    gui_reference_driver = str(ROOT / "tests" / "legacy" / "gui_live_repair_reference.py")
     script = "\n".join(
         [
             "import importlib.util, json",
@@ -439,9 +437,7 @@ def test_engine_shim_cli_preserves_historical_flags(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_facade_signature_public_helpers_and_m3_forwarding(
-    facade, m3_checker, monkeypatch
-) -> None:
+def test_facade_signature_public_helpers_and_m3_forwarding(facade, m3_checker, monkeypatch) -> None:
     signature = inspect.signature(facade.check_candidate)
     assert list(signature.parameters) == [
         "case_dir",
@@ -801,9 +797,10 @@ def test_rebuild_mismatch_is_diagnostic_only(facade, tmp_path: Path) -> None:
     assert rebuilt["performed"] is True
     assert rebuilt["affects_compliance"] is False
     assert rebuilt["rebuilt_candidate_sha256"] == manifest["candidate_sha256"]
-    assert rebuilt["rebuilt_manifest_sha256"] == _golden_meta()[
-        "compliance_cli_strategy_rebuild"
-    ]["rebuilt"]["rebuilt_manifest_sha256"]
+    assert (
+        rebuilt["rebuilt_manifest_sha256"]
+        == _golden_meta()["compliance_cli_strategy_rebuild"]["rebuilt"]["rebuilt_manifest_sha256"]
+    )
     diagnostic = result["rebuild_diagnostic"]
     assert diagnostic["status"] == "mismatch"
     assert diagnostic["performed"] is True
@@ -822,9 +819,7 @@ def test_forged_manifest_rebuild_record_is_ignored_for_verdict(facade, tmp_path:
     }
     forged["checks"][OLD_REBUILD_CHECK] = True
     forged_path = tmp_path / "forged-manifest.json"
-    forged_path.write_text(
-        json.dumps(forged, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
+    forged_path.write_text(json.dumps(forged, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     plain = facade.check_candidate(
         case_dir=CASES / "cwe476-null-deref-stderr-01",
         candidate_path=S11_EVIDENCE / "candidate.elf",
@@ -908,9 +903,7 @@ def test_rebuild_equality_never_overrides_non_compliant_manifest_claim(
     assert result["rebuilt"]["performed"] is True
 
 
-def test_rebuild_engine_rejection_is_explicit_and_diagnostic_only(
-    facade, tmp_path: Path
-) -> None:
+def test_rebuild_engine_rejection_is_explicit_and_diagnostic_only(facade, tmp_path: Path) -> None:
     manifest = _load_json(S11_EVIDENCE / "strategy-manifest.json")
     bad_artifact = tmp_path / "bad-artifact.json"
     bad_doc = {"strategy_id": "bad"}
@@ -921,9 +914,7 @@ def test_rebuild_engine_rejection_is_explicit_and_diagnostic_only(
     patched = json.loads(json.dumps(manifest))
     patched["artifact_sha256"] = bad_sha
     patched_path = tmp_path / "patched-manifest.json"
-    patched_path.write_text(
-        json.dumps(patched, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
+    patched_path.write_text(json.dumps(patched, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     kwargs = {
         "case_dir": CASES / "cwe476-null-deref-stderr-01",
         "candidate_path": S11_EVIDENCE / "candidate.elf",
@@ -963,9 +954,7 @@ def test_rebuild_forged_engine_output_is_not_trusted(facade, monkeypatch, tmp_pa
         out.mkdir(parents=True, exist_ok=True)
         forged_bytes = b"forged-candidate-bytes"
         (out / "candidate.elf").write_bytes(forged_bytes)
-        (out / "strategy-manifest.json").write_text(
-            json.dumps({"forged": True}), encoding="utf-8"
-        )
+        (out / "strategy-manifest.json").write_text(json.dumps({"forged": True}), encoding="utf-8")
         envelope = {
             "schema_version": 1,
             "kind": "legacy-s1-cli-result",
@@ -991,9 +980,9 @@ def test_rebuild_forged_engine_output_is_not_trusted(facade, monkeypatch, tmp_pa
     assert rebuilt["status"] == "mismatch"
     assert rebuilt["candidate_identical"] is False
     assert rebuilt["manifest_identical"] is False
-    assert rebuilt["rebuilt_candidate_sha256"] == hashlib.sha256(
-        b"forged-candidate-bytes"
-    ).hexdigest()
+    assert (
+        rebuilt["rebuilt_candidate_sha256"] == hashlib.sha256(b"forged-candidate-bytes").hexdigest()
+    )
     assert rebuilt["rebuilt_candidate_sha256"] != supplied_candidate_sha
     assert rebuilt["affects_compliance"] is False
     assert result["rebuild_diagnostic"]["affects_compliance"] is False
@@ -1022,9 +1011,7 @@ def test_rebuild_forged_engine_output_is_not_trusted(facade, monkeypatch, tmp_pa
     assert missing["rebuild_diagnostic"]["performed"] is False
 
 
-def test_rebuild_subprocess_failures_have_explicit_diagnostics(
-    facade, monkeypatch
-) -> None:
+def test_rebuild_subprocess_failures_have_explicit_diagnostics(facade, monkeypatch) -> None:
     base = facade.check_candidate(**_s11_kwargs())
 
     def timeout_run(cmd, **kwargs):
@@ -1071,9 +1058,7 @@ def test_rebuild_subprocess_failures_have_explicit_diagnostics(
     assert result["rebuilt"]["performed"] is False
 
 
-def test_rebuild_real_timeout_is_explicit_and_fail_closed(
-    facade, monkeypatch
-) -> None:
+def test_rebuild_real_timeout_is_explicit_and_fail_closed(facade, monkeypatch) -> None:
     base = facade.check_candidate(**_s11_kwargs())
     monkeypatch.setattr(facade, "REBUILD_TIMEOUT_SECONDS", 0.01)
     result = facade.check_candidate(**_s11_kwargs(), rebuild=True)
@@ -1097,9 +1082,7 @@ def test_rebuild_real_timeout_is_explicit_and_fail_closed(
     assert diagnostic["affects_compliance"] is False
 
 
-def test_rebuild_subprocess_command_never_executes_candidate(
-    facade, monkeypatch
-) -> None:
+def test_rebuild_subprocess_command_never_executes_candidate(facade, monkeypatch) -> None:
     captured: dict = {}
     real_run = subprocess.run
 

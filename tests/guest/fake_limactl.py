@@ -101,7 +101,7 @@ def dispatch(state: dict, argv: list[str]) -> int:
         index = argv.index("--")
         pre = argv[1:index]
         instance = pre[-1]
-        command = argv[index + 1:]
+        command = argv[index + 1 :]
         return shell(state, instance, command)
     if argv and argv[0] == "copy":
         source, destination = argv[1], argv[2]
@@ -111,7 +111,8 @@ def dispatch(state: dict, argv: list[str]) -> int:
             # Failure injection targets S1 session input copies, not the trusted
             # orchestrator probe-script copy.
             if guest_path.startswith("/var/lib/bdre-s1/s1-guest-") and should_fail(
-                    state, "copy_in"):
+                state, "copy_in"
+            ):
                 print("fake limactl: copy_in failed", file=sys.stderr)
                 return 1
             target = guest_root(state, instance, guest_path)
@@ -121,10 +122,14 @@ def dispatch(state: dict, argv: list[str]) -> int:
                 return 1
             data = source_path.read_bytes()
             target.write_bytes(data)
-            state.setdefault("copied", []).append({
-                "instance": instance, "guest_path": guest_path,
-                "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
-            })
+            state.setdefault("copied", []).append(
+                {
+                    "instance": instance,
+                    "guest_path": guest_path,
+                    "bytes": len(data),
+                    "sha256": hashlib.sha256(data).hexdigest(),
+                }
+            )
             return 0
         if ":" in source and source.split(":", 1)[0] in instances:
             instance, guest_path = source.split(":", 1)
@@ -160,6 +165,7 @@ def dispatch(state: dict, argv: list[str]) -> int:
         directory = instance_dir(state, name)
         if directory.exists() and not state.get("delete_keep_dir"):
             import shutil
+
             shutil.rmtree(directory, ignore_errors=True)
         return 0
     print(f"fake limactl: unsupported command {argv!r}", file=sys.stderr)
@@ -230,29 +236,32 @@ def shell(state: dict, instance: str, command: list[str]) -> int:
                 return int(state.get("run_returncode", 1))
             input_path = command[command.index("--s1-input") + 1]
             out_path = command[command.index("--out") + 1]
-            spec = json.loads(
-                guest_root(state, instance, input_path).read_text(encoding="utf-8"))
+            spec = json.loads(guest_root(state, instance, input_path).read_text(encoding="utf-8"))
             side = spec.get("side")
             runner = state.get("runner", {})
             exit_codes = runner.get("exit_codes", {}).get(side, {})
             cases = []
             for case in spec.get("cases", []):
-                cases.append({
-                    "case_id": case["case_id"],
-                    "argv": case["argv"],
-                    "argv_sha256": hashlib.sha256(json.dumps(
-                        case["argv"], sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
-                    "env_sha256": hashlib.sha256(json.dumps(
-                        case["env"], sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
-                    "env_keys": sorted(case["env"]),
-                    "stdin_sha256": case.get("stdin_sha256"),
-                    "exit_code": exit_codes.get(case["case_id"], runner.get("default_exit", 0)),
-                    "signal": None,
-                    "stdout_b64": "",
-                    "stderr_b64": "",
-                    "duration_ms": 1,
-                    "timed_out": False,
-                })
+                cases.append(
+                    {
+                        "case_id": case["case_id"],
+                        "argv": case["argv"],
+                        "argv_sha256": hashlib.sha256(
+                            json.dumps(case["argv"], sort_keys=True, separators=(",", ":")).encode()
+                        ).hexdigest(),
+                        "env_sha256": hashlib.sha256(
+                            json.dumps(case["env"], sort_keys=True, separators=(",", ":")).encode()
+                        ).hexdigest(),
+                        "env_keys": sorted(case["env"]),
+                        "stdin_sha256": case.get("stdin_sha256"),
+                        "exit_code": exit_codes.get(case["case_id"], runner.get("default_exit", 0)),
+                        "signal": None,
+                        "stdout_b64": "",
+                        "stderr_b64": "",
+                        "duration_ms": 1,
+                        "timed_out": False,
+                    }
+                )
             observations = {
                 "schema_version": "S1GuestObservationsV1",
                 "side": side,
@@ -264,13 +273,18 @@ def shell(state: dict, instance: str, command: list[str]) -> int:
             }
             target = guest_root(state, instance, out_path)
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(json.dumps(observations, indent=2, sort_keys=True) + "\n",
-                              encoding="utf-8")
-            state.setdefault("runner_invocations", []).append({
-                "instance": instance, "side": side,
-                "input_sha256": hashlib.sha256(
-                    guest_root(state, instance, input_path).read_bytes()).hexdigest(),
-            })
+            target.write_text(
+                json.dumps(observations, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+            )
+            state.setdefault("runner_invocations", []).append(
+                {
+                    "instance": instance,
+                    "side": side,
+                    "input_sha256": hashlib.sha256(
+                        guest_root(state, instance, input_path).read_bytes()
+                    ).hexdigest(),
+                }
+            )
             stdout = runner.get("stdout", "")
             stderr = runner.get("stderr", "")
             if stdout:

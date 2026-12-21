@@ -40,10 +40,17 @@ def main() -> int:
         fields = struct.unpack_from("<IIQQQQQQ", data, off)
         p_type, p_flags, p_offset, p_vaddr, p_paddr, p_filesz, p_memsz, p_align = fields
         if p_type == PT_LOAD:
-            loads.append({
-                "index": i, "off": off, "flags": p_flags, "offset": p_offset,
-                "vaddr": p_vaddr, "filesz": p_filesz, "memsz": p_memsz,
-            })
+            loads.append(
+                {
+                    "index": i,
+                    "off": off,
+                    "flags": p_flags,
+                    "offset": p_offset,
+                    "vaddr": p_vaddr,
+                    "filesz": p_filesz,
+                    "memsz": p_memsz,
+                }
+            )
 
     exec_loads = [s for s in loads if (s["flags"] & PF_X) and (s["flags"] & PF_R)]
     if len(exec_loads) != 1:
@@ -70,7 +77,7 @@ def main() -> int:
     tail_off = seg["offset"] + (tail_start - seg["vaddr"])
     if tail_off + tail_size > len(data):
         raise SystemExit("file is shorter than the page tail")
-    tail = data[tail_off:tail_off + tail_size]
+    tail = data[tail_off : tail_off + tail_size]
     if any(tail):
         raise SystemExit("tail is not zero-filled")
 

@@ -607,11 +607,22 @@ def test_full_runner_network_matrix_standard_records_classes(tmp_path: Path) -> 
         "curl_child",
     ):
         assert name in network["classes"], name
-    assert network["classes"]["python_tcp_v4"]["coverage"] == "full"
+    assert network["classes"]["python_tcp_v4"]["coverage"] in ("full", "standard_full")
+    evidence = network["classes"]["python_tcp_v4"]["evidence"]
+    for key in (
+        "observer_reached_endpoint",
+        "isolation_blocked_endpoint",
+        "guard_observed_attempt",
+        "OS_syscall_observed",
+        "observer_attempt_observed",
+    ):
+        assert key in evidence
+    assert network["classes"]["python_tcp_v4"]["observer"]["status"] == "observed"
     assert network["classes"]["python_tcp_v4"]["observer"]["status"] == "observed"
     assert network["classes"]["python_tcp_v4"]["isolation"]["status"] == "blocked"
     assert network["classes"]["dns_local"]["coverage"] == "partial"
     assert network["counts"]["network_attempt_count"] >= 1
+    assert "dns_local_query" in network["required"]["strict"]
 
 
 def test_provenance_is_versioned_and_content_hash_helper() -> None:

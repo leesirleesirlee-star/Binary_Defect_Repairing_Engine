@@ -95,9 +95,9 @@ def render_verification(document: Mapping[str, Any]) -> str:
         statuses = [MISSING]
     artifacts = render_artifact_list(document.get("artifacts"))
     return (
-        "<section class=\"verification-fragment\">"
-        f"<p class=\"verdict\" data-outcome=\"{verdict}\">verdict: {verdict}</p>"
-        f"<ul class=\"observations\">{''.join(f'<li>{status}</li>' for status in statuses)}</ul>"
-        f"<ul class=\"artifacts\">{''.join(f'<li>{item}</li>' for item in artifacts)}</ul>"
+        '<section class="verification-fragment">'
+        f'<p class="verdict" data-outcome="{verdict}">verdict: {verdict}</p>'
+        f'<ul class="observations">{"".join(f"<li>{status}</li>" for status in statuses)}</ul>'
+        f'<ul class="artifacts">{"".join(f"<li>{item}</li>" for item in artifacts)}</ul>'
         "</section>"
     )

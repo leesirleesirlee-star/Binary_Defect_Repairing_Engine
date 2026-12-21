@@ -123,9 +123,7 @@ def test_budget_is_configurable_and_never_exceeded(budget: int) -> None:
 def test_budget_none_selects_the_default() -> None:
     ledger = _crowded_ledger()
     injected_default, skipped_default = budgeted_attention_points(ledger, "double-free")
-    injected_none, skipped_none = budgeted_attention_points(
-        ledger, "double-free", max_points=None
-    )
+    injected_none, skipped_none = budgeted_attention_points(ledger, "double-free", max_points=None)
     assert injected_none == injected_default
     assert skipped_none == skipped_default
 

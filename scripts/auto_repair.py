@@ -120,7 +120,8 @@ def _choose_patch_site(finding: dict, report: str, calls: list[dict], site: str 
     error_kind = finding.get("error_kind") or ""
     if error_kind in ("double-free", "heap-use-after-free"):
         free_calls = [
-            call for call in calls
+            call
+            for call in calls
             if (call.get("target_symbol") or "").lower().find("free") >= 0
             or "release" in (call.get("target_symbol") or "").lower()
         ]
@@ -168,9 +169,7 @@ def _guard_source(finding: dict, capacity: int) -> tuple[str, dict[str, int], st
     if error_kind in ("double-free", "heap-use-after-free"):
         return "", {}, "bypass_call"
     if error_kind == "null-pointer-dereference":
-        source = chr(10).join(
-            ["test {destination}, {destination}", "jnz .valid", "jmp .reject"]
-        )
+        source = chr(10).join(["test {destination}, {destination}", "jnz .valid", "jmp .reject"])
         return source, {}, "null_guard"
     if error_kind in ("heap-buffer-overflow", "stack-buffer-overflow"):
         source = chr(10).join(

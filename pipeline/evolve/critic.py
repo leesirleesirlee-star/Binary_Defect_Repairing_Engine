@@ -67,10 +67,7 @@ def _structural_reject(proposal: Any) -> str | None:
     if not isinstance(proposal, dict):
         return "malformed proposal: not an object"
     if proposal.get("schema_version") != SCHEMA_VERSION:
-        return (
-            "malformed proposal: unsupported schema_version "
-            f"{proposal.get('schema_version')!r}"
-        )
+        return f"malformed proposal: unsupported schema_version {proposal.get('schema_version')!r}"
     proposal_id = proposal.get("proposal_id")
     if not isinstance(proposal_id, str) or not proposal_id:
         return "malformed proposal: proposal_id is missing or not a string"
@@ -90,9 +87,7 @@ def _structural_reject(proposal: Any) -> str | None:
             if not isinstance(value, str) or not value:
                 return f"malformed proposal: hypotheses[{index}] has an invalid {field}"
         evidence = hypothesis.get("evidence") or []
-        if not isinstance(evidence, list) or not all(
-            isinstance(item, str) for item in evidence
-        ):
+        if not isinstance(evidence, list) or not all(isinstance(item, str) for item in evidence):
             return f"malformed proposal: hypotheses[{index}] has invalid evidence"
     return None
 

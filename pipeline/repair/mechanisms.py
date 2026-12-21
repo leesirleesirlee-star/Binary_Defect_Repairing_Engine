@@ -189,8 +189,7 @@ _METADATA: dict[str, dict[str, Any]] = {
     },
     "literalize-inplace-call-rewrite": {
         "description": (
-            "in-place window plus a same-family call rel32 rewrite "
-            "(v*printf to *printf)"
+            "in-place window plus a same-family call rel32 rewrite (v*printf to *printf)"
         ),
         "requires": ["call_target_vaddr", "call_target_name", "call_source_name"],
         "apply": "pipeline.repair.apply_plan.apply_literalize_inplace",
@@ -208,9 +207,7 @@ def list_prepared_mechanisms() -> dict[str, dict[str, Any]]:
     return prepared_apply.list_prepared_mechanisms()
 
 
-PREPARED_MECHANISM_IDS: tuple[str, ...] = tuple(
-    sorted(list_prepared_mechanisms())
-)
+PREPARED_MECHANISM_IDS: tuple[str, ...] = tuple(sorted(list_prepared_mechanisms()))
 
 
 def apply_mechanism(
@@ -236,9 +233,7 @@ def apply_mechanism(
         )
     if mode == "prepared":
         try:
-            result = prepared_apply.apply_prepared(
-                fixture_dir, out_dir, mechanism, params
-            )
+            result = prepared_apply.apply_prepared(fixture_dir, out_dir, mechanism, params)
         except prepared_apply.PreparedApplyError as exc:
             raise MechanismApplyError(exc.code, exc.reason) from exc
         result["mechanism"] = mechanism

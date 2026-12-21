@@ -8,6 +8,7 @@ own directory and its binding payload additionally carries ``defect_class``.
 This module only reads persisted JSON.  It does not import any pipeline module
 and never computes a verdict, score or success label.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -111,14 +112,16 @@ def snapshot(fixture_id: str = FIXTURE_ID) -> dict[str, Any]:
     for case in cases["cases"]:
         kind = case["kind"]
         counts[kind] = counts.get(kind, 0) + 1
-        public_cases.append({
-            "id": case["id"],
-            "kind": kind,
-            "argv": list(case.get("argv") or []),
-            "stdin": case.get("stdin", ""),
-            "expected_original": case.get("expected_original"),
-            "expected_candidate": case.get("expected_candidate"),
-        })
+        public_cases.append(
+            {
+                "id": case["id"],
+                "kind": kind,
+                "argv": list(case.get("argv") or []),
+                "stdin": case.get("stdin", ""),
+                "expected_original": case.get("expected_original"),
+                "expected_candidate": case.get("expected_candidate"),
+            }
+        )
     approved = _approved_state(fixture_id)
     contract_sha = _sha256(root / "contract.json")
     corpus_sha = _sha256(root / "cases" / "cases.json")
@@ -155,7 +158,8 @@ def snapshot(fixture_id: str = FIXTURE_ID) -> dict[str, Any]:
             },
         },
         "review_binding_digest": binding_digest(fixture_id),
-        "approval": approved or {
+        "approval": approved
+        or {
             "approved": False,
             "binding_digest": binding_digest(fixture_id),
         },

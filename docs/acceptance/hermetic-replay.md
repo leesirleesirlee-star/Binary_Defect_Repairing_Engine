@@ -205,3 +205,23 @@ and fails closed on probe/cleanup errors. sudo bwrap runs as root inside restric
 mount/pid/net namespaces (explicitly recorded; not claimed as uid isolation).
 macOS strict resource remains unavailable and standard profiles retain explicit
 unavailable fields. Linux strict runs are real VM evidence, not merged-main claims.
+
+## Wave 6D-3F: four-dimension network matrix and trace closure
+
+Each network class now records independent evidence fields:
+observer_reached_endpoint, isolation_blocked_endpoint, guard_observed_attempt,
+OS_syscall_observed, observer_attempt_observed and isolation_attempt_observed;
+coverage is computed from predeclared standard and strict requirement lists
+(stored in observation.network.required). Standard coverage requires endpoint,
+isolation block and an observed attempt; strict requires the per-class strict
+requirement keys (Linux syscall trace required for all strict classes). dns_local
+(getaddrinfo audit) remains an explicit partial limitation; dns_local_query uses
+an owned loopback UDP DNS responder and connected UDP socket, with external DNS
+still not measured. IPv6 TCP and UDP are both probed when ::1 is available; a
+missing IPv6 environment is unsupported/not_measured, not zero. native C and
+curl/wget probes record compiler/executable paths, versions, argv, source/binary
+SHA and stdout/stderr; missing tools are not_measured. The strace parser handles
+signal lines, exit markers, unfinished/resumed lines and rejects truncated files
+or unrecognized strace versions with parser_errors and network_syscall_count=null.
+Strict matrix fails closed on any missing strict-required class; macOS remains
+without syscall tracer (OS_syscall_observed=false, network_syscall_count=null).

@@ -178,12 +178,15 @@ def test_connection_test_sends_the_explicitly_selected_model(
 
     def ok(messages, model, max_tokens):
         seen["model"] = model
-        return {"content": '{"ok": true}', "model": "deepseek-flash",
-                "usage": {}, "request_id": "req_2"}
+        return {
+            "content": '{"ok": true}',
+            "model": "deepseek-flash",
+            "usage": {},
+            "request_id": "req_2",
+        }
 
     monkeypatch.setattr(assistant_key, "_curl_chat", ok)
-    result = client.post("/api/assistant/key/test",
-                         json={"model": "deepseek-v4-pro"}).json()
+    result = client.post("/api/assistant/key/test", json={"model": "deepseek-v4-pro"}).json()
     assert result["ok"] is True
     assert seen["model"] == "deepseek-v4-pro"
     assert result["requested_model"] == "deepseek-v4-pro"

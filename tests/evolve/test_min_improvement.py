@@ -24,12 +24,7 @@ def _heldout() -> dict:
 
 
 def _results(repaired: set[str]) -> dict:
-    return {
-        "cases": [
-            {"id": case_id, "repaired": case_id in repaired}
-            for case_id in HELDOUT_IDS
-        ]
-    }
+    return {"cases": [{"id": case_id, "repaired": case_id in repaired} for case_id in HELDOUT_IDS]}
 
 
 def _sweep() -> dict:
@@ -76,9 +71,7 @@ def test_no_op_candidate_is_rejected_with_exact_reason() -> None:
 
 
 def test_true_improvement_passes_the_case_based_rule() -> None:
-    gate = _gate(
-        set(HELDOUT_IDS[:5]), set(HELDOUT_IDS), min_improvement_cases=1
-    )
+    gate = _gate(set(HELDOUT_IDS[:5]), set(HELDOUT_IDS), min_improvement_cases=1)
     assert gate.accepted is True
     assert gate.min_improvement["gained_cases"] == 2
     assert gate.min_improvement["rate_delta"] == pytest.approx(2 / 7, abs=1e-6)
@@ -103,14 +96,10 @@ def test_rate_based_rule_uses_the_rate_gain() -> None:
 
 
 def test_case_based_rule_requires_the_configured_number_of_gains() -> None:
-    gate = _gate(
-        set(HELDOUT_IDS[:5]), set(HELDOUT_IDS), min_improvement_cases=3
-    )
+    gate = _gate(set(HELDOUT_IDS[:5]), set(HELDOUT_IDS), min_improvement_cases=3)
     assert gate.accepted is False
     assert "no measurable improvement" in gate.reasons
-    gate = _gate(
-        set(HELDOUT_IDS[:5]), set(HELDOUT_IDS), min_improvement_cases=2
-    )
+    gate = _gate(set(HELDOUT_IDS[:5]), set(HELDOUT_IDS), min_improvement_cases=2)
     assert gate.accepted is True
 
 

@@ -12,7 +12,9 @@ from pipeline.jobs import s1_service
 
 
 def test_execute_s1_cli_calls_only_the_fixed_service(
-    tmp_path: Path, monkeypatch, capsys,
+    tmp_path: Path,
+    monkeypatch,
+    capsys,
 ) -> None:
     payload = {
         "root": str(tmp_path),
@@ -50,7 +52,9 @@ def test_execute_s1_cli_calls_only_the_fixed_service(
 
 
 def test_execute_s1_cli_rejects_caller_backend_or_provider(
-    tmp_path: Path, monkeypatch, capsys,
+    tmp_path: Path,
+    monkeypatch,
+    capsys,
 ) -> None:
     payload = {
         "root": str(tmp_path),

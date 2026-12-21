@@ -244,7 +244,7 @@ def test_unsigned_relations_compile_over_memory_and_register_operands() -> None:
     )
     blob = stub.blob
     assert bytes.fromhex("813be8030000") in blob  # cmp dword [rbx], 1000
-    assert bytes.fromhex("3903") in blob          # cmp dword [rbx], eax (39 /r)
+    assert bytes.fromhex("3903") in blob  # cmp dword [rbx], eax (39 /r)
     assert b"\x0f\x82" in blob or b"\x72" in blob  # jb (unsigned below)
     assert bytes.fromhex("0f83") in blob or b"\x73" in blob  # jae (unsigned above-equal)
 
@@ -346,9 +346,7 @@ def test_fixplan_v3_language_intent_validates_and_matches_asm(tmp_path: Path) ->
         "reject": {"message_criterion": "invalid_stderr", "exit_code": 1},
         "valid_path": "a non-NULL destination reaches the original call target",
         "invalid_path": "NULL writes the contract message and exits 1",
-        "stated_criteria_coverage": [
-            {"criterion": "invalid_response", "how": "reject path"}
-        ],
+        "stated_criteria_coverage": [{"criterion": "invalid_response", "how": "reject path"}],
         "assumptions": [],
         "uncertainties": ["guest observations are not available on this host"],
         "verification_proposal": ["run the PoC in the guest"],
@@ -372,15 +370,11 @@ def test_fixplan_v3_language_intent_validates_and_matches_asm(tmp_path: Path) ->
     finding_path = tmp_path / "finding.json"
     plan_path.write_text(json.dumps(plan), encoding="utf-8")
     finding_path.write_text(json.dumps(finding), encoding="utf-8")
-    result = apply_guard_plan(
-        "fixtures/null-deref-01", plan_path, finding_path, tmp_path / "out"
-    )
+    result = apply_guard_plan("fixtures/null-deref-01", plan_path, finding_path, tmp_path / "out")
     assert result["candidate_written"] is True
     assert result["candidate_sha256"] == (
         "293c9b8321793873ee83ca95754784c78f61c489df6f7bcaa3f9d27ef82a8769"
     )
     assert result["verdict"] is None
-    manifest = json.loads(
-        (tmp_path / "out" / "edit-manifest.json").read_text(encoding="utf-8")
-    )
+    manifest = json.loads((tmp_path / "out" / "edit-manifest.json").read_text(encoding="utf-8"))
     assert manifest["guard"]["source"] == NULL_INTENT

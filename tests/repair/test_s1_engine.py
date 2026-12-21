@@ -45,9 +45,11 @@ SITE_INSTRUCTION = "488b00"  # mov rax, [rax]
 
 
 def _synthetic_binary(
-    site_instruction_hex: str = SITE_INSTRUCTION, tail_hex: str = "9090",
+    site_instruction_hex: str = SITE_INSTRUCTION,
+    tail_hex: str = "9090",
 ) -> bytes:
     from tests.repair.elf_builder import synthetic_elf_bytes
+
     body = bytes.fromhex(site_instruction_hex + tail_hex)
     if len(body) > 5:
         raise ValueError("site instruction + successor bytes must fit in 5 bytes")
@@ -57,7 +59,9 @@ def _synthetic_binary(
 
 
 def _base_contract(
-    case_set: str, binary_sha: str, site_instruction_hex: str = SITE_INSTRUCTION,
+    case_set: str,
+    binary_sha: str,
+    site_instruction_hex: str = SITE_INSTRUCTION,
 ) -> dict:
     return {
         "schema_version": "RepairContractV1",
@@ -121,10 +125,12 @@ def _build_context(
     binary_sha, binary_ref, binary_size = _put_artifact(root, binary)
 
     raw_cases = []
-    for index, (name, argv, exit_code) in enumerate((
-        ("valid-default", ["guard", "safe"], 0),
-        ("invalid-null", ["guard", "null"], 0),
-    )):
+    for index, (name, argv, exit_code) in enumerate(
+        (
+            ("valid-default", ["guard", "safe"], 0),
+            ("invalid-null", ["guard", "null"], 0),
+        )
+    ):
         raw = json.dumps({"case": name, "argv": argv}).encode("utf-8")
         raw_sha, raw_ref, raw_size = _put_artifact(root, raw)
         record = {
@@ -198,7 +204,9 @@ def _build_context(
             "records": raw_cases,
         },
         "contract": summary,
-        "strategy": None if strategy_none else {
+        "strategy": None
+        if strategy_none
+        else {
             "artifact_ref": strategy_ref,
             "size": strategy_size,
             "sha256": strategy_sha,
@@ -225,10 +233,15 @@ def test_apply_strategy_from_explicit_context(tmp_path: Path) -> None:
     assert result["job_id"] == JOB_ID
     assert result["injection"] is None
     assert result["cave_path"] == "zero_cave"
-    assert result["context_sha256"] == hashlib.sha256(
-        ("S1InputContextV1\n" + json.dumps(
-            context, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-         ).encode("utf-8")).hexdigest()
+    assert (
+        result["context_sha256"]
+        == hashlib.sha256(
+            (
+                "S1InputContextV1\n"
+                + json.dumps(context, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+            ).encode("utf-8")
+        ).hexdigest()
+    )
     candidate = (out / "candidate.elf").read_bytes()
     manifest = json.loads((out / "strategy-manifest.json").read_text(encoding="utf-8"))
     assert result["candidate_sha256"] == _sha(candidate) == manifest["candidate_sha256"]
@@ -260,6 +273,7 @@ def test_apply_strategy_from_explicit_context(tmp_path: Path) -> None:
     assert len(candidate) == len(original)
     # output is a valid ELF64 and no W+X segment exists
     from pipeline.repair.elf64 import ELF64, PF_W, PF_X
+
     candidate_elf = ELF64(candidate, source="<test-candidate>")
     assert candidate_elf.e_entry == ELF64(original, source="<test-original>").e_entry
     assert not any((s.p_flags & PF_W) and (s.p_flags & PF_X) for s in candidate_elf.segments)
@@ -293,10 +307,12 @@ def test_context_and_artifact_integrity_fail_closed(tmp_path: Path) -> None:
         s1_engine.apply_strategy(context, tampered_artifact, tmp_path / "out4", artifact_root=root)
     # 5) context without a frozen strategy cannot execute
     context_none, artifact_none, root_none = _build_context(
-        tmp_path / "nostrat", strategy_none=True)
+        tmp_path / "nostrat", strategy_none=True
+    )
     with pytest.raises(s1_engine.StrategyError, match="requires a frozen strategy artifact"):
         s1_engine.apply_strategy(
-            context_none, artifact_none, tmp_path / "out5", artifact_root=root_none)
+            context_none, artifact_none, tmp_path / "out5", artifact_root=root_none
+        )
     # 6) symlink at the content-addressed path is rejected
     link_root = tmp_path / "links"
     (link_root / "var/artifacts/sha256").mkdir(parents=True)
@@ -316,6 +332,7 @@ def test_contract_summary_and_schema_validation(tmp_path: Path) -> None:
     context, artifact, root = _build_context(tmp_path / "sum", summary_mutator=summary_mutator)
     with pytest.raises(s1_engine.StrategyError, match="loaded contract defect_class"):
         s1_engine.apply_strategy(context, artifact, tmp_path / "out1", artifact_root=root)
+
     # invalid contract file (forbid_wx relaxed) fails schema+semantics even when hashes match
     def bad_contract(contract):
         contract["repair_policy"]["segment_permissions"]["forbid_wx"] = False
@@ -323,14 +340,15 @@ def test_contract_summary_and_schema_validation(tmp_path: Path) -> None:
     context2, artifact2, root2 = _build_context(tmp_path / "bad", contract_mutator=bad_contract)
     with pytest.raises(s1_engine.StrategyError, match="schema|semantic"):
         s1_engine.apply_strategy(context2, artifact2, tmp_path / "out2", artifact_root=root2)
+
     # contract binary/case-set binding must equal context
     def wrong_binding(contract):
         contract["binary_sha256"] = "1" * 64
 
     context3, artifact3, root3 = _build_context(tmp_path / "bind", contract_mutator=wrong_binding)
     with pytest.raises(
-            s1_engine.StrategyError,
-            match="context semantic violation|does not match context"):
+        s1_engine.StrategyError, match="context semantic violation|does not match context"
+    ):
         s1_engine.apply_strategy(context3, artifact3, tmp_path / "out3", artifact_root=root3)
 
 
@@ -355,8 +373,8 @@ def test_unsupported_edit_policies_and_site_mismatch_fail_closed(tmp_path: Path)
 
     context, artifact, root = _build_context(tmp_path / "site", contract_mutator=bad_site)
     with pytest.raises(
-            s1_engine.StrategyError,
-            match="trailing bytes|site_binding instruction does not match"):
+        s1_engine.StrategyError, match="trailing bytes|site_binding instruction does not match"
+    ):
         s1_engine.apply_strategy(context, artifact, tmp_path / "o3", artifact_root=root)
 
 
@@ -402,9 +420,9 @@ def test_engine_has_no_fixture_directory_interface() -> None:
     assert "RepairContractV1" in source
     assert "schemas/StrategyArtifactV1.schema.json" in source
     assert "benchmark/b-line/strategies" not in source
-    params = list(
-        __import__("inspect").signature(s1_engine.apply_strategy).parameters)
+    params = list(__import__("inspect").signature(s1_engine.apply_strategy).parameters)
     assert params[:3] == ["context", "artifact", "out_dir"]
+
 
 def test_branch_error_block_without_recoverable_target_fails_closed(
     tmp_path: Path,
@@ -415,12 +433,9 @@ def test_branch_error_block_without_recoverable_target_fails_closed(
             {"action": "branch_error_block"},
         ]
 
-    context, artifact, root = _build_context(
-        tmp_path / "branch", artifact_mutator=branch_atom)
-    with pytest.raises(
-            s1_engine.StrategyError, match="could not recover the frozen error block"):
+    context, artifact, root = _build_context(tmp_path / "branch", artifact_mutator=branch_atom)
+    with pytest.raises(s1_engine.StrategyError, match="could not recover the frozen error block"):
         s1_engine.apply_strategy(context, artifact, tmp_path / "out", artifact_root=root)
-
 
 
 def test_parent_directory_symlink_escapes_are_rejected(tmp_path: Path) -> None:
@@ -431,8 +446,7 @@ def test_parent_directory_symlink_escapes_are_rejected(tmp_path: Path) -> None:
     shutil.move(str(root / "var"), str(outside))
     os.symlink(outside, root / "var")
     with pytest.raises(s1_engine.StrategyError, match="symlink|containment|escapes"):
-        s1_engine.apply_strategy(
-            context, artifact, tmp_path / "out-var", artifact_root=root)
+        s1_engine.apply_strategy(context, artifact, tmp_path / "out-var", artifact_root=root)
     # artifact_root/var/artifacts -> outside/artifacts: parent symlink at
     # the artifacts level is rejected too.
     context2, artifact2, root2 = _build_context(tmp_path / "art-link")
@@ -440,23 +454,22 @@ def test_parent_directory_symlink_escapes_are_rejected(tmp_path: Path) -> None:
     shutil.move(str(root2 / "var" / "artifacts"), str(outside2))
     os.symlink(outside2, root2 / "var" / "artifacts")
     with pytest.raises(s1_engine.StrategyError, match="symlink|containment|escapes"):
-        s1_engine.apply_strategy(
-            context2, artifact2, tmp_path / "out-art", artifact_root=root2)
+        s1_engine.apply_strategy(context2, artifact2, tmp_path / "out-art", artifact_root=root2)
 
 
 def test_successor_prefix_must_be_complete_and_relocatable(tmp_path: Path) -> None:
     # Truncated successor: 48 89 is the first half of mov rbx, rcx.
     context, artifact, root = _build_context(
-        tmp_path / "trunc", site_instruction_hex="488b00", tail_hex="4889")
+        tmp_path / "trunc", site_instruction_hex="488b00", tail_hex="4889"
+    )
     with pytest.raises(s1_engine.StrategyError, match="successor prefix"):
-        s1_engine.apply_strategy(
-            context, artifact, tmp_path / "out-trunc", artifact_root=root)
+        s1_engine.apply_strategy(context, artifact, tmp_path / "out-trunc", artifact_root=root)
     # Control-flow successor: eb 00 is a short jmp.
     context, artifact, root = _build_context(
-        tmp_path / "branch", site_instruction_hex="488b00", tail_hex="eb00")
+        tmp_path / "branch", site_instruction_hex="488b00", tail_hex="eb00"
+    )
     with pytest.raises(s1_engine.StrategyError, match="successor prefix"):
-        s1_engine.apply_strategy(
-            context, artifact, tmp_path / "out-branch", artifact_root=root)
+        s1_engine.apply_strategy(context, artifact, tmp_path / "out-branch", artifact_root=root)
     # Direct helper coverage for complete but non-relocatable prefixes
     # (rip-relative and absolute-address forms cannot fit under the 4-byte
     # eviction window of a 5-byte E9, but the validator must reject them if
@@ -480,7 +493,11 @@ def test_apply_strategy_uses_passed_strategy_bytes_not_mutable_cas(tmp_path: Pat
     cas_path.write_bytes(b"{}")
     out = tmp_path / "out"
     result = s1_engine.apply_strategy(
-        context, artifact, out, artifact_root=root, strategy_bytes=original,
+        context,
+        artifact,
+        out,
+        artifact_root=root,
+        strategy_bytes=original,
     )
     assert result["status"] == "applied"
     manifest = json.loads((out / "strategy-manifest.json").read_text(encoding="utf-8"))
@@ -493,14 +510,20 @@ def test_apply_strategy_rejects_wrong_strategy_bytes_length_or_sha(tmp_path: Pat
     original = _strategy_cas_path(root, context).read_bytes()
     with pytest.raises(s1_engine.StrategyError, match="length"):
         s1_engine.apply_strategy(
-            context, artifact, tmp_path / "o1", artifact_root=root,
+            context,
+            artifact,
+            tmp_path / "o1",
+            artifact_root=root,
             strategy_bytes=original[:-1],
         )
     mutated = bytearray(original)
     mutated[-1] = (mutated[-1] + 1) % 256
     with pytest.raises(s1_engine.StrategyError, match="SHA-256"):
         s1_engine.apply_strategy(
-            context, artifact, tmp_path / "o2", artifact_root=root,
+            context,
+            artifact,
+            tmp_path / "o2",
+            artifact_root=root,
             strategy_bytes=bytes(mutated),
         )
 
@@ -512,26 +535,36 @@ def test_apply_strategy_invalid_passed_strategy_bytes_fail_closed(tmp_path: Path
     cas = root / "var" / "artifacts" / "sha256" / bad_sha
     cas.write_bytes(bad_bytes)
     bad_context = copy.deepcopy(context)
-    bad_context["strategy"].update({
-        "artifact_ref": "var/artifacts/sha256/" + bad_sha,
-        "sha256": bad_sha,
-        "size": len(bad_bytes),
-    })
+    bad_context["strategy"].update(
+        {
+            "artifact_ref": "var/artifacts/sha256/" + bad_sha,
+            "sha256": bad_sha,
+            "size": len(bad_bytes),
+        }
+    )
     with pytest.raises(s1_engine.StrategyError):
         s1_engine.apply_strategy(
-            bad_context, artifact, tmp_path / "o1", artifact_root=root,
+            bad_context,
+            artifact,
+            tmp_path / "o1",
+            artifact_root=root,
             strategy_bytes=bad_bytes,
         )
     wrong_schema = b'{"schema_version":"NotStrategy"}'
     wrong_sha = _sha(wrong_schema)
     (root / "var" / "artifacts" / "sha256" / wrong_sha).write_bytes(wrong_schema)
-    bad_context["strategy"].update({
-        "artifact_ref": "var/artifacts/sha256/" + wrong_sha,
-        "sha256": wrong_sha,
-        "size": len(wrong_schema),
-    })
+    bad_context["strategy"].update(
+        {
+            "artifact_ref": "var/artifacts/sha256/" + wrong_sha,
+            "sha256": wrong_sha,
+            "size": len(wrong_schema),
+        }
+    )
     with pytest.raises(s1_engine.StrategyError):
         s1_engine.apply_strategy(
-            bad_context, artifact, tmp_path / "o2", artifact_root=root,
+            bad_context,
+            artifact,
+            tmp_path / "o2",
+            artifact_root=root,
             strategy_bytes=wrong_schema,
         )

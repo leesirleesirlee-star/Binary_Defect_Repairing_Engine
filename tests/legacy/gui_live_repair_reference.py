@@ -105,6 +105,7 @@ def lower_guard(U, intent: dict, operand_map: dict[str, str] | None = None) -> s
 # Pure helpers (unit-testable without guest/network)
 # --------------------------------------------------------------------------
 
+
 def total_tokens(tokens: Any) -> int:
     """Return the total tokens of one provider usage object (0 when absent)."""
     if not isinstance(tokens, dict):
@@ -182,33 +183,45 @@ def summarize_legacy_rounds(rounds: list[dict]) -> dict[str, Any]:
             partial.append(attempt_no)
     if not rounds:
         state = "not_run"
-        note = ("The legacy baseline was not attempted in this run; no legacy "
-                "mechanism result exists for this case yet.")
+        note = (
+            "The legacy baseline was not attempted in this run; no legacy "
+            "mechanism result exists for this case yet."
+        )
     elif complete_rejected:
         state = "all_mechanisms_rejected"
-        note = (f"The legacy mechanisms {mechanisms} were executed on authoring "
-                f"attempt(s) {complete_rejected} and every result was rejected by the "
-                "frozen oracle. Compose a new Strategy Artifact within the frozen contract.")
+        note = (
+            f"The legacy mechanisms {mechanisms} were executed on authoring "
+            f"attempt(s) {complete_rejected} and every result was rejected by the "
+            "frozen oracle. Compose a new Strategy Artifact within the frozen contract."
+        )
     elif partial:
         state = "partial"
-        note = (f"Only part of the legacy mechanism set was executed (attempts {partial}; "
-                f"mechanisms actually executed: {executed}); no legacy mechanism produced "
-                "an accepted repair. Compose a new Strategy Artifact within the frozen contract.")
+        note = (
+            f"Only part of the legacy mechanism set was executed (attempts {partial}; "
+            f"mechanisms actually executed: {executed}); no legacy mechanism produced "
+            "an accepted repair. Compose a new Strategy Artifact within the frozen contract."
+        )
     elif lowering_failed and not executed:
         state = "guard_lowering_failed"
-        note = ("The legacy baseline guard could not be lowered on authoring attempt(s) "
-                f"{lowering_failed}; no legacy mechanism was executed. Compose a new "
-                "Strategy Artifact within the frozen contract.")
+        note = (
+            "The legacy baseline guard could not be lowered on authoring attempt(s) "
+            f"{lowering_failed}; no legacy mechanism was executed. Compose a new "
+            "Strategy Artifact within the frozen contract."
+        )
     elif authoring_failed and not executed:
         state = "authoring_failed"
-        note = ("The legacy baseline authoring failed on attempt(s) "
-                f"{authoring_failed}; no legacy mechanism was executed. Compose a new "
-                "Strategy Artifact within the frozen contract.")
+        note = (
+            "The legacy baseline authoring failed on attempt(s) "
+            f"{authoring_failed}; no legacy mechanism was executed. Compose a new "
+            "Strategy Artifact within the frozen contract."
+        )
     else:
         state = "failed"
-        note = ("The legacy baseline did not complete (gate failures on attempt(s) "
-                f"{gate_failed}); no legacy mechanism produced an accepted repair. Compose "
-                "a new Strategy Artifact within the frozen contract.")
+        note = (
+            "The legacy baseline did not complete (gate failures on attempt(s) "
+            f"{gate_failed}); no legacy mechanism produced an accepted repair. Compose "
+            "a new Strategy Artifact within the frozen contract."
+        )
     return {
         "mechanisms": mechanisms,
         "mechanisms_executed": executed,
@@ -223,22 +236,29 @@ def summarize_legacy_rounds(rounds: list[dict]) -> dict[str, Any]:
 
 
 def strategy_facts(
-    *, case_id: str, fixture: dict, contract: dict, cases_doc: dict,
-    row: dict, legacy_rounds: list[dict],
+    *,
+    case_id: str,
+    fixture: dict,
+    contract: dict,
+    cases_doc: dict,
+    row: dict,
+    legacy_rounds: list[dict],
 ) -> dict[str, Any]:
     """Build the generic facts object the Strategy Author prompt receives."""
     site = fixture.get("defect_site") or {}
     reject = fixture.get("reject") or {}
     valid_cases = [
-        {"argv": c.get("argv"), "stdin": c.get("stdin"),
-         "expected": c.get("expected_candidate")}
+        {"argv": c.get("argv"), "stdin": c.get("stdin"), "expected": c.get("expected_candidate")}
         for c in (cases_doc.get("cases") or [])
         if c.get("kind") == "valid"
     ]
     invalid_cases = [
-        {"argv": c.get("argv"), "stdin": c.get("stdin"),
-         "expected_original": c.get("expected_original"),
-         "expected_candidate": c.get("expected_candidate")}
+        {
+            "argv": c.get("argv"),
+            "stdin": c.get("stdin"),
+            "expected_original": c.get("expected_original"),
+            "expected_candidate": c.get("expected_candidate"),
+        }
         for c in (cases_doc.get("cases") or [])
         if c.get("kind") == "invalid"
     ]
@@ -264,7 +284,7 @@ def strategy_facts(
         "program_error_block": {
             "frozen_target": reject.get("skip_target"),
             "behavior": "the program's own frozen error block; expected invalid-case "
-                        "behaviour is listed above",
+            "behaviour is listed above",
         },
         "legacy_closed_set": summarize_legacy_rounds(legacy_rounds),
     }
@@ -348,8 +368,7 @@ def main() -> int:
 
     run_tag = uuid.uuid4().hex[:8]
     out = (
-        args.out
-        or (ROOT / "var" / "gui-live" / (args.case_id + "-" + args.mode + "-" + run_tag))
+        args.out or (ROOT / "var" / "gui-live" / (args.case_id + "-" + args.mode + "-" + run_tag))
     ).resolve()
     work = out / "work"
     work.mkdir(parents=True, exist_ok=True)
@@ -371,12 +390,21 @@ def main() -> int:
         (case_dir / "cases" / "cases.json").read_text(encoding="utf-8")
     )
     ctx = {
-        "limactl": args.limactl, "vm": args.vm, "python": sys.executable,
-        "now": U.NOW, "planner": "live", "sanitizer_mode": "native-rebuild",
-        "live_model": args.model, "live_key_file": args.key_file,
-        "live_dry_run": False, "report_file": None, "timeout": 10.0,
-        "guest_timeout": args.guest_timeout, "host_timeout": 900.0,
-        "skip_guest": False, "out_dir": out,
+        "limactl": args.limactl,
+        "vm": args.vm,
+        "python": sys.executable,
+        "now": U.NOW,
+        "planner": "live",
+        "sanitizer_mode": "native-rebuild",
+        "live_model": args.model,
+        "live_key_file": args.key_file,
+        "live_dry_run": False,
+        "report_file": None,
+        "timeout": 10.0,
+        "guest_timeout": args.guest_timeout,
+        "host_timeout": 900.0,
+        "skip_guest": False,
+        "out_dir": out,
         "stage_run": Path.home() / ".bline-stage" / "gui-live",
     }
     ctx["guest"] = tools.guest_preflight(ctx)
@@ -406,15 +434,18 @@ def main() -> int:
 
     site_doc = fixture_doc.get("defect_site") or {}
     reject_doc = fixture_doc.get("reject") or {}
-    operand_map = site_doc.get("roles", {}).get("operand_map") \
-        or {"destination": "eax", "source": "rbp"}
+    operand_map = site_doc.get("roles", {}).get("operand_map") or {
+        "destination": "eax",
+        "source": "rbp",
+    }
     reject_message = reject_doc.get("message_literal")
     if reject_message:
         message = str(reject_message).encode("utf-8")
     else:
         message = U.REJECT_MESSAGE
-    error_block_vaddr = (int(str(reject_doc["skip_target"]), 16)
-                         if reject_doc.get("skip_target") else None)
+    error_block_vaddr = (
+        int(str(reject_doc["skip_target"]), 16) if reject_doc.get("skip_target") else None
+    )
     site_vaddr = int(str(row.get("site_address") or "0x0"), 16)
     site_bytes = bytes.fromhex(str(site_doc.get("bytes") or ""))
     phases: list[dict] = []
@@ -429,19 +460,30 @@ def main() -> int:
                 shutil.rmtree(apply_dir)
             try:
                 applied = apply_instruction_guard(
-                    case["case_dir"] / "vuln.elf", apply_dir,
-                    site_vaddr=site_vaddr, guard_source=guard_source,
-                    instruction=site_bytes, roles={}, parameters=U.PARAMETERS,
-                    message=message, plan_id="gui-live-" + tag + "-" + mechanism,
-                    now=U.NOW, allow_cave_free=True, reject_mode=mechanism,
+                    case["case_dir"] / "vuln.elf",
+                    apply_dir,
+                    site_vaddr=site_vaddr,
+                    guard_source=guard_source,
+                    instruction=site_bytes,
+                    roles={},
+                    parameters=U.PARAMETERS,
+                    message=message,
+                    plan_id="gui-live-" + tag + "-" + mechanism,
+                    now=U.NOW,
+                    allow_cave_free=True,
+                    reject_mode=mechanism,
                     error_block_vaddr=error_block_vaddr,
                 )
             except (ApplyPlanError, TypeError) as exc:
-                gate_attempts.append({"mechanism": mechanism, "status": "rejected",
-                                      "reason": str(exc)[:240]})
+                gate_attempts.append(
+                    {"mechanism": mechanism, "status": "rejected", "reason": str(exc)[:240]}
+                )
                 continue
-            candidate = Path(str(applied.get("candidate"))) if applied.get("candidate") \
+            candidate = (
+                Path(str(applied.get("candidate")))
+                if applied.get("candidate")
                 else apply_dir / "candidate.elf"
+            )
             case_copy = work / (tag + "-case-" + mechanism)
             if case_copy.exists():
                 shutil.rmtree(case_copy)
@@ -449,18 +491,20 @@ def main() -> int:
             case_for_guest = dict(case)
             case_for_guest["case_dir"] = case_copy
             case_for_guest["case_id"] = case["case_id"] + "-" + tag + "-" + mechanism
-            verified = U.guest_verify(tools, case_for_guest, ctx, candidate,
-                                      apply_dir / "guest")
-            gate_attempts.append({
-                "mechanism": mechanism,
-                "status": verified.get("verdict") or "error",
-                "candidate_sha256": verified.get("candidate_sha256"),
-                "verdict_sha256": verified.get("verdict_sha256"),
-                "problems": (verified.get("problems") or [])[:4],
-            })
+            verified = U.guest_verify(tools, case_for_guest, ctx, candidate, apply_dir / "guest")
+            gate_attempts.append(
+                {
+                    "mechanism": mechanism,
+                    "status": verified.get("verdict") or "error",
+                    "candidate_sha256": verified.get("candidate_sha256"),
+                    "verdict_sha256": verified.get("verdict_sha256"),
+                    "problems": (verified.get("problems") or [])[:4],
+                }
+            )
             if verified.get("verdict") == "verified" and gate_accepted is None:
                 gate_accepted = {
-                    "mechanism": mechanism, "candidate": candidate,
+                    "mechanism": mechanism,
+                    "candidate": candidate,
                     "verdict_sha256": verified.get("verdict_sha256"),
                     "candidate_sha256": verified.get("candidate_sha256"),
                     "verified": verified,
@@ -477,23 +521,31 @@ def main() -> int:
         artifact_doc = json.loads(json.dumps(artifact))
         try:
             applied = strategy_engine.apply_strategy(
-                artifact_doc, case_dir=case_dir, out_dir=apply_dir,
+                artifact_doc,
+                case_dir=case_dir,
+                out_dir=apply_dir,
                 parameters=U.PARAMETERS,
             )
         except Exception as exc:  # noqa: BLE001 - engine fails closed
-            return {"error": f"engine rejected: {exc}"[:300], "compliance": None,
-                    "verdict": None}
+            return {"error": f"engine rejected: {exc}"[:300], "compliance": None, "verdict": None}
         candidate = Path(applied["candidate"])
         manifest = Path(applied["manifest"])
         artifact_file = apply_dir / "strategy-artifact.json"
         try:
             compliance = compliance_mod.check_candidate(
-                case_dir=case_dir, candidate_path=candidate, manifest_path=manifest,
-                artifact_path=artifact_file, rebuild=True,
+                case_dir=case_dir,
+                candidate_path=candidate,
+                manifest_path=manifest,
+                artifact_path=artifact_file,
+                rebuild=True,
             )
         except Exception as exc:  # noqa: BLE001 - independent checker fails closed
-            compliance = {"compliant": False, "failed": ["compliance_error"],
-                          "error": str(exc)[:200], "checks": []}
+            compliance = {
+                "compliant": False,
+                "failed": ["compliance_error"],
+                "error": str(exc)[:200],
+                "checks": [],
+            }
         case_copy = work / ("strategy-case-" + tag)
         if case_copy.exists():
             shutil.rmtree(case_copy)
@@ -501,8 +553,7 @@ def main() -> int:
         case_for_guest = dict(case)
         case_for_guest["case_dir"] = case_copy
         case_for_guest["case_id"] = case["case_id"] + "-strategy-" + tag
-        verified = U.guest_verify(tools, case_for_guest, ctx, candidate,
-                                  apply_dir / "guest")
+        verified = U.guest_verify(tools, case_for_guest, ctx, candidate, apply_dir / "guest")
         verdict_doc = verified.get("verdict_doc")
         if verdict_doc is None:
             verdict_path = apply_dir / "guest" / "verdict.json"
@@ -515,8 +566,7 @@ def main() -> int:
             "candidate": candidate,
             "manifest": manifest,
             "artifact_file": artifact_file,
-            "candidate_sha256": applied.get("candidate_sha256")
-            or verified.get("candidate_sha256"),
+            "candidate_sha256": applied.get("candidate_sha256") or verified.get("candidate_sha256"),
             "verdict": verified.get("verdict") or "error",
             "verdict_sha256": verified.get("verdict_sha256"),
             "problems": (verified.get("problems") or [])[:4],
@@ -544,15 +594,17 @@ def main() -> int:
     discovery_attempted = False
     if history is not None:
         if history.get("contract_sha256") != contract_sha:
-            phases.append({
-                "phase": "strategy-history-reuse", "status": "skipped",
-                "reason": "saved artifact was authored under a different contract hash",
-            })
+            phases.append(
+                {
+                    "phase": "strategy-history-reuse",
+                    "status": "skipped",
+                    "reason": "saved artifact was authored under a different contract hash",
+                }
+            )
         else:
             history_attempted = True
             reused_result = apply_and_verify_strategy(history["artifact"], "history")
-            if strategy_accepts(reused_result.get("verdict"),
-                                reused_result.get("compliance")):
+            if strategy_accepts(reused_result.get("verdict"), reused_result.get("compliance")):
                 history_reused = True
                 strategy_accepted = {
                     **reused_result,
@@ -561,23 +613,29 @@ def main() -> int:
                     "source": "history",
                     "attempts": [],
                 }
-                phases.append({
-                    "phase": "strategy-history-reuse", "status": "verified",
-                    "strategy_id": history.get("strategy_id"),
-                    "candidate_sha256": reused_result.get("candidate_sha256"),
-                    "verdict_sha256": reused_result.get("verdict_sha256"),
-                    "tokens": 0,
-                })
+                phases.append(
+                    {
+                        "phase": "strategy-history-reuse",
+                        "status": "verified",
+                        "strategy_id": history.get("strategy_id"),
+                        "candidate_sha256": reused_result.get("candidate_sha256"),
+                        "verdict_sha256": reused_result.get("verdict_sha256"),
+                        "tokens": 0,
+                    }
+                )
             else:
-                phases.append({
-                    "phase": "strategy-history-reuse", "status": "rejected",
-                    "reason": (reused_result.get("error")
-                               or "; ".join(reused_result.get("problems") or [])
-                               or ",".join(
-                                   (reused_result.get("compliance") or {}).get("failed") or []
-                               )
-                               or "history artifact no longer accepted")[:240],
-                })
+                phases.append(
+                    {
+                        "phase": "strategy-history-reuse",
+                        "status": "rejected",
+                        "reason": (
+                            reused_result.get("error")
+                            or "; ".join(reused_result.get("problems") or [])
+                            or ",".join((reused_result.get("compliance") or {}).get("failed") or [])
+                            or "history artifact no longer accepted"
+                        )[:240],
+                    }
+                )
 
     # ---- 2. legacy baseline (closed mechanism set, per-attempt evidence) ----
     authored: dict = {}
@@ -586,27 +644,37 @@ def main() -> int:
     legacy_rounds: list[dict] = []
     if strategy_accepted is None:
         if not key:
-            phases.append({
-                "phase": "legacy-baseline", "status": "skipped",
-                "reason": "provider key unavailable; legacy AI baseline not attempted",
-            })
+            phases.append(
+                {
+                    "phase": "legacy-baseline",
+                    "status": "skipped",
+                    "reason": "provider key unavailable; legacy AI baseline not attempted",
+                }
+            )
         else:
             for attempt_no in range(1, MAX_AUTHORING_CALLS + 1):
                 tag = "authoring" if attempt_no == 1 else "authoring-retry"
-                authored = U.author_guard(case, row, api_key=key, model=args.model,
-                                          out_dir=work / tag, reuse=False)
+                authored = U.author_guard(
+                    case, row, api_key=key, model=args.model, out_dir=work / tag, reuse=False
+                )
                 authoring_calls += 1
                 round_doc: dict[str, Any] = {
-                    "attempt": attempt_no, "tag": tag,
+                    "attempt": attempt_no,
+                    "tag": tag,
                     "authoring": "ok" if authored.get("plan") else "failed",
                     "tokens": authored.get("tokens"),
-                    "lowering": None, "gate_status": "not_run", "gate_attempts": [],
+                    "lowering": None,
+                    "gate_status": "not_run",
+                    "gate_attempts": [],
                 }
-                phases.append({
-                    "phase": "ai-authoring" if attempt_no == 1 else "ai-authoring-retry",
-                    "status": round_doc["authoring"],
-                    "tokens": authored.get("tokens"), "error": authored.get("error"),
-                })
+                phases.append(
+                    {
+                        "phase": "ai-authoring" if attempt_no == 1 else "ai-authoring-retry",
+                        "status": round_doc["authoring"],
+                        "tokens": authored.get("tokens"),
+                        "error": authored.get("error"),
+                    }
+                )
                 if authored.get("plan") is None:
                     round_doc["error"] = authored.get("error")
                     legacy_rounds.append(round_doc)
@@ -619,22 +687,29 @@ def main() -> int:
                 except Exception as exc:  # noqa: BLE001 - baseline fails, discovery continues
                     round_doc.update({"lowering": "failed", "error": str(exc)[:240]})
                     legacy_rounds.append(round_doc)
-                    phases.append({
-                        "phase": "legacy-baseline-lowering", "status": "failed",
-                        "attempt": attempt_no, "error": str(exc)[:240],
-                    })
+                    phases.append(
+                        {
+                            "phase": "legacy-baseline-lowering",
+                            "status": "failed",
+                            "attempt": attempt_no,
+                            "error": str(exc)[:240],
+                        }
+                    )
                     continue
                 round_doc["lowering"] = "ok"
                 try:
-                    gate_attempts, gate_accepted = run_gate(
-                        guard_source, "a" + str(attempt_no))
+                    gate_attempts, gate_accepted = run_gate(guard_source, "a" + str(attempt_no))
                 except Exception as exc:  # noqa: BLE001 - baseline failure is negative evidence
                     round_doc.update({"gate_status": "failed", "error": str(exc)[:240]})
                     legacy_rounds.append(round_doc)
-                    phases.append({
-                        "phase": "legacy-baseline-gate", "status": "failed",
-                        "attempt": attempt_no, "error": str(exc)[:240],
-                    })
+                    phases.append(
+                        {
+                            "phase": "legacy-baseline-gate",
+                            "status": "failed",
+                            "attempt": attempt_no,
+                            "error": str(exc)[:240],
+                        }
+                    )
                     continue
                 round_doc["gate_status"] = "executed"
                 round_doc["gate_attempts"] = gate_attempts
@@ -651,28 +726,39 @@ def main() -> int:
     provider_key_error: str | None = None
     if strategy_accepted is None and accepted is None:
         discovery_attempted = True
-        phases.append({
-            "phase": "strategy-discovery-required", "status": "required",
-            "legacy_summary": legacy_summary,
-        })
+        phases.append(
+            {
+                "phase": "strategy-discovery-required",
+                "status": "required",
+                "legacy_summary": legacy_summary,
+            }
+        )
         previous_error = None
         if not key:
             provider_key_error = "provider key unavailable; strategy discovery not attempted"
-            phases.append({
-                "phase": "strategy-authoring", "status": "skipped",
-                "reason": provider_key_error,
-            })
-        for attempt_no in (range(1, MAX_STRATEGY_ATTEMPTS + 1) if key else ()):
+            phases.append(
+                {
+                    "phase": "strategy-authoring",
+                    "status": "skipped",
+                    "reason": provider_key_error,
+                }
+            )
+        for attempt_no in range(1, MAX_STRATEGY_ATTEMPTS + 1) if key else ():
             facts = strategy_facts(
-                case_id=args.case_id, fixture=fixture_doc, contract=contract,
-                cases_doc=cases_doc, row=row, legacy_rounds=legacy_rounds,
+                case_id=args.case_id,
+                fixture=fixture_doc,
+                contract=contract,
+                cases_doc=cases_doc,
+                row=row,
+                legacy_rounds=legacy_rounds,
             )
             user = strategy_prompt.build_user_prompt(facts, previous_error)
             system = strategy_prompt.SYSTEM
             prompt = {"system": system, "user": user}
             prompt_sha = hashlib.sha256((system + "\n" + user).encode("utf-8")).hexdigest()
             (work / f"strategy-prompt-{attempt_no}.json").write_text(
-                json.dumps(prompt, ensure_ascii=False, indent=1), encoding="utf-8")
+                json.dumps(prompt, ensure_ascii=False, indent=1), encoding="utf-8"
+            )
             entry: dict[str, Any] = {"attempt": attempt_no}
             try:
                 response = call_chat(system, user, key, args.model)
@@ -684,10 +770,16 @@ def main() -> int:
             choices = response.get("choices") or []
             content = (choices[0].get("message") or {}).get("content") if choices else None
             usage = response.get("usage")
-            provider_model = (response.get("model")
-                              if isinstance(response.get("model"), str) else None)
-            entry.update({"tokens": usage, "provider_response_model": provider_model,
-                          "requested_model": args.model})
+            provider_model = (
+                response.get("model") if isinstance(response.get("model"), str) else None
+            )
+            entry.update(
+                {
+                    "tokens": usage,
+                    "provider_response_model": provider_model,
+                    "requested_model": args.model,
+                }
+            )
             if not isinstance(content, str):
                 entry.update({"valid": False, "error": "response has no message content"})
                 strategy_attempts.append(entry)
@@ -698,29 +790,48 @@ def main() -> int:
             try:
                 artifact = json.loads(content)
             except json.JSONDecodeError as exc:
-                entry.update({"valid": False, "error": f"response is not JSON: {exc}"[:200],
-                              "response_sha256": response_sha})
+                entry.update(
+                    {
+                        "valid": False,
+                        "error": f"response is not JSON: {exc}"[:200],
+                        "response_sha256": response_sha,
+                    }
+                )
                 strategy_attempts.append(entry)
                 previous_error = entry["error"]
                 continue
             if not isinstance(artifact, dict):
-                entry.update({"valid": False, "error": "response is not a JSON object",
-                              "response_sha256": response_sha})
+                entry.update(
+                    {
+                        "valid": False,
+                        "error": "response is not a JSON object",
+                        "response_sha256": response_sha,
+                    }
+                )
                 strategy_attempts.append(entry)
                 previous_error = entry["error"]
                 continue
             artifact = open_runner.bind_provenance(
-                artifact, requested_model=args.model, provider_model=provider_model,
-                prompt_sha256=prompt_sha, response_sha256=response_sha,
+                artifact,
+                requested_model=args.model,
+                provider_model=provider_model,
+                prompt_sha256=prompt_sha,
+                response_sha256=response_sha,
             )
-            entry.update({
-                "model": artifact["provenance"].get("model"),
-                "model_declared_by_model": artifact["provenance"].get("model_declared_by_model"),
-                "response_sha256": response_sha,
-            })
+            entry.update(
+                {
+                    "model": artifact["provenance"].get("model"),
+                    "model_declared_by_model": artifact["provenance"].get(
+                        "model_declared_by_model"
+                    ),
+                    "response_sha256": response_sha,
+                }
+            )
             try:
                 strategy_engine.validate_artifact(
-                    artifact, fixture_manifest=fixture_doc, case_id=args.case_id,
+                    artifact,
+                    fixture_manifest=fixture_doc,
+                    case_id=args.case_id,
                 )
             except Exception as exc:  # noqa: BLE001 - validator fails closed
                 entry.update({"valid": False, "error": str(exc)[:240]})
@@ -728,17 +839,19 @@ def main() -> int:
                 previous_error = entry["error"]
                 continue
             result = apply_and_verify_strategy(artifact, f"authoring{attempt_no}")
-            entry.update({
-                "valid": True,
-                "strategy_id": artifact.get("strategy_id"),
-                "atoms": [a.get("action") for a in (artifact.get("reject_plan") or [])],
-                "verdict": result.get("verdict"),
-                "problems": result.get("problems") or [],
-                "candidate_sha256": result.get("candidate_sha256"),
-                "verdict_sha256": result.get("verdict_sha256"),
-                "compliance": result.get("compliance"),
-                "error": result.get("error"),
-            })
+            entry.update(
+                {
+                    "valid": True,
+                    "strategy_id": artifact.get("strategy_id"),
+                    "atoms": [a.get("action") for a in (artifact.get("reject_plan") or [])],
+                    "verdict": result.get("verdict"),
+                    "problems": result.get("problems") or [],
+                    "candidate_sha256": result.get("candidate_sha256"),
+                    "verdict_sha256": result.get("verdict_sha256"),
+                    "compliance": result.get("compliance"),
+                    "error": result.get("error"),
+                }
+            )
             if result.get("error"):
                 entry["valid"] = False
             if strategy_accepts(result.get("verdict"), result.get("compliance")):
@@ -751,17 +864,20 @@ def main() -> int:
                     "tokens": usage,
                 }
                 strategy_attempts.append(entry)
-                save_strategy_history(args.case_id, {
-                    "case_id": args.case_id,
-                    "strategy_id": artifact.get("strategy_id"),
-                    "atoms": [a.get("action") for a in (artifact.get("reject_plan") or [])],
-                    "artifact": artifact,
-                    "contract_sha256": contract_sha,
-                    "candidate_sha256": result.get("candidate_sha256"),
-                    "verdict_sha256": result.get("verdict_sha256"),
-                    "provenance": artifact.get("provenance"),
-                    "saved_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                })
+                save_strategy_history(
+                    args.case_id,
+                    {
+                        "case_id": args.case_id,
+                        "strategy_id": artifact.get("strategy_id"),
+                        "atoms": [a.get("action") for a in (artifact.get("reject_plan") or [])],
+                        "artifact": artifact,
+                        "contract_sha256": contract_sha,
+                        "candidate_sha256": result.get("candidate_sha256"),
+                        "verdict_sha256": result.get("verdict_sha256"),
+                        "provenance": artifact.get("provenance"),
+                        "saved_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                    },
+                )
                 break
             reasons = [str(p)[:140] for p in (result.get("problems") or [])[:1]]
             failed = (result.get("compliance") or {}).get("failed") or []
@@ -773,25 +889,33 @@ def main() -> int:
             entry["error"] = previous_error[:240]
             strategy_attempts.append(entry)
         if key:
-            phases.append({
-                "phase": "strategy-authoring",
-                "status": "verified" if strategy_accepted else "rejected",
-                "attempts": [
-                    {"attempt": a.get("attempt"), "valid": a.get("valid"),
-                     "verdict": a.get("verdict"), "error": a.get("error")}
-                    for a in strategy_attempts
-                ],
-            })
+            phases.append(
+                {
+                    "phase": "strategy-authoring",
+                    "status": "verified" if strategy_accepted else "rejected",
+                    "attempts": [
+                        {
+                            "attempt": a.get("attempt"),
+                            "valid": a.get("valid"),
+                            "verdict": a.get("verdict"),
+                            "error": a.get("error"),
+                        }
+                        for a in strategy_attempts
+                    ],
+                }
+            )
 
     if strategy_accepted is not None:
-        pathway = "strategy_reuse" if strategy_accepted.get("reused_from_history") \
+        pathway = (
+            "strategy_reuse"
+            if strategy_accepted.get("reused_from_history")
             else "strategy_discovery"
+        )
     elif accepted is not None:
         pathway = "legacy"
 
     # ---- ledger / experience -------------------------------------------------
-    reused_legacy = bool(prior_mechanism and accepted
-                         and accepted["mechanism"] == prior_mechanism)
+    reused_legacy = bool(prior_mechanism and accepted and accepted["mechanism"] == prior_mechanism)
     if accepted is not None:
         prior_count = int(prior.get("accepted_runs") or 0)
         prior_reuse = int(prior.get("reuse_runs") or 0)
@@ -825,8 +949,7 @@ def main() -> int:
         ledger[str(row.get("defect_class"))] = entry_doc
     if accepted is not None or strategy_accepted is not None:
         ledger_path.parent.mkdir(parents=True, exist_ok=True)
-        ledger_path.write_text(json.dumps(ledger, ensure_ascii=False, indent=1),
-                               encoding="utf-8")
+        ledger_path.write_text(json.dumps(ledger, ensure_ascii=False, indent=1), encoding="utf-8")
     class_ledger = ledger.get(str(row.get("defect_class"))) or {}
     payload_ledger = {
         "prior_mechanism": prior_mechanism,
@@ -841,12 +964,18 @@ def main() -> int:
         "pathway": pathway,
         "strategy": class_ledger.get("strategy"),
     }
-    phases.append({"phase": "evolve-gate", "status": "gate",
-                   "ledger": payload_ledger, "attempts": attempts})
-    phases.append({"phase": "apply+guest",
-                   "status": "ok" if (accepted or strategy_accepted) else "rejected",
-                   "pathway": pathway, "attempts": attempts,
-                   "strategy_attempts": strategy_attempts})
+    phases.append(
+        {"phase": "evolve-gate", "status": "gate", "ledger": payload_ledger, "attempts": attempts}
+    )
+    phases.append(
+        {
+            "phase": "apply+guest",
+            "status": "ok" if (accepted or strategy_accepted) else "rejected",
+            "pathway": pathway,
+            "attempts": attempts,
+            "strategy_attempts": strategy_attempts,
+        }
+    )
 
     # ---- payload -------------------------------------------------------------
     if accepted is not None:
@@ -873,9 +1002,15 @@ def main() -> int:
             "required": discovery_attempted,
             "attempted": discovery_attempted and bool(key),
             "provider_key_error": provider_key_error,
-            "status": ("reused" if history_reused else
-                       ("verified" if strategy_accepted else
-                        ("rejected" if discovery_attempted else "not_required"))),
+            "status": (
+                "reused"
+                if history_reused
+                else (
+                    "verified"
+                    if strategy_accepted
+                    else ("rejected" if discovery_attempted else "not_required")
+                )
+            ),
             "reused_from_history": history_reused,
             "history_available": history is not None,
             "history_attempted": history_attempted,
@@ -886,9 +1021,7 @@ def main() -> int:
             "candidate_sha256": candidate_sha if strategy_accepted else None,
             "verdict_sha256": verdict_sha if strategy_accepted else None,
             "compliance": (strategy_accepted or {}).get("compliance"),
-            "declared_validation_plan": (
-                strategy_accepted or {}
-            ).get("declared_validation_plan"),
+            "declared_validation_plan": (strategy_accepted or {}).get("declared_validation_plan"),
             "executed_checks": (strategy_accepted or {}).get("executed_checks") or [],
             "attempts": strategy_attempts,
             "last_error": last_error,
@@ -902,8 +1035,7 @@ def main() -> int:
         "mechanism": accepted["mechanism"] if accepted else None,
         "candidate_sha256": candidate_sha,
         "verdict_sha256": verdict_sha,
-        "gate": {"accepted": bool(accepted), "attempts": attempts,
-                 "rounds": legacy_rounds},
+        "gate": {"accepted": bool(accepted), "attempts": attempts, "rounds": legacy_rounds},
         "legacy_rounds": legacy_rounds,
         "legacy_summary": legacy_summary,
         "provider_key_available": provider_key_available,
@@ -915,8 +1047,11 @@ def main() -> int:
         "strategy_authoring_calls": sum(
             1 for a in strategy_attempts if "provider_response_model" in a
         ),
-        "history": {"available": history is not None, "attempted": history_attempted,
-                    "reused": history_reused},
+        "history": {
+            "available": history is not None,
+            "attempted": history_attempted,
+            "reused": history_reused,
+        },
         "phases": phases,
         "elapsed_ms": int((time.time() - started) * 1000),
         "ledger": payload_ledger,
@@ -938,8 +1073,7 @@ def main() -> int:
                 shutil.copy2(verdict_file, final / "verdict.json")
             elif accepted["verified"].get("verdict_doc"):
                 (final / "verdict.json").write_text(
-                    json.dumps(accepted["verified"]["verdict_doc"], ensure_ascii=False,
-                               indent=1),
+                    json.dumps(accepted["verified"]["verdict_doc"], ensure_ascii=False, indent=1),
                     encoding="utf-8",
                 )
             manifest_file = next(out.glob("work/a*-apply-*/edit-manifest.json"), None)
@@ -951,11 +1085,11 @@ def main() -> int:
             shutil.copy2(strategy_accepted["candidate"], final / "candidate.elf")
             if strategy_accepted.get("manifest") is not None:
                 shutil.copy2(Path(strategy_accepted["manifest"]), final / "edit-manifest.json")
-                shutil.copy2(Path(strategy_accepted["manifest"]),
-                             final / "strategy-manifest.json")
+                shutil.copy2(Path(strategy_accepted["manifest"]), final / "strategy-manifest.json")
             if strategy_accepted.get("artifact_file") is not None:
-                shutil.copy2(Path(strategy_accepted["artifact_file"]),
-                             final / "strategy-artifact.json")
+                shutil.copy2(
+                    Path(strategy_accepted["artifact_file"]), final / "strategy-artifact.json"
+                )
             verdict_src = next(iter(out.glob("work/strategy-*/guest/verdict.json")), None)
             if verdict_src is None:
                 verdict_src = next(iter(out.glob("work/strategy-*/guest/guest/verdict.json")), None)

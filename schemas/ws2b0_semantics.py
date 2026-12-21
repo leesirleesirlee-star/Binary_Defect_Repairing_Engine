@@ -24,8 +24,9 @@ SHA_PREFIX = "var/artifacts/sha256/"
 
 
 def canonical_json(value: object) -> str:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"),
-                      ensure_ascii=False, allow_nan=False)
+    return json.dumps(
+        value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+    )
 
 
 def sha_text(text: str) -> str:
@@ -52,8 +53,10 @@ def case_canonical_sha(case: dict) -> str:
 
 def case_set_sha(cases: list[dict]) -> str:
     ordered = sorted((canonical_case(c) for c in cases), key=lambda x: x["case_id"])
-    return sha_text("RepairCaseSetV1\n" + canonical_json(
-        {"schema_version": "RepairCaseSetV1", "cases": ordered}))
+    return sha_text(
+        "RepairCaseSetV1\n"
+        + canonical_json({"schema_version": "RepairCaseSetV1", "cases": ordered})
+    )
 
 
 def context_sha(context: dict) -> str:
@@ -100,23 +103,29 @@ def validate_input_context_semantics(context: dict) -> list[str]:
         for record in records:
             ids.append(record["case_id"])
             raw = record["raw_artifact"]
-            _check_content_ref(raw["artifact_ref"], raw["sha256"],
-                               f"case {record['case_id']}", errors)
+            _check_content_ref(
+                raw["artifact_ref"], raw["sha256"], f"case {record['case_id']}", errors
+            )
             if case_canonical_sha(record) != record["canonical_sha256"]:
                 errors.append(f"case {record['case_id']}: canonical_sha256 mismatch")
             inp = record["input"]
             stdin_size = inp.get("stdin_size")
             if inp["stdin_artifact_ref"] is None:
                 if inp["stdin_sha256"] is not None or stdin_size is not None:
-                    errors.append(
-                        f"case {record['case_id']}: stdin hash/size without ref")
+                    errors.append(f"case {record['case_id']}: stdin hash/size without ref")
             else:
-                _check_content_ref(inp["stdin_artifact_ref"], inp["stdin_sha256"],
-                                   f"case {record['case_id']} stdin", errors)
-                if not isinstance(stdin_size, int) or isinstance(stdin_size, bool) \
-                        or stdin_size < 0:
-                    errors.append(
-                        f"case {record['case_id']}: stdin_size missing/invalid")
+                _check_content_ref(
+                    inp["stdin_artifact_ref"],
+                    inp["stdin_sha256"],
+                    f"case {record['case_id']} stdin",
+                    errors,
+                )
+                if (
+                    not isinstance(stdin_size, int)
+                    or isinstance(stdin_size, bool)
+                    or stdin_size < 0
+                ):
+                    errors.append(f"case {record['case_id']}: stdin_size missing/invalid")
         if sorted(ids) != sorted(cases["valid_case_ids"]):
             errors.append("cases.valid_case_ids != record case_ids")
         if len(set(ids)) != len(ids):
@@ -129,11 +138,13 @@ def validate_input_context_semantics(context: dict) -> list[str]:
 
 
 ENGINE_FAILURE_REASONS = frozenset(
-    {"strategy_failed", "strategy_unsupported", "candidate_generation_failed"})
+    {"strategy_failed", "strategy_unsupported", "candidate_generation_failed"}
+)
 
 
 def validate_execution_result_semantics(
-    result: dict, context: dict | None = None,
+    result: dict,
+    context: dict | None = None,
 ) -> list[str]:
     errors: list[str] = []
     try:
@@ -154,9 +165,15 @@ def validate_execution_result_semantics(
         if execution["status"] == "not_started":
             if claim != "not_run":
                 errors.append("execution not_started requires claim_status=not_run")
-            if any(bindings[k] is not None for k in (
-                    "candidate_sha256", "edit_manifest_sha256",
-                    "compliance_record_sha256", "behaviour_proof_sha256")):
+            if any(
+                bindings[k] is not None
+                for k in (
+                    "candidate_sha256",
+                    "edit_manifest_sha256",
+                    "compliance_record_sha256",
+                    "behaviour_proof_sha256",
+                )
+            ):
                 errors.append("not_started has candidate/proof bindings")
             if b_status != "not_run" or c_status != "not_run":
                 errors.append("not_started requires both proofs not_run")
@@ -167,14 +184,16 @@ def validate_execution_result_semantics(
                 errors.append("input_integrity_failed requires execution status=failed")
             if b_status != "not_run" or c_status != "not_run":
                 errors.append("input_integrity_failed requires both proofs not_run")
-            for key in ("candidate_sha256", "edit_manifest_sha256",
-                        "compliance_record_sha256", "behaviour_proof_sha256"):
+            for key in (
+                "candidate_sha256",
+                "edit_manifest_sha256",
+                "compliance_record_sha256",
+                "behaviour_proof_sha256",
+            ):
                 if bindings[key] is not None:
-                    errors.append(
-                        f"input_integrity_failed requires bindings.{key}=null")
+                    errors.append(f"input_integrity_failed requires bindings.{key}=null")
             if reasons != {"input_integrity_failed"}:
-                errors.append(
-                    "input_integrity_failed must be the only verdict reason code")
+                errors.append("input_integrity_failed must be the only verdict reason code")
         engine_reasons = reasons & ENGINE_FAILURE_REASONS
         if engine_reasons:
             if len(engine_reasons) != 1:
@@ -183,15 +202,20 @@ def validate_execution_result_semantics(
                 extra = sorted(reasons - engine_reasons)
                 errors.append(
                     "engine failure verdict_reason_codes must contain only its single "
-                    f"engine failure reason (extra: {extra})")
+                    f"engine failure reason (extra: {extra})"
+                )
             if claim != "unverified":
                 errors.append("engine failure requires claim_status=unverified")
             if execution["status"] != "failed":
                 errors.append("engine failure requires execution status=failed")
             if b_status != "not_run" or c_status != "not_run":
                 errors.append("engine failure requires both proofs not_run")
-            for key in ("candidate_sha256", "edit_manifest_sha256",
-                        "compliance_record_sha256", "behaviour_proof_sha256"):
+            for key in (
+                "candidate_sha256",
+                "edit_manifest_sha256",
+                "compliance_record_sha256",
+                "behaviour_proof_sha256",
+            ):
                 if bindings[key] is not None:
                     errors.append(f"engine failure requires bindings.{key}=null")
             if bindings["strategy_sha256"] is None:
@@ -201,22 +225,38 @@ def validate_execution_result_semantics(
                 errors.append("verified requires execution completed")
             if b_status != "passed" or c_status != "passed":
                 errors.append("verified requires both proofs passed")
-            for key in ("strategy_sha256", "candidate_sha256", "edit_manifest_sha256",
-                        "compliance_record_sha256", "behaviour_proof_sha256"):
+            for key in (
+                "strategy_sha256",
+                "candidate_sha256",
+                "edit_manifest_sha256",
+                "compliance_record_sha256",
+                "behaviour_proof_sha256",
+            ):
                 if bindings[key] is None:
                     errors.append(f"verified requires bindings.{key}")
             if "both_proofs_passed" not in reasons:
                 errors.append("verified requires reason both_proofs_passed")
-            if reasons & {"behaviour_missing", "behaviour_failed",
-                          "compliance_missing", "compliance_unsupported",
-                          "compliance_failed", "not_executed"}:
+            if reasons & {
+                "behaviour_missing",
+                "behaviour_failed",
+                "compliance_missing",
+                "compliance_unsupported",
+                "compliance_failed",
+                "not_executed",
+            }:
                 errors.append("verified has unresolved failure reason codes")
         elif claim == "not_run":
             if execution["status"] != "not_started":
                 errors.append("not_run requires execution not_started")
-            if any(bindings[k] is not None for k in (
-                    "candidate_sha256", "edit_manifest_sha256",
-                    "compliance_record_sha256", "behaviour_proof_sha256")):
+            if any(
+                bindings[k] is not None
+                for k in (
+                    "candidate_sha256",
+                    "edit_manifest_sha256",
+                    "compliance_record_sha256",
+                    "behaviour_proof_sha256",
+                )
+            ):
                 errors.append("not_run has candidate/proof bindings")
             if b_status != "not_run" or c_status != "not_run":
                 errors.append("not_run requires both proofs not_run")
@@ -225,10 +265,14 @@ def validate_execution_result_semantics(
         elif claim == "unverified":
             if execution["status"] == "completed" and b_status == "passed" and c_status == "passed":
                 errors.append("unverified cannot have completed + both proofs passed")
-            gap_reasons = {"behaviour_missing", "behaviour_failed",
-                           "compliance_missing", "compliance_unsupported",
-                           "compliance_failed", "input_integrity_failed"} | set(
-                               ENGINE_FAILURE_REASONS)
+            gap_reasons = {
+                "behaviour_missing",
+                "behaviour_failed",
+                "compliance_missing",
+                "compliance_unsupported",
+                "compliance_failed",
+                "input_integrity_failed",
+            } | set(ENGINE_FAILURE_REASONS)
             if not (reasons & gap_reasons):
                 errors.append("unverified requires at least one missing/failed proof reason")
             if "both_proofs_passed" in reasons:
@@ -263,8 +307,12 @@ def validate_repair_contract_semantics(contract: dict) -> list[str]:
         if edits["min_edits"] > edits["max_edits"]:
             errors.append("allowed_edits.min_edits > max_edits")
         perms = contract["repair_policy"]["segment_permissions"]
-        for key in ("forbid_wx", "forbid_new_segments", "forbid_new_imports",
-                    "forbid_text_relocation"):
+        for key in (
+            "forbid_wx",
+            "forbid_new_segments",
+            "forbid_new_imports",
+            "forbid_text_relocation",
+        ):
             if perms.get(key) is not True:
                 errors.append(f"segment_permissions.{key} must be true")
     except (KeyError, TypeError, ValueError) as exc:

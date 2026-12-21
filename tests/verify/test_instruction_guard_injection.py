@@ -59,8 +59,7 @@ def _build_injection_case(tmp_path: Path) -> tuple[bytes, bytes, dict, dict, dic
     contract["binary_sha256"] = sha256_hex(image)
 
     max_load_end = max(
-        segment.p_vaddr + segment.p_memsz
-        for segment in ELF64.from_bytes(image).load_segments()
+        segment.p_vaddr + segment.p_memsz for segment in ELF64.from_bytes(image).load_segments()
     )
     segment_vaddr = (max_load_end + PAGE - 1) & ~(PAGE - 1)
     append_offset = (len(image) + PAGE - 1) & ~(PAGE - 1)
@@ -114,7 +113,7 @@ def _build_injection_case(tmp_path: Path) -> tuple[bytes, bytes, dict, dict, dic
             {
                 "offset": site_offset,
                 "length": 5,
-                "preimage": image[site_offset:site_offset + 5].hex(),
+                "preimage": image[site_offset : site_offset + 5].hex(),
                 "postimage": redirect.hex(),
                 "name": "patch_site",
                 "purpose": "redirect the displaced instruction to the injected guard",
@@ -184,7 +183,7 @@ def _build_injection_case(tmp_path: Path) -> tuple[bytes, bytes, dict, dict, dic
             "appended_range": {
                 "file_offset": f"0x{len(image):x}",
                 "length": len(candidate_bytes) - len(image),
-                "sha256": sha256_hex(candidate_bytes[len(image):]),
+                "sha256": sha256_hex(candidate_bytes[len(image) :]),
             },
             "stub_range": {
                 "file_offset": f"0x{append_offset:x}",
@@ -205,9 +204,7 @@ def _verify(
     with_observations: bool = False,
     with_reapply: bool = False,
 ):
-    image, candidate_bytes, manifest, contract, fixture, cases = _build_injection_case(
-        tmp_path
-    )
+    image, candidate_bytes, manifest, contract, fixture, cases = _build_injection_case(tmp_path)
     if manifest_mutator is not None:
         manifest_mutator(manifest)
     candidate = candidate_bytes
@@ -243,12 +240,12 @@ def _observations(candidate: bytes, cases: dict) -> dict:
                 "argv_sha256": argv_sha256(case["argv"]),
                 "exit_code": expected.get("exit_code"),
                 "signal": expected.get("signal"),
-                "stdout_b64": base64.b64encode(
-                    expected.get("stdout", "").encode("utf-8")
-                ).decode("ascii"),
-                "stderr_b64": base64.b64encode(
-                    expected.get("stderr", "").encode("utf-8")
-                ).decode("ascii"),
+                "stdout_b64": base64.b64encode(expected.get("stdout", "").encode("utf-8")).decode(
+                    "ascii"
+                ),
+                "stderr_b64": base64.b64encode(expected.get("stderr", "").encode("utf-8")).decode(
+                    "ascii"
+                ),
                 "duration_ms": 1,
                 "timed_out": False,
             }
@@ -387,7 +384,7 @@ def _build_extension_case(tmp_path: Path) -> tuple[bytes, bytes, dict, dict, dic
             {
                 "offset": site_offset,
                 "length": 5,
-                "preimage": image[site_offset:site_offset + 5].hex(),
+                "preimage": image[site_offset : site_offset + 5].hex(),
                 "postimage": redirect.hex(),
                 "name": "patch_site",
                 "purpose": "redirect the displaced instruction to the guard",
@@ -457,7 +454,7 @@ def _build_extension_case(tmp_path: Path) -> tuple[bytes, bytes, dict, dict, dic
             "appended_range": {
                 "file_offset": f"0x{append_offset:x}",
                 "length": len(candidate_bytes) - len(image),
-                "sha256": sha256_hex(candidate_bytes[len(image):]),
+                "sha256": sha256_hex(candidate_bytes[len(image) :]),
             },
             "stub_range": {
                 "file_offset": f"0x{append_offset:x}",
@@ -471,9 +468,7 @@ def _build_extension_case(tmp_path: Path) -> tuple[bytes, bytes, dict, dict, dic
 
 
 def test_documented_segment_extension_passes_v0_v5(tmp_path: Path) -> None:
-    image, candidate_bytes, manifest, contract, fixture, cases = _build_extension_case(
-        tmp_path
-    )
+    image, candidate_bytes, manifest, contract, fixture, cases = _build_extension_case(tmp_path)
     cases_bytes = (json.dumps(cases, indent=2, sort_keys=True) + "\n").encode()
     verdict = verify_candidate(
         contract=contract,

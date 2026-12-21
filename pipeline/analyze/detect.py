@@ -176,9 +176,7 @@ def build_finding(view: dict, contract: dict, manifest: dict) -> dict:
     raw_instruction_bytes = instruction.get("bytes", "")
     if not isinstance(raw_instruction_bytes, str):
         raise UnsupportedInput("the disassembly view instruction has no byte string")
-    instruction_bytes = _parse_bytes(
-        raw_instruction_bytes.replace(" ", ""), "instruction.bytes"
-    )
+    instruction_bytes = _parse_bytes(raw_instruction_bytes.replace(" ", ""), "instruction.bytes")
     if instruction_bytes != site_bytes:
         raise UnsupportedInput(
             f"{fixture_id}: site bytes {instruction_bytes.hex()} do not match the manifest "
@@ -188,11 +186,10 @@ def build_finding(view: dict, contract: dict, manifest: dict) -> dict:
         raise UnsupportedInput(f"{fixture_id}: defect site {site_hex} is not a call")
     if len(site_bytes) != 5 or site_bytes[0] != 0xE8:
         raise UnsupportedInput(
-            f"{fixture_id}: defect site bytes are not a 5-byte relative call: "
-            f"{site_bytes.hex()}"
+            f"{fixture_id}: defect site bytes are not a 5-byte relative call: {site_bytes.hex()}"
         )
-    decoded_target = site_address + len(site_bytes) + int.from_bytes(
-        site_bytes[1:], "little", signed=True
+    decoded_target = (
+        site_address + len(site_bytes) + int.from_bytes(site_bytes[1:], "little", signed=True)
     )
     if decoded_target != target_address:
         raise UnsupportedInput(

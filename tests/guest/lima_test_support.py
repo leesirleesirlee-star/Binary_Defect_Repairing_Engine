@@ -35,8 +35,7 @@ def sha(data: bytes) -> str:
 def make_elf(entry: int = 0x401000) -> bytes:
     """Header-valid ELF64 ET_EXEC x86-64 (not necessarily runnable)."""
     ident = b"\x7fELF\x02\x01\x01" + b"\x00" * 9
-    return struct.pack(
-        "<16sHHIQQQIHHHHHH", ident, 2, 62, 1, entry, 0, 0, 0, 64, 56, 0, 64, 0, 0)
+    return struct.pack("<16sHHIQQQIHHHHHH", ident, 2, 62, 1, entry, 0, 0, 0, 64, 56, 0, 64, 0, 0)
 
 
 def make_exit_elf(code: int) -> bytes:
@@ -47,17 +46,16 @@ def make_exit_elf(code: int) -> bytes:
     """
     payload = (
         b"\xb8\x3c\x00\x00\x00"
-        + b"\xbf" + struct.pack("<I", code & 0xFF)
+        + b"\xbf"
+        + struct.pack("<I", code & 0xFF)
         + b"\x0f\x05"
         + b"\xeb\xfe"
     )
     entry = 0x400000 + 64 + 56
     ident = b"\x7fELF\x02\x01\x01" + b"\x00" * 9
-    ehdr = struct.pack(
-        "<16sHHIQQQIHHHHHH", ident, 2, 62, 1, entry, 64, 0, 0, 64, 56, 1, 0, 0, 0)
+    ehdr = struct.pack("<16sHHIQQQIHHHHHH", ident, 2, 62, 1, entry, 64, 0, 0, 64, 56, 1, 0, 0, 0)
     size = 64 + 56 + len(payload)
-    phdr = struct.pack(
-        "<IIQQQQQQ", 1, 5, 0, 0x400000, 0x400000, size, size, 0x1000)
+    phdr = struct.pack("<IIQQQQQQ", 1, 5, 0, 0x400000, 0x400000, size, size, 0x1000)
     return ehdr + phdr + payload
 
 
@@ -70,8 +68,12 @@ def put(root: Path, data: bytes) -> tuple[str, str, int]:
 
 
 def make_s1_state(
-    tmp_path: Path, *, original: bytes | None = None, candidate: bytes | None = None,
-    expect_valid: int = 0, expect_invalid: int = 1,
+    tmp_path: Path,
+    *,
+    original: bytes | None = None,
+    candidate: bytes | None = None,
+    expect_valid: int = 0,
+    expect_invalid: int = 1,
 ) -> dict:
     root = tmp_path / "artifacts"
     root.mkdir(parents=True, exist_ok=True)
@@ -85,12 +87,24 @@ def make_s1_state(
     r1_sha, r1_ref, r1_size = put(root, raw1)
     r2_sha, r2_ref, r2_size = put(root, raw2)
     cases = []
-    for index, (case_id, argv, env, raw, expected) in enumerate((
-        ("valid-default", ["prog", "A"], {"ONLY": "one"},
-         (r1_sha, r1_ref, r1_size), expect_valid),
-        ("invalid-null", ["prog", "A" * 64], {"B": "2", "A": "1"},
-         (r2_sha, r2_ref, r2_size), expect_invalid),
-    )):
+    for index, (case_id, argv, env, raw, expected) in enumerate(
+        (
+            (
+                "valid-default",
+                ["prog", "A"],
+                {"ONLY": "one"},
+                (r1_sha, r1_ref, r1_size),
+                expect_valid,
+            ),
+            (
+                "invalid-null",
+                ["prog", "A" * 64],
+                {"B": "2", "A": "1"},
+                (r2_sha, r2_ref, r2_size),
+                expect_invalid,
+            ),
+        )
+    ):
         record = {
             "case_id": case_id,
             "kind": "valid_regression" if index == 0 else "invalid_poc",
@@ -103,8 +117,7 @@ def make_s1_state(
                 "env": env,
             },
             "expectation": {"exit_code": expected},
-            "raw_artifact": {
-                "artifact_ref": raw[1], "size": raw[2], "sha256": raw[0]},
+            "raw_artifact": {"artifact_ref": raw[1], "size": raw[2], "sha256": raw[0]},
             "canonical_sha256": "",
         }
         record["canonical_sha256"] = case_canonical_sha(record)
@@ -116,18 +129,31 @@ def make_s1_state(
         "defect_class": "null-pointer-dereference",
         "binary_sha256": binary_sha,
         "case_set_sha256": set_sha,
-        "allowed_edits": {"mode": "bounded_patch", "edit_names": ["patch_site", "stub_code"],
-                          "min_edits": 2, "max_edits": 2},
+        "allowed_edits": {
+            "mode": "bounded_patch",
+            "edit_names": ["patch_site", "stub_code"],
+            "min_edits": 2,
+            "max_edits": 2,
+        },
         "repair_policy": {
             "stub": {"arch": "x86-64", "max_bytes": 128, "relocation": "rip_relative"},
             "injection": {"target": "existing_executable_segment_tail", "max_bytes": 128},
-            "segment_permissions": {"forbid_wx": True, "forbid_new_segments": True,
-                                    "forbid_new_imports": True, "forbid_text_relocation": True},
+            "segment_permissions": {
+                "forbid_wx": True,
+                "forbid_new_segments": True,
+                "forbid_new_imports": True,
+                "forbid_text_relocation": True,
+            },
         },
         "stated_criteria": {"valid_behavior": "v", "invalid_behavior": "i"},
-        "site_binding": {"address": "0x401194", "instruction_hex": "488b00",
-                         "target": "load", "function": "main", "source": "analysis_fact",
-                         "evidence": ["guest test"]},
+        "site_binding": {
+            "address": "0x401194",
+            "instruction_hex": "488b00",
+            "target": "load",
+            "function": "main",
+            "source": "analysis_fact",
+            "evidence": ["guest test"],
+        },
         "criteria_source": {"kind": "documented_process", "reference": "guest test"},
     }
     c_sha, c_ref, c_size = put(root, json.dumps(contract).encode())
@@ -136,28 +162,54 @@ def make_s1_state(
         "schema_version": "S1InputContextV1",
         "job_id": JOB_ID,
         "intake_mode": "general_upload",
-        "binary": {"artifact_ref": binary_ref, "original_name": "prog.elf",
-                   "size": binary_size, "sha256": binary_sha},
-        "cases": {"case_set_sha256": set_sha,
-                  "valid_case_ids": [c["case_id"] for c in cases], "records": cases},
-        "contract": {"artifact_ref": c_ref, "size": c_size, "sha256": c_sha,
-                     "schema": "RepairContractV1", "contract_id": contract["contract_id"],
-                     "defect_class": contract["defect_class"],
-                     "binary_sha256": binary_sha, "case_set_sha256": set_sha},
-        "strategy": {"artifact_ref": s_ref, "size": s_size, "sha256": s_sha,
-                     "schema": "StrategyArtifactV1"},
+        "binary": {
+            "artifact_ref": binary_ref,
+            "original_name": "prog.elf",
+            "size": binary_size,
+            "sha256": binary_sha,
+        },
+        "cases": {
+            "case_set_sha256": set_sha,
+            "valid_case_ids": [c["case_id"] for c in cases],
+            "records": cases,
+        },
+        "contract": {
+            "artifact_ref": c_ref,
+            "size": c_size,
+            "sha256": c_sha,
+            "schema": "RepairContractV1",
+            "contract_id": contract["contract_id"],
+            "defect_class": contract["defect_class"],
+            "binary_sha256": binary_sha,
+            "case_set_sha256": set_sha,
+        },
+        "strategy": {
+            "artifact_ref": s_ref,
+            "size": s_size,
+            "sha256": s_sha,
+            "schema": "StrategyArtifactV1",
+        },
         "execution": {"backend": "github-linux", "isolation": "disposable_guest"},
-        "provenance": {"job_request_fingerprint": "7" * 64, "binary_sha256": binary_sha,
-                       "case_set_sha256": set_sha, "contract_sha256": c_sha,
-                       "strategy_sha256": s_sha},
+        "provenance": {
+            "job_request_fingerprint": "7" * 64,
+            "binary_sha256": binary_sha,
+            "case_set_sha256": set_sha,
+            "contract_sha256": c_sha,
+            "strategy_sha256": s_sha,
+        },
     }
     assert validate_input_context_semantics(context) == []
     candidate_path = tmp_path / "candidate.elf"
     candidate_path.write_bytes(candidate)
     return {
-        "root": root, "context": context, "candidate_path": candidate_path,
-        "candidate_sha": sha(candidate), "original": original, "candidate": candidate,
-        "stdin_raw": stdin_raw, "ctx_sha": semantic_context_sha(context),
+        "root": root,
+        "context": context,
+        "candidate_path": candidate_path,
+        "candidate_sha": sha(candidate),
+        "original": original,
+        "candidate": candidate,
+        "stdin_raw": stdin_raw,
+        "ctx_sha": semantic_context_sha(context),
     }
 
 
@@ -168,8 +220,7 @@ def make_probe_env(config: lima_backend.LimaBackendConfig, **overrides) -> dict:
         "arch": config.guest_arch,
         "kernel": config.expected_kernel,
         "uname": f"Linux lima-test {config.expected_kernel} aarch64",
-        "os_release": {"ID": "ubuntu", "VERSION_ID": "24.04",
-                       "PRETTY_NAME": "Ubuntu 24.04.5 LTS"},
+        "os_release": {"ID": "ubuntu", "VERSION_ID": "24.04", "PRETTY_NAME": "Ubuntu 24.04.5 LTS"},
         "uid": 0,
         "python_version": "3.12.3",
         "resources": {"cpu_count": config.vm_cpus, "mem_total_kib": 2000000},
@@ -273,8 +324,8 @@ def make_fake_lima(tmp_path: Path, **config_overrides) -> dict:
         "status": "Stopped",
         "dir": str(template_dir),
         "cpus": 2,
-        "memory": 2 * 1024 ** 3,
-        "disk": 10 * 1024 ** 3,
+        "memory": 2 * 1024**3,
+        "disk": 10 * 1024**3,
         "vmType": "vz",
         "arch": "aarch64",
         "config": {
@@ -282,12 +333,14 @@ def make_fake_lima(tmp_path: Path, **config_overrides) -> dict:
             "vmType": "vz",
             "os": "Linux",
             "arch": "aarch64",
-            "images": [{
-                "location": TEST_IMAGE_LOCATION,
-                "arch": "aarch64",
-                "digest": digest,
-                "variant": "server",
-            }],
+            "images": [
+                {
+                    "location": TEST_IMAGE_LOCATION,
+                    "arch": "aarch64",
+                    "digest": digest,
+                    "variant": "server",
+                }
+            ],
             "mounts": [],
         },
     }
@@ -335,25 +388,39 @@ def make_fake_lima(tmp_path: Path, **config_overrides) -> dict:
 
 
 def build_attested_record(
-    tmp_path: Path, *, key: bytes = b"unit-test-orchestrator-key-0123456789",
-    key_id: str = "test-key-1", tamper: str | None = None,
+    tmp_path: Path,
+    *,
+    key: bytes = b"unit-test-orchestrator-key-0123456789",
+    key_id: str = "test-key-1",
+    tamper: str | None = None,
 ) -> dict:
     """Build a minimal valid signed attestation + matching S1GuestRecordV1.
 
     Used by attestation unit tests; not a real guest execution record.
     """
     env_original = {
-        "snapshot_id": "inst-original@boot-o", "instance_name": "inst-original",
-        "boot_id": "boot-o", "machine_id": "m" * 32,
-        "image_digest": "sha256:" + "a" * 64, "kernel": "6.8.0-147-generic",
+        "snapshot_id": "inst-original@boot-o",
+        "instance_name": "inst-original",
+        "boot_id": "boot-o",
+        "machine_id": "m" * 32,
+        "image_digest": "sha256:" + "a" * 64,
+        "kernel": "6.8.0-147-generic",
         "runtime": "python3.12.3+qemu-x86_64-8.2.2",
-        "runner_version": run_cases.RUNNER_VERSION, "process_isolation": "cgroup_v2",
-        "fresh_snapshot": True, "network_disabled": True,
-        "credentials_isolated": True, "host_mounts": False,
+        "runner_version": run_cases.RUNNER_VERSION,
+        "process_isolation": "cgroup_v2",
+        "fresh_snapshot": True,
+        "network_disabled": True,
+        "credentials_isolated": True,
+        "host_mounts": False,
     }
     env_candidate = dict(env_original)
-    env_candidate.update({"snapshot_id": "inst-candidate@boot-c",
-                          "instance_name": "inst-candidate", "boot_id": "boot-c"})
+    env_candidate.update(
+        {
+            "snapshot_id": "inst-candidate@boot-c",
+            "instance_name": "inst-candidate",
+            "boot_id": "boot-c",
+        }
+    )
     env_sha_o = guest_attestation.sha_obj(env_original)
     env_sha_c = guest_attestation.sha_obj(env_candidate)
     environment_record = {
@@ -366,10 +433,11 @@ def build_attested_record(
         "credentials_isolated": True,
         "host_mounts": False,
         "sessions": {
-            "original": {"snapshot_id": env_original["snapshot_id"],
-                         "environment": env_original},
-            "candidate": {"snapshot_id": env_candidate["snapshot_id"],
-                          "environment": env_candidate},
+            "original": {"snapshot_id": env_original["snapshot_id"], "environment": env_original},
+            "candidate": {
+                "snapshot_id": env_candidate["snapshot_id"],
+                "environment": env_candidate,
+            },
         },
     }
     environment_sha = guest_attestation.sha_obj(environment_record)
@@ -398,22 +466,40 @@ def build_attested_record(
         "created_at": "2026-12-16T00:00:00Z",
         "environment_sha256": env_sha_o,
         "probe_sha256": "7" * 64,
-        "teardown": {"confirmed": True, "instance_dir_removed": True,
-                     "attempts": 1, "duration_seconds": 0.1},
+        "teardown": {
+            "confirmed": True,
+            "instance_dir_removed": True,
+            "attempts": 1,
+            "duration_seconds": 0.1,
+        },
     }
     sessions = {
-        "original": dict(session_base, snapshot_id="inst-original@boot-o",
-                         instance_name="inst-original", boot_id="boot-o",
-                         machine_id="m" * 32),
-        "candidate": dict(session_base, snapshot_id="inst-candidate@boot-c",
-                          instance_name="inst-candidate", boot_id="boot-c",
-                          machine_id="m" * 32, environment_sha256=env_sha_c),
+        "original": dict(
+            session_base,
+            snapshot_id="inst-original@boot-o",
+            instance_name="inst-original",
+            boot_id="boot-o",
+            machine_id="m" * 32,
+        ),
+        "candidate": dict(
+            session_base,
+            snapshot_id="inst-candidate@boot-c",
+            instance_name="inst-candidate",
+            boot_id="boot-c",
+            machine_id="m" * 32,
+            environment_sha256=env_sha_c,
+        ),
     }
     payload = guest_attestation.build_guest_attestation(
         created_at="2026-12-16T00:00:01Z",
-        execution_host={"host_id": "host-test", "os": "darwin", "arch": "arm64",
-                        "os_release": "22.6.0", "limactl_version": "2.3.0",
-                        "role": "execution_host_and_orchestrator"},
+        execution_host={
+            "host_id": "host-test",
+            "os": "darwin",
+            "arch": "arm64",
+            "os_release": "22.6.0",
+            "limactl_version": "2.3.0",
+            "role": "execution_host_and_orchestrator",
+        },
         guest_backend={
             "backend_id": "lima-vz-disposable-v2",
             "kind": "lima-vz-disposable-vm",
@@ -451,8 +537,11 @@ def build_attested_record(
             "credentials_isolated": True,
             "credential_isolation_method": "candidate as uid nobody; explicit env only",
             "host_mounts": False,
-            "host_mount_evidence": {"checked": True, "detected": [],
-                                    "method": "root mountinfo probe"},
+            "host_mount_evidence": {
+                "checked": True,
+                "detected": [],
+                "method": "root mountinfo probe",
+            },
             "process_isolation": "cgroup_v2",
             "candidate_uid": 65534,
             "candidate_gid": 65534,
@@ -486,8 +575,8 @@ def build_attested_record(
             "input_manifest_file_sha256": dict(record["input_manifest_file_sha256"]),
             "environment_sha256": environment_sha,
             "observations_sha256": {
-                side: record["observations"][side]["sha256"]
-                for side in ("original", "candidate")},
+                side: record["observations"][side]["sha256"] for side in ("original", "candidate")
+            },
         },
         cleanup={
             "per_case_cleanup_confirmed": True,
@@ -508,7 +597,10 @@ def build_attested_record(
     elif tamper == "host_mounts":
         record["attestation"]["isolation"]["host_mounts"] = True
         record["attestation"]["isolation"]["host_mount_evidence"] = {
-            "checked": True, "detected": [{"fstype": "virtiofs"}], "method": "x"}
+            "checked": True,
+            "detected": [{"fstype": "virtiofs"}],
+            "method": "x",
+        }
         record["attestation_sha256"] = guest_attestation.sha_obj(record["attestation"])
     return record
 
@@ -533,8 +625,7 @@ def build_attestation_for_record(
     env_sha_c = guest_attestation.sha_obj(env_c)
     runner_sha = record["runner_script_sha256"]
     sessions: dict[str, dict] = {}
-    for side, env, env_sha in (("original", env_o, env_sha_o),
-                               ("candidate", env_c, env_sha_c)):
+    for side, env, env_sha in (("original", env_o, env_sha_o), ("candidate", env_c, env_sha_c)):
         sessions[side] = {
             "snapshot_id": env_sessions[side]["snapshot_id"],
             "instance_name": env.get("instance_name", f"inst-{side}"),
@@ -544,14 +635,23 @@ def build_attestation_for_record(
             "created_at": "2026-12-16T00:00:00Z",
             "environment_sha256": env_sha,
             "probe_sha256": "7" * 64,
-            "teardown": {"confirmed": True, "instance_dir_removed": True,
-                         "attempts": 1, "duration_seconds": 0.1},
+            "teardown": {
+                "confirmed": True,
+                "instance_dir_removed": True,
+                "attempts": 1,
+                "duration_seconds": 0.1,
+            },
         }
     payload = guest_attestation.build_guest_attestation(
         created_at="2026-12-16T00:00:01Z",
-        execution_host={"host_id": "host-test", "os": "darwin", "arch": "arm64",
-                        "os_release": "22.6.0", "limactl_version": "2.3.0",
-                        "role": "execution_host_and_orchestrator"},
+        execution_host={
+            "host_id": "host-test",
+            "os": "darwin",
+            "arch": "arm64",
+            "os_release": "22.6.0",
+            "limactl_version": "2.3.0",
+            "role": "execution_host_and_orchestrator",
+        },
         guest_backend={
             "backend_id": "lima-vz-disposable-v2",
             "kind": "lima-vz-disposable-vm",
@@ -589,8 +689,11 @@ def build_attestation_for_record(
             "credentials_isolated": True,
             "credential_isolation_method": "candidate as uid nobody; explicit env only",
             "host_mounts": False,
-            "host_mount_evidence": {"checked": True, "detected": [],
-                                    "method": "root mountinfo probe"},
+            "host_mount_evidence": {
+                "checked": True,
+                "detected": [],
+                "method": "root mountinfo probe",
+            },
             "process_isolation": "cgroup_v2",
             "candidate_uid": 65534,
             "candidate_gid": 65534,
@@ -624,8 +727,8 @@ def build_attestation_for_record(
             "input_manifest_file_sha256": dict(record["input_manifest_file_sha256"]),
             "environment_sha256": record["environment_sha256"],
             "observations_sha256": {
-                side: record["observations"][side]["sha256"]
-                for side in ("original", "candidate")},
+                side: record["observations"][side]["sha256"] for side in ("original", "candidate")
+            },
         },
         cleanup={
             "per_case_cleanup_confirmed": True,
@@ -635,4 +738,3 @@ def build_attestation_for_record(
         telemetry={"original": {}, "candidate": {}},
     )
     return guest_attestation.sign_attestation(payload, key=key, key_id=key_id)
-

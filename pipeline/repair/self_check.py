@@ -157,8 +157,7 @@ def _check_manifest(manifest: dict[str, Any], elf: ELF64) -> dict[str, Any]:
     record(
         "no_wx_segments",
         all(
-            (segment.p_flags & (PF_W | PF_X)) != (PF_W | PF_X)
-            for segment in elf.pt_load_segments()
+            (segment.p_flags & (PF_W | PF_X)) != (PF_W | PF_X) for segment in elf.pt_load_segments()
         ),
     )
 

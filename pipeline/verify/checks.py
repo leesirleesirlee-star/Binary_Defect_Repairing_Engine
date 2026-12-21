@@ -74,9 +74,7 @@ def load_schema(name: str) -> dict[str, Any]:
 
 def validate_document(document: Any, schema_name: str, label: str) -> None:
     """Validate an input document against a frozen schema or raise Unsupported."""
-    errors = sorted(
-        Draft202012Validator(load_schema(schema_name)).iter_errors(document), key=str
-    )
+    errors = sorted(Draft202012Validator(load_schema(schema_name)).iter_errors(document), key=str)
     if errors:
         error = errors[0]
         path = ".".join(str(part) for part in error.path) or "<root>"
@@ -92,13 +90,10 @@ def validate_inputs(inputs: Inputs) -> None:
     validate_document(inputs.observations, "ObservationV1", "observations")
     validate_document(inputs.manifest, "EditManifestV1", "manifest")
     ids = {
-        document.get("fixture_id")
-        for document in (inputs.contract, inputs.cases, inputs.manifest)
+        document.get("fixture_id") for document in (inputs.contract, inputs.cases, inputs.manifest)
     }
     if len(ids) != 1 or None in ids:
-        raise UnsupportedInput(
-            "contract, cases and manifest do not agree on one fixture_id"
-        )
+        raise UnsupportedInput("contract, cases and manifest do not agree on one fixture_id")
 
 
 def parse_original(original_bytes: bytes) -> ELF64:
@@ -237,9 +232,11 @@ def check_identity(
         "argv_mismatch_case_ids": argv_mismatch,
         "reserved_tail": _reserved_tail_evidence(original),
     }
-    return evidence_row("V0-identity", True, status, evidence), _check_notes(
-        "V0-identity", checks
-    ), bound
+    return (
+        evidence_row("V0-identity", True, status, evidence),
+        _check_notes("V0-identity", checks),
+        bound,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -255,8 +252,7 @@ def check_structure(
     if candidate is None:
         evidence = {"candidate_parse_error": candidate_error}
         note = (
-            f"V1-structure fail: candidate is not a readable ELF64 x86-64 image "
-            f"({candidate_error})"
+            f"V1-structure fail: candidate is not a readable ELF64 x86-64 image ({candidate_error})"
         )
         return evidence_row("V1-structure", True, FAIL, evidence), [note]
 
@@ -285,9 +281,7 @@ def check_structure(
         "dynstr_section_unchanged": (
             _section_bytes(original, ".dynstr") == _section_bytes(candidate, ".dynstr")
         ),
-        "dynamic_imports_unchanged": (
-            original.dynamic_needed() == candidate.dynamic_needed()
-        ),
+        "dynamic_imports_unchanged": (original.dynamic_needed() == candidate.dynamic_needed()),
     }
     text_relocations = [
         (name, offset)
@@ -303,25 +297,21 @@ def check_structure(
     declared_patch = hex_bytes(patch_site["patch_bytes"], "patch_site.patch_bytes")
     patch_segment = candidate.segment_for_vaddr(patch_vaddr, 5)
     checks["patch_site_size_is_five"] = (
-        patch_site["size"] == 5
-        and len(declared_original) == 5
-        and len(declared_patch) == 5
+        patch_site["size"] == 5 and len(declared_original) == 5 and len(declared_patch) == 5
     )
-    checks["patch_site_maps_to_file_offset"] = _maps_to(
-        candidate, patch_vaddr, 5, patch_offset
-    )
+    checks["patch_site_maps_to_file_offset"] = _maps_to(candidate, patch_vaddr, 5, patch_offset)
     checks["patch_site_inside_executable_segment"] = (
         patch_segment is not None and patch_segment.executable
     )
     checks["patch_site_original_bytes_match"] = (
-        inputs.original_bytes[patch_offset:patch_offset + 5] == declared_original
+        inputs.original_bytes[patch_offset : patch_offset + 5] == declared_original
     )
     checks["patch_site_patch_bytes_match"] = (
-        inputs.candidate_bytes[patch_offset:patch_offset + 5] == declared_patch
+        inputs.candidate_bytes[patch_offset : patch_offset + 5] == declared_patch
     )
 
-    actual_original_call = inputs.original_bytes[patch_offset:patch_offset + 5]
-    actual_patch = inputs.candidate_bytes[patch_offset:patch_offset + 5]
+    actual_original_call = inputs.original_bytes[patch_offset : patch_offset + 5]
+    actual_patch = inputs.candidate_bytes[patch_offset : patch_offset + 5]
     original_call_target = _rel32_target(patch_vaddr, actual_original_call)
     redirect_target = _rel32_target(patch_vaddr, actual_patch)
     checks["patch_is_e8_call"] = redirect_target is not None
@@ -367,13 +357,13 @@ def check_structure(
         and cave_vaddr + cave_size <= reserved_tail[1]
     )
     checks["cave_original_bytes_zero"] = all(
-        byte == 0 for byte in inputs.original_bytes[cave_offset:cave_offset + cave_size]
+        byte == 0 for byte in inputs.original_bytes[cave_offset : cave_offset + cave_size]
     )
     checks["trampoline_size_consistent"] = (
         len(blob) == trampoline["total_size"] and len(blob) <= cave_size
     )
     checks["trampoline_bytes_match_candidate"] = (
-        inputs.candidate_bytes[cave_offset:cave_offset + len(blob)] == blob
+        inputs.candidate_bytes[cave_offset : cave_offset + len(blob)] == blob
     )
     checks["trampoline_hash_matches"] = sha256_hex(blob) == trampoline["blob_sha256"]
 
@@ -393,25 +383,23 @@ def check_structure(
         if offset < 0 or offset + size > original_len or offset + size > candidate_len:
             preimages = postimages = mappings = False
             continue
-        if inputs.original_bytes[offset:offset + size] != before:
+        if inputs.original_bytes[offset : offset + size] != before:
             preimages = False
-        if inputs.candidate_bytes[offset:offset + size] != after:
+        if inputs.candidate_bytes[offset : offset + size] != after:
             postimages = False
         if not _maps_to(candidate, hex_int(edit["vaddr"], "edits[].vaddr"), size, offset):
             mappings = False
-        inverse[offset:offset + size] = inputs.original_bytes[offset:offset + size]
-        forward[offset:offset + size] = after
+        inverse[offset : offset + size] = inputs.original_bytes[offset : offset + size]
+        forward[offset : offset + size] = after
     checks["edit_preimages_match_original"] = preimages
     checks["edit_postimages_match_candidate"] = postimages
     checks["edit_vaddrs_map_to_file_offsets"] = mappings
-    checks["inverse_edits_restore_original"] = (
-        original_len == candidate_len
-        and sha256_hex(bytes(inverse)) == sha256_hex(inputs.original_bytes)
-    )
-    checks["applied_edits_reproduce_candidate"] = (
-        original_len == candidate_len
-        and sha256_hex(bytes(forward)) == sha256_hex(inputs.candidate_bytes)
-    )
+    checks["inverse_edits_restore_original"] = original_len == candidate_len and sha256_hex(
+        bytes(inverse)
+    ) == sha256_hex(inputs.original_bytes)
+    checks["applied_edits_reproduce_candidate"] = original_len == candidate_len and sha256_hex(
+        bytes(forward)
+    ) == sha256_hex(inputs.candidate_bytes)
 
     status = _combine(checks)
     evidence = {
@@ -434,8 +422,7 @@ def check_structure(
         },
         "edit_count": len(manifest["edits"]),
         "text_relocations": [
-            {"section": name, "offset": f"0x{offset:x}"}
-            for name, offset in text_relocations[:8]
+            {"section": name, "offset": f"0x{offset:x}"} for name, offset in text_relocations[:8]
         ],
     }
     notes = []
@@ -462,9 +449,7 @@ def check_valid(
         case_id = case["id"]
         observed_case = observed.get(case_id)
         if observed_case is None:
-            results.append(
-                {"id": case_id, "status": NOT_RUN, "differences": ["no observation"]}
-            )
+            results.append({"id": case_id, "status": NOT_RUN, "differences": ["no observation"]})
             continue
         differences = _valid_case_differences(observed_case, case["expected_candidate"])
         results.append(
@@ -475,9 +460,9 @@ def check_valid(
             }
         )
     status = aggregate([result["status"] for result in results])
-    return evidence_row(
-        "V2-valid-behaviour", True, status, {"cases": results}
-    ), _result_notes("V2-valid-behaviour", results)
+    return evidence_row("V2-valid-behaviour", True, status, {"cases": results}), _result_notes(
+        "V2-valid-behaviour", results
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -487,9 +472,7 @@ def check_invalid(
     inputs: Inputs, observed: dict[str, dict[str, Any]]
 ) -> tuple[dict[str, Any], list[str]]:
     """V3: every invalid case (incl. the 64-byte PoC) rejects without a crash."""
-    invalid_cases = [
-        case for case in inputs.cases["cases"] if case["kind"] in ("invalid", "poc")
-    ]
+    invalid_cases = [case for case in inputs.cases["cases"] if case["kind"] in ("invalid", "poc")]
     if not invalid_cases:
         return evidence_row("V3-invalid-response", True, NOT_RUN, None), [
             "V3-invalid-response not_run: the frozen corpus has no invalid cases"
@@ -500,9 +483,7 @@ def check_invalid(
         case_id = case["id"]
         observed_case = observed.get(case_id)
         if observed_case is None:
-            results.append(
-                {"id": case_id, "status": NOT_RUN, "differences": ["no observation"]}
-            )
+            results.append({"id": case_id, "status": NOT_RUN, "differences": ["no observation"]})
             continue
         differences = _invalid_case_differences(observed_case, invalid_stderr)
         results.append(
@@ -574,9 +555,7 @@ def check_boundary(
             )
             continue
         if boundary == "valid":
-            differences = _valid_case_differences(
-                observed_case, case["expected_candidate"]
-            )
+            differences = _valid_case_differences(observed_case, case["expected_candidate"])
         else:
             differences = _invalid_case_differences(observed_case, invalid_stderr)
         dynamic_results.append(
@@ -648,8 +627,8 @@ def _static_guard_check(
             code_size = len(blob)
     except (KeyError, ValueError, TypeError) as exc:
         return NOT_RUN, {}, f"manifest fields needed by the static check are bad: {exc}"
-    actual_patch = inputs.candidate_bytes[patch_offset:patch_offset + 5]
-    actual_original = inputs.original_bytes[patch_offset:patch_offset + 5]
+    actual_patch = inputs.candidate_bytes[patch_offset : patch_offset + 5]
+    actual_original = inputs.original_bytes[patch_offset : patch_offset + 5]
     redirect_target = _rel32_target(patch_vaddr, actual_patch)
     copy_target = _rel32_target(patch_vaddr, actual_original)
     if redirect_target is None or copy_target is None:
@@ -681,14 +660,17 @@ def _static_guard_check(
             evidence,
             "declared trampoline code region is not readable in the candidate",
         )
-    code = inputs.candidate_bytes[cave_offset:cave_offset + code_size]
+    code = inputs.candidate_bytes[cave_offset : cave_offset + code_size]
     evidence["code_size"] = code_size
     jumps = []
     for offset in range(0, len(code) - 4):
         if code[offset] != 0xE9:
             continue
-        target = cave_vaddr + offset + 5 + int.from_bytes(
-            code[offset + 1:offset + 5], "little", signed=True
+        target = (
+            cave_vaddr
+            + offset
+            + 5
+            + int.from_bytes(code[offset + 1 : offset + 5], "little", signed=True)
         )
         if target == copy_target:
             jumps.append(offset)
@@ -723,8 +705,10 @@ def _static_guard_check(
         offset
         for offset in range(0, comparison_offset - 4)
         if code[offset] == 0xE8
-        and cave_vaddr + offset + 5
-        + int.from_bytes(code[offset + 1:offset + 5], "little", signed=True)
+        and cave_vaddr
+        + offset
+        + 5
+        + int.from_bytes(code[offset + 1 : offset + 5], "little", signed=True)
         == copy_target
     ]
     if early_calls:
@@ -737,9 +721,7 @@ def _static_guard_check(
     return PASS, evidence, None
 
 
-def _boundary_compare(
-    code: bytes, boundaries: tuple[int, int]
-) -> tuple[int, int, str] | None:
+def _boundary_compare(code: bytes, boundaries: tuple[int, int]) -> tuple[int, int, str] | None:
     """Find a cmp reg, imm against the contract boundary; pattern match.
 
     Two audited guard layouts must be recognised:
@@ -775,11 +757,7 @@ def _compare_immediate(code: bytes, offset: int) -> tuple[int, str] | None:
         and 0xF8 <= code[offset + 2] <= 0xFF
     ):
         return code[offset + 3], "REX.W 83 /7 ib"  # cmp r64, imm8
-    if (
-        offset + 3 <= len(code)
-        and code[offset] == 0x83
-        and 0xF8 <= code[offset + 1] <= 0xFF
-    ):
+    if offset + 3 <= len(code) and code[offset] == 0x83 and 0xF8 <= code[offset + 1] <= 0xFF:
         return code[offset + 2], "83 /7 ib"  # cmp r32, imm8
     if (
         offset + 7 <= len(code)
@@ -788,26 +766,22 @@ def _compare_immediate(code: bytes, offset: int) -> tuple[int, str] | None:
         and 0xF8 <= code[offset + 2] <= 0xFF
     ):
         return (
-            int.from_bytes(code[offset + 3:offset + 7], "little"),
+            int.from_bytes(code[offset + 3 : offset + 7], "little"),
             "REX.W 81 /7 id",
         )  # cmp r64, imm32
-    if (
-        offset + 6 <= len(code)
-        and code[offset] == 0x81
-        and 0xF8 <= code[offset + 1] <= 0xFF
-    ):
+    if offset + 6 <= len(code) and code[offset] == 0x81 and 0xF8 <= code[offset + 1] <= 0xFF:
         return (
-            int.from_bytes(code[offset + 2:offset + 6], "little"),
+            int.from_bytes(code[offset + 2 : offset + 6], "little"),
             "81 /7 id",
         )  # cmp r32, imm32
     if offset + 5 <= len(code) and code[offset] == 0x3D:
         return (
-            int.from_bytes(code[offset + 1:offset + 5], "little"),
+            int.from_bytes(code[offset + 1 : offset + 5], "little"),
             "3d id",
         )  # cmp eax, imm32
     if offset + 6 <= len(code) and code[offset] == 0x48 and code[offset + 1] == 0x3D:
         return (
-            int.from_bytes(code[offset + 2:offset + 6], "little"),
+            int.from_bytes(code[offset + 2 : offset + 6], "little"),
             "REX.W 3d id",
         )  # cmp rax, imm32
     return None
@@ -816,9 +790,7 @@ def _compare_immediate(code: bytes, offset: int) -> tuple[int, str] | None:
 # ---------------------------------------------------------------------------
 # V5 - re-apply reproducibility (optional)
 # ---------------------------------------------------------------------------
-def check_reapply(
-    inputs: Inputs, candidate_sha: str
-) -> tuple[dict[str, Any], list[str]]:
+def check_reapply(inputs: Inputs, candidate_sha: str) -> tuple[dict[str, Any], list[str]]:
     """V5: applying the manifest to the original reproduces the candidate hash."""
     rebuilt = bytearray(inputs.original_bytes)
     for edit in inputs.manifest["edits"]:
@@ -832,7 +804,7 @@ def check_reapply(
         if len(after) != size or offset < 0 or offset + size > len(rebuilt):
             note = "V5-reapply not_run: manifest edit is out of bounds or size-inconsistent"
             return evidence_row("V5-reapply", False, NOT_RUN, None), [note]
-        rebuilt[offset:offset + size] = after
+        rebuilt[offset : offset + size] = after
     rebuilt_sha = sha256_hex(bytes(rebuilt))
     status = PASS if rebuilt_sha == candidate_sha else FAIL
     evidence = {
@@ -842,9 +814,7 @@ def check_reapply(
     }
     notes = []
     if status == FAIL:
-        notes.append(
-            f"V5-reapply fail: rebuilt hash {rebuilt_sha} != candidate {candidate_sha}"
-        )
+        notes.append(f"V5-reapply fail: rebuilt hash {rebuilt_sha} != candidate {candidate_sha}")
     return evidence_row("V5-reapply", False, status, evidence), notes
 
 
@@ -943,9 +913,7 @@ def _invalid_case_differences(observed: dict[str, Any], invalid_stderr: bytes) -
     return differences
 
 
-def _boundary_case(
-    cases: list[dict[str, Any]], kind: str, length: int
-) -> dict[str, Any] | None:
+def _boundary_case(cases: list[dict[str, Any]], kind: str, length: int) -> dict[str, Any] | None:
     """Return the first corpus case of ``kind`` whose argv[0] has ``length`` bytes."""
     kinds = ("valid",) if kind == "valid" else ("invalid", "poc")
     for case in cases:
@@ -1023,11 +991,7 @@ def _declared_copy_target(trampoline: dict[str, Any]) -> str | None:
     verifier accepts a generic copy_target_vaddr field or any field whose name
     ends with _plt_vaddr, so it never hardcodes one callee.
     """
-    keys = [
-        key
-        for key in trampoline
-        if key == "copy_target_vaddr" or key.endswith("_plt_vaddr")
-    ]
+    keys = [key for key in trampoline if key == "copy_target_vaddr" or key.endswith("_plt_vaddr")]
     if len(keys) != 1:
         return None
     value = trampoline[keys[0]]

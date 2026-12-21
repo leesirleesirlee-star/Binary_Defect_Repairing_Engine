@@ -75,9 +75,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--summary-out", type=Path, default=None)
     parser.add_argument("--model", default=None)
     parser.add_argument("--base-url", default=None)
-    parser.add_argument(
-        "--plan-schema-version", type=int, choices=(1, 2, 3), default=None
-    )
+    parser.add_argument("--plan-schema-version", type=int, choices=(1, 2, 3), default=None)
     args = parser.parse_args(argv)
 
     root = args.fixture_dir
@@ -93,9 +91,7 @@ def main(argv: list[str] | None = None) -> int:
     manifest: dict | None = None
     poc = _POC
     if is_v2:
-        manifest = json.loads(
-            (root / "fixture-manifest.json").read_text(encoding="utf-8")
-        )
+        manifest = json.loads((root / "fixture-manifest.json").read_text(encoding="utf-8"))
         poc = _load_v2_poc(root, manifest)
 
     view = build_disassembly_view(root / "vuln.elf")

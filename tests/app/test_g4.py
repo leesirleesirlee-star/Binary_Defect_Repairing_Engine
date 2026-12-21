@@ -295,9 +295,13 @@ def test_journal_after_seq_is_incremental(client: TestClient) -> None:
 
 
 def test_probe_recognizes_a_binary_before_case_files(client: TestClient) -> None:
-    response = client.post("/api/tasks/probe", json={
-        "binary_name": "vuln.elf", "binary_base64": _b64(FIXTURE.read_bytes()),
-    })
+    response = client.post(
+        "/api/tasks/probe",
+        json={
+            "binary_name": "vuln.elf",
+            "binary_base64": _b64(FIXTURE.read_bytes()),
+        },
+    )
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["supported"] is True
@@ -307,9 +311,13 @@ def test_probe_recognizes_a_binary_before_case_files(client: TestClient) -> None
 
 
 def test_probe_rejects_a_non_elf(client: TestClient) -> None:
-    response = client.post("/api/tasks/probe", json={
-        "binary_name": "not-elf.bin", "binary_base64": _b64(b"not an elf"),
-    })
+    response = client.post(
+        "/api/tasks/probe",
+        json={
+            "binary_name": "not-elf.bin",
+            "binary_base64": _b64(b"not an elf"),
+        },
+    )
     assert response.status_code == 422
     assert response.json()["detail"]["code"] == "not_an_elf"
 
@@ -320,6 +328,7 @@ def test_delete_task_removes_snapshot_journal_and_artifacts(client: TestClient) 
     assert client.delete(f"/api/tasks/{task_id}").status_code == 200
     assert client.get(f"/api/tasks/{task_id}").status_code == 404
     from app.tasks import _TASK_ROOT
+
     root = _TASK_ROOT.parent
     assert not (root / "events" / f"{task_id}.jsonl").exists()
     assert not (root / "artifacts" / task_id).exists()
@@ -327,7 +336,8 @@ def test_delete_task_removes_snapshot_journal_and_artifacts(client: TestClient) 
 
 def test_case_file_must_be_an_oracle_json(client: TestClient) -> None:
     payload = {
-        "binary_name": "vuln.elf", "binary_base64": _b64(FIXTURE.read_bytes()),
+        "binary_name": "vuln.elf",
+        "binary_base64": _b64(FIXTURE.read_bytes()),
         "case_files": [{"name": "manifest.json", "content_base64": _b64(b'{"deps": []}')}],
     }
     response = client.post("/api/tasks/upload", json=payload)
@@ -337,7 +347,8 @@ def test_case_file_must_be_an_oracle_json(client: TestClient) -> None:
 
 def test_both_valid_and_poc_cases_are_required(client: TestClient) -> None:
     payload = {
-        "binary_name": "vuln.elf", "binary_base64": _b64(FIXTURE.read_bytes()),
+        "binary_name": "vuln.elf",
+        "binary_base64": _b64(FIXTURE.read_bytes()),
         "case_files": [{"name": "valid.json", "content_base64": _b64(b'{"valid": [""]}')}],
     }
     response = client.post("/api/tasks/upload", json=payload)
@@ -346,11 +357,16 @@ def test_both_valid_and_poc_cases_are_required(client: TestClient) -> None:
 
 
 def test_probe_refuses_a_binary_outside_the_frozen_fixture(client: TestClient) -> None:
-    response = client.post("/api/tasks/probe", json={
-        "binary_name": "other.elf", "binary_base64": _b64(FIXTURE.read_bytes() + b"\n"),
-    })
+    response = client.post(
+        "/api/tasks/probe",
+        json={
+            "binary_name": "other.elf",
+            "binary_base64": _b64(FIXTURE.read_bytes() + b"\n"),
+        },
+    )
     assert response.status_code == 422
     assert response.json()["detail"]["code"] == "unsupported_binary_scope"
+
 
 def test_plain_text_poc_file_is_accepted_after_a_json_valid_list(client: TestClient) -> None:
     """A plain-text failing-case file is valid intake, not a hard 422."""
@@ -359,10 +375,11 @@ def test_plain_text_poc_file_is_accepted_after_a_json_valid_list(client: TestCli
         "binary_base64": _b64(FIXTURE.read_bytes()),
         "defect": "输入过长会导致崩溃",
         "case_files": [
-            {"name": "valid.json",
-             "content_base64": _b64(json.dumps({"valid": ["", "A"]}).encode("utf-8"))},
-            {"name": "poc.txt",
-             "content_base64": _b64(b"A" * 64 + b"\n" + b"B" * 80 + b"\n")},
+            {
+                "name": "valid.json",
+                "content_base64": _b64(json.dumps({"valid": ["", "A"]}).encode("utf-8")),
+            },
+            {"name": "poc.txt", "content_base64": _b64(b"A" * 64 + b"\n" + b"B" * 80 + b"\n")},
         ],
     }
     response = client.post("/api/tasks/upload", json=payload)
@@ -376,6 +393,7 @@ def test_plain_text_poc_file_is_accepted_after_a_json_valid_list(client: TestCli
 
 def test_plain_text_cases_are_bucketed_by_filename(client: TestClient) -> None:
     """poc/invalid/crash/error filenames are failing cases; the rest are valid."""
+
     def text(*lines: str) -> str:
         return _b64("\n".join(lines).encode("utf-8"))
 
@@ -399,42 +417,56 @@ def test_plain_text_cases_are_bucketed_by_filename(client: TestClient) -> None:
 
 def test_plain_text_cases_still_refuse_junk(client: TestClient) -> None:
     """Non-UTF-8, likely-binary and oversized text case files stay 422s."""
-    def upload(case_files: list[dict]) -> object:
-        return client.post("/api/tasks/upload", json={
-            "binary_name": "vuln.elf",
-            "binary_base64": _b64(FIXTURE.read_bytes()),
-            "case_files": case_files,
-        })
 
-    valid = {"name": "valid.json",
-             "content_base64": _b64(json.dumps({"valid": [""]}).encode("utf-8"))}
-    not_utf8 = upload([
-        valid,
-        {"name": "poc.txt", "content_base64": _b64(b"\xff\xfe\x00")},
-    ])
+    def upload(case_files: list[dict]) -> object:
+        return client.post(
+            "/api/tasks/upload",
+            json={
+                "binary_name": "vuln.elf",
+                "binary_base64": _b64(FIXTURE.read_bytes()),
+                "case_files": case_files,
+            },
+        )
+
+    valid = {
+        "name": "valid.json",
+        "content_base64": _b64(json.dumps({"valid": [""]}).encode("utf-8")),
+    }
+    not_utf8 = upload(
+        [
+            valid,
+            {"name": "poc.txt", "content_base64": _b64(b"\xff\xfe\x00")},
+        ]
+    )
     assert not_utf8.status_code == 422
     assert not_utf8.json()["detail"]["code"] == "cases_not_utf8"
     assert "must be UTF-8 text" in not_utf8.json()["detail"]["problems"][0]
 
-    likely_binary = upload([
-        valid,
-        {"name": "poc.txt", "content_base64": _b64(b"\x00\x01\x02\x03")},
-    ])
+    likely_binary = upload(
+        [
+            valid,
+            {"name": "poc.txt", "content_base64": _b64(b"\x00\x01\x02\x03")},
+        ]
+    )
     assert likely_binary.status_code == 422
     assert likely_binary.json()["detail"]["code"] == "invalid_cases"
     assert "binary content" in likely_binary.json()["detail"]["problems"][0]
 
-    oversize = upload([
-        valid,
-        {"name": "poc.txt", "content_base64": _b64(b"A" * (1024 * 1024 + 1))},
-    ])
+    oversize = upload(
+        [
+            valid,
+            {"name": "poc.txt", "content_base64": _b64(b"A" * (1024 * 1024 + 1))},
+        ]
+    )
     assert oversize.status_code == 422
     assert oversize.json()["detail"]["code"] == "cases_too_large"
 
-    unknown_type = upload([
-        valid,
-        {"name": "cases.yaml", "content_base64": _b64(b"valid: []")},
-    ])
+    unknown_type = upload(
+        [
+            valid,
+            {"name": "cases.yaml", "content_base64": _b64(b"valid: []")},
+        ]
+    )
     assert unknown_type.status_code == 422
     assert unknown_type.json()["detail"]["code"] == "invalid_case_file_type"
     assert unknown_type.json()["detail"]["accepted"] == [".json", ".txt", ".text", ".poc"]
@@ -444,10 +476,13 @@ def test_probe_of_a_static_only_registry_fixture_is_an_honest_scope_answer(
     client: TestClient,
 ) -> None:
     """The analyzer's unsupported-class refusal is no_supported_finding, not 422."""
-    response = client.post("/api/tasks/probe", json={
-        "binary_name": "vuln.elf",
-        "binary_base64": _b64(STATIC_ONLY_FIXTURE.read_bytes()),
-    })
+    response = client.post(
+        "/api/tasks/probe",
+        json={
+            "binary_name": "vuln.elf",
+            "binary_base64": _b64(STATIC_ONLY_FIXTURE.read_bytes()),
+        },
+    )
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["supported"] is False
@@ -457,4 +492,3 @@ def test_probe_of_a_static_only_registry_fixture_is_an_honest_scope_answer(
     assert "unsupported defect class" in (body["unsupported_detail"] or "")
     assert body["finding"]["status"] == "no_supported_finding"
     assert body["next"] == "add_case_files"
-

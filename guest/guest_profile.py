@@ -13,9 +13,9 @@ from __future__ import annotations
 # Lima image cache by preflight).
 IMAGE_LOCATION = (
     "https://cloud-images.ubuntu.com/releases/noble/release-20261017/"
-    "ubuntu-24.04-server-cloudimg-arm64.img")
-IMAGE_DIGEST = (
-    "sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e")
+    "ubuntu-24.04-server-cloudimg-arm64.img"
+)
+IMAGE_DIGEST = "sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e"
 
 GUEST_ARCH = "aarch64"
 GUEST_VM_TYPE = "vz"

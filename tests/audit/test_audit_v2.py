@@ -20,13 +20,9 @@ from pipeline.audit.__main__ import _load_v2_poc
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE_DIR = ROOT / "fixtures" / "null-deref-01"
 CONTRACT = json.loads((FIXTURE_DIR / "contract.json").read_text(encoding="utf-8"))
-MANIFEST = json.loads(
-    (FIXTURE_DIR / "fixture-manifest.json").read_text(encoding="utf-8")
-)
+MANIFEST = json.loads((FIXTURE_DIR / "fixture-manifest.json").read_text(encoding="utf-8"))
 LEGACY_CONTRACT = json.loads(
-    (ROOT / "fixtures" / "stack-overflow-01" / "contract.json").read_text(
-        encoding="utf-8"
-    )
+    (ROOT / "fixtures" / "stack-overflow-01" / "contract.json").read_text(encoding="utf-8")
 )
 CONTRACT_SHA = hashlib.sha256((FIXTURE_DIR / "contract.json").read_bytes()).hexdigest()
 POC = {"input": "A" * 64, "observed_output": {"signal": "SIGSEGV"}}
@@ -135,9 +131,7 @@ def temp_out():
 
 
 def test_v2_report_records_defect_class_and_validates() -> None:
-    report = build_report(
-        **_report_kwargs(defect_class=CONTRACT["defect_class"])
-    )
+    report = build_report(**_report_kwargs(defect_class=CONTRACT["defect_class"]))
     assert report["defect_class"] == "null-pointer-dereference"
     schema = json.loads(
         (ROOT / "schemas" / "AuditReportV1.schema.json").read_text(encoding="utf-8")
@@ -169,9 +163,7 @@ def test_rubric_is_class_neutral() -> None:
 
 def test_run_audit_forwards_v2_inputs_to_every_run() -> None:
     finding = {"schema_version": 2, "defect_class": CONTRACT["defect_class"]}
-    with mock.patch(
-        "pipeline.audit.harness.run_plan", return_value=_fake_record()
-    ) as patched:
+    with mock.patch("pipeline.audit.harness.run_plan", return_value=_fake_record()) as patched:
         records = run_audit(
             CONTRACT,
             {"schema_version": 1},
@@ -193,9 +185,7 @@ def test_run_audit_forwards_v2_inputs_to_every_run() -> None:
 
 
 def test_run_audit_legacy_call_forwards_no_v2_inputs() -> None:
-    with mock.patch(
-        "pipeline.audit.harness.run_plan", return_value=_fake_record()
-    ) as patched:
+    with mock.patch("pipeline.audit.harness.run_plan", return_value=_fake_record()) as patched:
         run_audit(
             LEGACY_CONTRACT,
             {"schema_version": 1},
@@ -268,9 +258,7 @@ def test_cli_v2_builds_a_finding_when_none_is_given(temp_out, monkeypatch) -> No
     }
     import pipeline.analyze.detect as detect
 
-    monkeypatch.setattr(
-        detect, "build_finding", lambda view, contract, manifest: fake_finding
-    )
+    monkeypatch.setattr(detect, "build_finding", lambda view, contract, manifest: fake_finding)
     captured: dict = {}
 
     def fake_run_audit(contract, view, poc, **kwargs):

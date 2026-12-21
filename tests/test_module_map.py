@@ -122,12 +122,13 @@ def test_project_owner_governance_baseline() -> None:
     assert contract is not None and contract.owner == "@huajinyao"
     infra = match_path("AGENTS.md", REGISTRY)
     assert infra is not None and infra.owner == "@huajinyao"
-    pool = ("@leesirleesirlee-star", "@chenfanaichifan",
-            "@hxw64", "@lyz200807")
+    pool = ("@leesirleesirlee-star", "@chenfanaichifan", "@hxw64", "@lyz200807")
     owners = (root / ".github" / "CODEOWNERS").read_text(encoding="utf-8")
     code_owner_lines = [
-        line.strip() for line in owners.splitlines()
-        if line.strip() and not line.strip().startswith("#")]
+        line.strip()
+        for line in owners.splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    ]
     assert code_owner_lines
     for stripped in code_owner_lines:
         for handle in pool:
@@ -141,8 +142,7 @@ def test_project_owner_governance_baseline() -> None:
     assert "not a code owner" in agents
     assert "sole formal PR approver" not in agents
     assert "module:integration" in agents
-    ownership = (root / "docs" / "plan" / "01-team-ownership.md").read_text(
-        encoding="utf-8")
+    ownership = (root / "docs" / "plan" / "01-team-ownership.md").read_text(encoding="utf-8")
     assert "Amendment 2026-12-15" in ownership
     assert "Approval pool" in ownership
     assert "Any ONE APPROVED review" in ownership
@@ -177,7 +177,10 @@ def test_d01a_active_three_module_ownership() -> None:
     assert actual == expected
     assert len(actual) == 12
     assert {owner for _, owner in actual.values()} == {
-        "@leesirleesirlee-star", "@huajinyao", "@hxw64"}
+        "@leesirleesirlee-star",
+        "@huajinyao",
+        "@hxw64",
+    }
     assert sum(seat == "M1" for seat, _ in actual.values()) == 3
     assert sum(seat == "M2" for seat, _ in actual.values()) == 6
     assert sum(seat == "M4" for seat, _ in actual.values()) == 3
@@ -186,8 +189,7 @@ def test_d01a_active_three_module_ownership() -> None:
     assert REGISTRY.seats["M5"] == "@lyz200807"
 
     agents = (root / "AGENTS.md").read_text(encoding="utf-8")
-    ownership = (root / "docs" / "plan" / "01-team-ownership.md").read_text(
-        encoding="utf-8")
+    ownership = (root / "docs" / "plan" / "01-team-ownership.md").read_text(encoding="utf-8")
     assert "ADR-0017" in agents
     assert "Amendment 2026-12-19" in ownership
     assert "ADR-0017" in ownership and "D-01A" in ownership

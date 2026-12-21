@@ -244,8 +244,7 @@ def _site_bytes(elf: ELF64, fixture: FixtureMeta) -> bytes:
     if declared is not None:
         if len(declared) != SITE_PATCH_SIZE:
             raise ApplyPlanError(
-                f"manifest defect_site.bytes is {len(declared)} bytes, expected "
-                f"{SITE_PATCH_SIZE}"
+                f"manifest defect_site.bytes is {len(declared)} bytes, expected {SITE_PATCH_SIZE}"
             )
         if actual != declared:
             raise ApplyPlanError(
@@ -307,11 +306,7 @@ def _changed_offsets(before: bytes, after: bytes) -> set[int]:
     """Return the file offsets whose byte differs between two images."""
     if len(before) != len(after):
         raise ApplyPlanError("candidate image length changed")
-    return {
-        index
-        for index, (old, new) in enumerate(zip(before, after, strict=True))
-        if old != new
-    }
+    return {index for index, (old, new) in enumerate(zip(before, after, strict=True)) if old != new}
 
 
 def _validate_manifest_v2(manifest: dict[str, Any]) -> None:
@@ -348,9 +343,7 @@ def _manifest_edits(manifest: dict[str, Any]) -> list[Edit]:
                 )
             )
         except (KeyError, TypeError, ValueError) as exc:
-            raise ApplyPlanError(
-                f"manifest edits[{index}] cannot be replayed: {exc}"
-            ) from exc
+            raise ApplyPlanError(f"manifest edits[{index}] cannot be replayed: {exc}") from exc
     return edits
 
 
@@ -429,10 +422,7 @@ def _self_check(
     )
     record(
         "no_wx_segment",
-        all(
-            (segment.p_flags & (PF_W | PF_X)) != (PF_W | PF_X)
-            for segment in after_pt_load
-        ),
+        all((segment.p_flags & (PF_W | PF_X)) != (PF_W | PF_X) for segment in after_pt_load),
         "candidate has a writable and executable PT_LOAD",
     )
 
@@ -442,8 +432,7 @@ def _self_check(
         size = entry["size"]
         at_site = address == fixture.site_vaddr and size == SITE_PATCH_SIZE
         inside_reserved = (
-            fixture.reserved_start <= address
-            and address + size <= fixture.reserved_end
+            fixture.reserved_start <= address and address + size <= fixture.reserved_end
         )
         if not (at_site or inside_reserved):
             outside.append(entry["name"])
@@ -469,8 +458,7 @@ def _self_check(
         blob = bytes.fromhex(stub["blob"])
         record(
             "stub_inside_reserved_range",
-            fixture.reserved_start
-            <= entry_vaddr
+            fixture.reserved_start <= entry_vaddr
             and entry_vaddr + len(blob) <= fixture.reserved_end,
             "stub is not entirely inside the reserved range",
         )
@@ -509,9 +497,7 @@ def _self_check(
         reaches = False
         if len(redirect) == SITE_PATCH_SIZE and redirect[0] == _CALL_OPCODE:
             displacement = struct.unpack("<i", redirect[1:])[0]
-            reaches = (
-                fixture.site_vaddr + SITE_PATCH_SIZE + displacement == entry_vaddr
-            )
+            reaches = fixture.site_vaddr + SITE_PATCH_SIZE + displacement == entry_vaddr
         record(
             "redirect_reaches_stub",
             reaches,
@@ -603,9 +589,7 @@ def _build_plan_edits(
             f"{_hex(entry_vaddr)} does not fit the reserved range "
             f"[{_hex(fixture.reserved_start)}, {_hex(fixture.reserved_end)})"
         )
-    cave_segment = _segment_for(
-        elf, entry_vaddr, stub.total_size, what="stub cave"
-    )
+    cave_segment = _segment_for(elf, entry_vaddr, stub.total_size, what="stub cave")
     cave_offset = elf.vaddr_to_offset(entry_vaddr, stub.total_size)
     cave_original = elf.read_vaddr(entry_vaddr, stub.total_size)
     if any(cave_original):
@@ -626,8 +610,7 @@ def _build_plan_edits(
             old_bytes=site_bytes,
             name="patch_site",
             purpose=(
-                f"{bound.primitive}: redirect the defect call to the stub at "
-                f"{_hex(entry_vaddr)}"
+                f"{bound.primitive}: redirect the defect call to the stub at {_hex(entry_vaddr)}"
             ),
         ),
         Edit(
@@ -659,9 +642,7 @@ def _build_manifest(
     guard: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Build the EditManifestV2 from measured candidate facts."""
-    site_segment = _segment_for(
-        elf, fixture.site_vaddr, SITE_PATCH_SIZE, what="defect site"
-    )
+    site_segment = _segment_for(elf, fixture.site_vaddr, SITE_PATCH_SIZE, what="defect site")
     patch_site = {
         "vaddr": _hex(fixture.site_vaddr),
         "file_offset": _hex(elf.vaddr_to_offset(fixture.site_vaddr, SITE_PATCH_SIZE)),
@@ -701,9 +682,7 @@ def _build_manifest(
             "code_size": stub.code_size,
             "data_size": stub.data_size,
             "data_vaddr": _hex(stub.data_vaddr),
-            "labels": {
-                name: _hex(vaddr) for name, vaddr in sorted(stub.labels.items())
-            },
+            "labels": {name: _hex(vaddr) for name, vaddr in sorted(stub.labels.items())},
         }
     edit_records = _edit_records(elf, edits, [edit.purpose for edit in edits])
 
@@ -716,13 +695,9 @@ def _build_manifest(
         record["name"]
         for record in edit_records
         if not (
-            (
-                int(record["vaddr"], 16) == fixture.site_vaddr
-                and record["size"] == SITE_PATCH_SIZE
-            )
+            (int(record["vaddr"], 16) == fixture.site_vaddr and record["size"] == SITE_PATCH_SIZE)
             or (
-                fixture.reserved_start
-                <= int(record["vaddr"], 16)
+                fixture.reserved_start <= int(record["vaddr"], 16)
                 and int(record["vaddr"], 16) + record["size"] <= fixture.reserved_end
             )
         )
@@ -1002,13 +977,9 @@ def apply_plan(
     )
     site_patch = edits[0].new_bytes
     if len(site_patch) != SITE_PATCH_SIZE:
-        raise ApplyPlanError(
-            f"site patch is {len(site_patch)} bytes, expected {SITE_PATCH_SIZE}"
-        )
+        raise ApplyPlanError(f"site patch is {len(site_patch)} bytes, expected {SITE_PATCH_SIZE}")
     if site_patch[0] not in (_CALL_OPCODE, 0x90):
-        raise ApplyPlanError(
-            f"site patch opcode 0x{site_patch[0]:02x} is neither e8 nor 90"
-        )
+        raise ApplyPlanError(f"site patch opcode 0x{site_patch[0]:02x} is neither e8 nor 90")
 
     candidate = _apply_edits_to_image(elf, edits)
     try:
@@ -1041,24 +1012,16 @@ def apply_plan(
     _validate_manifest_v2(manifest)
     self_check = _self_check(elf, candidate_elf, candidate, manifest, fixture)
     if self_check["status"] != "checks_passed":
-        raise ApplyPlanError(
-            "self-check failed: " + "; ".join(self_check["failures"])
-        )
+        raise ApplyPlanError("self-check failed: " + "; ".join(self_check["failures"]))
 
     out = Path(out_dir)
     candidate_path = out / "candidate.elf"
     manifest_path = out / "edit-manifest.json"
     record_path = out / "candidate-v2.json"
-    if (
-        candidate_path.exists()
-        or manifest_path.exists()
-        or record_path.exists()
-    ):
+    if candidate_path.exists() or manifest_path.exists() or record_path.exists():
         raise ApplyPlanError(f"refusing to overwrite existing artifacts in {out}")
 
-    manifest_bytes = (
-        json.dumps(manifest, indent=2, sort_keys=True) + "\n"
-    ).encode("utf-8")
+    manifest_bytes = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8")
     manifest_file_sha256 = _sha256(manifest_bytes)
     record = _candidate_record(
         fixture,
@@ -1069,9 +1032,7 @@ def apply_plan(
         edit_records,
         created_at,
     )
-    record_bytes = (
-        json.dumps(record, indent=2, sort_keys=True) + "\n"
-    ).encode("utf-8")
+    record_bytes = (json.dumps(record, indent=2, sort_keys=True) + "\n").encode("utf-8")
 
     out.mkdir(parents=True, exist_ok=True)
     candidate_path.write_bytes(candidate)
@@ -1208,8 +1169,7 @@ def apply_guard(
             old_bytes=site_bytes,
             name="patch_site",
             purpose=(
-                f"dsl_site_guard: redirect the defect call to the guard at "
-                f"{_hex(entry_vaddr)}"
+                f"dsl_site_guard: redirect the defect call to the guard at {_hex(entry_vaddr)}"
             ),
         ),
         Edit(
@@ -1231,7 +1191,9 @@ def apply_guard(
 
     if reject_mode != "terminate":
         reject_cert = reject_mode_certificate(
-            stub=stub, reject_mode=reject_mode, site_vaddr=fixture.site_vaddr,
+            stub=stub,
+            reject_mode=reject_mode,
+            site_vaddr=fixture.site_vaddr,
             error_block_vaddr=error_block_vaddr,
         )
         if not reject_cert["all_passed"]:
@@ -1286,16 +1248,12 @@ def apply_guard(
     if candidate_path.exists() or manifest_path.exists() or record_path.exists():
         raise ApplyPlanError(f"refusing to overwrite existing artifacts in {out}")
 
-    manifest_bytes = (
-        json.dumps(manifest, indent=2, sort_keys=True) + "\n"
-    ).encode("utf-8")
+    manifest_bytes = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8")
     manifest_file_sha256 = _sha256(manifest_bytes)
     record = _candidate_record(
         fixture, bound, candidate, manifest, manifest_file_sha256, edit_records, created_at
     )
-    record_bytes = (
-        json.dumps(record, indent=2, sort_keys=True) + "\n"
-    ).encode("utf-8")
+    record_bytes = (json.dumps(record, indent=2, sort_keys=True) + "\n").encode("utf-8")
 
     out.mkdir(parents=True, exist_ok=True)
     candidate_path.write_bytes(candidate)
@@ -1318,13 +1276,10 @@ def apply_guard(
         "fixture_unchanged": True,
         "self_check": "checks_passed",
         "reject_mode": reject_mode,
-        "error_block_vaddr": (
-            hex(error_block_vaddr) if error_block_vaddr is not None else None
-        ),
+        "error_block_vaddr": (hex(error_block_vaddr) if error_block_vaddr is not None else None),
         "verdict": None,
         "executed_on_host": False,
     }
-
 
 
 def _validate_instruction_guard_manifest(manifest: dict[str, Any]) -> None:
@@ -1337,9 +1292,7 @@ def _validate_instruction_guard_manifest(manifest: dict[str, Any]) -> None:
     try:
         schema = json.loads(INSTRUCTION_GUARD_MANIFEST_SCHEMA.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        raise ApplyPlanError(
-            f"cannot read {INSTRUCTION_GUARD_MANIFEST_SCHEMA}: {exc}"
-        ) from exc
+        raise ApplyPlanError(f"cannot read {INSTRUCTION_GUARD_MANIFEST_SCHEMA}: {exc}") from exc
     errors = sorted(
         jsonschema.Draft202012Validator(schema).iter_errors(manifest),
         key=lambda error: list(error.path),
@@ -1347,9 +1300,8 @@ def _validate_instruction_guard_manifest(manifest: dict[str, Any]) -> None:
     if errors:
         error = errors[0]
         where = ".".join(str(part) for part in error.path) or "<root>"
-        raise ApplyPlanError(
-            f"instruction-guard manifest is invalid at {where}: {error.message}"
-        )
+        raise ApplyPlanError(f"instruction-guard manifest is invalid at {where}: {error.message}")
+
 
 def apply_instruction_guard(
     binary: str | Path,
@@ -1449,19 +1401,13 @@ def apply_instruction_guard(
                     unsupported_reason=REASON_INSUFFICIENT_CAVE_SPACE,
                 ) from exc
             original_segment = next(
-                (
-                    segment
-                    for segment in elf.segments
-                    if segment.index == injected_segment.index
-                ),
+                (segment for segment in elf.segments if segment.index == injected_segment.index),
                 None,
             )
             if original_segment is not None and original_segment.p_type == PT_LOAD:
                 # Segment extension appends code at the old end of the segment,
                 # not at the segment's base address.
-                entry_base = (
-                    original_segment.p_vaddr + original_segment.p_filesz
-                )
+                entry_base = original_segment.p_vaddr + original_segment.p_filesz
             else:
                 entry_base = injected_segment.p_vaddr
             injection_info = {
@@ -1566,7 +1512,10 @@ def apply_instruction_guard(
         _form, _length = _decode_non_call_instruction(instruction)
         patch_size = 5 if _length <= 5 else _length
         reject_cert = reject_mode_certificate(
-            stub=stub, reject_mode=reject_mode, site_vaddr=site_vaddr, patch_size=patch_size,
+            stub=stub,
+            reject_mode=reject_mode,
+            site_vaddr=site_vaddr,
+            patch_size=patch_size,
             error_block_vaddr=error_block_vaddr,
         )
         if not reject_cert["all_passed"]:
@@ -1623,8 +1572,8 @@ def apply_instruction_guard(
     }
     if injection_info is not None:
         appended = candidate[
-            injection_info["appended_start"] :
-            injection_info["appended_start"] + injection_info["appended_length"]
+            injection_info["appended_start"] : injection_info["appended_start"]
+            + injection_info["appended_length"]
         ]
         manifest["injection"] = _injection_manifest(
             injection_info["original"],
@@ -1657,9 +1606,7 @@ def apply_instruction_guard(
     manifest_path = out / "edit-manifest.json"
     if candidate_path.exists() or manifest_path.exists():
         raise ApplyPlanError(f"refusing to overwrite existing artifacts in {out}")
-    manifest_bytes = (json.dumps(manifest, indent=2, sort_keys=True) + chr(10)).encode(
-        "utf-8"
-    )
+    manifest_bytes = (json.dumps(manifest, indent=2, sort_keys=True) + chr(10)).encode("utf-8")
     out.mkdir(parents=True, exist_ok=True)
     candidate_path.write_bytes(candidate)
     manifest_path.write_bytes(manifest_bytes)
@@ -1676,12 +1623,11 @@ def apply_instruction_guard(
         "certificate_all_passed": certificate["all_passed"],
         "self_check": "checks_passed",
         "reject_mode": reject_mode,
-        "error_block_vaddr": (
-            hex(error_block_vaddr) if error_block_vaddr is not None else None
-        ),
+        "error_block_vaddr": (hex(error_block_vaddr) if error_block_vaddr is not None else None),
         "verdict": None,
         "executed_on_host": False,
     }
+
 
 def _load_validated_json(path: str | Path, schema_path: Path, label: str) -> dict[str, Any]:
     """Load a JSON object and validate it against a checked-in schema."""
@@ -1745,9 +1691,7 @@ def apply_guard_plan(
     finding_roles = finding["roles"]
     missing = [role for role in roles_used if role not in finding_roles]
     if missing:
-        raise ApplyPlanError(
-            "plan uses roles absent from the finding: " + ", ".join(missing)
-        )
+        raise ApplyPlanError("plan uses roles absent from the finding: " + ", ".join(missing))
     guard = plan.get("guard")
     if not isinstance(guard, dict) or not isinstance(guard.get("source"), str):
         raise ApplyPlanError("site_guard plan requires guard.source")
@@ -1765,7 +1709,8 @@ def apply_guard_plan(
         parameters=parameters,
         plan_id=plan["plan_id"],
         guard_language=guard.get("language", "asm"),
-        reject_mode=reject_mode, now=now,
+        reject_mode=reject_mode,
+        now=now,
     )
 
 
@@ -1793,9 +1738,7 @@ def apply_literalize(
     except PlanV2Error as exc:
         raise ApplyPlanError(str(exc)) from exc
     if "format_literalize" not in fixture.repair_primitives:
-        raise ApplyPlanError(
-            "fixture does not allow the format_literalize primitive"
-        )
+        raise ApplyPlanError("fixture does not allow the format_literalize primitive")
     try:
         elf = ELF64.from_path(fixture.elf_path)
     except (OSError, ELFError) as exc:
@@ -1841,8 +1784,7 @@ def apply_literalize(
             old_bytes=site_bytes,
             name="patch_site",
             purpose=(
-                "format_literalize: redirect the defect call to the cave at "
-                f"{_hex(entry_vaddr)}"
+                f"format_literalize: redirect the defect call to the cave at {_hex(entry_vaddr)}"
             ),
         ),
         Edit(
@@ -1860,9 +1802,7 @@ def apply_literalize(
         raise ApplyPlanError(f"candidate does not parse as ELF64: {exc}") from exc
     replay = _apply_edits_to_image(elf, edits)
     if replay != candidate:
-        raise ApplyPlanError(
-            "reapplying the literalize edits did not reproduce the candidate"
-        )
+        raise ApplyPlanError("reapplying the literalize edits did not reproduce the candidate")
 
     created_at = _now(now)
     bound = BoundPlan(
@@ -1897,12 +1837,8 @@ def apply_literalize(
         manifest_sha256=manifest["manifest_sha256"],
     )
     if not certificate["all_passed"]:
-        failed = [
-            check["id"] for check in certificate["checks"] if not check["passed"]
-        ]
-        raise ApplyPlanError(
-            "literalize certificate failed: " + ", ".join(failed)
-        )
+        failed = [check["id"] for check in certificate["checks"] if not check["passed"]]
+        raise ApplyPlanError("literalize certificate failed: " + ", ".join(failed))
 
     out = Path(out_dir)
     candidate_path = out / "candidate.elf"
@@ -1917,19 +1853,13 @@ def apply_literalize(
     ):
         raise ApplyPlanError(f"refusing to overwrite existing artifacts in {out}")
 
-    manifest_bytes = (
-        json.dumps(manifest, indent=2, sort_keys=True) + "\n"
-    ).encode("utf-8")
+    manifest_bytes = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8")
     manifest_file_sha256 = _sha256(manifest_bytes)
     record = _candidate_record(
         fixture, bound, candidate, manifest, manifest_file_sha256, edit_records, created_at
     )
-    record_bytes = (
-        json.dumps(record, indent=2, sort_keys=True) + "\n"
-    ).encode("utf-8")
-    certificate_bytes = (
-        json.dumps(certificate, indent=2, sort_keys=True) + "\n"
-    ).encode("utf-8")
+    record_bytes = (json.dumps(record, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    certificate_bytes = (json.dumps(certificate, indent=2, sort_keys=True) + "\n").encode("utf-8")
 
     out.mkdir(parents=True, exist_ok=True)
     candidate_path.write_bytes(candidate)
@@ -2095,9 +2025,7 @@ def apply_literalize_inplace(
         ),
         "target": fixture.target_name,
         "target_vaddr": _hex(target_vaddr),
-        "purpose": (
-            "format_literalize in-place: constant-format load, no redirect and no cave"
-        ),
+        "purpose": ("format_literalize in-place: constant-format load, no redirect and no cave"),
     }
     edit_records = _edit_records(elf, edits, [edit.purpose for edit in edits])
     changed = _changed_offsets(elf.data, candidate)
@@ -2182,9 +2110,7 @@ def apply_literalize_inplace(
         fixture, bound, candidate, manifest, manifest_file_sha256, edit_records, created_at
     )
     record_bytes = (json.dumps(record, indent=2, sort_keys=True) + "\n").encode("utf-8")
-    certificate_bytes = (
-        json.dumps(certificate, indent=2, sort_keys=True) + "\n"
-    ).encode("utf-8")
+    certificate_bytes = (json.dumps(certificate, indent=2, sort_keys=True) + "\n").encode("utf-8")
     out.mkdir(parents=True, exist_ok=True)
     candidate_path.write_bytes(candidate)
     manifest_path.write_bytes(manifest_bytes)
@@ -2242,9 +2168,7 @@ def apply_replace_plan(
     if plan["contract_sha256"] != fixture.contract_sha256:
         raise ApplyPlanError("plan contract_sha256 does not match the fixture contract")
     if plan["action"] != "literalize_format":
-        raise ApplyPlanError(
-            f"FixPlanV3 action {plan['action']!r} is not literalize_format"
-        )
+        raise ApplyPlanError(f"FixPlanV3 action {plan['action']!r} is not literalize_format")
     if int(plan["diagnosis"]["address"], 16) != fixture.site_vaddr:
         raise ApplyPlanError("plan diagnosis address does not match the defect site")
     if int(finding["address"], 16) != fixture.site_vaddr:
@@ -2254,9 +2178,7 @@ def apply_replace_plan(
     finding_roles = finding["roles"]
     missing = [role for role in roles_used if role not in finding_roles]
     if missing:
-        raise ApplyPlanError(
-            "plan uses roles absent from the finding: " + ", ".join(missing)
-        )
+        raise ApplyPlanError("plan uses roles absent from the finding: " + ", ".join(missing))
     return apply_literalize(
         fixture_dir,
         fixture.literal_format,
@@ -2264,6 +2186,7 @@ def apply_replace_plan(
         plan_id=plan["plan_id"],
         now=now,
     )
+
 
 def main(argv: list[str] | None = None) -> int:
     """CLI entry point; prints JSON and never executes the candidate."""

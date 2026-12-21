@@ -59,26 +59,73 @@ __all__ = [
 ROLES = ("destination", "source", "size")
 
 #: Mnemonics the model may write.  A strict subset of what asm64.py encodes.
-ALLOWED_MNEMONICS = frozenset({
-    "mov", "lea", "xor", "add", "sub", "cmp", "test", "inc", "dec", "nop",
-    "jmp", "je", "jne", "jz", "jnz", "jb", "jae", "ja", "jbe", "jl", "jle",
-    "jg", "jge",
-})
+ALLOWED_MNEMONICS = frozenset(
+    {
+        "mov",
+        "lea",
+        "xor",
+        "add",
+        "sub",
+        "cmp",
+        "test",
+        "inc",
+        "dec",
+        "nop",
+        "jmp",
+        "je",
+        "jne",
+        "jz",
+        "jnz",
+        "jb",
+        "jae",
+        "ja",
+        "jbe",
+        "jl",
+        "jle",
+        "jg",
+        "jge",
+    }
+)
 
 #: Conditional branches (used to enforce local-label jump targets).
-JCC_MNEMONICS = frozenset({
-    "je", "jne", "jz", "jnz", "jb", "jae", "ja", "jbe", "jl", "jle", "jg", "jge",
-})
+JCC_MNEMONICS = frozenset(
+    {
+        "je",
+        "jne",
+        "jz",
+        "jnz",
+        "jb",
+        "jae",
+        "ja",
+        "jbe",
+        "jl",
+        "jle",
+        "jg",
+        "jge",
+    }
+)
 
 #: Labels the engine defines; the model may reference but never define them.
 _RESERVED_LABELS = frozenset({".valid", ".reject"})
 
 #: 64-bit register name -> its 32-bit name, for role-binding protection.
 _64_TO_32 = {
-    "rax": "eax", "rcx": "ecx", "rdx": "edx", "rbx": "ebx",
-    "rsp": "esp", "rbp": "ebp", "rsi": "esi", "rdi": "edi",
-    "r8": "r8d", "r9": "r9d", "r10": "r10d", "r11": "r11d",
-    "r12": "r12d", "r13": "r13d", "r14": "r14d", "r15": "r15d",
+    "rax": "eax",
+    "rcx": "ecx",
+    "rdx": "edx",
+    "rbx": "ebx",
+    "rsp": "esp",
+    "rbp": "ebp",
+    "rsi": "esi",
+    "rdi": "edi",
+    "r8": "r8d",
+    "r9": "r9d",
+    "r10": "r10d",
+    "r11": "r11d",
+    "r12": "r12d",
+    "r13": "r13d",
+    "r14": "r14d",
+    "r15": "r15d",
 }
 _ALL_REGISTERS = frozenset(_64_TO_32) | frozenset(_64_TO_32.values())
 
@@ -171,8 +218,7 @@ def _check_operand(operand: str, protected: set[str], mnemonic: str) -> None:
     for token in _TOKEN_SPLIT.split(operand):
         if token in _ALL_REGISTERS and token in protected:
             raise DslError(
-                f"bare role register {token!r}; reference the role by its "
-                "placeholder instead"
+                f"bare role register {token!r}; reference the role by its placeholder instead"
             )
     if mnemonic == "jmp" or mnemonic in JCC_MNEMONICS:
         if not _LOCAL_LABEL.match(operand):
@@ -196,7 +242,7 @@ def _validate(source: str, protected: set[str]) -> None:
                 raise DslError(f"guard label {label!r} must be local (start with '.')")
             if label in _RESERVED_LABELS:
                 raise DslError(f"reserved label {label!r} may not be defined by the model")
-            line = line[len(first):].strip()
+            line = line[len(first) :].strip()
             if not line:
                 continue
         mnemonic, operands = _split_instruction(line)
@@ -208,6 +254,7 @@ def _validate(source: str, protected: set[str]) -> None:
 
 def _substitute(source: str, roles: dict[str, str], parameters: dict[str, int]) -> str:
     """Replace ``{role}`` and ``{param}`` placeholders with concrete tokens."""
+
     def repl(match: re.Match) -> str:
         name = match.group(1)
         if name in roles:
@@ -215,6 +262,7 @@ def _substitute(source: str, roles: dict[str, str], parameters: dict[str, int]) 
         if name in parameters:
             return str(parameters[name])
         raise DslError(f"unknown placeholder {{{name}}}")
+
     return _PLACEHOLDER.sub(repl, source)
 
 
@@ -341,9 +389,7 @@ def _recover_error_block(elf: Any, message: bytes) -> int:
                         xrefs.append(insn.address)
                         break
     if len(xrefs) != 1:
-        raise DslError(
-            f"expected exactly one contract-message xref, found {len(xrefs)}"
-        )
+        raise DslError(f"expected exactly one contract-message xref, found {len(xrefs)}")
     xref = xrefs[0]
     # Boundary discipline: the xref must be a linear instruction boundary, and
     # either the previous linear instruction is a jmp/ret/call or the xref is
@@ -387,12 +433,11 @@ def _recover_error_block(elf: Any, message: bytes) -> int:
     # mov imm; call printLine; leave; ret (frame-neutral). Fail closed unless
     # the block returns, so the guard never jumps into a non-returning path.
     tail = elf.read_vaddr(call_addr, 48)
-    returns = [
-        insn for insn in _capstone().disasm(tail, call_addr) if insn.mnemonic == "ret"
-    ]
+    returns = [insn for insn in _capstone().disasm(tail, call_addr) if insn.mnemonic == "ret"]
     if not returns:
         raise DslError("the contract-message block does not return")
     return xref
+
 
 def compile_guard(
     source: str,
@@ -425,52 +470,60 @@ def compile_guard(
             raise DslError("reject_mode=continue requires site_vaddr")
         reject = "jmp " + _SKIP_TARGET
         skip_externals[_SKIP_TARGET] = site_vaddr + 5
-        full = "\n".join([
-            substituted.rstrip("\n"),
-            ".reject:",
-            reject,
-            ".valid:",
-            f"jmp {_TARGET}",
-            "",
-        ])
+        full = "\n".join(
+            [
+                substituted.rstrip("\n"),
+                ".reject:",
+                reject,
+                ".valid:",
+                f"jmp {_TARGET}",
+                "",
+            ]
+        )
     elif reject_mode == "continue_stdout":
         if site_vaddr is None:
             raise DslError("reject_mode=continue_stdout requires site_vaddr")
         reject = _continue_stdout_source(len(message))
         skip_externals[_SKIP_TARGET] = site_vaddr + 5
-        full = "\n".join([
-            substituted.rstrip("\n"),
-            ".reject:",
-            reject,
-            ".valid:",
-            f"jmp {_TARGET}",
-            f"{_MESSAGE_LABEL}:",
-            "",
-        ])
+        full = "\n".join(
+            [
+                substituted.rstrip("\n"),
+                ".reject:",
+                reject,
+                ".valid:",
+                f"jmp {_TARGET}",
+                f"{_MESSAGE_LABEL}:",
+                "",
+            ]
+        )
     elif reject_mode == "error_branch":
         if error_block_vaddr is None:
             raise DslError("reject_mode=error_branch requires error_block_vaddr")
         reject = "jmp " + _ERROR_BLOCK_TARGET
         skip_externals[_ERROR_BLOCK_TARGET] = error_block_vaddr
-        full = "\n".join([
-            substituted.rstrip("\n"),
-            ".reject:",
-            reject,
-            ".valid:",
-            f"jmp {_TARGET}",
-            "",
-        ])
+        full = "\n".join(
+            [
+                substituted.rstrip("\n"),
+                ".reject:",
+                reject,
+                ".valid:",
+                f"jmp {_TARGET}",
+                "",
+            ]
+        )
     elif reject_mode == "terminate":
         reject = _reject_source(len(message)).rstrip("\n")
-        full = "\n".join([
-            substituted.rstrip("\n"),
-            ".reject:",
-            reject,
-            ".valid:",
-            f"jmp {_TARGET}",
-            f"{_MESSAGE_LABEL}:",
-            "",
-        ])
+        full = "\n".join(
+            [
+                substituted.rstrip("\n"),
+                ".reject:",
+                reject,
+                ".valid:",
+                f"jmp {_TARGET}",
+                f"{_MESSAGE_LABEL}:",
+                "",
+            ]
+        )
     else:
         raise DslError(f"unknown reject_mode {reject_mode!r}")
 
@@ -490,9 +543,10 @@ def compile_guard(
 
     data_vaddr = entry_vaddr + assembled.size
     data = b"" if reject_mode in ("continue", "error_branch") else message
-    if reject_mode in ("terminate", "continue_stdout") and assembled.labels.get(
-        _MESSAGE_LABEL
-    ) != data_vaddr:
+    if (
+        reject_mode in ("terminate", "continue_stdout")
+        and assembled.labels.get(_MESSAGE_LABEL) != data_vaddr
+    ):
         raise DslError("message label is not immediately after the guard code")
 
     return StubPlan(
@@ -503,6 +557,7 @@ def compile_guard(
         entry_vaddr=entry_vaddr,
         labels=dict(assembled.labels),
     )
+
 
 # --- P2 (#116): non-call instruction guards ---------------------------------
 #
@@ -542,9 +597,7 @@ _RETURN_TARGET = "return_target"
 
 #: Closed blacklist categories for relocation (not a whitelist of opcodes):
 #: control-flow groups and OS-transfer mnemonics.
-_CONTROL_FLOW_GROUPS = frozenset(
-    {CS_GRP_JUMP, CS_GRP_CALL, CS_GRP_RET, CS_GRP_INT, CS_GRP_IRET}
-)
+_CONTROL_FLOW_GROUPS = frozenset({CS_GRP_JUMP, CS_GRP_CALL, CS_GRP_RET, CS_GRP_INT, CS_GRP_IRET})
 _OS_TRANSFER_MNEMONICS = frozenset({"syscall", "sysenter", "sysexit", "sysret"})
 
 
@@ -554,12 +607,34 @@ def _capstone() -> Cs:
     md.detail = True
     return md
 
+
 #: 5-byte site redirect; the displaced instruction is padded with NOPs.
 _SITE_PATCH_SIZE = 5
 
-_BRANCH_FIRST_BYTES = frozenset(
-    {0xE0, 0xE1, 0xE2, 0xE3, 0xE8, 0xE9, 0xEA, 0xEB, 0xC2, 0xC3, 0xCA, 0xCB, 0xCC, 0xCD, 0xCE, 0xCF}
-) | frozenset(range(0x70, 0x80)) | frozenset({0xF1, 0xF4})
+_BRANCH_FIRST_BYTES = (
+    frozenset(
+        {
+            0xE0,
+            0xE1,
+            0xE2,
+            0xE3,
+            0xE8,
+            0xE9,
+            0xEA,
+            0xEB,
+            0xC2,
+            0xC3,
+            0xCA,
+            0xCB,
+            0xCC,
+            0xCD,
+            0xCE,
+            0xCF,
+        }
+    )
+    | frozenset(range(0x70, 0x80))
+    | frozenset({0xF1, 0xF4})
+)
 
 
 def _decode_non_call_instruction(instruction: bytes) -> tuple[str, int]:
@@ -769,30 +844,34 @@ def compile_instruction_guard(
     if trampoline:
         prologue = instruction_guard_prologue()
         epilogue = instruction_guard_epilogue()
-        full = chr(10).join([
-            _db_line(prologue),
-            substituted.rstrip(chr(10)),
-            ".valid:",
-            _db_line(epilogue),
-            _db_line(replay),
-            f"jmp {_RETURN_TARGET}",
-            ".reject:",
-            _db_line(epilogue),
-            reject,
-            f"{_MESSAGE_LABEL}:",
-            "",
-        ])
+        full = chr(10).join(
+            [
+                _db_line(prologue),
+                substituted.rstrip(chr(10)),
+                ".valid:",
+                _db_line(epilogue),
+                _db_line(replay),
+                f"jmp {_RETURN_TARGET}",
+                ".reject:",
+                _db_line(epilogue),
+                reject,
+                f"{_MESSAGE_LABEL}:",
+                "",
+            ]
+        )
     else:
-        full = chr(10).join([
-            _db_line(replay),
-            substituted.rstrip(chr(10)),
-            ".reject:",
-            reject,
-            ".valid:",
-            f"jmp {_RETURN_TARGET}",
-            f"{_MESSAGE_LABEL}:",
-            "",
-        ])
+        full = chr(10).join(
+            [
+                _db_line(replay),
+                substituted.rstrip(chr(10)),
+                ".reject:",
+                reject,
+                ".valid:",
+                f"jmp {_RETURN_TARGET}",
+                f"{_MESSAGE_LABEL}:",
+                "",
+            ]
+        )
 
     try:
         assembled = assemble(
@@ -814,9 +893,10 @@ def compile_instruction_guard(
         raise DslError(f"guard data {len(message)} bytes exceeds {DATA_LIMIT}")
 
     data_vaddr = entry_vaddr + assembled.size
-    if reject_mode in ("terminate", "continue_stdout") and assembled.labels.get(
-        _MESSAGE_LABEL
-    ) != data_vaddr:
+    if (
+        reject_mode in ("terminate", "continue_stdout")
+        and assembled.labels.get(_MESSAGE_LABEL) != data_vaddr
+    ):
         raise DslError("message label is not immediately after the guard code")
     data = b"" if reject_mode in ("continue", "error_branch") else message
 
@@ -831,7 +911,7 @@ def compile_instruction_guard(
 
 
 def reject_mode_certificate(
-    *, 
+    *,
     stub: StubPlan,
     reject_mode: str,
     site_vaddr: int,
@@ -854,16 +934,20 @@ def reject_mode_certificate(
     reject_offset = stub.labels.get(".reject")
     if reject_mode == "terminate":
         window = blob[reject_offset - stub.entry_vaddr : stub.code_size] if reject_offset else b""
-        checks.append({
-            "id": "reject_terminates_with_syscall_write",
-            "passed": b"\x0f\x05" in window and b"\x0f\x0b" in window,
-            "evidence": window.hex(),
-        })
-        checks.append({
-            "id": "contract_message_present",
-            "passed": stub.data_size >= 1 and blob[stub.code_size :] != b"",
-            "evidence": str(stub.data_size),
-        })
+        checks.append(
+            {
+                "id": "reject_terminates_with_syscall_write",
+                "passed": b"\x0f\x05" in window and b"\x0f\x0b" in window,
+                "evidence": window.hex(),
+            }
+        )
+        checks.append(
+            {
+                "id": "contract_message_present",
+                "passed": stub.data_size >= 1 and blob[stub.code_size :] != b"",
+                "evidence": str(stub.data_size),
+            }
+        )
     elif reject_mode == "continue":
         import struct
 
@@ -876,24 +960,29 @@ def reject_mode_certificate(
             jmp_ok = bool(
                 len(jmp_bytes) == 5
                 and jmp_bytes[0] == 0xE9
-                and struct.unpack("<i", jmp_bytes[1:5])[0]
-                == skip_target - (reject_offset + 5)
+                and struct.unpack("<i", jmp_bytes[1:5])[0] == skip_target - (reject_offset + 5)
             )
-        checks.append({
-            "id": "reject_branches_over_site",
-            "passed": jmp_ok,
-            "evidence": jmp_bytes.hex(),
-        })
-        checks.append({
-            "id": "no_syscall_no_ud2",
-            "passed": b"\x0f\x05" not in blob and b"\x0f\x0b" not in blob,
-            "evidence": "",
-        })
-        checks.append({
-            "id": "no_message_data",
-            "passed": stub.data_size == 0,
-            "evidence": str(stub.data_size),
-        })
+        checks.append(
+            {
+                "id": "reject_branches_over_site",
+                "passed": jmp_ok,
+                "evidence": jmp_bytes.hex(),
+            }
+        )
+        checks.append(
+            {
+                "id": "no_syscall_no_ud2",
+                "passed": b"\x0f\x05" not in blob and b"\x0f\x0b" not in blob,
+                "evidence": "",
+            }
+        )
+        checks.append(
+            {
+                "id": "no_message_data",
+                "passed": stub.data_size == 0,
+                "evidence": str(stub.data_size),
+            }
+        )
     elif reject_mode == "continue_stdout":
         import struct as _struct
 
@@ -915,36 +1004,43 @@ def reject_mode_certificate(
                         jmp_ok = True
                         break
                 pos = candidate + 1
-        checks.append({
-            "id": "reject_branches_over_site",
-            "passed": jmp_ok,
-            "evidence": jmp_bytes.hex(),
-        })
+        checks.append(
+            {
+                "id": "reject_branches_over_site",
+                "passed": jmp_ok,
+                "evidence": jmp_bytes.hex(),
+            }
+        )
         reject_window = (
             blob[reject_offset - stub.entry_vaddr : stub.code_size] if reject_offset else b""
         )
-        checks.append({
-            "id": "reject_writes_message_to_stdout",
-            "passed": bool(
-                b"\xbf\x01\x00\x00\x00" in reject_window
-                and b"\x0f\x05" in reject_window
-            ),
-            "evidence": reject_window.hex(),
-        })
-        checks.append({
-            "id": "message_data_present",
-            "passed": stub.data_size >= 1,
-            "evidence": str(stub.data_size),
-        })
-        checks.append({
-            "id": "no_stderr_no_exit",
-            "passed": bool(
-                b"\xbf\x02\x00\x00\x00" not in blob
-                and b"\xb8\xe7\x00\x00\x00" not in blob
-                and b"\x0f\x0b" not in blob
-            ),
-            "evidence": "",
-        })
+        checks.append(
+            {
+                "id": "reject_writes_message_to_stdout",
+                "passed": bool(
+                    b"\xbf\x01\x00\x00\x00" in reject_window and b"\x0f\x05" in reject_window
+                ),
+                "evidence": reject_window.hex(),
+            }
+        )
+        checks.append(
+            {
+                "id": "message_data_present",
+                "passed": stub.data_size >= 1,
+                "evidence": str(stub.data_size),
+            }
+        )
+        checks.append(
+            {
+                "id": "no_stderr_no_exit",
+                "passed": bool(
+                    b"\xbf\x02\x00\x00\x00" not in blob
+                    and b"\xb8\xe7\x00\x00\x00" not in blob
+                    and b"\x0f\x0b" not in blob
+                ),
+                "evidence": "",
+            }
+        )
 
     elif reject_mode == "error_branch":
         if error_block_vaddr is None:
@@ -960,20 +1056,22 @@ def reject_mode_certificate(
                 and struct.unpack("<i", jmp_bytes[1:5])[0]
                 == error_block_vaddr - (reject_offset + 5)
             )
-        checks.append({
-            "id": "reject_branches_to_error_block",
-            "passed": jmp_ok,
-            "evidence": hex(error_block_vaddr),
-        })
-        checks.append({
-            "id": "no_message_no_syscall",
-            "passed": bool(
-                b"\x0f\x05" not in blob
-                and b"\x0f\x0b" not in blob
-                and stub.data_size == 0
-            ),
-            "evidence": "",
-        })
+        checks.append(
+            {
+                "id": "reject_branches_to_error_block",
+                "passed": jmp_ok,
+                "evidence": hex(error_block_vaddr),
+            }
+        )
+        checks.append(
+            {
+                "id": "no_message_no_syscall",
+                "passed": bool(
+                    b"\x0f\x05" not in blob and b"\x0f\x0b" not in blob and stub.data_size == 0
+                ),
+                "evidence": "",
+            }
+        )
 
     else:
         raise DslError(f"unknown reject_mode {reject_mode!r}")
@@ -1074,8 +1172,7 @@ def instruction_guard_certificate(
                 return_ok = bool(
                     return_bytes[0] == 0xE9
                     and struct.unpack("<i", return_bytes[1:5])[0]
-                    == return_target
-                    - (valid_offset + len(epilogue) + len(replay) + 5)
+                    == return_target - (valid_offset + len(epilogue) + len(replay) + 5)
                 )
         checks.append(
             {
@@ -1089,18 +1186,19 @@ def instruction_guard_certificate(
                 "id": "reject_path_restores_context",
                 "passed": bool(
                     reject_offset is not None
-                    and 0 <= reject_offset - stub.entry_vaddr
-                    <= len(stub.blob) - len(epilogue)
+                    and 0 <= reject_offset - stub.entry_vaddr <= len(stub.blob) - len(epilogue)
                     and stub.blob[
-                        reject_offset - stub.entry_vaddr :
-                        reject_offset - stub.entry_vaddr + len(epilogue)
+                        reject_offset - stub.entry_vaddr : reject_offset
+                        - stub.entry_vaddr
+                        + len(epilogue)
                     ]
                     == epilogue
                 ),
                 "evidence": (
                     stub.blob[
-                        reject_offset - stub.entry_vaddr :
-                        reject_offset - stub.entry_vaddr + len(epilogue)
+                        reject_offset - stub.entry_vaddr : reject_offset
+                        - stub.entry_vaddr
+                        + len(epilogue)
                     ].hex()
                     if reject_offset is not None
                     else ""
@@ -1111,8 +1209,7 @@ def instruction_guard_certificate(
             {
                 "id": "guard_check_precedes_reject",
                 "passed": bool(
-                    reject_offset is not None
-                    and reject_offset - stub.entry_vaddr >= len(prologue)
+                    reject_offset is not None and reject_offset - stub.entry_vaddr >= len(prologue)
                 ),
                 "evidence": (
                     f"reject at +{reject_offset}"
@@ -1152,10 +1249,7 @@ def instruction_guard_certificate(
         checks.append(
             {
                 "id": "guard_check_precedes_reject",
-                "passed": bool(
-                    reject_offset is not None
-                    and reject_offset - _SITE_PATCH_SIZE > 0
-                ),
+                "passed": bool(reject_offset is not None and reject_offset - _SITE_PATCH_SIZE > 0),
                 "evidence": (
                     f"reject at +{reject_offset}"
                     if reject_offset is not None

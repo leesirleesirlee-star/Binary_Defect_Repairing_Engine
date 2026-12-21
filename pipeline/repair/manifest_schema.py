@@ -148,9 +148,7 @@ def validate_provisional_shape(manifest: dict[str, Any]) -> None:
     if missing:
         raise ManifestShapeError(f"manifest missing required fields: {', '.join(missing)}")
     if manifest["schema_version"] != PROVISIONAL_SCHEMA:
-        raise ManifestShapeError(
-            f"unexpected schema_version {manifest['schema_version']!r}"
-        )
+        raise ManifestShapeError(f"unexpected schema_version {manifest['schema_version']!r}")
     if manifest["dry_run"] is not True:
         raise ManifestShapeError("dry_run must be true")
     if not isinstance(manifest["edits"], list) or not manifest["edits"]:
@@ -194,9 +192,7 @@ def validate_edit_manifest_v1(manifest: dict[str, Any]) -> None:
 
     version = manifest["schema_version"]
     if isinstance(version, bool) or version != EDIT_MANIFEST_V1_VERSION:
-        raise ManifestShapeError(
-            f"schema_version must be integer {EDIT_MANIFEST_V1_VERSION}"
-        )
+        raise ManifestShapeError(f"schema_version must be integer {EDIT_MANIFEST_V1_VERSION}")
     if manifest["dry_run"] is not True:
         raise ManifestShapeError("dry_run must be true")
     if not isinstance(manifest["fixture_id"], str) or not _FIXTURE_ID.fullmatch(
@@ -268,9 +264,7 @@ def validate_edit_manifest_v1(manifest: dict[str, Any]) -> None:
         raise ManifestShapeError("preview.candidate_written must be false")
     if "candidate_sha256_if_applied" in preview:
         value = preview["candidate_sha256_if_applied"]
-        if value is not None and (
-            not isinstance(value, str) or not _HEX64.fullmatch(value)
-        ):
+        if value is not None and (not isinstance(value, str) or not _HEX64.fullmatch(value)):
             raise ManifestShapeError(
                 "preview.candidate_sha256_if_applied must be null or 64 hex chars"
             )

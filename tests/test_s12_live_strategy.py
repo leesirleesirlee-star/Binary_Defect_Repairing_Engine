@@ -72,8 +72,13 @@ def test_artifact_allowlist_includes_strategy_files(replay, tmp_path, monkeypatc
     monkeypatch.setattr(replay, "RUN_ROOT", tmp_path)
     run = tmp_path / "run123"
     run.mkdir()
-    for name in ("candidate.elf", "edit-manifest.json", "verdict.json",
-                 "strategy-artifact.json", "strategy-manifest.json"):
+    for name in (
+        "candidate.elf",
+        "edit-manifest.json",
+        "verdict.json",
+        "strategy-artifact.json",
+        "strategy-manifest.json",
+    ):
         (run / name).write_bytes(b"x")
     assert replay.artifact_path("run123", "strategy-artifact.json") is not None
     assert replay.artifact_path("run123", "strategy-manifest.json") is not None
@@ -84,17 +89,29 @@ def test_artifact_allowlist_includes_strategy_files(replay, tmp_path, monkeypatc
 
 def test_driver_strategy_facts_include_contract_and_legacy_evidence(driver):
     fixture, contract, cases, row = _case_docs()
-    rounds = [{
-        "attempt": 1, "authoring": "ok", "lowering": "ok", "gate_status": "executed",
-        "gate_attempts": [
-            {"mechanism": m, "status": "rejected",
-             "problems": ["stderr mismatch: expected bytes, got empty"]}
-            for m in driver.MECHANISMS
-        ],
-    }]
+    rounds = [
+        {
+            "attempt": 1,
+            "authoring": "ok",
+            "lowering": "ok",
+            "gate_status": "executed",
+            "gate_attempts": [
+                {
+                    "mechanism": m,
+                    "status": "rejected",
+                    "problems": ["stderr mismatch: expected bytes, got empty"],
+                }
+                for m in driver.MECHANISMS
+            ],
+        }
+    ]
     facts = driver.strategy_facts(
-        case_id=CASE.name, fixture=fixture, contract=contract, cases_doc=cases,
-        row=row, legacy_rounds=rounds,
+        case_id=CASE.name,
+        fixture=fixture,
+        contract=contract,
+        cases_doc=cases,
+        row=row,
+        legacy_rounds=rounds,
     )
     assert facts["case_id"] == CASE.name
     assert facts["defect_class"] == contract["defect_class"]
@@ -108,8 +125,7 @@ def test_driver_strategy_facts_include_contract_and_legacy_evidence(driver):
     assert legacy["state"] == "all_mechanisms_rejected"
     assert "were executed" in legacy["note"] and "rejected" in legacy["note"]
     assert len(legacy["rounds"]) == 1
-    assert [a["mechanism"] for a in legacy["rounds"][0]["gate_attempts"]] == list(
-        driver.MECHANISMS)
+    assert [a["mechanism"] for a in legacy["rounds"][0]["gate_attempts"]] == list(driver.MECHANISMS)
     assert legacy["rounds"][0]["gate_attempts"][0]["problems"]
     assert facts["valid_cases"] and facts["invalid_cases"]
 
@@ -126,7 +142,8 @@ def test_strategy_history_roundtrip(driver, tmp_path, monkeypatch):
     monkeypatch.setattr(driver, "STRATEGY_HISTORY_DIR", tmp_path / "history")
     assert driver.load_strategy_history("case-x") is None
     record = {
-        "case_id": "case-x", "strategy_id": "s1",
+        "case_id": "case-x",
+        "strategy_id": "s1",
         "artifact": {"strategy_id": "s1", "schema_version": 1},
         "contract_sha256": "a" * 64,
     }
@@ -147,20 +164,27 @@ def test_total_tokens(driver):
     assert driver.total_tokens(None) == 0
 
 
-def test_strategy_prompt_is_generic_and_records_previous_error(
-    driver, strategy_prompt
-):
+def test_strategy_prompt_is_generic_and_records_previous_error(driver, strategy_prompt):
     fixture, contract, cases, row = _case_docs()
-    rounds = [{
-        "attempt": 2, "authoring": "ok", "lowering": "ok", "gate_status": "executed",
-        "gate_attempts": [
-            {"mechanism": m, "status": "rejected", "problems": ["oracle mismatch"]}
-            for m in driver.MECHANISMS
-        ],
-    }]
+    rounds = [
+        {
+            "attempt": 2,
+            "authoring": "ok",
+            "lowering": "ok",
+            "gate_status": "executed",
+            "gate_attempts": [
+                {"mechanism": m, "status": "rejected", "problems": ["oracle mismatch"]}
+                for m in driver.MECHANISMS
+            ],
+        }
+    ]
     facts = driver.strategy_facts(
-        case_id=CASE.name, fixture=fixture, contract=contract, cases_doc=cases,
-        row=row, legacy_rounds=rounds,
+        case_id=CASE.name,
+        fixture=fixture,
+        contract=contract,
+        cases_doc=cases,
+        row=row,
+        legacy_rounds=rounds,
     )
     user = strategy_prompt.build_user_prompt(facts, "engine rejected: schema")
     assert CASE.name in user
@@ -179,19 +203,25 @@ def test_legacy_live_reference_markers_and_retired_shim():
     tests/app (module:gui) after #355 removes /api/pipeline/live; this infra
     test must not require the retired product route to remain present.
     """
-    driver_src = (
-        ROOT / "tests" / "legacy" / "gui_live_repair_reference.py"
-    ).read_text(encoding="utf-8")
+    driver_src = (ROOT / "tests" / "legacy" / "gui_live_repair_reference.py").read_text(
+        encoding="utf-8"
+    )
     shim_src = (ROOT / "scripts" / "gui_live_repair.py").read_text(encoding="utf-8")
     for marker in ("legacy_gui_live_repair_retired", "tests/legacy/gui_live_repair_reference.py"):
         assert marker in shim_src
     assert "pipeline.ai" not in shim_src
-    for marker in ("strategy-history-reuse", "strategy-discovery-required",
-                   "strategy-authoring", "strategy_history",
-                   "legacy_rounds.append", "flatten_legacy_attempts",
-                   "provider_key_available", "legacy_summary",
-                   "legacy_gui_live_repair_retired",
-                   "BDRE_ALLOW_LEGACY_GUI_LIVE_REPAIR"):
+    for marker in (
+        "strategy-history-reuse",
+        "strategy-discovery-required",
+        "strategy-authoring",
+        "strategy_history",
+        "legacy_rounds.append",
+        "flatten_legacy_attempts",
+        "provider_key_available",
+        "legacy_summary",
+        "legacy_gui_live_repair_retired",
+        "BDRE_ALLOW_LEGACY_GUI_LIVE_REPAIR",
+    ):
         assert marker in driver_src
     assert "legacy_attempts=" not in driver_src
     assert "legacy_attempts:" not in driver_src
@@ -212,12 +242,23 @@ def test_legacy_driver_refuses_default_execution(tmp_path):
     env.pop("DEEPSEEK_API_KEY", None)
     out = tmp_path / "retired"
     proc = subprocess.run(
-        [sys.executable, str(ROOT / "scripts/gui_live_repair.py"),
-         "--case-id", "cwe476-null-deref-stderr-01", "--mode", "live",
-         "--out", str(out)],
-        cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=60,
+        [
+            sys.executable,
+            str(ROOT / "scripts/gui_live_repair.py"),
+            "--case-id",
+            "cwe476-null-deref-stderr-01",
+            "--mode",
+            "live",
+            "--out",
+            str(out),
+        ],
+        cwd=str(ROOT),
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
     )
-    assert proc.returncode == 3, (proc.stdout[-500:] + proc.stderr[-500:])
+    assert proc.returncode == 3, proc.stdout[-500:] + proc.stderr[-500:]
     lines = [line for line in proc.stdout.splitlines() if line.strip()]
     assert lines, proc.stderr
     payload = json.loads(lines[-1])
@@ -239,19 +280,27 @@ def test_pipeline_live_api_reuses_saved_strategy():
 
 def test_legacy_facts_never_overstate_what_was_tried(driver):
     fixture, contract, cases, row = _case_docs()
-    base = dict(case_id=CASE.name, fixture=fixture, contract=contract,
-                cases_doc=cases, row=row)
+    base = dict(case_id=CASE.name, fixture=fixture, contract=contract, cases_doc=cases, row=row)
     # guard lowering failed on both authoring attempts -> NO mechanism executed
     lowering_rounds = [
-        {"attempt": 1, "authoring": "ok", "lowering": "failed",
-         "gate_status": "not_run", "gate_attempts": [],
-         "error": "memory base 'source' is not bound by the operand_map"},
-        {"attempt": 2, "authoring": "ok", "lowering": "failed",
-         "gate_status": "not_run", "gate_attempts": [],
-         "error": "memory base 'source' is not bound by the operand_map"},
+        {
+            "attempt": 1,
+            "authoring": "ok",
+            "lowering": "failed",
+            "gate_status": "not_run",
+            "gate_attempts": [],
+            "error": "memory base 'source' is not bound by the operand_map",
+        },
+        {
+            "attempt": 2,
+            "authoring": "ok",
+            "lowering": "failed",
+            "gate_status": "not_run",
+            "gate_attempts": [],
+            "error": "memory base 'source' is not bound by the operand_map",
+        },
     ]
-    legacy = driver.strategy_facts(**base, legacy_rounds=lowering_rounds)[
-        "legacy_closed_set"]
+    legacy = driver.strategy_facts(**base, legacy_rounds=lowering_rounds)["legacy_closed_set"]
     assert legacy["state"] == "guard_lowering_failed"
     assert legacy["mechanisms_executed"] == []
     assert legacy["mechanisms"] == list(driver.MECHANISMS)
@@ -259,19 +308,35 @@ def test_legacy_facts_never_overstate_what_was_tried(driver):
     assert "were executed" not in legacy["note"]
     assert legacy["lowering_failed_attempts"] == [1, 2]
     # authoring failed before any guard existed
-    legacy = driver.strategy_facts(**base, legacy_rounds=[{
-        "attempt": 1, "authoring": "failed", "lowering": None,
-        "gate_status": "not_run", "gate_attempts": [], "error": "no plan",
-    }])["legacy_closed_set"]
+    legacy = driver.strategy_facts(
+        **base,
+        legacy_rounds=[
+            {
+                "attempt": 1,
+                "authoring": "failed",
+                "lowering": None,
+                "gate_status": "not_run",
+                "gate_attempts": [],
+                "error": "no plan",
+            }
+        ],
+    )["legacy_closed_set"]
     assert legacy["state"] == "authoring_failed"
     assert legacy["mechanisms_executed"] == []
     assert "no legacy mechanism was executed" in legacy["note"]
     # partial gate: only one of the three mechanisms actually ran
-    legacy = driver.strategy_facts(**base, legacy_rounds=[{
-        "attempt": 1, "authoring": "ok", "lowering": "ok",
-        "gate_status": "executed",
-        "gate_attempts": [{"mechanism": "error_branch", "status": "error"}],
-    }])["legacy_closed_set"]
+    legacy = driver.strategy_facts(
+        **base,
+        legacy_rounds=[
+            {
+                "attempt": 1,
+                "authoring": "ok",
+                "lowering": "ok",
+                "gate_status": "executed",
+                "gate_attempts": [{"mechanism": "error_branch", "status": "error"}],
+            }
+        ],
+    )["legacy_closed_set"]
     assert legacy["state"] == "partial"
     assert legacy["mechanisms_executed"] == ["error_branch"]
     assert "Only part of the legacy mechanism set was executed" in legacy["note"]
@@ -290,11 +355,12 @@ def test_legacy_rounds_preserve_evidence_across_authoring_attempts(driver):
 
     def round_doc(n):
         return {
-            "attempt": n, "authoring": "ok", "lowering": "ok",
+            "attempt": n,
+            "authoring": "ok",
+            "lowering": "ok",
             "gate_status": "executed",
             "gate_attempts": [
-                {"mechanism": m, "status": "rejected",
-                 "problems": [f"round{n}-{m} rejected"]}
+                {"mechanism": m, "status": "rejected", "problems": [f"round{n}-{m} rejected"]}
                 for m in driver.MECHANISMS
             ],
         }
@@ -304,11 +370,13 @@ def test_legacy_rounds_preserve_evidence_across_authoring_attempts(driver):
     assert len(flat) == 6
     assert [a["authoring_attempt"] for a in flat] == [1, 1, 1, 2, 2, 2]
     assert [a["problems"][0] for a in flat[:3]] == [
-        "round1-error_branch rejected", "round1-continue_stdout rejected",
+        "round1-error_branch rejected",
+        "round1-continue_stdout rejected",
         "round1-continue rejected",
     ]
     assert [a["problems"][0] for a in flat[3:]] == [
-        "round2-error_branch rejected", "round2-continue_stdout rejected",
+        "round2-error_branch rejected",
+        "round2-continue_stdout rejected",
         "round2-continue rejected",
     ]
     summary = driver.summarize_legacy_rounds(rounds)
@@ -316,17 +384,27 @@ def test_legacy_rounds_preserve_evidence_across_authoring_attempts(driver):
     assert [r["attempt"] for r in summary["rounds"]] == [1, 2]
     assert [len(r["gate_attempts"]) for r in summary["rounds"]] == [3, 3]
     facts = driver.strategy_facts(
-        case_id=CASE.name, fixture=fixture, contract=contract, cases_doc=cases,
-        row=row, legacy_rounds=rounds)
+        case_id=CASE.name,
+        fixture=fixture,
+        contract=contract,
+        cases_doc=cases,
+        row=row,
+        legacy_rounds=rounds,
+    )
     legacy = facts["legacy_closed_set"]
     assert len(legacy["rounds"]) == 2
     assert legacy["complete_rejected_attempts"] == [1, 2]
     assert sum(len(r["gate_attempts"]) for r in legacy["rounds"]) == 6
     # earlier-round lowering failure is kept next to a later gate round
     mixed = [
-        {"attempt": 1, "authoring": "ok", "lowering": "failed",
-         "gate_status": "not_run", "gate_attempts": [],
-         "error": "unbound source"},
+        {
+            "attempt": 1,
+            "authoring": "ok",
+            "lowering": "failed",
+            "gate_status": "not_run",
+            "gate_attempts": [],
+            "error": "unbound source",
+        },
         round_doc(2),
     ]
     ms = driver.summarize_legacy_rounds(mixed)
@@ -335,7 +413,8 @@ def test_legacy_rounds_preserve_evidence_across_authoring_attempts(driver):
     assert ms["rounds"][1]["gate_status"] == "executed"
     assert ms["complete_rejected_attempts"] == [2]
     assert [a["mechanism"] for a in driver.flatten_legacy_attempts(mixed)] == list(
-        driver.MECHANISMS)
+        driver.MECHANISMS
+    )
 
 
 def test_driver_reuses_strategy_without_provider_key(tmp_path):
@@ -354,12 +433,25 @@ def test_driver_reuses_strategy_without_provider_key(tmp_path):
     env.pop("DEEPSEEK_API_KEY", None)
     env["BDRE_ALLOW_LEGACY_GUI_LIVE_REPAIR"] = "1"
     proc = subprocess.run(
-        [sys.executable, str(ROOT / "tests" / "legacy" / "gui_live_repair_reference.py"),
-         "--case-id", "cwe476-null-deref-stderr-01", "--mode", "live",
-         "--key-file", str(tmp_path / "no-such.key"), "--out", str(out)],
-        cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=420,
+        [
+            sys.executable,
+            str(ROOT / "tests" / "legacy" / "gui_live_repair_reference.py"),
+            "--case-id",
+            "cwe476-null-deref-stderr-01",
+            "--mode",
+            "live",
+            "--key-file",
+            str(tmp_path / "no-such.key"),
+            "--out",
+            str(out),
+        ],
+        cwd=str(ROOT),
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=420,
     )
-    assert proc.returncode == 0, (proc.stdout[-500:] + proc.stderr[-800:])
+    assert proc.returncode == 0, proc.stdout[-500:] + proc.stderr[-800:]
     result = json.loads((out / "live-result.json").read_text(encoding="utf-8"))
     assert result["status"] == "verified"
     assert result["pathway"] == "strategy_reuse"

@@ -81,9 +81,7 @@ def _resolve_edits(elf: ELF64, plan: FixPlanView) -> list[dict[str, Any]]:
         actual = bytes(elf.data[offset:end])
         if edit.original_bytes:
             if actual != edit.original_bytes:
-                raise ApplyError(
-                    f"edits[{index}] original bytes do not match the frozen fixture"
-                )
+                raise ApplyError(f"edits[{index}] original bytes do not match the frozen fixture")
             original = edit.original_bytes
         else:
             if any(actual):
@@ -104,10 +102,7 @@ def _resolve_edits(elf: ELF64, plan: FixPlanView) -> list[dict[str, Any]]:
             }
         )
     ordered = sorted(ranges)
-    if any(
-        ordered[index][0] < ordered[index - 1][1]
-        for index in range(1, len(ordered))
-    ):
+    if any(ordered[index][0] < ordered[index - 1][1] for index in range(1, len(ordered))):
         raise ApplyError("plan edits overlap")
     return resolved
 
@@ -149,7 +144,7 @@ def _build_manifest(
     message_vaddr: int | None = None
     for item in cave_edits:
         offset = item["address"] - cave_vaddr
-        blob[offset:offset + item["size"]] = item["new_bytes"]
+        blob[offset : offset + item["size"]] = item["new_bytes"]
         if item["kind"] in {"code", "guard_stub"}:
             code_size += item["size"]
         else:
@@ -267,9 +262,7 @@ def _build_manifest(
             "dynamic_unchanged": before_dynamic == after_dynamic,
             "no_new_imports": before_dynamic == after_dynamic,
             "edit_count": len(resolved),
-            "changed_byte_count": sum(
-                1 for a, b in zip(elf.data, preview, strict=True) if a != b
-            ),
+            "changed_byte_count": sum(1 for a, b in zip(elf.data, preview, strict=True) if a != b),
             "changed_bytes_covered": True,
         },
         "reversibility": {
@@ -398,9 +391,7 @@ def apply_fix_plan(
     elf = ELF64.from_path(elf_file)
     original_sha = elf.sha256()
     resolved = _resolve_edits(elf, plan)
-    now_value = now or datetime.now(UTC).replace(microsecond=0).isoformat().replace(
-        "+00:00", "Z"
-    )
+    now_value = now or datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
     out.mkdir(parents=True, exist_ok=True)
     candidate_path = out / "candidate.elf"
     manifest_path = out / "edit-manifest.json"
@@ -436,9 +427,7 @@ def apply_fix_plan(
 
     candidate_path.write_bytes(candidate)
     manifest_path.write_bytes(manifest_bytes)
-    record_path.write_text(
-        json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
+    record_path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     if _sha256(elf_file.read_bytes()) != original_sha:
         raise ApplyError("fixture changed during apply")
     return {

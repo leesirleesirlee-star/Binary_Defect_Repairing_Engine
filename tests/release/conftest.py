@@ -96,14 +96,16 @@ def make_registry_doc(
         "schema_version": "KeyRegistryV1",
         "keys": [
             _key_entry(
-                VERIFIER_KEY_ID, public_keys["verification"], "verification",
+                VERIFIER_KEY_ID,
+                public_keys["verification"],
+                "verification",
                 VERIFIER_SIGNER,
             ),
+            _key_entry(RELEASE_KEY_ID, public_keys["release"], "release", RELEASE_SIGNER),
             _key_entry(
-                RELEASE_KEY_ID, public_keys["release"], "release", RELEASE_SIGNER
-            ),
-            _key_entry(
-                APPROVAL_KEY_ID, public_keys["approval"], "approval",
+                APPROVAL_KEY_ID,
+                public_keys["approval"],
+                "approval",
                 APPROVAL_SIGNER,
             ),
         ],
@@ -140,12 +142,14 @@ def release_env(tmp_path: Path) -> dict:
     """Build a fully verified OutcomeV2 + frozen bundle + signed verdict/approval."""
     artifact_bytes = b"fixture-candidate-binary-not-executable"
     artifact_sha = hashlib.sha256(artifact_bytes).hexdigest()
-    verdict_bytes = er.canonical_bytes({
-        "schema_version": "VerifierVerdictRecordV1",
-        "job_id": "tsk_0123456789abcdef",
-        "claim": "verified",
-        "note": "opaque verifier verdict fixture; content binds claim record",
-    })
+    verdict_bytes = er.canonical_bytes(
+        {
+            "schema_version": "VerifierVerdictRecordV1",
+            "job_id": "tsk_0123456789abcdef",
+            "claim": "verified",
+            "note": "opaque verifier verdict fixture; content binds claim record",
+        }
+    )
     verdict_sha = hashlib.sha256(verdict_bytes).hexdigest()
 
     contract_bytes = (EXAMPLES / "RepairContractV1-example.json").read_bytes()
@@ -156,12 +160,8 @@ def release_env(tmp_path: Path) -> dict:
         "requirements_draft": _load_example("RepairContractDraftV1-example.json"),
         "case_set": _load_example("CaseSetV2-example.json"),
         "oracle_profile": _load_example("OracleProfileV1-OracleExitV1-example.json"),
-        "oracle_validation_record": _load_example(
-            "OracleValidationRecordV1-valid-example.json"
-        ),
-        "original_observation": _load_example(
-            "OracleObservationV1-original-example.json"
-        ),
+        "oracle_validation_record": _load_example("OracleValidationRecordV1-valid-example.json"),
+        "original_observation": _load_example("OracleObservationV1-original-example.json"),
         "request_fingerprint": "7" * 64,
         "input_evidence_bundle_sha256": "99" * 32,
         "capability_profile": None,
@@ -310,9 +310,14 @@ def stage_release(env: dict, **overrides) -> dict:
     return {"artifacts": artifacts, "outcome": bound_outcome}
 
 
-def verify_release_kwargs(env: dict, envelope: dict, release_signature: dict,
-                          outcome: dict, deployment_record_bytes: bytes | None,
-                          **overrides) -> dict:
+def verify_release_kwargs(
+    env: dict,
+    envelope: dict,
+    release_signature: dict,
+    outcome: dict,
+    deployment_record_bytes: bytes | None,
+    **overrides,
+) -> dict:
     kwargs = {
         "bundle": env["bundle"],
         "outcome": outcome,

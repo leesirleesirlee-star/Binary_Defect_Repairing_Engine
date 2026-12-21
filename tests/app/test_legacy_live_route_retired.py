@@ -34,9 +34,7 @@ def test_legacy_live_route_is_retired_with_410(client: TestClient) -> None:
 
 
 def test_legacy_live_action_removed_from_chat_ui_and_probe() -> None:
-    task = (ROOT / "app" / "static" / "ui" / "chat" / "chat-task.mjs").read_text(
-        encoding="utf-8"
-    )
+    task = (ROOT / "app" / "static" / "ui" / "chat" / "chat-task.mjs").read_text(encoding="utf-8")
     g4 = (ROOT / "app" / "g4.py").read_text(encoding="utf-8")
     api = (ROOT / "app" / "api.py").read_text(encoding="utf-8")
 

@@ -88,10 +88,14 @@ def _case_file_format(name: str) -> str:
         return "json"
     if suffix in CASE_TEXT_SUFFIXES:
         return "text"
-    raise G4Error(422, "invalid_case_file_type",
-                  problems=[f"{name}: only .json oracle files or UTF-8 .txt/.text/.poc "
-                            "case files are accepted"],
-                  accepted=[".json", ".txt", ".text", ".poc"])
+    raise G4Error(
+        422,
+        "invalid_case_file_type",
+        problems=[
+            f"{name}: only .json oracle files or UTF-8 .txt/.text/.poc case files are accepted"
+        ],
+        accepted=[".json", ".txt", ".text", ".poc"],
+    )
 
 
 def _decode_files(raw: Any) -> list[dict[str, Any]]:
@@ -118,10 +122,14 @@ def _decode_files(raw: Any) -> list[dict[str, Any]]:
             raise G4Error(422, "invalid_cases") from error
         if len(content) > MAX_CASE_BYTES:
             raise G4Error(422, "cases_too_large")
-        files.append({
-            "name": name, "bytes": content, "sha256": _sha256_bytes(content),
-            "format": file_format,
-        })
+        files.append(
+            {
+                "name": name,
+                "bytes": content,
+                "sha256": _sha256_bytes(content),
+                "format": file_format,
+            }
+        )
     return files
 
 
@@ -148,8 +156,9 @@ def _collect_cases(files: list[dict[str, Any]], defect: str) -> dict[str, Any]:
             text = item["bytes"].decode("utf-8")
         except UnicodeDecodeError:
             hint = "text" if item.get("format") == "text" else "JSON"
-            raise G4Error(422, "cases_not_utf8",
-                          problems=[f"{name}: must be UTF-8 {hint}"]) from None
+            raise G4Error(
+                422, "cases_not_utf8", problems=[f"{name}: must be UTF-8 {hint}"]
+            ) from None
         if item.get("format") == "text":
             if "\x00" in text:
                 problems.append(f"{name}: looks like binary content, not UTF-8 text")
@@ -170,13 +179,14 @@ def _collect_cases(files: list[dict[str, Any]], defect: str) -> dict[str, Any]:
             problems.append(f"{item['name']}: JSON root must be an object")
             continue
         valid_value = parsed.get("valid", parsed.get("regression", parsed.get("correct")))
-        poc_value = parsed.get("invalid", parsed.get("poc",
-            parsed.get("crash", parsed.get("error"))))
+        poc_value = parsed.get(
+            "invalid", parsed.get("poc", parsed.get("crash", parsed.get("error")))
+        )
         recognized = valid_value is not None or poc_value is not None
         if not recognized:
             problems.append(
-                f"{item['name']}: expected a non-empty valid list and/or an "
-                "invalid/poc list")
+                f"{item['name']}: expected a non-empty valid list and/or an invalid/poc list"
+            )
             continue
         file_valid = _case_list(valid_value)
         file_poc = _case_list(poc_value)
@@ -191,9 +201,14 @@ def _collect_cases(files: list[dict[str, Any]], defect: str) -> dict[str, Any]:
     valid = valid[:MAX_CASES]
     poc = poc[:MAX_CASES]
     if not valid or not poc:
-        raise G4Error(422, "cases_incomplete", problems=[
-            "at least one valid case is required", "at least one invalid/PoC case is required",
-        ])
+        raise G4Error(
+            422,
+            "cases_incomplete",
+            problems=[
+                "at least one valid case is required",
+                "at least one invalid/PoC case is required",
+            ],
+        )
     return {
         "valid": valid,
         "poc": poc,
@@ -259,8 +274,7 @@ def _store_blob(data: bytes) -> tuple[str, str, int]:
     path = BLOB_ROOT / sha
     path.parent.mkdir(parents=True, exist_ok=True)
     if not (path.is_file() and _sha256_bytes(path.read_bytes()) == sha):
-        fd, name = tempfile.mkstemp(
-            prefix=path.name + ".", suffix=".tmp", dir=str(path.parent))
+        fd, name = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=str(path.parent))
         temporary = Path(name)
         try:
             try:
@@ -279,7 +293,12 @@ def _store_blob(data: bytes) -> tuple[str, str, int]:
 
 
 def _decode_optional_file(
-    name: Any, raw: Any, fallback: str, *, code: str, max_bytes: int,
+    name: Any,
+    raw: Any,
+    fallback: str,
+    *,
+    code: str,
+    max_bytes: int,
 ) -> tuple[bytes, str] | None:
     if raw is None and (name is None or not str(name).strip()):
         return None
@@ -304,18 +323,19 @@ def _decode_evidence_files(raw: Any) -> list[dict[str, Any]]:
         if not isinstance(entry, dict):
             raise G4Error(422, "invalid_evidence")
         try:
-            data = base64.b64decode(
-                str(entry.get("content_base64") or ""), validate=True)
+            data = base64.b64decode(str(entry.get("content_base64") or ""), validate=True)
         except (binascii.Error, ValueError) as error:
             raise G4Error(422, "invalid_evidence") from error
         if len(data) > MAX_EVIDENCE_BYTES:
             raise G4Error(413, "evidence_too_large")
-        items.append({
-            "name": _safe_name(entry.get("name"), "evidence.bin"),
-            "bytes": data,
-            "kind": entry.get("kind"),
-            "evidence_id": entry.get("evidence_id"),
-        })
+        items.append(
+            {
+                "name": _safe_name(entry.get("name"), "evidence.bin"),
+                "bytes": data,
+                "kind": entry.get("kind"),
+                "evidence_id": entry.get("evidence_id"),
+            }
+        )
     return items
 
 
@@ -324,7 +344,9 @@ def _now_iso() -> str:
 
 
 def _general_task(
-    job: dict[str, Any], name: str, files: list[dict[str, Any]],
+    job: dict[str, Any],
+    name: str,
+    files: list[dict[str, Any]],
 ) -> dict[str, Any]:
     admission = job["admission"]
     status = admission["status"]
@@ -349,12 +371,18 @@ def _general_task(
         "audit_mode": "repair_job",
         "live_guest": False,
         "live_audit": {
-            "status": "idle", "model": "deepseek-v4-pro",
-            "started_at": None, "finished_at": None, "error": None, "runs": [],
+            "status": "idle",
+            "model": "deepseek-v4-pro",
+            "started_at": None,
+            "finished_at": None,
+            "error": None,
+            "runs": [],
         },
         "selected_plan": None,
         "execution": {
-            "run_id": None, "status": "idle", "terminal": False,
+            "run_id": None,
+            "status": "idle",
+            "terminal": False,
             "reason_code": None,
         },
         "idempotency": {},
@@ -416,15 +444,18 @@ def _upload_response_from_task(task: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-
 def _jobs_call(command: str, payload: dict[str, Any]) -> dict[str, Any]:
     """Call the public WS2a RepairJob CLI boundary (no pipeline imports in app/)."""
     request = {**payload, "root": str(ROOT)}
     try:
         result = subprocess.run(
             [sys.executable, "-m", "pipeline.jobs", command],
-            cwd=ROOT, input=json.dumps(request), capture_output=True,
-            text=True, timeout=ANALYSIS_TIMEOUT_S, check=False,
+            cwd=ROOT,
+            input=json.dumps(request),
+            capture_output=True,
+            text=True,
+            timeout=ANALYSIS_TIMEOUT_S,
+            check=False,
         )
     except (OSError, subprocess.TimeoutExpired) as error:
         raise G4Error(422, "invalid_request") from error
@@ -436,9 +467,17 @@ def _jobs_call(command: str, payload: dict[str, Any]) -> dict[str, Any]:
                 code = parsed["error"]
         except json.JSONDecodeError:
             pass
-        raise G4Error(422, code if code in {
-            "invalid_request", "invalid_contract", "invalid_evidence",
-        } else "invalid_request")
+        raise G4Error(
+            422,
+            code
+            if code
+            in {
+                "invalid_request",
+                "invalid_contract",
+                "invalid_evidence",
+            }
+            else "invalid_request",
+        )
     try:
         output = json.loads(result.stdout)
     except json.JSONDecodeError as error:
@@ -473,70 +512,89 @@ def _create_general_task(
     case_inputs: list[dict[str, Any]] = []
     for item in files:
         ref, sha, _ = _store_blob(item["bytes"])
-        case_inputs.append({
-            "name": item["name"], "bytes": item["bytes"],
-            "artifact_ref": ref, "sha256": sha,
-        })
+        case_inputs.append(
+            {
+                "name": item["name"],
+                "bytes": item["bytes"],
+                "artifact_ref": ref,
+                "sha256": sha,
+            }
+        )
     evidence_inputs: list[dict[str, Any]] = []
     for item in _decode_evidence_files(evidence_files):
         ref, sha, _ = _store_blob(item["bytes"])
-        evidence_inputs.append({
-            "evidence_id": item.get("evidence_id"),
-            "kind": item.get("kind"),
-            "bytes": item["bytes"],
-            "artifact_ref": ref,
-            "sha256": sha,
-        })
+        evidence_inputs.append(
+            {
+                "evidence_id": item.get("evidence_id"),
+                "kind": item.get("kind"),
+                "bytes": item["bytes"],
+                "artifact_ref": ref,
+                "sha256": sha,
+            }
+        )
     contract_file = None
     decoded_contract = _decode_optional_file(
-        contract_name, contract_base64, "contract.json",
-        code="invalid_contract", max_bytes=MAX_CONTRACT_BYTES)
+        contract_name,
+        contract_base64,
+        "contract.json",
+        code="invalid_contract",
+        max_bytes=MAX_CONTRACT_BYTES,
+    )
     if decoded_contract is not None:
         contract_bytes, _contract_name = decoded_contract
         ref, sha, _ = _store_blob(contract_bytes)
         contract_file = {
-            "bytes": contract_bytes, "artifact_ref": ref, "sha256": sha,
+            "bytes": contract_bytes,
+            "artifact_ref": ref,
+            "sha256": sha,
         }
-    job = _jobs_call("build-general", {
-        "job_id": job_id,
-        "original_name": name,
-        "binary_ref": binary_ref,
-        "binary_sha256": binary_sha,
-        "case_files": [{
-            "name": item["name"], "artifact_ref": item["artifact_ref"],
-        } for item in case_inputs],
-        "evidence_files": [{
-            "evidence_id": item.get("evidence_id"),
-            "kind": item.get("kind"),
-            "artifact_ref": item["artifact_ref"],
-        } for item in evidence_inputs],
-        "contract_ref": contract_file["artifact_ref"] if contract_file else None,
-        "request": request_doc,
-        "idempotency_key": idempotency_key,
-    })
+    job = _jobs_call(
+        "build-general",
+        {
+            "job_id": job_id,
+            "original_name": name,
+            "binary_ref": binary_ref,
+            "binary_sha256": binary_sha,
+            "case_files": [
+                {
+                    "name": item["name"],
+                    "artifact_ref": item["artifact_ref"],
+                }
+                for item in case_inputs
+            ],
+            "evidence_files": [
+                {
+                    "evidence_id": item.get("evidence_id"),
+                    "kind": item.get("kind"),
+                    "artifact_ref": item["artifact_ref"],
+                }
+                for item in evidence_inputs
+            ],
+            "contract_ref": contract_file["artifact_ref"] if contract_file else None,
+            "request": request_doc,
+            "idempotency_key": idempotency_key,
+        },
+    )
     fingerprint = job["provenance"]["request_fingerprint"]
     with tasks.idempotency_guard() if idempotency_key else nullcontext():
         if idempotency_key:
             existing = tasks.idempotency_lookup(idempotency_key, locked=True)
             if existing is not None:
                 existing_job = existing.get("repair_job") or {}
-                existing_fp = (existing_job.get("provenance") or {}).get(
-                    "request_fingerprint")
+                existing_fp = (existing_job.get("provenance") or {}).get("request_fingerprint")
                 if existing_fp == fingerprint:
                     return _upload_response_from_task(existing)
                 raise G4Error(
-                    409, "idempotency_conflict",
+                    409,
+                    "idempotency_conflict",
                     existing_job_id=existing.get("id"),
                     request_fingerprint=fingerprint,
                 )
         task = _general_task(job, name, files)
         tasks.update(task)
         if idempotency_key:
-            tasks.idempotency_record(
-                idempotency_key, job_id, fingerprint, locked=True)
+            tasks.idempotency_record(idempotency_key, job_id, fingerprint, locked=True)
         return _upload_response_from_task(task)
-
-
 
 
 def analyze_binary(
@@ -614,9 +672,7 @@ def analyze_binary(
             "finding": None,
             "view": view,
             "finding_sha256": None,
-            "view_sha256": (
-                _sha256_bytes(view_path.read_bytes()) if view is not None else None
-            ),
+            "view_sha256": (_sha256_bytes(view_path.read_bytes()) if view is not None else None),
             "analysis_status": "no_supported_finding",
             "unsupported_detail": unsupported or detail or "no_supported_finding",
         }
@@ -956,9 +1012,7 @@ def _template_plan_for_match(
             finding=finding,
             contract_bytes=contract_bytes,
         )
-        relative = template_plan.plan_relative_path(
-            fixture_id, _sha256_bytes(contract_bytes)
-        )
+        relative = template_plan.plan_relative_path(fixture_id, _sha256_bytes(contract_bytes))
         template_plan.write_plan(plan, relative)
     except (OSError, TypeError, ValueError):
         return None
@@ -1045,9 +1099,7 @@ def _class_plans(
     address = str(finding.get("address") or "?")
     instruction = str(finding.get("instruction") or "the vulnerable call")
     evidence = [str(item) for item in (finding.get("evidence") or [])][:3]
-    class_evidence = [
-        row for row in (finding.get("class_evidence") or []) if isinstance(row, dict)
-    ]
+    class_evidence = [row for row in (finding.get("class_evidence") or []) if isinstance(row, dict)]
     facts = {
         **identity,
         "function": function,
@@ -1186,9 +1238,13 @@ def _strcpy_call_sites(view: Any) -> int:
     instructions = view.get("instructions")
     if not target or not isinstance(instructions, list):
         return 0
-    return sum(1 for insn in instructions
-               if isinstance(insn, dict) and insn.get("mnemonic") == "call"
-               and str(insn.get("op_str") or "").strip() == target)
+    return sum(
+        1
+        for insn in instructions
+        if isinstance(insn, dict)
+        and insn.get("mnemonic") == "call"
+        and str(insn.get("op_str") or "").strip() == target
+    )
 
 
 def probe_binary(
@@ -1197,12 +1253,16 @@ def probe_binary(
     """Analyze one uploaded ELF without creating a task or asking for cases yet."""
     data, name = _decode_binary(binary_base64, binary_name)
     if not name.lower().endswith(".elf"):
-        raise G4Error(422, "invalid_binary_type",
-                      problems=[f"{name}: only .elf binary files are accepted"],
-                      accepted=[".elf"])
+        raise G4Error(
+            422,
+            "invalid_binary_type",
+            problems=[f"{name}: only .elf binary files are accepted"],
+            accepted=[".elf"],
+        )
     binary_sha = _sha256_bytes(data)
     match = registry_fixture_for_sha(binary_sha)
     from app import pipeline_replay as _pipeline_replay
+
     replay_case = _pipeline_replay.case_for_binary(binary_sha)
     declared = _validate_declared_class(declared_class, match)
     with tempfile.TemporaryDirectory(prefix="g4-probe-") as temporary:
@@ -1241,12 +1301,18 @@ def probe_binary(
         and call_sites == 1
         and binary_sha != FROZEN_BINARY_SHA
     ):
-        raise G4Error(422, "unsupported_binary_scope", problems=[
-            "exactly one supported stack-overflow pattern was found",
-            "this MVP2 build only has a signed repair contract for the frozen "
-            "stack-overflow-01 fixture",
-            "arbitrary ELF patching is intentionally refused",
-        ], supported=False, binary_sha256=binary_sha)
+        raise G4Error(
+            422,
+            "unsupported_binary_scope",
+            problems=[
+                "exactly one supported stack-overflow pattern was found",
+                "this MVP2 build only has a signed repair contract for the frozen "
+                "stack-overflow-01 fixture",
+                "arbitrary ELF patching is intentionally refused",
+            ],
+            supported=False,
+            binary_sha256=binary_sha,
+        )
     return {
         "binary_name": name,
         "binary_sha256": binary_sha,
@@ -1306,13 +1372,19 @@ def create_task(
         idempotency_key = idempotency_key.strip()
     if match is None:
         return _create_general_task(
-            data=data, name=name, files=files, binary_sha=binary_sha,
-            contract_name=contract_name, contract_base64=contract_base64,
-            evidence_files=evidence_files, request_doc=request_doc,
+            data=data,
+            name=name,
+            files=files,
+            binary_sha=binary_sha,
+            contract_name=contract_name,
+            contract_base64=contract_base64,
+            evidence_files=evidence_files,
+            request_doc=request_doc,
             idempotency_key=idempotency_key,
         )
     cases = _collect_cases(files, str(defect or ""))
     from app import pipeline_replay as _pipeline_replay
+
     replay_case = _pipeline_replay.case_for_binary(binary_sha)
     declared = _validate_declared_class(declared_class, match)
     task_id = "tsk_" + hashlib.sha256((binary_sha + str(time.time())).encode()).hexdigest()[:16]
@@ -1376,8 +1448,14 @@ def create_task(
             "approval": {"approved": False},
             "audit_mode": "signed",
             "live_guest": False,
-            "live_audit": {"status": "idle", "model": "deepseek-v4-pro", "started_at": None,
-                           "finished_at": None, "error": None, "runs": []},
+            "live_audit": {
+                "status": "idle",
+                "model": "deepseek-v4-pro",
+                "started_at": None,
+                "finished_at": None,
+                "error": None,
+                "runs": [],
+            },
             "selected_plan": None,
             "execution": {"run_id": None, "status": "idle", "terminal": False, "reason_code": None},
             "idempotency": {},
@@ -1432,8 +1510,14 @@ def create_task(
             "approval": {"approved": False},
             "audit_mode": "template" if template_mode else "signed",
             "live_guest": False,
-            "live_audit": {"status": "idle", "model": "deepseek-v4-pro", "started_at": None,
-                           "finished_at": None, "error": None, "runs": []},
+            "live_audit": {
+                "status": "idle",
+                "model": "deepseek-v4-pro",
+                "started_at": None,
+                "finished_at": None,
+                "error": None,
+                "runs": [],
+            },
             "selected_plan": None,
             "execution": {"run_id": None, "status": "idle", "terminal": False, "reason_code": None},
             "idempotency": {},
@@ -1480,8 +1564,14 @@ def create_task(
             "approval": {"approved": False},
             "audit_mode": "signed",
             "live_guest": False,
-            "live_audit": {"status": "idle", "model": "deepseek-v4-pro", "started_at": None,
-                           "finished_at": None, "error": None, "runs": []},
+            "live_audit": {
+                "status": "idle",
+                "model": "deepseek-v4-pro",
+                "started_at": None,
+                "finished_at": None,
+                "error": None,
+                "runs": [],
+            },
             "selected_plan": None,
             "execution": {"run_id": None, "status": "idle", "terminal": False, "reason_code": None},
             "idempotency": {},
@@ -1510,11 +1600,15 @@ def create_task(
     legacy_case_inputs: list[dict[str, Any]] = []
     for item in files:
         ref, sha, _ = _store_blob(item["bytes"])
-        legacy_case_inputs.append({
-            "name": item["name"], "bytes": item["bytes"],
-            "artifact_ref": ref, "sha256": sha,
-            "format": item.get("format"),
-        })
+        legacy_case_inputs.append(
+            {
+                "name": item["name"],
+                "bytes": item["bytes"],
+                "artifact_ref": ref,
+                "sha256": sha,
+                "format": item.get("format"),
+            }
+        )
     contract_bytes = None
     contract_ref = None
     contract_schema = None
@@ -1527,39 +1621,46 @@ def create_task(
             try:
                 parsed_contract = json.loads(contract_bytes.decode("utf-8"))
                 if isinstance(parsed_contract, dict):
-                    contract_schema = (
-                        parsed_contract.get("schema_version")
-                        or parsed_contract.get("schema"))
+                    contract_schema = parsed_contract.get("schema_version") or parsed_contract.get(
+                        "schema"
+                    )
             except (UnicodeDecodeError, json.JSONDecodeError):
                 contract_schema = None
-    job = _jobs_call("build-legacy", {
-        "job_id": task_id,
-        "fixture_id": match["fixture_id"] if match is not None else "legacy-fixture",
-        "original_name": name,
-        "binary_ref": binary_ref,
-        "binary_sha256": binary_sha,
-        "case_files": [{
-            "name": item["name"], "artifact_ref": item["artifact_ref"],
-            "format": item.get("format"),
-        } for item in legacy_case_inputs],
-        "contract_ref": contract_ref,
-        "contract_schema": contract_schema,
-        "request": request_doc,
-        "legacy_analysis_status": analysis_status,
-        "idempotency_key": idempotency_key,
-    })
+    job = _jobs_call(
+        "build-legacy",
+        {
+            "job_id": task_id,
+            "fixture_id": match["fixture_id"] if match is not None else "legacy-fixture",
+            "original_name": name,
+            "binary_ref": binary_ref,
+            "binary_sha256": binary_sha,
+            "case_files": [
+                {
+                    "name": item["name"],
+                    "artifact_ref": item["artifact_ref"],
+                    "format": item.get("format"),
+                }
+                for item in legacy_case_inputs
+            ],
+            "contract_ref": contract_ref,
+            "contract_schema": contract_schema,
+            "request": request_doc,
+            "legacy_analysis_status": analysis_status,
+            "idempotency_key": idempotency_key,
+        },
+    )
     fingerprint = job["provenance"]["request_fingerprint"]
     with tasks.idempotency_guard() if idempotency_key else nullcontext():
         if idempotency_key:
             existing = tasks.idempotency_lookup(idempotency_key, locked=True)
             if existing is not None:
                 existing_job = existing.get("repair_job") or {}
-                existing_fp = (existing_job.get("provenance") or {}).get(
-                    "request_fingerprint")
+                existing_fp = (existing_job.get("provenance") or {}).get("request_fingerprint")
                 if existing_fp == fingerprint:
                     return _upload_response_from_task(existing)
                 raise G4Error(
-                    409, "idempotency_conflict",
+                    409,
+                    "idempotency_conflict",
                     existing_job_id=existing.get("id"),
                     request_fingerprint=fingerprint,
                 )
@@ -1569,8 +1670,7 @@ def create_task(
         task["self_learning"] = bool(self_learning)
         tasks.update(task)
         if idempotency_key:
-            tasks.idempotency_record(
-                idempotency_key, task_id, fingerprint, locked=True)
+            tasks.idempotency_record(idempotency_key, task_id, fingerprint, locked=True)
     return {
         "task": _public_task(task),
         "analysis": finding,

@@ -44,9 +44,7 @@ def _error_stub() -> str:
     reject_offset = len(guard) + jnz_len
     valid_offset = reject_offset + 5
     jnz = b"\x0f\x85" + struct.pack("<i", valid_offset - (len(guard) + jnz_len))
-    reject = b"\xe9" + struct.pack(
-        "<i", ERROR_BLOCK - (ENTRY + reject_offset + 5)
-    )
+    reject = b"\xe9" + struct.pack("<i", ERROR_BLOCK - (ENTRY + reject_offset + 5))
     valid = b"\xe9" + struct.pack("<i", TARGET - (ENTRY + valid_offset + 5))
     return (guard + jnz + reject + valid).hex()
 
@@ -83,9 +81,7 @@ def test_retargeted_error_branch_e9_is_v4_fail_and_rejected() -> None:
     elf = ELF64.from_bytes(kwargs["original_bytes"])
     stub_offset = elf.vaddr_to_offset(ENTRY, len(_error_stub()) // 2)
     # The reject E9 starts at stub offset 9; retarget its rel32 to +0x10.
-    candidate[stub_offset + 10 : stub_offset + 14] = (0x10).to_bytes(
-        4, "little", signed=True
-    )
+    candidate[stub_offset + 10 : stub_offset + 14] = (0x10).to_bytes(4, "little", signed=True)
     verdict = _verify(_rebind(kwargs, bytes(candidate)))
     assert _status(verdict, "V4-static-certificate") == "fail"
     assert verdict["verdict"] == "rejected"

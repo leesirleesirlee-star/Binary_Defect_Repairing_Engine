@@ -69,5 +69,3 @@ def index() -> RedirectResponse:
 def fixture_snapshot() -> dict:
     """Read-only S2 data: frozen fixture, contract and corpus (no verdict)."""
     return snapshot()
-
-

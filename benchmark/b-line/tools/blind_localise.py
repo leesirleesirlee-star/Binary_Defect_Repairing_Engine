@@ -111,8 +111,12 @@ def _function_ranges(
                     raise ValueError("target function extends past EOF")
                 return (
                     [{"address": addr, "size": size, "file_offset": offset}],
-                    {"name": target_function, "address": addr, "size": size,
-                     "symbol_source": "elf_symbol"},
+                    {
+                        "name": target_function,
+                        "address": addr,
+                        "size": size,
+                        "symbol_source": "elf_symbol",
+                    },
                 )
         raise ValueError("target function symbol is not inside a file-backed PT_LOAD")
     ranges: list[dict[str, int]] = []
@@ -127,16 +131,13 @@ def _function_ranges(
         size = int(segment["p_filesz"])
         if offset + size > len(data):
             raise ValueError("executable PT_LOAD extends past EOF")
-        ranges.append({"address": int(segment["p_vaddr"]), "size": size,
-                       "file_offset": offset})
+        ranges.append({"address": int(segment["p_vaddr"]), "size": size, "file_offset": offset})
     if not ranges:
         raise ValueError("no executable file-backed PT_LOAD found for blind localisation")
     info = {
         "name": target_function,
         "symbol_source": "rx_fallback",
-        "segments": [
-            {"address": hex(r["address"]), "size": r["size"]} for r in ranges
-        ],
+        "segments": [{"address": hex(r["address"]), "size": r["size"]} for r in ranges],
     }
     return ranges, info
 
@@ -164,8 +165,7 @@ def _candidate_fields(insn, instructions: list[dict[str, Any]]) -> dict[str, Any
     access = int(getattr(insn.operands[mem_index], "access", 0) or 0)
     writes = bool(access & CS_AC_WRITE)
     reads = bool(access & 0x1)
-    mem_access = "store" if writes and not reads else (
-        "read_write" if writes else "load")
+    mem_access = "store" if writes and not reads else ("read_write" if writes else "load")
     first_reg = ""
     if insn.operands and insn.operands[0].type == X86_OP_REG:
         first_reg = _reg_name(insn, insn.operands[0].reg)
@@ -214,14 +214,16 @@ def extract_candidates(case_dir: str | Path) -> dict[str, Any]:
     instructions: list[dict[str, Any]] = []
     candidates: list[dict[str, Any]] = []
     for rng in ranges:
-        code = data[rng["file_offset"]:rng["file_offset"] + rng["size"]]
+        code = data[rng["file_offset"] : rng["file_offset"] + rng["size"]]
         for insn in md.disasm(code, rng["address"]):
             text = (insn.mnemonic + " " + insn.op_str).strip()
-            instructions.append({
-                "address": hex(insn.address),
-                "bytes": bytes(insn.bytes).hex(),
-                "text": text,
-            })
+            instructions.append(
+                {
+                    "address": hex(insn.address),
+                    "bytes": bytes(insn.bytes).hex(),
+                    "text": text,
+                }
+            )
             fields = _candidate_fields(insn, instructions)
             if fields is None:
                 continue
@@ -251,8 +253,11 @@ def repair_parameters(contract: dict) -> dict[str, int]:
     """Map contract criteria parameters to the engine parameter names."""
     criteria = (contract.get("stated_criteria") or {}).get("parameters") or {}
     bound = criteria.get("capacity_elements") or criteria.get("max_valid_index")
-    if (isinstance(bound, int) and "max_valid_index" in criteria
-            and "capacity_elements" not in criteria):
+    if (
+        isinstance(bound, int)
+        and "max_valid_index" in criteria
+        and "capacity_elements" not in criteria
+    ):
         bound = bound + 1
     return {
         "bound": int(bound) if isinstance(bound, int) else 10,
@@ -268,15 +273,17 @@ def case_bundle(case_dir: str | Path) -> dict[str, Any]:
     cases_doc = json.loads((case_dir / "cases" / "cases.json").read_text(encoding="utf-8"))
     ext = extract_candidates(case_dir)
     valid_cases = [
-        {"argv": c.get("argv"), "stdin": c.get("stdin"),
-         "expected": c.get("expected_candidate")}
+        {"argv": c.get("argv"), "stdin": c.get("stdin"), "expected": c.get("expected_candidate")}
         for c in (cases_doc.get("cases") or [])
         if c.get("kind") == "valid"
     ]
     invalid_cases = [
-        {"argv": c.get("argv"), "stdin": c.get("stdin"),
-         "expected_original": c.get("expected_original"),
-         "expected_candidate": c.get("expected_candidate")}
+        {
+            "argv": c.get("argv"),
+            "stdin": c.get("stdin"),
+            "expected_original": c.get("expected_original"),
+            "expected_candidate": c.get("expected_candidate"),
+        }
         for c in (cases_doc.get("cases") or [])
         if c.get("kind") == "invalid"
     ]
@@ -304,7 +311,8 @@ def case_bundle(case_dir: str | Path) -> dict[str, Any]:
 
 
 def build_localise_prompt(
-    bundle: dict, previous_error: str | None = None,
+    bundle: dict,
+    previous_error: str | None = None,
     memory_hints: str | None = None,
 ) -> str:
     facts = {
@@ -318,25 +326,27 @@ def build_localise_prompt(
         "disassembly": bundle["disassembly"],
         "candidates": bundle["candidates"],
         "note": "The defect site is hidden. Candidate sites are every memory-access "
-                "instruction in the target function, derived deterministically from the "
-                "binary. Rank up to three hypotheses with evidence.",
+        "instruction in the target function, derived deterministically from the "
+        "binary. Rank up to three hypotheses with evidence.",
     }
     user = "Localise the defect site for this frozen case.\n\n" + json.dumps(
         facts, ensure_ascii=False, indent=1
     )
     if memory_hints:
-        user += ("\n\nExperience memory hints (from OTHER frozen training cases; hints "
-                 "only, the current binary/contract/cases are authoritative):\n"
-                 + memory_hints)
+        user += (
+            "\n\nExperience memory hints (from OTHER frozen training cases; hints "
+            "only, the current binary/contract/cases are authoritative):\n" + memory_hints
+        )
     if previous_error:
-        user += ("\n\nYour previous answer was rejected by the validator with:\n"
-                 + previous_error[:1200] + "\nFix it and return one complete JSON object.")
+        user += (
+            "\n\nYour previous answer was rejected by the validator with:\n"
+            + previous_error[:1200]
+            + "\nFix it and return one complete JSON object."
+        )
     return user
 
 
-def validate_localisation(
-    doc: Any, bundle: dict, *, case_id: str | None = None
-) -> dict[str, Any]:
+def validate_localisation(doc: Any, bundle: dict, *, case_id: str | None = None) -> dict[str, Any]:
     """Strict validation; hypotheses must reference real candidates only."""
     if not isinstance(doc, dict):
         raise ValueError("localisation output must be a JSON object")
@@ -404,8 +414,7 @@ def score_localisation(hypotheses: list[dict], truth_address: str) -> dict[str, 
 def repair_site(bundle: dict, hypothesis: dict) -> dict[str, Any]:
     """Turn one accepted hypothesis into the engine/compliance site_override."""
     candidate = next(
-        (c for c in bundle["candidates"]
-         if c["candidate_id"] == hypothesis.get("candidate_id")),
+        (c for c in bundle["candidates"] if c["candidate_id"] == hypothesis.get("candidate_id")),
         None,
     )
     if candidate is None:
@@ -423,7 +432,9 @@ def repair_site(bundle: dict, hypothesis: dict) -> dict[str, Any]:
 
 
 def build_repair_prompt(
-    bundle: dict, site: dict, previous_error: str | None = None,
+    bundle: dict,
+    site: dict,
+    previous_error: str | None = None,
     memory_hints: str | None = None,
 ) -> str:
     """Prompt the Strategy Author to repair at the LOCAlised site (not hidden truth)."""
@@ -452,35 +463,50 @@ def build_repair_prompt(
         "disassembly": bundle["disassembly"],
         "schema_hints": {
             "strategy_id": "prefer lowercase [a-z0-9._-], must start alphanumeric",
-            "preconditions_allowed_keys": ["defect_class", "cwe", "site_kind",
-                                           "site_address", "site_instruction",
-                                           "defect_meaning", "reject_channel",
-                                           "reject_message_ref", "error_block_target",
-                                           "notes", "description"],
-            "validation_plan_item_keys": ["name", "id", "kind", "inputs", "expect",
-                                          "purpose", "description"],
+            "preconditions_allowed_keys": [
+                "defect_class",
+                "cwe",
+                "site_kind",
+                "site_address",
+                "site_instruction",
+                "defect_meaning",
+                "reject_channel",
+                "reject_message_ref",
+                "error_block_target",
+                "notes",
+                "description",
+            ],
+            "validation_plan_item_keys": [
+                "name",
+                "id",
+                "kind",
+                "inputs",
+                "expect",
+                "purpose",
+                "description",
+            ],
             "note": "Unknown keys in preconditions/validation_plan or uppercase-only "
-                    "invalid identifiers are rejected by the strict schema.",
+            "invalid identifiers are rejected by the strict schema.",
         },
         "stub_budget": {
             "max_stub_bytes": max_stub,
             "conciseness": "Keep the Artifact compact: <= 3 validation_plan entries, short "
-                           "expected_invariants, minimal extra prose; every extra byte counts."
-                           " The compiled stub (replayed instruction + predicate code + reject "
-                    "atoms + message data) must fit max_stub_bytes; the contract caps "
-                    "are audited. A compact guard reading the 32-bit index local from "
-                    "the frame via operand {\"kind\":\"memory\",\"base\":\"source\","
-                    "\"offset\":<int>} (the frame offset is visible in the disassembly) "
-                    "often fits where a wider register guard does not.",
+            "expected_invariants, minimal extra prose; every extra byte counts."
+            " The compiled stub (replayed instruction + predicate code + reject "
+            "atoms + message data) must fit max_stub_bytes; the contract caps "
+            "are audited. A compact guard reading the 32-bit index local from "
+            'the frame via operand {"kind":"memory","base":"source",'
+            '"offset":<int>} (the frame offset is visible in the disassembly) '
+            "often fits where a wider register guard does not.",
         },
         "program_error_block": {
             "available": True if (message_hint or invalid_text) else False,
             "note": "branch_error_block jumps to the program's own error block, which "
-                    "is recovered deterministically from the binary/frozen reject data "
-                    "and produces the program's own diagnostic/exit behaviour. Add "
-                    "write_stream only for contract diagnostic bytes the error block does "
-                    "NOT already print (see invalid_cases expected_candidate); never emit "
-                    "the same diagnostic twice.",
+            "is recovered deterministically from the binary/frozen reject data "
+            "and produces the program's own diagnostic/exit behaviour. Add "
+            "write_stream only for contract diagnostic bytes the error block does "
+            "NOT already print (see invalid_cases expected_candidate); never emit "
+            "the same diagnostic twice.",
         },
         "localized_site": {
             "candidate_id": site["candidate_id"],
@@ -490,16 +516,16 @@ def build_repair_prompt(
             "mem_access": site["mem_access"],
             "operand_map": site["operand_map"],
             "note": "Site predicted by the blind localiser from binary/contract/cases; "
-                    "the hidden ground truth is not shown. The patch redirects this "
-                    "instruction to the guard stub; the stub replays the instruction "
-                    "and must branch to reject_plan when the predicate is false.",
+            "the hidden ground truth is not shown. The patch redirects this "
+            "instruction to the guard stub; the stub replays the instruction "
+            "and must branch to reject_plan when the predicate is false.",
         },
         "operand_semantics": {
             "names": sorted(site["operand_map"].keys()),
             "meaning": "predicate-IR operand names are bound by the site operand_map; "
-                       "'destination' is the guarded value/register, 'index' is the "
-                       "index register when present, 'source'/'base' is the frame or "
-                       "base register.",
+            "'destination' is the guarded value/register, 'index' is the "
+            "index register when present, 'source'/'base' is the frame or "
+            "base register.",
         },
         "parameters": bundle["repair_parameters"],
         "contract": {
@@ -513,8 +539,10 @@ def build_repair_prompt(
     header = "Author the Strategy Artifact for the localised site of this frozen case."
     user = header + "\n\n" + json.dumps(facts, ensure_ascii=False, indent=1)
     if memory_hints:
-        user += ("\n\nExperience memory hints (from OTHER frozen training cases; hints "
-                 "only, the current contract/cases are authoritative):\n" + memory_hints)
+        user += (
+            "\n\nExperience memory hints (from OTHER frozen training cases; hints "
+            "only, the current contract/cases are authoritative):\n" + memory_hints
+        )
     if previous_error:
         user += "\n\nYour previous attempt was rejected:\n" + previous_error[:1200]
     return user

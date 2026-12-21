@@ -59,9 +59,7 @@ def test_mock_guard_source_compiles_via_dsl() -> None:
 
 def test_static_signals_embedded_when_provided() -> None:
     signals = {"format_string": {"localized": True, "candidates": []}}
-    prompt = build_prompt_v3_derived(
-        FINDING, VIEW, CASES, LOCALISATION, static_signals=signals
-    )
+    prompt = build_prompt_v3_derived(FINDING, VIEW, CASES, LOCALISATION, static_signals=signals)
     payload = json.loads(prompt["user"])
     assert payload["static_signals"] == signals
 

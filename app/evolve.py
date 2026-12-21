@@ -17,9 +17,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_LEDGER = (
-    ROOT / "docs" / "plan" / "evidence" / "self-improve-2026-12-12" / "ledger.json"
-)
+DEFAULT_LEDGER = ROOT / "docs" / "plan" / "evidence" / "self-improve-2026-12-12" / "ledger.json"
 
 
 def ledger_path() -> Path:
@@ -34,17 +32,19 @@ def _rows(history: list[Any]) -> list[dict[str, Any]]:
             continue
         changes = item.get("accepted_changes")
         changes = changes if isinstance(changes, dict) else {}
-        rows.append({
-            "revision": item.get("revision"),
-            "accepted": bool(item.get("accepted")),
-            "baseline_rate": item.get("baseline_rate"),
-            "candidate_rate": item.get("candidate_rate"),
-            "added_skills": list(changes.get("hypotheses") or []),
-            "added_routes": list(changes.get("routes") or []),
-            "retired": list(item.get("retired") or []),
-            "reasons": list(item.get("reasons") or [])[:4],
-            "heldout_id": item.get("heldout_id"),
-        })
+        rows.append(
+            {
+                "revision": item.get("revision"),
+                "accepted": bool(item.get("accepted")),
+                "baseline_rate": item.get("baseline_rate"),
+                "candidate_rate": item.get("candidate_rate"),
+                "added_skills": list(changes.get("hypotheses") or []),
+                "added_routes": list(changes.get("routes") or []),
+                "retired": list(item.get("retired") or []),
+                "reasons": list(item.get("reasons") or [])[:4],
+                "heldout_id": item.get("heldout_id"),
+            }
+        )
     return rows
 
 
@@ -69,11 +69,13 @@ def status() -> dict[str, Any]:
             continue
         route = entry.get("route")
         route = route if isinstance(route, dict) else {}
-        route_rows.append({
-            "cwe": route.get("cwe"),
-            "defect_class": route.get("defect_class"),
-            "primitive": route.get("primitive"),
-        })
+        route_rows.append(
+            {
+                "cwe": route.get("cwe"),
+                "defect_class": route.get("defect_class"),
+                "primitive": route.get("primitive"),
+            }
+        )
     return {
         "available": True,
         "ledger_id": data.get("ledger_id"),
@@ -85,10 +87,14 @@ def status() -> dict[str, Any]:
         "history": len(history),
         "history_rows": _rows(history),
         "active": [
-            {"id": item.get("id"), "defect_class": item.get("defect_class"),
-             "precondition": item.get("precondition"),
-             "behavior_change": item.get("behavior_change")}
-            for item in skills if isinstance(item, dict)
+            {
+                "id": item.get("id"),
+                "defect_class": item.get("defect_class"),
+                "precondition": item.get("precondition"),
+                "behavior_change": item.get("behavior_change"),
+            }
+            for item in skills
+            if isinstance(item, dict)
         ],
         "route_rows": route_rows,
         "wired": False,

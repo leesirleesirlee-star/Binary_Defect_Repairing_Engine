@@ -48,9 +48,7 @@ def test_guard_family_collapses_to_one_mechanism() -> None:
         "divide-by-zero",
         "integer-overflow",
     ]
-    assert {route({"error_kind": kind})["mechanism"] for kind in guard_family} == {
-        "guard"
-    }
+    assert {route({"error_kind": kind})["mechanism"] for kind in guard_family} == {"guard"}
 
 
 def test_unknown_error_kind_is_unsupported() -> None:
@@ -75,9 +73,7 @@ def test_not_a_dict_is_unsupported() -> None:
 
 def test_the_seven_frozen_fixtures_route_without_regression() -> None:
     """The seven checked-in fixtures keep their mechanism after the collapse."""
-    registry = json.loads(
-        (ROOT / "fixtures" / "registry.json").read_text(encoding="utf-8")
-    )
+    registry = json.loads((ROOT / "fixtures" / "registry.json").read_text(encoding="utf-8"))
     expected = {
         "stack-overflow-01": "guard",
         "heap-overflow-01": "guard",

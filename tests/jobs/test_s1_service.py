@@ -29,12 +29,14 @@ SITE_FILE_OFFSET = 0x1000 + (SITE_VADDR - 0x401000)
 
 def _sha(data: bytes) -> str:
     import hashlib
+
     return hashlib.sha256(data).hexdigest()
 
 
 def _sha_obj(value: object) -> str:
-    return _sha(json.dumps(value, sort_keys=True, separators=(",", ":"),
-                           ensure_ascii=False).encode("utf-8"))
+    return _sha(
+        json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    )
 
 
 def _put(root: Path, data: bytes) -> dict:
@@ -47,8 +49,9 @@ def _put(root: Path, data: bytes) -> dict:
 
 def _binary() -> bytes:
     from tests.repair.elf_builder import synthetic_elf_bytes
+
     image = bytearray(synthetic_elf_bytes())
-    image[SITE_FILE_OFFSET:SITE_FILE_OFFSET + 5] = bytes.fromhex("488b009090")
+    image[SITE_FILE_OFFSET : SITE_FILE_OFFSET + 5] = bytes.fromhex("488b009090")
     return bytes(image)
 
 
@@ -105,10 +108,12 @@ def _make_job(root: Path, *, binding_only: bool = False, stdin: bool = False):
 
     cases = []
     case_files = []
-    for index, (case_id, kind, argv) in enumerate((
-        ("case-valid", "valid_regression", ["guard", "safe"]),
-        ("case-invalid", "invalid_poc", ["guard", "null"]),
-    )):
+    for index, (case_id, kind, argv) in enumerate(
+        (
+            ("case-valid", "valid_regression", ["guard", "safe"]),
+            ("case-invalid", "invalid_poc", ["guard", "null"]),
+        )
+    ):
         stdin_ref = None
         stdin_sha = None
         if stdin and index == 0:
@@ -127,11 +132,13 @@ def _make_job(root: Path, *, binding_only: bool = False, stdin: bool = False):
         }
         raw = (json.dumps(case, sort_keys=True) + "\n").encode("utf-8")
         raw_meta = _put(root, raw)
-        case_files.append({
-            "bytes": raw,
-            "artifact_ref": raw_meta["artifact_ref"],
-            "sha256": raw_meta["sha256"],
-        })
+        case_files.append(
+            {
+                "bytes": raw,
+                "artifact_ref": raw_meta["artifact_ref"],
+                "sha256": raw_meta["sha256"],
+            }
+        )
         cases.append(case)
 
     set_sha = canonical.case_set_sha(cases)
@@ -164,9 +171,7 @@ def _make_job(root: Path, *, binding_only: bool = False, stdin: bool = False):
         {"action": "write_stream", "fd": 2, "message_ref": "contract.reject_message"},
         {"action": "exit", "code": 0},
     ]
-    strategy_bytes = (
-        json.dumps(strategy, indent=2, ensure_ascii=False) + "\n"
-    ).encode("utf-8")
+    strategy_bytes = (json.dumps(strategy, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
     strategy_meta = _put(root, strategy_bytes)
     strategy_descriptor = {
         "artifact_ref": strategy_meta["artifact_ref"],
@@ -234,9 +239,9 @@ class _FakeSession:
                 for case in spec["cases"]
             ],
         }
-        self.files[out_path] = (
-            json.dumps(observations, indent=2, sort_keys=True) + "\n"
-        ).encode("utf-8")
+        self.files[out_path] = (json.dumps(observations, indent=2, sort_keys=True) + "\n").encode(
+            "utf-8"
+        )
 
         class Result:
             returncode = 0
@@ -270,9 +275,7 @@ def test_admission_accepts_repair_contract_and_preserves_binding_only(tmp_path: 
     assert context["contract"]["contract_id"] == "rc_0123456789abcdef"
     assert context["contract"]["size"] > 0
 
-    binding_job, binding_strategy, binding_root = _make_job(
-        tmp_path / "binding", binding_only=True
-    )
+    binding_job, binding_strategy, binding_root = _make_job(tmp_path / "binding", binding_only=True)
     assert binding_job["admission"]["status"] == "accepted"
     assert binding_job["contract"]["schema"] == "ContractBindingV1"
     with pytest.raises(s1_service.S1ServiceInputError, match="ContractBindingV1"):
@@ -283,7 +286,8 @@ def test_context_bootstrap_discovers_stdin_size_without_job_schema_change(tmp_pa
     job, strategy, root = _make_job(tmp_path / "stdin", stdin=True)
     context = s1_service.prepare_context(job, strategy, root=root)
     stdin_case = next(
-        case for case in context["cases"]["records"]
+        case
+        for case in context["cases"]["records"]
         if case["input"]["stdin_artifact_ref"] is not None
     )
     assert stdin_case["input"]["stdin_size"] == len(b"stdin-payload")
@@ -291,7 +295,8 @@ def test_context_bootstrap_discovers_stdin_size_without_job_schema_change(tmp_pa
 
 
 def test_integrity_mismatch_returns_closed_result_before_any_downstream_call(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     job, strategy, root = _make_job(tmp_path / "tamper")
     original_prepare = s1_service.prepare_context
@@ -323,7 +328,8 @@ def test_integrity_mismatch_returns_closed_result_before_any_downstream_call(
 
 
 def test_strategy_error_maps_only_to_strategy_failed(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     job, strategy, root = _make_job(tmp_path / "engine-fail")
 
@@ -332,11 +338,13 @@ def test_strategy_error_maps_only_to_strategy_failed(
 
     monkeypatch.setattr(s1_service.s1_engine, "apply_strategy", fail)
     monkeypatch.setattr(
-        s1_service.contract_compliance, "check_candidate",
+        s1_service.contract_compliance,
+        "check_candidate",
         lambda **kwargs: pytest.fail("compliance must not run after engine failure"),
     )
     monkeypatch.setattr(
-        s1_service.behaviour, "run_s1_behaviour_check",
+        s1_service.behaviour,
+        "run_s1_behaviour_check",
         lambda **kwargs: pytest.fail("behaviour must not run after engine failure"),
     )
     result = s1_service.execute_s1_job(job, strategy, root=root)
@@ -347,18 +355,21 @@ def test_strategy_error_maps_only_to_strategy_failed(
 
 
 def test_successful_engine_without_candidate_is_candidate_generation_failed(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     job, strategy, root = _make_job(tmp_path / "no-candidate")
     monkeypatch.setattr(
         s1_service.s1_engine, "apply_strategy", lambda *args, **kwargs: {"status": "applied"}
     )
     monkeypatch.setattr(
-        s1_service.contract_compliance, "check_candidate",
+        s1_service.contract_compliance,
+        "check_candidate",
         lambda **kwargs: pytest.fail("compliance must not run without candidate evidence"),
     )
     monkeypatch.setattr(
-        s1_service.behaviour, "run_s1_behaviour_check",
+        s1_service.behaviour,
+        "run_s1_behaviour_check",
         lambda **kwargs: pytest.fail("behaviour must not run without candidate evidence"),
     )
     result = s1_service.execute_s1_job(job, strategy, root=root)
@@ -367,7 +378,8 @@ def test_successful_engine_without_candidate_is_candidate_generation_failed(
 
 
 def test_real_engine_and_compliance_with_test_double_guest_backend(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     job, strategy, root = _make_job(tmp_path / "e2e")
     backend = _FakeBackend()

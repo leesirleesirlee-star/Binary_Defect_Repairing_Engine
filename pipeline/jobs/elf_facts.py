@@ -159,16 +159,9 @@ def analyze_elf_facts(data: bytes) -> dict[str, Any]:
         facts["type"] = "other"
     # e_version is the ELF header version (EV_CURRENT == 1); ei_version is
     # the ident version. Both must be current.
-    phent_ok = (
-        e_phentsize >= phent_min
-        if (e_phnum > 0 or e_type != ET_REL)
-        else True
-    )
+    phent_ok = e_phentsize >= phent_min if (e_phnum > 0 or e_type != ET_REL) else True
     header_ok = bool(
-        ei_version == 1
-        and e_version == 1
-        and e_ehsize == expected_ehsize
-        and phent_ok
+        ei_version == 1 and e_version == 1 and e_ehsize == expected_ehsize and phent_ok
     )
     facts["header_valid"] = bool(header_ok)
     # Program header table bounds.
@@ -195,10 +188,17 @@ def analyze_elf_facts(data: bytes) -> dict[str, Any]:
                 start = e_phoff + index * e_phentsize
                 if facts["class"] == "ELF64":
                     try:
-                        fields = struct.unpack(
-                            endian + "IIQQQQQQ", data[start:start + 56])
-                        (p_type, _p_flags, p_offset, p_vaddr, _p_paddr,
-                         p_filesz, p_memsz, p_align) = fields
+                        fields = struct.unpack(endian + "IIQQQQQQ", data[start : start + 56])
+                        (
+                            p_type,
+                            _p_flags,
+                            p_offset,
+                            p_vaddr,
+                            _p_paddr,
+                            p_filesz,
+                            p_memsz,
+                            p_align,
+                        ) = fields
                     except struct.error:
                         program_ok = False
                         segments_ok = False
@@ -206,10 +206,17 @@ def analyze_elf_facts(data: bytes) -> dict[str, Any]:
                         break
                 else:
                     try:
-                        fields = struct.unpack(
-                            endian + "IIIIIIII", data[start:start + 32])
-                        (p_type, p_offset, p_vaddr, _p_paddr, p_filesz,
-                         p_memsz, _p_flags, p_align) = fields
+                        fields = struct.unpack(endian + "IIIIIIII", data[start : start + 32])
+                        (
+                            p_type,
+                            p_offset,
+                            p_vaddr,
+                            _p_paddr,
+                            p_filesz,
+                            p_memsz,
+                            _p_flags,
+                            p_align,
+                        ) = fields
                     except struct.error:
                         program_ok = False
                         segments_ok = False

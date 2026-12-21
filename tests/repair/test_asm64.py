@@ -148,21 +148,23 @@ def test_assembly_is_deterministic() -> None:
 
 def test_memory_compare_closed_set_encodings() -> None:
     """mem-vs-reg (39/3B) and mem-vs-imm32 (81 /7) forms encode exactly (#224)."""
-    source = ("\n".join([
-        "cmp byte ptr [rsi+rax], 0",
-        "cmp byte ptr [rbp-4], 7",
-        "cmp dword ptr [rbp-4], 32",
-        "cmp dword ptr [rbp-4], eax",
-        "cmp qword ptr [rbp-8], rax",
-        "cmp qword ptr [rsp+8], 0x1234",
-        "cmp dword ptr [rbp-4], 0xFFFFFFFF",
-    ]))
+    source = "\n".join(
+        [
+            "cmp byte ptr [rsi+rax], 0",
+            "cmp byte ptr [rbp-4], 7",
+            "cmp dword ptr [rbp-4], 32",
+            "cmp dword ptr [rbp-4], eax",
+            "cmp qword ptr [rbp-8], rax",
+            "cmp qword ptr [rsp+8], 0x1234",
+            "cmp dword ptr [rbp-4], 0xFFFFFFFF",
+        ]
+    )
     blob = assemble(source, base_vaddr=0x401000).blob
     assert blob[:5] == bytes.fromhex("807c060000")  # byte [rsi+rax],0 parity
-    assert bytes.fromhex("807dfc07") in blob        # byte [rbp-4],7
+    assert bytes.fromhex("807dfc07") in blob  # byte [rbp-4],7
     assert bytes.fromhex("817dfc20000000") in blob  # dword [rbp-4],32 (81 /7 id)
-    assert bytes.fromhex("3945fc") in blob          # dword [rbp-4],eax (39 /r)
-    assert bytes.fromhex("483b45f8") in blob        # qword [rbp-8],rax (REX.W 3B /r)
+    assert bytes.fromhex("3945fc") in blob  # dword [rbp-4],eax (39 /r)
+    assert bytes.fromhex("483b45f8") in blob  # qword [rbp-8],rax (REX.W 3B /r)
     assert bytes.fromhex("48817c240834120000") in blob  # qword [rsp+8],0x1234
     assert bytes.fromhex("817dfcffffffff") in blob  # unsigned 32-bit immediate
 

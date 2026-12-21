@@ -149,7 +149,7 @@ def test_any_arithmetic_store_is_relocatable() -> None:
     for raw in (
         bytes.fromhex("480118"),  # add [rax], rbx
         bytes.fromhex("482918"),  # sub [rax], rbx
-        bytes.fromhex("2108"),    # and [rax], ecx
+        bytes.fromhex("2108"),  # and [rax], ecx
         bytes.fromhex("480918"),  # or  [rax], rbx
         bytes.fromhex("488718"),  # xchg [rax], rbx
     ):
@@ -233,8 +233,7 @@ def test_apply_synthetic_idiv_guard_writes_candidate_and_manifest(tmp_path) -> N
         if before != after
     ]
     assert all(
-        site_offset <= i < site_offset + 5 or cave_offset <= i < cave_offset + 200
-        for i in changed
+        site_offset <= i < site_offset + 5 or cave_offset <= i < cave_offset + 200 for i in changed
     )
     assert len(changed) > 5
 
@@ -302,6 +301,7 @@ def test_memory_operand_idiv_form_used_by_the_117_fixture() -> None:
     # correct 32-bit form (the old pin was the byte encoding).
     assert bytes.fromhex("817dfc00000000") in stub.blob[5:]
 
+
 def test_instruction_guard_manifest_is_unsupported_until_the_verify_matcher_lands(
     tmp_path,
 ) -> None:
@@ -330,9 +330,7 @@ def test_instruction_guard_manifest_is_unsupported_until_the_verify_matcher_land
         operand_registers={"operand": "rcx"},
         message=MESSAGE,
     )
-    manifest = json.loads(
-        (tmp_path / "out" / "edit-manifest.json").read_text(encoding="utf-8")
-    )
+    manifest = json.loads((tmp_path / "out" / "edit-manifest.json").read_text(encoding="utf-8"))
     kwargs = _documents("null-deref-01")
     kwargs["manifest"] = manifest
     kwargs["candidate_bytes"] = image
@@ -344,13 +342,14 @@ def test_instruction_guard_manifest_is_unsupported_until_the_verify_matcher_land
         # The matcher is what turns the reason into a contract-scope decision,
         # so pin the reason rather than the verdict word.
         assert verdict["verdict"] == "unsupported", verdict.get("limitations")
-        assert any(
-            "not allowed by the contract" in note for note in verdict["limitations"]
-        ), verdict.get("limitations")
+        assert any("not allowed by the contract" in note for note in verdict["limitations"]), (
+            verdict.get("limitations")
+        )
     else:
         # Pre-matcher state pinned explicitly: unsupported, never a silent pass.
         assert verdict["verdict"] == "unsupported", verdict.get("limitations")
         assert all(row["status"] == "not_run" for row in verdict["criteria"])
+
 
 def test_site_patch_size_is_five_bytes() -> None:
     """The redirect contract stays the frozen 5-byte site patch."""
@@ -371,9 +370,7 @@ def test_apply_fails_closed_when_the_manifest_would_violate_its_schema(
             "all_passed": True,
         }
 
-    monkeypatch.setattr(
-        apply_plan_module, "instruction_guard_certificate", forged_certificate
-    )
+    monkeypatch.setattr(apply_plan_module, "instruction_guard_certificate", forged_certificate)
     image = _synthetic_idiv_image()
     binary = tmp_path / "synthetic.elf"
     binary.write_bytes(image)

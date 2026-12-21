@@ -163,9 +163,7 @@ def test_attention_point_with_source_marker_is_rejected() -> None:
     ledger = _ledger()
     ledger["active_skills"][0]["behavior_change"] = "copy vuln.c lines into the buffer"
     with pytest.raises(ValueError, match="source material"):
-        assemble_expert_prompt(
-            FINDING, VIEW, CASES, LOCALISATION, ledger=ledger, enabled=True
-        )
+        assemble_expert_prompt(FINDING, VIEW, CASES, LOCALISATION, ledger=ledger, enabled=True)
 
 
 def test_invalid_ledger_raises() -> None:
@@ -204,9 +202,7 @@ def test_probe_rows_resolve_raw_input_from_the_sweep() -> None:
 
 def test_mandatory_case_without_runnable_input_errors() -> None:
     with pytest.raises(EvolveError, match="no runnable argv"):
-        probe_cases_for(
-            [{"id": "mandatory-x", "kind": "fail_to_pass"}], sweep={"cases": []}
-        )
+        probe_cases_for([{"id": "mandatory-x", "kind": "fail_to_pass"}], sweep={"cases": []})
 
 
 def test_probe_set_assembly_is_default_off_and_additive() -> None:
@@ -287,13 +283,9 @@ def _probe_documents(candidate_crashes: bool = False) -> tuple[dict, dict, dict,
         ]
     }
     candidate_probe = (
-        _observation(
-            "mandatory-sweep-cwe-415", ["A" * 64], exit_code=None, signal="SIGSEGV"
-        )
+        _observation("mandatory-sweep-cwe-415", ["A" * 64], exit_code=None, signal="SIGSEGV")
         if candidate_crashes
-        else _observation(
-            "mandatory-sweep-cwe-415", ["A" * 64], exit_code=0, stdout=b"safe\n"
-        )
+        else _observation("mandatory-sweep-cwe-415", ["A" * 64], exit_code=0, stdout=b"safe\n")
     )
     candidate = {
         "cases": [
@@ -308,9 +300,7 @@ def test_verifier_decides_fail_to_pass_probe_rows() -> None:
     cases_doc, original, candidate, rows = _probe_documents(candidate_crashes=False)
     result = verify_cases_only(cases_doc, original, candidate, probe_cases=rows)
     assert result["verdict"] == "verified"
-    probe_row = next(
-        row for row in result["cases"] if row["id"] == "mandatory-sweep-cwe-415"
-    )
+    probe_row = next(row for row in result["cases"] if row["id"] == "mandatory-sweep-cwe-415")
     assert probe_row["probe"] is True
     assert probe_row["status"] == "pass"
     assert [check["id"] for check in probe_row["checks"]] == [
@@ -327,9 +317,7 @@ def test_verifier_rejects_a_candidate_crash_on_a_mandatory_case() -> None:
     cases_doc, original, candidate, rows = _probe_documents(candidate_crashes=True)
     result = verify_cases_only(cases_doc, original, candidate, probe_cases=rows)
     assert result["verdict"] == "rejected"
-    probe_row = next(
-        row for row in result["cases"] if row["id"] == "mandatory-sweep-cwe-415"
-    )
+    probe_row = next(row for row in result["cases"] if row["id"] == "mandatory-sweep-cwe-415")
     assert probe_row["status"] == "fail"
     assert any("crashed" in problem for problem in probe_row["checks"][2]["problems"])
     assert mandatory_results_from_verdict(result) == {"mandatory-sweep-cwe-415": False}
@@ -337,9 +325,7 @@ def test_verifier_rejects_a_candidate_crash_on_a_mandatory_case() -> None:
 
 def test_verifier_original_passing_a_probe_input_is_unverified() -> None:
     cases_doc, original, candidate, rows = _probe_documents(candidate_crashes=False)
-    original["cases"][1] = _observation(
-        "mandatory-sweep-cwe-415", ["A" * 64], exit_code=0
-    )
+    original["cases"][1] = _observation("mandatory-sweep-cwe-415", ["A" * 64], exit_code=0)
     result = verify_cases_only(cases_doc, original, candidate, probe_cases=rows)
     assert result["verdict"] == "unverified"
     assert any("did not fail" in problem for problem in result["problems"])

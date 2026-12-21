@@ -38,8 +38,9 @@ def _case_canonical_sha(case: dict) -> str:
 
 def _case_set_sha(cases: list[dict]) -> str:
     ordered = sorted((_case_obj(c) for c in cases), key=lambda x: x["case_id"])
-    return _sha("RepairCaseSetV1\n" + _canon({
-        "schema_version": "RepairCaseSetV1", "cases": ordered}))
+    return _sha(
+        "RepairCaseSetV1\n" + _canon({"schema_version": "RepairCaseSetV1", "cases": ordered})
+    )
 
 
 def _bundle_record(record: dict) -> dict:
@@ -59,8 +60,9 @@ def _case_bundle_sha(records: list[dict]) -> str:
         (_bundle_record(r) for r in records),
         key=lambda x: (x["case_id"], x["raw_sha256"], x["canonical_sha256"] or ""),
     )
-    return _sha("RepairCaseBundleV1\n" + _canon({
-        "schema_version": "RepairCaseBundleV1", "cases": ordered}))
+    return _sha(
+        "RepairCaseBundleV1\n" + _canon({"schema_version": "RepairCaseBundleV1", "cases": ordered})
+    )
 
 
 def _request_sha(request: dict) -> str:
@@ -68,9 +70,14 @@ def _request_sha(request: dict) -> str:
     # omitted and explicit empty backend_params normalize to {} before hashing
     normalized["backend_params"] = normalized.get("backend_params") or {}
     fields = [
-        "binary_sha256", "case_bundle_sha256", "evidence_bundle_sha256",
-        "contract_sha256", "repair_backend", "execution_backend",
-        "backend_params", "admission_policy_version",
+        "binary_sha256",
+        "case_bundle_sha256",
+        "evidence_bundle_sha256",
+        "contract_sha256",
+        "repair_backend",
+        "execution_backend",
+        "backend_params",
+        "admission_policy_version",
     ]
     return _sha("RepairJobRequestV1\n" + _canon({k: normalized[k] for k in fields}))
 
@@ -108,8 +115,7 @@ def test_case_set_hash_binds_stdin_content() -> None:
         assert added_cases[0][field] == changed_cases[0][field]
     for key in ("argv", "stdin_artifact_ref", "env"):
         assert added_cases[0]["input"][key] == changed_cases[0]["input"][key]
-    assert (added_cases[0]["input"]["stdin_sha256"]
-            != changed_cases[0]["input"]["stdin_sha256"])
+    assert added_cases[0]["input"]["stdin_sha256"] != changed_cases[0]["input"]["stdin_sha256"]
 
 
 def test_case_bundle_hash_includes_invalid_records() -> None:
@@ -120,13 +126,10 @@ def test_case_bundle_hash_includes_invalid_records() -> None:
     assert statuses == {"valid", "invalid"}
     # invalid records stay in the bundle with raw artifact hash and null
     # canonical hash, but never enter the case set
-    invalid = [r for r in bundle["records"]
-               if r["validation_status"] == "invalid"]
+    invalid = [r for r in bundle["records"] if r["validation_status"] == "invalid"]
     assert invalid and all(r["canonical_sha256"] is None for r in invalid)
-    assert all(r["raw_sha256"] == r["raw_artifact"]["sha256"]
-               for r in bundle["records"])
-    valid_cases = [r for r in bundle["records"]
-                   if r["validation_status"] == "valid"]
+    assert all(r["raw_sha256"] == r["raw_artifact"]["sha256"] for r in bundle["records"])
+    valid_cases = [r for r in bundle["records"] if r["validation_status"] == "valid"]
     set_sha = _case_set_sha(valid_cases)
     assert set_sha == vectors["case_set"]["base"]["expected_sha256"]
     # changing an invalid record changes only the bundle hash, not the set hash
@@ -165,6 +168,7 @@ def test_request_fingerprint_binds_both_backends() -> None:
     assert omitted["expected_sha256"] == empty["expected_sha256"]
     assert omitted["expected_sha256"] != base["expected_sha256"]
 
+
 def _evidence_bundle_sha(records: list[dict]) -> str:
     items = [
         {
@@ -176,11 +180,17 @@ def _evidence_bundle_sha(records: list[dict]) -> str:
         }
         for item in records
     ]
-    items.sort(key=lambda item: (
-        str(item["evidence_id"] or ""), str(item["sha256"] or ""),
-        str(item["artifact_ref"] or "")))
-    return _sha("RepairEvidenceBundleV1\n" + _canon({
-        "schema_version": "RepairEvidenceBundleV1", "evidence": items}))
+    items.sort(
+        key=lambda item: (
+            str(item["evidence_id"] or ""),
+            str(item["sha256"] or ""),
+            str(item["artifact_ref"] or ""),
+        )
+    )
+    return _sha(
+        "RepairEvidenceBundleV1\n"
+        + _canon({"schema_version": "RepairEvidenceBundleV1", "evidence": items})
+    )
 
 
 def test_evidence_bundle_hash_and_fingerprint_vectors() -> None:
@@ -196,4 +206,3 @@ def test_evidence_bundle_hash_and_fingerprint_vectors() -> None:
     assert _request_sha(base["request"]) == base["expected_sha256"]
     assert _request_sha(changed["request"]) == changed["expected_sha256"]
     assert base["expected_sha256"] != changed["expected_sha256"]
-

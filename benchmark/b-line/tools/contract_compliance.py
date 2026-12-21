@@ -131,8 +131,7 @@ def _evaluate_engine_run(
         return _failure_rebuilt(
             status="invalid_output",
             error_code="rebuild_invalid_output",
-            error="engine CLI did not emit a successful legacy-s1-cli-result envelope"
-            + detail,
+            error="engine CLI did not emit a successful legacy-s1-cli-result envelope" + detail,
             returncode=proc.returncode,
             timeout_seconds=timeout_seconds,
         )
@@ -144,9 +143,7 @@ def _evaluate_engine_run(
         return _failure_rebuilt(
             status="invalid_output",
             error_code="rebuild_missing_output",
-            error=f"engine CLI output files could not be read: {type(exc).__name__}: {exc}"[
-                :300
-            ],
+            error=f"engine CLI output files could not be read: {type(exc).__name__}: {exc}"[:300],
             returncode=proc.returncode,
             timeout_seconds=timeout_seconds,
         )
@@ -164,9 +161,7 @@ def _evaluate_engine_run(
         "candidate_identical": candidate_identical,
         "manifest_identical": manifest_identical,
         "rebuilt_candidate_sha256": _sha256(rebuilt_candidate),
-        "rebuilt_manifest_sha256": _sha256(
-            json.dumps(rebuilt_manifest, sort_keys=True).encode()
-        ),
+        "rebuilt_manifest_sha256": _sha256(json.dumps(rebuilt_manifest, sort_keys=True).encode()),
         "performed": True,
         "status": "matched" if (candidate_identical and manifest_identical) else "mismatch",
         "error_code": None,
@@ -213,9 +208,7 @@ def _apply_rebuilt_diagnostic(
             "candidate_identical": (
                 rebuilt["candidate_identical"] if rebuilt is not None else None
             ),
-            "manifest_identical": (
-                rebuilt["manifest_identical"] if rebuilt is not None else None
-            ),
+            "manifest_identical": (rebuilt["manifest_identical"] if rebuilt is not None else None),
             "error_code": rebuilt["error_code"] if rebuilt is not None else None,
             "error": rebuilt["error"] if rebuilt is not None else None,
             "returncode": rebuilt["returncode"] if rebuilt is not None else None,
@@ -288,9 +281,7 @@ def check_candidate(
         return result
 
     if artifact_path is None:
-        return skipped(
-            "rebuild requires artifact_path; no engine subprocess was started"
-        )
+        return skipped("rebuild requires artifact_path; no engine subprocess was started")
     try:
         supplied_manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
     except Exception as exc:  # noqa: BLE001 - fail closed with explicit diagnostics
@@ -304,9 +295,7 @@ def check_candidate(
             error_code="rebuild_manifest_invalid",
         )
     if supplied_manifest.get("kind") != STRATEGY_MANIFEST_KIND:
-        return skipped(
-            "rebuild only applies to strategy-apply-record manifests; skipped"
-        )
+        return skipped("rebuild only applies to strategy-apply-record manifests; skipped")
     timeout_seconds = float(REBUILD_TIMEOUT_SECONDS)
     try:
         supplied_candidate = Path(candidate_path).read_bytes()
@@ -314,9 +303,7 @@ def check_candidate(
         rebuilt = _failure_rebuilt(
             status="input_error",
             error_code="rebuild_candidate_unreadable",
-            error=f"candidate could not be read for rebuild: {type(exc).__name__}: {exc}"[
-                :300
-            ],
+            error=f"candidate could not be read for rebuild: {type(exc).__name__}: {exc}"[:300],
             returncode=None,
             timeout_seconds=timeout_seconds,
         )

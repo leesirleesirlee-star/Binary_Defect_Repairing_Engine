@@ -32,9 +32,7 @@ def _two_class_heldout() -> dict:
 
 
 def _results(ids: list[str], repaired: set[str]) -> dict:
-    return {
-        "cases": [{"id": case_id, "repaired": case_id in repaired} for case_id in ids]
-    }
+    return {"cases": [{"id": case_id, "repaired": case_id in repaired} for case_id in ids]}
 
 
 def _sweep() -> dict:
@@ -114,8 +112,7 @@ def test_per_class_eps_names_the_class_the_global_bound_misses() -> None:
     assert per_class.accepted is False
     assert per_class.evidence["verdict"] == "violated"
     assert any(
-        "cls-B" in reason and "per-class non-inferiority" in reason
-        and "eps_class 0.2" in reason
+        "cls-B" in reason and "per-class non-inferiority" in reason and "eps_class 0.2" in reason
         for reason in per_class.reasons
     )
     # the evaluated class rows carry the effective per-class values
@@ -131,9 +128,7 @@ def test_per_class_eps_relaxes_where_the_global_bound_rejects() -> None:
     candidate = set(IDS_A)  # cls-B loses all 6
     global_gate = _gate(baseline, candidate, evidence_mode=True)
     assert any("non-inferiority" in reason for reason in global_gate.reasons)
-    relaxed = _gate(
-        baseline, candidate, evidence_mode=True, per_class_eps={"cls-B": 1.0}
-    )
+    relaxed = _gate(baseline, candidate, evidence_mode=True, per_class_eps={"cls-B": 1.0})
     assert relaxed.evidence["verdict"] == "pass"
     assert not any("non-inferiority" in reason for reason in relaxed.reasons)
 
@@ -177,9 +172,7 @@ def test_per_class_min_sample_marks_small_classes_not_applicable() -> None:
 def test_gate_result_carries_the_per_class_delta_table() -> None:
     baseline = set(ALL_IDS)
     candidate = set(ALL_IDS) - {"b-0", "b-1", "b-2"}
-    gate = _gate(
-        baseline, candidate, evidence_mode=True, per_class_eps={"cls-B": 0.0}
-    )
+    gate = _gate(baseline, candidate, evidence_mode=True, per_class_eps={"cls-B": 0.0})
     table = gate.per_class_deltas
     assert set(table) == {"cls-A", "cls-B"}
     assert table["cls-A"]["verdict"] == "pass"
@@ -276,9 +269,7 @@ def test_defaults_off_keep_the_legacy_payload_byte_identical() -> None:
 
 def test_evidence_mode_only_keeps_the_shipped_139_payload() -> None:
     # #139 without the per-class maps must not gain the #140 fields.
-    gate = _gate(
-        set(ALL_IDS) - set(IDS_A), set(ALL_IDS), evidence_mode=True
-    )
+    gate = _gate(set(ALL_IDS) - set(IDS_A), set(ALL_IDS), evidence_mode=True)
     assert gate.per_class_deltas is None
     assert "per_class_deltas" not in gate.as_dict()
     assert "eps_class" not in gate.evidence
