@@ -56,6 +56,19 @@ existing Settings dialog instead of creating a second preference system.
 - Draft clearing clears the local composer and removes the one-shot welcome draft
   only; it never deletes jobs, evidence or history.
 
+## About architecture
+
+The shared Settings About pane and the legacy flyout preview now describe the
+active General S1 architecture instead of the retired MVP2/G1–G4 labels:
+version `BinaryRepair · General S1`, capability stage
+`Open Strategy Authoring · S1.2`, verification path **Two-proof gate**
+(behaviour oracle and independent compliance on the same frozen inputs and hashes),
+and a **Legacy baseline** row marking signed G0–G4 and frozen fixtures as
+compatibility/regression evidence only. Copy diagnostics includes the version,
+capability stage, verification value/policy and legacy baseline. This is a
+description of the approved architecture and current stage, not a general-repair
+acceptance claim; S2/S3 remain separate research tracks.
+
 ## Verification
 
 `tests/app/test_chat_general_settings.py` covers the source integration markers and
