@@ -140,10 +140,13 @@ def test_general_chat_composer_tray_glass_and_no_persistent_hint() -> None:
         "el('div', {class: 'general-composer-wrap'}, attachTray, composer)",
     ):
         assert marker in source, marker
-    # The S1 contract upload is still required for authoring/execution and the
-    # contract choice/payload remain intact inside the reopened tray.
-    assert "text('合同', 'Contract')" in source
-    assert "payload.contract_base64 = await fileBase64(contractFile);" in source
+    # Chat never asks the user for a repair contract: only binary + cases are
+    # attached, and the upload asks the backend to generate the boundary.
+    assert "text('合同', 'Contract')" not in source
+    assert "contractInput" not in source
+    assert "contractFile" not in source
+    assert "contract_base64" not in source
+    assert "auto_contract: true" in source
 
     for marker in (
         "body:has(.general-chat)",

@@ -45,7 +45,6 @@ let lastLifecycle = null;
 let waitingReply = false;
 let binaryFile = null;
 let caseFiles = [];
-let contractFile = null;
 let busy = false;
 const nextMessageId = createMessageIdFactory('msg');
 const transcriptNodes = new Map();
@@ -492,12 +491,6 @@ const casesInput = el('input', {type: 'file', hidden: true, multiple: true, acce
   casesInput.value = '';
   paintComposer();
 }});
-const contractInput = el('input', {type: 'file', hidden: true, accept: '.json', onchange: () => {
-  contractFile = contractInput.files[0] || null;
-  contractInput.value = '';
-  paintComposer();
-}});
-
 const attached = el('div', {class: 'attached general-attached', hidden: true});
 const feedback = el('p', {class: 'composer-feedback', role: 'status'});
 const input = el('textarea', {rows: '1', maxlength: '6000', 'aria-label': text('描述漏洞或向修复助手提问', 'Describe the defect or ask the repair assistant'),
@@ -515,16 +508,12 @@ const attachBinary = el('button', {type: 'button', class: 'control general-attac
 const attachCases = el('button', {type: 'button', class: 'control general-attach-option',
   onclick: () => casesInput.click()},
   icon('plus', 15), text('用例', 'Cases'));
-const attachContract = el('button', {type: 'button', class: 'control general-attach-option',
-  title: text('修复合同 JSON（S1 策略与执行需要）', 'Repair contract JSON (required for S1 authoring and execution)'),
-  onclick: () => contractInput.click()},
-  icon('plus', 15), text('合同', 'Contract'));
 const attachPeek = el('button', {type: 'button', class: 'general-attach-peek',
   'aria-expanded': 'false', 'aria-controls': 'general-attach-options',
   title: text('展开材料选项', 'Show attachment options')},
   icon('plus', 15), el('span', {}, text('添加材料', 'Add files')), icon('chevron', 14));
 const attachOptions = el('div', {class: 'general-attach-options', id: 'general-attach-options',
-  'aria-hidden': 'true'}, attachBinary, attachCases, attachContract);
+  'aria-hidden': 'true'}, attachBinary, attachCases);
 attachOptions.inert = true;
 const attachTray = el('div', {class: 'general-attach-tray', 'data-open': 'false'}, attachPeek, attachOptions);
 let attachTrayOpen = false;
@@ -587,7 +576,7 @@ const composer = el('form', {class: 'composer', onsubmit: event => {
 }},
   attached, input, feedback,
   el('div', {class: 'composer-tools'},
-    binaryInput, casesInput, contractInput,
+    binaryInput, casesInput,
     el('span', {class: 'spacer'}),
     sendButton));
 
@@ -988,10 +977,6 @@ function paintAttachments() {
     el('span', {}, text(`${caseFiles.length} 个用例文件`, `${caseFiles.length} case files`)),
     el('button', {type: 'button', class: 'general-chip-remove', title: text('移除', 'Remove'), 'aria-label': text('移除', 'Remove'),
       onclick: () => { caseFiles = []; paintComposer(); }}, icon('x', 12))));
-  if (contractFile) rows.push(el('span', {class: 'general-chip'}, icon('file', 14),
-    el('span', {}, contractFile.name),
-    el('button', {type: 'button', class: 'general-chip-remove', title: text('移除', 'Remove'), 'aria-label': text('移除', 'Remove'),
-      onclick: () => { contractFile = null; paintComposer(); }}, icon('x', 12))));
   attached.replaceChildren(...rows);
   attached.hidden = rows.length === 0;
 }
@@ -1004,8 +989,8 @@ function paintComposer() {
     ? text('向修复助手追问当前任务，或添加新文件创建新任务…', 'Ask the repair assistant about this task, or attach new files to start another…')
     : text('补充缺陷说明（可选），或先添加二进制和用例…', 'Add a defect note (optional), or first attach the binary and cases…');
   sendButton.disabled = busy || !(input.value.trim() || hasFiles || hasTask);
-  binaryInput.disabled = casesInput.disabled = contractInput.disabled = busy;
-  attachBinary.disabled = attachCases.disabled = attachContract.disabled = busy;
+  binaryInput.disabled = casesInput.disabled = busy;
+  attachBinary.disabled = attachCases.disabled = busy;
   hero.querySelectorAll('button').forEach(button => { button.disabled = busy; });
   if (!busy) {
     if (hasFiles) feedback.textContent = caseFiles.length
@@ -1066,12 +1051,9 @@ async function uploadGeneralTask() {
       defect: input.value.trim(),
       repair_backend: 's1',
       execution_backend: 'github-linux',
+      auto_contract: true,
       idempotency_key: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random()),
     };
-    if (contractFile) {
-      payload.contract_name = contractFile.name || 'contract.json';
-      payload.contract_base64 = await fileBase64(contractFile);
-    }
     const response = await apiFetch('/api/tasks/upload', {method: 'POST', body: payload});
     const job = response?.task?.repair_job || response?.repair_job;
     const jobId = response?.job_id || response?.task?.id || response?.id;
@@ -1081,7 +1063,6 @@ async function uploadGeneralTask() {
     }
     binaryFile = null;
     caseFiles = [];
-    contractFile = null;
     input.value = '';
     chat = [];
     await openWorkspaceJob(jobId);
@@ -1130,7 +1111,6 @@ newRepair = async () => {
   chat = [];
   binaryFile = null;
   caseFiles = [];
-  contractFile = null;
   input.value = '';
   feedback.textContent = '';
   await resetWorkspace();
