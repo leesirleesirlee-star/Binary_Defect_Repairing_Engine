@@ -518,3 +518,81 @@ def test_guard_applies_rlimits_from_policy(tmp_path: Path) -> None:
     assert summaries[0]["resource_limits_applied"]["RLIMIT_CPU"] == 37
     assert summaries[0]["resource_limits_applied"]["RLIMIT_FSIZE"] == 4096
     assert summaries[0]["resource_limit_errors"] == []
+
+
+def test_trace_parse_strict_missing_and_truncated(tmp_path: Path) -> None:
+    missing = runner._trace_parse(tmp_path / "absent.log")
+    assert missing["status"] == "missing"
+    assert missing["network_syscall_count"] is None
+    assert missing["parser_errors"] >= 1
+    valid = tmp_path / "valid.log"
+    valid.write_text(
+        "100 socket(AF_INET, SOCK_STREAM, IPPROTO_TCP) = 3\n"
+        "100 connect(3, {sa_family=AF_INET}, 16) = 0\n"
+        "100 +++ exited with 0 +++\n",
+        encoding="utf-8",
+    )
+    parsed = runner._trace_parse(valid)
+    assert parsed["status"] == "ok"
+    assert parsed["network_syscall_count"] == 1
+    assert parsed["parser_errors"] == 0
+    assert len(parsed["raw_sha256"]) == 64
+    truncated = tmp_path / "truncated.log"
+    truncated.write_text("100 connect(3, {sa_family=AF_INET}, 16) = 0\n", encoding="utf-8")
+    bad = runner._trace_parse(truncated)
+    assert bad["status"] == "invalid"
+    assert bad["network_syscall_count"] is None
+    assert bad["parser_errors"] >= 1
+
+
+@pytest.mark.skipif(not _git_clean(), reason="integration replay requires a clean checkout")
+@pytest.mark.skipif(
+    not (sys.platform == "darwin" and shutil.which("sandbox-exec")),
+    reason="network matrix integration verified on macOS sandbox-exec",
+)
+def test_full_runner_network_matrix_standard_records_classes(tmp_path: Path) -> None:
+    head = _git_head()
+    out = tmp_path / "evidence-matrix"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(RUNNER_PATH),
+            "run",
+            "--repo",
+            str(ROOT),
+            "--fixture",
+            str(FIXTURE),
+            "--out",
+            str(out),
+            "--main-sha",
+            head,
+            "--isolation",
+            "macos-sandbox",
+            "--network-matrix",
+            "standard",
+        ],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    observation = json.loads((out / "observation.json").read_text(encoding="utf-8"))
+    network = observation["network"]
+    assert network["schema"] == "HermeticNetworkMatrixV1"
+    for name in (
+        "python_tcp_v4",
+        "python_http",
+        "python_tls",
+        "python_udp",
+        "python_child",
+        "shell_child",
+        "curl_child",
+    ):
+        assert name in network["classes"], name
+    assert network["classes"]["python_tcp_v4"]["coverage"] == "full"
+    assert network["classes"]["python_tcp_v4"]["observer"]["status"] == "observed"
+    assert network["classes"]["python_tcp_v4"]["isolation"]["status"] == "blocked"
+    assert network["classes"]["dns_local"]["coverage"] == "partial"
+    assert network["counts"]["network_attempt_count"] >= 1
