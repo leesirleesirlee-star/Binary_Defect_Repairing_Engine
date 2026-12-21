@@ -138,6 +138,10 @@ let railToken = 0;
 let rail = null;
 let shell = null;
 let summaryMotion = null;
+const overlayQuery = window.matchMedia ? window.matchMedia('(max-width: 1279px)') : null;
+const railIsOverlay = () => Boolean(overlayQuery && overlayQuery.matches);
+let railModal = false;
+let railTrigger = null;
 
 function cancelLogoFlight() {
   if (logoMotion) {
@@ -179,15 +183,32 @@ function cancelSummaryMotion() {
 }
 
 /* The rail is its own paint layer: only translateX and opacity are animated.
- * Its layout column changes once per open/close (no per-frame grid tweening). */
+ * On desktop it is pushed into a static column; below 1280px it slides in as
+ * an overlay drawer and never changes the chat column width. */
+function railOffTransform() {
+  return railIsOverlay() ? 'translate3d(-100%, 0, 0)' : 'translate3d(-0.75rem, 0, 0)';
+}
+function setRailModal(active) {
+  railModal = Boolean(active);
+  if (railModal) {
+    rail.setAttribute('role', 'dialog');
+    rail.setAttribute('aria-modal', 'true');
+    if (main) main.inert = true;
+  } else {
+    rail.removeAttribute('role');
+    rail.removeAttribute('aria-modal');
+    if (main) main.inert = false;
+  }
+}
 function animateRail(opening, token) {
   if (!rail || !rail.animate) return null;
+  const off = railOffTransform();
   const from = opening
-    ? {opacity: 0, transform: 'translate3d(-0.75rem, 0, 0)'}
+    ? {opacity: 0, transform: off}
     : {opacity: 1, transform: 'translate3d(0, 0, 0)'};
   const to = opening
     ? {opacity: 1, transform: 'translate3d(0, 0, 0)'}
-    : {opacity: 0, transform: 'translate3d(-0.75rem, 0, 0)'};
+    : {opacity: 0, transform: off};
   return rail.animate([from, to], {duration: RAIL_MS, easing: RAIL_EASE, fill: 'both'});
 }
 
@@ -218,15 +239,20 @@ function flyLogoRect(from, to, token, duration) {
 function openRail() {
   if (railOpen) return;
   railOpen = true;
+  railTrigger = document.activeElement && document.activeElement !== document.body
+    ? document.activeElement : headerLogo;
+  const overlay = railIsOverlay();
   const token = ++railToken;
   cancelLogoFlight();
   cancelRailMotion();
   shell.classList.remove('rail-closing', 'rail-logo-pending');
   const fromRect = headerMark.getBoundingClientRect();
   headerLogo.setAttribute('aria-expanded', 'true');
-  rail.inert = true;
-  rail.setAttribute('aria-hidden', 'true');
+  rail.inert = overlay ? false : true;
+  if (overlay) rail.removeAttribute('aria-hidden');
+  else rail.setAttribute('aria-hidden', 'true');
   shell.classList.add('rail-open');
+  setRailModal(overlay);
   const toRect = railMark.getBoundingClientRect();
   const animateLogo = !motionReduced() && Boolean(fromRect.width && toRect.width);
   if (animateLogo) shell.classList.add('rail-logo-pending');
@@ -255,6 +281,7 @@ function openRail() {
 function closeRail(restoreFocus = false) {
   if (!railOpen) return;
   railOpen = false;
+  const wasModal = railModal;
   const token = ++railToken;
   cancelLogoFlight();
   cancelRailMotion();
@@ -272,11 +299,13 @@ function closeRail(restoreFocus = false) {
     /* Remove the rail-open column and both transition markers together, so
      * the chat column reflows exactly once at the end of the exit motion. */
     shell.classList.remove('rail-open', 'rail-closing', 'rail-logo-pending');
+    setRailModal(false);
     rail.inert = true;
     rail.setAttribute('aria-hidden', 'true');
     headerLogo.setAttribute('aria-expanded', 'false');
-    if (restoreFocus) {
-      try { headerLogo.focus({preventScroll: true}); } catch { /* focus is best effort */ }
+    if (restoreFocus || wasModal) {
+      const target = railTrigger && railTrigger.isConnected ? railTrigger : headerLogo;
+      try { target.focus({preventScroll: true}); } catch { /* focus is best effort */ }
     }
   };
   if (motionReduced() || !rail || !rail.animate) { finish(); return; }
@@ -296,15 +325,40 @@ headerLogo.addEventListener('click', () => openRail());
 railLogo.addEventListener('click', () => closeRail(true));
 document.addEventListener('pointerdown', event => {
   if (!railOpen) return;
+  if (event.target === railScrim) { closeRail(true); return; }
   if (rail.contains(event.target) || settingsMenu.contains(event.target)) return;
   if (event.target.closest && event.target.closest('dialog, .popup')) return;
-  closeRail(false);
+  closeRail(railIsOverlay());
 }, true);
 document.addEventListener('keydown', event => {
+  if (event.key === 'Tab' && railOpen && railModal) {
+    /* The overlay drawer is modal below 1280px: Tab stays inside it and
+     * focus returns to the opener after Escape/scrim/close. */
+    const focusables = [...rail.querySelectorAll('a[href], button:not([disabled])')]
+      .filter(node => !node.hidden);
+    if (!focusables.length) { event.preventDefault(); return; }
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || !rail.contains(active))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (active === last || !rail.contains(active))) {
+      event.preventDefault();
+      first.focus();
+    }
+    return;
+  }
   if (event.key !== 'Escape' || !railOpen) return;
   if (!settingsMenu.hidden || document.querySelector('dialog[open]')) return;
   closeRail(true);
 });
+if (overlayQuery && overlayQuery.addEventListener) {
+  overlayQuery.addEventListener('change', () => {
+    if (!railOpen) return;
+    setRailModal(railIsOverlay());
+  });
+}
 
 let newRepair = () => {};
 let railJobList = null;
@@ -539,7 +593,7 @@ window.addEventListener('binaryrepair:settings', event => {
   settleRailMotion();
   cancelSummaryMotion();
 });
-const executionPane = el('aside', {class: 'execution-pane glass general-execution'},
+const executionPane = el('aside', {class: 'execution-pane glass general-execution', 'aria-label': text('执行详情', 'Run details')},
   el('header', {class: 'execution-head'},
     el('div', {class: 'panel-heading'}, icon('terminal', 17), el('h2', {}, text('执行详情', 'Run details'))),
     summaryToggle),

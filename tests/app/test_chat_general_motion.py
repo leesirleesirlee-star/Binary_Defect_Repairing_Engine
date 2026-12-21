@@ -25,7 +25,7 @@ def test_rail_and_summary_never_animate_layout_properties() -> None:
         assert forbidden not in source, forbidden
     for marker in (
         "function animateRail(opening, token)",
-        "transform: 'translate3d(-0.75rem, 0, 0)'",
+        "return railIsOverlay() ? 'translate3d(-100%, 0, 0)' : 'translate3d(-0.75rem, 0, 0)';",
         "const RAIL_MS = 200;",
         "const SUMMARY_MS = 180;",
         "translate3d(0, 6px, 0)",

@@ -9,6 +9,21 @@
 > while execution is active. The former G4/v1–v4 conversation engine is loaded
 > only from the explicit `/ui/chat/?mode=legacy` compatibility route.
 
+> **2026-12-21 Wave 6C-6/6C-7 update:** the motion and rail notes above are
+> historical for the 2026-12-20 implementation. The current implementation:
+> (1) never animates `grid-template-columns` or execution-pane `height`; the
+> rail is a separate layer using `translate3d`/`opacity` (200 ms) and the
+> details toggle only fades/slides its revealed footer (180 ms);
+> (2) uses three breakpoints: >=1280px rail + conversation + execution,
+> 768–1279px overlay rail drawer + conversation + execution, <=767px overlay
+> rail drawer + conversation with the execution pane docked below (max 42dvh);
+> (3) makes the <=1279px rail a modal drawer with a scrim, focus trap, Escape/
+> scrim close, focus return, `main.inert` while open, and `aria-hidden`/`inert`
+> while closed; (4) gives the shared Settings dialog a full-height mobile sheet
+> with 44px touch targets and horizontal section navigation; (5) honors both
+> `prefers-reduced-motion` and the shared motion setting. See
+> `docs/gui/gui-motion.md` and `docs/gui/gui-responsive-accessibility.md`.
+
 > **Interaction-performance pass (2026-12-20):** default Chat now loads only
 > its core styles; guided/events/route-activity/pet styles are injected by the
 > explicit legacy boot. `chat/smooth.css` replaces live backdrop blur with

@@ -319,3 +319,110 @@ dialog::backdrop { background: rgba(8, 7, 18, .58); }
   0% { transform: scale(.55); opacity: .7; }
   75%, 100% { transform: scale(1.35); opacity: 0; }
 }
+
+/* -------------------------------------------------------------------------
+ * Wave 6C-7: General Chat responsive layout and accessibility.
+ * >=1280px: rail + conversation + execution. 768-1279px: overlay drawer +
+ * conversation + execution. <=767px: overlay drawer + conversation with the
+ * execution pane docked below. No breakpoint animates a layout track.
+ * ---------------------------------------------------------------------- */
+.general-chat { --general-rail-w: clamp(15rem, 17vw, 16rem); min-width: 0; }
+.general-chat .message-body,
+.general-chat .general-run-summary,
+.general-chat .composer-feedback,
+.general-chat .general-chip { overflow-wrap: anywhere; }
+.general-chat :is(button, a, textarea, [tabindex]):focus-visible,
+.general-settings-menu :is(button, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.general-settings-item { min-height: 2.75rem; }
+@media (min-width: 768px) {
+  .general-chat .workspace.general-workspace {
+    grid-template-columns: minmax(0, 1fr) clamp(20rem, 27vw, 22.5rem);
+  }
+  .general-chat.summary-collapsed .workspace.general-workspace {
+    grid-template-columns: minmax(0, 1fr) clamp(6.25rem, 6.6vw, 7.25rem);
+  }
+}
+@media (max-width: 1279px) {
+  .general-chat,
+  .general-chat.rail-open { grid-template-columns: minmax(0, 1fr); }
+  .general-chat .workspace { grid-column: 1; }
+  .general-chat .desktop-nav {
+    display: block;
+    position: fixed;
+    inset: .65rem auto .65rem .65rem;
+    width: min(var(--general-rail-w), calc(100vw - 1.3rem));
+    min-width: 0;
+    height: auto;
+    align-self: auto;
+    z-index: 90;
+    transform: translate3d(-100%, 0, 0);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform 200ms cubic-bezier(.32, .72, 0, 1), opacity 160ms ease;
+  }
+  .general-chat .desktop-nav .source-list { width: 100%; min-width: 0; }
+  .general-chat.rail-open .desktop-nav,
+  .general-chat.rail-closing .desktop-nav {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .general-rail-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background: rgba(8, 7, 18, .55);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease;
+  }
+  .general-chat.rail-open .general-rail-scrim,
+  .general-chat.rail-closing .general-rail-scrim { opacity: 1; pointer-events: auto; }
+}
+@media (max-width: 1080px) {
+  .general-chat .workspace:not(.show-execution) .execution-pane,
+  .general-chat .workspace.show-execution .execution-pane { display: grid; }
+  .general-chat .workspace.show-execution .chat-main,
+  .general-chat .workspace:not(.show-execution) .chat-main { display: grid; }
+}
+@media (max-width: 767px) {
+  .general-chat { padding: .4rem; gap: .4rem; }
+  .general-chat .workspace.general-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: .4rem;
+  }
+  .general-chat .workspace.general-workspace .chat-main { grid-column: 1; grid-row: 1; min-height: 0; }
+  .general-chat .workspace.general-workspace .execution-pane {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: stretch;
+    max-height: 42dvh;
+  }
+  .general-chat .workspace.general-workspace .execution-pane .execution-scroll { overflow: auto; min-height: 0; }
+  .general-chat .general-header-logo { width: 2.75rem; height: 2.75rem; min-width: 2.75rem; }
+  .general-chat .general-summary-toggle { min-height: 2.75rem; }
+  .general-chat .chat-header { flex-wrap: wrap; row-gap: .2rem; }
+}
+@media (forced-colors: active) {
+  .general-chat .desktop-nav,
+  .general-chat .chat-main,
+  .general-chat .execution-pane,
+  .general-chat .general-settings-menu,
+  .general-chat .composer { border: 1px solid CanvasText; }
+  .general-chat .general-summary-toggle,
+  .general-chat .general-header-logo,
+  .general-chat .general-settings-trigger,
+  .general-settings-item { border: 1px solid ButtonText; }
+  .general-chat .general-dot { forced-color-adjust: none; }
+}
+@media (prefers-contrast: more) {
+  .general-chat .general-settings-menu,
+  .general-chat .general-progress-card { border-color: var(--text); }
+}
