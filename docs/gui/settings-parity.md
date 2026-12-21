@@ -1,0 +1,59 @@
+# General Chat Settings Parity (Wave 6C-5)
+
+Date: 2026-12-21. Scope: module:gui. Base: #418 new General Chat entry.
+
+## Why
+
+The new General Chat entry previously exposed only four menu actions and kept its own
+`motionReduced()` / Enter / language handling. That bypassed the shared settings
+store used by the rest of the GUI. This change routes the default entry through the
+existing Settings dialog instead of creating a second preference system.
+
+## Implementation
+
+- `app/static/ui/chat/chat-general.mjs` imports `openSettings` from `chat-dialogs.mjs`,
+  `applySettings` / `getSetting` / `motionReduced` from `shared/settings-preferences.mjs`,
+  and shared language helpers. The menu now provides **Settings…**, **AI model** and
+  **GitHub cloud** entries that open the complete shared Settings dialog at the
+  corresponding section, plus the explicit legacy conversation link. Keyboard
+  ArrowUp/ArrowDown/Home/End/Escape/Tab handling and focus return are included.
+- The shared dialog is adapted with theme, language, model, data, draft clearing,
+  model-config and initial-section callbacks. No API key or secret is added to the
+  exported settings payload; export uses `getSettings()` plus theme/language/model only.
+- Language accepts every code in `shared/languages.mjs` (en, zh-Hans, zh-Hant, fr, de,
+  es, pt, ja, ko), persists through `saveLanguage()` to welcome/chat/ui keys and reloads
+  the page so static labels, placeholders and aria labels are rebuilt. The current
+  `job` query parameter is preserved across the reload.
+- Motion is read from the shared preference on every call (`system` or `reduce`), and
+  `applySettings()` writes `data-motion`, `data-density`, `data-font-size` and
+  `data-timestamps` on the root at boot, so the existing settings CSS applies to the
+  General Chat shell, transcript and composer.
+- Enter behaviour is decided by `chat/composer-keys.mjs`: with `enterToSend=true`,
+  Enter submits and Shift+Enter inserts a newline; with `enterToSend=false`,
+  Ctrl/⌘+Enter submits and Enter inserts a newline. IME composition and key repeat are
+  ignored.
+- Auto-scroll is decided by `chat/scroll-follow.mjs`: after rendering, the transcript
+  follows only when `autoScroll` is on and the reader was within 48 px of the bottom
+  before the update. Reading history keeps the previous scroll position.
+- Messages and progress replies carry a real `at` timestamp and render a `<time>`
+  element; the shared `html[data-timestamps="off"] .transcript time` rule hides it
+  when the setting is off. No synthetic timestamps are added for old rows.
+- Draft clearing clears the local composer and removes the one-shot welcome draft
+  only; it never deletes jobs, evidence or history.
+
+## Verification
+
+`tests/app/test_chat_general_settings.py` covers the source integration markers and
+runs Node checks against the real shared preferences module and both pure helpers:
+defaults, validation, set/import/reset, root data attributes, motion reduce, Enter
+mapping and auto-scroll thresholds. Existing `test_chat_general_integration.py` and
+`test_ui_preview_assets.py` remain green.
+
+## Boundaries carried forward
+
+- This is a preferences/behaviour integration only. It does not change job, verifier,
+  outcome, approval or release semantics, and does not derive any verdict.
+- No browser performance trace is claimed here; real Chrome measurement and the
+  responsive/accessibility matrix are delivered in Waves 6C-7 and 6C-9.
+- Shared settings remain browser-local and cosmetic/client behaviour only; nothing is
+  sent to the backend by this change.

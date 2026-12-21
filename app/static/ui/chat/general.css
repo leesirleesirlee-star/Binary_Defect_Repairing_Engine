@@ -15,6 +15,8 @@ html, body { height: 100%; }
   color: var(--muted);
   font-size: .66rem;
 }
+.general-reply-meta { display: flex; align-items: center; flex-wrap: wrap; gap: .32rem; }
+.general-message-time { color: var(--muted); font-size: .64rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .general-typing { display: flex; align-items: center; gap: .25rem; padding-block: .45rem; color: var(--muted); font-size: .78rem; }
 .general-typing-dot { width: .34rem; height: .34rem; border-radius: 50%; background: var(--accent); opacity: .4; }
 .general-typing-label { margin-inline-start: .25rem; }
