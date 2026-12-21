@@ -331,12 +331,10 @@ dialog::backdrop { background: rgba(8, 7, 18, .58); }
 .general-chat .general-run-summary,
 .general-chat .composer-feedback,
 .general-chat .general-chip { overflow-wrap: anywhere; }
-.general-chat :is(button, a, textarea, [tabindex]):focus-visible,
-.general-settings-menu :is(button, a):focus-visible {
+.general-chat :is(button, a, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.general-settings-item { min-height: 2.75rem; }
 @media (min-width: 768px) {
   .general-chat .workspace.general-workspace {
     grid-template-columns: minmax(0, 1fr) clamp(20rem, 27vw, 22.5rem);
@@ -414,15 +412,12 @@ dialog::backdrop { background: rgba(8, 7, 18, .58); }
   .general-chat .desktop-nav,
   .general-chat .chat-main,
   .general-chat .execution-pane,
-  .general-chat .general-settings-menu,
   .general-chat .composer { border: 1px solid CanvasText; }
   .general-chat .general-summary-toggle,
   .general-chat .general-header-logo,
-  .general-chat .general-settings-trigger,
-  .general-settings-item { border: 1px solid ButtonText; }
+  .general-chat .general-settings-trigger { border: 1px solid ButtonText; }
   .general-chat .general-dot { forced-color-adjust: none; }
 }
 @media (prefers-contrast: more) {
-  .general-chat .general-settings-menu,
   .general-chat .general-progress-card { border-color: var(--text); }
 }

@@ -45,7 +45,6 @@ let lastLifecycle = null;
 let waitingReply = false;
 let binaryFile = null;
 let caseFiles = [];
-let contractFile = null;
 let busy = false;
 const nextMessageId = createMessageIdFactory('msg');
 const transcriptNodes = new Map();
@@ -131,7 +130,10 @@ const railLogo = el('button', {
 
 const RAIL_EASE = 'cubic-bezier(.32, .72, 0, 1)';
 const RAIL_MS = 200;
-const SUMMARY_MS = 180;
+const RAIL_PUSH_OPEN_MS = 460;
+const RAIL_PUSH_CLOSE_MS = 420;
+const SUMMARY_MS = 440;
+const SUMMARY_FADE_MS = 220;
 let railOpen = false;
 let railMotion = null;
 let railFinish = null;
@@ -140,7 +142,9 @@ let logoGhost = null;
 let railToken = 0;
 let rail = null;
 let shell = null;
-let summaryMotion = null;
+let summaryTransition = null;
+let summaryFades = [];
+let summaryToggleBusy = false;
 const overlayQuery = window.matchMedia ? window.matchMedia('(max-width: 1279px)') : null;
 const railIsOverlay = () => Boolean(overlayQuery && overlayQuery.matches);
 let railModal = false;
@@ -177,12 +181,22 @@ function settleRailMotion() {
 }
 
 function cancelSummaryMotion() {
-  if (!summaryMotion) return;
-  const motion = summaryMotion;
-  summaryMotion = null;
-  motion.onfinish = null;
-  motion.oncancel = null;
-  motion.cancel();
+  for (const motion of summaryFades) {
+    motion.onfinish = null;
+    motion.oncancel = null;
+    try { motion.cancel(); } catch { /* already settled */ }
+  }
+  summaryFades = [];
+  if (!summaryTransition) return;
+  const transition = summaryTransition;
+  summaryTransition = null;
+  for (const motion of transition.motions) {
+    motion.onfinish = null;
+    motion.oncancel = null;
+    try { motion.cancel(); } catch { /* already settled */ }
+  }
+  transition.shell?.classList.remove('summary-transitioning');
+  summaryToggleBusy = false;
 }
 
 /* The rail is its own paint layer: only translateX and opacity are animated.
@@ -253,6 +267,7 @@ function openRail() {
   cancelRailMotion();
   shell.classList.remove('rail-closing', 'rail-logo-pending');
   const fromRect = headerMark.getBoundingClientRect();
+  const fromCols = overlay ? '' : getComputedStyle(shell).gridTemplateColumns;
   headerLogo.setAttribute('aria-expanded', 'true');
   rail.inert = overlay ? false : true;
   if (overlay) rail.removeAttribute('aria-hidden');
@@ -273,8 +288,23 @@ function openRail() {
   };
   if (motionReduced() || !rail || !rail.animate) { finish(); return; }
   railFinish = finish;
-  if (animateLogo) flyLogoRect(fromRect, toRect, token, RAIL_MS);
-  railMotion = animateRail(true, token);
+  if (overlay) {
+    /* Below 1280px the rail is a modal overlay: only transform + opacity
+     * animate, and the chat column stays put. */
+    if (animateLogo) flyLogoRect(fromRect, toRect, token, RAIL_MS);
+    railMotion = animateRail(true, token);
+  } else {
+    /* Desktop keeps the final tuned choreography: the real grid track grows
+     * from 0 to the rail width (revealing fixed-width content left-to-right
+     * and pushing the chat column right), while the logo ghost is carried on
+     * the same 460ms curve into the reserved, still-empty rail logo slot. */
+    const toCols = getComputedStyle(shell).gridTemplateColumns;
+    if (animateLogo) flyLogoRect(fromRect, toRect, token, RAIL_PUSH_OPEN_MS);
+    railMotion = shell.animate([
+      {gridTemplateColumns: fromCols},
+      {gridTemplateColumns: toCols},
+    ], {duration: RAIL_PUSH_OPEN_MS, easing: RAIL_EASE, fill: 'both'});
+  }
   if (!railMotion) { finish(); return; }
   railMotion.onfinish = () => {
     if (token !== railToken) return;
@@ -286,15 +316,19 @@ function openRail() {
 
 function closeRail(restoreFocus = false) {
   if (!railOpen) return;
+  if (!railIsOverlay() && (railMotion || logoMotion)) return;
   railOpen = false;
+  const overlay = railIsOverlay();
   const wasModal = railModal;
   const token = ++railToken;
   cancelLogoFlight();
   cancelRailMotion();
   shell.classList.remove('rail-logo-pending');
   const fromRect = railMark.getBoundingClientRect();
+  const fromCols = overlay ? '' : getComputedStyle(shell).gridTemplateColumns;
   rail.inert = true;
   shell.classList.add('rail-logo-pending', 'rail-closing');
+  if (!overlay) shell.classList.remove('rail-open');
   const toRect = headerMark.getBoundingClientRect();
   const animateLogo = !motionReduced() && Boolean(fromRect.width && toRect.width);
   if (!animateLogo) shell.classList.remove('rail-logo-pending');
@@ -316,8 +350,17 @@ function closeRail(restoreFocus = false) {
   };
   if (motionReduced() || !rail || !rail.animate) { finish(); return; }
   railFinish = finish;
-  if (animateLogo) flyLogoRect(fromRect, toRect, token, RAIL_MS);
-  railMotion = animateRail(false, token);
+  if (overlay) {
+    if (animateLogo) flyLogoRect(fromRect, toRect, token, RAIL_MS);
+    railMotion = animateRail(false, token);
+  } else {
+    const toCols = getComputedStyle(shell).gridTemplateColumns;
+    if (animateLogo) flyLogoRect(fromRect, toRect, token, RAIL_PUSH_CLOSE_MS);
+    railMotion = shell.animate([
+      {gridTemplateColumns: fromCols},
+      {gridTemplateColumns: toCols},
+    ], {duration: RAIL_PUSH_CLOSE_MS, easing: RAIL_EASE, fill: 'both'});
+  }
   if (!railMotion) { finish(); return; }
   railMotion.onfinish = () => {
     if (token !== railToken) return;
@@ -332,7 +375,7 @@ railLogo.addEventListener('click', () => closeRail(true));
 document.addEventListener('pointerdown', event => {
   if (!railOpen) return;
   if (event.target === railScrim) { closeRail(true); return; }
-  if (rail.contains(event.target) || settingsMenu.contains(event.target)) return;
+  if (rail.contains(event.target)) return;
   if (event.target.closest && event.target.closest('dialog, .popup')) return;
   closeRail(railIsOverlay());
 }, true);
@@ -356,7 +399,7 @@ document.addEventListener('keydown', event => {
     return;
   }
   if (event.key !== 'Escape' || !railOpen) return;
-  if (!settingsMenu.hidden || document.querySelector('dialog[open]')) return;
+  if (document.querySelector('dialog[open]')) return;
   closeRail(true);
 });
 if (overlayQuery && overlayQuery.addEventListener) {
@@ -370,50 +413,17 @@ let newRepair = () => {};
 let railJobList = null;
 let railSignature = '';
 
-const settingsMenu = el('div', {
-  id: 'general-settings-menu', class: 'general-settings-menu', role: 'menu', hidden: true,
-  'aria-label': text('设置与更多', 'Settings and more'),
-});
 const settingsTrigger = el('button', {
   type: 'button', class: 'control nav-control general-settings-trigger',
-  'aria-haspopup': 'menu', 'aria-controls': 'general-settings-menu', 'aria-expanded': 'false',
-  title: text('设置与更多', 'Settings and more'),
-  'aria-label': text('设置与更多', 'Settings and more'),
+  'aria-haspopup': 'dialog',
+  title: text('设置', 'Settings'),
+  'aria-label': text('设置', 'Settings'),
 }, icon('menu', 17), el('span', {}, text('设置', 'Settings')));
-
-function settingsMenuItems() {
-  return [...settingsMenu.querySelectorAll('[role="menuitem"]')];
-}
-
-function settingsAction(title, glyph, action, role = 'menuitem') {
-  return el('button', {type: 'button', class: 'general-settings-item', role,
-    onclick: event => { closeSettingsMenu(); settingsTrigger.focus(); action(event); }},
-  icon(glyph, 16), el('span', {}, title));
-}
-
-function closeSettingsMenu() {
-  if (!settingsMenu || settingsMenu.hidden) return;
-  settingsMenu.hidden = true;
-  settingsTrigger.setAttribute('aria-expanded', 'false');
-}
-
-function openSettingsMenu(focusLast = false) {
-  settingsMenu.hidden = false;
-  settingsTrigger.setAttribute('aria-expanded', 'true');
-  const rect = settingsTrigger.getBoundingClientRect();
-  const width = settingsMenu.offsetWidth || 13.2 * 16;
-  settingsMenu.style.left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.right + 8)) + 'px';
-  settingsMenu.style.bottom = Math.max(8, window.innerHeight - rect.bottom) + 'px';
-  const items = settingsMenuItems();
-  const target = focusLast ? items[items.length - 1] : items[0];
-  if (target) target.focus({preventScroll: true});
-}
 
 /* One full Settings dialog for every entry: the shared dialog already owns
  * language, theme, density, font size, motion, chat behaviour, model, data,
  * GitHub, shortcuts and about. No second preference store is created here. */
 function openGeneralSettings(initialSection = 'general') {
-  closeSettingsMenu();
   settingsTrigger.focus();
   openSettings({
     t, locale, theme: getTheme(), preference, getTheme,
@@ -429,51 +439,10 @@ function openGeneralSettings(initialSection = 'general') {
   });
 }
 
-settingsTrigger.addEventListener('click', () => {
-  if (settingsMenu.hidden) openSettingsMenu(); else closeSettingsMenu();
-});
-settingsTrigger.addEventListener('keydown', event => {
-  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-  event.preventDefault();
-  if (settingsMenu.hidden) openSettingsMenu(event.key === 'ArrowUp');
-  else {
-    const items = settingsMenuItems();
-    const target = event.key === 'ArrowDown' ? items[0] : items[items.length - 1];
-    if (target) target.focus({preventScroll: true});
-  }
-});
-settingsMenu.addEventListener('keydown', event => {
-  if (event.key === 'Tab') { closeSettingsMenu(); return; }
-  if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
-  const items = settingsMenuItems();
-  if (!items.length) return;
-  event.preventDefault();
-  const current = items.indexOf(document.activeElement);
-  let next = current;
-  if (event.key === 'Home') next = 0;
-  else if (event.key === 'End') next = items.length - 1;
-  else if (event.key === 'ArrowDown') next = (current + 1 + items.length) % items.length;
-  else next = (current - 1 + items.length) % items.length;
-  items[next].focus({preventScroll: true});
-});
-document.addEventListener('pointerdown', event => {
-  if (settingsMenu.hidden) return;
-  if (!settingsMenu.contains(event.target) && !settingsTrigger.contains(event.target)) closeSettingsMenu();
-}, true);
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !settingsMenu.hidden) { closeSettingsMenu(); settingsTrigger.focus(); }
-});
-window.addEventListener('resize', closeSettingsMenu, {passive: true});
-
-settingsMenu.append(
-  settingsAction(text('设置…', 'Settings…'), 'settings', () => openGeneralSettings('general')),
-  settingsAction(text('AI 模型', 'AI model'), 'model', () => openGeneralSettings('model')),
-  settingsAction(text('GitHub 云端', 'GitHub cloud'), 'branch', () => openGeneralSettings('github')),
-  el('a', {class: 'general-settings-item', role: 'menuitem', href: '/ui/chat/?mode=legacy',
-    onclick: () => closeSettingsMenu()},
-  icon('chat', 16), el('span', {}, t('legacyConversation'))),
-);
-document.body.append(settingsMenu);
+/* The bottom-left settings button opens the shared Settings dialog directly;
+ * the old intermediate flyout menu duplicated entries that already live
+ * inside that dialog and has been removed. */
+settingsTrigger.addEventListener('click', () => openGeneralSettings('general'));
 
 rail = el('aside', {class: 'desktop-nav glass', id: 'general-rail', 'aria-label': text('导航', 'Navigation')},
   el('div', {class: 'source-list'},
@@ -522,12 +491,6 @@ const casesInput = el('input', {type: 'file', hidden: true, multiple: true, acce
   casesInput.value = '';
   paintComposer();
 }});
-const contractInput = el('input', {type: 'file', hidden: true, accept: '.json', onchange: () => {
-  contractFile = contractInput.files[0] || null;
-  contractInput.value = '';
-  paintComposer();
-}});
-
 const attached = el('div', {class: 'attached general-attached', hidden: true});
 const feedback = el('p', {class: 'composer-feedback', role: 'status'});
 const input = el('textarea', {rows: '1', maxlength: '6000', 'aria-label': text('描述漏洞或向修复助手提问', 'Describe the defect or ask the repair assistant'),
@@ -539,12 +502,72 @@ const input = el('textarea', {rows: '1', maxlength: '6000', 'aria-label': text('
   }});
 if (handoffDraft) input.value = handoffDraft;
 
-const attachBinary = el('button', {type: 'button', class: 'control', onclick: () => binaryInput.click()},
-  icon('plus', 16), text('二进制', 'Binary'));
-const attachCases = el('button', {type: 'button', class: 'control', onclick: () => casesInput.click()},
-  icon('plus', 16), text('用例', 'Cases'));
-const attachContract = el('button', {type: 'button', class: 'control', onclick: () => contractInput.click()},
-  icon('plus', 16), text('合同', 'Contract'));
+const attachBinary = el('button', {type: 'button', class: 'control general-attach-option',
+  onclick: () => binaryInput.click()},
+  icon('plus', 15), text('二进制', 'Binary'));
+const attachCases = el('button', {type: 'button', class: 'control general-attach-option',
+  onclick: () => casesInput.click()},
+  icon('plus', 15), text('用例', 'Cases'));
+const attachPeek = el('button', {type: 'button', class: 'general-attach-peek',
+  'aria-expanded': 'false', 'aria-controls': 'general-attach-options',
+  title: text('展开材料选项', 'Show attachment options')},
+  icon('plus', 15), el('span', {}, text('添加材料', 'Add files')), icon('chevron', 14));
+const attachOptions = el('div', {class: 'general-attach-options', id: 'general-attach-options',
+  'aria-hidden': 'true'}, attachBinary, attachCases);
+attachOptions.inert = true;
+const attachTray = el('div', {class: 'general-attach-tray', 'data-open': 'false'}, attachPeek, attachOptions);
+let attachTrayOpen = false;
+let attachTrayMotion = null;
+
+function cancelAttachTrayMotion() {
+  if (!attachTrayMotion) return;
+  const motion = attachTrayMotion;
+  attachTrayMotion = null;
+  motion.onfinish = null;
+  motion.oncancel = null;
+  try { motion.cancel(); } catch { /* already settled */ }
+}
+
+function setAttachTrayOpen(next) {
+  if (attachTrayOpen === next) return;
+  attachTrayOpen = next;
+  attachTray.dataset.open = String(next);
+  attachPeek.setAttribute('aria-expanded', String(next));
+  attachPeek.title = next ? text('收起材料选项', 'Hide attachment options') : text('展开材料选项', 'Show attachment options');
+  attachOptions.inert = !next;
+  attachOptions.setAttribute('aria-hidden', String(!next));
+  cancelAttachTrayMotion();
+  if (motionReduced() || !attachTray.animate) return;
+  /* Spring pop: the card rises from behind the composer, overshoots slightly
+   * and settles. CSS folds the options row open underneath it. */
+  const motion = attachTray.animate(next ? [
+    {transform: 'translate3d(0, 8px, 0) scale(.94)'},
+    {transform: 'translate3d(0, -5px, 0) scale(1.025)', offset: .55},
+    {transform: 'translate3d(0, 2px, 0) scale(.992)', offset: .76},
+    {transform: 'translate3d(0, -1px, 0) scale(1.006)', offset: .9},
+    {transform: 'translate3d(0, 0, 0) scale(1)'},
+  ] : [
+    {transform: 'translate3d(0, 0, 0) scale(1)'},
+    {transform: 'translate3d(0, 3px, 0) scale(.985)'},
+    {transform: 'translate3d(0, 0, 0) scale(1)'},
+  ], {duration: next ? 560 : 260, easing: 'linear', fill: 'none'});
+  attachTrayMotion = motion;
+  motion.onfinish = () => { if (attachTrayMotion === motion) attachTrayMotion = null; };
+  motion.oncancel = () => { if (attachTrayMotion === motion) attachTrayMotion = null; };
+}
+
+attachPeek.addEventListener('click', () => setAttachTrayOpen(!attachTrayOpen));
+attachTray.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !attachTrayOpen) return;
+  event.preventDefault();
+  event.stopPropagation();
+  setAttachTrayOpen(false);
+  attachPeek.focus({preventScroll: true});
+});
+document.addEventListener('pointerdown', event => {
+  if (!attachTrayOpen || attachTray.contains(event.target)) return;
+  setAttachTrayOpen(false);
+}, true);
 const sendButton = el('button', {type: 'submit', class: 'control primary send-button', title: text('发送', 'Send'), 'aria-label': text('发送', 'Send')},
   icon('up', 18));
 const composer = el('form', {class: 'composer', onsubmit: event => {
@@ -553,8 +576,7 @@ const composer = el('form', {class: 'composer', onsubmit: event => {
 }},
   attached, input, feedback,
   el('div', {class: 'composer-tools'},
-    binaryInput, casesInput, contractInput,
-    attachBinary, attachCases, attachContract,
+    binaryInput, casesInput,
     el('span', {class: 'spacer'}),
     sendButton));
 
@@ -569,28 +591,91 @@ const summaryToggle = el('button', {type: 'button', class: 'control general-summ
   'aria-expanded': 'false', 'aria-controls': 'run-summary', hidden: true}, text('详情', 'Details'));
 function applySummaryExpanded(next) {
   summaryExpanded = next;
-  cancelSummaryMotion();
   renderRunSummary();
 }
-function toggleSummaryExpanded() {
-  const next = !summaryExpanded;
-  applySummaryExpanded(next);
-  if (!next || motionReduced()) return;
-  /* The panel content swaps once; only the revealed footer fades/slides in
-   * on its own layer. No grid-track or height tween, no offsetWidth read. */
-  const foot = runSummary.querySelector('.general-run-foot');
-  if (!foot || !foot.animate) return;
-  const motion = foot.animate([
-    {opacity: 0, transform: 'translate3d(0, 6px, 0)'},
-    {opacity: 1, transform: 'translate3d(0, 0, 0)'},
-  ], {duration: SUMMARY_MS, easing: RAIL_EASE, fill: 'both'});
-  summaryMotion = motion;
+
+function summaryFade(target, frames, duration) {
+  if (!target || !target.animate || motionReduced()) return;
+  const motion = target.animate(frames, {duration, easing: RAIL_EASE, fill: 'both'});
+  summaryFades.push(motion);
   motion.onfinish = () => {
-    if (summaryMotion !== motion) return;
-    summaryMotion = null;
+    summaryFades = summaryFades.filter(item => item !== motion);
+    motion.oncancel = null;
     motion.cancel();
   };
-  motion.oncancel = () => { if (summaryMotion === motion) summaryMotion = null; };
+  motion.oncancel = () => {
+    summaryFades = summaryFades.filter(item => item !== motion);
+  };
+}
+
+function revealSummaryDetails() {
+  if (!executionPane || motionReduced()) return;
+  const fadeIn = [{opacity: 0}, {opacity: 1}];
+  summaryFade(executionPane.querySelector('.execution-head .panel-heading'), fadeIn, 180);
+  summaryFade(executionPane.querySelector('.general-progress-head'), fadeIn, 180);
+  for (const target of executionPane.querySelectorAll(
+    '.general-milestones .pipeline-where, .general-milestones .pipeline-status')) {
+    summaryFade(target, fadeIn, 180);
+  }
+  summaryFade(runSummary.querySelector('.general-run-foot'), [
+    {opacity: 0, transform: 'translate3d(0, 6px, 0)'},
+    {opacity: 1, transform: 'translate3d(0, 0, 0)'},
+  ], SUMMARY_FADE_MS);
+}
+
+function toggleSummaryExpanded() {
+  if (summaryToggleBusy) return;
+  const next = !summaryExpanded;
+  const workspaceEl = executionPane.closest('.workspace');
+  cancelSummaryMotion();
+  if (!workspaceEl || motionReduced() || !workspaceEl.animate || !executionPane.animate) {
+    applySummaryExpanded(next);
+    return;
+  }
+  const scrollEl = executionPane.querySelector('.execution-scroll');
+  const fromColumns = getComputedStyle(workspaceEl).gridTemplateColumns;
+  const fromHeight = executionPane.getBoundingClientRect().height;
+  const fromScrollStyle = scrollEl ? getComputedStyle(scrollEl) : null;
+  if (!fromColumns || !fromHeight) {
+    applySummaryExpanded(next);
+    return;
+  }
+  summaryToggleBusy = true;
+  if (shell) shell.classList.add('summary-transitioning');
+  /* Render the destination first so its real tracks can be measured. The
+   * workspace's grid tracks and the pane's height then grow/shrink around the
+   * five nodes; because both states share the same top padding, progress-head
+   * height and row height, the nodes only travel horizontally at one Y. The
+   * side padding is tweened too, so the compact labels keep their full width
+   * before the slide and the diagram lands at the expanded padding. */
+  applySummaryExpanded(next);
+  const toColumns = getComputedStyle(workspaceEl).gridTemplateColumns;
+  const toHeight = executionPane.getBoundingClientRect().height;
+  const toScrollStyle = scrollEl ? getComputedStyle(scrollEl) : null;
+  const motions = [
+    workspaceEl.animate(
+      [{gridTemplateColumns: fromColumns}, {gridTemplateColumns: toColumns}],
+      {duration: SUMMARY_MS, easing: RAIL_EASE, fill: 'both'}),
+    executionPane.animate(
+      [{height: fromHeight + 'px'}, {height: toHeight + 'px'}],
+      {duration: SUMMARY_MS, easing: RAIL_EASE, fill: 'both'}),
+  ];
+  if (scrollEl && fromScrollStyle && toScrollStyle) {
+    motions.push(scrollEl.animate([
+      {paddingLeft: fromScrollStyle.paddingLeft, paddingRight: fromScrollStyle.paddingRight},
+      {paddingLeft: toScrollStyle.paddingLeft, paddingRight: toScrollStyle.paddingRight},
+    ], {duration: SUMMARY_MS, easing: RAIL_EASE, fill: 'both'}));
+  }
+  const transition = {motions, next, shell};
+  summaryTransition = transition;
+  Promise.all(motions.map(motion => motion.finished.catch(() => {}))).then(() => {
+    if (summaryTransition !== transition) return;
+    summaryTransition = null;
+    for (const motion of motions) motion.cancel();
+    shell?.classList.remove('summary-transitioning');
+    summaryToggleBusy = false;
+    if (next) revealSummaryDetails();
+  });
 }
 summaryToggle.addEventListener('click', toggleSummaryExpanded);
 window.addEventListener('binaryrepair:settings', event => {
@@ -598,6 +683,7 @@ window.addEventListener('binaryrepair:settings', event => {
   if (!motionReduced()) return;
   settleRailMotion();
   cancelSummaryMotion();
+  cancelAttachTrayMotion();
 });
 const executionPane = el('aside', {class: 'execution-pane glass general-execution', 'aria-label': text('执行详情', 'Run details')},
   el('header', {class: 'execution-head'},
@@ -611,7 +697,7 @@ const main = el('section', {class: 'chat-main glass'},
     el('h1', {class: 'chat-title'}, text('通用修复', 'General repair')),
     status),
   chatScroll,
-  el('footer', {class: 'composer-wrap'}, el('div', {class: 'general-composer-wrap'}, composer)));
+  el('footer', {class: 'composer-wrap'}, el('div', {class: 'general-composer-wrap'}, attachTray, composer)));
 
 shell = el('div', {class: 'chat-shell general-chat'}, railScrim, rail,
   el('main', {id: 'conversation', tabindex: '-1', class: 'workspace general-workspace'}, main, executionPane));
@@ -891,10 +977,6 @@ function paintAttachments() {
     el('span', {}, text(`${caseFiles.length} 个用例文件`, `${caseFiles.length} case files`)),
     el('button', {type: 'button', class: 'general-chip-remove', title: text('移除', 'Remove'), 'aria-label': text('移除', 'Remove'),
       onclick: () => { caseFiles = []; paintComposer(); }}, icon('x', 12))));
-  if (contractFile) rows.push(el('span', {class: 'general-chip'}, icon('file', 14),
-    el('span', {}, contractFile.name),
-    el('button', {type: 'button', class: 'general-chip-remove', title: text('移除', 'Remove'), 'aria-label': text('移除', 'Remove'),
-      onclick: () => { contractFile = null; paintComposer(); }}, icon('x', 12))));
   attached.replaceChildren(...rows);
   attached.hidden = rows.length === 0;
 }
@@ -907,14 +989,14 @@ function paintComposer() {
     ? text('向修复助手追问当前任务，或添加新文件创建新任务…', 'Ask the repair assistant about this task, or attach new files to start another…')
     : text('补充缺陷说明（可选），或先添加二进制和用例…', 'Add a defect note (optional), or first attach the binary and cases…');
   sendButton.disabled = busy || !(input.value.trim() || hasFiles || hasTask);
-  binaryInput.disabled = casesInput.disabled = contractInput.disabled = busy;
-  attachBinary.disabled = attachCases.disabled = attachContract.disabled = busy;
+  binaryInput.disabled = casesInput.disabled = busy;
+  attachBinary.disabled = attachCases.disabled = busy;
   hero.querySelectorAll('button').forEach(button => { button.disabled = busy; });
   if (!busy) {
     if (hasFiles) feedback.textContent = caseFiles.length
       ? text('已就绪：发送会创建新的通用任务。', 'Ready: sending creates a new general task.')
       : text('已添加二进制，可继续添加正确/错误用例 JSON。', 'Binary attached; add the valid and failing case JSON files.');
-    else if (hasTask) feedback.textContent = text('可继续向助手提问；右侧详情不会写入裁决，除非 verifier 持久化结果。', 'Ask the assistant; the right pane only renders persisted verifier results.');
+    else if (hasTask) feedback.textContent = '';
     else feedback.textContent = text('第 1 步：先添加二进制文件（.elf）。', 'Step 1: attach the ELF binary (.elf).');
   }
   paintAttachments();
@@ -969,12 +1051,9 @@ async function uploadGeneralTask() {
       defect: input.value.trim(),
       repair_backend: 's1',
       execution_backend: 'github-linux',
+      auto_contract: true,
       idempotency_key: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random()),
     };
-    if (contractFile) {
-      payload.contract_name = contractFile.name || 'contract.json';
-      payload.contract_base64 = await fileBase64(contractFile);
-    }
     const response = await apiFetch('/api/tasks/upload', {method: 'POST', body: payload});
     const job = response?.task?.repair_job || response?.repair_job;
     const jobId = response?.job_id || response?.task?.id || response?.id;
@@ -984,7 +1063,6 @@ async function uploadGeneralTask() {
     }
     binaryFile = null;
     caseFiles = [];
-    contractFile = null;
     input.value = '';
     chat = [];
     await openWorkspaceJob(jobId);
@@ -1033,7 +1111,6 @@ newRepair = async () => {
   chat = [];
   binaryFile = null;
   caseFiles = [];
-  contractFile = null;
   input.value = '';
   feedback.textContent = '';
   await resetWorkspace();
@@ -1045,6 +1122,7 @@ newRepair = async () => {
 function onWorkspaceChange(state) {
   workspace = state;
   if (state.taskId !== lastJobId) {
+    cancelSummaryMotion();
     lastJobId = state.taskId;
     chat = [];
     lastLifecycle = null;

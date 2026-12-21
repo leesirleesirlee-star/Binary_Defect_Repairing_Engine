@@ -466,6 +466,8 @@ def _create_general_task(
     evidence_files: Any,
     request_doc: dict[str, Any],
     idempotency_key: str | None,
+    defect: str = "",
+    auto_contract: bool = False,
 ) -> dict[str, Any]:
     """Create a general_upload RepairJobV1 (no registry SHA matching)."""
     job_id = "tsk_" + secrets.token_hex(8)
@@ -513,6 +515,8 @@ def _create_general_task(
         "contract_ref": contract_file["artifact_ref"] if contract_file else None,
         "request": request_doc,
         "idempotency_key": idempotency_key,
+        "defect": defect,
+        "auto_contract": bool(auto_contract),
     })
     fingerprint = job["provenance"]["request_fingerprint"]
     with tasks.idempotency_guard() if idempotency_key else nullcontext():
@@ -1281,6 +1285,7 @@ def create_task(
     execution_backend: Any = None,
     backend_params: Any = None,
     idempotency_key: Any = None,
+    auto_contract: Any = False,
 ) -> dict[str, Any]:
     """Store the uploads, analyze the ELF, and persist the task with its contracts.
 
@@ -1310,6 +1315,7 @@ def create_task(
             contract_name=contract_name, contract_base64=contract_base64,
             evidence_files=evidence_files, request_doc=request_doc,
             idempotency_key=idempotency_key,
+            defect=str(defect or ""), auto_contract=bool(auto_contract),
         )
     cases = _collect_cases(files, str(defect or ""))
     from app import pipeline_replay as _pipeline_replay

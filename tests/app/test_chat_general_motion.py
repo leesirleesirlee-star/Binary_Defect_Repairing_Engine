@@ -1,4 +1,4 @@
-"""Wave 6C-6: rail and details motion use only transform/opacity layers."""
+"""Motion contract: tuned desktop rail push, overlay drawer and details reveal."""
 
 from __future__ import annotations
 
@@ -10,33 +10,46 @@ ROOT = Path(__file__).resolve().parents[2]
 UI = ROOT / "app" / "static" / "ui"
 
 
-def test_rail_and_summary_never_animate_layout_properties() -> None:
+def test_rail_push_overlay_and_summary_motion_contract() -> None:
     source = (UI / "chat" / "chat-general.mjs").read_text(encoding="utf-8")
     for forbidden in (
-        "gridTemplateColumns",
-        "getComputedStyle(shell)",
-        "executionPane.getBoundingClientRect().height",
         "shell.offsetWidth",
         "void shell.offsetWidth",
-        "height: toHeight",
-        "summary-transitioning",
-        "shell.animate",
     ):
         assert forbidden not in source, forbidden
     for marker in (
         "function animateRail(opening, token)",
         "return railIsOverlay() ? 'translate3d(-100%, 0, 0)' : 'translate3d(-0.75rem, 0, 0)';",
         "const RAIL_MS = 200;",
-        "const SUMMARY_MS = 180;",
+        "const RAIL_PUSH_OPEN_MS = 460;",
+        "const RAIL_PUSH_CLOSE_MS = 420;",
+        "railMotion = shell.animate([",
+        "getComputedStyle(shell).gridTemplateColumns",
+        "if (!overlay) shell.classList.remove('rail-open');",
+        "const SUMMARY_MS = 440;",
+        "const SUMMARY_FADE_MS = 220;",
         "translate3d(0, 6px, 0)",
         "rail.animate([from, to]",
-        "foot.animate([",
+        "function summaryFade(target, frames, duration)",
+        "function revealSummaryDetails()",
         "motionReduced()",
         "settleRailMotion()",
         "cancelSummaryMotion()",
+        "if (summaryToggleBusy) return;",
+        "summaryToggleBusy = true;",
+        "shell.classList.add('summary-transitioning')",
+        "executionPane.getBoundingClientRect().height",
+        "executionPane.animate(",
+        "[{height: fromHeight + 'px'}, {height: toHeight + 'px'}]",
+        "gridTemplateColumns: fromColumns",
+        "paddingLeft: fromScrollStyle.paddingLeft",
+        "Promise.all(motions.map(motion => motion.finished.catch(() => {})))",
+        "if (next) revealSummaryDetails();",
     ):
         assert marker in source, marker
-    # The rail column switches once, not through a transition or keyframe tween.
+    # The desktop rail column switches once via WAAPI only; CSS never runs a
+    # layout transition. The details toggle restores its explicit WAAPI frame
+    # tween so the compact milestone rail glides left into the detail pane.
     smooth = (UI / "chat" / "smooth.css").read_text(encoding="utf-8")
     rail_rule = (
         ".general-chat.rail-open { grid-template-columns: "
@@ -52,7 +65,10 @@ def test_rail_and_summary_never_animate_layout_properties() -> None:
     ):
         assert layout_transition not in smooth, layout_transition
     general = (UI / "chat" / "general.css").read_text(encoding="utf-8")
-    assert "summary-transitioning" not in general
+    assert ".general-chat.summary-transitioning .general-progress-head" in general
+    assert ".general-chat.summary-transitioning .general-milestones .pipeline-where" in general
+    assert ".general-chat.summary-transitioning .general-milestones .pipeline-status { display: none; }" in general
+    assert ".general-chat.summary-transitioning .general-run-foot" in general
     assert "transition: grid-template-columns" not in general
     assert "transition: height" not in general
     # Shared reduced-motion rules cover both OS preference and app preference.

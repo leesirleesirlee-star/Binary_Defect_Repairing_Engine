@@ -53,7 +53,6 @@ def test_general_chat_only_uses_general_upload_and_not_legacy_probe() -> None:
         "/api/github/status",
         "/api/assistant/key",
         "mountWorkspace",
-        "/ui/chat/?mode=legacy",
     ):
         assert marker in source, marker
     # The general mode keeps the old Chat pattern: conversation + composer on
@@ -66,7 +65,8 @@ def test_general_chat_only_uses_general_upload_and_not_legacy_probe() -> None:
         "class: 'execution-pane glass general-execution'",
         "id: 'workspace-root'",
         "showSidebar: false",
-        "general-settings-menu",
+        "settingsTrigger.addEventListener('click', () => openGeneralSettings('general'))",
+        "'aria-haspopup': 'dialog'",
         "icon('menu', 17)",
         "general-summary-toggle",
         "general-header-logo",
@@ -77,10 +77,20 @@ def test_general_chat_only_uses_general_upload_and_not_legacy_probe() -> None:
         "function animateRail(opening, token)",
         "translate3d(-0.75rem, 0, 0)",
         "const RAIL_MS = 200;",
-        "const SUMMARY_MS = 180;",
+        "const RAIL_PUSH_OPEN_MS = 460;",
+        "const RAIL_PUSH_CLOSE_MS = 420;",
+        "shell.animate([",
+        "gridTemplateColumns: toCols",
+        "const SUMMARY_MS = 440;",
+        "const SUMMARY_FADE_MS = 220;",
         "railMotion = animateRail(true, token)",
         "railMotion = animateRail(false, token)",
         "opacity: 0, transform: 'translate3d(0, 6px, 0)'",
+        "shell.classList.add('summary-transitioning')",
+        "summaryToggleBusy = true;",
+        "executionPane.animate(",
+        "paddingLeft: fromScrollStyle.paddingLeft",
+        "if (next) revealSummaryDetails();",
         "settleRailMotion()",
         "cancelSummaryMotion()",
         "binaryrepair:settings",
@@ -90,18 +100,72 @@ def test_general_chat_only_uses_general_upload_and_not_legacy_probe() -> None:
     ):
         assert marker in source, marker
     assert "general-header-hint" not in source
-    # Wave 6C-6: rail and details transitions must stay off layout properties.
+    # Desktop rail keeps the tuned grid-track push; the details toggle now
+    # shares that explicit WAAPI frame tween for its compact-to-expanded slide.
     for forbidden in (
-        "gridTemplateColumns",
         "void shell.offsetWidth",
         "shell.offsetWidth",
-        "summary-transitioning",
-        "fromHeight",
-        "shell.animate",
-        "executionPane.animate",
-        "summaryToggleBusy",
+        "general-settings-menu",
+        "settingsMenu",
+        "openGeneralSettings('model')",
+        "openGeneralSettings('github')",
     ):
         assert forbidden not in source, forbidden
+
+
+def test_general_chat_composer_tray_glass_and_no_persistent_hint() -> None:
+    source = (UI / "chat" / "chat-general.mjs").read_text(encoding="utf-8")
+    css = (UI / "chat" / "general.css").read_text(encoding="utf-8")
+    # The old persistent "right pane does not write verdicts" hint is gone for
+    # an existing task; real errors/loading feedback is still owned elsewhere.
+    assert "可继续向助手提问" not in source
+    assert "右侧详情不会写入裁决，除非 verifier 持久化结果" not in source
+    assert "right pane only renders persisted verifier results" not in source
+    assert "else if (hasTask) feedback.textContent = '';" in source
+    # Attachment choices moved from composer-tools into the peek/spring tray.
+    old_tools = "binaryInput, casesInput, contractInput,\n    attachBinary, attachCases, attachContract,"
+    assert old_tools not in source
+    for marker in (
+        "class: 'general-attach-tray'",
+        "class: 'general-attach-peek'",
+        "class: 'control general-attach-option'",
+        "'aria-expanded': 'false', 'aria-controls': 'general-attach-options'",
+        "attachOptions.inert = true;",
+        "attachOptions.inert = !next;",
+        "attachPeek.setAttribute('aria-expanded', String(next));",
+        "attachTray.animate(next ? [",
+        "scale(1.025)",
+        "duration: next ? 560 : 260",
+        "cancelAttachTrayMotion()",
+        "el('div', {class: 'general-composer-wrap'}, attachTray, composer)",
+    ):
+        assert marker in source, marker
+    # Chat never asks the user for a repair contract: only binary + cases are
+    # attached, and the upload asks the backend to generate the boundary.
+    assert "text('合同', 'Contract')" not in source
+    assert "contractInput" not in source
+    assert "contractFile" not in source
+    assert "contract_base64" not in source
+    assert "auto_contract: true" in source
+
+    for marker in (
+        "body:has(.general-chat)",
+        "--chat-pane-bg: linear-gradient(",
+        "--chat-aurora-a: rgba(88, 75, 232, .60);",
+        "backdrop-filter: var(--chat-pane-blur) !important;",
+        "backdrop-filter: blur(22px) saturate(145%) !important;",
+        ".general-chat:is(.rail-logo-pending, .rail-closing, .summary-transitioning) .chat-main.glass,",
+        "@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)",
+        ".general-attach-tray {",
+        "grid-template-rows: auto 0fr;",
+        ".general-attach-tray[data-open=\"true\"] {",
+        "grid-template-rows: auto 1fr;",
+        ".general-attach-option {",
+    ):
+        assert marker in css, marker
+    option_block = css.split(".general-attach-option {", 1)[1].split("}", 1)[0]
+    assert "border: 0;" in option_block
+    assert "background: transparent;" in option_block
 
 
 def test_welcome_primary_entry_is_general_chat_not_separate_workspaces_page() -> None:

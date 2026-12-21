@@ -11,9 +11,12 @@
 
 > **2026-12-21 Wave 6C-6/6C-7 update:** the motion and rail notes above are
 > historical for the 2026-12-20 implementation. The current implementation:
-> (1) never animates `grid-template-columns` or execution-pane `height`; the
-> rail is a separate layer using `translate3d`/`opacity` (200 ms) and the
-> details toggle only fades/slides its revealed footer (180 ms);
+> (1) restores the tuned desktop rail push: >=1280px animates the real
+> `grid-template-columns` track with WAAPI (460 ms open / 420 ms close), revealing
+> fixed-width rail content left-to-right while the chat column shifts right and the
+> logo ghost lands in the reserved empty slot; below 1280px the rail remains an
+> overlay using `translate3d`/`opacity` (200 ms). The details toggle now uses the
+> explicit WAAPI node-slide tween documented below;
 > (2) uses three breakpoints: >=1280px rail + conversation + execution,
 > 768–1279px overlay rail drawer + conversation + execution, <=767px overlay
 > rail drawer + conversation with the execution pane docked below (max 42dvh);
@@ -52,16 +55,19 @@
 > five milestones in compact two-line rows. Opening "详情" restores the 360 px
 > columns with facts and the link to the full details page.
 
-> **Details motion (2026-12-20, simplified):** the details toggle does not use
-> View Transitions, page snapshots or shared-element names. It animates the
-> real grid track (`grid-template-columns`) and the execution pane height with
-> WAAPI (440 ms, `cubic-bezier(.32,.72,0,1)`), so no thumbnail of the page can
-> be painted. Both states use the same 28 px milestone badges, 44.2 px row
-> pitch and node positions; only the pane frame and row grid template change.
-> Collapsing switches to the compact rows first (details hidden with
-> `summary-transitioning`) and shrinks the frame to its 331 px card height.
-> Expanding grows the frame while still showing compact rows, then swaps in the
-> detailed rows and fades the heading, facts and actions in afterwards.
+> **Details motion (2026-12-21, restored node slide):** the details toggle does
+> not use View Transitions, page snapshots or shared-element names. It renders
+> the destination DOM, then animates the real workspace
+> `grid-template-columns`, the execution pane height and the scroll side
+> padding with WAAPI (440 ms, `cubic-bezier(.32,.72,0,1)`), so no thumbnail of
+> the page can be painted. Both states share the same top padding, 31.36 px
+> progress-head slot and 44.24 px row pitch, so the five badges stay on one Y
+> (measured 118.8→119 px, last badge 295.7→295.9 px) and travel left from the
+> compact rail into the expanded pane. During `summary-transitioning`, row
+> subtitles/status pills, progress title and footer are held out while header
+> wrapping and label reflow are suppressed; at the landing the heading,
+> progress title, subtitles/pills and footer fade in (180–220 ms). Collapsing
+> runs the same frame tween in reverse with compact labels restored.
 > Connector lines are separate `.pipeline-link` elements drawn only in the gap
 > between two node edges (1.5 px wide, 2 px clearance), so they never overlap
 > a badge. Reduced-motion users get the instant state change.
@@ -90,6 +96,39 @@
 > `aria-hidden` until the open motion finishes. The rail-open frames and a
 > 90ms DOM probe confirmed only the ghost is visible in flight and the rail
 > logo slot is truly empty until handoff.
+
+> **Composer polish (2026-12-21):** the persistent "可继续向助手提问；右侧详情
+> 不会写入裁决，除非 verifier 持久化结果。" hint is removed for an existing task;
+> loading/error/composer validation feedback still uses `composer-feedback`.
+> General Chat gets its own deeper aurora backdrop and real frosted panes
+> (`body:has(.general-chat)` + `body[data-theme]` tokens; dark and light palettes):
+> `chat-main`/`execution-pane` use translucent gradients, 28px/26px
+> `backdrop-filter` blur with saturation and an inset top highlight, and the
+> composer uses 22px blur with its own lighter glass tint and focus border.
+> Backdrop blur is switched off only while `.rail-logo-pending`,
+> `.rail-closing` or `.summary-transitioning` is active, so the rail push and
+> details slide keep their cheap layout layers; `prefers-reduced-transparency`,
+> `prefers-contrast: more` and forced-colors fall back to opaque surfaces.
+>
+> **Attachment tray (2026-12-21):** the borderless binary/case choices live in a
+> frosted card behind the composer, not in `composer-tools`. Collapsed at rest it
+> only peeks its rounded head (`添加材料` + chevron); clicking the head plays a
+> WAAPI spring (translate + scale overshoot, 560 ms) while CSS unfolds the
+> options row (0fr→1fr, 320 ms) and then fades in `二进制` and `用例`.
+> Clicking outside or Escape closes it back to the compact head (260 ms);
+> `aria-expanded`, `aria-controls`, `aria-hidden` and `inert` keep the hidden
+> choices out of the tab order, and reduced-motion skips the spring. The tray now
+> exposes only `二进制` and `用例`; there is no user-side contract upload or
+> contract field in the Chat payload. Chat sends `auto_contract: true` with the
+> upload, and the backend `build-general` path synthesizes a provisional
+> `RepairContractV1` from ELF header/PT_LOAD facts, the uploaded case
+> expectations and the optional defect note, stores it content-addressed and
+> binds it to the binary/case-set hashes. Its `criteria_source` is explicitly
+> `documented_process` and says it is a system-generated draft that still needs
+> normal human approval; the explicit-contract API remains available for
+> authoring/CI callers and is never overridden by `auto_contract`. Invalid or
+> unsupported ELFs and uploads without valid cases still fail closed without a
+> fabricated usable contract.
 
 Owner: M2 (`module:gui`). Gate: G4. Status: implementation for review
 (2026-12-16); this document does not claim general repair capability or a
