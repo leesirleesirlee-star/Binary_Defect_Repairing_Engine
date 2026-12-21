@@ -1,0 +1,413 @@
+"""J1 Jobs policy contract lifecycle tests (test-only trust/oracle fixtures)."""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+from pipeline.jobs import admission, contract_lifecycle, s1_service
+from schemas import oracle_semantics
+from schemas.contract_compiler import project_caseset_v3_to_s1
+from schemas.policy_lifecycle_semantics import (
+    ORACLE_EXIT_PROFILE_SHA256,
+    schema_errors,
+    sha256_json_bytes,
+)
+from tests.contract.policy_fixtures import (
+    NOW,
+    TestTrustContext,
+    make_approval,
+    make_intent,
+    make_policy,
+)
+from tests.jobs.test_s1_service import _binary
+from tests.jobs.test_s1_service import _put as _put_raw
+
+
+def _sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _parameter_schema() -> dict:
+    return {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["valid_exit_code", "invalid_exit_code"],
+        "properties": {
+            "valid_exit_code": {"type": "integer"},
+            "invalid_exit_code": {"type": "integer"},
+        },
+    }
+
+
+def _case_templates() -> dict:
+    templates = []
+    for tid, category, rule, param, argv in (
+        ("valid_exit", "valid", "rule.valid_exit", "valid_exit_code", ["prog", "valid"]),
+        ("invalid_exit", "invalid", "rule.invalid_exit", "invalid_exit_code", ["prog", "invalid"]),
+    ):
+        templates.append(
+            {
+                "case_template_id": tid,
+                "category": category,
+                "rule_id": rule,
+                "argv": argv,
+                "env": {},
+                "expected_original": {
+                    "termination": {
+                        "exit_code": "$param:" + param,
+                        "signal": None,
+                        "timed_out": False,
+                    }
+                },
+                "expected_candidate": {
+                    "termination": {
+                        "exit_code": "$param:" + param,
+                        "signal": None,
+                        "timed_out": False,
+                    }
+                },
+            }
+        )
+    return {"schema_version": "PolicyCaseTemplatesV1", "templates": templates}
+
+
+def _bundle():
+    policy = make_policy()
+    policy["intent_contract"]["parameters_schema_sha256"] = sha256_json_bytes(_parameter_schema())
+    policy["case_generation"]["case_templates_sha256"] = sha256_json_bytes(_case_templates())
+    approval = make_approval(policy)
+    return policy, approval, TestTrustContext()
+
+
+def _setup(tmp_path: Path):
+    root = tmp_path / "root"
+    root.mkdir()
+    binary = _binary()
+    binary_meta = _put_raw(root, binary)
+    request = {
+        "repair_backend": "s1",
+        "execution_backend": "github-linux",
+        "repair_intent": make_intent(),
+        "policy_hint": {
+            "binding": "non_binding",
+            "source": "user",
+            "policy_id": "rpp_1234567890abcdef",
+            "policy_version": 1,
+        },
+    }
+    base = admission.build_general_job(
+        job_id="tsk_0123456789abcdef",
+        binary_bytes=binary,
+        original_name="synthetic.elf",
+        binary_ref=binary_meta["artifact_ref"],
+        case_files=[],
+        contract_file=None,
+        request=request,
+        root=root,
+    )
+    assert base["contract_lifecycle"]["resolution_status"] == "not_started"
+    policy, approval, trust = _bundle()
+    facts = {
+        "schema_version": "DeterministicFactsV1",
+        "binary_sha256": binary_meta["sha256"],
+        "format": "ELF64",
+        "architecture": "x86_64",
+        "binary_type": "ET_EXEC",
+        "os_abi": "SYSV",
+        "defect_class_id": "cwe476_null_deref",
+        "facts": {"elf.header.e_type": "ET_EXEC", "elf.header.e_machine": "x86_64"},
+        "risk_tier": "standard",
+        "site_binding": {
+            "address": "0x401000",
+            "instruction_hex": "c3",
+            "target": "main",
+            "function": "main",
+            "source": "analysis_fact",
+            "evidence": ["test-only deterministic fact"],
+        },
+        "producer": "test-only-facts",
+        "version": "1",
+    }
+    return root, base, policy, approval, trust, facts, binary_meta["sha256"]
+
+
+def _precheck_factory(binary_sha: str):
+    def factory(output: dict) -> dict:
+        cases = []
+        results = []
+        for spec in project_caseset_v3_to_s1(output["case_set_v3"]):
+            cases.append(
+                {
+                    "case_id": spec["case_id"],
+                    "exit_code": spec["expectation"]["exit_code"],
+                    "signal": None,
+                    "timed_out": False,
+                    "stdout_b64": "",
+                    "stderr_b64": "",
+                    "stdout_truncated": False,
+                    "stderr_truncated": False,
+                }
+            )
+            results.append(
+                {
+                    "case_id": spec["case_id"],
+                    "status": "matched",
+                    "failed_checks": [],
+                    "details": [],
+                }
+            )
+        observation = {
+            "schema_version": "OracleObservationV1",
+            "role": "original",
+            "binary_sha256": binary_sha,
+            "case_set_sha256": output["execution_case_set_sha256"],
+            "oracle_profile_sha256": ORACLE_EXIT_PROFILE_SHA256,
+            "verifier_version": "test-only-verifier",
+            "observed_at": "2026-12-21T00:00:00Z",
+            "cases": cases,
+        }
+        record = {
+            "schema_version": "OracleValidationRecordV1",
+            "status": "valid",
+            "reason_codes": ["oracle_valid"],
+            "bindings": {
+                "job_request_fingerprint": output["input_request_fingerprint"],
+                "binary_sha256": binary_sha,
+                "contract_sha256": output["contract_sha256"],
+                "contract_freeze_sha256": None,
+                "case_set_sha256": output["execution_case_set_sha256"],
+                "execution_case_set_sha256": output["execution_case_set_sha256"],
+                "oracle_profile_id": "OracleExitV1",
+                "oracle_profile_version": 1,
+                "oracle_profile_sha256": ORACLE_EXIT_PROFILE_SHA256,
+                "original_observation_sha256": oracle_semantics.oracle_observation_sha256(
+                    observation
+                ),
+            },
+            "required_checks": ["exit_code", "signal", "timeout"],
+            "supported_checks": ["exit_code", "signal", "timeout"],
+            "unsupported_checks": [],
+            "not_checked": ["stdout_bytes", "stderr_bytes", "file_outputs", "side_effects"],
+            "case_results": results,
+            "contradictions": [],
+            "verifier": {"verifier_id": "test-only-verifier", "verifier_version": "1"},
+            "validated_at": "2026-12-21T00:00:00Z",
+        }
+        return {"original_observation": observation, "oracle_validation_record": record}
+
+    return factory
+
+
+def _resolve(
+    root,
+    base,
+    policy,
+    approval,
+    trust,
+    facts,
+    *,
+    oracle_precheck="default",
+    trust_override=None,
+    binary_sha=None,
+    **kwargs,
+):
+    precheck = _precheck_factory(binary_sha) if oracle_precheck == "default" else oracle_precheck
+    return contract_lifecycle.resolve_policy_contract_lifecycle(
+        base,
+        root=root,
+        policy_registry=[{"policy_pack": policy, "approval_record": approval}],
+        deterministic_facts=facts,
+        user_intent=make_intent(),
+        trust_context=trust if trust_override is None else trust_override,
+        parameter_schema=_parameter_schema(),
+        case_templates=_case_templates(),
+        oracle_precheck=precheck,
+        now=NOW,
+        generated_at="2026-12-21T00:00:00Z",
+        **kwargs,
+    )
+
+
+def test_resolve_auto_freezes_and_enforces_gate(tmp_path: Path) -> None:
+    root, base, policy, approval, trust, facts, binary_sha = _setup(tmp_path)
+    result = _resolve(root, base, policy, approval, trust, facts, binary_sha=binary_sha)
+    assert result["status"] == "auto_frozen", result["reason_codes"]
+    job = result["job"]
+    assert job["admission"]["status"] == "accepted"
+    assert job["contract_lifecycle"]["resolution_status"] == "auto_frozen"
+    assert job["contract_lifecycle"]["authorization_mode"] == "policy_authorized_auto"
+    assert job["contract"]["schema"] == "RepairContractV1"
+    assert job["cases"]["valid_case_ids"] == ["invalid_exit", "valid_exit"]
+    assert schema_errors("RepairJobV1", job) == []
+    assert (
+        contract_lifecycle.validate_policy_execution_gate(
+            job, root=root, trust_context=trust, now=NOW
+        )
+        == []
+    )
+    # Old/human path is not policy-managed and is unchanged by the gate.
+    plain = copy.deepcopy(base)
+    plain.pop("contract_lifecycle", None)
+    plain["request"].pop("repair_intent", None)
+    plain["request"].pop("policy_hint", None)
+    assert (
+        contract_lifecycle.validate_policy_execution_gate(
+            plain, root=root, trust_context=None, now=NOW
+        )
+        == []
+    )
+
+
+def test_deterministic_double_run(tmp_path: Path) -> None:
+    root, base, policy, approval, trust, facts, binary_sha = _setup(tmp_path)
+    first = _resolve(root, base, policy, approval, trust, facts, binary_sha=binary_sha)
+    second = _resolve(root, base, policy, approval, trust, facts, binary_sha=binary_sha)
+    assert first["status"] == second["status"] == "auto_frozen"
+    assert first["job"]["contract"]["sha256"] == second["job"]["contract"]["sha256"]
+    assert first["job"]["cases"]["case_set_sha256"] == second["job"]["cases"]["case_set_sha256"]
+    assert (
+        first["job"]["contract_lifecycle"]["instantiation_record"]["sha256"]
+        == second["job"]["contract_lifecycle"]["instantiation_record"]["sha256"]
+    )
+    assert (
+        first["job"]["contract_lifecycle"]["freeze_v2"]["sha256"]
+        == second["job"]["contract_lifecycle"]["freeze_v2"]["sha256"]
+    )
+
+
+def test_missing_trust_and_oracle_fail_closed(tmp_path: Path) -> None:
+    root, base, policy, approval, trust, facts, binary_sha = _setup(tmp_path)
+    no_trust = _resolve(
+        root, base, policy, approval, trust, facts, binary_sha=binary_sha, trust_override=None
+    )
+    # explicit None trust must not be replaced by a default
+    result = contract_lifecycle.resolve_policy_contract_lifecycle(
+        base,
+        root=root,
+        policy_registry=[{"policy_pack": policy, "approval_record": approval}],
+        deterministic_facts=facts,
+        user_intent=make_intent(),
+        trust_context=None,
+        parameter_schema=_parameter_schema(),
+        case_templates=_case_templates(),
+        oracle_precheck=_precheck_factory(binary_sha),
+        now=NOW,
+    )
+    assert result["status"] in ("manual_review_required", "needs_requirements")
+    assert any("trust_root_unavailable" in r for r in result["reason_codes"])
+    assert no_trust["status"] == "auto_frozen"
+    no_oracle = _resolve(
+        root, base, policy, approval, trust, facts, binary_sha=binary_sha, oracle_precheck=None
+    )
+    assert no_oracle["status"] == "needs_requirements"
+    assert "oracle_validation_missing" in no_oracle["reason_codes"]
+    assert no_oracle["job"]["admission"]["status"] == "analysis_only"
+    # Frozen job without trust fails the jobs gate and prepare_context.
+    frozen = _resolve(root, base, policy, approval, trust, facts, binary_sha=binary_sha)["job"]
+    assert contract_lifecycle.validate_policy_execution_gate(
+        frozen, root=root, trust_context=None, now=NOW
+    ) == ["policy_trust_context_required"]
+    with pytest.raises(s1_service.S1ServiceInputError) as exc:
+        s1_service.prepare_context(frozen, {}, root=root)
+    assert exc.value.code == "policy_trust_context_required"
+
+
+def test_cas_tamper_cross_job_reuse_expiry_and_revocation(tmp_path: Path) -> None:
+    root, base, policy, approval, trust, facts, binary_sha = _setup(tmp_path)
+    frozen = _resolve(root, base, policy, approval, trust, facts, binary_sha=binary_sha)["job"]
+    lifecycle = frozen["contract_lifecycle"]
+    freeze_path = root / lifecycle["freeze_v2"]["artifact_ref"]
+    original = freeze_path.read_bytes()
+    freeze_doc = json.loads(original.decode("utf-8"))
+    freeze_doc["freeze"]["frozen_at"] = "2030-01-01T00:00:00Z"
+    tampered = json.dumps(freeze_doc, sort_keys=True, separators=(",", ":")).encode()
+    freeze_path.write_bytes(tampered)
+    errors = contract_lifecycle.validate_policy_execution_gate(
+        frozen, root=root, trust_context=trust, now=NOW
+    )
+    assert errors, "tampered CAS artifact must fail the gate"
+    freeze_path.write_bytes(original)
+    other = copy.deepcopy(frozen)
+    other["job_id"] = "tsk_ffffffffffffffff"
+    errors = contract_lifecycle.validate_policy_execution_gate(
+        other, root=root, trust_context=trust, now=NOW
+    )
+    assert any("record_job_id_mismatch" in e for e in errors), errors
+    expired = contract_lifecycle.validate_policy_execution_gate(
+        frozen, root=root, trust_context=trust, now="2027-01-02T00:00:00Z"
+    )
+    assert any("approval_expired" in e or "policy_expired" in e for e in expired), expired
+    revoked = contract_lifecycle.validate_policy_execution_gate(
+        frozen, root=root, trust_context=TestTrustContext(revoked=True), now=NOW
+    )
+    assert any("policy_revoked" in e for e in revoked), revoked
+
+
+def test_policy_contract_cannot_bypass_gate_without_lifecycle_fields(tmp_path: Path) -> None:
+    root, base, policy, approval, trust, facts, binary_sha = _setup(tmp_path)
+    result = _resolve(root, base, policy, approval, trust, facts, binary_sha=binary_sha)
+    contract_doc = json.loads(
+        (root / result["job"]["contract"]["artifact_ref"]).read_text(encoding="utf-8")
+    )
+    assert contract_doc["criteria_source"]["reference"].startswith("policy:")
+    # Build the same accepted job but with the policy-derived contract and no policy fields.
+    case_files = []
+    for record in result["job"]["cases"]["records"]:
+        raw = (root / record["raw_artifact"]["artifact_ref"]).read_bytes()
+        case_files.append(
+            {
+                "bytes": raw,
+                "artifact_ref": record["raw_artifact"]["artifact_ref"],
+                "sha256": record["raw_artifact"]["sha256"],
+            }
+        )
+    binary_bytes = (root / result["job"]["binary"]["artifact_ref"]).read_bytes()
+    plain = admission.build_general_job(
+        job_id=result["job"]["job_id"],
+        binary_bytes=binary_bytes,
+        original_name=result["job"]["binary"]["original_name"],
+        binary_ref=result["job"]["binary"]["artifact_ref"],
+        case_files=case_files,
+        contract_file={
+            "bytes": (root / result["job"]["contract"]["artifact_ref"]).read_bytes(),
+            "artifact_ref": result["job"]["contract"]["artifact_ref"],
+            "sha256": result["job"]["contract"]["sha256"],
+        },
+        request={"repair_backend": "s1", "execution_backend": "github-linux"},
+        root=root,
+    )
+    assert "contract_lifecycle" not in plain
+    assert contract_lifecycle.validate_policy_execution_gate(
+        plain, root=root, trust_context=trust, now=NOW
+    ) == ["policy_lifecycle_missing"]
+
+
+def test_ai_suggestions_non_binding_in_jobs(tmp_path: Path) -> None:
+    root, base, policy, approval, trust, facts, binary_sha = _setup(tmp_path)
+    result = _resolve(
+        root,
+        base,
+        policy,
+        approval,
+        trust,
+        facts,
+        binary_sha=binary_sha,
+        ai_suggestions={"suggested_edits": ["patch_site"], "drop_cases": ["invalid_exit"]},
+    )
+    assert result["status"] == "auto_frozen"
+    contract_doc = json.loads(
+        (root / result["job"]["contract"]["artifact_ref"]).read_text(encoding="utf-8")
+    )
+    assert contract_doc["allowed_edits"]["edit_names"] == ["stub_code"]
+    assert sorted(result["job"]["cases"]["valid_case_ids"]) == ["invalid_exit", "valid_exit"]
+    record_doc = json.loads(
+        (
+            root / result["job"]["contract_lifecycle"]["instantiation_record"]["artifact_ref"]
+        ).read_text(encoding="utf-8")
+    )
+    assert record_doc["ai_suggestions"]["binding"] == "non_binding"

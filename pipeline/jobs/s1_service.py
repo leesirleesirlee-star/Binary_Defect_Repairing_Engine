@@ -436,6 +436,34 @@ def _parse_json_object(data: bytes, label: str) -> dict[str, Any]:
     return parsed
 
 
+def _enforce_policy_lifecycle_gate(
+    job: dict[str, Any],
+    *,
+    root: Path,
+    trust_context: Any = None,
+    now: str | None = None,
+) -> None:
+    """Fail-closed policy lifecycle gate (old jobs without policy fields are unchanged).
+
+    Production execution entries do not accept caller trust_context/now; the gate
+    therefore fails closed for policy-managed jobs until a Jobs-owned trusted policy
+    provider is wired (P0-10). test/pre-production code may call the orchestration
+    helpers directly with a test trust context.
+    """
+    from pipeline.jobs import contract_lifecycle
+
+    errors = contract_lifecycle.validate_policy_execution_gate(
+        job, root=root, trust_context=trust_context, now=now
+    )
+    if errors:
+        code = (
+            "policy_trust_context_required"
+            if errors == ["policy_trust_context_required"]
+            else "policy_lifecycle_invalid"
+        )
+        raise S1ServiceInputError(code, "; ".join(errors[:4]))
+
+
 def prepare_context(
     job: dict[str, Any],
     strategy_artifact: dict[str, Any],
@@ -451,6 +479,7 @@ def prepare_context(
     in execute_s1_job before any downstream component is called.
     """
     job = _validated_job(job)
+    _enforce_policy_lifecycle_gate(job, root=Path(root))
     strategy = _strategy_descriptor(strategy_artifact)
     contract_summary = job["contract"]
     _validate_content_ref(
