@@ -1,5 +1,4 @@
 import {assistantKey} from './assistant-key.mjs?v=20261125c';
-import {enableDialogCloseMotion} from './dialog-motion.mjs?v=20261125c';
 import {el} from './dom.mjs?v=20261125c';
 import {icon} from './icons.mjs?v=20261125c';
 import {LANGUAGES} from './languages.mjs?v=20261125c';
@@ -148,8 +147,11 @@ export function openSettingsDialog(adapter = {}) {
       adapter.openModel ? t('modelOpenConfig') : t('modelConfigArchive'));
     openConfig.addEventListener('click', () => {
       if (adapter.openModel) {
-        close();
-        setTimeout(() => adapter.openModel(), 160);
+        /* Keep Settings open underneath the nested model dialog. Closing the
+         * model dialog then returns focus to this button (the previous level),
+         * instead of dropping the user all the way back to Chat. */
+        openConfig.focus({preventScroll: true});
+        adapter.openModel();
       } else {
         location.assign('/ui/chat/');
       }
@@ -427,7 +429,6 @@ export function openSettingsDialog(adapter = {}) {
     if (trigger?.isConnected) trigger.focus();
   });
   document.body.append(modal);
-  enableDialogCloseMotion(modal);
   renderSections();
   modal.showModal();
   return modal;

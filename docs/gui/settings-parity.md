@@ -17,6 +17,10 @@ existing Settings dialog instead of creating a second preference system.
   complete shared Settings dialog directly; the redundant intermediate flyout menu
   (**Settings…**, **AI model**, **GitHub cloud**, legacy link) was removed. Shared
   dialog Escape/focus return remains in force and focus returns to the trigger.
+  The back arrow closes the dialog natively (no generic shrink/fade close motion,
+  which caused a visible surface flicker). **Configure model** opens as a nested
+  modal on top of Settings; closing it returns focus to the configure button in
+  the Model & API key section instead of dropping back to Chat.
 - The shared dialog is adapted with theme, language, model, data, draft clearing,
   model-config and initial-section callbacks. No API key or secret is added to the
   exported settings payload; export uses `getSettings()` plus theme/language/model only.
