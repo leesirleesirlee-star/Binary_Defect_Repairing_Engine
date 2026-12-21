@@ -5,7 +5,7 @@ import {LANGUAGES} from './languages.mjs?v=20261125c';
 import {modelPicker} from './model-picker.mjs?v=20261125c';
 import {settingsCopy} from './settings-copy.mjs?v=20261125c';
 import {
-  getSetting, getSettings, importSettings, resetSettings, setSetting,
+  getSetting, getSettings, importSettings, motionReduced, resetSettings, setSetting,
 } from './settings-preferences.mjs?v=20261125c';
 
 const BUILD = new URL(import.meta.url).searchParams.get('v') || 'dev';
@@ -57,10 +57,30 @@ export function openSettingsDialog(adapter = {}) {
   const content = el('div', {class: 'settings-content', tabindex: '-1'});
   const navButtons = new Map();
   let modal;
+  let closing = false;
 
   function close() {
-    if (!modal?.open) return;
-    modal.close();
+    if (!modal?.open || closing) return;
+    if (motionReduced()) {
+      modal.close();
+      return;
+    }
+    closing = true;
+    modal.setAttribute('data-closing', 'true');
+    let finished = false;
+    const finish = event => {
+      if (event && event.pseudoElement === '::backdrop') return;
+      if (finished || !modal?.open) return;
+      finished = true;
+      clearTimeout(fallback);
+      modal.removeEventListener('animationend', finish);
+      modal.removeAttribute('data-closing');
+      modal.close();
+    };
+    /* 340ms dialog animation; the backdrop goes first (240ms). animationend is
+     * the normal path, the timer is only a safety net for interrupted CSS. */
+    const fallback = setTimeout(() => finish(), 380);
+    modal.addEventListener('animationend', finish);
   }
 
   function activate(id) {
@@ -424,7 +444,12 @@ export function openSettingsDialog(adapter = {}) {
     el('div', {class: 'settings-body'}, nav, content),
     el('footer', {class: 'settings-foot'},
       el('span', {class: 'settings-foot-note'}, t('aboutLocalOnly')), done));
+  modal.addEventListener('cancel', event => {
+    event.preventDefault();
+    close();
+  });
   modal.addEventListener('close', () => {
+    closing = false;
     modal.remove();
     if (trigger?.isConnected) trigger.focus();
   });
