@@ -127,15 +127,17 @@ const railLogo = el('button', {
 }, railMark, el('strong', {}, 'BinaryRepair'));
 
 const RAIL_EASE = 'cubic-bezier(.32, .72, 0, 1)';
-const RAIL_OPEN_MS = 460;
-const RAIL_CLOSE_MS = 420;
+const RAIL_MS = 200;
+const SUMMARY_MS = 180;
 let railOpen = false;
 let railMotion = null;
+let railFinish = null;
 let logoMotion = null;
 let logoGhost = null;
 let railToken = 0;
 let rail = null;
 let shell = null;
+let summaryMotion = null;
 
 function cancelLogoFlight() {
   if (logoMotion) {
@@ -150,10 +152,43 @@ function cancelLogoFlight() {
 
 function cancelRailMotion() {
   if (!railMotion) return;
-  railMotion.onfinish = null;
-  railMotion.oncancel = null;
-  railMotion.cancel();
+  const motion = railMotion;
   railMotion = null;
+  railFinish = null;
+  motion.onfinish = null;
+  motion.oncancel = null;
+  motion.cancel();
+}
+
+/* If the user asks for reduced motion while an animation is in flight, jump
+ * to the already-decided final state instead of letting the motion finish. */
+function settleRailMotion() {
+  if (!railMotion) return;
+  const finish = railFinish;
+  cancelRailMotion();
+  if (finish) finish();
+}
+
+function cancelSummaryMotion() {
+  if (!summaryMotion) return;
+  const motion = summaryMotion;
+  summaryMotion = null;
+  motion.onfinish = null;
+  motion.oncancel = null;
+  motion.cancel();
+}
+
+/* The rail is its own paint layer: only translateX and opacity are animated.
+ * Its layout column changes once per open/close (no per-frame grid tweening). */
+function animateRail(opening, token) {
+  if (!rail || !rail.animate) return null;
+  const from = opening
+    ? {opacity: 0, transform: 'translate3d(-0.75rem, 0, 0)'}
+    : {opacity: 1, transform: 'translate3d(0, 0, 0)'};
+  const to = opening
+    ? {opacity: 1, transform: 'translate3d(0, 0, 0)'}
+    : {opacity: 0, transform: 'translate3d(-0.75rem, 0, 0)'};
+  return rail.animate([from, to], {duration: RAIL_MS, easing: RAIL_EASE, fill: 'both'});
 }
 
 function flyLogoRect(from, to, token, duration) {
@@ -181,57 +216,62 @@ function flyLogoRect(from, to, token, duration) {
 }
 
 function openRail() {
-  if (railOpen || railMotion || logoMotion) return;
+  if (railOpen) return;
   railOpen = true;
   const token = ++railToken;
   cancelLogoFlight();
   cancelRailMotion();
+  shell.classList.remove('rail-closing', 'rail-logo-pending');
   const fromRect = headerMark.getBoundingClientRect();
-  const fromCols = getComputedStyle(shell).gridTemplateColumns;
   headerLogo.setAttribute('aria-expanded', 'true');
   rail.inert = true;
   rail.setAttribute('aria-hidden', 'true');
-  shell.classList.add('rail-open', 'rail-logo-pending');
-  const toCols = getComputedStyle(shell).gridTemplateColumns;
+  shell.classList.add('rail-open');
   const toRect = railMark.getBoundingClientRect();
+  const animateLogo = !motionReduced() && Boolean(fromRect.width && toRect.width);
+  if (animateLogo) shell.classList.add('rail-logo-pending');
   const finish = () => {
     if (token !== railToken) return;
+    railFinish = null;
     cancelLogoFlight();
-    shell.classList.remove('rail-logo-pending');
+    shell.classList.remove('rail-logo-pending', 'rail-closing');
     rail.inert = false;
     rail.removeAttribute('aria-hidden');
     try { railLogo.focus({preventScroll: true}); } catch { /* focus is best effort */ }
   };
-  if (motionReduced()) { finish(); return; }
-  flyLogoRect(fromRect, toRect, token, RAIL_OPEN_MS);
-  railMotion = shell.animate([
-    {gridTemplateColumns: fromCols},
-    {gridTemplateColumns: toCols},
-  ], {duration: RAIL_OPEN_MS, easing: RAIL_EASE, fill: 'both'});
+  if (motionReduced() || !rail || !rail.animate) { finish(); return; }
+  railFinish = finish;
+  if (animateLogo) flyLogoRect(fromRect, toRect, token, RAIL_MS);
+  railMotion = animateRail(true, token);
+  if (!railMotion) { finish(); return; }
   railMotion.onfinish = () => {
     if (token !== railToken) return;
+    const done = railFinish;
     cancelRailMotion();
-    finish();
+    if (done) done();
   };
 }
 
 function closeRail(restoreFocus = false) {
-  if (!railOpen || railMotion || logoMotion) return;
+  if (!railOpen) return;
   railOpen = false;
   const token = ++railToken;
   cancelLogoFlight();
   cancelRailMotion();
+  shell.classList.remove('rail-logo-pending');
   const fromRect = railMark.getBoundingClientRect();
-  const fromCols = getComputedStyle(shell).gridTemplateColumns;
   rail.inert = true;
   shell.classList.add('rail-logo-pending', 'rail-closing');
-  shell.classList.remove('rail-open');
-  const toCols = getComputedStyle(shell).gridTemplateColumns;
   const toRect = headerMark.getBoundingClientRect();
+  const animateLogo = !motionReduced() && Boolean(fromRect.width && toRect.width);
+  if (!animateLogo) shell.classList.remove('rail-logo-pending');
   const finish = () => {
     if (token !== railToken) return;
+    railFinish = null;
     cancelLogoFlight();
-    shell.classList.remove('rail-logo-pending', 'rail-closing');
+    /* Remove the rail-open column and both transition markers together, so
+     * the chat column reflows exactly once at the end of the exit motion. */
+    shell.classList.remove('rail-open', 'rail-closing', 'rail-logo-pending');
     rail.inert = true;
     rail.setAttribute('aria-hidden', 'true');
     headerLogo.setAttribute('aria-expanded', 'false');
@@ -239,16 +279,16 @@ function closeRail(restoreFocus = false) {
       try { headerLogo.focus({preventScroll: true}); } catch { /* focus is best effort */ }
     }
   };
-  if (motionReduced()) { finish(); return; }
-  flyLogoRect(fromRect, toRect, token, RAIL_CLOSE_MS);
-  railMotion = shell.animate([
-    {gridTemplateColumns: fromCols},
-    {gridTemplateColumns: toCols},
-  ], {duration: RAIL_CLOSE_MS, easing: RAIL_EASE, fill: 'both'});
+  if (motionReduced() || !rail || !rail.animate) { finish(); return; }
+  railFinish = finish;
+  if (animateLogo) flyLogoRect(fromRect, toRect, token, RAIL_MS);
+  railMotion = animateRail(false, token);
+  if (!railMotion) { finish(); return; }
   railMotion.onfinish = () => {
     if (token !== railToken) return;
+    const done = railFinish;
     cancelRailMotion();
-    finish();
+    if (done) done();
   };
 }
 
@@ -465,86 +505,40 @@ const composer = el('form', {class: 'composer', onsubmit: event => {
 const workspaceRoot = el('div', {id: 'workspace-root', hidden: true});
 const runSummary = el('div', {id: 'run-summary', class: 'general-run-summary', 'aria-live': 'polite'});
 let summaryExpanded = false;
-let summaryToggleBusy = false;
 const summaryToggle = el('button', {type: 'button', class: 'control general-summary-toggle',
   'aria-expanded': 'false', 'aria-controls': 'run-summary', hidden: true}, text('详情', 'Details'));
 function applySummaryExpanded(next) {
   summaryExpanded = next;
+  cancelSummaryMotion();
   renderRunSummary();
 }
-function finishSummaryTransition(next) {
-  if (!shell) return;
-  shell.classList.remove('summary-transitioning');
-  if (next) {
-    const heading = executionPane.querySelector('.execution-head .panel-heading');
-    if (heading && !motionReduced()) {
-      heading.animate([{opacity: 0}, {opacity: 1}], {duration: 180, easing: RAIL_EASE, fill: 'both'});
-    }
-    const foot = runSummary.querySelector('.general-run-foot');
-    if (foot && !motionReduced()) {
-      foot.animate([
-        {opacity: 0, transform: 'translateY(6px)'},
-        {opacity: 1, transform: 'translateY(0)'},
-      ], {duration: 220, easing: RAIL_EASE, fill: 'both'});
-    }
-  }
-  summaryToggleBusy = false;
-}
 function toggleSummaryExpanded() {
-  if (summaryToggleBusy) return;
   const next = !summaryExpanded;
-  const workspaceEl = executionPane.closest('.workspace');
-  if (!workspaceEl || motionReduced()) {
-    applySummaryExpanded(next);
-    return;
-  }
-  summaryToggleBusy = true;
-  if (shell) {
-    shell.classList.add('summary-transitioning');
-    void shell.offsetWidth;
-  }
-  const fromColumns = getComputedStyle(workspaceEl).gridTemplateColumns;
-  const fromHeight = executionPane.getBoundingClientRect().height;
-  let toColumns;
-  let toHeight;
-  if (next) {
-    /* Expanding: the compact rail layout keeps fitting at every intermediate
-     * width, so measure the expanded target, come back to the rail, grow the
-     * frame, and only then swap in the expanded rows + details. */
-    applySummaryExpanded(true);
-    toColumns = getComputedStyle(workspaceEl).gridTemplateColumns;
-    toHeight = executionPane.getBoundingClientRect().height;
-    applySummaryExpanded(false);
-  } else {
-    /* Collapsing: the compact layout fits wide and narrow alike, so switch
-     * the content first (details are already hidden) and shrink the frame. */
-    applySummaryExpanded(false);
-    toColumns = getComputedStyle(workspaceEl).gridTemplateColumns;
-    toHeight = executionPane.getBoundingClientRect().height;
-  }
-  if (!workspaceEl.animate || !executionPane.animate) {
-    if (next) applySummaryExpanded(true);
-    finishSummaryTransition(next);
-    return;
-  }
-  /* Real DOM, real layout properties, no page snapshots: the grid track and
-   * the pane height tween through the same Apple-style curve, so there is no
-   * thumbnail, no full-page crossfade and no sudden reveal of the body. */
-  const motions = [
-    workspaceEl.animate(
-      [{gridTemplateColumns: fromColumns}, {gridTemplateColumns: toColumns}],
-      {duration: 440, easing: RAIL_EASE, fill: 'both'}),
-    executionPane.animate(
-      [{height: fromHeight + 'px'}, {height: toHeight + 'px'}],
-      {duration: 440, easing: RAIL_EASE, fill: 'both'}),
-  ];
-  Promise.all(motions.map(motion => motion.finished.catch(() => {}))).finally(() => {
-    if (next) applySummaryExpanded(true);
-    for (const motion of motions) motion.cancel();
-    finishSummaryTransition(next);
-  });
+  applySummaryExpanded(next);
+  if (!next || motionReduced()) return;
+  /* The panel content swaps once; only the revealed footer fades/slides in
+   * on its own layer. No grid-track or height tween, no offsetWidth read. */
+  const foot = runSummary.querySelector('.general-run-foot');
+  if (!foot || !foot.animate) return;
+  const motion = foot.animate([
+    {opacity: 0, transform: 'translate3d(0, 6px, 0)'},
+    {opacity: 1, transform: 'translate3d(0, 0, 0)'},
+  ], {duration: SUMMARY_MS, easing: RAIL_EASE, fill: 'both'});
+  summaryMotion = motion;
+  motion.onfinish = () => {
+    if (summaryMotion !== motion) return;
+    summaryMotion = null;
+    motion.cancel();
+  };
+  motion.oncancel = () => { if (summaryMotion === motion) summaryMotion = null; };
 }
 summaryToggle.addEventListener('click', toggleSummaryExpanded);
+window.addEventListener('binaryrepair:settings', event => {
+  if (event.detail?.key !== 'motion' && event.detail?.key !== null) return;
+  if (!motionReduced()) return;
+  settleRailMotion();
+  cancelSummaryMotion();
+});
 const executionPane = el('aside', {class: 'execution-pane glass general-execution'},
   el('header', {class: 'execution-head'},
     el('div', {class: 'panel-heading'}, icon('terminal', 17), el('h2', {}, text('执行详情', 'Run details'))),
