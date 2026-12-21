@@ -81,10 +81,16 @@ def test_general_chat_only_uses_general_upload_and_not_legacy_probe() -> None:
         "const RAIL_PUSH_CLOSE_MS = 420;",
         "shell.animate([",
         "gridTemplateColumns: toCols",
-        "const SUMMARY_MS = 180;",
+        "const SUMMARY_MS = 440;",
+        "const SUMMARY_FADE_MS = 220;",
         "railMotion = animateRail(true, token)",
         "railMotion = animateRail(false, token)",
         "opacity: 0, transform: 'translate3d(0, 6px, 0)'",
+        "shell.classList.add('summary-transitioning')",
+        "summaryToggleBusy = true;",
+        "executionPane.animate(",
+        "paddingLeft: fromScrollStyle.paddingLeft",
+        "if (next) revealSummaryDetails();",
         "settleRailMotion()",
         "cancelSummaryMotion()",
         "binaryrepair:settings",
@@ -94,15 +100,11 @@ def test_general_chat_only_uses_general_upload_and_not_legacy_probe() -> None:
     ):
         assert marker in source, marker
     assert "general-header-hint" not in source
-    # Desktop rail intentionally keeps the tuned grid-track push; the details
-    # toggle still must stay off layout properties.
+    # Desktop rail keeps the tuned grid-track push; the details toggle now
+    # shares that explicit WAAPI frame tween for its compact-to-expanded slide.
     for forbidden in (
         "void shell.offsetWidth",
         "shell.offsetWidth",
-        "summary-transitioning",
-        "fromHeight",
-        "executionPane.animate",
-        "summaryToggleBusy",
         "general-settings-menu",
         "settingsMenu",
         "openGeneralSettings('model')",

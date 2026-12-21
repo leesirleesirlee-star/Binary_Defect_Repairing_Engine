@@ -133,7 +133,8 @@ const RAIL_EASE = 'cubic-bezier(.32, .72, 0, 1)';
 const RAIL_MS = 200;
 const RAIL_PUSH_OPEN_MS = 460;
 const RAIL_PUSH_CLOSE_MS = 420;
-const SUMMARY_MS = 180;
+const SUMMARY_MS = 440;
+const SUMMARY_FADE_MS = 220;
 let railOpen = false;
 let railMotion = null;
 let railFinish = null;
@@ -142,7 +143,9 @@ let logoGhost = null;
 let railToken = 0;
 let rail = null;
 let shell = null;
-let summaryMotion = null;
+let summaryTransition = null;
+let summaryFades = [];
+let summaryToggleBusy = false;
 const overlayQuery = window.matchMedia ? window.matchMedia('(max-width: 1279px)') : null;
 const railIsOverlay = () => Boolean(overlayQuery && overlayQuery.matches);
 let railModal = false;
@@ -179,12 +182,22 @@ function settleRailMotion() {
 }
 
 function cancelSummaryMotion() {
-  if (!summaryMotion) return;
-  const motion = summaryMotion;
-  summaryMotion = null;
-  motion.onfinish = null;
-  motion.oncancel = null;
-  motion.cancel();
+  for (const motion of summaryFades) {
+    motion.onfinish = null;
+    motion.oncancel = null;
+    try { motion.cancel(); } catch { /* already settled */ }
+  }
+  summaryFades = [];
+  if (!summaryTransition) return;
+  const transition = summaryTransition;
+  summaryTransition = null;
+  for (const motion of transition.motions) {
+    motion.onfinish = null;
+    motion.oncancel = null;
+    try { motion.cancel(); } catch { /* already settled */ }
+  }
+  transition.shell?.classList.remove('summary-transitioning');
+  summaryToggleBusy = false;
 }
 
 /* The rail is its own paint layer: only translateX and opacity are animated.
@@ -526,28 +539,91 @@ const summaryToggle = el('button', {type: 'button', class: 'control general-summ
   'aria-expanded': 'false', 'aria-controls': 'run-summary', hidden: true}, text('详情', 'Details'));
 function applySummaryExpanded(next) {
   summaryExpanded = next;
-  cancelSummaryMotion();
   renderRunSummary();
 }
-function toggleSummaryExpanded() {
-  const next = !summaryExpanded;
-  applySummaryExpanded(next);
-  if (!next || motionReduced()) return;
-  /* The panel content swaps once; only the revealed footer fades/slides in
-   * on its own layer. No grid-track or height tween, no offsetWidth read. */
-  const foot = runSummary.querySelector('.general-run-foot');
-  if (!foot || !foot.animate) return;
-  const motion = foot.animate([
-    {opacity: 0, transform: 'translate3d(0, 6px, 0)'},
-    {opacity: 1, transform: 'translate3d(0, 0, 0)'},
-  ], {duration: SUMMARY_MS, easing: RAIL_EASE, fill: 'both'});
-  summaryMotion = motion;
+
+function summaryFade(target, frames, duration) {
+  if (!target || !target.animate || motionReduced()) return;
+  const motion = target.animate(frames, {duration, easing: RAIL_EASE, fill: 'both'});
+  summaryFades.push(motion);
   motion.onfinish = () => {
-    if (summaryMotion !== motion) return;
-    summaryMotion = null;
+    summaryFades = summaryFades.filter(item => item !== motion);
+    motion.oncancel = null;
     motion.cancel();
   };
-  motion.oncancel = () => { if (summaryMotion === motion) summaryMotion = null; };
+  motion.oncancel = () => {
+    summaryFades = summaryFades.filter(item => item !== motion);
+  };
+}
+
+function revealSummaryDetails() {
+  if (!executionPane || motionReduced()) return;
+  const fadeIn = [{opacity: 0}, {opacity: 1}];
+  summaryFade(executionPane.querySelector('.execution-head .panel-heading'), fadeIn, 180);
+  summaryFade(executionPane.querySelector('.general-progress-head'), fadeIn, 180);
+  for (const target of executionPane.querySelectorAll(
+    '.general-milestones .pipeline-where, .general-milestones .pipeline-status')) {
+    summaryFade(target, fadeIn, 180);
+  }
+  summaryFade(runSummary.querySelector('.general-run-foot'), [
+    {opacity: 0, transform: 'translate3d(0, 6px, 0)'},
+    {opacity: 1, transform: 'translate3d(0, 0, 0)'},
+  ], SUMMARY_FADE_MS);
+}
+
+function toggleSummaryExpanded() {
+  if (summaryToggleBusy) return;
+  const next = !summaryExpanded;
+  const workspaceEl = executionPane.closest('.workspace');
+  cancelSummaryMotion();
+  if (!workspaceEl || motionReduced() || !workspaceEl.animate || !executionPane.animate) {
+    applySummaryExpanded(next);
+    return;
+  }
+  const scrollEl = executionPane.querySelector('.execution-scroll');
+  const fromColumns = getComputedStyle(workspaceEl).gridTemplateColumns;
+  const fromHeight = executionPane.getBoundingClientRect().height;
+  const fromScrollStyle = scrollEl ? getComputedStyle(scrollEl) : null;
+  if (!fromColumns || !fromHeight) {
+    applySummaryExpanded(next);
+    return;
+  }
+  summaryToggleBusy = true;
+  if (shell) shell.classList.add('summary-transitioning');
+  /* Render the destination first so its real tracks can be measured. The
+   * workspace's grid tracks and the pane's height then grow/shrink around the
+   * five nodes; because both states share the same top padding, progress-head
+   * height and row height, the nodes only travel horizontally at one Y. The
+   * side padding is tweened too, so the compact labels keep their full width
+   * before the slide and the diagram lands at the expanded padding. */
+  applySummaryExpanded(next);
+  const toColumns = getComputedStyle(workspaceEl).gridTemplateColumns;
+  const toHeight = executionPane.getBoundingClientRect().height;
+  const toScrollStyle = scrollEl ? getComputedStyle(scrollEl) : null;
+  const motions = [
+    workspaceEl.animate(
+      [{gridTemplateColumns: fromColumns}, {gridTemplateColumns: toColumns}],
+      {duration: SUMMARY_MS, easing: RAIL_EASE, fill: 'both'}),
+    executionPane.animate(
+      [{height: fromHeight + 'px'}, {height: toHeight + 'px'}],
+      {duration: SUMMARY_MS, easing: RAIL_EASE, fill: 'both'}),
+  ];
+  if (scrollEl && fromScrollStyle && toScrollStyle) {
+    motions.push(scrollEl.animate([
+      {paddingLeft: fromScrollStyle.paddingLeft, paddingRight: fromScrollStyle.paddingRight},
+      {paddingLeft: toScrollStyle.paddingLeft, paddingRight: toScrollStyle.paddingRight},
+    ], {duration: SUMMARY_MS, easing: RAIL_EASE, fill: 'both'}));
+  }
+  const transition = {motions, next, shell};
+  summaryTransition = transition;
+  Promise.all(motions.map(motion => motion.finished.catch(() => {}))).then(() => {
+    if (summaryTransition !== transition) return;
+    summaryTransition = null;
+    for (const motion of motions) motion.cancel();
+    shell?.classList.remove('summary-transitioning');
+    summaryToggleBusy = false;
+    if (next) revealSummaryDetails();
+  });
 }
 summaryToggle.addEventListener('click', toggleSummaryExpanded);
 window.addEventListener('binaryrepair:settings', event => {
@@ -1002,6 +1078,7 @@ newRepair = async () => {
 function onWorkspaceChange(state) {
   workspace = state;
   if (state.taskId !== lastJobId) {
+    cancelSummaryMotion();
     lastJobId = state.taskId;
     chat = [];
     lastLifecycle = null;

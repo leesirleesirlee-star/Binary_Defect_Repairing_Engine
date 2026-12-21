@@ -55,16 +55,19 @@
 > five milestones in compact two-line rows. Opening "详情" restores the 360 px
 > columns with facts and the link to the full details page.
 
-> **Details motion (2026-12-20, simplified):** the details toggle does not use
-> View Transitions, page snapshots or shared-element names. It animates the
-> real grid track (`grid-template-columns`) and the execution pane height with
-> WAAPI (440 ms, `cubic-bezier(.32,.72,0,1)`), so no thumbnail of the page can
-> be painted. Both states use the same 28 px milestone badges, 44.2 px row
-> pitch and node positions; only the pane frame and row grid template change.
-> Collapsing switches to the compact rows first (details hidden with
-> `summary-transitioning`) and shrinks the frame to its 331 px card height.
-> Expanding grows the frame while still showing compact rows, then swaps in the
-> detailed rows and fades the heading, facts and actions in afterwards.
+> **Details motion (2026-12-21, restored node slide):** the details toggle does
+> not use View Transitions, page snapshots or shared-element names. It renders
+> the destination DOM, then animates the real workspace
+> `grid-template-columns`, the execution pane height and the scroll side
+> padding with WAAPI (440 ms, `cubic-bezier(.32,.72,0,1)`), so no thumbnail of
+> the page can be painted. Both states share the same top padding, 31.36 px
+> progress-head slot and 44.24 px row pitch, so the five badges stay on one Y
+> (measured 118.8→119 px, last badge 295.7→295.9 px) and travel left from the
+> compact rail into the expanded pane. During `summary-transitioning`, row
+> subtitles/status pills, progress title and footer are held out while header
+> wrapping and label reflow are suppressed; at the landing the heading,
+> progress title, subtitles/pills and footer fade in (180–220 ms). Collapsing
+> runs the same frame tween in reverse with compact labels restored.
 > Connector lines are separate `.pipeline-link` elements drawn only in the gap
 > between two node edges (1.5 px wide, 2 px clearance), so they never overlap
 > a badge. Reduced-motion users get the instant state change.
