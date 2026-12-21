@@ -150,11 +150,14 @@ class CDP:
         time.sleep(wait)
 
 
-def start_server(repo: Path, port: int, log_path: Path) -> subprocess.Popen:
+def start_server(repo: Path, port: int, log_path: Path) -> tuple[subprocess.Popen, Path]:
     env = os.environ.copy()
+    env["PYTHONPATH"] = str(repo) + os.pathsep + env.get("PYTHONPATH", "")
+    data_dir = Path(tempfile.mkdtemp(prefix="gui-probe-data-"))
     cmd = [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(port)]
     log = open(log_path, "w", encoding="utf-8")
-    return subprocess.Popen(cmd, cwd=str(repo), stdout=log, stderr=subprocess.STDOUT, env=env)
+    proc = subprocess.Popen(cmd, cwd=str(data_dir), stdout=log, stderr=subprocess.STDOUT, env=env)
+    return proc, data_dir
 
 
 def find_chrome() -> str | None:
@@ -656,10 +659,11 @@ def main() -> int:
     cdp_port = free_port()
     profile = Path(tempfile.mkdtemp(prefix="gui-probe-chrome-"))
     server = None
+    data_dir = None
     browser = None
     cdp = None
     try:
-        server = start_server(repo, server_port, outdir / ("server_" + args.label + ".log"))
+        server, data_dir = start_server(repo, server_port, outdir / ("server_" + args.label + ".log"))
         base_url = "http://127.0.0.1:" + str(server_port) + "/ui/chat/"
         wait_http("http://127.0.0.1:" + str(server_port) + "/healthz")
         browser = start_chrome(chrome, cdp_port, profile, outdir / ("chrome_" + args.label + ".log"))
@@ -725,6 +729,8 @@ def main() -> int:
                     except Exception:  # noqa: BLE001
                         pass
         shutil.rmtree(profile, ignore_errors=True)
+        if data_dir is not None:
+            shutil.rmtree(data_dir, ignore_errors=True)
 
 
 if __name__ == "__main__":
