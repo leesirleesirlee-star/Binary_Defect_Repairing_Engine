@@ -65,6 +65,20 @@ def test_general_chat_settings_trigger_opens_shared_dialog_directly() -> None:
         assert removed not in source, removed
 
 
+def test_settings_back_closes_cleanly_and_model_dialog_stays_nested() -> None:
+    dialog = (SHARED / "settings-dialog.mjs").read_text(encoding="utf-8")
+    # The generic fade-scale close animation made the whole settings surface
+    # shrink/flicker when leaving through the back arrow; Settings closes native.
+    assert "enableDialogCloseMotion(modal)" not in dialog
+    assert "import {enableDialogCloseMotion}" not in dialog
+    # Configure Model must not tear down Settings: it opens on top and closing
+    # it returns to the Model & API key section, not all the way back to Chat.
+    assert "close();\n        setTimeout(() => adapter.openModel(), 160);" not in dialog
+    assert "openConfig.focus({preventScroll: true});" in dialog
+    assert "adapter.openModel();" in dialog
+    assert "Keep Settings open underneath the nested model dialog." in dialog
+
+
 def test_settings_preferences_and_chat_helpers_behave() -> None:
     script = ROOT / "tests" / "app" / "chat_general_settings_checks.mjs"
     result = subprocess.run(
