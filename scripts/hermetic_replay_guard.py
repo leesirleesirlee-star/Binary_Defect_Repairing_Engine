@@ -60,7 +60,7 @@ def _append_log(path: str, event: str, role: str, fields: dict[str, Any] | None 
     parent = os.path.dirname(path)
     if parent:
         os.makedirs(parent, exist_ok=True)
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o644)
     try:
         os.write(fd, line)
     finally:
@@ -176,7 +176,7 @@ def install() -> dict[str, Any]:
             payload["installed"] = True
             payload["audit_log"] = audit_log
             data = json.dumps(payload, ensure_ascii=False, sort_keys=True) + "\n"
-            fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
             try:
                 os.write(fd, data.encode("utf-8"))
             finally:

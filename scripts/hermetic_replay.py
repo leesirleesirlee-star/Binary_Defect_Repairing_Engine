@@ -334,8 +334,10 @@ def _observer_control(
     timeout: float,
 ) -> dict[str, Any]:
     base = out / "observer" / "control_observer"
+    base.mkdir(parents=True, exist_ok=True)
     audit_log = base / "audit.jsonl"
     summary_dir = base / "summaries"
+    summary_dir.mkdir(parents=True, exist_ok=True)
     env, credentials = build_env(
         repo,
         guard_dir,
@@ -383,8 +385,10 @@ def _isolation_control(
     timeout: float,
 ) -> dict[str, Any]:
     base = out / "observer" / "control_isolation"
+    base.mkdir(parents=True, exist_ok=True)
     audit_log = base / "audit.jsonl"
     summary_dir = base / "summaries"
+    summary_dir.mkdir(parents=True, exist_ok=True)
     env, credentials = build_env(
         repo,
         guard_dir,
@@ -454,8 +458,10 @@ def _run_worker(
 ) -> dict[str, Any]:
     run_out = out / f"run{index}"
     base = out / "observer" / f"run{index}"
+    base.mkdir(parents=True, exist_ok=True)
     audit_log = base / "audit.jsonl"
     summary_dir = base / "summaries"
+    summary_dir.mkdir(parents=True, exist_ok=True)
     env, credentials = build_env(
         repo,
         guard_dir,
