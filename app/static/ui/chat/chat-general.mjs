@@ -363,7 +363,7 @@ railLogo.addEventListener('click', () => closeRail(true));
 document.addEventListener('pointerdown', event => {
   if (!railOpen) return;
   if (event.target === railScrim) { closeRail(true); return; }
-  if (rail.contains(event.target) || settingsMenu.contains(event.target)) return;
+  if (rail.contains(event.target)) return;
   if (event.target.closest && event.target.closest('dialog, .popup')) return;
   closeRail(railIsOverlay());
 }, true);
@@ -387,7 +387,7 @@ document.addEventListener('keydown', event => {
     return;
   }
   if (event.key !== 'Escape' || !railOpen) return;
-  if (!settingsMenu.hidden || document.querySelector('dialog[open]')) return;
+  if (document.querySelector('dialog[open]')) return;
   closeRail(true);
 });
 if (overlayQuery && overlayQuery.addEventListener) {
@@ -401,50 +401,17 @@ let newRepair = () => {};
 let railJobList = null;
 let railSignature = '';
 
-const settingsMenu = el('div', {
-  id: 'general-settings-menu', class: 'general-settings-menu', role: 'menu', hidden: true,
-  'aria-label': text('设置与更多', 'Settings and more'),
-});
 const settingsTrigger = el('button', {
   type: 'button', class: 'control nav-control general-settings-trigger',
-  'aria-haspopup': 'menu', 'aria-controls': 'general-settings-menu', 'aria-expanded': 'false',
-  title: text('设置与更多', 'Settings and more'),
-  'aria-label': text('设置与更多', 'Settings and more'),
+  'aria-haspopup': 'dialog',
+  title: text('设置', 'Settings'),
+  'aria-label': text('设置', 'Settings'),
 }, icon('menu', 17), el('span', {}, text('设置', 'Settings')));
-
-function settingsMenuItems() {
-  return [...settingsMenu.querySelectorAll('[role="menuitem"]')];
-}
-
-function settingsAction(title, glyph, action, role = 'menuitem') {
-  return el('button', {type: 'button', class: 'general-settings-item', role,
-    onclick: event => { closeSettingsMenu(); settingsTrigger.focus(); action(event); }},
-  icon(glyph, 16), el('span', {}, title));
-}
-
-function closeSettingsMenu() {
-  if (!settingsMenu || settingsMenu.hidden) return;
-  settingsMenu.hidden = true;
-  settingsTrigger.setAttribute('aria-expanded', 'false');
-}
-
-function openSettingsMenu(focusLast = false) {
-  settingsMenu.hidden = false;
-  settingsTrigger.setAttribute('aria-expanded', 'true');
-  const rect = settingsTrigger.getBoundingClientRect();
-  const width = settingsMenu.offsetWidth || 13.2 * 16;
-  settingsMenu.style.left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.right + 8)) + 'px';
-  settingsMenu.style.bottom = Math.max(8, window.innerHeight - rect.bottom) + 'px';
-  const items = settingsMenuItems();
-  const target = focusLast ? items[items.length - 1] : items[0];
-  if (target) target.focus({preventScroll: true});
-}
 
 /* One full Settings dialog for every entry: the shared dialog already owns
  * language, theme, density, font size, motion, chat behaviour, model, data,
  * GitHub, shortcuts and about. No second preference store is created here. */
 function openGeneralSettings(initialSection = 'general') {
-  closeSettingsMenu();
   settingsTrigger.focus();
   openSettings({
     t, locale, theme: getTheme(), preference, getTheme,
@@ -460,51 +427,10 @@ function openGeneralSettings(initialSection = 'general') {
   });
 }
 
-settingsTrigger.addEventListener('click', () => {
-  if (settingsMenu.hidden) openSettingsMenu(); else closeSettingsMenu();
-});
-settingsTrigger.addEventListener('keydown', event => {
-  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-  event.preventDefault();
-  if (settingsMenu.hidden) openSettingsMenu(event.key === 'ArrowUp');
-  else {
-    const items = settingsMenuItems();
-    const target = event.key === 'ArrowDown' ? items[0] : items[items.length - 1];
-    if (target) target.focus({preventScroll: true});
-  }
-});
-settingsMenu.addEventListener('keydown', event => {
-  if (event.key === 'Tab') { closeSettingsMenu(); return; }
-  if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
-  const items = settingsMenuItems();
-  if (!items.length) return;
-  event.preventDefault();
-  const current = items.indexOf(document.activeElement);
-  let next = current;
-  if (event.key === 'Home') next = 0;
-  else if (event.key === 'End') next = items.length - 1;
-  else if (event.key === 'ArrowDown') next = (current + 1 + items.length) % items.length;
-  else next = (current - 1 + items.length) % items.length;
-  items[next].focus({preventScroll: true});
-});
-document.addEventListener('pointerdown', event => {
-  if (settingsMenu.hidden) return;
-  if (!settingsMenu.contains(event.target) && !settingsTrigger.contains(event.target)) closeSettingsMenu();
-}, true);
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !settingsMenu.hidden) { closeSettingsMenu(); settingsTrigger.focus(); }
-});
-window.addEventListener('resize', closeSettingsMenu, {passive: true});
-
-settingsMenu.append(
-  settingsAction(text('设置…', 'Settings…'), 'settings', () => openGeneralSettings('general')),
-  settingsAction(text('AI 模型', 'AI model'), 'model', () => openGeneralSettings('model')),
-  settingsAction(text('GitHub 云端', 'GitHub cloud'), 'branch', () => openGeneralSettings('github')),
-  el('a', {class: 'general-settings-item', role: 'menuitem', href: '/ui/chat/?mode=legacy',
-    onclick: () => closeSettingsMenu()},
-  icon('chat', 16), el('span', {}, t('legacyConversation'))),
-);
-document.body.append(settingsMenu);
+/* The bottom-left settings button opens the shared Settings dialog directly;
+ * the old intermediate flyout menu duplicated entries that already live
+ * inside that dialog and has been removed. */
+settingsTrigger.addEventListener('click', () => openGeneralSettings('general'));
 
 rail = el('aside', {class: 'desktop-nav glass', id: 'general-rail', 'aria-label': text('导航', 'Navigation')},
   el('div', {class: 'source-list'},

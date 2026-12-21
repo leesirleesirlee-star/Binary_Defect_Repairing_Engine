@@ -29,9 +29,9 @@ Date: 2026-12-21. Scope: module:gui. Base: #425 / Wave 6C-6.
 - On desktop the rail remains a non-modal push panel; Escape and outside click still
   close it and the existing focus-return behaviour is preserved.
 - Closed rail has `inert` + `aria-hidden`; its links are not reachable by Tab or AT.
-- The settings dialog already restores focus to its opener; General Chat now returns
-  focus to the settings trigger before opening it. The settings menu supports
-  ArrowUp/Down/Home/End/Escape/Tab.
+- The settings dialog already restores focus to its opener; General Chat focuses the
+  settings trigger and opens that dialog directly. The old intermediate flyout menu
+  and its extra items are removed.
 - The execution pane has an accessible label; summary toggle still exposes
   `aria-expanded`/`aria-controls`; focus-visible outlines are added for chat controls.
 
