@@ -67,6 +67,7 @@ def test_general_chat_settings_trigger_opens_shared_dialog_directly() -> None:
 
 def test_settings_back_closes_cleanly_and_model_dialog_stays_nested() -> None:
     dialog = (SHARED / "settings-dialog.mjs").read_text(encoding="utf-8")
+    css = (SHARED / "settings.css").read_text(encoding="utf-8")
     # The generic fade-scale close animation made the whole settings surface
     # shrink/flicker when leaving through the back arrow; Settings closes native.
     assert "enableDialogCloseMotion(modal)" not in dialog
@@ -77,6 +78,9 @@ def test_settings_back_closes_cleanly_and_model_dialog_stays_nested() -> None:
     assert "openConfig.focus({preventScroll: true});" in dialog
     assert "adapter.openModel();" in dialog
     assert "Keep Settings open underneath the nested model dialog." in dialog
+    # A closed <dialog> must not stay display:grid for the async close-event
+    # frame: that made the page ~700px taller and flashed a root scrollbar.
+    assert ".settings-dialog:not([open]) { display: none; }" in css
 
 
 def test_settings_preferences_and_chat_helpers_behave() -> None:

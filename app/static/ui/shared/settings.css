@@ -20,6 +20,12 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   box-shadow: 0 2rem 6rem rgba(12, 10, 24, .32);
 }
+/* Our display:grid would otherwise override the UA's closed-dialog
+ * display:none for the frame between native close() and the async close
+ * event. That one frame put the settings dialog back in normal flow, made the
+ * document ~700px taller, and flashed a 15px root scrollbar that squeezed the
+ * whole Chat UI. Keep closed settings out of layout immediately. */
+.settings-dialog:not([open]) { display: none; }
 .settings-dialog::backdrop {
   background: rgba(12, 10, 22, .46);
   -webkit-backdrop-filter: blur(5px);
@@ -582,4 +588,3 @@ html[data-density="compact"] .transcript { row-gap: .48rem; }
   .settings-dialog .settings-head { padding: 14px 16px 12px; }
   .settings-dialog .settings-foot { padding: 10px 16px; }
 }
-
