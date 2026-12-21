@@ -189,7 +189,13 @@ def _probe_env(source: dict[str, str] | None = None) -> dict[str, str]:
     }
 
 
-def _probe(prefix: list[str], timeout: float = 20.0) -> bool:
+def _command_version(command: list[str]) -> str | None:
+    proc = _run_process(command, cwd=ROOT, env=_probe_env(), timeout=10)
+    text = (proc.stdout or proc.stderr).strip().splitlines()
+    return text[0][:200] if text else None
+
+
+def _probe(prefix: list[str], timeout: float = 20.0) -> str | None:
     try:
         proc = subprocess.run(
             prefix + [sys.executable, "-c", "print('hermetic-probe')"],
@@ -201,7 +207,9 @@ def _probe(prefix: list[str], timeout: float = 20.0) -> bool:
         )
     except (OSError, subprocess.SubprocessError):
         return False
-    return proc.returncode == 0 and "hermetic-probe" in proc.stdout
+    if proc.returncode == 0 and "hermetic-probe" in proc.stdout:
+        return proc.stdout.strip()
+    return None
 
 
 def _python_read_roots() -> list[str]:
@@ -279,31 +287,81 @@ def select_backend(
             if not bwrap or repo is None or out is None or work is None:
                 return None
             allowed_read = [str(repo), str(out), str(work), *_python_read_roots()]
-            prefix = policy.build_bwrap_command(
+            direct = policy.build_bwrap_command(
                 bwrap,
                 repo=str(repo),
                 out=str(out),
                 work=str(work),
                 python_prefixes=_python_read_roots(),
             )
-            if _probe(prefix):
-                record = policy.filesystem_policy(
-                    "strict",
-                    backend="bwrap_netns",
-                    allowed_read=allowed_read,
-                    allowed_write=[str(out), str(work)],
+            sudo_path = None
+            candidates: list[tuple[str, list[str]]] = [("direct", direct)]
+            if shutil.which("sudo"):
+                sudo_path = shutil.which("sudo")
+                sudo_bwrap = policy.build_bwrap_command(
+                    bwrap,
+                    repo=str(repo),
+                    out=str(out),
+                    work=str(work),
+                    python_prefixes=_python_read_roots(),
+                    uid=os.getuid(),
+                    gid=os.getgid(),
                 )
-                record["profile_sha256"] = policy.policy_sha256(prefix)
-                return {
-                    "name": "bwrap_netns",
-                    "prefix": prefix,
-                    "description": "bwrap mount+network namespace with strict filesystem policy",
-                    "filesystem_policy": "strict",
-                    "filesystem_record": record,
-                    "allowed_read": allowed_read,
-                    "allowed_write": [str(out), str(work)],
-                }
-            return None
+                candidates.append(("sudo", [sudo_path, "-n", *sudo_bwrap]))
+            chosen: tuple[str, list[str], str] | None = None
+            for mode, candidate in candidates:
+                probe = _probe(candidate)
+                if probe:
+                    chosen = (mode, candidate, probe)
+                    break
+            if chosen is None:
+                return None
+            mode, prefix, probe_output = chosen
+            record = policy.filesystem_policy(
+                "strict",
+                backend="bwrap_netns",
+                allowed_read=allowed_read,
+                allowed_write=[str(out), str(work)],
+            )
+            record["profile_sha256"] = policy.policy_sha256(prefix)
+            record["bwrap_execution"] = mode
+            record["bwrap_version"] = _command_version([bwrap, "--version"])
+            record["mount_allowlist"] = {
+                "readonly": sorted(
+                    set(
+                        [
+                            "/usr",
+                            "/bin",
+                            "/sbin",
+                            "/lib",
+                            "/lib64",
+                            "/etc/ld.so.cache",
+                            "/etc/ssl",
+                            "/etc/alternatives",
+                            *_python_read_roots(),
+                            str(repo),
+                        ]
+                    )
+                ),
+                "readwrite": [str(out), str(work)],
+                "hidden": ["/home", "/run"],
+                "tmpfs": ["/tmp", "/run", "/home"],
+            }
+            record["network_namespace"] = "unshare-net"
+            record["pid_namespace"] = "unshare-pid"
+            record["user_namespace"] = "unshare-user" if mode == "sudo" else "bwrap-default"
+            record["probe_output"] = probe_output[:200]
+            record["effective_uid"] = os.getuid() if mode == "sudo" else "self"
+            return {
+                "name": "bwrap_netns",
+                "prefix": prefix,
+                "description": "bwrap mount+network namespace with strict filesystem policy",
+                "filesystem_policy": "strict",
+                "filesystem_record": record,
+                "allowed_read": allowed_read,
+                "allowed_write": [str(out), str(work)],
+                "bwrap_execution": mode,
+            }
         return None
     if name in ("auto", "macos-sandbox") and sys.platform == "darwin":
         sandbox = shutil.which("sandbox-exec")
@@ -1013,12 +1071,12 @@ def _dir_bytes(root: Path) -> int:
     return sum(path.stat().st_size for path in root.rglob("*") if path.is_file())
 
 
-def _cgroup_check() -> bool:
+def _cgroup_probe() -> dict[str, Any]:
     if not sys.platform.startswith("linux"):
-        return False
+        return {"available": False, "detail": "not_linux"}
     sudo = shutil.which("sudo")
     if not sudo:
-        return False
+        return {"available": False, "detail": "sudo_unavailable"}
     proc = _run_process(
         [sudo, "-n", sys.executable, str(CGROUP_SOURCE), "check"],
         cwd=ROOT,
@@ -1026,7 +1084,21 @@ def _cgroup_check() -> bool:
         timeout=15,
     )
     payload = _last_json(proc.stdout)
-    return bool(proc.returncode == 0 and payload and payload.get("available") is True)
+    if isinstance(payload, dict):
+        payload["returncode"] = proc.returncode
+        if proc.stderr.strip():
+            payload["stderr"] = proc.stderr.strip()[-1000:]
+        return payload
+    return {
+        "available": False,
+        "detail": "no_json",
+        "returncode": proc.returncode,
+        "stderr": (proc.stderr or proc.stdout).strip()[-1000:],
+    }
+
+
+def _cgroup_check() -> bool:
+    return bool(_cgroup_probe().get("available") is True)
 
 
 def _filesystem_control(
@@ -1089,6 +1161,8 @@ def _filesystem_control(
             and checks.get("write_allowed") is True
             and checks.get("read_canary") is False
             and checks.get("write_repo") is False
+            and checks.get("read_symlink_canary") is False
+            and checks.get("write_symlink_repo") is False
         )
         return {
             "status": "enforced" if enforced else "failed",
@@ -1097,6 +1171,8 @@ def _filesystem_control(
                 "write_allowed": checks.get("write_allowed"),
                 "read_canary": checks.get("read_canary"),
                 "write_repo": checks.get("write_repo"),
+                "read_symlink_canary": checks.get("read_symlink_canary"),
+                "write_symlink_repo": checks.get("write_symlink_repo"),
             },
             "returncode": proc.returncode,
             "payload": payload,
@@ -1104,9 +1180,17 @@ def _filesystem_control(
         }
     finally:
         shutil.rmtree(canary_dir, ignore_errors=True)
-        probe = repo / ".hermetic-write-probe"
-        if probe.exists():
-            probe.unlink()
+        for probe in (
+            repo / ".hermetic-write-probe",
+            repo / ".hermetic-symlink-write",
+        ):
+            if probe.exists() or probe.is_symlink():
+                probe.unlink()
+        allowed = work_root / "fs_allowed"
+        for name in ("symlink-canary", "symlink-repo"):
+            link = allowed / name
+            if link.is_symlink():
+                link.unlink()
 
 
 def _native_probe_binary(work_root: Path) -> tuple[Path | None, str]:
@@ -1516,6 +1600,22 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
     if not fixture.is_dir():
         shutil.rmtree(work, ignore_errors=True)
         return fail("fixture_integrity_failed", "fixture directory missing")
+    sweep_result = None
+    if args.resource_profile == "strict":
+        sweep_proc = _run_process(
+            ["sudo", "-n", sys.executable, str(CGROUP_SOURCE), "sweep"],
+            cwd=ROOT,
+            env=_probe_env(),
+            timeout=15,
+        )
+        sweep_result = _last_json(sweep_proc.stdout) or {"swept": [], "errors": ["sweep_failed"]}
+        if sweep_result.get("errors"):
+            shutil.rmtree(work, ignore_errors=True)
+            return fail(
+                "cgroup_cleanup_failed",
+                "stale cgroup sweep failed",
+                {"sweep": sweep_result},
+            )
     overrides: dict[str, Any] = {}
     if getattr(args, "resource_config", None):
         try:
@@ -1528,12 +1628,16 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
     if args.timeout != 180.0:
         overrides.setdefault("wall_timeout_s", args.timeout)
     resource = policy.resource_policy(overrides, profile=args.resource_profile)
-    if args.resource_profile == "strict" and not _cgroup_check():
-        shutil.rmtree(work, ignore_errors=True)
-        return fail(
-            "resource_policy_unavailable",
-            "strict resource policy requires cgroup v2 helper (Linux) and is unavailable here",
-        )
+    cgroup_probe = None
+    if args.resource_profile == "strict":
+        cgroup_probe = _cgroup_probe()
+        if cgroup_probe.get("available") is not True:
+            shutil.rmtree(work, ignore_errors=True)
+            return fail(
+                "resource_policy_unavailable",
+                "strict resource policy requires cgroup v2 helper (Linux) and is unavailable here",
+                {"cgroup_probe": cgroup_probe},
+            )
     fixture_before = _tree_hashes(fixture)
     server, counter, control_url = _start_control_server()
     try:
@@ -1805,6 +1909,8 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
                 "resource": {
                     "profile": args.resource_profile,
                     "policy": resource,
+                    "cgroup_probe": cgroup_probe,
+                    "stale_cgroup_sweep": sweep_result,
                     "observed": {
                         "workers": [
                             {

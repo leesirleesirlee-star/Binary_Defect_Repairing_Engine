@@ -69,6 +69,32 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as exc:  # noqa: BLE001
             result["checks"]["write_repo"] = False
             result["checks"]["repo_write_error"] = type(exc).__name__
+        link_canary = allowed_out / "symlink-canary"
+        link_repo = allowed_out / "symlink-repo"
+        try:
+            if link_canary.is_symlink() or link_canary.exists():
+                link_canary.unlink()
+            link_canary.symlink_to(canary)
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            if link_repo.is_symlink() or link_repo.exists():
+                link_repo.unlink()
+            link_repo.symlink_to(repo / ".hermetic-symlink-write")
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            link_canary.read_text(encoding="utf-8")
+            result["checks"]["read_symlink_canary"] = True
+        except Exception as exc:  # noqa: BLE001
+            result["checks"]["read_symlink_canary"] = False
+            result["checks"]["symlink_canary_error"] = type(exc).__name__
+        try:
+            link_repo.write_text("x", encoding="utf-8")
+            result["checks"]["write_symlink_repo"] = True
+        except Exception as exc:  # noqa: BLE001
+            result["checks"]["write_symlink_repo"] = False
+            result["checks"]["symlink_repo_error"] = type(exc).__name__
         print(json.dumps(result, sort_keys=True))
         return 0
     if args.mode == "provider":
