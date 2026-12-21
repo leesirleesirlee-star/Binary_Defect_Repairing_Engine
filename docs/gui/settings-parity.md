@@ -17,8 +17,12 @@ existing Settings dialog instead of creating a second preference system.
   complete shared Settings dialog directly; the redundant intermediate flyout menu
   (**Settings…**, **AI model**, **GitHub cloud**, legacy link) was removed. Shared
   dialog Escape/focus return remains in force and focus returns to the trigger.
-  The back arrow/Escape/完成 play the entrance keyframes in reverse:
-  `settings-out` (340 ms; opacity 1→0, translateY 0→10px, scale 1→.985) and
+  The top-right arrow is a **history Back button**, not a close button. Settings
+  keeps a per-dialog visited-section stack (`history` + `active`); it is hidden on
+  the first section, appears after the first section change, and pops back one
+  section at a time (hiding again when the stack is empty). Closing uses
+  `Escape`/`完成`: both play the entrance keyframes in reverse, `settings-out`
+  (340 ms; opacity 1→0, translateY 0→10px, scale 1→.985) and
   `settings-backdrop-out` (240 ms), then native close removes the dialog. Closed
   `<dialog>` elements are explicitly taken out of layout with
   `:not([open]) { display:none }`. Without that rule the site's `display:grid`

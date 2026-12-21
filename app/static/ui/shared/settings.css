@@ -54,6 +54,7 @@
   cursor: pointer;
 }
 .settings-close:hover { background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); }
+.settings-close[hidden] { display: none; }
 .settings-body {
   display: grid;
   grid-template-columns: 13rem minmax(0, 1fr);
