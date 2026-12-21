@@ -429,6 +429,8 @@ def test_full_runner_strict_filesystem_consistent(tmp_path: Path) -> None:
         "write_allowed": True,
         "read_canary": False,
         "write_repo": False,
+        "read_symlink_canary": False,
+        "write_symlink_repo": False,
     }
     assert isolation["credentials"]["host_home_isolated"] is True
     assert manifest["provider_call_count"] == 0

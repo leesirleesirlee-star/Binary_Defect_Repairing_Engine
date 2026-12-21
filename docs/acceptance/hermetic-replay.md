@@ -187,3 +187,21 @@ hashes.manifest_content_sha256, verifies the evidence file set and every file
 SHA, rejects unexpected/unregistered files and fails closed if the jobs core does
 not emit Manifest V2. This remains fixture-only replay; no OutcomeV2,
 EvidenceBundle, ReleaseEnvelope or verdict is created.
+
+## Wave 6D-3E: Linux strict filesystem/resource acceptance
+
+Strict Linux filesystem now resolves bubblewrap directly and falls back to
+sudo -n bwrap with explicit --unshare-net/--unshare-pid/--unshare-ipc/--unshare-uts
+when the unprivileged probe fails (the observed VM failure was loopback
+RTM_NEWADDR EPERM); both paths record bwrap version, policy/mount allowlist,
+namespace flags, probe output and execution mode. Strict profile mounts system,
+Python and repo read-only, binds only out/work writable, hides /home with tmpfs
+and uses a user namespace for uid/gid when available. The filesystem control now
+also checks symlink escape to canary/repo (read and write denied). Strict resource
+requires a cgroup v2 helper that verifies controller enable, limit files, stats,
+kill and removal; the runner sweeps stale hermetic cgroups, puts workers in
+per-run cgroups, records memory.peak/pids.peak/cpu.stat/memory.events/pids.events
+and fails closed on probe/cleanup errors. sudo bwrap runs as root inside restricted
+mount/pid/net namespaces (explicitly recorded; not claimed as uid isolation).
+macOS strict resource remains unavailable and standard profiles retain explicit
+unavailable fields. Linux strict runs are real VM evidence, not merged-main claims.
