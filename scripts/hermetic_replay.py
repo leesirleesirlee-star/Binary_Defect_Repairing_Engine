@@ -1909,7 +1909,7 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
             historical = out / "historical-outcome.json"
             shutil.copy2(source, historical)
         strace_executable = (
-            None if getattr(args, strace, auto) == off else _strace_executable(backend)
+            None if getattr(args, "strace", "auto") == "off" else _strace_executable(backend)
         )
         runs = []
         for index in (1, 2):
@@ -2288,6 +2288,7 @@ def main(argv: list[str] | None = None) -> int:
         choices=("standard", "strict"),
     )
     run_parser.add_argument("--resource-config", default=None)
+    run_parser.add_argument("--strace", default="auto", choices=("auto", "off"))
     run_parser.add_argument(
         "--network-matrix",
         default="off",

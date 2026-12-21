@@ -94,6 +94,8 @@ def test_linux_strict_filesystem_and_resource_consistent(tmp_path: Path) -> None
             "strict",
             "--network-matrix",
             "off",
+            "--strace",
+            "off",
         ],
         cwd=str(ROOT),
         capture_output=True,
