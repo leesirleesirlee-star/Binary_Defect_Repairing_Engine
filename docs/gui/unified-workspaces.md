@@ -11,9 +11,12 @@
 
 > **2026-12-21 Wave 6C-6/6C-7 update:** the motion and rail notes above are
 > historical for the 2026-12-20 implementation. The current implementation:
-> (1) never animates `grid-template-columns` or execution-pane `height`; the
-> rail is a separate layer using `translate3d`/`opacity` (200 ms) and the
-> details toggle only fades/slides its revealed footer (180 ms);
+> (1) restores the tuned desktop rail push: >=1280px animates the real
+> `grid-template-columns` track with WAAPI (460 ms open / 420 ms close), revealing
+> fixed-width rail content left-to-right while the chat column shifts right and the
+> logo ghost lands in the reserved empty slot; below 1280px the rail remains an
+> overlay using `translate3d`/`opacity` (200 ms). The details toggle never animates
+> layout and only fades/slides its revealed footer (180 ms);
 > (2) uses three breakpoints: >=1280px rail + conversation + execution,
 > 768–1279px overlay rail drawer + conversation + execution, <=767px overlay
 > rail drawer + conversation with the execution pane docked below (max 42dvh);

@@ -205,12 +205,12 @@ def run_viewport_checks(cdp: CDP, base_url: str, outdir: Path, widths: list[int]
         cdp.viewport(width)
         cdp.navigate(base_url)
         before = cdp.snapshot()
-        cdp.click(".general-header-logo")
+        cdp.click(".general-header-logo", wait=0.55)
         opened = cdp.snapshot()
         cdp.evaluate(
             "document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}))"
         )
-        time.sleep(0.35)
+        time.sleep(0.55)
         closed = cdp.snapshot()
         screenshot = None
         if width in (360, 1440):
