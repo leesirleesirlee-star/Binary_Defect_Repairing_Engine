@@ -534,3 +534,52 @@ html[data-density="compact"] .transcript { row-gap: .48rem; }
 
 .settings-chart { min-height: 140px; }
 
+/* Wave 6C-7: phones get a full-height settings page with a horizontal section
+ * bar and touch targets >= 44px. Desktop keeps the category sidebar. */
+@media (max-width: 767px) {
+  .settings-dialog {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+    border: 0;
+  }
+  .settings-dialog .settings-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .settings-dialog .settings-nav {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 8px;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--line);
+    -webkit-overflow-scrolling: touch;
+  }
+  .settings-dialog .settings-nav-item {
+    flex: none;
+    min-height: 2.75rem;
+    padding: 7px 10px;
+    font-size: .82rem;
+  }
+  .settings-dialog .settings-nav-item span { white-space: nowrap; }
+  .settings-dialog .settings-content { padding: 16px; }
+  .settings-dialog .settings-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .settings-dialog .settings-row-control { justify-content: flex-start; flex-wrap: wrap; }
+  .settings-dialog .settings-language-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settings-dialog .settings-value { text-align: start; }
+  .settings-dialog .settings-close,
+  .settings-dialog .settings-button,
+  .settings-dialog .settings-choice,
+  .settings-dialog .settings-language-option { min-height: 2.75rem; }
+  .settings-dialog .settings-head { padding: 14px 16px 12px; }
+  .settings-dialog .settings-foot { padding: 10px 16px; }
+}
+
