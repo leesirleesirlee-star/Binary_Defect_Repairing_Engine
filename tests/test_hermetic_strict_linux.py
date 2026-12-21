@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -51,6 +52,8 @@ def _git_clean() -> bool:
 
 
 def _linux_strict_available() -> bool:
+    if os.environ.get("BDRE_HERMETIC_STRICT_VM") != "1":
+        return False
     if not sys.platform.startswith("linux") or not shutil.which("bwrap"):
         return False
     return bool(runner._cgroup_check())
