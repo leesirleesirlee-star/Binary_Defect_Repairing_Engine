@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from app import workspaces
 from app.main import app
+from schemas import outcome_semantics as osem
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES = ROOT / "schemas" / "examples"
@@ -354,3 +355,92 @@ def test_evidence_bundle_bound_to_another_job_downgrades_gui(client: TestClient)
     text = support.tab_text(dom, "evidence")
     assert "Candidate CAS integrity failed" in text
     assert "evidence_bundle_job_mismatch" in text
+
+
+def test_outcome_binary_binding_mismatch_without_and_with_bundle(client: TestClient) -> None:
+    def mutate(document: dict[str, Any]) -> None:
+        document["bindings"]["binary_sha256"] = "b" * 64
+
+    job_id, outcome, path = _write_verified(client, mutate=mutate)
+    before = path.read_bytes()
+    bundle_path = ROOT / "var" / "artifacts" / job_id / "verification-evidence-bundle.json"
+    bundle_before = bundle_path.read_bytes()
+
+    with_bundle = support.workspace(client, job_id)["evidence_release"]
+    assert with_bundle["claim"]["status"] == "unverified"
+    assert "outcome_binary_binding_mismatch" in with_bundle["integrity"]["issues"]
+    assert with_bundle["integrity"]["job_binary"]["supplied"] is True
+    assert with_bundle["integrity"]["job_binary"]["ok"] is False
+    assert with_bundle["integrity"]["job_binary"]["reason"] == "outcome_binary_binding_mismatch"
+    assert with_bundle["integrity"]["claim_preserved"] is False
+    _, _, dom = support.gui_for(client, job_id)
+    support.assert_no_verified_label(dom)
+    assert path.read_bytes() == before
+    assert bundle_path.read_bytes() == bundle_before
+
+    bundle_path.unlink()
+    without_bundle = support.workspace(client, job_id)["evidence_release"]
+    assert without_bundle["claim"]["status"] == "unverified"
+    assert "outcome_binary_binding_mismatch" in without_bundle["integrity"]["issues"]
+    assert "evidence_bundle_missing" in without_bundle["integrity"]["issues"]
+    assert path.read_bytes() == before
+
+
+def test_bundle_binary_original_mismatch_with_matching_outcome(client: TestClient) -> None:
+    job_id, outcome, path = _write_verified(client)
+    bundle_path = ROOT / "var" / "artifacts" / job_id / "verification-evidence-bundle.json"
+    bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
+    bundle["bindings"]["binary_sha256"] = "7" * 64
+    bundle_path.write_text(json.dumps(bundle, indent=2), encoding="utf-8")
+    outcome["bindings"]["verification_evidence_bundle_sha256"] = (
+        osem.verification_evidence_bundle_sha256(bundle)
+    )
+    support.write_task_artifact(job_id, "outcome-v2.json", outcome)
+    before_outcome = path.read_bytes()
+    before_bundle = bundle_path.read_bytes()
+    ev = support.workspace(client, job_id)["evidence_release"]
+    assert ev["claim"]["status"] == "unverified"
+    assert "evidence_bundle_original_mismatch" in ev["integrity"]["issues"]
+    assert ev["integrity"]["job_binary"]["ok"] is True
+    _, _, dom = support.gui_for(client, job_id)
+    support.assert_no_verified_label(dom)
+    assert path.read_bytes() == before_outcome
+    assert bundle_path.read_bytes() == before_bundle
+
+
+def test_three_way_binary_inconsistency_fails_closed(client: TestClient) -> None:
+    job_id, outcome, path = _write_verified(client)
+    bundle_path = ROOT / "var" / "artifacts" / job_id / "verification-evidence-bundle.json"
+    bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
+    bundle["bindings"]["binary_sha256"] = "7" * 64
+    bundle_path.write_text(json.dumps(bundle, indent=2), encoding="utf-8")
+    outcome["bindings"]["binary_sha256"] = "b" * 64
+    outcome["bindings"]["verification_evidence_bundle_sha256"] = (
+        osem.verification_evidence_bundle_sha256(bundle)
+    )
+    support.write_task_artifact(job_id, "outcome-v2.json", outcome)
+    before = path.read_bytes()
+    ev = support.workspace(client, job_id)["evidence_release"]
+    assert ev["claim"]["status"] == "unverified"
+    assert "outcome_binary_binding_mismatch" in ev["integrity"]["issues"]
+    assert "evidence_bundle_original_mismatch" in ev["integrity"]["issues"]
+    _, _, dom = support.gui_for(client, job_id)
+    support.assert_no_verified_label(dom)
+    assert path.read_bytes() == before
+
+
+def test_tampered_persisted_job_binary_sha_fails_closed(client: TestClient) -> None:
+    job_id, _, _ = _write_verified(client)
+    task_path = ROOT / "var" / "tasks" / (job_id + ".json")
+    task = json.loads(task_path.read_text(encoding="utf-8"))
+    task["repair_job"]["binary"]["sha256"] = "c" * 64
+    task_path.write_text(json.dumps(task), encoding="utf-8")
+    response = client.get(f"/api/workspaces/jobs/{job_id}")
+    if response.status_code == 409:
+        assert response.json()["detail"]["code"] == "artifact_integrity_mismatch"
+    else:
+        assert response.status_code == 200, response.text
+        ev = response.json()["evidence_release"]
+        assert ev["claim"]["status"] == "unverified"
+        assert ev["integrity"]["ok"] is False
+        assert "outcome_binary_binding_mismatch" in ev["integrity"]["issues"]

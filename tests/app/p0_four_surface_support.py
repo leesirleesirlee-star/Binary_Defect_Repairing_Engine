@@ -485,9 +485,27 @@ def ensure_verified_outcome_cas(document: dict) -> dict:
     return document
 
 
+def _persisted_job_binary_sha256(job_id: str) -> str | None:
+    path = ROOT / "var" / "tasks" / (job_id + ".json")
+    try:
+        task = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    job = task.get("repair_job") if isinstance(task, dict) else None
+    if not isinstance(job, dict):
+        return None
+    binary = job.get("binary") if isinstance(job.get("binary"), dict) else {}
+    sha = binary.get("sha256")
+    return sha if isinstance(sha, str) and len(sha) == 64 else None
+
+
 def outcome(name: str, job_id: str, *, mutate=None) -> dict:
     document = json.loads((EXAMPLES / name).read_text(encoding="utf-8"))
     document["job"]["job_id"] = job_id
+    bindings = document.get("bindings") if isinstance(document.get("bindings"), dict) else {}
+    binary_sha = _persisted_job_binary_sha256(job_id)
+    if binary_sha is not None:
+        bindings["binary_sha256"] = binary_sha
     if mutate is not None:
         mutate(document)
     return ensure_verified_outcome_cas(document)
