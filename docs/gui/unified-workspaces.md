@@ -110,18 +110,25 @@
 > details slide keep their cheap layout layers; `prefers-reduced-transparency`,
 > `prefers-contrast: more` and forced-colors fall back to opaque surfaces.
 >
-> **Attachment tray (2026-12-21):** the three borderless choices live in a
+> **Attachment tray (2026-12-21):** the borderless binary/case choices live in a
 > frosted card behind the composer, not in `composer-tools`. Collapsed at rest it
 > only peeks its rounded head (`添加材料` + chevron); clicking the head plays a
 > WAAPI spring (translate + scale overshoot, 560 ms) while CSS unfolds the
-> options row (0fr→1fr, 320 ms) and then fades in `二进制`, `用例`, `合同`.
+> options row (0fr→1fr, 320 ms) and then fades in `二进制` and `用例`.
 > Clicking outside or Escape closes it back to the compact head (260 ms);
 > `aria-expanded`, `aria-controls`, `aria-hidden` and `inert` keep the hidden
-> choices out of the tab order, and reduced-motion skips the spring. `合同` is
-> retained because General S1 authoring/execution needs a frozen
-> `RepairContractV1`: without it the upload admits only `analysis_only /
-> contract_missing` and can never author or execute; the button title explains
-> that role, and the upload payload is unchanged.
+> choices out of the tab order, and reduced-motion skips the spring. The tray now
+> exposes only `二进制` and `用例`; there is no user-side contract upload or
+> contract field in the Chat payload. Chat sends `auto_contract: true` with the
+> upload, and the backend `build-general` path synthesizes a provisional
+> `RepairContractV1` from ELF header/PT_LOAD facts, the uploaded case
+> expectations and the optional defect note, stores it content-addressed and
+> binds it to the binary/case-set hashes. Its `criteria_source` is explicitly
+> `documented_process` and says it is a system-generated draft that still needs
+> normal human approval; the explicit-contract API remains available for
+> authoring/CI callers and is never overridden by `auto_contract`. Invalid or
+> unsupported ELFs and uploads without valid cases still fail closed without a
+> fabricated usable contract.
 
 Owner: M2 (`module:gui`). Gate: G4. Status: implementation for review
 (2026-12-16); this document does not claim general repair capability or a

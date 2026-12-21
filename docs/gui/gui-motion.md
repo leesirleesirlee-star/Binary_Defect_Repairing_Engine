@@ -35,8 +35,10 @@ Date: 2026-12-21. Scope: module:gui. Base: #424 / Wave 6C-5.
 - **Composer tray**: the attachment head starts tucked behind the composer; a click
   plays a WAAPI spring (560 ms open with scale/translate overshoot, 260 ms close)
   while CSS unfolds the borderless options row (0fr→1fr, 320 ms) and fades the
-  buttons in after ~90 ms. Hidden choices are `inert`/`aria-hidden`; outside click
-  and Escape close the tray. The spring is skipped under reduced motion.
+  `二进制`/`用例` buttons in after ~90 ms. Hidden choices are `inert`/`aria-hidden`;
+  outside click and Escape close the tray. The spring is skipped under reduced
+  motion. There is no user contract button; Chat uploads with `auto_contract`
+  and the backend generates a provisional `RepairContractV1` boundary.
 - **Frosted glass**: General Chat uses real `backdrop-filter` blur/saturation at rest
   (28 px panes, 22 px composer) over a deeper chromatic page backdrop, with an inset
   top highlight. The blur is disabled only while `.rail-logo-pending`,
