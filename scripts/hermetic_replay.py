@@ -331,10 +331,9 @@ def select_backend(
                 work=str(work),
                 python_prefixes=_python_read_roots(),
             )
-            sudo_path = None
-            candidates: list[tuple[str, list[str]]] = [("direct", direct)]
-            if shutil.which("sudo"):
-                sudo_path = shutil.which("sudo")
+            candidates: list[tuple[str, list[str]]] = []
+            sudo_path = shutil.which("sudo")
+            if sudo_path:
                 sudo_bwrap = policy.build_bwrap_command(
                     bwrap,
                     repo=str(repo),
@@ -343,6 +342,7 @@ def select_backend(
                     python_prefixes=_python_read_roots(),
                 )
                 candidates.append(("sudo", [sudo_path, "-n", *sudo_bwrap]))
+            candidates.append(("direct", direct))
             chosen: tuple[str, list[str], str] | None = None
             for mode, candidate in candidates:
                 probe = _probe(candidate)
