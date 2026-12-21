@@ -265,10 +265,11 @@ def test_full_runner_consistent_on_supported_os(tmp_path: Path) -> None:
     )
     assert proc.returncode == 0, proc.stdout + proc.stderr
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["schema"] == "HermeticReplayRunManifestV1"
+    assert manifest["schema"] == "HermeticReplayRunManifestV2"
     assert manifest["replay_status"] == "consistent"
     assert manifest["failure_reasons"] == []
     assert manifest["tested_code_sha"] == head
+    assert manifest["evidence_commit_sha"] == head
     assert manifest["main_sha"] == head
     assert manifest["working_tree_clean"] is True
     assert manifest["provider_call_count"] == 0
@@ -281,6 +282,14 @@ def test_full_runner_consistent_on_supported_os(tmp_path: Path) -> None:
     assert all(manifest["comparison"].values())
     assert manifest["outcome_consistency"] == "not_supplied"
     assert manifest["scope"] == "fixture_replay_only"
+    assert manifest["network"]["schema"] == "HermeticNetworkMatrixV1"
+    assert manifest["provenance"]["guard_version"] == "wave6d-guard-v1"
+    assert manifest["provenance"]["manifest_schema_version"] == "HermeticReplayRunManifestV2"
+    assert len(manifest["provenance"]["runner_sha256"]) == 64
+    assert len(manifest["provenance"]["probe_sha256"]) == 64
+    check = json.loads(json.dumps(manifest))
+    content_hash = check["hashes"].pop("manifest_content_sha256")
+    assert content_hash == runner._json_sha(check)
     assert manifest["evidence_bundle_created"] is False
     assert manifest["release_envelope_created"] is False
     assert manifest["verdict"] is None
@@ -409,6 +418,7 @@ def test_full_runner_strict_filesystem_consistent(tmp_path: Path) -> None:
     assert proc.returncode == 0, proc.stdout + proc.stderr
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["replay_status"] == "consistent"
+    assert manifest["schema"] == "HermeticReplayRunManifestV2"
     isolation = manifest["isolation"]
     assert isolation["filesystem_policy"] == "strict"
     assert isolation["filesystem"]["mode"] == "strict"
@@ -581,6 +591,10 @@ def test_full_runner_network_matrix_standard_records_classes(tmp_path: Path) -> 
     observation = json.loads((out / "observation.json").read_text(encoding="utf-8"))
     network = observation["network"]
     assert network["schema"] == "HermeticNetworkMatrixV1"
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["schema"] == "HermeticReplayRunManifestV2"
+    assert manifest["network"]["mode"] == "standard"
+    assert manifest["network_attempt_count"] >= network["counts"]["network_attempt_count"]
     for name in (
         "python_tcp_v4",
         "python_http",
@@ -596,3 +610,17 @@ def test_full_runner_network_matrix_standard_records_classes(tmp_path: Path) -> 
     assert network["classes"]["python_tcp_v4"]["isolation"]["status"] == "blocked"
     assert network["classes"]["dns_local"]["coverage"] == "partial"
     assert network["counts"]["network_attempt_count"] >= 1
+
+
+def test_provenance_is_versioned_and_content_hash_helper() -> None:
+    prov = runner._provenance(ROOT, "a" * 40, "b" * 40)
+    assert prov["manifest_schema_version"] == "HermeticReplayRunManifestV2"
+    assert prov["filesystem_policy_version"] == "HermeticFilesystemPolicyV1"
+    assert prov["resource_policy_version"] == "HermeticResourcePolicyV1"
+    assert prov["network_policy_version"] == "HermeticNetworkCoverageV1"
+    assert prov["guard_version"] == "wave6d-guard-v1"
+    assert prov["tested_code_sha"] == "a" * 40
+    assert prov["evidence_commit_sha"] == "b" * 40
+    for key in ("runner_sha256", "guard_sha256", "probe_sha256", "replay_sha256"):
+        assert len(prov[key]) == 64
+    assert prov["os"] and prov["kernel"] and prov["python"] and prov["dependency_fingerprint"]

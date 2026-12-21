@@ -173,3 +173,17 @@ parser_status=invalid and network_syscall_count=null, never 0. --network-matrix
 strict fails closed with network_coverage_incomplete if any class is not full.
 The V1 manifest keeps legacy network_events; Wave 6D-3D lifts the matrix/counts
 into the V2 manifest.
+
+## Wave 6D-3D runner: V2 observation, provenance and verification
+
+The runner now emits HermeticReplayObservationV2 and validates the resulting
+HermeticReplayRunManifestV2: tested_code_sha comes from the clean git HEAD while
+--evidence-commit-sha (default equal) is recorded separately; provenance records
+policy versions, guard version, runner/guard/probe/replay SHA, OS/kernel/Python,
+dependency fingerprint and artifact hashes. The network matrix (or an explicit
+mode=off placeholder) and separate provider/attempt/syscall counts are included.
+After the jobs CLI writes the manifest, the runner recomputes
+hashes.manifest_content_sha256, verifies the evidence file set and every file
+SHA, rejects unexpected/unregistered files and fails closed if the jobs core does
+not emit Manifest V2. This remains fixture-only replay; no OutcomeV2,
+EvidenceBundle, ReleaseEnvelope or verdict is created.
