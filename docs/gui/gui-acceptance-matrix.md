@@ -34,20 +34,20 @@ Commands (from the repository root, with the local virtualenv on PYTHONPATH):
 
 ## Measured evidence (local, 2026-12-21)
 
-Final stack: `pass: true`, all nine viewport widths passed, focus/settings/motion+language/race suites passed; zero desktop long tasks were observed. Baseline #418 was run in `--metrics-only` mode so its visual/layout assertions are not compared. The 4x CPU-throttled runs are synthetic desktop emulation, not a physical mobile device.
+Final stack head: 172be52b1cd05ed73291e6b750f9ae5a35babcd7. Baseline: #418 head bbf5c8af273511e88967455fe387dbbebbbd8915. The probe copies the repo to a throwaway directory (no .git/var/tests) and starts uvicorn there, so local test tasks cannot affect the run. Final full run: `pass: true`; all nine viewport widths and focus/settings/motion+language/race suites passed; zero desktop long tasks. Baseline was run in `--metrics-only` mode so its visual/layout assertions are not compared. The 4x CPU-throttled runs are synthetic desktop emulation, not a physical mobile device.
 
 | Metric (rail open+close + details toggle x2, 1280px) | #418 baseline | Final stack | Final @ 4x CPU throttle (synthetic) |
 |---|---|---|---|
-| Trace Layout count / duration | 119 / 34.809 ms | 12 / 17.605 ms | 12 / 40.404 ms (baseline 120 / 134.618 ms) |
-| Trace Paint count / duration | 473 / 37.402 ms | 89 / 14.027 ms | 89 / 38.709 ms (baseline 471 / 158.626 ms) |
-| Trace UpdateLayoutTree count / duration | 149 / 25.515 ms | 88 / 32.046 ms | 87 / 52.956 ms (baseline 149 / 69.256 ms) |
-| Performance LayoutCount / LayoutDuration | 119 / 0.035564 s | 11 / 0.017742 s | 11 / 0.040835 s (baseline 119 / 0.137872 s) |
-| Performance RecalcStyleCount / Duration | 149 / 0.025005 s | 88 / 0.031206 s | 87 / 0.052499 s (baseline 149 / 0.069654 s) |
-| Performance TaskDuration | 0.146028 s | 0.125005 s | 0.225811 s (baseline 0.508286 s) |
-| Long tasks (>50ms) | 0 | 0 | 1 / 90 ms total (baseline 0 in this run) |
-| Layout-shift entries | 54 (sum 0.44403) | 5 (sum 0.58009) | 5 (sum 0.58009) (baseline 55 / 0.46543) |
+| Trace Layout count / duration | 120 / 33.591 ms | 11 / 23.277 ms | 12 / 28.537 ms (baseline 120 / 95.632 ms) |
+| Trace Paint count / duration | 471 / 29.510 ms | 89 / 14.979 ms | 89 / 21.070 ms (baseline 471 / 111.679 ms) |
+| Trace UpdateLayoutTree count / duration | 149 / 19.776 ms | 87 / 37.304 ms | 87 / 32.885 ms (baseline 148 / 46.937 ms) |
+| Performance LayoutCount / LayoutDuration | 119 / 0.034166 s | 11 / 0.023454 s | 11 / 0.028870 s (baseline 119 / 0.098138 s) |
+| Performance RecalcStyleCount / Duration | 149 / 0.019430 s | 87 / 0.036396 s | 87 / 0.032485 s (baseline 148 / 0.045422 s) |
+| Performance TaskDuration | 0.121875 s | 0.144045 s | 0.157378 s (baseline 0.365216 s) |
+| Long tasks (>50ms) | 0 | 0 | 1 / 63 ms total (baseline 0 in this run) |
+| Layout-shift entries | 55 (sum 0.46530) | 5 (sum 0.58009) | 5 (sum 0.58009) (baseline 56 / 0.46729) |
 
-Interpretation: layout and paint work dropped sharply because the rail/details no longer tween layout properties. Under 4x CPU throttling TaskDuration fell from 0.508286 s to 0.225811 s and Layout/Paint work also fell, but the final run showed one 90 ms long task (baseline showed none in that run) and desktop `UpdateLayoutTree` style-recalc duration was slightly higher in these single runs; layout-shift sum rose while entry count fell. This is not a statistical benchmark and no FPS number is claimed; the 90 ms throttled long task is reported as a residual observation, not hidden.
+Interpretation: layout and paint counts/durations dropped sharply because the rail/details no longer tween layout properties. Style recalc counts also fell, but desktop `UpdateLayoutTree` duration (37.3 ms vs 19.8 ms) and TaskDuration (0.144 s vs 0.122 s) were higher in this single run, while under 4x CPU throttling TaskDuration fell (0.157 s vs 0.365 s) and Layout/Paint work fell. The final 4x run showed one 63 ms long task (baseline showed none in that run); desktop showed none. Layout-shift entry count fell from 55 to 5 while the sum rose from 0.465 to 0.580. These are single-run local measurements, not a statistical benchmark; no FPS number is claimed. The desktop recalc/task-duration regression and the 63 ms throttled long task are reported as residual observations for follow-up, not hidden.
 
 ## Limitations and honest gaps
 
