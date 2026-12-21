@@ -110,3 +110,25 @@ evidence_sha256 and records observation_sha256.
   is produced or merged.
 - Linux evidence is collected in a disposable local Lima VM only when available;
   if not available it is marked NOT_MEASURED and not replaced by macOS results.
+
+## Wave 6D-3A: credential and filesystem boundary
+
+--filesystem-policy standard|strict (default standard) extends the runner:
+
+- All worker/control environments now get dedicated empty HOME, TMPDIR,
+  XDG_CONFIG_HOME, XDG_CACHE_HOME and XDG_DATA_HOME directories (0700)
+  outside the repository; the real user HOME is not passed. SSH_AUTH_SOCK,
+  git credential config, cloud credentials and other non-allowlisted variables
+  are dropped. Evidence records path categories, not real HOME paths or values.
+- macOS strict: a generated sandbox-exec profile uses (deny default), allows
+  only system/Python/repo read and dedicated out/work read-write paths, and
+  denies network. A control verifies repo read, allowed out write, and denial of
+  a temporary credential canary read and repo write. Profile generation/probe or
+  control failure returns isolation_unavailable/filesystem_control_failed;
+  strict never falls back to network-only.
+- Linux strict: Bubblewrap mount+network namespace (bwrap required; if missing
+  strict fails closed). standard keeps the 6D-2 network-only backends and reports
+  filesystem.mode=standard / control.status=not_enforced.
+- Observation/manifest isolation records filesystem_policy, policy version,
+  policy SHA and control checks. This remains fixture-only replay, not production
+  verification or a complete host sandbox.

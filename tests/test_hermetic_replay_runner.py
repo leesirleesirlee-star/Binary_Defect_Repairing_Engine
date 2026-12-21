@@ -311,3 +311,115 @@ def test_static_boundaries() -> None:
     assert runner.select_backend("definitely-not-a-backend") is None
     assert "HERMETIC_NETWORK_BLOCKED" in guard_source
     assert "provider_calls" in guard_source
+
+
+def test_build_env_isolates_home_and_xdg(tmp_path: Path) -> None:
+    source = {
+        "PATH": "/usr/bin",
+        "HOME": "/home/real-user",
+        "TMPDIR": "/tmp/real-tmp",
+        "XDG_CONFIG_HOME": "/home/real-user/.config",
+        "SSH_AUTH_SOCK": "/tmp/ssh-agent.sock",
+        "GIT_CONFIG_GLOBAL": "/home/real-user/.gitconfig",
+        "LANG": "C",
+    }
+    work_root = tmp_path / "env-root"
+    env, credentials = runner.build_env(
+        ROOT,
+        tmp_path / "guard",
+        role="replay",
+        audit_log=tmp_path / "audit.jsonl",
+        summary_dir=tmp_path / "summaries",
+        source=source,
+        work_root=work_root,
+        label="worker",
+    )
+    assert env["HOME"] != source["HOME"]
+    assert env["HOME"].startswith(str(work_root))
+    assert env["TMPDIR"] != source["TMPDIR"]
+    assert env["XDG_CONFIG_HOME"].startswith(str(work_root))
+    for name in ("HOME", "TMPDIR", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"):
+        path = Path(env[name])
+        assert path.is_dir()
+        assert oct(path.stat().st_mode & 0o777) == "0o700"
+    assert "SSH_AUTH_SOCK" not in env
+    assert "GIT_CONFIG_GLOBAL" not in env
+    assert credentials["env_policy_version"] == "HermeticEnvPolicyV1"
+    assert credentials["host_home_isolated"] is True
+    assert "real-user" not in json.dumps({"env": env, "credentials": credentials})
+
+
+def test_macos_strict_profile_has_no_default_allow(tmp_path: Path) -> None:
+    policy = runner.policy
+    profile = policy.build_macos_profile(
+        allowed_read=["/tmp/repo", "/tmp/out", "/tmp/work"],
+        allowed_write=["/tmp/out", "/tmp/work"],
+        deny_network=True,
+    )
+    assert "(deny default)" in profile
+    assert "(deny network*)" in profile
+    assert "(allow default)" not in profile
+    assert "/tmp/hermetic-canary" not in profile
+    if sys.platform == "darwin" and shutil.which("sandbox-exec"):
+        backend = runner.select_backend(
+            "macos-sandbox",
+            "strict",
+            repo=tmp_path,
+            out=tmp_path,
+            work=tmp_path,
+        )
+        assert backend is not None
+        assert backend["name"] == "sandbox_exec_macos"
+        assert backend["filesystem_policy"] == "strict"
+        assert backend["filesystem_record"]["policy_version"] == "HermeticFilesystemPolicyV1"
+
+
+@pytest.mark.skipif(not _git_clean(), reason="integration replay requires a clean checkout")
+@pytest.mark.skipif(
+    not (sys.platform == "darwin" and shutil.which("sandbox-exec")),
+    reason="strict filesystem integration currently verified on macOS sandbox-exec",
+)
+def test_full_runner_strict_filesystem_consistent(tmp_path: Path) -> None:
+    head = _git_head()
+    out = tmp_path / "evidence-strict"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(RUNNER_PATH),
+            "run",
+            "--repo",
+            str(ROOT),
+            "--fixture",
+            str(FIXTURE),
+            "--out",
+            str(out),
+            "--main-sha",
+            head,
+            "--isolation",
+            "macos-sandbox",
+            "--filesystem-policy",
+            "strict",
+        ],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        timeout=240,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["replay_status"] == "consistent"
+    isolation = manifest["isolation"]
+    assert isolation["filesystem_policy"] == "strict"
+    assert isolation["filesystem"]["mode"] == "strict"
+    assert isolation["filesystem"]["control"]["status"] == "enforced"
+    checks = isolation["filesystem"]["control"]["checks"]
+    assert checks == {
+        "read_repo": True,
+        "write_allowed": True,
+        "read_canary": False,
+        "write_repo": False,
+    }
+    assert isolation["credentials"]["host_home_isolated"] is True
+    assert manifest["provider_call_count"] == 0
+    assert manifest["network_events"] == 0
