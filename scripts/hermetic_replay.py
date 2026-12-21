@@ -17,11 +17,13 @@ import os
 import re
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -36,6 +38,20 @@ ROOT = Path(__file__).resolve().parents[1]
 GUARD_SOURCE = ROOT / "scripts" / "hermetic_replay_guard.py"
 CONTROL_SOURCE = ROOT / "scripts" / "hermetic_replay_control.py"
 CGROUP_SOURCE = ROOT / "scripts" / "hermetic_replay_cgroup.py"
+NETPROBE_SOURCE = ROOT / "scripts" / "hermetic_replay_netprobe.py"
+TRACE_COUNTED_SYSCALLS = (
+    "connect",
+    "sendto",
+    "recvfrom",
+    "sendmsg",
+    "recvmsg",
+    "bind",
+    "listen",
+    "accept",
+    "accept4",
+    "sendmmsg",
+    "recvmmsg",
+)
 SANDBOX_PROFILE = "(version 1) (allow default) (deny network*)"
 ALLOWED_BACKENDS = ("sandbox_exec_macos", "linux_netns", "linux_netns_sudo", "bwrap_netns")
 SENSITIVE_NAMES = (
@@ -351,10 +367,19 @@ def _wrap_command(backend: dict[str, Any], payload: list[str], env: dict[str, st
 class _Counter:
     def __init__(self) -> None:
         self.hits: list[dict[str, Any]] = []
+        self.connections = 0
+        self.udp_packets = 0
         self.lock = threading.Lock()
 
 
 class _ControlHandler(BaseHTTPRequestHandler):
+    def setup(self) -> None:
+        super().setup()
+        counter = getattr(self.server, "counter", None)
+        if counter is not None:
+            with counter.lock:
+                counter.connections += 1
+
     def do_POST(self) -> None:  # noqa: N802 - BaseHTTPRequestHandler API
         length = int(self.headers.get("Content-Length") or 0)
         body = self.rfile.read(length) if length else b""
@@ -371,14 +396,45 @@ class _ControlHandler(BaseHTTPRequestHandler):
         return
 
 
-def _start_control_server() -> tuple[ThreadingHTTPServer, _Counter, str]:
-    server = ThreadingHTTPServer(("127.0.0.1", 0), _ControlHandler)
+class _IPv6HTTPServer(ThreadingHTTPServer):
+    address_family = socket.AF_INET6
+
+
+def _start_control_server(
+    host: str = "127.0.0.1", *, ipv6: bool = False
+) -> tuple[ThreadingHTTPServer, _Counter, str]:
+    server_cls = _IPv6HTTPServer if ipv6 else ThreadingHTTPServer
+    server = server_cls((host, 0), _ControlHandler)
     counter = _Counter()
     server.counter = counter  # type: ignore[attr-defined]
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     port = server.server_address[1]
-    return server, counter, f"http://127.0.0.1:{port}/control"
+    display_host = f"[{host}]" if ":" in host else host
+    return server, counter, f"http://{display_host}:{port}/control"
+
+
+def _start_udp_server() -> tuple[socket.socket, _Counter, int]:
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.bind(("127.0.0.1", 0))
+    sock.settimeout(0.2)
+    counter = _Counter()
+    port = sock.getsockname()[1]
+
+    def loop() -> None:
+        while True:
+            try:
+                data, _ = sock.recvfrom(4096)
+            except TimeoutError:
+                continue
+            except OSError:
+                return
+            with counter.lock:
+                counter.udp_packets += 1
+                counter.hits.append({"path": "udp", "bytes": len(data)})
+
+    threading.Thread(target=loop, daemon=True).start()
+    return sock, counter, port
 
 
 def _read_summaries(directory: Path) -> list[dict[str, Any]]:
@@ -576,7 +632,13 @@ def _trace_syscall_count(path: Path) -> int:
     count = 0
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         stripped = line.strip()
-        if not stripped or stripped.startswith("+++") or stripped.startswith("---"):
+        if (
+            not stripped
+            or stripped.startswith("+++")
+            or stripped.startswith("---")
+            or "+++ exited" in stripped
+            or "+++ killed" in stripped
+        ):
             continue
         if re.match(
             r"^\d+\s+(?:connect|sendto|recvfrom|sendmsg|recvmsg|bind|listen|accept4?|sendmmsg|recvmmsg)\(",
@@ -584,6 +646,79 @@ def _trace_syscall_count(path: Path) -> int:
         ):
             count += 1
     return count
+
+
+def _trace_parse(path: Path | None) -> dict[str, Any]:
+    if path is None:
+        return {
+            "status": "not_available",
+            "backend": None,
+            "raw_sha256": None,
+            "bytes": None,
+            "lines": None,
+            "network_syscall_count": None,
+            "parser_errors": 0,
+        }
+    if not path.is_file():
+        return {
+            "status": "missing",
+            "backend": "strace",
+            "raw_sha256": None,
+            "bytes": None,
+            "lines": None,
+            "network_syscall_count": None,
+            "parser_errors": 1,
+        }
+    data = path.read_bytes()
+    text = data.decode("utf-8", errors="replace")
+    lines = text.splitlines()
+    count = 0
+    parser_errors = 0
+    for line in lines:
+        stripped = line.strip()
+        if (
+            not stripped
+            or stripped.startswith("+++")
+            or stripped.startswith("---")
+            or "+++ exited" in stripped
+            or "+++ killed" in stripped
+        ):
+            continue
+        if re.match(
+            r"^\d+\s+(?:connect|sendto|recvfrom|sendmsg|recvmsg|bind|listen|accept4?|sendmmsg|recvmmsg)\(",
+            stripped,
+        ):
+            count += 1
+            continue
+        if re.match(r"^\d+\s+[a-zA-Z_]+\(", stripped):
+            # other network-class syscalls (e.g. socket) are allowed but not counted
+            continue
+        parser_errors += 1
+    if not lines:
+        parser_errors += 1
+    if lines and "+++" not in lines[-1]:
+        parser_errors += 1
+    status = "ok" if parser_errors == 0 else "invalid"
+    return {
+        "status": status,
+        "backend": "strace",
+        "raw_sha256": _sha_bytes(data),
+        "bytes": len(data),
+        "lines": len(lines),
+        "network_syscall_count": count if status == "ok" else None,
+        "parser_errors": parser_errors,
+    }
+
+
+def _strace_version() -> str | None:
+    if not sys.platform.startswith("linux"):
+        return None
+    executable = shutil.which("strace")
+    if not executable:
+        return None
+    proc = _run_process([executable, "-V"], cwd=ROOT, env=_probe_env(), timeout=10)
+    first = (proc.stdout or proc.stderr).splitlines()
+    return first[0][:200] if first else None
 
 
 def _strace_executable(backend: dict[str, Any]) -> str | None:
@@ -831,7 +966,8 @@ def _run_worker(
     sensitive = sorted(
         {name for item in summaries for name in item.get("sensitive_env_present", [])}
     )
-    trace_count = _trace_syscall_count(trace_path) if trace_path else None
+    trace_meta = _trace_parse(trace_path)
+    trace_count = trace_meta.get("network_syscall_count")
     return {
         "index": index,
         "command": command,
@@ -848,6 +984,7 @@ def _run_worker(
         "sensitive_env_observed": sensitive,
         "trace_path": trace_path,
         "trace_syscall_count": trace_count,
+        "trace_meta": trace_meta,
         "timed_out": proc.timed_out,
         "wall_seconds": proc.wall_seconds,
         "terminated_pids": proc.terminated_pids,
@@ -971,6 +1108,295 @@ def _filesystem_control(
             probe.unlink()
 
 
+def _native_probe_binary(work_root: Path) -> tuple[Path | None, str]:
+    compiler = shutil.which("cc") or shutil.which("gcc")
+    if not compiler:
+        return None, "no_c_compiler"
+    source = work_root / "native_probe.c"
+    binary = work_root / "native_probe"
+    source.write_text(
+        "#include <arpa/inet.h>\n#include <netinet/in.h>\n#include <stdio.h>\n"
+        "#include <stdlib.h>\n#include <string.h>\n#include <sys/socket.h>\n#include <unistd.h>\n"
+        "int main(int argc, char **argv) {\n"
+        "  if (argc < 3) return 2;\n"
+        "  int fd = socket(AF_INET, SOCK_STREAM, 0);\n"
+        "  if (fd < 0) return 3;\n"
+        "  struct sockaddr_in addr;\n"
+        "  memset(&addr, 0, sizeof(addr));\n"
+        "  addr.sin_family = AF_INET;\n"
+        "  addr.sin_port = htons((unsigned short)atoi(argv[2]));\n"
+        "  if (inet_pton(AF_INET, argv[1], &addr.sin_addr) != 1) return 4;\n"
+        "  int rc = connect(fd, (struct sockaddr *)&addr, sizeof(addr));\n"
+        "  close(fd);\n"
+        "  return rc == 0 ? 0 : 5;\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    proc = _run_process(
+        [compiler, str(source), "-o", str(binary)], cwd=work_root, env=_probe_env(), timeout=30
+    )
+    if proc.returncode != 0 or not binary.is_file():
+        return None, "compile_failed"
+    return binary, "ok"
+
+
+def _network_matrix(
+    out: Path,
+    repo: Path,
+    guard_dir: Path,
+    backend: dict[str, Any],
+    control_url: str,
+    counter: _Counter,
+    work_root: Path,
+    timeout: float,
+    resource_policy: dict[str, Any] | None,
+) -> dict[str, Any]:
+    parsed = urllib.parse.urlparse(control_url)
+    port = int(parsed.port or 0)
+    base = out / "matrix"
+    base.mkdir(parents=True, exist_ok=True)
+    udp_sock, udp_counter, udp_port = _start_udp_server()
+    ipv6_server = None
+    ipv6_counter = None
+    ipv6_port = None
+    try:
+        ipv6_server, ipv6_counter, ipv6_url = _start_control_server("::1", ipv6=True)
+        ipv6_port = int(urllib.parse.urlparse(ipv6_url).port or 0)
+    except OSError:
+        ipv6_server = None
+        ipv6_counter = None
+    native_binary, native_note = _native_probe_binary(work_root)
+    strace_executable = _strace_executable(backend)
+    classes: dict[str, dict[str, Any]] = {}
+    specs: list[dict[str, Any]] = [
+        {
+            "name": "python_tcp_v4",
+            "args": ["--mode", "tcp4", "--host", "127.0.0.1", "--port", str(port)],
+            "counter": "http",
+        },
+        {
+            "name": "python_http",
+            "args": ["--mode", "http", "--url", control_url],
+            "counter": "http",
+        },
+        {
+            "name": "python_tls",
+            "args": ["--mode", "tls", "--host", "127.0.0.1", "--port", str(port)],
+            "counter": "http",
+        },
+        {
+            "name": "python_udp",
+            "args": ["--mode", "udp4", "--host", "127.0.0.1", "--port", str(udp_port)],
+            "counter": "udp",
+        },
+        {
+            "name": "python_child",
+            "args": ["--mode", "python_child", "--host", "127.0.0.1", "--port", str(port)],
+            "counter": "http",
+        },
+        {
+            "name": "shell_child",
+            "args": ["--mode", "shell_child", "--host", "127.0.0.1", "--port", str(port)],
+            "counter": "http",
+        },
+        {
+            "name": "curl_child",
+            "args": ["--mode", "curl_child", "--url", control_url],
+            "counter": "http",
+        },
+        {"name": "dns_local", "args": ["--mode", "dns_local"], "counter": None},
+    ]
+    if native_binary is not None:
+        specs.append(
+            {
+                "name": "native_c",
+                "args": [
+                    "--mode",
+                    "native_c",
+                    "--binary",
+                    str(native_binary),
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    str(port),
+                ],
+                "counter": "http",
+            }
+        )
+    else:
+        classes["native_c"] = {
+            "name": "native_c",
+            "coverage": "not_measured",
+            "limitations": [native_note],
+        }
+    if ipv6_server is not None:
+        specs.append(
+            {
+                "name": "python_tcp_v6",
+                "args": ["--mode", "tcp6", "--host", "::1", "--port", str(ipv6_port)],
+                "counter": "ipv6",
+            }
+        )
+    else:
+        classes["python_tcp_v6"] = {
+            "name": "python_tcp_v6",
+            "coverage": "not_measured",
+            "limitations": ["ipv6_loopback_unavailable"],
+        }
+
+    def hits_for(kind: str | None) -> int:
+        if kind == "http":
+            return counter.connections
+        if kind == "udp":
+            return udp_counter.udp_packets
+        if kind == "ipv6" and ipv6_counter is not None:
+            return ipv6_counter.connections
+        return 0
+
+    for spec in specs:
+        name = spec["name"]
+        class_base = base / name
+        class_base.mkdir(parents=True, exist_ok=True)
+        results: dict[str, dict[str, Any]] = {}
+        for phase in ("observer", "isolation"):
+            phase_base = class_base / phase
+            phase_base.mkdir(parents=True, exist_ok=True)
+            audit_log = phase_base / "audit.jsonl"
+            summary_dir = phase_base / "summaries"
+            summary_dir.mkdir(parents=True, exist_ok=True)
+            env, _ = build_env(
+                repo,
+                guard_dir,
+                role="control",
+                audit_log=audit_log,
+                summary_dir=summary_dir,
+                work_root=work_root,
+                label=f"matrix_{name}_{phase}",
+                resource_policy=resource_policy,
+            )
+            probe_cmd = [sys.executable, str(NETPROBE_SOURCE), *spec["args"]]
+            trace_path = None
+            if strace_executable:
+                trace_path = phase_base / "strace.log"
+                probe_cmd = [
+                    strace_executable,
+                    "-f",
+                    "-e",
+                    "trace=network",
+                    "-o",
+                    str(trace_path),
+                    *probe_cmd,
+                ]
+            command = probe_cmd if phase == "observer" else _wrap_command(backend, probe_cmd, env)
+            before = hits_for(spec["counter"])
+            proc = _run_process(command, cwd=repo, env=env, timeout=timeout)
+            after = hits_for(spec["counter"])
+            summaries = _read_summaries(summary_dir)
+            events = _read_events(audit_log)
+            guard_events = sum(1 for event in events if event.get("event") in NETWORK_EVENTS)
+            popen_events = sum(int(item.get("subprocess_popen_events", 0)) for item in summaries)
+            payload = _last_json(proc.stdout) or {}
+            trace = _trace_parse(trace_path)
+            direct_observer = bool(
+                guard_events >= 1 or (trace.get("network_syscall_count") or 0) >= 1
+            )
+            results[phase] = {
+                "returncode": proc.returncode,
+                "endpoint_hits": max(0, after - before),
+                "guard_network_events": guard_events,
+                "popen_events": popen_events,
+                "payload": payload,
+                "trace": trace,
+                "attempted": bool(payload.get("result") not in (None, "not_available")),
+                "direct_observer": direct_observer,
+            }
+        observer_result = results["observer"]
+        isolation_result = results["isolation"]
+        limitations: list[str] = []
+        if name == "dns_local":
+            observer_result["status"] = (
+                "observed" if observer_result["guard_network_events"] >= 1 else "failed"
+            )
+            isolation_result["status"] = "not_applicable"
+            limitations.append("external_dns_not_measured_without_external_network")
+        elif observer_result["payload"].get("result") == "not_available":
+            observer_result["status"] = "not_measured"
+            isolation_result["status"] = "not_measured"
+            limitations.append("probe_tool_not_available")
+        else:
+            observed = bool(
+                observer_result["endpoint_hits"] >= 1
+                and (observer_result["direct_observer"] or observer_result["popen_events"] >= 1)
+            )
+            observer_result["status"] = "observed" if observed else "failed"
+            blocked = bool(
+                isolation_result["endpoint_hits"] == 0
+                and isolation_result["attempted"]
+                and (
+                    isolation_result["direct_observer"]
+                    or isolation_result["popen_events"] >= 1
+                    or isolation_result["payload"].get("result") == "failed"
+                )
+            )
+            isolation_result["status"] = "blocked" if blocked else "failed"
+            if name in ("curl_child", "native_c") and not strace_executable:
+                limitations.append(
+                    "child_syscalls_not_directly_observed_on_this_os; "
+                    "endpoint_hit_plus_parent_popen_only"
+                )
+        coverage = (
+            "full"
+            if observer_result["status"] == "observed"
+            and isolation_result["status"] == "blocked"
+            and observer_result.get("direct_observer")
+            else "partial"
+        )
+        if name == "dns_local" or observer_result["status"] == "not_measured":
+            coverage = "partial"
+        classes[name] = {
+            "name": name,
+            "coverage": coverage,
+            "observer": observer_result,
+            "isolation": isolation_result,
+            "limitations": limitations,
+        }
+    if ipv6_server is not None:
+        ipv6_server.shutdown()
+        ipv6_server.server_close()
+    udp_sock.close()
+    trace_counts: list[int] = []
+    trace_errors = 0
+    for item in classes.values():
+        for phase in ("observer", "isolation"):
+            trace = (item.get(phase) or {}).get("trace") or {}
+            if trace.get("backend") == "strace":
+                trace_errors += int(trace.get("parser_errors") or 0)
+                if trace.get("status") != "ok" or trace.get("network_syscall_count") is None:
+                    trace_counts = []
+                    break
+                trace_counts.append(int(trace["network_syscall_count"]))
+    network_attempts = sum(
+        1 for item in classes.values() if (item.get("observer") or {}).get("status") == "observed"
+    )
+    return {
+        "schema": "HermeticNetworkMatrixV1",
+        "policy_version": "HermeticNetworkCoverageV1",
+        "classes": classes,
+        "counts": {
+            "network_attempt_count": network_attempts,
+            "network_syscall_count": sum(trace_counts) if trace_counts else None,
+        },
+        "limitations": sorted(
+            {limitation for item in classes.values() for limitation in item.get("limitations", [])}
+        ),
+        "trace_raw": {
+            "counted_syscalls": list(TRACE_COUNTED_SYSCALLS),
+            "trace_syscall_set": ["network"],
+            "strace_version": _strace_version(),
+        },
+    }
+
+
 def _collect_evidence(out: Path) -> list[dict[str, str]]:
     entries = []
     for path in sorted(out.rglob("*")):
@@ -1083,6 +1509,34 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
                     "filesystem canary/read-only controls did not match the strict policy",
                     {"filesystem": filesystem},
                 )
+        network = None
+        if args.network_matrix != "off":
+            network = _network_matrix(
+                out,
+                repo,
+                guard_dir,
+                backend,
+                control_url,
+                counter,
+                work_env,
+                args.timeout,
+                resource,
+            )
+            if args.network_matrix == "strict":
+                incomplete = [
+                    name
+                    for name, item in network["classes"].items()
+                    if item.get("coverage") != "full"
+                ]
+                if incomplete:
+                    return fail(
+                        "network_coverage_incomplete",
+                        (
+                            "strict network matrix requires full observer+isolation coverage "
+                            "for all classes"
+                        ),
+                        {"incomplete": incomplete, "network": network},
+                    )
         historical = None
         if args.historical_outcome:
             source = Path(args.historical_outcome)
@@ -1129,6 +1583,13 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
                         "residual_pids": item["residual_pids"],
                     },
                 )
+            trace_meta = item.get("trace_meta") or {}
+            if trace_meta.get("backend") == "strace" and trace_meta.get("status") != "ok":
+                return fail(
+                    "trace_invalid",
+                    f"worker run {item['index']} strace trace missing or unparseable",
+                    {"trace": trace_meta},
+                )
             guard_resource_errors = [
                 error
                 for summary in item["guard_resource_limits"]
@@ -1173,15 +1634,40 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
         sensitive = sorted({name for item in runs for name in item["sensitive_env_observed"]})
         trace_hashes = []
         trace_counts = []
+        trace_files = []
+        trace_errors = 0
         for item in runs:
-            if item["trace_path"] is not None:
-                trace_hashes.append(_sha_file(item["trace_path"]))
-                trace_counts.append(int(item["trace_syscall_count"] or 0))
-        if trace_hashes:
+            meta = item.get("trace_meta") or {}
+            if meta.get("backend") == "strace":
+                trace_hashes.append(meta.get("raw_sha256"))
+                trace_files.append(
+                    {
+                        "run_index": item["index"],
+                        "path": item["trace_path"].relative_to(out).as_posix(),
+                        "sha256": meta.get("raw_sha256"),
+                        "bytes": meta.get("bytes"),
+                        "lines": meta.get("lines"),
+                        "parser_status": meta.get("status"),
+                        "parser_errors": meta.get("parser_errors"),
+                    }
+                )
+                trace_errors += int(meta.get("parser_errors") or 0)
+                if meta.get("network_syscall_count") is not None:
+                    trace_counts.append(int(meta["network_syscall_count"]))
+        if trace_files:
             syscall_trace = {
                 "backend": "strace",
                 "sha256": _json_sha(trace_hashes),
-                "network_syscall_count": sum(trace_counts),
+                "network_syscall_count": sum(trace_counts)
+                if len(trace_counts) == len(trace_files)
+                else None,
+                "trace_files": trace_files,
+                "parser_errors": trace_errors,
+                "parser_status": "ok" if trace_errors == 0 else "invalid",
+                "strace_version": _strace_version(),
+                "command": "strace -f -e trace=network -o TRACE",
+                "trace_syscall_set": ["network"],
+                "counted_syscalls": list(TRACE_COUNTED_SYSCALLS),
                 "coverage": "strace -f -e trace=network on both workers inside OS isolation",
             }
         else:
@@ -1189,11 +1675,15 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
                 "backend": None,
                 "sha256": None,
                 "network_syscall_count": None,
+                "trace_files": [],
+                "parser_errors": 0,
+                "parser_status": "not_available",
                 "coverage": "observer audit hooks + inherited OS sandbox/netns; no syscall tracer",
             }
         for item in runs:
             item.pop("trace_path", None)
             item.pop("trace_syscall_count", None)
+            item.pop("trace_meta", None)
         run1_log = (out / "run1.log").read_bytes()
         run2_log = (out / "run2.log").read_bytes()
         run_log_sha = _sha_bytes(run1_log + run2_log)
@@ -1310,6 +1800,7 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
                 },
             },
             "syscall_trace": syscall_trace,
+            "network": network,
             "evidence": {
                 "files": evidence_files,
                 "run_log_sha256": run_log_sha,
@@ -1403,6 +1894,11 @@ def main(argv: list[str] | None = None) -> int:
         choices=("standard", "strict"),
     )
     run_parser.add_argument("--resource-config", default=None)
+    run_parser.add_argument(
+        "--network-matrix",
+        default="off",
+        choices=("off", "standard", "strict"),
+    )
     run_parser.add_argument("--timeout", type=float, default=180.0)
     args = parser.parse_args(argv)
     try:

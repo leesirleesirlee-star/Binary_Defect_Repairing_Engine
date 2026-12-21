@@ -151,3 +151,25 @@ via sudo -n) and fails closed with resource_policy_unavailable where unavailable
 (for example macOS); standard records cgroup_v2=not_requested and explicit
 unavailable fields. This is resource containment, not a production sandbox or
 verifier verdict.
+
+## Wave 6D-3C: network observer coverage matrix
+
+--network-matrix off|standard|strict (default off) runs a loopback probe matrix
+classes: Python TCP IPv4, IPv6, UDP, DNS local, HTTP, TLS, Python child, shell
+child, curl/wget child, native C socket program (compiled with local cc/gcc; no
+compiler -> not_measured). Observer phase has no OS isolation and guard
+role=control; isolation phase runs the same loopback probe under OS isolation and
+must have zero endpoint hits. Python-level classes are observed by guard audit
+hooks; curl/native child classes require strace direct observation on Linux and
+are reported as partial on macOS with endpoint-hit+parent-Popen only. External DNS
+is not measured without external network and is explicitly limited.
+
+The observation.network block records per-class observer/isolation results,
+endpoint hits, guard events, Popen events, direct observer basis, coverage and
+limitations; it separates network_attempt_count from syscall trace counts and
+provider_call_count. Raw strace traces record SHA/bytes/lines/strace version/
+counted syscall set/parser errors; missing, truncated or unparsable traces return
+parser_status=invalid and network_syscall_count=null, never 0. --network-matrix
+strict fails closed with network_coverage_incomplete if any class is not full.
+The V1 manifest keeps legacy network_events; Wave 6D-3D lifts the matrix/counts
+into the V2 manifest.
