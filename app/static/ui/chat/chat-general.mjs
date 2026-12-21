@@ -5,13 +5,17 @@
 import {el} from '../shared/dom.mjs?v=20261120au';
 import {icon} from '../shared/icons.mjs?v=20261213a-mc10';
 import {getTheme, setTheme} from '../shared/theme.mjs?v=20261120au';
-import {takeDraft} from '../shared/handoff.mjs?v=20261120au';
+import {saveLanguage, takeDraft} from '../shared/handoff.mjs?v=20261120au';
+import {LANGUAGE_CODES, isLanguage} from '../shared/languages.mjs?v=20261120au';
+import {applySettings, getSetting, motionReduced} from '../shared/settings-preferences.mjs?v=20261213a-mc10';
 import {
   mountWorkspace, openWorkspaceJob, resetWorkspace,
 } from '../workspaces/workspaces.mjs?v=20261220d';
 import {label} from './chat-copy.mjs?v=20261213a-mc10';
-import {openGitHub, openModel} from './chat-dialogs.mjs?v=20261213a-mc10';
+import {openModel, openSettings} from './chat-dialogs.mjs?v=20261213a-mc10';
 import {appMark} from './chat-nav.mjs?v=20261213a-mc10';
+import {shouldSubmitOnEnter} from './composer-keys.mjs?v=20261221a';
+import {shouldFollowUpdate} from './scroll-follow.mjs?v=20261221a';
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
@@ -20,8 +24,9 @@ const handoffDraft = takeDraft();
 const storedLanguage = (() => {
   try { return localStorage.getItem('binaryrepair.chat.language'); } catch { return null; }
 })();
-const locale = ['en', 'zh-Hans'].includes(storedLanguage) ? storedLanguage : 'zh-Hans';
-const text = (zh, en) => locale === 'en' ? en : zh;
+let locale = LANGUAGE_CODES.includes(storedLanguage) ? storedLanguage : 'zh-Hans';
+const isChinese = () => locale === 'zh-Hans' || locale === 'zh-Hant';
+const text = (zh, en) => isChinese() ? zh : en;
 const t = (key, count) => label(locale, key, count);
 let model = 'default';
 try { model = localStorage.getItem('binaryrepair.chat.model') || 'default'; } catch { /* default */ }
@@ -29,6 +34,7 @@ try { model = localStorage.getItem('binaryrepair.chat.model') || 'default'; } ca
 document.documentElement.lang = locale;
 document.title = 'BinaryRepair · ' + text('通用修复', 'General repair');
 getTheme();
+applySettings();
 
 let csrf = '';
 let workspace = null;
@@ -46,6 +52,16 @@ function preference(key, value) {
   if (key === 'model') {
     model = value;
     try { localStorage.setItem('binaryrepair.chat.model', value); } catch { /* retain for this tab */ }
+  }
+  if (key === 'language') {
+    if (!isLanguage(value)) return;
+    saveLanguage(value);
+    if (value === locale) return;
+    locale = value;
+    try { localStorage.setItem('binaryrepair.chat.language', value); } catch { /* storage is optional */ }
+    /* Rebuild every static label, placeholder and aria-label from the shared
+     * language catalogue; the current job stays in the URL across the reload. */
+    window.location.reload();
   }
 }
 
@@ -110,8 +126,6 @@ const railLogo = el('button', {
   title: text('收起侧栏', 'Collapse sidebar'),
 }, railMark, el('strong', {}, 'BinaryRepair'));
 
-const motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-const motionReduced = () => Boolean(motionQuery && motionQuery.matches);
 const RAIL_EASE = 'cubic-bezier(.32, .72, 0, 1)';
 const RAIL_OPEN_MS = 460;
 const RAIL_CLOSE_MS = 420;
@@ -255,10 +269,6 @@ document.addEventListener('keydown', event => {
 let newRepair = () => {};
 let railJobList = null;
 let railSignature = '';
-function cycleTheme() {
-  const order = ['system', 'light', 'dark'];
-  setTheme(order[(order.indexOf(getTheme()) + 1) % order.length]);
-}
 
 const settingsMenu = el('div', {
   id: 'general-settings-menu', class: 'general-settings-menu', role: 'menu', hidden: true,
@@ -271,9 +281,14 @@ const settingsTrigger = el('button', {
   'aria-label': text('设置与更多', 'Settings and more'),
 }, icon('menu', 17), el('span', {}, text('设置', 'Settings')));
 
-function settingsAction(label, glyph, action, role = 'menuitem') {
+function settingsMenuItems() {
+  return [...settingsMenu.querySelectorAll('[role="menuitem"]')];
+}
+
+function settingsAction(title, glyph, action, role = 'menuitem') {
   return el('button', {type: 'button', class: 'general-settings-item', role,
-    onclick: event => { closeSettingsMenu(); action(event); }}, icon(glyph, 16), el('span', {}, label));
+    onclick: event => { closeSettingsMenu(); settingsTrigger.focus(); action(event); }},
+  icon(glyph, 16), el('span', {}, title));
 }
 
 function closeSettingsMenu() {
@@ -282,17 +297,64 @@ function closeSettingsMenu() {
   settingsTrigger.setAttribute('aria-expanded', 'false');
 }
 
-function openSettingsMenu() {
+function openSettingsMenu(focusLast = false) {
   settingsMenu.hidden = false;
   settingsTrigger.setAttribute('aria-expanded', 'true');
   const rect = settingsTrigger.getBoundingClientRect();
   const width = settingsMenu.offsetWidth || 13.2 * 16;
   settingsMenu.style.left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.right + 8)) + 'px';
   settingsMenu.style.bottom = Math.max(8, window.innerHeight - rect.bottom) + 'px';
+  const items = settingsMenuItems();
+  const target = focusLast ? items[items.length - 1] : items[0];
+  if (target) target.focus({preventScroll: true});
+}
+
+/* One full Settings dialog for every entry: the shared dialog already owns
+ * language, theme, density, font size, motion, chat behaviour, model, data,
+ * GitHub, shortcuts and about. No second preference store is created here. */
+function openGeneralSettings(initialSection = 'general') {
+  closeSettingsMenu();
+  settingsTrigger.focus();
+  openSettings({
+    t, locale, theme: getTheme(), preference, getTheme,
+    getModel: () => model,
+    setModel: value => preference('model', value),
+    clearDrafts: () => {
+      input.value = '';
+      paintComposer();
+      try { sessionStorage.removeItem('binaryrepair.welcome.draft'); } catch { /* ignore */ }
+    },
+    openModel: () => openModel({t, model, preference}),
+    initialSection,
+  });
 }
 
 settingsTrigger.addEventListener('click', () => {
   if (settingsMenu.hidden) openSettingsMenu(); else closeSettingsMenu();
+});
+settingsTrigger.addEventListener('keydown', event => {
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  event.preventDefault();
+  if (settingsMenu.hidden) openSettingsMenu(event.key === 'ArrowUp');
+  else {
+    const items = settingsMenuItems();
+    const target = event.key === 'ArrowDown' ? items[0] : items[items.length - 1];
+    if (target) target.focus({preventScroll: true});
+  }
+});
+settingsMenu.addEventListener('keydown', event => {
+  if (event.key === 'Tab') { closeSettingsMenu(); return; }
+  if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+  const items = settingsMenuItems();
+  if (!items.length) return;
+  event.preventDefault();
+  const current = items.indexOf(document.activeElement);
+  let next = current;
+  if (event.key === 'Home') next = 0;
+  else if (event.key === 'End') next = items.length - 1;
+  else if (event.key === 'ArrowDown') next = (current + 1 + items.length) % items.length;
+  else next = (current - 1 + items.length) % items.length;
+  items[next].focus({preventScroll: true});
 });
 document.addEventListener('pointerdown', event => {
   if (settingsMenu.hidden) return;
@@ -304,9 +366,9 @@ document.addEventListener('keydown', event => {
 window.addEventListener('resize', closeSettingsMenu, {passive: true});
 
 settingsMenu.append(
-  settingsAction(text('GitHub 云端', 'GitHub cloud'), 'branch', () => openGitHub({t})),
-  settingsAction(text('AI 模型', 'AI model'), 'model', () => openModel({t, model, preference})),
-  settingsAction(t('theme'), 'circle', cycleTheme),
+  settingsAction(text('设置…', 'Settings…'), 'settings', () => openGeneralSettings('general')),
+  settingsAction(text('AI 模型', 'AI model'), 'model', () => openGeneralSettings('model')),
+  settingsAction(text('GitHub 云端', 'GitHub cloud'), 'branch', () => openGeneralSettings('github')),
   el('a', {class: 'general-settings-item', role: 'menuitem', href: '/ui/chat/?mode=legacy',
     onclick: () => closeSettingsMenu()},
   icon('chat', 16), el('span', {}, t('legacyConversation'))),
@@ -371,7 +433,7 @@ const feedback = el('p', {class: 'composer-feedback', role: 'status'});
 const input = el('textarea', {rows: '1', maxlength: '6000', 'aria-label': text('描述漏洞或向修复助手提问', 'Describe the defect or ask the repair assistant'),
   oninput: () => paintComposer(),
   onkeydown: event => {
-    if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+    if (!shouldSubmitOnEnter(event, getSetting('enterToSend'))) return;
     event.preventDefault();
     event.currentTarget.form.requestSubmit();
   }});
@@ -661,16 +723,38 @@ function renderRunSummary() {
   runSummary.replaceChildren(...children);
 }
 
+function messageTime(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return el('time', {class: 'general-message-time', datetime: date.toISOString()},
+    date.toLocaleTimeString(locale, {hour: '2-digit', minute: '2-digit'}));
+}
+
 function renderTranscript() {
   if (!workspace?.taskId) {
     transcript.replaceChildren();
     return;
   }
-  const rows = chat.map(item => item.role === 'user'
-    ? el('div', {class: 'message user'}, el('div', {class: 'message-body'}, item.text))
-    : el('div', {class: 'message assistant general-assistant-reply'},
+  /* Capture the reader's position before replacing rows. Auto-scroll follows
+   * only when they were already near the bottom and the preference is on. */
+  const previousTop = chatScroll.scrollTop;
+  const follow = shouldFollowUpdate({
+    scrollTop: chatScroll.scrollTop,
+    scrollHeight: chatScroll.scrollHeight,
+    clientHeight: chatScroll.clientHeight,
+  }, getSetting('autoScroll'));
+  const rows = chat.map(item => {
+    const time = messageTime(item.at);
+    if (item.role === 'user') {
+      return el('div', {class: 'message user'}, el('div', {class: 'message-body'}, item.text), time);
+    }
+    return el('div', {class: 'message assistant general-assistant-reply'},
       el('div', {}, item.text),
-      item.mode ? el('span', {class: 'general-reply-mode'}, item.mode) : null));
+      el('div', {class: 'general-reply-meta'},
+        item.mode ? el('span', {class: 'general-reply-mode'}, item.mode) : null,
+        time));
+  });
   if (waitingReply) {
     rows.push(el('div', {class: 'message assistant general-typing', role: 'status', 'aria-label': text('AI 正在回复', 'AI is replying')},
       el('span', {class: 'general-typing-dot'}), el('span', {class: 'general-typing-dot'}),
@@ -678,6 +762,7 @@ function renderTranscript() {
       el('span', {class: 'general-typing-label'}, text('正在思考…', 'Thinking…'))));
   }
   transcript.replaceChildren(...rows);
+  chatScroll.scrollTop = follow ? chatScroll.scrollHeight : previousTop;
 }
 
 function syncJobs() {
@@ -740,7 +825,7 @@ async function askAssistant(message) {
   const jobId = workspace.taskId;
   busy = true;
   waitingReply = true;
-  chat.push({role: 'user', text: message});
+  chat.push({role: 'user', text: message, at: Date.now()});
   input.value = '';
   feedback.textContent = text('AI 正在回复…', 'AI is replying…');
   renderTranscript();
@@ -754,9 +839,9 @@ async function askAssistant(message) {
       ? reply.reply
       : text('本次没有取得可用的模型回答，已回退为状态摘要：', 'No usable model reply was returned; showing a status summary instead:')
         + '\n' + progressNarrative(workspace);
-    chat.push({role: 'assistant', text: answer, mode});
+    chat.push({role: 'assistant', text: answer, mode, at: Date.now()});
   } catch (error) {
-    chat.push({role: 'assistant', text: text('请求失败：', 'Request failed: ') + errorText(error), mode: 'error'});
+    chat.push({role: 'assistant', text: text('请求失败：', 'Request failed: ') + errorText(error), mode: 'error', at: Date.now()});
   } finally {
     busy = false;
     waitingReply = false;
@@ -864,7 +949,7 @@ function onWorkspaceChange(state) {
   }
   const lifecycle = liveLifecycle(state);
   if (lifecycle && lifecycle !== lastLifecycle) {
-    chat.push({role: 'assistant', text: progressNarrative(state), mode: text('进度同步', 'progress')});
+    chat.push({role: 'assistant', text: progressNarrative(state), mode: text('进度同步', 'progress'), at: Date.now()});
     lastLifecycle = lifecycle;
   }
   syncJobs();
