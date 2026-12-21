@@ -7,7 +7,7 @@ import {icon} from '../shared/icons.mjs?v=20261213a-mc10';
 import {getTheme, setTheme} from '../shared/theme.mjs?v=20261120au';
 import {saveLanguage, takeDraft} from '../shared/handoff.mjs?v=20261120au';
 import {LANGUAGE_CODES, isLanguage} from '../shared/languages.mjs?v=20261120au';
-import {applySettings, getSetting, motionReduced} from '../shared/settings-preferences.mjs?v=20261213a-mc10';
+import {applySettings, getSetting, motionReduced} from '../shared/settings-preferences.mjs?v=20261125c';
 import {
   mountWorkspace, openWorkspaceJob, resetWorkspace,
 } from '../workspaces/workspaces.mjs?v=20261220d';
@@ -193,14 +193,17 @@ function railOffTransform() {
 }
 function setRailModal(active) {
   railModal = Boolean(active);
+  const content = main && main.closest ? main.closest('#conversation') : null;
   if (railModal) {
     rail.setAttribute('role', 'dialog');
     rail.setAttribute('aria-modal', 'true');
     if (main) main.inert = true;
+    if (content) content.inert = true;
   } else {
     rail.removeAttribute('role');
     rail.removeAttribute('aria-modal');
     if (main) main.inert = false;
+    if (content) content.inert = false;
   }
 }
 function animateRail(opening, token) {

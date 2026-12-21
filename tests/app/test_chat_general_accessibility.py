@@ -18,6 +18,8 @@ def test_general_chat_overlay_drawer_has_modal_focus_contract() -> None:
         "rail.setAttribute('aria-modal', 'true')",
         "main.inert = true",
         "main.inert = false",
+        "content.inert = true",
+        "content.inert = false",
         "event.key === 'Tab' && railOpen && railModal",
         "rail.querySelectorAll('a[href], button:not([disabled])')",
         "closeRail(true); return;",
