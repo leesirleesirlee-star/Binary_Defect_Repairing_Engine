@@ -127,13 +127,22 @@ def build_bwrap_command(
     work: str,
     python_prefixes: list[str],
     allowed_extra_read: list[str] | None = None,
+    uid: int | None = None,
+    gid: int | None = None,
 ) -> list[str]:
     """Build a Bubblewrap mount+network namespace command for strict Linux replay."""
     command = [
         bwrap,
         "--die-with-parent",
         "--new-session",
-        "--unshare-all",
+        "--unshare-net",
+        "--unshare-pid",
+        "--unshare-ipc",
+        "--unshare-uts",
+    ]
+    if uid is not None and gid is not None:
+        command += ["--unshare-user", "--uid", str(uid), "--gid", str(gid)]
+    command += [
         "--proc",
         "/proc",
         "--dev",
