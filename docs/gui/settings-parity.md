@@ -13,10 +13,10 @@ existing Settings dialog instead of creating a second preference system.
 
 - `app/static/ui/chat/chat-general.mjs` imports `openSettings` from `chat-dialogs.mjs`,
   `applySettings` / `getSetting` / `motionReduced` from `shared/settings-preferences.mjs`,
-  and shared language helpers. The menu now provides **Settings…**, **AI model** and
-  **GitHub cloud** entries that open the complete shared Settings dialog at the
-  corresponding section, plus the explicit legacy conversation link. Keyboard
-  ArrowUp/ArrowDown/Home/End/Escape/Tab handling and focus return are included.
+  and shared language helpers. The rail's bottom-left settings button now opens the
+  complete shared Settings dialog directly; the redundant intermediate flyout menu
+  (**Settings…**, **AI model**, **GitHub cloud**, legacy link) was removed. Shared
+  dialog Escape/focus return remains in force and focus returns to the trigger.
 - The shared dialog is adapted with theme, language, model, data, draft clearing,
   model-config and initial-section callbacks. No API key or secret is added to the
   exported settings payload; export uses `getSettings()` plus theme/language/model only.

@@ -98,8 +98,8 @@ def test_settings_dialog_focus_restore_and_escape_contract() -> None:
     assert "const trigger = document.activeElement;" in dialog
     assert "if (trigger?.isConnected) trigger.focus();" in dialog
     source = (UI / "chat" / "chat-general.mjs").read_text(encoding="utf-8")
+    assert "settingsTrigger.addEventListener('click', () => openGeneralSettings('general'));" in source
     assert "settingsTrigger.focus();" in source
-    assert "if (event.key === 'Tab') { closeSettingsMenu(); return; }" in source
-    escape = "if (event.key === 'Escape' && !settingsMenu.hidden) {"
-    assert escape in source
-    assert "closeSettingsMenu(); settingsTrigger.focus(); }" in source
+    assert "openSettings({" in source
+    assert "general-settings-menu" not in source
+    assert "settingsMenu" not in source

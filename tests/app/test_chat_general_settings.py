@@ -27,11 +27,8 @@ def test_general_chat_reuses_full_settings_dialog_and_preferences() -> None:
         "openModel: () => openModel({t, model, preference}),",
         "initialSection,",
         "openGeneralSettings('general')",
-        "openGeneralSettings('model')",
-        "openGeneralSettings('github')",
-        "settingsMenuItems()",
-        "event.key === 'ArrowDown'",
-        "closeSettingsMenu(); settingsTrigger.focus(); action(event);",
+        "settingsTrigger.addEventListener('click', () => openGeneralSettings('general'))",
+        "'aria-haspopup': 'dialog'",
         "LANGUAGE_CODES.includes(storedLanguage)",
         "saveLanguage(value);",
         "window.location.reload();",
@@ -50,6 +47,8 @@ def test_general_chat_reuses_full_settings_dialog_and_preferences() -> None:
         "openGitHub",
         "cycleTheme",
         "innerHTML",
+        "general-settings-menu",
+        "settingsMenu",
     ):
         assert forbidden not in source, forbidden
     assert "data-timestamps" in (SHARED / "settings.css").read_text(encoding="utf-8")
@@ -58,17 +57,12 @@ def test_general_chat_reuses_full_settings_dialog_and_preferences() -> None:
     assert ".general-reply-meta" in general
 
 
-def test_general_chat_settings_menu_keeps_legacy_entry_and_accessibility() -> None:
+def test_general_chat_settings_trigger_opens_shared_dialog_directly() -> None:
     source = (CHAT / "chat-general.mjs").read_text(encoding="utf-8")
-    assert "id: 'general-settings-menu'" in source
-    assert "role: 'menu'" in source
-    assert "'aria-haspopup': 'menu'" in source
-    assert "'aria-controls': 'general-settings-menu'" in source
-    assert "'aria-expanded': 'false'" in source
-    assert "href: '/ui/chat/?mode=legacy'" in source
-    assert "Settings…'" in source
-    assert "AI model'" in source
-    assert "GitHub cloud'" in source
+    assert "settingsTrigger.addEventListener('click', () => openGeneralSettings('general'))" in source
+    assert "'aria-haspopup': 'dialog'" in source
+    for removed in ("general-settings-menu", "settingsMenu", "Settings…", "AI model", "GitHub cloud"):
+        assert removed not in source, removed
 
 
 def test_settings_preferences_and_chat_helpers_behave() -> None:

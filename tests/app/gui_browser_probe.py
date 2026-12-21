@@ -331,29 +331,17 @@ def run_settings_checks(cdp: CDP, base_url: str) -> dict:
     cdp.viewport(390)
     cdp.navigate(base_url)
     cdp.click(".general-header-logo", wait=0.4)
-    cdp.click(".general-settings-trigger", wait=0.15)
-    menu_open = cdp.evaluate("""(() => ({
-      hidden: document.getElementById('general-settings-menu').hidden,
-      expanded: document.querySelector('.general-settings-trigger').getAttribute('aria-expanded'),
-      activeText: (document.activeElement || {}).innerText || '',
-      items: [...document.querySelectorAll('#general-settings-menu [role="menuitem"]')].map((el) => el.innerText)
-    }))()""")
-    cdp.evaluate(
-        "(document.activeElement || document).dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown', bubbles: true, cancelable: true}))"
-    )
-    time.sleep(0.1)
-    arrow_text = cdp.evaluate("(document.activeElement || {}).innerText || ''")
-    cdp.evaluate(
-        "document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}))"
-    )
-    time.sleep(0.1)
-    menu_closed = cdp.evaluate("""(() => ({
-      hidden: document.getElementById('general-settings-menu').hidden,
-      activeClass: (document.activeElement || {}).className || ''
-    }))()""")
-    cdp.click(".general-settings-trigger", wait=0.15)
-    cdp.evaluate("document.querySelector('#general-settings-menu [role=\"menuitem\"]').click()")
-    time.sleep(0.25)
+    cdp.click(".general-settings-trigger", wait=0.25)
+    opened = cdp.evaluate("""(() => {
+      const d = document.querySelector('.settings-dialog');
+      const trigger = document.querySelector('.general-settings-trigger');
+      return {
+        dialogPresent: Boolean(d && d.open),
+        menuPresent: Boolean(document.getElementById('general-settings-menu')),
+        ariaHaspopup: trigger ? trigger.getAttribute('aria-haspopup') : null,
+        activeInDialog: Boolean(d && d.contains(document.activeElement))
+      };
+    })()""")
     dialog = cdp.evaluate("""(() => {
       const d = document.querySelector('.settings-dialog');
       if (!d) return null;
@@ -398,13 +386,9 @@ def run_settings_checks(cdp: CDP, base_url: str) -> dict:
     time.sleep(0.2)
     enter_after["feedbackAfter"] = cdp.evaluate("(document.querySelector('.composer-feedback') || {}).innerText || ''")
     checks = {
-        "menu_opens_and_focuses_first": menu_open["hidden"] is False
-        and menu_open["expanded"] == "true"
-        and bool(menu_open.get("items")) and menu_open["activeText"] == menu_open["items"][0],
-        "menu_arrow_down_moves_focus": bool(menu_open.get("items")) and len(menu_open["items"]) > 1
-        and arrow_text == menu_open["items"][1],
-        "menu_escape_closes_and_returns_focus": menu_closed["hidden"] is True
-        and "general-settings-trigger" in menu_closed["activeClass"],
+        "settings_trigger_opens_dialog_directly": opened["dialogPresent"]
+        and not opened["menuPresent"] and opened["ariaHaspopup"] == "dialog"
+        and opened["activeInDialog"],
         "settings_dialog_open_full_height": bool(dialog and dialog["open"]
         and abs(dialog["w"] - dialog["vw"]) <= 1 and abs(dialog["h"] - dialog["vh"]) <= 1),
         "chat_preferences_saved": bool(chat_settings and chat_settings["saved"]
@@ -417,7 +401,7 @@ def run_settings_checks(cdp: CDP, base_url: str) -> dict:
         "plain_enter_does_not_submit_when_disabled": "请先添加" not in enter["feedback"],
         "ctrl_enter_submits_without_task": "请先添加" in enter_after.get("feedbackAfter", ""),
     }
-    return {"checks": checks, "passed": all(checks.values()), "menu_open": menu_open,
+    return {"checks": checks, "passed": all(checks.values()), "opened": opened,
             "dialog": dialog, "chat_settings": chat_settings, "enter": {**enter, **enter_after}}
 
 
@@ -426,9 +410,7 @@ def run_motion_and_language_checks(cdp: CDP, base_url: str) -> dict:
     cdp.evaluate("localStorage.removeItem('binaryrepair.settings.v1'); true")
     cdp.navigate(base_url)
     cdp.click(".general-header-logo", wait=0.4)
-    cdp.click(".general-settings-trigger", wait=0.15)
-    cdp.evaluate("document.querySelector('#general-settings-menu [role=\"menuitem\"]').click()")
-    time.sleep(0.2)
+    cdp.click(".general-settings-trigger", wait=0.25)
     cdp.evaluate("document.querySelectorAll('.settings-nav-item')[0].click()")
     time.sleep(0.1)
     motion_set = cdp.evaluate("""(() => {
@@ -466,9 +448,7 @@ def run_motion_and_language_checks(cdp: CDP, base_url: str) -> dict:
     cdp.evaluate("localStorage.removeItem('binaryrepair.settings.v1'); true")
     cdp.navigate(base_url)
     cdp.click(".general-header-logo", wait=0.4)
-    cdp.click(".general-settings-trigger", wait=0.15)
-    cdp.evaluate("document.querySelector('#general-settings-menu [role=\"menuitem\"]').click()")
-    time.sleep(0.2)
+    cdp.click(".general-settings-trigger", wait=0.25)
     cdp.evaluate("document.querySelectorAll('.settings-nav-item')[0].click()")
     time.sleep(0.1)
     cdp.evaluate("document.querySelector('.settings-language-option[lang=\"zh-Hant\"]').click()")

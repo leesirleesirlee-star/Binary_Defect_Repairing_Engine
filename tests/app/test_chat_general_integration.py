@@ -53,7 +53,6 @@ def test_general_chat_only_uses_general_upload_and_not_legacy_probe() -> None:
         "/api/github/status",
         "/api/assistant/key",
         "mountWorkspace",
-        "/ui/chat/?mode=legacy",
     ):
         assert marker in source, marker
     # The general mode keeps the old Chat pattern: conversation + composer on
@@ -66,7 +65,8 @@ def test_general_chat_only_uses_general_upload_and_not_legacy_probe() -> None:
         "class: 'execution-pane glass general-execution'",
         "id: 'workspace-root'",
         "showSidebar: false",
-        "general-settings-menu",
+        "settingsTrigger.addEventListener('click', () => openGeneralSettings('general'))",
+        "'aria-haspopup': 'dialog'",
         "icon('menu', 17)",
         "general-summary-toggle",
         "general-header-logo",
@@ -103,6 +103,10 @@ def test_general_chat_only_uses_general_upload_and_not_legacy_probe() -> None:
         "fromHeight",
         "executionPane.animate",
         "summaryToggleBusy",
+        "general-settings-menu",
+        "settingsMenu",
+        "openGeneralSettings('model')",
+        "openGeneralSettings('github')",
     ):
         assert forbidden not in source, forbidden
 

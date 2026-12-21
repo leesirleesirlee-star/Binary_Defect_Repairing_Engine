@@ -275,39 +275,6 @@ html, body { height: 100%; }
 .general-execution.summary-collapsed .general-milestones .pipeline-status::before { display: none; }
 .general-stage-warn .pipeline-status { color: var(--warn); }
 .general-chat .composer { margin: 0; }
-.general-settings-menu {
-  position: fixed;
-  z-index: 60;
-  display: grid;
-  gap: .12rem;
-  width: 13.2rem;
-  padding: .32rem;
-  border: 1px solid var(--line);
-  border-radius: .85rem;
-  background: var(--opaque);
-  box-shadow: 0 .45rem 1.2rem rgba(8, 6, 22, .32);
-}
-.general-settings-menu[hidden] { display: none; }
-.general-settings-item {
-  display: flex;
-  align-items: center;
-  gap: .55rem;
-  width: 100%;
-  padding: .52rem .6rem;
-  border: 0;
-  border-radius: .58rem;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: .79rem;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease;
-}
-.general-settings-item:hover, .general-settings-item:focus-visible { background: var(--accent-soft); color: var(--text); }
-.general-settings-item svg { flex: none; color: var(--muted); }
-.general-settings-item:hover svg, .general-settings-item:focus-visible svg { color: var(--accent); }
 .general-connection {
   display: inline-flex;
   align-items: center;
