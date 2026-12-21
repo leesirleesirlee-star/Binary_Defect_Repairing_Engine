@@ -1,0 +1,112 @@
+# Hermetic Replay Runner & Provider=0 Evidence (Wave 6D-2, module:infra)
+
+Date: 2026-12-21. Scope: module:infra. Stacked on Wave 6D-1 (module:jobs replay core).
+
+## Purpose
+
+`scripts/hermetic_replay.py` runs the frozen-fixture replay core twice in fresh
+worker processes under an OS-level network isolation backend and the observer
+guard, verifies positive controls, and asks the jobs manifest CLI to assemble
+`HermeticReplayRunManifestV1`. It never imports `pipeline.jobs` directly (it uses
+the public `python -m pipeline.jobs.replay` CLI via subprocess), never calls a
+real provider, never executes a candidate, never invokes the verifier and never
+creates OutcomeV2/EvidenceBundle/ReleaseEnvelope.
+
+## Components
+
+- `scripts/hermetic_replay_guard.py`: copied to a temporary directory as
+  `sitecustomize.py`; loaded by every worker/control/Python child. It wraps the
+  public `pipeline.ai.provider.call_chat` for provider-call counting (replay-role
+  calls are counted and blocked) and installs a Python audit hook for
+  socket/HTTP/DNS/subprocess events. Non-loopback network attempts and all
+  replay-role network attempts are recorded and blocked. It writes a JSONL audit
+  log (event names/addresses only, no secrets) and per-process summary JSON.
+- `scripts/hermetic_replay_control.py`: controlled local-endpoint probe.
+  `provider` mode makes one wrapped provider call to the runner-owned loopback
+  endpoint; `child` mode spawns a fresh Python child that attempts the same path.
+- `scripts/hermetic_replay.py`: runner CLI (`run`).
+
+## Isolation backends
+
+- macOS: `sandbox-exec -p '(version 1) (allow default) (deny network*)'`
+  (`sandbox_exec_macos`).
+- Linux: direct `unshare --net` (`linux_netns`), fallback `sudo -n unshare --net`
+  (`linux_netns_sudo`), optional `bwrap --unshare-net --bind / /` (`bwrap_netns`).
+  For sudo/bwrap, the minimal worker environment is passed explicitly through
+  `/usr/bin/env` because those wrappers reset or sanitize the environment.
+- If no requested/auto backend is usable, the runner writes
+  `runner_failure.json` with `status=isolation_unavailable`, exits non-zero and
+  never emits a consistent manifest. There is no silent downgrade to
+  observer-only mode.
+
+## Controls
+
+1. Observer positive control (no OS isolation, guard active, role=control):
+   control script calls the provider client against the loopback endpoint; the
+   runner requires endpoint hits >= 1, wrapped provider calls >= 1 and at least one
+   socket/HTTP audit event. Otherwise `observer_invalid`.
+2. Isolation positive control (OS isolation + guard active, role=control, child
+   mode): the parent spawns a child that attempts the same local provider/socket
+   path. The runner requires zero endpoint hits, a child guard summary with a
+   provider attempt, at least one child network audit event, a parent subprocess
+   event, and exit code 0. Otherwise `isolation_invalid` or `child_control_failed`.
+
+The guard records subprocess creation and every Python child inherits it; the
+OS sandbox/netns applies to all descendants. On Linux, `strace -f -e trace=network`
+additionally records network syscalls for both workers when strace is available,
+and the manifest counts outbound network operation syscalls (connect/send/recv/
+bind/listen/accept). macOS has no unprivileged syscall tracer; its manifest
+explicitly reports `syscall_trace.backend=null` and coverage
+`observer audit hooks + inherited OS sandbox/netns; no syscall tracer` rather
+than claiming syscall-level observation.
+
+## Environment and credentials
+
+Worker/control environments are rebuilt from an allowlist (PATH, HOME, TMPDIR,
+LANG, LC_ALL, TZ, plus explicit PYTHONPATH/PYTHONDONTWRITEBYTECODE/HERMETIC_*
+internal values). Any `*_API_KEY`, `*_TOKEN`, `*_SECRET`, `*_PASSWORD` or known
+provider/GitHub variable is dropped. The observation records only allowlist keys,
+stripped names and `forbidden_present=[]`; no secret values are written to logs,
+evidence or commands.
+
+## Runner workflow
+
+`python scripts/hermetic_replay.py run --repo REPO --fixture DIR --out NEW_DIR
+[--main-sha SHA] [--historical-outcome FILE] [--isolation auto|macos-sandbox|linux-netns|bwrap-netns]`
+
+1. Requires a clean git checkout and an output directory outside the repository.
+   Records `main_sha` (default origin/main, or explicit) and `tested_code_sha`
+   (git HEAD). `evidence_commit_sha` is recorded in the local audit report (it may
+   differ only if later evidence-only commits are made; `tested_code_sha` stays
+   bound to the code that ran).
+2. Resolves the OS backend; fails closed if unavailable.
+3. Runs both positive controls; fails closed on any mismatch.
+4. Runs two independent replay workers in fresh output directories under OS
+   isolation + guard. Requires exit 0, guard summaries present, provider wrapper
+   import ok, provider_call_count=0, network_events=0, no forbidden env.
+5. Writes `run1.log`/`run2.log`, observer audit logs/summaries, optional strace
+   traces, evidence file hashes, `observation.json`; invokes the jobs manifest
+   CLI to write `manifest.json`.
+6. Verifies the fixture tree is unchanged and that no EvidenceBundle/ReleaseEnvelope
+   artifact was created. Exit 0 only for `replay_status=consistent`.
+
+The observation evidence hash is the SHA-256 of canonical JSON over all files
+under the output directory except observation/manifest/failure JSON; run_log_sha256
+is SHA-256 of run1.log + run2.log bytes; observer_evidence_sha256 is the same
+canonical-list hash over observer/ files. The jobs core recomputes
+evidence_sha256 and records observation_sha256.
+
+## Honest scope and limits
+
+- The first Wave 6D fixture has no production persisted RepairJobV1/OutcomeV2;
+  `scope=fixture_replay_only`, `historical_outcome_sha256=null`, `verdict=null`.
+  When a real frozen fixture + historical outcome is supplied, the jobs core
+  checks the seven frozen binding fields and sets `historical_outcome_checked`.
+- Provider call counting is the wrapped public provider client boundary in every
+  guarded Python process; provider calls from native non-Python code are outside
+  Python observation and are covered only by OS isolation + (Linux) syscall trace.
+- Physical weak/mobile devices, CI Chrome, real verifier/Outcome execution and
+  Gate/Stage 0/Release status are out of scope. No EvidenceBundle/ReleaseEnvelope
+  is produced or merged.
+- Linux evidence is collected in a disposable local Lima VM only when available;
+  if not available it is marked NOT_MEASURED and not replaced by macOS results.
