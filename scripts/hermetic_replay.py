@@ -304,8 +304,6 @@ def select_backend(
                     out=str(out),
                     work=str(work),
                     python_prefixes=_python_read_roots(),
-                    uid=os.getuid(),
-                    gid=os.getgid(),
                 )
                 candidates.append(("sudo", [sudo_path, "-n", *sudo_bwrap]))
             chosen: tuple[str, list[str], str] | None = None
@@ -351,7 +349,7 @@ def select_backend(
             record["pid_namespace"] = "unshare-pid"
             record["user_namespace"] = "unshare-user" if mode == "sudo" else "bwrap-default"
             record["probe_output"] = probe_output[:200]
-            record["effective_uid"] = os.getuid() if mode == "sudo" else "self"
+            record["effective_uid"] = "root_in_restricted_namespaces" if mode == "sudo" else "self"
             return {
                 "name": "bwrap_netns",
                 "prefix": prefix,
