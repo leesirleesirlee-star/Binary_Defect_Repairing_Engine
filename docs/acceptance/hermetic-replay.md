@@ -132,3 +132,22 @@ evidence_sha256 and records observation_sha256.
 - Observation/manifest isolation records filesystem_policy, policy version,
   policy SHA and control checks. This remains fixture-only replay, not production
   verification or a complete host sandbox.
+
+## Wave 6D-3B: resource and process-tree containment
+
+--resource-profile standard|strict (default standard) and optional --resource-config JSON
+add HermeticResourcePolicyV1 (wall timeout, CPU, memory/RLIMIT_AS, max open FDs,
+file size, max output bytes, temp disk bytes, max processes). The guard applies
+CPU/AS/FSIZE/NOFILE/CORE rlimits from HERMETIC_RESOURCE_POLICY in every guarded
+Python process; limits are inherited by its children. Runner launches each child
+in its own session/process group, enforces wall timeout, kills and reaps the whole
+group (TERM then KILL), detects/reaps lingering children, and fails closed on
+termination failure. Observed wall time, output/temp bytes and cgroup stats are
+recorded separately from policy limits; unobserved fields are null/unavailable,
+not zero.
+
+--resource-profile strict requires the Linux cgroup v2 helper (hermetic_replay_cgroup.py
+via sudo -n) and fails closed with resource_policy_unavailable where unavailable
+(for example macOS); standard records cgroup_v2=not_requested and explicit
+unavailable fields. This is resource containment, not a production sandbox or
+verifier verdict.

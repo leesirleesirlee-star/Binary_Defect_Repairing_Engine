@@ -172,3 +172,41 @@ def build_bwrap_command(
     command += ["--bind", work, work]
     command += ["--chdir", repo]
     return command
+
+
+RESOURCE_POLICY_VERSION = "HermeticResourcePolicyV1"
+DEFAULT_RESOURCE_POLICY = {
+    "policy_version": RESOURCE_POLICY_VERSION,
+    "wall_timeout_s": 180.0,
+    "cpu_time_s": 120,
+    "memory_bytes": 2 * 1024 * 1024 * 1024,
+    "max_processes": 32,
+    "max_open_fds": 256,
+    "max_file_size_bytes": 64 * 1024 * 1024,
+    "max_output_bytes": 256 * 1024 * 1024,
+    "max_temp_disk_bytes": 128 * 1024 * 1024,
+}
+
+
+def resource_policy(
+    overrides: dict[str, Any] | None = None, *, profile: str = "standard"
+) -> dict[str, Any]:
+    value = dict(DEFAULT_RESOURCE_POLICY)
+    if overrides:
+        for key, item in overrides.items():
+            if key in value and key != "policy_version":
+                value[key] = item
+    value["profile"] = profile
+    value["enforcement"] = {
+        "wall_timeout": "process_group_watchdog",
+        "cpu_time": "setrlimit_rlimit_cpu",
+        "memory": "setrlimit_rlimit_as",
+        "open_fds": "setrlimit_rlimit_nofile",
+        "file_size": "setrlimit_rlimit_fsize",
+        "max_processes": "cgroup_v2_pids" if profile == "strict" else "unavailable",
+        "output_bytes": "runner_measurement",
+        "temp_disk": "runner_measurement",
+        "process_tree": "session_process_group_kill",
+    }
+    value["policy_sha256"] = policy_sha256(value)
+    return value

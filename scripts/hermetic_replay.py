@@ -16,10 +16,12 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -33,6 +35,7 @@ import hermetic_replay_policy as policy  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 GUARD_SOURCE = ROOT / "scripts" / "hermetic_replay_guard.py"
 CONTROL_SOURCE = ROOT / "scripts" / "hermetic_replay_control.py"
+CGROUP_SOURCE = ROOT / "scripts" / "hermetic_replay_cgroup.py"
 SANDBOX_PROFILE = "(version 1) (allow default) (deny network*)"
 ALLOWED_BACKENDS = ("sandbox_exec_macos", "linux_netns", "linux_netns_sudo", "bwrap_netns")
 SENSITIVE_NAMES = (
@@ -119,6 +122,7 @@ def build_env(
     source: dict[str, str] | None = None,
     work_root: Path | None = None,
     label: str = "env",
+    resource_policy: dict[str, Any] | None = None,
 ) -> tuple[dict[str, str], dict[str, Any]]:
     origin = dict(os.environ if source is None else source)
     stripped = sorted(name for name in origin if _is_sensitive(name))
@@ -139,6 +143,10 @@ def build_env(
     env["HERMETIC_ROLE"] = role
     env["HERMETIC_AUDIT_LOG"] = str(audit_log)
     env["HERMETIC_SUMMARY_DIR"] = str(summary_dir)
+    if resource_policy is not None:
+        env["HERMETIC_RESOURCE_POLICY"] = json.dumps(
+            resource_policy, sort_keys=True, separators=(",", ":")
+        )
     forbidden_present = sorted(name for name in env if _is_sensitive(name))
     credentials = {
         "allowlist": sorted(env),
@@ -148,6 +156,9 @@ def build_env(
         "isolated_env_names": sorted(isolated_dirs),
         "isolated_env_categories": isolated_dirs,
         "host_home_isolated": True,
+        "resource_policy_sha256": (
+            resource_policy.get("policy_sha256") if resource_policy is not None else None
+        ),
     }
     return env, credentials
 
@@ -409,21 +420,153 @@ def _last_json(stdout: str) -> dict[str, Any] | None:
     return None
 
 
+class _ProcResult:
+    def __init__(
+        self,
+        *,
+        returncode: int | None,
+        stdout: str,
+        stderr: str,
+        timed_out: bool,
+        wall_seconds: float,
+        terminated_pids: list[int],
+        kill_errors: list[str],
+        residual_pids: list[int],
+        lingering_reaped: bool,
+    ) -> None:
+        self.returncode = returncode
+        self.stdout = stdout
+        self.stderr = stderr
+        self.timed_out = timed_out
+        self.wall_seconds = wall_seconds
+        self.terminated_pids = terminated_pids
+        self.kill_errors = kill_errors
+        self.residual_pids = residual_pids
+        self.lingering_reaped = lingering_reaped
+
+
+def _group_members(pgid: int) -> list[int]:
+    try:
+        proc = subprocess.run(
+            ["ps", "-axo", "pid=,pgid="],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return []
+    members: list[int] = []
+    for line in proc.stdout.splitlines():
+        parts = line.split()
+        if len(parts) != 2:
+            continue
+        try:
+            pid = int(parts[0])
+            group = int(parts[1])
+        except ValueError:
+            continue
+        if group == pgid and pid != os.getpid():
+            members.append(pid)
+    return sorted(set(members))
+
+
+def _kill_group(pgid: int, sig: int, errors: list[str]) -> list[int]:
+    members = _group_members(pgid)
+    try:
+        os.killpg(pgid, sig)
+    except ProcessLookupError:
+        return []
+    except OSError as exc:
+        errors.append(f"killpg({sig}):{type(exc).__name__}")
+    return members
+
+
 def _run_process(
     command: list[str],
     *,
     cwd: Path,
     env: dict[str, str],
     timeout: float,
-) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        command,
-        cwd=str(cwd),
-        env=env,
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-        check=False,
+) -> _ProcResult:
+    start = time.monotonic()
+    terminated: list[int] = []
+    errors: list[str] = []
+    lingering_reaped = False
+    timed_out = False
+    try:
+        proc = subprocess.Popen(
+            command,
+            cwd=str(cwd),
+            env=env,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            start_new_session=True,
+        )
+    except OSError as exc:
+        return _ProcResult(
+            returncode=127,
+            stdout="",
+            stderr=type(exc).__name__ + ": " + str(exc),
+            timed_out=False,
+            wall_seconds=round(time.monotonic() - start, 6),
+            terminated_pids=[],
+            kill_errors=["spawn:" + type(exc).__name__],
+            residual_pids=[],
+            lingering_reaped=False,
+        )
+    pgid = proc.pid
+    out = ""
+    err = ""
+    try:
+        try:
+            out, err = proc.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            if proc.poll() is None:
+                timed_out = True
+                terminated += _kill_group(pgid, signal.SIGTERM, errors)
+            else:
+                lingering_reaped = True
+                terminated += _kill_group(pgid, signal.SIGTERM, errors)
+            try:
+                out, err = proc.communicate(timeout=3)
+            except subprocess.TimeoutExpired:
+                terminated += _kill_group(pgid, signal.SIGKILL, errors)
+                try:
+                    out, err = proc.communicate(timeout=5)
+                except subprocess.TimeoutExpired:
+                    errors.append("communicate_timeout_after_sigkill")
+                    out, err = "", ""
+        members = _group_members(pgid)
+        if members:
+            lingering_reaped = True
+            terminated += _kill_group(pgid, signal.SIGTERM, errors)
+            for _ in range(10):
+                time.sleep(0.1)
+                if not _group_members(pgid):
+                    break
+            if _group_members(pgid):
+                terminated += _kill_group(pgid, signal.SIGKILL, errors)
+                time.sleep(0.2)
+        residual = _group_members(pgid)
+    finally:
+        if proc.poll() is None:
+            _kill_group(pgid, signal.SIGKILL, errors)
+            try:
+                proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                errors.append("wait_timeout")
+    return _ProcResult(
+        returncode=proc.returncode,
+        stdout=out or "",
+        stderr=err or "",
+        timed_out=timed_out,
+        wall_seconds=round(time.monotonic() - start, 6),
+        terminated_pids=sorted(set(terminated)),
+        kill_errors=errors,
+        residual_pids=residual,
+        lingering_reaped=lingering_reaped,
     )
 
 
@@ -460,6 +603,7 @@ def _observer_control(
     counter: _Counter,
     timeout: float,
     work_root: Path,
+    resource_policy: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     base = out / "observer" / "control_observer"
     base.mkdir(parents=True, exist_ok=True)
@@ -474,6 +618,7 @@ def _observer_control(
         summary_dir=summary_dir,
         work_root=work_root,
         label="observer",
+        resource_policy=resource_policy,
     )
     with counter.lock:
         before = len(counter.hits)
@@ -514,6 +659,7 @@ def _isolation_control(
     counter: _Counter,
     timeout: float,
     work_root: Path,
+    resource_policy: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     base = out / "observer" / "control_isolation"
     base.mkdir(parents=True, exist_ok=True)
@@ -528,6 +674,7 @@ def _isolation_control(
         summary_dir=summary_dir,
         work_root=work_root,
         label="isolation",
+        resource_policy=resource_policy,
     )
     with counter.lock:
         before = len(counter.hits)
@@ -589,6 +736,7 @@ def _run_worker(
     timeout: float,
     strace_executable: str | None,
     work_root: Path,
+    resource_policy: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     run_out = out / f"run{index}"
     base = out / "observer" / f"run{index}"
@@ -604,6 +752,7 @@ def _run_worker(
         summary_dir=summary_dir,
         work_root=work_root,
         label=f"run{index}",
+        resource_policy=resource_policy,
     )
     payload = [
         sys.executable,
@@ -634,10 +783,43 @@ def _run_worker(
             *payload,
         ]
     command = _wrap_command(backend, payload_with_trace, env)
+    cgroup_name = None
+    if resource_policy is not None and resource_policy.get("profile") == "strict":
+        cgroup_name = f"hrr-{os.getpid()}-{index}-{int(time.time() * 1000)}"
+        command = [
+            "sudo",
+            "-n",
+            sys.executable,
+            str(CGROUP_SOURCE),
+            "exec",
+            "--name",
+            cgroup_name,
+            "--policy",
+            json.dumps(resource_policy, sort_keys=True, separators=(",", ":")),
+            "--",
+            *command,
+        ]
     proc = _run_process(command, cwd=repo, env=env, timeout=timeout)
     (out / f"run{index}.log").write_text(
         proc.stdout + "\n--- STDERR ---\n" + proc.stderr, encoding="utf-8"
     )
+    cgroup_stats = None
+    cgroup_kill = None
+    if cgroup_name is not None:
+        stats_proc = _run_process(
+            ["sudo", "-n", sys.executable, str(CGROUP_SOURCE), "stats", "--name", cgroup_name],
+            cwd=repo,
+            env=_probe_env(),
+            timeout=15,
+        )
+        cgroup_stats = _last_json(stats_proc.stdout)
+        kill_proc = _run_process(
+            ["sudo", "-n", sys.executable, str(CGROUP_SOURCE), "kill", "--name", cgroup_name],
+            cwd=repo,
+            env=_probe_env(),
+            timeout=15,
+        )
+        cgroup_kill = _last_json(kill_proc.stdout)
     summaries = _read_summaries(summary_dir)
     events = _read_events(audit_log)
     provider_calls = sum(int(item.get("provider_calls", 0)) for item in summaries)
@@ -666,7 +848,47 @@ def _run_worker(
         "sensitive_env_observed": sensitive,
         "trace_path": trace_path,
         "trace_syscall_count": trace_count,
+        "timed_out": proc.timed_out,
+        "wall_seconds": proc.wall_seconds,
+        "terminated_pids": proc.terminated_pids,
+        "kill_errors": proc.kill_errors,
+        "residual_pids": proc.residual_pids,
+        "lingering_reaped": proc.lingering_reaped,
+        "output_bytes": _dir_bytes(run_out),
+        "temp_bytes": _dir_bytes(work_root / f"run{index}"),
+        "cgroup": cgroup_stats,
+        "cgroup_kill": cgroup_kill,
+        "guard_resource_limits": [
+            {
+                "pid": item.get("pid"),
+                "applied": item.get("resource_limits_applied", {}),
+                "errors": item.get("resource_limit_errors", []),
+            }
+            for item in summaries
+        ],
     }
+
+
+def _dir_bytes(root: Path) -> int:
+    if not root.exists():
+        return 0
+    return sum(path.stat().st_size for path in root.rglob("*") if path.is_file())
+
+
+def _cgroup_check() -> bool:
+    if not sys.platform.startswith("linux"):
+        return False
+    sudo = shutil.which("sudo")
+    if not sudo:
+        return False
+    proc = _run_process(
+        [sudo, "-n", sys.executable, str(CGROUP_SOURCE), "check"],
+        cwd=ROOT,
+        env=_probe_env(),
+        timeout=15,
+    )
+    payload = _last_json(proc.stdout)
+    return bool(proc.returncode == 0 and payload and payload.get("available") is True)
 
 
 def _filesystem_control(
@@ -676,6 +898,7 @@ def _filesystem_control(
     backend: dict[str, Any],
     work_root: Path,
     timeout: float,
+    resource_policy: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     base = out / "observer" / "control_filesystem"
     base.mkdir(parents=True, exist_ok=True)
@@ -696,6 +919,7 @@ def _filesystem_control(
         summary_dir=summary_dir,
         work_root=fs_root,
         label="filesystem",
+        resource_policy=resource_policy,
     )
     try:
         canary.write_text("not-a-real-secret-canary", encoding="utf-8")
@@ -809,11 +1033,29 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
     if not fixture.is_dir():
         shutil.rmtree(work, ignore_errors=True)
         return fail("fixture_integrity_failed", "fixture directory missing")
+    overrides: dict[str, Any] = {}
+    if getattr(args, "resource_config", None):
+        try:
+            loaded = json.loads(Path(args.resource_config).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            shutil.rmtree(work, ignore_errors=True)
+            return fail("resource_policy_invalid", type(exc).__name__)
+        if isinstance(loaded, dict):
+            overrides.update(loaded)
+    if args.timeout != 180.0:
+        overrides.setdefault("wall_timeout_s", args.timeout)
+    resource = policy.resource_policy(overrides, profile=args.resource_profile)
+    if args.resource_profile == "strict" and not _cgroup_check():
+        shutil.rmtree(work, ignore_errors=True)
+        return fail(
+            "resource_policy_unavailable",
+            "strict resource policy requires cgroup v2 helper (Linux) and is unavailable here",
+        )
     fixture_before = _tree_hashes(fixture)
     server, counter, control_url = _start_control_server()
     try:
         observer = _observer_control(
-            out, repo, guard_dir, backend, control_url, counter, args.timeout, work_env
+            out, repo, guard_dir, backend, control_url, counter, args.timeout, work_env, resource
         )
         if observer["status"] != "observed":
             return fail(
@@ -822,7 +1064,7 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
                 {"observer": observer},
             )
         isolation = _isolation_control(
-            out, repo, guard_dir, backend, control_url, counter, args.timeout, work_env
+            out, repo, guard_dir, backend, control_url, counter, args.timeout, work_env, resource
         )
         if isolation["status"] != "blocked":
             return fail(
@@ -832,7 +1074,9 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
             )
         filesystem = None
         if args.filesystem_policy == "strict":
-            filesystem = _filesystem_control(out, repo, guard_dir, backend, work_env, args.timeout)
+            filesystem = _filesystem_control(
+                out, repo, guard_dir, backend, work_env, args.timeout, resource
+            )
             if filesystem["status"] != "enforced":
                 return fail(
                     "filesystem_control_failed",
@@ -863,9 +1107,51 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
                     args.timeout,
                     strace_executable,
                     work_env,
+                    resource,
                 )
             )
         for item in runs:
+            if item["timed_out"]:
+                return fail(
+                    "timeout",
+                    f"worker run {item['index']} timed out; process group terminated",
+                    {
+                        "terminated_pids": item["terminated_pids"],
+                        "kill_errors": item["kill_errors"],
+                    },
+                )
+            if item["kill_errors"] or item["residual_pids"]:
+                return fail(
+                    "termination_failed",
+                    f"worker run {item['index']} process group could not be fully reaped",
+                    {
+                        "kill_errors": item["kill_errors"],
+                        "residual_pids": item["residual_pids"],
+                    },
+                )
+            guard_resource_errors = [
+                error
+                for summary in item["guard_resource_limits"]
+                for error in summary.get("errors", [])
+            ]
+            if guard_resource_errors:
+                return fail(
+                    "resource_limit_failed",
+                    "resource limits could not be applied in worker",
+                    {"errors": guard_resource_errors},
+                )
+            if item["output_bytes"] > int(resource["max_output_bytes"]):
+                return fail(
+                    "resource_limit_exceeded",
+                    f"worker run {item['index']} output exceeded max_output_bytes",
+                    {"output_bytes": item["output_bytes"]},
+                )
+            if item["temp_bytes"] > int(resource["max_temp_disk_bytes"]):
+                return fail(
+                    "resource_limit_exceeded",
+                    f"worker run {item['index']} temp data exceeded max_temp_disk_bytes",
+                    {"temp_bytes": item["temp_bytes"]},
+                )
             if item["returncode"] != 0:
                 return fail(
                     "replay_worker_failed",
@@ -956,6 +1242,41 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
                         if filesystem is not None
                         else {"status": "not_enforced", "checks": None, "returncode": None}
                     ),
+                },
+                "resource": {
+                    "profile": args.resource_profile,
+                    "policy": resource,
+                    "observed": {
+                        "workers": [
+                            {
+                                "index": item["index"],
+                                "wall_seconds": item["wall_seconds"],
+                                "output_bytes": item["output_bytes"],
+                                "temp_bytes": item["temp_bytes"],
+                                "terminated_pids": item["terminated_pids"],
+                                "residual_pids": item["residual_pids"],
+                                "lingering_reaped": item["lingering_reaped"],
+                                "cgroup": item["cgroup"],
+                                "cgroup_kill": item["cgroup_kill"],
+                            }
+                            for item in runs
+                        ],
+                        "guard_rlimit": [item["guard_resource_limits"] for item in runs],
+                        "wall_seconds_total": round(sum(item["wall_seconds"] for item in runs), 6),
+                        "output_bytes_total": sum(item["output_bytes"] for item in runs),
+                        "temp_bytes_total": sum(item["temp_bytes"] for item in runs),
+                        "cgroup_v2": "enforced"
+                        if args.resource_profile == "strict"
+                        else "not_requested",
+                        "unavailable": (
+                            {
+                                "memory_peak": "cgroup_v2_not_enforced_standard_profile",
+                                "process_count_peak": "cgroup_v2_not_enforced_standard_profile",
+                            }
+                            if args.resource_profile != "strict"
+                            else {}
+                        ),
+                    },
                 },
             },
             "positive_control": {
@@ -1076,6 +1397,12 @@ def main(argv: list[str] | None = None) -> int:
         default="standard",
         choices=("standard", "strict"),
     )
+    run_parser.add_argument(
+        "--resource-profile",
+        default="standard",
+        choices=("standard", "strict"),
+    )
+    run_parser.add_argument("--resource-config", default=None)
     run_parser.add_argument("--timeout", type=float, default=180.0)
     args = parser.parse_args(argv)
     try:
