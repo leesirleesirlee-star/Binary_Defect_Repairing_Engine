@@ -113,6 +113,58 @@ def test_general_chat_only_uses_general_upload_and_not_legacy_probe() -> None:
         assert forbidden not in source, forbidden
 
 
+def test_general_chat_composer_tray_glass_and_no_persistent_hint() -> None:
+    source = (UI / "chat" / "chat-general.mjs").read_text(encoding="utf-8")
+    css = (UI / "chat" / "general.css").read_text(encoding="utf-8")
+    # The old persistent "right pane does not write verdicts" hint is gone for
+    # an existing task; real errors/loading feedback is still owned elsewhere.
+    assert "可继续向助手提问" not in source
+    assert "右侧详情不会写入裁决，除非 verifier 持久化结果" not in source
+    assert "right pane only renders persisted verifier results" not in source
+    assert "else if (hasTask) feedback.textContent = '';" in source
+    # Attachment choices moved from composer-tools into the peek/spring tray.
+    old_tools = "binaryInput, casesInput, contractInput,\n    attachBinary, attachCases, attachContract,"
+    assert old_tools not in source
+    for marker in (
+        "class: 'general-attach-tray'",
+        "class: 'general-attach-peek'",
+        "class: 'control general-attach-option'",
+        "'aria-expanded': 'false', 'aria-controls': 'general-attach-options'",
+        "attachOptions.inert = true;",
+        "attachOptions.inert = !next;",
+        "attachPeek.setAttribute('aria-expanded', String(next));",
+        "attachTray.animate(next ? [",
+        "scale(1.025)",
+        "duration: next ? 560 : 260",
+        "cancelAttachTrayMotion()",
+        "el('div', {class: 'general-composer-wrap'}, attachTray, composer)",
+    ):
+        assert marker in source, marker
+    # The S1 contract upload is still required for authoring/execution and the
+    # contract choice/payload remain intact inside the reopened tray.
+    assert "text('合同', 'Contract')" in source
+    assert "payload.contract_base64 = await fileBase64(contractFile);" in source
+
+    for marker in (
+        "body:has(.general-chat)",
+        "--chat-pane-bg: linear-gradient(",
+        "--chat-aurora-a: rgba(88, 75, 232, .60);",
+        "backdrop-filter: var(--chat-pane-blur) !important;",
+        "backdrop-filter: blur(22px) saturate(145%) !important;",
+        ".general-chat:is(.rail-logo-pending, .rail-closing, .summary-transitioning) .chat-main.glass,",
+        "@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)",
+        ".general-attach-tray {",
+        "grid-template-rows: auto 0fr;",
+        ".general-attach-tray[data-open=\"true\"] {",
+        "grid-template-rows: auto 1fr;",
+        ".general-attach-option {",
+    ):
+        assert marker in css, marker
+    option_block = css.split(".general-attach-option {", 1)[1].split("}", 1)[0]
+    assert "border: 0;" in option_block
+    assert "background: transparent;" in option_block
+
+
 def test_welcome_primary_entry_is_general_chat_not_separate_workspaces_page() -> None:
     html = TestClient(app).get("/welcome").text
     assert 'href="/workspaces"' not in html

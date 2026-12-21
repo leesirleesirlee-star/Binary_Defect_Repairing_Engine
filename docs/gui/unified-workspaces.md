@@ -15,8 +15,8 @@
 > `grid-template-columns` track with WAAPI (460 ms open / 420 ms close), revealing
 > fixed-width rail content left-to-right while the chat column shifts right and the
 > logo ghost lands in the reserved empty slot; below 1280px the rail remains an
-> overlay using `translate3d`/`opacity` (200 ms). The details toggle never animates
-> layout and only fades/slides its revealed footer (180 ms);
+> overlay using `translate3d`/`opacity` (200 ms). The details toggle now uses the
+> explicit WAAPI node-slide tween documented below;
 > (2) uses three breakpoints: >=1280px rail + conversation + execution,
 > 768–1279px overlay rail drawer + conversation + execution, <=767px overlay
 > rail drawer + conversation with the execution pane docked below (max 42dvh);
@@ -96,6 +96,32 @@
 > `aria-hidden` until the open motion finishes. The rail-open frames and a
 > 90ms DOM probe confirmed only the ghost is visible in flight and the rail
 > logo slot is truly empty until handoff.
+
+> **Composer polish (2026-12-21):** the persistent "可继续向助手提问；右侧详情
+> 不会写入裁决，除非 verifier 持久化结果。" hint is removed for an existing task;
+> loading/error/composer validation feedback still uses `composer-feedback`.
+> General Chat gets its own deeper aurora backdrop and real frosted panes
+> (`body:has(.general-chat)` + `body[data-theme]` tokens; dark and light palettes):
+> `chat-main`/`execution-pane` use translucent gradients, 28px/26px
+> `backdrop-filter` blur with saturation and an inset top highlight, and the
+> composer uses 22px blur with its own lighter glass tint and focus border.
+> Backdrop blur is switched off only while `.rail-logo-pending`,
+> `.rail-closing` or `.summary-transitioning` is active, so the rail push and
+> details slide keep their cheap layout layers; `prefers-reduced-transparency`,
+> `prefers-contrast: more` and forced-colors fall back to opaque surfaces.
+>
+> **Attachment tray (2026-12-21):** the three borderless choices live in a
+> frosted card behind the composer, not in `composer-tools`. Collapsed at rest it
+> only peeks its rounded head (`添加材料` + chevron); clicking the head plays a
+> WAAPI spring (translate + scale overshoot, 560 ms) while CSS unfolds the
+> options row (0fr→1fr, 320 ms) and then fades in `二进制`, `用例`, `合同`.
+> Clicking outside or Escape closes it back to the compact head (260 ms);
+> `aria-expanded`, `aria-controls`, `aria-hidden` and `inert` keep the hidden
+> choices out of the tab order, and reduced-motion skips the spring. `合同` is
+> retained because General S1 authoring/execution needs a frozen
+> `RepairContractV1`: without it the upload admits only `analysis_only /
+> contract_missing` and can never author or execute; the button title explains
+> that role, and the upload payload is unchanged.
 
 Owner: M2 (`module:gui`). Gate: G4. Status: implementation for review
 (2026-12-16); this document does not claim general repair capability or a

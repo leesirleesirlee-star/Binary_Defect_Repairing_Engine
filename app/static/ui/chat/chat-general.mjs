@@ -509,12 +509,76 @@ const input = el('textarea', {rows: '1', maxlength: '6000', 'aria-label': text('
   }});
 if (handoffDraft) input.value = handoffDraft;
 
-const attachBinary = el('button', {type: 'button', class: 'control', onclick: () => binaryInput.click()},
-  icon('plus', 16), text('二进制', 'Binary'));
-const attachCases = el('button', {type: 'button', class: 'control', onclick: () => casesInput.click()},
-  icon('plus', 16), text('用例', 'Cases'));
-const attachContract = el('button', {type: 'button', class: 'control', onclick: () => contractInput.click()},
-  icon('plus', 16), text('合同', 'Contract'));
+const attachBinary = el('button', {type: 'button', class: 'control general-attach-option',
+  onclick: () => binaryInput.click()},
+  icon('plus', 15), text('二进制', 'Binary'));
+const attachCases = el('button', {type: 'button', class: 'control general-attach-option',
+  onclick: () => casesInput.click()},
+  icon('plus', 15), text('用例', 'Cases'));
+const attachContract = el('button', {type: 'button', class: 'control general-attach-option',
+  title: text('修复合同 JSON（S1 策略与执行需要）', 'Repair contract JSON (required for S1 authoring and execution)'),
+  onclick: () => contractInput.click()},
+  icon('plus', 15), text('合同', 'Contract'));
+const attachPeek = el('button', {type: 'button', class: 'general-attach-peek',
+  'aria-expanded': 'false', 'aria-controls': 'general-attach-options',
+  title: text('展开材料选项', 'Show attachment options')},
+  icon('plus', 15), el('span', {}, text('添加材料', 'Add files')), icon('chevron', 14));
+const attachOptions = el('div', {class: 'general-attach-options', id: 'general-attach-options',
+  'aria-hidden': 'true'}, attachBinary, attachCases, attachContract);
+attachOptions.inert = true;
+const attachTray = el('div', {class: 'general-attach-tray', 'data-open': 'false'}, attachPeek, attachOptions);
+let attachTrayOpen = false;
+let attachTrayMotion = null;
+
+function cancelAttachTrayMotion() {
+  if (!attachTrayMotion) return;
+  const motion = attachTrayMotion;
+  attachTrayMotion = null;
+  motion.onfinish = null;
+  motion.oncancel = null;
+  try { motion.cancel(); } catch { /* already settled */ }
+}
+
+function setAttachTrayOpen(next) {
+  if (attachTrayOpen === next) return;
+  attachTrayOpen = next;
+  attachTray.dataset.open = String(next);
+  attachPeek.setAttribute('aria-expanded', String(next));
+  attachPeek.title = next ? text('收起材料选项', 'Hide attachment options') : text('展开材料选项', 'Show attachment options');
+  attachOptions.inert = !next;
+  attachOptions.setAttribute('aria-hidden', String(!next));
+  cancelAttachTrayMotion();
+  if (motionReduced() || !attachTray.animate) return;
+  /* Spring pop: the card rises from behind the composer, overshoots slightly
+   * and settles. CSS folds the options row open underneath it. */
+  const motion = attachTray.animate(next ? [
+    {transform: 'translate3d(0, 8px, 0) scale(.94)'},
+    {transform: 'translate3d(0, -5px, 0) scale(1.025)', offset: .55},
+    {transform: 'translate3d(0, 2px, 0) scale(.992)', offset: .76},
+    {transform: 'translate3d(0, -1px, 0) scale(1.006)', offset: .9},
+    {transform: 'translate3d(0, 0, 0) scale(1)'},
+  ] : [
+    {transform: 'translate3d(0, 0, 0) scale(1)'},
+    {transform: 'translate3d(0, 3px, 0) scale(.985)'},
+    {transform: 'translate3d(0, 0, 0) scale(1)'},
+  ], {duration: next ? 560 : 260, easing: 'linear', fill: 'none'});
+  attachTrayMotion = motion;
+  motion.onfinish = () => { if (attachTrayMotion === motion) attachTrayMotion = null; };
+  motion.oncancel = () => { if (attachTrayMotion === motion) attachTrayMotion = null; };
+}
+
+attachPeek.addEventListener('click', () => setAttachTrayOpen(!attachTrayOpen));
+attachTray.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !attachTrayOpen) return;
+  event.preventDefault();
+  event.stopPropagation();
+  setAttachTrayOpen(false);
+  attachPeek.focus({preventScroll: true});
+});
+document.addEventListener('pointerdown', event => {
+  if (!attachTrayOpen || attachTray.contains(event.target)) return;
+  setAttachTrayOpen(false);
+}, true);
 const sendButton = el('button', {type: 'submit', class: 'control primary send-button', title: text('发送', 'Send'), 'aria-label': text('发送', 'Send')},
   icon('up', 18));
 const composer = el('form', {class: 'composer', onsubmit: event => {
@@ -524,7 +588,6 @@ const composer = el('form', {class: 'composer', onsubmit: event => {
   attached, input, feedback,
   el('div', {class: 'composer-tools'},
     binaryInput, casesInput, contractInput,
-    attachBinary, attachCases, attachContract,
     el('span', {class: 'spacer'}),
     sendButton));
 
@@ -631,6 +694,7 @@ window.addEventListener('binaryrepair:settings', event => {
   if (!motionReduced()) return;
   settleRailMotion();
   cancelSummaryMotion();
+  cancelAttachTrayMotion();
 });
 const executionPane = el('aside', {class: 'execution-pane glass general-execution', 'aria-label': text('执行详情', 'Run details')},
   el('header', {class: 'execution-head'},
@@ -644,7 +708,7 @@ const main = el('section', {class: 'chat-main glass'},
     el('h1', {class: 'chat-title'}, text('通用修复', 'General repair')),
     status),
   chatScroll,
-  el('footer', {class: 'composer-wrap'}, el('div', {class: 'general-composer-wrap'}, composer)));
+  el('footer', {class: 'composer-wrap'}, el('div', {class: 'general-composer-wrap'}, attachTray, composer)));
 
 shell = el('div', {class: 'chat-shell general-chat'}, railScrim, rail,
   el('main', {id: 'conversation', tabindex: '-1', class: 'workspace general-workspace'}, main, executionPane));
@@ -947,7 +1011,7 @@ function paintComposer() {
     if (hasFiles) feedback.textContent = caseFiles.length
       ? text('已就绪：发送会创建新的通用任务。', 'Ready: sending creates a new general task.')
       : text('已添加二进制，可继续添加正确/错误用例 JSON。', 'Binary attached; add the valid and failing case JSON files.');
-    else if (hasTask) feedback.textContent = text('可继续向助手提问；右侧详情不会写入裁决，除非 verifier 持久化结果。', 'Ask the assistant; the right pane only renders persisted verifier results.');
+    else if (hasTask) feedback.textContent = '';
     else feedback.textContent = text('第 1 步：先添加二进制文件（.elf）。', 'Step 1: attach the ELF binary (.elf).');
   }
   paintAttachments();
