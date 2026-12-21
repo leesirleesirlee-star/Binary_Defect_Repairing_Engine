@@ -16,6 +16,7 @@ import {openModel, openSettings} from './chat-dialogs.mjs?v=20261213a-mc10';
 import {appMark} from './chat-nav.mjs?v=20261213a-mc10';
 import {shouldSubmitOnEnter} from './composer-keys.mjs?v=20261221a';
 import {shouldFollowUpdate} from './scroll-follow.mjs?v=20261221a';
+import {createMessageIdFactory, messageRenderSignature, planTranscriptRows} from './transcript-store.mjs?v=20261221a';
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
@@ -46,6 +47,8 @@ let binaryFile = null;
 let caseFiles = [];
 let contractFile = null;
 let busy = false;
+const nextMessageId = createMessageIdFactory('msg');
+const transcriptNodes = new Map();
 
 function preference(key, value) {
   if (key === 'theme') { setTheme(value); return; }
@@ -779,12 +782,39 @@ function messageTime(value) {
     date.toLocaleTimeString(locale, {hour: '2-digit', minute: '2-digit'}));
 }
 
+function pushMessage(item) {
+  const message = {id: nextMessageId(), ...item};
+  chat.push(message);
+  return message;
+}
+
+function buildMessageRow(item) {
+  const time = messageTime(item.at);
+  if (item.role === 'user') {
+    return el('div', {class: 'message user', 'data-message-id': item.id},
+      el('div', {class: 'message-body'}, item.text), time);
+  }
+  return el('div', {class: 'message assistant general-assistant-reply', 'data-message-id': item.id},
+    el('div', {}, item.text),
+    el('div', {class: 'general-reply-meta'},
+      item.mode ? el('span', {class: 'general-reply-mode'}, item.mode) : null,
+      time));
+}
+
+function buildTypingRow() {
+  return el('div', {class: 'message assistant general-typing', role: 'status', 'aria-label': text('AI 正在回复', 'AI is replying'), 'data-message-id': '__typing'},
+    el('span', {class: 'general-typing-dot'}), el('span', {class: 'general-typing-dot'}),
+    el('span', {class: 'general-typing-dot'}),
+    el('span', {class: 'general-typing-label'}, text('正在思考…', 'Thinking…')));
+}
+
 function renderTranscript() {
   if (!workspace?.taskId) {
+    transcriptNodes.clear();
     transcript.replaceChildren();
     return;
   }
-  /* Capture the reader's position before replacing rows. Auto-scroll follows
+  /* Capture the reader's position before updating rows. Auto-scroll follows
    * only when they were already near the bottom and the preference is on. */
   const previousTop = chatScroll.scrollTop;
   const follow = shouldFollowUpdate({
@@ -792,24 +822,42 @@ function renderTranscript() {
     scrollHeight: chatScroll.scrollHeight,
     clientHeight: chatScroll.clientHeight,
   }, getSetting('autoScroll'));
-  const rows = chat.map(item => {
-    const time = messageTime(item.at);
-    if (item.role === 'user') {
-      return el('div', {class: 'message user'}, el('div', {class: 'message-body'}, item.text), time);
-    }
-    return el('div', {class: 'message assistant general-assistant-reply'},
-      el('div', {}, item.text),
-      el('div', {class: 'general-reply-meta'},
-        item.mode ? el('span', {class: 'general-reply-mode'}, item.mode) : null,
-        time));
-  });
+  const entries = chat.map(item => ({
+    key: item.id,
+    signature: messageRenderSignature(item),
+    build: () => buildMessageRow(item),
+  }));
   if (waitingReply) {
-    rows.push(el('div', {class: 'message assistant general-typing', role: 'status', 'aria-label': text('AI 正在回复', 'AI is replying')},
-      el('span', {class: 'general-typing-dot'}), el('span', {class: 'general-typing-dot'}),
-      el('span', {class: 'general-typing-dot'}),
-      el('span', {class: 'general-typing-label'}, text('正在思考…', 'Thinking…'))));
+    entries.push({
+      key: '__typing',
+      signature: 'typing:' + text('正在思考…', 'Thinking…'),
+      build: buildTypingRow,
+    });
   }
-  transcript.replaceChildren(...rows);
+  const plan = planTranscriptRows([...transcriptNodes.keys()], entries, entry => entry.key);
+  for (const key of plan.removed) {
+    const record = transcriptNodes.get(key);
+    if (record) record.node.remove();
+    transcriptNodes.delete(key);
+  }
+  const ordered = [];
+  for (const entry of entries) {
+    let record = transcriptNodes.get(entry.key);
+    if (!record || record.signature !== entry.signature) {
+      if (record) record.node.remove();
+      record = {node: entry.build(), signature: entry.signature};
+      transcriptNodes.set(entry.key, record);
+    }
+    ordered.push(record.node);
+  }
+  /* Reuse unchanged nodes and only move/insert what changed; avoid rebuilding
+   * the whole transcript on every workspace poll. */
+  let cursor = transcript.firstChild;
+  for (const node of ordered) {
+    if (cursor === node) { cursor = cursor.nextSibling; continue; }
+    transcript.insertBefore(node, cursor);
+  }
+  while (cursor) { const next = cursor.nextSibling; cursor.remove(); cursor = next; }
   chatScroll.scrollTop = follow ? chatScroll.scrollHeight : previousTop;
 }
 
@@ -873,7 +921,7 @@ async function askAssistant(message) {
   const jobId = workspace.taskId;
   busy = true;
   waitingReply = true;
-  chat.push({role: 'user', text: message, at: Date.now()});
+  pushMessage({role: 'user', text: message, at: Date.now()});
   input.value = '';
   feedback.textContent = text('AI 正在回复…', 'AI is replying…');
   renderTranscript();
@@ -887,15 +935,19 @@ async function askAssistant(message) {
       ? reply.reply
       : text('本次没有取得可用的模型回答，已回退为状态摘要：', 'No usable model reply was returned; showing a status summary instead:')
         + '\n' + progressNarrative(workspace);
-    chat.push({role: 'assistant', text: answer, mode, at: Date.now()});
+    if (workspace?.taskId !== jobId) return;
+    pushMessage({role: 'assistant', text: answer, mode, at: Date.now()});
   } catch (error) {
-    chat.push({role: 'assistant', text: text('请求失败：', 'Request failed: ') + errorText(error), mode: 'error', at: Date.now()});
+    if (workspace?.taskId !== jobId) return;
+    pushMessage({role: 'assistant', text: text('请求失败：', 'Request failed: ') + errorText(error), mode: 'error', at: Date.now()});
   } finally {
     busy = false;
     waitingReply = false;
-    feedback.textContent = '';
-    renderTranscript();
-    paintComposer();
+    if (workspace?.taskId === jobId) {
+      feedback.textContent = '';
+      renderTranscript();
+      paintComposer();
+    }
   }
 }
 
@@ -997,7 +1049,7 @@ function onWorkspaceChange(state) {
   }
   const lifecycle = liveLifecycle(state);
   if (lifecycle && lifecycle !== lastLifecycle) {
-    chat.push({role: 'assistant', text: progressNarrative(state), mode: text('进度同步', 'progress'), at: Date.now()});
+    pushMessage({role: 'assistant', text: progressNarrative(state), mode: text('进度同步', 'progress'), at: Date.now()});
     lastLifecycle = lifecycle;
   }
   syncJobs();

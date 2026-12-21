@@ -2,6 +2,8 @@
 // The same controller now also backs Chat's default general-repair view.
 // It renders only persisted workspace projections returned by /api/workspaces;
 // never derives a verdict, never executes an ELF and never calls internals.
+import {createLatestOnlyGate} from './view-request-gate.mjs?v=20261221a';
+
 let app = document.getElementById('app');
 let embedded = false;
 let mountedInChat = false;
@@ -11,6 +13,7 @@ let headless = false;
 let pollTimer = 0;
 let headlessSignature = '';
 const state = {csrf: '', tasks: [], taskId: null, view: null, tab: 'job', busy: false, error: null, defect: ''};
+const viewGate = createLatestOnlyGate();
 
 function el(tag, attrs, ...children) {
   const node = document.createElement(tag);
@@ -104,8 +107,27 @@ async function refreshTasks() {
 }
 
 async function loadView() {
-  if (!state.taskId) { state.view = null; clearTimeout(pollTimer); render(); return; }
-  state.view = await api('/api/workspaces/jobs/' + encodeURIComponent(state.taskId));
+  if (!state.taskId) {
+    viewGate.invalidate();
+    state.view = null;
+    clearTimeout(pollTimer);
+    render();
+    return;
+  }
+  const requestedJobId = state.taskId;
+  const ticket = viewGate.start(requestedJobId);
+  const options = ticket.signal ? {signal: ticket.signal} : {};
+  let next;
+  try {
+    next = await api('/api/workspaces/jobs/' + encodeURIComponent(requestedJobId), options);
+  } catch (error) {
+    /* A stale failure must never overwrite the newly selected job's state. */
+    if (!viewGate.isCurrent(ticket) || state.taskId !== requestedJobId) return;
+    throw error;
+  }
+  if (!viewGate.isCurrent(ticket) || state.taskId !== requestedJobId) return;
+  state.view = next;
+  state.error = null;
   render();
   scheduleRefresh();
 }
@@ -667,22 +689,18 @@ function renderOverview(view) {
 function render() {
   if (!app) return;
   if (headless) {
-    const view = state.view || {};
-    const patch = view.patch_review || {};
-    const execution = ((patch.start || {}).execution) || {};
-    const claim = (view.evidence_release || {}).claim || {};
-    const signature = JSON.stringify([
-      state.taskId, state.busy, state.error,
-      state.tasks.map(job => [job.job_id, job.phase, job.binary_name, job.claim_status]),
-      (view.job_workspace || {}).lifecycle_state,
-      ((view.job_workspace || {}).admission || {}).status,
-      (patch.strategy || {}).status,
-      (patch.review || {}).status, (patch.review || {}).approved,
-      (patch.review || {}).reviewer_label,
-      execution.status, execution.run_id, execution.reason_code, execution.terminal,
-      (patch.candidate || {}).available, (patch.candidate || {}).sha256,
-      claim.status, claim.reason_codes,
-    ]);
+    /* The Chat shell renders only persisted projections. Include every
+     * UI-affecting projection field instead of a hand-picked subset, so a
+     * change in any stage can never be hidden behind an unchanged signature. */
+    const signature = JSON.stringify({
+      taskId: state.taskId,
+      busy: state.busy,
+      error: state.error,
+      tab: state.tab,
+      defect: state.defect,
+      tasks: state.tasks,
+      view: state.view,
+    });
     if (signature === headlessSignature) return;
     headlessSignature = signature;
     if (typeof onChange === 'function') queueMicrotask(() => onChange(state));
@@ -746,6 +764,8 @@ export async function mountWorkspace(target, options = {}) {
   onChange = typeof options.onChange === 'function' ? options.onChange : null;
   headless = Boolean(options.headless);
   headlessSignature = '';
+  clearTimeout(pollTimer);
+  viewGate.invalidate();
   state.error = null;
   state.busy = false;
   state.tab = 'job';
@@ -756,6 +776,7 @@ export async function mountWorkspace(target, options = {}) {
 
 export async function resetWorkspace() {
   clearTimeout(pollTimer);
+  viewGate.invalidate();
   state.taskId = null;
   state.view = null;
   state.error = null;
@@ -771,6 +792,8 @@ export async function resetWorkspace() {
 }
 
 export async function openWorkspaceJob(jobId) {
+  clearTimeout(pollTimer);
+  viewGate.invalidate();
   state.taskId = jobId;
   state.tab = 'job';
   state.error = null;

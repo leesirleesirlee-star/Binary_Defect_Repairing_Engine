@@ -1518,7 +1518,6 @@ def test_architecture_gui_boundaries_and_no_verdict_write(
         "pipeline.verify",
         "pipeline.ai",
         "app.backend",
-        "import ",
         "innerHTML",
         "/verdict",
         "/api/pipeline/",
@@ -1529,6 +1528,12 @@ def test_architecture_gui_boundaries_and_no_verdict_write(
             assert ui.count("fetch(") == 1, token
             continue
         assert token not in ui, token
+    # 6C-8: the only module import allowed is the local pure latest-request
+    # gate; it cannot reach pipeline, backend, verifier or network internals.
+    imports = [line.strip() for line in ui.splitlines() if line.startswith("import ")]
+    assert imports == [
+        "import {createLatestOnlyGate} from './view-request-gate.mjs?v=20261221a';",
+    ]
     # Only public workspace/session/upload API paths are referenced.
     for path_token in (
         "/api/workspaces/jobs",
