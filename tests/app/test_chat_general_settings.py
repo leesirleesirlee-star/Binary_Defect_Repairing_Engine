@@ -68,10 +68,15 @@ def test_general_chat_settings_trigger_opens_shared_dialog_directly() -> None:
 def test_settings_back_closes_cleanly_and_model_dialog_stays_nested() -> None:
     dialog = (SHARED / "settings-dialog.mjs").read_text(encoding="utf-8")
     css = (SHARED / "settings.css").read_text(encoding="utf-8")
-    # The generic fade-scale close animation made the whole settings surface
-    # shrink/flicker when leaving through the back arrow; Settings closes native.
+    # Settings no longer uses the generic dialog-motion close. Its own entrance
+    # keyframes get a mirrored exit, then native close removes it cleanly.
     assert "enableDialogCloseMotion(modal)" not in dialog
     assert "import {enableDialogCloseMotion}" not in dialog
+    assert "modal.setAttribute('data-closing', 'true');" in dialog
+    assert "modal.addEventListener('animationend', finish);" in dialog
+    assert "animation: settings-out 340ms cubic-bezier(.32, .72, 0, 1) both;" in css
+    assert "animation: settings-backdrop-out 240ms cubic-bezier(.42, 0, .58, 1) both;" in css
+    assert "@keyframes settings-out" in css
     # Configure Model must not tear down Settings: it opens on top and closing
     # it returns to the Model & API key section, not all the way back to Chat.
     assert "close();\n        setTimeout(() => adapter.openModel(), 160);" not in dialog

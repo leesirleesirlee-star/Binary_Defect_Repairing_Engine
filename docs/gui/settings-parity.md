@@ -17,11 +17,14 @@ existing Settings dialog instead of creating a second preference system.
   complete shared Settings dialog directly; the redundant intermediate flyout menu
   (**Settings…**, **AI model**, **GitHub cloud**, legacy link) was removed. Shared
   dialog Escape/focus return remains in force and focus returns to the trigger.
-  The back arrow closes the dialog natively; closed `<dialog>` elements are
-  explicitly taken out of layout with `:not([open]) { display:none }`. Without
-  that rule the site's `display:grid` briefly put the just-closed dialog back in
-  normal flow before the async close event removed it, making the document ~700px
-  taller and flashing a 15px root scrollbar that squeezed the Chat UI for a frame.
+  The back arrow/Escape/完成 play the entrance keyframes in reverse:
+  `settings-out` (340 ms; opacity 1→0, translateY 0→10px, scale 1→.985) and
+  `settings-backdrop-out` (240 ms), then native close removes the dialog. Closed
+  `<dialog>` elements are explicitly taken out of layout with
+  `:not([open]) { display:none }`. Without that rule the site's `display:grid`
+  briefly put the just-closed dialog back in normal flow before the async close
+  event removed it, making the document ~700px taller and flashing a 15px root
+  scrollbar that squeezed the Chat UI for a frame.
   **Configure model** opens as a nested modal on top of Settings; closing it returns
   focus to the configure button in the Model & API key section instead of dropping
   back to Chat.

@@ -311,9 +311,27 @@ html[data-density="compact"] .transcript { row-gap: .48rem; }
 
 .settings-dialog[open] { animation: settings-in 340ms cubic-bezier(.32, .72, 0, 1) both; }
 .settings-dialog[open]::backdrop { animation: crossfade-in 240ms cubic-bezier(.42, 0, .58, 1) both; }
+/* Closing mirrors the entrance keyframes (same duration/easing, reverse values),
+ * so the dialog settles back down and the backdrop fades out instead of disappearing in one hard frame.
+ * It stays top-layer/[open] for this animation; native close runs only after
+ * animationend, and :not([open]) prevents any post-close in-flow flash. */
+.settings-dialog[data-closing="true"] {
+  animation: settings-out 340ms cubic-bezier(.32, .72, 0, 1) both;
+}
+.settings-dialog[data-closing="true"]::backdrop {
+  animation: settings-backdrop-out 240ms cubic-bezier(.42, 0, .58, 1) both;
+}
 @keyframes settings-in {
   from { opacity: 0; transform: translateY(10px) scale(.985); }
   to { opacity: 1; transform: none; }
+}
+@keyframes settings-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(10px) scale(.985); }
+}
+@keyframes settings-backdrop-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .settings-dialog[open], .settings-dialog[open]::backdrop { animation: none; }
