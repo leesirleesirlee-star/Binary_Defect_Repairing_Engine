@@ -676,7 +676,13 @@ def _trace_parse(path: Path | None) -> dict[str, Any]:
     parser_errors = 0
     for line in lines:
         stripped = line.strip()
-        if not stripped or stripped.startswith("+++") or stripped.startswith("---"):
+        if (
+            not stripped
+            or stripped.startswith("+++")
+            or stripped.startswith("---")
+            or "+++ exited" in stripped
+            or "+++ killed" in stripped
+        ):
             continue
         if re.match(
             r"^\d+\s+(?:connect|sendto|recvfrom|sendmsg|recvmsg|bind|listen|accept4?|sendmmsg|recvmmsg)\(",
