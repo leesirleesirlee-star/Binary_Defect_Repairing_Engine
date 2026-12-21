@@ -479,3 +479,103 @@ def test_module_has_no_ai_import_and_no_verdict_construction() -> None:
     for forbidden in ("subprocess", "EvidenceBundleV1", "ReleaseEnvelopeV1", "RepairJobOutcomeV2"):
         assert forbidden not in source, forbidden
     assert (ROOT / "tests/jobs/fixtures/hermetic_replay/FROZEN_INPUTS.json").is_file()
+
+
+def _observation_v2() -> dict:
+    obs = _observation()
+    hex64 = "a" * 64
+    obs["schema"] = "HermeticReplayObservationV2"
+    obs["evidence_commit_sha"] = "d" * 40
+    obs["network_attempt_count"] = 7
+    obs["network_syscall_count"] = None
+    obs["isolation"]["filesystem_policy"] = "strict"
+    obs["isolation"]["filesystem"] = {
+        "mode": "strict",
+        "policy": {"policy_version": "HermeticFilesystemPolicyV1", "policy_sha256": hex64},
+        "control": {"status": "enforced", "checks": {"read_canary": False}, "returncode": 0},
+    }
+    obs["isolation"]["resource"] = {
+        "profile": "standard",
+        "policy": {
+            "policy_version": "HermeticResourcePolicyV1",
+            "policy_sha256": hex64,
+        },
+        "observed": {"wall_seconds_total": 0.1},
+    }
+    obs["network"] = {
+        "schema": "HermeticNetworkMatrixV1",
+        "policy_version": "HermeticNetworkCoverageV1",
+        "classes": {"python_tcp_v4": {"coverage": "full"}},
+        "counts": {"network_attempt_count": 7, "network_syscall_count": None},
+        "limitations": ["external_dns_not_measured_without_external_network"],
+    }
+    obs["provenance"] = {
+        "manifest_schema_version": "HermeticReplayRunManifestV2",
+        "filesystem_policy_version": "HermeticFilesystemPolicyV1",
+        "resource_policy_version": "HermeticResourcePolicyV1",
+        "network_policy_version": "HermeticNetworkCoverageV1",
+        "guard_version": "wave6d-guard-v1",
+        "runner_sha256": hex64,
+        "guard_sha256": hex64,
+        "probe_sha256": hex64,
+        "replay_sha256": hex64,
+        "os": "macOS",
+        "kernel": "Darwin 23.0",
+        "python": "3.11.8",
+        "dependency_fingerprint": "jsonschema=4.17.3",
+    }
+    return obs
+
+
+def test_manifest_v2_consistent_and_content_hash(tmp_path: Path) -> None:
+    fixture = _copy_fixture(tmp_path)
+    first, second = _run_pair(tmp_path, fixture)
+    obs_path = tmp_path / "observation-v2.json"
+    _write_json(obs_path, _observation_v2())
+    manifest = replay.build_manifest(
+        fixture, first / "replay_record.json", second / "replay_record.json", obs_path
+    )
+    assert manifest["schema"] == "HermeticReplayRunManifestV2"
+    assert manifest["generated_by"]["format_version"] == 2
+    assert manifest["evidence_commit_sha"] == "d" * 40
+    assert manifest["tested_code_sha"] == "c" * 40
+    assert manifest["network_attempt_count"] == 7
+    assert manifest["network_syscall_count"] is None
+    assert manifest["network"]["schema"] == "HermeticNetworkMatrixV1"
+    assert manifest["provenance"]["guard_version"] == "wave6d-guard-v1"
+    assert manifest["toolchain"]["diff"] == sorted(
+        key
+        for key in set(manifest["toolchain"]["fixture_snapshot"])
+        | set(manifest["toolchain"]["runtime"])
+        if manifest["toolchain"]["fixture_snapshot"].get(key)
+        != manifest["toolchain"]["runtime"].get(key)
+    )
+    check = json.loads(json.dumps(manifest))
+    content_hash = check["hashes"].pop("manifest_content_sha256")
+    assert content_hash == replay.json_sha256(check)
+
+
+@pytest.mark.parametrize(
+    "mutator",
+    [
+        lambda o: o.update({"schema": "HermeticReplayObservationV9"}),
+        lambda o: o.pop("evidence_commit_sha"),
+        lambda o: o["evidence"]["files"].append(dict(o["evidence"]["files"][0])),
+        lambda o: o.pop("provenance"),
+        lambda o: o["provenance"].update({"guard_version": "unknown"}),
+        lambda o: o["isolation"]["resource"].pop("observed"),
+        lambda o: o["network"].pop("limitations"),
+    ],
+)
+def test_manifest_v2_rejects_invalid_observations(tmp_path: Path, mutator) -> None:
+    fixture = _copy_fixture(tmp_path)
+    first, second = _run_pair(tmp_path, fixture)
+    obs = _observation_v2()
+    mutator(obs)
+    obs_path = tmp_path / "bad-v2.json"
+    _write_json(obs_path, obs)
+    with pytest.raises(replay.ReplayError) as exc_info:
+        replay.build_manifest(
+            fixture, first / "replay_record.json", second / "replay_record.json", obs_path
+        )
+    assert exc_info.value.code == "observation_invalid"

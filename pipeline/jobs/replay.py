@@ -34,6 +34,9 @@ SCHEMA_RECORD = "HermeticReplayRecordV1"
 SCHEMA_OUTCOME = "HermeticReplayOutcomeV1"
 SCHEMA_MANIFEST = "HermeticReplayRunManifestV1"
 SCHEMA_OBSERVATION = "HermeticReplayObservationV1"
+SCHEMA_OBSERVATION_V2 = "HermeticReplayObservationV2"
+SCHEMA_MANIFEST_V2 = "HermeticReplayRunManifestV2"
+SUPPORTED_OBSERVATION_SCHEMAS = (SCHEMA_OBSERVATION, SCHEMA_OBSERVATION_V2)
 ARTIFACT_PREFIX = "var/artifacts/sha256/"
 HISTORICAL_BINDING_FIELDS = (
     "job_id",
@@ -519,7 +522,131 @@ def _strict_int(value: Any, label: str, *, minimum: int = 0) -> int:
     return value
 
 
+def _validate_observation_v2(observation: Any) -> dict[str, Any]:
+    if not isinstance(observation, dict) or observation.get("schema") != SCHEMA_OBSERVATION_V2:
+        raise ReplayError("observation_invalid", "schema must be HermeticReplayObservationV2")
+    for key in ("main_sha", "tested_code_sha", "evidence_commit_sha"):
+        value = observation.get(key)
+        if (
+            not isinstance(value, str)
+            or len(value) != 40
+            or any(c not in "0123456789abcdef" for c in value)
+        ):
+            raise ReplayError("observation_invalid", f"{key} must be a 40-hex commit SHA")
+    if not isinstance(observation.get("working_tree_clean"), bool):
+        raise ReplayError("observation_invalid", "working_tree_clean must be boolean")
+    isolation = observation.get("isolation")
+    if (
+        not isinstance(isolation, dict)
+        or isolation.get("backend") not in ALLOWED_ISOLATION_BACKENDS
+    ):
+        raise ReplayError("observation_invalid", "isolation.backend unsupported")
+    if not isinstance(isolation.get("available"), bool):
+        raise ReplayError("observation_invalid", "isolation.available must be boolean")
+    credentials = isolation.get("credentials")
+    if not isinstance(credentials, dict):
+        raise ReplayError("observation_invalid", "isolation.credentials missing")
+    for key in ("allowlist", "stripped_names", "forbidden_present"):
+        if not isinstance(credentials.get(key), list):
+            raise ReplayError("observation_invalid", f"isolation.credentials.{key} must be a list")
+    if isolation.get("filesystem_policy") not in ("standard", "strict"):
+        raise ReplayError("observation_invalid", "isolation.filesystem_policy invalid")
+    filesystem = isolation.get("filesystem")
+    if not isinstance(filesystem, dict) or filesystem.get("mode") not in ("standard", "strict"):
+        raise ReplayError("observation_invalid", "isolation.filesystem missing")
+    resource = isolation.get("resource")
+    if not isinstance(resource, dict) or resource.get("profile") not in ("standard", "strict"):
+        raise ReplayError("observation_invalid", "isolation.resource missing")
+    policy_doc = resource.get("policy")
+    if (
+        not isinstance(policy_doc, dict)
+        or policy_doc.get("policy_version") != "HermeticResourcePolicyV1"
+        or not _is_hex64(policy_doc.get("policy_sha256"))
+    ):
+        raise ReplayError("observation_invalid", "isolation.resource.policy invalid")
+    if not isinstance(resource.get("observed"), dict):
+        raise ReplayError("observation_invalid", "isolation.resource.observed missing")
+    control = observation.get("positive_control")
+    if not isinstance(control, dict):
+        raise ReplayError("observation_invalid", "positive_control missing")
+    for part in ("observer", "isolation", "child"):
+        if not isinstance(control.get(part), dict):
+            raise ReplayError("observation_invalid", f"positive_control.{part} missing")
+    _strict_int(observation.get("provider_call_count"), "provider_call_count")
+    _strict_int(observation.get("network_events"), "network_events")
+    _strict_int(observation.get("network_attempt_count"), "network_attempt_count")
+    syscall_count = observation.get("network_syscall_count")
+    if syscall_count is not None:
+        _strict_int(syscall_count, "network_syscall_count")
+    child = observation.get("child_processes")
+    if not isinstance(child, dict):
+        raise ReplayError("observation_invalid", "child_processes missing")
+    _strict_int(child.get("count"), "child_processes.count")
+    _strict_int(child.get("popen_events"), "child_processes.popen_events")
+    trace = observation.get("syscall_trace")
+    if not isinstance(trace, dict):
+        raise ReplayError("observation_invalid", "syscall_trace missing")
+    trace_count = trace.get("network_syscall_count")
+    if trace_count is not None:
+        _strict_int(trace_count, "syscall_trace.network_syscall_count")
+    network = observation.get("network")
+    if not isinstance(network, dict) or network.get("schema") != "HermeticNetworkMatrixV1":
+        raise ReplayError("observation_invalid", "network matrix missing")
+    counts = network.get("counts")
+    if not isinstance(counts, dict):
+        raise ReplayError("observation_invalid", "network.counts missing")
+    _strict_int(counts.get("network_attempt_count"), "network.counts.network_attempt_count")
+    if counts.get("network_syscall_count") is not None:
+        _strict_int(counts.get("network_syscall_count"), "network.counts.network_syscall_count")
+    if not isinstance(network.get("classes"), dict) or not isinstance(
+        network.get("limitations"), list
+    ):
+        raise ReplayError("observation_invalid", "network matrix structure invalid")
+    provenance = observation.get("provenance")
+    if not isinstance(provenance, dict):
+        raise ReplayError("observation_invalid", "provenance missing")
+    expected_versions = {
+        "manifest_schema_version": SCHEMA_MANIFEST_V2,
+        "filesystem_policy_version": "HermeticFilesystemPolicyV1",
+        "resource_policy_version": "HermeticResourcePolicyV1",
+        "network_policy_version": "HermeticNetworkCoverageV1",
+        "guard_version": "wave6d-guard-v1",
+    }
+    for key, expected in expected_versions.items():
+        if provenance.get(key) != expected:
+            raise ReplayError("observation_invalid", f"provenance.{key} unsupported")
+    for key in ("runner_sha256", "guard_sha256", "probe_sha256", "replay_sha256"):
+        if not _is_hex64(provenance.get(key)):
+            raise ReplayError("observation_invalid", f"provenance.{key} invalid")
+    for key in ("os", "kernel", "python", "dependency_fingerprint"):
+        if not isinstance(provenance.get(key), str) or not provenance.get(key):
+            raise ReplayError("observation_invalid", f"provenance.{key} missing")
+    evidence = observation.get("evidence")
+    if not isinstance(evidence, dict) or not isinstance(evidence.get("files"), list):
+        raise ReplayError("observation_invalid", "evidence.files missing")
+    seen_paths: set[str] = set()
+    for entry in evidence["files"]:
+        if (
+            not isinstance(entry, dict)
+            or not isinstance(entry.get("path"), str)
+            or not _is_hex64(entry.get("sha256"))
+        ):
+            raise ReplayError("observation_invalid", "evidence file entry invalid")
+        path = entry["path"]
+        if path in seen_paths or path.startswith("/") or ".." in Path(path).parts:
+            raise ReplayError("observation_invalid", "evidence path duplicate or invalid")
+        seen_paths.add(path)
+    if json_sha256(evidence["files"]) != evidence.get("evidence_sha256"):
+        raise ReplayError("observation_invalid", "evidence_sha256 does not match evidence.files")
+    for key in ("run_log_sha256", "observer_evidence_sha256"):
+        if not _is_hex64(evidence.get(key)):
+            raise ReplayError("observation_invalid", f"evidence.{key} invalid")
+    return observation
+
+
 def _validate_observation(observation: Any) -> dict[str, Any]:
+    if isinstance(observation, dict) and observation.get("schema") == SCHEMA_OBSERVATION_V2:
+        return _validate_observation_v2(observation)
     if not isinstance(observation, dict) or observation.get("schema") != SCHEMA_OBSERVATION:
         raise ReplayError("observation_invalid", "schema must be HermeticReplayObservationV1")
     for key in ("main_sha", "tested_code_sha"):
@@ -741,6 +868,30 @@ def build_manifest(
         "release_envelope_created": False,
         "verdict": None,
     }
+    if observation["schema"] == SCHEMA_OBSERVATION_V2:
+        runtime = records[0].get("toolchain") or {}
+        snapshot = fixture.toolchain_snapshot
+        diff = sorted(
+            key for key in set(snapshot) | set(runtime) if snapshot.get(key) != runtime.get(key)
+        )
+        manifest.update(
+            {
+                "schema": SCHEMA_MANIFEST_V2,
+                "generated_by": {"tool": "pipeline.jobs.replay", "format_version": 2},
+                "evidence_commit_sha": observation["evidence_commit_sha"],
+                "network_attempt_count": observation["network_attempt_count"],
+                "network_syscall_count": observation["network_syscall_count"],
+                "network": observation["network"],
+                "provenance": observation["provenance"],
+            }
+        )
+        manifest["toolchain"] = {
+            "fixture_snapshot": snapshot,
+            "runtime": runtime,
+            "exact_match": snapshot == runtime,
+            "diff": diff,
+        }
+        manifest["hashes"]["manifest_content_sha256"] = json_sha256(manifest)
     return manifest
 
 

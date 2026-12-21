@@ -113,3 +113,18 @@ and passing.
   ReleaseEnvelope production; no change to P0-8/Gate/Stage 0/Release status.
 - Real persisted Job/Outcome replay is supported by supplying a frozen fixture
   plus `--historical-outcome`; the first fixture is explicitly synthetic.
+
+## Wave 6D-3D: Observation/Manifest V2 provenance
+
+The jobs core keeps HermeticReplayObservationV1/ManifestV1 compatibility and adds
+HermeticReplayObservationV2/HermeticReplayRunManifestV2. V2 requires
+evidence_commit_sha (separate from tested_code_sha), filesystem/resource/network
+policy blocks, the network coverage matrix, separated provider_call_count /
+network_attempt_count / network_syscall_count, and a provenance block (policy
+versions, guard/runner/guard/probe/replay SHA, OS/kernel/Python, dependency
+fingerprint). Validation fails closed on unknown schema/version, missing fields,
+non-hex hashes, duplicate or escaping evidence paths, evidence hash mismatch or
+missing network matrix. Manifest V2 adds provenance, network, evidence_commit_sha,
+toolchain diff list and hashes.manifest_content_sha256 (canonical manifest without
+that field); it still has verdict=null and creates no OutcomeV2/EvidenceBundle/
+ReleaseEnvelope.
