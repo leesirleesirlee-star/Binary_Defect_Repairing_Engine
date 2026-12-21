@@ -325,7 +325,10 @@ export function openSettingsDialog(adapter = {}) {
     const copy = el('button', {type: 'button', class: 'settings-button'}, icon('file', 16), t('aboutCopy'));
     copy.addEventListener('click', async () => {
       const diagnostics = {
-        app: 'BinaryRepair', build: BUILD, href: location.href,
+        app: 'BinaryRepair', version: t('aboutVersionValue'),
+        capabilityStage: t('aboutStageValue'), verification: t('aboutVerificationValue'),
+        verificationPolicy: t('aboutVerificationDesc'), legacyBaseline: t('aboutLegacyValue'),
+        build: BUILD, href: location.href,
         settings: getSettings(), theme: adapter.getTheme?.() || 'system',
         language: locale, model: adapter.getModel?.() || 'default',
         backend: backend.textContent, provider: provider.textContent,
@@ -342,12 +345,16 @@ export function openSettingsDialog(adapter = {}) {
 
     return el('section', {class: 'settings-section', id: 'settings-about', hidden: true},
       el('h2', {}, t('navAbout')),
-      row(t('aboutVersion'), null, el('span', {class: 'settings-value'}, 'BinaryRepair · MVP2')),
-      row(t('aboutBuild'), null, el('span', {class: 'settings-value'}, 'G1–G4')),
+      row(t('aboutVersion'), null, el('span', {class: 'settings-value'}, t('aboutVersionValue'))),
+      row(t('aboutBuild'), null, el('span', {class: 'settings-value'}, t('aboutStageValue'))),
+      row(t('aboutVerification'), t('aboutVerificationDesc'),
+        el('span', {class: 'settings-value'}, t('aboutVerificationValue'))),
       row(t('aboutBackend'), null, backend),
       row(t('aboutSession'), null, el('span', {class: 'settings-value'}, t('sessionLocal'))),
       row(t('aboutProvider'), null, provider),
       row(t('aboutModel'), null, model),
+      row(t('aboutLegacy'), t('aboutLegacyDesc'),
+        el('span', {class: 'settings-value'}, t('aboutLegacyValue'))),
       el('div', {class: 'settings-links'},
         el('a', {class: 'settings-button', href: '/welcome'}, t('aboutWelcome')),
         el('a', {class: 'settings-button', href: '/ui/chat/'}, t('aboutConversation')),

@@ -106,6 +106,32 @@ def test_settings_back_button_is_history_not_close() -> None:
     assert '"back": "返回上一步"' in copy
 
 
+def test_settings_about_describes_general_s1_architecture() -> None:
+    dialog = (SHARED / "settings-dialog.mjs").read_text(encoding="utf-8")
+    flyout = (SHARED / "settings-flyout.mjs").read_text(encoding="utf-8")
+    copy = (SHARED / "settings-copy.mjs").read_text(encoding="utf-8")
+    for source in (dialog, flyout):
+        assert "BinaryRepair · MVP2" not in source
+        assert "G1–G4" not in source
+        for key in ("aboutVersionValue", "aboutStageValue", "aboutVerification",
+                    "aboutVerificationDesc", "aboutVerificationValue",
+                    "aboutLegacy", "aboutLegacyDesc", "aboutLegacyValue"):
+            assert key in source, key
+    for marker in (
+        '"aboutVersionValue": "BinaryRepair · 通用 S1"',
+        '"aboutStageValue": "开放策略编写 · S1.2"',
+        '"aboutVerificationValue": "双证明门"',
+        '"aboutVerificationDesc": "行为预言机与独立合规检查必须在同一冻结输入与哈希上同时通过；缺少任一证明都保持未验证。"',
+        '"aboutLegacyValue": "G0–G4 · 历史"',
+        '"aboutLegacyDesc": "带签名的 G0–G4 与冻结样例仅作兼容与回归证据，不代表当前通用 S1 的能力范围。"',
+    ):
+        assert marker in copy, marker
+    assert "version: t('aboutVersionValue')" in dialog
+    assert "capabilityStage: t('aboutStageValue')" in dialog
+    assert "verification: t('aboutVerificationValue')" in dialog
+    assert "legacyBaseline: t('aboutLegacyValue')" in dialog
+
+
 def test_settings_preferences_and_chat_helpers_behave() -> None:
     script = ROOT / "tests" / "app" / "chat_general_settings_checks.mjs"
     result = subprocess.run(
