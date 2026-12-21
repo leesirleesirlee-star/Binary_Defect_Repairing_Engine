@@ -777,7 +777,7 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
         return 1, {"status": "dirty_worktree", "detail": "clean git checkout required"}
     out.mkdir(parents=True, exist_ok=False)
     failure_path = out / "runner_failure.json"
-    work = Path(tempfile.mkdtemp(prefix="hermetic-replay-runner-"))
+    work = Path(tempfile.mkdtemp(prefix="hermetic-replay-runner-")).resolve()
     work_env = work / "env"
     work_env.mkdir(parents=True, exist_ok=True)
     guard_dir = work / "guard"
