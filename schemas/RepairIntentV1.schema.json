@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bdre.local/schemas/RepairIntentV1.schema.json",
+  "title": "RepairIntentV1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "intent_code",
+    "parameters"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "RepairIntentV1"
+    },
+    "intent_code": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "parameters": {
+      "type": "object"
+    }
+  }
+}

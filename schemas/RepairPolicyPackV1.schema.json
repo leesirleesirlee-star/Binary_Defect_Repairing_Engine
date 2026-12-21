@@ -1,0 +1,375 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bdre.local/schemas/RepairPolicyPackV1.schema.json",
+  "title": "RepairPolicyPackV1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "policy_id",
+    "policy_version",
+    "supersedes_policy_sha256",
+    "display_name",
+    "scope",
+    "intent_contract",
+    "case_generation",
+    "oracle_binding",
+    "execution_policy",
+    "auto_freeze_policy",
+    "lifecycle",
+    "policy_version_tag"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "RepairPolicyPackV1"
+    },
+    "policy_id": {
+      "type": "string",
+      "pattern": "^rpp_[a-f0-9]{16}$"
+    },
+    "policy_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "supersedes_policy_sha256": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/sha256"
+        }
+      ]
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "input_formats",
+        "architectures",
+        "binary_types",
+        "os_abis",
+        "defect_class_ids",
+        "required_facts",
+        "risk_tier"
+      ],
+      "properties": {
+        "input_formats": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "ELF64",
+              "ELF32"
+            ]
+          }
+        },
+        "architectures": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "x86_64",
+              "aarch64"
+            ]
+          }
+        },
+        "binary_types": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "ET_EXEC",
+              "ET_DYN"
+            ]
+          }
+        },
+        "os_abis": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "SYSV",
+              "LINUX"
+            ]
+          }
+        },
+        "defect_class_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          }
+        },
+        "required_facts": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_.]*$"
+          }
+        },
+        "risk_tier": {
+          "enum": [
+            "standard",
+            "high"
+          ]
+        }
+      }
+    },
+    "intent_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accepted_intent_codes",
+        "parameters_schema_sha256",
+        "required_invariants",
+        "allowed_edit_ceiling",
+        "forbidden_edits",
+        "fixed_criteria"
+      ],
+      "properties": {
+        "accepted_intent_codes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          }
+        },
+        "parameters_schema_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "required_invariants": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          }
+        },
+        "allowed_edit_ceiling": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "patch_site",
+              "stub_code"
+            ]
+          }
+        },
+        "forbidden_edits": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "patch_site",
+              "stub_code",
+              "add_section",
+              "relocate_code",
+              "modify_imports"
+            ]
+          }
+        },
+        "fixed_criteria": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          }
+        }
+      }
+    },
+    "case_generation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "generator_id",
+        "generator_version",
+        "generator_artifact_sha256",
+        "case_templates_sha256",
+        "minimum_valid_cases",
+        "minimum_invalid_or_poc_cases",
+        "deterministic"
+      ],
+      "properties": {
+        "generator_id": {
+          "const": "fixed_templates_v1"
+        },
+        "generator_version": {
+          "const": "1"
+        },
+        "generator_artifact_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "case_templates_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "minimum_valid_cases": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "minimum_invalid_or_poc_cases": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "deterministic": {
+          "const": true
+        }
+      }
+    },
+    "oracle_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "profile_id",
+        "profile_version",
+        "profile_sha256"
+      ],
+      "properties": {
+        "profile_id": {
+          "enum": [
+            "OracleExitV1",
+            "OracleOutputV1",
+            "OracleIOV1",
+            "OracleSideEffectV1",
+            "OracleDifferentialV1"
+          ]
+        },
+        "profile_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "profile_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "execution_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "backend_allowlist",
+        "isolation_profile",
+        "network_policy",
+        "resource_budget_sha256"
+      ],
+      "properties": {
+        "backend_allowlist": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "isolation_profile": {
+          "type": "string",
+          "minLength": 1
+        },
+        "network_policy": {
+          "const": "deny"
+        },
+        "resource_budget_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "auto_freeze_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "allowed_risk_tiers",
+        "require_unique_policy_match",
+        "out_of_scope_action",
+        "high_risk_action"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "allowed_risk_tiers": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "standard",
+              "high"
+            ]
+          }
+        },
+        "require_unique_policy_match": {
+          "const": true
+        },
+        "out_of_scope_action": {
+          "enum": [
+            "needs_requirements",
+            "analysis_only",
+            "unsupported"
+          ]
+        },
+        "high_risk_action": {
+          "enum": [
+            "manual_review_or_unsupported",
+            "manual_review_required"
+          ]
+        }
+      }
+    },
+    "lifecycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "valid_from",
+        "valid_until",
+        "revocation_epoch"
+      ],
+      "properties": {
+        "valid_from": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "valid_until": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "revocation_epoch": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "policy_version_tag": {
+      "const": "RepairPolicyPackLifecycleV1"
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}
