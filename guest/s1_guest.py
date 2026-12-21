@@ -4,8 +4,8 @@ This module orchestrates a *disposable guest backend* to execute the frozen S1
 case-set twice: once with the original binary and once with the candidate. It
 records raw observations, environment attestations and input hashes only. It
 never compares original vs candidate, never evaluates expectations and never
-produces a verdict; the M3 verifier is responsible for oracle judgement and the
-behaviour proof.
+produces a verdict; the verifier (`pipeline/verify`, currently owned by M1 under
+ADR-0017) is responsible for oracle judgement and the behaviour proof.
 
 Isolation contract (attested by the backend for each session):
   * fresh_snapshot is True and the original/candidate snapshot ids differ;
