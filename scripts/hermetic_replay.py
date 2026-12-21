@@ -632,7 +632,13 @@ def _trace_syscall_count(path: Path) -> int:
     count = 0
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         stripped = line.strip()
-        if not stripped or stripped.startswith("+++") or stripped.startswith("---"):
+        if (
+            not stripped
+            or stripped.startswith("+++")
+            or stripped.startswith("---")
+            or "+++ exited" in stripped
+            or "+++ killed" in stripped
+        ):
             continue
         if re.match(
             r"^\d+\s+(?:connect|sendto|recvfrom|sendmsg|recvmsg|bind|listen|accept4?|sendmmsg|recvmmsg)\(",
