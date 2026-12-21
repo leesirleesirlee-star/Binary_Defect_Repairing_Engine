@@ -65,7 +65,7 @@ def test_general_chat_settings_trigger_opens_shared_dialog_directly() -> None:
         assert removed not in source, removed
 
 
-def test_settings_back_closes_cleanly_and_model_dialog_stays_nested() -> None:
+def test_settings_close_animation_and_model_dialog_stay_nested() -> None:
     dialog = (SHARED / "settings-dialog.mjs").read_text(encoding="utf-8")
     css = (SHARED / "settings.css").read_text(encoding="utf-8")
     # Settings no longer uses the generic dialog-motion close. Its own entrance
@@ -86,6 +86,24 @@ def test_settings_back_closes_cleanly_and_model_dialog_stays_nested() -> None:
     # A closed <dialog> must not stay display:grid for the async close-event
     # frame: that made the page ~700px taller and flashed a root scrollbar.
     assert ".settings-dialog:not([open]) { display: none; }" in css
+
+
+def test_settings_back_button_is_history_not_close() -> None:
+    dialog = (SHARED / "settings-dialog.mjs").read_text(encoding="utf-8")
+    css = (SHARED / "settings.css").read_text(encoding="utf-8")
+    copy = (SHARED / "settings-copy.mjs").read_text(encoding="utf-8")
+    for marker in (
+        "const history = [];",
+        "let backButton;",
+        "if (push && id !== active && content.children.length) history.push(active);",
+        "backButton.hidden = history.length === 0;",
+        "'aria-label': t('back'), title: t('back'), hidden: true",
+        "activate(history.pop(), {push: false});",
+    ):
+        assert marker in dialog, marker
+    assert "closeButton" not in dialog
+    assert ".settings-close[hidden] { display: none; }" in css
+    assert '"back": "返回上一步"' in copy
 
 
 def test_settings_preferences_and_chat_helpers_behave() -> None:

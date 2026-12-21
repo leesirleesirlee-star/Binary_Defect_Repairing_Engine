@@ -339,7 +339,8 @@ def run_settings_checks(cdp: CDP, base_url: str) -> dict:
         dialogPresent: Boolean(d && d.open),
         menuPresent: Boolean(document.getElementById('general-settings-menu')),
         ariaHaspopup: trigger ? trigger.getAttribute('aria-haspopup') : null,
-        activeInDialog: Boolean(d && d.contains(document.activeElement))
+        activeInDialog: Boolean(d && d.contains(document.activeElement)),
+        backHidden: d ? Boolean(d.querySelector('.settings-close-arrow')?.hidden) : null
       };
     })()""")
     dialog = cdp.evaluate("""(() => {
@@ -361,8 +362,17 @@ def run_settings_checks(cdp: CDP, base_url: str) -> dict:
       try { saved = JSON.parse(localStorage.getItem('binaryrepair.settings.v1') || 'null'); } catch (e) { saved = null; }
       return {choices: choices.length, switches: switches.length, saved, timestamps: document.documentElement.dataset.timestamps};
     })()""")
-    cdp.evaluate("document.querySelector('.settings-close').click()")
-    time.sleep(0.25)
+    cdp.evaluate("document.querySelector('.settings-close-arrow').click()")
+    time.sleep(0.15)
+    back_probe = cdp.evaluate("""(() => {
+      const d = document.querySelector('.settings-dialog');
+      return {
+        generalVisible: Boolean(document.querySelector('#settings-general') && !document.querySelector('#settings-general').hidden),
+        backHidden: d ? Boolean(d.querySelector('.settings-close-arrow')?.hidden) : null
+      };
+    })()""")
+    cdp.evaluate("document.querySelector('.settings-button.primary').click()")
+    time.sleep(0.5)
     closed = cdp.evaluate("""(() => ({
       dialogGone: !document.querySelector('.settings-dialog'),
       activeClass: (document.activeElement || {}).className || ''
@@ -389,6 +399,9 @@ def run_settings_checks(cdp: CDP, base_url: str) -> dict:
         "settings_trigger_opens_dialog_directly": opened["dialogPresent"]
         and not opened["menuPresent"] and opened["ariaHaspopup"] == "dialog"
         and opened["activeInDialog"],
+        "back_starts_hidden": opened["backHidden"] is True,
+        "back_returns_to_previous_section": back_probe["generalVisible"]
+        and back_probe["backHidden"] is True,
         "settings_dialog_open_full_height": bool(dialog and dialog["open"]
         and abs(dialog["w"] - dialog["vw"]) <= 1 and abs(dialog["h"] - dialog["vh"]) <= 1),
         "chat_preferences_saved": bool(chat_settings and chat_settings["saved"]
@@ -402,7 +415,8 @@ def run_settings_checks(cdp: CDP, base_url: str) -> dict:
         "ctrl_enter_submits_without_task": "请先添加" in enter_after.get("feedbackAfter", ""),
     }
     return {"checks": checks, "passed": all(checks.values()), "opened": opened,
-            "dialog": dialog, "chat_settings": chat_settings, "enter": {**enter, **enter_after}}
+            "dialog": dialog, "chat_settings": chat_settings, "back_probe": back_probe,
+            "enter": {**enter, **enter_after}}
 
 
 def run_motion_and_language_checks(cdp: CDP, base_url: str) -> dict:
@@ -419,8 +433,8 @@ def run_motion_and_language_checks(cdp: CDP, base_url: str) -> dict:
       if (choices.length >= 2) choices[1].click();
       return {choices: choices.length, motion: document.documentElement.dataset.motion};
     })()""")
-    cdp.evaluate("document.querySelector('.settings-close').click()")
-    time.sleep(0.25)
+    cdp.evaluate("document.querySelector('.settings-button.primary').click()")
+    time.sleep(0.5)
     cdp.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}))")
     time.sleep(0.35)
     cdp.click(".general-header-logo", wait=0.04)

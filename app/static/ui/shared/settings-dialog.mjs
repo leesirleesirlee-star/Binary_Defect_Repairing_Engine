@@ -52,6 +52,8 @@ export function openSettingsDialog(adapter = {}) {
   const t = key => st(locale, key);
   const trigger = document.activeElement;
   let active = adapter.initialSection || 'general';
+  const history = [];
+  let backButton;
 
   const nav = el('nav', {class: 'settings-nav', 'aria-label': t('settingsTitle')});
   const content = el('div', {class: 'settings-content', tabindex: '-1'});
@@ -83,7 +85,8 @@ export function openSettingsDialog(adapter = {}) {
     modal.addEventListener('animationend', finish);
   }
 
-  function activate(id) {
+  function activate(id, {push = true, focus = true} = {}) {
+    if (push && id !== active && content.children.length) history.push(active);
     active = id;
     for (const [key, button] of navButtons) {
       button.classList.toggle('active', key === id);
@@ -91,9 +94,10 @@ export function openSettingsDialog(adapter = {}) {
       else button.removeAttribute('aria-current');
     }
     for (const section of content.children) section.hidden = section.id !== 'settings-' + id;
+    if (backButton) backButton.hidden = history.length === 0;
     const heading = content.querySelector('.settings-section:not([hidden]) h2');
     heading?.setAttribute('tabindex', '-1');
-    heading?.focus({preventScroll: true});
+    if (focus) heading?.focus({preventScroll: true});
   }
 
   function generalSection() {
@@ -431,16 +435,19 @@ export function openSettingsDialog(adapter = {}) {
     activate(active);
   }
 
-  const closeButton = el('button', {type: 'button', class: 'settings-close settings-close-arrow',
-    'aria-label': t('close'), title: t('close')}, icon('back', 18));
-  closeButton.addEventListener('click', close);
+  backButton = el('button', {type: 'button', class: 'settings-close settings-close-arrow',
+    'aria-label': t('back'), title: t('back'), hidden: true}, icon('back', 18));
+  backButton.addEventListener('click', () => {
+    if (!history.length) return;
+    activate(history.pop(), {push: false});
+  });
   const done = el('button', {type: 'button', class: 'settings-button primary'}, t('done'));
   done.addEventListener('click', close);
 
   modal = el('dialog', {class: 'settings-dialog', 'aria-label': t('settingsTitle')},
     el('header', {class: 'settings-head'},
       el('div', {}, el('h2', {}, t('settingsTitle')), el('p', {}, t('settingsSubtitle'))),
-      closeButton),
+      backButton),
     el('div', {class: 'settings-body'}, nav, content),
     el('footer', {class: 'settings-foot'},
       el('span', {class: 'settings-foot-note'}, t('aboutLocalOnly')), done));
