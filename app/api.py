@@ -396,6 +396,7 @@ def upload_task(body: Annotated[dict[str, Any] | None, Body()] = None) -> dict[s
             execution_backend=payload.get("execution_backend"),
             backend_params=payload.get("backend_params"),
             idempotency_key=payload.get("idempotency_key"),
+            auto_contract=bool(payload.get("auto_contract")),
         )
     except g4.G4Error as error:
         raise _error(error.status, error.code, **error.extra) from error

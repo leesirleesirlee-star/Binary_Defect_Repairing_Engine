@@ -93,6 +93,8 @@ def build(
     job_id: str = "tsk_0123456789abcdef",
     evidence: list[dict] | None = None,
     root: Path | None = None,
+    auto_contract: bool = False,
+    defect: str = "",
 ):
     elf = minimal_elf() if elf is None else elf
     binary_sha = canonical.sha256_hex(elf)
@@ -142,6 +144,8 @@ def build(
         contract_file=contract_input,
         request=request,
         root=root,
+        auto_contract=auto_contract,
+        defect=defect,
     )
 
 
@@ -215,6 +219,61 @@ def test_missing_and_invalid_contract_are_analysis_only() -> None:
     assert bad["admission"]["status"] == "analysis_only"
     assert bad["admission"]["reason_codes"] == ["contract_invalid"]
     assert bad["contract"] is None
+
+
+def test_auto_contract_generates_system_boundary_from_elf_and_cases(tmp_path: Path) -> None:
+    from pipeline.jobs.auto_contract import build_auto_contract
+
+    cases = [
+        descriptor("case-ok", "valid_regression", ["sample", "ok"], 0),
+        descriptor("case-bad", "invalid_poc", ["sample", "bad"], 0),
+    ]
+    job = build(cases, contract="missing", auto_contract=True,
+                defect="null pointer dereference in parser", root=tmp_path)
+    assert schema_errors(job) == []
+    assert job["admission"]["status"] == "accepted"
+    assert job["admission"]["reason_codes"] == []
+    contract = job["contract"]
+    assert contract["schema"] == "RepairContractV1"
+    raw = (tmp_path / contract["artifact_ref"]).read_bytes()
+    assert canonical.sha256_hex(raw) == contract["sha256"]
+    doc = json.loads(raw)
+    contract_schema = json.loads(
+        (ROOT / "schemas" / "RepairContractV1.schema.json").read_text(encoding="utf-8"))
+    assert [e.message for e in jsonschema.Draft202012Validator(contract_schema).iter_errors(doc)] == []
+    assert doc["schema_version"] == "RepairContractV1"
+    assert doc["contract_id"].startswith("rc_") and len(doc["contract_id"]) == 19
+    assert doc["defect_class"] == "null-pointer-dereference"
+    assert doc["binary_sha256"] == canonical.sha256_hex(minimal_elf())
+    assert doc["case_set_sha256"] == job["cases"]["case_set_sha256"]
+    assert doc["allowed_edits"]["mode"] == "bounded_patch"
+    assert doc["allowed_edits"]["edit_names"] == ["patch_site", "stub_code"]
+    assert doc["site_binding"]["source"] == "analysis_fact"
+    assert doc["site_binding"]["address"].startswith("0x")
+    assert len(doc["site_binding"]["instruction_hex"]) % 2 == 0
+    assert doc["criteria_source"]["kind"] == "documented_process"
+    assert "human approval is required" in doc["criteria_source"]["reference"]
+    assert doc["stated_criteria"]["expected_valid_exit_code"] == 0
+    assert doc["stated_criteria"]["expected_invalid_exit_code"] == 0
+    draft = build_auto_contract(
+        binary_bytes=minimal_elf(), binary_sha256=canonical.sha256_hex(minimal_elf()),
+        case_set_sha256=doc["case_set_sha256"], case_records=job["cases"]["records"],
+        defect="null pointer dereference in parser",
+    )
+    assert draft == doc
+
+
+def test_auto_contract_does_not_override_explicit_contract_or_invalid_elf() -> None:
+    cases = [descriptor("case-ok", "valid_regression", ["sample", "ok"], 0)]
+    bound = build(cases, auto_contract=True)
+    assert bound["contract"]["schema"] == "ContractBindingV1"
+    assert bound["admission"]["status"] == "accepted"
+    unsupported = build(cases, elf=minimal_elf(etype=3), contract="missing", auto_contract=True)
+    assert unsupported["admission"]["status"] == "unsupported"
+    assert unsupported["contract"] is None
+    broken = build([{"case_id": "bad"}], contract="missing", auto_contract=True)
+    assert broken["admission"]["status"] == "analysis_only"
+    assert broken["contract"] is None
 
 
 def test_contract_binding_mismatches_are_analysis_only() -> None:
@@ -639,4 +698,3 @@ def test_admission_write_all_handles_short_writes(
         os.close(fd)
     assert path.read_bytes() == payload
     assert len(calls) > 1 and all(n <= 2 for n in calls)
-
