@@ -67,7 +67,6 @@ def _blocking_spawn(seen: list[BlockingProcess]):
         process = BlockingProcess()
         seen.append(process)
         return process
-
     return spawn
 
 
@@ -75,20 +74,13 @@ def _prepare_task(task_id: str, *, running: bool) -> None:
     task = tasks.get(task_id)
     task["audit_mode"] = "live"
     task["live_audit"] = {
-        "status": "running" if running else "completed",
-        "model": "deepseek-v4-pro",
-        "started_at": "2026-11-24T00:00:00Z",
-        "finished_at": None,
-        "error": None,
+        "status": "running" if running else "completed", "model": "deepseek-v4-pro",
+        "started_at": "2026-11-24T00:00:00Z", "finished_at": None, "error": None,
         "runs": [],
     }
-    task["selected_plan"] = {
-        "source": "live",
-        "run_index": 1,
-        "path": "var/audit/x.json",
-        "file_sha256": "a" * 64,
-        "canonical_sha256": "b" * 64,
-    }
+    task["selected_plan"] = {"source": "live", "run_index": 1,
+                             "path": "var/audit/x.json", "file_sha256": "a" * 64,
+                             "canonical_sha256": "b" * 64}
     task["approval"] = {"approved": True}
     task["decision"] = {"decision": "proceed"}
     tasks.update(task)
@@ -98,19 +90,12 @@ def _upload(client: TestClient) -> str:
     payload = base64.b64encode(FIXTURE.read_bytes()).decode("ascii")
     cases = [
         {"name": "valid.json", "content_base64": base64.b64encode(b'{"valid":["","A"]}').decode()},
-        {
-            "name": "poc.json",
-            "content_base64": base64.b64encode(b'{"invalid":["' + b"A" * 64 + b'"]}').decode(),
-        },
+        {"name": "poc.json", "content_base64": base64.b64encode(
+            b'{"invalid":["' + b"A" * 64 + b'"]}').decode()},
     ]
-    response = client.post(
-        "/api/tasks/upload",
-        json={
-            "binary_name": "vuln.elf",
-            "binary_base64": payload,
-            "case_files": cases,
-        },
-    )
+    response = client.post("/api/tasks/upload", json={
+        "binary_name": "vuln.elf", "binary_base64": payload, "case_files": cases,
+    })
     assert response.status_code == 201, response.text
     return response.json()["task"]["id"]
 
@@ -124,34 +109,25 @@ def _fake_spawn(returncode: int = 0):
         summary_index = command.index("--summary-out") + 1
         summary_path = ROOT / command[summary_index]
         summary_path.parent.mkdir(parents=True, exist_ok=True)
-        summary_path.write_text(
-            json.dumps(
-                {
-                    "model": "deepseek-v4-pro",
-                    "prompt_sha256": "a" * 64,
-                    "contract_sha256": "b" * 64,
-                    "runs": [
-                        {
-                            "run_index": 1,
-                            "schema_valid": True,
-                            "plan_sha256": "1" * 64,
-                            "plan_path": None,
-                            "plan": json.loads(PLAN.read_text(encoding="utf-8")),
-                            "usage": {"total_tokens": 101},
-                        }
-                    ],
-                }
-            ),
-            encoding="utf-8",
-        )
+        summary_path.write_text(json.dumps({
+            "model": "deepseek-v4-pro",
+            "prompt_sha256": "a" * 64,
+            "contract_sha256": "b" * 64,
+            "runs": [{
+                "run_index": 1,
+                "schema_valid": True,
+                "plan_sha256": "1" * 64,
+                "plan_path": None,
+                "plan": json.loads(PLAN.read_text(encoding="utf-8")),
+                "usage": {"total_tokens": 101},
+            }],
+        }), encoding="utf-8")
         return FakeProcess(returncode)
-
     return spawn
 
 
-def _start(
-    client: TestClient, task_id: str, monkeypatch: pytest.MonkeyPatch, spawn=None
-) -> dict[str, Any]:
+def _start(client: TestClient, task_id: str, monkeypatch: pytest.MonkeyPatch,
+           spawn=None) -> dict[str, Any]:
     monkeypatch.setattr(assistant_key, "load_key", lambda: "sk-test-live-1234567890")
     monkeypatch.setattr(live_audit, "_spawn", spawn or _fake_spawn())
     response = client.post(f"/api/tasks/{task_id}/audit/live", json={})
@@ -159,9 +135,8 @@ def _start(
     return live_audit.wait_for_terminal(task_id)
 
 
-def test_fake_child_records_three_runs_and_no_key(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_fake_child_records_three_runs_and_no_key(client: TestClient,
+                                                  monkeypatch: pytest.MonkeyPatch) -> None:
     task_id = _upload(client)
     live = _start(client, task_id, monkeypatch)
     assert live["status"] == "completed"
@@ -176,8 +151,7 @@ def test_fake_child_records_three_runs_and_no_key(
 
 
 def test_plan_selection_writes_canonical_hash_and_requires_binding(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
+        client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     task_id = _upload(client)
     _start(client, task_id, monkeypatch)
     response = client.post(f"/api/tasks/{task_id}/plan", json={"run_index": 2})
@@ -188,24 +162,20 @@ def test_plan_selection_writes_canonical_hash_and_requires_binding(
     assert Path(ROOT / selected["path"]).is_file()
     task = tasks.get(task_id)
     digest = task["review_binding_digest"]
-    missing = client.post(
-        f"/api/tasks/{task_id}/approve", json={"expected_review_binding_digest": digest}
-    )
+    missing = client.post(f"/api/tasks/{task_id}/approve",
+                          json={"expected_review_binding_digest": digest})
     assert missing.status_code == 409
     assert missing.json()["detail"]["code"] == "plan_not_approved"
-    approved = client.post(
-        f"/api/tasks/{task_id}/approve",
-        json={
-            "expected_review_binding_digest": digest,
-            "expected_plan_sha256": CANONICAL,
-            "reviewer_label": "M2-G4.1",
-        },
-    )
+    approved = client.post(f"/api/tasks/{task_id}/approve", json={
+        "expected_review_binding_digest": digest,
+        "expected_plan_sha256": CANONICAL, "reviewer_label": "M2-G4.1",
+    })
     assert approved.status_code == 200
     assert approved.json().get("plan_sha256") == CANONICAL
 
 
-def test_no_key_is_audit_no_provider(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_no_key_is_audit_no_provider(client: TestClient,
+                                     monkeypatch: pytest.MonkeyPatch) -> None:
     task_id = _upload(client)
     monkeypatch.setattr(assistant_key, "load_key", lambda: "")
     response = client.post(f"/api/tasks/{task_id}/audit/live", json={})
@@ -214,7 +184,8 @@ def test_no_key_is_audit_no_provider(client: TestClient, monkeypatch: pytest.Mon
     assert client.get(f"/api/tasks/{task_id}/audit").json()["audit_mode"] == "signed"
 
 
-def test_unsupported_task_is_refused(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_unsupported_task_is_refused(client: TestClient,
+                                     monkeypatch: pytest.MonkeyPatch) -> None:
     task_id = client.post("/api/tasks", json={"preview": True}).json()["id"]
     monkeypatch.setattr(assistant_key, "load_key", lambda: "sk-test-live-1234567890")
     response = client.post(f"/api/tasks/{task_id}/audit/live", json={})
@@ -222,16 +193,16 @@ def test_unsupported_task_is_refused(client: TestClient, monkeypatch: pytest.Mon
     assert response.json()["detail"]["code"] == "audit_unsupported"
 
 
-def test_failed_child_marks_failed(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_failed_child_marks_failed(client: TestClient,
+                                   monkeypatch: pytest.MonkeyPatch) -> None:
     task_id = _upload(client)
     live = _start(client, task_id, monkeypatch, _fake_spawn(returncode=2))
     assert live["status"] == "failed"
     assert live["error"] == "audit_failed"
 
 
-def test_live_guest_choice_is_persisted(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_live_guest_choice_is_persisted(client: TestClient,
+                                       monkeypatch: pytest.MonkeyPatch) -> None:
     task_id = _upload(client)
     _start(client, task_id, monkeypatch)
     response = client.post(f"/api/tasks/{task_id}/audit/guest", json={"enabled": False})
@@ -240,9 +211,8 @@ def test_live_guest_choice_is_persisted(
     assert client.get(f"/api/tasks/{task_id}/audit").json()["live_guest"] is False
 
 
-def test_switch_back_to_signed_resets_live_selection(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_switch_back_to_signed_resets_live_selection(client: TestClient,
+                                                    monkeypatch: pytest.MonkeyPatch) -> None:
     task_id = _upload(client)
     _start(client, task_id, monkeypatch)
     selected = client.post(f"/api/tasks/{task_id}/plan", json={"run_index": 1})
@@ -258,8 +228,7 @@ def test_switch_back_to_signed_resets_live_selection(
 
 
 def test_stale_running_state_recovers_instead_of_audit_running(
-    client: TestClient,
-    monkeypatch: pytest.MonkeyPatch,
+    client: TestClient, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     task_id = _upload(client)
     _prepare_task(task_id, running=True)
@@ -271,8 +240,7 @@ def test_stale_running_state_recovers_instead_of_audit_running(
 
 
 def test_reset_cancels_fanout_and_suppresses_late_writes(
-    client: TestClient,
-    monkeypatch: pytest.MonkeyPatch,
+    client: TestClient, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     task_id = _upload(client)
     processes: list[BlockingProcess] = []
@@ -300,8 +268,7 @@ def test_reset_cancels_fanout_and_suppresses_late_writes(
 
 
 def test_reset_then_restart_clears_the_cancellation_flag(
-    client: TestClient,
-    monkeypatch: pytest.MonkeyPatch,
+    client: TestClient, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     task_id = _upload(client)
     seen: list[BlockingProcess] = []

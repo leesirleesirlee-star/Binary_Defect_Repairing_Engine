@@ -47,13 +47,9 @@ def test_legacy_shim_is_retired_without_repair_implementation() -> None:
     env.pop("BDRE_ALLOW_LEGACY_GUI_LIVE_REPAIR", None)
     proc = subprocess.run(
         [sys.executable, str(SHIM), "--case-id", "cwe476-null-deref-stderr-01"],
-        cwd=str(ROOT),
-        env=env,
-        capture_output=True,
-        text=True,
-        timeout=60,
+        cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=60,
     )
-    assert proc.returncode == 3, proc.stdout[-300:] + proc.stderr[-300:]
+    assert proc.returncode == 3, (proc.stdout[-300:] + proc.stderr[-300:])
     payload = json.loads(proc.stdout.strip().splitlines()[-1])
     assert payload["status"] == "retired"
     assert payload["error"] == "legacy_gui_live_repair_retired"
@@ -85,7 +81,8 @@ def test_default_gui_path_is_jobs_service_not_legacy_driver() -> None:
     else:
         assert legacy_call_sites == 0
     assert "gui_live_repair" not in {
-        name.replace("_", ".") for name in _imports(ROOT / "app" / "workspaces.py")
+        name.replace("_", ".")
+        for name in _imports(ROOT / "app" / "workspaces.py")
     }
     assert "gui_live_repair_reference" not in api_src
     assert "gui_live_repair_reference" not in workspaces_src

@@ -69,8 +69,8 @@ SYSTEM_PROMPT = (
     "closest grounded repair facts instead of ignoring it. Be detailed and structured, with short "
     "headings and bullet points. Your reply is "
     "chat text: it is never evidence, never an audit input, and never changes task state. Return "
-    'JSON only: {"reply": string, "actions": [{"id": string, "label_code": string, '
-    '"kind": string}]}. Allowed action kinds: attach, start, continue, rerun, change_scope, '
+    "JSON only: {\"reply\": string, \"actions\": [{\"id\": string, \"label_code\": string, "
+    "\"kind\": string}]}. Allowed action kinds: attach, start, continue, rerun, change_scope, "
     "download, evidence, retry."
 )
 
@@ -337,12 +337,9 @@ def _class_values(task: Mapping[str, Any]) -> dict[str, Any]:
     return values
 
 
-def _context(
-    task: Mapping[str, Any],
-    records: Sequence[Mapping[str, Any]],
-    artifacts: Sequence[Mapping[str, Any]] | None,
-    extra: Mapping[str, Any] | None = None,
-) -> dict[str, Any]:
+def _context(task: Mapping[str, Any], records: Sequence[Mapping[str, Any]],
+             artifacts: Sequence[Mapping[str, Any]] | None,
+             extra: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """Compact, display-only context handed to the client seam.
 
     Only persisted values are exposed: no source, no hidden corpus, no keys and
@@ -351,7 +348,8 @@ def _context(
     corpus = _corpus(task, records)
     verdict = _verdict_word(task, records)
     steps = [
-        {"step_id": step.get("step_id"), "status": step.get("status")} for step in _plan(records)
+        {"step_id": step.get("step_id"), "status": step.get("status")}
+        for step in _plan(records)
     ]
     runs = _score_list(records)
     context: dict[str, Any] = {
@@ -360,11 +358,9 @@ def _context(
         "verdict": verdict,
         "steps": steps,
         "error_code": _error_code(task, records),
-        "artifacts": [
-            str(item.get("path") or item.get("display_path"))
-            for item in _artifacts(task, artifacts)
-            if item.get("path") or item.get("display_path")
-        ],
+        "artifacts": [str(item.get("path") or item.get("display_path"))
+                      for item in _artifacts(task, artifacts)
+                      if item.get("path") or item.get("display_path")],
     }
     context.update(_class_values(task))
     values = _corpus_reply_values(corpus) if corpus is not None else None
@@ -399,14 +395,9 @@ def _evidence_link(task: Mapping[str, Any]) -> str:
     return f"/ui/#task/{task_id}" if isinstance(task_id, str) and task_id else "/ui/"
 
 
-def _fallback(
-    task: Mapping[str, Any],
-    records: Sequence[Mapping[str, Any]],
-    *,
-    locale: str | None,
-    artifacts: Sequence[Mapping[str, Any]] | None,
-    fallback_code: str | None = None,
-) -> dict[str, Any]:
+def _fallback(task: Mapping[str, Any], records: Sequence[Mapping[str, Any]], *,
+              locale: str | None, artifacts: Sequence[Mapping[str, Any]] | None,
+              fallback_code: str | None = None) -> dict[str, Any]:
     phase = _phase(task, records)
     link = _evidence_link(task)
     if phase == "intake":
@@ -424,21 +415,18 @@ def _fallback(
     if phase == "decision":
         runs = _score_list(records)
         scores = [
-            run.get("score")
-            for run in runs
+            run.get("score") for run in runs
             if isinstance(run.get("score"), int) and run.get("run_index") is not None
         ]
         if scores:
-
             def _score(run: Mapping[str, Any]) -> int:
                 value = run.get("score")
                 return value if isinstance(value, int) else -1
 
             best = max(runs, key=_score)
             best_index = best.get("run_index") or 1
-            reply = _text(
-                locale, "audit", scores=" / ".join(str(score) for score in scores), best=best_index
-            )
+            reply = _text(locale, "audit", scores=" / ".join(str(score) for score in scores),
+                          best=best_index)
         else:
             reply = _text(locale, "audit_plain")
         return {
@@ -456,11 +444,8 @@ def _fallback(
         if word is not None:
             return {"reply": _text(locale, "success", word=word), "actions": chips}
         code = _error_code(task, records)
-        reply = (
-            _text(locale, "no_verdict", code=code, link=link)
-            if code
-            else _text(locale, "no_verdict_plain", link=link)
-        )
+        reply = (_text(locale, "no_verdict", code=code, link=link) if code
+                 else _text(locale, "no_verdict_plain", link=link))
         return {"reply": reply, "actions": [_action(locale, "retry")] + chips}
     if phase == "error":
         code = _error_code(task, records) or "unknown"
@@ -565,15 +550,7 @@ def _inline_evidence(text: str) -> str:
     return "`".join(parts)
 
 
-_SECTION_LABELS = {
-    "结论",
-    "关键原因",
-    "补充说明",
-    "按需的补充说明",
-    "下一步操作建议",
-    "建议",
-    "下一步",
-}
+_SECTION_LABELS = {"结论", "关键原因", "补充说明", "按需的补充说明", "下一步操作建议", "建议", "下一步"}
 
 
 def _normalize_reply_markdown(text: str) -> str:
@@ -647,14 +624,8 @@ def _diagnostic_fallback(
     diagnosis question, not a request for the raw candidate bytes.
     """
     extra = extra if isinstance(extra, Mapping) else {}
-    rich_keys = (
-        "verdict_detail",
-        "repair_plan",
-        "edit_manifest",
-        "journal",
-        "analysis_finding",
-        "artifacts",
-    )
+    rich_keys = ("verdict_detail", "repair_plan", "edit_manifest", "journal",
+                 "analysis_finding", "artifacts")
     if not any(extra.get(key) for key in rich_keys):
         return _fallback(task, records, locale=locale, artifacts=artifacts)
     detail = extra.get("verdict_detail")
@@ -666,13 +637,9 @@ def _diagnostic_fallback(
     question = str(message or "").lower()
     word = str(verdict.get("verdict") or task.get("verdict") or "")
     criteria = verdict.get("criteria") if isinstance(verdict.get("criteria"), list) else []
-    failures = [
-        item
-        for item in criteria
-        if isinstance(item, Mapping)
-        and item.get("required") is not False
-        and item.get("status") in {"fail", "not_run"}
-    ]
+    failures = [item for item in criteria if isinstance(item, Mapping)
+                and item.get("required") is not False
+                and item.get("status") in {"fail", "not_run"}]
     limitations = [str(line) for line in (verdict.get("limitations") or []) if str(line)]
     failures_text = " · ".join(f"{item.get('id')}: {item.get('status')}" for item in failures)
     candidate = str(verdict.get("candidate_sha256") or "")
@@ -683,133 +650,71 @@ def _diagnostic_fallback(
         return any(needle in question for needle in needles)
 
     if ask("补丁", "改了什么", "改动", "what changed", "what did the patch", "diff", "修改"):
-        lines.append(
-            "结论：补丁做的是“重定向调用 + 守卫桩”，不是重写整个函数，也没有把 strcpy 换成 libc 安全检查函数。"
-        )
+        lines.append("结论：补丁做的是“重定向调用 + 守卫桩”，不是重写整个函数，也没有把 strcpy 换成 libc 安全检查函数。")
         for edit in edits[:6]:
             if not isinstance(edit, Mapping):
                 continue
             kind = str(edit.get("kind") or "")
             address = str(edit.get("address") or "—")
             if kind == "redirect_call":
-                lines.append(
-                    f"- 在 {address} 把原来的 5 字节 strcpy 调用重定向到 cave 中的守卫桩入口。"
-                )
+                lines.append(f"- 在 {address} 把原来的 5 字节 strcpy 调用重定向到 cave 中的守卫桩入口。")
             elif kind == "guard_stub":
-                lines.append(
-                    "- 在 cave 中写入守卫桩：逐字节数到 NUL；长度不超过 31（含终止符共 32 字节）时按原语义复制并返回；若 32 字节内没有 NUL，则走拒绝路径。"
-                )  # noqa: E501
+                lines.append("- 在 cave 中写入守卫桩：逐字节数到 NUL；长度不超过 31（含终止符共 32 字节）时按原语义复制并返回；若 32 字节内没有 NUL，则走拒绝路径。")  # noqa: E501
             elif kind == "data":
                 lines.append(f"- 在 {address} 写入拒绝路径使用的固定 invalid_stderr 文本。")
             else:
                 lines.append(f"- {kind} @ {address}：{str(edit.get('reason') or '')[:160]}")
         if plan.get("invalid_path"):
-            lines.append(
-                "拒绝路径的行为是：不返回 handle、不写 stdout，向 fd 2 写出契约要求的 invalid_stderr，然后 exit(1)。"
-            )
+            lines.append("拒绝路径的行为是：不返回 handle、不写 stdout，向 fd 2 写出契约要求的 invalid_stderr，然后 exit(1)。")
         lines.append("因此有效输入仍保持原来的 strcpy 语义，超长输入在越界前被拦截。")
     elif ask("为什么", "why", "拒绝", "rejected", "失败原因", "reason"):
-        lines.append(
-            f"结论：验收结论是 `{word or 'unknown'}`。修复运行和候选产物可以已完成，但验证器没有接受该候选。"
-        )
+        lines.append(f"结论：验收结论是 `{word or 'unknown'}`。修复运行和候选产物可以已完成，但验证器没有接受该候选。")
         if failures_text:
             lines.append(f"未通过的必需检查：{failures_text}。")
         if "V0-identity" in failures_text:
-            lines.append(
-                "V0-identity 失败表示 candidate 的哈希与持久化的 guest observations 不一致；验证器不能用旧 observations 证明新候选。"
-            )  # noqa: E501
+            lines.append("V0-identity 失败表示 candidate 的哈希与持久化的 guest observations 不一致；验证器不能用旧 observations 证明新候选。")  # noqa: E501
         if "V4-boundary" in failures_text:
-            lines.append(
-                "V4-boundary 是 not_run，而不是已经证明边界逻辑错误：静态检查没有在 cave 中找到可识别的 rel32 尾部跳转布局。"
-            )
+            lines.append("V4-boundary 是 not_run，而不是已经证明边界逻辑错误：静态检查没有在 cave 中找到可识别的 rel32 尾部跳转布局。")
         if limitations:
             lines.append("限制说明：" + "；".join(limitations[:3]))
-        lines.append(
-            "这不是 WSL2 让 repair 失败：repair 已经生成 candidate；WSL2 只影响现场 observations 的生成与 V0/V4 的验收。"
-        )  # noqa: E501
-    elif ask(
-        "怎么样",
-        "情况",
-        "结果",
-        "状态",
-        "行不行",
-        "能不能",
-        "是否",
-        "有效",
-        "效果",
-        "正常",
-        "成功",
-        "失败",
-        "后续",
-        "怎么办",
-        "怎么看",
-        "分析",
-        "解释",
-        "说明",
-        "帮我",
-        "看看",
-        "有用",
-        "靠谱",
-        "是什么",
-        "什么意思",
-        "含义",
-        "代表",
-        "区别",
-        "不同",
-        "对比",
-        "选择",
-        "哪个",
-        "怎么选",
-        "推荐",
-        "建议",
-    ):
+        lines.append("这不是 WSL2 让 repair 失败：repair 已经生成 candidate；WSL2 只影响现场 observations 的生成与 V0/V4 的验收。")  # noqa: E501
+    elif ask("怎么样", "情况", "结果", "状态", "行不行", "能不能", "是否", "有效",
+             "效果", "正常", "成功", "失败", "后续", "怎么办", "怎么看", "分析",
+             "解释", "说明", "帮我", "看看", "有用", "靠谱", "是什么", "什么意思",
+             "含义", "代表", "区别", "不同", "对比", "选择", "哪个", "怎么选",
+             "推荐", "建议"):
         # General evaluative questions (the most common free-form question)
         # still get a direct answer instead of a generic dump.
         lines.append(f"结论：这次修复目前的验收结论是 `{word or '尚无结论'}`。")
-        lines.append(
-            "下面按本次修复的结论、原因和可核验证据回答；如果问题超出已持久化的"
-            "任务证据，我不能凭空补足，只能说明缺失的是什么。"
-        )
+        lines.append("下面按本次修复的结论、原因和可核验证据回答；如果问题超出已持久化的"
+                     "任务证据，我不能凭空补足，只能说明缺失的是什么。")
         if word == "verified_against_stated_criteria":
-            lines.append(
-                "必需判据全部通过，verdict 已持久化；这个结果只覆盖冻结 contract 与 corpus。"
-            )
+            lines.append("必需判据全部通过，verdict 已持久化；这个结果只覆盖冻结 contract 与 corpus。")
         elif failures_text:
             lines.append(f"未通过的必需检查：{failures_text}。")
-            lines.append(
-                "因此现在不能把这次修复称为“已验证有效”；问题出在验收证据/边界检查，不是 UI 展示。"
-            )
+            lines.append("因此现在不能把这次修复称为“已验证有效”；问题出在验收证据/边界检查，"
+                         "不是 UI 展示。")
         else:
             lines.append("当前没有可用的最终 verdict，因此不能确认修复有效；需要先完成验证。")
         if plan.get("root_cause"):
             lines.append("根因：" + str(plan.get("root_cause"))[:400])
         if edits:
-            lines.append(
-                f"修复方案包含 {len(edits)} 处编辑，核心是把无界 strcpy 调用重定向到长度守卫桩。"
-            )
+            lines.append(f"修复方案包含 {len(edits)} 处编辑，核心是把无界 strcpy 调用重定向到长度守卫桩。")
         if candidate:
             lines.append(f"候选程序 fingerprint：`{candidate}`。")
     elif ask("怎样", "怎么", "如何", "通过", "pass", "next", "下一步", "验收"):
-        lines.append(
-            "结论：要得到 verified_against_stated_criteria，需要同时满足现场 observations 与静态边界检查，而不是只改 UI 或重跑一次。"
-        )  # noqa: E501
+        lines.append("结论：要得到 verified_against_stated_criteria，需要同时满足现场 observations 与静态边界检查，而不是只改 UI 或重跑一次。")  # noqa: E501
         if "V0-identity" in failures_text:
-            lines.append(
-                "- V0-identity：在 WSL2 现场 guest 中对当前 candidate 重新执行冻结 corpus，生成与 candidate 哈希匹配的 observations。"
-            )  # noqa: E501
+            lines.append("- V0-identity：在 WSL2 现场 guest 中对当前 candidate 重新执行冻结 corpus，生成与 candidate 哈希匹配的 observations。")  # noqa: E501
         if "V4-boundary" in failures_text:
-            lines.append(
-                "- V4-boundary：让 cave 中的守卫布局可被静态识别为“先比较长度、再跳到原 copy 目标”的形状；当前候选的尾部跳转未被识别。"
-            )
+            lines.append("- V4-boundary：让 cave 中的守卫布局可被静态识别为“先比较长度、再跳到原 copy 目标”的形状；当前候选的尾部跳转未被识别。")
         if "V1-structure" in failures_text:
             lines.append("- V1-structure：候选 ELF 的段、重定位和权限必须保持在冻结契约内。")
         if not failures_text:
             lines.append("- 当前必需检查没有失败项；重新生成 verdict 并确认 finalized 即可。")
         passed = [
-            str(item.get("id"))
-            for item in criteria
-            if isinstance(item, Mapping)
-            and item.get("status") == "pass"
+            str(item.get("id")) for item in criteria
+            if isinstance(item, Mapping) and item.get("status") == "pass"
             and item.get("required") is not False
         ]
         if passed:
@@ -822,24 +727,14 @@ def _diagnostic_fallback(
     elif ask("证据", "日志", "下载", "evidence", "journal", "artifact", "trace"):
         lines.append("结论：这次修复的证据由四类持久化文件组成，不靠聊天文字推断。")
         lines.append("- verdict.json：最终 verdict、V0–V5 状态、limitations、candidate sha256。")
-        lines.append(
-            "- edit-manifest.json：patch site、cave、trampoline、每条原始/补丁字节和回滚校验。"
-        )
+        lines.append("- edit-manifest.json：patch site、cave、trampoline、每条原始/补丁字节和回滚校验。")
         lines.append("- candidate.elf / candidate-v1.json：实际候选程序与 CandidateV1 应用记录。")
-        names = [
-            str(item.get("name"))
-            for item in (extra.get("artifacts") or [])
-            if isinstance(item, Mapping)
-        ]  # noqa: E501
+        names = [str(item.get("name")) for item in (extra.get("artifacts") or []) if isinstance(item, Mapping)]  # noqa: E501
         if names:
             lines.append("当前任务产物：" + "、".join(names[:12]) + "。")
-        errors = [
-            item for item in journal if isinstance(item, Mapping) and item.get("type") == "error"
-        ]  # noqa: E501
+        errors = [item for item in journal if isinstance(item, Mapping) and item.get("type") == "error"]  # noqa: E501
         if errors:
-            lines.append(
-                "journal 中记录了 " + str(len(errors)) + " 条错误事件；可在右侧运行日志逐条展开。"
-            )
+            lines.append("journal 中记录了 " + str(len(errors)) + " 条错误事件；可在右侧运行日志逐条展开。")
         lines.append("页面上的下载按钮直接对应这些文件，不是重新生成。")
     elif ask("根因", "漏洞", "cwe", "定位", "什么原因", "root cause"):
         lines.append("结论：这不是泛泛的“程序崩溃”，而是固定 32 字节栈缓冲区配合无界 strcpy。")
@@ -847,57 +742,38 @@ def _diagnostic_fallback(
             lines.append("根因：" + str(plan.get("root_cause"))[:500])
         diagnosis = plan.get("diagnosis") if isinstance(plan.get("diagnosis"), Mapping) else {}
         if diagnosis:
-            lines.append(
-                "定位："
-                + str(diagnosis.get("function") or "—")
-                + " / "
-                + str(diagnosis.get("address") or "—")
-                + " / "
-                + str(diagnosis.get("cwe") or "—")
-            )
+            lines.append("定位：" + str(diagnosis.get("function") or "—") + " / "
+                         + str(diagnosis.get("address") or "—") + " / "
+                         + str(diagnosis.get("cwe") or "—"))
         if edits:
-            lines.append(
-                "修复思路：在调用点重定向到长度守卫桩，保留有效路径的 strcpy 语义，超长输入走契约规定的拒绝路径。"
-            )
+            lines.append("修复思路：在调用点重定向到长度守卫桩，保留有效路径的 strcpy 语义，超长输入走契约规定的拒绝路径。")
     elif ask("风险", "限制", "范围", "limitation", "coverage"):
         lines.append("结论：当前结论只覆盖冻结 contract 与 corpus，不等于全程序安全性证明。")
         if limitations:
             lines.append("verdict 中记录的验收限制：" + "；".join(limitations[:5]))
         coverage = verdict.get("coverage") if isinstance(verdict.get("coverage"), Mapping) else {}
         if coverage:
-            lines.append(
-                f"用例覆盖：{coverage.get('cases_run', '—')} / {coverage.get('cases_total', '—')}；"
-                f"未测量项：{', '.join(coverage.get('unmeasured') or []) or '无'}。"
-            )
+            lines.append(f"用例覆盖：{coverage.get('cases_run', '—')} / {coverage.get('cases_total', '—')}；"
+                         f"未测量项：{', '.join(coverage.get('unmeasured') or []) or '无'}。")
     elif ask("哪一步", "步骤", "阶段", "step", "stage", "卡在"):
         steps = plan.get("steps") if isinstance(plan.get("steps"), list) else []
         lines.append("结论：本次运行已经越过修复阶段并进入验收；不是卡在某个执行阶段。")
         if steps:
-            lines.append(
-                "阶段状态："
-                + "、".join(
-                    f"{item.get('step_id')}={item.get('status')}"
-                    for item in steps
-                    if isinstance(item, Mapping)
-                )
-            )  # noqa: E501
+            lines.append("阶段状态：" + "、".join(
+                f"{item.get('step_id')}={item.get('status')}" for item in steps if isinstance(item, Mapping)))  # noqa: E501
         if failures_text:
             lines.append("失败发生在验收检查：" + failures_text + "。")
     else:
         lines.append("结论：当前修复的验收结论是 `" + (word or "尚无结论") + "`。")
-        lines.append(
-            "你提出的问题不在预置诊断问题列表中；我不能从持久化证据直接推断任务之外的"
-            "含义或运行结果。以下是与本次修复最相关、可核验的事实："
-        )
+        lines.append("你提出的问题不在预置诊断问题列表中；我不能从持久化证据直接推断任务之外的"
+                     "含义或运行结果。以下是与本次修复最相关、可核验的事实：")
         if failures_text:
             lines.append(f"未通过的必需检查：{failures_text}。")
         if plan.get("root_cause"):
             lines.append("根因：" + str(plan.get("root_cause"))[:400])
         if edits:
             kinds = "、".join(str(item.get("kind")) for item in edits if isinstance(item, Mapping))
-            lines.append(
-                f"修复方案包含 {len(edits)} 处编辑（{kinds}），核心是把无界 strcpy 调用重定向到长度守卫桩。"
-            )
+            lines.append(f"修复方案包含 {len(edits)} 处编辑（{kinds}），核心是把无界 strcpy 调用重定向到长度守卫桩。")
         if candidate:
             lines.append(f"候选程序 sha256：`{candidate}`。")
         if limitations:
@@ -907,27 +783,15 @@ def _diagnostic_fallback(
     # know what a verifier failure means operationally.
     next_steps: list[str] = ["**下一步操作建议**"]
     if "V0-identity" in failures_text:
-        next_steps.append(
-            "1. 在 Windows/WSL2 的现场 guest 中，对当前 candidate 重新执行冻结 corpus，生成与 candidate 哈希一致的 observations；本机 macOS 无法替代这一步。"
-        )
+        next_steps.append("1. 在 Windows/WSL2 的现场 guest 中，对当前 candidate 重新执行冻结 corpus，生成与 candidate 哈希一致的 observations；本机 macOS 无法替代这一步。")
     if "V4-boundary" in failures_text:
-        next_steps.append(
-            "2. 检查 cave 末尾是否存在“比较输入长度后跳回原 copy 目标”的可识别 rel32 布局；验证器只做有界字节模式匹配，识别不到不会自动判 pass。"
-        )
+        next_steps.append("2. 检查 cave 末尾是否存在“比较输入长度后跳回原 copy 目标”的可识别 rel32 布局；验证器只做有界字节模式匹配，识别不到不会自动判 pass。")
     if "V1-structure" in failures_text:
-        next_steps.append(
-            "2. 用 edit-manifest.json 逐项核对段权限、重定位、入口和 PT_LOAD，保持冻结契约不变。"
-        )
+        next_steps.append("2. 用 edit-manifest.json 逐项核对段权限、重定位、入口和 PT_LOAD，保持冻结契约不变。")
     if not failures_text:
-        next_steps.append(
-            "1. 当前必需判据没有失败项；重新运行 verifier 并确认 verdict finalized，再下载 candidate 和 verdict。"
-        )
-    next_steps.append(
-        "3. 修正后重新运行完整流程，不要只重跑 UI；先确认 repair 产物，再确认 verify 的 V0–V4。"
-    )
-    next_steps.append(
-        "4. 最后打开 verdict.json 核对 verdict 与 limitations，并下载 candidate.elf、edit-manifest.json 和 verdict.json 留档。"
-    )
+        next_steps.append("1. 当前必需判据没有失败项；重新运行 verifier 并确认 verdict finalized，再下载 candidate 和 verdict。")
+    next_steps.append("3. 修正后重新运行完整流程，不要只重跑 UI；先确认 repair 产物，再确认 verify 的 V0–V4。")
+    next_steps.append("4. 最后打开 verdict.json 核对 verdict 与 limitations，并下载 candidate.elf、edit-manifest.json 和 verdict.json 留档。")
     lines.extend(["", *next_steps])
     lines.append("以上内容全部来自已持久化的任务、verdict、manifest 和 journal，不是新的验证结论。")
     actions = [_action(locale, "download")] if (artifacts or extra.get("artifacts")) else []

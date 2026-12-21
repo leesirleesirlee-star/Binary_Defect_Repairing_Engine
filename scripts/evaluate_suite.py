@@ -137,7 +137,9 @@ def _localisation(fixture_id: str, manifest: dict) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    default_out = ROOT / "docs" / "plan" / "evidence" / "local-2026-12-12" / "evaluation"
+    default_out = (
+        ROOT / "docs" / "plan" / "evidence" / "local-2026-12-12" / "evaluation"
+    )
     parser.add_argument("--out", default=str(default_out))
     args = parser.parse_args(argv)
     out = Path(args.out).resolve()

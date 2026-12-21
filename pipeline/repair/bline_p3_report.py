@@ -153,7 +153,8 @@ def main() -> int:
                 "certificate; V4/guest not_run/unverified"
             ),
             "gating_flip": (
-                "after M3 V4 accepts P1 frame and P2 ET_DYN on synthetic AND real prepared cases"
+                "after M3 V4 accepts P1 frame and P2 ET_DYN on synthetic AND "
+                "real prepared cases"
             ),
             "sudo": "M1/M4 provide source/licence/exact site; stays unsupported",
         },
@@ -167,8 +168,8 @@ def main() -> int:
         "# P3 #116 B-line regression availability",
         "",
         f"Frozen manifest: {len(records)} Juliet cases; "
-        f'{len(store_records)} records with `defect_site_kind == "store"`; '
-        f'{len(supported_status)} of them have `status == "supported"`.',
+        f"{len(store_records)} records with `defect_site_kind == \"store\"`; "
+        f"{len(supported_status)} of them have `status == \"supported\"`.",
         "The plan asks for 8 store-kind cases, so **3** template instances are absent.",
         "",
         "## Recorded store-kind cases",

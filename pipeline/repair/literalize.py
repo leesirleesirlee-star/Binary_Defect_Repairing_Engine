@@ -63,7 +63,8 @@ def _literalize_source() -> str:
         "mov rdx, rsi\n"
         "lea rsi, [rip+" + _LITERAL_LABEL + "]\n"
         "xor eax, eax\n"
-        "jmp " + _TARGET + "\n" + _LITERAL_LABEL + ":\n"
+        "jmp " + _TARGET + "\n"
+        + _LITERAL_LABEL + ":\n"
     )
 
 
@@ -82,7 +83,9 @@ def validate_literal_format(literal_format: str | None) -> str:
     if b"\x00" in data[:-1]:
         raise LiteralizeError("literal_format must not contain a NUL byte")
     if len(data) > DATA_LIMIT:
-        raise LiteralizeError(f"literal data {len(data)} bytes exceeds {DATA_LIMIT}")
+        raise LiteralizeError(
+            f"literal data {len(data)} bytes exceeds {DATA_LIMIT}"
+        )
     return literal_format
 
 
@@ -158,11 +161,14 @@ def literalize_certificate(
     checks: list[dict[str, Any]] = []
 
     # 1. The site redirect is exactly one 5-byte e8 rel32 call to the cave.
-    site_shape = bool(len(redirect) == _SITE_PATCH_SIZE and redirect[0] == _CALL_OPCODE)
+    site_shape = bool(
+        len(redirect) == _SITE_PATCH_SIZE and redirect[0] == _CALL_OPCODE
+    )
     site_target = False
     if site_shape:
-        site_target = struct.unpack("<i", redirect[1:5])[0] == stub.entry_vaddr - (
-            site_vaddr + _SITE_PATCH_SIZE
+        site_target = (
+            struct.unpack("<i", redirect[1:5])[0]
+            == stub.entry_vaddr - (site_vaddr + _SITE_PATCH_SIZE)
         )
     checks.append(
         _check(
@@ -174,7 +180,11 @@ def literalize_certificate(
 
     # 2. The format register is replaced: mov rdx,rsi then a 7-byte
     # RIP-relative lea whose displacement lands exactly on the literal.
-    lea_ok = bool(len(blob) >= 10 and blob[0:3] == _MOV_RDX_RSI and blob[3:6] == _LEA_RSI_RIP)
+    lea_ok = bool(
+        len(blob) >= 10
+        and blob[0:3] == _MOV_RDX_RSI
+        and blob[3:6] == _LEA_RSI_RIP
+    )
     lea_target: int | None = None
     if lea_ok:
         displacement = struct.unpack("<i", blob[6:10])[0]
@@ -201,8 +211,9 @@ def literalize_certificate(
     jump_ok = bool(len(blob) >= 17 and blob[12] == _JMP_OPCODE)
     jump_target = False
     if jump_ok:
-        jump_target = struct.unpack("<i", blob[13:17])[0] == target_vaddr - (
-            stub.entry_vaddr + 12 + 5
+        jump_target = (
+            struct.unpack("<i", blob[13:17])[0]
+            == target_vaddr - (stub.entry_vaddr + 12 + 5)
         )
     checks.append(
         _check(
@@ -351,58 +362,18 @@ class InplacePlan:
 
 
 _REG64 = {
-    "rax": 0,
-    "rcx": 1,
-    "rdx": 2,
-    "rbx": 3,
-    "rsp": 4,
-    "rbp": 5,
-    "rsi": 6,
-    "rdi": 7,
-    "r8": 8,
-    "r9": 9,
-    "r10": 10,
-    "r11": 11,
-    "r12": 12,
-    "r13": 13,
-    "r14": 14,
-    "r15": 15,
+    "rax": 0, "rcx": 1, "rdx": 2, "rbx": 3, "rsp": 4, "rbp": 5, "rsi": 6, "rdi": 7,
+    "r8": 8, "r9": 9, "r10": 10, "r11": 11, "r12": 12, "r13": 13, "r14": 14, "r15": 15,
 }
 _REG32 = {
-    "eax": 0,
-    "ecx": 1,
-    "edx": 2,
-    "ebx": 3,
-    "esp": 4,
-    "ebp": 5,
-    "esi": 6,
-    "edi": 7,
-    "r8d": 8,
-    "r9d": 9,
-    "r10d": 10,
-    "r11d": 11,
-    "r12d": 12,
-    "r13d": 13,
-    "r14d": 14,
-    "r15d": 15,
+    "eax": 0, "ecx": 1, "edx": 2, "ebx": 3, "esp": 4, "ebp": 5, "esi": 6, "edi": 7,
+    "r8d": 8, "r9d": 9, "r10d": 10, "r11d": 11, "r12d": 12, "r13d": 13, "r14d": 14, "r15d": 15,
 }
 _REG64_TO_32 = {
-    "rax": "eax",
-    "rcx": "ecx",
-    "rdx": "edx",
-    "rbx": "ebx",
-    "rsp": "esp",
-    "rbp": "ebp",
-    "rsi": "esi",
-    "rdi": "edi",
-    "r8": "r8d",
-    "r9": "r9d",
-    "r10": "r10d",
-    "r11": "r11d",
-    "r12": "r12d",
-    "r13": "r13d",
-    "r14": "r14d",
-    "r15": "r15d",
+    "rax": "eax", "rcx": "ecx", "rdx": "edx", "rbx": "ebx",
+    "rsp": "esp", "rbp": "ebp", "rsi": "esi", "rdi": "edi",
+    "r8": "r8d", "r9": "r9d", "r10": "r10d", "r11": "r11d",
+    "r12": "r12d", "r13": "r13d", "r14": "r14d", "r15": "r15d",
 }
 
 
@@ -427,7 +398,10 @@ def _mov_r64_r64(dst: str, src: str) -> bytes:
 def _literal_at(elf: Any, vaddr: int, literal_bytes: bytes) -> tuple[int, bytes]:
     """Return (vaddr, old bytes) of the literal at vaddr, or fail closed."""
     for segment in elf.pt_load_segments():
-        if segment.p_vaddr <= vaddr and vaddr + 1 <= segment.p_vaddr + segment.p_filesz:
+        if (
+            segment.p_vaddr <= vaddr
+            and vaddr + 1 <= segment.p_vaddr + segment.p_filesz
+        ):
             if segment.executable:
                 raise LiteralizeError("literal vaddr is in an executable segment")
             break
@@ -557,7 +531,10 @@ def _prove_constant_slot(elf: Any, vaddr: int, size: int) -> dict[str, Any]:
     """
     holder = None
     for segment in elf.pt_load_segments():
-        if segment.p_vaddr <= vaddr and vaddr + size <= segment.p_vaddr + segment.p_filesz:
+        if (
+            segment.p_vaddr <= vaddr
+            and vaddr + size <= segment.p_vaddr + segment.p_filesz
+        ):
             holder = segment
             break
     if holder is None:
@@ -583,9 +560,15 @@ def _prove_constant_slot(elf: Any, vaddr: int, size: int) -> dict[str, Any]:
             break
         cursor += 1
     zero_interval = [vaddr, cursor]
-    reloc_refs = [reloc.vaddr for reloc in elf.relocations() if vaddr <= reloc.vaddr < vaddr + size]
+    reloc_refs = [
+        reloc.vaddr
+        for reloc in elf.relocations()
+        if vaddr <= reloc.vaddr < vaddr + size
+    ]
     symbol_refs = [
-        start for start, end in _symbol_st_value_ranges(elf) if start < vaddr + size and end > vaddr
+        start
+        for start, end in _symbol_st_value_ranges(elf)
+        if start < vaddr + size and end > vaddr
     ]
     dynamic_refs = [
         target for target in _dynamic_pointer_targets(elf) if vaddr <= target < vaddr + size
@@ -602,7 +585,9 @@ def _prove_constant_slot(elf: Any, vaddr: int, size: int) -> dict[str, Any]:
         "dynamic_refs": [hex(ref) for ref in dynamic_refs],
     }
     if reloc_refs or symbol_refs or dynamic_refs:
-        raise LiteralizeError("constant slot is referenced by relocations/symbols/dynamic entries")
+        raise LiteralizeError(
+            "constant slot is referenced by relocations/symbols/dynamic entries"
+        )
     return facts
 
 
@@ -673,7 +658,9 @@ def _normalize_reg(name: str) -> str | None:
     return _REG32_TO_64.get(name)
 
 
-def _call_block_instructions(elf: Any, site_vaddr: int, back_scan: int = 48) -> list[Any]:
+def _call_block_instructions(
+    elf: Any, site_vaddr: int, back_scan: int = 48
+) -> list[Any]:
     """Decode the straight-line block ending at the call site.
 
     Walks back instruction-by-instruction from the call: each step probes
@@ -728,12 +715,15 @@ def _derive_format_window(
             writes.append(insn)
     if len(writes) != 1:
         raise LiteralizeError(
-            f"expected exactly one {format_register!r} write before the call, found {len(writes)}"
+            f"expected exactly one {format_register!r} write before the call, "
+            f"found {len(writes)}"
         )
     window_vaddr = writes[0].address
     window_size = site_vaddr - window_vaddr
     if window_size <= 0 or window_size > back_scan:
-        raise LiteralizeError(f"derived window distance {window_size} is unreasonable")
+        raise LiteralizeError(
+            f"derived window distance {window_size} is unreasonable"
+        )
     return window_vaddr, window_size
 
 
@@ -791,7 +781,8 @@ def compile_literalize_inplace(
         target_family = _family(call_target_name)
         if source_family is None or target_family is None:
             raise LiteralizeError(
-                "call-target rewrite requires both call_source_name and call_target_name"
+                "call-target rewrite requires both call_source_name and "
+                "call_target_name"
             )
         if source_family != target_family:
             raise LiteralizeError(
@@ -805,17 +796,23 @@ def compile_literalize_inplace(
         )
         current = site_vaddr + 5 + struct.unpack("<i", site_bytes[1:5])[0]
         if call_target_vaddr != current:
-            new_call = bytes([0xE8]) + struct.pack("<i", call_target_vaddr - (site_vaddr + 5))
+            new_call = bytes([0xE8]) + struct.pack(
+                "<i", call_target_vaddr - (site_vaddr + 5)
+            )
             call_edit = (site_vaddr, elf.vaddr_to_offset(site_vaddr, 5), site_bytes, new_call)
     elif call_target_vaddr is not None:
         # A rewrite without family names cannot be proven: fail closed.
-        raise LiteralizeError("call-target rewrite requires call_source_name and call_target_name")
+        raise LiteralizeError(
+            "call-target rewrite requires call_source_name and call_target_name"
+        )
     elif call_source_name:
         # No rewrite, but the family still gates the convention proof.
         family = _family(call_source_name)
 
     # Window derivation (#206): decode backwards to the format-register write.
-    derived_vaddr, derived_size = _derive_format_window(elf, site_vaddr, format_register)
+    derived_vaddr, derived_size = _derive_format_window(
+        elf, site_vaddr, format_register
+    )
     if window_vaddr is not None:
         if window_vaddr > derived_vaddr or window_vaddr >= site_vaddr:
             raise LiteralizeError(
@@ -883,7 +880,11 @@ def compile_literalize_inplace(
     format_loaded = any(
         insn.mnemonic == "mov"
         and _normalize_reg(insn.op_str.split(",", 1)[0].strip()) == format_register
-        and (input_register in insn.op_str or "[" in insn.op_str or window_has_memory_load)
+        and (
+            input_register in insn.op_str
+            or "[" in insn.op_str
+            or window_has_memory_load
+        )
         for insn in decoded
     )
     if not format_loaded:
@@ -891,14 +892,17 @@ def compile_literalize_inplace(
             f"decoded window does not load {format_register!r} from "
             f"{input_register!r} and has no rip-relative format literal"
         )
-    constant_vaddr, old_literal, facts = _find_constant_literal(elf, literal_bytes, constant_vaddr)
+    constant_vaddr, old_literal, facts = _find_constant_literal(
+        elf, literal_bytes, constant_vaddr
+    )
     fmt32 = _REG64_TO_32.get(format_register)
     if fmt32 is None:
         raise LiteralizeError(f"unsupported format register {format_register!r}")
     if replacement_window is not None:
         if len(replacement_window) != window_size:
             raise LiteralizeError(
-                f"replacement_window is {len(replacement_window)} bytes, expected {window_size}"
+                f"replacement_window is {len(replacement_window)} bytes, "
+                f"expected {window_size}"
             )
         new_window = bytearray(replacement_window)
     else:
@@ -907,7 +911,8 @@ def compile_literalize_inplace(
             new_window += _mov_r64_r64(variadic_register, input_register)
         if len(new_window) > window_size:
             raise LiteralizeError(
-                f"rewired window {len(new_window)} bytes exceeds the {window_size}-byte site window"
+                f"rewired window {len(new_window)} bytes exceeds the "
+                f"{window_size}-byte site window"
             )
         new_window += b"\x90" * (window_size - len(new_window))
     literal_new = literal_bytes + bytes(len(old_literal) - len(literal_bytes))
@@ -985,7 +990,9 @@ def _input_register_from_write(
             return "reg", reg, None
         if source.startswith("qword ptr [rbp") and "rip" not in source:
             return "mem", source, insn.address
-        raise LiteralizeError(f"format write has an unsupported source {source!r}: no rebind")
+        raise LiteralizeError(
+            f"format write has an unsupported source {source!r}: no rebind"
+        )
     raise LiteralizeError(f"no mov into {fmt_reg!r} before the call")
 
 
@@ -1079,7 +1086,8 @@ def _rebuild_window(
             )
     if len(rebuilt) > len(window_old):
         raise LiteralizeError(
-            f"derived window {len(rebuilt)} bytes exceeds the {len(window_old)}-byte site window"
+            f"derived window {len(rebuilt)} bytes exceeds the "
+            f"{len(window_old)}-byte site window"
         )
     rebuilt += b"\x90" * (len(window_old) - len(rebuilt))
     return bytes(rebuilt)
@@ -1113,7 +1121,9 @@ def compile_literalize_inplace_derived(
     fmt_reg = _FAMILY_FORMAT_REGISTER.get(family)
     variadic_reg = _FAMILY_VARIADIC_REGISTER.get(family)
     if fmt_reg is None or variadic_reg is None:
-        raise LiteralizeError(f"no derived register convention for the {family!r} family")
+        raise LiteralizeError(
+            f"no derived register convention for the {family!r} family"
+        )
     input_spec = _input_register_from_write(elf, site_vaddr, fmt_reg)
     fmt_window_vaddr, fmt_window_size = _derive_format_window(elf, site_vaddr, fmt_reg)
     # Extend the window backward to the defining load of a memory input
@@ -1128,7 +1138,9 @@ def compile_literalize_inplace_derived(
     window_old = elf.read_vaddr(window_vaddr, window_size)
     literal = validate_literal_format(literal_format)
     literal_bytes = literal.encode("utf-8") + b"\x00"
-    constant_vaddr, _old, _facts = _find_constant_literal(elf, literal_bytes, constant_vaddr)
+    constant_vaddr, _old, _facts = _find_constant_literal(
+        elf, literal_bytes, constant_vaddr
+    )
     rebuilt = _rebuild_window(
         elf,
         window_vaddr=window_vaddr,
@@ -1232,26 +1244,30 @@ def literalize_inplace_certificate(
                 and data_writer.mnemonic == "mov"
                 and (data_source == plan.input_register or "[rbp" in data_source)
             )
-            checks.append(_check(data_ok, window_new.hex(), id="convention_vprintf_to_printf"))
+            checks.append(
+                _check(data_ok, window_new.hex(), id="convention_vprintf_to_printf")
+            )
         if plan.family == "fprintf":
             # f* family: rdi (stream) must be preserved: either the new window
             # never writes it, or its last write is the same rip-relative load
             # as in the original window.
             old_rdi = [
-                i for i in decoded_old if i.op_str.split(",", 1)[0].strip() in ("rdi", "edi")
+                i
+                for i in decoded_old
+                if i.op_str.split(",", 1)[0].strip() in ("rdi", "edi")
             ]
             new_rdi = [
-                i for i in decoded_new if i.op_str.split(",", 1)[0].strip() in ("rdi", "edi")
+                i
+                for i in decoded_new
+                if i.op_str.split(",", 1)[0].strip() in ("rdi", "edi")
             ]
             if not old_rdi:
                 stream_ok = not new_rdi
             else:
                 old_load = old_rdi[-1]
                 if "rip" in old_load.op_str:
-                    old_target = (
-                        old_load.address
-                        + len(old_load.bytes)
-                        + (old_load.disp if isinstance(old_load.disp, int) else 0)
+                    old_target = old_load.address + len(old_load.bytes) + (
+                        old_load.disp if isinstance(old_load.disp, int) else 0
                     )
                     stream_ok = bool(
                         new_rdi
@@ -1264,19 +1280,26 @@ def literalize_inplace_certificate(
                 else:
                     # Register source: preserved iff the same source register
                     # is re-loaded (the stream pointer came from rax).
-                    stream_ok = bool(new_rdi and new_rdi[-1].op_str == old_load.op_str)
+                    stream_ok = bool(
+                        new_rdi and new_rdi[-1].op_str == old_load.op_str
+                    )
             checks.append(
                 _check(stream_ok, window_new.hex(), id="convention_stream_register_preserved")
             )
         if plan.variadic_register != plan.input_register:
             expect_bind = _mov_r64_r64(plan.variadic_register, plan.input_register)
-            fmt_mov = _mov_r32_imm32(_REG64_TO_32[plan.format_register], plan.constant_vaddr)
+            fmt_mov = _mov_r32_imm32(
+                _REG64_TO_32[plan.format_register], plan.constant_vaddr
+            )
             rebound = bool(
                 plan.format_register in _REG64_TO_32
                 and window_new.startswith(fmt_mov)
-                and window_new[len(fmt_mov) : len(fmt_mov) + len(expect_bind)] == expect_bind
+                and window_new[len(fmt_mov) : len(fmt_mov) + len(expect_bind)]
+                == expect_bind
             )
-            checks.append(_check(rebound, window_new.hex(), id="variadic_rebound_to_input"))
+            checks.append(
+                _check(rebound, window_new.hex(), id="variadic_rebound_to_input")
+            )
         allowed.update(range(offset, offset + len(window_old)))
     else:
         # Data mode: the code must be byte-for-byte unchanged.

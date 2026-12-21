@@ -45,10 +45,8 @@ def _imported_modules(tree: ast.AST) -> set[str]:
             modules.add(node.module)
         elif isinstance(node, ast.Call):
             func = node.func
-            name = (
-                func.id
-                if isinstance(func, ast.Name)
-                else (func.attr if isinstance(func, ast.Attribute) else "")
+            name = func.id if isinstance(func, ast.Name) else (
+                func.attr if isinstance(func, ast.Attribute) else ""
             )
             if name in {"__import__", "import_module"}:
                 modules.add("<dynamic import>")

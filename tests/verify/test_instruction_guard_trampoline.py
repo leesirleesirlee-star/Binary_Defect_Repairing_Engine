@@ -31,7 +31,7 @@ def _load_sample(artifacts: Path) -> tuple[dict, dict]:
     for edit in manifest["edits"]:
         offset = edit["offset"]
         preimage = bytes.fromhex(edit["preimage"])
-        original[offset : offset + len(preimage)] = preimage
+        original[offset:offset + len(preimage)] = preimage
     fixture = {
         "reserved_range": {"end": "0x402000"},
         "binary": {"size": len(candidate)},
@@ -46,7 +46,9 @@ def _load_sample(artifacts: Path) -> tuple[dict, dict]:
     )
     original_elf = ELF64.from_bytes(bytes(original), source="synthetic original")
     candidate_elf = ELF64.from_bytes(candidate, source="synthetic candidate")
-    view = _instruction_guard_inputs(inputs, original_elf, candidate_elf, contract_sha="0" * 64)
+    view = _instruction_guard_inputs(
+        inputs, original_elf, candidate_elf, contract_sha="0" * 64
+    )
     checks, evidence = _instruction_guard_certificate(view, original_elf, candidate_elf)
     return checks, evidence
 
@@ -73,11 +75,11 @@ def test_pie_candidate_with_absolute_replay_is_not_certified() -> None:
     stub = next(edit for edit in manifest["edits"] if edit["name"] == "stub_code")
     # Replace the replay instruction with an absolute memory store (`mov [0x...], eax`).
     offset = stub["offset"] + 61
-    candidate[offset : offset + 5] = bytes.fromhex("a300000000")
+    candidate[offset:offset + 5] = bytes.fromhex("a300000000")
     original = bytearray(candidate)
     for edit in manifest["edits"]:
         preimage = bytes.fromhex(edit["preimage"])
-        original[edit["offset"] : edit["offset"] + len(preimage)] = preimage
+        original[edit["offset"]:edit["offset"] + len(preimage)] = preimage
     fixture = {
         "reserved_range": {"end": "0x402000"},
         "binary": {"size": len(candidate)},
@@ -92,7 +94,9 @@ def test_pie_candidate_with_absolute_replay_is_not_certified() -> None:
     )
     original_elf = ELF64.from_bytes(bytes(original), source="synthetic original")
     candidate_elf = ELF64.from_bytes(bytes(candidate), source="synthetic candidate")
-    view = _instruction_guard_inputs(inputs, original_elf, candidate_elf, contract_sha="0" * 64)
+    view = _instruction_guard_inputs(
+        inputs, original_elf, candidate_elf, contract_sha="0" * 64
+    )
     checks, _ = _instruction_guard_certificate(view, original_elf, candidate_elf)
     assert checks["et_dyn_relative_redirect"] is False
 
@@ -106,7 +110,7 @@ def test_trampoline_without_the_full_prologue_is_not_certified() -> None:
     original = bytearray(candidate)
     for edit in manifest["edits"]:
         preimage = bytes.fromhex(edit["preimage"])
-        original[edit["offset"] : edit["offset"] + len(preimage)] = preimage
+        original[edit["offset"]:edit["offset"] + len(preimage)] = preimage
     fixture = {
         "reserved_range": {"end": "0x402000"},
         "binary": {"size": len(candidate)},
@@ -121,7 +125,9 @@ def test_trampoline_without_the_full_prologue_is_not_certified() -> None:
     )
     original_elf = ELF64.from_bytes(bytes(original), source="synthetic original")
     candidate_elf = ELF64.from_bytes(bytes(candidate), source="synthetic candidate")
-    view = _instruction_guard_inputs(inputs, original_elf, candidate_elf, contract_sha="0" * 64)
+    view = _instruction_guard_inputs(
+        inputs, original_elf, candidate_elf, contract_sha="0" * 64
+    )
     checks, _ = _instruction_guard_certificate(view, original_elf, candidate_elf)
     assert checks["trampoline_prologue_saves_context"] is False
     assert checks["reject_path_restores_context"] is True

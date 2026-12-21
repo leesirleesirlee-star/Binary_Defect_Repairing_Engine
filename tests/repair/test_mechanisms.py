@@ -65,9 +65,7 @@ def test_skip_nop5_missing_plan_is_precondition_unsupported() -> None:
 def test_call_rewrite_missing_names_is_precondition_unsupported() -> None:
     with pytest.raises(MechanismApplyError) as excinfo:
         apply_mechanism(
-            FIXTURE,
-            "/tmp/x",
-            mechanism="literalize-inplace-call-rewrite",
+            FIXTURE, "/tmp/x", mechanism="literalize-inplace-call-rewrite",
             call_target_vaddr=0x401080,
         )
     assert excinfo.value.code == "precondition-unsupported"
@@ -162,7 +160,9 @@ def test_derived_registers_and_window_from_the_binary() -> None:
     elf = ELF64.from_path(fixture.elf_path)
     # fprintf family: format register rsi, input from the decoded write.
     assert _input_register_from_write(elf, fixture.site_vaddr, "rsi") == ("reg", "rdi", None)
-    window_vaddr, window_size = _derive_format_window(elf, fixture.site_vaddr, "rsi")
+    window_vaddr, window_size = _derive_format_window(
+        elf, fixture.site_vaddr, "rsi"
+    )
     assert window_vaddr == 0x401404
     assert window_size == 19
 
@@ -194,18 +194,15 @@ def test_derived_window_rebuild_is_deterministic_and_fixup_correct() -> None:
         + b"\x90\x90"
     )
     assert rebuilt == expected
-    assert (
-        _rebuild_window(
-            elf,
-            window_vaddr=0x401404,
-            window_old=elf.read_vaddr(0x401404, 19),
-            fmt_reg="rsi",
-            input_spec=("reg", "rdi"),
-            variadic_reg="rdx",
-            constant_vaddr=slot,
-        )
-        == rebuilt
-    )
+    assert _rebuild_window(
+        elf,
+        window_vaddr=0x401404,
+        window_old=elf.read_vaddr(0x401404, 19),
+        fmt_reg="rsi",
+        input_spec=("reg", "rdi"),
+        variadic_reg="rdx",
+        constant_vaddr=slot,
+    ) == rebuilt
 
 
 def test_derived_apply_without_params_is_an_honest_precondition_refusal() -> None:
@@ -214,7 +211,9 @@ def test_derived_apply_without_params_is_an_honest_precondition_refusal() -> Non
     # honestly instead of fabricating parameters (the task-36 zero-accept root
     # cause is now a recorded reason, never a silent gap).
     with pytest.raises(MechanismApplyError) as excinfo:
-        apply_mechanism(FIXTURE, "/tmp/x", mechanism="literalize-inplace-window")
+        apply_mechanism(
+            FIXTURE, "/tmp/x", mechanism="literalize-inplace-window"
+        )
     assert excinfo.value.code == "precondition-unsupported"
     assert "no proven constant slot" in excinfo.value.reason
 

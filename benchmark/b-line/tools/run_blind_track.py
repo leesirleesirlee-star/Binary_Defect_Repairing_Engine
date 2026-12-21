@@ -87,14 +87,8 @@ def _extract_content(response: dict) -> str | None:
 
 
 def localise_case(
-    *,
-    case_id: str,
-    case_dir: Path,
-    out: Path,
-    key: str,
-    model: str,
-    bundle: dict,
-    memory_hints: str | None = None,
+    *, case_id: str, case_dir: Path, out: Path, key: str, model: str,
+    bundle: dict, memory_hints: str | None = None,
     max_attempts: int = MAX_LOCALISE_ATTEMPTS,
 ) -> dict[str, Any]:
     """AI localisation call loop ONLY. It never reads the hidden truth: the
@@ -107,13 +101,11 @@ def localise_case(
     previous_error: str | None = None
     for attempt_no in range(1, max_attempts + 1):
         prompt = blind_localise.build_localise_prompt(
-            bundle, previous_error, memory_hints=memory_hints
-        )
+            bundle, previous_error, memory_hints=memory_hints)
         prompt_sha = _sha256_text(blind_localise.SYSTEM + "\n" + prompt)
         (out / f"localise-prompt-{attempt_no}.json").write_text(
-            json.dumps(
-                {"system": blind_localise.SYSTEM, "user": prompt}, ensure_ascii=False, indent=1
-            ),
+            json.dumps({"system": blind_localise.SYSTEM, "user": prompt},
+                       ensure_ascii=False, indent=1),
             encoding="utf-8",
         )
         entry: dict[str, Any] = {"attempt": attempt_no}
@@ -126,15 +118,11 @@ def localise_case(
             continue
         content = _extract_content(response)
         usage = response.get("usage")
-        provider_model = response.get("model") if isinstance(response.get("model"), str) else None
-        entry.update(
-            {
-                "tokens": usage,
-                "requested_model": model,
-                "provider_response_model": provider_model,
-                "prompt_sha256": prompt_sha,
-            }
-        )
+        provider_model = (response.get("model")
+                          if isinstance(response.get("model"), str) else None)
+        entry.update({"tokens": usage, "requested_model": model,
+                      "provider_response_model": provider_model,
+                      "prompt_sha256": prompt_sha})
         if not isinstance(content, str):
             entry.update({"valid": False, "error": "response has no message content"})
             attempts.append(entry)
@@ -244,7 +232,7 @@ def verify_imported_localisation(
     current_prompt = blind_localise.build_localise_prompt(bundle, None)
     if not user_prompt.startswith(current_prompt):
         raise ValueError("imported prompt facts do not match the current bundle/inputs")
-    rest = user_prompt[len(current_prompt) :]
+    rest = user_prompt[len(current_prompt):]
     if rest and not rest.startswith("\n\nYour previous answer was rejected by the validator with:"):
         raise ValueError("imported prompt contains unexpected extra content")
     response_text = response_file.read_text(encoding="utf-8")
@@ -303,7 +291,8 @@ def evaluate_localisation(case_dir: Path, local: dict[str, Any]) -> dict[str, An
     """EVALUATOR PHASE (runs only after the model answer exists): read the
     hidden truth and recompute top-1/top-3/truth_rank from scratch."""
     truth = _truth(case_dir)
-    score = blind_localise.score_localisation(local.get("hypotheses") or [], truth["address"])
+    score = blind_localise.score_localisation(
+        local.get("hypotheses") or [], truth["address"])
     return {
         **score,
         "truth_address": truth["address"],
@@ -326,18 +315,8 @@ def _tokens(tokens: Any) -> int:
 
 
 def repair_case(
-    *,
-    case_id: str,
-    case_dir: Path,
-    out: Path,
-    bundle: dict,
-    hypothesis: dict,
-    key: str,
-    model: str,
-    U,
-    tools,
-    ctx: dict[str, Any],
-    localisation: dict[str, Any],
+    *, case_id: str, case_dir: Path, out: Path, bundle: dict, hypothesis: dict,
+    key: str, model: str, U, tools, ctx: dict[str, Any], localisation: dict[str, Any],
     memory_hints: str | None = None,
     max_attempts: int = MAX_REPAIR_ATTEMPTS,
 ) -> dict[str, Any]:
@@ -356,13 +335,11 @@ def repair_case(
         if apply_dir.exists():
             shutil.rmtree(apply_dir)
         prompt = blind_localise.build_repair_prompt(
-            bundle, site, previous_error, memory_hints=memory_hints
-        )
+            bundle, site, previous_error, memory_hints=memory_hints)
         prompt_sha = _sha256_text(strategy_prompt.SYSTEM + "\n" + prompt)
         (out / f"repair-prompt-{tag}.json").write_text(
-            json.dumps(
-                {"system": strategy_prompt.SYSTEM, "user": prompt}, ensure_ascii=False, indent=1
-            ),
+            json.dumps({"system": strategy_prompt.SYSTEM, "user": prompt},
+                       ensure_ascii=False, indent=1),
             encoding="utf-8",
         )
         entry: dict[str, Any] = {"attempt": attempt_no, "guest_executed": False}
@@ -375,10 +352,10 @@ def repair_case(
             continue
         content = _extract_content(response)
         usage = response.get("usage")
-        provider_model = response.get("model") if isinstance(response.get("model"), str) else None
-        entry.update(
-            {"tokens": usage, "requested_model": model, "provider_response_model": provider_model}
-        )
+        provider_model = (response.get("model")
+                          if isinstance(response.get("model"), str) else None)
+        entry.update({"tokens": usage, "requested_model": model,
+                      "provider_response_model": provider_model})
         if not isinstance(content, str):
             entry.update({"valid": False, "error": "response has no message content"})
             attempts.append(entry)
@@ -399,20 +376,15 @@ def repair_case(
             previous_error = entry["error"]
             continue
         artifact = bind_provenance(
-            artifact,
-            requested_model=model,
-            provider_model=provider_model,
-            prompt_sha256=prompt_sha,
-            response_sha256=response_sha,
+            artifact, requested_model=model, provider_model=provider_model,
+            prompt_sha256=prompt_sha, response_sha256=response_sha,
         )
-        entry.update(
-            {
-                "model": artifact["provenance"].get("model"),
-                "model_declared_by_model": artifact["provenance"].get("model_declared_by_model"),
-            }
-        )
+        entry.update({"model": artifact["provenance"].get("model"),
+                      "model_declared_by_model": artifact["provenance"].get(
+                          "model_declared_by_model")})
         try:
-            strategy_engine.validate_artifact(artifact, fixture_manifest=fixture, case_id=case_id)
+            strategy_engine.validate_artifact(
+                artifact, fixture_manifest=fixture, case_id=case_id)
         except Exception as exc:  # noqa: BLE001
             entry.update({"valid": False, "error": str(exc)[:240]})
             attempts.append(entry)
@@ -420,11 +392,8 @@ def repair_case(
             continue
         try:
             applied = strategy_engine.apply_strategy(
-                artifact,
-                case_dir=case_dir,
-                out_dir=apply_dir,
-                parameters=parameters,
-                site_override=site,
+                artifact, case_dir=case_dir, out_dir=apply_dir,
+                parameters=parameters, site_override=site,
             )
         except Exception as exc:  # noqa: BLE001 - engine fails closed
             entry.update({"valid": False, "error": f"engine rejected: {exc}"[:240]})
@@ -436,21 +405,13 @@ def repair_case(
         artifact_file = apply_dir / "strategy-artifact.json"
         try:
             compliance = contract_compliance.check_candidate(
-                case_dir=case_dir,
-                candidate_path=candidate,
-                manifest_path=manifest,
-                artifact_path=artifact_file,
-                rebuild=True,
-                site_override=site,
-                parameters=parameters,
+                case_dir=case_dir, candidate_path=candidate, manifest_path=manifest,
+                artifact_path=artifact_file, rebuild=True,
+                site_override=site, parameters=parameters,
             )
         except Exception as exc:  # noqa: BLE001 - independent checker fails closed
-            compliance = {
-                "compliant": False,
-                "failed": ["compliance_error"],
-                "error": str(exc)[:200],
-                "checks": [],
-            }
+            compliance = {"compliant": False, "failed": ["compliance_error"],
+                          "error": str(exc)[:200], "checks": []}
         case_copy = out / ("case-" + tag)
         if case_copy.exists():
             shutil.rmtree(case_copy)
@@ -459,7 +420,8 @@ def repair_case(
         case_for_guest["case_dir"] = case_copy
         case_for_guest["case_id"] = case_id + "-blind-" + tag
         entry["guest_executed"] = True
-        verified = U.guest_verify(tools, case_for_guest, ctx, candidate, apply_dir / "guest")
+        verified = U.guest_verify(tools, case_for_guest, ctx, candidate,
+                                  apply_dir / "guest")
         verdict_doc = verified.get("verdict_doc")
         if verdict_doc is None:
             verdict_path = apply_dir / "guest" / "verdict.json"
@@ -471,35 +433,29 @@ def repair_case(
         verdict = verified.get("verdict") or "error"
         compliant = bool(compliance.get("compliant"))
         ok = verdict == "verified" and compliant
-        entry.update(
-            {
-                "valid": True,
-                "verdict": verdict,
-                "problems": (verified.get("problems") or [])[:4],
-                "candidate_sha256": applied.get("candidate_sha256")
-                or verified.get("candidate_sha256"),
-                "verdict_sha256": verified.get("verdict_sha256"),
-                "compliance": {
-                    "compliant": compliance.get("compliant"),
-                    "failed": compliance.get("failed") or [],
-                    "checks": len(compliance.get("checks") or []),
-                    "rebuilt": compliance.get("rebuilt"),
-                    "site_binding": compliance.get("site_binding"),
-                },
-                "accepted": ok,
-            }
-        )
+        entry.update({
+            "valid": True,
+            "verdict": verdict,
+            "problems": (verified.get("problems") or [])[:4],
+            "candidate_sha256": applied.get("candidate_sha256")
+            or verified.get("candidate_sha256"),
+            "verdict_sha256": verified.get("verdict_sha256"),
+            "compliance": {
+                "compliant": compliance.get("compliant"),
+                "failed": compliance.get("failed") or [],
+                "checks": len(compliance.get("checks") or []),
+                "rebuilt": compliance.get("rebuilt"),
+                "site_binding": compliance.get("site_binding"),
+            },
+            "accepted": ok,
+        })
         attempts.append(entry)
         if ok:
             accepted = {
-                "attempt": attempt_no,
-                "artifact": artifact,
-                "candidate": candidate,
-                "manifest": manifest,
-                "artifact_file": artifact_file,
-                "verdict": verified,
-                "compliance": compliance,
-                "tokens": usage,
+                "attempt": attempt_no, "artifact": artifact,
+                "candidate": candidate, "manifest": manifest,
+                "artifact_file": artifact_file, "verdict": verified,
+                "compliance": compliance, "tokens": usage,
                 "declared_validation_plan": artifact.get("validation_plan"),
                 "executed_checks": [
                     {"id": c.get("id"), "kind": c.get("kind"), "status": c.get("status")}
@@ -532,8 +488,7 @@ def repair_case(
         "failure_class": failure_class,
         "attempts": attempts,
         "guest_verifications": sum(
-            1 for a in attempts if experience_memory.attempt_guest_executed(a)
-        ),
+            1 for a in attempts if experience_memory.attempt_guest_executed(a)),
         "tokens": sum(_tokens(a.get("tokens")) for a in attempts),
         "elapsed_ms": int((time.time() - started) * 1000),
     }
@@ -541,50 +496,44 @@ def repair_case(
         shutil.copy2(accepted["candidate"], out / "candidate.elf")
         shutil.copy2(accepted["manifest"], out / "strategy-manifest.json")
         shutil.copy2(accepted["artifact_file"], out / "strategy-artifact.json")
-        verdict_src = next(
-            iter((out / f"apply-a{accepted['attempt']}").glob("guest/*/verdict.json")), None
-        )
+        verdict_src = next(iter((out / f"apply-a{accepted['attempt']}").glob(
+            "guest/*/verdict.json")), None)
         if verdict_src is None:
-            verdict_src = next(
-                iter((out / f"apply-a{accepted['attempt']}").glob("guest/verdict.json")), None
-            )
+            verdict_src = next(iter((out / f"apply-a{accepted['attempt']}").glob(
+                "guest/verdict.json")), None)
         if verdict_src is not None:
             shutil.copy2(verdict_src, out / "verdict.json")
         (out / "compliance.json").write_text(
             json.dumps(accepted["compliance"], ensure_ascii=False, indent=1),
             encoding="utf-8",
         )
-        record.update(
-            {
-                "strategy_id": accepted["artifact"].get("strategy_id"),
-                "atoms": [a.get("action") for a in accepted["artifact"].get("reject_plan") or []],
-                "provenance": accepted["artifact"].get("provenance"),
-                "candidate_sha256": accepted["candidate"].read_bytes()
-                and hashlib.sha256(accepted["candidate"].read_bytes()).hexdigest(),
-                "verdict_sha256": accepted["verdict"].get("verdict_sha256"),
-                "compliance": {
-                    "compliant": accepted["compliance"].get("compliant"),
-                    "failed": accepted["compliance"].get("failed") or [],
-                    "checks": len(accepted["compliance"].get("checks") or []),
-                    "rebuilt": accepted["compliance"].get("rebuilt"),
-                    "site_binding": accepted["compliance"].get("site_binding"),
-                },
-                "declared_validation_plan": accepted["declared_validation_plan"],
-                "executed_checks": accepted["executed_checks"],
-            }
-        )
+        record.update({
+            "strategy_id": accepted["artifact"].get("strategy_id"),
+            "atoms": [a.get("action") for a in accepted["artifact"].get("reject_plan") or []],
+            "provenance": accepted["artifact"].get("provenance"),
+            "candidate_sha256": accepted["candidate"].read_bytes() and hashlib.sha256(
+                accepted["candidate"].read_bytes()).hexdigest(),
+            "verdict_sha256": accepted["verdict"].get("verdict_sha256"),
+            "compliance": {
+                "compliant": accepted["compliance"].get("compliant"),
+                "failed": accepted["compliance"].get("failed") or [],
+                "checks": len(accepted["compliance"].get("checks") or []),
+                "rebuilt": accepted["compliance"].get("rebuilt"),
+                "site_binding": accepted["compliance"].get("site_binding"),
+            },
+            "declared_validation_plan": accepted["declared_validation_plan"],
+            "executed_checks": accepted["executed_checks"],
+        })
     (out / "repair-result.json").write_text(
-        json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8"
-    )
+        json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8")
     return record
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="S2 blind localisation track")
     parser.add_argument("--cases", default=",".join(DEFAULT_CASES))
-    parser.add_argument(
-        "--repair-cases", default="", help="comma list, 'all', or empty (localisation only)"
-    )
+    parser.add_argument("--repair-cases", default="",
+                        help="comma list, 'all', or empty (localisation only)")
     parser.add_argument("--model", default="deepseek-flash")
     parser.add_argument("--key-file", type=Path, default=None)
     parser.add_argument("--out", type=Path, default=None)
@@ -592,32 +541,21 @@ def main() -> int:
     parser.add_argument("--vm", default="binaryrepair")
     parser.add_argument("--guest-timeout", type=float, default=300.0)
     parser.add_argument("--max-cases", type=int, default=0)
-    parser.add_argument(
-        "--localisation-out",
-        type=Path,
-        default=None,
-        help="reuse localisation.json from an earlier run directory",
-    )
-    parser.add_argument(
-        "--memory-file",
-        type=Path,
-        default=None,
-        help="S3 experience-memory snapshot (training episodes only)",
-    )
+    parser.add_argument("--localisation-out", type=Path, default=None,
+                        help="reuse localisation.json from an earlier run directory")
+    parser.add_argument("--memory-file", type=Path, default=None,
+                        help="S3 experience-memory snapshot (training episodes only)")
     parser.add_argument("--memory-k", type=int, default=2)
-    parser.add_argument(
-        "--hint-policy", choices=("always", "binary_only", "similarity"), default="always"
-    )
+    parser.add_argument("--hint-policy", choices=("always", "binary_only", "similarity"),
+                        default="always")
     parser.add_argument("--min-similarity", type=float, default=0.85)
-    parser.add_argument(
-        "--hint-budget",
-        type=int,
-        default=3000,
-        help="per-prompt hint character budget (localiser and "
-        "repair prompts are each limited independently)",
-    )
-    parser.add_argument("--max-localise-attempts", type=int, default=MAX_LOCALISE_ATTEMPTS)
-    parser.add_argument("--max-repair-attempts", type=int, default=MAX_REPAIR_ATTEMPTS)
+    parser.add_argument("--hint-budget", type=int, default=3000,
+                        help="per-prompt hint character budget (localiser and "
+                             "repair prompts are each limited independently)")
+    parser.add_argument("--max-localise-attempts", type=int,
+                        default=MAX_LOCALISE_ATTEMPTS)
+    parser.add_argument("--max-repair-attempts", type=int,
+                        default=MAX_REPAIR_ATTEMPTS)
     args = parser.parse_args()
 
     run_tag = uuid.uuid4().hex[:8]
@@ -635,21 +573,12 @@ def main() -> int:
     U = load_universality()
     tools = U.load_tools()
     ctx = {
-        "limactl": args.limactl,
-        "vm": args.vm,
-        "python": sys.executable,
-        "now": U.NOW,
-        "planner": "live",
-        "sanitizer_mode": "native-rebuild",
-        "live_model": args.model,
-        "live_key_file": str(key_path) if key_path else None,
-        "live_dry_run": False,
-        "report_file": None,
-        "timeout": 10.0,
-        "guest_timeout": args.guest_timeout,
-        "host_timeout": 900.0,
-        "skip_guest": False,
-        "out_dir": out,
+        "limactl": args.limactl, "vm": args.vm, "python": sys.executable,
+        "now": U.NOW, "planner": "live", "sanitizer_mode": "native-rebuild",
+        "live_model": args.model, "live_key_file": str(key_path) if key_path else None,
+        "live_dry_run": False, "report_file": None, "timeout": 10.0,
+        "guest_timeout": args.guest_timeout, "host_timeout": 900.0,
+        "skip_guest": False, "out_dir": out,
         "stage_run": Path.home() / ".bline-stage" / "gui-live",
     }
     ctx["guest"] = tools.guest_preflight(ctx)
@@ -679,42 +608,36 @@ def main() -> int:
             # Gate-before-top-k: the policy filter is applied to all eligible
             # candidates inside retrieve_for_case before truncation to k.
             retrieval = experience_memory.retrieve_for_case(
-                memory_doc,
-                case_id=case_id,
+                memory_doc, case_id=case_id,
                 defect_class=bundle["contract"].get("defect_class"),
                 cwe=bundle["contract"].get("cwe"),
                 binary_sha256=bundle["contract"].get("binary_sha256"),
                 target_function=(bundle["target_function"] or {}).get("name"),
-                k=args.memory_k,
-                fingerprint=fingerprint,
+                k=args.memory_k, fingerprint=fingerprint,
                 gate_policy=args.hint_policy,
                 min_similarity=args.min_similarity,
             )
             gate = retrieval.get("gate")
             if retrieval["retrieved"]:
                 loc_hints = experience_memory.localiser_memory_hints(
-                    retrieval, current_contract_sha256=contract_sha, budget_chars=args.hint_budget
-                )
+                    retrieval, current_contract_sha256=contract_sha,
+                    budget_chars=args.hint_budget)
                 rep_hints = experience_memory.repair_memory_hints(
-                    retrieval, current_contract_sha256=contract_sha, budget_chars=args.hint_budget
-                )
+                    retrieval, current_contract_sha256=contract_sha,
+                    budget_chars=args.hint_budget)
             else:
                 loc_hints = None
                 rep_hints = None
-            memory_rows.append(
-                {
-                    "case_id": case_id,
-                    "retrieved": retrieval["retrieved"],
-                    "pre_gate_topk": retrieval.get("pre_gate_topk"),
-                    "eligible_total": retrieval.get("eligible_total"),
-                    "excluded_same_case": retrieval["excluded_same_case"],
-                    "gate": gate,
-                    "hint_chars": {
-                        "localiser": len(loc_hints or ""),
-                        "repair": len(rep_hints or ""),
-                    },
-                }
-            )
+            memory_rows.append({
+                "case_id": case_id,
+                "retrieved": retrieval["retrieved"],
+                "pre_gate_topk": retrieval.get("pre_gate_topk"),
+                "eligible_total": retrieval.get("eligible_total"),
+                "excluded_same_case": retrieval["excluded_same_case"],
+                "gate": gate,
+                "hint_chars": {"localiser": len(loc_hints or ""),
+                               "repair": len(rep_hints or "")},
+            })
         local = None
         import_meta: dict[str, Any] | None = None
         import_error: str | None = None
@@ -722,20 +645,16 @@ def main() -> int:
             src_dir = args.localisation_out / "cases" / case_id
             if (src_dir / "localisation.json").is_file():
                 try:
-                    local, import_meta = verify_imported_localisation(src_dir, case_id, bundle)
+                    local, import_meta = verify_imported_localisation(
+                        src_dir, case_id, bundle)
                 except Exception as exc:  # noqa: BLE001 - import fails closed
                     import_error = f"import rejected: {exc}"[:260]
                     local = None
                     import_meta = None
         if local is None:
             local = localise_case(
-                case_id=case_id,
-                case_dir=case_dir,
-                out=case_out,
-                key=key,
-                model=args.model,
-                bundle=bundle,
-                memory_hints=loc_hints,
+                case_id=case_id, case_dir=case_dir, out=case_out, key=key,
+                model=args.model, bundle=bundle, memory_hints=loc_hints,
                 max_attempts=args.max_localise_attempts,
             )
         # ---- EVALUATOR PHASE -------------------------------------------
@@ -743,19 +662,12 @@ def main() -> int:
         # verified import) exists; an imported evaluation is never trusted.
         truth = _truth(case_dir)
         if not import_truth_matches(import_meta, truth["address"]):
-            import_error = (
-                "import rejected: imported evaluation truth address "
-                "does not match the current frozen truth"
-            )[:260]
+            import_error = ("import rejected: imported evaluation truth address "
+                            "does not match the current frozen truth")[:260]
             import_meta = None
             local = localise_case(
-                case_id=case_id,
-                case_dir=case_dir,
-                out=case_out,
-                key=key,
-                model=args.model,
-                bundle=bundle,
-                memory_hints=loc_hints,
+                case_id=case_id, case_dir=case_dir, out=case_out, key=key,
+                model=args.model, bundle=bundle, memory_hints=loc_hints,
                 max_attempts=args.max_localise_attempts,
             )
         local["evaluation"] = evaluate_localisation(case_dir, local)
@@ -766,7 +678,8 @@ def main() -> int:
             "min_similarity": args.min_similarity,
             "hint_budget": args.hint_budget,
             "gate": gate,
-            "hint_chars": {"localiser": len(loc_hints or ""), "repair": len(rep_hints or "")},
+            "hint_chars": {"localiser": len(loc_hints or ""),
+                           "repair": len(rep_hints or "")},
             "retrieval": (retrieval or {}).get("retrieved") or [],
             "excluded_same_case": (retrieval or {}).get("excluded_same_case") or [],
         }
@@ -774,87 +687,62 @@ def main() -> int:
             local["import_verification"] = import_meta
             src_dir = args.localisation_out / "cases" / case_id
             for extra in list(src_dir.glob("localise-prompt-*.json")) + list(
-                src_dir.glob("localise-response-*.txt")
-            ):
+                    src_dir.glob("localise-response-*.txt")):
                 if not (case_out / extra.name).exists():
                     shutil.copy2(extra, case_out / extra.name)
         elif import_error is not None:
             local["import_attempt"] = {"verified": False, "error": import_error}
         (case_out / "localisation.json").write_text(
-            json.dumps(local, ensure_ascii=False, indent=1), encoding="utf-8"
-        )
-        localisation_rows.append(
-            {
-                "case_id": case_id,
-                "status": local["status"],
-                "top1_hit": local["evaluation"]["top1_hit"],
-                "top3_hit": local["evaluation"]["top3_hit"],
-                "truth_rank": local["evaluation"]["truth_rank"],
-                "predicted": [h.get("address") for h in local.get("hypotheses") or []],
-                "truth_address": local["evaluation"]["truth_address"],
-                "tokens": local.get("tokens", 0),
-                "elapsed_ms": local.get("elapsed_ms", 0),
-                "attempts": len(local.get("attempts") or []),
-                "imported": import_meta is not None,
-                "import_verified": bool(import_meta and import_meta.get("verified")),
-                "memory_used": bool(local.get("memory", {}).get("used")),
-            }
-        )
-        print(
-            json.dumps({"phase": "localise", **localisation_rows[-1]}, ensure_ascii=False),
-            flush=True,
-        )
+            json.dumps(local, ensure_ascii=False, indent=1), encoding="utf-8")
+        localisation_rows.append({
+            "case_id": case_id,
+            "status": local["status"],
+            "top1_hit": local["evaluation"]["top1_hit"],
+            "top3_hit": local["evaluation"]["top3_hit"],
+            "truth_rank": local["evaluation"]["truth_rank"],
+            "predicted": [h.get("address") for h in local.get("hypotheses") or []],
+            "truth_address": local["evaluation"]["truth_address"],
+            "tokens": local.get("tokens", 0),
+            "elapsed_ms": local.get("elapsed_ms", 0),
+            "attempts": len(local.get("attempts") or []),
+            "imported": import_meta is not None,
+            "import_verified": bool(import_meta and import_meta.get("verified")),
+            "memory_used": bool(local.get("memory", {}).get("used")),
+        })
+        print(json.dumps({"phase": "localise", **localisation_rows[-1]},
+                         ensure_ascii=False), flush=True)
         if case_id in repair_cases and local.get("hypotheses"):
             try:
                 repair = repair_case(
-                    case_id=case_id,
-                    case_dir=case_dir,
-                    out=case_out,
-                    bundle=bundle,
-                    hypothesis=local["hypotheses"][0],
-                    key=key,
-                    model=args.model,
-                    U=U,
-                    tools=tools,
-                    ctx=ctx,
-                    localisation=local,
-                    memory_hints=rep_hints,
-                    max_attempts=args.max_repair_attempts,
+                    case_id=case_id, case_dir=case_dir, out=case_out,
+                    bundle=bundle, hypothesis=local["hypotheses"][0], key=key,
+                    model=args.model, U=U, tools=tools, ctx=ctx, localisation=local,
+                    memory_hints=rep_hints, max_attempts=args.max_repair_attempts,
                 )
             except Exception as exc:  # noqa: BLE001 - recorded, never hides failure
-                repair = {
-                    "case_id": case_id,
-                    "track": "S2-blind-repair",
-                    "attempted": True,
-                    "accepted": False,
-                    "failure_class": "runner_error",
-                    "error": f"{type(exc).__name__}: {exc}"[:300],
-                }
+                repair = {"case_id": case_id, "track": "S2-blind-repair",
+                          "attempted": True, "accepted": False,
+                          "failure_class": "runner_error",
+                          "error": f"{type(exc).__name__}: {exc}"[:300]}
                 (case_out / "repair-result.json").write_text(
-                    json.dumps(repair, ensure_ascii=False, indent=1), encoding="utf-8"
-                )
-            repair_rows.append(
-                {
-                    "case_id": case_id,
-                    "accepted": bool(repair.get("accepted")),
-                    "failure_class": repair.get("failure_class"),
-                    "localisation_top1_hit": repair.get("localisation_top1_hit"),
-                    "site_address": (repair.get("site") or {}).get("address"),
-                    "strategy_id": repair.get("strategy_id"),
-                    "tokens": repair.get("tokens", 0),
-                    "elapsed_ms": repair.get("elapsed_ms", 0),
-                    "attempts": len(repair.get("attempts") or []),
-                    "guest_verifications": sum(
-                        1
-                        for a in (repair.get("attempts") or [])
-                        if experience_memory.attempt_guest_executed(a)
-                    ),
-                    "memory_used": bool(repair.get("memory_used")),
-                }
-            )
-            print(
-                json.dumps({"phase": "repair", **repair_rows[-1]}, ensure_ascii=False), flush=True
-            )
+                    json.dumps(repair, ensure_ascii=False, indent=1), encoding="utf-8")
+            repair_rows.append({
+                "case_id": case_id,
+                "accepted": bool(repair.get("accepted")),
+                "failure_class": repair.get("failure_class"),
+                "localisation_top1_hit": repair.get("localisation_top1_hit"),
+                "site_address": (repair.get("site") or {}).get("address"),
+                "strategy_id": repair.get("strategy_id"),
+                "tokens": repair.get("tokens", 0),
+                "elapsed_ms": repair.get("elapsed_ms", 0),
+                "attempts": len(repair.get("attempts") or []),
+                "guest_verifications": sum(
+                    1 for a in (repair.get("attempts") or [])
+                    if experience_memory.attempt_guest_executed(a)),
+                "memory_used": bool(repair.get("memory_used")),
+            })
+            print(json.dumps({"phase": "repair", **repair_rows[-1]},
+                             ensure_ascii=False), flush=True)
     top1 = sum(1 for r in localisation_rows if r["top1_hit"])
     top3 = sum(1 for r in localisation_rows if r["top3_hit"])
     summary = {
@@ -866,7 +754,7 @@ def main() -> int:
         "track": "S2-blind",
         "model": args.model,
         "corpus": "frozen guard cases with hidden defect_site (same programs as the "
-        "frozen track; not unseen programs; no generalisation claim)",
+                  "frozen track; not unseen programs; no generalisation claim)",
         "memory": {
             "file": str(args.memory_file) if args.memory_file is not None else None,
             "episodes": len(memory_doc["episodes"]) if memory_doc is not None else 0,
@@ -877,18 +765,14 @@ def main() -> int:
             "retrievals": memory_rows,
         },
         "localisation": {
-            "source": (
-                "reused:" + str(args.localisation_out)
-                if args.localisation_out is not None
-                else "this_run"
-            ),
+            "source": ("reused:" + str(args.localisation_out)
+                       if args.localisation_out is not None else "this_run"),
             "total": len(localisation_rows),
             "top1_hits": top1,
             "top3_hits": top3,
             "imported_cases": sum(1 for r in localisation_rows if r["imported"]),
             "imports_verified": all(
-                r["import_verified"] for r in localisation_rows if r["imported"]
-            ),
+                r["import_verified"] for r in localisation_rows if r["imported"]),
             "cases": localisation_rows,
         },
         "repair": {
@@ -905,20 +789,11 @@ def main() -> int:
         "elapsed_ms": int((time.time() - started) * 1000),
     }
     (out / "summary.json").write_text(
-        json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8"
-    )
-    print(
-        json.dumps(
-            {
-                "localisation": {"top1": top1, "top3": top3, "total": len(localisation_rows)},
-                "repair": {
-                    "accepted": summary["repair"]["accepted"],
-                    "attempted": len(repair_rows),
-                },
-            },
-            ensure_ascii=False,
-        )
-    )
+        json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(json.dumps({"localisation": {"top1": top1, "top3": top3,
+                                       "total": len(localisation_rows)},
+                      "repair": {"accepted": summary["repair"]["accepted"],
+                                 "attempted": len(repair_rows)}}, ensure_ascii=False))
     return 0
 
 

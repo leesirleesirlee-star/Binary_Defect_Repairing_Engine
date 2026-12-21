@@ -120,14 +120,16 @@ CLASSES = {
         ],
         "valid_behavior": "write the input followed by a single LF to stdout; exit 0",
         "forbidden_behavior": (
-            "any write past the capacity-byte stack buffer, including the terminating NUL"
+            "any write past the capacity-byte stack buffer, including the "
+            "terminating NUL"
         ),
     },
     "heap": {
         "defect_class": "heap-buffer-overflow",
         "cwe": "CWE-122",
         "title": (
-            "capacity-byte heap buffer at a guard-page boundary copied with an unbounded strcpy"
+            "capacity-byte heap buffer at a guard-page boundary copied with an "
+            "unbounded strcpy"
         ),
         "primitive": "length_guard",
         "error": f"ERROR: heap copy exceeds destination capacity{NL}",
@@ -232,7 +234,8 @@ CLASSES = {
             "redirect": "one 5-byte relative call at the fprintf call site",
             "added_code": "at most 256 bytes in the reserved R-X range",
             "added_data": (
-                "at most 64 bytes in the same reserved R-X range, including the literal format"
+                "at most 64 bytes in the same reserved R-X range, including the "
+                "literal format"
             ),
             "forbidden": [
                 "new segment",

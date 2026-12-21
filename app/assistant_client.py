@@ -27,10 +27,8 @@ def complete(messages: Sequence[Mapping[str, str]], model: str | None = None) ->
         raise AssistantUnavailable("no_key")
     try:
         result = assistant_key.chat_completion(
-            [
-                {"role": str(item.get("role", "user")), "content": str(item.get("content", ""))}
-                for item in messages
-            ],
+            [{"role": str(item.get("role", "user")), "content": str(item.get("content", ""))}
+             for item in messages],
             model=model,
             max_tokens=3200,
         )

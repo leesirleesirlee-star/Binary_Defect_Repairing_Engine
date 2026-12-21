@@ -67,7 +67,9 @@ def test_derived_prompt_uses_bypass_action_not_hardcoded_site_guard() -> None:
 
 def test_derived_prompt_maps_guard_and_replace_mechanisms() -> None:
     # #162: guard stays site_guard; replace maps to literalize_format.
-    guard_prompt = json.loads(build_prompt_v3_derived(_finding("guard"), VIEW, CASES, LOC)["user"])
+    guard_prompt = json.loads(
+        build_prompt_v3_derived(_finding("guard"), VIEW, CASES, LOC)["user"]
+    )
     assert "action=site_guard" in guard_prompt["instruction"]
     replace_prompt = json.loads(
         build_prompt_v3_derived(_finding("replace"), VIEW, CASES, LOC)["user"]

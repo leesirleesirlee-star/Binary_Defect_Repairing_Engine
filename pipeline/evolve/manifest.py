@@ -32,7 +32,9 @@ from pipeline.evolve.gate import EvolveError
 BINDING_SCHEMA_VERSION = 1
 
 
-def _digest(gate_ids: list[str], measurement_ids: list[str], reserve_ids: list[str]) -> str:
+def _digest(
+    gate_ids: list[str], measurement_ids: list[str], reserve_ids: list[str]
+) -> str:
     payload = {
         "gate_holdout_ids": list(gate_ids),
         "measurement_holdout_ids": list(measurement_ids),
@@ -55,7 +57,9 @@ def _normalize_ids(value: Any, name: str, *, allow_empty: bool) -> list[str]:
     return sorted(value)
 
 
-def _reject_overlaps(gate: list[str], measurement: list[str], reserve: list[str]) -> None:
+def _reject_overlaps(
+    gate: list[str], measurement: list[str], reserve: list[str]
+) -> None:
     seen: set[str] = set()
     overlaps: list[str] = []
     for ids in (gate, measurement, reserve):
@@ -65,7 +69,8 @@ def _reject_overlaps(gate: list[str], measurement: list[str], reserve: list[str]
             seen.add(case_id)
     if overlaps:
         raise EvolveError(
-            "holdout binding ids overlap across roles: " + ", ".join(sorted(set(overlaps)))
+            "holdout binding ids overlap across roles: "
+            + ", ".join(sorted(set(overlaps)))
         )
 
 
@@ -86,7 +91,9 @@ def bind_holdouts(
     if not isinstance(manifest, dict):
         raise EvolveError("manifest is not an object")
     gate = _normalize_ids(gate_ids, "gate_holdout_ids", allow_empty=False)
-    measurement = _normalize_ids(measurement_ids, "measurement_holdout_ids", allow_empty=False)
+    measurement = _normalize_ids(
+        measurement_ids, "measurement_holdout_ids", allow_empty=False
+    )
     reserve = _normalize_ids(reserve_ids, "reserve_ids", allow_empty=True)
     _reject_overlaps(gate, measurement, reserve)
     binding: dict[str, Any] = {
@@ -108,12 +115,16 @@ def verify_holdout_binding(manifest: dict[str, Any]) -> dict[str, Any]:
     :class:`EvolveError` when the manifest carries no binding, a malformed
     binding, or a digest mismatch (membership edits or tampering).
     """
-    if not isinstance(manifest, dict) or not isinstance(manifest.get("holdout_binding"), dict):
+    if not isinstance(manifest, dict) or not isinstance(
+        manifest.get("holdout_binding"), dict
+    ):
         raise EvolveError("manifest has no holdout binding")
     binding = manifest["holdout_binding"]
     if binding.get("schema_version") != BINDING_SCHEMA_VERSION:
         raise EvolveError("holdout binding has an unsupported schema_version")
-    gate = _normalize_ids(binding.get("gate_holdout_ids"), "gate_holdout_ids", allow_empty=False)
+    gate = _normalize_ids(
+        binding.get("gate_holdout_ids"), "gate_holdout_ids", allow_empty=False
+    )
     measurement = _normalize_ids(
         binding.get("measurement_holdout_ids"),
         "measurement_holdout_ids",

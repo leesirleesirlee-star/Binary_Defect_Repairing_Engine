@@ -49,7 +49,8 @@ from guest import attestation as guest_attestation  # noqa: E402
 
 CONTEXT_SCHEMA_PATH = ROOT / "schemas/S1InputContextV1.schema.json"
 ARTIFACT_PREFIX = "var/artifacts/sha256/"
-SHARED_ENV_FIELDS = ("image_digest", "kernel", "runtime", "runner_version", "process_isolation")
+SHARED_ENV_FIELDS = ("image_digest", "kernel", "runtime", "runner_version",
+                     "process_isolation")
 REQUIRED_PROCESS_ISOLATION = "cgroup_v2"
 TRUE_ATTESTATIONS = ("fresh_snapshot", "network_disabled", "credentials_isolated")
 FALSE_ATTESTATIONS = ("host_mounts",)
@@ -116,9 +117,8 @@ def _sha256(data: bytes) -> str:
 
 
 def _canonical_json(value: object) -> str:
-    return json.dumps(
-        value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
-    )
+    return json.dumps(value, sort_keys=True, separators=(",", ":"),
+                      ensure_ascii=False, allow_nan=False)
 
 
 def _sha_obj(value: object) -> str:
@@ -140,9 +140,8 @@ def _validate_context(context: Any) -> dict[str, Any]:
     if not isinstance(context, dict):
         raise S1GuestError("input_invalid", "context must be a JSON object")
     schema = json.loads(CONTEXT_SCHEMA_PATH.read_text(encoding="utf-8"))
-    errors = sorted(
-        jsonschema.Draft202012Validator(schema).iter_errors(context), key=lambda e: list(e.path)
-    )
+    errors = sorted(jsonschema.Draft202012Validator(schema).iter_errors(context),
+                    key=lambda e: list(e.path))
     if errors:
         first = errors[0]
         where = ".".join(str(p) for p in first.path) or "<root>"
@@ -152,18 +151,12 @@ def _validate_context(context: Any) -> dict[str, Any]:
         raise S1GuestError("input_invalid", "context semantic violation: " + "; ".join(semantic))
     if context.get("strategy") is None:
         raise S1GuestError(
-            "input_invalid", "S1 guest execution requires a frozen strategy artifact"
-        )
+            "input_invalid", "S1 guest execution requires a frozen strategy artifact")
     return context
 
 
 def _load_artifact(
-    root: Path,
-    *,
-    ref: Any,
-    sha: Any,
-    size: Any,
-    label: str,
+    root: Path, *, ref: Any, sha: Any, size: Any, label: str,
 ) -> bytes:
     """Independently load a content-addressed artifact with full path checks."""
     if not isinstance(ref, str) or not isinstance(sha, str) or len(sha) != 64:
@@ -172,8 +165,7 @@ def _load_artifact(
         raise S1GuestError("input_integrity", f"{label}: sha256 is not lowercase hex")
     if ref != ARTIFACT_PREFIX + sha:
         raise S1GuestError(
-            "input_integrity", f"{label}: artifact_ref must be {ARTIFACT_PREFIX}<sha256>"
-        )
+            "input_integrity", f"{label}: artifact_ref must be {ARTIFACT_PREFIX}<sha256>")
     parts = PurePosixPath(ref).parts
     if parts != ("var", "artifacts", "sha256", sha):
         raise S1GuestError("input_integrity", f"{label}: unexpected artifact_ref shape")
@@ -185,8 +177,7 @@ def _load_artifact(
         current = current / part
         if current.is_symlink():
             raise S1GuestError(
-                "input_integrity", f"{label}: artifact path contains a symlink ({part})"
-            )
+                "input_integrity", f"{label}: artifact path contains a symlink ({part})")
     try:
         resolved = current.resolve(strict=True)
     except OSError as exc:
@@ -199,8 +190,7 @@ def _load_artifact(
     data = resolved.read_bytes()
     if len(data) != size:
         raise S1GuestError(
-            "input_integrity", f"{label}: actual size {len(data)} != declared size {size}"
-        )
+            "input_integrity", f"{label}: actual size {len(data)} != declared size {size}")
     if _sha256(data) != sha:
         raise S1GuestError("input_integrity", f"{label}: actual SHA-256 != declared sha256")
     return data
@@ -221,41 +211,33 @@ def _validate_session_attestation(session: Any, side: str) -> dict[str, Any]:
     if env.get("process_isolation") != REQUIRED_PROCESS_ISOLATION:
         raise S1GuestError(
             "isolation_unattested",
-            f"{side}: environment.process_isolation must be {REQUIRED_PROCESS_ISOLATION}",
-        )
+            f"{side}: environment.process_isolation must be {REQUIRED_PROCESS_ISOLATION}")
     for field in TRUE_ATTESTATIONS:
         if env.get(field) is not True:
-            raise S1GuestError("isolation_unattested", f"{side}: environment.{field} must be true")
+            raise S1GuestError(
+                "isolation_unattested", f"{side}: environment.{field} must be true")
     for field in FALSE_ATTESTATIONS:
         if env.get(field) is not False:
-            raise S1GuestError("isolation_unattested", f"{side}: environment.{field} must be false")
+            raise S1GuestError(
+                "isolation_unattested", f"{side}: environment.{field} must be false")
     work_root = getattr(session, "guest_work_root", None)
     if work_root is not None and (
-        not isinstance(work_root, str)
-        or not work_root.startswith("/")
-        or ".." in work_root.split("/")
-        or work_root == "/"
-    ):
-        raise S1GuestError("isolation_unattested", f"{side}: session guest_work_root is unsafe")
+            not isinstance(work_root, str) or not work_root.startswith("/")
+            or ".." in work_root.split("/") or work_root == "/"):
+        raise S1GuestError(
+            "isolation_unattested", f"{side}: session guest_work_root is unsafe")
     return dict(env)
 
 
 def _prepare_inputs(
-    context: dict[str, Any],
-    *,
-    candidate_path: Path,
-    candidate_sha256: str,
+    context: dict[str, Any], *, candidate_path: Path, candidate_sha256: str,
     artifact_root: Path,
 ) -> tuple[bytes, bytes, dict[str, Any], list[dict[str, Any]]]:
     """Validate binary/candidate/case artifacts and build the common case plan."""
     binary_sha = context["binary"]["sha256"]
     binary = _load_artifact(
-        artifact_root,
-        ref=context["binary"]["artifact_ref"],
-        sha=binary_sha,
-        size=context["binary"]["size"],
-        label="binary",
-    )
+        artifact_root, ref=context["binary"]["artifact_ref"], sha=binary_sha,
+        size=context["binary"]["size"], label="binary")
     _check_elf64_bytes(binary, "binary")
     if not isinstance(candidate_sha256, str) or len(candidate_sha256) != 64:
         raise S1GuestError("input_integrity", "candidate_sha256 is malformed")
@@ -264,44 +246,35 @@ def _prepare_inputs(
     candidate = candidate_path.read_bytes()
     if _sha256(candidate) != candidate_sha256:
         raise S1GuestError(
-            "input_integrity", "candidate actual SHA-256 != expected candidate_sha256"
-        )
+            "input_integrity",
+            "candidate actual SHA-256 != expected candidate_sha256")
     _check_elf64_bytes(candidate, "candidate")
     cases = context["cases"]["records"]
     plan: list[dict[str, Any]] = []
     for index, record in enumerate(cases):
         case_id = record["case_id"]
         raw = _load_artifact(
-            artifact_root,
-            ref=record["raw_artifact"]["artifact_ref"],
-            sha=record["raw_artifact"]["sha256"],
-            size=record["raw_artifact"]["size"],
-            label=f"case {case_id} raw_artifact",
-        )
+            artifact_root, ref=record["raw_artifact"]["artifact_ref"],
+            sha=record["raw_artifact"]["sha256"], size=record["raw_artifact"]["size"],
+            label=f"case {case_id} raw_artifact")
         inp = record["input"]
         stdin_bytes: bytes | None = None
         stdin_sha = inp.get("stdin_sha256")
         if inp.get("stdin_artifact_ref") is not None:
             stdin_bytes = _load_artifact(
-                artifact_root,
-                ref=inp["stdin_artifact_ref"],
-                sha=stdin_sha,
-                size=inp.get("stdin_size"),
-                label=f"case {case_id} stdin",
-            )
+                artifact_root, ref=inp["stdin_artifact_ref"], sha=stdin_sha,
+                size=inp.get("stdin_size"), label=f"case {case_id} stdin")
         elif stdin_sha is not None or inp.get("stdin_size") is not None:
             raise S1GuestError("input_integrity", f"case {case_id}: stdin hash/size without ref")
-        plan.append(
-            {
-                "case_id": case_id,
-                "argv": list(inp["argv"]),
-                "env": dict(inp["env"]),
-                "raw_artifact_sha256": _sha256(raw),
-                "stdin_bytes": stdin_bytes,
-                "stdin_sha256": stdin_sha,
-                "stdin_file": f"stdin/stdin-{index}.bin" if stdin_bytes is not None else None,
-            }
-        )
+        plan.append({
+            "case_id": case_id,
+            "argv": list(inp["argv"]),
+            "env": dict(inp["env"]),
+            "raw_artifact_sha256": _sha256(raw),
+            "stdin_bytes": stdin_bytes,
+            "stdin_sha256": stdin_sha,
+            "stdin_file": f"stdin/stdin-{index}.bin" if stdin_bytes is not None else None,
+        })
     return binary, candidate, {"binary_sha256": binary_sha}, plan
 
 
@@ -320,14 +293,8 @@ def _case_plan_summary(plan: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def _write_side_input(
-    staging: Path,
-    side: str,
-    *,
-    context_sha: str,
-    binary_sha: str,
-    case_plan_sha: str,
-    plan: list[dict[str, Any]],
-    case_timeout: float,
+    staging: Path, side: str, *, context_sha: str, binary_sha: str,
+    case_plan_sha: str, plan: list[dict[str, Any]], case_timeout: float,
 ) -> Path:
     side_dir = staging / side
     side_dir.mkdir(parents=True, exist_ok=True)
@@ -337,16 +304,14 @@ def _write_side_input(
             stdin_path = side_dir / case["stdin_file"]
             stdin_path.parent.mkdir(parents=True, exist_ok=True)
             stdin_path.write_bytes(case["stdin_bytes"])
-        manifest_cases.append(
-            {
-                "case_id": case["case_id"],
-                "argv": case["argv"],
-                "env": case["env"],
-                "stdin_path": case["stdin_file"],
-                "stdin_sha256": case["stdin_sha256"],
-                "raw_artifact_sha256": case["raw_artifact_sha256"],
-            }
-        )
+        manifest_cases.append({
+            "case_id": case["case_id"],
+            "argv": case["argv"],
+            "env": case["env"],
+            "stdin_path": case["stdin_file"],
+            "stdin_sha256": case["stdin_sha256"],
+            "raw_artifact_sha256": case["raw_artifact_sha256"],
+        })
     manifest = {
         "schema_version": "S1GuestInputV1",
         "side": side,
@@ -376,14 +341,8 @@ def _run_side(
     case_timeout: float,
 ) -> dict[str, Any]:
     manifest_path, manifest_object = _write_side_input(
-        staging,
-        side,
-        context_sha=context_sha,
-        binary_sha=binary_sha,
-        case_plan_sha=case_plan_sha,
-        plan=plan,
-        case_timeout=case_timeout,
-    )
+        staging, side, context_sha=context_sha, binary_sha=binary_sha,
+        case_plan_sha=case_plan_sha, plan=plan, case_timeout=case_timeout)
     side_dir = manifest_path.parent
     binary_path = side_dir / "vuln.elf"
     binary_path.write_bytes(binary)
@@ -407,33 +366,21 @@ def _run_side(
             for case in plan:
                 if case["stdin_file"] is not None:
                     session.copy_in(
-                        side_dir / case["stdin_file"], f"{guest_dir}/{case['stdin_file']}"
-                    )
+                        side_dir / case["stdin_file"], f"{guest_dir}/{case['stdin_file']}")
             result = session.run(
-                [
-                    "python3",
-                    f"{guest_dir}/run_cases.py",
-                    "--s1-input",
-                    f"{guest_dir}/guest-input.json",
-                    "--elf",
-                    f"{guest_dir}/vuln.elf",
-                    "--out",
-                    f"{guest_dir}/observations.json",
-                    "--timeout",
-                    str(case_timeout),
-                ],
-                timeout=timeout,
-            )
+                ["python3", f"{guest_dir}/run_cases.py",
+                 "--s1-input", f"{guest_dir}/guest-input.json",
+                 "--elf", f"{guest_dir}/vuln.elf",
+                 "--out", f"{guest_dir}/observations.json",
+                 "--timeout", str(case_timeout)],
+                timeout=timeout)
         except S1GuestError:
             raise
         except Exception as exc:  # noqa: BLE001
             raise S1GuestError("guest_failure", f"{side}: guest run failed: {exc}") from exc
         if getattr(result, "returncode", None) != 0:
-            detail = (
-                getattr(result, "stderr", "")
-                or getattr(result, "stdout", "")
-                or "guest runner failed"
-            )
+            detail = (getattr(result, "stderr", "") or getattr(result, "stdout", "")
+                      or "guest runner failed")
             raise S1GuestError("guest_command_failed", f"{side}: {str(detail).strip()[:300]}")
         observations_path = out_dir / f"observations-{side}.json"
         try:
@@ -446,14 +393,13 @@ def _run_side(
             payload = json.loads(observations_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
             raise S1GuestError(
-                "guest_observations_invalid", f"{side}: invalid observations JSON: {exc}"
-            ) from exc
+                "guest_observations_invalid",
+                f"{side}: invalid observations JSON: {exc}") from exc
         expected_ids = [case["case_id"] for case in plan]
-        observed_ids = (
-            [item.get("case_id") for item in payload.get("cases", []) if isinstance(item, dict)]
-            if isinstance(payload, dict)
-            else []
-        )
+        observed_ids = [
+            item.get("case_id") for item in payload.get("cases", [])
+            if isinstance(item, dict)
+        ] if isinstance(payload, dict) else []
         valid = (
             isinstance(payload, dict)
             and payload.get("schema_version") == "S1GuestObservationsV1"
@@ -467,8 +413,7 @@ def _run_side(
         if not valid:
             raise S1GuestError(
                 "guest_observations_invalid",
-                f"{side}: observation coverage/binding does not match the frozen case plan",
-            )
+                f"{side}: observation coverage/binding does not match the frozen case plan")
         outcome = {
             "observations_path": observations_path,
             "observations_sha256": _sha256(observations_path.read_bytes()),
@@ -497,8 +442,7 @@ def _run_side(
         raise S1GuestError(
             "cleanup_unconfirmed",
             f"{side}: session teardown not confirmed: {type(close_error).__name__}: "
-            f"{str(close_error)[:200]}",
-        ) from close_error
+            f"{str(close_error)[:200]}") from close_error
     assert outcome is not None
     teardown = getattr(session, "teardown", None)
     outcome["teardown"] = dict(teardown) if isinstance(teardown, dict) else None
@@ -532,63 +476,42 @@ def run_s1_observations(
             record_path.unlink()
         except OSError as exc:
             raise S1GuestError(
-                "input_integrity", "existing guest record could not be cleared"
-            ) from exc
+                "input_integrity", "existing guest record could not be cleared") from exc
     staging = out / "s1-guest-input"
     artifact_root_path = Path(artifact_root)
     candidate = Path(candidate_path)
     binary, candidate_bytes, _, plan = _prepare_inputs(
-        context,
-        candidate_path=candidate,
-        candidate_sha256=candidate_sha256,
-        artifact_root=artifact_root_path,
-    )
+        context, candidate_path=candidate, candidate_sha256=candidate_sha256,
+        artifact_root=artifact_root_path)
     ctx_sha = wsem.context_sha(context)
     binary_sha = _sha256(binary)
     case_plan_sha = _sha_obj(_case_plan_summary(plan))
 
     original = _run_side(
-        side="original",
-        binary=binary,
-        context_sha=ctx_sha,
-        binary_sha=binary_sha,
-        plan=plan,
-        case_plan_sha=case_plan_sha,
-        backend=backend,
-        out_dir=out,
-        staging=staging,
-        timeout=timeout,
-        case_timeout=case_timeout,
-    )
+        side="original", binary=binary, context_sha=ctx_sha, binary_sha=binary_sha,
+        plan=plan, case_plan_sha=case_plan_sha, backend=backend, out_dir=out,
+        staging=staging, timeout=timeout, case_timeout=case_timeout)
     candidate_result = _run_side(
-        side="candidate",
-        binary=candidate_bytes,
-        context_sha=ctx_sha,
-        binary_sha=candidate_sha256,
-        plan=plan,
-        case_plan_sha=case_plan_sha,
-        backend=backend,
-        out_dir=out,
-        staging=staging,
-        timeout=timeout,
-        case_timeout=case_timeout,
-    )
+        side="candidate", binary=candidate_bytes, context_sha=ctx_sha,
+        binary_sha=candidate_sha256, plan=plan, case_plan_sha=case_plan_sha,
+        backend=backend, out_dir=out, staging=staging, timeout=timeout,
+        case_timeout=case_timeout)
 
     if original["snapshot_id"] == candidate_result["snapshot_id"]:
         raise S1GuestError(
-            "snapshot_reused", "original and candidate must run in independent fresh snapshots"
-        )
+            "snapshot_reused",
+            "original and candidate must run in independent fresh snapshots")
     env_o = original["environment"]
     env_c = candidate_result["environment"]
     if any(env_o.get(field) != env_c.get(field) for field in SHARED_ENV_FIELDS):
         raise S1GuestError(
             "environment_mismatch",
-            "original and candidate guest environments differ in shared fields",
-        )
-    if env_o.get("fresh_snapshot") is not True or env_c.get("fresh_snapshot") is not True:
+            "original and candidate guest environments differ in shared fields")
+    if (env_o.get("fresh_snapshot") is not True
+            or env_c.get("fresh_snapshot") is not True):
         raise S1GuestError(
-            "isolation_unattested", "shared environment lacks fresh_snapshot attestation"
-        )
+            "isolation_unattested",
+            "shared environment lacks fresh_snapshot attestation")
 
     environment_record = {
         "image_digest": env_o["image_digest"],
@@ -666,13 +589,11 @@ def run_s1_observations(
         except Exception as exc:  # noqa: BLE001
             raise S1GuestError(
                 "attestation_failed",
-                f"attestation build failed: {type(exc).__name__}: {str(exc)[:200]}",
-            ) from exc
+                f"attestation build failed: {type(exc).__name__}: {str(exc)[:200]}") from exc
         if not isinstance(attestation, dict):
             raise S1GuestError("attestation_invalid", "attestation must be a JSON object")
         errors = guest_attestation.validate_attestation_structure(
-            attestation, require_authentication=True
-        )
+            attestation, require_authentication=True)
         verifier = getattr(backend, "verify_attestation", None)
         if callable(verifier):
             try:
@@ -691,20 +612,21 @@ def run_s1_observations(
         record["attestation"] = attestation
         record["attestation_sha256"] = _sha_obj(attestation)
         record["attestation_level"] = attestation.get("attestation_level")
-        errors.extend(guest_attestation.validate_attestation_against_record(attestation, record))
+        errors.extend(guest_attestation.validate_attestation_against_record(
+            attestation, record))
         if errors:
             record.pop("attestation", None)
             record.pop("attestation_sha256", None)
             record.pop("attestation_level", None)
-            raise S1GuestError("attestation_invalid", "; ".join(errors[:8])[:400])
+            raise S1GuestError(
+                "attestation_invalid", "; ".join(errors[:8])[:400])
     record_path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return record
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Run S1 original/candidate in a disposable guest backend"
-    )
+        description="Run S1 original/candidate in a disposable guest backend")
     parser.add_argument("--context", type=Path, required=True)
     parser.add_argument("--candidate", type=Path, required=True)
     parser.add_argument("--candidate-sha256", required=True)
@@ -713,11 +635,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--timeout", type=float, default=120.0)
     parser.add_argument("--case-timeout", type=float, default=2.0)
     parser.parse_args(argv)
-    print(
-        "run_s1_observations requires a GuestBackend adapter; the CLI has no "
-        "attested backend configured",
-        file=sys.stderr,
-    )
+    print("run_s1_observations requires a GuestBackend adapter; the CLI has no "
+          "attested backend configured", file=sys.stderr)
     return 2
 
 

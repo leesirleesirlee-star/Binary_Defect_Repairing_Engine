@@ -167,7 +167,8 @@ def rotate_gate_holdout(
         raise EvolveError("cannot rotate: reserve pool is empty")
     if count > len(gate) or count > len(reserve):
         raise EvolveError(
-            f"cannot rotate {count} cases: gate has {len(gate)}, reserve has {len(reserve)}"
+            f"cannot rotate {count} cases: gate has {len(gate)}, "
+            f"reserve has {len(reserve)}"
         )
     rotated_out = gate[:count]
     rotated_in = reserve[:count]
@@ -225,7 +226,9 @@ def _normalize_participation(
         if not isinstance(skills, list) or not all(
             isinstance(skill_id, str) and skill_id for skill_id in skills
         ):
-            raise EvolveError(f"participation record for {case_id!r} has an invalid skills list")
+            raise EvolveError(
+                f"participation record for {case_id!r} has an invalid skills list"
+            )
         normalized[case_id] = {"skills": sorted(set(skills))}
     return normalized
 
@@ -464,7 +467,9 @@ def _normalize_per_class_min_sample(value: Any) -> dict[str, int]:
             raise EvolveError("per_class_min_sample keys must be non-empty strings")
         min_sample = value[class_key]
         if isinstance(min_sample, bool) or not isinstance(min_sample, int) or min_sample < 1:
-            raise EvolveError(f"per_class_min_sample[{class_key!r}] must be a positive int")
+            raise EvolveError(
+                f"per_class_min_sample[{class_key!r}] must be a positive int"
+            )
         normalized[class_key] = min_sample
     return normalized
 
@@ -499,7 +504,6 @@ def _per_class_delta_table(
             "verdict": "not_applicable",
         }
     return table
-
 
 def _evaluate_evidence(
     base: dict[str, dict[str, Any]],
@@ -591,7 +595,6 @@ def _evaluate_evidence(
         report["min_sample_class"] = dict(per_class_min_sample)
     return report, violations
 
-
 def evaluate_gate(
     *,
     baseline: dict[str, Any],
@@ -680,7 +683,9 @@ def evaluate_gate(
         if per_class_min_sample is not None
         else None
     )
-    per_class_enabled = per_class_eps_norm is not None or per_class_min_sample_norm is not None
+    per_class_enabled = (
+        per_class_eps_norm is not None or per_class_min_sample_norm is not None
+    )
     evidence_enabled = evidence_mode or per_class_enabled
     if evidence_enabled:
         if (
@@ -779,7 +784,8 @@ def evaluate_gate(
             if isinstance(value, str) and value:
                 mandatory_id_values.add(value)
     measurement_leaks = sorted(
-        set(measurement_norm or []) & (set(heldout_ids) | sweep_ids | mandatory_id_values)
+        set(measurement_norm or [])
+        & (set(heldout_ids) | sweep_ids | mandatory_id_values)
     )
     if measurement_leaks:
         return GateResult(
@@ -801,7 +807,9 @@ def evaluate_gate(
     missing = [case_id for case_id in heldout_ids if case_id not in cand]
     missing_baseline = [case_id for case_id in heldout_ids if case_id not in base]
     if missing_baseline:
-        raise EvolveError("baseline is missing held-out cases: " + ", ".join(missing_baseline))
+        raise EvolveError(
+            "baseline is missing held-out cases: " + ", ".join(missing_baseline)
+        )
     regressions = [
         case_id
         for case_id in heldout_ids
@@ -814,7 +822,9 @@ def evaluate_gate(
     )
     results = mandatory_results or {}
     mandatory_failed = [
-        str(case.get("id")) for case in mandatory if results.get(str(case.get("id"))) is not True
+        str(case.get("id"))
+        for case in mandatory
+        if results.get(str(case.get("id"))) is not True
     ]
     evidence_report: dict[str, Any] | None = None
     evidence_violations: list[dict[str, Any]] = []
@@ -834,7 +844,9 @@ def evaluate_gate(
             per_class_min_sample=per_class_min_sample_norm,
         )
         if per_class_enabled:
-            per_class_deltas = _per_class_delta_table(evidence_report, evidence_violations)
+            per_class_deltas = _per_class_delta_table(
+                evidence_report, evidence_violations
+            )
     min_improvement_report: dict[str, Any] | None = None
     min_improvement_satisfied = True
     if min_improvement_cases is not None or min_improvement_rate is not None:
@@ -846,8 +858,9 @@ def evaluate_gate(
         )
         rate_delta = round(candidate_rate - baseline_rate, 6)
         min_improvement_satisfied = (
-            min_improvement_cases is None or gained >= min_improvement_cases
-        ) and (min_improvement_rate is None or rate_delta >= min_improvement_rate)
+            (min_improvement_cases is None or gained >= min_improvement_cases)
+            and (min_improvement_rate is None or rate_delta >= min_improvement_rate)
+        )
         min_improvement_report = {
             "required_cases": min_improvement_cases,
             "required_rate": min_improvement_rate,
@@ -863,7 +876,9 @@ def evaluate_gate(
     if candidate_rate < baseline_rate:
         reasons.append(f"repair rate dropped: {baseline_rate:.4f} -> {candidate_rate:.4f}")
     if mandatory_failed:
-        reasons.append("mandatory fail-to-pass cases failed: " + ", ".join(mandatory_failed))
+        reasons.append(
+            "mandatory fail-to-pass cases failed: " + ", ".join(mandatory_failed)
+        )
     if cost_exceeded:
         reasons.append(f"cost exceeded budget: {measured_cost} > {measured_budget}")
     for violation in evidence_violations:
@@ -887,7 +902,9 @@ def evaluate_gate(
     if measured_measurement_rate is not None:
         gap = round(candidate_rate - measured_measurement_rate, 6)
         threshold = (
-            DEFAULT_GOODHART_THRESHOLD if goodhart_threshold is None else float(goodhart_threshold)
+            DEFAULT_GOODHART_THRESHOLD
+            if goodhart_threshold is None
+            else float(goodhart_threshold)
         )
         if gap > threshold:
             rotated = False
@@ -913,7 +930,11 @@ def evaluate_gate(
             }
             reasons.append(
                 f"goodhart gap {gap:.4f} exceeds threshold {threshold}; "
-                + ("gate holdout rotated" if rotated else "rotation unavailable: no reserve ids")
+                + (
+                    "gate holdout rotated"
+                    if rotated
+                    else "rotation unavailable: no reserve ids"
+                )
             )
     return GateResult(
         accepted=not reasons,
@@ -993,7 +1014,9 @@ def apply_gate(
                 raise EvolveError("skill_costs keys must be non-empty strings")
             measured = _measure(f"skill_costs[{skill_id!r}]", value)
             if measured is None:
-                raise EvolveError(f"skill_costs[{skill_id!r}] must be a number, not null")
+                raise EvolveError(
+                    f"skill_costs[{skill_id!r}] must be a number, not null"
+                )
             measured_skill_costs[skill_id] = measured
     participation_norm = (
         _normalize_participation(participation) if participation is not None else None
@@ -1001,7 +1024,9 @@ def apply_gate(
     hypotheses = proposal.get("hypotheses", [])
     hypothesis_ids = [skill.get("id") for skill in hypotheses]
     cost_tracking = (
-        measured_cost is not None or measured_budget is not None or measured_skill_costs is not None
+        measured_cost is not None
+        or measured_budget is not None
+        or measured_skill_costs is not None
     )
     next_ledger = json.loads(json.dumps(ledger))
     next_ledger["revision"] = int(ledger["revision"]) + 1
@@ -1023,7 +1048,9 @@ def apply_gate(
     if cost_tracking:
         entry["cost"] = measured_cost
         entry["cost_budget"] = measured_budget
-        entry["cost_measured"] = measured_cost is not None and measured_budget is not None
+        entry["cost_measured"] = (
+            measured_cost is not None and measured_budget is not None
+        )
         if measured_skill_costs is not None:
             entry["skill_costs"] = {
                 skill_id: measured_skill_costs[skill_id]
@@ -1053,10 +1080,13 @@ def apply_gate(
             if cost_tracking:
                 skill_id = skill.get("id")
                 skill_entry["cost"] = (
-                    measured_skill_costs.get(skill_id) if measured_skill_costs is not None else None
+                    measured_skill_costs.get(skill_id)
+                    if measured_skill_costs is not None
+                    else None
                 )
                 skill_entry["cost_measured"] = (
-                    measured_skill_costs is not None and skill_id in measured_skill_costs
+                    measured_skill_costs is not None
+                    and skill_id in measured_skill_costs
                 )
             next_ledger["active_skills"].append(skill_entry)
         for route in proposal.get("routes", []):
@@ -1065,13 +1095,21 @@ def apply_gate(
             )
         entry["accepted_changes"] = {
             "hypotheses": list(hypothesis_ids),
-            "routes": [route.get("defect_class") for route in proposal.get("routes", [])],
+            "routes": [
+                route.get("defect_class") for route in proposal.get("routes", [])
+            ],
         }
     elif participation_norm is not None and gate.regressions:
-        attributed, unattributed = attribute_regressions(gate.regressions, participation_norm)
+        attributed, unattributed = attribute_regressions(
+            gate.regressions, participation_norm
+        )
         retire_order = [skill_id for skill_id in sorted(attributed)]
-        cohort_ids = [skill.get("id") for skill in hypotheses] if unattributed else []
-        retire_order += [skill_id for skill_id in cohort_ids if skill_id not in set(retire_order)]
+        cohort_ids = [
+            skill.get("id") for skill in hypotheses
+        ] if unattributed else []
+        retire_order += [
+            skill_id for skill_id in cohort_ids if skill_id not in set(retire_order)
+        ]
         retired_now: list[Any] = []
         for skill_id in retire_order:
             existing = [
@@ -1093,7 +1131,10 @@ def apply_gate(
             retired_now.append(skill_id)
         entry["retired"] = retired_now
         entry["attribution"] = {
-            "skills": {skill_id: sorted(attributed[skill_id]) for skill_id in sorted(attributed)},
+            "skills": {
+                skill_id: sorted(attributed[skill_id])
+                for skill_id in sorted(attributed)
+            },
             "unattributed_regressions": unattributed,
         }
     else:
@@ -1184,7 +1225,9 @@ def merge_participation(
             row_key = (skill_id, case_id, revision)
             if row_key in existing_rows:
                 continue
-            rows.append({"skill_id": skill_id, "case_id": case_id, "recorded_revision": revision})
+            rows.append(
+                {"skill_id": skill_id, "case_id": case_id, "recorded_revision": revision}
+            )
             existing_rows.add(row_key)
     if active:
         for skill in active:
@@ -1195,10 +1238,11 @@ def merge_participation(
                 continue
             cases = skill.setdefault("participated_cases", [])
             if not isinstance(cases, list):
-                raise EvolveError(f"skill {skill_id!r} participated_cases is not a list")
+                raise EvolveError(
+                    f"skill {skill_id!r} participated_cases is not a list"
+                )
             skill["participated_cases"] = sorted(set(cases) | by_skill[skill_id])
     return next_ledger
-
 
 def growth_curve(ledger: dict[str, Any]) -> list[dict[str, Any]]:
     """Per-revision rates; dual-holdout revisions also expose both rates.

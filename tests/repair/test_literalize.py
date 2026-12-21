@@ -266,7 +266,9 @@ def test_apply_replace_plan_writes_candidate_manifest_and_certificate(tmp_path: 
     assert manifest["verdict"] is None
     assert manifest["patch_site"]["target"] == "fprintf@plt"
 
-    certificate = json.loads((out / "literalize-certificate.json").read_text(encoding="utf-8"))
+    certificate = json.loads(
+        (out / "literalize-certificate.json").read_text(encoding="utf-8")
+    )
     assert certificate["all_passed"] is True
     assert certificate["literal"] == "%s"
     assert certificate["manifest_sha256"] == manifest["manifest_sha256"]
@@ -301,16 +303,11 @@ def test_cli_dispatches_literalize_format_plans(tmp_path: Path) -> None:
     out = tmp_path / "cli-out"
     code = apply_plan_main(
         [
-            "--fixture-dir",
-            FIXTURE,
-            "--plan",
-            str(plan_path),
-            "--finding",
-            str(finding_path),
-            "--out-dir",
-            str(out),
-            "--now",
-            "2026-12-13T00:00:00Z",
+            "--fixture-dir", FIXTURE,
+            "--plan", str(plan_path),
+            "--finding", str(finding_path),
+            "--out-dir", str(out),
+            "--now", "2026-12-13T00:00:00Z",
         ]
     )
     assert code == 0
@@ -328,7 +325,9 @@ def test_literalize_candidate_verifies_static_only_with_reasons(tmp_path: Path) 
     fixture = load_fixture(FIXTURE)
     manifest = json.loads((out / "edit-manifest.json").read_text(encoding="utf-8"))
     candidate = (out / "candidate.elf").read_bytes()
-    cases = json.loads((fixture.fixture_dir / "cases" / "cases.json").read_text(encoding="utf-8"))
+    cases = json.loads(
+        (fixture.fixture_dir / "cases" / "cases.json").read_text(encoding="utf-8")
+    )
     cases_bytes = (fixture.fixture_dir / "cases" / "cases.json").read_bytes()
     inputs = MulticlassInputs(
         contract=fixture.contract,
@@ -351,6 +350,8 @@ def test_literalize_candidate_verifies_static_only_with_reasons(tmp_path: Path) 
     # Honest: without guest observations the verdict is unverified with reasons.
     assert verdict["verdict"] == "unverified"
     assert any("no guest observations" in item for item in verdict.get("limitations", []))
+
+
 
 
 # --- in-place literalize (no cave fallback, #206 proofs) ---------------------
@@ -385,7 +386,9 @@ def test_inplace_compile_is_deterministic() -> None:
     from pipeline.repair.elf64 import ELF64
 
     elf = ELF64.from_path(fixture.elf_path)
-    kwargs = dict(constant_vaddr=SLOT, replacement_window=_replacement_window())
+    kwargs = dict(
+        constant_vaddr=SLOT, replacement_window=_replacement_window()
+    )
     first = compile_literalize_inplace(elf, site_vaddr=fixture.site_vaddr, **kwargs)
     second = compile_literalize_inplace(elf, site_vaddr=fixture.site_vaddr, **kwargs)
     assert first.mode == second.mode == "window"
@@ -424,7 +427,9 @@ def test_inplace_apply_golden_and_manifest_records_both_edits(tmp_path: Path) ->
         != by_name["format_load_window"]["patch_bytes"]
     )
     assert len(by_name["format_load_window"]["patch_bytes"]) == 2 * 19
-    certificate = json.loads((out / "literalize-certificate.json").read_text(encoding="utf-8"))
+    certificate = json.loads(
+        (out / "literalize-certificate.json").read_text(encoding="utf-8")
+    )
     assert certificate["all_passed"] is True
     by_id = {check["id"]: check for check in certificate["checks"]}
     assert by_id["format_load_is_constant_immediate"]["passed"] is True

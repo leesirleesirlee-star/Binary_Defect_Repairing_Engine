@@ -71,7 +71,9 @@ def _plan_and_finding(tmp_path: Path) -> tuple[Path, Path]:
         "reject": {"message_criterion": "invalid_stderr", "exit_code": 1},
         "valid_path": "a non-NULL destination reaches the original call target",
         "invalid_path": "NULL writes the contract message and exits 1",
-        "stated_criteria_coverage": [{"criterion": "invalid_response", "how": "reject path"}],
+        "stated_criteria_coverage": [
+            {"criterion": "invalid_response", "how": "reject path"}
+        ],
         "assumptions": [],
         "uncertainties": ["guest observations are not available on this host"],
         "verification_proposal": ["run the PoC in the guest"],

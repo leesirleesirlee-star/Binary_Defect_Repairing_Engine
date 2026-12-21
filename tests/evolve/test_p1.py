@@ -63,7 +63,8 @@ def _heldout() -> dict:
 def _results(ids: list[str], repaired: set[str]) -> dict:
     return {
         "cases": [
-            {"id": case_id, "defect_class": "x", "repaired": case_id in repaired} for case_id in ids
+            {"id": case_id, "defect_class": "x", "repaired": case_id in repaired}
+            for case_id in ids
         ]
     }
 
@@ -150,7 +151,8 @@ def test_injected_skill_ids_are_active_routed_and_deterministic() -> None:
 def test_injected_skill_ids_respect_the_injection_budget() -> None:
     ledger = new_ledger("t")
     ledger["active_skills"] = [
-        {"id": f"skill-{n}", "defect_class": "double-free", "status": "active"} for n in range(4)
+        {"id": f"skill-{n}", "defect_class": "double-free", "status": "active"}
+        for n in range(4)
     ]
     assert injected_skill_ids_for(ledger, "double-free", max_points=2) == [
         "skill-0",

@@ -34,7 +34,8 @@ PLAN_SCHEMA_PATH = ROOT / "schemas" / "FixPlanV2.schema.json"
 #: Display provenance shown next to the plan card and the run/outcome surfaces.
 PROVENANCE_ZH = "模板方案（由冻结契约生成，非 AI 提案，未做 G2 审计）"
 PROVENANCE_EN = (
-    "Template plan (built from the frozen contract; not an AI proposal; not audited by G2)"
+    "Template plan (built from the frozen contract; not an AI proposal; "
+    "not audited by G2)"
 )
 ORIGIN = "human_template"
 LIMITATION = "plan origin: human template; no AI audit"
@@ -43,7 +44,9 @@ LIMITATION = "plan origin: human template; no AI audit"
 TEMPLATE_MODEL = {
     "provider": "human-authored-template",
     "name": "frozen-contract-template-v1",
-    "prompt_sha256": hashlib.sha256(b"human-authored template plan; no model prompt").hexdigest(),
+    "prompt_sha256": hashlib.sha256(
+        b"human-authored template plan; no model prompt"
+    ).hexdigest(),
 }
 _ESTIMATED_STUB_BYTES = 128
 
@@ -136,7 +139,9 @@ def build_template_plan(
     ]
     for key in ("capacity_bytes", "max_valid_input_bytes"):
         if key in parameters:
-            coverage.append({"criterion": key, "how": f"frozen parameter {key}={parameters[key]}"})
+            coverage.append(
+                {"criterion": key, "how": f"frozen parameter {key}={parameters[key]}"}
+            )
     hypothesis = contract.get("diagnostic_hypothesis")
     statement = hypothesis.get("statement") if isinstance(hypothesis, dict) else None
     return {
@@ -165,7 +170,9 @@ def build_template_plan(
         # calibration byte-identical; the autonomous path authors "intent".
         "stub_sketch": {
             "language": "asm",
-            "source": (f"{primitive} realized deterministically by the audited primitive library"),
+            "source": (
+                f"{primitive} realized deterministically by the audited primitive library"
+            ),
             "estimated_size_bytes": estimated_size,
         },
         "valid_path": str(criteria.get("valid_behavior") or ""),

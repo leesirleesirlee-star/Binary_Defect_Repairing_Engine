@@ -25,7 +25,9 @@ from pipeline.evolve.proposer import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-SWEEP_EVIDENCE = ROOT / "docs" / "plan" / "evidence" / "self-improve-2026-12-12" / "sweep.json"
+SWEEP_EVIDENCE = (
+    ROOT / "docs" / "plan" / "evidence" / "self-improve-2026-12-12" / "sweep.json"
+)
 
 
 def _synthetic_sweep() -> dict[str, Any]:
@@ -89,7 +91,9 @@ def _accepting_gate(sweep: dict[str, Any]):
         ]
     }
     candidate = {
-        "cases": [{"id": case_id, "defect_class": "x", "repaired": True} for case_id in heldout_ids]
+        "cases": [
+            {"id": case_id, "defect_class": "x", "repaired": True} for case_id in heldout_ids
+        ]
     }
     mandatory = extract_mandatory_cases(sweep)
     gate = evaluate_gate(
@@ -168,7 +172,9 @@ def test_real_recorded_sweep_extracts_the_two_failures() -> None:
     assert [f.defect_class for f in failures] == ["buffer-over-read", "double-free"]
     # Cross-check: the gate's mandatory-case extraction sees the same rows.
     mandatory = extract_mandatory_cases(sweep)
-    assert [case["from_sweep_case"] for case in mandatory] == [f.case_id for f in failures]
+    assert [case["from_sweep_case"] for case in mandatory] == [
+        f.case_id for f in failures
+    ]
 
 
 def test_propose_produces_schema_valid_hypotheses() -> None:
@@ -230,7 +236,9 @@ def test_propose_rejects_malformed_writer_output() -> None:
     with pytest.raises(EvolveError, match="invalid id"):
         propose(
             sweep,
-            writer=lambda _context: [{"id": "has space", "defect_class": "buffer-over-read"}],
+            writer=lambda _context: [
+                {"id": "has space", "defect_class": "buffer-over-read"}
+            ],
         )
     with pytest.raises(EvolveError, match="invalid precondition"):
         propose(

@@ -41,7 +41,7 @@ def test_view_has_no_source_material(view: dict) -> None:
         "#include",
         "strcpy(buf",
         "__attribute__",
-        '.c"',
+        ".c\"",
     ]
     for marker in banned:
         assert marker not in serialized, f"source marker leaked: {marker!r}"

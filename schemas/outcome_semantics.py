@@ -145,115 +145,103 @@ PROOF_BINDING = {
     "compliance": "compliance_proof_sha256",
     "backend_specific": "backend_specific_proof_sha256",
 }
-UNVERIFIED_REASONS = frozenset(
-    {
-        "behaviour_missing",
-        "behaviour_failed",
-        "behaviour_unsupported",
-        "compliance_missing",
-        "compliance_failed",
-        "compliance_unsupported",
-        "backend_specific_missing",
-        "backend_specific_failed",
-        "backend_specific_unsupported",
-        "proof_missing",
-        "proof_binding_mismatch",
-        "proof_contradictory",
-        "input_integrity_failed",
-        "strategy_failed",
-        "strategy_unsupported",
-        "candidate_generation_failed",
-        "infrastructure_failure",
-        "guest_unavailable",
-        "guest_attestation_untrusted",
-        "verifier_crash",
-        "oracle_validation_missing",
-        "oracle_binding_mismatch",
-        "v2_binding_incomplete",
-        "artifact_binding_mismatch",
-        "evidence_bundle_missing",
-        "verified_scope_missing",
-        "verdict_record_missing",
-        "claim_writer_not_verify",
-        "claim_not_signed_by_verify",
-        "legacy_result_not_generic_proof",
-        "legacy_oracle_mixed",
-        "legacy_stdout_stderr_requires_output_oracle",
-    }
-)
-MISSING_AUTHORITY_REASONS = frozenset(
-    {
-        "verdict_record_missing",
-        "claim_not_signed_by_verify",
-        "claim_writer_not_verify",
-        "evidence_bundle_missing",
-        "verified_scope_missing",
-        "v2_binding_incomplete",
-        "artifact_binding_mismatch",
-        "oracle_binding_mismatch",
-        "oracle_validation_missing",
-        "proof_binding_mismatch",
-    }
-)
-NEEDS_REQUIREMENTS_REASONS = frozenset(
-    {
-        "oracle_invalid",
-        "oracle_original_mismatch",
-        "oracle_contradictory",
-        "oracle_scope_insufficient",
-        "oracle_profile_missing",
-        "oracle_profile_invalid",
-        "oracle_validation_missing",
-        "oracle_profile_requires_v2_execution",
-        "oracle_binding_mismatch",
-        "requirements_missing",
-        "requirements_contradictory",
-        "unapproved_expectation_source",
-        "case_expectation_missing",
-        "case_expectation_contradictory",
-        "contract_missing",
-        "contract_invalid",
-        "contract_stale",
-        "contract_invalidated",
-        "case_set_missing",
-        "case_set_invalid",
-        "case_set_stale",
-        "artifact_binding_mismatch",
-    }
-)
-UNSUPPORTED_REASONS = frozenset(
-    {
-        "unsupported_environment",
-        "unsupported_artifact_kind",
-        "oracle_unsupported_check",
-        "compliance_unsupported",
-        "behaviour_unsupported",
-        "backend_specific_unsupported",
-        "legacy_oracle_mixed",
-        "legacy_result_not_generic_proof",
-        "legacy_stdout_stderr_requires_output_oracle",
-    }
-)
-UNCERTAIN_REASONS = frozenset(
-    {
-        "verification_uncertain",
-        "verifier_crash",
-        "infrastructure_failure",
-        "guest_unavailable",
-        "guest_attestation_untrusted",
-        "oracle_binding_mismatch",
-        "oracle_validation_missing",
-        "proof_binding_mismatch",
-        "legacy_result_not_generic_proof",
-    }
-)
-BUDGET_REASONS = frozenset(
-    {
-        "budget_exhausted",
-        "repair_budget_exhausted",
-        "verification_budget_exhausted",
-    }
-)
+UNVERIFIED_REASONS = frozenset({
+    "behaviour_missing",
+    "behaviour_failed",
+    "behaviour_unsupported",
+    "compliance_missing",
+    "compliance_failed",
+    "compliance_unsupported",
+    "backend_specific_missing",
+    "backend_specific_failed",
+    "backend_specific_unsupported",
+    "proof_missing",
+    "proof_binding_mismatch",
+    "proof_contradictory",
+    "input_integrity_failed",
+    "strategy_failed",
+    "strategy_unsupported",
+    "candidate_generation_failed",
+    "infrastructure_failure",
+    "guest_unavailable",
+    "guest_attestation_untrusted",
+    "verifier_crash",
+    "oracle_validation_missing",
+    "oracle_binding_mismatch",
+    "v2_binding_incomplete",
+    "artifact_binding_mismatch",
+    "evidence_bundle_missing",
+    "verified_scope_missing",
+    "verdict_record_missing",
+    "claim_writer_not_verify",
+    "claim_not_signed_by_verify",
+    "legacy_result_not_generic_proof",
+    "legacy_oracle_mixed",
+    "legacy_stdout_stderr_requires_output_oracle",
+})
+MISSING_AUTHORITY_REASONS = frozenset({
+    "verdict_record_missing",
+    "claim_not_signed_by_verify",
+    "claim_writer_not_verify",
+    "evidence_bundle_missing",
+    "verified_scope_missing",
+    "v2_binding_incomplete",
+    "artifact_binding_mismatch",
+    "oracle_binding_mismatch",
+    "oracle_validation_missing",
+    "proof_binding_mismatch",
+})
+NEEDS_REQUIREMENTS_REASONS = frozenset({
+    "oracle_invalid",
+    "oracle_original_mismatch",
+    "oracle_contradictory",
+    "oracle_scope_insufficient",
+    "oracle_profile_missing",
+    "oracle_profile_invalid",
+    "oracle_validation_missing",
+    "oracle_profile_requires_v2_execution",
+    "oracle_binding_mismatch",
+    "requirements_missing",
+    "requirements_contradictory",
+    "unapproved_expectation_source",
+    "case_expectation_missing",
+    "case_expectation_contradictory",
+    "contract_missing",
+    "contract_invalid",
+    "contract_stale",
+    "contract_invalidated",
+    "case_set_missing",
+    "case_set_invalid",
+    "case_set_stale",
+    "artifact_binding_mismatch",
+})
+UNSUPPORTED_REASONS = frozenset({
+    "unsupported_environment",
+    "unsupported_artifact_kind",
+    "oracle_unsupported_check",
+    "compliance_unsupported",
+    "behaviour_unsupported",
+    "backend_specific_unsupported",
+    "legacy_oracle_mixed",
+    "legacy_result_not_generic_proof",
+    "legacy_stdout_stderr_requires_output_oracle",
+})
+UNCERTAIN_REASONS = frozenset({
+    "verification_uncertain",
+    "verifier_crash",
+    "infrastructure_failure",
+    "guest_unavailable",
+    "guest_attestation_untrusted",
+    "oracle_binding_mismatch",
+    "oracle_validation_missing",
+    "proof_binding_mismatch",
+    "legacy_result_not_generic_proof",
+})
+BUDGET_REASONS = frozenset({
+    "budget_exhausted",
+    "repair_budget_exhausted",
+    "verification_budget_exhausted",
+})
 VERIFIED_REASON_WHITELIST = frozenset({"both_proofs_passed", "candidate_generated"})
 _BINDING_FIELDS = (
     "binary_sha256",
@@ -356,7 +344,9 @@ def _validate_outcome_semantics(outcome: dict) -> list[str]:
         errors.append(
             f"job_status_lifecycle_mismatch:{job_status}!={LIFECYCLE_STATE_TO_STATUS[lifecycle]}"
         )
-    if job.get("request_fingerprint") is not None and not _is_sha(job.get("request_fingerprint")):
+    if job.get("request_fingerprint") is not None and not _is_sha(
+        job.get("request_fingerprint")
+    ):
         errors.append("job_request_fingerprint_invalid")
     for code in job.get("reason_codes", []):
         if code not in REASON_CODE_SET:
@@ -412,11 +402,9 @@ def _validate_outcome_semantics(outcome: dict) -> list[str]:
     not_checked = verification.get("not_checked")
     if not all(isinstance(x, list) for x in (required_checks, unsupported_checks, not_checked)):
         return errors + ["verification_check_lists_invalid"]
-    if (
-        len(set(required_checks)) != len(required_checks)
-        or len(set(unsupported_checks)) != len(unsupported_checks)
-        or len(set(not_checked)) != len(not_checked)
-    ):
+    if len(set(required_checks)) != len(required_checks) or len(
+        set(unsupported_checks)
+    ) != len(unsupported_checks) or len(set(not_checked)) != len(not_checked):
         errors.append("verification_check_lists_duplicate")
     if any(c not in ALL_CHECKS for c in required_checks + unsupported_checks + not_checked):
         errors.append("verification_check_id_unknown")
@@ -425,15 +413,10 @@ def _validate_outcome_semantics(outcome: dict) -> list[str]:
     oracle_reason_codes = verification.get("oracle_validation_reason_codes")
     for code in oracle_reason_codes if isinstance(oracle_reason_codes, list) else []:
         if code not in {
-            "oracle_valid",
-            "oracle_invalid",
-            "oracle_original_mismatch",
-            "oracle_contradictory",
-            "oracle_unsupported_check",
-            "oracle_binding_mismatch",
-            "oracle_validation_missing",
-            "oracle_scope_insufficient",
-            "input_integrity_failed",
+            "oracle_valid", "oracle_invalid", "oracle_original_mismatch",
+            "oracle_contradictory", "oracle_unsupported_check",
+            "oracle_binding_mismatch", "oracle_validation_missing",
+            "oracle_scope_insufficient", "input_integrity_failed",
             "infrastructure_failure",
         }:
             errors.append(f"unknown_oracle_validation_reason:{code}")
@@ -509,14 +492,8 @@ def _validate_outcome_semantics(outcome: dict) -> list[str]:
     # --- claim common authority -------------------------------------------
     claim_status = claim.get("status")
     if claim_status not in (
-        "verified",
-        "rejected",
-        "unverified",
-        "unsupported",
-        "not_run",
-        "uncertain",
-        "budget_exhausted",
-        "needs_requirements",
+        "verified", "rejected", "unverified", "unsupported", "not_run", "uncertain",
+        "budget_exhausted", "needs_requirements",
     ):
         errors.append("claim_status_invalid")
     claim_reasons = claim.get("reason_codes")
@@ -554,22 +531,10 @@ def _validate_outcome_semantics(outcome: dict) -> list[str]:
             errors.append("verified_requires_scope")
         errors.extend(
             _validate_verified(
-                artifact_kind,
-                job,
-                bindings,
-                verification,
-                proofs,
-                claim,
-                required_checks,
-                unsupported_checks,
-                not_checked,
-                oracle_validation_status,
-                claim_reasons,
-                writer,
-                signed,
-                verdict_sha,
-                claims_label=label,
-                scope=scope,
+                artifact_kind, job, bindings, verification, proofs, claim,
+                required_checks, unsupported_checks, not_checked,
+                oracle_validation_status, claim_reasons, writer, signed, verdict_sha,
+                claims_label=label, scope=scope,
             )
         )
         if release.get("status") == "not_requested":
@@ -577,10 +542,7 @@ def _validate_outcome_semantics(outcome: dict) -> list[str]:
                 errors.append("release_not_requested_with_envelope")
         else:
             if release.get("status") not in (
-                "approval_pending",
-                "staged",
-                "released",
-                "rolled_back",
+                "approval_pending", "staged", "released", "rolled_back"
             ):
                 errors.append("release_status_invalid")
             if release.get("release_envelope_sha256") is None:
@@ -592,26 +554,10 @@ def _validate_outcome_semantics(outcome: dict) -> list[str]:
             errors.append("non_verified_claim_must_not_carry_scope")
         errors.extend(
             _validate_non_verified(
-                claim_status,
-                artifact_kind,
-                job,
-                bindings,
-                verification,
-                proofs,
-                claim,
-                required_checks,
-                unsupported_checks,
-                oracle_validation_status,
-                oracle_reason_codes,
-                claim_reasons,
-                writer,
-                signed,
-                verdict_sha,
-                job_status,
-                lifecycle,
-                release,
-                finding,
-                repair,
+                claim_status, artifact_kind, job, bindings, verification, proofs,
+                claim, required_checks, unsupported_checks, oracle_validation_status,
+                oracle_reason_codes, claim_reasons, writer, signed, verdict_sha,
+                job_status, lifecycle, release, finding, repair,
             )
         )
     if mapped_from is not None:
@@ -627,24 +573,17 @@ def _validate_outcome_semantics(outcome: dict) -> list[str]:
             ):
                 errors.append("mapped_from_source_status_invalid")
     for domain_name, domain in (
-        ("finding", finding),
-        ("repair", repair),
-        ("release", release),
+        ("finding", finding), ("repair", repair), ("release", release),
     ):
         for code in domain.get("reason_codes", []):
             if code not in REASON_CODE_SET:
                 errors.append(f"{domain_name}_unknown_reason_code:{code}")
-    if (
-        release.get("status") == "not_requested"
-        and release.get("release_envelope_sha256") is not None
-    ):
+    if release.get("status") == "not_requested" and release.get(
+        "release_envelope_sha256"
+    ) is not None:
         errors.append("release_not_requested_with_envelope")
     if release.get("status") not in (
-        "not_requested",
-        "approval_pending",
-        "staged",
-        "released",
-        "rolled_back",
+        "not_requested", "approval_pending", "staged", "released", "rolled_back"
     ):
         errors.append("release_status_invalid")
     if release.get("status") not in (None, "not_requested"):
@@ -664,12 +603,13 @@ def derive_verification_status(
     kinds = ["behaviour", "compliance"] if artifact_kind == "binary_repair" else []
     if artifact_kind == "runtime_mitigation":
         kinds = ["backend_specific"]
-    elif (
-        isinstance(proofs.get("backend_specific"), dict)
-        and proofs["backend_specific"].get("required") is True
-    ):
+    elif isinstance(proofs.get("backend_specific"), dict) and proofs["backend_specific"].get(
+        "required"
+    ) is True:
         kinds.append("backend_specific")
-    statuses = [proofs.get(kind, {}).get("status", "not_run") for kind in kinds]
+    statuses = [
+        proofs.get(kind, {}).get("status", "not_run") for kind in kinds
+    ]
     if oracle_validation_status == "invalid":
         return "not_run"
     if any(status == "failed" for status in statuses):
@@ -692,44 +632,23 @@ def derive_verification_status(
 
 
 def _validate_verified(
-    artifact_kind,
-    job,
-    bindings,
-    verification,
-    proofs,
-    claim,
-    required_checks,
-    unsupported_checks,
-    not_checked,
-    oracle_validation_status,
-    claim_reasons,
-    writer,
-    signed,
-    verdict_sha,
-    *,
-    claims_label,
-    scope,
+    artifact_kind, job, bindings, verification, proofs, claim,
+    required_checks, unsupported_checks, not_checked, oracle_validation_status,
+    claim_reasons, writer, signed, verdict_sha, *, claims_label, scope,
 ) -> list[str]:
     errors: list[str] = []
     if not isinstance(scope, dict):
         return ["verified_scope_must_be_object"]
     base_bindings = [
-        "binary_sha256",
-        "contract_sha256",
-        "contract_freeze_sha256",
-        "requirements_draft_sha256",
-        "verification_evidence_bundle_sha256",
-        "case_set_sha256",
-        "oracle_profile_sha256",
+        "binary_sha256", "contract_sha256", "contract_freeze_sha256",
+        "requirements_draft_sha256", "verification_evidence_bundle_sha256",
+        "case_set_sha256", "oracle_profile_sha256",
         "oracle_validation_record_sha256",
     ]
     if artifact_kind == "binary_repair":
         required_bindings = base_bindings + [
-            "execution_case_set_sha256",
-            "strategy_sha256",
-            "candidate_sha256",
-            "edit_manifest_sha256",
-            "behaviour_proof_sha256",
+            "execution_case_set_sha256", "strategy_sha256", "candidate_sha256",
+            "edit_manifest_sha256", "behaviour_proof_sha256",
             "compliance_proof_sha256",
         ]
         if bindings.get("mitigation_artifact_sha256") is not None:
@@ -742,13 +661,10 @@ def _validate_verified(
             errors.append("artifact_kind_label_mismatch")
     else:
         required_bindings = base_bindings + [
-            "mitigation_artifact_sha256",
-            "backend_specific_proof_sha256",
+            "mitigation_artifact_sha256", "backend_specific_proof_sha256",
         ]
         for forbidden in (
-            "candidate_sha256",
-            "edit_manifest_sha256",
-            "behaviour_proof_sha256",
+            "candidate_sha256", "edit_manifest_sha256", "behaviour_proof_sha256",
             "compliance_proof_sha256",
         ):
             if bindings.get(forbidden) is not None:
@@ -798,7 +714,9 @@ def _validate_verified(
         errors.append("verified_scope_contract_freeze_sha256_mismatch")
     if scope.get("case_set_sha256") != bindings.get("case_set_sha256"):
         errors.append("verified_scope_case_set_sha256_mismatch")
-    if scope.get("execution_case_set_sha256") != bindings.get("execution_case_set_sha256"):
+    if scope.get("execution_case_set_sha256") != bindings.get(
+        "execution_case_set_sha256"
+    ):
         errors.append("verified_scope_execution_case_set_sha256_mismatch")
     if artifact_kind == "binary_repair" and scope.get("execution_case_set_sha256") is None:
         errors.append("verified_binary_repair_requires_execution_case_set_sha256")
@@ -845,26 +763,10 @@ def _validate_verified(
 
 
 def _validate_non_verified(
-    claim_status,
-    artifact_kind,
-    job,
-    bindings,
-    verification,
-    proofs,
-    claim,
-    required_checks,
-    unsupported_checks,
-    oracle_validation_status,
-    oracle_reason_codes,
-    claim_reasons,
-    writer,
-    signed,
-    verdict_sha,
-    job_status,
-    lifecycle,
-    release,
-    finding,
-    repair,
+    claim_status, artifact_kind, job, bindings, verification, proofs, claim,
+    required_checks, unsupported_checks, oracle_validation_status,
+    oracle_reason_codes, claim_reasons, writer, signed, verdict_sha, job_status,
+    lifecycle, release, finding, repair,
 ) -> list[str]:
     errors: list[str] = []
     verification_status = verification.get("status")
@@ -885,35 +787,27 @@ def _validate_non_verified(
         if "both_proofs_passed" in reason_set:
             errors.append("rejected_cannot_carry_both_proofs_passed")
         for field in (
-            "binary_sha256",
-            "contract_sha256",
-            "contract_freeze_sha256",
-            "requirements_draft_sha256",
-            "case_set_sha256",
-            "oracle_profile_sha256",
+            "binary_sha256", "contract_sha256", "contract_freeze_sha256",
+            "requirements_draft_sha256", "case_set_sha256", "oracle_profile_sha256",
             "oracle_validation_record_sha256",
         ):
             if bindings.get(field) is None:
                 errors.append(f"rejected_missing_binding:{field}")
         if artifact_kind == "binary_repair":
             for field in (
-                "execution_case_set_sha256",
-                "strategy_sha256",
-                "candidate_sha256",
+                "execution_case_set_sha256", "strategy_sha256", "candidate_sha256",
                 "edit_manifest_sha256",
             ):
                 if bindings.get(field) is None:
                     errors.append(f"rejected_missing_binding:{field}")
             failed = [
-                kind
-                for kind in ("behaviour", "compliance")
+                kind for kind in ("behaviour", "compliance")
                 if proofs.get(kind, {}).get("status") == "failed"
             ]
             if not failed:
                 errors.append("rejected_requires_failed_required_proof")
             expected_codes = {
-                "behaviour": "behaviour_failed",
-                "compliance": "compliance_failed",
+                "behaviour": "behaviour_failed", "compliance": "compliance_failed",
             }
             if not any(expected_codes[kind] in reason_set for kind in failed):
                 errors.append("rejected_requires_failed_reason")
@@ -968,9 +862,8 @@ def _validate_non_verified(
                 errors.append(f"not_run_cannot_bind_candidate:{field_name}")
         if job_status not in ("queued", "cancelled"):
             errors.append("not_run_requires_queued_or_cancelled_job")
-        if not (
-            reason_set & {"not_executed", "verification_not_run", "static_only_contract_binding"}
-        ):
+        if not (reason_set & {"not_executed", "verification_not_run",
+                               "static_only_contract_binding"}):
             errors.append("not_run_requires_not_executed_reason")
         for forbidden in ("both_proofs_passed", "oracle_invalid"):
             if forbidden in reason_set:
@@ -1006,12 +899,8 @@ def _validate_non_verified(
                 errors.append(f"budget_exhausted_proof_not_run:{kind}")
         if job_status not in ("completed", "failed"):
             errors.append("budget_exhausted_requires_completed_or_failed_job")
-        if repair.get("status") not in (
-            "exhausted",
-            "blocked",
-            "not_started",
-            "candidate_generated",
-        ):
+        if repair.get("status") not in ("exhausted", "blocked", "not_started",
+                                        "candidate_generated"):
             errors.append("budget_exhausted_repair_status_invalid")
     elif claim_status == "needs_requirements":
         if release.get("status") != "not_requested":
@@ -1030,19 +919,15 @@ def _validate_non_verified(
             ):
                 errors.append("needs_requirements_invalid_oracle_requires_record_hash")
             for field in (
-                "binary_sha256",
-                "contract_sha256",
-                "contract_freeze_sha256",
-                "requirements_draft_sha256",
-                "case_set_sha256",
+                "binary_sha256", "contract_sha256", "contract_freeze_sha256",
+                "requirements_draft_sha256", "case_set_sha256",
                 "oracle_profile_sha256",
             ):
                 if bindings.get(field) is None:
                     errors.append(f"needs_requirements_missing_binding:{field}")
-            if (
-                artifact_kind == "binary_repair"
-                and bindings.get("execution_case_set_sha256") is None
-            ):
+            if artifact_kind == "binary_repair" and bindings.get(
+                "execution_case_set_sha256"
+            ) is None:
                 errors.append("needs_requirements_missing_binding:execution_case_set_sha256")
             if job_status not in ("completed", "failed"):
                 errors.append("needs_requirements_invalid_oracle_job_terminal")
@@ -1058,11 +943,8 @@ def _validate_non_verified(
                 errors.append("needs_requirements_requires_queued_job")
             if lifecycle not in ("needs_contract", "needs_cases", "needs_requirements"):
                 errors.append("needs_requirements_requires_requirements_lifecycle_state")
-            for forbidden in (
-                "candidate_sha256",
-                "mitigation_artifact_sha256",
-                "edit_manifest_sha256",
-            ):
+            for forbidden in ("candidate_sha256", "mitigation_artifact_sha256",
+                              "edit_manifest_sha256"):
                 if bindings.get(forbidden) is not None:
                     errors.append(f"needs_requirements_cannot_bind_candidate:{forbidden}")
             if bindings.get("oracle_validation_record_sha256") is not None:
@@ -1094,7 +976,8 @@ def _validate_non_verified(
             if oracle_validation_status == "invalid":
                 errors.append("unsupported_oracle_invalid_must_be_needs_requirements")
             if not unsupported_checks and not any(
-                proofs.get(kind, {}).get("status") == "unsupported" for kind in PROOF_KINDS
+                proofs.get(kind, {}).get("status") == "unsupported"
+                for kind in PROOF_KINDS
             ):
                 if oracle_validation_status != "unsupported":
                     errors.append("unsupported_verification_requires_unsupported_marker")
@@ -1105,14 +988,10 @@ def _validate_non_verified(
                 errors.append("unsupported_not_run_oracle_status_invalid")
             if job_status not in ("queued", "cancelled"):
                 errors.append("unsupported_not_run_requires_queued_job")
-            if not (
-                reason_set
-                & {
-                    "unsupported_environment",
-                    "unsupported_artifact_kind",
-                    "legacy_result_not_generic_proof",
-                }
-            ):
+            if not (reason_set & {
+                "unsupported_environment", "unsupported_artifact_kind",
+                "legacy_result_not_generic_proof",
+            }):
                 errors.append("unsupported_pre_execution_requires_boundary_reason")
         else:
             errors.append("unsupported_verification_status_invalid")
@@ -1170,34 +1049,24 @@ def _validate_against_context(outcome: dict, context: dict) -> list[str]:
         "request_fingerprint"
     ):
         errors.append("context_request_fingerprint_mismatch")
-    if "binary_sha256" in context and context["binary_sha256"] != bindings.get("binary_sha256"):
+    if "binary_sha256" in context and context["binary_sha256"] != bindings.get(
+        "binary_sha256"
+    ):
         errors.append("context_binary_sha256_mismatch")
 
     if verified:
         required = [
-            "job_id",
-            "request_fingerprint",
-            "artifact_kind",
-            "binary_sha256",
-            "contract",
-            "contract_artifact_bytes",
-            "contract_freeze",
-            "requirements_draft",
-            "case_set",
-            "oracle_profile",
-            "oracle_validation_record",
-            "original_observation",
-            "verifier_verdict_sha256",
-            "verification_evidence_bundle_sha256",
+            "job_id", "request_fingerprint", "artifact_kind", "binary_sha256",
+            "contract", "contract_artifact_bytes", "contract_freeze",
+            "requirements_draft", "case_set", "oracle_profile",
+            "oracle_validation_record", "original_observation",
+            "verifier_verdict_sha256", "verification_evidence_bundle_sha256",
             "verification_evidence_bundle",
         ]
         if artifact_kind == "binary_repair":
             required += [
-                "strategy_sha256",
-                "candidate_sha256",
-                "edit_manifest_sha256",
-                "behaviour_proof_sha256",
-                "compliance_proof_sha256",
+                "strategy_sha256", "candidate_sha256", "edit_manifest_sha256",
+                "behaviour_proof_sha256", "compliance_proof_sha256",
             ]
         else:
             required += ["mitigation_artifact_sha256", "backend_specific_proof_sha256"]
@@ -1259,7 +1128,9 @@ def _validate_against_context(outcome: dict, context: dict) -> list[str]:
     if draft is not None:
         actual_draft = contract_draft_sha256(draft)
         check_hash("requirements_draft_sha256", actual_draft)
-        errors.extend(f"context_draft:{err}" for err in validate_contract_draft_semantics(draft))
+        errors.extend(
+            f"context_draft:{err}" for err in validate_contract_draft_semantics(draft)
+        )
     if freeze is not None:
         actual_freeze = contract_freeze_sha256(freeze)
         check_hash("contract_freeze_sha256", actual_freeze)
@@ -1267,7 +1138,9 @@ def _validate_against_context(outcome: dict, context: dict) -> list[str]:
             errors.append("context_freeze_binary_sha256_mismatch")
         if freeze.get("case_set_sha256") != bindings.get("case_set_sha256"):
             errors.append("context_freeze_case_set_sha256_mismatch")
-        if freeze.get("execution_case_set_sha256") != bindings.get("execution_case_set_sha256"):
+        if freeze.get("execution_case_set_sha256") != bindings.get(
+            "execution_case_set_sha256"
+        ):
             errors.append("context_freeze_execution_case_set_sha256_mismatch")
         if freeze.get("contract_sha256") != bindings.get("contract_sha256"):
             errors.append("context_freeze_contract_sha256_binding_mismatch")
@@ -1283,9 +1156,9 @@ def _validate_against_context(outcome: dict, context: dict) -> list[str]:
             errors.append("context_freeze_oracle_profile_sha256_binding_mismatch")
         freeze_errors = validate_contract_freeze_semantics(
             freeze,
-            contract_artifact_bytes=contract_bytes
-            if isinstance(contract_bytes, (bytes, bytearray))
-            else None,
+            contract_artifact_bytes=contract_bytes if isinstance(
+                contract_bytes, (bytes, bytearray)
+            ) else None,
             contract=contract if isinstance(contract, dict) else None,
             draft=draft if isinstance(draft, dict) else None,
             case_set=case_set if isinstance(case_set, dict) else None,
@@ -1295,8 +1168,7 @@ def _validate_against_context(outcome: dict, context: dict) -> list[str]:
         scope = claim.get("verified_scope")
         if isinstance(scope, dict):
             excluded = [
-                w.get("criterion")
-                for w in freeze.get("excluded_criteria", [])
+                w.get("criterion") for w in freeze.get("excluded_criteria", [])
                 if isinstance(w, dict)
             ]
             if scope.get("excluded_criteria") != excluded:
@@ -1341,7 +1213,9 @@ def _validate_against_context(outcome: dict, context: dict) -> list[str]:
         if isinstance(profile, dict):
             if record.get("status") != verification.get("oracle_validation_status"):
                 errors.append("context_record_status_mismatch")
-            if record.get("reason_codes") != verification.get("oracle_validation_reason_codes"):
+            if record.get("reason_codes") != verification.get(
+                "oracle_validation_reason_codes"
+            ):
                 errors.append("context_record_reason_codes_mismatch")
             if isinstance(contract, dict) and isinstance(case_set, dict):
                 try:
@@ -1369,7 +1243,9 @@ def _validate_against_context(outcome: dict, context: dict) -> list[str]:
                         contract_freeze_sha256=bindings.get("contract_freeze_sha256"),
                         job_request_fingerprint=job.get("request_fingerprint"),
                         verifier_id=record.get("verifier", {}).get("verifier_id", "?"),
-                        verifier_version=record.get("verifier", {}).get("verifier_version", "?"),
+                        verifier_version=record.get("verifier", {}).get(
+                            "verifier_version", "?"
+                        ),
                         validated_at=record.get("validated_at", "?"),
                     )
                     if canonical_json(recomputed) != canonical_json(record):
@@ -1391,7 +1267,9 @@ def _validate_against_context(outcome: dict, context: dict) -> list[str]:
                 candidate_sha256=bindings["candidate_sha256"],
             )
             if evaluation["status"] != "passed":
-                errors.append(f"context_candidate_observation_not_passed:{evaluation['status']}")
+                errors.append(
+                    f"context_candidate_observation_not_passed:{evaluation['status']}"
+                )
     evidence_bundle = context.get("verification_evidence_bundle")
     if evidence_bundle is not None:
         if not isinstance(evidence_bundle, dict):
@@ -1427,9 +1305,7 @@ def _validate_against_context(outcome: dict, context: dict) -> list[str]:
         scope = claim.get("verified_scope")
         if isinstance(scope, dict):
             for field in (
-                "contract_sha256",
-                "contract_freeze_sha256",
-                "case_set_sha256",
+                "contract_sha256", "contract_freeze_sha256", "case_set_sha256",
                 "execution_case_set_sha256",
             ):
                 if scope.get(field) != bindings.get(field):
@@ -1445,11 +1321,8 @@ def _validate_against_context(outcome: dict, context: dict) -> list[str]:
 
 
 def _proof_mapping_status(
-    s1_status: str,
-    hash_value: str | None,
-    oracle_validation_status: str,
-    *,
-    kind: str,
+    s1_status: str, hash_value: str | None, oracle_validation_status: str,
+    *, kind: str,
 ) -> tuple[str, list[str]]:
     reasons: list[str] = []
     if s1_status == "not_run":
@@ -1484,14 +1357,8 @@ def _valid_s1_result(result: dict) -> list[str]:
     if result.get("schema_version") != "S1ExecutionResultV1":
         errors.append("result_schema_version_invalid")
     for field in (
-        "job_id",
-        "intake_mode",
-        "input_context_sha256",
-        "bindings",
-        "execution",
-        "proofs",
-        "claim_status",
-        "verdict_reason_codes",
+        "job_id", "intake_mode", "input_context_sha256", "bindings", "execution",
+        "proofs", "claim_status", "verdict_reason_codes",
     ):
         if field not in result:
             errors.append(f"result_missing_field:{field}")
@@ -1524,7 +1391,9 @@ def map_s1_execution_result_to_outcome_v2(
     migration = migration if isinstance(migration, dict) else {}
     artifact_kind = migration.get("artifact_kind", "binary_repair")
     if artifact_kind != "binary_repair":
-        raise OutcomeMappingError("S1ExecutionResultV1 can only map to artifact_kind=binary_repair")
+        raise OutcomeMappingError(
+            "S1ExecutionResultV1 can only map to artifact_kind=binary_repair"
+        )
     v1_claim = result["claim_status"]
     v1_reasons = list(result["verdict_reason_codes"])
     exec_status = result["execution"]["status"]
@@ -1559,9 +1428,8 @@ def map_s1_execution_result_to_outcome_v2(
 
     # Job domain
     if exec_status == "not_started":
-        job_status, default_lifecycle = (
-            "queued",
-            ("ready_for_authoring" if isinstance(freeze, dict) else "admitted_static"),
+        job_status, default_lifecycle = "queued", (
+            "ready_for_authoring" if isinstance(freeze, dict) else "admitted_static"
         )
         lifecycle = lifecycle_state or default_lifecycle
         if lifecycle not in QUEUED_LIFECYCLE_STATES:
@@ -1608,9 +1476,9 @@ def map_s1_execution_result_to_outcome_v2(
         else:
             freeze_errors = validate_contract_freeze_semantics(
                 freeze,
-                contract_artifact_bytes=contract_bytes
-                if isinstance(contract_bytes, (bytes, bytearray))
-                else None,
+                contract_artifact_bytes=contract_bytes if isinstance(
+                    contract_bytes, (bytes, bytearray)
+                ) else None,
                 contract=contract,
                 draft=draft,
                 case_set=case_set,
@@ -1618,9 +1486,10 @@ def map_s1_execution_result_to_outcome_v2(
             )
             if freeze_errors:
                 v2_errors.extend(_map_freeze_errors(freeze_errors))
-            if isinstance(contract_bytes, (bytes, bytearray)) and contract_artifact_sha256(
-                bytes(contract_bytes)
-            ) != v1_bindings.get("contract_sha256"):
+            if isinstance(contract_bytes, (bytes, bytearray)) and \
+                    contract_artifact_sha256(bytes(contract_bytes)) != v1_bindings.get(
+                        "contract_sha256"
+                    ):
                 v2_errors.append("artifact_binding_mismatch")
         if freeze.get("binary_sha256") != v1_bindings.get("binary_sha256"):
             v2_errors.append("artifact_binding_mismatch")
@@ -1629,24 +1498,16 @@ def map_s1_execution_result_to_outcome_v2(
         if freeze.get("contract_sha256") != v1_bindings.get("contract_sha256"):
             v2_errors.append("artifact_binding_mismatch")
     if case_set is not None:
-        if (
-            case_sha_full is not None
-            and exec_sha is not None
-            and exec_sha != v1_bindings.get("case_set_sha256")
-        ):
+        if case_sha_full is not None and exec_sha is not None and \
+                exec_sha != v1_bindings.get("case_set_sha256"):
             v2_errors.append("artifact_binding_mismatch")
         if freeze is not None and freeze.get("case_set_sha256") != case_sha_full:
             v2_errors.append("artifact_binding_mismatch")
-    if (
-        record is not None
-        and isinstance(profile, dict)
-        and isinstance(contract, dict)
-        and isinstance(case_set, dict)
-    ):
-        if (
-            not _is_sha(request_fingerprint)
-            and record.get("bindings", {}).get("job_request_fingerprint") is not None
-        ):
+    if record is not None and isinstance(profile, dict) and isinstance(contract, dict) \
+            and isinstance(case_set, dict):
+        if not _is_sha(request_fingerprint) and record.get("bindings", {}).get(
+            "job_request_fingerprint"
+        ) is not None:
             request_fingerprint = record["bindings"]["job_request_fingerprint"]
         binding_errors = validate_oracle_validation_record_bindings(
             record,
@@ -1664,12 +1525,8 @@ def map_s1_execution_result_to_outcome_v2(
             record_bound = True
             oracle_validation_status = record.get("status", "not_run")
             oracle_reason_codes = list(record.get("reason_codes", []))
-            if (
-                isinstance(original_observation, dict)
-                and isinstance(profile, dict)
-                and isinstance(contract, dict)
-                and isinstance(case_set, dict)
-            ):
+            if isinstance(original_observation, dict) and isinstance(profile, dict) \
+                    and isinstance(contract, dict) and isinstance(case_set, dict):
                 recomputed = recompute_oracle_validation(
                     profile,
                     contract,
@@ -1679,7 +1536,9 @@ def map_s1_execution_result_to_outcome_v2(
                     contract_freeze_sha256=freeze_sha,
                     job_request_fingerprint=request_fingerprint,
                     verifier_id=record.get("verifier", {}).get("verifier_id", "?"),
-                    verifier_version=record.get("verifier", {}).get("verifier_version", "?"),
+                    verifier_version=record.get("verifier", {}).get(
+                        "verifier_version", "?"
+                    ),
                     validated_at=record.get("validated_at", "?"),
                 )
                 if canonical_json(recomputed) != canonical_json(record):
@@ -1694,8 +1553,12 @@ def map_s1_execution_result_to_outcome_v2(
 
     if profile is None or not profile_ok:
         profile_norm = None
-    required_checks = oracle_required_checks(profile_norm) if profile_norm is not None else []
-    not_checked = not_checked_checks(profile_norm) if profile_norm is not None else list(ALL_CHECKS)
+    required_checks = (
+        oracle_required_checks(profile_norm) if profile_norm is not None else []
+    )
+    not_checked = (
+        not_checked_checks(profile_norm) if profile_norm is not None else list(ALL_CHECKS)
+    )
 
     # Proof mapping
     s1_proofs = result["proofs"]
@@ -1806,37 +1669,25 @@ def map_s1_execution_result_to_outcome_v2(
             )
         elif derived_verification == "passed":
             blocking = not v2_errors and oracle_validation_status == "valid"
-            if (
-                blocking
-                and _is_sha(verifier_verdict_sha256)
-                and all(
-                    outcome_bindings.get(field) is not None
-                    for field in (
-                        "contract_sha256",
-                        "contract_freeze_sha256",
-                        "requirements_draft_sha256",
-                        "case_set_sha256",
-                        "execution_case_set_sha256",
-                        "oracle_profile_sha256",
-                        "oracle_validation_record_sha256",
-                        "strategy_sha256",
-                        "candidate_sha256",
-                        "edit_manifest_sha256",
-                        "behaviour_proof_sha256",
-                        "compliance_proof_sha256",
-                        "verification_evidence_bundle_sha256",
-                    )
+            if blocking and _is_sha(verifier_verdict_sha256) and all(
+                outcome_bindings.get(field) is not None
+                for field in (
+                    "contract_sha256", "contract_freeze_sha256",
+                    "requirements_draft_sha256", "case_set_sha256",
+                    "execution_case_set_sha256", "oracle_profile_sha256",
+                    "oracle_validation_record_sha256", "strategy_sha256",
+                    "candidate_sha256", "edit_manifest_sha256",
+                    "behaviour_proof_sha256", "compliance_proof_sha256",
+                    "verification_evidence_bundle_sha256",
                 )
-                and _is_sha(request_fingerprint)
-            ):
+            ) and _is_sha(request_fingerprint):
                 claim_status = "verified"
                 label = "BINARY_REPAIR_VERIFIED"
                 writer = "verify"
                 signed = True
                 verdict_record_sha256 = verifier_verdict_sha256
                 reasons = [
-                    code
-                    for code in ("candidate_generated", "both_proofs_passed")
+                    code for code in ("candidate_generated", "both_proofs_passed")
                     if code in v1_reasons or code == "both_proofs_passed"
                 ]
                 if "both_proofs_passed" not in reasons:
@@ -1845,10 +1696,11 @@ def map_s1_execution_result_to_outcome_v2(
                     reasons.insert(0, "candidate_generated")
                 reasons = _dedupe(reasons)
                 excluded: list[str] = []
-                if isinstance(freeze, dict) and isinstance(freeze.get("excluded_criteria"), list):
+                if isinstance(freeze, dict) and isinstance(
+                    freeze.get("excluded_criteria"), list
+                ):
                     excluded = [
-                        w["criterion"]
-                        for w in freeze["excluded_criteria"]
+                        w["criterion"] for w in freeze["excluded_criteria"]
                         if isinstance(w, dict) and isinstance(w.get("criterion"), str)
                     ]
                 limitations = [
@@ -1859,7 +1711,9 @@ def map_s1_execution_result_to_outcome_v2(
                     )
                 ]
                 if excluded:
-                    limitations.append("Human-approved excluded criteria: " + ", ".join(excluded))
+                    limitations.append(
+                        "Human-approved excluded criteria: " + ", ".join(excluded)
+                    )
                 verified_scope = {
                     "scope_label": "VERIFIED within declared scope",
                     "artifact_kind": "binary_repair",
@@ -1867,7 +1721,9 @@ def map_s1_execution_result_to_outcome_v2(
                     "contract_sha256": outcome_bindings["contract_sha256"],
                     "contract_freeze_sha256": outcome_bindings["contract_freeze_sha256"],
                     "case_set_sha256": outcome_bindings["case_set_sha256"],
-                    "execution_case_set_sha256": outcome_bindings["execution_case_set_sha256"],
+                    "execution_case_set_sha256": outcome_bindings[
+                        "execution_case_set_sha256"
+                    ],
                     "oracle_profile": {
                         "profile_id": profile_norm["profile_id"],
                         "profile_version": profile_norm["profile_version"],
@@ -1897,7 +1753,8 @@ def map_s1_execution_result_to_outcome_v2(
                         reason_pool.append(code)
                 if not reason_pool:
                     reason_pool.append("v2_binding_incomplete")
-                reasons = _dedupe([c for c in reasons if c != "both_proofs_passed"] + reason_pool)
+                reasons = _dedupe([c for c in reasons if c != "both_proofs_passed"]
+                                  + reason_pool)
                 writer = "verify" if _is_sha(verifier_verdict_sha256) else "jobs"
                 signed = writer == "verify"
                 verdict_record_sha256 = verifier_verdict_sha256 if signed else None
@@ -1906,14 +1763,10 @@ def map_s1_execution_result_to_outcome_v2(
             # mismatched proof bindings): stay fail-closed.
             if derived_verification == "unsupported":
                 claim_status = "unsupported"
-                reasons = _dedupe(
-                    [c for c in reasons if c != "both_proofs_passed"]
-                    + [
-                        "compliance_unsupported"
-                        if proof_statuses.get("compliance") == "unsupported"
-                        else "oracle_unsupported_check"
-                    ]
-                )
+                reasons = _dedupe([
+                    c for c in reasons if c != "both_proofs_passed"
+                ] + ["compliance_unsupported" if proof_statuses.get("compliance") ==
+                     "unsupported" else "oracle_unsupported_check"])
             else:
                 claim_status = "unverified"
                 extra = ["v2_binding_incomplete"]
@@ -1921,7 +1774,9 @@ def map_s1_execution_result_to_outcome_v2(
                     extra.append("oracle_validation_missing")
                 if not _is_sha(verifier_verdict_sha256):
                     extra.append("verdict_record_missing")
-                reasons = _dedupe([c for c in reasons if c != "both_proofs_passed"] + extra)
+                reasons = _dedupe([
+                    c for c in reasons if c != "both_proofs_passed"
+                ] + extra)
                 writer = "verify" if _is_sha(verifier_verdict_sha256) else "jobs"
                 signed = writer == "verify"
                 verdict_record_sha256 = verifier_verdict_sha256 if signed else None
@@ -1945,11 +1800,12 @@ def map_s1_execution_result_to_outcome_v2(
                 failed_reasons.append("behaviour_failed")
             if proof_statuses.get("compliance") == "failed":
                 failed_reasons.append("compliance_failed")
-            reasons = _dedupe([c for c in reasons if c != "both_proofs_passed"] + failed_reasons)
-            if (
-                "candidate_generated" not in reasons
-                and outcome_bindings.get("candidate_sha256") is not None
-            ):
+            reasons = _dedupe([
+                c for c in reasons if c != "both_proofs_passed"
+            ] + failed_reasons)
+            if "candidate_generated" not in reasons and outcome_bindings.get(
+                "candidate_sha256"
+            ) is not None:
                 reasons.append("candidate_generated")
         elif derived_verification == "unsupported":
             claim_status = "unsupported"
@@ -1958,9 +1814,9 @@ def map_s1_execution_result_to_outcome_v2(
                 if proof_statuses.get("compliance") == "unsupported"
                 else "oracle_unsupported_check"
             )
-            reasons = _dedupe(
-                [c for c in reasons if c != "both_proofs_passed"] + [unsupported_reason]
-            )
+            reasons = _dedupe([
+                c for c in reasons if c != "both_proofs_passed"
+            ] + [unsupported_reason])
         else:
             claim_status = "unverified"
             if not (set(reasons) & UNVERIFIED_REASONS):
@@ -1969,11 +1825,9 @@ def map_s1_execution_result_to_outcome_v2(
                 reasons = [c for c in reasons if c != "both_proofs_passed"]
             if not reasons:
                 reasons = ["v2_binding_incomplete"]
-            if (
-                derived_verification == "uncertain"
-                and not (set(reasons) & UNCERTAIN_REASONS)
-                and claim_status == "unverified"
-            ):
+            if derived_verification == "uncertain" and not (
+                set(reasons) & UNCERTAIN_REASONS
+            ) and claim_status == "unverified":
                 pass
         writer = "verify" if _is_sha(verifier_verdict_sha256) else "jobs"
         signed = writer == "verify"
@@ -1989,8 +1843,8 @@ def map_s1_execution_result_to_outcome_v2(
     if claim_status == "needs_requirements" and oracle_validation_status == "invalid":
         # Record must stay bound for verifier-issued oracle invalid outcomes.
         if record_bound and isinstance(record, dict):
-            outcome_bindings["oracle_validation_record_sha256"] = oracle_validation_record_sha256(
-                record
+            outcome_bindings["oracle_validation_record_sha256"] = (
+                oracle_validation_record_sha256(record)
             )
         writer = "verify" if _is_sha(verifier_verdict_sha256) else "jobs"
         signed = writer == "verify"
@@ -2007,10 +1861,13 @@ def map_s1_execution_result_to_outcome_v2(
         finding_status = "unsupported"
     else:
         finding_status = "hypothesis"
-    finding_reasons = list(reasons) if claim_status in ("needs_requirements", "unsupported") else []
+    finding_reasons = (
+        list(reasons) if claim_status in ("needs_requirements", "unsupported") else []
+    )
     if claim_status == "verified" or outcome_bindings.get("candidate_sha256") is not None:
         repair_status = "candidate_generated"
-    elif set(reasons) & {"strategy_failed", "strategy_unsupported", "candidate_generation_failed"}:
+    elif set(reasons) & {"strategy_failed", "strategy_unsupported",
+                         "candidate_generation_failed"}:
         repair_status = "blocked"
     elif claim_status == "budget_exhausted":
         repair_status = "exhausted"
@@ -2047,7 +1904,10 @@ def map_s1_execution_result_to_outcome_v2(
     if claim_status == "needs_requirements" and "oracle_invalid" not in reasons:
         reasons.append("oracle_invalid")
     if claim_status == "verified":
-        reasons = [code for code in reasons if code in VERIFIED_REASON_WHITELIST]
+        reasons = [
+            code for code in reasons
+            if code in VERIFIED_REASON_WHITELIST
+        ]
         if "both_proofs_passed" not in reasons:
             reasons.append("both_proofs_passed")
     reasons = _dedupe(reasons)
@@ -2140,12 +2000,8 @@ def _map_freeze_errors(errors: list[str]) -> list[str]:
 
 
 _LEGACY_VERDICTS = (
-    "verified_against_stated_criteria",
-    "rejected",
-    "unverified",
-    "unsupported",
-    "error",
-    "not_run",
+    "verified_against_stated_criteria", "rejected", "unverified", "unsupported",
+    "error", "not_run",
 )
 
 
@@ -2394,11 +2250,15 @@ def build_verification_evidence_bundle(
             "oracle_profile_id": profile["profile_id"],
             "oracle_profile_version": profile["profile_version"],
             "oracle_profile_sha256": bindings["oracle_profile_sha256"],
-            "oracle_validation_record_sha256": bindings["oracle_validation_record_sha256"],
+            "oracle_validation_record_sha256": bindings[
+                "oracle_validation_record_sha256"
+            ],
             "strategy_sha256": bindings["strategy_sha256"],
             "behaviour_proof_sha256": bindings["behaviour_proof_sha256"],
             "compliance_proof_sha256": bindings["compliance_proof_sha256"],
-            "backend_specific_proof_sha256": bindings["backend_specific_proof_sha256"],
+            "backend_specific_proof_sha256": bindings[
+                "backend_specific_proof_sha256"
+            ],
             "guest_attestation_sha256": guest_attestation_sha256,
             "toolchain_sha256": toolchain_sha256,
             "analysis_facts_sha256": analysis_facts_sha256,
@@ -2448,43 +2308,27 @@ def validate_verification_evidence_bundle_semantics(
     if not isinstance(scope, dict):
         return errors + ["bundle_verified_scope_missing"]
     required_sha_fields = (
-        "binary_sha256",
-        "contract_sha256",
-        "contract_freeze_sha256",
-        "requirements_draft_sha256",
-        "case_set_sha256",
-        "oracle_profile_sha256",
-        "oracle_validation_record_sha256",
-        "guest_attestation_sha256",
-        "toolchain_sha256",
-        "verifier_verdict_sha256",
+        "binary_sha256", "contract_sha256", "contract_freeze_sha256",
+        "requirements_draft_sha256", "case_set_sha256", "oracle_profile_sha256",
+        "oracle_validation_record_sha256", "guest_attestation_sha256",
+        "toolchain_sha256", "verifier_verdict_sha256",
     )
     for field in required_sha_fields:
         if not _is_sha(bindings.get(field)):
             errors.append(f"bundle_binding_invalid:{field}")
     for field in (
-        "candidate_sha256",
-        "mitigation_artifact_sha256",
-        "edit_manifest_sha256",
-        "execution_case_set_sha256",
-        "strategy_sha256",
-        "behaviour_proof_sha256",
-        "compliance_proof_sha256",
-        "backend_specific_proof_sha256",
-        "analysis_facts_sha256",
-        "model_prompt_provenance_sha256",
+        "candidate_sha256", "mitigation_artifact_sha256", "edit_manifest_sha256",
+        "execution_case_set_sha256", "strategy_sha256", "behaviour_proof_sha256",
+        "compliance_proof_sha256", "backend_specific_proof_sha256",
+        "analysis_facts_sha256", "model_prompt_provenance_sha256",
     ):
         value = bindings.get(field)
         if value is not None and not _is_sha(value):
             errors.append(f"bundle_binding_invalid:{field}")
     if artifact_kind == "binary_repair":
         for field in (
-            "candidate_sha256",
-            "edit_manifest_sha256",
-            "execution_case_set_sha256",
-            "strategy_sha256",
-            "behaviour_proof_sha256",
-            "compliance_proof_sha256",
+            "candidate_sha256", "edit_manifest_sha256", "execution_case_set_sha256",
+            "strategy_sha256", "behaviour_proof_sha256", "compliance_proof_sha256",
         ):
             if not _is_sha(bindings.get(field)):
                 errors.append(f"bundle_binary_repair_requires:{field}")
@@ -2498,9 +2342,7 @@ def validate_verification_evidence_bundle_semantics(
         if not _is_sha(bindings.get("backend_specific_proof_sha256")):
             errors.append("bundle_runtime_mitigation_requires:backend_specific_proof_sha256")
         for field in (
-            "candidate_sha256",
-            "edit_manifest_sha256",
-            "behaviour_proof_sha256",
+            "candidate_sha256", "edit_manifest_sha256", "behaviour_proof_sha256",
             "compliance_proof_sha256",
         ):
             if bindings.get(field) is not None:
@@ -2529,9 +2371,7 @@ def validate_verification_evidence_bundle_semantics(
     if scope.get("artifact_kind") != artifact_kind:
         errors.append("bundle_scope_artifact_kind_mismatch")
     for field in (
-        "contract_sha256",
-        "contract_freeze_sha256",
-        "case_set_sha256",
+        "contract_sha256", "contract_freeze_sha256", "case_set_sha256",
         "execution_case_set_sha256",
     ):
         if scope.get(field) != bindings.get(field):
@@ -2561,9 +2401,13 @@ def validate_verification_evidence_bundle_semantics(
     if scope.get("unsupported_checks") != []:
         errors.append("bundle_unsupported_checks_must_be_empty")
     expected_profiles = (
-        ["behaviour", "compliance"] if artifact_kind == "binary_repair" else ["backend_specific"]
+        ["behaviour", "compliance"]
+        if artifact_kind == "binary_repair"
+        else ["backend_specific"]
     )
-    if artifact_kind == "binary_repair" and _is_sha(bindings.get("backend_specific_proof_sha256")):
+    if artifact_kind == "binary_repair" and _is_sha(
+        bindings.get("backend_specific_proof_sha256")
+    ):
         expected_profiles.append("backend_specific")
     if sorted(scope.get("verification_profiles", [])) != sorted(expected_profiles):
         errors.append("bundle_verification_profiles_mismatch")
@@ -2587,34 +2431,30 @@ def validate_verification_evidence_bundle_semantics(
             claim = outcome["claim"]
             if claim.get("verification_label") != bundle.get("verification_label"):
                 errors.append("bundle_outcome_label_mismatch")
-            if bundle["bindings"]["verifier_verdict_sha256"] != claim.get("verdict_record_sha256"):
+            if bundle["bindings"]["verifier_verdict_sha256"] != claim.get(
+                "verdict_record_sha256"
+            ):
                 errors.append("bundle_outcome_verdict_sha256_mismatch")
             if canonical_json(scope) != canonical_json(claim.get("verified_scope")):
                 errors.append("bundle_outcome_scope_mismatch")
             outcome_bindings = outcome["bindings"]
             for field in (
-                "binary_sha256",
-                "candidate_sha256",
-                "mitigation_artifact_sha256",
-                "edit_manifest_sha256",
-                "contract_sha256",
-                "contract_freeze_sha256",
-                "requirements_draft_sha256",
-                "case_set_sha256",
-                "execution_case_set_sha256",
-                "oracle_profile_sha256",
-                "oracle_validation_record_sha256",
-                "strategy_sha256",
-                "behaviour_proof_sha256",
-                "compliance_proof_sha256",
+                "binary_sha256", "candidate_sha256", "mitigation_artifact_sha256",
+                "edit_manifest_sha256", "contract_sha256", "contract_freeze_sha256",
+                "requirements_draft_sha256", "case_set_sha256",
+                "execution_case_set_sha256", "oracle_profile_sha256",
+                "oracle_validation_record_sha256", "strategy_sha256",
+                "behaviour_proof_sha256", "compliance_proof_sha256",
                 "backend_specific_proof_sha256",
             ):
                 if bundle["bindings"].get(field) != outcome_bindings.get(field):
                     errors.append(f"bundle_outcome_binding_mismatch:{field}")
             profile = outcome.get("verification", {}).get("oracle_profile") or {}
-            if profile.get("profile_id") != bindings.get("oracle_profile_id") or profile.get(
-                "profile_version"
-            ) != bindings.get("oracle_profile_version"):
+            if (
+                profile.get("profile_id") != bindings.get("oracle_profile_id")
+                or profile.get("profile_version")
+                != bindings.get("oracle_profile_version")
+            ):
                 errors.append("bundle_outcome_oracle_profile_mismatch")
     return _dedupe(errors)
 
@@ -2635,11 +2475,12 @@ def validate_release_envelope_semantics(
         errors.append("release_policy_version_invalid")
     if envelope.get("artifact_kind") not in ("binary_repair", "runtime_mitigation"):
         errors.append("release_artifact_kind_invalid")
-    if not isinstance(envelope.get("job_id"), str) or not envelope["job_id"].startswith("tsk_"):
+    if not isinstance(envelope.get("job_id"), str) or not envelope["job_id"].startswith(
+        "tsk_"
+    ):
         errors.append("release_job_id_invalid")
     for field in (
-        "verification_evidence_bundle_sha256",
-        "verification_verdict_record_sha256",
+        "verification_evidence_bundle_sha256", "verification_verdict_record_sha256",
     ):
         if not _is_sha(envelope.get(field)):
             errors.append(f"release_binding_invalid:{field}")
@@ -2667,11 +2508,9 @@ def validate_release_envelope_semantics(
             errors.append("release_deployed_at_missing")
     rollback = envelope.get("rollback")
     if status in ("released", "rolled_back"):
-        if (
-            not isinstance(rollback, dict)
-            or not isinstance(rollback.get("reference"), str)
-            or not rollback.get("reference")
-        ):
+        if not isinstance(rollback, dict) or not isinstance(
+            rollback.get("reference"), str
+        ) or not rollback.get("reference"):
             errors.append("release_rollback_reference_missing")
     elif rollback is not None and not isinstance(rollback, dict):
         errors.append("release_rollback_invalid")
@@ -2697,7 +2536,9 @@ def validate_release_envelope_semantics(
         if not _is_sha(signature.get("signature_sha256")):
             errors.append("release_signature_sha256_invalid")
     if bundle is not None:
-        bundle_errors = validate_verification_evidence_bundle_semantics(bundle, outcome=outcome)
+        bundle_errors = validate_verification_evidence_bundle_semantics(
+            bundle, outcome=outcome
+        )
         if bundle_errors:
             errors.append("release_bundle_invalid")
         if not isinstance(bundle, dict):
@@ -2733,8 +2574,8 @@ def validate_release_envelope_semantics(
                 release_envelope_sha256(envelope)
             ):
                 errors.append("release_outcome_envelope_sha256_mismatch")
-            if envelope.get("verification_verdict_record_sha256") != outcome.get("claim", {}).get(
-                "verdict_record_sha256"
-            ):
+            if envelope.get("verification_verdict_record_sha256") != outcome.get(
+                "claim", {}
+            ).get("verdict_record_sha256"):
                 errors.append("release_outcome_verdict_sha256_mismatch")
     return _dedupe(errors)

@@ -207,18 +207,10 @@ def test_normative_profiles_and_hash_vectors() -> None:
         expected_checks = {
             "OracleExitV1": ["exit_code", "signal", "timeout"],
             "OracleOutputV1": [
-                "exit_code",
-                "signal",
-                "timeout",
-                "stdout_bytes",
-                "stderr_bytes",
+                "exit_code", "signal", "timeout", "stdout_bytes", "stderr_bytes",
             ],
             "OracleIOV1": [
-                "exit_code",
-                "signal",
-                "timeout",
-                "stdout_bytes",
-                "stderr_bytes",
+                "exit_code", "signal", "timeout", "stdout_bytes", "stderr_bytes",
                 "file_outputs",
             ],
             "OracleSideEffectV1": ["exit_code", "signal", "timeout", "side_effects"],
@@ -229,11 +221,7 @@ def test_normative_profiles_and_hash_vectors() -> None:
         assert profile["legacy_oracle_compatible"] is False
     exit_profile = _profile("OracleExitV1")
     assert not_checked_checks(exit_profile) == [
-        "stdout_bytes",
-        "stderr_bytes",
-        "file_outputs",
-        "side_effects",
-        "differential",
+        "stdout_bytes", "stderr_bytes", "file_outputs", "side_effects", "differential",
     ]
 
 
@@ -271,7 +259,9 @@ def test_profile_schema_and_determinism_fail_closed() -> None:
     bad = copy.deepcopy(base)
     bad["determinism"]["clock"] = {"mode": "fixed", "time_utc": "2026-12-16T00:00:00Z"}
     assert _errors("OracleProfileV1", bad) == []
-    assert "unsupported_clock_policy:fixed" in validate_oracle_profile(bad, require_normative=False)
+    assert "unsupported_clock_policy:fixed" in validate_oracle_profile(
+        bad, require_normative=False
+    )
 
     bad = copy.deepcopy(base)
     bad["determinism"]["retry"] = {"max_attempts": 2, "retry_on": ["infrastructure_failure"]}
@@ -284,7 +274,9 @@ def test_profile_schema_and_determinism_fail_closed() -> None:
 
     bad = copy.deepcopy(base)
     bad["required_checks"] = ["exit_code", "signal"]
-    assert "required_checks_not_closure" in validate_oracle_profile(bad, require_normative=False)
+    assert "required_checks_not_closure" in validate_oracle_profile(
+        bad, require_normative=False
+    )
 
     bad = copy.deepcopy(base)
     bad["comparison"]["stdout_bytes"] = copy.deepcopy(
@@ -306,10 +298,7 @@ def test_composition_unions_required_checks_and_fails_closed_on_conflicts() -> N
     composed = compose_oracle_profiles([_profile("OracleExitV1"), side])
     assert composed["valid"] is True
     assert composed["required_checks"] == [
-        "exit_code",
-        "signal",
-        "timeout",
-        "side_effects",
+        "exit_code", "signal", "timeout", "side_effects",
     ]
 
     conflicting = copy.deepcopy(output)
@@ -360,14 +349,11 @@ def test_exit_oracle_validation_and_candidate_verification_positive() -> None:
     assert evaluation["reason_codes"] == ["oracle_checks_passed"]
     assert evaluation["required_checks"] == ["exit_code", "signal", "timeout"]
     assert evaluation["not_checked"] == [
-        "stdout_bytes",
-        "stderr_bytes",
-        "file_outputs",
-        "side_effects",
-        "differential",
+        "stdout_bytes", "stderr_bytes", "file_outputs", "side_effects", "differential",
     ]
     assert all(
-        all(check == "passed" for check in case["checks"].values()) for case in evaluation["cases"]
+        all(check == "passed" for check in case["checks"].values())
+        for case in evaluation["cases"]
     )
 
 
@@ -491,11 +477,7 @@ def test_candidate_verification_negative_and_infrastructure_paths() -> None:
 
     wrong_candidate_sha = "9" * 64
     evaluation = _verify(
-        profile,
-        case_set,
-        original,
-        candidate,
-        record,
+        profile, case_set, original, candidate, record,
         candidate_sha256=wrong_candidate_sha,
     )
     assert evaluation["status"] == "not_run"
@@ -556,18 +538,14 @@ def _output_fixture(profile_id: str = "OracleOutputV1"):
         case["expected_candidate"]["stdout_b64"] = _b64(outs["cand"][0])
         case["expected_candidate"]["stderr_b64"] = _b64(outs["cand"][1])
     original = _observation(
-        profile,
-        case_set,
-        role="original",
+        profile, case_set, role="original",
         cases=[
             _obs_case("case-001"),
             _obs_case("case-002"),
         ],
     )
     candidate = _observation(
-        profile,
-        case_set,
-        role="candidate",
+        profile, case_set, role="candidate",
         cases=[
             _obs_case("case-001", stdout=b"ok\n"),
             _obs_case("case-002", exit_code=1, stderr=b"ERROR: rejected input\n"),
@@ -641,7 +619,9 @@ def test_output_profile_rejects_missing_or_malformed_expectations() -> None:
     # Output expectations under the exit-only profile are rejected, never dropped.
     smuggled = _bind_profile(_base_case_set(), _profile("OracleExitV1"))
     smuggled["cases"][0]["expected_candidate"]["stdout_b64"] = _b64(b"ok\n")
-    assert validate_case_set_semantics(smuggled, oracle_profile=_profile("OracleExitV1")) != []
+    assert validate_case_set_semantics(
+        smuggled, oracle_profile=_profile("OracleExitV1")
+    ) != []
 
 
 def _sha(text: str) -> str:
@@ -666,24 +646,18 @@ def _io_fixture():
         case["expected_original"]["files"] = []
         case["expected_candidate"]["files"] = candidate_files[cid]
     original = _observation(
-        profile,
-        case_set,
-        role="original",
+        profile, case_set, role="original",
         cases=[
             _obs_case("case-001", files=[]),
             _obs_case("case-002", files=[]),
         ],
     )
     candidate = _observation(
-        profile,
-        case_set,
-        role="candidate",
+        profile, case_set, role="candidate",
         cases=[
             _obs_case("case-001", stdout=b"ok\n", files=candidate_files["case-001"]),
             _obs_case(
-                "case-002",
-                exit_code=1,
-                stderr=b"ERROR: rejected input\n",
+                "case-002", exit_code=1, stderr=b"ERROR: rejected input\n",
                 files=candidate_files["case-002"],
             ),
         ],
@@ -699,12 +673,7 @@ def test_io_profile_files_positive_and_negative() -> None:
     evaluation = _verify(profile, case_set, original, candidate, record)
     assert evaluation["status"] == "passed", evaluation
     assert evaluation["required_checks"] == [
-        "exit_code",
-        "signal",
-        "timeout",
-        "stdout_bytes",
-        "stderr_bytes",
-        "file_outputs",
+        "exit_code", "signal", "timeout", "stdout_bytes", "stderr_bytes", "file_outputs",
     ]
 
     missing_file = copy.deepcopy(candidate)
@@ -714,14 +683,9 @@ def test_io_profile_files_positive_and_negative() -> None:
     assert "file_outputs" in evaluation["failed_checks"]
 
     extra_file = copy.deepcopy(candidate)
-    extra_file["cases"][1]["files"].append(
-        {
-            "path": "out/extra.bin",
-            "kind": "file",
-            "size": 1,
-            "sha256": _sha("x"),
-        }
-    )
+    extra_file["cases"][1]["files"].append({
+        "path": "out/extra.bin", "kind": "file", "size": 1, "sha256": _sha("x"),
+    })
     evaluation = _verify(profile, case_set, original, extra_file, record)
     assert evaluation["status"] == "failed"
 
@@ -731,14 +695,9 @@ def test_io_profile_files_positive_and_negative() -> None:
     assert evaluation["status"] == "failed"
 
     traversal = copy.deepcopy(candidate)
-    traversal["cases"][1]["files"].append(
-        {
-            "path": "../escape.log",
-            "kind": "file",
-            "size": 5,
-            "sha256": _sha("ERROR"),
-        }
-    )
+    traversal["cases"][1]["files"].append({
+        "path": "../escape.log", "kind": "file", "size": 5, "sha256": _sha("ERROR"),
+    })
     evaluation = _verify(profile, case_set, original, traversal, record)
     assert evaluation["status"] == "failed"
 
@@ -749,14 +708,9 @@ def test_io_profile_files_positive_and_negative() -> None:
     assert "file_outputs" in evaluation["unsupported_checks"]
 
     bad_original = copy.deepcopy(original)
-    bad_original["cases"][0]["files"] = [
-        {
-            "path": "out/result.txt",
-            "kind": "file",
-            "size": 5,
-            "sha256": _sha("hello"),
-        }
-    ]
+    bad_original["cases"][0]["files"] = [{
+        "path": "out/result.txt", "kind": "file", "size": 5, "sha256": _sha("hello"),
+    }]
     record = _validate(profile, case_set, bad_original)
     assert record["status"] == "invalid"
     assert "oracle_original_mismatch" in record["reason_codes"]
@@ -798,18 +752,14 @@ def _side_effect_fixture():
         else:
             case["expected_candidate"]["side_effects"] = []
     original = _observation(
-        profile,
-        case_set,
-        role="original",
+        profile, case_set, role="original",
         cases=[
             _obs_case("case-001", side_effects=[]),
             _obs_case("case-002", side_effects=[]),
         ],
     )
     candidate = _observation(
-        profile,
-        case_set,
-        role="candidate",
+        profile, case_set, role="candidate",
         cases=[
             _obs_case(
                 "case-001",
@@ -829,20 +779,13 @@ def test_side_effect_profile_positive_and_negative() -> None:
     evaluation = _verify(profile, case_set, original, candidate, record)
     assert evaluation["status"] == "passed", evaluation
     assert evaluation["required_checks"] == [
-        "exit_code",
-        "signal",
-        "timeout",
-        "side_effects",
+        "exit_code", "signal", "timeout", "side_effects",
     ]
 
     extra_effect = copy.deepcopy(candidate)
-    extra_effect["cases"][0]["side_effects"].append(
-        {
-            "kind": "network_attempt",
-            "target": "10.0.0.1:80",
-            "count": 1,
-        }
-    )
+    extra_effect["cases"][0]["side_effects"].append({
+        "kind": "network_attempt", "target": "10.0.0.1:80", "count": 1,
+    })
     evaluation = _verify(profile, case_set, original, extra_effect, record)
     assert evaluation["status"] == "failed"
     assert "side_effects" in evaluation["failed_checks"]
@@ -885,15 +828,11 @@ def _differential_fixture():
     profile = _profile("OracleDifferentialV1")
     case_set = _bind_profile(_base_case_set(), profile)
     original = _observation(
-        profile,
-        case_set,
-        role="original",
+        profile, case_set, role="original",
         cases=[_obs_case("case-001"), _obs_case("case-002")],
     )
     candidate = _observation(
-        profile,
-        case_set,
-        role="candidate",
+        profile, case_set, role="candidate",
         cases=[_obs_case("case-001"), _obs_case("case-002", exit_code=1)],
     )
     return profile, case_set, original, candidate

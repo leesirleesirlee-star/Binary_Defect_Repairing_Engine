@@ -51,29 +51,13 @@ OPERAND_KINDS = frozenset({"operand", "constant", "parameter", "memory"})
 
 #: relation -> jcc when the relation is true
 _JCC_TRUE = {
-    "lt": "jl",
-    "le": "jle",
-    "eq": "je",
-    "ne": "jne",
-    "ge": "jge",
-    "gt": "jg",
-    "ult": "jb",
-    "ule": "jbe",
-    "ugt": "ja",
-    "uge": "jae",
+    "lt": "jl", "le": "jle", "eq": "je", "ne": "jne", "ge": "jge", "gt": "jg",
+    "ult": "jb", "ule": "jbe", "ugt": "ja", "uge": "jae",
 }
 #: relation -> jcc when the relation is false
 _JCC_FALSE = {
-    "lt": "jge",
-    "le": "jg",
-    "eq": "jne",
-    "ne": "je",
-    "ge": "jl",
-    "gt": "jle",
-    "ult": "jae",
-    "ule": "ja",
-    "ugt": "jbe",
-    "uge": "jb",
+    "lt": "jge", "le": "jg", "eq": "jne", "ne": "je", "ge": "jl", "gt": "jle",
+    "ult": "jae", "ule": "ja", "ugt": "jbe", "uge": "jb",
 }
 
 _MAX_DEPTH = 16
@@ -246,7 +230,6 @@ def lower_intent_to_lines(
 
 _SKIP = ".skip_site"
 
-
 def _continue_stdout_listing(message_size: int) -> str:
     """fd1 write loop + branch-over-site (continue_stdout reject)."""
     return f"""mov edi, 1
@@ -368,10 +351,9 @@ def compile_guard_intent(
     if len(message) > DATA_LIMIT:
         raise IntentError(f"guard data {len(message)} bytes exceeds {DATA_LIMIT}")
     data_vaddr = entry_vaddr + assembled.size
-    if (
-        reject_mode in ("terminate", "continue_stdout")
-        and assembled.labels.get(_MESSAGE_LABEL) != data_vaddr
-    ):
+    if reject_mode in ("terminate", "continue_stdout") and assembled.labels.get(
+        _MESSAGE_LABEL
+    ) != data_vaddr:
         raise IntentError("message label is not immediately after the guard code")
     return StubPlan(
         blob=assembled.blob + message,

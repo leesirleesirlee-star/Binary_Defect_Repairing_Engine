@@ -106,8 +106,12 @@ INSTRUCTION_GUARD_CERTIFICATE_KIND = "dsl-instruction-guard"
 #: #116 P1: the full save/restore trampoline frame is a frozen byte shape.
 #: The verifier re-measures these bytes from the candidate, never trusts the
 #: repair-side certificate's claims.
-TRAMPOLINE_PROLOGUE = bytes.fromhex("9c4157415641554154415341524151415057565553525150")
-TRAMPOLINE_EPILOGUE = bytes.fromhex("58595a5b5d5e5f41584159415a415b415c415d415e415f9d")
+TRAMPOLINE_PROLOGUE = bytes.fromhex(
+    "9c4157415641554154415341524151415057565553525150"
+)
+TRAMPOLINE_EPILOGUE = bytes.fromhex(
+    "58595a5b5d5e5f41584159415a415b415c415d415e415f9d"
+)
 TRAMPOLINE_CERTIFICATE_CHECKS = (
     "trampoline_prologue_saves_context",
     "reject_path_restores_context",
@@ -1083,17 +1087,21 @@ def _check_structure(
             original, candidate, manifest, inputs.original_bytes, inputs.candidate_bytes
         )
     except (InjectionError, IndexError, KeyError, TypeError, ValueError) as exc:
-        return evidence_row("V1-structure", True, FAIL, {"injection_error": str(exc)}), [
-            f"V1-structure fail: declared injection is unusable ({exc})"
-        ]
+        return evidence_row(
+            "V1-structure", True, FAIL, {"injection_error": str(exc)}
+        ), [f"V1-structure fail: declared injection is unusable ({exc})"]
     raw_injection = manifest.get("injection")
     try:
         if raw_injection is not None:
             reserved_start = int(raw_injection["injected"]["p_vaddr"], 16)
             reserved_end = reserved_start + int(raw_injection["injected"]["p_memsz"])
         else:
-            reserved_start = hex_int(fixture["reserved_range"]["start"], "reserved_range.start")
-            reserved_end = hex_int(fixture["reserved_range"]["end"], "reserved_range.end")
+            reserved_start = hex_int(
+                fixture["reserved_range"]["start"], "reserved_range.start"
+            )
+            reserved_end = hex_int(
+                fixture["reserved_range"]["end"], "reserved_range.end"
+            )
         patch_site = manifest["patch_site"]
         if not isinstance(patch_site, dict):
             raise ValueError("patch_site is null")
@@ -1119,7 +1127,9 @@ def _check_structure(
 
     if injection_result is not None:
         reserved_start = injection_result.injected.p_vaddr
-        reserved_end = injection_result.injected.p_vaddr + injection_result.injected.p_memsz
+        reserved_end = (
+            injection_result.injected.p_vaddr + injection_result.injected.p_memsz
+        )
 
     original_loads = original.load_segments()
     candidate_loads = candidate.load_segments()
@@ -1235,7 +1245,9 @@ def _check_structure(
             if injection_result is None:
                 checks["cave_original_bytes_zero"] = all(
                     byte == 0
-                    for byte in inputs.original_bytes[cave_offset : cave_offset + cave_size]
+                    for byte in inputs.original_bytes[
+                        cave_offset:cave_offset + cave_size
+                    ]
                 )
                 checks["cave_reserved_end_matches_fixture"] = (
                     hex_int(cave["reserved_end"], "cave.reserved_end") == reserved_end
@@ -1250,11 +1262,14 @@ def _check_structure(
             and decl.stub_offset == cave_values[1]
             and decl.stub_length == cave_values[2]
         )
-        checks["injection_stub_maps_to_cave"] = cave_values is not None and _maps_to(
-            candidate,
-            cave_values[0],
-            decl.stub_length,
-            decl.stub_offset,
+        checks["injection_stub_maps_to_cave"] = (
+            cave_values is not None
+            and _maps_to(
+                candidate,
+                cave_values[0],
+                decl.stub_length,
+                decl.stub_offset,
+            )
         )
 
     stub = manifest.get("stub")
@@ -1301,10 +1316,12 @@ def _check_structure(
     if injection_mode:
         decl = injection_result.decl
         forward.extend(b"\x00" * (candidate_len - original_len))
-        phdr_start = original.e_phoff + decl.phdr_index * original.e_phentsize
+        phdr_start = (
+            original.e_phoff + decl.phdr_index * original.e_phentsize
+        )
         phdr_size = original.e_phentsize
-        forward[phdr_start : phdr_start + phdr_size] = inputs.candidate_bytes[
-            phdr_start : phdr_start + phdr_size
+        forward[phdr_start:phdr_start + phdr_size] = inputs.candidate_bytes[
+            phdr_start:phdr_start + phdr_size
         ]
     base = bytearray(forward)
     inverse = bytearray(inputs.candidate_bytes)
@@ -1335,7 +1352,7 @@ def _check_structure(
             applied = False
             continue
         preimage_source = base if injection_mode else inputs.original_bytes
-        if preimage_source[offset : offset + size] != before:
+        if preimage_source[offset:offset + size] != before:
             preimages = False
         if inputs.candidate_bytes[offset : offset + size] != after:
             postimages = False
@@ -1346,18 +1363,20 @@ def _check_structure(
             or _range_inside(vaddr, size, reserved_start, reserved_end)
             or (
                 cave_values is not None
-                and _range_inside(vaddr, size, cave_values[0], cave_values[0] + cave_values[2])
+                and _range_inside(
+                    vaddr, size, cave_values[0], cave_values[0] + cave_values[2]
+                )
             )
         ):
             in_ranges = False
 
-        forward[offset : offset + size] = after
-        inverse[offset : offset + size] = (
-            before if injection_mode else inputs.original_bytes[offset : offset + size]
+        forward[offset:offset + size] = after
+        inverse[offset:offset + size] = (
+            before if injection_mode else inputs.original_bytes[offset:offset + size]
         )
     if injection_mode:
-        inverse[phdr_start : phdr_start + phdr_size] = inputs.original_bytes[
-            phdr_start : phdr_start + phdr_size
+        inverse[phdr_start:phdr_start + phdr_size] = inputs.original_bytes[
+            phdr_start:phdr_start + phdr_size
         ]
         del inverse[original_len:]
     checks["edit_sizes_consistent"] = sizes
@@ -1741,10 +1760,16 @@ def _continue_site_guard_certificate(
     candidate_stub = _read_vaddr(candidate, entry_vaddr, code_size)
     candidate_site = _read_vaddr(candidate, site_vaddr, 5)
     original_site = _read_vaddr(original, site_vaddr, 5)
-    decoded = None if candidate_stub is None else _decode(candidate_stub, entry_vaddr)
+    decoded = (
+        None
+        if candidate_stub is None
+        else _decode(candidate_stub, entry_vaddr)
+    )
     decoded_complete = (
         _decode_complete(decoded, entry_vaddr, code_size)
-        if candidate_stub is not None and isinstance(code_size, int) and code_size > 0
+        if candidate_stub is not None
+        and isinstance(code_size, int)
+        and code_size > 0
         else False
     )
     targets = _decoded_rel32_targets(decoded)
@@ -1819,8 +1844,8 @@ def _continue_instruction_guard_certificate(
     site_original = _read_vaddr(original, site_vaddr, 5)
     redirect_target = None
     if site_candidate is not None and len(site_candidate) == 5 and site_candidate[0] == 0xE9:
-        redirect_target = (
-            site_vaddr + 5 + int.from_bytes(site_candidate[1:5], "little", signed=True)
+        redirect_target = site_vaddr + 5 + int.from_bytes(
+            site_candidate[1:5], "little", signed=True
         )
     decoded = _decode(blob, cave_vaddr)
     decoded_complete = _decode_complete(decoded, cave_vaddr, code_size)
@@ -1908,7 +1933,9 @@ def _stdout_write_shape(
                 writes = True
                 notes.append("write fd=1 syscall")
             else:
-                notes.append("syscall rax=" + str(rax_value) + " rdi=" + str(rdi_value))
+                notes.append(
+                    "syscall rax=" + str(rax_value) + " rdi=" + str(rdi_value)
+                )
             registers = {}
             continue
         if mnemonic == "call" or mnemonic.startswith("j"):
@@ -1941,7 +1968,9 @@ def _continue_stdout_site_guard_certificate(
     candidate_stub = _read_vaddr(candidate, entry_vaddr, code_size)
     candidate_site = _read_vaddr(candidate, site_vaddr, 5)
     original_site = _read_vaddr(original, site_vaddr, 5)
-    decoded = None if candidate_stub is None else _decode(candidate_stub, entry_vaddr)
+    decoded = (
+        None if candidate_stub is None else _decode(candidate_stub, entry_vaddr)
+    )
     decoded_complete = (
         _decode_complete(decoded, entry_vaddr, code_size)
         if candidate_stub is not None and isinstance(code_size, int) and code_size > 0
@@ -1951,11 +1980,17 @@ def _continue_stdout_site_guard_certificate(
     skip_target = site_vaddr + 5
     site_target = None
     if candidate_site is not None and len(candidate_site) == 5 and candidate_site[0] == 0xE8:
-        site_target = site_vaddr + 5 + int.from_bytes(candidate_site[1:5], "little", signed=True)
-    write_stdout, no_exit, write_notes = _stdout_write_shape(decoded, candidate_stub or b"")
+        site_target = site_vaddr + 5 + int.from_bytes(
+            candidate_site[1:5], "little", signed=True
+        )
+    write_stdout, no_exit, write_notes = _stdout_write_shape(
+        decoded, candidate_stub or b""
+    )
     criteria = inputs.contract["stated_criteria"]
     message_value = criteria.get("invalid_stdout", criteria.get("invalid_stderr"))
-    message = str(message_value).encode("utf-8") if isinstance(message_value, str) else b""
+    message = (
+        str(message_value).encode("utf-8") if isinstance(message_value, str) else b""
+    )
     candidate_message = (
         None
         if not isinstance(code_size, int) or not isinstance(data_size, int)
@@ -2032,15 +2067,17 @@ def _continue_stdout_instruction_guard_certificate(
     site_original = _read_vaddr(original, site_vaddr, 5)
     redirect_target = None
     if site_candidate is not None and len(site_candidate) == 5 and site_candidate[0] == 0xE9:
-        redirect_target = (
-            site_vaddr + 5 + int.from_bytes(site_candidate[1:5], "little", signed=True)
+        redirect_target = site_vaddr + 5 + int.from_bytes(
+            site_candidate[1:5], "little", signed=True
         )
     code = blob[:code_size] if isinstance(code_size, int) else b""
     decoded = _decode(code, cave_vaddr)
     decoded_complete = _decode_complete(decoded, cave_vaddr, code_size)
     targets = _decoded_rel32_targets(decoded)
     replay_ok = (
-        site_original is not None and len(site_original) == 5 and blob.startswith(site_original)
+        site_original is not None
+        and len(site_original) == 5
+        and blob.startswith(site_original)
     )
     write_stdout, no_exit, write_notes = _stdout_write_shape(decoded, code)
     message_value = manifest.get("guard", {}).get("message")
@@ -2225,7 +2262,9 @@ def _changed_bytes_coverage(
                 start = e_phoff + phdr_index * e_phentsize
                 ranges.append((start, start + e_phentsize))
     if len(candidate) > len(original):
-        appended = injection.get("appended_range") if isinstance(injection, dict) else None
+        appended = (
+            injection.get("appended_range") if isinstance(injection, dict) else None
+        )
         if not isinstance(appended, dict):
             return False, {"reason": "candidate grew without a declared injection"}
         start = _int_from_manifest(appended.get("file_offset"))
@@ -2241,7 +2280,9 @@ def _changed_bytes_coverage(
         if before != after
     ]
     uncovered = [
-        index for index in changed if not any(start <= index < end for start, end in ranges)
+        index
+        for index in changed
+        if not any(start <= index < end for start, end in ranges)
     ]
     return (bool(changed or appended_range) and not uncovered), {
         "changed_bytes": len(changed),
@@ -2279,7 +2320,9 @@ def _error_branch_site_guard_certificate(
     candidate_stub = _read_vaddr(candidate, entry_vaddr, code_size)
     candidate_site = _read_vaddr(candidate, site_vaddr, 5)
     original_site = _read_vaddr(original, site_vaddr, 5)
-    decoded = None if candidate_stub is None else _decode(candidate_stub, entry_vaddr)
+    decoded = (
+        None if candidate_stub is None else _decode(candidate_stub, entry_vaddr)
+    )
     decoded_complete = (
         _decode_complete(decoded, entry_vaddr, code_size)
         if candidate_stub is not None and isinstance(code_size, int) and code_size > 0
@@ -2288,7 +2331,9 @@ def _error_branch_site_guard_certificate(
     targets = _decoded_rel32_targets(decoded)
     site_target = None
     if candidate_site is not None and len(candidate_site) == 5 and candidate_site[0] == 0xE8:
-        site_target = site_vaddr + 5 + int.from_bytes(candidate_site[1:5], "little", signed=True)
+        site_target = site_vaddr + 5 + int.from_bytes(
+            candidate_site[1:5], "little", signed=True
+        )
     code_bytes = candidate_stub or b""
     covered, coverage = _changed_bytes_coverage(inputs, manifest)
     checks: dict[str, bool | None] = {
@@ -2363,15 +2408,17 @@ def _error_branch_instruction_guard_certificate(
     site_original = _read_vaddr(original, site_vaddr, 5)
     redirect_target = None
     if site_candidate is not None and len(site_candidate) == 5 and site_candidate[0] == 0xE9:
-        redirect_target = (
-            site_vaddr + 5 + int.from_bytes(site_candidate[1:5], "little", signed=True)
+        redirect_target = site_vaddr + 5 + int.from_bytes(
+            site_candidate[1:5], "little", signed=True
         )
     code = blob[:code_size] if isinstance(code_size, int) else b""
     decoded = _decode(code, cave_vaddr)
     decoded_complete = _decode_complete(decoded, cave_vaddr, code_size)
     targets = _decoded_rel32_targets(decoded)
     replay_ok = (
-        site_original is not None and len(site_original) == 5 and blob.startswith(site_original)
+        site_original is not None
+        and len(site_original) == 5
+        and blob.startswith(site_original)
     )
     covered, coverage = _changed_bytes_coverage(inputs, manifest)
     checks: dict[str, bool | None] = {
@@ -2428,9 +2475,13 @@ def _instruction_guard_certificate(
     if reject_mode == "continue":
         return _continue_instruction_guard_certificate(inputs, original, candidate)
     if reject_mode == "continue_stdout":
-        return _continue_stdout_instruction_guard_certificate(inputs, original, candidate)
+        return _continue_stdout_instruction_guard_certificate(
+            inputs, original, candidate
+        )
     if reject_mode == "error_branch":
-        return _error_branch_instruction_guard_certificate(inputs, original, candidate)
+        return _error_branch_instruction_guard_certificate(
+            inputs, original, candidate
+        )
     certificate = manifest.get("certificate")
     if not isinstance(certificate, dict):
         raise ValueError("instruction guard manifest has no certificate object")
@@ -2489,8 +2540,12 @@ def _instruction_guard_certificate(
     replay_evidence = by_id.get("displaced_instruction_replayed", {}).get("evidence")
     replay_index = 0
     if trampoline:
-        prologue_evidence = by_id.get("trampoline_prologue_saves_context", {}).get("evidence")
-        epilogue_evidence = by_id.get("reject_path_restores_context", {}).get("evidence")
+        prologue_evidence = by_id.get(
+            "trampoline_prologue_saves_context", {}
+        ).get("evidence")
+        epilogue_evidence = by_id.get(
+            "reject_path_restores_context", {}
+        ).get("evidence")
         try:
             prologue = hex_bytes(prologue_evidence, "trampoline prologue evidence")
             epilogue = hex_bytes(epilogue_evidence, "trampoline epilogue evidence")
@@ -2511,17 +2566,19 @@ def _instruction_guard_certificate(
             and replay_index > epilogue_index
             and by_id.get("reject_path_restores_context", {}).get("passed") is True
         )
-        checks["restore_precedes_replay"] = replay_index > epilogue_index >= 0
+        checks["restore_precedes_replay"] = (
+            replay_index > epilogue_index >= 0
+        )
     checks["displaced_instruction_replayed"] = (
         original_site is not None
         and len(original_site) == 5
         and len(blob) >= replay_index + 5
-        and blob[replay_index : replay_index + 5] == original_site
-        and blob[replay_index : replay_index + 5].hex() == replay_evidence
+        and blob[replay_index:replay_index + 5] == original_site
+        and blob[replay_index:replay_index + 5].hex() == replay_evidence
     )
     if candidate.e_type == ET_DYN:
         checks["et_dyn_relative_redirect"] = _et_dyn_relative_instruction(
-            blob[replay_index : replay_index + 15]
+            blob[replay_index:replay_index + 15]
         )
 
     target = site_vaddr + 5
@@ -2708,7 +2765,9 @@ def _call_family_preserved(original_name: str | None, candidate_name: str | None
     return False
 
 
-def _decode_inplace_window(elf: ELF64, vaddr: int, data: bytes) -> tuple[list[Any], bool]:
+def _decode_inplace_window(
+    elf: ELF64, vaddr: int, data: bytes
+) -> tuple[list[Any], bool]:
     md = Cs(CS_ARCH_X86, CS_MODE_64)
     md.detail = True
     insns = list(md.disasm(data, vaddr))
@@ -2830,7 +2889,9 @@ def _inplace_literalize_certificate(
     checks["changed_bytes_confined_to_inplace_edits"] = bool(allowed) and not (changed - allowed)
     window = edits.get("window")
     if isinstance(window, dict) and not window.get("unusable"):
-        insns, complete = _decode_inplace_window(candidate, window["vaddr"], window["post"])
+        insns, complete = _decode_inplace_window(
+            candidate, window["vaddr"], window["post"]
+        )
         checks["window_decodes_completely"] = complete
         checks["window_has_no_non_literalize_instruction"] = bool(insns) and all(
             insn.mnemonic == "nop"

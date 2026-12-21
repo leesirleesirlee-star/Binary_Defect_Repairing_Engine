@@ -1,5 +1,4 @@
 """S3 API/SSE tests: session, frozen contract, approval and labelled preview."""
-
 from __future__ import annotations
 
 import json
@@ -50,28 +49,21 @@ def test_approval_binding_and_start_is_honest(client: TestClient) -> None:
     task_id = response.json()["id"]
     task = client.get(f"/api/tasks/{task_id}").json()
     digest = task["review_binding_digest"]
-    stale = client.post(
-        f"/api/tasks/{task_id}/approve", json={"expected_review_binding_digest": "0" * 64}
-    )
+    stale = client.post(f"/api/tasks/{task_id}/approve",
+                        json={"expected_review_binding_digest": "0" * 64})
     assert stale.status_code == 409
-    approved = client.post(
-        f"/api/tasks/{task_id}/approve",
-        json={"expected_review_binding_digest": digest, "reviewer_label": "test"},
-    )
+    approved = client.post(f"/api/tasks/{task_id}/approve",
+        json={"expected_review_binding_digest": digest, "reviewer_label": "test"})
     assert approved.status_code == 200
     assert approved.json()["approved"] is True
-    start = client.post(
-        f"/api/tasks/{task_id}/start",
-        json={"expected_review_binding_digest": digest},
-        headers={"Idempotency-Key": "test-key"},
-    )
+    start = client.post(f"/api/tasks/{task_id}/start",
+                        json={"expected_review_binding_digest": digest},
+                        headers={"Idempotency-Key": "test-key"})
     assert start.status_code == 200
     assert start.json()["run_id"].startswith("run_")
-    replay = client.post(
-        f"/api/tasks/{task_id}/start",
-        json={"expected_review_binding_digest": digest},
-        headers={"Idempotency-Key": "test-key"},
-    )
+    replay = client.post(f"/api/tasks/{task_id}/start",
+                         json={"expected_review_binding_digest": digest},
+                         headers={"Idempotency-Key": "test-key"})
     assert replay.status_code == 200
     assert replay.json()["run_id"] == start.json()["run_id"]
     deadline = time.monotonic() + 60
@@ -106,15 +98,11 @@ def test_preview_journal_has_no_success(client: TestClient) -> None:
     assert records, "preview journal should be retained"
     assert all(record["source"] == "synthetic" for record in records)
     assert any(record["type"] == "corpus_update" for record in records)
-    checks = [
-        r for r in records if r["type"] == "verification" and r["payload"].get("kind") == "check"
-    ]
+    checks = [r for r in records
+              if r["type"] == "verification" and r["payload"].get("kind") == "check"]
     assert checks and all(r["payload"]["status"] == "not_run" for r in checks)
-    evaluations = [
-        r
-        for r in records
-        if r["type"] == "verification" and r["payload"].get("kind") == "evaluation"
-    ]
+    evaluations = [r for r in records if r["type"] == "verification"
+                   and r["payload"].get("kind") == "evaluation"]
     assert evaluations and all(r["payload"]["verdict"] is None for r in evaluations)
     assert records[-1]["type"] == "run_end"
     assert records[-1]["payload"]["execution"] != "completed"
@@ -135,12 +123,10 @@ def test_sse_replay_stops_at_run_end(client: TestClient) -> None:
     assert data[-1]["type"] == "run_end"
     assert all(item["source"] == "synthetic" for item in data)
 
-
 def test_sse_last_event_id_replays_after_sequence(client: TestClient) -> None:
     task = _preview(client)
-    with client.stream(
-        "GET", f"/api/tasks/{task['id']}/events", headers={"Last-Event-ID": "1"}
-    ) as response:
+    with client.stream("GET", f"/api/tasks/{task['id']}/events",
+                       headers={"Last-Event-ID": "1"}) as response:
         assert response.status_code == 200
         data = []
         for line in response.iter_lines():
@@ -153,29 +139,20 @@ def test_sse_last_event_id_replays_after_sequence(client: TestClient) -> None:
     assert all(item["seq"] > 1 for item in data)
     assert data[0]["seq"] == 2
 
-
 def test_decision_is_allowed_after_approval(client: TestClient) -> None:
     response = client.post("/api/tasks", json={})
     task_id = response.json()["id"]
     digest = client.get(f"/api/tasks/{task_id}").json()["review_binding_digest"]
-    assert (
-        client.post(
-            f"/api/tasks/{task_id}/decision", json={"request_id": "r1", "decision": "proceed"}
-        ).status_code
-        == 409
-    )
-    client.post(
-        f"/api/tasks/{task_id}/approve",
-        json={"expected_review_binding_digest": digest, "reviewer_label": "test"},
-    )
-    decision = client.post(
-        f"/api/tasks/{task_id}/decision", json={"request_id": "r1", "decision": "proceed"}
-    )
+    assert client.post(f"/api/tasks/{task_id}/decision",
+                       json={"request_id": "r1", "decision": "proceed"}).status_code == 409
+    client.post(f"/api/tasks/{task_id}/approve",
+                json={"expected_review_binding_digest": digest, "reviewer_label": "test"})
+    decision = client.post(f"/api/tasks/{task_id}/decision",
+                           json={"request_id": "r1", "decision": "proceed"})
     assert decision.status_code == 200
     assert decision.json()["decision"] == "proceed"
-    bad = client.post(
-        f"/api/tasks/{task_id}/decision", json={"request_id": "r2", "decision": "success"}
-    )
+    bad = client.post(f"/api/tasks/{task_id}/decision",
+                      json={"request_id": "r2", "decision": "success"})
     assert bad.status_code == 422
 
 

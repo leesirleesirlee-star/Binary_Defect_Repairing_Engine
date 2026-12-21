@@ -65,13 +65,17 @@ def _elf_header() -> bytes:
 
 
 def _program_header(p_type: int, flags: int, offset: int, vaddr: int, size: int) -> bytes:
-    return struct.pack("<IIQQQQQQ", p_type, flags, offset, vaddr, vaddr, size, size, 0x1000)
+    return struct.pack(
+        "<IIQQQQQQ", p_type, flags, offset, vaddr, vaddr, size, size, 0x1000
+    )
 
 
 def _section_header(
     name: int, sh_type: int, flags: int, addr: int, offset: int, size: int
 ) -> bytes:
-    return struct.pack("<IIQQQQIIQQ", name, sh_type, flags, addr, offset, size, 0, 0, 1, 0)
+    return struct.pack(
+        "<IIQQQQIIQQ", name, sh_type, flags, addr, offset, size, 0, 0, 1, 0
+    )
 
 
 def _synthetic_image() -> bytes:
@@ -81,12 +85,12 @@ def _synthetic_image() -> bytes:
     image[PHDR_OFFSET : PHDR_OFFSET + PROGRAM_HEADER_SIZE] = _program_header(
         1, 5, 0x1000, 0x401000, 0x1000
     )
-    image[PHDR_OFFSET + PROGRAM_HEADER_SIZE : PHDR_OFFSET + 2 * PROGRAM_HEADER_SIZE] = (
-        _program_header(1, 4, 0x2000, 0x402000, 0x100)
-    )
-    image[PHDR_OFFSET + 2 * PROGRAM_HEADER_SIZE : PHDR_OFFSET + 3 * PROGRAM_HEADER_SIZE] = (
-        _program_header(1, 6, 0x3000, 0x403000, 0x100)
-    )
+    image[
+        PHDR_OFFSET + PROGRAM_HEADER_SIZE : PHDR_OFFSET + 2 * PROGRAM_HEADER_SIZE
+    ] = _program_header(1, 4, 0x2000, 0x402000, 0x100)
+    image[
+        PHDR_OFFSET + 2 * PROGRAM_HEADER_SIZE : PHDR_OFFSET + 3 * PROGRAM_HEADER_SIZE
+    ] = _program_header(1, 6, 0x3000, 0x403000, 0x100)
     text = bytearray(b"\x90" * 0x211)
     text[0x60:0x66] = b"\xff\x25\x00\x00\x00\x00"
     image[0x1000 : 0x1000 + len(text)] = text
@@ -110,10 +114,17 @@ def _synthetic_image() -> bytes:
 def _guard_layout(site_vaddr: int, cave_vaddr: int) -> tuple[bytes, dict]:
     replay = SITE_BYTES
     test = b"\x48\x85\xc9"
-    reject = b"\xbf\x02\x00\x00\x00" + b"\xb8\xe7\x00\x00\x00" + b"\x0f\x05" + b"\x0f\x0b"
+    reject = (
+        b"\xbf\x02\x00\x00\x00"
+        + b"\xb8\xe7\x00\x00\x00"
+        + b"\x0f\x05"
+        + b"\x0f\x0b"
+    )
     reject_offset = len(replay) + len(test) + 6
     valid_offset = reject_offset + len(reject)
-    valid_jump = b"\xe9" + struct.pack("<i", (site_vaddr + 5) - (cave_vaddr + valid_offset + 5))
+    valid_jump = b"\xe9" + struct.pack(
+        "<i", (site_vaddr + 5) - (cave_vaddr + valid_offset + 5)
+    )
     jnz = b"\x0f\x85" + struct.pack(
         "<i", (cave_vaddr + valid_offset) - (cave_vaddr + len(replay) + len(test) + 6)
     )
@@ -163,7 +174,9 @@ def _manifest(
         {
             "id": "message_follows_code",
             "passed": True,
-            "evidence": (f"{facts['code_size']} code bytes, {facts['data_size']} data bytes"),
+            "evidence": (
+                f"{facts['code_size']} code bytes, {facts['data_size']} data bytes"
+            ),
         },
     ]
     return {
@@ -190,7 +203,7 @@ def _manifest(
             {
                 "offset": site_offset,
                 "length": 5,
-                "preimage": image[site_offset : site_offset + 5].hex(),
+                "preimage": image[site_offset:site_offset + 5].hex(),
                 "postimage": redirect.hex(),
                 "name": "patch_site",
                 "purpose": "redirect the displaced instruction to the guard cave",
@@ -198,7 +211,7 @@ def _manifest(
             {
                 "offset": cave_offset,
                 "length": len(blob),
-                "preimage": image[cave_offset : cave_offset + len(blob)].hex(),
+                "preimage": image[cave_offset:cave_offset + len(blob)].hex(),
                 "postimage": blob.hex(),
                 "name": "stub_code",
                 "purpose": "place the replayed instruction, guard and message",
@@ -222,10 +235,12 @@ def _build_case(tmp_path: Path) -> tuple[bytes, bytes, dict, dict, dict, dict]:
     blob, facts = _guard_layout(SITE, CAVE)
     redirect = b"\xe9" + struct.pack("<i", CAVE - (SITE + 5))
     candidate = bytearray(image)
-    candidate[site_offset : site_offset + 5] = redirect
-    candidate[cave_offset : cave_offset + len(blob)] = blob
+    candidate[site_offset:site_offset + 5] = redirect
+    candidate[cave_offset:cave_offset + len(blob)] = blob
     candidate_bytes = bytes(candidate)
-    manifest = _manifest(image, candidate_bytes, blob, redirect, facts, cave_offset, site_offset)
+    manifest = _manifest(
+        image, candidate_bytes, blob, redirect, facts, cave_offset, site_offset
+    )
     Path(tmp_path / "candidate.elf").write_bytes(candidate_bytes)
 
     elf = ELF64.from_bytes(image, source=FIXTURE_ID)
@@ -349,7 +364,9 @@ def _build_case(tmp_path: Path) -> tuple[bytes, bytes, dict, dict, dict, dict]:
             "valid_domain": "synthetic-only: any input",
             "valid_behavior": "synthetic-only: not executed in this static test",
             "forbidden_behavior": "synthetic-only: divide by zero",
-            "invalid_response": ("the guard writes the frozen message to fd 2 and exits 1"),
+            "invalid_response": (
+                "the guard writes the frozen message to fd 2 and exits 1"
+            ),
             "invalid_stderr": MESSAGE.decode("utf-8"),
         },
         "allowed_edits": {
@@ -375,7 +392,9 @@ def _build_case(tmp_path: Path) -> tuple[bytes, bytes, dict, dict, dict, dict]:
     return image, candidate_bytes, manifest, contract, fixture, cases
 
 
-def _verify(tmp_path: Path, *, manifest_mutator=None, candidate_mutator=None, rebind=False):
+def _verify(
+    tmp_path: Path, *, manifest_mutator=None, candidate_mutator=None, rebind=False
+):
     image, candidate_bytes, manifest, contract, fixture, cases = _build_case(tmp_path)
     if manifest_mutator is not None:
         manifest_mutator(manifest)

@@ -22,7 +22,9 @@ MULTICLASS = ("heap-overflow-01", "null-deref-01", "use-after-free-01", "format-
 
 
 def _manifest(fixture_id: str) -> dict:
-    return json.loads((FIXTURES / fixture_id / "fixture-manifest.json").read_text(encoding="utf-8"))
+    return json.loads(
+        (FIXTURES / fixture_id / "fixture-manifest.json").read_text(encoding="utf-8")
+    )
 
 
 def _bytes_at(data: bytes, vaddr: int, size: int) -> bytes:

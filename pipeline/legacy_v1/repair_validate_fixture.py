@@ -110,7 +110,9 @@ def validate_fixture(
         report["patch_site_original_bytes"] = patch_bytes.hex()
         return report
     report["patch_site_original_bytes"] = patch_bytes.hex()
-    report["stages"].append(_stage("patch_site_preimage", "ok", f"measured {patch_bytes.hex()}"))
+    report["stages"].append(
+        _stage("patch_site_preimage", "ok", f"measured {patch_bytes.hex()}")
+    )
 
     try:
         candidates = find_caves(
@@ -141,7 +143,9 @@ def validate_fixture(
         return report
     cave = candidates[0]
     report["cave"] = cave.to_dict()
-    report["stages"].append(_stage("cave_finder", "ok", f"cave=0x{cave.vaddr:x} size={cave.size}"))
+    report["stages"].append(
+        _stage("cave_finder", "ok", f"cave=0x{cave.vaddr:x} size={cave.size}")
+    )
 
     if not fits_rel32(patch_site + 5, cave.vaddr):
         report["status"] = "unsupported"

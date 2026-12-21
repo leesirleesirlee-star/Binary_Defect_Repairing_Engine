@@ -46,7 +46,9 @@ def attempt_guest_executed(attempt: Any) -> bool:
     return attempt.get("verdict") is not None
 
 
-def validate_memory_snapshot(memory_doc: Any, eval_cases: list[str]) -> None:
+def validate_memory_snapshot(
+    memory_doc: Any, eval_cases: list[str]
+) -> None:
     """Enforce training/eval isolation and snapshot consistency (fail closed)."""
     if not isinstance(memory_doc, dict):
         raise ValueError("memory snapshot must be a JSON object")
@@ -56,7 +58,8 @@ def validate_memory_snapshot(memory_doc: Any, eval_cases: list[str]) -> None:
         raise ValueError("memory snapshot schema_version mismatch")
     train = memory_doc.get("train_cases")
     episodes = memory_doc.get("episodes")
-    if not isinstance(train, list) or any(not isinstance(c, str) or not c for c in train):
+    if (not isinstance(train, list)
+            or any(not isinstance(c, str) or not c for c in train)):
         raise ValueError("memory snapshot train_cases must be a list of case ids")
     if len(set(train)) != len(train):
         raise ValueError("memory snapshot train_cases contains duplicates")
@@ -70,8 +73,7 @@ def validate_memory_snapshot(memory_doc: Any, eval_cases: list[str]) -> None:
     if train_set & eval_set:
         raise ValueError(
             "memory snapshot train_cases overlap the current evaluation cases: "
-            + ",".join(sorted(train_set & eval_set))
-        )
+            + ",".join(sorted(train_set & eval_set)))
     episode_ids: list[str] = []
     for index, episode in enumerate(episodes):
         if not isinstance(episode, dict):
@@ -89,14 +91,16 @@ def validate_memory_snapshot(memory_doc: Any, eval_cases: list[str]) -> None:
     unknown = sorted(set(episode_ids) - train_set)
     if unknown:
         raise ValueError(
-            "memory snapshot episodes reference case ids not in train_cases: " + ",".join(unknown)
-        )
+            "memory snapshot episodes reference case ids not in train_cases: "
+            + ",".join(unknown))
     overlap = sorted(set(episode_ids) & eval_set)
     if overlap:
-        raise ValueError("memory snapshot contains held-out evaluation cases: " + ",".join(overlap))
+        raise ValueError(
+            "memory snapshot contains held-out evaluation cases: " + ",".join(overlap))
     missing = sorted(train_set - set(episode_ids))
     if missing:
-        raise ValueError("memory snapshot train_cases without an episode: " + ",".join(missing))
+        raise ValueError(
+            "memory snapshot train_cases without an episode: " + ",".join(missing))
 
 
 def case_fingerprint(bundle: dict[str, Any]) -> dict[str, Any]:
@@ -167,15 +171,16 @@ def _gate_items(
     if policy == "always":
         return list(items)
     if policy == "binary_only":
-        return [item for item in items if "same_binary_sha256" in (item.get("reasons") or [])]
+        return [item for item in items
+                if "same_binary_sha256" in (item.get("reasons") or [])]
     if policy == "similarity":
-        return [item for item in items if (item.get("pattern_similarity") or 0.0) >= min_similarity]
+        return [item for item in items
+                if (item.get("pattern_similarity") or 0.0) >= min_similarity]
     raise ValueError(f"unknown hint policy: {policy!r}")
 
 
-def _gate_reason(
-    policy: str, kept: list[dict[str, Any]], had_candidates: bool, min_similarity: float
-) -> str:
+def _gate_reason(policy: str, kept: list[dict[str, Any]], had_candidates: bool,
+                 min_similarity: float) -> str:
     if not had_candidates:
         return "no_retrieval"
     if policy == "always":
@@ -183,11 +188,8 @@ def _gate_reason(
     if policy == "binary_only":
         return "same_binary_sha256" if kept else "gated_out:no_same_binary"
     if policy == "similarity":
-        return (
-            f"pattern_similarity>={min_similarity}"
-            if kept
-            else "gated_out:similarity_below_threshold"
-        )
+        return (f"pattern_similarity>={min_similarity}" if kept
+                else "gated_out:similarity_below_threshold")
     raise ValueError(f"unknown hint policy: {policy!r}")
 
 
@@ -196,17 +198,15 @@ def filter_retrieval(retrieval: dict[str, Any], episode_ids: list[str]) -> dict[
     allowed = set(episode_ids)
     return {
         **retrieval,
-        "retrieved": [
-            r for r in retrieval.get("retrieved") or [] if r.get("episode_id") in allowed
-        ],
-        "episodes": [e for e in retrieval.get("episodes") or [] if e.get("episode_id") in allowed],
+        "retrieved": [r for r in retrieval.get("retrieved") or []
+                      if r.get("episode_id") in allowed],
+        "episodes": [e for e in retrieval.get("episodes") or []
+                     if e.get("episode_id") in allowed],
     }
 
 
 def select_hint_episodes(
-    retrieval: dict[str, Any] | None,
-    *,
-    policy: str = "always",
+    retrieval: dict[str, Any] | None, *, policy: str = "always",
     min_similarity: float = 0.85,
 ) -> dict[str, Any]:
     """Decide whether/how many retrieved episodes may be injected as hints.
@@ -220,52 +220,28 @@ def select_hint_episodes(
                     similarity >= min_similarity
     """
     if retrieval is None:
-        return {
-            "policy": policy,
-            "inject": False,
-            "reason": "no_memory",
-            "episode_ids": [],
-            "min_similarity": min_similarity,
-        }
+        return {"policy": policy, "inject": False, "reason": "no_memory",
+                "episode_ids": [], "min_similarity": min_similarity}
     retrieved = retrieval.get("retrieved") or []
     if not retrieved:
-        return {
-            "policy": policy,
-            "inject": False,
-            "reason": "no_retrieval",
-            "episode_ids": [],
-            "min_similarity": min_similarity,
-        }
+        return {"policy": policy, "inject": False, "reason": "no_retrieval",
+                "episode_ids": [], "min_similarity": min_similarity}
     if policy == "always":
         chosen = [item["episode_id"] for item in retrieved]
         reason = "policy_always"
     elif policy == "binary_only":
-        chosen = [
-            item["episode_id"]
-            for item in retrieved
-            if "same_binary_sha256" in (item.get("reasons") or [])
-        ]
+        chosen = [item["episode_id"] for item in retrieved
+                  if "same_binary_sha256" in (item.get("reasons") or [])]
         reason = "same_binary_sha256" if chosen else "gated_out:no_same_binary"
     elif policy == "similarity":
-        chosen = [
-            item["episode_id"]
-            for item in retrieved
-            if (item.get("pattern_similarity") or 0.0) >= min_similarity
-        ]
-        reason = (
-            f"pattern_similarity>={min_similarity}"
-            if chosen
-            else "gated_out:similarity_below_threshold"
-        )
+        chosen = [item["episode_id"] for item in retrieved
+                  if (item.get("pattern_similarity") or 0.0) >= min_similarity]
+        reason = (f"pattern_similarity>={min_similarity}" if chosen
+                  else "gated_out:similarity_below_threshold")
     else:
         raise ValueError(f"unknown hint policy: {policy!r}")
-    return {
-        "policy": policy,
-        "inject": bool(chosen),
-        "reason": reason,
-        "episode_ids": chosen,
-        "min_similarity": min_similarity,
-    }
+    return {"policy": policy, "inject": bool(chosen), "reason": reason,
+            "episode_ids": chosen, "min_similarity": min_similarity}
 
 
 def _failure_detail(repair: dict[str, Any], local: dict[str, Any]) -> dict[str, Any]:
@@ -307,7 +283,9 @@ def _failure_detail(repair: dict[str, Any], local: dict[str, Any]) -> dict[str, 
     return detail
 
 
-def _accepted_strategy(case_evidence: Path, repair: dict[str, Any]) -> dict[str, Any] | None:
+def _accepted_strategy(
+    case_evidence: Path, repair: dict[str, Any]
+) -> dict[str, Any] | None:
     artifact_path = case_evidence / "strategy-artifact.json"
     if not artifact_path.is_file():
         return None
@@ -349,13 +327,16 @@ def build_memory_from_evidence(
         if not case_evidence.is_dir() or not case_dir.is_dir():
             continue
         contract = json.loads((case_dir / "contract.json").read_text(encoding="utf-8"))
-        fixture = json.loads((case_dir / "fixture-manifest.json").read_text(encoding="utf-8"))
+        fixture = json.loads(
+            (case_dir / "fixture-manifest.json").read_text(encoding="utf-8"))
         local = {}
         if (case_evidence / "localisation.json").is_file():
-            local = json.loads((case_evidence / "localisation.json").read_text(encoding="utf-8"))
+            local = json.loads(
+                (case_evidence / "localisation.json").read_text(encoding="utf-8"))
         repair = {}
         if (case_evidence / "repair-result.json").is_file():
-            repair = json.loads((case_evidence / "repair-result.json").read_text(encoding="utf-8"))
+            repair = json.loads(
+                (case_evidence / "repair-result.json").read_text(encoding="utf-8"))
         accepted = bool(repair.get("accepted"))
         artifact_summary = _accepted_strategy(case_evidence, repair) if accepted else None
         try:
@@ -368,13 +349,12 @@ def build_memory_from_evidence(
         truth = fixture.get("defect_site") or {}
         episode = {
             "episode_id": f"{case_id}--{local.get('status', 'not_attempted')}--"
-            f"{repair.get('failure_class', 'not_attempted')}",
+                          f"{repair.get('failure_class', 'not_attempted')}",
             "case_id": case_id,
             "binary_sha256": (fixture.get("binary") or {}).get("sha256"),
             "contract_sha256": _sha256_file(case_dir / "contract.json"),
             "contract_invalid_response": (contract.get("stated_criteria") or {}).get(
-                "invalid_response"
-            ),
+                "invalid_response"),
             "defect_class": contract.get("defect_class"),
             "cwe": contract.get("cwe"),
             "target_function": contract.get("target_function"),
@@ -389,7 +369,8 @@ def build_memory_from_evidence(
                 "repair_attempted": bool(repair),
                 "repair_accepted": accepted,
                 "failure_class": repair.get("failure_class"),
-                "verdict": "verified" if accepted else ("rejected" if repair else None),
+                "verdict": "verified" if accepted else (
+                    "rejected" if repair else None),
             },
             "site": repair.get("site"),
             "truth_defect_site": {
@@ -399,19 +380,14 @@ def build_memory_from_evidence(
                 "kind": truth.get("kind"),
             },
             "accepted_strategy": artifact_summary,
-            "failure": None
-            if accepted
-            else (
-                _failure_detail(repair, local)
-                if repair
-                else {
+            "failure": None if accepted else (
+                _failure_detail(repair, local) if repair else {
                     "failure_class": "not_attempted",
                     "lesson": "no repair attempt was recorded for this training case",
-                }
-            ),
+                }),
             "guest_verifications": sum(
-                1 for a in (repair.get("attempts") or []) if attempt_guest_executed(a)
-            ),
+                1 for a in (repair.get("attempts") or [])
+                if attempt_guest_executed(a)),
             "ai_calls": {
                 "localisation": len(local.get("attempts") or []),
                 "repair": len(repair.get("attempts") or []),
@@ -421,11 +397,12 @@ def build_memory_from_evidence(
                 "repair": int(repair.get("tokens") or 0),
             },
         }
-        episode["tokens"]["total"] = episode["tokens"]["localisation"] + episode["tokens"]["repair"]
+        episode["tokens"]["total"] = (
+            episode["tokens"]["localisation"] + episode["tokens"]["repair"])
         episode["ai_calls"]["total"] = (
-            episode["ai_calls"]["localisation"] + episode["ai_calls"]["repair"]
-        )
-        episode["failure"] = _failure_detail(repair, local) if repair else episode["failure"]
+            episode["ai_calls"]["localisation"] + episode["ai_calls"]["repair"])
+        episode["failure"] = (
+            _failure_detail(repair, local) if repair else episode["failure"])
         episodes.append(episode)
     return {
         "schema_version": SCHEMA_VERSION,
@@ -438,17 +415,10 @@ def build_memory_from_evidence(
 
 
 def retrieve_for_case(
-    memory: dict[str, Any],
-    *,
-    case_id: str,
-    defect_class: str | None,
-    cwe: str | None,
-    binary_sha256: str | None,
-    target_function: str | None,
-    k: int = 2,
-    fingerprint: dict[str, Any] | None = None,
-    gate_policy: str | None = None,
-    min_similarity: float = 0.85,
+    memory: dict[str, Any], *, case_id: str, defect_class: str | None,
+    cwe: str | None, binary_sha256: str | None, target_function: str | None,
+    k: int = 2, fingerprint: dict[str, Any] | None = None,
+    gate_policy: str | None = None, min_similarity: float = 0.85,
 ) -> dict[str, Any]:
     """Feature retrieval from OTHER cases: same defect_class or same binary,
     with instruction/operand-pattern similarity added to the score.
@@ -483,15 +453,13 @@ def retrieve_for_case(
         score = base_score + (round(3.0 * similarity, 4) if similarity is not None else 0.0)
         if similarity is not None:
             reasons.append(f"operand_similarity={similarity:.3f}")
-        scored.append(
-            {
-                "episode": episode,
-                "score": score,
-                "base_score": base_score,
-                "pattern_similarity": similarity,
-                "reasons": reasons,
-            }
-        )
+        scored.append({
+            "episode": episode,
+            "score": score,
+            "base_score": base_score,
+            "pattern_similarity": similarity,
+            "reasons": reasons,
+        })
     scored.sort(key=lambda item: (-item["score"], item["episode"]["episode_id"]))
     eligible_total = len(scored)
     pre_gate_topk = [item["episode"]["episode_id"] for item in scored[: max(0, k)]]
@@ -512,22 +480,16 @@ def retrieve_for_case(
     selected = scored[: max(0, k)]
     return {
         "query": {
-            "case_id": case_id,
-            "defect_class": defect_class,
-            "cwe": cwe,
-            "binary_sha256": binary_sha256,
-            "target_function": target_function,
+            "case_id": case_id, "defect_class": defect_class, "cwe": cwe,
+            "binary_sha256": binary_sha256, "target_function": target_function,
             "fingerprint_tokens": len((fingerprint or {}).get("tokens") or []),
         },
         "retrieved": [
-            {
-                "episode_id": item["episode"]["episode_id"],
-                "case_id": item["episode"]["case_id"],
-                "score": item["score"],
-                "base_score": item["base_score"],
-                "pattern_similarity": item["pattern_similarity"],
-                "reasons": item["reasons"],
-            }
+            {"episode_id": item["episode"]["episode_id"],
+             "case_id": item["episode"]["case_id"],
+             "score": item["score"], "base_score": item["base_score"],
+             "pattern_similarity": item["pattern_similarity"],
+             "reasons": item["reasons"]}
             for item in selected
         ],
         "episodes": [item["episode"] for item in selected],
@@ -554,9 +516,8 @@ def case_memory_lookup(
     return None
 
 
-def _memory_episode_hint(
-    episode: dict[str, Any], reasons: list[str], current_contract_sha256: str | None = None
-) -> dict[str, Any]:
+def _memory_episode_hint(episode: dict[str, Any], reasons: list[str],
+                         current_contract_sha256: str | None = None) -> dict[str, Any]:
     outcome = episode.get("outcome") or {}
     hint: dict[str, Any] = {
         "episode_id": episode.get("episode_id"),
@@ -571,38 +532,28 @@ def _memory_episode_hint(
             "truth_address": outcome.get("truth_address"),
         },
     }
-    if (
-        current_contract_sha256 is not None
-        and episode.get("contract_sha256") != current_contract_sha256
-    ):
-        hint["contract_note"] = (
-            "episode was recorded under a DIFFERENT frozen "
-            "contract; adapt reject channel/expected outputs to "
-            "the CURRENT contract and cases"
-        )
+    if (current_contract_sha256 is not None
+            and episode.get("contract_sha256") != current_contract_sha256):
+        hint["contract_note"] = ("episode was recorded under a DIFFERENT frozen "
+                                 "contract; adapt reject channel/expected outputs to "
+                                 "the CURRENT contract and cases")
     return hint
 
 
 def localiser_memory_hints(
-    retrieval: dict[str, Any],
-    *,
-    current_contract_sha256: str | None = None,
+    retrieval: dict[str, Any], *, current_contract_sha256: str | None = None,
     budget_chars: int | None = None,
 ) -> str | None:
     """Bounded hint block for the blind localiser prompt (other cases only)."""
     items = []
     for item in retrieval.get("retrieved") or []:
         episode = next(
-            (
-                e
-                for e in retrieval.get("episodes") or []
-                if e.get("episode_id") == item["episode_id"]
-            ),
-            None,
-        )
+            (e for e in retrieval.get("episodes") or []
+             if e.get("episode_id") == item["episode_id"]), None)
         if episode is None:
             continue
-        hint = _memory_episode_hint(episode, item.get("reasons") or [], current_contract_sha256)
+        hint = _memory_episode_hint(episode, item.get("reasons") or [],
+                                    current_contract_sha256)
         strategy = episode.get("accepted_strategy")
         if strategy:
             hint["accepted_site"] = {
@@ -621,11 +572,11 @@ def localiser_memory_hints(
         return None
     payload = {
         "usage_rule": "These episodes come from OTHER frozen cases (training cases). "
-        "They are hints only: the current binary, contract and cases are "
-        "authoritative. A site/predicate that worked or failed elsewhere "
-        "may be wrong here; do not copy contract-specific expected outputs "
-        "or reject channels blindly. You must still rank hypotheses from "
-        "the CURRENT candidate list.",
+                      "They are hints only: the current binary, contract and cases are "
+                      "authoritative. A site/predicate that worked or failed elsewhere "
+                      "may be wrong here; do not copy contract-specific expected outputs "
+                      "or reject channels blindly. You must still rank hypotheses from "
+                      "the CURRENT candidate list.",
         "retrieved_episodes": items,
     }
     fitted = _fit_budget(payload, budget_chars if budget_chars is not None else MAX_HINT_CHARS)
@@ -635,25 +586,19 @@ def localiser_memory_hints(
 
 
 def repair_memory_hints(
-    retrieval: dict[str, Any],
-    *,
-    current_contract_sha256: str | None = None,
+    retrieval: dict[str, Any], *, current_contract_sha256: str | None = None,
     budget_chars: int | None = None,
 ) -> str | None:
     """Bounded hint block for the blind repair prompt (other cases only)."""
     items = []
     for item in retrieval.get("retrieved") or []:
         episode = next(
-            (
-                e
-                for e in retrieval.get("episodes") or []
-                if e.get("episode_id") == item["episode_id"]
-            ),
-            None,
-        )
+            (e for e in retrieval.get("episodes") or []
+             if e.get("episode_id") == item["episode_id"]), None)
         if episode is None:
             continue
-        hint = _memory_episode_hint(episode, item.get("reasons") or [], current_contract_sha256)
+        hint = _memory_episode_hint(episode, item.get("reasons") or [],
+                                    current_contract_sha256)
         strategy = episode.get("accepted_strategy")
         if strategy:
             hint["accepted_strategy"] = {
@@ -672,12 +617,12 @@ def repair_memory_hints(
         return None
     payload = {
         "usage_rule": "These episodes come from OTHER frozen cases (training cases). "
-        "They are hints only: the current contract/cases are authoritative. "
-        "Keep only the transferable lesson (site choice, operand slot, "
-        "atom composition, failure attribution); re-derive the predicate, "
-        "reject channel and expected outputs for the CURRENT contract, and "
-        "respect the current stub budget. Never copy a verdict or expected "
-        "output from memory.",
+                      "They are hints only: the current contract/cases are authoritative. "
+                      "Keep only the transferable lesson (site choice, operand slot, "
+                      "atom composition, failure attribution); re-derive the predicate, "
+                      "reject channel and expected outputs for the CURRENT contract, and "
+                      "respect the current stub budget. Never copy a verdict or expected "
+                      "output from memory.",
         "retrieved_episodes": items,
     }
     fitted = _fit_budget(payload, budget_chars if budget_chars is not None else MAX_HINT_CHARS)
@@ -698,8 +643,8 @@ def _arm_metrics(arm_dir: str | Path) -> dict[str, Any]:
         case_id = row["case_id"]
         if case_id not in loc_ids:
             raise ValueError(
-                f"arm {arm_dir}: repair case {case_id!r} is not in the localisation case list"
-            )
+                f"arm {arm_dir}: repair case {case_id!r} is not in the "
+                "localisation case list")
         case_dir = arm_dir / "cases" / case_id
         repair_path = case_dir / "repair-result.json"
         if not repair_path.is_file():
@@ -707,34 +652,32 @@ def _arm_metrics(arm_dir: str | Path) -> dict[str, Any]:
             # per-case evidence file; never silently count it as 0 attempts.
             raise ValueError(
                 f"arm {arm_dir}: summary declares repair case {case_id!r} "
-                "but cases/<case>/repair-result.json is missing"
-            )
+                "but cases/<case>/repair-result.json is missing")
         repair = json.loads(repair_path.read_text(encoding="utf-8"))
         if not isinstance(repair, dict):
             raise ValueError(
-                f"arm {arm_dir}: case {case_id!r} repair-result.json must be an object"
-            )
+                f"arm {arm_dir}: case {case_id!r} repair-result.json must "
+                "be an object")
         if repair.get("case_id") not in (None, case_id):
             raise ValueError(
                 f"arm {arm_dir}: case {case_id!r} repair-result.json "
-                f"case_id mismatch ({repair.get('case_id')!r})"
-            )
+                f"case_id mismatch ({repair.get('case_id')!r})")
         attempts = repair.get("attempts")
         if not isinstance(attempts, list):
             raise ValueError(
-                f"arm {arm_dir}: case {case_id!r} repair-result.json has no attempts list"
-            )
+                f"arm {arm_dir}: case {case_id!r} repair-result.json has "
+                "no attempts list")
         attempts_by_case[case_id] = len(attempts)
         # Only attempts that actually reached U.guest_verify count as guest
         # verifications; engine/schema/compliance rejections do not.
-        computed_guest = sum(1 for attempt in attempts if attempt_guest_executed(attempt))
+        computed_guest = sum(
+            1 for attempt in attempts if attempt_guest_executed(attempt))
         declared_guest = repair.get("guest_verifications")
         if declared_guest is not None and int(declared_guest) != computed_guest:
             raise ValueError(
                 f"arm {arm_dir}: case {case_id!r} guest_verifications "
                 f"mismatch (declared {declared_guest}, computed "
-                f"{computed_guest})"
-            )
+                f"{computed_guest})")
         guest_by_case[case_id] = computed_guest
     return {
         "cases": [row["case_id"] for row in loc_cases],
@@ -758,19 +701,20 @@ def _arm_metrics(arm_dir: str | Path) -> dict[str, Any]:
                 "repair_attempts": attempts_by_case.get(row["case_id"], 0),
                 "guest_verifications": guest_by_case.get(row["case_id"], 0),
                 "repair_accepted": next(
-                    (r["accepted"] for r in repair_cases if r["case_id"] == row["case_id"]), None
-                ),
+                    (r["accepted"] for r in repair_cases
+                     if r["case_id"] == row["case_id"]), None),
                 "failure_class": next(
-                    (r["failure_class"] for r in repair_cases if r["case_id"] == row["case_id"]),
-                    None,
-                ),
+                    (r["failure_class"] for r in repair_cases
+                     if r["case_id"] == row["case_id"]), None),
             }
             for row in loc_cases
         },
     }
 
 
-def compare_arms(baseline_dir: str | Path, memory_dir: str | Path) -> dict[str, Any]:
+def compare_arms(
+    baseline_dir: str | Path, memory_dir: str | Path
+) -> dict[str, Any]:
     """Deterministic baseline-vs-memory comparison (delta-P, transfer, cost)."""
     base = _arm_metrics(baseline_dir)
     mem = _arm_metrics(memory_dir)
@@ -796,13 +740,11 @@ def compare_arms(baseline_dir: str | Path, memory_dir: str | Path) -> dict[str, 
             repair_gained.append(case_id)
         if b.get("repair_accepted") and not m.get("repair_accepted"):
             repair_lost.append(case_id)
-        if (b.get("repair_accepted") and not m.get("repair_accepted")) or (
-            b.get("top1_hit") and not m.get("top1_hit")
-        ):
+        if ((b.get("repair_accepted") and not m.get("repair_accepted"))
+                or (b.get("top1_hit") and not m.get("top1_hit"))):
             negative_transfer.append(case_id)
         per_case[case_id] = {
-            "baseline": b,
-            "memory": m,
+            "baseline": b, "memory": m,
             "repair_attempts_delta": (m.get("repair_attempts") or 0)
             - (b.get("repair_attempts") or 0),
             "guest_verifications_delta": (m.get("guest_verifications") or 0)
@@ -825,12 +767,8 @@ def compare_arms(baseline_dir: str | Path, memory_dir: str | Path) -> dict[str, 
             "repair_attempts": mem["repair_attempts"] - base["repair_attempts"],
             "repair_accepted_rate": (
                 (mem["repair_accepted"] / mem["repair_attempted"] if mem["repair_attempted"] else 0)
-                - (
-                    base["repair_accepted"] / base["repair_attempted"]
-                    if base["repair_attempted"]
-                    else 0
-                )
-            ),
+                - (base["repair_accepted"] / base["repair_attempted"]
+                   if base["repair_attempted"] else 0)),
             "tokens_total": mem["tokens_total"] - base["tokens_total"],
             "guest_verifications": mem["guest_verifications"] - base["guest_verifications"],
         },

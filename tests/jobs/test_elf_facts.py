@@ -99,7 +99,8 @@ def test_non_elf_and_corrupt_bytes_are_invalid() -> None:
 
 def test_overlapping_load_segments_are_invalid() -> None:
     ident = b"\x7fELF" + bytes([2, 1, 1, 0]) + bytes(8)
-    ehdr = struct.pack("<HHIQQQIHHHHHH", 2, 62, 1, 0x401000, 64, 0, 0, 64, 56, 2, 0, 0, 0)
+    ehdr = struct.pack("<HHIQQQIHHHHHH", 2, 62, 1, 0x401000, 64, 0, 0,
+                       64, 56, 2, 0, 0, 0)
     ph1 = struct.pack("<IIQQQQQQ", 1, 5, 0, 0x400000, 0x400000, 80, 80, 0x1000)
     ph2 = struct.pack("<IIQQQQQQ", 1, 5, 60, 0x400000, 0x400000, 80, 80, 0x1000)
     data = ident + ehdr + ph1 + ph2
@@ -109,10 +110,10 @@ def test_overlapping_load_segments_are_invalid() -> None:
 
 def test_well_formed_elfs_outside_matrix_are_unsupported() -> None:
     cases = [
-        (minimal_elf(etype=3), "elf_unsupported_type"),  # ET_DYN/PIE
-        (minimal_elf(etype=1), "elf_unsupported_type"),  # ET_REL
-        (minimal_elf(machine=183), "elf_unsupported_machine"),  # AArch64
-        (minimal_elf(osabi=9), "elf_unsupported_os_abi"),  # FreeBSD
+        (minimal_elf(etype=3), "elf_unsupported_type"),          # ET_DYN/PIE
+        (minimal_elf(etype=1), "elf_unsupported_type"),          # ET_REL
+        (minimal_elf(machine=183), "elf_unsupported_machine"),   # AArch64
+        (minimal_elf(osabi=9), "elf_unsupported_os_abi"),        # FreeBSD
     ]
     for data, reason in cases:
         kind, reasons = classify_elf(analyze_elf_facts(data))
@@ -120,13 +121,15 @@ def test_well_formed_elfs_outside_matrix_are_unsupported() -> None:
         assert reason in reasons, (reason, reasons)
     # ELF32 minimal header is well-formed but unsupported class
     ident32 = b"\x7fELF" + bytes([1, 1, 1, 0]) + bytes(8)
-    ehdr32 = struct.pack("<HHIIIIIHHHHHH", 2, 3, 1, 0x8048000, 52, 0, 0, 52, 32, 1, 0, 0, 0)
+    ehdr32 = struct.pack("<HHIIIIIHHHHHH", 2, 3, 1, 0x8048000, 52, 0, 0,
+                         52, 32, 1, 0, 0, 0)
     ph32 = struct.pack("<IIIIIIII", 1, 0, 0x8048000, 0x8048000, 84, 84, 5, 0x1000)
     kind, reasons = classify_elf(analyze_elf_facts(ident32 + ehdr32 + ph32))
     assert kind == "unsupported" and "elf_unsupported_class" in reasons
     # big-endian ELF64 header (well formed) is unsupported endianness
     ident_be = b"\x7fELF" + bytes([2, 2, 1, 0]) + bytes(8)
-    ehdr_be = struct.pack(">HHIQQQIHHHHHH", 2, 62, 1, 0x401000, 64, 0, 0, 64, 56, 1, 0, 0, 0)
+    ehdr_be = struct.pack(">HHIQQQIHHHHHH", 2, 62, 1, 0x401000, 64, 0, 0,
+                          64, 56, 1, 0, 0, 0)
     ph_be = struct.pack(">IIQQQQQQ", 1, 5, 0, 0x400000, 0x400000, 120, 120, 0x1000)
     kind, reasons = classify_elf(analyze_elf_facts(ident_be + ehdr_be + ph_be))
     assert kind == "unsupported" and "elf_unsupported_endianness" in reasons
@@ -137,7 +140,6 @@ def test_section_headers_missing_is_not_invalid() -> None:
     facts = analyze_elf_facts(stripped)
     assert facts["section_headers_present"] is False
     assert classify_elf(facts)[0] == "supported"
-
 
 def test_non_current_e_version_is_invalid() -> None:
     data = minimal_elf(e_version=2)
@@ -150,20 +152,8 @@ def test_non_current_e_version_is_invalid() -> None:
 def test_normal_et_rel_without_program_headers_is_unsupported() -> None:
     ident = b"\x7fELF" + bytes([2, 1, 1, 0]) + bytes(8)
     ehdr = struct.pack(
-        "<HHIQQQIHHHHHH",
-        1,
-        62,
-        1,
-        0,
-        0,
-        0,
-        0,
-        64,
-        0,
-        0,
-        0,
-        0,
-        0,
+        "<HHIQQQIHHHHHH", 1, 62, 1, 0, 0, 0, 0,
+        64, 0, 0, 0, 0, 0,
     )
     data = ident + ehdr
     facts = analyze_elf_facts(data)
@@ -176,3 +166,4 @@ def test_normal_et_rel_without_program_headers_is_unsupported() -> None:
     kind, reasons = classify_elf(facts)
     assert kind == "unsupported"
     assert "elf_unsupported_type" in reasons
+

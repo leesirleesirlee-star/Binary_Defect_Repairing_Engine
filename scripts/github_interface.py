@@ -102,14 +102,12 @@ def commits(limit: int) -> list[dict[str, Any]]:
         commit = commit if isinstance(commit, dict) else {}
         author = commit.get("author") if isinstance(commit.get("author"), dict) else {}
         message = str(commit.get("message") or "").splitlines()
-        rows.append(
-            {
-                "sha": str(item.get("sha") or "")[:12],
-                "message": (message[0] if message else "")[:160],
-                "author": author.get("name"),
-                "date": author.get("date"),
-            }
-        )
+        rows.append({
+            "sha": str(item.get("sha") or "")[:12],
+            "message": (message[0] if message else "")[:160],
+            "author": author.get("name"),
+            "date": author.get("date"),
+        })
     return rows
 
 
@@ -119,27 +117,19 @@ def pulls(state: str) -> list[dict[str, Any]]:
     rows = []
     for item in data if isinstance(data, list) else []:
         user = item.get("user") if isinstance(item.get("user"), dict) else {}
-        rows.append(
-            {
-                "number": item.get("number"),
-                "title": item.get("title"),
-                "state": item.get("state"),
-                "draft": bool(item.get("draft")),
-                "user": user.get("login"),
-                "html_url": item.get("html_url"),
-            }
-        )
+        rows.append({
+            "number": item.get("number"),
+            "title": item.get("title"),
+            "state": item.get("state"),
+            "draft": bool(item.get("draft")),
+            "user": user.get("login"),
+            "html_url": item.get("html_url"),
+        })
     return rows
 
 
-def publish_evolve(
-    title: str,
-    body: str,
-    file_path: str,
-    file_content: str,
-    branch: str | None = None,
-    revision: int | None = None,
-) -> dict[str, Any]:
+def publish_evolve(title: str, body: str, file_path: str, file_content: str,
+                   branch: str | None = None, revision: int | None = None) -> dict[str, Any]:
     """Guard the only write action: create a branch + report file + pull request.
 
     Idempotent: the branch is deterministic per ledger revision, and an existing
@@ -149,47 +139,30 @@ def publish_evolve(
         branch = "evolve/report-rev" + str(revision)
     branch = branch or ("evolve/report-" + time.strftime("%Y%m%d-%H%M%S"))
     owner = slug().split("/")[0]
-    existing = request("GET", "/repos/" + slug() + "/pulls?state=open&head=" + owner + ":" + branch)
+    existing = request(
+        "GET", "/repos/" + slug() + "/pulls?state=open&head=" + owner + ":" + branch
+    )
     if isinstance(existing, list) and existing:
         first = existing[0]
-        return {
-            "number": first.get("number"),
-            "html_url": first.get("html_url"),
-            "branch": branch,
-            "created": False,
-        }
+        return {"number": first.get("number"), "html_url": first.get("html_url"),
+                "branch": branch, "created": False}
     base_ref = request("GET", "/repos/" + slug() + "/git/ref/heads/main")
     base_sha = base_ref["object"]["sha"]
     base_commit = request("GET", "/repos/" + slug() + "/git/commits/" + base_sha)
     base_tree = base_commit["tree"]["sha"]
-    blob = request(
-        "POST", "/repos/" + slug() + "/git/blobs", {"content": file_content, "encoding": "utf-8"}
-    )
+    blob = request("POST", "/repos/" + slug() + "/git/blobs",
+                   {"content": file_content, "encoding": "utf-8"})
     entry = {"path": file_path, "mode": "100644", "type": "blob", "sha": blob["sha"]}
-    tree = request(
-        "POST", "/repos/" + slug() + "/git/trees", {"base_tree": base_tree, "tree": [entry]}
-    )
-    commit = request(
-        "POST",
-        "/repos/" + slug() + "/git/commits",
-        {"message": title, "tree": tree["sha"], "parents": [base_sha]},
-    )
-    request(
-        "POST",
-        "/repos/" + slug() + "/git/refs",
-        {"ref": "refs/heads/" + branch, "sha": commit["sha"]},
-    )
-    pull = request(
-        "POST",
-        "/repos/" + slug() + "/pulls",
-        {"title": title, "head": branch, "base": "main", "body": body},
-    )
-    return {
-        "number": pull.get("number"),
-        "html_url": pull.get("html_url"),
-        "branch": branch,
-        "created": True,
-    }
+    tree = request("POST", "/repos/" + slug() + "/git/trees",
+                   {"base_tree": base_tree, "tree": [entry]})
+    commit = request("POST", "/repos/" + slug() + "/git/commits",
+                     {"message": title, "tree": tree["sha"], "parents": [base_sha]})
+    request("POST", "/repos/" + slug() + "/git/refs",
+            {"ref": "refs/heads/" + branch, "sha": commit["sha"]})
+    pull = request("POST", "/repos/" + slug() + "/pulls",
+                   {"title": title, "head": branch, "base": "main", "body": body})
+    return {"number": pull.get("number"), "html_url": pull.get("html_url"),
+            "branch": branch, "created": True}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -220,9 +193,8 @@ def main(argv: list[str] | None = None) -> int:
             value = pulls(args.state)
         else:
             content = Path(args.file_content_file).read_text(encoding="utf-8")
-            value = publish_evolve(
-                args.title, args.body, args.file_path, content, args.branch or None, args.revision
-            )
+            value = publish_evolve(args.title, args.body, args.file_path, content,
+                                   args.branch or None, args.revision)
     except (GitHubError, OSError) as error:
         print(str(error), file=sys.stderr)
         return 1

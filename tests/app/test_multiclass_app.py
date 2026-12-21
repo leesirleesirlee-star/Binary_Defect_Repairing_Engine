@@ -77,14 +77,10 @@ def _upload(client: TestClient, fixture: Path, **extra: Any) -> Any:
         "binary_base64": _b64((fixture / "vuln.elf").read_bytes()),
         "defect": "multi-class console test",
         "case_files": [
-            {
-                "name": "valid.json",
-                "content_base64": _b64(json.dumps({"valid": valid}).encode("utf-8")),
-            },
-            {
-                "name": "poc.json",
-                "content_base64": _b64(json.dumps({"invalid": invalid}).encode("utf-8")),
-            },
+            {"name": "valid.json",
+             "content_base64": _b64(json.dumps({"valid": valid}).encode("utf-8"))},
+            {"name": "poc.json",
+             "content_base64": _b64(json.dumps({"invalid": invalid}).encode("utf-8"))},
         ],
     }
     payload.update(extra)
@@ -127,7 +123,6 @@ def _fake_analyze_v2(output: dict[str, Any]) -> Any:
             "analysis_status": "ok",
             "unsupported_detail": None,
         }
-
     return analyze
 
 
@@ -150,12 +145,8 @@ def test_registry_module_is_validated_data() -> None:
     assert classes.supported_classes()["null-pointer-dereference"] == "null_guard"
     budget = classes.class_budget("null-pointer-dereference")
     assert budget["primitive"] == "null_guard"
-    assert (
-        budget["code_bytes"],
-        budget["data_bytes"],
-        budget["sites"],
-        budget["redirect_bytes"],
-    ) == (256, 64, 1, 5)
+    assert (budget["code_bytes"], budget["data_bytes"], budget["sites"],
+            budget["redirect_bytes"]) == (256, 64, 1, 5)
     assert "guest" in classes.evidence_zh(V2_FIXTURE_ID)
     assert classes.evidence_zh("stack-overflow-01") != classes.evidence_zh(V2_FIXTURE_ID)
     with pytest.raises(classes.UnknownFixtureError):
@@ -227,10 +218,9 @@ def test_task_creation_with_a_schema2_fixture(client: TestClient) -> None:
     assert task["contract_revision"] == 2
     assert task["contract_sha256"] == _sha(V2 / "contract.json")
     assert task["corpus"]["total"] == len(_read(V2 / "cases" / "cases.json")["cases"])
-    assert (
-        task["review_binding_digest"]
-        == fixture_module.snapshot(V2_FIXTURE_ID)["review_binding_digest"]
-    )
+    assert task["review_binding_digest"] == fixture_module.snapshot(V2_FIXTURE_ID)[
+        "review_binding_digest"
+    ]
     assert task["binary"]["sha256"] == _read(V2 / "fixture-manifest.json")["binary"]["sha256"]
 
     listed = client.get("/api/tasks").json()["tasks"]
@@ -312,34 +302,17 @@ def test_snapshot_rejects_an_unknown_fixture_id() -> None:
 @pytest.mark.parametrize(
     ("defect_class", "primitive_zh", "parameters", "must_contain", "forbidden"),
     [
-        (
-            "heap-buffer-overflow",
-            "长度守卫",
-            {"capacity_bytes": 32, "max_valid_input_bytes": 31},
-            ["堆目标容量 32 字节", "length_guard", "fd 2"],
-            ["strcpy", "尾部守卫跳板"],
-        ),
-        (
-            "null-pointer-dereference",
-            "空指针守卫",
-            {"capacity_bytes": 32},
-            ["rdi", "null_guard", "fd 2"],
-            ["strcpy", "31 字节", "尾部守卫跳板"],
-        ),
-        (
-            "use-after-free",
-            "调用旁路",
-            {},
-            ["NOP", "bypass_call", "泄漏"],
-            ["strcpy", "31 字节", "尾部守卫跳板"],
-        ),
-        (
-            "uncontrolled-format-string",
-            "格式字面量化",
-            {"max_valid_input_bytes": 63, "forbidden_byte": 37},
-            ['"%s"', "format_literalize", "转换指令"],
-            ["strcpy", "31 字节", "尾部守卫跳板"],
-        ),
+        ("heap-buffer-overflow", "长度守卫",
+         {"capacity_bytes": 32, "max_valid_input_bytes": 31},
+         ["堆目标容量 32 字节", "length_guard", "fd 2"], ["strcpy", "尾部守卫跳板"]),
+        ("null-pointer-dereference", "空指针守卫", {"capacity_bytes": 32},
+         ["rdi", "null_guard", "fd 2"], ["strcpy", "31 字节", "尾部守卫跳板"]),
+        ("use-after-free", "调用旁路", {},
+         ["NOP", "bypass_call", "泄漏"], ["strcpy", "31 字节", "尾部守卫跳板"]),
+        ("uncontrolled-format-string", "格式字面量化",
+         {"max_valid_input_bytes": 63, "forbidden_byte": 37},
+         ["\"%s\"", "format_literalize", "转换指令"],
+         ["strcpy", "31 字节", "尾部守卫跳板"]),
     ],
 )
 def test_plan_cards_are_class_aware(
@@ -426,10 +399,9 @@ def test_upload_wires_a_feasible_template_plan_for_a_schema2_fixture(
     assert task["g4"]["supported"] is True
     assert task["g4"]["plan_mode"] == "template"
     assert task["contract_sha256"] == _sha(V2 / "contract.json")
-    assert (
-        task["review_binding_digest"]
-        == fixture_module.snapshot(V2_FIXTURE_ID)["review_binding_digest"]
-    )
+    assert task["review_binding_digest"] == fixture_module.snapshot(V2_FIXTURE_ID)[
+        "review_binding_digest"
+    ]
 
     plans = body["plans"]
     assert len(plans) == 3
@@ -546,7 +518,9 @@ def test_template_plan_select_approve_and_start_permits_the_run(
     plan_card = body["plans"][0]
     plan = _read(REPO / plan_card["plan_path"])
 
-    selected = client.post(f"/api/tasks/{task_id}/g4/select", json={"option_id": plan_card["id"]})
+    selected = client.post(
+        f"/api/tasks/{task_id}/g4/select", json={"option_id": plan_card["id"]}
+    )
     assert selected.status_code == 200, selected.text
     selected_task = selected.json()["task"]
     assert selected_task["plan"] == plan_card["plan_path"]
@@ -618,14 +592,11 @@ def test_probe_marks_a_frozen_v2_fixture_as_template_repairable(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(g4, "analyze_binary", _fake_analyze_v2({}))
-    response = client.post(
-        "/api/tasks/probe",
-        json={
-            "binary_name": "vuln.elf",
-            "binary_base64": _b64((V2 / "vuln.elf").read_bytes()),
-            "declared_class": "null-pointer-dereference",
-        },
-    )
+    response = client.post("/api/tasks/probe", json={
+        "binary_name": "vuln.elf",
+        "binary_base64": _b64((V2 / "vuln.elf").read_bytes()),
+        "declared_class": "null-pointer-dereference",
+    })
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["supported"] is False  # the signed scope is still the stack fixture
@@ -658,7 +629,8 @@ def test_declared_class_never_turns_an_unknown_binary_into_support(
         "binary_base64": _b64((STACK / "vuln.elf").read_bytes() + b"\n"),
         "declared_class": "null-pointer-dereference",
         "case_files": [
-            {"name": "valid.json", "content_base64": _b64(json.dumps(cases).encode("utf-8"))},
+            {"name": "valid.json",
+             "content_base64": _b64(json.dumps(cases).encode("utf-8"))},
         ],
     }
     response = client.post("/api/tasks/upload", json=payload)
@@ -701,7 +673,8 @@ def test_fixture_payload_is_registry_driven(client: TestClient) -> None:
     assert body["fixture_id"] == V2_FIXTURE_ID
     assert body["defect_class"] == "null-pointer-dereference"
     assert base64.b64decode(body["binary_base64"]) == (V2 / "vuln.elf").read_bytes()
-    decoded = [json.loads(base64.b64decode(item["content_base64"])) for item in body["case_files"]]
+    decoded = [json.loads(base64.b64decode(item["content_base64"]))
+               for item in body["case_files"]]
     assert any(item.get("valid") for item in decoded)
     assert any(item.get("invalid") for item in decoded)
     missing = client.get("/api/g4/fixture?fixture_id=no-such-fixture")
@@ -824,57 +797,36 @@ def test_runner_dispatches_schema2_with_exact_cli_args(
         task["plan"] = plan_relative
         _write_task(tmp_path, task)
         calls: list[list[str]] = []
-        monkeypatch.setattr(
-            run_task, "_run_cli_process", _fake_cli(calls, record_name="candidate-v2.json")
-        )
-        code = run_task.main(
-            ["--task", TASK_ID, "--var-root", str(tmp_path), "--repo-root", str(REPO)]
-        )
+        monkeypatch.setattr(run_task, "_run_cli_process",
+                            _fake_cli(calls, record_name="candidate-v2.json"))
+        code = run_task.main(["--task", TASK_ID, "--var-root", str(tmp_path),
+                              "--repo-root", str(REPO)])
         assert code == 0
         summary = json.loads(capsys.readouterr().out)
     finally:
         plan_path.unlink(missing_ok=True)
 
-    fixture = REPO / "fixtures" / V2_FIXTURE_ID
+    fixture = (REPO / "fixtures" / V2_FIXTURE_ID)
     artifacts = tmp_path / "artifacts" / TASK_ID
     assert calls[0] == [
-        sys.executable,
-        "-m",
-        "pipeline.analyze",
-        "--fixture-dir",
-        str(fixture),
-        "--out-dir",
-        str(artifacts),
+        sys.executable, "-m", "pipeline.analyze",
+        "--fixture-dir", str(fixture), "--out-dir", str(artifacts),
     ]
     assert calls[1] == [
-        sys.executable,
-        "-m",
-        "pipeline.repair.apply_plan",
-        "--fixture-dir",
-        str(fixture),
-        "--plan",
-        str((REPO / plan_relative).resolve()),
-        "--out-dir",
-        str(artifacts),
+        sys.executable, "-m", "pipeline.repair.apply_plan",
+        "--fixture-dir", str(fixture),
+        "--plan", str((REPO / plan_relative).resolve()),
+        "--out-dir", str(artifacts),
     ]
     assert calls[2] == [
-        sys.executable,
-        "-m",
-        "pipeline.verify.verdict",
-        "--fixture-dir",
-        str(fixture),
-        "--contract",
-        str(fixture / "contract.json"),
-        "--cases",
-        str(fixture / "cases" / "cases.json"),
-        "--manifest",
-        str(artifacts / "edit-manifest.json"),
-        "--original-elf",
-        str(fixture / "vuln.elf"),
-        "--candidate-elf",
-        str(artifacts / "candidate.elf"),
-        "--out",
-        str(artifacts / "verdict.json"),
+        sys.executable, "-m", "pipeline.verify.verdict",
+        "--fixture-dir", str(fixture),
+        "--contract", str(fixture / "contract.json"),
+        "--cases", str(fixture / "cases" / "cases.json"),
+        "--manifest", str(artifacts / "edit-manifest.json"),
+        "--original-elf", str(fixture / "vuln.elf"),
+        "--candidate-elf", str(artifacts / "candidate.elf"),
+        "--out", str(artifacts / "verdict.json"),
     ]
     assert "--observations" not in calls[2]
     assert summary["execution"] == "completed"
@@ -883,7 +835,8 @@ def test_runner_dispatches_schema2_with_exact_cli_args(
     assert verdict["verdict"] == "unverified"
     records = _journal(tmp_path)
     assert "verified_against_stated_criteria" not in json.dumps(records)
-    evaluations = [record["payload"] for record in records if record["type"] == "verification"]
+    evaluations = [record["payload"] for record in records
+                   if record["type"] == "verification"]
     assert evaluations and evaluations[0]["verdict"] == "unverified"
     assert (artifacts / "candidate-v2.json").is_file()
     assert not (artifacts / "candidate-v1.json").exists()
@@ -906,15 +859,10 @@ def test_runner_passes_observations_only_when_present(
         artifacts.mkdir(parents=True)
         (artifacts / "observations-candidate.json").write_text("{}", encoding="utf-8")
         calls: list[list[str]] = []
-        monkeypatch.setattr(
-            run_task, "_run_cli_process", _fake_cli(calls, record_name="candidate-v2.json")
-        )
-        assert (
-            run_task.main(
-                ["--task", TASK_ID, "--var-root", str(tmp_path), "--repo-root", str(REPO)]
-            )
-            == 0
-        )
+        monkeypatch.setattr(run_task, "_run_cli_process",
+                            _fake_cli(calls, record_name="candidate-v2.json"))
+        assert run_task.main(["--task", TASK_ID, "--var-root", str(tmp_path),
+                              "--repo-root", str(REPO)]) == 0
         capsys.readouterr()
     finally:
         plan_path.unlink(missing_ok=True)
@@ -933,13 +881,10 @@ def test_runner_schema2_without_plan_refuses_before_repair(
     task = _runner_task(V2_FIXTURE_ID)  # no task.plan: never reuse FixPlanV1
     _write_task(tmp_path, task)
     calls: list[list[str]] = []
-    monkeypatch.setattr(
-        run_task, "_run_cli_process", _fake_cli(calls, record_name="candidate-v2.json")
-    )
-    assert (
-        run_task.main(["--task", TASK_ID, "--var-root", str(tmp_path), "--repo-root", str(REPO)])
-        == 0
-    )
+    monkeypatch.setattr(run_task, "_run_cli_process",
+                        _fake_cli(calls, record_name="candidate-v2.json"))
+    assert run_task.main(["--task", TASK_ID, "--var-root", str(tmp_path),
+                          "--repo-root", str(REPO)]) == 0
     summary = json.loads(capsys.readouterr().out)
     assert summary["reason_code"] == "repair_plan_missing"
     assert len(calls) == 1  # analysis only; no repair/verify child was spawned
@@ -951,47 +896,30 @@ def test_runner_legacy_schema1_cli_is_unchanged(
 ) -> None:
     _write_task(tmp_path, _runner_task("stack-overflow-01"))
     calls: list[list[str]] = []
-    monkeypatch.setattr(
-        run_task, "_run_cli_process", _fake_cli(calls, record_name="candidate-v1.json")
-    )
-    assert (
-        run_task.main(["--task", TASK_ID, "--var-root", str(tmp_path), "--repo-root", str(REPO)])
-        == 0
-    )
+    monkeypatch.setattr(run_task, "_run_cli_process",
+                        _fake_cli(calls, record_name="candidate-v1.json"))
+    assert run_task.main(["--task", TASK_ID, "--var-root", str(tmp_path),
+                          "--repo-root", str(REPO)]) == 0
     summary = json.loads(capsys.readouterr().out)
     assert summary["reason_code"] == "verify_observations_missing"
 
     fixture = REPO / "fixtures" / "stack-overflow-01"
     artifacts = tmp_path / "artifacts" / TASK_ID
     assert calls[0] == [
-        sys.executable,
-        "-m",
-        "pipeline.analyze",
-        "--elf",
-        str(fixture / "vuln.elf"),
-        "--out-dir",
-        str(artifacts),
+        sys.executable, "-m", "pipeline.analyze",
+        "--elf", str(fixture / "vuln.elf"), "--out-dir", str(artifacts),
     ]
     assert calls[1] == [
-        sys.executable,
-        "-m",
-        "pipeline.repair.apply_fixplan",
-        "--elf",
-        str(fixture / "vuln.elf"),
-        "--plan",
-        str((REPO / "docs/audit/fix-plan-v1.json").resolve()),
-        "--out-dir",
-        str(artifacts),
-        "--fixture-id",
-        "stack-overflow-01",
+        sys.executable, "-m", "pipeline.repair.apply_fixplan",
+        "--elf", str(fixture / "vuln.elf"),
+        "--plan", str((REPO / "docs/audit/fix-plan-v1.json").resolve()),
+        "--out-dir", str(artifacts),
+        "--fixture-id", "stack-overflow-01",
     ]
     assert len(calls) == 2  # v1 verify still skips when observations are missing
     records = _journal(tmp_path)
-    errors = {
-        record["payload"]["correlation_id"]: record["payload"]["code"]
-        for record in records
-        if record["type"] == "error"
-    }
+    errors = {record["payload"]["correlation_id"]: record["payload"]["code"]
+              for record in records if record["type"] == "error"}
     assert errors["verify"] == "verify_observations_missing"
 
 
@@ -1000,17 +928,11 @@ def test_runner_legacy_schema1_cli_is_unchanged(
 # ---------------------------------------------------------------------------
 def test_assistant_fallback_is_class_aware_and_legacy_text_is_unchanged() -> None:
     cases_sha = _sha(V2 / "cases" / "cases.json")
-    corpus = [
-        {
-            "type": "corpus_update",
-            "payload": {
-                "fixture_id": V2_FIXTURE_ID,
-                "counts": {"valid": 5, "invalid": 2},
-                "total": 7,
-                "cases_sha256": cases_sha,
-            },
-        }
-    ]
+    corpus = [{
+        "type": "corpus_update",
+        "payload": {"fixture_id": V2_FIXTURE_ID, "counts": {"valid": 5, "invalid": 2},
+                    "total": 7, "cases_sha256": cases_sha},
+    }]
     class_envelope = assistant.respond(
         {"id": "tsk_1", "defect_class": "null-pointer-dereference"},
         corpus,
@@ -1064,6 +986,8 @@ def test_live_audit_is_limited_to_the_signed_class(client: TestClient) -> None:
     assert audit["class_supported"] is True
     assert audit["defect_class"] == "stack-buffer-overflow"
     v2 = client.post("/api/tasks", json={"fixture_id": V2_FIXTURE_ID}).json()
-    blocked = client.post(f"/api/tasks/{v2['id']}/audit/live", json={})
+    blocked = client.post(
+        f"/api/tasks/{v2['id']}/audit/live", json={}
+    )
     assert blocked.status_code == 409
     assert blocked.json()["detail"]["code"] == "audit_unsupported"

@@ -1,5 +1,4 @@
 """S3-S5 preview journal content: every card is synthetic and no success leaks."""
-
 from __future__ import annotations
 
 from app.journal import read_records
@@ -23,17 +22,12 @@ def test_preview_covers_plan_cards_without_success(tmp_path, monkeypatch) -> Non
     decision = next(record for record in records if record["type"] == "awaiting_user")
     assert decision["payload"]["kind"] == "audit_decision"
     assert decision["payload"]["allowed"] == ["proceed", "iterate", "change_scope"]
-    checks = [
-        record
-        for record in records
-        if record["type"] == "verification" and record["payload"].get("kind") == "check"
-    ]
+    checks = [record for record in records
+              if record["type"] == "verification" and record["payload"].get("kind") == "check"]
     assert checks and all(record["payload"]["status"] == "not_run" for record in checks)
-    evaluations = [
-        record
-        for record in records
-        if record["type"] == "verification" and record["payload"].get("kind") == "evaluation"
-    ]
+    evaluations = [record for record in records
+                   if record["type"] == "verification"
+                   and record["payload"].get("kind") == "evaluation"]
     assert evaluations and all(record["payload"]["verdict"] is None for record in evaluations)
     assert records[-1]["payload"]["execution"] != "completed"
     assert all(record["source"] == "synthetic" for record in records)

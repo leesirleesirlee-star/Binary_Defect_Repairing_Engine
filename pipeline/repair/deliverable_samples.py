@@ -58,7 +58,9 @@ def _image(instruction: bytes, *, et_dyn: bool = False) -> bytes:
     return bytes(image)
 
 
-def _write_store_sample(name: str, defect_class: str, hexed: str, asm: str, index: int) -> None:
+def _write_store_sample(
+    name: str, defect_class: str, hexed: str, asm: str, index: int
+) -> None:
     instruction = bytes.fromhex(hexed)
     sample = OUT / "store-kind-samples" / f"{index:02d}-{name}"
     sample.mkdir(parents=True, exist_ok=True)
@@ -77,7 +79,9 @@ def _write_store_sample(name: str, defect_class: str, hexed: str, asm: str, inde
         plan_id=f"sample-{name}",
         trampoline=True,
     )
-    manifest = json.loads((sample / "artifacts" / "edit-manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads(
+        (sample / "artifacts" / "edit-manifest.json").read_text(encoding="utf-8")
+    )
     (sample / "SPEC.json").write_text(
         json.dumps(
             {
@@ -174,7 +178,9 @@ def _p2_sample() -> None:
         allow_et_dyn=True,
         trampoline=True,
     )
-    manifest = json.loads((sample / "artifacts" / "edit-manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads(
+        (sample / "artifacts" / "edit-manifest.json").read_text(encoding="utf-8")
+    )
     (sample / "SPEC.json").write_text(
         json.dumps(
             {
@@ -228,7 +234,9 @@ def main() -> int:
         "|---|---|---|---|---|",
     ]
     for index, (name, defect_class, hexed, asm) in enumerate(TEMPLATES, start=1):
-        template_lines.append(f"| {index} | `{name}` | {defect_class} | `{hexed}` | `{asm}` |")
+        template_lines.append(
+            f"| {index} | `{name}` | {defect_class} | `{hexed}` | `{asm}` |"
+        )
     template_lines += [
         "",
         "## Freeze requirements per template",
@@ -241,7 +249,9 @@ def main() -> int:
         "- manifest must be validated against `InstructionGuardManifestV1`.",
         "",
     ]
-    (OUT / "STORE-KIND-TEMPLATES.md").write_text("\n".join(template_lines), encoding="utf-8")
+    (OUT / "STORE-KIND-TEMPLATES.md").write_text(
+        "\n".join(template_lines), encoding="utf-8"
+    )
 
     p1 = json.loads((OUT / "p1-trampoline" / "sample.json").read_text(encoding="utf-8"))
     p1_lines = [

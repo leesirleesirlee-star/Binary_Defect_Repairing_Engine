@@ -119,7 +119,8 @@ def _windows_safe_artifact_path(root: Path, sha: str, *, create: bool) -> Path:
             try:
                 current.mkdir(mode=0o755)
             except OSError as exc:
-                raise _IntegrityFailure(f"content-addressed directory is unsafe: {exc}") from exc
+                raise _IntegrityFailure(
+                    f"content-addressed directory is unsafe: {exc}") from exc
         if _windows_link_like(current) or not current.is_dir():
             raise _IntegrityFailure("content-addressed directory is unsafe")
         try:
@@ -152,13 +153,10 @@ def _read_artifact_windows(
     if not stat.S_ISREG(info.st_mode):
         raise _IntegrityFailure(f"{label}: artifact is not a regular file")
     if expected_size is not None:
-        if (
-            isinstance(expected_size, bool)
-            or not isinstance(expected_size, int)
-            or expected_size < 0
-            or info.st_size != expected_size
-        ):
-            raise _IntegrityFailure(f"{label}: size mismatch ({info.st_size} != {expected_size})")
+        if (isinstance(expected_size, bool) or not isinstance(expected_size, int)
+                or expected_size < 0 or info.st_size != expected_size):
+            raise _IntegrityFailure(
+                f"{label}: size mismatch ({info.st_size} != {expected_size})")
     actual_sha = _sha256(data)
     if len(data) != info.st_size:
         raise _IntegrityFailure(f"{label}: file size changed while reading")
@@ -177,18 +175,16 @@ def _store_artifact_windows(root: Path, data: bytes, sha: str) -> tuple[str, Pat
         )
     except FileExistsError:
         existing, _, _ = _read_artifact_windows(
-            Path(root),
-            ref=ARTIFACT_PREFIX + sha,
-            sha=sha,
-            expected_size=None,
-            verify_sha=True,
-            label="existing content-addressed artifact",
-        )
+            Path(root), ref=ARTIFACT_PREFIX + sha, sha=sha,
+            expected_size=None, verify_sha=True,
+            label="existing content-addressed artifact")
         if existing != data:
-            raise _IntegrityFailure("existing CAS object does not match its digest") from None
+            raise _IntegrityFailure(
+                "existing CAS object does not match its digest") from None
         return sha, artifact
     except OSError as exc:
-        raise _IntegrityFailure(f"cannot persist content-addressed artifact: {exc}") from exc
+        raise _IntegrityFailure(
+            f"cannot persist content-addressed artifact: {exc}") from exc
     try:
         view = memoryview(data)
         offset = 0
@@ -199,7 +195,8 @@ def _store_artifact_windows(root: Path, data: bytes, sha: str) -> tuple[str, Pat
             offset += written
         os.fsync(fd)
     except OSError as exc:
-        raise _IntegrityFailure(f"cannot persist content-addressed artifact: {exc}") from exc
+        raise _IntegrityFailure(
+            f"cannot persist content-addressed artifact: {exc}") from exc
     finally:
         os.close(fd)
     return sha, artifact
@@ -221,7 +218,8 @@ def _open_store_dir(root: Path, *, create: bool = False) -> int:
             try:
                 next_fd = os.open(
                     component,
-                    os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0),
+                    os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+                    | getattr(os, "O_NOFOLLOW", 0),
                     dir_fd=current_fd,
                 )
             except FileNotFoundError:
@@ -230,7 +228,8 @@ def _open_store_dir(root: Path, *, create: bool = False) -> int:
                 os.mkdir(component, mode=0o755, dir_fd=current_fd)
                 next_fd = os.open(
                     component,
-                    os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0),
+                    os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+                    | getattr(os, "O_NOFOLLOW", 0),
                     dir_fd=current_fd,
                 )
             if current_fd != root_fd:
@@ -263,8 +262,8 @@ def _read_artifact(
     """
     if os.name == "nt":
         return _read_artifact_windows(
-            root, ref=ref, sha=sha, expected_size=expected_size, verify_sha=verify_sha, label=label
-        )
+            root, ref=ref, sha=sha, expected_size=expected_size,
+            verify_sha=verify_sha, label=label)
     _validate_content_ref(ref, sha, label)
     directory_fd = _open_store_dir(Path(root))
     file_fd = -1
@@ -320,7 +319,8 @@ def _store_artifact(root: Path, data: bytes) -> tuple[str, Path]:
         try:
             fd = os.open(
                 sha,
-                os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0),
+                os.O_WRONLY | os.O_CREAT | os.O_EXCL
+                | getattr(os, "O_NOFOLLOW", 0),
                 0o444,
                 dir_fd=directory_fd,
             )
@@ -359,7 +359,8 @@ def _read_output_file(path: Path, label: str) -> bytes:
     try:
         fd = os.open(
             path,
-            os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0),
+            os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+            | getattr(os, "O_BINARY", 0),
         )
         info = os.fstat(fd)
         if not stat.S_ISREG(info.st_mode):
@@ -497,8 +498,7 @@ def prepare_context(
 
         case_records: list[dict[str, Any]] = []
         valid_job_records = [
-            record
-            for record in job["cases"]["records"]
+            record for record in job["cases"]["records"]
             if record.get("validation_status") == "valid"
         ]
         valid_job_records.sort(key=lambda record: record["case_id"])
@@ -527,27 +527,25 @@ def prepare_context(
                 raise S1ServiceInputError(
                     "invalid_job", f"case {record['case_id']}: stdin hash without ref"
                 )
-            case_records.append(
-                {
-                    "case_id": record["case_id"],
-                    "kind": record["kind"],
-                    "validation_status": "valid",
-                    "input": {
-                        "argv": list(inp["argv"]),
-                        "stdin_artifact_ref": stdin_ref,
-                        "stdin_sha256": stdin_sha,
-                        "stdin_size": stdin_size,
-                        "env": dict(inp["env"]),
-                    },
-                    "expectation": {"exit_code": record["expectation"]["exit_code"]},
-                    "raw_artifact": {
-                        "artifact_ref": raw["artifact_ref"],
-                        "size": raw["size"],
-                        "sha256": raw["sha256"],
-                    },
-                    "canonical_sha256": record["canonical_sha256"],
-                }
-            )
+            case_records.append({
+                "case_id": record["case_id"],
+                "kind": record["kind"],
+                "validation_status": "valid",
+                "input": {
+                    "argv": list(inp["argv"]),
+                    "stdin_artifact_ref": stdin_ref,
+                    "stdin_sha256": stdin_sha,
+                    "stdin_size": stdin_size,
+                    "env": dict(inp["env"]),
+                },
+                "expectation": {"exit_code": record["expectation"]["exit_code"]},
+                "raw_artifact": {
+                    "artifact_ref": raw["artifact_ref"],
+                    "size": raw["size"],
+                    "sha256": raw["sha256"],
+                },
+                "canonical_sha256": record["canonical_sha256"],
+            })
 
         context: dict[str, Any] = {
             "schema_version": "S1InputContextV1",
@@ -590,10 +588,14 @@ def prepare_context(
         semantic_errors = wsem.validate_input_context_semantics(context)
         if context_errors or semantic_errors:
             details = context_errors[:3] + semantic_errors[:3]
-            raise S1ServiceInputError("context_invalid", "; ".join(details))
+            raise S1ServiceInputError(
+                "context_invalid", "; ".join(details)
+            )
         return context
     except _IntegrityFailure as exc:
-        raise S1ServiceInputError("bootstrap_artifact_unavailable", str(exc)) from exc
+        raise S1ServiceInputError(
+            "bootstrap_artifact_unavailable", str(exc)
+        ) from exc
 
 
 def _verify_inputs(job: dict[str, Any], context: dict[str, Any], root: Path) -> None:
@@ -606,19 +608,13 @@ def _verify_inputs(job: dict[str, Any], context: dict[str, Any], root: Path) -> 
 
     binary = context["binary"]
     _read_artifact(
-        root,
-        ref=binary["artifact_ref"],
-        sha=binary["sha256"],
-        expected_size=binary["size"],
-        label="binary",
+        root, ref=binary["artifact_ref"], sha=binary["sha256"],
+        expected_size=binary["size"], label="binary",
     )
     contract = context["contract"]
     contract_bytes, contract_size, contract_sha = _read_artifact(
-        root,
-        ref=contract["artifact_ref"],
-        sha=contract["sha256"],
-        expected_size=contract["size"],
-        label="contract",
+        root, ref=contract["artifact_ref"], sha=contract["sha256"],
+        expected_size=contract["size"], label="contract",
     )
     contract_doc = _parse_json_object(contract_bytes, "RepairContractV1")
     errors = _schema_errors(contract_doc, "RepairContractV1.schema.json")
@@ -645,11 +641,8 @@ def _verify_inputs(job: dict[str, Any], context: dict[str, Any], root: Path) -> 
     if not isinstance(strategy, dict):
         raise _IntegrityFailure("strategy descriptor is missing")
     strategy_bytes, strategy_size, strategy_sha = _read_artifact(
-        root,
-        ref=strategy["artifact_ref"],
-        sha=strategy["sha256"],
-        expected_size=strategy["size"],
-        label="strategy",
+        root, ref=strategy["artifact_ref"], sha=strategy["sha256"],
+        expected_size=strategy["size"], label="strategy",
     )
     strategy_doc = _parse_json_object(strategy_bytes, "StrategyArtifactV1")
     if (
@@ -663,11 +656,8 @@ def _verify_inputs(job: dict[str, Any], context: dict[str, Any], root: Path) -> 
     for record in context["cases"]["records"]:
         raw = record["raw_artifact"]
         _read_artifact(
-            root,
-            ref=raw["artifact_ref"],
-            sha=raw["sha256"],
-            expected_size=raw["size"],
-            label=f"case {record['case_id']} raw",
+            root, ref=raw["artifact_ref"], sha=raw["sha256"],
+            expected_size=raw["size"], label=f"case {record['case_id']} raw",
         )
         inp = record["input"]
         if inp["stdin_artifact_ref"] is not None:
@@ -722,10 +712,8 @@ def _validate_result(result: dict[str, Any], context: dict[str, Any]) -> dict[st
 def _input_integrity_result(context: dict[str, Any]) -> dict[str, Any]:
     result = _base_result(context)
     result["execution"] = {
-        "backend": "github-linux",
-        "status": "failed",
-        "started_at": _now(),
-        "finished_at": _now(),
+        "backend": "github-linux", "status": "failed",
+        "started_at": _now(), "finished_at": _now(),
     }
     result["verdict_reason_codes"] = ["input_integrity_failed"]
     return _validate_result(result, context)
@@ -736,10 +724,8 @@ def _engine_failure_result(context: dict[str, Any], reason: str) -> dict[str, An
         raise ValueError("unsupported engine failure mapping")
     result = _base_result(context)
     result["execution"] = {
-        "backend": "github-linux",
-        "status": "failed",
-        "started_at": _now(),
-        "finished_at": _now(),
+        "backend": "github-linux", "status": "failed",
+        "started_at": _now(), "finished_at": _now(),
     }
     result["verdict_reason_codes"] = [reason]
     return _validate_result(result, context)
@@ -808,10 +794,7 @@ def execute_s1_job(
             )
             strategy_doc = _parse_json_object(strategy_bytes, "StrategyArtifactV1")
             engine_result = s1_engine.apply_strategy(
-                context,
-                strategy_doc,
-                work_path / "engine",
-                artifact_root=root_path,
+                context, strategy_doc, work_path / "engine", artifact_root=root_path,
             )
         except Exception:
             return _engine_failure_result(context, "strategy_failed")
@@ -843,8 +826,7 @@ def execute_s1_job(
 
         result = _base_result(context)
         result["execution"] = {
-            "backend": "github-linux",
-            "status": "completed",
+            "backend": "github-linux", "status": "completed",
             "started_at": _now(),
         }
         result["bindings"]["candidate_sha256"] = candidate_sha

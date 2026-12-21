@@ -201,7 +201,9 @@ def _marker_link_errors(root: Path, rel: str, text: str) -> list[str]:
             continue
         resolved = (marker_dir / target).resolve()
         if not resolved.exists():
-            errors.append(f"docs: historical marker {rel} has broken link {target!r}")
+            errors.append(
+                f"docs: historical marker {rel} has broken link {target!r}"
+            )
         elif not resolved.is_relative_to(root_resolved):
             errors.append(
                 f"docs: historical marker {rel} link {target!r} resolves "
@@ -212,9 +214,11 @@ def _marker_link_errors(root: Path, rel: str, text: str) -> list[str]:
     inline_text = re.sub(r"\[[^\]]*\]\([^)]+\)", "", text)
     for span in re.findall(r"`([^`]+)`", inline_text):
         ref = span.strip()
-        if not ref or " " in ref or ref.startswith(("http://", "https://", "mailto:")):
+        if not ref or " " in ref or ref.startswith(
+                ("http://", "https://", "mailto:")):
             continue
-        looks_path = ("/" in ref) or bool(re.search(r"\.(md|json|py|log|txt|elf|yml|yaml)$", ref))
+        looks_path = ("/" in ref) or bool(
+            re.search(r"\.(md|json|py|log|txt|elf|yml|yaml)$", ref))
         if not looks_path:
             continue
         resolved_ref = None
@@ -224,7 +228,9 @@ def _marker_link_errors(root: Path, rel: str, text: str) -> list[str]:
                 resolved_ref = candidate
                 break
         if resolved_ref is None:
-            errors.append(f"docs: historical marker {rel} references missing path {ref!r}")
+            errors.append(
+                f"docs: historical marker {rel} references missing path {ref!r}"
+            )
         elif not resolved_ref.is_relative_to(root_resolved):
             errors.append(
                 f"docs: historical marker {rel} path {ref!r} resolves outside "
@@ -233,11 +239,15 @@ def _marker_link_errors(root: Path, rel: str, text: str) -> list[str]:
     for command in re.findall(r"python\s+(scripts/[A-Za-z0-9_./-]+\.py)", text):
         if not (root / command).is_file():
             errors.append(
-                f"docs: historical marker {rel} references missing command target {command!r}"
+                f"docs: historical marker {rel} references missing command "
+                f"target {command!r}"
             )
     for stale in ("EVIDENCE-INDEX.md", "scripts/evidence_index.py"):
         if stale in text:
-            errors.append(f"docs: historical marker {rel} references non-existent {stale!r}")
+            errors.append(
+                f"docs: historical marker {rel} references non-existent "
+                f"{stale!r}"
+            )
     return errors
 
 
@@ -263,15 +273,11 @@ def validate_claim_docs(
         section = ""
     else:
         end = final_text.find("\n## ", start + 1)
-        section = final_text[start : end if end != -1 else len(final_text)]
+        section = final_text[start:end if end != -1 else len(final_text)]
     post_token = f"post-gate {_post_gate_label(index)}"
     required = (
-        "Superseded",
-        "WS1",
-        CANONICAL_GATE_REL.as_posix(),
-        "post-gate",
-        post_token,
-        "plan/35-evidence-ledger.md",
+        "Superseded", "WS1", CANONICAL_GATE_REL.as_posix(),
+        "post-gate", post_token, "plan/35-evidence-ledger.md",
         "evidence-index.json",
     )
     for token in required:
@@ -280,7 +286,9 @@ def validate_claim_docs(
     semantic_phrases = semantic_claim_phrases(index)
     for phrase in semantic_phrases:
         if phrase not in section:
-            errors.append(f"docs: FINAL 11.5 missing semantic claim phrase {phrase!r}")
+            errors.append(
+                f"docs: FINAL 11.5 missing semantic claim phrase {phrase!r}"
+            )
     phrase = canonical_claim_phrase(index)
     for label, text in (
         ("FINAL 11.5", section),
@@ -299,21 +307,24 @@ def validate_claim_docs(
     ):
         for bad in FORBIDDEN_CLAIM_SWAPS:
             if bad in text:
-                errors.append(f"docs: {label} contains swapped/inconsistent claim phrase {bad!r}")
+                errors.append(
+                    f"docs: {label} contains swapped/inconsistent claim "
+                    f"phrase {bad!r}"
+                )
     # `19/19` is forbidden in the FINAL 11.5 claim body; README/plan-35 may
     # quote it only inside their explicit "never write" wording rules.
     if "19/19" in section:
         errors.append("docs: FINAL 11.5 contains forbidden 19/19 wording")
     for token in (
-        "plan/35-evidence-ledger.md",
-        "evidence-index.json",
+        "plan/35-evidence-ledger.md", "evidence-index.json",
         "check_evidence_index.py",
     ):
         if token not in readme_text:
             errors.append(f"docs: summary README missing WS1 pointer {token!r}")
     if "2 known mismatches" in readme_text:
         errors.append(
-            "docs: summary README still describes the reconciled SHA256SUMS as 2 known mismatches"
+            "docs: summary README still describes the reconciled SHA256SUMS "
+            "as 2 known mismatches"
         )
     for rel, text in (markers or {}).items():
         if "historical" not in text.lower():
@@ -347,7 +358,9 @@ def validate_index(index: dict[str, Any], root: Path = ROOT) -> tuple[list[str],
         "unsupported": len(unsupported),
     }
     supported_records = [r for r in records if r.get("status") == "supported"]
-    actual_by_class = dict(sorted(Counter(r["defect_class"] for r in supported_records).items()))
+    actual_by_class = dict(
+        sorted(Counter(r["defect_class"] for r in supported_records).items())
+    )
     actual_distinct = {
         "total": len({r["vuln_elf_sha256"] for r in records}),
         "supported": len({r["vuln_elf_sha256"] for r in records if r.get("status") == "supported"}),
@@ -372,7 +385,9 @@ def validate_index(index: dict[str, Any], root: Path = ROOT) -> tuple[list[str],
     gate = index.get("gate", {})
     canonical = root / str(gate.get("canonical_path", ""))
     gate_doc = (
-        _load_json(canonical / "gate-result.json", errors, "gate") if canonical.is_dir() else None
+        _load_json(canonical / "gate-result.json", errors, "gate")
+        if canonical.is_dir()
+        else None
     )
     gate_block = gate_doc.get("gate", {}) if isinstance(gate_doc, dict) else {}
     gate_candidate = (
@@ -456,7 +471,9 @@ def validate_index(index: dict[str, Any], root: Path = ROOT) -> tuple[list[str],
     }
 
     actual_active = sorted(
-        p.name for p in summary.iterdir() if p.is_dir() and p.name.startswith(ACTIVE_PREFIX)
+        p.name
+        for p in summary.iterdir()
+        if p.is_dir() and p.name.startswith(ACTIVE_PREFIX)
     )
     indexed_active = sorted(
         Path(str(item.get("path", ""))).name for item in index.get("active_evidence_dirs", [])
@@ -504,7 +521,9 @@ def validate_index(index: dict[str, Any], root: Path = ROOT) -> tuple[list[str],
     for rel in HISTORICAL_MARKERS:
         marker_path = root / rel
         if not marker_path.is_file():
-            doc_errors.append(f"docs: historical marker missing: {rel.as_posix()}")
+            doc_errors.append(
+                f"docs: historical marker missing: {rel.as_posix()}"
+            )
         else:
             marker_texts[rel.as_posix()] = marker_path.read_text(encoding="utf-8")
     plan_path = root / PLAN35_REL
@@ -513,11 +532,9 @@ def validate_index(index: dict[str, Any], root: Path = ROOT) -> tuple[list[str],
         doc_errors.append(f"docs: missing {PLAN35_REL.as_posix()}")
     else:
         plan_text = plan_path.read_text(encoding="utf-8")
-    doc_errors.extend(
-        validate_claim_docs(
-            final_text, readme_text, marker_texts, index=index, plan_text=plan_text, root=root
-        )
-    )
+    doc_errors.extend(validate_claim_docs(
+        final_text, readme_text, marker_texts, index=index,
+        plan_text=plan_text, root=root))
     errors.extend(doc_errors)
     report["docs"] = {
         "final_11_5": "superseded+banner" if not doc_errors else "invalid",

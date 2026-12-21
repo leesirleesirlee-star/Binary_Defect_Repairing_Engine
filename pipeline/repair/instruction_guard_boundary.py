@@ -107,7 +107,8 @@ def main() -> int:
             {
                 "reason": "insufficient_cave_space",
                 "trigger": (
-                    "cave outside a file-backed executable PT_LOAD or an overlong displaced form"
+                    "cave outside a file-backed executable PT_LOAD or an "
+                    "overlong displaced form"
                 ),
                 "status": "P0 counted, P1/P2 future work",
             },
@@ -134,7 +135,8 @@ def main() -> int:
     for row in rows:
         if row["status"] == "supported":
             lines.append(
-                f"| {row['name']} | `{row['bytes']}` | {row['length']} | {row['site_budget_ok']} |"
+                f"| {row['name']} | `{row['bytes']}` | {row['length']} | "
+                f"{row['site_budget_ok']} |"
             )
     lines += [
         "",

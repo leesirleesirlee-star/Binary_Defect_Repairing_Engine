@@ -28,7 +28,8 @@ def _sha(data: bytes) -> str:
 
 def _elf(entry: int = 0x401000) -> bytes:
     ident = b"\x7fELF\x02\x01\x01" + b"\x00" * 9
-    return struct.pack("<16sHHIQQQIHHHHHH", ident, 2, 62, 1, entry, 0, 0, 0, 64, 56, 0, 64, 0, 0)
+    return struct.pack(
+        "<16sHHIQQQIHHHHHH", ident, 2, 62, 1, entry, 0, 0, 0, 64, 56, 0, 64, 0, 0)
 
 
 def _put(root: Path, data: bytes) -> tuple[str, str, int]:
@@ -77,12 +78,10 @@ def _make_state(tmp_path: Path, *, expectation_invalid: int | None = 1) -> dict:
     r1_sha, r1_ref, r1_size = _put(root, b'{"case":"one"}')
     r2_sha, r2_ref, r2_size = _put(root, b'{"case":"two"}')
     cases = []
-    for index, (case_id, argv, raw) in enumerate(
-        (
-            ("valid-default", ["prog", "A"], (r1_sha, r1_ref, r1_size)),
-            ("invalid-null", ["prog", "A" * 64], (r2_sha, r2_ref, r2_size)),
-        )
-    ):
+    for index, (case_id, argv, raw) in enumerate((
+        ("valid-default", ["prog", "A"], (r1_sha, r1_ref, r1_size)),
+        ("invalid-null", ["prog", "A" * 64], (r2_sha, r2_ref, r2_size)),
+    )):
         record = {
             "case_id": case_id,
             "kind": "valid_regression" if index == 0 else "invalid_poc",
@@ -107,31 +106,19 @@ def _make_state(tmp_path: Path, *, expectation_invalid: int | None = 1) -> dict:
         "defect_class": "null-pointer-dereference",
         "binary_sha256": binary_sha,
         "case_set_sha256": set_sha,
-        "allowed_edits": {
-            "mode": "bounded_patch",
-            "edit_names": ["patch_site", "stub_code"],
-            "min_edits": 2,
-            "max_edits": 2,
-        },
+        "allowed_edits": {"mode": "bounded_patch",
+                          "edit_names": ["patch_site", "stub_code"],
+                          "min_edits": 2, "max_edits": 2},
         "repair_policy": {
             "stub": {"arch": "x86-64", "max_bytes": 128, "relocation": "rip_relative"},
             "injection": {"target": "existing_executable_segment_tail", "max_bytes": 128},
-            "segment_permissions": {
-                "forbid_wx": True,
-                "forbid_new_segments": True,
-                "forbid_new_imports": True,
-                "forbid_text_relocation": True,
-            },
+            "segment_permissions": {"forbid_wx": True, "forbid_new_segments": True,
+                                    "forbid_new_imports": True, "forbid_text_relocation": True},
         },
         "stated_criteria": {"valid_behavior": "v", "invalid_behavior": "i"},
-        "site_binding": {
-            "address": "0x401194",
-            "instruction_hex": "488b00",
-            "target": "load",
-            "function": "main",
-            "source": "analysis_fact",
-            "evidence": ["behaviour test"],
-        },
+        "site_binding": {"address": "0x401194", "instruction_hex": "488b00",
+                         "target": "load", "function": "main", "source": "analysis_fact",
+                         "evidence": ["behaviour test"]},
         "criteria_source": {"kind": "documented_process", "reference": "behaviour test"},
     }
     c_sha, c_ref, c_size = _put(root, json.dumps(contract).encode())
@@ -140,53 +127,28 @@ def _make_state(tmp_path: Path, *, expectation_invalid: int | None = 1) -> dict:
         "schema_version": "S1InputContextV1",
         "job_id": JOB_ID,
         "intake_mode": "general_upload",
-        "binary": {
-            "artifact_ref": binary_ref,
-            "original_name": "prog.elf",
-            "size": binary_size,
-            "sha256": binary_sha,
-        },
-        "cases": {
-            "case_set_sha256": set_sha,
-            "valid_case_ids": [c["case_id"] for c in cases],
-            "records": cases,
-        },
-        "contract": {
-            "artifact_ref": c_ref,
-            "size": c_size,
-            "sha256": c_sha,
-            "schema": "RepairContractV1",
-            "contract_id": contract["contract_id"],
-            "defect_class": contract["defect_class"],
-            "binary_sha256": binary_sha,
-            "case_set_sha256": set_sha,
-        },
-        "strategy": {
-            "artifact_ref": s_ref,
-            "size": s_size,
-            "sha256": s_sha,
-            "schema": "StrategyArtifactV1",
-        },
+        "binary": {"artifact_ref": binary_ref, "original_name": "prog.elf",
+                   "size": binary_size, "sha256": binary_sha},
+        "cases": {"case_set_sha256": set_sha,
+                  "valid_case_ids": [c["case_id"] for c in cases], "records": cases},
+        "contract": {"artifact_ref": c_ref, "size": c_size, "sha256": c_sha,
+                     "schema": "RepairContractV1", "contract_id": contract["contract_id"],
+                     "defect_class": contract["defect_class"],
+                     "binary_sha256": binary_sha, "case_set_sha256": set_sha},
+        "strategy": {"artifact_ref": s_ref, "size": s_size, "sha256": s_sha,
+                     "schema": "StrategyArtifactV1"},
         "execution": {"backend": "github-linux", "isolation": "disposable_guest"},
-        "provenance": {
-            "job_request_fingerprint": "7" * 64,
-            "binary_sha256": binary_sha,
-            "case_set_sha256": set_sha,
-            "contract_sha256": c_sha,
-            "strategy_sha256": s_sha,
-        },
+        "provenance": {"job_request_fingerprint": "7" * 64, "binary_sha256": binary_sha,
+                       "case_set_sha256": set_sha, "contract_sha256": c_sha,
+                       "strategy_sha256": s_sha},
     }
     assert validate_input_context_semantics(context) == []
     candidate_path = root / "var" / "executions" / "candidate.elf"
     candidate_path.parent.mkdir(parents=True, exist_ok=True)
     candidate_path.write_bytes(candidate)
     return {
-        "root": root,
-        "context": context,
-        "candidate_path": candidate_path,
-        "candidate_sha": _sha(candidate),
-        "original": original,
-        "candidate": candidate,
+        "root": root, "context": context, "candidate_path": candidate_path,
+        "candidate_sha": _sha(candidate), "original": original, "candidate": candidate,
         "ctx_sha": semantic_context_sha(context),
     }
 
@@ -225,11 +187,8 @@ class _FakeSession:
         out_path = argv[argv.index("--out") + 1]
         spec = json.loads(self.files[input_path])
         side = spec["side"]
-        default = (
-            {"valid-default": 0, "invalid-null": 1}
-            if side == "candidate"
-            else {"valid-default": 0, "invalid-null": -11}
-        )
+        default = {"valid-default": 0, "invalid-null": 1} if side == "candidate" else {
+            "valid-default": 0, "invalid-null": -11}
         exit_codes = dict(default)
         exit_codes.update(self.backend.exit_codes.get(side, {}))
         timed_out_map = self.backend.timed_out.get(side, {})
@@ -250,24 +209,21 @@ class _FakeSession:
             signal = None
             if isinstance(code, int) and code < 0:
                 signal = "SIGSEGV" if code == -11 else f"SIG{-code}"
-            observations["cases"].append(
-                {
-                    "case_id": case["case_id"],
-                    "argv": case["argv"],
-                    "argv_sha256": behaviour._sha_obj(case["argv"]),
-                    "env_sha256": behaviour._sha_obj(case["env"]),
-                    "env_keys": sorted(case["env"]),
-                    "stdin_sha256": case["stdin_sha256"],
-                    "exit_code": code,
-                    "signal": signal,
-                    "stdout_b64": base64.b64encode(
-                        f"stdout-{side}-{case['case_id']}".encode()
-                    ).decode("ascii"),
-                    "stderr_b64": "",
-                    "duration_ms": 1,
-                    "timed_out": timed_out,
-                }
-            )
+            observations["cases"].append({
+                "case_id": case["case_id"],
+                "argv": case["argv"],
+                "argv_sha256": behaviour._sha_obj(case["argv"]),
+                "env_sha256": behaviour._sha_obj(case["env"]),
+                "env_keys": sorted(case["env"]),
+                "stdin_sha256": case["stdin_sha256"],
+                "exit_code": code,
+                "signal": signal,
+                "stdout_b64": base64.b64encode(
+                    f"stdout-{side}-{case['case_id']}".encode()).decode("ascii"),
+                "stderr_b64": "",
+                "duration_ms": 1,
+                "timed_out": timed_out,
+            })
         if self.backend.mutate_observation is not None:
             observations = self.backend.mutate_observation(side, observations)
         if self.backend.drop_case:
@@ -290,13 +246,8 @@ class _FakeSession:
 
 class _FakeBackend:
     def __init__(
-        self,
-        *,
-        same_snapshot: bool = False,
-        env_overrides=None,
-        exit_codes=None,
-        timed_out=None,
-        drop_case: bool = False,
+        self, *, same_snapshot: bool = False, env_overrides=None,
+        exit_codes=None, timed_out=None, drop_case: bool = False,
         mutate_observation=None,
     ) -> None:
         self.sessions: dict[str, _FakeSession] = {}
@@ -322,12 +273,9 @@ class _FakeBackend:
 def _run(state: dict, tmp_path: Path, monkeypatch, backend) -> dict:
     monkeypatch.setattr(behaviour, "_resolve_backend", lambda: backend)
     return behaviour.run_s1_behaviour_check(
-        context=state["context"],
-        candidate_path=state["candidate_path"],
-        candidate_sha256=state["candidate_sha"],
-        artifact_root=state["root"],
-        out_dir=tmp_path / "out",
-    )
+        context=state["context"], candidate_path=state["candidate_path"],
+        candidate_sha256=state["candidate_sha"], artifact_root=state["root"],
+        out_dir=tmp_path / "out")
 
 
 def test_exit_code_oracle_passed_with_declared_scope(tmp_path: Path, monkeypatch) -> None:
@@ -349,17 +297,10 @@ def test_exit_code_oracle_passed_with_declared_scope(tmp_path: Path, monkeypatch
     assert b["context_sha256"] == state["ctx_sha"]
     assert b["binary_sha256"] == _sha(state["original"])
     assert b["candidate_sha256"] == _sha(state["candidate"])
-    for key in (
-        "contract_sha256",
-        "case_set_sha256",
-        "strategy_sha256",
-        "guest_record_sha256",
-        "environment_sha256",
-        "original_observations_sha256",
-        "candidate_observations_sha256",
-        "case_plan_sha256",
-        "runner_script_sha256",
-    ):
+    for key in ("contract_sha256", "case_set_sha256", "strategy_sha256",
+                "guest_record_sha256", "environment_sha256",
+                "original_observations_sha256", "candidate_observations_sha256",
+                "case_plan_sha256", "runner_script_sha256"):
         assert b[key], key
     results = {item["case_id"]: item for item in proof["case_results"]}
     assert results["valid-default"]["candidate_exit_code"] == 0
@@ -374,32 +315,20 @@ def test_exit_code_oracle_passed_with_declared_scope(tmp_path: Path, monkeypatch
 def test_candidate_exit_signal_timeout_failures(tmp_path: Path, monkeypatch) -> None:
     # Wrong candidate exit code.
     state = _make_state(tmp_path / "exit")
-    proof = _run(
-        state,
-        tmp_path / "exit",
-        monkeypatch,
-        _FakeBackend(exit_codes={"candidate": {"invalid-null": 2}}),
-    )
+    proof = _run(state, tmp_path / "exit", monkeypatch,
+                 _FakeBackend(exit_codes={"candidate": {"invalid-null": 2}}))
     assert proof["status"] == "failed"
     assert "case:invalid-null:candidate_exit_code" in proof["failed"]
     # Candidate terminated by signal.
     state = _make_state(tmp_path / "signal")
-    proof = _run(
-        state,
-        tmp_path / "signal",
-        monkeypatch,
-        _FakeBackend(exit_codes={"candidate": {"invalid-null": -11}}),
-    )
+    proof = _run(state, tmp_path / "signal", monkeypatch,
+                 _FakeBackend(exit_codes={"candidate": {"invalid-null": -11}}))
     assert proof["status"] == "failed"
     assert "case:invalid-null:candidate_no_signal" in proof["failed"]
     # Candidate times out (even with exit code otherwise expected).
     state = _make_state(tmp_path / "timeout")
-    proof = _run(
-        state,
-        tmp_path / "timeout",
-        monkeypatch,
-        _FakeBackend(timed_out={"candidate": {"valid-default": True}}),
-    )
+    proof = _run(state, tmp_path / "timeout", monkeypatch,
+                 _FakeBackend(timed_out={"candidate": {"valid-default": True}}))
     assert proof["status"] == "failed"
     assert "case:valid-default:candidate_no_timeout" in proof["failed"]
 
@@ -421,12 +350,9 @@ def test_not_run_and_input_integrity_fail_closed(tmp_path: Path, monkeypatch) ->
     state = _make_state(tmp_path / "nobackend")
     monkeypatch.setattr(behaviour, "_resolve_backend", lambda: None)
     proof = behaviour.run_s1_behaviour_check(
-        context=state["context"],
-        candidate_path=state["candidate_path"],
-        candidate_sha256=state["candidate_sha"],
-        artifact_root=state["root"],
-        out_dir=tmp_path / "nobackend/out",
-    )
+        context=state["context"], candidate_path=state["candidate_path"],
+        candidate_sha256=state["candidate_sha"], artifact_root=state["root"],
+        out_dir=tmp_path / "nobackend/out")
     assert proof["status"] == "not_run"
     assert "guest_backend_unavailable" in proof["reasons"]
     assert proof["bindings"]["guest_record_sha256"] is None
@@ -435,12 +361,9 @@ def test_not_run_and_input_integrity_fail_closed(tmp_path: Path, monkeypatch) ->
     proof = _run(state, tmp_path / "missing", monkeypatch, _FakeBackend())
     assert proof["status"] == "passed"
     proof = behaviour.run_s1_behaviour_check(
-        context=state["context"],
-        candidate_path=tmp_path / "nope.elf",
-        candidate_sha256=state["candidate_sha"],
-        artifact_root=state["root"],
-        out_dir=tmp_path / "missing/out2",
-    )
+        context=state["context"], candidate_path=tmp_path / "nope.elf",
+        candidate_sha256=state["candidate_sha"], artifact_root=state["root"],
+        out_dir=tmp_path / "missing/out2")
     assert proof["status"] == "not_run"
     assert any(r.startswith("input_missing") for r in proof["reasons"])
     # Tampered candidate hash -> not_run (verifier/input failure, not rejected).
@@ -448,12 +371,9 @@ def test_not_run_and_input_integrity_fail_closed(tmp_path: Path, monkeypatch) ->
     backend = _FakeBackend()
     monkeypatch.setattr(behaviour, "_resolve_backend", lambda: backend)
     proof = behaviour.run_s1_behaviour_check(
-        context=state["context"],
-        candidate_path=state["candidate_path"],
-        candidate_sha256="0" * 64,
-        artifact_root=state["root"],
-        out_dir=tmp_path / "cand/out",
-    )
+        context=state["context"], candidate_path=state["candidate_path"],
+        candidate_sha256="0" * 64, artifact_root=state["root"],
+        out_dir=tmp_path / "cand/out")
     assert proof["status"] == "not_run"
     assert any(r.startswith("input_invalid") for r in proof["reasons"])
     assert "inputs_independently_validated" in proof["failed"]
@@ -465,12 +385,9 @@ def test_not_run_and_input_integrity_fail_closed(tmp_path: Path, monkeypatch) ->
     backend = _FakeBackend()
     monkeypatch.setattr(behaviour, "_resolve_backend", lambda: backend)
     proof = behaviour.run_s1_behaviour_check(
-        context=state["context"],
-        candidate_path=link,
-        candidate_sha256=state["candidate_sha"],
-        artifact_root=state["root"],
-        out_dir=tmp_path / "symlink/out",
-    )
+        context=state["context"], candidate_path=link,
+        candidate_sha256=state["candidate_sha"], artifact_root=state["root"],
+        out_dir=tmp_path / "symlink/out")
     assert proof["status"] == "not_run"
     assert any(r.startswith("input_invalid") for r in proof["reasons"])
     assert backend.provisions == []
@@ -492,7 +409,8 @@ def test_not_run_and_input_integrity_fail_closed(tmp_path: Path, monkeypatch) ->
     # Re-point context at the relaxed contract with matching hashes so the
     # failure must come from schema/semantic validation, not hash mismatch.
     c_sha, c_ref, c_size = _put(state["root"], data)
-    state["context"]["contract"].update({"artifact_ref": c_ref, "size": c_size, "sha256": c_sha})
+    state["context"]["contract"].update(
+        {"artifact_ref": c_ref, "size": c_size, "sha256": c_sha})
     state["context"]["provenance"]["contract_sha256"] = c_sha
     backend = _FakeBackend()
     proof = _run(state, tmp_path / "contract", monkeypatch, backend)
@@ -504,24 +422,21 @@ def test_not_run_and_input_integrity_fail_closed(tmp_path: Path, monkeypatch) ->
 def test_isolation_coverage_and_observation_negatives(tmp_path: Path, monkeypatch) -> None:
     # Guest isolation failure is infrastructure, not candidate failure: not_run.
     state = _make_state(tmp_path / "iso")
-    proof = _run(
-        state,
-        tmp_path / "iso",
-        monkeypatch,
-        _FakeBackend(env_overrides={"original": {"network_disabled": False}}),
-    )
+    proof = _run(state, tmp_path / "iso", monkeypatch,
+                 _FakeBackend(env_overrides={"original": {"network_disabled": False}}))
     assert proof["status"] == "not_run"
     assert "guest_execution_completed" in proof["failed"]
     assert any(r.startswith("guest_error") for r in proof["reasons"])
     # Reused snapshot -> guest failure, not_run (never rejected).
     state = _make_state(tmp_path / "reuse")
-    proof = _run(state, tmp_path / "reuse", monkeypatch, _FakeBackend(same_snapshot=True))
+    proof = _run(state, tmp_path / "reuse", monkeypatch,
+                 _FakeBackend(same_snapshot=True))
     assert proof["status"] == "not_run"
     # Dropped case observation -> not_run coverage failure.
     state = _make_state(tmp_path / "drop")
-    proof = _run(state, tmp_path / "drop", monkeypatch, _FakeBackend(drop_case=True))
+    proof = _run(state, tmp_path / "drop", monkeypatch,
+                 _FakeBackend(drop_case=True))
     assert proof["status"] == "not_run"
-
     # Wrong argv hash in candidate observation -> failed frozen-input binding.
     def mutate(side: str, payload: dict) -> dict:
         if side == "candidate":
@@ -529,19 +444,18 @@ def test_isolation_coverage_and_observation_negatives(tmp_path: Path, monkeypatc
         return payload
 
     state = _make_state(tmp_path / "argv")
-    proof = _run(state, tmp_path / "argv", monkeypatch, _FakeBackend(mutate_observation=mutate))
+    proof = _run(state, tmp_path / "argv", monkeypatch,
+                 _FakeBackend(mutate_observation=mutate))
     assert proof["status"] == "not_run"
     assert "observations_match_frozen_input_hashes" in proof["failed"]
-
     # Guest declares a verdict field -> failed structure/record checks.
     def add_verdict(side: str, payload: dict) -> dict:
         payload["verdict"] = "passed"
         return payload
 
     state = _make_state(tmp_path / "verdict")
-    proof = _run(
-        state, tmp_path / "verdict", monkeypatch, _FakeBackend(mutate_observation=add_verdict)
-    )
+    proof = _run(state, tmp_path / "verdict", monkeypatch,
+                 _FakeBackend(mutate_observation=add_verdict))
     assert proof["status"] == "not_run"
     assert "candidate_observations_structure" in proof["failed"]
 

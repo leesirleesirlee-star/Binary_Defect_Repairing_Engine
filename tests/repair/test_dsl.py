@@ -42,9 +42,8 @@ def test_length_guard_parity() -> None:
         "cmp eax, {capacity_bytes}\n"
         "jb .scan\n"
     )
-    got = _compile(
-        source, roles={"source": "rsi", "destination": "rdi"}, parameters={"capacity_bytes": 32}
-    )
+    got = _compile(source, roles={"source": "rsi", "destination": "rdi"},
+                   parameters={"capacity_bytes": 32})
     want = build_stub(
         "length_guard",
         entry_vaddr=ENTRY,
@@ -84,7 +83,12 @@ def test_integer_overflow_style_guard_shape_compiles() -> None:
     compile with the deterministic encoder; this is a shape test, not a claim
     that the integer-overflow class is repaired.
     """
-    source = "test {size}, {size}\njz .valid\ncmp eax, 0x3fffffff\nja .reject\n"
+    source = (
+        "test {size}, {size}\n"
+        "jz .valid\n"
+        "cmp eax, 0x3fffffff\n"
+        "ja .reject\n"
+    )
     got = _compile(source, roles={"size": "rcx"}, parameters={})
     assert got.code_size > 0
     assert b"\xff\xff\xff\x3f" in got.blob  # little-endian imm32 0x3fffffff

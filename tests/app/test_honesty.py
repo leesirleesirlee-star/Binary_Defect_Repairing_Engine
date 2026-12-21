@@ -34,7 +34,8 @@ def test_missing_observation_is_missing_not_passing() -> None:
 def test_missing_artifact_is_missing_not_success() -> None:
     assert render_artifact(None) == MISSING
     assert (
-        render_artifact({"path": "fixtures/stack-overflow-01/vuln.elf", "exists": False}) == MISSING
+        render_artifact({"path": "fixtures/stack-overflow-01/vuln.elf", "exists": False})
+        == MISSING
     )
     assert render_artifact({"missing": True}) == MISSING
     assert render_artifact({}) == MISSING

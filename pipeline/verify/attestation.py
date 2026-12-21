@@ -71,7 +71,8 @@ def _dedupe(items: list[str]) -> list[str]:
     return out
 
 
-def _check(checks: list[dict[str, Any]], check_id: str, passed: bool, evidence: Any = "") -> bool:
+def _check(checks: list[dict[str, Any]], check_id: str, passed: bool,
+           evidence: Any = "") -> bool:
     checks.append({"id": check_id, "passed": bool(passed), "evidence": evidence})
     return bool(passed)
 
@@ -144,9 +145,7 @@ def _parse_key_material(value: Any) -> bytes:
 
 
 def resolve_attestation_key_policy(
-    *,
-    key: bytes | str | None = None,
-    key_id: str | None = None,
+    *, key: bytes | str | None = None, key_id: str | None = None,
     environ: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Resolve the trusted orchestrator HMAC key and key id from config/env.
@@ -199,19 +198,9 @@ def _backend_identity(attestation: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(backend, dict):
         return {}
     fields = (
-        "backend_id",
-        "kind",
-        "implementation",
-        "implementation_version",
-        "template",
-        "vm_type",
-        "arch",
-        "image_digest",
-        "kernel",
-        "runtime",
-        "runner_version",
-        "runner_script_sha256",
-        "limactl_version",
+        "backend_id", "kind", "implementation", "implementation_version",
+        "template", "vm_type", "arch", "image_digest", "kernel", "runtime",
+        "runner_version", "runner_script_sha256", "limactl_version",
     )
     return {field: backend.get(field) for field in fields}
 
@@ -281,29 +270,16 @@ def verify_guest_attestation(
     result["trust_root"] = attestation.get("trust_root")
     result["backend"] = _backend_identity(attestation)
     environment = attestation.get("environment")
-    result["environment"] = (
-        {
-            field: environment.get(field)
-            for field in (
-                "image_digest",
-                "kernel",
-                "runtime",
-                "runner_version",
-                "process_isolation",
-                "network_disabled",
-                "credentials_isolated",
-                "host_mounts",
-            )
-        }
-        if isinstance(environment, dict)
-        else {}
-    )
+    result["environment"] = {
+        field: environment.get(field)
+        for field in ("image_digest", "kernel", "runtime", "runner_version",
+                      "process_isolation", "network_disabled",
+                      "credentials_isolated", "host_mounts")
+    } if isinstance(environment, dict) else {}
 
     # Key policy / HMAC authentication.
     policy = resolve_attestation_key_policy(
-        key=key,
-        key_id=expected_key_id,
-        environ=environ,
+        key=key, key_id=expected_key_id, environ=environ,
     )
     result["key_id"] = policy["key_id"]
     result["key_source"] = policy["source"]
@@ -311,26 +287,15 @@ def verify_guest_attestation(
     key_bytes = policy["key"]
     if require_authentication and key_bytes is None and not key_errors:
         key_errors.append("attestation_key_missing")
-    _check(
-        checks,
-        "guest_attestation_key_policy_valid",
-        not key_errors,
-        key_errors[:4] if key_errors else f"key_id={policy['key_id']}",
-    )
+    _check(checks, "guest_attestation_key_policy_valid", not key_errors,
+           key_errors[:4] if key_errors else f"key_id={policy['key_id']}")
     errors.extend(key_errors)
 
     # Real GuestAttestationV1 structure validation (including honest scope).
-    structure_errors = list(
-        module.validate_attestation_structure(
-            attestation, require_authentication=require_authentication
-        )
-    )
-    _check(
-        checks,
-        "guest_attestation_structure_valid",
-        not structure_errors,
-        structure_errors[:6] if structure_errors else "structure/scope/quotas/cleanup",
-    )
+    structure_errors = list(module.validate_attestation_structure(
+        attestation, require_authentication=require_authentication))
+    _check(checks, "guest_attestation_structure_valid", not structure_errors,
+           structure_errors[:6] if structure_errors else "structure/scope/quotas/cleanup")
     errors.extend(structure_errors)
 
     # HMAC-SHA256 over canonical attestation via guest.attestation primitive.
@@ -340,60 +305,38 @@ def verify_guest_attestation(
             hmac_errors.append("authentication.key_missing_or_invalid")
         else:
             try:
-                hmac_errors.extend(
-                    module.verify_attestation_signature(
-                        attestation,
-                        key=key_bytes,
-                        expected_key_id=policy["key_id"],
-                    )
-                )
+                hmac_errors.extend(module.verify_attestation_signature(
+                    attestation, key=key_bytes, expected_key_id=policy["key_id"],
+                ))
             except Exception as exc:  # noqa: BLE001 - fail closed
                 hmac_errors.append(f"attestation_signature_error:{type(exc).__name__}")
-    _check(
-        checks,
-        "guest_attestation_hmac_valid",
-        not hmac_errors,
-        hmac_errors[:6] if hmac_errors else "hmac-sha256 over canonical payload",
-    )
+    _check(checks, "guest_attestation_hmac_valid", not hmac_errors,
+           hmac_errors[:6] if hmac_errors else "hmac-sha256 over canonical payload")
     errors.extend(hmac_errors)
 
     # Trust root / attestation level.
     expected_root = (
         expected_trust_root
-        or (
-            expected_environment.get("trust_root")
-            if isinstance(expected_environment, Mapping)
-            else None
-        )
+        or (expected_environment.get("trust_root")
+            if isinstance(expected_environment, Mapping) else None)
         or getattr(module, "DEFAULT_TRUST_ROOT", None)
     )
-    root_ok = (
-        isinstance(expected_root, str)
-        and bool(expected_root)
-        and (attestation.get("trust_root") == expected_root)
+    root_ok = isinstance(expected_root, str) and bool(expected_root) and (
+        attestation.get("trust_root") == expected_root
     )
-    _check(
-        checks,
-        "guest_attestation_trust_root_matches",
-        root_ok,
-        "expected trust root matched" if root_ok else "trust_root mismatch",
-    )
+    _check(checks, "guest_attestation_trust_root_matches", root_ok,
+           "expected trust root matched" if root_ok else "trust_root mismatch")
     if not root_ok:
         errors.append("trust_root.mismatch")
 
     level = attestation.get("attestation_level")
     allowed = tuple(allowed_attestation_levels)
     level_ok = (
-        level in allowed
-        and level in ALL_ATTESTATION_LEVELS
+        level in allowed and level in ALL_ATTESTATION_LEVELS
         and (expected_level is None or level == expected_level)
     )
-    _check(
-        checks,
-        "guest_attestation_level_expected",
-        level_ok,
-        f"level={level!r} expected={expected_level!r} allowed={list(allowed)}",
-    )
+    _check(checks, "guest_attestation_level_expected", level_ok,
+           f"level={level!r} expected={expected_level!r} allowed={list(allowed)}")
     if not level_ok:
         errors.append("attestation_level.unexpected")
 
@@ -404,22 +347,16 @@ def verify_guest_attestation(
     if not isinstance(environment, dict):
         env_errors.append("environment.missing")
     else:
-        for field in (
-            "image_digest",
-            "kernel",
-            "runtime",
-            "runner_version",
-            "process_isolation",
-            "network_disabled",
-            "credentials_isolated",
-            "host_mounts",
-        ):
+        for field in ("image_digest", "kernel", "runtime", "runner_version",
+                      "process_isolation", "network_disabled",
+                      "credentials_isolated", "host_mounts"):
             if environment.get(field) != expected_env.get(field):
                 env_errors.append(f"environment.{field}.mismatch")
     if not isinstance(backend, dict):
         env_errors.append("guest_backend.missing")
     else:
-        for field in ("image_digest", "kernel", "runtime", "runner_version", "arch", "vm_type"):
+        for field in ("image_digest", "kernel", "runtime", "runner_version",
+                      "arch", "vm_type"):
             if backend.get(field) != expected_env.get(field):
                 env_errors.append(f"guest_backend.{field}.mismatch")
         if expected_bindings is not None:
@@ -428,12 +365,8 @@ def verify_guest_attestation(
                 backend.get("runner_script_sha256") != runner_expected
             ):
                 env_errors.append("guest_backend.runner_script_sha256.mismatch")
-    _check(
-        checks,
-        "guest_attestation_expected_environment_matches",
-        not env_errors,
-        env_errors[:6] if env_errors else "pinned image/kernel/runtime/runner/arch/profile",
-    )
+    _check(checks, "guest_attestation_expected_environment_matches", not env_errors,
+           env_errors[:6] if env_errors else "pinned image/kernel/runtime/runner/arch/profile")
     errors.extend(env_errors)
 
     # Freshness / expiry / not-before.
@@ -474,17 +407,12 @@ def verify_guest_attestation(
             else:
                 if (session_created - now_dt).total_seconds() > max_clock_skew_seconds:
                     fresh_errors.append(f"sessions.{side}.created_at.in_future")
-                if (
-                    created is not None
-                    and (session_created - created).total_seconds() > max_clock_skew_seconds
-                ):
+                if created is not None and (
+                    session_created - created
+                ).total_seconds() > max_clock_skew_seconds:
                     fresh_errors.append(f"sessions.{side}.created_at.after_attestation")
-    _check(
-        checks,
-        "guest_attestation_freshness_valid",
-        not fresh_errors,
-        fresh_errors[:6] if fresh_errors else "created_at/not_before/expires_at",
-    )
+    _check(checks, "guest_attestation_freshness_valid", not fresh_errors,
+           fresh_errors[:6] if fresh_errors else "created_at/not_before/expires_at")
     errors.extend(fresh_errors)
 
     # Isolation, fresh snapshot uniqueness, cleanup and teardown confirmation.
@@ -493,14 +421,9 @@ def verify_guest_attestation(
     if not isinstance(isolation, dict):
         iso_errors.append("isolation.missing")
     else:
-        for field in (
-            "fresh_snapshots",
-            "snapshot_ids_distinct",
-            "network_disabled",
-            "credentials_isolated",
-            "inputs_read_only",
-            "per_case_private_tmp",
-        ):
+        for field in ("fresh_snapshots", "snapshot_ids_distinct", "network_disabled",
+                      "credentials_isolated", "inputs_read_only",
+                      "per_case_private_tmp"):
             if isolation.get(field) is not True:
                 iso_errors.append(f"isolation.{field}.must_be_true")
         if isolation.get("host_mounts") is not False:
@@ -510,22 +433,15 @@ def verify_guest_attestation(
         if isolation.get("candidate_executed_on_host") is not False:
             iso_errors.append("isolation.candidate_executed_on_host.must_be_false")
         evidence = isolation.get("host_mount_evidence")
-        if not (
-            isinstance(evidence, dict)
-            and evidence.get("checked") is True
-            and evidence.get("detected") == []
-        ):
+        if not (isinstance(evidence, dict) and evidence.get("checked") is True
+                and evidence.get("detected") == []):
             iso_errors.append("isolation.host_mount_evidence_invalid")
         for field in ("candidate_uid", "candidate_gid"):
             value = isolation.get(field)
             if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
                 iso_errors.append(f"isolation.{field}.must_be_non_root")
-    _check(
-        checks,
-        "guest_attestation_isolation_valid",
-        not iso_errors,
-        iso_errors[:6] if iso_errors else "network/credentials/host-mount/cgroup",
-    )
+    _check(checks, "guest_attestation_isolation_valid", not iso_errors,
+           iso_errors[:6] if iso_errors else "network/credentials/host-mount/cgroup")
     errors.extend(iso_errors)
 
     snapshot_errors: list[str] = []
@@ -536,7 +452,8 @@ def verify_guest_attestation(
     else:
         for field in ("snapshot_id", "instance_name", "boot_id"):
             values = [
-                sessions.get(side, {}).get(field) if isinstance(sessions.get(side), dict) else None
+                sessions.get(side, {}).get(field)
+                if isinstance(sessions.get(side), dict) else None
                 for side in ("original", "candidate")
             ]
             if not all(isinstance(v, str) and v for v in values):
@@ -559,24 +476,14 @@ def verify_guest_attestation(
         if cleanup.get("per_case_cleanup_confirmed") is not True:
             cleanup_errors.append("cleanup.per_case_cleanup_not_confirmed")
         teardown_map = cleanup.get("session_teardown_confirmed")
-        if not (
-            isinstance(teardown_map, dict)
-            and teardown_map.get("original") is True
-            and teardown_map.get("candidate") is True
-        ):
+        if not (isinstance(teardown_map, dict)
+                and teardown_map.get("original") is True
+                and teardown_map.get("candidate") is True):
             cleanup_errors.append("cleanup.session_teardown_not_confirmed")
-    _check(
-        checks,
-        "guest_attestation_snapshots_distinct",
-        not snapshot_errors,
-        snapshot_errors[:6] if snapshot_errors else "distinct snapshot/boot/instance ids",
-    )
-    _check(
-        checks,
-        "guest_attestation_cleanup_confirmed",
-        not cleanup_errors,
-        cleanup_errors[:6] if cleanup_errors else "per-case cleanup + teardown confirmed",
-    )
+    _check(checks, "guest_attestation_snapshots_distinct", not snapshot_errors,
+           snapshot_errors[:6] if snapshot_errors else "distinct snapshot/boot/instance ids")
+    _check(checks, "guest_attestation_cleanup_confirmed", not cleanup_errors,
+           cleanup_errors[:6] if cleanup_errors else "per-case cleanup + teardown confirmed")
     errors.extend(snapshot_errors)
     errors.extend(cleanup_errors)
 
@@ -602,19 +509,13 @@ def verify_guest_attestation(
             if record.get("defines_verdict") is not False or record.get("verdict") is not None:
                 record_errors.append("record.must_not_define_verdict")
             try:
-                record_errors.extend(
-                    module.validate_attestation_against_record(attestation, record)
-                )
+                record_errors.extend(module.validate_attestation_against_record(
+                    attestation, record))
             except Exception as exc:  # noqa: BLE001 - fail closed
                 record_errors.append(f"record_binding_error:{type(exc).__name__}")
-    _check(
-        checks,
-        "guest_attestation_record_binding_matches",
-        not record_errors,
-        record_errors[:8]
-        if record_errors
-        else ("no record supplied" if record is None else "S1GuestRecordV1 bindings match"),
-    )
+    _check(checks, "guest_attestation_record_binding_matches", not record_errors,
+           record_errors[:8] if record_errors else (
+               "no record supplied" if record is None else "S1GuestRecordV1 bindings match"))
     errors.extend(record_errors)
 
     binding_errors: list[str] = []
@@ -624,16 +525,11 @@ def verify_guest_attestation(
             binding_errors.append("bindings.missing")
         else:
             scalar_fields = (
-                "context_sha256",
-                "binary_sha256",
-                "candidate_sha256",
-                "case_plan_sha256",
-                "runner_script_sha256",
-                "environment_sha256",
+                "context_sha256", "binary_sha256", "candidate_sha256",
+                "case_plan_sha256", "runner_script_sha256", "environment_sha256",
             )
             mapping_fields = (
-                "input_manifest_sha256",
-                "input_manifest_file_sha256",
+                "input_manifest_sha256", "input_manifest_file_sha256",
                 "observations_sha256",
             )
             for field in scalar_fields:
@@ -648,14 +544,9 @@ def verify_guest_attestation(
                     binding_errors.append(f"attestation.bindings.{field}.mismatch")
             if isinstance(record, dict):
                 record_fields = (
-                    "context_sha256",
-                    "binary_sha256",
-                    "candidate_sha256",
-                    "case_plan_sha256",
-                    "runner_script_sha256",
-                    "environment_sha256",
-                    "input_manifest_sha256",
-                    "input_manifest_file_sha256",
+                    "context_sha256", "binary_sha256", "candidate_sha256",
+                    "case_plan_sha256", "runner_script_sha256", "environment_sha256",
+                    "input_manifest_sha256", "input_manifest_file_sha256",
                 )
                 for field in record_fields:
                     if field in expected_bindings and (
@@ -665,7 +556,9 @@ def verify_guest_attestation(
                 if "observations_sha256" in expected_bindings:
                     expected_obs = expected_bindings["observations_sha256"]
                     observations = record.get("observations")
-                    if not isinstance(expected_obs, dict) or not isinstance(observations, dict):
+                    if not isinstance(expected_obs, dict) or not isinstance(
+                        observations, dict
+                    ):
                         binding_errors.append("record.observations.mismatch")
                     else:
                         for side in ("original", "candidate"):
@@ -673,13 +566,10 @@ def verify_guest_attestation(
                             if not isinstance(meta, dict) or (
                                 meta.get("sha256") != expected_obs.get(side)
                             ):
-                                binding_errors.append(f"record.observations.{side}.sha256.mismatch")
-    _check(
-        checks,
-        "guest_attestation_bindings_match_expected",
-        not binding_errors,
-        binding_errors[:8] if binding_errors else "frozen facts bound",
-    )
+                                binding_errors.append(
+                                    f"record.observations.{side}.sha256.mismatch")
+    _check(checks, "guest_attestation_bindings_match_expected", not binding_errors,
+           binding_errors[:8] if binding_errors else "frozen facts bound")
     errors.extend(binding_errors)
 
     errors = _dedupe(errors)
@@ -709,28 +599,18 @@ def make_gate_attestation_validator(
     if not guest_attestation_available():
         return None
 
-    def _validator(
-        attestation: Any,
-        *,
-        bindings: Mapping[str, Any] | None = None,
-        expected: Mapping[str, Any] | None = None,
-    ) -> dict[str, Any]:
+    def _validator(attestation: Any, *, bindings: Mapping[str, Any] | None = None,
+                   expected: Mapping[str, Any] | None = None) -> dict[str, Any]:
         expected_env = (
-            dict(expected_environment)
-            if isinstance(expected_environment, Mapping)
+            dict(expected_environment) if isinstance(expected_environment, Mapping)
             else (dict(expected) if isinstance(expected, Mapping) else None)
         )
         result = verify_guest_attestation(
-            attestation,
-            expected_bindings=None,
-            expected_environment=expected_env,
-            key=key,
-            expected_key_id=expected_key_id,
-            environ=environ,
+            attestation, expected_bindings=None, expected_environment=expected_env,
+            key=key, expected_key_id=expected_key_id, environ=environ,
             expected_trust_root=expected_trust_root,
             expected_attestation_level=expected_attestation_level,
-            allowed_attestation_levels=allowed_attestation_levels,
-            now=now,
+            allowed_attestation_levels=allowed_attestation_levels, now=now,
             max_age_seconds=max_age_seconds,
             require_authentication=require_authentication,
         )

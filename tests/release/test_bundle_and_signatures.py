@@ -23,16 +23,10 @@ def _assert_code(exc_info, code: str) -> None:
     assert exc_info.value.code == code, str(exc_info.value)
 
 
-def _sign_approval_with(
-    env: dict,
-    record_bytes: bytes,
-    *,
-    record: dict | None = None,
-    signed_at: str = "2026-12-16T09:50:00Z",
-    key_id: str | None = None,
-    key_path: Path | None = None,
-    purpose: str = "approval",
-) -> dict:
+def _sign_approval_with(env: dict, record_bytes: bytes, *, record: dict | None = None,
+                        signed_at: str = "2026-12-16T09:50:00Z",
+                        key_id: str | None = None, key_path: Path | None = None,
+                        purpose: str = "approval") -> dict:
     return er.sign_detached(
         env["registry"],
         key_id=key_id or env["key_ids"]["approval"],
@@ -65,18 +59,16 @@ def test_build_bundle_and_verify_positive(release_env: dict) -> None:
     assert bindings["guest_attestation_sha256"] == env["guest_attestation_sha256"]
     assert bindings["toolchain_sha256"] == env["toolchain_sha256"]
     assert bindings["analysis_facts_sha256"] == env["analysis_facts_sha256"]
-    assert bindings["model_prompt_provenance_sha256"] == (env["model_prompt_provenance_sha256"])
+    assert bindings["model_prompt_provenance_sha256"] == (
+        env["model_prompt_provenance_sha256"]
+    )
     assert bindings["verifier_verdict_sha256"] == env["verdict_sha256"]
     assert bindings["candidate_sha256"] == env["artifact_sha256"]
     assert er.verification_evidence_bundle_sha256(bundle) == env["bundle_sha256"]
     # No release metadata leaked into the frozen bundle.
     for forbidden in (
-        "human_approval",
-        "release_signature",
-        "release_status",
-        "release_envelope_sha256",
-        "deployment",
-        "rollback",
+        "human_approval", "release_signature", "release_status",
+        "release_envelope_sha256", "deployment", "rollback",
     ):
         assert forbidden not in bundle
     report = er.verify_bundle(
@@ -93,9 +85,7 @@ def test_build_bundle_and_verify_positive(release_env: dict) -> None:
     assert report["verifier_key_id"] == env["key_ids"]["verification"]
     assert report["verifier_signer"] == "verifier:alice"
     assert report["verified_scope"]["required_checks"] == [
-        "exit_code",
-        "signal",
-        "timeout",
+        "exit_code", "signal", "timeout",
     ]
     assert "stderr_bytes" in report["verified_scope"]["not_checked"]
 
@@ -113,7 +103,9 @@ def test_build_bundle_and_verify_positive(release_env: dict) -> None:
         "RepairJobOutcomeV2-legacy-verified-mapped-example.json",
     ],
 )
-def test_build_bundle_refuses_non_verified_outcomes(release_env: dict, example: str) -> None:
+def test_build_bundle_refuses_non_verified_outcomes(
+    release_env: dict, example: str
+) -> None:
     env = release_env
     outcome = _example(example)
     with pytest.raises(er.EvidenceReleaseError) as exc:
@@ -127,9 +119,7 @@ def test_build_bundle_refuses_non_verified_outcomes(release_env: dict, example: 
             toolchain_sha256=env["toolchain_sha256"],
         )
     assert exc.value.code in (
-        "outcome_invalid",
-        "outcome_not_verified",
-        "verifier_verdict_hash_mismatch",
+        "outcome_invalid", "outcome_not_verified", "verifier_verdict_hash_mismatch"
     )
 
 
@@ -154,11 +144,8 @@ def test_build_bundle_rejects_missing_or_mismatched_bindings(release_env: dict) 
     with pytest.raises(er.EvidenceReleaseError) as exc:
         er.build_bundle(
             env["outcome"],
-            **{
-                **base,
-                "guest_attestation_sha256": "1" * 64,
-                "guest_attestation_path": env["tmp_path"] / "does-not-exist",
-            },
+            **{**base, "guest_attestation_sha256": "1" * 64,
+               "guest_attestation_path": env["tmp_path"] / "does-not-exist"},
         )
     assert exc.value.code in ("file_read_failed", "guest_attestation_hash_source_conflict")
 
@@ -203,7 +190,8 @@ def test_build_bundle_rejects_missing_or_mismatched_bindings(release_env: dict) 
     with pytest.raises(er.EvidenceReleaseError) as exc:
         er.build_bundle(
             env["outcome"],
-            **{**base, "guest_attestation_sha256": "1" * 64, "guest_attestation_path": guest_file},
+            **{**base, "guest_attestation_sha256": "1" * 64,
+               "guest_attestation_path": guest_file},
         )
     _assert_code(exc, "guest_attestation_hash_source_conflict")
 
@@ -256,9 +244,7 @@ def test_bundle_verification_detects_mutation_rehash_and_substitution(
     with pytest.raises(er.EvidenceReleaseError) as exc:
         er.verify_bundle(mutated)
     assert exc.value.code in (
-        "bundle_label_mismatch",
-        "bundle_schema_invalid",
-        "bundle_semantic_invalid",
+        "bundle_label_mismatch", "bundle_schema_invalid", "bundle_semantic_invalid"
     )
 
     # A re-hashed bundle changes the canonical hash; substitution is detected by
@@ -293,14 +279,14 @@ def test_bundle_verification_detects_mutation_rehash_and_substitution(
     # A bundle with release metadata injected is never accepted.
     with_release = copy.deepcopy(bundle)
     with_release["human_approval"] = {
-        "approver": "x",
-        "approved_at": "2026-12-16T09:50:00Z",
-        "approval_record_sha256": "0" * 64,
-        "scope": "release_only",
+        "approver": "x", "approved_at": "2026-12-16T09:50:00Z",
+        "approval_record_sha256": "0" * 64, "scope": "release_only",
     }
     with pytest.raises(er.EvidenceReleaseError) as exc:
         er.verify_bundle(with_release)
-    assert exc.value.code in ("bundle_schema_invalid", "bundle_release_metadata_forbidden")
+    assert exc.value.code in (
+        "bundle_schema_invalid", "bundle_release_metadata_forbidden"
+    )
 
 
 def test_bundle_signature_authentication_failures(release_env: dict) -> None:
@@ -367,9 +353,8 @@ def test_bundle_signature_authentication_failures(release_env: dict) -> None:
 # ---------------------------------------------------------------------------
 
 
-def _bundle_verify_sig(
-    env: dict, registry, *, bundle=None, verdict=None, sig=None, now: str | None = None
-) -> dict:
+def _bundle_verify_sig(env: dict, registry, *, bundle=None, verdict=None, sig=None,
+                       now: str | None = None) -> dict:
     return er.verify_bundle(
         bundle if bundle is not None else env["bundle"],
         outcome=env["outcome"],
@@ -395,56 +380,36 @@ def test_key_registry_validation_rejects_malformed_policies(
     bad_registry(lambda d: d.update({"schema_version": "KeyRegistryV0"}))
     bad_registry(lambda d: d.update({"keys": []}))
     bad_registry(lambda d: d["keys"].append(copy.deepcopy(d["keys"][0])))
-    bad_registry(
-        lambda d: d["keys"].append(
-            {
-                **d["keys"][0],
-                "key_id": "dup-pub",
-                "purposes": ["verification"],
-                "signer": "verifier:other",
-            }
-        )
-    )
+    bad_registry(lambda d: d["keys"].append({
+        **d["keys"][0], "key_id": "dup-pub", "purposes": ["verification"],
+        "signer": "verifier:other",
+    }))
     bad_registry(lambda d: d["keys"][0].update({"algorithm": "rsa"}))
     bad_registry(lambda d: d["keys"][0].update({"public_key_b64": base64.b64encode(b"x").decode()}))
     bad_registry(lambda d: d["keys"][0].update({"purposes": ["verification", "release"]}))
     bad_registry(lambda d: d["keys"][0].update({"status": "compromised"}))
     bad_registry(lambda d: d["keys"][0].update({"status": "revoked"}))
     bad_registry(lambda d: d["keys"][0].update({"revocation_reason": "x"}))
-    bad_registry(
-        lambda d: d["authorization"].update(
-            {
-                "release_signers": ["verifier:alice"],
-            }
-        )
-    )
-    bad_registry(
-        lambda d: d["authorization"].update(
-            {
-                "release_approvers": ["release-signer:bob"],
-            }
-        )
-    )
+    bad_registry(lambda d: d["authorization"].update({
+        "release_signers": ["verifier:alice"],
+    }))
+    bad_registry(lambda d: d["authorization"].update({
+        "release_approvers": ["release-signer:bob"],
+    }))
     bad_registry(lambda d: d["authorization"].pop("approval_signers"))
     bad_registry(lambda d: d["policy"].update({"max_approval_age_seconds": 0}))
     bad_registry(lambda d: d["policy"].update({"future_clock_skew_seconds": -1}))
     bad_registry(lambda d: d["policy"].update({"skip_signatures": True}))
     # Same signer across purposes is rejected even with separate keys.
     extra = key_entry(
-        "release-other",
-        base64.b64encode(b"\x02" * 32).decode("ascii"),
-        "release",
-        "verifier:alice",
+        "release-other", base64.b64encode(b"\x02" * 32).decode("ascii"),
+        "release", "verifier:alice",
     )
     bad_registry(lambda d: d["keys"].append(extra))
 
 
 def test_key_rotation_revocation_expiry_and_authorization(
-    release_env: dict,
-    stage_factory,
-    registry_writer,
-    registry_doc_factory,
-    key_entry,
+    release_env: dict, stage_factory, registry_writer, registry_doc_factory, key_entry,
     monkeypatch,
 ) -> None:
     env = release_env
@@ -462,22 +427,17 @@ def test_key_rotation_revocation_expiry_and_authorization(
     }
 
     # Verify baseline passes with the active registry.
-    assert (
-        er.verify_release(
-            artifacts.envelope, registry=env["registry"], now=env["now"], **base_kwargs
-        )["ok"]
-        is True
-    )
+    assert er.verify_release(
+        artifacts.envelope, registry=env["registry"], now=env["now"], **base_kwargs
+    )["ok"] is True
 
     # Revoked release key blocks verification and signing.
     revoked_doc = copy.deepcopy(env["registry_doc"])
-    revoked_doc["keys"][1].update(
-        {
-            "status": "revoked",
-            "revoked_at": "2026-12-16T11:00:00Z",
-            "revocation_reason": "key compromise drill",
-        }
-    )
+    revoked_doc["keys"][1].update({
+        "status": "revoked",
+        "revoked_at": "2026-12-16T11:00:00Z",
+        "revocation_reason": "key compromise drill",
+    })
     revoked_path = registry_writer(revoked_doc, env["tmp_path"], "revoked.json")
     revoked_registry = er.load_key_registry(revoked_path)
     with pytest.raises(er.EvidenceReleaseError) as exc:
@@ -490,32 +450,20 @@ def test_key_rotation_revocation_expiry_and_authorization(
     new_release_path = env["tmp_path"] / "release-2.pem"
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-
     new_priv = Ed25519PrivateKey.generate()
-    new_release_path.write_bytes(
-        new_priv.private_bytes(
-            serialization.Encoding.PEM,
-            serialization.PrivateFormat.PKCS8,
-            serialization.NoEncryption(),
-        )
-    )
-    new_pub = base64.b64encode(
-        new_priv.public_key().public_bytes(
-            serialization.Encoding.Raw,
-            serialization.PublicFormat.Raw,
-        )
-    ).decode("ascii")
+    new_release_path.write_bytes(new_priv.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+        serialization.NoEncryption(),
+    ))
+    new_pub = base64.b64encode(new_priv.public_key().public_bytes(
+        serialization.Encoding.Raw, serialization.PublicFormat.Raw,
+    )).decode("ascii")
     rotated_doc = copy.deepcopy(env["registry_doc"])
     rotated_doc["keys"][1].update({"status": "retired"})
-    rotated_doc["keys"].append(
-        key_entry(
-            "release-key-2",
-            new_pub,
-            "release",
-            "release-signer:bob",
-            rotated_from="release-key-1",
-        )
-    )
+    rotated_doc["keys"].append(key_entry(
+        "release-key-2", new_pub, "release", "release-signer:bob",
+        rotated_from="release-key-1",
+    ))
     rotated_path = registry_writer(rotated_doc, env["tmp_path"], "rotated.json")
     rotated_registry = er.load_key_registry(rotated_path)
     with pytest.raises(er.EvidenceReleaseError) as exc:
@@ -548,15 +496,10 @@ def test_key_rotation_revocation_expiry_and_authorization(
 
     # Rotation with the predecessor still active is rejected.
     invalid_rotation = copy.deepcopy(env["registry_doc"])
-    invalid_rotation["keys"].append(
-        key_entry(
-            "release-key-2b",
-            new_pub,
-            "release",
-            "release-signer:bob",
-            rotated_from="release-key-1",
-        )
-    )
+    invalid_rotation["keys"].append(key_entry(
+        "release-key-2b", new_pub, "release", "release-signer:bob",
+        rotated_from="release-key-1",
+    ))
     with pytest.raises(er.EvidenceReleaseError) as exc:
         er.parse_key_registry(invalid_rotation)
     _assert_code(exc, "rotation_predecessor_still_active")
@@ -574,7 +517,9 @@ def test_key_rotation_revocation_expiry_and_authorization(
 
     future_before_doc = copy.deepcopy(env["registry_doc"])
     future_before_doc["keys"][0]["not_before"] = "2026-12-16T13:00:00Z"
-    future_before_path = registry_writer(future_before_doc, env["tmp_path"], "future-before.json")
+    future_before_path = registry_writer(
+        future_before_doc, env["tmp_path"], "future-before.json"
+    )
     future_before_registry = er.load_key_registry(future_before_path)
     with pytest.raises(er.EvidenceReleaseError) as exc:
         _bundle_verify_sig(env, future_before_registry)
@@ -582,14 +527,9 @@ def test_key_rotation_revocation_expiry_and_authorization(
 
     # Unauthorized signer: key is in registry but signer is not authorized.
     unauth_doc = copy.deepcopy(env["registry_doc"])
-    unauth_doc["keys"].append(
-        key_entry(
-            "release-key-mallory",
-            new_pub,
-            "release",
-            "release-signer:mallory",
-        )
-    )
+    unauth_doc["keys"].append(key_entry(
+        "release-key-mallory", new_pub, "release", "release-signer:mallory",
+    ))
     unauth_path = registry_writer(unauth_doc, env["tmp_path"], "unauth.json")
     unauth_registry = er.load_key_registry(unauth_path)
     with pytest.raises(er.EvidenceReleaseError) as exc:
@@ -653,26 +593,20 @@ def test_key_rotation_revocation_expiry_and_authorization(
 
     # Signer identity overlap across roles is rejected at registry load.
     overlap = copy.deepcopy(env["registry_doc"])
-    overlap["authorization"]["release_approvers"] = ["release-signer:bob"]
+    overlap["authorization"]["release_approvers"] = [
+        "release-signer:bob"
+    ]
     with pytest.raises(er.EvidenceReleaseError) as exc:
         er.parse_key_registry(overlap)
     _assert_code(exc, "signer_role_overlap")
 
     # validate-registry CLI reports key status/reasons and public-only info.
-    assert (
-        er._cmd_validate_registry(
-            er.build_parser().parse_args(
-                [
-                    "validate-registry",
-                    "--key-registry",
-                    str(revoked_path),
-                    "--now",
-                    env["now"],
-                ]
-            )
-        )
-        == 0
-    )
+    assert er._cmd_validate_registry(
+        er.build_parser().parse_args([
+            "validate-registry", "--key-registry", str(revoked_path),
+            "--now", env["now"],
+        ])
+    ) == 0
 
 
 def test_signing_purpose_separation(release_env: dict, stage_factory) -> None:
@@ -807,9 +741,7 @@ def test_approval_adversarial_binding_freshness_and_signature(
     rec_sig = _sign_approval_with(env, rec_bytes)
     with pytest.raises(er.EvidenceReleaseError) as exc:
         er.create_release(
-            **base,
-            approval_record_bytes=rec_bytes,
-            approval_signature=rec_sig,
+            **base, approval_record_bytes=rec_bytes, approval_signature=rec_sig,
             now=env["now"],
         )
     assert exc.value.code in ("approval_expired", "approval_expiry_before_approval")
@@ -820,9 +752,7 @@ def test_approval_adversarial_binding_freshness_and_signature(
     rec_sig = _sign_approval_with(env, rec_bytes)
     with pytest.raises(er.EvidenceReleaseError) as exc:
         er.create_release(
-            **base,
-            approval_record_bytes=rec_bytes,
-            approval_signature=rec_sig,
+            **base, approval_record_bytes=rec_bytes, approval_signature=rec_sig,
             now=env["now"],
         )
     _assert_code(exc, "approval_expired")
@@ -834,9 +764,7 @@ def test_approval_adversarial_binding_freshness_and_signature(
     rec_sig = _sign_approval_with(env, rec_bytes, signed_at="2026-12-16T09:50:00Z")
     with pytest.raises(er.EvidenceReleaseError) as exc:
         er.create_release(
-            **base,
-            approval_record_bytes=rec_bytes,
-            approval_signature=rec_sig,
+            **base, approval_record_bytes=rec_bytes, approval_signature=rec_sig,
             now=env["now"],
         )
     _assert_code(exc, "approval_from_future")
@@ -884,9 +812,7 @@ def test_approval_adversarial_binding_freshness_and_signature(
     rec_sig = _sign_approval_with(env, rec_bytes)
     with pytest.raises(er.EvidenceReleaseError) as exc:
         er.create_release(
-            **base,
-            approval_record_bytes=rec_bytes,
-            approval_signature=rec_sig,
+            **base, approval_record_bytes=rec_bytes, approval_signature=rec_sig,
             now=env["now"],
         )
     _assert_code(exc, "approver_not_authorized")
@@ -898,23 +824,17 @@ def test_approval_adversarial_binding_freshness_and_signature(
     forged_bytes = er.canonical_bytes(rec)
     with pytest.raises(er.EvidenceReleaseError) as exc:
         er.create_release(
-            **base,
-            approval_record_bytes=forged_bytes,
-            approval_signature=env["approval_signature"],
-            now=env["now"],
+            **base, approval_record_bytes=forged_bytes,
+            approval_signature=env["approval_signature"], now=env["now"],
         )
     assert exc.value.code in (
-        "approval_target_mismatch",
-        "signature_payload_hash_mismatch",
-        "signature_invalid",
-        "approval_bundle_sha256_mismatch",
+        "approval_target_mismatch", "signature_payload_hash_mismatch",
+        "signature_invalid", "approval_bundle_sha256_mismatch",
     )
     with pytest.raises(er.EvidenceReleaseError) as exc:
         er.create_release(
-            **base,
-            approval_record_bytes=env["approval_record_bytes"],
-            approval_signature=None,
-            now=env["now"],
+            **base, approval_record_bytes=env["approval_record_bytes"],
+            approval_signature=None, now=env["now"],
         )
     _assert_code(exc, "approval_missing")
 
@@ -922,20 +842,16 @@ def test_approval_adversarial_binding_freshness_and_signature(
     bad_sig["signature_b64"] = base64.b64encode(b"\x01" * 64).decode("ascii")
     with pytest.raises(er.EvidenceReleaseError) as exc:
         er.create_release(
-            **base,
-            approval_record_bytes=env["approval_record_bytes"],
-            approval_signature=bad_sig,
-            now=env["now"],
+            **base, approval_record_bytes=env["approval_record_bytes"],
+            approval_signature=bad_sig, now=env["now"],
         )
     _assert_code(exc, "signature_invalid")
 
     # Approval signed with the release key (wrong purpose) is refused.
     with pytest.raises(er.EvidenceReleaseError) as exc:
         _sign_approval_with(
-            env,
-            env["approval_record_bytes"],
-            key_id=env["key_ids"]["release"],
-            key_path=env["key_paths"]["release"],
+            env, env["approval_record_bytes"],
+            key_id=env["key_ids"]["release"], key_path=env["key_paths"]["release"],
         )
     _assert_code(exc, "key_purpose_mismatch")
 
@@ -945,10 +861,8 @@ def test_approval_adversarial_binding_freshness_and_signature(
     )
     with pytest.raises(er.EvidenceReleaseError) as exc:
         er.create_release(
-            **base,
-            approval_record_bytes=env["approval_record_bytes"],
-            approval_signature=bad_time,
-            now=env["now"],
+            **base, approval_record_bytes=env["approval_record_bytes"],
+            approval_signature=bad_time, now=env["now"],
         )
     _assert_code(exc, "approval_signature_time_mismatch")
 
@@ -976,7 +890,9 @@ def test_approval_adversarial_binding_freshness_and_signature(
 def test_cli_has_no_insecure_bypass_flags() -> None:
     parser = er.build_parser()
     subparsers = next(
-        action for action in parser._actions if isinstance(action, argparse._SubParsersAction)
+        action
+        for action in parser._actions
+        if isinstance(action, argparse._SubParsersAction)
     )
     flags: list[str] = []
     for _name, subparser in subparsers.choices.items():

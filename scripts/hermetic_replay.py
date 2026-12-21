@@ -1908,7 +1908,9 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
                 return fail("historical_outcome_mismatch", "historical outcome file missing")
             historical = out / "historical-outcome.json"
             shutil.copy2(source, historical)
-        strace_executable = _strace_executable(backend)
+        strace_executable = (
+            None if getattr(args, strace, auto) == off else _strace_executable(backend)
+        )
         runs = []
         for index in (1, 2):
             runs.append(

@@ -228,23 +228,23 @@ def test_ai_suggestion_alone_cannot_be_a_requirement_or_approved_expectation() -
 
     bad = _draft()
     bad["human_approved_expectations"][2]["derived_from"]["id"] = "sug-unknown"
-    assert any("unknown_ai_suggestion" in e for e in validate_contract_draft_semantics(bad))
+    assert any(
+        "unknown_ai_suggestion" in e for e in validate_contract_draft_semantics(bad)
+    )
 
 
 def test_contradictory_approved_expectations_block_freeze_and_execution() -> None:
     draft = _draft()
-    draft["human_approved_expectations"].append(
-        {
-            "expectation_id": "exp-004",
-            "criterion": "valid_exit_code",
-            "statement": "Valid inputs exit with code 2.",
-            "authority": "human_approved",
-            "derived_from": {"kind": "user_requirement", "id": "req-001"},
-            "approved_by": "human-reviewer:alice",
-            "approved_at": "2026-12-16T09:06:00Z",
-            "rationale": "Conflicting later edit.",
-        }
-    )
+    draft["human_approved_expectations"].append({
+        "expectation_id": "exp-004",
+        "criterion": "valid_exit_code",
+        "statement": "Valid inputs exit with code 2.",
+        "authority": "human_approved",
+        "derived_from": {"kind": "user_requirement", "id": "req-001"},
+        "approved_by": "human-reviewer:alice",
+        "approved_at": "2026-12-16T09:06:00Z",
+        "rationale": "Conflicting later edit.",
+    })
     errors = validate_contract_draft_semantics(draft)
     assert "requirements_contradictory:criterion:valid_exit_code" in errors
     assert "requirements_contradictory:semantic_validation_passed_with_errors" in errors
@@ -272,7 +272,8 @@ def test_unaddressed_user_requirement_and_review_state_block_freeze() -> None:
     draft["review"]["reviewers"] = []
     errors = validate_contract_draft_semantics(draft)
     assert any(
-        e.startswith("requirements_missing:unaddressed_user_requirement:req-002") for e in errors
+        e.startswith("requirements_missing:unaddressed_user_requirement:req-002")
+        for e in errors
     )
     readiness = draft_freeze_readiness_errors(draft)
     assert "requirements_contradictory:draft_validation_not_passed" in readiness
@@ -280,15 +281,14 @@ def test_unaddressed_user_requirement_and_review_state_block_freeze() -> None:
 
     # A reviewer rejection cannot coexist with approved_for_freeze.
     bad = _draft()
-    bad["review"]["reviewers"].append(
-        {
-            "reviewer": "human-reviewer:bob",
-            "decision": "rejected",
-            "reviewed_at": "2026-12-16T09:11:00Z",
-        }
-    )
+    bad["review"]["reviewers"].append({
+        "reviewer": "human-reviewer:bob",
+        "decision": "rejected",
+        "reviewed_at": "2026-12-16T09:11:00Z",
+    })
     assert any(
-        "rejected_review_cannot_approve_freeze" in e for e in validate_contract_draft_semantics(bad)
+        "rejected_review_cannot_approve_freeze" in e
+        for e in validate_contract_draft_semantics(bad)
     )
 
 
@@ -303,7 +303,9 @@ def test_freeze_example_binds_all_frozen_hashes() -> None:
     assert _freeze_errors(freeze) == []
     assert freeze["contract_sha256"] == contract_artifact_sha256(_contract_bytes())
     assert freeze["case_set_sha256"] == case_set_sha256(_case_set())
-    assert freeze["execution_case_set_sha256"] == case_set_execution_sha256(_case_set(), _profile())
+    assert freeze["execution_case_set_sha256"] == case_set_execution_sha256(
+        _case_set(), _profile()
+    )
     assert freeze["execution_case_set_sha256"] == PROJECTION_SHA
     assert freeze["requirements"]["draft_sha256"] == contract_draft_sha256(_draft())
     assert freeze["oracle_profile"]["profile_sha256"] == oracle_profile_sha256(
@@ -360,28 +362,27 @@ def test_freeze_requires_explicit_waiver_for_uncovered_stated_criteria() -> None
     assert "oracle_scope_insufficient:stated_criteria.expected_invalid_stderr" in errors
 
     unknown = copy.deepcopy(freeze)
-    unknown["excluded_criteria"].append(
-        {
-            "criterion": "stated_criteria.expected_invalid_stdout",
-            "rationale": "Not a declared criterion.",
-            "approved_by": "human-reviewer:alice",
-            "approved_at": "2026-12-16T09:16:00Z",
-        }
-    )
+    unknown["excluded_criteria"].append({
+        "criterion": "stated_criteria.expected_invalid_stdout",
+        "rationale": "Not a declared criterion.",
+        "approved_by": "human-reviewer:alice",
+        "approved_at": "2026-12-16T09:16:00Z",
+    })
     errors = _freeze_errors(unknown)
-    expected = "contract_invalid:unknown_excluded_criterion:stated_criteria.expected_invalid_stdout"
+    expected = (
+        "contract_invalid:unknown_excluded_criterion:"
+        "stated_criteria.expected_invalid_stdout"
+    )
     assert expected in errors
 
     # A criterion that OracleExitV1 already covers cannot be excluded.
     covered = copy.deepcopy(freeze)
-    covered["excluded_criteria"].append(
-        {
-            "criterion": "stated_criteria.expected_valid_exit_code",
-            "rationale": "Invalid attempt to exclude a covered criterion.",
-            "approved_by": "human-reviewer:alice",
-            "approved_at": "2026-12-16T09:16:00Z",
-        }
-    )
+    covered["excluded_criteria"].append({
+        "criterion": "stated_criteria.expected_valid_exit_code",
+        "rationale": "Invalid attempt to exclude a covered criterion.",
+        "approved_by": "human-reviewer:alice",
+        "approved_at": "2026-12-16T09:16:00Z",
+    })
     errors = _freeze_errors(covered)
     assert (
         "contract_invalid:excluded_criterion_already_covered:"
@@ -407,7 +408,8 @@ def test_freeze_version_and_predecessor_rules() -> None:
     wrong_pred_version = copy.deepcopy(v2)
     wrong_pred_version["supersedes_contract_version"] = 0
     assert any(
-        "predecessor_version_must_be_previous" in e for e in _freeze_errors(wrong_pred_version)
+        "predecessor_version_must_be_previous" in e
+        for e in _freeze_errors(wrong_pred_version)
     )
 
     v1_pred = copy.deepcopy(freeze)
@@ -450,8 +452,12 @@ def test_invalidation_is_explicit_and_invalidated_or_stale_freeze_cannot_execute
             by="y",
         )
 
-    assert detect_contract_freeze_staleness(freeze, binary_sha256="b" * 64) == ["binary_changed"]
-    assert "case_set_changed" in detect_contract_freeze_staleness(freeze, case_set_sha256="c" * 64)
+    assert detect_contract_freeze_staleness(freeze, binary_sha256="b" * 64) == [
+        "binary_changed"
+    ]
+    assert "case_set_changed" in detect_contract_freeze_staleness(
+        freeze, case_set_sha256="c" * 64
+    )
     assert "oracle_profile_changed" in detect_contract_freeze_staleness(
         freeze, oracle_profile_sha256="d" * 64
     )
@@ -501,8 +507,9 @@ def test_freeze_migration_rules_and_no_static_binding_promotion() -> None:
 
     binding = copy.deepcopy(freeze)
     binding["migrated_from"]["source_schema"] = "ContractBindingV1"
-    assert "static_only_contract_binding:cannot_freeze_binding_as_contract" in _freeze_errors(
-        binding
+    assert (
+        "static_only_contract_binding:cannot_freeze_binding_as_contract"
+        in _freeze_errors(binding)
     )
 
     gate = evaluate_execution_gate(contract_binding_only=True)
@@ -585,27 +592,31 @@ def test_case_set_contradiction_and_completeness_rules() -> None:
     case_set = _case_set()
     case_set["cases"][0]["input"] = copy.deepcopy(case_set["cases"][1]["input"])
     errors = _case_set_errors(case_set)
-    assert any("same_input_different_expectation:case-001:case-002" in e for e in errors)
+    assert any(
+        "same_input_different_expectation:case-001:case-002" in e for e in errors
+    )
 
 
 def test_case_set_expectations_cannot_escape_oracle_profile_scope() -> None:
     case_set = _case_set()
-    case_set["cases"][0]["expected_candidate"]["stdout_b64"] = base64.b64encode(b"ok\n").decode(
-        "ascii"
-    )
+    case_set["cases"][0]["expected_candidate"]["stdout_b64"] = base64.b64encode(
+        b"ok\n"
+    ).decode("ascii")
     assert _errors("CaseSetV2", case_set) == []
     errors = _case_set_errors(case_set)
     assert any(
-        "stdout_b64_expected_but_oracle_profile_does_not_check_stdout_bytes" in e for e in errors
+        "stdout_b64_expected_but_oracle_profile_does_not_check_stdout_bytes" in e
+        for e in errors
     )
 
     case_set = _case_set()
-    case_set["cases"][1]["expected_candidate"]["stderr_b64"] = base64.b64encode(b"ERROR\n").decode(
-        "ascii"
-    )
+    case_set["cases"][1]["expected_candidate"]["stderr_b64"] = base64.b64encode(
+        b"ERROR\n"
+    ).decode("ascii")
     errors = _case_set_errors(case_set)
     assert any(
-        "stderr_b64_expected_but_oracle_profile_does_not_check_stderr_bytes" in e for e in errors
+        "stderr_b64_expected_but_oracle_profile_does_not_check_stderr_bytes" in e
+        for e in errors
     )
 
     # Changing only the profile binding without matching profile hash is invalid.
@@ -685,7 +696,9 @@ def test_legacy_caseset_migration_exit_only_succeeds() -> None:
         case["expectation_provenance"]["source"] == "legacy_frozen_human_approved"
         for case in case_set["cases"]
     )
-    assert validate_case_set_semantics(case_set, oracle_profile=_profile()) == []
+    assert validate_case_set_semantics(
+        case_set, oracle_profile=_profile()
+    ) == []
 
 
 def test_legacy_caseset_migration_refuses_stdout_stderr_under_exit_oracle() -> None:
@@ -696,7 +709,9 @@ def test_legacy_caseset_migration_refuses_stdout_stderr_under_exit_oracle() -> N
     result = _migrate(legacy)
     assert result["ok"] is False
     assert "legacy_stdout_stderr_requires_output_oracle" in result["reason_codes"]
-    assert any("legacy_stdout_stderr_requires_output_oracle" in e for e in result["errors"])
+    assert any(
+        "legacy_stdout_stderr_requires_output_oracle" in e for e in result["errors"]
+    )
     assert result["case_set"] is None
 
     # A legacy stderr expectation is also refused; it is never silently dropped.
@@ -756,7 +771,9 @@ def test_legacy_caseset_migration_to_output_profile_requires_explicit_streams() 
     candidate = case_set["cases"][0]["expected_candidate"]
     assert base64.b64decode(candidate["stdout_b64"]) == b"ok\n"
     assert base64.b64decode(candidate["stderr_b64"]) == b""
-    assert validate_case_set_semantics(case_set, oracle_profile=_profile("OracleOutputV1")) == []
+    assert validate_case_set_semantics(
+        case_set, oracle_profile=_profile("OracleOutputV1")
+    ) == []
 
 
 def test_legacy_caseset_migration_refuses_crash_or_undefined() -> None:
@@ -781,7 +798,9 @@ def test_case_set_projects_to_exact_s1_context_case_hash_vector() -> None:
     assert cases["case_set_sha256"] == existing["cases"]["case_set_sha256"]
     assert validate_input_context_semantics(existing) == []
     assert cases["valid_case_ids"] == existing["cases"]["valid_case_ids"]
-    for projected, original in zip(cases["records"], existing["cases"]["records"], strict=True):
+    for projected, original in zip(
+        cases["records"], existing["cases"]["records"], strict=True
+    ):
         for field in ("case_id", "kind", "validation_status", "input", "expectation"):
             assert projected[field] == original[field]
         assert projected["canonical_sha256"] == original["canonical_sha256"]
@@ -861,9 +880,10 @@ def test_gate_blocks_every_incomplete_or_unapproved_state() -> None:
         evaluate_execution_gate(job={"admission": {"status": "unsupported"}})["state"]
         == "unsupported"
     )
-    assert evaluate_execution_gate(job={"admission": {"status": "invalid"}})["reason_codes"] == [
-        "input_integrity_failed"
-    ]
+    assert (
+        evaluate_execution_gate(job={"admission": {"status": "invalid"}})["reason_codes"]
+        == ["input_integrity_failed"]
+    )
 
     args = _gate_args()
     args["contract_freeze"] = None
@@ -947,7 +967,9 @@ def test_gate_authoring_and_approval_flow() -> None:
     assert "oracle_invalid" in gate["reason_codes"]
 
     # A valid record bound to the same frozen inputs allows execution.
-    args["oracle_validation_record"] = _example("OracleValidationRecordV1-valid-example.json")
+    args["oracle_validation_record"] = _example(
+        "OracleValidationRecordV1-valid-example.json"
+    )
     gate = evaluate_execution_gate(**args)
     assert (gate["state"], gate["executable"]) == ("approved", True)
 
@@ -967,11 +989,8 @@ def test_gate_authoring_and_approval_flow() -> None:
     assert gate["state"] == "needs_requirements"
     assert any(
         code in gate["reason_codes"]
-        for code in (
-            "oracle_profile_requires_v2_execution",
-            "oracle_invalid",
-            "case_expectation_missing",
-        )
+        for code in ("oracle_profile_requires_v2_execution", "oracle_invalid",
+                     "case_expectation_missing")
     )
 
 
@@ -989,8 +1008,9 @@ def test_profiles_are_normative_and_hash_vectors_are_stable() -> None:
     assert oracle_profile_sha256(_profile("OracleExitV1")) == EXIT_PROFILE_SHA
     assert oracle_observation_sha256(
         _example("OracleObservationV1-original-example.json")
-    ) != oracle_observation_sha256(_example("OracleObservationV1-candidate-example.json"))
-    assert (
-        oracle_validation_record_sha256(_example("OracleValidationRecordV1-valid-example.json"))
-        == "95f64295bd66362cf79d7a2d08d5f5ed2145011f37cac2aaaaf8596f4bd4f071"
+    ) != oracle_observation_sha256(
+        _example("OracleObservationV1-candidate-example.json")
     )
+    assert oracle_validation_record_sha256(
+        _example("OracleValidationRecordV1-valid-example.json")
+    ) == "95f64295bd66362cf79d7a2d08d5f5ed2145011f37cac2aaaaf8596f4bd4f071"

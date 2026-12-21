@@ -41,10 +41,7 @@ def sha256_hex(data: bytes | str) -> str:
 
 def canonical_json(value: Any) -> str:
     return json.dumps(
-        value,
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
+        value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
         allow_nan=False,
     )
 
@@ -56,7 +53,11 @@ def _sha_domain(prefix: str, value: Any) -> str:
 def canonical_case(case: dict[str, Any]) -> dict[str, Any]:
     """Extract the canonical case object from a valid case record/object."""
     source = case.get("input") if isinstance(case.get("input"), dict) else {}
-    expectation = case.get("expectation") if isinstance(case.get("expectation"), dict) else {}
+    expectation = (
+        case.get("expectation")
+        if isinstance(case.get("expectation"), dict)
+        else {}
+    )
     return {
         "case_id": case["case_id"],
         "kind": case["kind"],
@@ -135,13 +136,9 @@ def evidence_bundle_sha(records: list[dict[str, Any]]) -> str:
         }
         for item in records
     ]
-    items.sort(
-        key=lambda item: (
-            str(item["evidence_id"] or ""),
-            str(item["sha256"] or ""),
-            str(item["artifact_ref"] or ""),
-        )
-    )
+    items.sort(key=lambda item: (
+        str(item["evidence_id"] or ""), str(item["sha256"] or ""),
+        str(item["artifact_ref"] or "")))
     return _sha_domain(
         EVIDENCE_BUNDLE_PREFIX,
         {"schema_version": EVIDENCE_BUNDLE_PREFIX, "evidence": items},
@@ -155,7 +152,8 @@ def normalize_backend_params(params: Any) -> dict[str, Any]:
 
 def request_fingerprint(request: dict[str, Any]) -> str:
     normalized = dict(request)
-    normalized["backend_params"] = normalize_backend_params(normalized.get("backend_params"))
+    normalized["backend_params"] = normalize_backend_params(
+        normalized.get("backend_params"))
     return _sha_domain(
         REQUEST_FINGERPRINT_PREFIX,
         {field: normalized.get(field) for field in REQUEST_FINGERPRINT_FIELDS},

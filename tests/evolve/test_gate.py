@@ -29,7 +29,8 @@ def _heldout() -> dict:
 def _results(ids: list[str], repaired: set[str]) -> dict:
     return {
         "cases": [
-            {"id": case_id, "defect_class": "x", "repaired": case_id in repaired} for case_id in ids
+            {"id": case_id, "defect_class": "x", "repaired": case_id in repaired}
+            for case_id in ids
         ]
     }
 
@@ -70,7 +71,9 @@ def _gate(
         sweep=sweep or _sweep(),
         mandatory=_mandatory(),
         mandatory_results=(
-            mandatory_results if mandatory_results is not None else {"mandatory-1": True}
+            mandatory_results
+            if mandatory_results is not None
+            else {"mandatory-1": True}
         ),
     )
 

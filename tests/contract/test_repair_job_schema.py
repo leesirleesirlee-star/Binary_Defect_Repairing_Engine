@@ -76,13 +76,12 @@ def test_accepted_example_is_traceable_and_never_verified() -> None:
     assert prov["contract_sha256"] == cont["sha256"]
     # admission is not a verdict: no "verified" token is an admissible status
     status_values = {
-        "admission": set(_schema()["properties"]["admission"]["properties"]["status"]["enum"]),
-        "execution": set(_schema()["properties"]["execution"]["properties"]["status"]["enum"]),
-        "proofs": set(
-            _schema()["properties"]["proofs"]["properties"]["behaviour"]["properties"]["status"][
-                "enum"
-            ]
-        ),
+        "admission": set(_schema()["properties"]["admission"]["properties"][
+            "status"]["enum"]),
+        "execution": set(_schema()["properties"]["execution"]["properties"][
+            "status"]["enum"]),
+        "proofs": set(_schema()["properties"]["proofs"]["properties"][
+            "behaviour"]["properties"]["status"]["enum"]),
     }
     for values in status_values.values():
         assert "verified" not in values
@@ -100,24 +99,20 @@ def test_kind_and_validation_status_are_orthogonal() -> None:
     # invalid_poc + invalid is allowed (structurally broken trigger input)
     doc = copy.deepcopy(base)
     rec = doc["cases"]["records"][1]
-    rec.update(
-        {
-            "validation_status": "invalid",
-            "reason_code": "case_invalid_format",
-            "canonical_sha256": None,
-        }
-    )
+    rec.update({
+        "validation_status": "invalid",
+        "reason_code": "case_invalid_format",
+        "canonical_sha256": None,
+    })
     assert _errors(doc) == []
     # valid_regression + invalid is allowed (broken regression case)
     doc = copy.deepcopy(base)
     rec = doc["cases"]["records"][0]
-    rec.update(
-        {
-            "validation_status": "invalid",
-            "reason_code": "case_invalid_format",
-            "canonical_sha256": None,
-        }
-    )
+    rec.update({
+        "validation_status": "invalid",
+        "reason_code": "case_invalid_format",
+        "canonical_sha256": None,
+    })
     assert _errors(doc) == []
     # valid case cannot carry a reason code / null hashes
     doc = copy.deepcopy(base)
@@ -128,7 +123,8 @@ def test_kind_and_validation_status_are_orthogonal() -> None:
     assert _errors(doc) != []
     # invalid case must carry a reason code
     doc = copy.deepcopy(base)
-    doc["cases"]["records"][1].update({"validation_status": "invalid", "reason_code": None})
+    doc["cases"]["records"][1].update({
+        "validation_status": "invalid", "reason_code": None})
     assert _errors(doc) != []
     # unknown kind / validation status rejected
     doc = copy.deepcopy(base)
@@ -149,10 +145,8 @@ def test_admission_status_conditional_reason_codes() -> None:
     for status in ("analysis_only", "unsupported", "invalid"):
         doc = copy.deepcopy(base)
         doc["admission"] = {
-            "status": status,
-            "reason_codes": [],
-            "policy_version": "RepairJobAdmissionV1",
-        }
+            "status": status, "reason_codes": [],
+            "policy_version": "RepairJobAdmissionV1"}
         assert _errors(doc) != [], status
     # unknown/verified admission or proof/execution status is rejected
     doc = copy.deepcopy(base)
@@ -227,33 +221,15 @@ def test_required_hashes_contract_binding_and_file_refs() -> None:
 def test_adr_records_the_owner_version_decisions() -> None:
     text = ADR_PATH.read_text(encoding="utf-8")
     for token in (
-        "RepairJobV1",
-        "schemas/RepairJobV1.schema.json",
-        "accepted",
-        "analysis_only",
-        "unsupported",
-        "invalid",
-        "kind",
-        "validation_status",
-        "invalid_poc",
-        "raw_sha256",
-        "case_bundle_sha256",
-        "case_set_sha256",
-        "request_fingerprint",
-        "idempotency",
-        "single status authority",
-        "phase",
-        "pipeline/jobs/",
-        "M3",
-        "ET_EXEC",
-        "ET_DYN",
-        "stripped",
-        "unregistered",
-        "general_upload",
-        "legacy_fixture_demo",
-        "contract_binding_mismatch",
-        "no fake",
-        "fixture_id",
+        "RepairJobV1", "schemas/RepairJobV1.schema.json",
+        "accepted", "analysis_only", "unsupported", "invalid",
+        "kind", "validation_status", "invalid_poc",
+        "raw_sha256", "case_bundle_sha256", "case_set_sha256",
+        "request_fingerprint", "idempotency", "single status authority",
+        "phase", "pipeline/jobs/", "M3",
+        "ET_EXEC", "ET_DYN", "stripped",
+        "unregistered", "general_upload", "legacy_fixture_demo",
+        "contract_binding_mismatch", "no fake", "fixture_id",
     ):
         assert token in text, token
     # the ADR is explicit that accepted is not verified and WS2a does not run repair
@@ -274,13 +250,9 @@ def test_case_raw_artifact_raw_hash_and_invalid_canonical_rules() -> None:
     # raw_sha256 is required (even for invalid records), never null
     doc = copy.deepcopy(base)
     rec = doc["cases"]["records"][1]
-    rec.update(
-        {
-            "validation_status": "invalid",
-            "reason_code": "case_invalid_format",
-            "canonical_sha256": None,
-        }
-    )
+    rec.update({"validation_status": "invalid",
+                "reason_code": "case_invalid_format",
+                "canonical_sha256": None})
     assert _errors(doc) == []
     doc = copy.deepcopy(base)
     doc["cases"]["records"][1]["raw_sha256"] = None
@@ -288,13 +260,9 @@ def test_case_raw_artifact_raw_hash_and_invalid_canonical_rules() -> None:
     # invalid record with a non-null canonical hash is rejected (P2 fix)
     doc = copy.deepcopy(base)
     rec = doc["cases"]["records"][1]
-    rec.update(
-        {
-            "validation_status": "invalid",
-            "reason_code": "case_invalid_format",
-            "canonical_sha256": "a" * 64,
-        }
-    )
+    rec.update({"validation_status": "invalid",
+                "reason_code": "case_invalid_format",
+                "canonical_sha256": "a" * 64})
     assert _errors(doc) != []
     # examples keep raw_sha256 == raw_artifact.sha256 for every case
     for name in ("accepted", "analysis_only", "unsupported"):
@@ -319,13 +287,13 @@ def test_case_stdin_content_binding_contract() -> None:
     doc["cases"]["records"][0]["input"]["stdin_sha256"] = "d" * 64
     assert _errors(doc) != []
     doc = copy.deepcopy(base)
-    doc["cases"]["records"][0]["input"]["stdin_artifact_ref"] = "artifacts/sha256/" + "c" * 64
+    doc["cases"]["records"][0]["input"]["stdin_artifact_ref"] = (
+        "artifacts/sha256/" + "c" * 64)
     doc["cases"]["records"][0]["input"]["stdin_sha256"] = "D" * 64
     assert _errors(doc) != []
     # stdin_sha256 is part of the canonical set hash (see canonical vectors)
-    vectors = json.loads(
-        (EXAMPLES / "RepairJobV1-canonical-vectors.json").read_text(encoding="utf-8")
-    )
+    vectors = json.loads((EXAMPLES / "RepairJobV1-canonical-vectors.json")
+                         .read_text(encoding="utf-8"))
     added = vectors["case_set"]["stdin_added"]["expected_sha256"]
     changed = vectors["case_set"]["stdin_changed_same_ref"]["expected_sha256"]
     assert added != changed
@@ -353,45 +321,23 @@ def test_request_separates_repair_and_execution_backends() -> None:
 def test_adr_records_governance_and_canonical_vector_decisions() -> None:
     text = ADR_PATH.read_text(encoding="utf-8")
     for token in (
-        "approval pool",
-        "any ONE APPROVED review",
-        "M4",
-        "M5",
-        "M2 (@huajinyao)",
-        "M3",
-        "pipeline/jobs/",
-        "repair_backend",
-        "execution_backend",
-        "github-linux",
-        "managed-sandbox",
-        "private-sandbox",
-        "raw_artifact",
-        "stdin_sha256",
-        "RepairCaseCanonicalV1",
-        "RepairCaseSetV1",
-        "RepairCaseBundleV1",
-        "RepairJobRequestV1",
-        "RepairJobV1-canonical-vectors.json",
-        "test vectors",
-        "stdin content",
-        "required to be null",
-        "AGENTS.md",
-        "modules.json",
-        "CODEOWNERS",
-        "ContractBindingV1",
-        "evidence_bundle_sha256",
-        "RepairEvidenceBundleV1",
-        "e_version",
-        "ET_REL",
-        "execution_not_wired",
-        "pipeline/jobs/elf_facts.py",
-        "cross-process",
-        "stdin_base64",
-        "argv",
-        "env",
+        "approval pool", "any ONE APPROVED review",
+        "M4", "M5", "M2 (@huajinyao)", "M3", "pipeline/jobs/",
+        "repair_backend", "execution_backend", "github-linux",
+        "managed-sandbox", "private-sandbox",
+        "raw_artifact", "stdin_sha256",
+        "RepairCaseCanonicalV1", "RepairCaseSetV1", "RepairCaseBundleV1",
+        "RepairJobRequestV1", "RepairJobV1-canonical-vectors.json",
+        "test vectors", "stdin content", "required to be null",
+        "AGENTS.md", "modules.json", "CODEOWNERS",
+        "ContractBindingV1", "evidence_bundle_sha256",
+        "RepairEvidenceBundleV1", "e_version", "ET_REL",
+        "execution_not_wired", "pipeline/jobs/elf_facts.py",
+        "cross-process", "stdin_base64", "argv", "env",
     ):
         assert token in text, token
     assert "RepairJobV1-canonical-vectors.json" in text
+
 
 
 def test_accepted_requires_contract_and_valid_case() -> None:
@@ -424,15 +370,13 @@ def test_backend_params_optional_normalized_and_typed() -> None:
     doc = copy.deepcopy(base)
     doc["request"]["backend_params"] = []
     assert _errors(doc) != []
-    vectors = json.loads(
-        (EXAMPLES / "RepairJobV1-canonical-vectors.json").read_text(encoding="utf-8")
-    )
+    vectors = json.loads((EXAMPLES / "RepairJobV1-canonical-vectors.json")
+                         .read_text(encoding="utf-8"))
     req = vectors["request_fingerprint"]
-    assert "backend_params_omitted" in req and "backend_params_empty" in req
-    assert (
-        req["backend_params_omitted"]["expected_sha256"]
-        == req["backend_params_empty"]["expected_sha256"]
-    )
+    assert ("backend_params_omitted" in req
+            and "backend_params_empty" in req)
+    assert (req["backend_params_omitted"]["expected_sha256"]
+            == req["backend_params_empty"]["expected_sha256"])
 
 
 def test_adr_has_single_fingerprint_formula_and_code_owner_rules() -> None:
@@ -448,16 +392,15 @@ def test_adr_has_single_fingerprint_formula_and_code_owner_rules() -> None:
     assert "backend_params_empty" in text
     assert "non-null object" in text and "valid_case_ids" in text
     owners = (ROOT / ".github" / "CODEOWNERS").read_text(encoding="utf-8")
-    lines = [
-        line.strip()
-        for line in owners.splitlines()
-        if line.strip() and not line.strip().startswith("#")
-    ]
+    lines = [line.strip() for line in owners.splitlines()
+             if line.strip() and not line.strip().startswith("#")]
     assert lines
     for line in lines:
-        for handle in ("@leesirleesirlee-star", "@chenfanaichifan", "@hxw64", "@lyz200807"):
+        for handle in ("@leesirleesirlee-star", "@chenfanaichifan",
+                       "@hxw64", "@lyz200807"):
             assert handle in line, (handle, line)
         assert "@huajinyao" not in line, line
+
 
 
 def test_contract_binding_v1_schema_is_formal_and_strict() -> None:
@@ -472,36 +415,26 @@ def test_contract_binding_v1_schema_is_formal_and_strict() -> None:
     }
     assert [e.message for e in validator.iter_errors(good)] == []
     bad_cases = [
-        {"schema_version": "ContractV2", "binary_sha256": "a" * 64, "case_set_sha256": "b" * 64},
+        {"schema_version": "ContractV2", "binary_sha256": "a" * 64,
+         "case_set_sha256": "b" * 64},
         {"schema_version": "ContractBindingV1", "binary_sha256": "a" * 64},
-        {
-            "schema_version": "ContractBindingV1",
-            "binary_sha256": "a" * 64,
-            "case_set_sha256": "b" * 64,
-            "extra": 1,
-        },
-        {
-            "schema_version": "ContractBindingV1",
-            "binary_sha256": "A" * 64,
-            "case_set_sha256": "b" * 64,
-        },
+        {"schema_version": "ContractBindingV1", "binary_sha256": "a" * 64,
+         "case_set_sha256": "b" * 64, "extra": 1},
+        {"schema_version": "ContractBindingV1", "binary_sha256": "A" * 64,
+         "case_set_sha256": "b" * 64},
     ]
     for bad in bad_cases:
         assert [e.message for e in validator.iter_errors(bad)] != [], bad
     # A two-SHA JSON is not a full ContractV2 artifact.
     v2_schema = json.loads(
-        (ROOT / "schemas" / "ContractV2.schema.json").read_text(encoding="utf-8")
-    )
+        (ROOT / "schemas" / "ContractV2.schema.json").read_text(encoding="utf-8"))
     v2 = jsonschema.Draft202012Validator(v2_schema)
-    fake_v2 = {
-        "schema_version": "ContractV2",
-        "binary_sha256": "a" * 64,
-        "case_set_sha256": "b" * 64,
-    }
+    fake_v2 = {"schema_version": "ContractV2", "binary_sha256": "a" * 64,
+               "case_set_sha256": "b" * 64}
     assert [e.message for e in v2.iter_errors(fake_v2)] != []
     fixture_contract = json.loads(
-        (ROOT / "fixtures" / "null-deref-01" / "contract.json").read_text(encoding="utf-8")
-    )
+        (ROOT / "fixtures" / "null-deref-01" / "contract.json").read_text(
+            encoding="utf-8"))
     assert [e.message for e in v2.iter_errors(fixture_contract)] == []
 
 
@@ -516,3 +449,4 @@ def test_provenance_requires_evidence_bundle_hash() -> None:
     doc["provenance"]["evidence_bundle_sha256"] = "U" * 64
     assert _errors(doc) != []
     assert base["contract"]["schema"] == "ContractBindingV1"
+

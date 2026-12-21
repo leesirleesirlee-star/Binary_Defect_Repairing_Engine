@@ -19,16 +19,14 @@ VECTORS_PATH = ROOT / "schemas" / "examples" / "RepairJobV1-canonical-vectors.js
 
 def minimal_elf(*, etype: int = 2, machine: int = 62) -> bytes:
     ident = b"\x7fELF" + bytes([2, 1, 1, 0]) + bytes(8)
-    ehdr = struct.pack("<HHIQQQIHHHHHH", etype, machine, 1, 0x401000, 64, 0, 0, 64, 56, 1, 0, 0, 0)
+    ehdr = struct.pack("<HHIQQQIHHHHHH", etype, machine, 1, 0x401000, 64, 0, 0,
+                       64, 56, 1, 0, 0, 0)
     phdr = struct.pack("<IIQQQQQQ", 1, 5, 0, 0x400000, 0x400000, 120, 120, 0x1000)
     return ident + ehdr + phdr
 
 
 def descriptor(
-    case_id: str,
-    kind: str,
-    argv: list[str],
-    exit_code: int | None = 0,
+    case_id: str, kind: str, argv: list[str], exit_code: int | None = 0,
 ) -> dict:
     return {
         "case_id": case_id,
@@ -70,13 +68,11 @@ def canonical_case_from_descriptor(item: dict) -> dict:
 
 
 def contract_bytes(elf: bytes, set_sha: str) -> bytes:
-    return json.dumps(
-        {
-            "schema_version": "ContractBindingV1",
-            "binary_sha256": canonical.sha256_hex(elf),
-            "case_set_sha256": set_sha,
-        }
-    ).encode("utf-8")
+    return json.dumps({
+        "schema_version": "ContractBindingV1",
+        "binary_sha256": canonical.sha256_hex(elf),
+        "case_set_sha256": set_sha,
+    }).encode("utf-8")
 
 
 def contract_file(raw: bytes) -> dict:
@@ -102,8 +98,7 @@ def build(
     binary_sha = canonical.sha256_hex(elf)
     files = [case_file(item, index) for index, item in enumerate(cases, 1)]
     valid_descriptors = [
-        item
-        for item in cases
+        item for item in cases
         if isinstance(item, dict)
         and isinstance(item.get("input"), dict)
         and isinstance(item["input"].get("argv"), list)
@@ -111,8 +106,7 @@ def build(
         and "exit_code" in item["expectation"]
     ]
     set_sha = canonical.case_set_sha(
-        [canonical_case_from_descriptor(item) for item in valid_descriptors]
-    )
+        [canonical_case_from_descriptor(item) for item in valid_descriptors])
     if contract == "bound":
         raw = contract_bytes(elf, set_sha)
         contract_input = contract_file(raw)
@@ -122,7 +116,8 @@ def build(
         raw = json.dumps({"schema_version": "ContractBindingV1"}).encode("utf-8")
         contract_input = contract_file(raw)
     elif contract == "fake_contract_v2":
-        raw = contract_bytes(elf, set_sha).replace(b"ContractBindingV1", b"ContractV2", 1)
+        raw = contract_bytes(elf, set_sha).replace(
+            b"ContractBindingV1", b"ContractV2", 1)
         contract_input = contract_file(raw)
     elif contract == "wrong_binary":
         raw = contract_bytes(b"other-binary", set_sha)
@@ -169,7 +164,8 @@ def test_canonical_vectors_match_production_helpers() -> None:
     assert canonical.request_fingerprint(base_req["request"]) == base_req["expected_sha256"]
     other_backend = req["different_execution_backend"]
     assert (
-        canonical.request_fingerprint(other_backend["request"]) == other_backend["expected_sha256"]
+        canonical.request_fingerprint(other_backend["request"])
+        == other_backend["expected_sha256"]
     )
     omitted = req["backend_params_omitted"]
     empty = req["backend_params_empty"]
@@ -179,17 +175,14 @@ def test_canonical_vectors_match_production_helpers() -> None:
 
 
 def test_general_accepted_job_is_traceable_and_never_verified() -> None:
-    cases = [
-        descriptor("case-001", "valid_regression", ["sample", "A"]),
-        descriptor("case-002", "invalid_poc", ["sample", "A" * 64], 1),
-    ]
+    cases = [descriptor("case-001", "valid_regression", ["sample", "A"]),
+             descriptor("case-002", "invalid_poc", ["sample", "A" * 64], 1)]
     job = build(cases)
     assert schema_errors(job) == []
     assert job["intake_mode"] == "general_upload"
     assert "fixture_id" not in job and "legacy_catalog_ref" not in job
     assert job["admission"] == {
-        "status": "accepted",
-        "reason_codes": [],
+        "status": "accepted", "reason_codes": [],
         "policy_version": "RepairJobAdmissionV1",
     }
     assert job["execution"] == {"status": "not_started"}
@@ -254,12 +247,8 @@ def test_mixed_valid_and_invalid_cases_are_preserved() -> None:
         descriptor("case-001", "valid_regression", ["sample", "A"]),
         descriptor("case-002", "invalid_poc", ["sample", "A" * 64], 1),
         b"{not valid json",
-        {
-            "case_id": "case-004",
-            "kind": "valid_regression",
-            "input": {"argv": ["sample", "B"]},
-            "expectation": {"exit_code": 0},
-        },
+        {"case_id": "case-004", "kind": "valid_regression",
+         "input": {"argv": ["sample", "B"]}, "expectation": {"exit_code": 0}},
     ]
     job = build(cases)
     assert schema_errors(job) == []
@@ -292,10 +281,8 @@ def test_all_invalid_or_no_cases_are_analysis_only() -> None:
 
 
 def test_duplicate_case_ids_and_orthogonal_kind_validation() -> None:
-    dup = [
-        descriptor("case-dup", "valid_regression", ["sample", "A"]),
-        descriptor("case-dup", "valid_regression", ["sample", "B"]),
-    ]
+    dup = [descriptor("case-dup", "valid_regression", ["sample", "A"]),
+           descriptor("case-dup", "valid_regression", ["sample", "B"])]
     job = build(dup)
     assert job["admission"]["status"] == "analysis_only"
     assert job["admission"]["reason_codes"] == ["no_valid_cases"]
@@ -306,15 +293,13 @@ def test_duplicate_case_ids_and_orthogonal_kind_validation() -> None:
     assert all(r["canonical_sha256"] is None for r in records)
     # invalid_poc + valid is normal and accepted; malformed invalid_poc is invalid
     good = descriptor("case-poc", "invalid_poc", ["sample", "A" * 64], 1)
-    malformed = {
-        "case_id": "case-bad-poc",
-        "kind": "invalid_poc",
-        "input": {"argv": "not-a-list"},
-        "expectation": {"exit_code": 1},
-    }
-    mixed = build([descriptor("case-ok", "valid_regression", ["sample", "A"]), good, malformed])
+    malformed = {"case_id": "case-bad-poc", "kind": "invalid_poc",
+                 "input": {"argv": "not-a-list"}, "expectation": {"exit_code": 1}}
+    mixed = build([descriptor("case-ok", "valid_regression", ["sample", "A"]),
+                   good, malformed])
     assert mixed["admission"]["status"] == "accepted"
-    bad_record = next(r for r in mixed["cases"]["records"] if r["case_id"] == "case-bad-poc")
+    bad_record = next(r for r in mixed["cases"]["records"]
+                      if r["case_id"] == "case-bad-poc")
     assert bad_record["kind"] == "invalid_poc"
     assert bad_record["validation_status"] == "invalid"
     assert bad_record["canonical_sha256"] is None
@@ -333,67 +318,46 @@ def test_backend_unknown_or_placeholder_is_never_accepted() -> None:
         assert job["admission"]["status"] == "unsupported", request
         assert job["admission"]["status"] != "accepted"
         assert job["admission"]["reason_codes"]
-    ok = build(cases, request={"repair_backend": "s1", "execution_backend": "github-linux"})
+    ok = build(cases, request={"repair_backend": "s1",
+                               "execution_backend": "github-linux"})
     assert ok["admission"]["status"] == "accepted"
 
 
 def test_backend_params_normalization_and_request_errors() -> None:
     cases = [descriptor("case-001", "valid_regression", ["sample", "A"])]
     base = build(cases)
-    empty = build(
-        cases,
-        request={"repair_backend": "s1", "execution_backend": "github-linux", "backend_params": {}},
-    )
-    assert base["provenance"]["request_fingerprint"] == empty["provenance"]["request_fingerprint"]
-    with_params = build(
-        cases,
-        request={
-            "repair_backend": "s1",
-            "execution_backend": "github-linux",
-            "backend_params": {"planner": "s1"},
-        },
-    )
-    assert (
-        with_params["provenance"]["request_fingerprint"]
-        != base["provenance"]["request_fingerprint"]
-    )
+    empty = build(cases, request={"repair_backend": "s1",
+                                  "execution_backend": "github-linux",
+                                  "backend_params": {}})
+    assert (base["provenance"]["request_fingerprint"]
+            == empty["provenance"]["request_fingerprint"])
+    with_params = build(cases, request={
+        "repair_backend": "s1", "execution_backend": "github-linux",
+        "backend_params": {"planner": "s1"}})
+    assert (with_params["provenance"]["request_fingerprint"]
+            != base["provenance"]["request_fingerprint"])
     with pytest.raises(admission.AdmissionInputError):
-        build(
-            cases,
-            request={
-                "repair_backend": "s1",
-                "execution_backend": "github-linux",
-                "backend_params": [],
-            },
-        )
+        build(cases, request={"repair_backend": "s1",
+                              "execution_backend": "github-linux",
+                              "backend_params": []})
     with pytest.raises(admission.AdmissionInputError):
-        build(cases, request={"repair_backend": 123, "execution_backend": "github-linux"})
+        build(cases, request={"repair_backend": 123,
+                              "execution_backend": "github-linux"})
 
 
 def test_evidence_refs_are_preserved() -> None:
     cases = [descriptor("case-001", "valid_regression", ["sample", "A"])]
     raw = b"sanitizer log"
     sha = canonical.sha256_hex(raw)
-    evidence = [
-        {
-            "evidence_id": "ev-001",
-            "kind": "sanitizer_evidence",
-            "bytes": raw,
-            "artifact_ref": f"var/artifacts/sha256/{sha}",
-            "sha256": sha,
-        }
-    ]
+    evidence = [{"evidence_id": "ev-001", "kind": "sanitizer_evidence",
+                 "bytes": raw, "artifact_ref": f"var/artifacts/sha256/{sha}",
+                 "sha256": sha}]
     job = build(cases, evidence=evidence)
     assert schema_errors(job) == []
-    assert job["evidence"] == [
-        {
-            "evidence_id": "ev-001",
-            "kind": "sanitizer_evidence",
-            "artifact_ref": f"var/artifacts/sha256/{sha}",
-            "size": len(raw),
-            "sha256": sha,
-        }
-    ]
+    assert job["evidence"] == [{
+        "evidence_id": "ev-001", "kind": "sanitizer_evidence",
+        "artifact_ref": f"var/artifacts/sha256/{sha}", "size": len(raw),
+        "sha256": sha}]
 
 
 def test_verify_artifact_integrity_fails_closed(tmp_path: Path) -> None:
@@ -410,9 +374,8 @@ def test_verify_artifact_integrity_fails_closed(tmp_path: Path) -> None:
         raw = record["raw_artifact"]
         p = tmp_path / raw["artifact_ref"]
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_bytes(
-            json.dumps(next(c for c in cases if c["case_id"] == record["case_id"])).encode()
-        )
+        p.write_bytes(json.dumps(
+            next(c for c in cases if c["case_id"] == record["case_id"])).encode())
         assert canonical.sha256_hex(p.read_bytes()) == raw["sha256"]
     contract = job["contract"]
     cpath = tmp_path / contract["artifact_ref"]
@@ -434,8 +397,8 @@ def test_legacy_adapter_validates_contract_v1_and_v2_formally() -> None:
         elf = (root / "vuln.elf").read_bytes()
         binary_sha = canonical.sha256_hex(elf)
         cbytes = (
-            contract_bytes if contract_bytes is not None else (root / "contract.json").read_bytes()
-        )
+            contract_bytes if contract_bytes is not None
+            else (root / "contract.json").read_bytes())
         csha = canonical.sha256_hex(cbytes)
         oracle = json.dumps({"valid": [""], "invalid": ["A" * 64]}).encode()
         file_sha = canonical.sha256_hex(oracle)
@@ -445,15 +408,9 @@ def test_legacy_adapter_validates_contract_v1_and_v2_formally() -> None:
             binary_bytes=elf,
             original_name="vuln.elf",
             binary_ref=f"var/artifacts/sha256/{binary_sha}",
-            case_files=[
-                {
-                    "name": "cases.json",
-                    "bytes": oracle,
-                    "artifact_ref": f"var/artifacts/sha256/{file_sha}",
-                    "sha256": file_sha,
-                    "format": "json",
-                }
-            ],
+            case_files=[{"name": "cases.json", "bytes": oracle,
+                         "artifact_ref": f"var/artifacts/sha256/{file_sha}",
+                         "sha256": file_sha, "format": "json"}],
             contract_bytes=cbytes,
             contract_ref=f"var/artifacts/sha256/{csha}",
             legacy_analysis_status=analysis_status,
@@ -478,15 +435,10 @@ def test_legacy_adapter_validates_contract_v1_and_v2_formally() -> None:
     assert no_finding["admission"]["status"] == "unsupported"
     assert no_finding["admission"]["reason_codes"] == ["analysis_no_supported_finding"]
     # a two-SHA JSON labelled ContractV2 is NOT a valid ContractV2 artifact
-    fake_v2 = json.dumps(
-        {
-            "schema_version": "ContractV2",
-            "binary_sha256": canonical.sha256_hex(
-                (ROOT / "fixtures" / "stack-overflow-01" / "vuln.elf").read_bytes()
-            ),
-            "case_set_sha256": "a" * 64,
-        }
-    ).encode()
+    fake_v2 = json.dumps({"schema_version": "ContractV2",
+                          "binary_sha256": canonical.sha256_hex(
+                              (ROOT / "fixtures" / "stack-overflow-01" / "vuln.elf").read_bytes()),
+                          "case_set_sha256": "a" * 64}).encode()
     bad = legacy("stack-overflow-01", contract_bytes=fake_v2)
     assert schema_errors(bad) == []
     assert bad["admission"]["status"] == "analysis_only"
@@ -501,25 +453,17 @@ def test_general_contract_validation_rejects_fake_or_malformed_contracts() -> No
     assert fake_v2["admission"]["reason_codes"] == ["contract_invalid"]
     assert fake_v2["contract"] is None
     # unknown schema version
-    raw = json.dumps(
-        {
-            "schema_version": "ContractBindingV2",
-            "binary_sha256": "a" * 64,
-            "case_set_sha256": "b" * 64,
-        }
-    ).encode()
+    raw = json.dumps({"schema_version": "ContractBindingV2",
+                      "binary_sha256": "a" * 64,
+                      "case_set_sha256": "b" * 64}).encode()
     unknown = build(cases, contract=raw)
     assert unknown["admission"]["status"] == "analysis_only"
     assert unknown["admission"]["reason_codes"] == ["contract_invalid"]
     # extra field in ContractBindingV1 fails formal schema validation
-    raw = json.dumps(
-        {
-            "schema_version": "ContractBindingV1",
-            "binary_sha256": canonical.sha256_hex(minimal_elf()),
-            "case_set_sha256": "b" * 64,
-            "extra": True,
-        }
-    ).encode()
+    raw = json.dumps({"schema_version": "ContractBindingV1",
+                      "binary_sha256": canonical.sha256_hex(minimal_elf()),
+                      "case_set_sha256": "b" * 64,
+                      "extra": True}).encode()
     extra = build(cases, contract=raw)
     assert extra["admission"]["reason_codes"] == ["contract_invalid"]
     # full ContractV2 artifact is not accepted as a general binding
@@ -534,49 +478,28 @@ def test_evidence_is_part_of_request_identity() -> None:
     plain = build(cases)
     raw = b"sanitizer evidence one"
     sha = canonical.sha256_hex(raw)
-    with_evidence = build(
-        cases,
-        evidence=[
-            {
-                "evidence_id": "ev-001",
-                "kind": "sanitizer_evidence",
-                "bytes": raw,
-                "artifact_ref": f"var/artifacts/sha256/{sha}",
-                "sha256": sha,
-            }
-        ],
-    )
+    with_evidence = build(cases, evidence=[{
+        "evidence_id": "ev-001", "kind": "sanitizer_evidence",
+        "bytes": raw, "artifact_ref": f"var/artifacts/sha256/{sha}",
+        "sha256": sha,
+    }])
     assert schema_errors(with_evidence) == []
-    assert (
-        plain["provenance"]["evidence_bundle_sha256"]
-        != with_evidence["provenance"]["evidence_bundle_sha256"]
-    )
-    assert (
-        plain["provenance"]["request_fingerprint"]
-        != with_evidence["provenance"]["request_fingerprint"]
-    )
-    assert with_evidence["provenance"]["evidence_bundle_sha256"] == canonical.evidence_bundle_sha(
-        with_evidence["evidence"]
-    )
+    assert (plain["provenance"]["evidence_bundle_sha256"]
+            != with_evidence["provenance"]["evidence_bundle_sha256"])
+    assert (plain["provenance"]["request_fingerprint"]
+            != with_evidence["provenance"]["request_fingerprint"])
+    assert (with_evidence["provenance"]["evidence_bundle_sha256"]
+            == canonical.evidence_bundle_sha(with_evidence["evidence"]))
     # changing only evidence changes the fingerprint
     raw2 = b"sanitizer evidence two"
     sha2 = canonical.sha256_hex(raw2)
-    changed = build(
-        cases,
-        evidence=[
-            {
-                "evidence_id": "ev-001",
-                "kind": "sanitizer_evidence",
-                "bytes": raw2,
-                "artifact_ref": f"var/artifacts/sha256/{sha2}",
-                "sha256": sha2,
-            }
-        ],
-    )
-    assert (
-        changed["provenance"]["request_fingerprint"]
-        != with_evidence["provenance"]["request_fingerprint"]
-    )
+    changed = build(cases, evidence=[{
+        "evidence_id": "ev-001", "kind": "sanitizer_evidence",
+        "bytes": raw2, "artifact_ref": f"var/artifacts/sha256/{sha2}",
+        "sha256": sha2,
+    }])
+    assert (changed["provenance"]["request_fingerprint"]
+            != with_evidence["provenance"]["request_fingerprint"])
 
 
 def _materialize(tmp_path: Path, job: dict, cases: list[dict | bytes], elf: bytes) -> None:
@@ -584,10 +507,10 @@ def _materialize(tmp_path: Path, job: dict, cases: list[dict | bytes], elf: byte
     (tmp_path / job["binary"]["artifact_ref"]).write_bytes(elf)
     for record in job["cases"]["records"]:
         text = next(
-            (c for c in cases if isinstance(c, dict) and c.get("case_id") == record["case_id"]),
-            None,
-        )
-        raw_bytes = json.dumps(text).encode() if text is not None else b"{malformed"
+            (c for c in cases if isinstance(c, dict)
+             and c.get("case_id") == record["case_id"]), None)
+        raw_bytes = (json.dumps(text).encode() if text is not None
+                     else b"{malformed")
         p = tmp_path / record["raw_artifact"]["artifact_ref"]
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(raw_bytes)
@@ -641,12 +564,8 @@ def test_explicit_stdin_ref_must_exist_and_match_content(tmp_path: Path) -> None
     item = {
         "case_id": "case-stdin",
         "kind": "valid_regression",
-        "input": {
-            "argv": ["sample", "input"],
-            "env": {},
-            "stdin_artifact_ref": ref,
-            "stdin_sha256": sha,
-        },
+        "input": {"argv": ["sample", "input"], "env": {},
+                  "stdin_artifact_ref": ref, "stdin_sha256": sha},
         "expectation": {"exit_code": 0},
     }
     # missing artifact -> case invalid, never accepted
@@ -679,30 +598,23 @@ def test_argv_and_env_structural_constraints() -> None:
         {"argv": ["sample"], "env": {"GOOD": "bad\x00value"}},
     ]
     for index, inp in enumerate(bad_inputs):
-        item = {
-            "case_id": f"case-{index:03d}",
-            "kind": "valid_regression",
-            "input": inp,
-            "expectation": {"exit_code": 0},
-        }
+        item = {"case_id": f"case-{index:03d}",
+                "kind": "valid_regression",
+                "input": inp, "expectation": {"exit_code": 0}}
         job = build([item], contract="missing")
         rec = job["cases"]["records"][0]
         assert rec["validation_status"] == "invalid", inp
         assert rec["canonical_sha256"] is None
         assert rec["reason_code"] == "case_invalid_format"
         assert job["admission"]["status"] == "analysis_only"
-    good = {
-        "case_id": "case-good",
-        "kind": "valid_regression",
-        "input": {"argv": ["sample", "A"], "env": {"LC_ALL": "C", "X_1": "y"}},
-        "expectation": {"exit_code": 0},
-    }
+    good = {"case_id": "case-good", "kind": "valid_regression",
+            "input": {"argv": ["sample", "A"], "env": {"LC_ALL": "C", "X_1": "y"}},
+            "expectation": {"exit_code": 0}}
     assert build([good])["admission"]["status"] == "accepted"
 
 
 def test_admission_write_all_handles_short_writes(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     import os
 
@@ -727,3 +639,4 @@ def test_admission_write_all_handles_short_writes(
         os.close(fd)
     assert path.read_bytes() == payload
     assert len(calls) > 1 and all(n <= 2 for n in calls)
+

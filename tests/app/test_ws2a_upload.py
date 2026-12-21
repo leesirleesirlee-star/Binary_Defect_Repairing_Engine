@@ -32,16 +32,15 @@ def _b64(data: bytes) -> str:
 def minimal_elf(*, etype: int = 2, machine: int = 62) -> bytes:
     """A valid ELF64 little-endian x86-64 file NOT in fixtures/registry.json."""
     ident = b"\x7fELF" + bytes([2, 1, 1, 0]) + bytes(8)
-    ehdr = struct.pack("<HHIQQQIHHHHHH", etype, machine, 1, 0x401000, 64, 0, 0, 64, 56, 1, 0, 0, 0)
+    ehdr = struct.pack("<HHIQQQIHHHHHH", etype, machine, 1, 0x401000, 64, 0, 0,
+                       64, 56, 1, 0, 0, 0)
     phdr = struct.pack("<IIQQQQQQ", 1, 5, 0, 0x400000, 0x400000, 120, 120, 0x1000)
     return ident + ehdr + phdr
 
 
 def descriptor(
-    case_id: str,
-    kind: str = "valid_regression",
-    argv: list[str] | None = None,
-    exit_code: int | None = 0,
+    case_id: str, kind: str = "valid_regression",
+    argv: list[str] | None = None, exit_code: int | None = 0,
 ) -> dict:
     return {
         "case_id": case_id,
@@ -55,25 +54,20 @@ def case_files(items: list[dict | bytes]) -> list[dict]:
     result = []
     for index, item in enumerate(items, start=1):
         raw = item if isinstance(item, bytes) else json.dumps(item).encode("utf-8")
-        result.append(
-            {
-                "name": f"case-{index:03d}.json",
-                "content_base64": _b64(raw),
-            }
-        )
+        result.append({
+            "name": f"case-{index:03d}.json",
+            "content_base64": _b64(raw),
+        })
     return result
 
 
 def valid_case_objects(items: list[dict | bytes]) -> list[dict]:
     objects = []
     for item in items:
-        if (
-            isinstance(item, dict)
-            and isinstance(item.get("input"), dict)
-            and isinstance(item["input"].get("argv"), list)
-            and isinstance(item.get("expectation"), dict)
-            and "exit_code" in item["expectation"]
-        ):
+        if isinstance(item, dict) and isinstance(item.get("input"), dict) \
+                and isinstance(item["input"].get("argv"), list) \
+                and isinstance(item.get("expectation"), dict) \
+                and "exit_code" in item["expectation"]:
             objects.append(item)
     return objects
 
@@ -88,19 +82,17 @@ def set_sha_for(items: list[dict | bytes]) -> str:
             data = base64.b64decode(inp["stdin_base64"], validate=True)
             stdin_sha = canonical.sha256_hex(data)
             stdin_ref = f"var/artifacts/sha256/{stdin_sha}"
-        objects.append(
-            {
-                "case_id": item["case_id"],
-                "kind": item["kind"],
-                "input": {
-                    "argv": list(inp["argv"]),
-                    "stdin_artifact_ref": stdin_ref,
-                    "stdin_sha256": stdin_sha,
-                    "env": dict(inp.get("env") or {}),
-                },
-                "expectation": {"exit_code": item["expectation"]["exit_code"]},
-            }
-        )
+        objects.append({
+            "case_id": item["case_id"],
+            "kind": item["kind"],
+            "input": {
+                "argv": list(inp["argv"]),
+                "stdin_artifact_ref": stdin_ref,
+                "stdin_sha256": stdin_sha,
+                "env": dict(inp.get("env") or {}),
+            },
+            "expectation": {"exit_code": item["expectation"]["exit_code"]},
+        })
     return canonical.case_set_sha(objects)
 
 
@@ -113,10 +105,7 @@ def contract_doc(elf: bytes, set_sha: str) -> dict:
 
 
 def base_payload(
-    elf: bytes,
-    items: list[dict | bytes],
-    *,
-    name: str = "sample.bin",
+    elf: bytes, items: list[dict | bytes], *, name: str = "sample.bin",
     contract: dict | bytes | None | str = "bound",
     extra: dict | None = None,
 ) -> dict:
@@ -161,16 +150,12 @@ def test_unregistered_elf_accepted_end_to_end(client: TestClient) -> None:
         descriptor("case-002", "invalid_poc", ["sample", "A" * 64], 1),
     ]
     payload = base_payload(
-        elf,
-        items,
+        elf, items,
         extra={
-            "evidence_files": [
-                {
-                    "name": "asan.log",
-                    "kind": "sanitizer_evidence",
-                    "content_base64": _b64(b"sanitizer evidence"),
-                }
-            ],
+            "evidence_files": [{
+                "name": "asan.log", "kind": "sanitizer_evidence",
+                "content_base64": _b64(b"sanitizer evidence"),
+            }],
         },
     )
     response = client.post("/api/tasks/upload", json=payload)
@@ -228,18 +213,15 @@ def test_registered_fixture_uses_same_entry_with_legacy_demo_label(
 ) -> None:
     valid = {"valid": ["", "A"]}
     poc = {"invalid": ["A" * 64]}
-    response = client.post(
-        "/api/tasks/upload",
-        json={
-            "binary_name": "vuln.elf",
-            "binary_base64": _b64(FIXTURE.read_bytes()),
-            "defect": "overflow",
-            "case_files": [
-                {"name": "regression.json", "content_base64": _b64(json.dumps(valid).encode())},
-                {"name": "poc.json", "content_base64": _b64(json.dumps(poc).encode())},
-            ],
-        },
-    )
+    response = client.post("/api/tasks/upload", json={
+        "binary_name": "vuln.elf",
+        "binary_base64": _b64(FIXTURE.read_bytes()),
+        "defect": "overflow",
+        "case_files": [
+            {"name": "regression.json", "content_base64": _b64(json.dumps(valid).encode())},
+            {"name": "poc.json", "content_base64": _b64(json.dumps(poc).encode())},
+        ],
+    })
     assert response.status_code == 201, response.text
     body = response.json()
     job = body["repair_job"]
@@ -259,13 +241,13 @@ def test_content_not_extension_decides_and_corrupt_is_invalid(
     items = [descriptor("case-001")]
     elf = minimal_elf()
     # valid ELF content under a non-.elf name is still parsed as ELF
-    ok = client.post("/api/tasks/upload", json=base_payload(elf, items, name="payload.txt"))
+    ok = client.post("/api/tasks/upload", json=base_payload(
+        elf, items, name="payload.txt"))
     assert ok.status_code == 201, ok.text
     assert ok.json()["admission"]["status"] == "accepted"
     # corrupt bytes under a .elf name become an invalid RepairJob (not 422)
-    bad = client.post(
-        "/api/tasks/upload", json=base_payload(b"not an elf", items, name="broken.elf")
-    )
+    bad = client.post("/api/tasks/upload", json=base_payload(
+        b"not an elf", items, name="broken.elf"))
     assert bad.status_code == 201, bad.text
     body = bad.json()
     assert body["admission"]["status"] == "invalid"
@@ -288,9 +270,8 @@ def test_well_formed_elf_outside_matrix_is_unsupported(client: TestClient) -> No
 
 def test_valid_elf_without_contract_is_analysis_only(client: TestClient) -> None:
     items = [descriptor("case-001")]
-    response = client.post(
-        "/api/tasks/upload", json=base_payload(minimal_elf(), items, contract=None)
-    )
+    response = client.post("/api/tasks/upload", json=base_payload(
+        minimal_elf(), items, contract=None))
     assert response.status_code == 201, response.text
     body = response.json()
     assert body["admission"]["status"] == "analysis_only"
@@ -307,7 +288,8 @@ def test_mixed_cases_are_preserved_and_valid_subset_admitted(
         descriptor("case-002", "invalid_poc", ["sample", "A" * 64], 1),
         b"{not valid json",
     ]
-    response = client.post("/api/tasks/upload", json=base_payload(minimal_elf(), items))
+    response = client.post("/api/tasks/upload", json=base_payload(
+        minimal_elf(), items))
     assert response.status_code == 201, response.text
     body = response.json()
     job = body["repair_job"]
@@ -324,25 +306,24 @@ def test_mixed_cases_are_preserved_and_valid_subset_admitted(
     # invalid_poc + valid is a normal case, not an invalid record
     poc = next(r for r in records if r["case_id"] == "case-002")
     assert poc["kind"] == "invalid_poc" and poc["validation_status"] == "valid"
-    assert (
-        canonical.case_set_sha([r for r in records if r["validation_status"] == "valid"])
-        == job["cases"]["case_set_sha256"]
-    )
+    assert canonical.case_set_sha(
+        [r for r in records if r["validation_status"] == "valid"]
+    ) == job["cases"]["case_set_sha256"]
 
 
 def test_all_invalid_or_no_cases_is_analysis_only_with_reasons(
     client: TestClient,
 ) -> None:
-    bad_cases = client.post(
-        "/api/tasks/upload", json=base_payload(minimal_elf(), [b"{bad", b"[]"], contract=None)
-    )
+    bad_cases = client.post("/api/tasks/upload", json=base_payload(
+        minimal_elf(), [b"{bad", b"[]"], contract=None))
     assert bad_cases.status_code == 201, bad_cases.text
     body = bad_cases.json()
     assert body["admission"]["status"] == "analysis_only"
     assert body["repair_job"]["admission"]["reason_codes"] == ["no_valid_cases"]
     assert len(body["repair_job"]["cases"]["invalid_case_ids"]) == 2
     assert all(r["reason_code"] for r in body["repair_job"]["cases"]["records"])
-    no_cases = client.post("/api/tasks/upload", json=base_payload(minimal_elf(), [], contract=None))
+    no_cases = client.post("/api/tasks/upload", json=base_payload(
+        minimal_elf(), [], contract=None))
     assert no_cases.status_code == 201, no_cases.text
     assert no_cases.json()["admission"]["status"] == "analysis_only"
     assert no_cases.json()["repair_job"]["admission"]["reason_codes"] == ["no_cases"]
@@ -354,15 +335,15 @@ def test_contract_binding_mismatch_blocks_admission(client: TestClient) -> None:
     wrong_binary = contract_doc(elf, set_sha_for(items))
     wrong_binary["binary_sha256"] = "a" * 64
     wrong_set = contract_doc(elf, "f" * 64)
-    bad_shape = {"schema_version": "ContractBindingV1", "binary_sha256": canonical.sha256_hex(elf)}
+    bad_shape = {"schema_version": "ContractBindingV1",
+                 "binary_sha256": canonical.sha256_hex(elf)}
     for contract, reason in (
         (wrong_binary, "contract_binding_mismatch"),
         (wrong_set, "contract_binding_mismatch"),
         (bad_shape, "contract_invalid"),
     ):
-        response = client.post(
-            "/api/tasks/upload", json=base_payload(elf, items, contract=contract)
-        )
+        response = client.post("/api/tasks/upload", json=base_payload(
+            elf, items, contract=contract))
         assert response.status_code == 201, response.text
         job = response.json()["repair_job"]
         assert schema_errors(job) == []
@@ -373,7 +354,8 @@ def test_contract_binding_mismatch_blocks_admission(client: TestClient) -> None:
 
 def test_artifact_mutation_fails_closed_on_read(client: TestClient) -> None:
     elf = minimal_elf()
-    response = client.post("/api/tasks/upload", json=base_payload(elf, [descriptor("case-001")]))
+    response = client.post("/api/tasks/upload", json=base_payload(
+        elf, [descriptor("case-001")]))
     assert response.status_code == 201, response.text
     job = response.json()["repair_job"]
     path = ROOT / job["binary"]["artifact_ref"]
@@ -402,18 +384,16 @@ def test_idempotency_same_job_and_conflict(client: TestClient) -> None:
     assert second.json()["idempotency_replayed"] is True
     # same key, different input -> conflict; old job untouched
     other_cases = [descriptor("case-001", argv=["sample", "DIFFERENT"])]
-    conflict = client.post(
-        "/api/tasks/upload", json=base_payload(elf, other_cases, extra={"idempotency_key": key})
-    )
+    conflict = client.post("/api/tasks/upload", json=base_payload(
+        elf, other_cases, extra={"idempotency_key": key}))
     assert conflict.status_code == 409, conflict.text
     assert conflict.json()["detail"]["code"] == "idempotency_conflict"
     old = client.get(f"/api/tasks/{job_id}")
     assert old.status_code == 200
     assert old.json()["repair_job"]["cases"]["valid_case_ids"] == ["case-001"]
     # a different key with the same input creates a new job
-    fresh = client.post(
-        "/api/tasks/upload", json=base_payload(elf, items, extra={"idempotency_key": key + "-2"})
-    )
+    fresh = client.post("/api/tasks/upload", json=base_payload(
+        elf, items, extra={"idempotency_key": key + "-2"}))
     assert fresh.status_code == 201, fresh.text
     assert fresh.json()["job_id"] != job_id
 
@@ -433,10 +413,8 @@ def test_placeholder_or_unknown_backend_never_accepted(client: TestClient) -> No
         job = response.json()["repair_job"]
         assert schema_errors(job) == []
         assert job["admission"]["status"] == expected, backend
-        assert (
-            "backend_not_implemented" in job["admission"]["reason_codes"]
+        assert "backend_not_implemented" in job["admission"]["reason_codes"] \
             or "backend_unsupported" in job["admission"]["reason_codes"]
-        )
     payload = base_payload(elf, items)
     payload["repair_backend"] = "s2"
     response = client.post("/api/tasks/upload", json=payload)
@@ -453,7 +431,8 @@ def test_backend_params_omitted_and_empty_same_fingerprint(
     items = [descriptor("case-001")]
     without = base_payload(elf, items)
     with_empty = base_payload(elf, items, extra={"backend_params": {}})
-    with_params = base_payload(elf, items, extra={"backend_params": {"planner": "s1"}})
+    with_params = base_payload(elf, items, extra={
+        "backend_params": {"planner": "s1"}})
     r1 = client.post("/api/tasks/upload", json=without)
     r2 = client.post("/api/tasks/upload", json=with_empty)
     r3 = client.post("/api/tasks/upload", json=with_params)
@@ -468,16 +447,17 @@ def test_backend_params_omitted_and_empty_same_fingerprint(
 
 def test_upload_request_shape_errors_stay_422(client: TestClient) -> None:
     assert client.post("/api/tasks/upload", json={}).status_code == 422
-    bad64 = client.post(
-        "/api/tasks/upload", json={"binary_name": "x.elf", "binary_base64": "not-base64!"}
-    )
+    bad64 = client.post("/api/tasks/upload", json={
+        "binary_name": "x.elf", "binary_base64": "not-base64!"})
     assert bad64.status_code == 422
     good = base_payload(minimal_elf(), [descriptor("case-001")])
     payload = dict(good, backend_params=[])
     assert client.post("/api/tasks/upload", json=payload).status_code == 422
-    bad_contract = dict(good, contract_name="contract.json", contract_base64="not-base64!")
+    bad_contract = dict(good, contract_name="contract.json",
+                        contract_base64="not-base64!")
     assert client.post("/api/tasks/upload", json=bad_contract).status_code == 422
-    bad_evidence = dict(good, evidence_files=[{"name": "ev.log", "content_base64": "not-base64!"}])
+    bad_evidence = dict(good, evidence_files=[{
+        "name": "ev.log", "content_base64": "not-base64!"}])
     assert client.post("/api/tasks/upload", json=bad_evidence).status_code == 422
 
 
@@ -497,7 +477,8 @@ def test_stdin_content_is_stored_verified_and_tamper_protected(
         },
         "expectation": {"exit_code": 0},
     }
-    response = client.post("/api/tasks/upload", json=base_payload(minimal_elf(), [item]))
+    response = client.post("/api/tasks/upload", json=base_payload(
+        minimal_elf(), [item]))
     assert response.status_code == 201, response.text
     job = response.json()["repair_job"]
     assert schema_errors(job) == []
@@ -527,12 +508,8 @@ def test_explicit_stdin_ref_missing_or_mismatch_never_accepted(
     item = {
         "case_id": "case-stdin",
         "kind": "valid_regression",
-        "input": {
-            "argv": ["sample", "input"],
-            "env": {},
-            "stdin_artifact_ref": ref,
-            "stdin_sha256": sha,
-        },
+        "input": {"argv": ["sample", "input"], "env": {},
+                  "stdin_artifact_ref": ref, "stdin_sha256": sha},
         "expectation": {"exit_code": 0},
     }
     path = ROOT / ref
@@ -541,7 +518,8 @@ def test_explicit_stdin_ref_missing_or_mismatch_never_accepted(
     try:
         if existed:
             path.unlink()
-        missing = client.post("/api/tasks/upload", json=base_payload(minimal_elf(), [item]))
+        missing = client.post("/api/tasks/upload", json=base_payload(
+            minimal_elf(), [item]))
         assert missing.status_code == 201, missing.text
         body = missing.json()
         assert body["admission"]["status"] == "analysis_only"
@@ -549,11 +527,13 @@ def test_explicit_stdin_ref_missing_or_mismatch_never_accepted(
         assert body["repair_job"]["cases"]["records"][0]["canonical_sha256"] is None
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b"wrong stdin content")
-        mismatch = client.post("/api/tasks/upload", json=base_payload(minimal_elf(), [item]))
+        mismatch = client.post("/api/tasks/upload", json=base_payload(
+            minimal_elf(), [item]))
         assert mismatch.status_code == 201, mismatch.text
         assert mismatch.json()["admission"]["status"] == "analysis_only"
         path.write_bytes(stdin)
-        good = client.post("/api/tasks/upload", json=base_payload(minimal_elf(), [item]))
+        good = client.post("/api/tasks/upload", json=base_payload(
+            minimal_elf(), [item]))
         assert good.status_code == 201, good.text
         assert good.json()["admission"]["status"] == "accepted"
     finally:
@@ -566,28 +546,20 @@ def test_explicit_stdin_ref_missing_or_mismatch_never_accepted(
 def test_fake_contract_v2_is_rejected_not_mislabelled(client: TestClient) -> None:
     elf = minimal_elf()
     items = [descriptor("case-001")]
-    fake_v2 = {
-        "schema_version": "ContractV2",
-        "binary_sha256": canonical.sha256_hex(elf),
-        "case_set_sha256": set_sha_for(items),
-    }
+    fake_v2 = {"schema_version": "ContractV2",
+               "binary_sha256": canonical.sha256_hex(elf),
+               "case_set_sha256": set_sha_for(items)}
     for contract in (
         fake_v2,
-        {
-            "schema_version": "ContractBindingV1",
-            "binary_sha256": canonical.sha256_hex(elf),
-            "case_set_sha256": set_sha_for(items),
-            "extra": 1,
-        },
-        {
-            "schema_version": "ContractBindingV2",
-            "binary_sha256": canonical.sha256_hex(elf),
-            "case_set_sha256": set_sha_for(items),
-        },
+        {"schema_version": "ContractBindingV1",
+         "binary_sha256": canonical.sha256_hex(elf),
+         "case_set_sha256": set_sha_for(items), "extra": 1},
+        {"schema_version": "ContractBindingV2",
+         "binary_sha256": canonical.sha256_hex(elf),
+         "case_set_sha256": set_sha_for(items)},
     ):
-        response = client.post(
-            "/api/tasks/upload", json=base_payload(elf, items, contract=contract)
-        )
+        response = client.post("/api/tasks/upload", json=base_payload(
+            elf, items, contract=contract))
         assert response.status_code == 201, response.text
         job = response.json()["repair_job"]
         assert schema_errors(job) == []
@@ -602,16 +574,11 @@ def test_evidence_changes_fingerprint_and_idempotency(client: TestClient) -> Non
     key = f"idem-evidence-{secrets.token_hex(6)}"
     ev_a = base64.b64encode(b"evidence A").decode("ascii")
     ev_b = base64.b64encode(b"evidence B").decode("ascii")
-    payload_a = base_payload(
-        elf,
-        items,
-        extra={
-            "idempotency_key": key,
-            "evidence_files": [
-                {"name": "asan.log", "kind": "sanitizer_evidence", "content_base64": ev_a}
-            ],
-        },
-    )
+    payload_a = base_payload(elf, items, extra={
+        "idempotency_key": key,
+        "evidence_files": [{"name": "asan.log", "kind": "sanitizer_evidence",
+                            "content_base64": ev_a}],
+    })
     first = client.post("/api/tasks/upload", json=payload_a)
     assert first.status_code == 201, first.text
     job_a = first.json()["repair_job"]
@@ -620,9 +587,9 @@ def test_evidence_changes_fingerprint_and_idempotency(client: TestClient) -> Non
     assert replay.json()["job_id"] == job_a["job_id"]
     # same key + same binary/cases/contract but different evidence -> conflict
     payload_b = dict(payload_a)
-    payload_b["evidence_files"] = [
-        {"name": "asan.log", "kind": "sanitizer_evidence", "content_base64": ev_b}
-    ]
+    payload_b["evidence_files"] = [{
+        "name": "asan.log", "kind": "sanitizer_evidence",
+        "content_base64": ev_b}]
     conflict = client.post("/api/tasks/upload", json=payload_b)
     assert conflict.status_code == 409, conflict.text
     assert conflict.json()["detail"]["code"] == "idempotency_conflict"
@@ -633,29 +600,28 @@ def test_evidence_changes_fingerprint_and_idempotency(client: TestClient) -> Non
     assert fresh.status_code == 201, fresh.text
     job_b = fresh.json()["repair_job"]
     assert job_b["job_id"] != job_a["job_id"]
-    assert (
-        job_b["provenance"]["evidence_bundle_sha256"]
-        != job_a["provenance"]["evidence_bundle_sha256"]
-    )
-    assert job_b["provenance"]["request_fingerprint"] != job_a["provenance"]["request_fingerprint"]
+    assert (job_b["provenance"]["evidence_bundle_sha256"]
+            != job_a["provenance"]["evidence_bundle_sha256"])
+    assert (job_b["provenance"]["request_fingerprint"]
+            != job_a["provenance"]["request_fingerprint"])
 
 
 def test_general_upload_old_execution_routes_are_closed(client: TestClient) -> None:
     elf = minimal_elf()
-    response = client.post("/api/tasks/upload", json=base_payload(elf, [descriptor("case-001")]))
+    response = client.post("/api/tasks/upload", json=base_payload(
+        elf, [descriptor("case-001")]))
     assert response.status_code == 201, response.text
     body = response.json()
     task = body["task"]
     task_id = task["id"]
     digest = task["review_binding_digest"]
     for path, payload, headers in (
-        (f"/api/tasks/{task_id}/approve", {"expected_review_binding_digest": digest}, None),
+        (f"/api/tasks/{task_id}/approve",
+         {"expected_review_binding_digest": digest}, None),
         (f"/api/tasks/{task_id}/decision", {"decision": "proceed"}, None),
-        (
-            f"/api/tasks/{task_id}/start",
-            {"expected_review_binding_digest": digest},
-            {"Idempotency-Key": "gen-start-" + task_id},
-        ),
+        (f"/api/tasks/{task_id}/start",
+         {"expected_review_binding_digest": digest},
+         {"Idempotency-Key": "gen-start-" + task_id}),
         (f"/api/tasks/{task_id}/audit/live", {}, None),
         (f"/api/tasks/{task_id}/audit/signed", {}, None),
     ):
@@ -666,44 +632,30 @@ def test_general_upload_old_execution_routes_are_closed(client: TestClient) -> N
 
 def test_general_upload_argv_env_constraints(client: TestClient) -> None:
     bad = [
-        {
-            "case_id": "c-empty-argv",
-            "kind": "valid_regression",
-            "input": {"argv": [], "env": {}},
-            "expectation": {"exit_code": 0},
-        },
-        {
-            "case_id": "c-nul",
-            "kind": "valid_regression",
-            "input": {"argv": ["sample", "A\x00B"], "env": {}},
-            "expectation": {"exit_code": 0},
-        },
-        {
-            "case_id": "c-env-key",
-            "kind": "valid_regression",
-            "input": {"argv": ["sample"], "env": {"BAD=KEY": "x"}},
-            "expectation": {"exit_code": 0},
-        },
+        {"case_id": "c-empty-argv", "kind": "valid_regression",
+         "input": {"argv": [], "env": {}}, "expectation": {"exit_code": 0}},
+        {"case_id": "c-nul", "kind": "valid_regression",
+         "input": {"argv": ["sample", "A\x00B"], "env": {}},
+         "expectation": {"exit_code": 0}},
+        {"case_id": "c-env-key", "kind": "valid_regression",
+         "input": {"argv": ["sample"], "env": {"BAD=KEY": "x"}},
+         "expectation": {"exit_code": 0}},
     ]
-    response = client.post(
-        "/api/tasks/upload", json=base_payload(minimal_elf(), bad, contract=None)
-    )
+    response = client.post("/api/tasks/upload", json=base_payload(
+        minimal_elf(), bad, contract=None))
     assert response.status_code == 201, response.text
     job = response.json()["repair_job"]
     assert job["admission"]["status"] == "analysis_only"
     assert job["admission"]["reason_codes"] == ["no_valid_cases"]
     assert len(job["cases"]["invalid_case_ids"]) == 3
-    assert all(
-        r["validation_status"] == "invalid" and r["canonical_sha256"] is None
-        for r in job["cases"]["records"]
-    )
-    good = {
-        "case_id": "c-good",
-        "kind": "valid_regression",
-        "input": {"argv": ["sample", "A"], "env": {"LC_ALL": "C"}},
-        "expectation": {"exit_code": 0},
-    }
-    ok = client.post("/api/tasks/upload", json=base_payload(minimal_elf(), [good]))
+    assert all(r["validation_status"] == "invalid"
+               and r["canonical_sha256"] is None
+               for r in job["cases"]["records"])
+    good = {"case_id": "c-good", "kind": "valid_regression",
+            "input": {"argv": ["sample", "A"], "env": {"LC_ALL": "C"}},
+            "expectation": {"exit_code": 0}}
+    ok = client.post("/api/tasks/upload", json=base_payload(
+        minimal_elf(), [good]))
     assert ok.status_code == 201, ok.text
     assert ok.json()["admission"]["status"] == "accepted"
 
@@ -711,10 +663,10 @@ def test_general_upload_argv_env_constraints(client: TestClient) -> None:
 def test_normal_et_rel_and_bad_elf_version_via_upload(client: TestClient) -> None:
     items = [descriptor("case-001")]
     ident = b"\x7fELF" + bytes([2, 1, 1, 0]) + bytes(8)
-    ehdr_rel = struct.pack("<HHIQQQIHHHHHH", 1, 62, 1, 0, 0, 0, 0, 64, 0, 0, 0, 0, 0)
-    rel = client.post(
-        "/api/tasks/upload", json=base_payload(ident + ehdr_rel, items, name="object.o")
-    )
+    ehdr_rel = struct.pack("<HHIQQQIHHHHHH", 1, 62, 1, 0, 0, 0, 0,
+                           64, 0, 0, 0, 0, 0)
+    rel = client.post("/api/tasks/upload", json=base_payload(
+        ident + ehdr_rel, items, name="object.o"))
     assert rel.status_code == 201, rel.text
     rel_job = rel.json()["repair_job"]
     assert schema_errors(rel_job) == []
@@ -722,9 +674,8 @@ def test_normal_et_rel_and_bad_elf_version_via_upload(client: TestClient) -> Non
     assert "elf_unsupported_type" in rel_job["admission"]["reason_codes"]
     bad_version = bytearray(minimal_elf())
     bad_version[20:24] = struct.pack("<I", 2)
-    bad = client.post(
-        "/api/tasks/upload", json=base_payload(bytes(bad_version), items, name="old-version.elf")
-    )
+    bad = client.post("/api/tasks/upload", json=base_payload(
+        bytes(bad_version), items, name="old-version.elf"))
     assert bad.status_code == 201, bad.text
     bad_job = bad.json()["repair_job"]
     assert schema_errors(bad_job) == []
@@ -757,7 +708,6 @@ def test_concurrent_same_idempotency_key_creates_one_job(tmp_path: Path) -> None
     assert len(set(job_ids)) == 1
     # exactly one persisted task carries this idempotency key
     from app.tasks import _TASK_ROOT
-
     matching = 0
     for path in _TASK_ROOT.glob("tsk_*.json"):
         try:
@@ -784,16 +734,17 @@ def test_idempotency_guard_is_cross_process_exclusive(tmp_path: Path) -> None:
         "    counter.write_text(str(value + 1), encoding='utf-8')\n"
     )
     procs = [
-        subprocess.Popen([sys.executable, "-c", code, str(ROOT), str(counter)]) for _ in range(2)
+        subprocess.Popen([sys.executable, "-c", code, str(ROOT), str(counter)])
+        for _ in range(2)
     ]
     for proc in procs:
         assert proc.wait(timeout=30) == 0
     assert counter.read_text(encoding="utf-8") == "2"
 
 
+
 def test_write_all_helpers_handle_short_writes(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from app import tasks as app_tasks
 
@@ -805,12 +756,8 @@ def test_write_all_helpers_handle_short_writes(
         calls: list[int] = []
 
         def short_write(
-            fd_arg: int,
-            data: bytes | memoryview,
-            *,
-            _real=real_write,
-            _target=fd,
-            _calls=calls,
+            fd_arg: int, data: bytes | memoryview,
+            *, _real=real_write, _target=fd, _calls=calls,
         ) -> int:
             if fd_arg == _target:
                 chunk = bytes(data)[:3]
@@ -830,8 +777,7 @@ def test_write_all_helpers_handle_short_writes(
 
 
 def test_file_lock_falls_back_to_windows_msvcrt(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from app import tasks as app_tasks
 
@@ -873,13 +819,9 @@ def test_tasks_module_imports_when_fcntl_is_unavailable() -> None:
     )
     env = dict(os.environ, PYTHONPATH=str(ROOT))
     proc = subprocess.run(
-        [sys.executable, "-c", code],
-        cwd=ROOT,
-        env=env,
-        capture_output=True,
-        text=True,
-        timeout=60,
-        check=False,
+        [sys.executable, "-c", code], cwd=ROOT, env=env,
+        capture_output=True, text=True, timeout=60, check=False,
     )
     assert proc.returncode == 0, proc.stderr
     assert proc.stdout.strip() == "OK [(1, 1), (0, 1)]"
+

@@ -175,7 +175,9 @@ def test_guard_template_compiles_through_the_dsl() -> None:
 
     manifest = _manifest()
     contract = _contract()
-    template = json.loads((FIXTURE / "cases" / "template-guard.json").read_text(encoding="utf-8"))
+    template = json.loads(
+        (FIXTURE / "cases" / "template-guard.json").read_text(encoding="utf-8")
+    )
     assert template["roles_used"] == ["destination"]
     assert template["roles"] == {"destination": "rdi"}
     assert "{capacity_bytes}" in template["guard_source"]
@@ -205,21 +207,18 @@ def test_corpus_matches_the_frozen_contract() -> None:
     manifest = _manifest()
     cases = json.loads((FIXTURE / "cases" / "cases.json").read_text(encoding="utf-8"))
     poc = (FIXTURE / "cases" / "poc.txt").read_text(encoding="utf-8")
-    assert (
-        manifest["cases"]["sha256"]
-        == hashlib.sha256((FIXTURE / "cases" / "cases.json").read_bytes()).hexdigest()
-    )
-    assert (
-        manifest["poc"]["sha256"]
-        == hashlib.sha256((FIXTURE / "cases" / "poc.txt").read_bytes()).hexdigest()
-    )
+    assert manifest["cases"]["sha256"] == hashlib.sha256(
+        (FIXTURE / "cases" / "cases.json").read_bytes()
+    ).hexdigest()
+    assert manifest["poc"]["sha256"] == hashlib.sha256(
+        (FIXTURE / "cases" / "poc.txt").read_bytes()
+    ).hexdigest()
     assert poc == "A" * 32
     indexed = {case["id"]: case for case in cases["cases"]}
     assert indexed["invalid-32"]["stdin"] == poc
     assert indexed["invalid-32"]["expected_original"] == {"signal": "SIGSEGV"}
-    assert (
-        indexed["invalid-32"]["expected_candidate"]["stderr"]
-        == (manifest["repair"]["error_message"])
+    assert indexed["invalid-32"]["expected_candidate"]["stderr"] == (
+        manifest["repair"]["error_message"]
     )
     for case in cases["cases"]:
         assert case["argv"] == [""]  # main only requires argc == 2

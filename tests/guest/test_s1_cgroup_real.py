@@ -184,8 +184,7 @@ def test_real_memory_max_limits_multiple_processes_jointly() -> dict:
     procs: list[subprocess.Popen] = []
     try:
         assert (case_cgroup / "memory.max").read_text(encoding="ascii").strip() == str(
-            run_cases.CHILD_MEMORY_LIMIT_BYTES
-        )
+            run_cases.CHILD_MEMORY_LIMIT_BYTES)
         with tempfile.TemporaryDirectory(prefix="bdre-mem-") as tmp:
             script = Path(tmp) / "mem.py"
             script.write_text(MEMORY_WORKLOAD, encoding="utf-8")
@@ -195,15 +194,10 @@ def test_real_memory_max_limits_multiple_processes_jointly() -> dict:
             assert per_process_mib * 1024 * 1024 < run_cases.CHILD_MEMORY_LIMIT_BYTES
             assert 3 * per_process_mib * 1024 * 1024 > run_cases.CHILD_MEMORY_LIMIT_BYTES
             for _ in range(3):
-                procs.append(
-                    subprocess.Popen(
-                        [sys.executable, str(script), str(per_process_mib)],
-                        stdin=subprocess.DEVNULL,
-                        stdout=subprocess.DEVNULL,
-                        stderr=subprocess.DEVNULL,
-                        preexec_fn=_enter_cgroup(case_cgroup),
-                    )
-                )
+                procs.append(subprocess.Popen(
+                    [sys.executable, str(script), str(per_process_mib)],
+                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL, preexec_fn=_enter_cgroup(case_cgroup)))
 
             def oom_seen() -> dict[str, int] | None:
                 events = _read_stats(case_cgroup, "memory.events")
@@ -216,8 +210,7 @@ def test_real_memory_max_limits_multiple_processes_jointly() -> dict:
             # Popen.poll(); wait briefly for the SIGKILL exit status.
             killed = _wait_for(
                 lambda: [p.poll() for p in procs] if any(p.poll() == -9 for p in procs) else None,
-                timeout=5.0,
-            )
+                timeout=5.0)
             polled = killed or [proc.poll() for proc in procs]
             current = int((case_cgroup / "memory.current").read_text(encoding="ascii").strip())
             evidence = {
@@ -253,26 +246,21 @@ def test_real_pids_max_limits_multi_process_workload() -> dict:
     proc = None
     try:
         assert (case_cgroup / "pids.max").read_text(encoding="ascii").strip() == str(
-            run_cases.CHILD_NPROC_LIMIT
-        )
+            run_cases.CHILD_NPROC_LIMIT)
         with tempfile.TemporaryDirectory(prefix="bdre-pids-") as tmp:
             result_path = Path(tmp) / "result.json"
             script = Path(tmp) / "pids.py"
             script.write_text(PIDS_WORKLOAD, encoding="utf-8")
             proc = subprocess.Popen(
                 [sys.executable, str(script), str(result_path)],
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                preexec_fn=_enter_cgroup(case_cgroup),
-            )
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL, preexec_fn=_enter_cgroup(case_cgroup))
             assert _wait_for(lambda: result_path.is_file(), 10.0), "pids workload did not report"
             result = json.loads(result_path.read_text(encoding="utf-8"))
             pids_current = int((case_cgroup / "pids.current").read_text(encoding="ascii").strip())
             pids_events = _read_stats(case_cgroup, "pids.events")
-            member_pids = [
-                int(x) for x in (case_cgroup / "cgroup.procs").read_text(encoding="ascii").split()
-            ]
+            member_pids = [int(x) for x in
+                           (case_cgroup / "cgroup.procs").read_text(encoding="ascii").split()]
             evidence = {
                 "limit": run_cases.CHILD_NPROC_LIMIT,
                 "spawned_children": result["spawned"],
@@ -291,8 +279,8 @@ def test_real_pids_max_limits_multi_process_workload() -> dict:
             member_states: dict[str, str] = {}
             for pid in member_pids:
                 state = _wait_for(
-                    lambda p=pid: "gone" if _proc_state(p) in ("gone", "Z") else None, timeout=10.0
-                )
+                    lambda p=pid: "gone" if _proc_state(p) in ("gone", "Z") else None,
+                    timeout=10.0)
                 member_states[str(pid)] = state or _proc_state(pid)
                 assert member_states[str(pid)] in ("gone", "Z"), (pid, member_states[str(pid)])
             evidence["member_process_states_after_cleanup"] = member_states
@@ -316,15 +304,10 @@ def test_real_cpu_max_limits_multiple_busy_processes() -> dict:
         cpu_max = (case_cgroup / "cpu.max").read_text(encoding="ascii").strip()
         assert cpu_max == run_cases.CHILD_CPU_MAX
         for _ in range(3):
-            procs.append(
-                subprocess.Popen(
-                    ["/bin/sh", "-c", "while :; do :; done"],
-                    stdin=subprocess.DEVNULL,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    preexec_fn=_enter_cgroup(case_cgroup),
-                )
-            )
+            procs.append(subprocess.Popen(
+                ["/bin/sh", "-c", "while :; do :; done"],
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL, preexec_fn=_enter_cgroup(case_cgroup)))
         time.sleep(0.5)
         t0 = time.monotonic()
         stats0 = _read_stats(case_cgroup, "cpu.stat")
@@ -376,26 +359,19 @@ def test_real_case_quota_setup_failure_cleans_child_and_parent() -> dict:
         elf = base / "vuln.elf"
         elf.write_bytes(b"\x7fELF-not-executed-because-quota-setup-fails")
         manifest = base / "guest-input.json"
-        manifest.write_text(
-            json.dumps(
-                {
-                    "schema_version": "S1GuestInputV1",
-                    "side": "original",
-                    "context_sha256": "c" * 64,
-                    "binary_sha256": run_cases._sha(elf.read_bytes()),
-                    "cases": [
-                        {
-                            "case_id": "quota-failure",
-                            "argv": ["vuln.elf"],
-                            "env": {},
-                            "stdin_path": None,
-                            "stdin_sha256": None,
-                        }
-                    ],
-                }
-            ),
-            encoding="utf-8",
-        )
+        manifest.write_text(json.dumps({
+            "schema_version": "S1GuestInputV1",
+            "side": "original",
+            "context_sha256": "c" * 64,
+            "binary_sha256": run_cases._sha(elf.read_bytes()),
+            "cases": [{
+                "case_id": "quota-failure",
+                "argv": ["vuln.elf"],
+                "env": {},
+                "stdin_path": None,
+                "stdin_sha256": None,
+            }],
+        }), encoding="utf-8")
         original_apply = run_cases._apply_cgroup_limits
         observed: list[Path] = []
 
@@ -459,25 +435,20 @@ def test_real_runner_enforces_aggregate_memory_and_cleans_up() -> dict:
         elf = base / "vuln.elf"
         subprocess.run(
             [compiler, "-O2", "-no-pie", str(source), "-o", str(elf)],
-            check=True,
-            capture_output=True,
-            text=True,
-        )
+            check=True, capture_output=True, text=True)
         elf_sha = run_cases._sha(elf.read_bytes())
         spec = {
             "schema_version": "S1GuestInputV1",
             "side": "candidate",
             "context_sha256": "c" * 64,
             "binary_sha256": elf_sha,
-            "cases": [
-                {
-                    "case_id": "joint-memory",
-                    "argv": ["vuln.elf"],
-                    "env": {},
-                    "stdin_path": None,
-                    "stdin_sha256": None,
-                }
-            ],
+            "cases": [{
+                "case_id": "joint-memory",
+                "argv": ["vuln.elf"],
+                "env": {},
+                "stdin_path": None,
+                "stdin_sha256": None,
+            }],
         }
         manifest = base / "guest-input.json"
         manifest.write_text(json.dumps(spec), encoding="utf-8")
@@ -513,14 +484,10 @@ TESTS = [
     ("real_memory_max_multiprocess", test_real_memory_max_limits_multiple_processes_jointly),
     ("real_pids_max_multiprocess", test_real_pids_max_limits_multi_process_workload),
     ("real_cpu_max_multiprocess", test_real_cpu_max_limits_multiple_busy_processes),
-    (
-        "real_case_quota_setup_failure_cleanup",
-        test_real_case_quota_setup_failure_cleans_child_and_parent,
-    ),
-    (
-        "real_runner_aggregate_memory_and_cleanup",
-        test_real_runner_enforces_aggregate_memory_and_cleans_up,
-    ),
+    ("real_case_quota_setup_failure_cleanup",
+     test_real_case_quota_setup_failure_cleans_child_and_parent),
+    ("real_runner_aggregate_memory_and_cleanup",
+     test_real_runner_enforces_aggregate_memory_and_cleans_up),
 ]
 
 
@@ -549,21 +516,12 @@ def main(argv: list[str] | None = None) -> int:
         }
         print(f"PASS {name}: {json.dumps(evidence, sort_keys=True)}")
     report["leftover_cgroups"] = sorted(
-        p.name for p in run_cases.CGROUP_ROOT.glob("binaryrepair-s1-*")
-    )
+        p.name for p in run_cases.CGROUP_ROOT.glob("binaryrepair-s1-*"))
     if args.json_out is not None:
-        args.json_out.write_text(
-            json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-        )
-    print(
-        json.dumps(
-            {
-                "status": "passed",
-                "tests": len(TESTS),
-                "leftover_cgroups": report["leftover_cgroups"],
-            }
-        )
-    )
+        args.json_out.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n",
+                                 encoding="utf-8")
+    print(json.dumps({"status": "passed", "tests": len(TESTS),
+                      "leftover_cgroups": report["leftover_cgroups"]}))
     return 0
 
 

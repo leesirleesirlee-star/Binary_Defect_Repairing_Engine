@@ -1426,7 +1426,8 @@ class Replay:
         fixtures = payload.get("fixtures", {})
         verified = sum(1 for info in fixtures.values() if info.get("status") == "verified")
         return (
-            f"- guest: **{payload.get('status')}** ({verified}/{len(fixtures)} fixtures verified)"
+            f"- guest: **{payload.get('status')}** "
+            f"({verified}/{len(fixtures)} fixtures verified)"
         )
 
     @staticmethod

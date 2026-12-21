@@ -64,9 +64,9 @@ def sha256_hex(data: bytes) -> str:
 
 def canonical_bytes(value: Any) -> bytes:
     """Serialize ``value`` as deterministic compact UTF-8 JSON bytes."""
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode(
-        "utf-8"
-    )
+    return json.dumps(
+        value, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+    ).encode("utf-8")
 
 
 def digest(value: Any) -> str:
@@ -119,10 +119,8 @@ def hex_int(value: Any, label: str) -> int:
 
 def hex_bytes(value: Any, label: str) -> bytes:
     """Parse a manifest hex-byte string or raise a labelled ValueError."""
-    if (
-        not isinstance(value, str)
-        or len(value) % 2
-        or any(character not in "0123456789abcdef" for character in value)
+    if not isinstance(value, str) or len(value) % 2 or any(
+        character not in "0123456789abcdef" for character in value
     ):
         raise ValueError(f"{label} must be lowercase hex bytes")
     return bytes.fromhex(value)

@@ -54,31 +54,27 @@ def main() -> int:
                 has_interp = True
             if seg["p_type"] == "PT_LOAD":
                 flags = int(seg["p_flags"])
-                segments.append(
-                    {
-                        "type": "PT_LOAD",
-                        "vaddr": hex(seg["p_vaddr"]),
-                        "filesz": seg["p_filesz"],
-                        "memsz": seg["p_memsz"],
-                        "flags": (
-                            ("R" if flags & 4 else "-")
-                            + ("W" if flags & 2 else "-")
-                            + ("X" if flags & 1 else "-")
-                        ),
-                    }
-                )
+                segments.append({
+                    "type": "PT_LOAD",
+                    "vaddr": hex(seg["p_vaddr"]),
+                    "filesz": seg["p_filesz"],
+                    "memsz": seg["p_memsz"],
+                    "flags": (
+                        ("R" if flags & 4 else "-")
+                        + ("W" if flags & 2 else "-")
+                        + ("X" if flags & 1 else "-")
+                    ),
+                })
             if seg["p_type"] == "PT_GNU_STACK":
                 flags = int(seg["p_flags"])
-                segments.append(
-                    {
-                        "type": "PT_GNU_STACK",
-                        "flags": (
-                            ("R" if flags & 4 else "-")
-                            + ("W" if flags & 2 else "-")
-                            + ("X" if flags & 1 else "-")
-                        ),
-                    }
-                )
+                segments.append({
+                    "type": "PT_GNU_STACK",
+                    "flags": (
+                        ("R" if flags & 4 else "-")
+                        + ("W" if flags & 2 else "-")
+                        + ("X" if flags & 1 else "-")
+                    ),
+                })
         symbols = {}
         symtab = elf.get_section_by_name(".symtab")
         if symtab:
@@ -90,8 +86,7 @@ def main() -> int:
         if fini is None:
             raise SystemExit("missing .fini; cannot derive reserved tail")
         rx = next(
-            seg
-            for seg in elf.iter_segments()
+            seg for seg in elf.iter_segments()
             if seg["p_type"] == "PT_LOAD" and (int(seg["p_flags"]) & 5) == 5
         )
         reserved_start = fini["sh_addr"] + fini["sh_size"]
@@ -111,7 +106,7 @@ def main() -> int:
         start = int(symbols["handle"], 16)
         handle = next(s for s in symtab.iter_symbols() if s.name == "handle")
         size = handle["st_size"] or (len(text.data()) - (start - text["sh_addr"]))
-        code = text.data()[start - text["sh_addr"] : start - text["sh_addr"] + size]
+        code = text.data()[start - text["sh_addr"]: start - text["sh_addr"] + size]
         md = Cs(CS_ARCH_X86, CS_MODE_64)
         sub_rsp = None
         call_strcpy = None
@@ -123,13 +118,11 @@ def main() -> int:
             if insn.mnemonic == "call":
                 m_addr = re.match(r"(0x[0-9a-f]+)", insn.op_str)
                 if m_addr:
-                    calls.append(
-                        {
-                            "address": insn.address,
-                            "bytes": insn.bytes.hex(),
-                            "target": int(m_addr.group(1), 16),
-                        }
-                    )
+                    calls.append({
+                        "address": insn.address,
+                        "bytes": insn.bytes.hex(),
+                        "target": int(m_addr.group(1), 16),
+                    })
             m = re.search(r"\[rbp - (0x[0-9a-f]+)\]", insn.op_str)
             if m:
                 buf_off = -int(m.group(1), 16)

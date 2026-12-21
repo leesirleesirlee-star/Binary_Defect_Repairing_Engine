@@ -74,7 +74,9 @@ def test_published_denominators_match_frozen_sources_exactly() -> None:
     assert manifest_block["unsupported"] == 25
     assert manifest_block["distinct_binaries_total"] == 43
     assert manifest_block["distinct_binaries_supported"] == 18
-    assert manifest_block["supported_by_class"] == index["manifest"]["supported_by_class"]
+    assert manifest_block["supported_by_class"] == index["manifest"][
+        "supported_by_class"
+    ]
 
     gate = historic["closed_mechanism_gate"]
     assert gate["canonical_path"] == cov.GATE_DIR_RELATIVE_PATH
@@ -87,14 +89,16 @@ def test_published_denominators_match_frozen_sources_exactly() -> None:
     assert gate["is_generic_two_proof"] is False
     assert gate["is_behaviour_only"] is True
     assert gate["supported_cases_missing_from_gate"] == [
-        "cwe476-null-deref-argv-01",
-        "cwe476-null-deref-stderr-01",
+        "cwe476-null-deref-argv-01", "cwe476-null-deref-stderr-01",
     ]
     assert index["gate"]["verified_cases"] == 17
     assert index["gate"]["run_cases"] == 17
-    gate_index = json.loads((GATE_DIR / "cases-index.json").read_text(encoding="utf-8"))
+    gate_index = json.loads(
+        (GATE_DIR / "cases-index.json").read_text(encoding="utf-8")
+    )
     gate_verified = {
-        case["case_id"] for case in gate_index["cases"] if case.get("outcome") == "verified"
+        case["case_id"] for case in gate_index["cases"]
+        if case.get("outcome") == "verified"
     }
     assert len(gate_verified) == 17
     assert gate_verified <= {record["case_id"] for record in supported}
@@ -104,7 +108,9 @@ def test_published_denominators_match_frozen_sources_exactly() -> None:
     assert compliance["covered_case_count"] == 8
     assert compliance["behaviour_only_case_count"] == 11
     assert compliance["active_compliance_files"] == 20
-    assert compliance["runs_with_compliance"] == index["compliance"]["runs_with_compliance"]
+    assert compliance["runs_with_compliance"] == index["compliance"][
+        "runs_with_compliance"
+    ]
     assert len(compliance["runs_with_compliance"]) == 6
     supported_ids = {record["case_id"] for record in supported}
     covered = set(compliance["covered_cases"])
@@ -149,10 +155,14 @@ def test_per_case_rows_have_explicit_statuses_and_no_legacy_inflation() -> None:
         ]
     )
     compliance_covered = set(
-        snapshot["historic_denominators"]["s11_independent_compliance"]["covered_cases"]
+        snapshot["historic_denominators"]["s11_independent_compliance"][
+            "covered_cases"
+        ]
     )
     behaviour_only = set(
-        snapshot["historic_denominators"]["s11_independent_compliance"]["behaviour_only_cases"]
+        snapshot["historic_denominators"]["s11_independent_compliance"][
+            "behaviour_only_cases"
+        ]
     )
     for row in rows:
         legacy = row["legacy_evidence"]
@@ -177,12 +187,10 @@ def test_per_case_rows_have_explicit_statuses_and_no_legacy_inflation() -> None:
             assert current["two_proof_claim_status"] == "unverified"
             assert "legacy_result_not_generic_proof" in current["reason_codes"]
             assert legacy["closed_mechanism_gate"]["status"] in (
-                "verified",
-                "not_in_gate",
+                "verified", "not_in_gate",
             )
             assert legacy["s11_independent_compliance"]["status"] in (
-                "compliant",
-                "not_covered",
+                "compliant", "not_covered",
             )
             assert legacy["s11_independent_compliance"]["status"] == (
                 "compliant" if case_id in compliance_covered else "not_covered"
@@ -211,8 +219,7 @@ def test_per_case_rows_have_explicit_statuses_and_no_legacy_inflation() -> None:
     statuses = {row["current_generic"]["behaviour_proof"]["status"] for row in rows}
     assert statuses == {"not_run", "unsupported"}
     assert {row["current_generic"]["generic_support"] for row in rows} == {
-        "unknown",
-        "unsupported",
+        "unknown", "unsupported",
     }
 
 
@@ -222,13 +229,13 @@ def test_legacy_records_cannot_inflate_current_two_proof_coverage() -> None:
     case_id = manifest["records"][0]["case_id"]
     legacy_verdict = json.loads(LEGACY_VERDICT.read_text(encoding="utf-8"))
     legacy_compliance = json.loads(
-        (
-            ROOT / "benchmark/b-line/summary/2026-12-14-s11-contract-revision/cases/"
-            "cwe476-null-deref-argv-01/compliance.json"
-        ).read_text(encoding="utf-8")
+        (ROOT / "benchmark/b-line/summary/2026-12-14-s11-contract-revision/cases/"
+         "cwe476-null-deref-argv-01/compliance.json").read_text(encoding="utf-8")
     )
     old_s1_result = json.loads(
-        (ROOT / "schemas/examples/S1ExecutionResultV1-verified.json").read_text(encoding="utf-8")
+        (ROOT / "schemas/examples/S1ExecutionResultV1-verified.json").read_text(
+            encoding="utf-8"
+        )
     )
     entries = [
         # Legacy VerdictV1 as a would-be outcome.
@@ -240,11 +247,8 @@ def test_legacy_records_cannot_inflate_current_two_proof_coverage() -> None:
         # Old S1ExecutionResultV1 is not an OutcomeV2.
         {"case_id": case_id, "outcome": old_s1_result, "verdict_record": None},
         # Malformed / forged entry.
-        {
-            "case_id": case_id,
-            "outcome": {"schema_version": "RepairJobOutcomeV2"},
-            "verdict_record": None,
-        },
+        {"case_id": case_id, "outcome": {"schema_version": "RepairJobOutcomeV2"},
+         "verdict_record": None},
         "not-an-entry",
     ]
     matrix = cov.build_coverage_matrix(generic_records=entries)
@@ -259,12 +263,11 @@ def test_legacy_records_cannot_inflate_current_two_proof_coverage() -> None:
     for row in matrix["cases"]:
         assert row["current_generic"]["two_proof_verified"] is False
         assert row["current_generic"]["behaviour_proof"]["status"] in (
-            "not_run",
-            "unsupported",
+            "not_run", "unsupported",
         )
-    assert [row["current_generic"] for row in matrix["cases"]] == [
-        row["current_generic"] for row in snapshot["cases"]
-    ]
+    assert [
+        row["current_generic"] for row in matrix["cases"]
+    ] == [row["current_generic"] for row in snapshot["cases"]]
     # Rejected entries are explicitly accounted, never silently converted.
     rejected = matrix["current_generic_two_proof"]["rejected_generic_evidence"]
     assert len(rejected) == len(entries)
@@ -324,16 +327,16 @@ def test_only_complete_verifier_signed_outcome_raises_current_coverage(
 def test_denominator_drift_in_sources_fails_closed(tmp_path: Path) -> None:
     root = tmp_path / "root"
     for relative in (
-        cov.MANIFEST_RELATIVE_PATH,
-        cov.EVIDENCE_INDEX_RELATIVE_PATH,
-        cov.GATE_CASES_INDEX_RELATIVE_PATH,
-        cov.GATE_RESULT_RELATIVE_PATH,
+        cov.MANIFEST_RELATIVE_PATH, cov.EVIDENCE_INDEX_RELATIVE_PATH,
+        cov.GATE_CASES_INDEX_RELATIVE_PATH, cov.GATE_RESULT_RELATIVE_PATH,
     ):
         target = root / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / relative, target)
     # Baseline copy builds successfully.
-    assert cov.build_coverage_matrix(root)["current_generic_two_proof"]["verified_cases"] == 0
+    assert cov.build_coverage_matrix(root)["current_generic_two_proof"][
+        "verified_cases"
+    ] == 0
     # Manifest declared counts drift => CoverageError, no snapshot emitted.
     manifest_path = root / cov.MANIFEST_RELATIVE_PATH
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))

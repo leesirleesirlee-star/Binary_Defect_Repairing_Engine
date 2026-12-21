@@ -158,7 +158,9 @@ def _fit_mermaid_svg(svg: str) -> str:
 def _render_mermaid(mmd: Path, out_svg: Path, mmdc: str, work: Path) -> str:
     config = work / "puppeteer-config.json"
     if not config.is_file():
-        config.write_text(json.dumps({"args": ["--no-sandbox", "--disable-gpu"]}), encoding="utf-8")
+        config.write_text(
+            json.dumps({"args": ["--no-sandbox", "--disable-gpu"]}), encoding="utf-8"
+        )
     mermaid_config = work / "mermaid-config.json"
     mermaid_config.write_text(json.dumps(MERMAID_CONFIG, indent=2) + "\n", encoding="utf-8")
     proc = subprocess.run(
@@ -185,9 +187,7 @@ def _render_mermaid(mmd: Path, out_svg: Path, mmdc: str, work: Path) -> str:
         check=False,
     )
     if proc.returncode != 0 or not out_svg.is_file():
-        raise BuildError(
-            f"mermaid-cli failed for {mmd.name}: {(proc.stderr or proc.stdout)[-800:]}"
-        )
+        raise BuildError(f"mermaid-cli failed for {mmd.name}: {(proc.stderr or proc.stdout)[-800:]}")
     svg = out_svg.read_text(encoding="utf-8", errors="replace")
     svg = re.sub(r"<\?xml[^>]*\?>", "", svg)
     return _fit_mermaid_svg(svg)
@@ -316,7 +316,7 @@ def _build_html(
     )
     body = f'<div class="body-marker">{BODY_MARKER}</div>' + rendered
     return (
-        '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
+        "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">"
         "<title>BDRE Technical Charter V2.0.1</title><style>"
         + CSS
         + "</style></head><body>"
@@ -352,9 +352,7 @@ def _render_pdf(html_path: Path, pdf_path: Path, chrome: str, work: Path) -> Non
         raise BuildError("Chrome PDF export produced an unexpectedly small file")
 
 
-def _locate_headings(
-    pdf_path: Path, headings: list[tuple[int, str]]
-) -> tuple[list[int], list[str], int]:
+def _locate_headings(pdf_path: Path, headings: list[tuple[int, str]]) -> tuple[list[int], list[str], int]:
     doc = fitz.open(pdf_path)
     pages = [page.get_text() for page in doc]
     first_body = 0
@@ -495,19 +493,12 @@ def main(argv: list[str] | None = None) -> int:
         "schema_version": 1,
         "generated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "source": {"path": str(source_path.name), "sha256": _sha256(source_path)},
-        "pdf": {
-            "path": str(output_path.name),
-            "sha256": _sha256(output_path),
-            "size_bytes": output_path.stat().st_size,
-        },
+        "pdf": {"path": str(output_path.name), "sha256": _sha256(output_path), "size_bytes": output_path.stat().st_size},
         "pages": page_count,
         "headings": len(headings),
         "toc_entries": len(headings),
         "toc_pages": first_body - 1,
-        "toc_page_numbers": {
-            f"{level}:{title}": number
-            for (level, title), number in zip(headings, page_numbers, strict=False)
-        },
+        "toc_page_numbers": {f"{level}:{title}": number for (level, title), number in zip(headings, page_numbers, strict=False)},
         "missing_heading_pages": missing,
         "blank_pages": blank_pages,
         "image_count": image_count,
@@ -548,25 +539,18 @@ def main(argv: list[str] | None = None) -> int:
         },
     }
     provenance_path.parent.mkdir(parents=True, exist_ok=True)
-    provenance_path.write_text(
-        json.dumps(provenance, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
-    print(
-        json.dumps(
-            {
-                "output": str(output_path),
-                "pages": page_count,
-                "source_sha256": provenance["source"]["sha256"],
-                "pdf_sha256": provenance["pdf"]["sha256"],
-                "toc_pages": provenance["toc_pages"],
-                "missing_heading_pages": missing,
-                "blank_pages": blank_pages,
-                "images": image_count,
-                "provenance": str(provenance_path),
-            },
-            indent=2,
-        )
-    )
+    provenance_path.write_text(json.dumps(provenance, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(json.dumps({
+        "output": str(output_path),
+        "pages": page_count,
+        "source_sha256": provenance["source"]["sha256"],
+        "pdf_sha256": provenance["pdf"]["sha256"],
+        "toc_pages": provenance["toc_pages"],
+        "missing_heading_pages": missing,
+        "blank_pages": blank_pages,
+        "images": image_count,
+        "provenance": str(provenance_path),
+    }, indent=2))
     return 0
 
 

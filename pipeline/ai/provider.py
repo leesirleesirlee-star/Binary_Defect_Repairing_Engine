@@ -164,7 +164,9 @@ def _bind_identity(
 def _assert_allowed_primitive(plan: dict, contract: dict) -> None:
     """Raise when a FixPlanV2 selects a primitive the contract does not allow."""
     allowed_edits = contract.get("allowed_edits", {}) if isinstance(contract, dict) else {}
-    allowed = allowed_edits.get("primitives", []) if isinstance(allowed_edits, dict) else []
+    allowed = (
+        allowed_edits.get("primitives", []) if isinstance(allowed_edits, dict) else []
+    )
     if not isinstance(allowed, list):
         allowed = []
     primitive = plan.get("primitive") if isinstance(plan, dict) else None

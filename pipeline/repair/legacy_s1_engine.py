@@ -76,21 +76,16 @@ from pipeline.repair.segment_inject import (  # noqa: E402
 from pipeline.repair.stubs import CODE_LIMIT, DATA_LIMIT  # noqa: E402
 
 STRATEGY_SCHEMA_VERSION = 1
-STRATEGY_SCHEMA_PATH = (
-    Path(__file__).resolve().with_name("legacy_s1_strategy_artifact_v1.schema.json")
+STRATEGY_SCHEMA_PATH = Path(__file__).resolve().with_name(
+    "legacy_s1_strategy_artifact_v1.schema.json"
 )
 CONTRACT_SCHEMA_PATH = ROOT / "schemas/ContractV2.schema.json"
 ATOMS = ("write_stream", "skip_site", "branch_error_block", "exit")
 TERMINAL_ATOMS = ("skip_site", "branch_error_block", "exit")
 MAX_ATOMS = 8
 FORBIDDEN_KEYS = {
-    "verdict",
-    "oracle",
-    "oracle_edit",
-    "test_override",
-    "expected_candidate",
-    "expected_output_override",
-    "skip_verification",
+    "verdict", "oracle", "oracle_edit", "test_override", "expected_candidate",
+    "expected_output_override", "skip_verification",
 }
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 
@@ -167,15 +162,13 @@ def _sha256(data: bytes) -> str:
 
 def validate_contract(contract: dict[str, Any]) -> None:
     schema = json.loads(CONTRACT_SCHEMA_PATH.read_text(encoding="utf-8"))
-    errors = sorted(
-        jsonschema.Draft202012Validator(schema).iter_errors(contract), key=lambda e: list(e.path)
-    )
+    errors = sorted(jsonschema.Draft202012Validator(schema).iter_errors(contract),
+                    key=lambda e: list(e.path))
     if errors:
         first = errors[0]
         where = ".".join(str(p) for p in first.path) or "<root>"
-        raise _error(
-            "invalid_contract",
-            f"contract does not satisfy ContractV2 schema at {where}: {first.message}",
+        raise _error("invalid_contract",
+            f"contract does not satisfy ContractV2 schema at {where}: {first.message}"
         )
 
 
@@ -186,9 +179,8 @@ def validate_artifact(
     if not isinstance(artifact, dict):
         raise _error("invalid_artifact", "artifact must be a JSON object")
     schema = json.loads(STRATEGY_SCHEMA_PATH.read_text(encoding="utf-8"))
-    errors = sorted(
-        jsonschema.Draft202012Validator(schema).iter_errors(artifact), key=lambda e: list(e.path)
-    )
+    errors = sorted(jsonschema.Draft202012Validator(schema).iter_errors(artifact),
+                    key=lambda e: list(e.path))
     if errors:
         first = errors[0]
         where = ".".join(str(p) for p in first.path) or "<root>"
@@ -242,9 +234,8 @@ def validate_artifact(
         elif action in TERMINAL_ATOMS:
             seen_terminal = True
     if not seen_terminal:
-        raise _error(
-            "invalid_artifact",
-            "reject_plan must end with a terminal atom (skip_site/branch_error_block/exit)",
+        raise _error("invalid_artifact",
+            "reject_plan must end with a terminal atom (skip_site/branch_error_block/exit)"
         )
     provenance = artifact["provenance"]
     for key in ("prompt_sha256", "response_sha256"):
@@ -265,7 +256,8 @@ def _zero_cave_usable(elf: ELF64, vaddr: int, size: int) -> bool:
     for segment in elf.segments:
         if segment.p_type != PT_LOAD:
             continue
-        if segment.p_vaddr <= vaddr and vaddr + size <= segment.p_vaddr + segment.p_filesz:
+        if (segment.p_vaddr <= vaddr
+                and vaddr + size <= segment.p_vaddr + segment.p_filesz):
             return bool(segment.p_flags & PF_X) and not bool(segment.p_flags & PF_W)
     return False
 
@@ -279,16 +271,14 @@ def enforce_stub_bounds(
     max_code = int(policy.get("max_stub_bytes", allowed.get("max_stub_bytes", CODE_LIMIT)))
     max_data = int(policy.get("max_data_bytes", allowed.get("max_data_bytes", DATA_LIMIT)))
     if stub_code_len > max_code:
-        raise _error(
-            "stub_bounds_exceeded",
+        raise _error("stub_bounds_exceeded",
             f"strategy stub code {stub_code_len} bytes exceeds "
-            f"the contract max_stub_bytes {max_code}",
+            f"the contract max_stub_bytes {max_code}"
         )
     if stub_data_len > max_data:
-        raise _error(
-            "stub_bounds_exceeded",
+        raise _error("stub_bounds_exceeded",
             f"strategy stub data {stub_data_len} bytes exceeds "
-            f"the contract max_data_bytes {max_data}",
+            f"the contract max_data_bytes {max_data}"
         )
     return {"max_stub_bytes": max_code, "max_data_bytes": max_data}
 
@@ -349,9 +339,8 @@ def compile_strategy_stub(
 
     predicate = artifact["guard"]["predicate_ir"]
     try:
-        guard_lines = lower_intent_to_lines(
-            predicate, operand_map=operand_map, parameters=parameters
-        )
+        guard_lines = lower_intent_to_lines(predicate, operand_map=operand_map,
+                                            parameters=parameters)
     except (IntentError, ValueError) as exc:
         raise _error("predicate_lower_failed", f"predicate lower failed: {exc}") from exc
 
@@ -377,9 +366,8 @@ def compile_strategy_stub(
             lines.append(f"jmp {_RETURN_TARGET}")
         elif action == "branch_error_block":
             if error_block_vaddr is None:
-                raise _error(
-                    "missing_error_block",
-                    "branch_error_block requires the fixture's frozen error block target",
+                raise _error("missing_error_block",
+                    "branch_error_block requires the fixture's frozen error block target"
                 )
             externals[_ERROR_BLOCK_TARGET] = error_block_vaddr
             error_block_used = True
@@ -425,10 +413,8 @@ def compile_strategy_stub(
 
 
 def _pflags(flags: int) -> str:
-    return (
-        ("R" if flags & PF_R else "")
-        + ("W" if flags & PF_W else "")
-        + ("X" if flags & PF_X else "")
+    return ("R" if flags & PF_R else "") + ("W" if flags & PF_W else "") + (
+        "X" if flags & PF_X else ""
     )
 
 
@@ -462,13 +448,8 @@ def _injection_view(injected: Any, original_segment: Any) -> dict[str, Any]:
 
 
 def _check_injection_policy(
-    *,
-    contract: dict[str, Any],
-    injection: dict[str, Any],
-    original_elf: ELF64,
-    candidate_elf: ELF64,
-    candidate: bytes,
-    stub: dict[str, Any],
+    *, contract: dict[str, Any], injection: dict[str, Any], original_elf: ELF64,
+    candidate_elf: ELF64, candidate: bytes, stub: dict[str, Any],
 ) -> tuple[bool, str]:
     policy = (contract.get("allowed_edits") or {}).get("injection")
     if not policy or not policy.get("allowed"):
@@ -486,10 +467,8 @@ def _check_injection_policy(
     if injected["p_memsz"] > policy.get("max_new_segment_bytes", 0):
         return False, "injected segment memsz exceeds max_new_segment_bytes"
     alignment = policy.get("alignment", 0x1000)
-    if (
-        int(str(injected["p_offset"]), 16) % alignment
-        or int(str(injected["p_vaddr"]), 16) % alignment
-    ):
+    if (int(str(injected["p_offset"]), 16) % alignment
+            or int(str(injected["p_vaddr"]), 16) % alignment):
         return False, "injected segment is not aligned to the contract alignment"
     if original_elf.e_entry != candidate_elf.e_entry:
         return False, "entry point changed"
@@ -500,16 +479,10 @@ def _check_injection_policy(
     for segment in candidate_elf.segments:
         if segment.p_flags & PF_W and segment.p_flags & PF_X:
             return False, "candidate contains a W+X segment"
-    orig_loads = [
-        (s.index, s.p_offset, s.p_vaddr, s.p_filesz, s.p_memsz, s.p_flags)
-        for s in original_elf.segments
-        if s.p_type == PT_LOAD
-    ]
-    cand_loads = [
-        (s.index, s.p_offset, s.p_vaddr, s.p_filesz, s.p_memsz, s.p_flags)
-        for s in candidate_elf.segments
-        if s.p_type == PT_LOAD
-    ]
+    orig_loads = [(s.index, s.p_offset, s.p_vaddr, s.p_filesz, s.p_memsz, s.p_flags)
+                  for s in original_elf.segments if s.p_type == PT_LOAD]
+    cand_loads = [(s.index, s.p_offset, s.p_vaddr, s.p_filesz, s.p_memsz, s.p_flags)
+                  for s in candidate_elf.segments if s.p_type == PT_LOAD]
     if injection["kind"] == "new_pt_load":
         if cand_loads[: len(orig_loads)] != orig_loads or len(cand_loads) != len(orig_loads) + 1:
             return False, "new_pt_load must add exactly one PT_LOAD and keep the original loads"
@@ -545,7 +518,9 @@ def apply_strategy(
     site = fixture.get("defect_site") or {}
     reject = fixture.get("reject") or {}
     message = str(reject.get("message_literal") or "").encode("utf-8")
-    error_block_vaddr = int(str(reject["skip_target"]), 16) if reject.get("skip_target") else None
+    error_block_vaddr = (
+        int(str(reject["skip_target"]), 16) if reject.get("skip_target") else None
+    )
     params = parameters or {}
     image = (case_dir / "vuln.elf").read_bytes()
     image_sha = _sha256(image)
@@ -581,15 +556,16 @@ def apply_strategy(
         site_vaddr = int(str(site.get("address") or "0x0"), 16)
         instruction = bytes.fromhex(str(site.get("bytes") or ""))
         operand_map = (site.get("roles") or {}).get("operand_map") or {
-            "destination": "eax",
-            "source": "rbp",
+            "destination": "eax", "source": "rbp",
         }
         site_source = "frozen_fixture"
 
     # Program-owned error path recovery (for example Juliet fixtures whose
     # fixture reject is null but whose contract names the ERROR diagnostic).
     if not message:
-        invalid_text = str((contract.get("stated_criteria") or {}).get("invalid_response") or "")
+        invalid_text = str(
+            (contract.get("stated_criteria") or {}).get("invalid_response") or ""
+        )
         found = re.search(r"ERROR:[^,\n]+", invalid_text)
         if found:
             cleaned = found.group(0).strip()
@@ -615,8 +591,7 @@ def apply_strategy(
         original_elf, min_size=needed, alignment=16, patch_sites=(site_vaddr,)
     )
     reachable = [
-        c
-        for c in candidates
+        c for c in candidates
         if fits_rel32(site_vaddr + _SITE_PATCH_SIZE, c.vaddr)
         and _zero_cave_usable(original_elf, align_up(c.vaddr, 16), needed)
     ]
@@ -628,10 +603,9 @@ def apply_strategy(
         entry_vaddr = align_up(reachable[0].vaddr, 16)
     else:
         if not policy or not policy.get("allowed"):
-            raise _error(
-                "no_applicable_patch_path",
+            raise _error("no_applicable_patch_path",
                 "no zero cave large enough for the stub and the frozen contract does not authorize "
-                "executable-space injection; refusing to apply",
+                "executable-space injection; refusing to apply"
             )
         try:
             injected_image, injected_segment = inject_executable_space(
@@ -649,10 +623,9 @@ def apply_strategy(
         entry_vaddr = align_up(entry_base, 16)
         injection_view = _injection_view(injected_segment, original_segment)
         if injection_view["kind"] not in policy.get("kinds", []):
-            raise _error(
-                "injection_kind_not_authorized",
+            raise _error("injection_kind_not_authorized",
                 "engine selected an injection kind the contract does not authorize: "
-                + injection_view["kind"],
+                + injection_view["kind"]
             )
         if injection_view["injected"]["p_filesz"] > policy.get("max_new_segment_bytes", 0):
             raise _error(
@@ -686,18 +659,14 @@ def apply_strategy(
     if cave_path == "zero_cave" and not _zero_cave_usable(
         original_elf, entry_vaddr, len(stub["blob"])
     ):
-        raise _error(
-            "zero_cave_not_usable",
-            "zero cave is not fully inside an original executable, non-writable PT_LOAD",
+        raise _error("zero_cave_not_usable",
+            "zero cave is not fully inside an original executable, non-writable PT_LOAD"
         )
     if injection_delta is not None:
         ok, reason = _check_injection_policy(
-            contract=contract,
-            injection=injection_delta["injection"],
-            original_elf=original_elf,
-            candidate_elf=working_elf,
-            candidate=base_image,
-            stub=stub,
+            contract=contract, injection=injection_delta["injection"],
+            original_elf=original_elf, candidate_elf=working_elf,
+            candidate=base_image, stub=stub,
         )
         if not ok:
             raise _error("injection_policy_violation", "injection policy check failed: " + reason)
@@ -726,28 +695,18 @@ def apply_strategy(
         raise _error("candidate_self_check_failed", "site redirect self-check failed")
 
     edits: list[dict[str, Any]] = [
-        {
-            "name": "patch_site",
-            "offset": site_offset,
-            "length": len(redirect),
-            "preimage": bytes(working_elf.read_vaddr(site_vaddr, len(redirect))).hex(),
-            "postimage": redirect.hex(),
-        },
-        {
-            "name": "stub_code",
-            "offset": cave_offset,
-            "length": len(blob),
-            "preimage": bytes(cave_original).hex(),
-            "postimage": blob.hex(),
-        },
+        {"name": "patch_site", "offset": site_offset, "length": len(redirect),
+         "preimage": bytes(working_elf.read_vaddr(site_vaddr, len(redirect))).hex(),
+         "postimage": redirect.hex()},
+        {"name": "stub_code", "offset": cave_offset, "length": len(blob),
+         "preimage": bytes(cave_original).hex(), "postimage": blob.hex()},
     ]
-    allowed_ranges = [
-        (site_offset, site_offset + len(redirect)),
-        (cave_offset, cave_offset + len(blob)),
-    ]
+    allowed_ranges = [(site_offset, site_offset + len(redirect)),
+                      (cave_offset, cave_offset + len(blob))]
     if injection_delta is not None:
         phdr_offset = (
-            original_elf.e_phoff + injection_delta["injection"]["phdr_index"] * PROGRAM_HEADER_SIZE
+            original_elf.e_phoff
+            + injection_delta["injection"]["phdr_index"] * PROGRAM_HEADER_SIZE
         )
         allowed_ranges.append((phdr_offset, phdr_offset + PROGRAM_HEADER_SIZE))
         allowed_ranges.append((injection_delta["appended_start"], len(candidate)))
@@ -756,9 +715,8 @@ def apply_strategy(
         if old_byte != new_byte and not any(lo <= offset < hi for lo, hi in allowed_ranges):
             outside += 1
     if outside:
-        raise _error(
-            "candidate_edit_range_violation",
-            f"candidate changes {outside} bytes outside the declared edit/injection ranges",
+        raise _error("candidate_edit_range_violation",
+            f"candidate changes {outside} bytes outside the declared edit/injection ranges"
         )
     original_site = original_elf.read_vaddr(site_vaddr, len(instruction))
     if original_site != instruction:
@@ -771,19 +729,17 @@ def apply_strategy(
     if injection_delta is not None:
         appended = candidate[injection_delta["appended_start"] :]
         injection_manifest = dict(injection_delta["injection"])
-        injection_manifest.update(
-            {
-                "appended_range": {
-                    "file_offset": hex(injection_delta["appended_start"]),
-                    "length": len(appended),
-                    "sha256": _sha256(appended),
-                },
-                "stub_range": {
-                    "file_offset": hex(cave_offset),
-                    "length": len(blob),
-                },
-            }
-        )
+        injection_manifest.update({
+            "appended_range": {
+                "file_offset": hex(injection_delta["appended_start"]),
+                "length": len(appended),
+                "sha256": _sha256(appended),
+            },
+            "stub_range": {
+                "file_offset": hex(cave_offset),
+                "length": len(blob),
+            },
+        })
 
     checks = {
         "site_redirect_is_e9_to_cave": (
@@ -864,9 +820,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     artifact = json.loads(args.artifact.read_text(encoding="utf-8"))
     result = apply_strategy(
-        artifact,
-        case_dir=args.case_dir,
-        out_dir=args.out,
+        artifact, case_dir=args.case_dir, out_dir=args.out,
         parameters=json.loads(args.parameters),
     )
     print(json.dumps(result, indent=2))

@@ -190,10 +190,7 @@ def check_approval(task: dict[str, Any]) -> None:
 
 
 def _general_s1_approval_digest(
-    job: dict[str, Any],
-    strategy: dict[str, Any],
-    *,
-    request_fingerprint: str,
+    job: dict[str, Any], strategy: dict[str, Any], *, request_fingerprint: str,
 ) -> str:
     """Bind explicit human approval to one admitted Job and frozen strategy descriptor."""
     payload = {
@@ -203,13 +200,12 @@ def _general_s1_approval_digest(
         "strategy_artifact": strategy,
     }
     canonical = json.dumps(
-        payload,
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-        allow_nan=False,
+        payload, sort_keys=True, separators=(",", ":"),
+        ensure_ascii=False, allow_nan=False,
     )
-    return hashlib.sha256(("GeneralS1ApprovalV1\n" + canonical).encode("utf-8")).hexdigest()
+    return hashlib.sha256(
+        ("GeneralS1ApprovalV1\n" + canonical).encode("utf-8")
+    ).hexdigest()
 
 
 def _validate_general_s1_task(task: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -262,9 +258,7 @@ def _validate_general_s1_task(task: dict[str, Any]) -> tuple[dict[str, Any], dic
         raise RunnerError("strategy_artifact descriptor is invalid", EXIT_INVALID)
 
     expected_binding = _general_s1_approval_digest(
-        job,
-        strategy,
-        request_fingerprint=request_fingerprint,
+        job, strategy, request_fingerprint=request_fingerprint,
     )
     approval = task.get("approval")
     if not isinstance(approval, dict):
@@ -340,14 +334,17 @@ def fixture_schema(repo_root: Path, task: dict[str, Any]) -> int:
 def _cancel_requested(var_root: Path, task_id: str) -> bool:
     """Poll the GUI task snapshot; true when the console recorded a cancel request."""
     try:
-        task = json.loads((var_root / "tasks" / f"{task_id}.json").read_text(encoding="utf-8"))
+        task = json.loads(
+            (var_root / "tasks" / f"{task_id}.json").read_text(encoding="utf-8")
+        )
     except (OSError, json.JSONDecodeError, UnicodeDecodeError):
         return False  # a GUI write can be caught mid-write; poll again
     execution = task.get("execution") if isinstance(task, dict) else None
     if not isinstance(execution, dict):
         return False
     return (
-        execution.get("status") in _CANCELLED_STATUSES or execution.get("cancel_requested") is True
+        execution.get("status") in _CANCELLED_STATUSES
+        or execution.get("cancel_requested") is True
     )
 
 
@@ -447,37 +444,25 @@ class Plan:
 
 
 def _run_cli(
-    module: str,
-    args: list[str],
-    *,
-    repo_root: Path,
-    timeout: int,
+    module: str, args: list[str], *, repo_root: Path, timeout: int,
     should_cancel: Callable[[], bool] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """Run one pipeline CLI as a subprocess (no imports, no shared CLI state)."""
     command = [sys.executable, "-m", module, *args]
-    return _run_cli_process(
-        command, repo_root=repo_root, timeout=timeout, should_cancel=should_cancel
-    )
+    return _run_cli_process(command, repo_root=repo_root, timeout=timeout,
+                            should_cancel=should_cancel)
 
 
 def _run_cli_process(
-    command: list[str],
-    *,
-    repo_root: Path,
-    timeout: float,
+    command: list[str], *, repo_root: Path, timeout: float,
     should_cancel: Callable[[], bool] | None = None,
     input_text: str | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """Run one child process, optionally sending JSON on stdin, with cancellation/timeout."""
     started = time.monotonic()
     process = subprocess.Popen(
-        command,
-        cwd=repo_root,
-        stdin=subprocess.PIPE if input_text is not None else None,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
+        command, cwd=repo_root, stdin=subprocess.PIPE if input_text is not None else None,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
     )
     try:
         while True:
@@ -538,17 +523,9 @@ def _failed_stage(journal: Journal, plan: Plan, step: str, reason: str) -> None:
 
 
 def _run_cli_stage(
-    journal: Journal,
-    step: str,
-    command_id: str,
-    label_code: str,
-    module: str,
-    args: list[str],
-    *,
-    repo_root: Path,
-    timeout: int,
-    should_cancel: Callable[[], bool] | None = None,
-    display_cwd: str = "artifacts",
+    journal: Journal, step: str, command_id: str, label_code: str, module: str,
+    args: list[str], *, repo_root: Path, timeout: int,
+    should_cancel: Callable[[], bool] | None = None, display_cwd: str = "artifacts",
 ) -> subprocess.CompletedProcess[str] | None:
     """Run one CLI with H11 command events; None on timeout, raises StageCancelled."""
     base = {"command_id": command_id, "label_code": label_code, "display_cwd": display_cwd}
@@ -560,9 +537,8 @@ def _run_cli_stage(
         raise StageCancelled()
     event("started")
     try:
-        result = _run_cli(
-            module, args, repo_root=repo_root, timeout=timeout, should_cancel=should_cancel
-        )
+        result = _run_cli(module, args, repo_root=repo_root, timeout=timeout,
+                          should_cancel=should_cancel)
     except subprocess.TimeoutExpired:
         event("output", text=f"timeout after {timeout}s\n", truncated=False)
         event("finished", exit_code=None)
@@ -586,22 +562,17 @@ def _artifact_row(display_path: str, digest: str, note: str) -> dict[str, Any]:
 def _valid_repair_output(summary: dict[str, Any], artifacts: Path, *, schema: int = 1) -> bool:
     """Check that the apply CLI summary and the artifacts it claims to write agree."""
     record = "candidate-v2.json" if schema >= 2 else "candidate-v1.json"
-    claimed = {
-        "candidate_sha256": "candidate.elf",
-        "manifest_file_sha256": "edit-manifest.json",
-        "candidate_record_sha256": record,
-    }
+    claimed = {"candidate_sha256": "candidate.elf",
+               "manifest_file_sha256": "edit-manifest.json",
+               "candidate_record_sha256": record}
     return (
         summary.get("candidate_written") is True
         and summary.get("fixture_unchanged") is True
         and summary.get("executed_on_host") is False
         and _is_sha256(summary.get("manifest_sha256"))
-        and all(
-            _is_sha256(summary.get(field))
-            and (artifacts / name).is_file()
-            and _sha256_file(artifacts / name) == summary[field]
-            for field, name in claimed.items()
-        )
+        and all(_is_sha256(summary.get(field)) and (artifacts / name).is_file()
+                and _sha256_file(artifacts / name) == summary[field]
+                for field, name in claimed.items())
     )
 
 
@@ -609,14 +580,8 @@ def _valid_repair_output(summary: dict[str, Any], artifacts: Path, *, schema: in
 # Stages
 # ---------------------------------------------------------------------------
 def _stage_analyze(
-    journal: Journal,
-    plan: Plan,
-    binary: Path,
-    artifacts: Path,
-    repo_root: Path,
-    should_cancel: Callable[[], bool],
-    *,
-    schema: int = 1,
+    journal: Journal, plan: Plan, binary: Path, artifacts: Path, repo_root: Path,
+    should_cancel: Callable[[], bool], *, schema: int = 1,
     fixture: Path | None = None,
 ) -> StageOutcome:
     plan.update("analyze", "in_progress")
@@ -631,17 +596,9 @@ def _stage_analyze(
     else:
         args = ["--elf", str(binary), "--out-dir", str(artifacts)]
     result = _run_cli_stage(
-        journal,
-        "analyze",
-        "analyze-1",
-        "analysis",
-        "pipeline.analyze",
-        args,
-        repo_root=repo_root,
-        timeout=_ANALYZE_TIMEOUT_S,
-        should_cancel=should_cancel,
-        display_cwd="evidence",
-    )
+        journal, "analyze", "analyze-1", "analysis", "pipeline.analyze",
+        args, repo_root=repo_root,
+        timeout=_ANALYZE_TIMEOUT_S, should_cancel=should_cancel, display_cwd="evidence")
     if result is None:
         _failed_stage(journal, plan, "analyze", "analyze_timeout")
         return StageOutcome("analyze_timeout")
@@ -653,26 +610,16 @@ def _stage_analyze(
         for item in (artifacts / "disassembly.json", artifacts / "finding.json")
         if item.is_file()
     ]
-    journal.append(
-        "file_change",
-        {"change_id": "analyze-1", "stage": "proposed", "files": files},
-        step_id="analyze",
-    )
+    journal.append("file_change", {"change_id": "analyze-1", "stage": "proposed",
+                                   "files": files}, step_id="analyze")
     plan.update("analyze", "completed")
     return StageOutcome(files=len(files))
 
 
 def _stage_repair(
-    journal: Journal,
-    plan: Plan,
-    task: dict[str, Any],
-    binary: Path,
-    plan_path: Path | None,
-    artifacts: Path,
-    repo_root: Path,
-    should_cancel: Callable[[], bool],
-    *,
-    schema: int = 1,
+    journal: Journal, plan: Plan, task: dict[str, Any], binary: Path,
+    plan_path: Path | None, artifacts: Path, repo_root: Path,
+    should_cancel: Callable[[], bool], *, schema: int = 1,
     fixture: Path | None = None,
 ) -> StageOutcome:
     plan.update("repair", "in_progress")
@@ -684,37 +631,15 @@ def _stage_repair(
             _failed_stage(journal, plan, "repair", "repair_fixture_missing")
             return StageOutcome("repair_fixture_missing")
         module = "pipeline.repair.apply_plan"
-        args = [
-            "--fixture-dir",
-            str(fixture),
-            "--plan",
-            str(plan_path),
-            "--out-dir",
-            str(artifacts),
-        ]
+        args = ["--fixture-dir", str(fixture), "--plan", str(plan_path),
+                "--out-dir", str(artifacts)]
     else:
         module = "pipeline.repair.apply_fixplan"
-        args = [
-            "--elf",
-            str(binary),
-            "--plan",
-            str(plan_path),
-            "--out-dir",
-            str(artifacts),
-            "--fixture-id",
-            str(task["fixture_id"]),
-        ]
+        args = ["--elf", str(binary), "--plan", str(plan_path),
+                "--out-dir", str(artifacts), "--fixture-id", str(task["fixture_id"])]
     result = _run_cli_stage(
-        journal,
-        "repair",
-        "repair-1",
-        "repair",
-        module,
-        args,
-        repo_root=repo_root,
-        timeout=_REPAIR_TIMEOUT_S,
-        should_cancel=should_cancel,
-    )
+        journal, "repair", "repair-1", "repair", module, args,
+        repo_root=repo_root, timeout=_REPAIR_TIMEOUT_S, should_cancel=should_cancel)
     if result is None:
         _failed_stage(journal, plan, "repair", "repair_timeout")
         return StageOutcome("repair_timeout")
@@ -727,41 +652,24 @@ def _stage_repair(
         return StageOutcome("repair_output_invalid")
     if schema >= 2:
         files = [
-            _artifact_row(
-                "candidate.elf", summary["candidate_sha256"], "applied approved FixPlanV2;"
-            ),
-            _artifact_row(
-                "edit-manifest.json",
-                summary["manifest_file_sha256"],
-                f"EditManifestV2 manifest_sha256={summary['manifest_sha256']};",
-            ),
-            _artifact_row(
-                "candidate-v2.json",
-                summary["candidate_record_sha256"],
-                "CandidateV2 applied-candidate record;",
-            ),
+            _artifact_row("candidate.elf", summary["candidate_sha256"],
+                          "applied approved FixPlanV2;"),
+            _artifact_row("edit-manifest.json", summary["manifest_file_sha256"],
+                          f"EditManifestV2 manifest_sha256={summary['manifest_sha256']};"),
+            _artifact_row("candidate-v2.json", summary["candidate_record_sha256"],
+                          "CandidateV2 applied-candidate record;"),
         ]
     else:
         files = [
-            _artifact_row(
-                "candidate.elf", summary["candidate_sha256"], "applied approved FixPlanV1;"
-            ),
-            _artifact_row(
-                "edit-manifest.json",
-                summary["manifest_file_sha256"],
-                f"EditManifestV1 manifest_sha256={summary['manifest_sha256']};",
-            ),
-            _artifact_row(
-                "candidate-v1.json",
-                summary["candidate_record_sha256"],
-                "CandidateV1 applied-candidate record;",
-            ),
+            _artifact_row("candidate.elf", summary["candidate_sha256"],
+                          "applied approved FixPlanV1;"),
+            _artifact_row("edit-manifest.json", summary["manifest_file_sha256"],
+                          f"EditManifestV1 manifest_sha256={summary['manifest_sha256']};"),
+            _artifact_row("candidate-v1.json", summary["candidate_record_sha256"],
+                          "CandidateV1 applied-candidate record;"),
         ]
-    journal.append(
-        "file_change",
-        {"change_id": "repair-1", "stage": "applied", "files": files},
-        step_id="repair",
-    )
+    journal.append("file_change", {"change_id": "repair-1", "stage": "applied",
+                                   "files": files}, step_id="repair")
     plan.update("repair", "completed")
     return StageOutcome(files=len(files))
 
@@ -833,13 +741,8 @@ def _live_plan_binding(task: dict[str, Any]) -> str | None:
 
 
 def _stage_live_guest(
-    journal: Journal,
-    plan: Plan,
-    task: dict[str, Any],
-    binary: Path,
-    artifacts: Path,
-    repo_root: Path,
-    should_cancel: Callable[[], bool],
+    journal: Journal, plan: Plan, task: dict[str, Any], binary: Path,
+    artifacts: Path, repo_root: Path, should_cancel: Callable[[], bool],
 ) -> tuple[Path | None, str | None]:
     """Run the WSL2 driver for original vs candidate; return the candidate observations."""
     driver = repo_root / _GUEST_DRIVER
@@ -865,9 +768,7 @@ def _stage_live_guest(
     ]
     try:
         result = _run_cli_process(
-            command,
-            repo_root=repo_root,
-            timeout=_GUEST_TIMEOUT_S + 30,
+            command, repo_root=repo_root, timeout=_GUEST_TIMEOUT_S + 30,
             should_cancel=should_cancel,
         )
     except subprocess.TimeoutExpired:
@@ -912,16 +813,9 @@ def _stage_live_guest(
 
 
 def _stage_verify(
-    journal: Journal,
-    plan: Plan,
-    task: dict[str, Any],
-    binary: Path,
-    artifacts: Path,
-    repo_root: Path,
-    should_cancel: Callable[[], bool],
-    *,
-    schema: int = 1,
-    fixture: Path | None = None,
+    journal: Journal, plan: Plan, task: dict[str, Any], binary: Path,
+    artifacts: Path, repo_root: Path, should_cancel: Callable[[], bool],
+    *, schema: int = 1, fixture: Path | None = None,
 ) -> StageOutcome:
     plan.update("verify", "in_progress")
     observations = artifacts / _OBSERVATIONS_FILE
@@ -940,57 +834,29 @@ def _stage_verify(
         # Offline static mode: the verifier is allowed to return ``unverified``
         # with the dynamic criteria not_run.  A missing observation file is not a
         # failure of the run and never becomes a success label.
-        args = [
-            "--fixture-dir",
-            str(fixture),
-            "--contract",
-            str(fixture / "contract.json"),
-            "--cases",
-            str(fixture / "cases" / "cases.json"),
-        ]
+        args = ["--fixture-dir", str(fixture),
+                "--contract", str(fixture / "contract.json"),
+                "--cases", str(fixture / "cases" / "cases.json")]
         if observations.is_file():
             args += ["--observations", str(observations)]
-        args += [
-            "--manifest",
-            str(artifacts / "edit-manifest.json"),
-            "--original-elf",
-            str(binary),
-            "--candidate-elf",
-            str(artifacts / "candidate.elf"),
-            "--out",
-            str(verdict_path),
-        ]
+        args += ["--manifest", str(artifacts / "edit-manifest.json"),
+                 "--original-elf", str(binary),
+                 "--candidate-elf", str(artifacts / "candidate.elf"),
+                 "--out", str(verdict_path)]
     else:
         if observations is None or not observations.is_file():
             _skipped_stage(journal, plan, "verify", "verify_observations_missing")
             return StageOutcome("verify_observations_missing")
-        args = [
-            "--contract",
-            str(fixture / "contract.json"),
-            "--cases",
-            str(fixture / "cases" / "cases.json"),
-            "--observations",
-            str(observations),
-            "--manifest",
-            str(artifacts / "edit-manifest.json"),
-            "--original-elf",
-            str(binary),
-            "--candidate-elf",
-            str(artifacts / "candidate.elf"),
-            "--out",
-            str(verdict_path),
-        ]
+        args = ["--contract", str(fixture / "contract.json"),
+                "--cases", str(fixture / "cases" / "cases.json"),
+                "--observations", str(observations),
+                "--manifest", str(artifacts / "edit-manifest.json"),
+                "--original-elf", str(binary),
+                "--candidate-elf", str(artifacts / "candidate.elf"),
+                "--out", str(verdict_path)]
     result = _run_cli_stage(
-        journal,
-        "verify",
-        "verify-1",
-        "verification",
-        "pipeline.verify.verdict",
-        args,
-        repo_root=repo_root,
-        timeout=_VERIFY_TIMEOUT_S,
-        should_cancel=should_cancel,
-    )
+        journal, "verify", "verify-1", "verification", "pipeline.verify.verdict", args,
+        repo_root=repo_root, timeout=_VERIFY_TIMEOUT_S, should_cancel=should_cancel)
     if result is None:
         _failed_stage(journal, plan, "verify", "verify_timeout")
         return StageOutcome("verify_timeout")
@@ -1011,36 +877,21 @@ def _stage_verify(
     summary = _read_json_text(result.stdout) or {}
     evaluation_id = summary.get("verdict_sha256") or _sha256_file(verdict_path)
     generated_at = verdict.get("produced_at")
-    journal.append(
-        "verification",
-        {
-            "kind": "evaluation",
-            "evaluation_id": evaluation_id,
-            "verdict": label,
-            "generated_at": generated_at if isinstance(generated_at, str) else _now(),
-        },
-        step_id="verify",
-    )
-    files = [
-        _artifact_row(_VERDICT_FILE, _sha256_file(verdict_path), f"VerdictV1 verdict={label};")
-    ]
-    journal.append(
-        "file_change",
-        {"change_id": "verify-1", "stage": "applied", "files": files},
-        step_id="verify",
-    )
+    journal.append("verification", {
+        "kind": "evaluation", "evaluation_id": evaluation_id, "verdict": label,
+        "generated_at": generated_at if isinstance(generated_at, str) else _now(),
+    }, step_id="verify")
+    files = [_artifact_row(_VERDICT_FILE, _sha256_file(verdict_path),
+                           f"VerdictV1 verdict={label};")]
+    journal.append("file_change", {"change_id": "verify-1", "stage": "applied",
+                                   "files": files}, step_id="verify")
     plan.update("verify", "completed")
     return StageOutcome(files=1, evaluation_id=evaluation_id)
 
 
 def _stage_export(
-    journal: Journal,
-    plan: Plan,
-    task: dict[str, Any],
-    artifacts: Path,
-    *,
-    schema: int = 1,
-    canonical_verdict_sha256: str | None = None,
+    journal: Journal, plan: Plan, task: dict[str, Any], artifacts: Path,
+    *, schema: int = 1, canonical_verdict_sha256: str | None = None,
 ) -> StageOutcome:
     """Write the run's EvidenceBundleV1 manifest; never recomputes the verdict."""
     plan.update("export", "in_progress")
@@ -1068,7 +919,9 @@ def _stage_export(
     ):
         path = artifacts / name
         if path.is_file():
-            files.append({"name": name, "sha256": _sha256_file(path), "bytes": path.stat().st_size})
+            files.append(
+                {"name": name, "sha256": _sha256_file(path), "bytes": path.stat().st_size}
+            )
     manifest_identity = None
     manifest_file = artifacts / "edit-manifest.json"
     if manifest_file.is_file():
@@ -1118,7 +971,11 @@ def _stage_export(
         {
             "change_id": "export-1",
             "stage": "exported",
-            "files": [_artifact_row("export/bundle-manifest.json", digest, note)],
+            "files": [
+                _artifact_row(
+                    "export/bundle-manifest.json", digest, note
+                )
+            ],
         },
         step_id="export",
     )
@@ -1127,11 +984,7 @@ def _stage_export(
 
 
 def _run_general_s1_task(
-    task_id: str,
-    task: dict[str, Any],
-    *,
-    var_root: Path,
-    repo_root: Path,
+    task_id: str, task: dict[str, Any], *, var_root: Path, repo_root: Path,
 ) -> dict[str, Any]:
     """Dispatch a pre-approved general RepairJobV1 through the public Jobs CLI.
 
@@ -1171,22 +1024,14 @@ def _run_general_s1_task(
             "job": job,
             "strategy_artifact": strategy,
         }
-        journal.append(
-            "command",
-            {
-                "command_id": "s1-service-1",
-                "label_code": "jobs",
-                "display_cwd": "artifacts",
-                "phase": "started",
-            },
-            step_id="repair",
-        )
+        journal.append("command", {
+            "command_id": "s1-service-1", "label_code": "jobs",
+            "display_cwd": "artifacts", "phase": "started",
+        }, step_id="repair")
         service_timed_out = False
         try:
             child = _run_cli_process(
-                command,
-                repo_root=repo_root,
-                timeout=_S1_SERVICE_TIMEOUT_S,
+                command, repo_root=repo_root, timeout=_S1_SERVICE_TIMEOUT_S,
                 should_cancel=should_cancel,
                 input_text=json.dumps(payload, ensure_ascii=False),
             )
@@ -1194,58 +1039,31 @@ def _run_general_s1_task(
             service_timed_out = True
             child = subprocess.CompletedProcess(command, 124, "", "")
         except StageCancelled:
-            journal.append(
-                "command",
-                {
-                    "command_id": "s1-service-1",
-                    "label_code": "jobs",
-                    "display_cwd": "artifacts",
-                    "phase": "output",
-                    "text": "cancelled by the user\n",
-                    "truncated": False,
-                },
-                step_id="repair",
-            )
-            journal.append(
-                "command",
-                {
-                    "command_id": "s1-service-1",
-                    "label_code": "jobs",
-                    "display_cwd": "artifacts",
-                    "phase": "finished",
-                    "exit_code": None,
-                },
-                step_id="repair",
-            )
+            journal.append("command", {
+                "command_id": "s1-service-1", "label_code": "jobs",
+                "display_cwd": "artifacts", "phase": "output",
+                "text": "cancelled by the user\n", "truncated": False,
+            }, step_id="repair")
+            journal.append("command", {
+                "command_id": "s1-service-1", "label_code": "jobs",
+                "display_cwd": "artifacts", "phase": "finished", "exit_code": None,
+            }, step_id="repair")
             raise
         output_text = child.stderr or child.stdout or ""
-        journal.append(
-            "command",
-            {
-                "command_id": "s1-service-1",
-                "label_code": "jobs",
-                "display_cwd": "artifacts",
-                "phase": "output",
-                "text": (
-                    f"timeout after {_S1_SERVICE_TIMEOUT_S}s\n"
-                    if service_timed_out
-                    else output_text[-2000:]
-                ),
-                "truncated": len(output_text) > 2000,
-            },
-            step_id="repair",
-        )
-        journal.append(
-            "command",
-            {
-                "command_id": "s1-service-1",
-                "label_code": "jobs",
-                "display_cwd": "artifacts",
-                "phase": "finished",
-                "exit_code": None if service_timed_out else child.returncode,
-            },
-            step_id="repair",
-        )
+        journal.append("command", {
+            "command_id": "s1-service-1", "label_code": "jobs",
+            "display_cwd": "artifacts", "phase": "output",
+            "text": (
+                f"timeout after {_S1_SERVICE_TIMEOUT_S}s\n"
+                if service_timed_out else output_text[-2000:]
+            ),
+            "truncated": len(output_text) > 2000,
+        }, step_id="repair")
+        journal.append("command", {
+            "command_id": "s1-service-1", "label_code": "jobs",
+            "display_cwd": "artifacts", "phase": "finished",
+            "exit_code": None if service_timed_out else child.returncode,
+        }, step_id="repair")
         if child.returncode != 0:
             reason_code = "s1_service_timeout" if service_timed_out else "s1_service_rejected"
             _failed_stage(journal, plan, "repair", reason_code)
@@ -1284,8 +1102,9 @@ def _run_general_s1_task(
                 result_sha256 = hashlib.sha256(result_bytes).hexdigest()
                 claim_status = str(result_doc["claim_status"])
                 bindings = result_doc["bindings"]
-                candidate_present = _is_sha256(bindings.get("candidate_sha256")) and _is_sha256(
-                    bindings.get("edit_manifest_sha256")
+                candidate_present = (
+                    _is_sha256(bindings.get("candidate_sha256"))
+                    and _is_sha256(bindings.get("edit_manifest_sha256"))
                 )
                 if result_doc["execution"].get("status") == "failed":
                     codes = result_doc["verdict_reason_codes"]
@@ -1300,24 +1119,16 @@ def _run_general_s1_task(
                     plan.update("export", "in_progress")
                 else:
                     _artifact = [
-                        _artifact_row(
-                            "s1-execution-result.json",
-                            result_sha256,
-                            (
-                                f"S1ExecutionResultV1 claim_status={claim_status}; "
-                                f"reason_codes={','.join(result_doc['verdict_reason_codes'])};"
-                            ),
-                        )
+                        _artifact_row("s1-execution-result.json", result_sha256,
+                                      (
+                            f"S1ExecutionResultV1 claim_status={claim_status}; "
+                            f"reason_codes={','.join(result_doc['verdict_reason_codes'])};"
+                        ))
                     ]
-                    journal.append(
-                        "file_change",
-                        {
-                            "change_id": "s1-service-1",
-                            "stage": "applied",
-                            "files": _artifact,
-                        },
-                        step_id="repair",
-                    )
+                    journal.append("file_change", {
+                        "change_id": "s1-service-1", "stage": "applied",
+                        "files": _artifact,
+                    }, step_id="repair")
                     plan.update("repair", "completed")
                     proofs = result_doc["proofs"]
                     behaviour_status = (proofs.get("behaviour") or {}).get("status")
@@ -1330,24 +1141,15 @@ def _run_general_s1_task(
                     if verified_pair:
                         plan.update("verify", "completed")
                     else:
-                        gap = next(
-                            (
-                                code
-                                for code in result_doc["verdict_reason_codes"]
-                                if code
-                                in {
-                                    "input_integrity_failed",
-                                    "strategy_failed",
-                                    "candidate_generation_failed",
-                                    "behaviour_missing",
-                                    "behaviour_failed",
-                                    "compliance_missing",
-                                    "compliance_unsupported",
-                                    "compliance_failed",
-                                }
-                            ),
-                            "claim_unverified",
-                        )
+                        gap = next((
+                            code for code in result_doc["verdict_reason_codes"]
+                            if code in {
+                                "input_integrity_failed", "strategy_failed",
+                                "candidate_generation_failed", "behaviour_missing",
+                                "behaviour_failed", "compliance_missing",
+                                "compliance_unsupported", "compliance_failed",
+                            }
+                        ), "claim_unverified")
                         # The independent check ran (or honestly returned not_run);
                         # completed means the service emitted its final evidence record,
                         # never that the candidate passed.
@@ -1355,24 +1157,16 @@ def _run_general_s1_task(
                         reason_code = gap
                     plan.update("export", "in_progress")
 
-                journal.append(
-                    "file_change",
-                    {
-                        "change_id": "s1-export-1",
-                        "stage": "exported",
-                        "files": [
-                            _artifact_row(
-                                "s1-execution-result.json",
-                                result_sha256,
-                                (
-                                    f"persisted S1ExecutionResultV1 claim_status={claim_status}; "
-                                    f"reason_codes={','.join(result_doc['verdict_reason_codes'])};"
-                                ),
-                            )
-                        ],
-                    },
-                    step_id="export",
-                )
+                journal.append("file_change", {
+                    "change_id": "s1-export-1", "stage": "exported",
+                    "files": [_artifact_row(
+                        "s1-execution-result.json", result_sha256,
+                        (
+                            f"persisted S1ExecutionResultV1 claim_status={claim_status}; "
+                            f"reason_codes={','.join(result_doc['verdict_reason_codes'])};"
+                        ),
+                    )],
+                }, step_id="export")
                 plan.update("export", "completed")
                 if result_doc["execution"].get("status") == "completed":
                     # Pipeline execution completed; claim_status is reported separately.
@@ -1387,36 +1181,25 @@ def _run_general_s1_task(
             _failed_stage(journal, plan, running, "user_cancelled")
         journal.append("run_state", {"status": "cancelled", "message_id": None})
     except OSError as error:
-        journal.append(
-            "error",
-            {
-                "code": "runner_io_error",
-                "correlation_id": "runner",
-                "retry": {"kind": "manual"},
-            },
-        )
+        journal.append("error", {
+            "code": "runner_io_error", "correlation_id": "runner",
+            "retry": {"kind": "manual"},
+        })
         reason_code = f"runner_io_error: {error.__class__.__name__}"
     finally:
-        journal.append(
-            "run_end",
-            {
-                "execution": execution_state,
-                "duration_ms": int((time.monotonic() - started) * 1000),
-                "steps_taken": sum(1 for value in plan.status.values() if value == "completed"),
-                "files_changed": 1 if result_sha256 else 0,
-                "ai": {"calls": None, "tokens": None, "cost_usd": None},
-                "evaluation_id": result_sha256,
-            },
-        )
+        journal.append("run_end", {
+            "execution": execution_state,
+            "duration_ms": int((time.monotonic() - started) * 1000),
+            "steps_taken": sum(1 for value in plan.status.values() if value == "completed"),
+            "files_changed": 1 if result_sha256 else 0,
+            "ai": {"calls": None, "tokens": None, "cost_usd": None},
+            "evaluation_id": result_sha256,
+        })
 
     return {
-        "task_id": task_id,
-        "run_id": run_id,
-        "execution": execution_state,
-        "reason_code": reason_code,
-        "claim_status": claim_status,
-        "result_sha256": result_sha256,
-        "events": journal.events,
+        "task_id": task_id, "run_id": run_id, "execution": execution_state,
+        "reason_code": reason_code, "claim_status": claim_status,
+        "result_sha256": result_sha256, "events": journal.events,
     }
 
 
@@ -1426,10 +1209,7 @@ def run_task(task_id: str, *, var_root: Path, repo_root: Path) -> dict[str, Any]
     task = load_task(var_root, task_id)
     if task.get("intake_mode") == "general_upload":
         return _run_general_s1_task(
-            task_id,
-            task,
-            var_root=var_root,
-            repo_root=repo_root,
+            task_id, task, var_root=var_root, repo_root=repo_root,
         )
     check_approval(task)
     binary = resolve_binary(repo_root, task)
@@ -1470,16 +1250,8 @@ def run_task(task_id: str, *, var_root: Path, repo_root: Path) -> dict[str, Any]
         plan.update("collect", "completed")
         plan.update("freeze", "completed")
 
-        analyze = _stage_analyze(
-            journal,
-            plan,
-            binary,
-            artifacts,
-            repo_root,
-            should_cancel,
-            schema=schema,
-            fixture=fixture,
-        )
+        analyze = _stage_analyze(journal, plan, binary, artifacts, repo_root, should_cancel,
+                                 schema=schema, fixture=fixture)
         files_changed += analyze.files
         if analyze.reason is not None:
             reason_code = analyze.reason
@@ -1510,31 +1282,14 @@ def run_task(task_id: str, *, var_root: Path, repo_root: Path) -> dict[str, Any]
                         _skipped_stage(journal, plan, step, binding)
                 else:
                     plan.update("decision", "completed")
-                    repair = _stage_repair(
-                        journal,
-                        plan,
-                        task,
-                        binary,
-                        plan_path,
-                        artifacts,
-                        repo_root,
-                        should_cancel,
-                        schema=schema,
-                        fixture=fixture,
-                    )
+                    repair = _stage_repair(journal, plan, task, binary, plan_path,
+                                           artifacts, repo_root, should_cancel,
+                                           schema=schema, fixture=fixture)
                     files_changed += repair.files
                     if repair.reason is None:
-                        verify = _stage_verify(
-                            journal,
-                            plan,
-                            task,
-                            binary,
-                            artifacts,
-                            repo_root,
-                            should_cancel,
-                            schema=schema,
-                            fixture=fixture,
-                        )
+                        verify = _stage_verify(journal, plan, task, binary, artifacts,
+                                               repo_root, should_cancel,
+                                               schema=schema, fixture=fixture)
                         files_changed += verify.files
                         evaluation_id = verify.evaluation_id
                         reason_code = verify.reason
@@ -1542,12 +1297,8 @@ def run_task(task_id: str, *, var_root: Path, repo_root: Path) -> dict[str, Any]
                         reason_code = repair.reason
                     if reason_code is None:
                         export = _stage_export(
-                            journal,
-                            plan,
-                            task,
-                            artifacts,
-                            schema=schema,
-                            canonical_verdict_sha256=evaluation_id,
+                            journal, plan, task, artifacts,
+                            schema=schema, canonical_verdict_sha256=evaluation_id,
                         )
                         files_changed += export.files
                         reason_code = export.reason
@@ -1584,13 +1335,8 @@ def run_task(task_id: str, *, var_root: Path, repo_root: Path) -> dict[str, Any]
             },
         )
 
-    return {
-        "task_id": task_id,
-        "run_id": run_id,
-        "execution": execution_state,
-        "reason_code": reason_code,
-        "events": journal.events,
-    }
+    return {"task_id": task_id, "run_id": run_id, "execution": execution_state,
+            "reason_code": reason_code, "events": journal.events}
 
 
 def main(argv: list[str] | None = None) -> int:

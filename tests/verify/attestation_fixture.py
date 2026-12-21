@@ -63,10 +63,8 @@ def production_attestation(
             "environment_sha256": "1" * 64,
             "probe_sha256": "7" * 64,
             "teardown": {
-                "confirmed": True,
-                "instance_dir_removed": True,
-                "attempts": 1,
-                "duration_seconds": 0.1,
+                "confirmed": True, "instance_dir_removed": True,
+                "attempts": 1, "duration_seconds": 0.1,
             },
         },
         "candidate": {
@@ -79,10 +77,8 @@ def production_attestation(
             "environment_sha256": "2" * 64,
             "probe_sha256": "8" * 64,
             "teardown": {
-                "confirmed": True,
-                "instance_dir_removed": True,
-                "attempts": 1,
-                "duration_seconds": 0.1,
+                "confirmed": True, "instance_dir_removed": True,
+                "attempts": 1, "duration_seconds": 0.1,
             },
         },
     }
@@ -99,9 +95,7 @@ def production_attestation(
         "credential_isolation_method": "candidate as uid nobody; explicit env only",
         "host_mounts": False,
         "host_mount_evidence": {
-            "checked": True,
-            "detected": [],
-            "method": "root mountinfo probe",
+            "checked": True, "detected": [], "method": "root mountinfo probe",
         },
         "process_isolation": "cgroup_v2",
         "candidate_uid": 65534,
@@ -120,11 +114,8 @@ def production_attestation(
     payload = ga.build_guest_attestation(
         created_at=created,
         execution_host={
-            "host_id": "host-test",
-            "os": "darwin",
-            "arch": "arm64",
-            "os_release": "22.6.0",
-            "limactl_version": "2.3.0",
+            "host_id": "host-test", "os": "darwin", "arch": "arm64",
+            "os_release": "22.6.0", "limactl_version": "2.3.0",
             "role": "execution_host_and_orchestrator",
         },
         guest_backend=backend,

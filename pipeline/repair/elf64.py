@@ -255,7 +255,9 @@ class ELF64:
                 raise ELFError(f"{self.source}: PT_LOAD #{index} file range is past EOF")
             if segment.p_memsz < segment.p_filesz:
                 raise ELFError(f"{self.source}: PT_LOAD #{index} memsz < filesz")
-            if segment.p_align > 1 and (segment.p_vaddr - segment.p_offset) % segment.p_align != 0:
+            if segment.p_align > 1 and (
+                segment.p_vaddr - segment.p_offset
+            ) % segment.p_align != 0:
                 raise ELFError(f"{self.source}: PT_LOAD #{index} vaddr/offset misaligned")
             segments.append(segment)
         return segments
@@ -304,7 +306,9 @@ class ELF64:
             end = table.find(b"\x00", section_name_offset)
             if end < 0:
                 end = len(table)
-            names[section_name_offset] = table[section_name_offset:end].decode("utf-8", "replace")
+            names[section_name_offset] = table[section_name_offset:end].decode(
+                "utf-8", "replace"
+            )
         return names
 
     # ------------------------------------------------------------------
@@ -370,7 +374,9 @@ class ELF64:
         for segment in self.pt_load_segments():
             if segment.contains_vaddr(vaddr, size, file_backed=file_backed):
                 return segment
-        raise ELFError(f"{self.source}: vaddr range 0x{vaddr:x}+0x{size:x} is not in one PT_LOAD")
+        raise ELFError(
+            f"{self.source}: vaddr range 0x{vaddr:x}+0x{size:x} is not in one PT_LOAD"
+        )
 
     def vaddr_to_offset(self, vaddr: int, size: int = 1) -> int:
         """Translate a file-backed virtual address to a file offset."""
@@ -500,7 +506,8 @@ class ELF64:
                 current = bytes(output[edit.offset : end])
                 if current != edit.old_bytes:
                     raise ELFError(
-                        f"{self.source}: edit {edit.name!r} preimage mismatch at 0x{edit.offset:x}"
+                        f"{self.source}: edit {edit.name!r} preimage mismatch "
+                        f"at 0x{edit.offset:x}"
                     )
             output[edit.offset : end] = edit.new_bytes
             previous_end = end
@@ -531,5 +538,7 @@ def encode_rel32_branch(opcode: int, source_vaddr: int, target_vaddr: int) -> by
         raise ELFError(f"unsupported rel32 branch opcode 0x{opcode:02x}")
     next_vaddr = source_vaddr + 5
     if not fits_rel32(next_vaddr, target_vaddr):
-        raise ELFError(f"rel32 branch from 0x{source_vaddr:x} cannot reach 0x{target_vaddr:x}")
+        raise ELFError(
+            f"rel32 branch from 0x{source_vaddr:x} cannot reach 0x{target_vaddr:x}"
+        )
     return bytes([opcode]) + struct.pack("<i", target_vaddr - next_vaddr)

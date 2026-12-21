@@ -51,7 +51,7 @@ class GdbClient:
                 end = self._buf.find(b"#")
                 if end >= 0 and len(self._buf) >= end + 3:
                     payload = self._buf[1:end]
-                    self._buf = self._buf[end + 3 :]
+                    self._buf = self._buf[end + 3:]
                     self.sock.sendall(b"+")
                     return payload
             data = self.sock.recv(65536)
@@ -82,33 +82,13 @@ class GdbClient:
         raw = self.exchange("g", expect_stop=False)
         data = bytes.fromhex(raw.decode())
         names = [
-            "rax",
-            "rbx",
-            "rcx",
-            "rdx",
-            "rsi",
-            "rdi",
-            "rbp",
-            "rsp",
-            "r8",
-            "r9",
-            "r10",
-            "r11",
-            "r12",
-            "r13",
-            "r14",
-            "r15",
-            "rip",
-            "eflags",
-            "cs",
-            "ss",
-            "ds",
-            "es",
-            "fs",
-            "gs",
+            "rax","rbx","rcx","rdx","rsi","rdi","rbp","rsp",
+            "r8","r9","r10","r11","r12","r13","r14","r15",
+            "rip","eflags","cs","ss","ds","es","fs","gs",
         ]
         return {
-            name: struct.unpack_from("<Q", data, index * 8)[0] for index, name in enumerate(names)
+            name: struct.unpack_from("<Q", data, index * 8)[0]
+            for index, name in enumerate(names)
         }
 
     def read_word(self, address: int) -> int:
@@ -200,7 +180,6 @@ def main(argv: list[str] | None = None) -> int:
                 failures += 1
                 words.append(0)
         import hashlib as _hashlib
-
         payload = {
             "schema_version": 1,
             "elf": {"path": elf.name, "sha256": _hashlib.sha256(elf.read_bytes()).hexdigest()},
@@ -215,16 +194,12 @@ def main(argv: list[str] | None = None) -> int:
         }
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(payload, indent=2) + "\n")
-        print(
-            json.dumps(
-                {
-                    "signal": payload["signal"],
-                    "rip": payload["registers"]["rip"],
-                    "words": len(words),
-                    "failures": failures,
-                }
-            )
-        )
+        print(json.dumps({
+            "signal": payload["signal"],
+            "rip": payload["registers"]["rip"],
+            "words": len(words),
+            "failures": failures,
+        }))
         return 0
     finally:
         if client is not None:

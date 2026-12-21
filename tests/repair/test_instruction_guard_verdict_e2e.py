@@ -88,7 +88,9 @@ def _documents(tmp_path: Path) -> tuple[bytes, bytes, dict, dict, dict, dict]:
         ],
     }
     cases_bytes = (json.dumps(cases, indent=2, sort_keys=True) + "\n").encode()
-    site_bytes = image[0x1000 + (SITE - 0x401000) : 0x1000 + (SITE - 0x401000) + 5]
+    site_bytes = image[
+        0x1000 + (SITE - 0x401000) : 0x1000 + (SITE - 0x401000) + 5
+    ]
     fixture = {
         "schema_version": 2,
         "revision": 1,
@@ -182,7 +184,9 @@ def _documents(tmp_path: Path) -> tuple[bytes, bytes, dict, dict, dict, dict]:
             "valid_domain": "synthetic-only: any input",
             "valid_behavior": "synthetic-only: not executed in this static test",
             "forbidden_behavior": "synthetic-only: divide by zero",
-            "invalid_response": ("the guard writes the frozen message to fd 2 and exits 1"),
+            "invalid_response": (
+                "the guard writes the frozen message to fd 2 and exits 1"
+            ),
             "invalid_stderr": MESSAGE.decode("utf-8"),
         },
         "allowed_edits": {

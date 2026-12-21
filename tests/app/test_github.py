@@ -20,16 +20,16 @@ def _client() -> TestClient:
 
 
 def test_status_passes_through_the_masked_token(monkeypatch) -> None:
-    monkeypatch.setattr(
-        github, "_run", lambda args: {"configured": True, "repo": "o/r", "token": "****1234"}
-    )
+    monkeypatch.setattr(github, "_run", lambda args: {
+        "configured": True, "repo": "o/r", "token": "****1234"})
     status = github.status()
     assert status["configured"] is True
     assert status["token"] == "****1234"
 
 
 def test_repo_info_passes_through(monkeypatch) -> None:
-    monkeypatch.setattr(github, "_run", lambda args: {"full_name": "o/r", "default_branch": "main"})
+    monkeypatch.setattr(github, "_run", lambda args: {
+        "full_name": "o/r", "default_branch": "main"})
     assert github.repo_info()["full_name"] == "o/r"
 
 
@@ -73,16 +73,16 @@ def test_run_maps_a_network_failure(monkeypatch) -> None:
 
 
 def test_status_route_never_leaks_the_token(monkeypatch) -> None:
-    monkeypatch.setattr(
-        github, "_run", lambda args: {"configured": True, "repo": "o/r", "token": "****1234"}
-    )
+    monkeypatch.setattr(github, "_run", lambda args: {
+        "configured": True, "repo": "o/r", "token": "****1234"})
     response = _client().get("/api/github/status")
     assert response.status_code == 200
     assert "ghp_" not in response.text
 
 
 def test_repo_route_returns_repo(monkeypatch) -> None:
-    monkeypatch.setattr(github, "_run", lambda args: {"full_name": "o/r", "default_branch": "main"})
+    monkeypatch.setattr(github, "_run", lambda args: {
+        "full_name": "o/r", "default_branch": "main"})
     response = _client().get("/api/github/repo")
     assert response.status_code == 200
     assert response.json()["full_name"] == "o/r"
@@ -117,25 +117,12 @@ def test_publish_evolve_delegates_to_the_cli(monkeypatch) -> None:
 
 
 def test_evolve_publish_route_creates_a_pull_request(monkeypatch) -> None:
-    monkeypatch.setattr(
-        evolve,
-        "status",
-        lambda: {
-            "available": True,
-            "ledger_id": "x",
-            "revision": 1,
-            "active_skills": 1,
-            "retired_skills": 0,
-            "routes": 0,
-            "wired": False,
-            "history_rows": [],
-        },
-    )
-    monkeypatch.setattr(
-        github,
-        "publish_evolve",
-        lambda **kwargs: {"number": 9, "html_url": "https://example.invalid/pull/9"},
-    )
+    monkeypatch.setattr(evolve, "status", lambda: {
+        "available": True, "ledger_id": "x", "revision": 1, "active_skills": 1,
+        "retired_skills": 0, "routes": 0, "wired": False, "history_rows": [],
+    })
+    monkeypatch.setattr(github, "publish_evolve", lambda **kwargs: {
+        "number": 9, "html_url": "https://example.invalid/pull/9"})
     response = _client().post("/api/evolve/publish")
     assert response.status_code == 200
     assert response.json()["number"] == 9
@@ -152,20 +139,10 @@ def test_publish_refusal_surfaces_a_clean_502(monkeypatch) -> None:
         raise github.GitHubError("github_failed", "http_401: Bad credentials")
 
     monkeypatch.setattr(github, "_run", boom)
-    monkeypatch.setattr(
-        evolve,
-        "status",
-        lambda: {
-            "available": True,
-            "ledger_id": "x",
-            "revision": 1,
-            "active_skills": 1,
-            "retired_skills": 0,
-            "routes": 0,
-            "wired": False,
-            "history_rows": [],
-        },
-    )
+    monkeypatch.setattr(evolve, "status", lambda: {
+        "available": True, "ledger_id": "x", "revision": 1, "active_skills": 1,
+        "retired_skills": 0, "routes": 0, "wired": False, "history_rows": [],
+    })
     response = _client().post("/api/evolve/publish")
     assert response.status_code == 502
     assert response.json()["detail"]["code"] == "github_failed"

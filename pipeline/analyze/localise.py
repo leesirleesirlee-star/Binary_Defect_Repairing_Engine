@@ -111,7 +111,8 @@ class _ElfImage:
     def is_executable(self, vaddr: int) -> bool:
         """Return whether ``vaddr`` lies in an executable, file-backed segment."""
         return any(
-            segment.executable and segment.vaddr <= vaddr < segment.vaddr + segment.filesz
+            segment.executable
+            and segment.vaddr <= vaddr < segment.vaddr + segment.filesz
             for segment in self._loads
         )
 
@@ -161,7 +162,9 @@ class _ElfImage:
                 names.append(self._relocation_symbol_name(section, reloc))
         return names
 
-    def _relocation_symbol_name(self, section: RelocationSection, reloc: dict) -> str | None:
+    def _relocation_symbol_name(
+        self, section: RelocationSection, reloc: dict
+    ) -> str | None:
         symbol_index = int(reloc["r_info_sym"])
         if not symbol_index:
             return None
@@ -238,7 +241,8 @@ def _validate_crash(crash: object) -> None:
         raise LocaliseError("malformed crash context: expected a JSON object")
     if crash.get("schema_version") != _SCHEMA_VERSION:
         raise LocaliseError(
-            f"malformed crash context: unsupported schema_version {crash.get('schema_version')!r}"
+            "malformed crash context: unsupported schema_version "
+            f"{crash.get('schema_version')!r}"
         )
     signal = crash.get("signal")
     if not isinstance(signal, str) or not signal:
@@ -438,7 +442,7 @@ def _bare_symbol(symbol: str | None) -> str | None:
         return None
     name = symbol.split("@", 1)[0]
     if name.startswith("__isoc99_"):
-        name = name[len("__isoc99_") :]
+        name = name[len("__isoc99_"):]
     return name
 
 

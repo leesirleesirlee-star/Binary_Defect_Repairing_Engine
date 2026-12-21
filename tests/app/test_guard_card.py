@@ -176,7 +176,9 @@ def test_plan_card_endpoint_renders_the_schema3_guard_card(client: TestClient) -
         plan_path.write_text(json.dumps(_v3_plan(), sort_keys=True), encoding="utf-8")
         stub_dir = ROOT / "var" / "artifacts" / task_id
         stub_dir.mkdir(parents=True, exist_ok=True)
-        (stub_dir / "guard-stub.json").write_text(json.dumps(STUB_RECORD), encoding="utf-8")
+        (stub_dir / "guard-stub.json").write_text(
+            json.dumps(STUB_RECORD), encoding="utf-8"
+        )
         task = tasks_module.get(task_id)
         task["plan"] = "var/plans/guard-card-v3-test.json"
         tasks_module.update(task)

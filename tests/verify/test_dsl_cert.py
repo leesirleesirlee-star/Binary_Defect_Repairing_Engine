@@ -80,7 +80,9 @@ def test_rejects_wrong_target() -> None:
 
 def test_rejects_wrong_message() -> None:
     blob, code_size, data_size = _length_blob()
-    checks, _ = _certify(blob, code_size=code_size, data_size=data_size, message=b"OTHER MESSAGE\n")
+    checks, _ = _certify(
+        blob, code_size=code_size, data_size=data_size, message=b"OTHER MESSAGE\n"
+    )
     assert checks["message_matches_contract"] is False
     assert checks["data_size_matches_message"] is False
 

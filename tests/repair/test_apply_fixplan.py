@@ -152,10 +152,7 @@ def test_guard_stub_plan_applies_like_a_code_cave(tmp_path: Path) -> None:
     path = tmp_path / "guard-stub-plan.json"
     path.write_text(json.dumps(plan), encoding="utf-8")
     result = apply_fix_plan(
-        FIXTURE,
-        path,
-        tmp_path / "artifacts",
-        fixture_id="stack-overflow-01",
+        FIXTURE, path, tmp_path / "artifacts", fixture_id="stack-overflow-01",
         now="2026-11-21T12:00:00Z",
     )
     assert result["candidate_written"] is True

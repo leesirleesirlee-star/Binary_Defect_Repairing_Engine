@@ -68,7 +68,8 @@ def test_with_tail_matches_golden(tmp_path: Path) -> None:
         assert manifest["invariants"][key] == value, key
     assert manifest["reversibility"]["matches_original"] is True
     assert (
-        manifest["reversibility"]["restored_sha256"] == expected["reversibility"]["restored_sha256"]
+        manifest["reversibility"]["restored_sha256"]
+        == expected["reversibility"]["restored_sha256"]
     )
     assert manifest["verdict"] is None
     assert not (tmp_path / "candidate.elf").exists()

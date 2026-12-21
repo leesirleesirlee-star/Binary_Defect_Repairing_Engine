@@ -47,22 +47,18 @@ PRODUCTION_ATTESTATION_LEVEL = "config_record"
 ATTESTATION_LEVEL_MEANINGS = {
     "config_record": (
         "Configuration/record-level attestation: the trusted orchestrator records "
-        "pinned guest configuration, observed environment facts and execution logs."
-    ),
+        "pinned guest configuration, observed environment facts and execution logs."),
     "signed_runner_claim": (
-        "The guest runner signed its own claim about the execution environment."
-    ),
+        "The guest runner signed its own claim about the execution environment."),
     "rooted_measurement": (
-        "An environment measurement or remote attestation with a verifiable root of trust."
-    ),
+        "An environment measurement or remote attestation with a verifiable root of trust."),
 }
 
 DEFAULT_TRUST_ROOT = (
     "host orchestrator process (guest/lima_backend.py) + pinned template/image "
     "configuration + macOS/Lima/VZ hypervisor on the execution host; the guest "
     "runner and the candidate are not trust roots; the HMAC key is held only by "
-    "the orchestrator and never enters the guest"
-)
+    "the orchestrator and never enters the guest")
 
 REQUIRED_LIMITATIONS = (
     "config_record_not_hardware_rooted",
@@ -72,11 +68,7 @@ REQUIRED_LIMITATIONS = (
 )
 
 SHARED_ENVIRONMENT_FIELDS = (
-    "image_digest",
-    "kernel",
-    "runtime",
-    "runner_version",
-    "process_isolation",
+    "image_digest", "kernel", "runtime", "runner_version", "process_isolation",
 )
 
 DEFAULT_SCOPE = {
@@ -101,8 +93,7 @@ DEFAULT_SCOPE = {
         "one disposable Lima/VZ VM clone per side (no host mounts) with a root "
         "runner that freezes inputs, runs each candidate case as uid nobody in a "
         "per-case cgroup v2 with per-case network/mount namespaces, and tears the "
-        "whole VM down afterwards"
-    ),
+        "whole VM down afterwards"),
 }
 
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
@@ -111,9 +102,8 @@ _ISO_Z = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 
 
 def canonical_json(value: object) -> str:
-    return json.dumps(
-        value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
-    )
+    return json.dumps(value, sort_keys=True, separators=(",", ":"),
+                      ensure_ascii=False, allow_nan=False)
 
 
 def sha256_hex(data: bytes) -> str:
@@ -147,111 +137,69 @@ def _validate_environment(errors: list[str], env: Any) -> None:
         return
     for field in ("image_digest", "kernel", "runtime", "runner_version"):
         _add(errors, _nonempty_str(env.get(field)), f"environment.{field}.missing")
-    _add(
-        errors,
-        isinstance(env.get("image_digest"), str)
-        and bool(_SHA256_DIGEST.match(env["image_digest"])),
-        "environment.image_digest.malformed",
-    )
-    _add(
-        errors,
-        env.get("process_isolation") == "cgroup_v2",
-        "environment.process_isolation.must_be_cgroup_v2",
-    )
+    _add(errors, isinstance(env.get("image_digest"), str)
+         and bool(_SHA256_DIGEST.match(env["image_digest"])),
+         "environment.image_digest.malformed")
+    _add(errors, env.get("process_isolation") == "cgroup_v2",
+         "environment.process_isolation.must_be_cgroup_v2")
     _add(errors, env.get("network_disabled") is True, "environment.network_disabled.must_be_true")
-    _add(
-        errors,
-        env.get("credentials_isolated") is True,
-        "environment.credentials_isolated.must_be_true",
-    )
+    _add(errors, env.get("credentials_isolated") is True,
+         "environment.credentials_isolated.must_be_true")
     _add(errors, env.get("host_mounts") is False, "environment.host_mounts.must_be_false")
 
 
 def validate_attestation_structure(
-    attestation: Any,
-    *,
-    require_authentication: bool = False,
+    attestation: Any, *, require_authentication: bool = False,
 ) -> list[str]:
     """Structural/semantic validation of GuestAttestationV1 (no key needed)."""
     errors: list[str] = []
     if not isinstance(attestation, dict):
         return ["attestation.not_object"]
-    _add(
-        errors,
-        attestation.get("schema_version") == ATTESTATION_SCHEMA_VERSION,
-        "schema_version.invalid",
-    )
+    _add(errors, attestation.get("schema_version") == ATTESTATION_SCHEMA_VERSION,
+         "schema_version.invalid")
     level = attestation.get("attestation_level")
     _add(errors, level in ATTESTATION_LEVELS, "attestation_level.unsupported")
     if level in ATTESTATION_LEVELS:
-        _add(
-            errors,
-            attestation.get("attestation_level_meaning") == ATTESTATION_LEVEL_MEANINGS[level],
-            "attestation_level_meaning.mismatch",
-        )
+        _add(errors, attestation.get("attestation_level_meaning")
+             == ATTESTATION_LEVEL_MEANINGS[level],
+             "attestation_level_meaning.mismatch")
         if level == "signed_runner_claim":
             sig = attestation.get("runner_signature")
-            _add(
-                errors,
-                isinstance(sig, dict)
-                and _is_hex64(sig.get("value"))
-                and _nonempty_str(sig.get("key_id")),
-                "signed_runner_claim.evidence_missing",
-            )
+            _add(errors, isinstance(sig, dict) and _is_hex64(sig.get("value"))
+                 and _nonempty_str(sig.get("key_id")),
+                 "signed_runner_claim.evidence_missing")
         if level == "rooted_measurement":
             root = attestation.get("rooted_measurement")
-            _add(
-                errors,
-                isinstance(root, dict)
-                and _nonempty_str(root.get("root_of_trust"))
-                and _nonempty_str(root.get("measurement")),
-                "rooted_measurement.evidence_missing",
-            )
+            _add(errors, isinstance(root, dict) and _nonempty_str(root.get("root_of_trust"))
+                 and _nonempty_str(root.get("measurement")),
+                 "rooted_measurement.evidence_missing")
     _add(errors, _nonempty_str(attestation.get("trust_root")), "trust_root.missing")
     created_at = attestation.get("created_at")
-    _add(
-        errors, isinstance(created_at, str) and bool(_ISO_Z.match(created_at)), "created_at.invalid"
-    )
+    _add(errors, isinstance(created_at, str) and bool(_ISO_Z.match(created_at)),
+         "created_at.invalid")
     scope = attestation.get("scope")
     if not isinstance(scope, dict):
         errors.append("scope.missing")
     else:
-        _add(
-            errors,
-            isinstance(scope.get("binds"), list) and bool(scope["binds"]),
-            "scope.binds.missing",
-        )
-        _add(
-            errors,
-            isinstance(scope.get("does_not_prove"), list) and bool(scope["does_not_prove"]),
-            "scope.does_not_prove.missing",
-        )
-        _add(
-            errors,
-            scope.get("hardware_remote_attestation") is False,
-            "scope.must_not_claim_hardware_remote_attestation",
-        )
-        _add(
-            errors,
-            scope.get("full_security_proof") is False,
-            "scope.must_not_claim_full_security_proof",
-        )
-        _add(
-            errors,
-            _nonempty_str(scope.get("production_isolation_boundary")),
-            "scope.production_isolation_boundary.missing",
-        )
+        _add(errors, isinstance(scope.get("binds"), list) and bool(scope["binds"]),
+             "scope.binds.missing")
+        _add(errors, isinstance(scope.get("does_not_prove"), list)
+             and bool(scope["does_not_prove"]),
+             "scope.does_not_prove.missing")
+        _add(errors, scope.get("hardware_remote_attestation") is False,
+             "scope.must_not_claim_hardware_remote_attestation")
+        _add(errors, scope.get("full_security_proof") is False,
+             "scope.must_not_claim_full_security_proof")
+        _add(errors, _nonempty_str(scope.get("production_isolation_boundary")),
+             "scope.production_isolation_boundary.missing")
     producer = attestation.get("producer")
     if not isinstance(producer, dict):
         errors.append("producer.missing")
     else:
         _add(errors, producer.get("role") == "trusted_orchestrator", "producer.role.invalid")
         _add(errors, _nonempty_str(producer.get("component")), "producer.component.missing")
-        _add(
-            errors,
-            _nonempty_str(producer.get("component_version")),
-            "producer.component_version.missing",
-        )
+        _add(errors, _nonempty_str(producer.get("component_version")),
+             "producer.component_version.missing")
     host = attestation.get("execution_host")
     if not isinstance(host, dict):
         errors.append("execution_host.missing")
@@ -262,43 +210,24 @@ def validate_attestation_structure(
     if not isinstance(backend, dict):
         errors.append("guest_backend.missing")
     else:
-        for field in (
-            "backend_id",
-            "kind",
-            "implementation",
-            "implementation_version",
-            "template",
-            "vm_type",
-            "arch",
-            "image_location",
-            "kernel",
-            "runtime",
-            "runner_version",
-            "limactl_version",
-        ):
+        for field in ("backend_id", "kind", "implementation", "implementation_version",
+                      "template", "vm_type", "arch", "image_location", "kernel",
+                      "runtime", "runner_version", "limactl_version"):
             _add(errors, _nonempty_str(backend.get(field)), f"guest_backend.{field}.missing")
-        _add(
-            errors,
-            isinstance(backend.get("image_digest"), str)
-            and bool(_SHA256_DIGEST.match(backend["image_digest"])),
-            "guest_backend.image_digest.malformed",
-        )
-        _add(
-            errors,
-            _is_hex64(backend.get("runner_script_sha256")),
-            "guest_backend.runner_script_sha256.malformed",
-        )
-        _add(errors, backend.get("arch") == "aarch64", "guest_backend.arch.unsupported")
+        _add(errors, isinstance(backend.get("image_digest"), str)
+             and bool(_SHA256_DIGEST.match(backend["image_digest"])),
+             "guest_backend.image_digest.malformed")
+        _add(errors, _is_hex64(backend.get("runner_script_sha256")),
+             "guest_backend.runner_script_sha256.malformed")
+        _add(errors, backend.get("arch") == "aarch64",
+             "guest_backend.arch.unsupported")
         _add(errors, backend.get("vm_type") == "vz", "guest_backend.vm_type.unsupported")
     _validate_environment(errors, attestation.get("environment"))
     environment = attestation.get("environment")
     if isinstance(backend, dict) and isinstance(environment, dict):
         for field in ("image_digest", "kernel", "runtime", "runner_version"):
-            _add(
-                errors,
-                environment.get(field) == backend.get(field),
-                f"environment.{field}.does_not_match_backend",
-            )
+            _add(errors, environment.get(field) == backend.get(field),
+                 f"environment.{field}.does_not_match_backend")
     sessions = attestation.get("sessions")
     if not isinstance(sessions, dict) or set(sessions) != {"original", "candidate"}:
         errors.append("sessions.must_contain_original_and_candidate")
@@ -312,34 +241,20 @@ def validate_attestation_structure(
                 errors.append(f"sessions.{side}.not_object")
                 continue
             for field in ("snapshot_id", "instance_name", "boot_id", "machine_id"):
-                _add(errors, _nonempty_str(session.get(field)), f"sessions.{side}.{field}.missing")
-            _add(
-                errors,
-                session.get("fresh_snapshot") is True,
-                f"sessions.{side}.fresh_snapshot.must_be_true",
-            )
-            _add(
-                errors,
-                _is_hex64(session.get("environment_sha256")),
-                f"sessions.{side}.environment_sha256.malformed",
-            )
-            _add(
-                errors,
-                _is_hex64(session.get("probe_sha256")),
-                f"sessions.{side}.probe_sha256.malformed",
-            )
-            _add(
-                errors,
-                isinstance(session.get("created_at"), str)
-                and bool(_ISO_Z.match(session["created_at"])),
-                f"sessions.{side}.created_at.invalid",
-            )
+                _add(errors, _nonempty_str(session.get(field)),
+                     f"sessions.{side}.{field}.missing")
+            _add(errors, session.get("fresh_snapshot") is True,
+                 f"sessions.{side}.fresh_snapshot.must_be_true")
+            _add(errors, _is_hex64(session.get("environment_sha256")),
+                 f"sessions.{side}.environment_sha256.malformed")
+            _add(errors, _is_hex64(session.get("probe_sha256")),
+                 f"sessions.{side}.probe_sha256.malformed")
+            _add(errors, isinstance(session.get("created_at"), str)
+                 and bool(_ISO_Z.match(session["created_at"])),
+                 f"sessions.{side}.created_at.invalid")
             teardown = session.get("teardown")
-            _add(
-                errors,
-                isinstance(teardown, dict) and teardown.get("confirmed") is True,
-                f"sessions.{side}.teardown_not_confirmed",
-            )
+            _add(errors, isinstance(teardown, dict) and teardown.get("confirmed") is True,
+                 f"sessions.{side}.teardown_not_confirmed")
             if isinstance(session.get("snapshot_id"), str):
                 ids[side] = session["snapshot_id"]
             if isinstance(session.get("boot_id"), str):
@@ -351,149 +266,86 @@ def validate_attestation_structure(
         if len(boots) == 2:
             _add(errors, boots["original"] != boots["candidate"], "sessions.boot_id_reused")
         if len(instances) == 2:
-            _add(
-                errors,
-                instances["original"] != instances["candidate"],
-                "sessions.instance_name_reused",
-            )
+            _add(errors, instances["original"] != instances["candidate"],
+                 "sessions.instance_name_reused")
     isolation = attestation.get("isolation")
     if not isinstance(isolation, dict):
         errors.append("isolation.missing")
     else:
-        for field in (
-            "fresh_snapshots",
-            "snapshot_ids_distinct",
-            "network_disabled",
-            "credentials_isolated",
-            "inputs_read_only",
-            "per_case_private_tmp",
-        ):
+        for field in ("fresh_snapshots", "snapshot_ids_distinct", "network_disabled",
+                      "credentials_isolated", "inputs_read_only", "per_case_private_tmp"):
             _add(errors, isolation.get(field) is True, f"isolation.{field}.must_be_true")
         _add(errors, isolation.get("host_mounts") is False, "isolation.host_mounts.must_be_false")
-        _add(
-            errors,
-            isolation.get("process_isolation") == "cgroup_v2",
-            "isolation.process_isolation.must_be_cgroup_v2",
-        )
-        _add(
-            errors,
-            isolation.get("candidate_executed_on_host") is False,
-            "isolation.candidate_executed_on_host.must_be_false",
-        )
+        _add(errors, isolation.get("process_isolation") == "cgroup_v2",
+             "isolation.process_isolation.must_be_cgroup_v2")
+        _add(errors, isolation.get("candidate_executed_on_host") is False,
+             "isolation.candidate_executed_on_host.must_be_false")
         for field in ("network_isolation_method", "credential_isolation_method"):
             _add(errors, _nonempty_str(isolation.get(field)), f"isolation.{field}.missing")
         for field in ("candidate_uid", "candidate_gid"):
             value = isolation.get(field)
-            _add(
-                errors,
-                isinstance(value, int) and not isinstance(value, bool) and value > 0,
-                f"isolation.{field}.must_be_non_root",
-            )
+            _add(errors, isinstance(value, int) and not isinstance(value, bool) and value > 0,
+                 f"isolation.{field}.must_be_non_root")
         evidence = isolation.get("host_mount_evidence")
-        _add(
-            errors,
-            isinstance(evidence, dict)
-            and evidence.get("checked") is True
-            and evidence.get("detected") == [],
-            "isolation.host_mount_evidence_invalid",
-        )
+        _add(errors, isinstance(evidence, dict) and evidence.get("checked") is True
+             and evidence.get("detected") == [],
+             "isolation.host_mount_evidence_invalid")
     quotas = attestation.get("quotas")
     if not isinstance(quotas, dict):
         errors.append("quotas.missing")
     else:
-        _add(
-            errors,
-            quotas.get("memory_max_bytes") == _runner.CHILD_MEMORY_LIMIT_BYTES,
-            "quotas.memory_max_bytes.mismatch",
-        )
-        _add(
-            errors, quotas.get("pids_max") == _runner.CHILD_NPROC_LIMIT, "quotas.pids_max.mismatch"
-        )
+        _add(errors, quotas.get("memory_max_bytes") == _runner.CHILD_MEMORY_LIMIT_BYTES,
+             "quotas.memory_max_bytes.mismatch")
+        _add(errors, quotas.get("pids_max") == _runner.CHILD_NPROC_LIMIT,
+             "quotas.pids_max.mismatch")
         _add(errors, quotas.get("cpu_max") == _runner.CHILD_CPU_MAX, "quotas.cpu_max.mismatch")
-        _add(
-            errors,
-            quotas.get("output_cap_bytes_per_stream") == _runner.MAX_OUTPUT_BYTES,
-            "quotas.output_cap_bytes_per_stream.mismatch",
-        )
+        _add(errors, quotas.get("output_cap_bytes_per_stream") == _runner.MAX_OUTPUT_BYTES,
+             "quotas.output_cap_bytes_per_stream.mismatch")
         case_timeout = quotas.get("case_timeout_seconds")
         overall_timeout = quotas.get("overall_timeout_seconds")
-        _add(
-            errors,
-            _is_number(case_timeout) and case_timeout > 0,
-            "quotas.case_timeout_seconds.invalid",
-        )
-        _add(
-            errors,
-            _is_number(overall_timeout)
-            and overall_timeout > 0
-            and (not _is_number(case_timeout) or overall_timeout >= case_timeout),
-            "quotas.overall_timeout_seconds.invalid",
-        )
+        _add(errors, _is_number(case_timeout) and case_timeout > 0,
+             "quotas.case_timeout_seconds.invalid")
+        _add(errors, _is_number(overall_timeout) and overall_timeout > 0
+             and (not _is_number(case_timeout) or overall_timeout >= case_timeout),
+             "quotas.overall_timeout_seconds.invalid")
         rlimits = quotas.get("rlimits")
         if not isinstance(rlimits, dict):
             errors.append("quotas.rlimits.missing")
         else:
-            _add(
-                errors,
-                rlimits.get("RLIMIT_AS") == _runner.CHILD_MEMORY_LIMIT_BYTES,
-                "quotas.rlimits.RLIMIT_AS.mismatch",
-            )
-            _add(
-                errors,
-                rlimits.get("RLIMIT_NPROC") == _runner.CHILD_NPROC_LIMIT,
-                "quotas.rlimits.RLIMIT_NPROC.mismatch",
-            )
-            _add(
-                errors,
-                rlimits.get("RLIMIT_FSIZE") == _runner.CHILD_FILE_SIZE_LIMIT_BYTES,
-                "quotas.rlimits.RLIMIT_FSIZE.mismatch",
-            )
-            _add(
-                errors,
-                _is_number(rlimits.get("RLIMIT_CPU")) and rlimits["RLIMIT_CPU"] > 0,
-                "quotas.rlimits.RLIMIT_CPU.invalid",
-            )
+            _add(errors, rlimits.get("RLIMIT_AS") == _runner.CHILD_MEMORY_LIMIT_BYTES,
+                 "quotas.rlimits.RLIMIT_AS.mismatch")
+            _add(errors, rlimits.get("RLIMIT_NPROC") == _runner.CHILD_NPROC_LIMIT,
+                 "quotas.rlimits.RLIMIT_NPROC.mismatch")
+            _add(errors, rlimits.get("RLIMIT_FSIZE") == _runner.CHILD_FILE_SIZE_LIMIT_BYTES,
+                 "quotas.rlimits.RLIMIT_FSIZE.mismatch")
+            _add(errors, _is_number(rlimits.get("RLIMIT_CPU")) and rlimits["RLIMIT_CPU"] > 0,
+                 "quotas.rlimits.RLIMIT_CPU.invalid")
             _add(errors, rlimits.get("RLIMIT_CORE") == 0, "quotas.rlimits.RLIMIT_CORE.mismatch")
         _add(errors, _nonempty_str(quotas.get("enforcement")), "quotas.enforcement.missing")
     bindings = attestation.get("bindings")
     if not isinstance(bindings, dict):
         errors.append("bindings.missing")
     else:
-        for field in (
-            "context_sha256",
-            "binary_sha256",
-            "candidate_sha256",
-            "case_plan_sha256",
-            "runner_script_sha256",
-            "environment_sha256",
-        ):
+        for field in ("context_sha256", "binary_sha256", "candidate_sha256",
+                      "case_plan_sha256", "runner_script_sha256", "environment_sha256"):
             _add(errors, _is_hex64(bindings.get(field)), f"bindings.{field}.malformed")
-        for field in ("input_manifest_sha256", "input_manifest_file_sha256", "observations_sha256"):
+        for field in ("input_manifest_sha256", "input_manifest_file_sha256",
+                      "observations_sha256"):
             value = bindings.get(field)
-            _add(
-                errors,
-                isinstance(value, dict)
-                and set(value) == {"original", "candidate"}
-                and all(_is_hex64(value.get(side)) for side in ("original", "candidate")),
-                f"bindings.{field}.malformed",
-            )
+            _add(errors, isinstance(value, dict) and set(value) == {"original", "candidate"}
+                 and all(_is_hex64(value.get(side)) for side in ("original", "candidate")),
+                 f"bindings.{field}.malformed")
     cleanup = attestation.get("cleanup")
     if not isinstance(cleanup, dict):
         errors.append("cleanup.missing")
     else:
-        _add(
-            errors,
-            cleanup.get("per_case_cleanup_confirmed") is True,
-            "cleanup.per_case_cleanup_confirmed.must_be_true",
-        )
+        _add(errors, cleanup.get("per_case_cleanup_confirmed") is True,
+             "cleanup.per_case_cleanup_confirmed.must_be_true")
         teardown_map = cleanup.get("session_teardown_confirmed")
-        _add(
-            errors,
-            isinstance(teardown_map, dict)
-            and teardown_map.get("original") is True
-            and teardown_map.get("candidate") is True,
-            "cleanup.session_teardown_confirmed.must_be_true",
-        )
+        _add(errors, isinstance(teardown_map, dict)
+             and teardown_map.get("original") is True
+             and teardown_map.get("candidate") is True,
+             "cleanup.session_teardown_confirmed.must_be_true")
     telemetry = attestation.get("telemetry")
     _add(errors, isinstance(telemetry, dict), "telemetry.must_be_object")
     limitations = attestation.get("limitations")
@@ -508,14 +360,14 @@ def validate_attestation_structure(
     elif not isinstance(authentication, dict):
         errors.append("authentication.malformed")
     else:
-        _add(
-            errors,
-            authentication.get("scheme") == "hmac-sha256",
-            "authentication.scheme_unsupported",
-        )
-        _add(errors, _nonempty_str(authentication.get("key_id")), "authentication.key_id_missing")
-        _add(errors, _nonempty_str(authentication.get("covers")), "authentication.covers_missing")
-        _add(errors, _is_hex64(authentication.get("value")), "authentication.value_malformed")
+        _add(errors, authentication.get("scheme") == "hmac-sha256",
+             "authentication.scheme_unsupported")
+        _add(errors, _nonempty_str(authentication.get("key_id")),
+             "authentication.key_id_missing")
+        _add(errors, _nonempty_str(authentication.get("covers")),
+             "authentication.covers_missing")
+        _add(errors, _is_hex64(authentication.get("value")),
+             "authentication.value_malformed")
     return errors
 
 
@@ -529,9 +381,8 @@ def sign_attestation(payload: dict[str, Any], *, key: bytes, key_id: str) -> dic
         raise ValueError("attestation HMAC key must be at least 32 bytes")
     if not _nonempty_str(key_id):
         raise ValueError("attestation key_id must be a non-empty string")
-    signature = hmac.new(
-        bytes(key), canonical_json(payload).encode("utf-8"), hashlib.sha256
-    ).hexdigest()
+    signature = hmac.new(bytes(key), canonical_json(payload).encode("utf-8"),
+                         hashlib.sha256).hexdigest()
     signed = dict(payload)
     signed["authentication"] = {
         "scheme": "hmac-sha256",
@@ -543,10 +394,7 @@ def sign_attestation(payload: dict[str, Any], *, key: bytes, key_id: str) -> dic
 
 
 def verify_attestation_signature(
-    attestation: Any,
-    *,
-    key: bytes | None = None,
-    expected_key_id: str | None = None,
+    attestation: Any, *, key: bytes | None = None, expected_key_id: str | None = None,
 ) -> list[str]:
     errors: list[str] = []
     if not isinstance(attestation, dict):
@@ -572,9 +420,8 @@ def verify_attestation_signature(
         return errors
     unsigned = {k: v for k, v in attestation.items() if k != "authentication"}
     try:
-        expected = hmac.new(
-            bytes(key), canonical_json(unsigned).encode("utf-8"), hashlib.sha256
-        ).hexdigest()
+        expected = hmac.new(bytes(key), canonical_json(unsigned).encode("utf-8"),
+                            hashlib.sha256).hexdigest()
     except (TypeError, ValueError):
         return errors + ["authentication.payload_not_canonicalizable"]
     if not hmac.compare_digest(expected, value):
@@ -606,8 +453,7 @@ def build_guest_attestation(
     if attestation_level != PRODUCTION_ATTESTATION_LEVEL:
         raise ValueError(
             f"this orchestrator can only emit attestation_level="
-            f"{PRODUCTION_ATTESTATION_LEVEL!r}, not {attestation_level!r}"
-        )
+            f"{PRODUCTION_ATTESTATION_LEVEL!r}, not {attestation_level!r}")
     payload: dict[str, Any] = {
         "schema_version": ATTESTATION_SCHEMA_VERSION,
         "attestation_level": attestation_level,
@@ -618,11 +464,9 @@ def build_guest_attestation(
         "producer": {
             "role": "trusted_orchestrator",
             "component": guest_backend.get("implementation")
-            if isinstance(guest_backend, dict)
-            else None,
+            if isinstance(guest_backend, dict) else None,
             "component_version": guest_backend.get("implementation_version")
-            if isinstance(guest_backend, dict)
-            else None,
+            if isinstance(guest_backend, dict) else None,
         },
         "execution_host": execution_host,
         "guest_backend": guest_backend,
@@ -649,35 +493,23 @@ def validate_attestation_against_record(attestation: Any, record: Any) -> list[s
     if record.get("attestation") is not None and record.get("attestation") != attestation:
         errors.append("record.attestation_mismatch")
     if record.get("attestation_sha256") is not None:
-        _add(
-            errors,
-            record.get("attestation_sha256") == sha_obj(attestation),
-            "record.attestation_sha256_mismatch",
-        )
+        _add(errors, record.get("attestation_sha256") == sha_obj(attestation),
+             "record.attestation_sha256_mismatch")
     if record.get("attestation_level") is not None:
-        _add(
-            errors,
-            record.get("attestation_level") == attestation.get("attestation_level"),
-            "record.attestation_level_mismatch",
-        )
+        _add(errors, record.get("attestation_level") == attestation.get("attestation_level"),
+             "record.attestation_level_mismatch")
     bindings = attestation.get("bindings")
     if not isinstance(bindings, dict):
         return errors + ["bindings.missing"]
-    for field in (
-        "context_sha256",
-        "binary_sha256",
-        "candidate_sha256",
-        "case_plan_sha256",
-        "runner_script_sha256",
-    ):
-        _add(errors, bindings.get(field) == record.get(field), f"bindings.{field}.record_mismatch")
+    for field in ("context_sha256", "binary_sha256", "candidate_sha256",
+                  "case_plan_sha256", "runner_script_sha256"):
+        _add(errors, bindings.get(field) == record.get(field),
+             f"bindings.{field}.record_mismatch")
     for field in ("input_manifest_sha256", "input_manifest_file_sha256"):
-        _add(errors, bindings.get(field) == record.get(field), f"bindings.{field}.record_mismatch")
-    _add(
-        errors,
-        bindings.get("environment_sha256") == record.get("environment_sha256"),
-        "bindings.environment_sha256.record_mismatch",
-    )
+        _add(errors, bindings.get(field) == record.get(field),
+             f"bindings.{field}.record_mismatch")
+    _add(errors, bindings.get("environment_sha256") == record.get("environment_sha256"),
+         "bindings.environment_sha256.record_mismatch")
     observations = record.get("observations")
     obs_hashes: dict[str, Any] = {}
     if isinstance(observations, dict):
@@ -685,37 +517,22 @@ def validate_attestation_against_record(attestation: Any, record: Any) -> list[s
             meta = observations.get(side)
             if isinstance(meta, dict):
                 obs_hashes[side] = meta.get("sha256")
-    _add(
-        errors,
-        bindings.get("observations_sha256") == obs_hashes,
-        "bindings.observations_sha256.record_mismatch",
-    )
+    _add(errors, bindings.get("observations_sha256") == obs_hashes,
+         "bindings.observations_sha256.record_mismatch")
     record_env = record.get("environment")
     attn_env = attestation.get("environment")
     if not isinstance(record_env, dict) or not isinstance(attn_env, dict):
         return errors + ["environment.missing_in_record_or_attestation"]
     for field in SHARED_ENVIRONMENT_FIELDS + (
-        "network_disabled",
-        "credentials_isolated",
-        "host_mounts",
-    ):
-        _add(
-            errors,
-            record_env.get(field) == attn_env.get(field),
-            f"environment.{field}.record_mismatch",
-        )
+            "network_disabled", "credentials_isolated", "host_mounts"):
+        _add(errors, record_env.get(field) == attn_env.get(field),
+             f"environment.{field}.record_mismatch")
     backend = attestation.get("guest_backend")
     if isinstance(backend, dict):
-        _add(
-            errors,
-            backend.get("runner_script_sha256") == record.get("runner_script_sha256"),
-            "guest_backend.runner_script_sha256.record_mismatch",
-        )
-        _add(
-            errors,
-            backend.get("runner_version") == attn_env.get("runner_version"),
-            "guest_backend.runner_version.environment_mismatch",
-        )
+        _add(errors, backend.get("runner_script_sha256") == record.get("runner_script_sha256"),
+             "guest_backend.runner_script_sha256.record_mismatch")
+        _add(errors, backend.get("runner_version") == attn_env.get("runner_version"),
+             "guest_backend.runner_version.environment_mismatch")
     sessions = record_env.get("sessions")
     attn_sessions = attestation.get("sessions")
     if not isinstance(sessions, dict) or not isinstance(attn_sessions, dict):
@@ -727,64 +544,46 @@ def validate_attestation_against_record(attestation: Any, record: Any) -> list[s
         if not isinstance(rec_session, dict) or not isinstance(attn_session, dict):
             errors.append(f"sessions.{side}.missing")
             continue
-        _add(
-            errors,
-            rec_session.get("snapshot_id") == attn_session.get("snapshot_id"),
-            f"sessions.{side}.snapshot_id.record_mismatch",
-        )
+        _add(errors, rec_session.get("snapshot_id") == attn_session.get("snapshot_id"),
+             f"sessions.{side}.snapshot_id.record_mismatch")
         env = rec_session.get("environment")
-        _add(
-            errors,
-            isinstance(env, dict) and sha_obj(env) == attn_session.get("environment_sha256"),
-            f"sessions.{side}.environment_sha256.record_mismatch",
-        )
+        _add(errors, isinstance(env, dict)
+             and sha_obj(env) == attn_session.get("environment_sha256"),
+             f"sessions.{side}.environment_sha256.record_mismatch")
         if isinstance(rec_session.get("snapshot_id"), str):
             snapshot_ids.append(rec_session["snapshot_id"])
         teardown = attn_session.get("teardown")
-        _add(
-            errors,
-            isinstance(teardown, dict) and teardown.get("confirmed") is True,
-            f"sessions.{side}.teardown_not_confirmed",
-        )
+        _add(errors, isinstance(teardown, dict) and teardown.get("confirmed") is True,
+             f"sessions.{side}.teardown_not_confirmed")
     if len(snapshot_ids) == 2:
         _add(errors, snapshot_ids[0] != snapshot_ids[1], "sessions.snapshot_id_reused")
     return errors
 
 
 def validate_attestation(
-    attestation: Any,
-    *,
-    key: bytes | None = None,
-    expected_key_id: str | None = None,
-    record: Any | None = None,
-    require_authentication: bool = True,
+    attestation: Any, *, key: bytes | None = None, expected_key_id: str | None = None,
+    record: Any | None = None, require_authentication: bool = True,
 ) -> list[str]:
     """Full fail-closed validation: structure + signature + optional record binding."""
     errors = validate_attestation_structure(
-        attestation, require_authentication=require_authentication
-    )
+        attestation, require_authentication=require_authentication)
     if not isinstance(attestation, dict):
         return errors
     if require_authentication or attestation.get("authentication") is not None:
         errors += verify_attestation_signature(
-            attestation, key=key, expected_key_id=expected_key_id
-        )
+            attestation, key=key, expected_key_id=expected_key_id)
     if record is not None:
         errors += validate_attestation_against_record(attestation, record)
     return errors
 
 
 def attestation_trust_summary(
-    attestation: Any,
-    *,
-    key: bytes | None = None,
-    expected_key_id: str | None = None,
+    attestation: Any, *, key: bytes | None = None, expected_key_id: str | None = None,
     record: Any | None = None,
 ) -> dict[str, Any]:
     """Machine-readable trust summary for Verify/consumers; never a verdict."""
-    errors = validate_attestation(
-        attestation, key=key, expected_key_id=expected_key_id, record=record
-    )
+    errors = validate_attestation(attestation, key=key, expected_key_id=expected_key_id,
+                                  record=record)
     level = attestation.get("attestation_level") if isinstance(attestation, dict) else None
     return {
         "schema_version": "GuestAttestationTrustSummaryV1",

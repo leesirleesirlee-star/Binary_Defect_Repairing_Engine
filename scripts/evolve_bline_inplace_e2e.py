@@ -55,7 +55,8 @@ HELDOUT_ID = "bline-cwe134-inplace-holdout-2026-12-13"
 FORMAT_CLASS = "uncontrolled-format-string"
 MECHANISM_COMMIT = "90f334de3ab20ea74b44a868b8890a3d6847e3e0"
 MECHANISM_COMMIT_BRANCH = (
-    "feat/inplace-literalize-repair (sibling branch; not yet an ancestor of this evidence branch)"
+    "feat/inplace-literalize-repair (sibling branch; not yet an ancestor of "
+    "this evidence branch)"
 )
 MECHANISM_COMMIT_SUBJECT = (
     "feat(repair): literalize in-place (window rewrite + call-target rewrite, "
@@ -63,7 +64,8 @@ MECHANISM_COMMIT_SUBJECT = (
 )
 EVIDENCE_COMMIT = "0ab67f19898d3cc753e7fde3b924704fce5db14a"
 EVIDENCE_COMMIT_SUBJECT = (
-    "bench(b-line): in-place re-verification 10/10 verified on the refrozen CWE-134 corpus"
+    "bench(b-line): in-place re-verification 10/10 verified on the refrozen "
+    "CWE-134 corpus"
 )
 SKILL_ID = "skill-inplace-literalize-no-cave-replace"
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
@@ -108,7 +110,9 @@ def _git_blob_sha(commit: str, relative: str) -> str | None:
 
 def _case_ids() -> list[str]:
     ids = sorted(
-        path.name for path in BASELINE_ROOT.iterdir() if path.is_dir() and "cwe134" in path.name
+        path.name
+        for path in BASELINE_ROOT.iterdir()
+        if path.is_dir() and "cwe134" in path.name
     )
     if len(ids) != 10:
         raise SystemExit("expected 10 CWE-134 cases, found " + str(len(ids)))
@@ -145,9 +149,7 @@ def _split(records: list[dict[str, Any]]) -> dict[str, Any]:
     ids = sorted(record["id"] for record in records)
     fit, holdout = ids[:6], ids[6:]
     if len(fit) != 6 or len(holdout) != 4:
-        raise SystemExit(
-            "expected 6/4 fit/holdout split, got " + str(len(fit)) + "/" + str(len(holdout))
-        )  # noqa: E501
+        raise SystemExit("expected 6/4 fit/holdout split, got " + str(len(fit)) + "/" + str(len(holdout)))  # noqa: E501
     return {
         "rule": "sorted case ids; first 6 = fit (proposer/sweep), last 4 = held-out gate suite",
         "fit": fit,
@@ -187,9 +189,7 @@ def run(out_dir: Path, ledger_out: Path) -> dict[str, Any]:
     if baseline_verified != 0 or candidate_verified != 10:
         raise SystemExit(
             "frozen inputs do not match the expected 0/10 -> 10/10: "
-            + str(baseline_verified)
-            + " -> "
-            + str(candidate_verified)
+            + str(baseline_verified) + " -> " + str(candidate_verified)
         )
     split = _split(baseline)
     fit_ids = set(split["fit"])
@@ -328,13 +328,8 @@ def run(out_dir: Path, ledger_out: Path) -> dict[str, Any]:
     for key, expected in (("delta", 1.0), ("ci_lower", 1.0), ("ci_upper", 1.0), ("n", 4)):
         if class_row.get(key) != expected:
             raise SystemExit(
-                "unexpected evidence "
-                + key
-                + "="
-                + repr(class_row.get(key))
-                + " (want "
-                + repr(expected)
-                + ")"
+                "unexpected evidence " + key + "=" + repr(class_row.get(key))
+                + " (want " + repr(expected) + ")"
             )
 
     # Standalone deterministic acceptance ledger. This evidence worktree has no
@@ -343,7 +338,9 @@ def run(out_dir: Path, ledger_out: Path) -> dict[str, Any]:
     # stacking duplicate skills on re-runs; cross-loop stacking is the merge
     # train's job.
     ledger = new_ledger(LEDGER_NAME)
-    ledger = apply_gate(ledger, gate=gate, proposal=proposal, heldout_id=heldout_doc["heldout_id"])
+    ledger = apply_gate(
+        ledger, gate=gate, proposal=proposal, heldout_id=heldout_doc["heldout_id"]
+    )
     if not ledger.get("active_skills") or not any(
         skill.get("id") == SKILL_ID for skill in ledger["active_skills"]
     ):
@@ -445,13 +442,8 @@ def run(out_dir: Path, ledger_out: Path) -> dict[str, Any]:
     ledger_out.parent.mkdir(parents=True, exist_ok=True)
     _dump(ledger_out, ledger)
     (out_dir / "summary.md").write_text(
-        _summary_markdown(
-            gate_result=gate_result,
-            gate=gate_payload,
-            class_row=class_row,
-            split=split,
-            proposal=proposal,
-        ),
+        _summary_markdown(gate_result=gate_result, gate=gate_payload, class_row=class_row,
+                          split=split, proposal=proposal),
         encoding="utf-8",
     )
     _write_checksums(out_dir)
@@ -486,15 +478,10 @@ def _summary_markdown(gate_result, gate, class_row, split, proposal) -> str:
         "",
         "| metric | baseline | candidate |",
         "|---|---|---|",
-        "| end-to-end verified | "
-        + str(metric["baseline"]["verified"])
-        + "/"
-        + str(metric["baseline"]["cases"])
-        + " | "
-        + str(metric["candidate"]["verified"])
-        + "/"
-        + str(metric["candidate"]["cases"])
-        + " |",
+        "| end-to-end verified | " + str(metric["baseline"]["verified"]) + "/"
+        + str(metric["baseline"]["cases"]) + " | "
+        + str(metric["candidate"]["verified"]) + "/"
+        + str(metric["candidate"]["cases"]) + " |",
         "",
         "Baseline = pre-in-place live records (all rejected). Candidate = in-place",
         "re-verification on the refrozen CWE-134 corpus (all verified). Both are",
@@ -503,63 +490,35 @@ def _summary_markdown(gate_result, gate, class_row, split, proposal) -> str:
         "",
         "## Gate (only acceptance authority)",
         "",
-        "- skill: "
-        + proposal["hypotheses"][0]["id"]
-        + " (proposal "
-        + proposal["proposal_id"]
-        + ")",
+        "- skill: " + proposal["hypotheses"][0]["id"] + " (proposal "
+        + proposal["proposal_id"] + ")",
         "- mechanism origin: engineering proposal (in-place window rewrite + call-target",
         "  rewrite, task-29/task-30); deterministic writer for the replay; the gate",
         "  alone accepts or rejects",
         "- split: " + split["rule"],
         "- **held-out gate cases (n=4):** " + ", ".join(split["holdout"]),
-        "- held-out verified rate: "
-        + str(gate["baseline_rate"])
-        + " -> "
-        + str(gate["candidate_rate"]),  # noqa: E501
+        "- held-out verified rate: " + str(gate["baseline_rate"]) + " -> " + str(gate["candidate_rate"]),  # noqa: E501
         "- paired Cliff's delta: **" + str(class_row.get("delta")) + "**",
-        "- bootstrap CI ("
-        + str(evidence.get("bootstrap_replicates"))
-        + " reps, seed "
-        + str(evidence.get("bootstrap_seed"))
-        + ", alpha "
-        + str(evidence.get("alpha"))
-        + "): **["
-        + str(class_row.get("ci_lower"))
-        + ", "
-        + str(class_row.get("ci_upper"))
-        + "]**",
-        "- per-class min sample: "
-        + str(evidence.get("min_sample_per_class"))
-        + " (uncontrolled-format-string n="
-        + str(class_row.get("n"))
-        + ")",
+        "- bootstrap CI (" + str(evidence.get("bootstrap_replicates")) + " reps, seed "
+        + str(evidence.get("bootstrap_seed")) + ", alpha " + str(evidence.get("alpha"))
+        + "): **[" + str(class_row.get("ci_lower")) + ", " + str(class_row.get("ci_upper")) + "]**",
+        "- per-class min sample: " + str(evidence.get("min_sample_per_class"))
+        + " (uncontrolled-format-string n=" + str(class_row.get("n")) + ")",
         "- minimum-improvement: " + json.dumps(gate.get("min_improvement")),
         "- mandatory fit failures pass; gate accepted: **" + str(gate["accepted"]) + "**",
         "",
         "| class | n | delta | ci_lower | ci_upper |",
         "|---|---|---|---|---|",
-        "| "
-        + FORMAT_CLASS
-        + " | "
-        + str(class_row.get("n"))
-        + " | "
-        + str(class_row.get("delta"))
-        + " | "
-        + str(class_row.get("ci_lower"))
-        + " | "
-        + str(class_row.get("ci_upper"))
-        + " |",
+        "| " + FORMAT_CLASS + " | " + str(class_row.get("n")) + " | "
+        + str(class_row.get("delta")) + " | " + str(class_row.get("ci_lower")) + " | "
+        + str(class_row.get("ci_upper")) + " |",
         "",
         "## Ledger injection",
         "",
         "- ledger revision: " + str(gate_result["injection"]["ledger_revision"]),
         "- active skill: " + str(gate_result["injection"]["active_skills"]),
-        "- in-place mechanism commit: "
-        + gate_result["injection"]["mechanism_commit"]
-        + " ("
-        + MECHANISM_COMMIT_SUBJECT
-        + ")",
+        "- in-place mechanism commit: " + gate_result["injection"]["mechanism_commit"]
+        + " (" + MECHANISM_COMMIT_SUBJECT + ")",
         "- mechanism branch: " + gate_result["injection"]["mechanism_commit_branch"],
         "- frozen 10/10 evidence commit: " + EVIDENCE_COMMIT,
         "- artifact hashes: " + json.dumps(gate_result["injection"]["artifacts"]),

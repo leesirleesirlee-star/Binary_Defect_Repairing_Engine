@@ -255,7 +255,9 @@ def test_forbidden_keys_are_rejected_inside_nested_objects(key: str) -> None:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("scenario", _golden_scenarios(), ids=lambda scenario: scenario["id"])
+@pytest.mark.parametrize(
+    "scenario", _golden_scenarios(), ids=lambda scenario: scenario["id"]
+)
 def test_golden_scenarios_match_pre_extraction_outputs(scenario: dict, tmp_path: Path) -> None:
     case = _copy_case(scenario["input_case"], tmp_path)
     artifact = _load_json(GOLDEN / scenario["artifact"])
@@ -311,7 +313,9 @@ def test_golden_scenarios_match_pre_extraction_outputs(scenario: dict, tmp_path:
 
 def test_golden_scenario_manifest_and_mode_invariants() -> None:
     scenarios = {scenario["id"]: scenario for scenario in _golden_scenarios()}
-    stderr_manifest = _load_json(GOLDEN / "expected/stderr_s11_injection/strategy-manifest.json")
+    stderr_manifest = _load_json(
+        GOLDEN / "expected/stderr_s11_injection/strategy-manifest.json"
+    )
     assert stderr_manifest["cave_path"] == "authorized_injection"
     assert stderr_manifest["injection"]["kind"] == "new_pt_load"
     assert stderr_manifest["injection"]["injected"]["p_flags"] == "RX"
@@ -324,10 +328,9 @@ def test_golden_scenario_manifest_and_mode_invariants() -> None:
     )
     assert juliet_manifest["site_source"] == "blind_localisation_prediction"
     assert juliet_manifest["reject_atoms"] == ["branch_error_block"]
-    assert (
-        juliet_manifest["site_vaddr"]
-        == scenarios["juliet_blind_site_override"]["site_override"]["address"]
-    )
+    assert juliet_manifest["site_vaddr"] == scenarios["juliet_blind_site_override"][
+        "site_override"
+    ]["address"]
 
     zero_manifest = _load_json(GOLDEN / "expected/zero_cave_stderr/strategy-manifest.json")
     assert zero_manifest["cave_path"] == "zero_cave"
@@ -419,7 +422,9 @@ def test_reproduces_recorded_s2_blind_evidence(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("scenario", _error_scenarios(), ids=lambda scenario: scenario["id"])
+@pytest.mark.parametrize(
+    "scenario", _error_scenarios(), ids=lambda scenario: scenario["id"]
+)
 def test_error_scenarios_match_pre_extraction_messages_and_codes(
     scenario: dict, tmp_path: Path
 ) -> None:
@@ -714,7 +719,9 @@ def test_import_does_not_load_benchmark_or_verify_modules() -> None:
 
 
 def test_package_strategy_schema_matches_historical_legacy_schema() -> None:
-    package_schema = Path(engine.__file__).with_name("legacy_s1_strategy_artifact_v1.schema.json")
+    package_schema = Path(engine.__file__).with_name(
+        "legacy_s1_strategy_artifact_v1.schema.json"
+    )
     assert package_schema.read_bytes() == LEGACY_TOOL_SCHEMA.read_bytes()
     provenance = _golden()["provenance"]
     assert _sha_file(package_schema) == provenance["package_strategy_schema_sha256"]

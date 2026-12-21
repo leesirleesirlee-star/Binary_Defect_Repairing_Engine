@@ -17,10 +17,14 @@ from pipeline.analyze import build_disassembly_view
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE_DIR = ROOT / "fixtures" / "null-deref-01"
 CONTRACT = json.loads((FIXTURE_DIR / "contract.json").read_text(encoding="utf-8"))
-MANIFEST = json.loads((FIXTURE_DIR / "fixture-manifest.json").read_text(encoding="utf-8"))
+MANIFEST = json.loads(
+    (FIXTURE_DIR / "fixture-manifest.json").read_text(encoding="utf-8")
+)
 POC = {"input": "A" * 64, "observed_output": {"signal": "SIGSEGV"}}
 CONTRACT_SHA = hashlib.sha256((FIXTURE_DIR / "contract.json").read_bytes()).hexdigest()
-OUTPUT_SCHEMA = json.loads((ROOT / "schemas" / "FixPlanV2.schema.json").read_text(encoding="utf-8"))
+OUTPUT_SCHEMA = json.loads(
+    (ROOT / "schemas" / "FixPlanV2.schema.json").read_text(encoding="utf-8")
+)
 SOURCE_MARKERS = (
     "vuln.c",
     "#include",
@@ -142,7 +146,9 @@ def test_fixplan_v2_schema_accepts_a_manifest_plan() -> None:
 
 
 def test_finding_matches_finding_v2_schema(view: dict, finding: dict) -> None:
-    schema = json.loads((ROOT / "schemas" / "FindingV2.schema.json").read_text(encoding="utf-8"))
+    schema = json.loads(
+        (ROOT / "schemas" / "FindingV2.schema.json").read_text(encoding="utf-8")
+    )
     jsonschema.validate(finding, schema)
 
 
@@ -191,7 +197,9 @@ def test_prompt_has_no_source_markers(view: dict, finding: dict) -> None:
         assert marker not in text
 
 
-def test_prompt_rejects_a_source_path_injected_through_the_view(view: dict, finding: dict) -> None:
+def test_prompt_rejects_a_source_path_injected_through_the_view(
+    view: dict, finding: dict
+) -> None:
     injected = json.loads(json.dumps(view))
     injected["elf"]["sha256"] = "fixtures/null-deref-01/build/vuln.c"
     with pytest.raises(ValueError, match="source material"):
@@ -214,7 +222,9 @@ def test_prompt_rejects_a_source_buffer_declaration(view: dict, finding: dict) -
         build_prompt_v2(CONTRACT, injected, view, POC)
 
 
-def test_provider_binds_v2_identity_and_keeps_the_raw_response(view: dict, finding: dict) -> None:
+def test_provider_binds_v2_identity_and_keeps_the_raw_response(
+    view: dict, finding: dict
+) -> None:
     plan = _plan()
     plan["fixture_id"] = "wrong-fixture"
     plan["defect_class"] = "use-after-free"
@@ -230,10 +240,14 @@ def test_provider_binds_v2_identity_and_keeps_the_raw_response(view: dict, findi
     assert bound["cwe"] == CONTRACT["cwe"]
     assert bound["contract_sha256"] == CONTRACT_SHA
     assert bound["model"]["prompt_sha256"] == record["prompt_sha256"]
-    assert record["prompt_sha256"] == build_prompt_v2(CONTRACT, finding, view, POC)["prompt_sha256"]
+    assert record["prompt_sha256"] == build_prompt_v2(
+        CONTRACT, finding, view, POC
+    )["prompt_sha256"]
 
 
-def test_provider_rejects_a_primitive_outside_the_contract(view: dict, finding: dict) -> None:
+def test_provider_rejects_a_primitive_outside_the_contract(
+    view: dict, finding: dict
+) -> None:
     plan = _plan()
     plan["primitive"]["name"] = "length_guard"
     _, record = _provider_record(plan, view, finding)
@@ -254,6 +268,10 @@ def test_contract_v2_requires_a_finding(view: dict) -> None:
 
 
 def test_explicit_plan_schema_version_selects_v2(view: dict, finding: dict) -> None:
-    contract = {key: value for key, value in CONTRACT.items() if key != "schema_version"}
-    _, record = _provider_record(_plan(), view, finding, contract=contract, plan_schema_version=2)
+    contract = {
+        key: value for key, value in CONTRACT.items() if key != "schema_version"
+    }
+    _, record = _provider_record(
+        _plan(), view, finding, contract=contract, plan_schema_version=2
+    )
     assert record["schema_valid"] is True

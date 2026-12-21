@@ -31,35 +31,12 @@ __all__ = ["FINAL_STUB_MNEMONICS", "MAX_CODE_BYTES", "MAX_DATA_BYTES", "certify_
 #: Mnemonics the compiled guard may contain: the model-authored whitelist from
 #: ``docs/interfaces/dsl-v1.md`` plus the engine-owned reject block (``syscall``
 #: and ``ud2``).  ``call``/``ret`` and any other mnemonic are a forbidden effect.
-FINAL_STUB_MNEMONICS = frozenset(
-    {
-        "mov",
-        "lea",
-        "xor",
-        "add",
-        "sub",
-        "cmp",
-        "test",
-        "inc",
-        "dec",
-        "nop",
-        "jmp",
-        "je",
-        "jne",
-        "jz",
-        "jnz",
-        "jb",
-        "jae",
-        "ja",
-        "jbe",
-        "jl",
-        "jle",
-        "jg",
-        "jge",
-        "syscall",
-        "ud2",
-    }
-)
+FINAL_STUB_MNEMONICS = frozenset({
+    "mov", "lea", "xor", "add", "sub", "cmp", "test", "inc", "dec", "nop",
+    "jmp", "je", "jne", "jz", "jnz", "jb", "jae", "ja", "jbe", "jl", "jle",
+    "jg", "jge",
+    "syscall", "ud2",
+})
 
 #: The engine reject block is exactly one ``write`` syscall plus one
 #: ``exit_group`` syscall.
@@ -114,14 +91,18 @@ def certify_guard(
             mnemonic in FINAL_STUB_MNEMONICS for mnemonic in mnemonics
         )
         checks["reject_block_present"] = (
-            sum(1 for mnemonic in mnemonics if mnemonic == "syscall") == EXPECTED_SYSCALLS
+            sum(1 for mnemonic in mnemonics if mnemonic == "syscall")
+            == EXPECTED_SYSCALLS
         )
         accepts = [
             instruction
             for instruction in decoded
-            if instruction.mnemonic == "jmp" and _immediate_target(instruction) == target_vaddr
+            if instruction.mnemonic == "jmp"
+            and _immediate_target(instruction) == target_vaddr
         ]
-        checks["single_accept_tail_jump"] = len(accepts) == 1 and accepts[0] is decoded[-1]
+        checks["single_accept_tail_jump"] = (
+            len(accepts) == 1 and accepts[0] is decoded[-1]
+        )
         evidence_instructions = [
             {
                 "address": f"0x{instruction.address:x}",

@@ -43,7 +43,9 @@ NOW = "2026-11-21T12:00:00Z"
 NOT_RUN = "not_run"
 PASS = "pass"
 FAIL = "fail"
-LIVE_OBSERVATIONS = ROOT / "docs" / "plan" / "evidence" / "g3" / "observations-candidate-wsl2.json"
+LIVE_OBSERVATIONS = (
+    ROOT / "docs" / "plan" / "evidence" / "g3" / "observations-candidate-wsl2.json"
+)
 LIVE_CANDIDATE_SHA = "c010c006b573b29a683540d128296bc94343e0d0c8bf73fc2c308b95aaa25b28"
 
 
@@ -96,7 +98,7 @@ def _selected_plan_guard() -> bytes:
 def _apply_edits(data: bytes, edits: list[tuple[int, bytes]]) -> bytes:
     patched = bytearray(data)
     for offset, payload in edits:
-        patched[offset : offset + len(payload)] = payload
+        patched[offset:offset + len(payload)] = payload
     return bytes(patched)
 
 
@@ -157,7 +159,7 @@ def _manifest(
                 "vaddr": _vaddr_for_offset(offset),
                 "file_offset": f"0x{offset:x}",
                 "size": len(payload),
-                "original_bytes": ORIGINAL[offset : offset + len(payload)].hex(),
+                "original_bytes": ORIGINAL[offset:offset + len(payload)].hex(),
                 "patch_bytes": payload.hex(),
             }
         )
@@ -197,7 +199,7 @@ def _manifest(
             "size": 5,
             "segment_index": 3,
             "segment_flags": "R-X",
-            "original_bytes": ORIGINAL[PATCH_OFFSET : PATCH_OFFSET + 5].hex(),
+            "original_bytes": ORIGINAL[PATCH_OFFSET:PATCH_OFFSET + 5].hex(),
             "patch_bytes": patch.hex(),
             "call_rel32": cave_vaddr - (PATCH_VADDR + 5),
             "target_cave_vaddr": f"0x{cave_vaddr:x}",
@@ -242,12 +244,12 @@ def _observations(
             "argv_sha256": _sha(json.dumps(case["argv"], separators=(",", ":")).encode()),
             "exit_code": expected.get("exit_code"),
             "signal": expected.get("signal"),
-            "stdout_b64": base64.b64encode(expected.get("stdout", "").encode("utf-8")).decode(
-                "ascii"
-            ),
-            "stderr_b64": base64.b64encode(expected.get("stderr", "").encode("utf-8")).decode(
-                "ascii"
-            ),
+            "stdout_b64": base64.b64encode(
+                expected.get("stdout", "").encode("utf-8")
+            ).decode("ascii"),
+            "stderr_b64": base64.b64encode(
+                expected.get("stderr", "").encode("utf-8")
+            ).decode("ascii"),
             "duration_ms": 3,
             "timed_out": False,
         }
@@ -288,7 +290,9 @@ def _kwargs_for(
     kwargs = _default_kwargs()
     kwargs["candidate_bytes"] = candidate
     kwargs["manifest"] = (
-        manifest if manifest is not None else _manifest(candidate, **(manifest_kwargs or {}))
+        manifest
+        if manifest is not None
+        else _manifest(candidate, **(manifest_kwargs or {}))
     )
     kwargs["observations"] = (
         observations if observations is not None else _observations(_sha(candidate))
@@ -442,7 +446,11 @@ def test_selected_plan_layout_without_length_compare_is_v4_not_run() -> None:
     """The printable checks are not a substitute for the 31-byte length bound."""
     code = bytearray(bytes.fromhex(SELECTED_PLAN_GUARD_HEX))
     code[34:38] = b"\x48\x90\x90\x90"  # NOP out `cmp rdx, 0x1f`, keep the layout
-    blob = bytes(code) + bytes(SELECTED_PLAN_MESSAGE_OFFSET - len(code)) + MESSAGE
+    blob = (
+        bytes(code)
+        + bytes(SELECTED_PLAN_MESSAGE_OFFSET - len(code))
+        + MESSAGE
+    )
     candidate = _candidate(blob=blob)
     kwargs = _kwargs_for(
         candidate,
@@ -462,7 +470,9 @@ def test_selected_plan_layout_without_length_compare_is_v4_not_run() -> None:
 def test_extended_compare_immediate_encoding_passes_v4() -> None:
     """`cmp rdx, 31` may be encoded as REX.W 81 /7 id; that still proves the bound."""
     compare = b"\x48\x81\xfa\x1f\x00\x00\x00"
-    tail = b"\xe9" + struct.pack("<i", STRCPY_PLT - (CAVE_VADDR + len(compare) + 5))
+    tail = b"\xe9" + struct.pack(
+        "<i", STRCPY_PLT - (CAVE_VADDR + len(compare) + 5)
+    )
     code = compare + tail
     candidate = _candidate(blob=code)
     kwargs = _kwargs_for(
@@ -534,7 +544,9 @@ def test_uncovered_candidate_change_rejects() -> None:
 
 
 def test_section_header_change_breaks_header_identity() -> None:
-    candidate = _apply_edits(_candidate(), [((0x3710 + 26 * 64 + 8), b"\x41")])
+    candidate = _apply_edits(
+        _candidate(), [((0x3710 + 26 * 64 + 8), b"\x41")]
+    )
     verdict = verify_candidate(**_kwargs_for(candidate))
     assert verdict["verdict"] == "rejected"
     assert _status(verdict, "V0-identity") == FAIL
@@ -676,7 +688,9 @@ def test_invalid_signal_rejects_in_v3() -> None:
 
 def test_missing_invalid_observation_is_v3_not_run_and_unverified() -> None:
     observations = _observations(_sha(_candidate()))
-    observations["cases"] = [case for case in observations["cases"] if case["id"] != "invalid-128"]
+    observations["cases"] = [
+        case for case in observations["cases"] if case["id"] != "invalid-128"
+    ]
     verdict = _verify(observations=observations)
     assert _status(verdict, "V3-invalid-response") == NOT_RUN
     assert verdict["verdict"] == "unverified"
@@ -689,7 +703,9 @@ def test_missing_32_byte_case_makes_v4_not_run() -> None:
     cases = json.loads(CASES_BYTES)
     cases["cases"] = [case for case in cases["cases"] if case["id"] != "invalid-32"]
     observations = _observations(_sha(_candidate()))
-    observations["cases"] = [case for case in observations["cases"] if case["id"] != "invalid-32"]
+    observations["cases"] = [
+        case for case in observations["cases"] if case["id"] != "invalid-32"
+    ]
     verdict = _verify(cases=cases, observations=observations)
     assert _status(verdict, "V4-boundary") == NOT_RUN
     assert verdict["verdict"] == "unverified"
@@ -697,7 +713,9 @@ def test_missing_32_byte_case_makes_v4_not_run() -> None:
 
 
 def test_unrecognised_guard_layout_makes_v4_not_run() -> None:
-    blob = b"\x90" * 10 + b"\xe9" + struct.pack("<i", STRCPY_PLT - (CAVE_VADDR + 10 + 5))
+    blob = b"\x90" * 10 + b"\xe9" + struct.pack(
+        "<i", STRCPY_PLT - (CAVE_VADDR + 10 + 5)
+    )
     candidate = _candidate(blob=blob)
     kwargs = _kwargs_for(
         candidate,
@@ -710,7 +728,11 @@ def test_unrecognised_guard_layout_makes_v4_not_run() -> None:
 
 
 def test_compare_after_copy_jump_makes_v4_fail() -> None:
-    blob = b"\xe9" + struct.pack("<i", STRCPY_PLT - (CAVE_VADDR + 5)) + b"\x83\xf8\x20"
+    blob = (
+        b"\xe9"
+        + struct.pack("<i", STRCPY_PLT - (CAVE_VADDR + 5))
+        + b"\x83\xf8\x20"
+    )
     candidate = _candidate(blob=blob)
     kwargs = _kwargs_for(
         candidate,
@@ -797,22 +819,14 @@ def _cli_args(tmp_path: Path, observations: dict[str, Any]) -> list[str]:
     candidate = _candidate()
     manifest = _manifest(candidate)
     return [
-        "--contract",
-        str(FIXTURE / "contract.json"),
-        "--cases",
-        str(FIXTURE / "cases" / "cases.json"),
-        "--observations",
-        str(_write_json(tmp_path / "observations.json", observations)),
-        "--manifest",
-        str(_write_json(tmp_path / "manifest.json", manifest)),
-        "--original-elf",
-        str(FIXTURE / "vuln.elf"),
-        "--candidate-elf",
-        str(_write_candidate(tmp_path)),
-        "--now",
-        NOW,
-        "--out",
-        str(tmp_path / "verdict.json"),
+        "--contract", str(FIXTURE / "contract.json"),
+        "--cases", str(FIXTURE / "cases" / "cases.json"),
+        "--observations", str(_write_json(tmp_path / "observations.json", observations)),
+        "--manifest", str(_write_json(tmp_path / "manifest.json", manifest)),
+        "--original-elf", str(FIXTURE / "vuln.elf"),
+        "--candidate-elf", str(_write_candidate(tmp_path)),
+        "--now", NOW,
+        "--out", str(tmp_path / "verdict.json"),
     ]
 
 
@@ -836,7 +850,9 @@ def test_cli_rejected_candidate_exits_one(
         if case_id == "invalid-64":
             observed.update(exit_code=-11, signal="SIGSEGV")
 
-    args = _cli_args(tmp_path, _observations(_sha(_candidate()), mutate=mutate))
+    args = _cli_args(
+        tmp_path, _observations(_sha(_candidate()), mutate=mutate)
+    )
     assert main(args) == 1
     verdict = json.loads((tmp_path / "verdict.json").read_text(encoding="utf-8"))
     _assert_schema_valid(verdict)
@@ -848,14 +864,10 @@ def test_cli_missing_candidate_inputs_exits_two(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     args = [
-        "--contract",
-        str(FIXTURE / "contract.json"),
-        "--cases",
-        str(FIXTURE / "cases" / "cases.json"),
-        "--observations",
-        str(FIXTURE / "observations-original.json"),
-        "--out",
-        str(tmp_path / "verdict.json"),
+        "--contract", str(FIXTURE / "contract.json"),
+        "--cases", str(FIXTURE / "cases" / "cases.json"),
+        "--observations", str(FIXTURE / "observations-original.json"),
+        "--out", str(tmp_path / "verdict.json"),
     ]
     assert main(args) == 2
     assert "requires --manifest" in capsys.readouterr().err
@@ -866,16 +878,11 @@ def test_cli_original_role_still_matches_g1_record(
 ) -> None:
     out = tmp_path / "original-check.json"
     args = [
-        "--role",
-        "original",
-        "--contract",
-        str(FIXTURE / "contract.json"),
-        "--cases",
-        str(FIXTURE / "cases" / "cases.json"),
-        "--observations",
-        str(FIXTURE / "observations-original.json"),
-        "--out",
-        str(out),
+        "--role", "original",
+        "--contract", str(FIXTURE / "contract.json"),
+        "--cases", str(FIXTURE / "cases" / "cases.json"),
+        "--observations", str(FIXTURE / "observations-original.json"),
+        "--out", str(out),
     ]
     assert main(args) == 0
     payload = json.loads(out.read_text(encoding="utf-8"))
@@ -914,7 +921,9 @@ def test_cli_write_boundary_emits_a_separate_error_document(
         "original_sha256": "0" * 64,
         "criteria": [],
     }
-    monkeypatch.setattr(verdict_module, "verify_candidate", lambda *args, **kwargs: malformed)
+    monkeypatch.setattr(
+        verdict_module, "verify_candidate", lambda *args, **kwargs: malformed
+    )
     args = _cli_args(tmp_path, _observations(_sha(_candidate())))
     assert main(args) == 2
     payload = json.loads((tmp_path / "verdict.json").read_text(encoding="utf-8"))

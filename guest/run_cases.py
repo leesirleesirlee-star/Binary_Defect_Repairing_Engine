@@ -144,7 +144,6 @@ def _unprivileged_ids() -> tuple[int, int]:
     """Resolve the unprivileged guest uid/gid used for S1 candidate runs."""
     try:
         import pwd
-
         entry = pwd.getpwnam("nobody")
         return entry.pw_uid, entry.pw_gid
     except (ImportError, KeyError):
@@ -152,7 +151,8 @@ def _unprivileged_ids() -> tuple[int, int]:
 
 
 def _cgroup_available() -> bool:
-    return (CGROUP_ROOT / "cgroup.controllers").is_file() and os.access(CGROUP_ROOT, os.W_OK)
+    return (CGROUP_ROOT / "cgroup.controllers").is_file() and os.access(
+        CGROUP_ROOT, os.W_OK)
 
 
 def _enable_cgroup_controllers(cgroup_dir: Path) -> None:
@@ -255,11 +255,8 @@ def _isolate_child_namespaces() -> None:
 
     libc = ctypes.CDLL(None, use_errno=True)
     libc.mount.argtypes = [
-        ctypes.c_char_p,
-        ctypes.c_char_p,
-        ctypes.c_char_p,
-        ctypes.c_ulong,
-        ctypes.c_char_p,
+        ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p,
+        ctypes.c_ulong, ctypes.c_char_p,
     ]
     libc.mount.restype = ctypes.c_int
     ms_rec = 0x4000
@@ -272,20 +269,12 @@ def _isolate_child_namespaces() -> None:
         raise OSError(errno, f"cannot make mount propagation private: {os.strerror(errno)}")
     options = f"size={PRIVATE_TMPFS_BYTES},mode=1777".encode("ascii")
     for mount_point in PRIVATE_TMPFS_MOUNTS:
-        if (
-            libc.mount(
-                b"tmpfs",
-                mount_point.encode("ascii"),
-                b"tmpfs",
-                ms_nosuid | ms_nodev | ms_noexec,
-                options,
-            )
-            != 0
-        ):
+        if libc.mount(b"tmpfs", mount_point.encode("ascii"), b"tmpfs",
+                      ms_nosuid | ms_nodev | ms_noexec, options) != 0:
             errno = ctypes.get_errno()
             raise OSError(
-                errno, f"cannot mount private tmpfs on {mount_point}: {os.strerror(errno)}"
-            )
+                errno,
+                f"cannot mount private tmpfs on {mount_point}: {os.strerror(errno)}")
 
 
 def _make_child_preexec(uid: int, gid: int, cgroup_dir: Path | None, timeout: float):
@@ -299,30 +288,22 @@ def _make_child_preexec(uid: int, gid: int, cgroup_dir: Path | None, timeout: fl
         _isolate_child_namespaces()
         if sys.platform.startswith("linux"):
             import resource
-
             cpu_limit = max(1, int(timeout) + 2)
             resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
             resource.setrlimit(resource.RLIMIT_CPU, (cpu_limit, cpu_limit))
-            resource.setrlimit(
-                resource.RLIMIT_AS, (CHILD_MEMORY_LIMIT_BYTES, CHILD_MEMORY_LIMIT_BYTES)
-            )
-            resource.setrlimit(
-                resource.RLIMIT_FSIZE, (CHILD_FILE_SIZE_LIMIT_BYTES, CHILD_FILE_SIZE_LIMIT_BYTES)
-            )
+            resource.setrlimit(resource.RLIMIT_AS,
+                               (CHILD_MEMORY_LIMIT_BYTES, CHILD_MEMORY_LIMIT_BYTES))
+            resource.setrlimit(resource.RLIMIT_FSIZE,
+                               (CHILD_FILE_SIZE_LIMIT_BYTES, CHILD_FILE_SIZE_LIMIT_BYTES))
             resource.setrlimit(resource.RLIMIT_NPROC, (CHILD_NPROC_LIMIT, CHILD_NPROC_LIMIT))
         os.setgroups([])  # must fail closed: no inherited supplementary groups
         os.setgid(gid)
         os.setuid(uid)
-
     return drop
 
 
 def _run_one_s1(
-    elf: Path,
-    case: dict,
-    *,
-    base_dir: Path,
-    timeout: float,
+    elf: Path, case: dict, *, base_dir: Path, timeout: float,
     sandbox: _Sandbox | None = None,
 ) -> dict:
     """Execute one S1 case with raw stdin, explicit env and isolated cleanup.
@@ -340,8 +321,7 @@ def _run_one_s1(
         raise ValueError("case.argv must be a non-empty list of strings")
     env = case.get("env")
     if not isinstance(env, dict) or not all(
-        isinstance(k, str) and isinstance(v, str) for k, v in env.items()
-    ):
+            isinstance(k, str) and isinstance(v, str) for k, v in env.items()):
         raise ValueError("case.env must map strings to strings")
     stdin_ref = case.get("stdin_path")
     stdin_handle = subprocess.DEVNULL
@@ -367,11 +347,8 @@ def _run_one_s1(
                 if sandbox.cgroup_dir is None:
                     raise ValueError("S1 isolated mode requires a per-case cgroup v2")
                 preexec = _make_child_preexec(
-                    sandbox.uid,
-                    sandbox.gid,
-                    sandbox.cgroup_dir,
-                    sandbox.timeout if sandbox.timeout > 0 else timeout,
-                )
+                    sandbox.uid, sandbox.gid, sandbox.cgroup_dir,
+                    sandbox.timeout if sandbox.timeout > 0 else timeout)
         start = time.monotonic()
         try:
             proc = subprocess.Popen(
@@ -396,8 +373,7 @@ def _run_one_s1(
         def kill_tree() -> None:
             if not _kill_cgroup(sandbox.cgroup_dir if sandbox is not None else None):
                 cleanup_errors.append(
-                    RuntimeError("cgroup cleanup could not be confirmed (fail closed)")
-                )
+                    RuntimeError("cgroup cleanup could not be confirmed (fail closed)"))
             _kill_process_group(proc.pid)
 
         def read_capped(name: str, stream) -> None:
@@ -477,9 +453,11 @@ def _harden_path(path: Path, mode: int) -> None:
 
 def _run_s1(input_path: Path, out_path: Path, elf: Path, timeout: float) -> dict:
     if not hasattr(os, "geteuid") or os.geteuid() != 0:
-        raise ValueError("S1 isolated mode requires root inside the guest to protect frozen inputs")
+        raise ValueError(
+            "S1 isolated mode requires root inside the guest to protect frozen inputs")
     if not _cgroup_available():
-        raise ValueError("S1 isolated mode requires a writable cgroup v2 mount at /sys/fs/cgroup")
+        raise ValueError(
+            "S1 isolated mode requires a writable cgroup v2 mount at /sys/fs/cgroup")
     base_dir = input_path.resolve().parent
     spec = json.loads(input_path.read_text(encoding="utf-8"))
     if not isinstance(spec, dict) or spec.get("schema_version") != "S1GuestInputV1":
@@ -558,23 +536,20 @@ def _run_s1(input_path: Path, out_path: Path, elf: Path, timeout: float) -> dict
             try:
                 _apply_cgroup_limits(case_cgroup)
                 sandbox = _Sandbox(
-                    work_dir=work_dir, uid=uid, gid=gid, cgroup_dir=case_cgroup, timeout=timeout
-                )
+                    work_dir=work_dir, uid=uid, gid=gid, cgroup_dir=case_cgroup,
+                    timeout=timeout)
                 try:
-                    observations.append(
-                        _run_one_s1(elf, case, base_dir=base_dir, timeout=timeout, sandbox=sandbox)
-                    )
+                    observations.append(_run_one_s1(
+                        elf, case, base_dir=base_dir, timeout=timeout, sandbox=sandbox))
                 finally:
                     if not _kill_cgroup(case_cgroup):
                         raise RuntimeError(
-                            "cgroup cleanup could not be confirmed for a case (fail closed)"
-                        )
+                            "cgroup cleanup could not be confirmed for a case (fail closed)")
                     shutil.rmtree(work_dir, ignore_errors=True)
             finally:
                 if case_cgroup.exists() and not _kill_cgroup(case_cgroup):
                     raise RuntimeError(
-                        "cgroup cleanup could not be confirmed for a case (fail closed)"
-                    )
+                        "cgroup cleanup could not be confirmed for a case (fail closed)")
     finally:
         shutil.rmtree(work_root, ignore_errors=True)
         if not _kill_cgroup(run_cgroup):
@@ -625,9 +600,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.s1_input is not None:
         if args.fixture is not None or args.elf is None:
-            print(
-                "--s1-input requires --elf and cannot be combined with --fixture", file=sys.stderr
-            )
+            print("--s1-input requires --elf and cannot be combined with "
+                  "--fixture", file=sys.stderr)
             return 2
         try:
             summary = _run_s1(args.s1_input, args.out, args.elf.resolve(), args.timeout)

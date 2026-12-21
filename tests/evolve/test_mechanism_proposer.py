@@ -15,15 +15,8 @@ from pipeline.evolve.mechanism_proposer import (
 )
 
 
-def _facts(
-    case_id: str,
-    *,
-    window: bool = True,
-    cave: bool = False,
-    call: bool = True,
-    rewrite: bool = False,
-    apply_supported: dict | None = None,
-) -> dict:
+def _facts(case_id: str, *, window: bool = True, cave: bool = False, call: bool = True,
+           rewrite: bool = False, apply_supported: dict | None = None) -> dict:
     supported = {
         "guard-redirect-stub": cave,
         "skip-nop5": False,
@@ -107,11 +100,18 @@ def test_propose_rejects_unknown_cases_and_duplicate_facts() -> None:
         propose([], [_facts("case-a"), _facts("case-a")])
 
 
+
 def test_prepared_case_facts_are_derived_without_engine_fixture() -> None:
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[2]
-    format_case = root / "benchmark" / "b-line" / "cases" / "juliet-cwe134-char_console_printf-01"
+    format_case = (
+        root
+        / "benchmark"
+        / "b-line"
+        / "cases"
+        / "juliet-cwe134-char_console_printf-01"
+    )
     facts = evaluate_case_facts(format_case)
     assert facts["prepared"] is True
     assert facts["defect_class"] == "uncontrolled-format-string"
@@ -124,10 +124,17 @@ def test_prepared_store_case_offers_guard_and_refuses_skip() -> None:
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[2]
-    store_case = root / "benchmark" / "b-line" / "cases" / "juliet-cwe121-CWE129_fgets-01"
+    store_case = (
+        root
+        / "benchmark"
+        / "b-line"
+        / "cases"
+        / "juliet-cwe121-CWE129_fgets-01"
+    )
     facts = evaluate_case_facts(store_case)
     assert facts["prepared"] is True
     assert facts["defect_class"] == "stack-buffer-overflow"
     assert facts["preconditions"]["guard-redirect-stub"]["ok"] is True
     assert facts["preconditions"]["skip-nop5"]["ok"] is False
     assert facts["preconditions"]["literalize-inplace-window"]["ok"] is False
+

@@ -177,7 +177,9 @@ def extract_failures(sweep: dict[str, Any]) -> list[SweepFailure]:
         if not isinstance(input_sha, str) or not input_sha:
             raise EvolveError(f"sweep failure {case_id!r} has no input_sha256")
         reject_reason = case.get("reject_reason")
-        if reject_reason is not None and (not isinstance(reject_reason, str) or not reject_reason):
+        if reject_reason is not None and (
+            not isinstance(reject_reason, str) or not reject_reason
+        ):
             raise EvolveError(f"sweep failure {case_id!r} has a non-string reject_reason")
         defect_class = case.get("defect_class")
         if defect_class is not None and not isinstance(defect_class, str):
@@ -262,9 +264,9 @@ def propose(sweep: dict[str, Any], *, writer: HypothesisWriter) -> dict[str, Any
             raise EvolveError(f"duplicate hypothesis id {hypothesis.id!r}")
         hypotheses[hypothesis.id] = hypothesis
     ordered = [hypotheses[key].as_dict() for key in sorted(hypotheses)]
-    proposal_id = (
-        "propose-" + _sha256_json({"sweep": context.as_dict(), "hypotheses": ordered})[:16]
-    )
+    proposal_id = "propose-" + _sha256_json(
+        {"sweep": context.as_dict(), "hypotheses": ordered}
+    )[:16]
     return {
         "schema_version": SCHEMA_VERSION,
         "proposal_id": proposal_id,

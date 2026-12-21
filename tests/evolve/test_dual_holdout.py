@@ -150,7 +150,9 @@ def test_measurement_rate_is_recorded_on_result_ledger_and_curve() -> None:
         (["mandatory-1"], ["mandatory-1"]),
     ],
 )
-def test_measurement_contamination_refuses(measurement_ids: list[str], leaked: list[str]) -> None:
+def test_measurement_contamination_refuses(
+    measurement_ids: list[str], leaked: list[str]
+) -> None:
     gate = _gate(measurement_ids=measurement_ids, measurement_rate=0.99)
     assert gate.accepted is False
     assert gate.measurement_contaminated == leaked
@@ -206,7 +208,9 @@ def test_gap_at_or_below_threshold_does_not_rotate() -> None:
     gate = _gate(measurement_rate=0.9, reserve_ids=RESERVE_IDS)
     assert gate.accepted is True
     assert gate.goodhart is None
-    gate = _gate(measurement_rate=0.9, reserve_ids=RESERVE_IDS, goodhart_threshold=0.05)
+    gate = _gate(
+        measurement_rate=0.9, reserve_ids=RESERVE_IDS, goodhart_threshold=0.05
+    )
     assert gate.accepted is False
     assert gate.goodhart is not None
     assert gate.goodhart["threshold"] == 0.05
@@ -325,12 +329,14 @@ def test_twelve_round_simulation_keeps_the_gap_bounded() -> None:
         candidate_repaired = set(sorted(gate_ids)[:repaired_count])
         baseline = {
             "cases": [
-                {"id": case_id, "repaired": case_id in baseline_repaired} for case_id in gate_ids
+                {"id": case_id, "repaired": case_id in baseline_repaired}
+                for case_id in gate_ids
             ]
         }
         candidate = {
             "cases": [
-                {"id": case_id, "repaired": case_id in candidate_repaired} for case_id in gate_ids
+                {"id": case_id, "repaired": case_id in candidate_repaired}
+                for case_id in gate_ids
             ]
         }
         sweep = {

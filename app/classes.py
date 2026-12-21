@@ -550,7 +550,8 @@ def _plan_copy(
     )
     return {
         "title_zh": (
-            f"方案 A · {info['name_zh']}的{primitive_info['name_zh']}桩（审计原语 {primitive}）"
+            f"方案 A · {info['name_zh']}的{primitive_info['name_zh']}桩"
+            f"（审计原语 {primitive}）"
         ),
         "title_en": (
             f"Plan A · {info['name_en']} {primitive_info['name_en']} stub "
@@ -566,7 +567,8 @@ def _plan_copy(
             f"{reject_en}."
         ),
         "scope_zh": (
-            f"仅替换该调用点的 5 字节 rel32 调用，不移动既有函数体；{info['plan_note_zh']}"
+            f"仅替换该调用点的 5 字节 rel32 调用，不移动既有函数体；"
+            f"{info['plan_note_zh']}"
         ),
         "scope_en": (
             "Only the 5-byte rel32 call at the site is redirected; no function body is moved. "
@@ -645,12 +647,9 @@ def plan_card(
             parameters=parameters,
             literal_format=literal_format,
         ),
-        **{
-            key: value
-            for key, value in _alternative_copy(
-                defect_class, function=function, address=address
-            ).items()
-        },
+        **{key: value for key, value in _alternative_copy(
+            defect_class, function=function, address=address
+        ).items()},
     }
 
 

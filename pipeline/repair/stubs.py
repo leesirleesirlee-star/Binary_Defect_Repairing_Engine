@@ -120,7 +120,8 @@ def _capacity(parameters: dict) -> int:
         raise StubError(f"capacity_bytes must be unsigned and positive, got {capacity}")
     if capacity > _MAX_CAPACITY:
         raise StubError(
-            f"capacity_bytes={capacity} exceeds the supported immediate range 1..{_MAX_CAPACITY}"
+            f"capacity_bytes={capacity} exceeds the supported immediate range "
+            f"1..{_MAX_CAPACITY}"
         )
     return capacity
 
@@ -218,7 +219,9 @@ def _emit(
         raise StubError(f"{primitive}: data {len(data)} bytes exceeds {DATA_LIMIT}")
     data_vaddr = entry_vaddr + code_size
     if assembled.labels.get(data_label) != data_vaddr:
-        raise StubError(f"{primitive}: data label {data_label!r} is not immediately after the code")
+        raise StubError(
+            f"{primitive}: data label {data_label!r} is not immediately after the code"
+        )
 
     labels = dict(assembled.labels)
     return StubPlan(
@@ -272,7 +275,8 @@ def build_stub(
     """
     if primitive not in PRIMITIVES:
         raise StubError(
-            f"unsupported primitive {primitive!r}; expected one of {', '.join(PRIMITIVES)}"
+            f"unsupported primitive {primitive!r}; expected one of "
+            f"{', '.join(PRIMITIVES)}"
         )
     if isinstance(entry_vaddr, bool) or not isinstance(entry_vaddr, int):
         raise StubError("entry_vaddr must be an integer virtual address")

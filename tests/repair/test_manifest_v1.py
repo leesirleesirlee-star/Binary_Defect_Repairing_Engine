@@ -82,7 +82,11 @@ def test_build_manifest_v1_is_the_opt_in_switch(tmp_path: Path) -> None:
 
 def test_official_schema_contract_matches_mapping(tmp_path: Path) -> None:
     """The checked-in EditManifestV1 schema and the mapper agree on the contract."""
-    schema_path = Path(__file__).resolve().parents[2] / "schemas" / "EditManifestV1.schema.json"
+    schema_path = (
+        Path(__file__).resolve().parents[2]
+        / "schemas"
+        / "EditManifestV1.schema.json"
+    )
     assert schema_path.exists(), "official EditManifestV1 schema is missing"
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
     properties = schema["properties"]
@@ -94,7 +98,9 @@ def test_official_schema_contract_matches_mapping(tmp_path: Path) -> None:
     assert properties["preview"]["properties"]["candidate_written"]["const"] is False
     assert properties["verdict"]["type"] == "null"
 
-    mapped = to_edit_manifest_v1(_manifest(write_synthetic_elf(tmp_path / "synthetic.elf")))
+    mapped = to_edit_manifest_v1(
+        _manifest(write_synthetic_elf(tmp_path / "synthetic.elf"))
+    )
     assert set(mapped) <= set(properties)
     assert set(schema["required"]) <= set(mapped)
     validate_edit_manifest_v1(mapped)
@@ -145,28 +151,17 @@ def test_v1_rejects_candidate_or_verdict(tmp_path: Path) -> None:
 def test_cli_v1_writes_schema_valid_manifest(tmp_path: Path) -> None:
     path = write_synthetic_elf(tmp_path / "synthetic.elf")
     out = tmp_path / "edit-manifest.json"
-    rc = patch_writer.main(
-        [
-            "--elf",
-            str(path),
-            "--patch-site",
-            hex(PATCH_SITE_VADDR),
-            "--cave",
-            hex(CAVE_VADDR),
-            "--strcpy-plt",
-            hex(STRCPY_PLT_VADDR),
-            "--cave-limit",
-            hex(RESERVED_END),
-            "--fixture-id",
-            "synthetic-tail",
-            "--plan-id",
-            "plan-cli-1",
-            "--manifest-version",
-            "v1",
-            "--out",
-            str(out),
-        ]
-    )
+    rc = patch_writer.main([
+        "--elf", str(path),
+        "--patch-site", hex(PATCH_SITE_VADDR),
+        "--cave", hex(CAVE_VADDR),
+        "--strcpy-plt", hex(STRCPY_PLT_VADDR),
+        "--cave-limit", hex(RESERVED_END),
+        "--fixture-id", "synthetic-tail",
+        "--plan-id", "plan-cli-1",
+        "--manifest-version", "v1",
+        "--out", str(out),
+    ])
     assert rc == 0
     manifest = json.loads(out.read_text())
     assert manifest["schema_version"] == 1

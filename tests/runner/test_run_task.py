@@ -83,7 +83,8 @@ def _write_decision(var_root: Path, decision: str = "proceed") -> None:
         "step_id": "decision",
         "ts": "2026-11-22T00:00:00Z",
         "source": "gui",
-        "payload": {"request_id": "decision-1", "kind": "audit_decision", "decision": decision},
+        "payload": {"request_id": "decision-1", "kind": "audit_decision",
+                    "decision": decision},
     }
     path.write_text(json.dumps(record) + "\n", encoding="utf-8")
 
@@ -129,7 +130,9 @@ def _observations(candidate: bytes) -> dict:
         rows.append(
             {
                 "id": case["id"],
-                "argv_sha256": _sha_bytes(json.dumps(case["argv"], separators=(",", ":")).encode()),
+                "argv_sha256": _sha_bytes(
+                    json.dumps(case["argv"], separators=(",", ":")).encode()
+                ),
                 "exit_code": expected.get("exit_code"),
                 "signal": expected.get("signal"),
                 "stdout_b64": base64.b64encode(expected.get("stdout", "").encode()).decode(),
@@ -147,7 +150,9 @@ def _observations(candidate: bytes) -> dict:
     }
 
 
-def test_runner_runs_repair_and_skips_verify_without_observations(tmp_path: Path, capsys) -> None:
+def test_runner_runs_repair_and_skips_verify_without_observations(
+    tmp_path: Path, capsys
+) -> None:
     task = _task()
     task["plan"] = "docs/audit/fix-plan-v1.json"  # explicit override of the default
     assert _run(tmp_path, task) == 0
@@ -173,17 +178,15 @@ def test_runner_runs_repair_and_skips_verify_without_observations(tmp_path: Path
         assert (artifacts / name).is_file()
     schema = json.loads((REPO / "schemas" / "CandidateV1.schema.json").read_text(encoding="utf-8"))
     jsonschema.validate(json.loads((artifacts / "candidate-v1.json").read_text()), schema)
-    applied = [
-        item["display_path"]
-        for record in records
-        if record["type"] == "file_change" and record["payload"]["stage"] == "applied"
-        for item in record["payload"]["files"]
-    ]
+    applied = [item["display_path"] for record in records if record["type"] == "file_change"
+               and record["payload"]["stage"] == "applied" for item in record["payload"]["files"]]
     assert applied == ["candidate.elf", "edit-manifest.json", "candidate-v1.json"]
     assert _sha(artifacts / "candidate.elf") in json.dumps(records)
 
 
-def test_runner_records_verdict_from_synthetic_observations(tmp_path: Path, capsys) -> None:
+def test_runner_records_verdict_from_synthetic_observations(
+    tmp_path: Path, capsys
+) -> None:
     candidate = _seed_candidate(tmp_path)
     capsys.readouterr()
 
@@ -274,12 +277,8 @@ def test_runner_accepts_proceed_decision_from_task_state(tmp_path: Path) -> None
 
 def test_runner_records_honest_cancel_terminal(tmp_path: Path, capsys) -> None:
     task = _task()
-    task["execution"] = {
-        "run_id": "run_test",
-        "status": "cancelled",
-        "terminal": True,
-        "reason_code": "user_cancelled",
-    }
+    task["execution"] = {"run_id": "run_test", "status": "cancelled", "terminal": True,
+                         "reason_code": "user_cancelled"}
     assert _run(tmp_path, task) == 5
     summary = json.loads(capsys.readouterr().out)
     assert summary["execution"] == "cancelled"
@@ -355,6 +354,7 @@ def test_runner_refuses_binary_digest_mismatch(tmp_path: Path) -> None:
     assert not (tmp_path / "events" / f"{TASK_ID}.jsonl").exists()
 
 
+
 # ---------------------------------------------------------------------------
 # WS2b general RepairJobV1 -> fixed Jobs S1 service dispatch
 # ---------------------------------------------------------------------------
@@ -416,10 +416,8 @@ def _general_task(*, with_strategy: bool = True) -> dict:
     }
     if with_strategy:
         digest = run_task._general_s1_approval_digest(
-            job,
-            strategy,
-            request_fingerprint=_SHA_D,
-        )
+        job, strategy, request_fingerprint=_SHA_D,
+    )
         task["review_binding_digest"] = digest
         task["approval"] = {
             "approved": True,
@@ -471,8 +469,7 @@ def _s1_result(*, verified: bool) -> dict:
 
 
 def test_general_s1_task_without_frozen_strategy_is_not_dispatched(
-    tmp_path: Path,
-    monkeypatch,
+    tmp_path: Path, monkeypatch,
 ) -> None:
     task = _general_task(with_strategy=False)
     _write_task(tmp_path, task)
@@ -490,8 +487,7 @@ def test_general_s1_task_without_frozen_strategy_is_not_dispatched(
 
 
 def test_general_s1_task_rejects_stale_strategy_approval(
-    tmp_path: Path,
-    monkeypatch,
+    tmp_path: Path, monkeypatch,
 ) -> None:
     task = _general_task()
     task["strategy_artifact"]["size"] += 1
@@ -509,8 +505,7 @@ def test_general_s1_task_rejects_stale_strategy_approval(
 
 
 def test_general_s1_runner_rejects_malformed_nested_job_records(
-    tmp_path: Path,
-    monkeypatch,
+    tmp_path: Path, monkeypatch,
 ) -> None:
     malformed_values = [
         ("admission", []),
@@ -533,8 +528,7 @@ def test_general_s1_runner_rejects_malformed_nested_job_records(
 
 
 def test_general_s1_runner_rejects_malformed_approval_record(
-    tmp_path: Path,
-    monkeypatch,
+    tmp_path: Path, monkeypatch,
 ) -> None:
     task = _general_task()
     task["approval"] = []
@@ -550,8 +544,7 @@ def test_general_s1_runner_rejects_malformed_approval_record(
 
 
 def test_general_s1_runner_uses_jobs_cli_and_preserves_verified_result(
-    tmp_path: Path,
-    monkeypatch,
+    tmp_path: Path, monkeypatch,
 ) -> None:
     task = _general_task()
     _write_task(tmp_path, task)
@@ -571,10 +564,7 @@ def test_general_s1_runner_uses_jobs_cli_and_preserves_verified_result(
     summary = run_task.run_task(GENERAL_TASK_ID, var_root=tmp_path, repo_root=REPO)
 
     assert captured["command"] == [
-        sys.executable,
-        "-m",
-        "pipeline.jobs",
-        "execute-s1",
+        sys.executable, "-m", "pipeline.jobs", "execute-s1",
     ]
     assert captured["repo_root"] == REPO
     assert captured["payload"] == {
@@ -595,8 +585,7 @@ def test_general_s1_runner_uses_jobs_cli_and_preserves_verified_result(
 
 
 def test_general_s1_runner_keeps_missing_behaviour_proof_unverified(
-    tmp_path: Path,
-    monkeypatch,
+    tmp_path: Path, monkeypatch,
 ) -> None:
     task = _general_task()
     _write_task(tmp_path, task)
@@ -644,7 +633,6 @@ def test_cli_process_can_send_json_on_stdin_without_host_binary_execution() -> N
     assert result.returncode == 0
     assert result.stdout == payload
 
-
 # ---------------------------------------------------------------------------
 # G4.1 live mode (audit_mode=live, live_guest)
 # ---------------------------------------------------------------------------
@@ -659,27 +647,12 @@ def _live_task() -> dict:
         "status": "completed",
         "model": "deepseek-v4-pro",
         "runs": [
-            {
-                "run_index": 1,
-                "schema_valid": True,
-                "plan_sha256": "a" * 64,
-                "plan_path": "var/audit/x/run-1.json",
-                "usage": {"total_tokens": 10},
-            },
-            {
-                "run_index": 2,
-                "schema_valid": True,
-                "plan_sha256": "b" * 64,
-                "plan_path": "var/audit/x/run-2.json",
-                "usage": {"total_tokens": 11},
-            },
-            {
-                "run_index": 3,
-                "schema_valid": False,
-                "plan_sha256": "c" * 64,
-                "plan_path": "var/audit/x/run-3.json",
-                "usage": {"total_tokens": 12},
-            },
+            {"run_index": 1, "schema_valid": True, "plan_sha256": "a" * 64,
+             "plan_path": "var/audit/x/run-1.json", "usage": {"total_tokens": 10}},
+            {"run_index": 2, "schema_valid": True, "plan_sha256": "b" * 64,
+             "plan_path": "var/audit/x/run-2.json", "usage": {"total_tokens": 11}},
+            {"run_index": 3, "schema_valid": False, "plan_sha256": "c" * 64,
+             "plan_path": "var/audit/x/run-3.json", "usage": {"total_tokens": 12}},
         ],
     }
     task["selected_plan"] = {
@@ -778,7 +751,9 @@ def test_runner_live_plan_needs_the_approval_binding(tmp_path: Path, capsys) -> 
     assert not (tmp_path / "artifacts" / TASK_ID / "candidate.elf").exists()
 
 
-def test_runner_live_guest_uses_fresh_observations(tmp_path: Path, monkeypatch, capsys) -> None:
+def test_runner_live_guest_uses_fresh_observations(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
     candidate = _seed_candidate(tmp_path)
     capsys.readouterr()
     task = _live_task()
@@ -792,11 +767,8 @@ def test_runner_live_guest_uses_fresh_observations(tmp_path: Path, monkeypatch, 
     assert summary["execution"] == "completed"
 
     records = _journal(tmp_path)
-    guest = [
-        record
-        for record in records
-        if record["type"] == "verification" and record["payload"].get("kind") == "guest"
-    ]
+    guest = [record for record in records
+             if record["type"] == "verification" and record["payload"].get("kind") == "guest"]
     assert len(guest) == 1
     assert guest[0]["payload"]["status"] == "passed"
     assert guest[0]["payload"]["environment"]["kernel"] == "fake"
@@ -933,7 +905,8 @@ def test_runner_template_mode_skips_ai_audit_and_still_requires_decision(
         _write_task(tmp_path, _template_task(plan_relative))  # no persisted decision
         calls: list[list[str]] = []
         monkeypatch.setattr(run_task, "_run_cli_process", _fake_schema2_cli(calls))
-        assert main(["--task", TASK_ID, "--var-root", str(tmp_path), "--repo-root", str(REPO)]) == 0
+        assert main(["--task", TASK_ID, "--var-root", str(tmp_path),
+                     "--repo-root", str(REPO)]) == 0
         summary = json.loads(capsys.readouterr().out)
         assert summary["reason_code"] == "decision_missing"
         assert len(calls) == 1  # analysis only; repair/verify never ran
@@ -956,7 +929,8 @@ def test_runner_template_mode_records_provenance_and_never_claims_success(
         _write_decision(tmp_path)
         calls: list[list[str]] = []
         monkeypatch.setattr(run_task, "_run_cli_process", _fake_schema2_cli(calls))
-        assert main(["--task", TASK_ID, "--var-root", str(tmp_path), "--repo-root", str(REPO)]) == 0
+        assert main(["--task", TASK_ID, "--var-root", str(tmp_path),
+                     "--repo-root", str(REPO)]) == 0
         summary = json.loads(capsys.readouterr().out)
         assert summary["execution"] == "completed"
         assert summary["reason_code"] is None
@@ -969,11 +943,9 @@ def test_runner_template_mode_records_provenance_and_never_claims_success(
         assert _errors(records)["audit"] == "template_plan_no_ai_audit"
         assert "satisfied_by_signed_g2" not in json.dumps(records)
         assert "verified_against_stated_criteria" not in json.dumps(records)
-        evaluations = [
-            record["payload"]
-            for record in records
-            if record["type"] == "verification" and record["payload"].get("kind") == "evaluation"
-        ]
+        evaluations = [record["payload"] for record in records
+                       if record["type"] == "verification"
+                       and record["payload"].get("kind") == "evaluation"]
         assert evaluations and evaluations[0]["verdict"] == "unverified"
 
         artifacts = tmp_path / "artifacts" / TASK_ID
@@ -995,3 +967,4 @@ def test_runner_template_mode_records_provenance_and_never_claims_success(
         assert "--observations" not in verify
     finally:
         plan_path.unlink(missing_ok=True)
+

@@ -110,41 +110,16 @@ def test_failure_signature_merges_near_duplicates() -> None:
 
 def test_merge_clusters_same_signature_with_support_and_evidence() -> None:
     stream = [
-        _hypothesis(
-            "h1",
-            "buffer-over-read",
-            "read length can exceed the destination capacity",
-            "scan for NUL",
-            evidence=["case-a"],
-        ),
-        _hypothesis(
-            "h2",
-            "buffer-over-read",
-            "The read length can exceed destination capacity",
-            "scan for NUL",
-            evidence=["case-b"],
-        ),
-        _hypothesis(
-            "h3",
-            "buffer-over-read",
-            "Read length can exceed the destination capacity",
-            "scan for NUL",
-            evidence=["case-a", "case-b"],
-        ),
-        _hypothesis(
-            "h4",
-            "double-free",
-            "second free on the same allocation",
-            "suppress second free",
-            evidence=["case-c"],
-        ),
-        _hypothesis(
-            "h5",
-            "double-free",
-            "Second free on the same allocation",
-            "suppress second free",
-            evidence=["case-d"],
-        ),
+        _hypothesis("h1", "buffer-over-read", "read length can exceed the destination capacity",
+                    "scan for NUL", evidence=["case-a"]),
+        _hypothesis("h2", "buffer-over-read", "The read length can exceed destination capacity",
+                    "scan for NUL", evidence=["case-b"]),
+        _hypothesis("h3", "buffer-over-read", "Read length can exceed the destination capacity",
+                    "scan for NUL", evidence=["case-a", "case-b"]),
+        _hypothesis("h4", "double-free", "second free on the same allocation",
+                    "suppress second free", evidence=["case-c"]),
+        _hypothesis("h5", "double-free", "Second free on the same allocation",
+                    "suppress second free", evidence=["case-d"]),
     ]
     merged = merge_hypotheses(stream)
     assert merged["schema_version"] == 1
@@ -166,24 +141,12 @@ def test_merge_clusters_same_signature_with_support_and_evidence() -> None:
 
 def test_merge_keeps_behavior_change_variants() -> None:
     stream = [
-        _hypothesis(
-            "h1",
-            "buffer-over-read",
-            "read length can exceed the destination capacity",
-            "variant-b1",
-        ),
-        _hypothesis(
-            "h2",
-            "buffer-over-read",
-            "read length can exceed the destination capacity",
-            "variant-b2",
-        ),
-        _hypothesis(
-            "h3",
-            "buffer-over-read",
-            "read length can exceed the destination capacity",
-            "variant-b1",
-        ),
+        _hypothesis("h1", "buffer-over-read", "read length can exceed the destination capacity",
+                    "variant-b1"),
+        _hypothesis("h2", "buffer-over-read", "read length can exceed the destination capacity",
+                    "variant-b2"),
+        _hypothesis("h3", "buffer-over-read", "read length can exceed the destination capacity",
+                    "variant-b1"),
     ]
     [skill] = merge_hypotheses(stream)["skills"]
     assert skill["behavior_change"] == "variant-b1"  # canonical by source id order
@@ -201,12 +164,9 @@ def test_merge_is_deterministic_and_order_independent() -> None:
 
 
 def test_duplicate_id_with_same_signature_counts_support() -> None:
-    row = _hypothesis(
-        "h1",
-        "buffer-over-read",
-        "read length can exceed the destination capacity",
-        evidence=["case-a"],
-    )
+    row = _hypothesis("h1", "buffer-over-read",
+                      "read length can exceed the destination capacity",
+                      evidence=["case-a"])
     [skill] = merge_hypotheses([row, row, row])["skills"]
     assert skill["support"] == 3
     assert skill["source_ids"] == ["h1"]
@@ -230,9 +190,13 @@ def test_merge_rejects_malformed_input() -> None:
     with pytest.raises(EvolveError, match="has no id"):
         merge_hypotheses([{"defect_class": "x", "precondition": "p", "behavior_change": "b"}])
     with pytest.raises(EvolveError, match="no precondition"):
-        merge_hypotheses([_hypothesis("h1", "buffer-over-read", "   ")])
+        merge_hypotheses(
+            [_hypothesis("h1", "buffer-over-read", "   ")]
+        )
     with pytest.raises(EvolveError, match="invalid evidence"):
-        merge_hypotheses([_hypothesis("h1", "buffer-over-read", "p", evidence=["ok", 3])])
+        merge_hypotheses(
+            [_hypothesis("h1", "buffer-over-read", "p", evidence=["ok", 3])]
+        )
     with pytest.raises(EvolveError, match="values must be booleans"):
         merge_hypotheses([], repaired_cases={"case-a": "yes"})
     with pytest.raises(EvolveError, match="must be a dict, list, set, or None"):
@@ -241,19 +205,12 @@ def test_merge_rejects_malformed_input() -> None:
 
 def test_archives_skill_when_all_evidence_cases_repaired() -> None:
     stream = [
-        _hypothesis(
-            "h1",
-            "buffer-over-read",
-            "read length can exceed the destination capacity",
-            evidence=["case-a", "case-b"],
-        ),
-        _hypothesis(
-            "h2",
-            "buffer-over-read",
-            "The read length can exceed destination capacity",
-            evidence=["case-a"],
-        ),
-        _hypothesis("h3", "double-free", "second free on the same allocation", evidence=["case-c"]),
+        _hypothesis("h1", "buffer-over-read", "read length can exceed the destination capacity",
+                    evidence=["case-a", "case-b"]),
+        _hypothesis("h2", "buffer-over-read", "The read length can exceed destination capacity",
+                    evidence=["case-a"]),
+        _hypothesis("h3", "double-free", "second free on the same allocation",
+                    evidence=["case-c"]),
     ]
     # dict form: only case-a/case-b repaired; the double-free case is not.
     merged = merge_hypotheses(stream, repaired_cases={"case-a": True, "case-b": True})
@@ -324,7 +281,11 @@ def test_e2_injection_stream_compresses_attention_points_at_least_75_percent() -
 
 def test_merged_active_skills_fit_the_injection_shape() -> None:
     merged = merge_hypotheses(_e2_stream())
-    injectable = [skill for skill in merged["skills"] if skill["status"] == "active"]
+    injectable = [
+        skill
+        for skill in merged["skills"]
+        if skill["status"] == "active"
+    ]
     assert len(injectable) == 4
     for skill in injectable:
         assert isinstance(skill["id"], str) and skill["id"]

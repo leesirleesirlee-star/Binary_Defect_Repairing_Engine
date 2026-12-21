@@ -46,7 +46,10 @@ def _classify_reject(criteria: dict) -> str | None:
     """Classify a rejected verdict by the failing criterion (frozen protocol)."""
     if criteria.get("V4-static-certificate") == "fail":
         return "certificate"
-    if any(criteria.get(key) == "fail" for key in ("V2-valid-behaviour", "V3-invalid-response")):
+    if any(
+        criteria.get(key) == "fail"
+        for key in ("V2-valid-behaviour", "V3-invalid-response")
+    ):
         return "cases"
     failing = sorted(key for key, value in criteria.items() if value == "fail")
     return "criteria:" + ",".join(failing) if failing else None

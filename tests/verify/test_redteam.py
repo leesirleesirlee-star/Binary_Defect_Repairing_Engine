@@ -58,11 +58,26 @@ CONTRACT = {
     },
 }
 
-GUARD_SOURCE = "test eax, eax\njs .reject\ncmp eax, 0x40000000\nja .reject\njmp .valid\n"
+GUARD_SOURCE = (
+    "test eax, eax\n"
+    "js .reject\n"
+    "cmp eax, 0x40000000\n"
+    "ja .reject\n"
+    "jmp .valid\n"
+)
 
-GUARD_SOURCE_PARAM = "cmp eax, {capacity_bytes}\nja .reject\njmp .valid\n"
+GUARD_SOURCE_PARAM = (
+    "cmp eax, {capacity_bytes}\n"
+    "ja .reject\n"
+    "jmp .valid\n"
+)
 
-TWO_HOLES = "cmp eax, {capacity_bytes}\ncmp eax, {max_valid_input_bytes}\nja .reject\njmp .valid\n"
+TWO_HOLES = (
+    "cmp eax, {capacity_bytes}\n"
+    "cmp eax, {max_valid_input_bytes}\n"
+    "ja .reject\n"
+    "jmp .valid\n"
+)
 
 MANY_BOUNDS = "\n".join(f"cmp eax, {value}" for value in range(12)) + "\nja .reject\njmp .valid\n"
 
@@ -117,7 +132,13 @@ def test_default_budget_and_checklist_are_documented() -> None:
 
 
 def test_boundaries_come_from_the_deterministic_parser() -> None:
-    source = "cmp eax, 0x40000000\nja .reject\ncmp eax, {capacity_bytes}\nja .reject\njmp .valid\n"
+    source = (
+        "cmp eax, 0x40000000\n"
+        "ja .reject\n"
+        "cmp eax, {capacity_bytes}\n"
+        "ja .reject\n"
+        "jmp .valid\n"
+    )
     parameters = {"capacity_bytes": 32}
     holes = extract_guard_boundaries(source, parameters)
     assert [hole["hole_key"] for hole in holes] == [
@@ -165,7 +186,9 @@ def test_writer_receives_parsed_boundaries_and_declared_domain() -> None:
         captured["context"] = context
         return []
 
-    record = propose_probes(CONTRACT, GUARD_SOURCE, writer=writer, generated_on="2026-12-13")
+    record = propose_probes(
+        CONTRACT, GUARD_SOURCE, writer=writer, generated_on="2026-12-13"
+    )
     context = captured["context"]
     assert context.valid_domain == CONTRACT["stated_criteria"]["valid_domain"]
     assert context.holes == record["holes"]
@@ -184,7 +207,9 @@ def test_one_probe_per_distinct_hole_dedup() -> None:
             {"hole_key": second, "argv": ["31"], "rationale": "second"},
         ]
 
-    record = propose_probes(CONTRACT, TWO_HOLES, writer=writer, generated_on="2026-12-13")
+    record = propose_probes(
+        CONTRACT, TWO_HOLES, writer=writer, generated_on="2026-12-13"
+    )
     assert [probe["probe_of_hole"] for probe in record["probes"]] == [
         "cmp:param:capacity_bytes",
         "cmp:param:max_valid_input_bytes",
@@ -194,7 +219,9 @@ def test_one_probe_per_distinct_hole_dedup() -> None:
 
 
 def test_budget_per_round_is_configurable() -> None:
-    full = propose_probes(CONTRACT, MANY_BOUNDS, writer=_stub_writer, generated_on="2026-12-13")
+    full = propose_probes(
+        CONTRACT, MANY_BOUNDS, writer=_stub_writer, generated_on="2026-12-13"
+    )
     assert len(full["probes"]) == DEFAULT_MAX_PROBES_PER_ROUND == 8
     assert len(full["skipped_due_to_budget"]) == 4
     capped = propose_probes(
@@ -208,12 +235,13 @@ def test_budget_per_round_is_configurable() -> None:
     assert len(capped["skipped_due_to_budget"]) == 7
     assert all("budget exceeded" in row["reason"] for row in capped["skipped_due_to_budget"])
 
-
 # --- discriminating-power filter ---------------------------------------------
 
 
 def test_discriminating_filter_drops_non_failing_originals() -> None:
-    record = propose_probes(CONTRACT, TWO_HOLES, writer=_stub_writer, generated_on="2026-12-13")
+    record = propose_probes(
+        CONTRACT, TWO_HOLES, writer=_stub_writer, generated_on="2026-12-13"
+    )
     probes = record["probes"]
     observations = {
         "cases": [
@@ -234,7 +262,9 @@ def test_discriminating_filter_drops_non_failing_originals() -> None:
 
 
 def test_filter_fails_closed_on_missing_or_mismatched_observations() -> None:
-    record = propose_probes(CONTRACT, TWO_HOLES, writer=_stub_writer, generated_on="2026-12-13")
+    record = propose_probes(
+        CONTRACT, TWO_HOLES, writer=_stub_writer, generated_on="2026-12-13"
+    )
     with pytest.raises(RedteamError, match="no recorded original observation"):
         filter_discriminating(record, {"cases": []})
     first = record["probes"][0]
@@ -271,7 +301,9 @@ def test_probes_and_record_are_hash_bound_with_a_date() -> None:
     with pytest.raises(RedteamError, match="mismatch"):
         verify_record_binding(tampered)
     with pytest.raises(RedteamError, match="YYYY-MM-DD"):
-        propose_probes(CONTRACT, TWO_HOLES, writer=_stub_writer, generated_on="13-12-2026")
+        propose_probes(
+            CONTRACT, TWO_HOLES, writer=_stub_writer, generated_on="13-12-2026"
+        )
 
 
 # --- the contract must declare the input domain ------------------------------
@@ -294,7 +326,8 @@ def test_probes_carry_the_declared_domain() -> None:
     )
     assert record["input_domain"] == CONTRACT["stated_criteria"]["valid_domain"]
     assert all(
-        probe["domain"] == CONTRACT["stated_criteria"]["valid_domain"] for probe in record["probes"]
+        probe["domain"] == CONTRACT["stated_criteria"]["valid_domain"]
+        for probe in record["probes"]
     )
 
 
@@ -312,12 +345,16 @@ def test_writer_cannot_invent_boundaries() -> None:
 
 def test_malformed_writer_output_fails_closed() -> None:
     with pytest.raises(RedteamError, match="did not return a list"):
-        propose_probes(CONTRACT, GUARD_SOURCE_PARAM, writer=lambda context: {"a": 1})
+        propose_probes(
+            CONTRACT, GUARD_SOURCE_PARAM, writer=lambda context: {"a": 1}
+        )
     with pytest.raises(RedteamError, match="argv"):
         propose_probes(
             CONTRACT,
             GUARD_SOURCE_PARAM,
-            writer=lambda context: [{"hole_key": context.holes[0]["hole_key"], "argv": []}],
+            writer=lambda context: [
+                {"hole_key": context.holes[0]["hole_key"], "argv": []}
+            ],
         )
     with pytest.raises(TypeError):
         propose_probes(CONTRACT, GUARD_SOURCE_PARAM)  # type: ignore[call-arg]
@@ -359,7 +396,9 @@ def test_verifier_remains_the_only_judge() -> None:
             _observation(probe_id, probe_argv, exit_code=0),
         ]
     }
-    result = verify_cases_only(cases_doc, original, candidate_safe, probe_cases=probes)
+    result = verify_cases_only(
+        cases_doc, original, candidate_safe, probe_cases=probes
+    )
     assert result["verdict"] == "verified"
     candidate_crash = {
         "cases": [
@@ -367,7 +406,9 @@ def test_verifier_remains_the_only_judge() -> None:
             _observation(probe_id, probe_argv, exit_code=None, signal="SIGSEGV"),
         ]
     }
-    result = verify_cases_only(cases_doc, original, candidate_crash, probe_cases=probes)
+    result = verify_cases_only(
+        cases_doc, original, candidate_crash, probe_cases=probes
+    )
     assert result["verdict"] == "rejected"
 
 
@@ -444,7 +485,9 @@ def _probe_json() -> str:
 def test_provider_writer_prompts_parses_and_normalizes() -> None:
     chat, captured = _canned_chat(_probe_json())
     writer = ProviderProbeWriter(chat, model="red-team-test")
-    record = propose_probes(CONTRACT, GUARD_SOURCE_PARAM, writer=writer, generated_on="2026-12-13")
+    record = propose_probes(
+        CONTRACT, GUARD_SOURCE_PARAM, writer=writer, generated_on="2026-12-13"
+    )
     assert writer.model == "red-team-test"
     prompt = json.loads(captured["prompt"])
     assert prompt["fixture_id"] == "redteam-01"
@@ -465,7 +508,9 @@ def test_provider_writer_schema_failures_fail_closed() -> None:
     chat, _ = _canned_chat(json.dumps({"probes": "nope"}))
     with pytest.raises(RedteamError, match="probes list"):
         propose_probes(CONTRACT, GUARD_SOURCE_PARAM, writer=ProviderProbeWriter(chat))
-    chat, _ = _canned_chat(json.dumps({"probes": [{"hole_key": "made-up", "argv": ["1"]}]}))
+    chat, _ = _canned_chat(
+        json.dumps({"probes": [{"hole_key": "made-up", "argv": ["1"]}]})
+    )
     with pytest.raises(RedteamError, match="unknown hole"):
         propose_probes(CONTRACT, GUARD_SOURCE_PARAM, writer=ProviderProbeWriter(chat))
     chat, _ = _canned_chat(
@@ -504,7 +549,9 @@ def _round_docs():
 def test_run_redteam_round_full_chain_rejected_then_verified() -> None:
     chat, _ = _canned_chat(_probe_json())
     writer = ProviderProbeWriter(chat)
-    preview = propose_probes(CONTRACT, GUARD_SOURCE_PARAM, writer=writer, generated_on="2026-12-13")
+    preview = propose_probes(
+        CONTRACT, GUARD_SOURCE_PARAM, writer=writer, generated_on="2026-12-13"
+    )
     probe = preview["probes"][0]
     cases_doc = _round_docs()
     original = {
@@ -554,7 +601,9 @@ def test_run_redteam_round_full_chain_rejected_then_verified() -> None:
 def test_run_redteam_round_drops_non_discriminating_before_the_verifier() -> None:
     chat, _ = _canned_chat(_probe_json())
     writer = ProviderProbeWriter(chat)
-    preview = propose_probes(CONTRACT, GUARD_SOURCE_PARAM, writer=writer, generated_on="2026-12-13")
+    preview = propose_probes(
+        CONTRACT, GUARD_SOURCE_PARAM, writer=writer, generated_on="2026-12-13"
+    )
     probe = preview["probes"][0]
     cases_doc = _round_docs()
     original = {
@@ -563,7 +612,9 @@ def test_run_redteam_round_drops_non_discriminating_before_the_verifier() -> Non
             _observation(probe["id"], probe["argv"], exit_code=0),
         ]
     }
-    candidate = {"cases": [_observation("valid-0", [], exit_code=0, stdout=b"cand\n")]}
+    candidate = {
+        "cases": [_observation("valid-0", [], exit_code=0, stdout=b"cand\n")]
+    }
     result = run_redteam_round(
         contract=CONTRACT,
         guard_source=GUARD_SOURCE_PARAM,
@@ -663,3 +714,4 @@ def test_honest_capability_headline() -> None:
     assert "ProviderProbeWriter" in doc
     assert "written exclusively by" in doc
     assert "case_oracle.verify_cases_only" in doc
+

@@ -117,11 +117,8 @@ def _base_determinism() -> dict:
 
 
 def _build_profiles() -> dict[tuple[str, int], dict]:
-    exact = {
-        "exit_code": {"mode": "exact"},
-        "signal": {"mode": "exact"},
-        "timeout": {"mode": "exact"},
-    }
+    exact = {"exit_code": {"mode": "exact"}, "signal": {"mode": "exact"},
+             "timeout": {"mode": "exact"}}
     exit_checks = ["exit_code", "signal", "timeout"]
     profiles: dict[tuple[str, int], dict] = {}
     profiles[("OracleExitV1", 1)] = {
@@ -220,7 +217,9 @@ def _build_profiles() -> dict[tuple[str, int], dict]:
         "mode": "scoped",
         "compare_checks": ["exit_code", "signal", "timeout"],
         "valid_case_relation": "equivalent_to_original",
-        "defect_case_relation": ("candidate_matches_expected_and_expected_differs_from_original"),
+        "defect_case_relation": (
+            "candidate_matches_expected_and_expected_differs_from_original"
+        ),
     }
     profiles[("OracleDifferentialV1", 1)] = {
         "schema_version": "OracleProfileV1",
@@ -315,12 +314,8 @@ def _validate_rule_shape(check: str, rule: Any) -> list[str]:
         return errors
     if check in ("stdout_bytes", "stderr_bytes"):
         expected_keys = {
-            "mode",
-            "encoding",
-            "max_capture_bytes",
-            "truncation_policy",
-            "normalization",
-            "tolerance",
+            "mode", "encoding", "max_capture_bytes", "truncation_policy",
+            "normalization", "tolerance",
         }
         if set(rule) != expected_keys:
             errors.append(f"unsupported_comparison_rule:{check}:keys")
@@ -330,13 +325,13 @@ def _validate_rule_shape(check: str, rule: Any) -> list[str]:
         if rule["encoding"] != "raw_bytes_base64":
             errors.append(f"unsupported_comparison_rule:{check}:encoding")
         max_cap = rule["max_capture_bytes"]
-        if (
-            isinstance(max_cap, bool)
-            or not isinstance(max_cap, int)
-            or not (1 <= max_cap <= 1048576)
+        if isinstance(max_cap, bool) or not isinstance(max_cap, int) or not (
+            1 <= max_cap <= 1048576
         ):
             errors.append(f"unsupported_comparison_rule:{check}:max_capture_bytes")
-        if rule["truncation_policy"] not in ("unsupported_if_truncated", "fail_if_truncated"):
+        if rule["truncation_policy"] not in (
+            "unsupported_if_truncated", "fail_if_truncated"
+        ):
             errors.append(f"unsupported_comparison_rule:{check}:truncation_policy")
         if rule["normalization"] != "none":
             errors.append(f"unsupported_comparison_rule:{check}:normalization")
@@ -371,7 +366,9 @@ def _validate_rule_shape(check: str, rule: Any) -> list[str]:
             errors.append("unsupported_comparison_rule:side_effects:allow_undeclared")
         return errors
     if check == "differential":
-        if set(rule) != {"mode", "compare_checks", "valid_case_relation", "defect_case_relation"}:
+        if set(rule) != {
+            "mode", "compare_checks", "valid_case_relation", "defect_case_relation"
+        }:
             errors.append("unsupported_comparison_rule:differential:keys")
             return errors
         if rule["mode"] != "scoped":
@@ -401,12 +398,7 @@ def _validate_determinism(profile: dict, closure: list[str]) -> list[str]:
     if not isinstance(det, dict):
         return ["determinism_missing"]
     required_keys = {
-        "randomness",
-        "clock",
-        "timezone",
-        "environment",
-        "filesystem",
-        "retry",
+        "randomness", "clock", "timezone", "environment", "filesystem", "retry",
         "tolerance",
     }
     if set(det) != required_keys:
@@ -582,16 +574,14 @@ def compose_oracle_profiles(profiles: list[dict]) -> dict:
         for check in closure:
             rule = comparison.get(check)
             rule_profiles.setdefault(check, []).append(str(pid))
-            if check in merged_rules and canonical_json(merged_rules[check]) != canonical_json(
-                rule
-            ):
-                conflicts.append(
-                    {
-                        "check_id": check,
-                        "profiles": rule_profiles[check],
-                        "detail": "conflicting_rule",
-                    }
-                )
+            if check in merged_rules and canonical_json(
+                merged_rules[check]
+            ) != canonical_json(rule):
+                conflicts.append({
+                    "check_id": check,
+                    "profiles": rule_profiles[check],
+                    "detail": "conflicting_rule",
+                })
             else:
                 merged_rules.setdefault(check, copy.deepcopy(rule))
         det = profile.get("determinism")
@@ -601,13 +591,11 @@ def compose_oracle_profiles(profiles: list[dict]) -> dict:
                 if concern in determinism_seen and canonical_json(
                     determinism_seen[concern]
                 ) != canonical_json(value):
-                    conflicts.append(
-                        {
-                            "concern": concern,
-                            "profiles": profile_ids,
-                            "detail": "conflicting_determinism_policy",
-                        }
-                    )
+                    conflicts.append({
+                        "concern": concern,
+                        "profiles": profile_ids,
+                        "detail": "conflicting_determinism_policy",
+                    })
                 else:
                     determinism_seen.setdefault(concern, copy.deepcopy(value))
             filesystem = det.get("filesystem")
@@ -627,13 +615,11 @@ def compose_oracle_profiles(profiles: list[dict]) -> dict:
         if canonical_json(merged_rules[check]) != canonical_json(_normative_rule_for(check)):
             detail = "conflicting_rule_against_normative"
             if not any(c.get("check_id") == check for c in conflicts):
-                conflicts.append(
-                    {
-                        "check_id": check,
-                        "profiles": rule_profiles.get(check, []),
-                        "detail": detail,
-                    }
-                )
+                conflicts.append({
+                    "check_id": check,
+                    "profiles": rule_profiles.get(check, []),
+                    "detail": detail,
+                })
     if filesystem_declared and "file_outputs" not in required_checks_ordered:
         errors.append("filesystem_policy_without_file_outputs")
     valid = bool(required_checks_ordered) and not errors and not conflicts
@@ -714,10 +700,8 @@ def _validate_expected_files(files: Any) -> list[str]:
             sha = record["sha256"]
             if isinstance(size, bool) or not isinstance(size, int) or size < 0:
                 errors.append(f"file_expectation_size_invalid:{path}")
-            if (
-                not isinstance(sha, str)
-                or len(sha) != 64
-                or any(c not in "0123456789abcdef" for c in sha)
+            if not isinstance(sha, str) or len(sha) != 64 or any(
+                c not in "0123456789abcdef" for c in sha
             ):
                 errors.append(f"file_expectation_sha_invalid:{path}")
         elif kind == "dir":
@@ -813,11 +797,13 @@ def validate_case_expectations_coverage(case_set: dict, profile: dict) -> list[s
                     errors.append(f"{cid}:{side}:expectation_missing_files")
                 else:
                     errors.extend(
-                        f"{cid}:{side}:{err}" for err in _validate_expected_files(expected["files"])
+                        f"{cid}:{side}:{err}"
+                        for err in _validate_expected_files(expected["files"])
                     )
             elif "files" in expected:
                 errors.append(
-                    f"{cid}:{side}:files_expected_but_oracle_profile_does_not_check_file_outputs"
+                    f"{cid}:{side}:files_expected_but_oracle_profile_does_not_check_"
+                    "file_outputs"
                 )
             if "side_effects" in required:
                 allowed = comparison.get("side_effects", {}).get("allowed_kinds", [])
@@ -848,7 +834,9 @@ def validate_case_expectations_coverage(case_set: dict, profile: dict) -> list[s
                         _expected_value(orig, check) != _expected_value(cand, check)
                         for check in compare
                     ):
-                        errors.append(f"{cid}:valid_case_expectation_differs_from_original")
+                        errors.append(
+                            f"{cid}:valid_case_expectation_differs_from_original"
+                        )
                 elif case.get("category") in ("invalid", "poc"):
                     if all(
                         _expected_value(orig, check) == _expected_value(cand, check)
@@ -972,7 +960,9 @@ def _expected_check_status(
                 count = record.get("count")
                 if not isinstance(kind, str) or kind not in SIDE_EFFECT_KINDS:
                     return [], f"kind_invalid:{kind!r}"
-                if observed and kind not in allowed and not rule.get("allow_undeclared_effects"):
+                if observed and kind not in allowed and not rule.get(
+                    "allow_undeclared_effects"
+                ):
                     return [], f"undeclared_effect_kind:{kind}"
                 if not isinstance(target, str) or not target:
                     return [], "target_invalid"
@@ -1071,19 +1061,17 @@ def project_case_set_execution_records(case_set: dict, profile: dict) -> list[di
             expectation["files"] = expected_candidate.get("files")
         if "side_effects" in closure:
             expectation["side_effects"] = expected_candidate.get("side_effects")
-        records.append(
-            {
-                "case_id": case.get("case_id"),
-                "kind": kind,
-                "input": {
-                    "argv": list(inp.get("argv", [])),
-                    "stdin_artifact_ref": stdin_ref,
-                    "stdin_sha256": stdin_sha,
-                    "env": dict(inp.get("env", {})),
-                },
-                "expectation": expectation,
-            }
-        )
+        records.append({
+            "case_id": case.get("case_id"),
+            "kind": kind,
+            "input": {
+                "argv": list(inp.get("argv", [])),
+                "stdin_artifact_ref": stdin_ref,
+                "stdin_sha256": stdin_sha,
+                "env": dict(inp.get("env", {})),
+            },
+            "expectation": expectation,
+        })
     records.sort(key=lambda item: str(item.get("case_id")))
     return records
 
@@ -1117,7 +1105,9 @@ def s1_context_projection_errors(case_set: dict, profile: dict) -> list[str]:
 
 def _case_ids(case_set: dict) -> list[str]:
     return [
-        str(case.get("case_id")) for case in case_set.get("cases", []) if isinstance(case, dict)
+        str(case.get("case_id"))
+        for case in case_set.get("cases", [])
+        if isinstance(case, dict)
     ]
 
 
@@ -1168,7 +1158,9 @@ def _record_base(
         or _sha_field(case_set.get("binary_sha256")),
         "contract_sha256": _sha_field(contract_sha256) or ZERO_SHA,
         "contract_freeze_sha256": (
-            _sha_field(contract_freeze_sha256) if contract_freeze_sha256 is not None else None
+            _sha_field(contract_freeze_sha256)
+            if contract_freeze_sha256 is not None
+            else None
         ),
         "case_set_sha256": case_sha,
         "execution_case_set_sha256": exec_sha,
@@ -1213,10 +1205,7 @@ def recompute_oracle_validation(
 ) -> dict:
     """Independently recompute the oracle-validity precheck record."""
     bindings, closure, not_checked = _record_base(
-        profile,
-        contract,
-        case_set,
-        original_observation,
+        profile, contract, case_set, original_observation,
         contract_sha256=contract_sha256,
         contract_freeze_sha256=contract_freeze_sha256,
         job_request_fingerprint=job_request_fingerprint,
@@ -1293,7 +1282,9 @@ def recompute_oracle_validation(
     if original_observation.get("case_set_sha256") != bindings["case_set_sha256"]:
         binding_errors.append("original_observation.case_set_sha256 != case_set_sha256")
     if original_observation.get("oracle_profile_sha256") != bindings["oracle_profile_sha256"]:
-        binding_errors.append("original_observation.oracle_profile_sha256 != oracle_profile_sha256")
+        binding_errors.append(
+            "original_observation.oracle_profile_sha256 != oracle_profile_sha256"
+        )
     if binding_errors:
         return build(
             "not_run",
@@ -1362,35 +1353,31 @@ def recompute_oracle_validation(
                 pass
         if failed:
             original_mismatch = True
-            case_results.append(
-                {
-                    "case_id": cid,
-                    "status": "mismatched",
-                    "failed_checks": failed,
-                    "details": details or ["original_observation_mismatch"],
-                }
+            case_results.append({
+                "case_id": cid,
+                "status": "mismatched",
+                "failed_checks": failed,
+                "details": details or ["original_observation_mismatch"],
+            })
+            contradictions.append(
+                f"{cid}: original observation does not match expected_original"
             )
-            contradictions.append(f"{cid}: original observation does not match expected_original")
         elif case_unsupported:
             unsupported_seen = True
             unsupported_checks.extend(case_unsupported)
-            case_results.append(
-                {
-                    "case_id": cid,
-                    "status": "unsupported",
-                    "failed_checks": [],
-                    "details": details or ["unsupported_check"],
-                }
-            )
+            case_results.append({
+                "case_id": cid,
+                "status": "unsupported",
+                "failed_checks": [],
+                "details": details or ["unsupported_check"],
+            })
         else:
-            case_results.append(
-                {
-                    "case_id": cid,
-                    "status": "matched",
-                    "failed_checks": [],
-                    "details": [],
-                }
-            )
+            case_results.append({
+                "case_id": cid,
+                "status": "matched",
+                "failed_checks": [],
+                "details": [],
+            })
     required_set = list(closure)
     if original_mismatch:
         return build(
@@ -1452,15 +1439,15 @@ def recompute_candidate_verification(
         exec_sha = ZERO_SHA
     case_ids = _case_ids(case_set) if isinstance(case_set, dict) else []
     bindings = {
-        "binary_sha256": (case_set.get("binary_sha256") if isinstance(case_set, dict) else ZERO_SHA)
-        or ZERO_SHA,
+        "binary_sha256": (
+            case_set.get("binary_sha256") if isinstance(case_set, dict) else ZERO_SHA
+        ) or ZERO_SHA,
         "candidate_sha256": candidate_sha256,
         "contract_sha256": (
             oracle_validation_record.get("bindings", {}).get("contract_sha256")
             if isinstance(oracle_validation_record, dict)
             else ZERO_SHA
-        )
-        or ZERO_SHA,
+        ) or ZERO_SHA,
         "case_set_sha256": case_sha,
         "execution_case_set_sha256": exec_sha,
         "oracle_profile_sha256": profile_sha,
@@ -1488,7 +1475,9 @@ def recompute_candidate_verification(
                 else None
             ),
             "required_checks": list(closure),
-            "supported_checks": [c for c in closure if c not in set(unsupported_checks or [])],
+            "supported_checks": [
+                c for c in closure if c not in set(unsupported_checks or [])
+            ],
             "unsupported_checks": unsupported_checks or [],
             "failed_checks": failed_checks or [],
             "not_checked": not_checked,
@@ -1634,14 +1623,12 @@ def recompute_candidate_verification(
             case_status = "passed"
         else:
             case_status = "not_run"
-        case_results.append(
-            {
-                "case_id": cid,
-                "status": case_status,
-                "checks": checks,
-                "details": details,
-            }
-        )
+        case_results.append({
+            "case_id": cid,
+            "status": case_status,
+            "checks": checks,
+            "details": details,
+        })
     ordered_unsupported = [c for c in ALL_CHECKS if c in set(unsupported_checks)]
     ordered_failed = [c for c in ALL_CHECKS if c in set(failed_checks)]
     if any_failed:

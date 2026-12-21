@@ -88,11 +88,13 @@ def _build_elf() -> bytes:
     )
     image[:64] = header
     phdr = struct.Struct("<IIQQQQQQ")
-    image[0x40 : 0x40 + 56] = phdr.pack(1, 5, 0x1000, 0x401000, 0x401000, 0x1000, 0x1000, 0x1000)
-    image[0x40 + 56 : 0x40 + 112] = phdr.pack(
+    image[0x40:0x40 + 56] = phdr.pack(
+        1, 5, 0x1000, 0x401000, 0x401000, 0x1000, 0x1000, 0x1000
+    )
+    image[0x40 + 56:0x40 + 112] = phdr.pack(
         1, 6, 0x2000, 0x402000, 0x402000, 0x100, 0x100, 0x1000
     )
-    image[SITE_OFFSET : SITE_OFFSET + 5] = bytes.fromhex(SITE_INSTRUCTION) + b"\x90" * 3
+    image[SITE_OFFSET:SITE_OFFSET + 5] = bytes.fromhex(SITE_INSTRUCTION) + b"\x90" * 3
     return bytes(image)
 
 
@@ -129,8 +131,7 @@ def build_world(root: Path) -> dict[str, Any]:
         "operand_map": {"destination": "rax"},
     }
     contract["criteria_source"] = {
-        "kind": "documented_process",
-        "reference": "WS3 two-proof gate test",
+        "kind": "documented_process", "reference": "WS3 two-proof gate test",
     }
     contract["stated_criteria"] = {
         "valid_behavior": "valid path exits 0",
@@ -149,10 +150,8 @@ def build_world(root: Path) -> dict[str, Any]:
         "stub": {"arch": "x86-64", "max_bytes": 128, "relocation": "rip_relative"},
         "injection": {"target": "existing_executable_segment_tail", "max_bytes": 128},
         "segment_permissions": {
-            "forbid_wx": True,
-            "forbid_new_segments": True,
-            "forbid_new_imports": True,
-            "forbid_text_relocation": True,
+            "forbid_wx": True, "forbid_new_segments": True,
+            "forbid_new_imports": True, "forbid_text_relocation": True,
         },
     }
     contract_bytes = _json_bytes(contract)
@@ -179,36 +178,30 @@ def build_world(root: Path) -> dict[str, Any]:
             {"action": "exit", "code": 0},
         ],
         "patch_intent": {"kind": "instruction_guard", "site_role": "defect_site"},
-        "validation_plan": [
-            {
-                "name": "declared-path-invariant",
-                "kind": "declared",
-                "inputs": {},
-                "expect": {},
-            }
-        ],
+        "validation_plan": [{
+            "name": "declared-path-invariant", "kind": "declared",
+            "inputs": {}, "expect": {},
+        }],
         "expected_invariants": [
             "valid path keeps the original exit status",
             "invalid path follows the declared reject plan",
         ],
         "provenance": {
-            "author": "model",
-            "model": "test-fixture",
-            "prompt_sha256": "0" * 64,
-            "response_sha256": "1" * 64,
+            "author": "model", "model": "test-fixture",
+            "prompt_sha256": "0" * 64, "response_sha256": "1" * 64,
         },
     }
     strategy_bytes = _json_bytes(strategy_doc)
     strategy_sha = _sha(strategy_bytes)
 
-    replay = original[SITE_OFFSET : SITE_OFFSET + 5]
+    replay = original[SITE_OFFSET:SITE_OFFSET + 5]
     stub_code = replay + _jmp_to(SITE_VADDR + 5, CAVE_VADDR + len(replay))
     stub = stub_code + STUB_DATA
     candidate = bytearray(original)
-    candidate[SITE_OFFSET : SITE_OFFSET + 5] = b"\xe9" + struct.pack(
-        "<i", CAVE_VADDR - (SITE_VADDR + 5)
+    candidate[SITE_OFFSET:SITE_OFFSET + 5] = (
+        b"\xe9" + struct.pack("<i", CAVE_VADDR - (SITE_VADDR + 5))
     )
-    candidate[CAVE_OFFSET : CAVE_OFFSET + len(stub)] = stub
+    candidate[CAVE_OFFSET:CAVE_OFFSET + len(stub)] = stub
     candidate_bytes = bytes(candidate)
     candidate_sha = _sha(candidate_bytes)
 
@@ -288,8 +281,8 @@ def build_world(root: Path) -> dict[str, Any]:
                 "name": "patch_site",
                 "offset": SITE_OFFSET,
                 "length": 5,
-                "preimage": original[SITE_OFFSET : SITE_OFFSET + 5].hex(),
-                "postimage": candidate_bytes[SITE_OFFSET : SITE_OFFSET + 5].hex(),
+                "preimage": original[SITE_OFFSET:SITE_OFFSET + 5].hex(),
+                "postimage": candidate_bytes[SITE_OFFSET:SITE_OFFSET + 5].hex(),
             },
             {
                 "name": "stub_code",
@@ -309,7 +302,9 @@ def build_world(root: Path) -> dict[str, Any]:
         "executed_on_host": False,
         "verdict": None,
     }
-    manifest_bytes = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    manifest_bytes = (
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n"
+    ).encode("utf-8")
     candidate_path = root / "candidate.elf"
     manifest_path = root / "strategy-manifest.json"
     candidate_path.write_bytes(candidate_bytes)
@@ -321,10 +316,8 @@ def build_world(root: Path) -> dict[str, Any]:
     (store / contract_sha).write_bytes(contract_bytes)
     (store / strategy_sha).write_bytes(strategy_bytes)
     compliance_record = cc.check_candidate(
-        context=context,
-        candidate_path=candidate_path,
-        manifest_path=manifest_path,
-        artifact_root=cas_root,
+        context=context, candidate_path=candidate_path,
+        manifest_path=manifest_path, artifact_root=cas_root,
     )
     assert compliance_record["status"] == "passed", compliance_record.get("failed")
     compliance_bytes = (
@@ -352,39 +345,22 @@ def build_world(root: Path) -> dict[str, Any]:
     freeze["execution_case_set_sha256"] = exec_sha
     freeze["requirements"]["draft_sha256"] = draft_sha
     freeze["oracle_profile"]["profile_sha256"] = profile_sha
-    assert (
-        validate_contract_freeze_semantics(
-            freeze,
-            contract_artifact_bytes=contract_bytes,
-            contract=contract,
-            draft=draft,
-            case_set=case_set,
-            oracle_profile=profile,
-        )
-        == []
-    )
+    assert validate_contract_freeze_semantics(
+        freeze, contract_artifact_bytes=contract_bytes, contract=contract,
+        draft=draft, case_set=case_set, oracle_profile=profile,
+    ) == []
     freeze_sha = contract_freeze_sha256(freeze)
     record = recompute_oracle_validation(
-        profile,
-        contract,
-        case_set,
-        original_observation,
-        contract_sha256=contract_sha,
-        contract_freeze_sha256=freeze_sha,
+        profile, contract, case_set, original_observation,
+        contract_sha256=contract_sha, contract_freeze_sha256=freeze_sha,
         job_request_fingerprint=REQUEST_FINGERPRINT,
-        verifier_id="verifier:m3-two-proof-gate",
-        verifier_version=gate.GATE_ID,
+        verifier_id="verifier:m3-two-proof-gate", verifier_version=gate.GATE_ID,
         validated_at=VALIDATED_AT,
     )
     assert record["status"] == "valid", record.get("reason_codes")
     candidate_eval = recompute_candidate_verification(
-        profile,
-        contract,
-        case_set,
-        original_observation,
-        candidate_observation,
-        record,
-        candidate_sha256=candidate_sha,
+        profile, contract, case_set, original_observation, candidate_observation,
+        record, candidate_sha256=candidate_sha,
     )
     assert candidate_eval["status"] == "passed", candidate_eval.get("reason_codes")
 
@@ -447,9 +423,7 @@ def build_world(root: Path) -> dict[str, Any]:
 
 
 def refresh_compliance(
-    world: dict[str, Any],
-    *,
-    candidate_bytes: bytes | None = None,
+    world: dict[str, Any], *, candidate_bytes: bytes | None = None,
     manifest_bytes: bytes | None = None,
 ) -> dict[str, Any]:
     """Re-run the independent compliance checker and persist new bytes/path."""
@@ -461,21 +435,16 @@ def refresh_compliance(
     candidate_path.write_bytes(cand)
     manifest_path.write_bytes(man)
     record = cc.check_candidate(
-        context=world["context"],
-        candidate_path=candidate_path,
-        manifest_path=manifest_path,
-        artifact_root=world["cas_root"],
+        context=world["context"], candidate_path=candidate_path,
+        manifest_path=manifest_path, artifact_root=world["cas_root"],
     )
-    record_bytes = (json.dumps(record, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode(
-        "utf-8"
-    )
+    record_bytes = (
+        json.dumps(record, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+    ).encode("utf-8")
     return {
-        "candidate_path": candidate_path,
-        "manifest_path": manifest_path,
-        "candidate_bytes": cand,
-        "manifest_bytes": man,
-        "compliance_record": record,
-        "compliance_bytes": record_bytes,
+        "candidate_path": candidate_path, "manifest_path": manifest_path,
+        "candidate_bytes": cand, "manifest_bytes": man,
+        "compliance_record": record, "compliance_bytes": record_bytes,
     }
 
 
@@ -503,19 +472,15 @@ def _attestation_constants() -> dict[str, Any]:
 
 
 def make_attestation(
-    world: dict[str, Any],
-    behaviour_proof: dict[str, Any] | None = None,
-    *,
-    created_at: str = "2026-12-16T14:05:00Z",
+    world: dict[str, Any], behaviour_proof: dict[str, Any] | None = None,
+    *, created_at: str = "2026-12-16T14:05:00Z",
     expires_at: str = "2026-12-16T15:05:00Z",
     authentication: str = "valid-signature",
 ) -> dict[str, Any]:
     """Build a GuestAttestationV1-shaped record bound to the world's inputs."""
     constants = _attestation_constants()
     authorization_value = (
-        "forged"
-        if authentication != "valid-signature"
-        else hashlib.sha256(
+        "forged" if authentication != "valid-signature" else hashlib.sha256(
             (world["context_sha"] + world["candidate_sha"] + authentication).encode()
         ).hexdigest()
     )
@@ -615,8 +580,7 @@ def _critical_behaviour_checks() -> list[str]:
 
 
 def make_behaviour_proof(
-    world: dict[str, Any],
-    *,
+    world: dict[str, Any], *,
     status: str = "passed",
     candidate_exit_override: dict[str, int] | None = None,
     missing_proof_checks: bool = False,
@@ -644,78 +608,51 @@ def make_behaviour_proof(
         expected_exit = expectations[case_id]
         actual_exit = (
             candidate_exit_override.get(case_id, expected_exit)
-            if candidate_exit_override
-            else expected_exit
+            if candidate_exit_override else expected_exit
         )
         passed = actual_exit == expected_exit
         if status == "passed":
-            checks.extend(
-                [
-                    {
-                        "id": f"case:{case_id}:candidate_no_timeout",
-                        "passed": True,
-                        "evidence": "timed_out=False",
-                    },
-                    {
-                        "id": f"case:{case_id}:candidate_no_signal",
-                        "passed": True,
-                        "evidence": "signal=None",
-                    },
-                    {
-                        "id": f"case:{case_id}:candidate_exit_code",
-                        "passed": passed,
-                        "evidence": f"expected={expected_exit} actual={actual_exit}",
-                    },
-                ]
-            )
-        case_results.append(
-            {
-                "case_id": case_id,
-                "expected_exit_code": expected_exit,
-                "candidate_exit_code": actual_exit,
-                "candidate_signal": None,
-                "candidate_timed_out": False,
-                "original_exit_code": 0,
-                "original_signal": None,
-                "original_timed_out": False,
-                "passed": passed,
-            }
-        )
+            checks.extend([
+                {"id": f"case:{case_id}:candidate_no_timeout", "passed": True,
+                 "evidence": "timed_out=False"},
+                {"id": f"case:{case_id}:candidate_no_signal", "passed": True,
+                 "evidence": "signal=None"},
+                {"id": f"case:{case_id}:candidate_exit_code", "passed": passed,
+                 "evidence": f"expected={expected_exit} actual={actual_exit}"},
+            ])
+        case_results.append({
+            "case_id": case_id,
+            "expected_exit_code": expected_exit,
+            "candidate_exit_code": actual_exit,
+            "candidate_signal": None,
+            "candidate_timed_out": False,
+            "original_exit_code": 0,
+            "original_signal": None,
+            "original_timed_out": False,
+            "passed": passed,
+        })
     if status == "failed":
         for check_id in critical:
             checks.append({"id": check_id, "passed": True, "evidence": "test"})
         failing_case = case_ids[-1]
-        checks = [
-            item for item in checks if item["id"] != "candidate_cases_satisfy_exit_code_oracle"
-        ]
-        checks.append(
-            {
-                "id": "candidate_cases_satisfy_exit_code_oracle",
-                "passed": False,
-                "evidence": "cases=2",
-            }
-        )
-        checks.append(
-            {
-                "id": f"case:{failing_case}:candidate_exit_code",
-                "passed": False,
-                "evidence": "expected=1 actual=2",
-            }
-        )
-        checks.append(
-            {
-                "id": f"case:{failing_case}:candidate_no_timeout",
-                "passed": True,
-                "evidence": "timed_out=False",
-            }
-        )
-        checks.append(
-            {
-                "id": f"case:{failing_case}:candidate_no_signal",
-                "passed": True,
-                "evidence": "signal=None",
-            }
-        )
+        checks = [item for item in checks if item["id"] !=
+                  "candidate_cases_satisfy_exit_code_oracle"]
+        checks.append({
+            "id": "candidate_cases_satisfy_exit_code_oracle", "passed": False,
+            "evidence": "cases=2",
+        })
+        checks.append({
+            "id": f"case:{failing_case}:candidate_exit_code", "passed": False,
+            "evidence": "expected=1 actual=2",
+        })
+        checks.append({
+            "id": f"case:{failing_case}:candidate_no_timeout", "passed": True,
+            "evidence": "timed_out=False",
+        })
+        checks.append({
+            "id": f"case:{failing_case}:candidate_no_signal", "passed": True,
+            "evidence": "signal=None",
+        })
         for item in case_results:
             if item["case_id"] == failing_case:
                 item["candidate_exit_code"] = expectations[failing_case] + 1
@@ -725,7 +662,9 @@ def make_behaviour_proof(
     bindings = {
         "job_id": world["context"]["job_id"],
         "intake_mode": world["context"]["intake_mode"],
-        "request_fingerprint": world["context"]["provenance"]["job_request_fingerprint"],
+        "request_fingerprint": world["context"]["provenance"][
+            "job_request_fingerprint"
+        ],
         "context_sha256": world["context_sha"],
         "binary_sha256": world["binary_sha"],
         "original_sha256": world["binary_sha"],
@@ -783,7 +722,9 @@ def make_behaviour_proof(
         "bindings": bindings,
         "checks": checks,
         "failed": failed,
-        "reasons": [] if status == "passed" else [f"check_failed:{item}" for item in failed],
+        "reasons": [] if status == "passed" else [
+            f"check_failed:{item}" for item in failed
+        ],
         "case_results": case_results,
         "oracle_profile": {
             "profile_id": oracle_scope["oracle_profile_id"],
@@ -795,34 +736,25 @@ def make_behaviour_proof(
         "attestation": scope["attestation"],
         "backend": attestation["guest_backend"],
     }
-    proof_bytes = (json.dumps(record, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    proof_bytes = (
+        json.dumps(record, indent=2, sort_keys=True) + "\n"
+    ).encode("utf-8")
     return record, proof_bytes
 
 
 def reference_validator(
-    attestation: Any,
-    *,
-    bindings: dict[str, Any],
-    expected: dict[str, Any],
+    attestation: Any, *, bindings: dict[str, Any], expected: dict[str, Any],
 ) -> dict[str, Any]:
     """Deterministic test attestation validator; fails closed on bad evidence."""
     if not isinstance(attestation, dict):
-        return {
-            "trusted": False,
-            "reason_codes": ["guest_attestation_untrusted"],
-            "errors": ["attestation not object"],
-        }
+        return {"trusted": False, "reason_codes": ["guest_attestation_untrusted"],
+                "errors": ["attestation not object"]}
     errors: list[str] = []
     if attestation.get("authentication", {}).get("value") == "forged":
         errors.append("authentication_invalid")
     for key in (
-        "context_sha256",
-        "binary_sha256",
-        "candidate_sha256",
-        "environment_sha256",
-        "case_plan_sha256",
-        "runner_script_sha256",
-        "input_manifest_sha256",
+        "context_sha256", "binary_sha256", "candidate_sha256", "environment_sha256",
+        "case_plan_sha256", "runner_script_sha256", "input_manifest_sha256",
         "guest_record_sha256",
     ):
         if attestation.get("bindings", {}).get(key) != bindings.get(key):

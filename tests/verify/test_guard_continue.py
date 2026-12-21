@@ -111,6 +111,7 @@ def test_terminate_site_guard_byte_checks_unchanged() -> None:
     assert _status(verdict, "V4-static-certificate") == "pass"
 
 
+
 def _stdout_message() -> bytes:
     from tests.verify.test_multiclass import _documents
 
@@ -142,8 +143,12 @@ def _continue_stdout_code(entry_vaddr: int, site_vaddr: int, target_vaddr: int) 
         ]
     )
     reject_offset = len(guard) + jnz_len + len(reject)
-    reject_jump = b"\xe9" + struct.pack("<i", (site_vaddr + 5) - (entry_vaddr + reject_offset + 5))
-    valid_jump = b"\xe9" + struct.pack("<i", target_vaddr - (entry_vaddr + valid_offset + 5))
+    reject_jump = b"\xe9" + struct.pack(
+        "<i", (site_vaddr + 5) - (entry_vaddr + reject_offset + 5)
+    )
+    valid_jump = b"\xe9" + struct.pack(
+        "<i", target_vaddr - (entry_vaddr + valid_offset + 5)
+    )
     code = guard + jnz + reject + reject_jump + valid_jump
     assert len(code) == code_len
     return code.hex(), len(message)
@@ -202,3 +207,4 @@ def test_continue_stdout_tampered_message_is_v4_fail() -> None:
     tampered = _rebind(kwargs, bytes(candidate))
     verdict = _verify(tampered)
     assert _status(verdict, "V4-static-certificate") == "fail"
+

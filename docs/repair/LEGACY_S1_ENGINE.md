@@ -48,8 +48,6 @@ checked against the historical schema by the tests.
 
 ```python
 class StrategyError(ValueError): ...
-
-
 def validate_contract(contract: dict[str, Any]) -> None: ...
 def validate_artifact(
     artifact: Any,
