@@ -1,4 +1,4 @@
-"""Independent contract-compliance checker for WS2b S1 candidates (M3 verify).
+"""Independent contract-compliance checker for WS2b S1 candidates (verify module).
 
 WS2b-2 promotes the limited S1 compliance checker to pipeline/verify. It is
 deliberately independent of pipeline/repair and of the engine's own claims:

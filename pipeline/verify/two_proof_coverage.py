@@ -1,4 +1,4 @@
-"""Publish the per-case generic two-proof coverage matrix (M3 verify).
+"""Publish the per-case generic two-proof coverage matrix (verify module).
 
 The committed snapshot under `pipeline/verify/coverage/` is generated
 deterministically from the frozen B-line corpus metadata:

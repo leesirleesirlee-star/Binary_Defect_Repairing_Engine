@@ -1,4 +1,4 @@
-"""Tests for the published per-case two-proof coverage matrix (M3 verify).
+"""Tests for the published per-case two-proof coverage matrix (verify module).
 
 Verify every published denominator against the frozen B-line corpus metadata,
 assert explicit not_run/unsupported/unknown statuses, ensure no legacy record

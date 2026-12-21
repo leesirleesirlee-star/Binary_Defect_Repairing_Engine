@@ -1,4 +1,4 @@
-"""M3 verify-side behaviour proof for S1 candidates (WS2b guest prerequisite).
+"""Verify-side behaviour proof for S1 candidates (WS2b guest prerequisite).
 
 @Public interface:
     run_s1_behaviour_check(*, context, candidate_path, candidate_sha256,

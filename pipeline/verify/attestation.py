@@ -1,6 +1,6 @@
 """Verify-side guest attestation authentication and binding validation (#282).
 
-This is the M3 verify-owned trust boundary for production guest execution
+This is the verify-owned trust boundary for production guest execution
 attestations.  It consumes the real primitives from `guest/attestation.py`
 (not a copy or a looser re-implementation) while resolving the trusted
 orchestrator HMAC key independently from Verify configuration/environment:

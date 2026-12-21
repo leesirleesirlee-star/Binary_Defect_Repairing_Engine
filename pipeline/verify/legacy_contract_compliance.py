@@ -1,4 +1,4 @@
-"""Independent legacy ContractV2 compliance checker (S1.1 compatibility, M3 verify).
+"""Independent legacy ContractV2 compliance checker (S1.1 compatibility, verify module).
 
 This module owns the S1.1 legacy compliance surface for the verify package. It
 re-derives every compliance fact from the frozen inputs alone:
@@ -23,7 +23,7 @@ ContractComplianceRecordV1: this checker returns the legacy fields
 compliant/checks/failed/rebuilt/reconstruct_detail plus the stable binding
 fields, and never emits a generic status/passed record.
 
-Rebuild diagnostic boundary: M3 never imports the M5 repair package. When
+Rebuild diagnostic boundary: verify never imports the repair package. When
 rebuild=True is requested, this checker still decides compliance solely from
 its own derivation; it records a rebuild_diagnostic object and leaves
 rebuilt=None. The M2 legacy compatibility facade owns any rebuild reproduction

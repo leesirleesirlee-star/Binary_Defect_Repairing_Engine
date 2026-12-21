@@ -1,6 +1,6 @@
 """Executable WS3 two-proof gate and verifier-side RepairJobOutcomeV2 claim writer.
 
-This module is the M3 verify-side gate for generic S1 claims.  It independently
+This module is the verify-side gate for generic S1 claims.  It independently
 validates the frozen generic inputs, the independent compliance record and the
 behaviour proof, then writes the verifier side of RepairJobOutcomeV2 and a
 canonical VerifierVerdictRecordV1 whose deterministic hash is bound into
@@ -2779,4 +2779,3 @@ def evaluate_two_proof_gate(
         proofs_out=proofs_missing, bindings_out=bound_missing,
         attestation_sha=attestation_sha,
     )
-
