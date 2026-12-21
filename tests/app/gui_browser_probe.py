@@ -151,13 +151,24 @@ class CDP:
 
 
 def start_server(repo: Path, port: int, log_path: Path) -> tuple[subprocess.Popen, Path]:
+    # The app resolves var/ from its own module path, not the process cwd. Run a
+    # throwaway copy (without .git/var/tests) so browser evidence never reads
+    # local test tasks and never writes into the real worktree.
     env = os.environ.copy()
-    env["PYTHONPATH"] = str(repo) + os.pathsep + env.get("PYTHONPATH", "")
-    data_dir = Path(tempfile.mkdtemp(prefix="gui-probe-data-"))
+    root = Path(tempfile.mkdtemp(prefix="gui-probe-repo-"))
+    runtime = root / "repo"
+    shutil.copytree(
+        repo,
+        runtime,
+        ignore=shutil.ignore_patterns(
+            ".git", "var", "tests", "docs", "__pycache__", ".pytest_cache", ".ruff_cache", "*.log",
+        ),
+    )
+    env["PYTHONPATH"] = str(runtime) + os.pathsep + env.get("PYTHONPATH", "")
     cmd = [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(port)]
     log = open(log_path, "w", encoding="utf-8")
-    proc = subprocess.Popen(cmd, cwd=str(data_dir), stdout=log, stderr=subprocess.STDOUT, env=env)
-    return proc, data_dir
+    proc = subprocess.Popen(cmd, cwd=str(runtime), stdout=log, stderr=subprocess.STDOUT, env=env)
+    return proc, root
 
 
 def find_chrome() -> str | None:
