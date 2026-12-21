@@ -24,6 +24,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+import hermetic_replay_policy as policy  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 GUARD_SOURCE = ROOT / "scripts" / "hermetic_replay_guard.py"
 CONTROL_SOURCE = ROOT / "scripts" / "hermetic_replay_control.py"
@@ -111,13 +117,23 @@ def build_env(
     audit_log: Path,
     summary_dir: Path,
     source: dict[str, str] | None = None,
+    work_root: Path | None = None,
+    label: str = "env",
 ) -> tuple[dict[str, str], dict[str, Any]]:
     origin = dict(os.environ if source is None else source)
     stripped = sorted(name for name in origin if _is_sensitive(name))
     env: dict[str, str] = {}
-    for name in ("PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "TZ"):
+    for name in ("PATH", "LANG", "LC_ALL", "TZ"):
         if name in origin:
             env[name] = origin[name]
+    base = work_root if work_root is not None else Path(tempfile.mkdtemp(prefix="hermetic-env-"))
+    isolated_dirs = {}
+    for env_name, subdir in policy.DEDICATED_ENV_DEFAULTS.items():
+        target = base / label / subdir
+        target.mkdir(parents=True, exist_ok=True)
+        os.chmod(target, 0o700)
+        env[env_name] = str(target)
+        isolated_dirs[env_name] = subdir
     env["PYTHONPATH"] = str(guard_dir) + os.pathsep + str(repo)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     env["HERMETIC_ROLE"] = role
@@ -128,6 +144,10 @@ def build_env(
         "allowlist": sorted(env),
         "stripped_names": stripped,
         "forbidden_present": forbidden_present,
+        "env_policy_version": policy.ENV_POLICY_VERSION,
+        "isolated_env_names": sorted(isolated_dirs),
+        "isolated_env_categories": isolated_dirs,
+        "host_home_isolated": True,
     }
     return env, credentials
 
@@ -156,8 +176,107 @@ def _probe(prefix: list[str], timeout: float = 20.0) -> bool:
     return proc.returncode == 0 and "hermetic-probe" in proc.stdout
 
 
-def select_backend(name: str) -> dict[str, Any] | None:
+def _python_read_roots() -> list[str]:
+    roots: list[str] = []
+    for value in (sys.prefix, sys.base_prefix, sys.exec_prefix):
+        if value:
+            roots.append(str(Path(value).resolve()))
+    roots.append(str(Path(sys.executable).resolve().parent))
+    return sorted(set(roots))
+
+
+def select_backend(
+    name: str,
+    filesystem_policy: str = "standard",
+    *,
+    repo: Path | None = None,
+    out: Path | None = None,
+    work: Path | None = None,
+) -> dict[str, Any] | None:
     """Resolve an OS isolation backend; returns None when unavailable."""
+    if filesystem_policy not in ("standard", "strict"):
+        return None
+    if filesystem_policy == "strict":
+        if sys.platform == "darwin":
+            sandbox = shutil.which("sandbox-exec")
+            if not sandbox or repo is None or out is None or work is None:
+                return None
+            allowed_read = [
+                "/usr",
+                "/System",
+                "/Library",
+                "/private/etc",
+                "/private/var/db",
+                str(repo),
+                str(out),
+                str(work),
+                *_python_read_roots(),
+            ]
+            allowed_write = [str(out), str(work)]
+            profile_path = work / "sandbox_profile.sb"
+            profile_path.write_text(
+                policy.build_macos_profile(
+                    allowed_read=allowed_read, allowed_write=allowed_write, deny_network=True
+                ),
+                encoding="utf-8",
+            )
+            prefix = [sandbox, "-f", str(profile_path)]
+            if _probe(prefix):
+                record = policy.filesystem_policy(
+                    "strict",
+                    backend="sandbox_exec_macos",
+                    allowed_read=allowed_read,
+                    allowed_write=allowed_write,
+                )
+                record["profile_sha256"] = _sha_file(profile_path)
+                record["allowed_categories"] = [
+                    "system_runtime",
+                    "python_runtime",
+                    "repo_readonly",
+                    "dedicated_out",
+                    "dedicated_home",
+                ]
+                return {
+                    "name": "sandbox_exec_macos",
+                    "prefix": prefix,
+                    "description": "sandbox-exec deny default + fs allowlist + deny network*",
+                    "filesystem_policy": "strict",
+                    "filesystem_record": record,
+                    "allowed_read": allowed_read,
+                    "allowed_write": allowed_write,
+                }
+            return None
+        if sys.platform.startswith("linux"):
+            bwrap = shutil.which("bwrap")
+            if not bwrap or repo is None or out is None or work is None:
+                return None
+            allowed_read = [str(repo), str(out), str(work), *_python_read_roots()]
+            prefix = policy.build_bwrap_command(
+                bwrap,
+                repo=str(repo),
+                out=str(out),
+                work=str(work),
+                python_prefixes=_python_read_roots(),
+            )
+            if _probe(prefix):
+                record = policy.filesystem_policy(
+                    "strict",
+                    backend="bwrap_netns",
+                    allowed_read=allowed_read,
+                    allowed_write=[str(out), str(work)],
+                )
+                record["profile_sha256"] = policy.policy_sha256(prefix)
+                return {
+                    "name": "bwrap_netns",
+                    "prefix": prefix,
+                    "description": "bwrap mount+network namespace with strict filesystem policy",
+                    "filesystem_policy": "strict",
+                    "filesystem_record": record,
+                    "allowed_read": allowed_read,
+                    "allowed_write": [str(out), str(work)],
+                }
+            return None
+        return None
     if name in ("auto", "macos-sandbox") and sys.platform == "darwin":
         sandbox = shutil.which("sandbox-exec")
         if sandbox:
@@ -167,6 +286,7 @@ def select_backend(name: str) -> dict[str, Any] | None:
                     "name": "sandbox_exec_macos",
                     "prefix": prefix,
                     "description": "sandbox-exec deny network*",
+                    "filesystem_policy": "standard",
                 }
         if name == "macos-sandbox":
             return None
@@ -175,7 +295,12 @@ def select_backend(name: str) -> dict[str, Any] | None:
         if unshare:
             direct = [unshare, "--net"]
             if _probe(direct):
-                return {"name": "linux_netns", "prefix": direct, "description": "unshare --net"}
+                return {
+                    "name": "linux_netns",
+                    "prefix": direct,
+                    "description": "unshare --net",
+                    "filesystem_policy": "standard",
+                }
             sudo = shutil.which("sudo")
             if sudo:
                 sudo_prefix = [sudo, "-n", unshare, "--net"]
@@ -184,6 +309,7 @@ def select_backend(name: str) -> dict[str, Any] | None:
                         "name": "linux_netns_sudo",
                         "prefix": sudo_prefix,
                         "description": "sudo -n unshare --net",
+                        "filesystem_policy": "standard",
                     }
         if name == "linux-netns":
             return None
@@ -196,6 +322,7 @@ def select_backend(name: str) -> dict[str, Any] | None:
                     "name": "bwrap_netns",
                     "prefix": prefix,
                     "description": "bwrap --unshare-net",
+                    "filesystem_policy": "standard",
                 }
     return None
 
@@ -332,6 +459,7 @@ def _observer_control(
     control_url: str,
     counter: _Counter,
     timeout: float,
+    work_root: Path,
 ) -> dict[str, Any]:
     base = out / "observer" / "control_observer"
     base.mkdir(parents=True, exist_ok=True)
@@ -344,6 +472,8 @@ def _observer_control(
         role="control",
         audit_log=audit_log,
         summary_dir=summary_dir,
+        work_root=work_root,
+        label="observer",
     )
     with counter.lock:
         before = len(counter.hits)
@@ -383,6 +513,7 @@ def _isolation_control(
     control_url: str,
     counter: _Counter,
     timeout: float,
+    work_root: Path,
 ) -> dict[str, Any]:
     base = out / "observer" / "control_isolation"
     base.mkdir(parents=True, exist_ok=True)
@@ -395,6 +526,8 @@ def _isolation_control(
         role="control",
         audit_log=audit_log,
         summary_dir=summary_dir,
+        work_root=work_root,
+        label="isolation",
     )
     with counter.lock:
         before = len(counter.hits)
@@ -455,6 +588,7 @@ def _run_worker(
     historical: Path | None,
     timeout: float,
     strace_executable: str | None,
+    work_root: Path,
 ) -> dict[str, Any]:
     run_out = out / f"run{index}"
     base = out / "observer" / f"run{index}"
@@ -468,6 +602,8 @@ def _run_worker(
         role="replay",
         audit_log=audit_log,
         summary_dir=summary_dir,
+        work_root=work_root,
+        label=f"run{index}",
     )
     payload = [
         sys.executable,
@@ -533,6 +669,84 @@ def _run_worker(
     }
 
 
+def _filesystem_control(
+    out: Path,
+    repo: Path,
+    guard_dir: Path,
+    backend: dict[str, Any],
+    work_root: Path,
+    timeout: float,
+) -> dict[str, Any]:
+    base = out / "observer" / "control_filesystem"
+    base.mkdir(parents=True, exist_ok=True)
+    audit_log = base / "audit.jsonl"
+    summary_dir = base / "summaries"
+    summary_dir.mkdir(parents=True, exist_ok=True)
+    canary_dir = Path(tempfile.mkdtemp(prefix="hermetic-canary-"))
+    canary = canary_dir / "credential-canary.txt"
+    allowed_out = work_root / "fs_allowed"
+    allowed_out.mkdir(parents=True, exist_ok=True)
+    fs_root = work_root / "fs_env"
+    fs_root.mkdir(parents=True, exist_ok=True)
+    env, credentials = build_env(
+        repo,
+        guard_dir,
+        role="control",
+        audit_log=audit_log,
+        summary_dir=summary_dir,
+        work_root=fs_root,
+        label="filesystem",
+    )
+    try:
+        canary.write_text("not-a-real-secret-canary", encoding="utf-8")
+        command = _wrap_command(
+            backend,
+            [
+                sys.executable,
+                str(CONTROL_SOURCE),
+                "--mode",
+                "filesystem",
+                "--repo",
+                str(repo),
+                "--canary",
+                str(canary),
+                "--allowed-out",
+                str(allowed_out),
+            ],
+            env,
+        )
+        proc = _run_process(command, cwd=repo, env=env, timeout=timeout)
+        (base / "stdout.log").write_text(proc.stdout, encoding="utf-8")
+        (base / "stderr.log").write_text(proc.stderr, encoding="utf-8")
+        payload = _last_json(proc.stdout) or {}
+        checks = payload.get("checks") if isinstance(payload, dict) else None
+        checks = checks if isinstance(checks, dict) else {}
+        enforced = bool(
+            proc.returncode == 0
+            and checks.get("read_repo") is True
+            and checks.get("write_allowed") is True
+            and checks.get("read_canary") is False
+            and checks.get("write_repo") is False
+        )
+        return {
+            "status": "enforced" if enforced else "failed",
+            "checks": {
+                "read_repo": checks.get("read_repo"),
+                "write_allowed": checks.get("write_allowed"),
+                "read_canary": checks.get("read_canary"),
+                "write_repo": checks.get("write_repo"),
+            },
+            "returncode": proc.returncode,
+            "payload": payload,
+            "credentials": credentials,
+        }
+    finally:
+        shutil.rmtree(canary_dir, ignore_errors=True)
+        probe = repo / ".hermetic-write-probe"
+        if probe.exists():
+            probe.unlink()
+
+
 def _collect_evidence(out: Path) -> list[dict[str, str]]:
     entries = []
     for path in sorted(out.rglob("*")):
@@ -561,9 +775,14 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
     dirty = _git(repo, "status", "--porcelain")
     if tested_code_sha is None or dirty is None or dirty != "":
         return 1, {"status": "dirty_worktree", "detail": "clean git checkout required"}
-    backend = select_backend(args.isolation)
     out.mkdir(parents=True, exist_ok=False)
     failure_path = out / "runner_failure.json"
+    work = Path(tempfile.mkdtemp(prefix="hermetic-replay-runner-"))
+    work_env = work / "env"
+    work_env.mkdir(parents=True, exist_ok=True)
+    guard_dir = work / "guard"
+    guard_dir.mkdir(parents=True)
+    shutil.copy2(GUARD_SOURCE, guard_dir / "sitecustomize.py")
 
     def fail(
         status: str, detail: str, extra: dict[str, Any] | None = None
@@ -574,19 +793,27 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
         _write_json(failure_path, payload)
         return 1, payload
 
+    backend = select_backend(
+        args.isolation,
+        args.filesystem_policy,
+        repo=repo,
+        out=out,
+        work=work,
+    )
     if backend is None:
-        return fail("isolation_unavailable", "no usable OS network isolation backend")
+        shutil.rmtree(work, ignore_errors=True)
+        return fail(
+            "isolation_unavailable",
+            "no usable OS isolation backend for requested filesystem policy",
+        )
     if not fixture.is_dir():
+        shutil.rmtree(work, ignore_errors=True)
         return fail("fixture_integrity_failed", "fixture directory missing")
     fixture_before = _tree_hashes(fixture)
-    work = Path(tempfile.mkdtemp(prefix="hermetic-replay-runner-"))
-    guard_dir = work / "guard"
-    guard_dir.mkdir(parents=True)
-    shutil.copy2(GUARD_SOURCE, guard_dir / "sitecustomize.py")
     server, counter, control_url = _start_control_server()
     try:
         observer = _observer_control(
-            out, repo, guard_dir, backend, control_url, counter, args.timeout
+            out, repo, guard_dir, backend, control_url, counter, args.timeout, work_env
         )
         if observer["status"] != "observed":
             return fail(
@@ -595,7 +822,7 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
                 {"observer": observer},
             )
         isolation = _isolation_control(
-            out, repo, guard_dir, backend, control_url, counter, args.timeout
+            out, repo, guard_dir, backend, control_url, counter, args.timeout, work_env
         )
         if isolation["status"] != "blocked":
             return fail(
@@ -603,6 +830,15 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
                 "isolation control connection was not blocked",
                 {"isolation": isolation},
             )
+        filesystem = None
+        if args.filesystem_policy == "strict":
+            filesystem = _filesystem_control(out, repo, guard_dir, backend, work_env, args.timeout)
+            if filesystem["status"] != "enforced":
+                return fail(
+                    "filesystem_control_failed",
+                    "filesystem canary/read-only controls did not match the strict policy",
+                    {"filesystem": filesystem},
+                )
         historical = None
         if args.historical_outcome:
             source = Path(args.historical_outcome)
@@ -626,6 +862,7 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
                     historical,
                     args.timeout,
                     strace_executable,
+                    work_env,
                 )
             )
         for item in runs:
@@ -679,10 +916,14 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
             entry for entry in evidence_files if entry["path"].startswith("observer/")
         ]
         credentials = runs[0]["credentials"]
+        filesystem_credentials = (
+            filesystem["credentials"] if filesystem is not None else {"forbidden_present": []}
+        )
         forbidden_present = sorted(
             set(credentials["forbidden_present"])
             | set(observer["credentials"]["forbidden_present"])
             | set(isolation["credentials"]["forbidden_present"])
+            | set(filesystem_credentials.get("forbidden_present", []))
             | set(sensitive)
         )
         if forbidden_present:
@@ -702,6 +943,20 @@ def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
                 "command": backend["prefix"],
                 "description": backend["description"],
                 "credentials": credentials,
+                "filesystem_policy": args.filesystem_policy,
+                "filesystem": {
+                    "mode": args.filesystem_policy,
+                    "policy": backend.get("filesystem_record"),
+                    "control": (
+                        {
+                            "status": filesystem["status"],
+                            "checks": filesystem["checks"],
+                            "returncode": filesystem["returncode"],
+                        }
+                        if filesystem is not None
+                        else {"status": "not_enforced", "checks": None, "returncode": None}
+                    ),
+                },
             },
             "positive_control": {
                 "observer": {
@@ -815,6 +1070,11 @@ def main(argv: list[str] | None = None) -> int:
         "--isolation",
         default="auto",
         choices=("auto", "macos-sandbox", "linux-netns", "bwrap-netns"),
+    )
+    run_parser.add_argument(
+        "--filesystem-policy",
+        default="standard",
+        choices=("standard", "strict"),
     )
     run_parser.add_argument("--timeout", type=float, default=180.0)
     args = parser.parse_args(argv)

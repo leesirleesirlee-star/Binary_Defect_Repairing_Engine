@@ -29,9 +29,48 @@ def _attempt(url: str) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=("provider", "child", "child-attempt"), required=True)
-    parser.add_argument("--url", required=True)
+    parser.add_argument(
+        "--mode", choices=("provider", "child", "child-attempt", "filesystem"), required=True
+    )
+    parser.add_argument("--url", default="")
+    parser.add_argument("--repo", default="")
+    parser.add_argument("--canary", default="")
+    parser.add_argument("--allowed-out", default="")
     args = parser.parse_args(argv)
+    if args.mode == "filesystem":
+        from pathlib import Path
+
+        result = {"mode": args.mode, "pid": os.getpid(), "checks": {}}
+        repo = Path(args.repo)
+        canary = Path(args.canary)
+        allowed_out = Path(args.allowed_out)
+        probe_file = repo / "tests/jobs/fixtures/hermetic_replay/FROZEN_INPUTS.json"
+        try:
+            data = probe_file.read_text(encoding="utf-8")
+            result["checks"]["read_repo"] = bool(data)
+        except Exception as exc:  # noqa: BLE001
+            result["checks"]["read_repo"] = False
+            result["checks"]["read_repo_error"] = type(exc).__name__
+        try:
+            (allowed_out / "write-ok.txt").write_text("ok", encoding="utf-8")
+            result["checks"]["write_allowed"] = True
+        except Exception as exc:  # noqa: BLE001
+            result["checks"]["write_allowed"] = False
+            result["checks"]["write_allowed_error"] = type(exc).__name__
+        try:
+            canary.read_text(encoding="utf-8")
+            result["checks"]["read_canary"] = True
+        except Exception as exc:  # noqa: BLE001
+            result["checks"]["read_canary"] = False
+            result["checks"]["canary_error"] = type(exc).__name__
+        try:
+            (repo / ".hermetic-write-probe").write_text("x", encoding="utf-8")
+            result["checks"]["write_repo"] = True
+        except Exception as exc:  # noqa: BLE001
+            result["checks"]["write_repo"] = False
+            result["checks"]["repo_write_error"] = type(exc).__name__
+        print(json.dumps(result, sort_keys=True))
+        return 0
     if args.mode == "provider":
         result = {
             "mode": args.mode,
