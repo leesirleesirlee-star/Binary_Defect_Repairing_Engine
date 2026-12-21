@@ -32,9 +32,20 @@ Date: 2026-12-21. Scope: module:gui. Base: #424 / Wave 6C-5.
   any summary slide/fade is cancelled to its already-decided final state when reduce
   motion becomes active. CSS still applies `html[data-motion="reduce"]` and
   `prefers-reduced-motion: reduce`.
+- **Composer tray**: the attachment head starts tucked behind the composer; a click
+  plays a WAAPI spring (560 ms open with scale/translate overshoot, 260 ms close)
+  while CSS unfolds the borderless options row (0fr→1fr, 320 ms) and fades the
+  buttons in after ~90 ms. Hidden choices are `inert`/`aria-hidden`; outside click
+  and Escape close the tray. The spring is skipped under reduced motion.
+- **Frosted glass**: General Chat uses real `backdrop-filter` blur/saturation at rest
+  (28 px panes, 22 px composer) over a deeper chromatic page backdrop, with an inset
+  top highlight. The blur is disabled only while `.rail-logo-pending`,
+  `.rail-closing` or `.summary-transitioning` marks a layout-moving frame; it returns
+  at rest. `prefers-reduced-transparency`/contrast/forced-colors keep opaque fallbacks.
 - Durations: desktop push 460 ms open / 420 ms close, overlay drawer 200 ms, details
-  frame slide 440 ms, landed details fade 180–220 ms. Details layout motion is an
-  explicit click-triggered WAAPI tween; CSS never runs a layout transition.
+  frame slide 440 ms, landed details fade 180–220 ms, attachment spring 560 ms open /
+  260 ms close. Details layout motion is an explicit click-triggered WAAPI tween;
+  CSS never runs a layout transition.
 
 ## What did not change
 
