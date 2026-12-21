@@ -48,6 +48,10 @@ def _state() -> dict[str, Any]:
         "process_events": 0,
         "subprocess_popen_events": 0,
         "sensitive_env_present": [],
+        "resource_policy_version": None,
+        "resource_limits_applied": {},
+        "resource_limits_unavailable": [],
+        "resource_limit_errors": [],
         "installed": False,
     }
 
@@ -109,6 +113,61 @@ def _safe_address(value: Any) -> Any:
     return str(value)[:200]
 
 
+def _apply_resource_limits(state: dict[str, Any]) -> None:
+    raw = os.environ.get("HERMETIC_RESOURCE_POLICY")
+    if not raw:
+        return
+    try:
+        policy = json.loads(raw)
+    except json.JSONDecodeError:
+        state["resource_limit_errors"].append("invalid_resource_policy_json")
+        return
+    if not isinstance(policy, dict):
+        state["resource_limit_errors"].append("invalid_resource_policy")
+        return
+    state["resource_policy_version"] = policy.get("policy_version")
+    try:
+        import resource
+    except ImportError:
+        state["resource_limit_errors"].append("resource_module_unavailable")
+        return
+    limits: list[tuple[str, int, int]] = []
+    cpu = policy.get("cpu_time_s")
+    if isinstance(cpu, (int, float)) and cpu > 0:
+        value = max(1, int(cpu))
+        limits.append(("RLIMIT_CPU", resource.RLIMIT_CPU, value))
+    for key, attr, cap in (
+        ("memory_bytes", "RLIMIT_AS", 1 << 62),
+        ("max_open_fds", "RLIMIT_NOFILE", 1 << 20),
+        ("max_file_size_bytes", "RLIMIT_FSIZE", 1 << 62),
+    ):
+        value = policy.get(key)
+        if isinstance(value, int) and value > 0:
+            limits.append((attr, getattr(resource, attr, None), min(value, cap)))
+    for name, rlimit, value in limits:
+        if rlimit is None:
+            state["resource_limit_errors"].append(name + ":unavailable")
+            continue
+        try:
+            soft, hard = resource.getrlimit(rlimit)
+            if hard != resource.RLIM_INFINITY:
+                value = min(value, hard)
+            resource.setrlimit(rlimit, (value, value))
+            state["resource_limits_applied"][name] = value
+        except (OSError, ValueError) as exc:
+            entry = name + ":" + type(exc).__name__
+            if name == "RLIMIT_AS" and sys.platform == "darwin":
+                state["resource_limits_unavailable"].append(entry)
+            else:
+                state["resource_limit_errors"].append(entry)
+    if hasattr(resource, "RLIMIT_CORE"):
+        try:
+            resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+            state["resource_limits_applied"]["RLIMIT_CORE"] = 0
+        except (OSError, ValueError):
+            pass
+
+
 def install() -> dict[str, Any]:
     """Install the observer in the current process (idempotent)."""
     state = _state()
@@ -119,6 +178,7 @@ def install() -> dict[str, Any]:
     if getattr(sys, "_hermetic_guard_state", None) is not None:
         return state
     role = state["role"]
+    _apply_resource_limits(state)
     for name in sorted(os.environ):
         if SENSITIVE_RE.search(name):
             state["sensitive_env_present"].append(name)

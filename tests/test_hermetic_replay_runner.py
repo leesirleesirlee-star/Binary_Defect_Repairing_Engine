@@ -423,3 +423,98 @@ def test_full_runner_strict_filesystem_consistent(tmp_path: Path) -> None:
     assert isolation["credentials"]["host_home_isolated"] is True
     assert manifest["provider_call_count"] == 0
     assert manifest["network_events"] == 0
+
+
+def test_resource_policy_versioned_and_enforced() -> None:
+    policy = runner.policy.resource_policy(
+        {"memory_bytes": 123456, "cpu_time_s": 7}, profile="standard"
+    )
+    assert policy["policy_version"] == "HermeticResourcePolicyV1"
+    assert policy["memory_bytes"] == 123456
+    assert policy["cpu_time_s"] == 7
+    assert policy["profile"] == "standard"
+    assert len(policy["policy_sha256"]) == 64
+    strict = runner.policy.resource_policy({}, profile="strict")
+    assert strict["enforcement"]["max_processes"] == "cgroup_v2_pids"
+    assert strict["profile"] == "strict"
+    assert runner._cgroup_check() is False if sys.platform != "linux" else True
+
+
+def test_process_group_reaps_lingering_child_and_timeout(tmp_path: Path) -> None:
+    lingering = runner._run_process(
+        [
+            sys.executable,
+            "-c",
+            (
+                "import subprocess, sys; "
+                "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)']); "
+                "print('parent-done')"
+            ),
+        ],
+        cwd=tmp_path,
+        env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")},
+        timeout=10,
+    )
+    assert lingering.returncode == 0
+    assert lingering.timed_out is False
+    assert lingering.lingering_reaped is True
+    assert lingering.residual_pids == []
+    assert lingering.kill_errors == []
+    timed = runner._run_process(
+        [sys.executable, "-c", "import time; time.sleep(30)"],
+        cwd=tmp_path,
+        env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")},
+        timeout=0.5,
+    )
+    assert timed.timed_out is True
+    assert timed.residual_pids == []
+    assert timed.kill_errors == []
+    assert timed.terminated_pids
+
+
+def test_guard_applies_rlimits_from_policy(tmp_path: Path) -> None:
+    guard_dir = tmp_path / "guard"
+    guard_dir.mkdir()
+    shutil.copy2(GUARD_PATH, guard_dir / "sitecustomize.py")
+    policy = runner.policy.resource_policy(
+        {
+            "cpu_time_s": 37,
+            "memory_bytes": 1024 * 1024 * 1024,
+            "max_open_fds": 128,
+            "max_file_size_bytes": 4096,
+        },
+        profile="standard",
+    )
+    env, _ = runner.build_env(
+        ROOT,
+        guard_dir,
+        role="replay",
+        audit_log=tmp_path / "audit.jsonl",
+        summary_dir=tmp_path / "summaries",
+        work_root=tmp_path / "env",
+        label="rlimit",
+        resource_policy=policy,
+    )
+    code = (
+        "import resource\n"
+        "print('applied', 'HERMETIC_RESOURCE_POLICY' in __import__('os').environ)\n"
+        "print('cpu', resource.getrlimit(resource.RLIMIT_CPU)[0])\n"
+        "print('fsize', resource.getrlimit(resource.RLIMIT_FSIZE)[0])\n"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=str(ROOT),
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert "applied True" in proc.stdout
+    assert "cpu 37" in proc.stdout
+    assert "fsize 4096" in proc.stdout
+    summaries = runner._read_summaries(tmp_path / "summaries")
+    assert summaries[0]["resource_limits_applied"]["RLIMIT_CPU"] == 37
+    assert summaries[0]["resource_limits_applied"]["RLIMIT_FSIZE"] == 4096
+    assert summaries[0]["resource_limit_errors"] == []
