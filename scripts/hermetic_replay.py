@@ -347,7 +347,11 @@ def select_backend(
             }
             record["network_namespace"] = "unshare-net"
             record["pid_namespace"] = "unshare-pid"
-            record["user_namespace"] = "unshare-user" if mode == "sudo" else "bwrap-default"
+            record["user_namespace"] = (
+                "not_isolated_root_in_restricted_mount_pid_net_namespaces"
+                if mode == "sudo"
+                else "bwrap_default"
+            )
             record["probe_output"] = probe_output[:200]
             record["effective_uid"] = "root_in_restricted_namespaces" if mode == "sudo" else "self"
             return {

@@ -134,7 +134,7 @@ def _check() -> dict:
     name = "check-" + str(os.getpid())
     try:
         policy = {"memory_bytes": 64 * 1024 * 1024, "max_processes": 8}
-        target = _create(name, policy)
+        _create(name, policy)
         stats = _stats(name)
         if not stats.get("available") or "memory_max" not in stats or "pids_max" not in stats:
             raise RuntimeError("stats_unavailable")
