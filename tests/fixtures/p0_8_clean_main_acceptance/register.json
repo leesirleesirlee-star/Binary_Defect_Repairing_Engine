@@ -48,7 +48,11 @@
       "acceptance_predicate": "",
       "side_effect_counter": "apply_count==0",
       "evidence_refs": [
-        "raw/evidence.txt sha256=ca4540755f32896c1a3e03bc5087cf1a569ee3eb9c654ae8423f594430ae2059 package=fixture"
+        {
+          "path": "raw/evidence.txt",
+          "sha256": "ca4540755f32896c1a3e03bc5087cf1a569ee3eb9c654ae8423f594430ae2059",
+          "package": "fixture"
+        }
       ],
       "local_evidence_refs": [],
       "note": "fixture"

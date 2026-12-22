@@ -137,6 +137,10 @@ def test_valid_baseline_never_upgrades_frozen_statuses(tmp_path: Path, capsys) -
     assert report["delta_counts"] == {"candidate_for_m1_review": 18, "unchanged": 18}
     assert len(report["regressions"]) == 0
     assert len(report["candidate_for_m1_review"]) == 18
+    assert report["required_pass_incomplete"] == []
+    assert report["evidence_issues"] == 0
+    assert len(report["report_sha256"]) == 64
+    assert report["candidate"]["main_ref"] is None
     by_id = {c["case_id"]: c for c in report["cases"]}
     for i in range(1, 19):
         assert by_id[f"FIX-{i:02d}"]["frozen_status"] == "PASS"
@@ -165,6 +169,8 @@ def test_missing_skipped_and_partial_only(tmp_path: Path, capsys) -> None:
     assert by_id["FIX-01"]["delta_classification"] == "not_run"
     assert by_id["FIX-02"]["delta_classification"] == "regression"
     assert report["regressions"] == ["FIX-02"]
+    assert "FIX-01" in report["required_pass_incomplete"]
+    assert "FIX-02" in report["required_pass_incomplete"]
 
 
 def test_frozen_pass_missing_or_skipped_is_not_run(tmp_path: Path, capsys) -> None:
@@ -172,12 +178,15 @@ def test_frozen_pass_missing_or_skipped_is_not_run(tmp_path: Path, capsys) -> No
     junit_dir = _junit(tmp_path, [(_node(1), "skipped"), (_node(3), "passed")])
     code = main(_args(repo, base, head, junit_dir))
     report = json.loads(capsys.readouterr().out)
-    assert code == 0
+    assert code == 1
     by_id = {c["case_id"]: c for c in report["cases"]}
     assert by_id["FIX-01"]["delta_classification"] == "not_run"
     assert by_id["FIX-01"]["frozen_status"] == "PASS"
     assert by_id["FIX-03"]["delta_classification"] == "unchanged"
     assert by_id["FIX-04"]["delta_classification"] == "not_run"
+    assert "FIX-01" in report["required_pass_incomplete"]
+    assert "FIX-04" in report["required_pass_incomplete"]
+    assert "FIX-03" not in report["required_pass_incomplete"]
 
 
 def test_missing_source_nodes_cannot_make_candidate(tmp_path: Path, capsys) -> None:
@@ -185,8 +194,9 @@ def test_missing_source_nodes_cannot_make_candidate(tmp_path: Path, capsys) -> N
     junit_dir = _junit(tmp_path, [(n, "passed") for n in _all_nodes()])
     code = main(_args(repo, base, head, junit_dir))
     report = json.loads(capsys.readouterr().out)
-    assert code == 0
+    assert code == 1
     assert report["candidate_for_m1_review"] == []
+    assert len(report["required_pass_incomplete"]) == 18
     by_id = {c["case_id"]: c for c in report["cases"]}
     assert all(not c["all_mapped_nodes_present"] for c in report["cases"])
     assert by_id["FIX-19"]["delta_classification"] == "unchanged"
@@ -246,26 +256,41 @@ def test_evidence_root_verifies_and_rejects_unsafe_paths(tmp_path: Path, capsys)
     shutil.copytree(FIXTURES / "evidence", evidence_dir)
     code = main(_args(repo, base, head, junit_dir, evidence_root=str(evidence_dir)))
     report = json.loads(capsys.readouterr().out)
-    assert code == 0
+    assert code == 1  # other frozen PASS cases are still missing; evidence itself verifies
     by_id = {c["case_id"]: c for c in report["cases"]}
     assert by_id["FIX-01"]["evidence_verification"]["status"] == "verified"
+    assert report["evidence_issues"] == 0
     (evidence_dir / "raw" / "evidence.txt").write_text("tampered\n")
     code = main(_args(repo, base, head, junit_dir, evidence_root=str(evidence_dir)))
     report = json.loads(capsys.readouterr().out)
-    assert code == 0
+    assert code == 1
     by_id = {c["case_id"]: c for c in report["cases"]}
     item = by_id["FIX-01"]["evidence_verification"]["items"][0]
     assert item["status"] == "sha_mismatch"
-    # unsafe path in register evidence_refs
+    assert report["evidence_issues"] >= 1
+    # unsafe path in register/mapping evidence_refs (both must stay in sync)
     reg = json.loads((tmp_path / "p0b-register.json").read_text())
-    reg["cases"][0]["evidence_refs"] = ["../outside sha256=" + "0" * 64]
+    mapping = json.loads((tmp_path / "p0b-mapping.json").read_text())
+    unsafe_refs = ["../outside sha256=" + "0" * 64]
+    reg["cases"][0]["evidence_refs"] = unsafe_refs
+    mapping["cases"][0]["evidence_refs"] = unsafe_refs
     reg_path = tmp_path / "unsafe-register.json"
+    map_path = tmp_path / "unsafe-mapping.json"
     reg_path.write_text(json.dumps(reg))
+    map_path.write_text(json.dumps(mapping))
     code = main(
-        _args(repo, base, head, junit_dir, register=reg_path, evidence_root=str(evidence_dir))
+        _args(
+            repo,
+            base,
+            head,
+            junit_dir,
+            register=reg_path,
+            mapping=map_path,
+            evidence_root=str(evidence_dir),
+        )
     )
     report = json.loads(capsys.readouterr().out)
-    assert code == 0
+    assert code == 1
     by_id = {c["case_id"]: c for c in report["cases"]}
     assert by_id["FIX-01"]["evidence_verification"]["items"][0]["status"] == "unsafe_path"
 
@@ -289,10 +314,12 @@ def test_unmapped_junit_is_ignored_and_deterministic_read_only(tmp_path: Path, c
     out1 = capsys.readouterr().out
     code2 = main(args)
     out2 = capsys.readouterr().out
-    assert code1 == code2 == 0
+    assert code1 == code2 == 1
     assert out1 == out2
     report = json.loads(out1)
     assert report["observed_counts"] == {"missing": 36}
+    assert report["required_pass_incomplete"] == [f"FIX-{i:02d}" for i in range(1, 19)]
+    assert len(report["report_sha256"]) == 64
     assert json_out.read_text() == out1
     markdown = md_out.read_text()
     assert "NOT_ACCEPTED_M1_PENDING" in markdown
@@ -302,3 +329,111 @@ def test_unmapped_junit_is_ignored_and_deterministic_read_only(tmp_path: Path, c
         "register": hashlib.sha256((tmp_path / "p0b-register.json").read_bytes()).hexdigest(),
         "mapping": hashlib.sha256((tmp_path / "p0b-mapping.json").read_bytes()).hexdigest(),
     }
+
+
+def test_denominator_duplicate_ids_and_malformed_inputs(tmp_path: Path) -> None:
+    repo, base, head = _make_repo(tmp_path)
+    junit_dir = _junit(tmp_path, [])
+    reg = json.loads((tmp_path / "p0b-register.json").read_text())
+    mapping = json.loads((tmp_path / "p0b-mapping.json").read_text())
+    # 35 cases
+    short = copy.deepcopy(reg)
+    short["cases"] = short["cases"][:-1]
+    short["counts"]["NOT_RUN"] -= 1
+    short_path = tmp_path / "short-register.json"
+    short_path.write_text(json.dumps(short))
+    assert main(_args(repo, base, head, junit_dir, register=short_path)) == 2
+    # duplicate case id
+    dup = copy.deepcopy(reg)
+    dup["cases"][-1] = copy.deepcopy(dup["cases"][0])
+    dup["counts"] = {"PASS": 19, "PARTIAL": 9, "REPRODUCED": 4, "NOT_RUN": 4}
+    dup_path = tmp_path / "dup-register.json"
+    dup_path.write_text(json.dumps(dup))
+    assert main(_args(repo, base, head, junit_dir, register=dup_path)) == 2
+    # malformed JSON
+    malformed = tmp_path / "malformed-register.json"
+    malformed.write_text("{not-json")
+    assert main(_args(repo, base, head, junit_dir, register=malformed)) == 2
+    # missing required test nodes / evidence refs in mapping
+    bad_map = copy.deepcopy(mapping)
+    del bad_map["cases"][0]["required_test_nodes"]
+    bad_map_path = tmp_path / "bad-map-nodes.json"
+    bad_map_path.write_text(json.dumps(bad_map))
+    assert main(_args(repo, base, head, junit_dir, mapping=bad_map_path)) == 2
+    bad_refs = copy.deepcopy(mapping)
+    bad_refs["cases"][0]["evidence_refs"] = ["raw/other.txt"]
+    bad_refs_path = tmp_path / "bad-map-refs.json"
+    bad_refs_path.write_text(json.dumps(bad_refs))
+    assert main(_args(repo, base, head, junit_dir, mapping=bad_refs_path)) == 2
+
+
+def test_forged_acceptance_decision_is_rejected(tmp_path: Path) -> None:
+    repo, base, head = _make_repo(tmp_path)
+    junit_dir = _junit(tmp_path, [(_node(1), "passed")])
+    for name in ("p0b-register.json", "p0b-mapping.json"):
+        doc = json.loads((tmp_path / name).read_text())
+        doc["acceptance_decision"] = "ACCEPTED"
+        bad = tmp_path / ("forged-" + name)
+        bad.write_text(json.dumps(doc))
+        arg = "register" if "register" in name else "mapping"
+        kwargs = {arg: bad}
+        assert main(_args(repo, base, head, junit_dir, **kwargs)) == 2
+
+
+def test_matrix_records_hashes_and_main_ref(tmp_path: Path, capsys) -> None:
+    repo, base, head = _make_repo(tmp_path)
+    junit_dir = _junit(tmp_path, [(_node(1), "passed")])
+    matrix = tmp_path / "matrix.json"
+    records = tmp_path / "records.json"
+    matrix.write_text('{"matrix": true}' + "\n")
+    records.write_text('{"records": true}' + "\n")
+    # default fixture hashes are fake -> mismatch
+    assert main(_args(repo, base, head, junit_dir, matrix_file=str(matrix))) == 2
+    # update hashes in temp register/mapping and pass matching files
+    reg = json.loads((tmp_path / "p0b-register.json").read_text())
+    mapping = json.loads((tmp_path / "p0b-mapping.json").read_text())
+    reg["matrix_sha256"] = hashlib.sha256(matrix.read_bytes()).hexdigest()
+    reg["records_sha256"] = hashlib.sha256(records.read_bytes()).hexdigest()
+    (tmp_path / "hash-register.json").write_text(json.dumps(reg))
+    (tmp_path / "hash-mapping.json").write_text(json.dumps(mapping))
+    code = main(
+        _args(
+            repo,
+            base,
+            head,
+            junit_dir,
+            register=tmp_path / "hash-register.json",
+            mapping=tmp_path / "hash-mapping.json",
+            matrix_file=str(matrix),
+            records_file=str(records),
+        )
+    )
+    report = json.loads(capsys.readouterr().out)
+    assert code == 1  # PASS cases still missing except FIX-01
+    assert report["inputs"]["matrix_sha256"] == reg["matrix_sha256"]
+    assert report["inputs"]["records_sha256"] == reg["records_sha256"]
+    # records mismatch
+    records.write_text('{"records": false}' + "\n")
+    assert (
+        main(
+            _args(
+                repo,
+                base,
+                head,
+                junit_dir,
+                register=tmp_path / "hash-register.json",
+                mapping=tmp_path / "hash-mapping.json",
+                records_file=str(records),
+            )
+        )
+        == 2
+    )
+    # main-ref mismatch: local main stays at base while candidate is head
+    _git(repo, "branch", "-f", "main", base)
+    assert main(_args(repo, base, head, junit_dir, main_ref="main")) == 2
+    _git(repo, "branch", "-f", "main", head)
+    code = main(_args(repo, base, head, junit_dir, main_ref="main"))
+    report = json.loads(capsys.readouterr().out)
+    assert code == 1
+    assert report["candidate"]["main_ref"] == "main"
+    assert report["candidate"]["main_ref_commit"] == head

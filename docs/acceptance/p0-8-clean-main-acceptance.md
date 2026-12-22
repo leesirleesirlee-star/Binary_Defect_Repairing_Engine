@@ -85,11 +85,16 @@ Usage after relevant PRs are merged into a clean candidate main worktree:
 Behavior:
 - Read-only: no network, no pytest execution, no git checkout/write, no register mutation. Only explicit --json-out/--markdown-out files are written.
 - Verifies git -C source-root rev-parse HEAD == --candidate-head, git status --porcelain empty, and --base-main-sha is an ancestor of candidate (git read-only commands).
-- Validates frozen register (schema, denominator 36, IDs, counts 18/9/4/5, hex hashes) and mapping (36 IDs, frozen status equality, safe test-node syntax). Does not modify either file.
+- Validates frozen register (schema, denominator 36, IDs, counts 18/9/4/5, hex hashes) and mapping (36 IDs, frozen status equality, required_test_nodes/evidence_refs/local_evidence_refs equality with register, safe test-node syntax). Does not modify either file.
+- Rejects caller-injected acceptance_decision/accepted/frozen override keys (exit 2); output always recomputes NOT_ACCEPTED_M1_PENDING.
+- Optional --matrix-file/--records-file must match register matrix_sha256/records_sha256; missing/mismatch -> exit 2.
+- Optional --main-ref REF must resolve via read-only git rev-parse and equal --candidate-head; mismatch -> exit 2 (baseline mismatch).
 - Parses JUnit XML (files/size limits, rejects DTD/ENTITY, malformed XML, duplicate testcases); maps classname/name or file/name to path::test nodes; missing results stay missing.
 - Static AST check for each mapped test node in source-root; missing/unparseable source marks node not present; never fabricates a result.
 - Optional evidence-root checks safe relative paths/no symlinks/no traversal and sha256= matches from register evidence_refs; issues are reported separately.
-- Outputs frozen status + observed result + delta (unchanged, candidate_for_m1_review, regression, not_run); exit 0 = structurally valid and no frozen-PASS regression (NOT acceptance), 1 = regression detected, 2 = input/clean-tree/JUnit error. acceptance_decision is always NOT_ACCEPTED_M1_PENDING.
+- Outputs frozen status + observed result + delta (unchanged, candidate_for_m1_review, regression, not_run) plus required_pass_incomplete, evidence_issues and deterministic report_sha256.
+- Exit codes: 0 = structurally valid, every frozen PASS observed passed with all mapped nodes present, and no evidence-root issues (still NOT acceptance); 1 = any frozen PASS regression/incomplete or evidence-root missing/sha_mismatch/unsafe path; 2 = input/schema/clean-worktree/HEAD/main-ref/matrix/records/JUnit error. acceptance_decision is always NOT_ACCEPTED_M1_PENDING.
+- Known limitation: supplied JUnit is caller-provided machine-readable evidence; the script does not verify its provenance/signature. Official clean-main acceptance uses raw workflow logs and M1 review.
 
 ## 5. Clean-main acceptance procedure (after merges)
 
@@ -101,6 +106,7 @@ Behavior:
 
 ## 6. Current preparation baseline
 
-- This PR does not merge or modify #409/#419/#421/#422/#423 and does not claim clean-main acceptance. A local baseline report against the #419 register snapshot and current main cd8c2cd is stored under BDRE_执行基线_2026-12-20/p0-8-acceptance-prep/ with raw snapshots and SHA256SUMS.
+- This PR does not merge or modify #409/#419/#421/#422/#423 and does not claim clean-main acceptance. A local baseline report against the #419 register snapshot and current main cd8c2cd is stored under BDRE_执行基线_2026-12-20/p0-8-acceptance-prep-v2/ with raw snapshots and SHA256SUMS; the earlier v1 evidence is preserved.
+- Self-review checklist: docs/acceptance/p0-8-clean-main-review-checklist.md (M2 self-review only; not a formal review/approval; M2 does not approve its own PR).
 - Expected baseline facts: frozen 18/9/4/5 unchanged; current main contains only already-merged tests, so nodes added by open PRs (#421/#423/#409/#422) are absent and reported not_run; all non-PASS statuses remain non-PASS; acceptance stays NOT_ACCEPTED_M1_PENDING.
 

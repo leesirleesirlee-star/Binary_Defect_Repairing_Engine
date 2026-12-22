@@ -1,0 +1,35 @@
+# P0-8 clean-main aggregator self-review checklist (module:infra)
+
+Status: M2 author self-review only; this is NOT a formal GitHub review or APPROVAL. M2 does not approve its own PR. Formal Code Owner review and M1 acceptance remain required.
+
+## Input completeness
+- [x] Mapping has exactly 36 cases; case IDs unique; frozen counts 18/9/4/5 enforced by script; missing case -> exit 2.
+- [x] Each mapping case binds frozen status, source PRs, primary/supplemental/required test nodes, owner, environment, blocker, and evidence_refs/local_evidence_refs copied from the pinned #419 register; script rejects mismatch.
+- [x] Missing fields are never defaulted to PASS; malformed JSON/schema errors -> exit 2.
+- [x] Paths are constrained to safe relative paths under source/evidence roots; .., absolute paths, backslashes, symlink traversal rejected.
+- [x] Report records SHA256 of register, mapping, optional matrix/records files and JUnit file names; report_sha256 gives deterministic canonical digest.
+
+## State model
+- [x] frozen_status and observed status are separate dimensions; observed is passed/failed/error/skipped/missing/partial/not_run.
+- [x] Frozen status is copied verbatim; non-PASS observed pass only yields candidate_for_m1_review, never PASS.
+- [x] frozen PASS not observed as passed with all mapped nodes present yields required_pass_incomplete and exit 1; missing source node cannot be main-observed.
+- [x] acceptance_decision is always NOT_ACCEPTED_M1_PENDING; caller-injected acceptance/override keys are rejected (exit 2).
+- [x] Missing required nodes never fabricate a result; missing M1 input keeps decision pending.
+
+## Report determinism and read-only behavior
+- [x] Same inputs produce byte-identical JSON; report_sha256 deterministic; no timestamps/absolute temp paths in logical report.
+- [x] No network, no pytest execution, no register/worktree mutation; only explicit --json-out/--markdown-out writes; source and git status verified unchanged by tests.
+- [x] PR-head JUnit is only caller-supplied observed evidence, not a main acceptance claim; clean-main candidate must match --candidate-head and optional --main-ref.
+- [x] Dirty worktree, HEAD mismatch, base-not-ancestor, main-ref mismatch -> exit 2; matrix/records checksum mismatch -> exit 2.
+
+## Test coverage (tests/test_p0_8_clean_main_acceptance.py)
+- 36-case baseline and frozen no-upgrade; missing/skipped/partial; frozen PASS missing -> required_pass_incomplete exit 1.
+- Missing source nodes cannot produce candidate_for_m1_review/PASS; 35 cases/duplicate ID/malformed JSON/mapping field mismatch -> exit 2.
+- Forged acceptance_decision -> exit 2; matrix/records hash match/mismatch; main-ref mismatch/success; evidence symlink/traversal/hash mismatch -> exit1/2.
+- JUnit malformed/duplicate/DTD rejected; unmapped test ignored; deterministic byte-identical output and read-only check.
+
+## Known limitations
+- JUnit XML is caller-supplied; this tool does not verify its cryptographic provenance or that it was produced by an official CI run. Official clean-main acceptance must rely on raw workflow logs, exact main SHA and M1 review.
+- Static AST node presence proves a function exists in the candidate tree, not test quality or coverage.
+- PR-only nodes not present in candidate main are reported not_run/not_on_main; no clean-main PASS is inferred.
+- #409/#419/#421/#422/#423 remain unmerged at the time of this checklist; clean-main rerun and M1 acceptance are future work.

@@ -33,7 +33,8 @@
   "notes": [
     "GUI-07 register_test_node in #419 contains a duplicated path prefix; primary_test_nodes records the canonical node while register_test_node preserves the raw value.",
     "Source PRs are related delivery PRs for the residual; register_pr (#419) is the authoritative frozen status source.",
-    "No entry in this mapping is a PASS claim; all non-PASS statuses remain non-PASS until M1 acceptance."
+    "No entry in this mapping is a PASS claim; all non-PASS statuses remain non-PASS until M1 acceptance.",
+    "required_test_nodes and evidence_refs/local_evidence_refs are copied from the pinned #419 register snapshot; script validates equality with the supplied register."
   ],
   "cases": [
     {
@@ -60,7 +61,23 @@
       "test_environment": "pytest host (non-guest); public-entry/four-surface audit",
       "owner_module": "module:jobs",
       "blocking_dependency": "none (PASS on main RUN_MAIN_20261220)",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/app/test_p0_four_surface_audit.py::test_b6_registered_supported_elf_legacy_route_separation"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/main_p0_8_tests_output.txt",
+          "sha256": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/main_p0_8_junit.xml",
+          "sha256": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "ADM-02",
@@ -86,7 +103,23 @@
       "test_environment": "pytest host (non-guest); public-entry/four-surface audit",
       "owner_module": "module:jobs",
       "blocking_dependency": "none (PASS on main RUN_MAIN_20261220)",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/app/test_p0_four_surface_audit.py::test_b6_unsupported_elf_four_surfaces"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/main_p0_8_tests_output.txt",
+          "sha256": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/main_p0_8_junit.xml",
+          "sha256": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "ADM-03",
@@ -112,7 +145,23 @@
       "test_environment": "pytest host (non-guest); public-entry/four-surface audit",
       "owner_module": "module:jobs",
       "blocking_dependency": "none (PASS on main RUN_MAIN_20261220)",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/app/test_p0_four_surface_audit.py::test_b7_admission_contract_binding_mismatch_four_surfaces"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/main_p0_8_tests_output.txt",
+          "sha256": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/main_p0_8_junit.xml",
+          "sha256": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "ART-01",
@@ -138,7 +187,23 @@
       "test_environment": "pytest host (non-guest); public-entry/four-surface audit",
       "owner_module": "module:jobs",
       "blocking_dependency": "none (PASS on main RUN_MAIN_20261220)",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/app/test_p0_four_surface_audit.py::test_b7_candidate_sha_mismatch_four_surfaces"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/main_p0_8_tests_output.txt",
+          "sha256": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/main_p0_8_junit.xml",
+          "sha256": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "ART-02",
@@ -164,7 +229,23 @@
       "test_environment": "pytest host (non-guest); public-entry/four-surface audit",
       "owner_module": "module:jobs",
       "blocking_dependency": "none (PASS on main RUN_MAIN_20261220)",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/app/test_p0_four_surface_audit.py::test_b7_manifest_candidate_mismatch_four_surfaces"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/main_p0_8_tests_output.txt",
+          "sha256": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/main_p0_8_junit.xml",
+          "sha256": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "ART-03",
@@ -190,7 +271,23 @@
       "test_environment": "pytest host (non-guest); public-entry/four-surface audit",
       "owner_module": "module:jobs",
       "blocking_dependency": "none (PASS on main RUN_MAIN_20261220)",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/app/test_p0_four_surface_audit.py::test_b7_contract_binding_error_verifier_outcome_four_surfaces"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/main_p0_8_tests_output.txt",
+          "sha256": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/main_p0_8_junit.xml",
+          "sha256": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "ART-04",
@@ -217,7 +314,24 @@
       "test_environment": "pytest host (non-guest); Jobs public CLI/service boundary",
       "owner_module": "module:jobs",
       "blocking_dependency": "coverage gap only: main has component-level integrity test; public-entry four-surface test not present; no architecture decision pending",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/jobs/test_outcome_integrity.py::test_missing_candidate_cas_downgrades",
+        "tests/app/test_p0_8_residual_four_surface.py::test_art04_missing_candidate_cas_four_surfaces"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/main_p0_8_tests_output.txt",
+          "sha256": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/main_p0_8_junit.xml",
+          "sha256": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "ART-05",
@@ -244,7 +358,24 @@
       "test_environment": "pytest host (non-guest); Jobs public CLI/service boundary",
       "owner_module": "module:jobs",
       "blocking_dependency": "coverage gap only: main has component-level integrity test; public-entry four-surface test not present; no architecture decision pending",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/jobs/test_outcome_integrity.py::test_replaced_candidate_downgrades",
+        "tests/app/test_p0_8_residual_four_surface.py::test_art05_replaced_candidate_cas_four_surfaces"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/main_p0_8_tests_output.txt",
+          "sha256": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/main_p0_8_junit.xml",
+          "sha256": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "ART-06",
@@ -271,7 +402,24 @@
       "test_environment": "pytest host (non-guest); Jobs public CLI/service boundary",
       "owner_module": "module:jobs",
       "blocking_dependency": "coverage gap only: main has component-level integrity test; public-entry four-surface test not present; no architecture decision pending",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/jobs/test_outcome_integrity.py::test_manifest_candidate_mismatch_downgrades",
+        "tests/app/test_p0_8_residual_four_surface.py::test_art06_manifest_candidate_conflicts_four_surfaces"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/main_p0_8_tests_output.txt",
+          "sha256": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/main_p0_8_junit.xml",
+          "sha256": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "APR-01",
@@ -295,7 +443,28 @@
       "test_environment": "pytest host (non-guest); Jobs public CLI/service boundary",
       "owner_module": "module:jobs",
       "blocking_dependency": "M1 D1/D2；main 合并 #414 后",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/jobs/test_execute_approval.py::test_execute_s1_rejects_missing_or_invalid_approval_before_service"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/pr414_approval_tests_output.txt",
+          "sha256": "d07d6b342bb888ca4766c5415d6aa0185d3cde47cf3ca43fcce91df8a9d80a2e",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/pr414_approval_junit.xml",
+          "sha256": "503a9bd472588ff34ea34e9245faf25f5d1b8c8c5dc142d3c7639d55f48d879e",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/telemetry/run_output.txt",
+          "sha256": "544794a6561f55673eef822f82225b432b2b72a4facfe7d0e51687e395397180",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "APR-02",
@@ -321,7 +490,23 @@
       "test_environment": "pytest host (non-guest); public-entry/four-surface audit",
       "owner_module": "module:gui",
       "blocking_dependency": "none (PASS on main RUN_MAIN_20261220)",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/app/test_p0_four_surface_audit.py::test_b7_stale_approval_four_surfaces"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/main_p0_8_tests_output.txt",
+          "sha256": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/main_p0_8_junit.xml",
+          "sha256": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "APR-03",
@@ -343,7 +528,23 @@
       "test_environment": "pytest host (non-guest); CLI/Jobs service boundary",
       "owner_module": "module:jobs",
       "blocking_dependency": "M1 D1(A+C)；service boundary",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [],
+      "evidence_refs": [
+        {
+          "path": "summary/WAVE5_RW202_CALL_GRAPH_AND_THREAT_BOUNDARY.json",
+          "sha256": "cc76964e79e493828687dab0a05337cfa78acf1eaf153746e811eb126720b232",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": [
+        {
+          "path": "wave5/rw202/rw202_bypass_rerun.log",
+          "sha256": "9969b8f42c5953b6d1dc437ce992efebc7f8a69adefec765b49dac81d9a8fc98",
+          "scope": "wave5-local-archive",
+          "in_pr_417": false
+        }
+      ]
     },
     {
       "case_id": "APR-04",
@@ -365,7 +566,21 @@
       "test_environment": "pytest host (non-guest); CLI/Jobs service boundary",
       "owner_module": "module:jobs",
       "blocking_dependency": "M1 D2-D7；状态机",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [],
+      "evidence_refs": [
+        {
+          "path": "raw/telemetry/run_output.txt",
+          "sha256": "544794a6561f55673eef822f82225b432b2b72a4facfe7d0e51687e395397180",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/telemetry/recomputed_summary.json",
+          "sha256": "168f25336769e27e95b431b8faeb2e8d319f271816127484143cd93f65ceacd6",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "CON-01",
@@ -386,7 +601,21 @@
       "test_environment": "pytest host (non-guest); CLI/Jobs service boundary",
       "owner_module": "module:jobs",
       "blocking_dependency": "M1 D2-D7",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [],
+      "evidence_refs": [
+        {
+          "path": "raw/telemetry/run_output.txt",
+          "sha256": "544794a6561f55673eef822f82225b432b2b72a4facfe7d0e51687e395397180",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/telemetry/recomputed_summary.json",
+          "sha256": "168f25336769e27e95b431b8faeb2e8d319f271816127484143cd93f65ceacd6",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "CON-02",
@@ -407,7 +636,21 @@
       "test_environment": "pytest host (non-guest); CLI/Jobs service boundary",
       "owner_module": "module:jobs",
       "blocking_dependency": "M1 D2-D7",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [],
+      "evidence_refs": [
+        {
+          "path": "raw/telemetry/run_output.txt",
+          "sha256": "544794a6561f55673eef822f82225b432b2b72a4facfe7d0e51687e395397180",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/telemetry/recomputed_summary.json",
+          "sha256": "168f25336769e27e95b431b8faeb2e8d319f271816127484143cd93f65ceacd6",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "CON-03",
@@ -428,7 +671,10 @@
       "test_environment": "pytest host (non-guest); CLI/Jobs service boundary",
       "owner_module": "module:jobs",
       "blocking_dependency": "M1 D2-D7；完成态 replay 语义",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [],
+      "evidence_refs": [],
+      "local_evidence_refs": []
     },
     {
       "case_id": "CON-04",
@@ -449,7 +695,10 @@
       "test_environment": "pytest host (non-guest); CLI/Jobs service boundary",
       "owner_module": "module:jobs",
       "blocking_dependency": "M1 D3/D4/D7；崩溃/恢复",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [],
+      "evidence_refs": [],
+      "local_evidence_refs": []
     },
     {
       "case_id": "STR-01",
@@ -473,7 +722,23 @@
       "test_environment": "pytest host (non-guest); Jobs public CLI/service boundary",
       "owner_module": "module:jobs",
       "blocking_dependency": "M1 D1/D2；#414 合并",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/jobs/test_execute_approval.py::test_strategy_cas_replaced_after_approval_fails_closed"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/pr414_approval_tests_output.txt",
+          "sha256": "d07d6b342bb888ca4766c5415d6aa0185d3cde47cf3ca43fcce91df8a9d80a2e",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/pr414_approval_junit.xml",
+          "sha256": "503a9bd472588ff34ea34e9245faf25f5d1b8c8c5dc142d3c7639d55f48d879e",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "STR-02",
@@ -495,7 +760,10 @@
       "test_environment": "pytest host (non-guest); CLI/Jobs service boundary",
       "owner_module": "module:jobs",
       "blocking_dependency": "M1 D1/D2；#414 合并",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [],
+      "evidence_refs": [],
+      "local_evidence_refs": []
     },
     {
       "case_id": "ENG-01",
@@ -515,7 +783,10 @@
       "test_environment": "pytest host (non-guest); CLI/Jobs service boundary",
       "owner_module": "module:jobs",
       "blocking_dependency": "边界政策（M1）",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [],
+      "evidence_refs": [],
+      "local_evidence_refs": []
     },
     {
       "case_id": "EVI-01",
@@ -541,7 +812,23 @@
       "test_environment": "pytest host (non-guest); public-entry/four-surface audit",
       "owner_module": "module:jobs",
       "blocking_dependency": "none (PASS on main RUN_MAIN_20261220)",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/app/test_p0_four_surface_audit.py::test_b7_missing_oracle_four_surfaces"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/main_p0_8_tests_output.txt",
+          "sha256": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/main_p0_8_junit.xml",
+          "sha256": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "EVI-02",
@@ -567,7 +854,23 @@
       "test_environment": "pytest host (non-guest); public-entry/four-surface audit",
       "owner_module": "module:jobs",
       "blocking_dependency": "none (PASS on main RUN_MAIN_20261220)",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/app/test_p0_four_surface_audit.py::test_b7_invalid_or_inconsistent_oracle_four_surfaces"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/main_p0_8_tests_output.txt",
+          "sha256": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/main_p0_8_junit.xml",
+          "sha256": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "EVI-03",
@@ -593,7 +896,23 @@
       "test_environment": "pytest host (non-guest); public-entry/four-surface audit",
       "owner_module": "module:jobs",
       "blocking_dependency": "none (PASS on main RUN_MAIN_20261220)",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/app/test_p0_four_surface_audit.py::test_b7_missing_proof_outcome_four_surfaces"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/main_p0_8_tests_output.txt",
+          "sha256": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/main_p0_8_junit.xml",
+          "sha256": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "EVI-04",
@@ -619,7 +938,23 @@
       "test_environment": "pytest host (non-guest); public-entry/four-surface audit",
       "owner_module": "module:jobs",
       "blocking_dependency": "none (PASS on main RUN_MAIN_20261220)",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/app/test_p0_four_surface_audit.py::test_b7_missing_evidence_bundle_and_release_envelope_four_surfaces"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/main_p0_8_tests_output.txt",
+          "sha256": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/main_p0_8_junit.xml",
+          "sha256": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "EVI-05",
@@ -645,7 +980,23 @@
       "test_environment": "pytest host (non-guest); public-entry/four-surface audit",
       "owner_module": "module:jobs",
       "blocking_dependency": "none (PASS on main RUN_MAIN_20261220)",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/app/test_p0_four_surface_audit.py::test_b7_tampered_verdict_four_surfaces"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/main_p0_8_tests_output.txt",
+          "sha256": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/main_p0_8_junit.xml",
+          "sha256": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "EVI-06",
@@ -672,7 +1023,24 @@
       "test_environment": "pytest host (non-guest); Jobs public CLI/service boundary",
       "owner_module": "module:jobs",
       "blocking_dependency": "coverage gap only: main has component-level integrity test; public-entry four-surface test not present; no architecture decision pending",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/jobs/test_outcome_integrity.py::test_evidence_bundle_binding_mismatch_downgrades",
+        "tests/app/test_p0_8_residual_four_surface.py::test_evi06_bundle_internal_binding_mismatch_four_surfaces"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/main_p0_8_tests_output.txt",
+          "sha256": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/main_p0_8_junit.xml",
+          "sha256": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "EVI-07",
@@ -698,7 +1066,23 @@
       "test_environment": "pytest host (non-guest); Jobs public CLI/service boundary",
       "owner_module": "module:jobs",
       "blocking_dependency": "M1 legacy null-capability policy; #409 review/merge for display; coverage gap: component-level only",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/jobs/test_outcome_integrity.py::test_legacy_null_capability_requires_s1_mapped_marker"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/main_p0_8_tests_output.txt",
+          "sha256": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/main_p0_8_junit.xml",
+          "sha256": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "GUI-01",
@@ -722,7 +1106,23 @@
       "test_environment": "pytest host (non-guest); public-entry/four-surface audit",
       "owner_module": "module:gui",
       "blocking_dependency": "none (PASS on main RUN_MAIN_20261220)",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/app/test_legacy_live_route_retired.py::test_legacy_live_route_is_retired_with_410"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/main_p0_8_tests_output.txt",
+          "sha256": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/main_p0_8_junit.xml",
+          "sha256": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "GUI-02",
@@ -752,7 +1152,24 @@
       "test_environment": "pytest host (non-guest); public-entry/four-surface audit",
       "owner_module": "module:gui",
       "blocking_dependency": "无架构决策；可本地/测试补",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/app/test_gui02_pipeline_live_route.py::test_apply_spy_positive_control",
+        "tests/app/test_gui02_pipeline_live_route.py::test_pipeline_live_get_is_method_not_allowed_without_or_with_session",
+        "tests/app/test_gui02_pipeline_live_route.py::test_pipeline_live_post_requires_session_and_csrf",
+        "tests/app/test_gui02_pipeline_live_route.py::test_pipeline_live_post_body_variants_are_retired_and_side_effect_free",
+        "tests/app/test_gui02_pipeline_live_route.py::test_pipeline_live_other_methods_are_method_not_allowed",
+        "tests/app/test_gui02_pipeline_live_route.py::test_unknown_scope_claim_is_downgraded_without_verified_label",
+        "tests/app/test_gui02_pipeline_live_route.py::test_cross_binary_evidence_bundle_binding_is_downgraded"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/gui_02_route_probe_output.txt",
+          "sha256": "1faf04c146145fa9f95349f373b53cee9570c6b76653f4b4df215df66b37d5f2",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "GUI-03",
@@ -776,7 +1193,23 @@
       "test_environment": "pytest host (non-guest); CLI/Jobs service boundary",
       "owner_module": "module:infra",
       "blocking_dependency": "none (PASS on main RUN_MAIN_20261220)",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/test_p0_gui_legacy_retirement.py::test_legacy_shim_is_retired_without_repair_implementation"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/main_p0_8_tests_output.txt",
+          "sha256": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/main_p0_8_junit.xml",
+          "sha256": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "GUI-04",
@@ -800,7 +1233,23 @@
       "test_environment": "pytest host (non-guest); public-entry/four-surface audit",
       "owner_module": "module:gui",
       "blocking_dependency": "none (PASS on main RUN_MAIN_20261220)",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/app/test_legacy_live_route_retired.py::test_legacy_live_action_removed_from_chat_ui_and_probe"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/main_p0_8_tests_output.txt",
+          "sha256": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/main_p0_8_junit.xml",
+          "sha256": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "GUI-05",
@@ -824,7 +1273,23 @@
       "test_environment": "pytest host (non-guest); CLI/Jobs service boundary",
       "owner_module": "module:gui",
       "blocking_dependency": "none (PASS on main RUN_MAIN_20261220)",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/test_p0_gui_legacy_retirement.py::test_default_gui_path_is_jobs_service_not_legacy_driver"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/main_p0_8_tests_output.txt",
+          "sha256": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/main_p0_8_junit.xml",
+          "sha256": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "GUI-06",
@@ -850,7 +1315,23 @@
       "test_environment": "pytest host (non-guest); public-entry/four-surface audit",
       "owner_module": "module:gui",
       "blocking_dependency": "none (PASS on main RUN_MAIN_20261220)",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/app/test_p0_four_surface_audit.py::test_gui_renders_verified_label_only_for_verified_claim"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/main_p0_8_tests_output.txt",
+          "sha256": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/main_p0_8_junit.xml",
+          "sha256": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "GUI-07",
@@ -874,7 +1355,23 @@
       "test_environment": "pytest host (non-guest); public-entry/four-surface audit",
       "owner_module": "module:gui",
       "blocking_dependency": "#409 当前 head 审查/合并",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/app/test_legacy_scope_display.py::test_eligible_legacy_scope_gets_bounded_label"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/pr409_label_tests_output.txt",
+          "sha256": "9829baa87fc19bb1ccabb8c7f5005bd4bea36dad4a296408eccbd16432ecd979",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/pr409_label_junit.xml",
+          "sha256": "811b1b860cb5086ae4b46a52ca78bb7aaab62859349d66f5992912cc3507ea6d",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "REL-01",
@@ -900,7 +1397,23 @@
       "test_environment": "pytest host (non-guest); public-entry/four-surface audit",
       "owner_module": "module:jobs",
       "blocking_dependency": "none (PASS on main RUN_MAIN_20261220)",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [
+        "tests/app/test_p0_four_surface_audit.py::test_b7_missing_evidence_bundle_and_release_envelope_four_surfaces"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/p0_8_execution/main_p0_8_tests_output.txt",
+          "sha256": "b4bb684b23bf310d856506cf6a18c21a4e75466d6965f8c945de08f918800834",
+          "package": "pr417-wave5a"
+        },
+        {
+          "path": "raw/p0_8_execution/main_p0_8_junit.xml",
+          "sha256": "8f4839633cb298ba16270029227a7961c2a8f8bdc1943da12fdb94a6bd634842",
+          "package": "pr417-wave5a"
+        }
+      ],
+      "local_evidence_refs": []
     },
     {
       "case_id": "REL-02",
@@ -922,7 +1435,10 @@
       "test_environment": "pytest host (non-guest); CLI/Jobs service boundary",
       "owner_module": "governance",
       "blocking_dependency": "M1/Owner acceptance policy",
-      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required."
+      "upgrade_rule": "Frozen status is never upgraded by this mapping or aggregator; M1 clean-main acceptance required.",
+      "required_test_nodes": [],
+      "evidence_refs": [],
+      "local_evidence_refs": []
     }
   ]
 }

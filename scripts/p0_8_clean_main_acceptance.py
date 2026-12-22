@@ -34,10 +34,22 @@ MAX_JUNIT_FILES = 100
 MAX_JUNIT_FILE_BYTES = 8 * 1024 * 1024
 MAX_JUNIT_TOTAL_BYTES = 64 * 1024 * 1024
 MAX_EVIDENCE_BYTES = 64 * 1024 * 1024
+DISALLOWED_INPUT_KEYS = (
+    "acceptance_decision",
+    "accepted",
+    "frozen_overrides",
+    "override_statuses",
+)
 
 
 class InputError(ValueError):
     pass
+
+
+def _canonical_json(value: Any) -> str:
+    return json.dumps(
+        value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+    )
 
 
 def _sha256_bytes(data: bytes) -> str:
@@ -109,6 +121,24 @@ def _node_parts(node: Any) -> tuple[str, str, str | None]:
     return path, name, class_name
 
 
+def _validate_evidence_ref_list(refs: Any, cid: str, key: str) -> None:
+    if not isinstance(refs, list):
+        raise InputError("mapping_" + key + "_invalid:" + cid)
+    for ref in refs:
+        if isinstance(ref, str):
+            if not ref.strip():
+                raise InputError("mapping_" + key + "_invalid:" + cid)
+            continue
+        if not isinstance(ref, dict):
+            raise InputError("mapping_" + key + "_invalid:" + cid)
+        path = ref.get("path")
+        sha = ref.get("sha256")
+        if not isinstance(path, str) or not _safe_rel(path):
+            raise InputError("mapping_" + key + "_path_invalid:" + cid)
+        if not isinstance(sha, str) or not HEX64.fullmatch(sha):
+            raise InputError("mapping_" + key + "_sha_invalid:" + cid)
+
+
 def _validate_mapping(mapping: dict[str, Any]) -> None:
     if mapping.get("schema_version") != MAPPING_SCHEMA:
         raise InputError("mapping_schema_version_mismatch")
@@ -135,12 +165,20 @@ def _validate_mapping(mapping: dict[str, Any]) -> None:
             raise InputError("mapping_duplicate_test_nodes:" + cid)
         for node in nodes:
             _node_parts(node)
+        if case.get("required_test_nodes") != nodes:
+            raise InputError("mapping_required_test_nodes_mismatch:" + cid)
+        for ref_key in ("evidence_refs", "local_evidence_refs"):
+            _validate_evidence_ref_list(case.get(ref_key), cid, ref_key)
 
 
 def _validate_register_mapping(
     register: dict[str, Any], mapping: dict[str, Any], base_main: str | None
 ) -> dict[str, dict[str, Any]]:
     _validate_mapping(mapping)
+    for doc_name, doc in (("register", register), ("mapping", mapping)):
+        for bad_key in DISALLOWED_INPUT_KEYS:
+            if bad_key in doc:
+                raise InputError("caller_override_not_allowed:" + doc_name + ":" + bad_key)
     if register.get("schema_version") != REGISTER_SCHEMA:
         raise InputError("register_schema_version_mismatch")
     if not HEX40.fullmatch(str(register.get("base_main_sha", ""))):
@@ -182,8 +220,13 @@ def _validate_register_mapping(
     if mapping.get("frozen_counts") != EXPECTED_COUNTS:
         raise InputError("mapping_frozen_counts_invalid")
     for cid, register_case in by_id.items():
-        if mapping_by_id[cid].get("frozen_status") != register_case["result_status"]:
+        mp_case = mapping_by_id[cid]
+        if mp_case.get("frozen_status") != register_case["result_status"]:
             raise InputError("mapping_frozen_status_mismatch:" + cid)
+        for ref_key in ("evidence_refs", "local_evidence_refs"):
+            reg_refs = register_case.get(ref_key) or []
+            if not isinstance(reg_refs, list) or mp_case.get(ref_key) != reg_refs:
+                raise InputError("mapping_" + ref_key + "_mismatch:" + cid)
     return {cid: {"register": by_id[cid], "mapping": mapping_by_id[cid]} for cid in by_id}
 
 
@@ -197,7 +240,9 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-def _check_clean_worktree(source_root: Path, candidate_head: str, base_main: str) -> dict[str, Any]:
+def _check_clean_worktree(
+    source_root: Path, candidate_head: str, base_main: str, main_ref: str | None = None
+) -> dict[str, Any]:
     if not HEX40.fullmatch(candidate_head):
         raise InputError("candidate_head_invalid")
     if not Hex40(base_main):
@@ -221,7 +266,21 @@ def _check_clean_worktree(source_root: Path, candidate_head: str, base_main: str
     ancestor = _git(source_root, "merge-base", "--is-ancestor", base_main, candidate_head)
     if ancestor.returncode != 0:
         raise InputError("base_main_not_ancestor")
-    return {"head": actual_head, "clean": True, "base_main": base_main}
+    resolved_main_ref = None
+    if main_ref:
+        ref = _git(source_root, "rev-parse", "--verify", main_ref + "^{commit}")
+        if ref.returncode != 0:
+            raise InputError("main_ref_unavailable:" + main_ref)
+        resolved_main_ref = ref.stdout.strip()
+        if resolved_main_ref != candidate_head:
+            raise InputError("candidate_head_not_main_ref:" + resolved_main_ref)
+    return {
+        "head": actual_head,
+        "clean": True,
+        "base_main": base_main,
+        "main_ref": main_ref,
+        "main_ref_commit": resolved_main_ref,
+    }
 
 
 def Hex40(value: Any) -> bool:
@@ -338,34 +397,56 @@ def _verify_evidence(register_case: dict[str, Any], evidence_root: Path | None) 
     items: list[dict[str, Any]] = []
     errors = 0
     for raw in refs:
-        if not isinstance(raw, str) or not raw.strip():
+        package = None
+        if isinstance(raw, dict):
+            rel = raw.get("path")
+            expected = raw.get("sha256")
+            package = raw.get("package")
+            if not isinstance(rel, str) or not rel.strip():
+                raise InputError("evidence_ref_invalid:" + str(register_case.get("case_id")))
+        elif isinstance(raw, str) and raw.strip():
+            tokens = raw.split()
+            rel = tokens[0]
+            expected = None
+            for tok in tokens[1:]:
+                if tok.startswith("sha256="):
+                    expected = tok[len("sha256=") :]
+        else:
             raise InputError("evidence_ref_invalid:" + str(register_case.get("case_id")))
-        tokens = raw.split()
-        rel = tokens[0]
-        expected = None
-        for tok in tokens[1:]:
-            if tok.startswith("sha256="):
-                expected = tok[len("sha256=") :]
         try:
             path = _safe_under(evidence_root, rel)
         except InputError:
-            items.append({"ref": rel, "status": "unsafe_path"})
+            items.append({"ref": rel, "package": package, "status": "unsafe_path"})
             errors += 1
             continue
         if not path.is_file():
-            items.append({"ref": rel, "status": "missing", "expected_sha256": expected})
+            items.append(
+                {
+                    "ref": rel,
+                    "package": package,
+                    "status": "missing",
+                    "expected_sha256": expected,
+                }
+            )
             errors += 1
             continue
         if path.stat().st_size > MAX_EVIDENCE_BYTES:
-            items.append({"ref": rel, "status": "too_large"})
+            items.append({"ref": rel, "package": package, "status": "too_large"})
             errors += 1
             continue
         actual = _sha256_file(path)
         if expected is not None and actual != expected:
-            items.append({"ref": rel, "status": "sha_mismatch", "expected_sha256": expected})
+            items.append(
+                {
+                    "ref": rel,
+                    "package": package,
+                    "status": "sha_mismatch",
+                    "expected_sha256": expected,
+                }
+            )
             errors += 1
         else:
-            items.append({"ref": rel, "status": "verified", "sha256": actual})
+            items.append({"ref": rel, "package": package, "status": "verified", "sha256": actual})
     return {"status": "verified" if errors == 0 else "issues", "items": items, "issues": errors}
 
 
@@ -409,7 +490,24 @@ def analyze(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     register = _load_json(register_path)
     mapping = _load_json(mapping_path)
     register_cases = _validate_register_mapping(register, mapping, args.base_main_sha)
-    worktree = _check_clean_worktree(source_root, args.candidate_head, args.base_main_sha)
+    worktree = _check_clean_worktree(
+        source_root, args.candidate_head, args.base_main_sha, args.main_ref
+    )
+    optional_hashes: dict[str, str] = {}
+    for arg_name, file_key, register_key in (
+        ("matrix_file", "matrix_sha256", "matrix_sha256"),
+        ("records_file", "records_sha256", "records_sha256"),
+    ):
+        supplied = getattr(args, arg_name, None)
+        if supplied:
+            path = Path(supplied)
+            if not path.is_file():
+                raise InputError(file_key.replace("_sha256", "") + "_file_missing")
+            actual = _sha256_file(path)
+            expected = register.get(register_key)
+            if not expected or actual != expected:
+                raise InputError(file_key + "_mismatch")
+            optional_hashes[file_key] = actual
     junit, junit_files = _parse_junit(Path(args.junit_dir))
     evidence_root = Path(args.evidence_root) if args.evidence_root else None
     if evidence_root is not None and not evidence_root.is_dir():
@@ -487,11 +585,15 @@ def analyze(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             "head": worktree["head"],
             "clean_worktree": worktree["clean"],
             "base_main_sha": args.base_main_sha,
+            "main_ref": worktree["main_ref"],
+            "main_ref_commit": worktree["main_ref_commit"],
             "run_id": args.run_id,
         },
         "inputs": {
             "register_sha256": _sha256_file(register_path),
             "mapping_sha256": _sha256_file(mapping_path),
+            "matrix_sha256": optional_hashes.get("matrix_sha256"),
+            "records_sha256": optional_hashes.get("records_sha256"),
             "junit_files": junit_files,
             "evidence_root_checked": evidence_root is not None,
         },
@@ -500,12 +602,25 @@ def analyze(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         "observed_counts": dict(sorted(observed_counts.items())),
         "delta_counts": dict(sorted(delta_counts.items())),
         "regressions": sorted(regressions),
+        "required_pass_incomplete": sorted(
+            case["case_id"]
+            for case in cases_out
+            if case["frozen_status"] == "PASS" and case["delta_classification"] != "unchanged"
+        ),
+        "evidence_issues": sum(
+            case["evidence_verification"].get("issues", 0) for case in cases_out
+        ),
         "candidate_for_m1_review": sorted(candidates),
         "acceptance_decision": "NOT_ACCEPTED_M1_PENDING",
         "acceptance_note": "Frozen statuses are never upgraded by this tool. Clean-main acceptance requires merged PRs, official clean-main rerun, and explicit M1 acceptance.",  # noqa: E501
         "cases": cases_out,
     }
-    exit_code = 1 if regressions else 0
+    report["report_sha256"] = _sha256_bytes(_canonical_json(report).encode("utf-8"))
+    exit_code = (
+        1
+        if report["regressions"] or report["required_pass_incomplete"] or report["evidence_issues"]
+        else 0
+    )
     return report, exit_code
 
 
@@ -521,6 +636,9 @@ def _render_markdown(report: dict[str, Any]) -> str:
         f"- frozen_counts: {report['frozen_counts']}",
         f"- observed_counts: {report['observed_counts']}",
         f"- delta_counts: {report['delta_counts']}",
+        f"- required_pass_incomplete: {report['required_pass_incomplete']}",
+        f"- evidence_issues: {report['evidence_issues']}",
+        f"- report_sha256: {report.get('report_sha256')}",
         f"- acceptance_decision: {report['acceptance_decision']}",
         "",
         "| Case | Category | Frozen | Observed | Delta | Register PR | Source PRs | Primary node(s) | Non-promotion / regression reason |",  # noqa: E501
@@ -560,6 +678,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--run-id", default="")
     parser.add_argument("--junit-dir", required=True)
     parser.add_argument("--evidence-root")
+    parser.add_argument("--main-ref")
+    parser.add_argument("--matrix-file")
+    parser.add_argument("--records-file")
     parser.add_argument("--json-out")
     parser.add_argument("--markdown-out")
     return parser
