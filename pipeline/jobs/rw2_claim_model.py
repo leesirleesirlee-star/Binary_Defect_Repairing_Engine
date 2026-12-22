@@ -22,6 +22,9 @@ from enum import StrEnum
 from typing import Any, Protocol
 
 REFERENCE_MODEL_ONLY = True
+RECORD_SCHEMA_VERSION = "rw2-claim-record-v1"
+INTENT_SCHEMA_VERSION = "rw2-apply-intent-v1"
+OUTCOME_SCHEMA_VERSION = "rw2-execution-outcome-v1"
 
 # Crash-injection point names (called through an injected CrashHook).
 BEFORE_CLAIM = "before_claim"
@@ -843,3 +846,249 @@ class ClaimCoordinator:
         return self._result(
             existing, ok=existing.state == ClaimState.TERMINAL, executor_invoked=0, job_id=job_id
         )
+
+
+# --- Versioned serialization for storage/restart conformance (reference only) ---
+
+_BINDING_FIELDS = (
+    "job_id",
+    "job_request_fingerprint",
+    "contract_sha256",
+    "case_set_sha256",
+    "strategy_sha256",
+    "approval_binding_sha256",
+    "policy_sha256",
+)
+_INTENT_FIELDS = (
+    "claim_id",
+    "binding_sha256",
+    "operation_id",
+    "idempotency_key",
+    "attempt_id",
+    "fencing_token",
+    "approval_binding_sha256",
+    "authorization_binding_sha256",
+)
+_RECORD_FIELDS = (
+    "schema_version",
+    "claim_id",
+    "job_id",
+    "binding",
+    "state",
+    "owner_id",
+    "fencing_token",
+    "lease_ttl_s",
+    "lease_expires_at",
+    "version",
+    "attempt_id",
+    "idempotency_key",
+    "intent_sha256",
+    "operation_id",
+    "outcome",
+    "reason_codes",
+)
+_OUTCOME_FIELDS = ("schema_version", "status", "operation_id", "result_digest", "reason_codes")
+
+
+def _require_exact_keys(value: Any, fields: tuple[str, ...], label: str) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise InvariantError(label + "_not_object")
+    if set(value) != set(fields):
+        raise InvariantError(label + "_keys_invalid")
+    return value
+
+
+def _require_str(value: Any, label: str, *, allow_empty: bool = False) -> str:
+    if not isinstance(value, str) or (not allow_empty and not value):
+        raise InvariantError(label + "_invalid")
+    return value
+
+
+def _require_int(value: Any, label: str, *, minimum: int | None = None) -> int:
+    if type(value) is not int:
+        raise InvariantError(label + "_invalid")
+    if minimum is not None and value < minimum:
+        raise InvariantError(label + "_invalid")
+    return value
+
+
+def serialize_binding(binding: JobExecutionBinding) -> dict[str, Any]:
+    if not isinstance(binding, JobExecutionBinding):
+        raise InvariantError("binding_type_invalid")
+    payload = {
+        "job_id": binding.job_id,
+        "job_request_fingerprint": binding.job_request_fingerprint,
+        "contract_sha256": binding.contract_sha256,
+        "case_set_sha256": binding.case_set_sha256,
+        "strategy_sha256": binding.strategy_sha256,
+        "approval_binding_sha256": binding.approval_binding_sha256,
+        "policy_sha256": binding.policy_sha256,
+    }
+    return payload
+
+
+def deserialize_binding(data: Any) -> JobExecutionBinding:
+    obj = _require_exact_keys(data, _BINDING_FIELDS, "binding")
+    for key in (
+        "job_id",
+        "job_request_fingerprint",
+        "contract_sha256",
+        "case_set_sha256",
+        "strategy_sha256",
+        "approval_binding_sha256",
+    ):
+        _require_str(obj[key], "binding_" + key)
+    policy = obj["policy_sha256"]
+    if policy is not None:
+        _require_str(policy, "binding_policy_sha256")
+    return JobExecutionBinding(
+        job_id=obj["job_id"],
+        job_request_fingerprint=obj["job_request_fingerprint"],
+        contract_sha256=obj["contract_sha256"],
+        case_set_sha256=obj["case_set_sha256"],
+        strategy_sha256=obj["strategy_sha256"],
+        approval_binding_sha256=obj["approval_binding_sha256"],
+        policy_sha256=policy,
+    )
+
+
+def serialize_intent(intent: ApplyIntent) -> dict[str, Any]:
+    if not isinstance(intent, ApplyIntent):
+        raise InvariantError("intent_type_invalid")
+    payload = {"schema_version": INTENT_SCHEMA_VERSION}
+    payload.update(intent.to_dict())
+    payload["intent_sha256"] = intent.intent_sha256()
+    return payload
+
+
+def deserialize_intent(data: Any) -> ApplyIntent:
+    fields = ("schema_version",) + _INTENT_FIELDS + ("intent_sha256",)
+    obj = _require_exact_keys(data, fields, "intent")
+    if obj["schema_version"] != INTENT_SCHEMA_VERSION:
+        raise InvariantError("intent_schema_version_invalid")
+    for key in (
+        "claim_id",
+        "binding_sha256",
+        "operation_id",
+        "idempotency_key",
+        "attempt_id",
+        "approval_binding_sha256",
+        "authorization_binding_sha256",
+    ):
+        _require_str(obj[key], "intent_" + key)
+    token = _require_int(obj["fencing_token"], "intent_fencing_token", minimum=1)
+    intent = ApplyIntent(
+        claim_id=obj["claim_id"],
+        binding_sha256=obj["binding_sha256"],
+        operation_id=obj["operation_id"],
+        idempotency_key=obj["idempotency_key"],
+        attempt_id=obj["attempt_id"],
+        fencing_token=token,
+        approval_binding_sha256=obj["approval_binding_sha256"],
+        authorization_binding_sha256=obj["authorization_binding_sha256"],
+    )
+    if obj["intent_sha256"] != intent.intent_sha256():
+        raise InvariantError("intent_sha256_mismatch")
+    return intent
+
+
+def serialize_outcome(outcome: ExecutionOutcome) -> dict[str, Any]:
+    if not isinstance(outcome, ExecutionOutcome):
+        raise InvariantError("outcome_type_invalid")
+    return {
+        "schema_version": OUTCOME_SCHEMA_VERSION,
+        "status": outcome.status,
+        "operation_id": outcome.operation_id,
+        "result_digest": outcome.result_digest,
+        "reason_codes": list(outcome.reason_codes),
+    }
+
+
+def deserialize_outcome(data: Any) -> ExecutionOutcome:
+    obj = _require_exact_keys(data, _OUTCOME_FIELDS, "outcome")
+    if obj["schema_version"] != OUTCOME_SCHEMA_VERSION:
+        raise InvariantError("outcome_schema_version_invalid")
+    status = _require_str(obj["status"], "outcome_status")
+    if status not in ("applied", "failed", "unknown"):
+        raise InvariantError("outcome_status_invalid")
+    operation_id = _require_str(obj["operation_id"], "outcome_operation_id")
+    result_digest = _require_str(obj["result_digest"], "outcome_result_digest", allow_empty=True)
+    reasons = obj["reason_codes"]
+    if not isinstance(reasons, list) or any(not isinstance(r, str) for r in reasons):
+        raise InvariantError("outcome_reason_codes_invalid")
+    return ExecutionOutcome(
+        status=status,
+        operation_id=operation_id,
+        result_digest=result_digest,
+        reason_codes=tuple(reasons),
+    )
+
+
+def serialize_record(record: ClaimRecord) -> dict[str, Any]:
+    validate_record(record)
+    return {
+        "schema_version": RECORD_SCHEMA_VERSION,
+        "claim_id": record.claim_id,
+        "job_id": record.job_id,
+        "binding": serialize_binding(record.binding),
+        "state": record.state.value,
+        "owner_id": record.owner_id,
+        "fencing_token": record.fencing_token,
+        "lease_ttl_s": record.lease_ttl_s,
+        "lease_expires_at": record.lease_expires_at,
+        "version": record.version,
+        "attempt_id": record.attempt_id,
+        "idempotency_key": record.idempotency_key,
+        "intent_sha256": record.intent_sha256,
+        "operation_id": record.operation_id,
+        "outcome": record.outcome,
+        "reason_codes": list(record.reason_codes),
+    }
+
+
+def deserialize_record(data: Any) -> ClaimRecord:
+    obj = _require_exact_keys(data, _RECORD_FIELDS, "record")
+    if obj["schema_version"] != RECORD_SCHEMA_VERSION:
+        raise InvariantError("record_schema_version_invalid")
+    state_raw = _require_str(obj["state"], "record_state")
+    try:
+        state = ClaimState(state_raw)
+    except ValueError as exc:
+        raise InvariantError("record_state_invalid") from exc
+    claim_id = _require_str(obj["claim_id"], "record_claim_id")
+    job_id = _require_str(obj["job_id"], "record_job_id")
+    binding = deserialize_binding(obj["binding"])
+    owner_id = _require_str(obj["owner_id"], "record_owner_id", allow_empty=True)
+    token = _require_int(obj["fencing_token"], "record_fencing_token", minimum=1)
+    ttl = _require_int(obj["lease_ttl_s"], "record_lease_ttl_s", minimum=0)
+    expires = _require_int(obj["lease_expires_at"], "record_lease_expires_at")
+    version = _require_int(obj["version"], "record_version", minimum=1)
+    attempt_id = _require_str(obj["attempt_id"], "record_attempt_id")
+    for key in ("idempotency_key", "intent_sha256", "operation_id"):
+        if obj[key] is not None:
+            _require_str(obj[key], "record_" + key)
+    outcome = obj["outcome"]
+    if outcome is not None and not isinstance(outcome, dict):
+        raise InvariantError("record_outcome_invalid")
+    reasons = obj["reason_codes"]
+    if not isinstance(reasons, list) or any(not isinstance(r, str) for r in reasons):
+        raise InvariantError("record_reason_codes_invalid")
+    record = ClaimRecord(
+        claim_id=claim_id,
+        job_id=job_id,
+        binding=binding,
+        state=state,
+        owner_id=owner_id,
+        fencing_token=token,
+        lease_ttl_s=ttl,
+        lease_expires_at=expires,
+        version=version,
+        attempt_id=attempt_id,
+        idempotency_key=obj["idempotency_key"],
+        intent_sha256=obj["intent_sha256"],
+        operation_id=obj["operation_id"],
+        outcome=outcome,
+        reason_codes=tuple(reasons),
+    )
+    validate_record(record)
+    return record

@@ -45,18 +45,19 @@ Allowed transitions: READY->CLAIMED; CLAIMED->READY (release/expiry) or CLAIMED-
 - **Store/disk/CAS failures:** no automatic retry. Failures before intent leave no executor invocation (claim may remain CLAIMED/READY for later recovery). Failure after durable intent leaves in-doubt state; recovery quarantines. Failure to persist outcome/terminal after executor invocation leaves APPLYING/OUTCOME_RECORDED; recovery quarantines or completes terminal without re-invoking.
 - **Exactly-once:** NOT claimed. Reference semantics = at-most-once attempt, ambiguous outcome quarantine, manual reconciliation. Unless external side effects are provably transactional/idempotent (not established), no stronger claim is allowed.
 
-### Crash windows (reference defaults; all boundaries are enumerated by the model tests)
+### Crash matrix (four columns; all boundaries enumerated by the model tests)
 
-| Crash boundary | Durable state after crash | Executor called? | Recovery (reference default) | Auto retry? |
-|---|---|---|---|---|
-| before claim CAS | no claim / prior state | no | next request may claim | n/a |
-| after claim CAS, before intent | CLAIMED (no intent) | no | lease expiry -> READY (D6 option), then new claim may execute once | no immediate retry |
-| before/after durable intent write | APPLY_INTENT_DURABLE or CLAIMED | no | intent state -> OUTCOME_UNKNOWN -> QUARANTINED; pre-intent release may allow one new attempt | no auto retry |
-| before/after APPLYING write | APPLY_INTENT_DURABLE or APPLYING | no | OUTCOME_UNKNOWN -> QUARANTINED | no |
-| before executor / after executor | APPLYING | no/possibly yes | OUTCOME_UNKNOWN -> QUARANTINED | no |
-| before/after outcome record | APPLYING or OUTCOME_RECORDED | yes | APPLYING -> QUARANTINED; OUTCOME_RECORDED -> TERMINAL without re-execution | no |
-| before/after terminal write | OUTCOME_RECORDED or TERMINAL | yes | recover to TERMINAL without re-execution | no |
-| unknown/quarantine boundaries | APPLYING / OUTCOME_UNKNOWN / QUARANTINED | yes/maybe | manual reconciliation only | no |
+| Persistent state after crash | Side-effect possibility | Allowed recovery (reference default) | Forbidden actions |
+|---|---|---|---|
+| no claim / prior state (before claim CAS) | none | a new claim may be attempted | any Apply without claim |
+| CLAIMED, no durable intent (after claim CAS / before intent) | none | after lease expiry only: release to READY, then one new attempt may claim (D6 option) | Apply; auto-replay APPLYING; reclaim by stale owner |
+| APPLY_INTENT_DURABLE (around durable intent write) | none; executor not called | OUTCOME_UNKNOWN -> QUARANTINED if crash leaves intent durable | releasing/retrying as if no intent; invoking executor after ambiguity without recovery; auto retry |
+| APPLYING before executor (around applying write / before executor) | none | OUTCOME_UNKNOWN -> QUARANTINED (conservative reference default) | auto-execute or release; assume no side effect |
+| APPLYING around executor (after executor / before outcome record) | possibly yes (executor invoked) | OUTCOME_UNKNOWN -> QUARANTINED | retry/assume success or failure; second executor call |
+| OUTCOME_RECORDED (before/after outcome write) | yes | OUTCOME_RECORDED -> TERMINAL without re-execution | re-execute; discard recorded outcome |
+| TERMINAL (before/after terminal write) | yes | recover to TERMINAL; duplicate request returns stored outcome | any further Apply/state mutation or auto retry |
+| OUTCOME_UNKNOWN (around unknown write) | yes/maybe | OUTCOME_UNKNOWN -> QUARANTINED | automatic retry/automatic success |
+| QUARANTINED (around quarantine write) | yes/maybe | explicit manual reconcile (actor/resolution/evidence) only | auto-unlock, auto-replay or auto-retry; exactly-once claim |
 
 ## 4. Reference model (pipeline/jobs/rw2_claim_model.py)
 
@@ -66,6 +67,10 @@ Allowed transitions: READY->CLAIMED; CLAIMED->READY (release/expiry) or CLAIMED-
 - `CRASH_POINTS` includes both sides of claim, intent, applying, executor, outcome record, terminal, unknown and quarantine boundaries; tests enumerate every point.
 - Rw2Policy switches parameterize open decisions without claiming them: authorize_at_claim, authorize_before_intent, allow_reclaim_claimed_without_intent, lease_ttl_s, intent_recovery="quarantine". Defaults are conservative reference choices, not M1 policy.
 - ClaimCoordinator methods: submit(binding, approval_record, owner_id), recover(job_id), manual_reconcile(job_id, resolution, actor), observe(job_id). Results expose state, executor_invoked count, reason codes, outcome, intent/idempotency ids and fencing_token.
+- **Serialization (reference only):** serialize_record/deserialize_record (schema rw2-claim-record-v1), serialize_intent/deserialize_intent (rw2-apply-intent-v1), serialize_outcome/deserialize_outcome (rw2-execution-outcome-v1), and binding serialization. Canonical JSON; strict exact-key checks; invalid state/fields, missing/unknown keys, wrong schema, tampered claim/binding/attempt/fencing/token/intent_sha are rejected with InvariantError. No silent field defaults or schema migration.
+- **Restart/durability tests:** tests/jobs/test_rw2_serialization_restart.py uses a test-only atomic JSON-file store (rw2_test_support.JsonFileClaimStore) in a tmp sandbox, discards coordinator/store instances after every CRASH_POINT and reconstructs from durable files to verify recovery/quarantine/no-replay and round-trip equality. This is a mock/test store, not a production database or process-kill proof.
+- **Storage conformance:** tests/jobs/test_rw2_storage_conformance.py runs a shared contract suite against in-memory and test JSON-file stores: create-if-absent, duplicate create, atomic CAS/stale version, one concurrent winner, fencing/version staleness, read-after-write, restart durability, failure injection with atomic preservation, corruption fail-closed, no temp-file leakage. Any future production DB adapter must pass an equivalent conformance suite; production DB is not implemented here.
+- **Schedule properties:** tests/jobs/test_rw2_schedule_fuzz.py runs deterministic seeded schedules and exhaustive short interleavings over submit/recover/advance, asserting record invariants, serialization round-trips and at-most-one executor call; no new third-party test dependency.
 
 ## 5. Production persistence interface draft (documentation only; not wired)
 
@@ -81,7 +86,8 @@ After M1 D1–D7 decisions, a durable adapter should implement transactions equi
 
 ## 6. Simulation tests and evidence
 
-tests/jobs/test_rw2_claim_model.py and test_rw2_boundary.py cover:
+tests/jobs/test_rw2_claim_model.py, test_rw2_boundary.py, test_rw2_serialization_restart.py, test_rw2_storage_conformance.py and test_rw2_schedule_fuzz.py cover:
+- Serialization round-trip for every state/intent/outcome/binding, strict tamper rejection, test-only file-store restart and corruption fail-closed; storage conformance across in-memory and JSON-file stores; deterministic schedule/exhaustive interleaving properties.
 - N=2/4/8/16/32 concurrent submitters x 5 rounds, shared in-memory CAS store + barrier: one executor invocation per Job, one terminal result, no duplicate Apply.
 - Exhaustive crash-window enumeration at every CRASH_POINTS boundary (success and unknown/quarantine paths); recovery/quarantine/no-auto-retry assertions; manual reconciliation only for in-doubt states.
 - Fencing token in intent and reclaim; paused worker resume after a new owner; CAS tamper and invalid record rejection; dual-lease/clock rollback; approval revoke/change races; binding hash change; store partial failures at claim/intent/applying/outcome/terminal/unknown/quarantine; unknown/raising executor quarantine.
@@ -92,6 +98,6 @@ tests/jobs/test_rw2_claim_model.py and test_rw2_boundary.py cover:
 - docs/jobs/RW2_DURABLE_CLAIM_APPLY_BOUNDARY.md (this file)
 - docs/jobs/RW2_M1_D1_D7_DECISION_PACK.md
 - pipeline/jobs/rw2_claim_model.py (reference only)
-- tests/jobs/test_rw2_claim_model.py, tests/jobs/test_rw2_boundary.py
+- tests/jobs/test_rw2_claim_model.py, tests/jobs/test_rw2_boundary.py, tests/jobs/rw2_test_support.py, tests/jobs/test_rw2_serialization_restart.py, tests/jobs/test_rw2_storage_conformance.py, tests/jobs/test_rw2_schedule_fuzz.py
 - docs/jobs/README.md updated to state service boundary is not yet enforced.
 - No changes to #414/#416/#420, #384–#399, execute_s1_job, CLI, s1_engine, schemas, or any verification/guest module. M1 D1–D7 and real Apply fault injection remain blocked.

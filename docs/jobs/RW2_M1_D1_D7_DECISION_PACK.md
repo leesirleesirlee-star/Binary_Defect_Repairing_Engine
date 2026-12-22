@@ -39,6 +39,7 @@ The previous version of this pack used a different seven-dimension split. To avo
 
 ## Not claimed
 
+- The model now includes versioned serialization/restart/storage-conformance tests (mock JSON-file store only); this does not implement production persistence, migration, or process-kill fault injection. D2/D3/D7 remain open and must define the production conformance suite/transaction boundaries.
 - No M1 decision is made or implied by this pack.
 - No production service authorization, durable claim, or Apply recovery is implemented.
 - No real Apply fault injection, no exactly-once guarantee, no P0-09 completion or release/VERIFIED claim.
