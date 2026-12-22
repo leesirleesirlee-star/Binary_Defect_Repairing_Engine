@@ -28,22 +28,42 @@ BEFORE_CLAIM = "before_claim"
 AFTER_CLAIM = "after_claim"
 BEFORE_INTENT = "before_intent_write"
 AFTER_INTENT = "after_intent_write"
+BEFORE_APPLYING = "before_applying_write"
 AFTER_APPLYING = "after_applying_write"
 BEFORE_EXECUTOR = "before_executor"
 AFTER_EXECUTOR = "after_executor"
+BEFORE_OUTCOME_RECORDED = "before_outcome_recorded_write"
 AFTER_OUTCOME_RECORDED = "after_outcome_recorded"
+BEFORE_TERMINAL = "before_terminal_write"
+AFTER_TERMINAL = "after_terminal_write"
+BEFORE_UNKNOWN = "before_unknown_write"
 AFTER_UNKNOWN = "after_unknown"
+BEFORE_QUARANTINE = "before_quarantine_write"
+AFTER_QUARANTINE = "after_quarantine_write"
 
 CRASH_POINTS = (
     BEFORE_CLAIM,
     AFTER_CLAIM,
     BEFORE_INTENT,
     AFTER_INTENT,
+    BEFORE_APPLYING,
     AFTER_APPLYING,
     BEFORE_EXECUTOR,
     AFTER_EXECUTOR,
+    BEFORE_OUTCOME_RECORDED,
     AFTER_OUTCOME_RECORDED,
+    BEFORE_TERMINAL,
+    AFTER_TERMINAL,
+    BEFORE_UNKNOWN,
     AFTER_UNKNOWN,
+    BEFORE_QUARANTINE,
+    AFTER_QUARANTINE,
+)
+UNKNOWN_OUTCOME_CRASH_POINTS = (
+    BEFORE_UNKNOWN,
+    AFTER_UNKNOWN,
+    BEFORE_QUARANTINE,
+    AFTER_QUARANTINE,
 )
 
 
@@ -128,6 +148,7 @@ class ApplyIntent:
     operation_id: str
     idempotency_key: str
     attempt_id: str
+    fencing_token: int
     approval_binding_sha256: str
     authorization_binding_sha256: str
 
@@ -138,6 +159,7 @@ class ApplyIntent:
             "operation_id": self.operation_id,
             "idempotency_key": self.idempotency_key,
             "attempt_id": self.attempt_id,
+            "fencing_token": self.fencing_token,
             "approval_binding_sha256": self.approval_binding_sha256,
             "authorization_binding_sha256": self.authorization_binding_sha256,
         }
@@ -161,7 +183,7 @@ class ClaimRecord:
     binding: JobExecutionBinding
     state: ClaimState
     owner_id: str
-    lease_epoch: int
+    fencing_token: int
     lease_ttl_s: int
     lease_expires_at: int
     version: int
@@ -196,6 +218,7 @@ class Rw2Result:
     intent_sha256: str | None = None
     version: int | None = None
     attempt_id: str | None = None
+    fencing_token: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -211,6 +234,7 @@ class Rw2Result:
             "intent_sha256": self.intent_sha256,
             "version": self.version,
             "attempt_id": self.attempt_id,
+            "fencing_token": self.fencing_token,
         }
 
 
@@ -240,10 +264,73 @@ class CrashHook(Protocol):
     def hit(self, point: str) -> None: ...
 
 
+class InvariantError(ValueError):
+    """A claim record violates the reference state/field invariants."""
+
+
+def validate_record(record: ClaimRecord) -> None:
+    if not isinstance(record, ClaimRecord):
+        raise InvariantError("record_type_invalid")
+    if record.state not in ClaimState.__members__.values():
+        raise InvariantError("record_state_invalid")
+    required_text = (
+        "claim_id",
+        "job_id",
+        "owner_id",
+        "attempt_id",
+    )
+    if any(not isinstance(getattr(record, name), str) for name in required_text):
+        raise InvariantError("record_text_field_invalid")
+    if not record.claim_id or not record.job_id or not record.attempt_id:
+        raise InvariantError("record_required_field_empty")
+    if record.binding.job_id != record.job_id:
+        raise InvariantError("record_binding_job_mismatch")
+    expected_claim_id = (
+        "clm_" + sha256_hex(record.job_id + chr(10) + record.binding.lineage_sha256())[:16]
+    )
+    if record.claim_id != expected_claim_id:
+        raise InvariantError("record_claim_id_mismatch")
+    if not isinstance(record.fencing_token, int) or record.fencing_token < 1:
+        raise InvariantError("record_fencing_token_invalid")
+    if not isinstance(record.version, int) or record.version < 1:
+        raise InvariantError("record_version_invalid")
+    expected_attempt = "att_" + sha256_hex(f"{record.claim_id}:{record.fencing_token}")[:16]
+    if record.attempt_id != expected_attempt:
+        raise InvariantError("record_attempt_id_mismatch")
+    post_intent = record.state in (
+        ClaimState.APPLY_INTENT_DURABLE,
+        ClaimState.APPLYING,
+        ClaimState.OUTCOME_RECORDED,
+        ClaimState.OUTCOME_UNKNOWN,
+        ClaimState.QUARANTINED,
+        ClaimState.TERMINAL,
+    )
+    if post_intent:
+        if not record.intent_sha256 or not record.operation_id or not record.idempotency_key:
+            raise InvariantError("record_intent_fields_missing")
+    if record.state in (ClaimState.OUTCOME_RECORDED, ClaimState.TERMINAL):
+        if not isinstance(record.outcome, dict) or not record.outcome:
+            raise InvariantError("record_outcome_missing")
+    elif record.outcome is not None:
+        raise InvariantError("record_unexpected_outcome")
+    if record.state == ClaimState.READY:
+        if record.owner_id != "":
+            raise InvariantError("record_ready_owner_not_cleared")
+        if record.intent_sha256 is not None:
+            raise InvariantError("record_ready_has_intent")
+    if record.state == ClaimState.CLAIMED and not record.owner_id:
+        raise InvariantError("record_claimed_owner_missing")
+    if record.state == ClaimState.TERMINAL and record.outcome is not None:
+        pass
+
+
 def _transition(record: ClaimRecord, new_state: ClaimState, **updates: Any) -> ClaimRecord:
     if new_state not in ALLOWED_TRANSITIONS[record.state]:
         raise ValueError(f"invalid_transition:{record.state.value}->{new_state.value}")
-    return replace(record, state=new_state, version=record.version + 1, **updates)
+    validate_record(record)
+    updated = replace(record, state=new_state, version=record.version + 1, **updates)
+    validate_record(updated)
+    return updated
 
 
 class ClaimCoordinator:
@@ -283,7 +370,7 @@ class ClaimCoordinator:
         return "att_" + sha256_hex(f"{claim_id}:{epoch}")[:16]
 
     def _intent_for(self, record: ClaimRecord) -> ApplyIntent:
-        attempt = record.attempt_id or self._attempt_id(record.claim_id, record.lease_epoch)
+        attempt = record.attempt_id or self._attempt_id(record.claim_id, record.fencing_token)
         operation_id = (
             "op_"
             + sha256_hex(record.claim_id + ":" + record.binding.lineage_sha256() + ":" + attempt)[
@@ -297,6 +384,7 @@ class ClaimCoordinator:
             operation_id=operation_id,
             idempotency_key=idempotency_key,
             attempt_id=attempt,
+            fencing_token=record.fencing_token,
             approval_binding_sha256=record.binding.approval_binding_sha256,
             authorization_binding_sha256=record.binding.lineage_sha256(),
         )
@@ -333,6 +421,8 @@ class ClaimCoordinator:
         reason_codes: tuple[str, ...] | list[str] = (),
         job_id: str,
     ) -> Rw2Result:
+        if record is not None:
+            validate_record(record)
         return Rw2Result(
             ok=ok,
             state=state if state is not None else (record.state.value if record else "NO_CLAIM"),
@@ -346,7 +436,27 @@ class ClaimCoordinator:
             intent_sha256=record.intent_sha256 if record else None,
             version=record.version if record else None,
             attempt_id=record.attempt_id if record else None,
+            fencing_token=record.fencing_token if record else None,
         )
+
+    def _cas(
+        self, job_id: str, expected_version: int | None, candidate: ClaimRecord
+    ) -> tuple[bool, ClaimRecord]:
+        validate_record(candidate)
+        ok, stored = self.store.compare_and_set(job_id, expected_version, candidate)
+        if not isinstance(stored, ClaimRecord):
+            raise InvariantError("cas_returned_non_record")
+        if stored.job_id != job_id:
+            raise InvariantError("cas_returned_foreign_job")
+        validate_record(stored)
+        if ok:
+            if (
+                stored.version != candidate.version
+                or stored.state != candidate.state
+                or stored.binding.lineage_sha256() != candidate.binding.lineage_sha256()
+            ):
+                raise InvariantError("cas_returned_mismatched_winner")
+        return ok, stored
 
     def _new_claim(self, binding: JobExecutionBinding, owner_id: str, now: int) -> ClaimRecord:
         claim_id = self.claim_id_for(binding)
@@ -357,7 +467,7 @@ class ClaimCoordinator:
             binding=binding,
             state=ClaimState.CLAIMED,
             owner_id=owner_id,
-            lease_epoch=epoch,
+            fencing_token=epoch,
             lease_ttl_s=self.policy.lease_ttl_s,
             lease_expires_at=now + self.policy.lease_ttl_s,
             version=1,
@@ -367,8 +477,9 @@ class ClaimCoordinator:
     def _quarantine(self, record: ClaimRecord, reason: str) -> ClaimRecord:
         current = record
         if current.state in (ClaimState.APPLY_INTENT_DURABLE, ClaimState.APPLYING):
+            self._hit(BEFORE_UNKNOWN)
             current = _transition(current, ClaimState.OUTCOME_UNKNOWN, reason_codes=(reason,))
-            ok, stored = self.store.compare_and_set(current.job_id, current.version - 1, current)
+            ok, stored = self._cas(current.job_id, current.version - 1, current)
             if not ok:
                 current = stored
             self._hit(AFTER_UNKNOWN)
@@ -378,9 +489,11 @@ class ClaimCoordinator:
         elif current.state != ClaimState.QUARANTINED:
             return current
         if record.state == ClaimState.OUTCOME_UNKNOWN:
+            self._hit(BEFORE_QUARANTINE)
             target = _transition(record, ClaimState.QUARANTINED, reason_codes=(reason,))
-            ok, stored = self.store.compare_and_set(record.job_id, record.version, target)
-            return stored if ok else stored
+            ok, stored = self._cas(record.job_id, record.version, target)
+            self._hit(AFTER_QUARANTINE)
+            return stored
         return record
 
     def submit(
@@ -411,7 +524,7 @@ class ClaimCoordinator:
         record: ClaimRecord
         if existing is None:
             candidate = self._new_claim(binding, owner_id, now)
-            ok, stored = self.store.compare_and_set(job_id, None, candidate)
+            ok, stored = self._cas(job_id, None, candidate)
             if not ok:
                 return self._result(
                     stored,
@@ -425,12 +538,11 @@ class ClaimCoordinator:
             candidate = self._new_claim(binding, owner_id, now)
             candidate = replace(
                 candidate,
-                claim_id=existing.claim_id,
-                lease_epoch=existing.lease_epoch + 1,
+                fencing_token=existing.fencing_token + 1,
                 version=existing.version + 1,
-                attempt_id=self._attempt_id(existing.claim_id, existing.lease_epoch + 1),
+                attempt_id=self._attempt_id(candidate.claim_id, existing.fencing_token + 1),
             )
-            ok, stored = self.store.compare_and_set(job_id, existing.version, candidate)
+            ok, stored = self._cas(job_id, existing.version, candidate)
             if not ok:
                 return self._result(
                     stored,
@@ -455,12 +567,12 @@ class ClaimCoordinator:
             candidate = replace(
                 existing,
                 owner_id=owner_id,
-                lease_epoch=existing.lease_epoch + 1,
+                fencing_token=existing.fencing_token + 1,
                 lease_expires_at=now + self.policy.lease_ttl_s,
                 version=existing.version + 1,
-                attempt_id=self._attempt_id(existing.claim_id, existing.lease_epoch + 1),
+                attempt_id=self._attempt_id(existing.claim_id, existing.fencing_token + 1),
             )
-            ok, stored = self.store.compare_and_set(job_id, existing.version, candidate)
+            ok, stored = self._cas(job_id, existing.version, candidate)
             if not ok:
                 return self._result(
                     stored,
@@ -490,7 +602,7 @@ class ClaimCoordinator:
             )
         elif existing.state == ClaimState.OUTCOME_RECORDED:
             target = _transition(existing, ClaimState.TERMINAL)
-            ok, stored = self.store.compare_and_set(job_id, existing.version, target)
+            ok, stored = self._cas(job_id, existing.version, target)
             record = stored if ok else stored
             return self._result(
                 record,
@@ -521,7 +633,7 @@ class ClaimCoordinator:
                         owner_id="",
                         reason_codes=("authorization_revoked",),
                     )
-                    self.store.compare_and_set(job_id, current.version, released)
+                    self._cas(job_id, current.version, released)
                 return self._result(
                     record,
                     ok=False,
@@ -547,7 +659,7 @@ class ClaimCoordinator:
             operation_id=intent.operation_id,
             idempotency_key=intent.idempotency_key,
         )
-        ok, stored = self.store.compare_and_set(job_id, record.version, durable)
+        ok, stored = self._cas(job_id, record.version, durable)
         if not ok:
             return self._result(
                 stored,
@@ -558,8 +670,9 @@ class ClaimCoordinator:
             )
         record = stored
         self._hit(AFTER_INTENT)
+        self._hit(BEFORE_APPLYING)
         applying = _transition(record, ClaimState.APPLYING)
-        ok, stored = self.store.compare_and_set(job_id, record.version, applying)
+        ok, stored = self._cas(job_id, record.version, applying)
         if not ok:
             return self._result(
                 stored,
@@ -580,6 +693,7 @@ class ClaimCoordinator:
             outcome = None
         self._hit(AFTER_EXECUTOR)
         if outcome is not None and outcome.status in ("applied", "failed"):
+            self._hit(BEFORE_OUTCOME_RECORDED)
             recorded = _transition(
                 record,
                 ClaimState.OUTCOME_RECORDED,
@@ -590,7 +704,7 @@ class ClaimCoordinator:
                     "reason_codes": list(outcome.reason_codes),
                 },
             )
-            ok, stored = self.store.compare_and_set(job_id, record.version, recorded)
+            ok, stored = self._cas(job_id, record.version, recorded)
             if not ok:
                 return self._result(
                     stored,
@@ -601,9 +715,11 @@ class ClaimCoordinator:
                 )
             record = stored
             self._hit(AFTER_OUTCOME_RECORDED)
+            self._hit(BEFORE_TERMINAL)
             terminal = _transition(record, ClaimState.TERMINAL)
-            ok, stored = self.store.compare_and_set(job_id, record.version, terminal)
+            ok, stored = self._cas(job_id, record.version, terminal)
             record = stored if ok else stored
+            self._hit(AFTER_TERMINAL)
             return self._result(
                 record,
                 ok=bool(ok),
@@ -636,7 +752,7 @@ class ClaimCoordinator:
                 ready = _transition(
                     existing, ClaimState.READY, owner_id="", reason_codes=("lease_expired",)
                 )
-                ok, stored = self.store.compare_and_set(job_id, existing.version, ready)
+                ok, stored = self._cas(job_id, existing.version, ready)
                 record = stored if ok else stored
                 return self._result(
                     record,
@@ -663,7 +779,7 @@ class ClaimCoordinator:
             )
         if existing.state == ClaimState.OUTCOME_RECORDED:
             terminal = _transition(existing, ClaimState.TERMINAL)
-            ok, stored = self.store.compare_and_set(job_id, existing.version, terminal)
+            ok, stored = self._cas(job_id, existing.version, terminal)
             record = stored if ok else stored
             return self._result(
                 record,
@@ -710,7 +826,7 @@ class ClaimCoordinator:
             },
             reason_codes=("manual_reconciled",),
         )
-        ok, stored = self.store.compare_and_set(job_id, existing.version, target)
+        ok, stored = self._cas(job_id, existing.version, target)
         record = stored if ok else stored
         return self._result(
             record,

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 
 import pytest
 
@@ -16,16 +17,22 @@ from pipeline.jobs.rw2_claim_model import (
     AFTER_OUTCOME_RECORDED,
     AFTER_UNKNOWN,
     ALLOWED_TRANSITIONS,
+    BEFORE_APPLYING,
     BEFORE_CLAIM,
     BEFORE_EXECUTOR,
     BEFORE_INTENT,
+    BEFORE_OUTCOME_RECORDED,
+    CRASH_POINTS,
+    UNKNOWN_OUTCOME_CRASH_POINTS,
     AuthorizationDecision,
     ClaimCoordinator,
     ClaimState,
     ExecutionOutcome,
+    InvariantError,
     JobExecutionBinding,
     Rw2Policy,
     Rw2StoreError,
+    validate_record,
 )
 
 
@@ -526,3 +533,262 @@ def test_unknown_or_raising_executor_quarantines_then_manual_reconcile() -> None
         assert reconciled.outcome is not None
         assert reconciled.outcome["status"] == "manual_resolution"
         assert len(executor.calls) == 1
+
+
+class MutableClock:
+    def __init__(self, value: int = 1000) -> None:
+        self.value = value
+
+    def now(self) -> int:
+        return self.value
+
+
+class PauseAfterClaim:
+    def __init__(self) -> None:
+        self.paused = threading.Event()
+        self.resume = threading.Event()
+        self.triggered = False
+
+    def hit(self, point: str) -> None:
+        if point == AFTER_CLAIM and not self.triggered:
+            self.triggered = True
+            self.paused.set()
+            self.resume.wait(timeout=10)
+
+
+class TamperStore(InMemoryStore):
+    def __init__(self, tamper_states: set[ClaimState]) -> None:
+        super().__init__()
+        self.tamper_states = tamper_states
+
+    def compare_and_set(self, job_id, expected_version, new_record):
+        ok, stored = super().compare_and_set(job_id, expected_version, new_record)
+        if ok and new_record.state in self.tamper_states:
+            return True, replace(stored, version=stored.version + 99)
+        return ok, stored
+
+
+def test_fencing_token_bound_to_intent_and_reclaim() -> None:
+    store, auth, executor, clock = (
+        InMemoryStore(),
+        AllowAuth(),
+        ObservingExecutor(),
+        FixedClock(1000),
+    )
+    binding = _binding(job_id="tsk_fencingtoken01")
+    result = _coordinator(store, auth, executor, clock).submit(
+        binding, {"approval_id": "test-only"}, "worker-1"
+    )
+    assert result.ok is True and result.fencing_token == 1
+    assert len(executor.calls) == 1
+    assert executor.calls[0].fencing_token == 1
+    # reclaim after crash-before-intent increments the fencing token and intent binding
+    store2, executor2 = InMemoryStore(), ObservingExecutor()
+    binding2 = _binding(job_id="tsk_fencingtoken02")
+    with pytest.raises(SimulatedCrash):
+        _coordinator(
+            store2, auth, executor2, FixedClock(1000), crash_hook=CrashOnce(AFTER_CLAIM)
+        ).submit(binding2, {"approval_id": "test-only"}, "worker-1")
+    token2 = _coordinator(store2, auth, executor2, FixedClock(2000)).submit(
+        binding2, {"approval_id": "test-only"}, "worker-2"
+    )
+    assert token2.ok is True and token2.fencing_token == 2
+    assert executor2.calls[0].fencing_token == 2
+
+
+def test_paused_worker_resume_cannot_overwrite_new_owner() -> None:
+    store, auth, executor = InMemoryStore(), AllowAuth(), ObservingExecutor()
+    clock = MutableClock(1000)
+    hook = PauseAfterClaim()
+    binding = _binding(job_id="tsk_pausedworker001")
+    results = []
+    old_coordinator = _coordinator(store, auth, executor, clock, crash_hook=hook)
+
+    def run_old() -> None:
+        results.append(old_coordinator.submit(binding, {"approval_id": "test-only"}, "worker-A"))
+
+    thread = threading.Thread(target=run_old)
+    thread.start()
+    assert hook.paused.wait(timeout=10)
+    clock.value = 5000
+    new_result = _coordinator(store, auth, executor, clock).submit(
+        binding, {"approval_id": "test-only"}, "worker-B"
+    )
+    assert new_result.ok is True and new_result.state == "TERMINAL"
+    hook.resume.set()
+    thread.join(timeout=10)
+    assert not thread.is_alive()
+    assert len(results) == 1
+    assert results[0].executor_invoked == 0
+    assert "claim_lost_before_intent" in results[0].reason_codes
+    assert len(executor.calls) == 1
+    assert executor.calls[0].fencing_token == 2
+    record = store.load(binding.job_id)
+    assert record is not None and record.state == ClaimState.TERMINAL
+    assert record.fencing_token == 2
+
+
+def test_cas_tamper_and_invalid_records_fail_closed() -> None:
+    store = TamperStore({ClaimState.CLAIMED})
+    auth, executor = AllowAuth(), ObservingExecutor()
+    binding = _binding(job_id="tsk_castamper000001")
+    with pytest.raises(InvariantError):
+        _coordinator(store, auth, executor, FixedClock()).submit(
+            binding, {"approval_id": "test-only"}, "worker-1"
+        )
+    assert len(executor.calls) == 0
+    # build a valid record through a clean store, then mutate it
+    clean_store = InMemoryStore()
+    _coordinator(clean_store, AllowAuth(), ObservingExecutor(), FixedClock()).submit(
+        binding, {"approval_id": "test-only"}, "worker-1"
+    )
+    record = clean_store.load(binding.job_id)
+    assert record is not None
+    validate_record(record)
+    for bad in (
+        replace(record, intent_sha256=None),
+        replace(record, version=0),
+        replace(record, fencing_token=0),
+        replace(record, outcome=None),
+        replace(record, state=ClaimState.APPLYING, outcome=record.outcome),
+    ):
+        with pytest.raises(InvariantError):
+            validate_record(bad)
+
+
+def test_exhaustive_crash_windows_success_path() -> None:
+    success_points = [p for p in CRASH_POINTS if p not in UNKNOWN_OUTCOME_CRASH_POINTS]
+    for point in success_points:
+        store, auth, executor, clock = (
+            InMemoryStore(),
+            AllowAuth(),
+            ObservingExecutor(),
+            FixedClock(1000),
+        )
+        binding = _binding(job_id="tsk_crash" + point.replace("_", "")[:10].ljust(11, "0"))
+        hook = CrashOnce(point)
+        with pytest.raises(SimulatedCrash):
+            _coordinator(store, auth, executor, clock, crash_hook=hook).submit(
+                binding, {"approval_id": "test-only"}, "worker-1"
+            )
+        assert hook.triggered is True
+        record = store.load(binding.job_id)
+        state = record.state.value if record else "NO_CLAIM"
+        if record is not None:
+            validate_record(record)
+        recovered = _coordinator(store, auth, executor, FixedClock(100_000)).recover(binding.job_id)
+        duplicate = _coordinator(store, auth, executor, FixedClock(100_001)).submit(
+            binding, {"approval_id": "test-only"}, "worker-2"
+        )
+        if point in (BEFORE_CLAIM, AFTER_CLAIM, BEFORE_INTENT):
+            assert state in ("NO_CLAIM", "CLAIMED")
+            assert recovered.state in ("NO_CLAIM", "READY")
+            assert duplicate.ok is True and duplicate.state == "TERMINAL"
+            assert duplicate.executor_invoked == 1
+            assert len(executor.calls) == 1
+        elif point in (
+            BEFORE_INTENT,
+            AFTER_INTENT,
+            BEFORE_APPLYING,
+            AFTER_APPLYING,
+            BEFORE_EXECUTOR,
+            AFTER_EXECUTOR,
+            BEFORE_OUTCOME_RECORDED,
+        ):
+            if point == BEFORE_INTENT:
+                continue
+            assert recovered.state == "QUARANTINED"
+            assert duplicate.state == "QUARANTINED" and duplicate.executor_invoked == 0
+        else:  # AFTER_OUTCOME_RECORDED, BEFORE_TERMINAL, AFTER_TERMINAL
+            assert state in ("OUTCOME_RECORDED", "TERMINAL")
+            assert recovered.state == "TERMINAL"
+            assert duplicate.state == "TERMINAL" and duplicate.executor_invoked == 0
+            assert len(executor.calls) == 1
+
+
+def test_exhaustive_crash_windows_unknown_path() -> None:
+    for point in UNKNOWN_OUTCOME_CRASH_POINTS:
+        store, auth, executor, clock = (
+            InMemoryStore(),
+            AllowAuth(),
+            ObservingExecutor(status="unknown"),
+            FixedClock(1000),
+        )
+        binding = _binding(job_id="tsk_unk" + point.replace("_", "")[:10].ljust(12, "0"))
+        hook = CrashOnce(point)
+        with pytest.raises(SimulatedCrash):
+            _coordinator(store, auth, executor, clock, crash_hook=hook).submit(
+                binding, {"approval_id": "test-only"}, "worker-1"
+            )
+        assert hook.triggered is True
+        record = store.load(binding.job_id)
+        assert record is not None
+        validate_record(record)
+        assert record.state in (
+            ClaimState.APPLYING,
+            ClaimState.OUTCOME_UNKNOWN,
+            ClaimState.QUARANTINED,
+        )
+        recovered = _coordinator(store, auth, executor, FixedClock(100_000)).recover(binding.job_id)
+        assert recovered.state == "QUARANTINED"
+        duplicate = _coordinator(store, auth, executor, FixedClock(100_001)).submit(
+            binding, {"approval_id": "test-only"}, "worker-2"
+        )
+        assert duplicate.executor_invoked == 0
+        assert len(executor.calls) == 1
+
+
+def test_store_failures_after_executor_and_quarantine() -> None:
+    # terminal write failure -> OUTCOME_RECORDED, recover to TERMINAL, no re-execution
+    store, auth, executor, clock = (
+        InMemoryStore(),
+        AllowAuth(),
+        ObservingExecutor(),
+        FixedClock(1000),
+    )
+    binding = _binding(job_id="tsk_failterminal001")
+    store.fail_new_states = {ClaimState.TERMINAL}
+    with pytest.raises(Rw2StoreError):
+        _coordinator(store, auth, executor, clock).submit(
+            binding, {"approval_id": "test-only"}, "worker-1"
+        )
+    assert store.load(binding.job_id).state == ClaimState.OUTCOME_RECORDED
+    assert len(executor.calls) == 1
+    store.fail_new_states = set()
+    recovered = _coordinator(store, auth, executor, clock).recover(binding.job_id)
+    assert recovered.state == "TERMINAL"
+    assert len(executor.calls) == 1
+    # unknown write failure -> APPLYING, recover quarantines, no re-execution
+    store, auth, executor, clock = (
+        InMemoryStore(),
+        AllowAuth(),
+        ObservingExecutor(status="unknown"),
+        FixedClock(1000),
+    )
+    binding = _binding(job_id="tsk_failunknown0001")
+    store.fail_new_states = {ClaimState.OUTCOME_UNKNOWN}
+    with pytest.raises(Rw2StoreError):
+        _coordinator(store, auth, executor, clock).submit(
+            binding, {"approval_id": "test-only"}, "worker-1"
+        )
+    assert store.load(binding.job_id).state == ClaimState.APPLYING
+    store.fail_new_states = set()
+    assert _coordinator(store, auth, executor, clock).recover(binding.job_id).state == "QUARANTINED"
+    assert len(executor.calls) == 1
+    # quarantine write failure -> OUTCOME_UNKNOWN, recover quarantines, no re-execution
+    store, auth, executor, clock = (
+        InMemoryStore(),
+        AllowAuth(),
+        ObservingExecutor(status="unknown"),
+        FixedClock(1000),
+    )
+    binding = _binding(job_id="tsk_failquarantine01")
+    store.fail_new_states = {ClaimState.QUARANTINED}
+    with pytest.raises(Rw2StoreError):
+        _coordinator(store, auth, executor, clock).submit(
+            binding, {"approval_id": "test-only"}, "worker-1"
+        )
+    assert store.load(binding.job_id).state == ClaimState.OUTCOME_UNKNOWN
+    store.fail_new_states = set()
+    assert _coordinator(store, auth, executor, clock).recover(binding.job_id).state == "QUARANTINED"
+    assert len(executor.calls) == 1
