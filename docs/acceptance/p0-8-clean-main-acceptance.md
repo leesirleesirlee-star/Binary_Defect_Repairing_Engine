@@ -1,0 +1,106 @@
+# P0-8 clean-main acceptance preparation (read-only aggregator)
+
+Status: preparation only (2026-12-22). **No clean-main acceptance is granted by this document or its script.**
+
+- Frozen register: PR #419 head 80254fd23fdc1c1da6f5367c00dacc43b4a52500, docs/acceptance/p0-8-residual-register.json (source of truth after #419 merges; snapshot mapping in p0-8-clean-main-mapping.json).
+- Base main: cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0 (current main, protected).
+- Frozen denominator: **36**. Frozen counts: **PASS 18 / PARTIAL 9 / REPRODUCED 4 / NOT_RUN 5** — unchanged by this PR.
+- Related open PRs (unmerged as of 2026-12-22): #409 8d4d3244bbbb (legacy scope label), #419 80254fd23fdc (residual register), #421 66ee0ec953e6 (GUI-02 route matrix), #422 cabcec254488 (Outcome binary SHA binding), #423 aa04aa67b07e (P0-8 four-surface residual tests; stacked on #422), plus evidence package #417 head 88f9a2845d38.
+
+## 1. Non-promotion rules
+
+- PASS only from an official clean-main public-entry run after the relevant PRs are merged; PR-head CI or branch tests are not main PASS.
+- PARTIAL and REPRODUCED are not PASS; NOT_RUN stays in the denominator. This aggregator copies frozen status verbatim and never upgrades it.
+- Observed JUnit results are reported separately. A non-PASS case whose candidate test passes is only candidate_for_m1_review, never PASS.
+- A frozen PASS whose candidate JUnit fails/errors is a regression and exits 1; a missing node or missing/skipped result is not_run, never assumed PASS.
+- M1 acceptance is required; the output decision is always NOT_ACCEPTED_M1_PENDING. No 19/19 verified, all P0 pass, or equivalent claims are allowed.
+- #409/#419/#421/#422/#423 are open/unmerged and #423 depends on #422. Tests added only in those PRs do not exist in current main; the baseline report records them as missing/not_run_in_candidate.
+
+## 2. 36-case residual table (frozen snapshot from #419)
+
+| Case | Category | Frozen | Source PRs | Primary test node(s) | Supplemental node(s) | Environment | Non-promotion / blocker |
+|---|---|---|---|---|---|---|---|
+| ADM-01 | Admission | PASS | #409, #421, #423 | tests/app/test_p0_four_surface_audit.py::test_b6_registered_supported_elf_legacy_route_separation | (none) | pytest host (non-guest); public-entry/four-surface audit | none (PASS on main RUN_MAIN_20261220) |
+| ADM-02 | Admission | PASS | #409, #421, #423 | tests/app/test_p0_four_surface_audit.py::test_b6_unsupported_elf_four_surfaces | (none) | pytest host (non-guest); public-entry/four-surface audit | none (PASS on main RUN_MAIN_20261220) |
+| ADM-03 | Admission | PASS | #409, #421, #423 | tests/app/test_p0_four_surface_audit.py::test_b7_admission_contract_binding_mismatch_four_surfaces | (none) | pytest host (non-guest); public-entry/four-surface audit | none (PASS on main RUN_MAIN_20261220) |
+| ART-01 | Artifact | PASS | #409, #421, #423 | tests/app/test_p0_four_surface_audit.py::test_b7_candidate_sha_mismatch_four_surfaces | (none) | pytest host (non-guest); public-entry/four-surface audit | none (PASS on main RUN_MAIN_20261220) |
+| ART-02 | Artifact | PASS | #409, #421, #423 | tests/app/test_p0_four_surface_audit.py::test_b7_manifest_candidate_mismatch_four_surfaces | (none) | pytest host (non-guest); public-entry/four-surface audit | none (PASS on main RUN_MAIN_20261220) |
+| ART-03 | Artifact | PASS | #409, #421, #423 | tests/app/test_p0_four_surface_audit.py::test_b7_contract_binding_error_verifier_outcome_four_surfaces | (none) | pytest host (non-guest); public-entry/four-surface audit | none (PASS on main RUN_MAIN_20261220) |
+| ART-04 | Artifact | PARTIAL | #422, #423 | tests/jobs/test_outcome_integrity.py::test_missing_candidate_cas_downgrades | tests/app/test_p0_8_residual_four_surface.py::test_art04_missing_candidate_cas_four_surfaces | pytest host (non-guest); Jobs public CLI/service boundary | coverage gap only: main has component-level integrity test; public-entry four-surface test not present; no architecture decision pending |
+| ART-05 | Artifact | PARTIAL | #422, #423 | tests/jobs/test_outcome_integrity.py::test_replaced_candidate_downgrades | tests/app/test_p0_8_residual_four_surface.py::test_art05_replaced_candidate_cas_four_surfaces | pytest host (non-guest); Jobs public CLI/service boundary | coverage gap only: main has component-level integrity test; public-entry four-surface test not present; no architecture decision pending |
+| ART-06 | Artifact | PARTIAL | #422, #423 | tests/jobs/test_outcome_integrity.py::test_manifest_candidate_mismatch_downgrades | tests/app/test_p0_8_residual_four_surface.py::test_art06_manifest_candidate_conflicts_four_surfaces | pytest host (non-guest); Jobs public CLI/service boundary | coverage gap only: main has component-level integrity test; public-entry four-surface test not present; no architecture decision pending |
+| APR-01 | Approval | PARTIAL | #414 | tests/jobs/test_execute_approval.py::test_execute_s1_rejects_missing_or_invalid_approval_before_service | (none) | pytest host (non-guest); Jobs public CLI/service boundary | M1 D1/D2；main 合并 #414 后 |
+| APR-02 | Approval | PASS | #409, #421, #423 | tests/app/test_p0_four_surface_audit.py::test_b7_stale_approval_four_surfaces | (none) | pytest host (non-guest); public-entry/four-surface audit | none (PASS on main RUN_MAIN_20261220) |
+| APR-03 | Approval | REPRODUCED | #414 | (none) | (none) | pytest host (non-guest); CLI/Jobs service boundary | M1 D1(A+C)；service boundary |
+| APR-04 | Approval | REPRODUCED | #414 | (none) | (none) | pytest host (non-guest); CLI/Jobs service boundary | M1 D2-D7；状态机 |
+| CON-01 | Concurrency | REPRODUCED | #414 | (none) | (none) | pytest host (non-guest); CLI/Jobs service boundary | M1 D2-D7 |
+| CON-02 | Concurrency | REPRODUCED | #414 | (none) | (none) | pytest host (non-guest); CLI/Jobs service boundary | M1 D2-D7 |
+| CON-03 | Concurrency | NOT_RUN | #414 | (none) | (none) | pytest host (non-guest); CLI/Jobs service boundary | M1 D2-D7；完成态 replay 语义 |
+| CON-04 | Concurrency | NOT_RUN | #414 | (none) | (none) | pytest host (non-guest); CLI/Jobs service boundary | M1 D3/D4/D7；崩溃/恢复 |
+| STR-01 | Strategy | PARTIAL | #414 | tests/jobs/test_execute_approval.py::test_strategy_cas_replaced_after_approval_fails_closed | (none) | pytest host (non-guest); Jobs public CLI/service boundary | M1 D1/D2；#414 合并 |
+| STR-02 | Strategy | NOT_RUN | #414 | (none) | (none) | pytest host (non-guest); CLI/Jobs service boundary | M1 D1/D2；#414 合并 |
+| ENG-01 | Engine | NOT_RUN | #419 | (none) | (none) | pytest host (non-guest); CLI/Jobs service boundary | 边界政策（M1） |
+| EVI-01 | Evidence | PASS | #409, #421, #423 | tests/app/test_p0_four_surface_audit.py::test_b7_missing_oracle_four_surfaces | (none) | pytest host (non-guest); public-entry/four-surface audit | none (PASS on main RUN_MAIN_20261220) |
+| EVI-02 | Evidence | PASS | #409, #421, #423 | tests/app/test_p0_four_surface_audit.py::test_b7_invalid_or_inconsistent_oracle_four_surfaces | (none) | pytest host (non-guest); public-entry/four-surface audit | none (PASS on main RUN_MAIN_20261220) |
+| EVI-03 | Evidence | PASS | #409, #421, #423 | tests/app/test_p0_four_surface_audit.py::test_b7_missing_proof_outcome_four_surfaces | (none) | pytest host (non-guest); public-entry/four-surface audit | none (PASS on main RUN_MAIN_20261220) |
+| EVI-04 | Evidence | PASS | #409, #421, #423 | tests/app/test_p0_four_surface_audit.py::test_b7_missing_evidence_bundle_and_release_envelope_four_surfaces | (none) | pytest host (non-guest); public-entry/four-surface audit | none (PASS on main RUN_MAIN_20261220) |
+| EVI-05 | Evidence | PASS | #409, #421, #423 | tests/app/test_p0_four_surface_audit.py::test_b7_tampered_verdict_four_surfaces | (none) | pytest host (non-guest); public-entry/four-surface audit | none (PASS on main RUN_MAIN_20261220) |
+| EVI-06 | Evidence | PARTIAL | #422, #423 | tests/jobs/test_outcome_integrity.py::test_evidence_bundle_binding_mismatch_downgrades | tests/app/test_p0_8_residual_four_surface.py::test_evi06_bundle_internal_binding_mismatch_four_surfaces | pytest host (non-guest); Jobs public CLI/service boundary | coverage gap only: main has component-level integrity test; public-entry four-surface test not present; no architecture decision pending |
+| EVI-07 | Evidence | PARTIAL | #409, #422, #423 | tests/jobs/test_outcome_integrity.py::test_legacy_null_capability_requires_s1_mapped_marker | (none) | pytest host (non-guest); Jobs public CLI/service boundary | M1 legacy null-capability policy; #409 review/merge for display; coverage gap: component-level only |
+| GUI-01 | GUI_API_CLI | PASS | #419 | tests/app/test_legacy_live_route_retired.py::test_legacy_live_route_is_retired_with_410 | (none) | pytest host (non-guest); public-entry/four-surface audit | none (PASS on main RUN_MAIN_20261220) |
+| GUI-02 | GUI_API_CLI | PARTIAL | #421 | (none) | tests/app/test_gui02_pipeline_live_route.py::test_apply_spy_positive_control<br>tests/app/test_gui02_pipeline_live_route.py::test_pipeline_live_get_is_method_not_allowed_without_or_with_session<br>tests/app/test_gui02_pipeline_live_route.py::test_pipeline_live_post_requires_session_and_csrf<br>tests/app/test_gui02_pipeline_live_route.py::test_pipeline_live_post_body_variants_are_retired_and_side_effect_free<br>tests/app/test_gui02_pipeline_live_route.py::test_pipeline_live_other_methods_are_method_not_allowed<br>tests/app/test_gui02_pipeline_live_route.py::test_unknown_scope_claim_is_downgraded_without_verified_label<br>tests/app/test_gui02_pipeline_live_route.py::test_cross_binary_evidence_bundle_binding_is_downgraded | pytest host (non-guest); public-entry/four-surface audit | 无架构决策；可本地/测试补 |
+| GUI-03 | GUI_API_CLI | PASS | #419 | tests/test_p0_gui_legacy_retirement.py::test_legacy_shim_is_retired_without_repair_implementation | (none) | pytest host (non-guest); CLI/Jobs service boundary | none (PASS on main RUN_MAIN_20261220) |
+| GUI-04 | GUI_API_CLI | PASS | #419 | tests/app/test_legacy_live_route_retired.py::test_legacy_live_action_removed_from_chat_ui_and_probe | (none) | pytest host (non-guest); public-entry/four-surface audit | none (PASS on main RUN_MAIN_20261220) |
+| GUI-05 | GUI_API_CLI | PASS | #419 | tests/test_p0_gui_legacy_retirement.py::test_default_gui_path_is_jobs_service_not_legacy_driver | (none) | pytest host (non-guest); CLI/Jobs service boundary | none (PASS on main RUN_MAIN_20261220) |
+| GUI-06 | GUI_API_CLI | PASS | #409, #421, #423 | tests/app/test_p0_four_surface_audit.py::test_gui_renders_verified_label_only_for_verified_claim | (none) | pytest host (non-guest); public-entry/four-surface audit | none (PASS on main RUN_MAIN_20261220) |
+| GUI-07 | GUI_API_CLI | PARTIAL | #409 | tests/app/test_legacy_scope_display.py::test_eligible_legacy_scope_gets_bounded_label | (none) | pytest host (non-guest); public-entry/four-surface audit | #409 当前 head 审查/合并 |
+| REL-01 | Release_boundary | PASS | #409, #421, #423 | tests/app/test_p0_four_surface_audit.py::test_b7_missing_evidence_bundle_and_release_envelope_four_surfaces | (none) | pytest host (non-guest); public-entry/four-surface audit | none (PASS on main RUN_MAIN_20261220) |
+| REL-02 | Release_boundary | NOT_RUN | #419 | (none) | (none) | pytest host (non-guest); CLI/Jobs service boundary | M1/Owner acceptance policy |
+
+Notes: GUI-07 register_test_node in #419 has a duplicated path prefix; the canonical node is tests/app/test_legacy_scope_display.py::test_eligible_legacy_scope_gets_bounded_label. This mapping keeps raw register_test_node and canonical primary_test_nodes.
+
+## 3. Four-surface test map (source PRs)
+
+- **#421**: tests/app/test_gui02_pipeline_live_route.py (7 tests: retired live route GET/POST, CSRF/session, side-effect spy, unknown-scope downgrade, cross-binary bundle binding); docs/gui/p0-four-surface-audit.md; GUI-02 supplemental mapping.
+- **#423** (stacked on #422): tests/app/test_p0_8_residual_four_surface.py (ART-04/05/06 and EVI-06 four-surface residual tests), tests/app/p0_four_surface_support.py, tests/app/test_unified_workspaces.py, tests/app/test_verified_outcome_cas_revalidation.py, app/workspaces.py, docs/gui/p0-four-surface-audit.md.
+- **#422**: pipeline/jobs/outcome_integrity.py, pipeline/jobs/__main__.py, tests/jobs/test_outcome_integrity.py (job-bound candidate SHA and related outcome integrity negatives); docs/jobs/outcome-integrity.md.
+- **#409**: app/workspaces.py, tests/app/test_legacy_scope_display.py, tests/app/test_p0_four_surface_audit.py, tests/app/test_unified_workspaces.py, tests/app/test_verified_outcome_cas_revalidation.py (bounded legacy S1 scope label / GUI-07).
+- **#419**: frozen residual register, validator, fixture (scripts/validate_p0_8_residual_register.py, tests/fixtures/p0_8_execution_records_v1.json, tests/test_p0_8_residual_register.py).
+- Four surfaces per case: API, persisted task/CAS/job/outcome artifacts, GUI DOM, public CLI (python -m pipeline.jobs verify/build-general/execute-s1 and authoring validate-approval where applicable). No fake PASS when a surface lacks a public emitter/validator (existing per-case gap notes remain authoritative).
+
+## 4. Read-only aggregator: scripts/p0_8_clean_main_acceptance.py
+
+Usage after relevant PRs are merged into a clean candidate main worktree:
+
+    python scripts/p0_8_clean_main_acceptance.py \
+      --source-root /path/to/clean-worktree \
+      --candidate-head <40-hex-HEAD> \
+      --base-main-sha cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0 \
+      --register docs/acceptance/p0-8-residual-register.json \
+      --mapping docs/acceptance/p0-8-clean-main-mapping.json \
+      --run-id <run-id> --junit-dir <dir-with-junit-xml> \
+      [--evidence-root /path/to/pr417-evidence] \
+      --json-out <path> --markdown-out <path>
+
+Behavior:
+- Read-only: no network, no pytest execution, no git checkout/write, no register mutation. Only explicit --json-out/--markdown-out files are written.
+- Verifies git -C source-root rev-parse HEAD == --candidate-head, git status --porcelain empty, and --base-main-sha is an ancestor of candidate (git read-only commands).
+- Validates frozen register (schema, denominator 36, IDs, counts 18/9/4/5, hex hashes) and mapping (36 IDs, frozen status equality, safe test-node syntax). Does not modify either file.
+- Parses JUnit XML (files/size limits, rejects DTD/ENTITY, malformed XML, duplicate testcases); maps classname/name or file/name to path::test nodes; missing results stay missing.
+- Static AST check for each mapped test node in source-root; missing/unparseable source marks node not present; never fabricates a result.
+- Optional evidence-root checks safe relative paths/no symlinks/no traversal and sha256= matches from register evidence_refs; issues are reported separately.
+- Outputs frozen status + observed result + delta (unchanged, candidate_for_m1_review, regression, not_run); exit 0 = structurally valid and no frozen-PASS regression (NOT acceptance), 1 = regression detected, 2 = input/clean-tree/JUnit error. acceptance_decision is always NOT_ACCEPTED_M1_PENDING.
+
+## 5. Clean-main acceptance procedure (after merges)
+
+1. Rebase/retarget #419/#421/#422/#423/#409 as required; merge into main through Code Owner review; #423 follows #422.
+2. Create a fresh clean worktree at the resulting main SHA; run full host tests (python -m pytest -q -m "not guest"), module check (python scripts/check_modules.py --base origin/main), evidence index checks, and the exact P0-8 mapped test nodes with JUnit output.
+3. Run scripts/p0_8_clean_main_acceptance.py against the clean worktree, JUnit directory, register, mapping, and evidence root; store JSON/Markdown outputs and raw logs.
+4. Review every case: non-PASS cases with observed passed may be proposed as candidate_for_m1_review; M1/Owner must independently accept each residual and update the authoritative register in a separate change; frozen statuses are never rewritten by this tool.
+5. Guest-dependent tests remain separate in a real Linux VM (NOT_RUN until environment is provided); test doubles cannot promote them.
+
+## 6. Current preparation baseline
+
+- This PR does not merge or modify #409/#419/#421/#422/#423 and does not claim clean-main acceptance. A local baseline report against the #419 register snapshot and current main cd8c2cd is stored under BDRE_执行基线_2026-12-20/p0-8-acceptance-prep/ with raw snapshots and SHA256SUMS.
+- Expected baseline facts: frozen 18/9/4/5 unchanged; current main contains only already-merged tests, so nodes added by open PRs (#421/#423/#409/#422) are absent and reported not_run; all non-PASS statuses remain non-PASS; acceptance stays NOT_ACCEPTED_M1_PENDING.
+
